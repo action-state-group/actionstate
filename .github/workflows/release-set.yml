@@ -10,7 +10,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ["release-set/**", "scripts/release_set_drift.py", "scripts/test_release_set_drift.py", "scripts/check-release-set.sh", ".github/workflows/release-set.yml", "release-set.pin", "release-set-pins.json", "capsulectl/go.mod", "deal/go/go.mod", "report/go/go.mod", "internal/plugin/go.mod", "judge/go/go.mod", "deal/go/scripts/**", "capsulectl/scripts/**", ".github/workflows/release.yml"]
+    paths: ["release-set/**", "scripts/release_set_drift.py", "scripts/test_release_set_drift.py", "scripts/check-release-set.sh", "scripts/recovery-eval-check.sh", "test/recovery-eval/**", ".github/workflows/release-set.yml", "release-set.pin", "release-set-pins.json", "capsulectl/go.mod", "deal/go/go.mod", "report/go/go.mod", "internal/plugin/go.mod", "judge/go/go.mod", "deal/go/scripts/**", "capsulectl/scripts/**", ".github/workflows/release.yml"]
 
 # A new push to a pull request cancels the run it supersedes; push and manual
 # runs each get a group of their own (evidencebook#1431).
@@ -41,7 +41,7 @@ jobs:
             changed=$(set -o pipefail; git diff --no-renames --name-only -z HEAD^1 HEAD | tr '\0' '\n')
             # What the live read checks: the manifest and the checker, not this repository's pins.
             run=false
-            if grep -qE '^(release-set/|scripts/(test_)?release_set_drift\.py$|\.github/workflows/release-set\.yml$)' <<< "$changed"; then
+            if grep -qE '^(release-set/|scripts/(test_)?release_set_drift\.py$|scripts/recovery-eval-check\.sh$|test/recovery-eval/|\.github/workflows/release-set\.yml$)' <<< "$changed"; then
               run=true
             fi
           fi
@@ -57,6 +57,12 @@ jobs:
         run: python -m pip install pytest
       - name: The drift check's tests, deliberate-drift cases included
         run: python -m pytest -q -p no:cacheprovider scripts/test_release_set_drift.py
+      - name: The recovery-eval seeds are valid and the release comparison fails a regression
+        # R4.4 (evidencebook#2428): the seed files, the digest and the comparison rules, offline. The comparison with the
+        # loop's accepted baseline runs in the release workflow (RECOVERY_EVAL=1 for scripts/check-release-set.sh).
+        run: |
+          python -m pytest -q -p no:cacheprovider test/recovery-eval/test_recovery_seeds.py
+          python test/recovery-eval/recovery_seeds.py validate
       - name: The manifest is valid
         run: python scripts/release_set_drift.py manifest
       - name: Every entry is a released tag or a commit on main, read live

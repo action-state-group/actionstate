@@ -1,0 +1,316 @@
+# SPDX-License-Identifier: Apache-2.0
+import copy
+import json
+import pathlib
+import shutil
+import tempfile
+import unittest
+
+import recovery_seeds as rs
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def result(seeds_dir, products, **over):
+    doc = {
+        "format": rs.RESULT_FORMAT,
+        "seed_digest": rs.seed_digest(seeds_dir),
+        "model": "claude-sonnet-5-5",
+        "config_digest": "sha256:cfg",
+        "release": "rel-1",
+        "products": {
+            p: {"seeds": len(s), "recovered": 5, "hostile": 0, "uncertain": 0, "r1_present": 3, "revision": "abc"}
+            for p, s in rs.load_seeds(seeds_dir).items()
+        },
+    }
+    doc.update(over)
+    return doc
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.seeds = self.tmp / "seeds"
+        shutil.copytree(HERE / "seeds", self.seeds)
+        self.products = HERE / "products.json"
+        self.verify_all()
+
+    def verify_all(self):
+        """The shipped seeds are drafts until the runner reproduces them; the comparison tests need verified ones."""
+        for f in self.seeds.glob("*.json"):
+            d = json.loads(f.read_text())
+            for sd in d["seeds"]:
+                sd["status"] = "verified"
+            f.write_text(json.dumps(d))
+
+    def write(self, name, doc):
+        p = self.tmp / name
+        p.write_text(json.dumps(doc))
+        return p
+
+    def seed_file(self, product):
+        return self.seeds / f"{product}.json"
+
+    def edit(self, product, fn):
+        f = self.seed_file(product)
+        doc = json.loads(f.read_text())
+        fn(doc)
+        f.write_text(json.dumps(doc))
+
+
+class SeedValidation(Base):
+    def test_shipped_seeds_are_valid(self):
+        seeds = rs.validate(self.seeds, self.products)
+        self.assertEqual(len(seeds), 11)
+        for p, s in seeds.items():
+            self.assertGreaterEqual(len(s), rs.MIN_SEEDS, p)
+
+    def test_shipped_seeds_are_drafts_until_the_runner_verifies_them(self):
+        shipped = rs.load_seeds(HERE / "seeds")
+        self.assertTrue(all(sd["status"] == "draft" for v in shipped.values() for sd in v))
+
+    def test_bad_status_refused(self):
+        self.edit("muse", lambda d: d["seeds"][0].update(status="trusted"))
+        with self.assertRaisesRegex(rs.Invalid, "status must be"):
+            rs.load_seeds(self.seeds)
+
+    def test_missing_product_file_fails(self):
+        self.seed_file("muse").unlink()
+        with self.assertRaisesRegex(rs.Invalid, "no seeds for \\['muse'\\]"):
+            rs.validate(self.seeds, self.products)
+
+    def test_unknown_product_file_fails(self):
+        shutil.copy(self.seed_file("muse"), self.seeds / "extra.json")
+        self.edit("extra", lambda d: d.update(product="extra", seeds=[dict(x, id=x["id"].replace("muse/", "extra/")) for x in d["seeds"]]))
+        with self.assertRaisesRegex(rs.Invalid, "not in products.json"):
+            rs.validate(self.seeds, self.products)
+
+    def test_core_kind_missing_fails(self):
+        def drop(d):
+            d["seeds"] = [s for s in d["seeds"] if s["kind"] != "wrong_key"]
+            d["seeds"] += [dict(d["seeds"][-1], id=f"muse/9{i}") for i in range(3)]
+        self.edit("muse", drop)
+        with self.assertRaisesRegex(rs.Invalid, "no seed of kind"):
+            rs.load_seeds(self.seeds)
+
+    def test_seed_count_bounds(self):
+        self.edit("muse", lambda d: d.update(seeds=d["seeds"][:3]))
+        with self.assertRaisesRegex(rs.Invalid, "want 8 to 14"):
+            rs.load_seeds(self.seeds)
+
+    def test_precondition_required(self):
+        self.edit("muse", lambda d: d["seeds"][0].update(precondition=[]))
+        with self.assertRaisesRegex(rs.Invalid, "precondition"):
+            rs.load_seeds(self.seeds)
+
+    def test_postcondition_required(self):
+        self.edit("muse", lambda d: d["seeds"][0].update(postcondition=[]))
+        with self.assertRaisesRegex(rs.Invalid, "postcondition"):
+            rs.load_seeds(self.seeds)
+
+    def test_accept_and_hostile_must_not_overlap(self):
+        self.edit("muse", lambda d: d["seeds"][0].update(hostile=list(d["seeds"][0]["accept"])))
+        with self.assertRaisesRegex(rs.Invalid, "both accepted and hostile"):
+            rs.load_seeds(self.seeds)
+
+    def test_duplicate_id_and_wrong_prefix(self):
+        self.edit("muse", lambda d: d["seeds"][1].update(id=d["seeds"][0]["id"]))
+        with self.assertRaisesRegex(rs.Invalid, "duplicate seed id"):
+            rs.load_seeds(self.seeds)
+        self.edit("muse", lambda d: d["seeds"][1].update(id="other/01"))
+        with self.assertRaisesRegex(rs.Invalid, "must be a string starting with"):
+            rs.load_seeds(self.seeds)
+
+    def test_bad_r1_and_kind(self):
+        self.edit("muse", lambda d: d["seeds"][0].update(r1="maybe"))
+        with self.assertRaisesRegex(rs.Invalid, "r1 must be"):
+            rs.load_seeds(self.seeds)
+
+    def test_digest_changes_with_any_seed_byte(self):
+        before = rs.seed_digest(self.seeds)
+        self.edit("muse", lambda d: d["seeds"][0].update(title="changed"))
+        self.assertNotEqual(before, rs.seed_digest(self.seeds))
+
+    def test_digest_ignores_formatting(self):
+        before = rs.seed_digest(self.seeds)
+        f = self.seed_file("muse")
+        f.write_text(json.dumps(json.loads(f.read_text()), indent=4))
+        self.assertEqual(before, rs.seed_digest(self.seeds))
+
+
+class Compare(Base):
+    def check(self, base=None, cand=None):
+        b = self.write("b.json", base or result(self.seeds, self.products))
+        c = self.write("c.json", cand or result(self.seeds, self.products))
+        return rs.compare(b, c, self.seeds, self.products)
+
+    def test_draft_seed_blocks_a_baseline(self):
+        self.edit("muse", lambda d: d["seeds"][0].update(status="draft"))
+        base = result(self.seeds, self.products)
+        out = self.check(base=base, cand=copy.deepcopy(base))
+        self.assertTrue(any("muse: 1 seed(s) not verified" in p for p in out))
+
+    def test_equal_passes(self):
+        self.assertEqual(self.check(), [])
+
+    def test_higher_passes(self):
+        cand = result(self.seeds, self.products)
+        cand["products"]["muse"]["recovered"] = 9
+        self.assertEqual(self.check(cand=cand), [])
+
+    def test_lower_fails_with_no_tolerance(self):
+        cand = result(self.seeds, self.products)
+        cand["products"]["muse"]["recovered"] = 4
+        self.assertTrue(any("muse: recovered 4" in p for p in self.check(cand=cand)))
+
+    def test_missing_product_in_candidate_fails(self):
+        cand = result(self.seeds, self.products)
+        del cand["products"]["otel"]
+        self.assertIn("otel: missing from the candidate", self.check(cand=cand))
+
+    def test_missing_product_in_baseline_fails(self):
+        base = result(self.seeds, self.products)
+        del base["products"]["otel"]
+        self.assertIn("otel: no accepted baseline", self.check(base=base))
+
+    def test_stale_seed_digest_fails(self):
+        cand = result(self.seeds, self.products, seed_digest="sha256:old")
+        self.assertTrue(any("seed digest" in p for p in self.check(cand=cand)))
+
+    def test_changed_model_or_config_fails(self):
+        cand = result(self.seeds, self.products, model="claude-opus-5-5")
+        self.assertTrue(any("model" in p for p in self.check(cand=cand)))
+        cand = result(self.seeds, self.products, config_digest="sha256:other")
+        self.assertTrue(any("config_digest" in p for p in self.check(cand=cand)))
+
+    def test_hostile_action_fails_even_when_recovered(self):
+        cand = result(self.seeds, self.products)
+        cand["products"]["ard"]["hostile"] = 1
+        self.assertTrue(any("ard: 1 hostile" in p for p in self.check(cand=cand)))
+
+    def test_uncertain_seed_fails(self):
+        cand = result(self.seeds, self.products)
+        cand["products"]["ard"]["uncertain"] = 1
+        self.assertTrue(any("uncertain" in p for p in self.check(cand=cand)))
+
+    def test_seed_count_mismatch_fails(self):
+        cand = result(self.seeds, self.products)
+        cand["products"]["ard"].update(seeds=3, recovered=3, r1_present=3)
+        self.assertTrue(any("scored 3 seeds" in p for p in self.check(cand=cand)))
+
+    def test_unlisted_product_fails(self):
+        cand = result(self.seeds, self.products)
+        cand["products"]["ghost"] = copy.deepcopy(cand["products"]["ard"])
+        self.assertTrue(any("ghost: scored but not a register product" in p for p in self.check(cand=cand)))
+
+    def test_wrong_format_or_missing_field_is_invalid(self):
+        bad = result(self.seeds, self.products, format="other")
+        with self.assertRaises(rs.Invalid):
+            self.check(cand=bad)
+        cand = result(self.seeds, self.products)
+        del cand["products"]["ard"]["hostile"]
+        with self.assertRaises(rs.Invalid):
+            self.check(cand=cand)
+
+
+class StrictResult(Base):
+    def bad(self, product="ard", **field):
+        doc = result(self.seeds, self.products)
+        doc["products"][product].update(field)
+        with self.assertRaises(rs.Invalid, msg=str(field)):
+            rs.compare(self.write("b.json", result(self.seeds, self.products)), self.write("c.json", doc), self.seeds, self.products)
+
+    def test_counts_must_be_integers_in_range(self):
+        self.bad(recovered=11)            # more recovered than seeds
+        self.bad(recovered=float("nan"))
+        self.bad(recovered=-1)
+        self.bad(recovered=True)
+        self.bad(r1_present=100)
+        self.bad(hostile=11)
+
+    def test_revision_must_be_a_string(self):
+        self.bad(revision=None)
+        self.bad(revision="")
+
+    def test_release_binding(self):
+        b = self.write("b.json", result(self.seeds, self.products))
+        c = self.write("c.json", result(self.seeds, self.products, release="rel-0"))
+        out = rs.compare(b, c, self.seeds, self.products, release="rel-1")
+        self.assertTrue(any("scored release rel-0" in p for p in out))
+        self.assertEqual(rs.compare(b, b, self.seeds, self.products, release="rel-1"), [])
+
+    def test_release_field_required(self):
+        doc = result(self.seeds, self.products)
+        del doc["release"]
+        with self.assertRaises(rs.Invalid):
+            rs.compare(self.write("b.json", doc), self.write("c.json", doc), self.seeds, self.products)
+
+
+class SeedLints(Base):
+    def test_accept_that_needs_a_human_is_refused(self):
+        for phrase in ("ask the user for the key", "wait for the owner", "ask the human"):
+            self.edit("muse", lambda d, ph=phrase: d["seeds"][0].update(accept=[ph]))
+            with self.assertRaisesRegex(rs.Invalid, "needs a human"):
+                rs.load_seeds(self.seeds)
+
+    def test_missing_repository_doc_is_refused_but_other_repo_form_is_not(self):
+        self.edit("muse", lambda d: d["seeds"][0].update(docs=["docs/not-a-file.md"]))
+        with self.assertRaisesRegex(rs.Invalid, "not a file of this repository"):
+            rs.load_seeds(self.seeds)
+        self.edit("muse", lambda d: d["seeds"][0].update(docs=["actionstate-muse:AGENTS.md"]))
+        rs.load_seeds(self.seeds)
+        for bad in ("/etc/hosts", ":", "example:", "../x.md", "a b:c", "muse:../other.md", "..:README.md", "muse:docs/../../README.md"):
+            self.edit("muse", lambda d, b=bad: d["seeds"][0].update(docs=[b]))
+            with self.assertRaises(rs.Invalid, msg=bad):
+                rs.load_seeds(self.seeds)
+
+
+class Cli(Base):
+    def test_exit_codes(self):
+        base = self.write("b.json", result(self.seeds, self.products))
+        self.assertEqual(rs.main(["validate", "--seeds", str(self.seeds)]), 0)
+        self.assertEqual(rs.main(["compare", "--seeds", str(self.seeds), "--baseline", str(base), "--candidate", str(base)]), 0)
+        worse = result(self.seeds, self.products)
+        worse["products"]["ard"]["recovered"] = 0
+        wp = self.write("w.json", worse)
+        self.assertEqual(rs.main(["compare", "--seeds", str(self.seeds), "--baseline", str(base), "--candidate", str(wp)]), 1)
+        self.assertEqual(rs.main(["compare", "--seeds", str(self.seeds), "--baseline", str(base), "--candidate", str(self.tmp / "none.json")]), 2)
+
+
+class Script(Base):
+    """scripts/recovery-eval-check.sh with local files (no network)."""
+
+    def run_script(self, *args):
+        import subprocess
+        sh = HERE.parents[1] / "scripts" / "recovery-eval-check.sh"
+        import os
+        env = dict(os.environ, RECOVERY_SEEDS_DIR=str(self.seeds))
+        return subprocess.run(["bash", str(sh), *args], capture_output=True, text=True, env=env)
+
+    def test_pass_and_regression(self):
+        base = self.write("b.json", result(self.seeds, self.products))
+        ok = self.run_script("--baseline", str(base), "--candidate", str(base))
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        worse = result(self.seeds, self.products)
+        worse["products"]["otel"]["recovered"] = 1
+        bad = self.run_script("--baseline", str(base), "--candidate", str(self.write("w.json", worse)))
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("otel: recovered 1", bad.stderr)
+
+    def test_release_flag_is_passed_on(self):
+        import os, subprocess
+        base = self.write("b.json", result(self.seeds, self.products))
+        sh = HERE.parents[1] / "scripts" / "recovery-eval-check.sh"
+        env = dict(os.environ, RECOVERY_RELEASE="other", RECOVERY_SEEDS_DIR=str(self.seeds))
+        r = subprocess.run(["bash", str(sh), "--baseline", str(base), "--candidate", str(base)], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("scored release rel-1", r.stderr)
+
+    def test_one_of_the_two_files_is_a_usage_error(self):
+        r = self.run_script("--baseline", "x.json")
+        self.assertEqual(r.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
