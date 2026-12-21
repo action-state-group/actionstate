@@ -188,3 +188,15 @@ def test_an_as_of_that_puts_the_window_start_before_year_1_is_an_input_failure(s
     else:
         result = tools.budget_remaining(store, CATALOG_DIR, {"money.transfer": 100}, agent="x", as_of=early)
     assert_r1(result, "input", "invalid_as_of")
+
+
+def test_an_until_at_the_calendar_edge_is_only_compared_not_converted(loaded):
+    assert tools.ledger_query(loaded, until="0001-01-01T00:00:00+01:00")["matched"] == 0
+
+
+def test_a_fold_path_the_process_may_not_stat_is_unreadable_not_unknown(loaded, monkeypatch):
+    def denied(self, *a, **k):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(tools.Path, "exists", denied)
+    assert_r1(tools.fold_get(loaded, CATALOG_DIR, fold="somewhere/fold.yaml"), "input", "unreadable_fold")

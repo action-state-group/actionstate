@@ -148,7 +148,8 @@ def ledger_query(
             continue
         try:
             parsed = _until(value, name)
-            parsed.astimezone(timezone.utc)  # the store's own UTC conversion of a bound, which can leave the calendar
+            if name == "since":
+                parsed.astimezone(timezone.utc)  # the store's own UTC conversion of the bound, which can leave the calendar
         except ValueError as exc:
             return _error("input", f"invalid_{name}", str(exc))
         except OverflowError:
@@ -219,6 +220,8 @@ def fold_get(
     path = Path(fold)
     try:
         path_exists = path.exists()
+    except PermissionError as exc:
+        return _error("input", "unreadable_fold", f"cannot read fold {fold!r}: {type(exc).__name__}")
     except (OSError, ValueError):  # a name too long for the filesystem, a NUL byte: not a path, so a fold id
         path_exists = False
     try:
