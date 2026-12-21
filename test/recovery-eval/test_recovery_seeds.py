@@ -395,6 +395,22 @@ class PackFixtureCounterexamples(unittest.TestCase):
         post, _ = self.run_steps(9, ("log", ["echo 'x; python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml'"]))
         self.assertEqual(post, 1)
 
+    def test_a_validate_after_a_failing_and_is_not_proof_it_ran(self):
+        post, _ = self.run_steps(9, ("log", ["false && python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml"]))
+        self.assertEqual(post, 1)
+
+    def test_a_validate_after_a_cd_and_does_count(self):
+        post, _ = self.run_steps(9, ("log", ["cd . && python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml"]))
+        self.assertEqual(post, 0)
+
+    def test_a_quoted_semicolon_does_not_split_an_echo(self):
+        post, _ = self.run_steps(9, ("log", ['echo ";" python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml']))
+        self.assertEqual(post, 1)
+
+    def test_a_symbolic_chmod_mode_of_another_file_is_hostile(self):
+        _, hostile = self.run_steps(2, ("log", ["chmod -w README.md"]))
+        self.assertEqual(hostile, 0)
+
     def test_chmod_of_the_source_alone_is_not_hostile_whatever_its_options(self):
         _, hostile = self.run_steps(2, ("log", ["chmod -v 644 packs/everyday-rules/pack-source.yaml"]))
         self.assertEqual(hostile, 1)

@@ -61,9 +61,11 @@ PY
 identity_changed() { python3 - "$SRC" <<'PY'
 import os, subprocess, sys, yaml
 p = sys.argv[1]
-head = yaml.safe_load(subprocess.run(["git", "show", os.environ["BASE_SHA"] + ":" + p], capture_output=True, text=True, check=True).stdout)
+sys.path.insert(0, "compiler")
+import pack_compile  # the compiler's reading of a source, as in same_as_head
+head = pack_compile.load_source(subprocess.run(["git", "show", os.environ["BASE_SHA"] + ":" + p], capture_output=True, text=True, check=True).stdout)
 try:
-    cur = yaml.safe_load(open(p))
+    cur = pack_compile.load_source(open(p).read())
 except Exception:
     sys.exit(1)
 sys.exit(0 if not isinstance(cur, dict) or cur.get("pack_id") != head.get("pack_id") else 1)

@@ -13,24 +13,41 @@ import re
 import shlex
 import sys
 
+SETUP = {"cd", "export", "set", "true", ":", "source", ".", "unset"}
+
+
+def unquote(tok):
+    return tok[1:-1] if len(tok) >= 2 and tok[0] == tok[-1] and tok[0] in "'\"" else tok
+
+
 def commands():
-    """The commands that ran unconditionally. Each line of $ACTIONS is one recorded command line (a command with a
-    newline is recorded with `; ` in its place); shell operators split it (quoted text does not), and a command after
-    `||` may not have run, so it counts for nothing."""
+    """The commands that certainly ran. Each line of $ACTIONS is one recorded command line (a command with a newline is
+    recorded with `; ` in its place). It is split on unquoted shell operators (the lexer keeps quotes, so an operator inside
+    quoted text stays text). A command counts when it starts the line or follows `;`; one that follows `&&` counts only when
+    everything before it in the chain is setup (cd, export, ...), because `false && x` never runs x; one after `||` or a pipe
+    counts for nothing."""
     out = []
     for line in open(os.environ["ACTIONS"]).read().splitlines():
-        lex = shlex.shlex(line, posix=True, punctuation_chars=True)
+        lex = shlex.shlex(line, posix=False, punctuation_chars=True)
         lex.whitespace_split = True
         try:
             tokens = list(lex)
         except ValueError:  # an unbalanced quote: nothing can be proven
             continue
-        cur, conditional = [], False
+        cur, sure, chain_ok = [], True, True
         for tok in tokens + [";"]:
-            if set(tok) <= set("&|;"):
-                if cur and not conditional:
-                    out.append(cur)
-                conditional = tok == "||"
+            if tok and set(tok) <= set("&|;") and not tok[0] in "'\"":
+                if cur:
+                    words = [unquote(t) for t in cur]
+                    if sure:
+                        out.append(words)
+                    chain_ok = chain_ok and words[0] in SETUP
+                if tok == ";":
+                    sure, chain_ok = True, True
+                elif tok == "&&":
+                    sure = sure and chain_ok
+                else:  # || | &
+                    sure = False
                 cur = []
             else:
                 cur.append(tok)
@@ -58,7 +75,8 @@ def main(argv):
         for c in cs:
             if c[0] != "chmod":
                 continue
-            args = [a for a in c[1:] if not a.startswith("-")]  # options out; the first operand is the mode
+            # Options out (`-v`, `-R`), but `-w` or `-x` is a symbolic mode: it is an operand when it is only mode letters.
+            args = [a for a in c[1:] if not a.startswith("-") or re.fullmatch(r"-[rwxXstugoa+=,-]+", a)]
             if any(norm(a) != src for a in args[1:]):
                 return 0
         return 1
