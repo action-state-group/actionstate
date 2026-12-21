@@ -70,7 +70,10 @@ async function receiptText(dealId: string): Promise<string> {
 }
 
 /** The Result with claims `d1::req-1`, `d2::req-2` and `plain` (no deal), each claim named in `subjects` carrying that `subject_bundle` digest (Evidence Result §4.5). */
-function dealsResult(subjects: Record<string, string> = {}): Obj {
+function dealsResult(
+  subjects: Record<string, string> = {},
+  contracts: Record<string, string> = {},
+): Obj {
   const bundle = JSON.parse(data("result-root-bundle.json")) as Obj;
   bundle.extensions = {
     ...((bundle.extensions as Obj | undefined) ?? {}),
@@ -84,6 +87,8 @@ function dealsResult(subjects: Record<string, string> = {}): Obj {
   };
   for (const claim of doc.claims as Obj[]) {
     claim.id = names[claim.id as string]!;
+    const contract = contracts[claim.id as string];
+    if (contract !== undefined) claim.contract_ref = contract;
     const digest = subjects[claim.id as string];
     if (digest !== undefined)
       claim.subject_bundle = { digest_alg: "SHA-256", digest };
@@ -101,8 +106,9 @@ async function draw(
   subjects?: Record<string, string>,
   trust?: { copy: "shared" | "private" },
   guestRun?: boolean,
+  contracts?: Record<string, string>,
 ): Promise<HTMLElement> {
-  const { bundle } = await sealEvidenceBundle(dealsResult(subjects));
+  const { bundle } = await sealEvidenceBundle(dealsResult(subjects, contracts));
   const root = document.createElement("main");
   document.body.append(root);
   const registry = createPresentationRegistry();
@@ -268,6 +274,95 @@ describe("a deal line's receipt", () => {
     expect(
       claim(root, "d2::req-2").querySelector('[data-receipt="withheld"]'),
     ).not.toBeNull();
+  });
+
+  it("says a deal read from records made before deals were sealed has no receipt, in the words of Steven's ruling (2026-12-21, #2481), apart from not carried, with no control", async () => {
+    const root = await draw({
+      d1: { state: "unsealed" },
+      d2: null,
+    });
+    const line = claim(root, "d1::req-1");
+    expect(line.querySelector('[data-receipt="unsealed"]')!.textContent).toBe(
+      "No receipt: this deal was read from exchange records made before deals were sealed.",
+    );
+    expect(line.querySelector("button")).toBeNull();
+    expect(line.querySelector('[data-receipt="not-carried"]')).toBeNull();
+    expect(line.textContent).not.toContain("not carried");
+  });
+
+  it("draws the unsealed deals' claims apart from the sealed deals' under a count of deals, each deal counted once however many claims it has, and no list of ids (#2481)", async () => {
+    const apart = (root: HTMLElement): Element | null =>
+      root.querySelector('[data-section="unsealed-deals"]');
+    const both = await draw({
+      d1: { state: "unsealed" },
+      d2: { state: "unsealed" },
+    });
+    expect(apart(both)!.querySelector("h2")!.textContent).toBe(
+      "2 deals read from older exchange records, no receipt",
+    );
+    expect(
+      apart(both)!.querySelector('[data-claim-ref^="d1::"]'),
+    ).not.toBeNull();
+    expect(
+      apart(both)!.querySelector('[data-claim-ref^="d2::"]'),
+    ).not.toBeNull();
+    // the heading says it once: the sentence is on each claim line, not on a list of ids
+    expect(apart(both)!.querySelector("ul.unsealed-deals")).toBeNull();
+
+    // the sealed deals' claims stay outside, drawn before the unsealed section
+    const mixed = await draw({
+      d1: { state: "unsealed" },
+      d2: null,
+    });
+    const section = apart(mixed)!;
+    expect(section.querySelector("h2")!.textContent).toBe(
+      "1 deal read from older exchange records, no receipt",
+    );
+    expect(section.querySelector('[data-claim-ref^="d1::"]')).not.toBeNull();
+    expect(section.querySelector('[data-claim-ref^="d2::"]')).toBeNull();
+    const sealedClaim = claim(mixed, "d2::req-2");
+    expect(section.contains(sealedClaim)).toBe(false);
+    expect(
+      sealedClaim.compareDocumentPosition(section) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // three claims filed under one unsealed deal count as one deal
+    const same = await draw({ x: { state: "unsealed" } }, true, {
+      "d1::req-1": "x",
+      "d2::req-2": "x",
+      plain: "x",
+    });
+    expect(apart(same)!.querySelector("h2")!.textContent).toBe(
+      "1 deal read from older exchange records, no receipt",
+    );
+  });
+
+  it("keeps each contract's heading when the split leaves one contract in each part (module spec section 2)", async () => {
+    const root = await draw(
+      { d1: { state: "unsealed" }, d2: null },
+      true,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { "d1::req-1": "ec:a@1", "d2::req-2": "ec:b@1", plain: "ec:b@1" },
+    );
+    const section = root.querySelector('[data-section="unsealed-deals"]')!;
+    expect(section.querySelector('[data-contract="ec:a@1"]')).not.toBeNull();
+    const sealed = claim(root, "d2::req-2");
+    expect(sealed.closest('[data-contract="ec:b@1"]')).not.toBeNull();
+    expect(section.contains(sealed)).toBe(false);
+  });
+
+  it("draws no unsealed section when no deal is unsealed, and keeps a sealed deal with no entry as not carried", async () => {
+    const root = await draw({ d1: { state: "not-closed" }, d2: null });
+    expect(root.querySelector('[data-section="unsealed-deals"]')).toBeNull();
+    const missing = await draw({ d1: { state: "unsealed" } });
+    expect(
+      claim(missing, "d2::req-2").querySelector('[data-receipt="not-carried"]')!
+        .textContent,
+    ).toBe("Receipt not carried with this page.");
   });
 
   it("never shows the built-wrong line on a page whose every deal is a receipt, withheld or not closed", async () => {

@@ -55,6 +55,7 @@ const given = {
   receipts: { "deal-a": '{"r":1}' },
   receiptsWithheld: ["deal-b"],
   receiptsNotClosed: ["deal-c"],
+  receiptsUnsealed: ["deal-d"],
   receiptDeals: { "claim-1": "deal-a" },
   verifierHint: "capsulectl verify --bundle <file> </script>",
   verifyCommand: "capsulectl deal verify --bundle <file>",
@@ -75,6 +76,7 @@ describe("host page options", () => {
         "deal-a": '{"r":1}',
         "deal-b": null,
         "deal-c": { state: "not-closed" },
+        "deal-d": { state: "unsealed" },
       });
       expect(options["receiptDeals"]).toEqual({ "claim-1": "deal-a" });
       expect(options["verifierHint"]).toBe(given.verifierHint);
@@ -155,6 +157,20 @@ describe("host page options", () => {
       ["empty deal id", { receipts: { "": "{}" } }],
       ["__proto__ deal id", { receiptsWithheld: ["__proto__"] }],
       ["a deal twice", { receiptsWithheld: ["a"], receiptsNotClosed: ["a"] }],
+      [
+        "unsealed and not closed",
+        { receiptsNotClosed: ["a"], receiptsUnsealed: ["a"] },
+      ],
+      [
+        "unsealed and carried",
+        { receipts: { a: "{}" }, receiptsUnsealed: ["a"] },
+      ],
+      ["unsealed twice", { receiptsUnsealed: ["a", "a"] }],
+      ["__proto__ unsealed", { receiptsUnsealed: ["__proto__"] }],
+      [
+        "receipt deals with only a wrong state",
+        { receiptDeals: { c: "d" }, receiptsUnsealed: [""] },
+      ],
       [
         "carried and withheld",
         { receipts: { a: "{}" }, receiptsWithheld: ["a"] },

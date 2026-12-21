@@ -828,6 +828,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "generic.receipt.no_module",
   "generic.receipt.not_closed",
   "generic.receipt.withheld",
+  "generic.receipt.unsealed",
+  "generic.receipt.unsealed_group.one",
+  "generic.receipt.unsealed_group.other",
   "generic.receipt.unreadable",
   "generic.receipt.unverified",
   "generic.receipt.different",
@@ -1779,7 +1782,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
 > = Object.freeze({
   lines: "5ec67fb671225b982e3c58b1709905ab5257aed2433eadac1e41313a719e0522",
   groups: "53709b9aaf1bee2b4a1cfa13ecf79729700ada4c892503005ab7dcc52d55e0d8",
-  generic: "a679cf327b7e36171604af168d1835b89c7ed211f74af15444b9640c2126d6f3",
+  generic: "c731e2e41b86d006ab372c8588613b915bcc650f0855ae482d35faf9283e9dd4",
 });
 
 export interface Words {
