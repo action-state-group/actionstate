@@ -326,7 +326,9 @@ fn known_version<'de, D: serde::Deserializer<'de>>(d: D) -> Result<i64, D::Error
     if v == 1 || v == STATUS_VERSION {
         Ok(v)
     } else {
-        Err(serde::de::Error::custom(format!("a status value of version {v}: this reader knows versions 1 and {STATUS_VERSION}")))
+        Err(serde::de::Error::custom(format!(
+            "a status value of version {v}: this reader knows versions 1 and {STATUS_VERSION}"
+        )))
     }
 }
 
@@ -1241,7 +1243,9 @@ mod version_tests {
     fn an_unknown_status_version_is_refused() {
         for v in [0, 3, 99, -1] {
             let got = serde_json::from_value::<StatusValue>(value(v));
-            let err = got.expect_err("a version this reader does not know").to_string();
+            let err = got
+                .expect_err("a version this reader does not know")
+                .to_string();
             assert!(err.contains(&format!("version {v}")), "{err}");
         }
     }
