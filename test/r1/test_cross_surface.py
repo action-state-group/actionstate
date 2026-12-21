@@ -4,7 +4,7 @@
 The same kind of failure (a request whose input is not right) is seeded on the CLI and the MCP servers and the R1 fields of what
 each one answers are compared for equality: the real ``capsulectl`` command line (built from the capsule-evidence
 commit the CI job pins; ``CAPSULECTL`` names the binary) and the MCP servers of this repository (the goose loop, the
-tau2 airline; capsule-engine's follows its capsule-evidence pin, evidencebook#2470). The HTTP leg, the countersign router, is the follow-up of evidencebook#2469.
+tau2 airline, capsule-engine's, whose tools are plain functions so its ``mcp<2.0`` pin does not meet this job's ``mcp==2.3.0``). The HTTP leg, the countersign router, is the follow-up of evidencebook#2469.
 Each object is also validated against ``#/$defs/failure`` of the published schema, whose sha256 is pinned
 here, and the helper's fixed reasons are compared with the wording pack of that same capsulectl.
 
@@ -71,6 +71,14 @@ def goose_cli_failure() -> tuple[dict, dict]:
     return json.loads(loop_server._tool(run)()), json.loads(own.stdout.strip().splitlines()[-1])
 
 
+def engine_failure() -> dict:
+    """capsule-engine's tool answer for a bad ``until``, through the tool function the server registers."""
+    from capsule_engine.guards.history import MemoryHistory
+    from capsule_engine.mcp import tools
+
+    return tools.ledger_query(MemoryHistory([]), until="not a date")
+
+
 def tau2_failure() -> dict:
     sys.path.insert(0, str(ROOT / "examples" / "tau2-live"))
     import airline_mcp
@@ -80,10 +88,10 @@ def tau2_failure() -> dict:
 
 
 def test_the_same_failure_is_the_same_object_on_the_cli_and_every_mcp_server():
-    cli, goose, tau2 = cli_failure(), goose_failure(), tau2_failure()
+    cli, goose, tau2, engine = cli_failure(), goose_failure(), tau2_failure(), engine_failure()
     passed_on, printed = goose_cli_failure()
     assert cli["error_class"] == "invalid_input"  # the seed really is the input failure on the real CLI
-    assert r1(cli) == r1(goose) == r1(tau2)
+    assert r1(cli) == r1(goose) == r1(tau2) == r1(engine)
     assert r1(passed_on) == r1(printed)  # the same command's own object, passed on unchanged
     assert cli["available_actions"] == []  # the seed is hint-less on the real CLI, or the comparison above proves less
 
@@ -96,7 +104,7 @@ def test_each_surface_object_validates_against_the_published_schema():
     schema = json.loads(schema_path.read_text())
     failure_schema = {**schema["$defs"]["failure"], "$defs": schema["$defs"]}
     failure_schema["allOf"] = [{k: v for k, v in schema.items() if k != "$defs"}]
-    for obj in (cli_failure(), goose_failure(), goose_cli_failure()[0], tau2_failure()):
+    for obj in (cli_failure(), goose_failure(), goose_cli_failure()[0], tau2_failure(), engine_failure()):
         jsonschema.validate(obj, failure_schema)
 
 

@@ -20,11 +20,20 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    # The one Python encoder of the R1 failure object (capsule-cli-result/v1), in evidencebook (evidencebook#2430).
+    from evidencebook.failure import failure
+except ImportError as exc:  # fail at import, not in the first failed call
+    raise ImportError(
+        "capsule_engine.mcp needs evidencebook.failure (the R1 failure object): install capsule-evidencebook "
+        "from the evidencebook repository's python/ (evidencebook#2470)"
+    ) from exc
+
 from ..cli.constraints_cmd import CHECKS, DEFAULT_CAPS_FOLD_ID
 from ..cli.format import summarize_action
 from ..folds.catalog import Catalog
-from ..folds.engine import evaluate_one
-from ..folds.errors import FoldDefinitionError, FoldDeterminismError
+from ..folds.engine import _parse_timestamp, evaluate_one
+from ..folds.errors import AS_OF_REQUIRED_NOT_WALL_CLOCK, FoldDefinitionError, FoldDeterminismError
 from ..folds.loader import load_definition_file
 from ..guards import Action, GuardEngine
 from ..guards.checks.caps import cap_for, resolve_caps_minor
@@ -48,8 +57,29 @@ __all__ = [
 _DEDUPE_WINDOW_DAYS = 30  # matches GuardEngine's own default (guards/engine.py)
 
 
-def _error(reason: str, message: str) -> dict[str, Any]:
-    return {"error": {"reason": reason, "message": message}}
+def _error(cause: str, reason: str, message: str) -> dict[str, Any]:
+    """The R1 object for a failed tool call. ``cause`` (a key of ``evidencebook.failure.CAUSES``) is chosen by the
+    call site, never from ``message``; the tool's own ``reason`` and ``message`` stay under ``detail``."""
+    return failure(cause, error=message, detail={"reason": reason, "message": message})
+
+
+def _fold_error(exc: FoldDefinitionError | FoldDeterminismError) -> dict[str, Any]:
+    """A fold failure: the caller's own input (a bad definition, a missing as_of) is ``input``; a rule the ledger's
+    data broke (a float or non-numeric reduce field) is ``other``."""
+    if isinstance(exc, FoldDeterminismError) and exc.reason != AS_OF_REQUIRED_NOT_WALL_CLOCK:
+        return _error("other", exc.reason, str(exc))
+    return _error("input", exc.reason, str(exc))
+
+
+def _bad_as_of(as_of: str | None) -> dict[str, Any] | None:
+    """The input failure for an ``as_of`` the fold engine cannot parse, else ``None``."""
+    if as_of is None:
+        return None
+    try:
+        _parse_timestamp(as_of)
+    except ValueError:
+        return _error("input", "invalid_as_of", f"as_of is not an RFC 3339 time: {as_of!r}")
+    return None
 
 
 def _record_dict(record: HistoryRecord) -> dict[str, Any]:
@@ -107,11 +137,16 @@ def ledger_query(
     """The same filtered scan `capsule log` runs: every matching record, plus the
     honest total (a filtered view is never mistaken for the whole ledger) and
     the chain-gap count `capsule log`'s own footer reports."""
+    bound = None
+    if until is not None:
+        try:
+            bound = _until(until)
+        except ValueError as exc:
+            return _error("input", "invalid_until", str(exc))
     total = ledger.size()
     records = ledger.find(Query(where={"developer": agent, "operator": counterparty, "action_type": action_type},
                                 since=since))
-    if until is not None:
-        bound = _until(until)
+    if bound is not None:
         records = [r for r in records if (at := parse_instant(r.capsule.get("timestamp"))) is not None and at <= bound]
     if verdict is not None:
         records = [r for r in records if (r.capsule.get("disposition") or {}).get("verdict_class") == verdict]
@@ -169,6 +204,8 @@ def fold_get(
     invent a time anchor from the wall clock -- supply one derived from real
     data (e.g. the timestamp of the record you care about).
     """
+    if (bad := _bad_as_of(as_of)) is not None:
+        return bad
     path = Path(fold)
     try:
         if path.exists():
@@ -176,16 +213,16 @@ def fold_get(
         else:
             entry = Catalog(catalog_dir).get(fold)
             if entry is None:
-                return _error("not_found", f"no such fold {fold!r} in catalog {catalog_dir}")
+                return _error("input", "not_found", f"no such fold {fold!r} in catalog {catalog_dir}")
             definition = entry.definition
     except FoldDefinitionError as exc:
-        return _error(exc.reason, str(exc))
+        return _fold_error(exc)
 
     records = [r.capsule for r in ledger.find()]
     try:
         trace = evaluate_one(definition, records, key_value=key, as_of=as_of)
     except FoldDeterminismError as exc:
-        return _error(exc.reason, str(exc))
+        return _fold_error(exc)
 
     return {"fold_id": definition.fold_id, "key": key, **trace.to_envelope()}
 
@@ -214,6 +251,8 @@ def budget_remaining(
     ``cap_configured: false`` rather than a fabricated remaining amount --
     matching the caps check's own `n/a` result for an unconfigured class.
     """
+    if (bad := _bad_as_of(as_of)) is not None:
+        return bad
     cap_minor = cap_for(resolve_caps_minor(caps_minor), action_class)
     if cap_minor is None:
         return {
@@ -225,11 +264,14 @@ def budget_remaining(
 
     entry = Catalog(catalog_dir).get(DEFAULT_CAPS_FOLD_ID)
     if entry is None:
-        return _error("not_found", f"caps fold {DEFAULT_CAPS_FOLD_ID!r} not found in catalog {catalog_dir}")
+        return _error("other", "not_found", f"caps fold {DEFAULT_CAPS_FOLD_ID!r} not found in catalog {catalog_dir}")
 
     records = [r.capsule for r in ledger.find(Query(where={"developer": agent}))]
     resolved_as_of = as_of or datetime.now(timezone.utc).isoformat()
-    trace = evaluate_one(entry.definition, records, key_value=agent, as_of=resolved_as_of)
+    try:
+        trace = evaluate_one(entry.definition, records, key_value=agent, as_of=resolved_as_of)
+    except FoldDeterminismError as exc:
+        return _fold_error(exc)
     spent_minor = trace.result or 0
     remaining_minor = cap_minor - spent_minor
 
@@ -333,7 +375,7 @@ def decision_explain(ledger: History, *, capsule_id: str) -> dict[str, Any]:
     other reasoning to fetch."""
     record = lookup(ledger, capsule_id)
     if record is None:
-        return _error("not_found", f"no such capsule {capsule_id!r}")
+        return _error("input", "not_found", f"no such capsule {capsule_id!r}")
 
     capsule = record.capsule
     disposition = capsule.get("disposition") or {}
@@ -364,7 +406,7 @@ def record_get(ledger: History, *, capsule_id: str) -> dict[str, Any]:
     own output, unchanged."""
     record = lookup(ledger, capsule_id)
     if record is None:
-        return _error("not_found", f"no such capsule {capsule_id!r}")
+        return _error("input", "not_found", f"no such capsule {capsule_id!r}")
     return _record_dict(record)
 
 
@@ -374,7 +416,7 @@ def record_verify(ledger: History, *, capsule_id: str) -> dict[str, Any]:
     (never just a bare boolean) so a `False` always comes with a reason."""
     verified = verify_stored(ledger, capsule_id)
     if verified is None:
-        return _error("not_found", f"no such capsule {capsule_id!r}")
+        return _error("input", "not_found", f"no such capsule {capsule_id!r}")
     found_id, result = verified
     return {
         "capsule_id": found_id,

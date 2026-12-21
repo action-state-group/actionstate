@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Every failed MCP tool call answers with the R1 object (capsule-cli-result/v1), built by
+``evidencebook.failure`` and nowhere else (evidencebook#2470, #2430). ``error`` is the one-line text; the tool's own
+``reason`` and ``message`` are under ``detail``. The cause is fixed by the call site, never read from the text."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from evidencebook.failure import CAUSES, RESERVED, failure
+
+from capsule_engine.folds.errors import FoldDefinitionError, FoldDeterminismError
+from capsule_engine.mcp import tools
+
+CATALOG_DIR = Path(__file__).parent.parent / "capsule_engine" / "folds" / "catalog_defs"
+FIXTURE_LEDGER = Path(__file__).parent / "fixtures" / "sample_ledger.jsonl"
+MISSING = "deadbeef" * 8
+
+
+def r1(obj: dict) -> dict:
+    return {k: obj[k] for k in RESERVED if k in obj}
+
+
+def assert_r1(result: dict, cause: str, reason: str) -> None:
+    assert r1(result) == r1(failure(cause))
+    assert isinstance(result["error"], str) and "\n" not in result["error"]
+    assert result["detail"]["reason"] == reason
+    assert result["detail"]["message"] == result["error"]
+    assert set(result) == set(r1(result)) | {"error", "detail"}
+
+
+@pytest.fixture
+def loaded(store):
+    for line in FIXTURE_LEDGER.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            store.append(json.loads(line))
+    return store
+
+
+@pytest.mark.parametrize("until", ["not a date", "2026-02-30", "2026-13-01", ""])
+def test_a_bad_until_is_an_input_failure_not_a_raw_error(loaded, until):
+    assert_r1(tools.ledger_query(loaded, until=until), "input", "invalid_until")
+
+
+@pytest.mark.parametrize("until", ["2026-12-31", "2026-12-31T00:00:00Z", "2026-12-31T00:00:00"])
+def test_a_valid_until_is_not_a_failure(loaded, until):
+    assert "error" not in tools.ledger_query(loaded, until=until)
+
+
+def test_unknown_fold_is_an_input_failure(loaded):
+    assert_r1(tools.fold_get(loaded, CATALOG_DIR, fold="no.such.fold/1.0.0"), "input", "not_found")
+
+
+def test_unreadable_fold_definition_is_an_input_failure(loaded, tmp_path):
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("not: a fold definition\n", encoding="utf-8")
+    result = tools.fold_get(loaded, CATALOG_DIR, fold=str(bad))
+    assert result["error_class"] == "invalid_input" and result["requirement"] == "input"
+    assert result["detail"]["reason"]
+
+
+def test_a_rolling_fold_without_as_of_is_an_input_failure(loaded):
+    result = tools.fold_get(loaded, CATALOG_DIR, fold="spend.weekly/3.0.0", key="x")
+    assert_r1(result, "input", "as_of_required_not_wall_clock")
+
+
+@pytest.mark.parametrize("as_of", ["yesterday", "2026-02-30T00:00:00Z"])
+def test_a_bad_as_of_is_an_input_failure_not_a_raw_error(loaded, as_of):
+    assert_r1(tools.fold_get(loaded, CATALOG_DIR, fold="spend.weekly/3.0.0", key="x", as_of=as_of), "input", "invalid_as_of")
+    assert_r1(tools.budget_remaining(loaded, CATALOG_DIR, {"money.transfer": 100}, agent="x", as_of=as_of), "input", "invalid_as_of")
+
+
+def test_a_fold_the_ledger_data_breaks_is_other_not_input():
+    result = tools._fold_error(FoldDeterminismError("float_in_reduce_field", "a float in a reduce field"))
+    assert_r1(result, "other", "float_in_reduce_field")
+
+
+def test_a_fold_definition_error_is_input():
+    assert_r1(tools._fold_error(FoldDefinitionError("bad_thing", "it is bad")), "input", "bad_thing")
+
+
+def test_a_missing_caps_fold_is_a_server_fault_not_the_callers_input(loaded, tmp_path):
+    result = tools.budget_remaining(loaded, tmp_path, {"money.transfer": 100}, agent="x")
+    assert_r1(result, "other", "not_found")
+
+
+@pytest.mark.parametrize("tool", [tools.decision_explain, tools.record_get, tools.record_verify])
+def test_an_unknown_capsule_id_is_an_input_failure(loaded, tool):
+    assert_r1(tool(loaded, capsule_id=MISSING), "input", "not_found")
+
+
+def test_every_cause_the_tools_use_is_in_the_helper_table():
+    assert {"input", "other"} <= set(CAUSES)

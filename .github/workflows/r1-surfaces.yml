@@ -1,4 +1,4 @@
-# The same failure gives the same R1 object (capsule-cli-result/v1) on the CLI and the goose and tau2 MCP servers
+# The same failure gives the same R1 object (capsule-cli-result/v1) on the CLI and the goose, tau2 and capsule-engine MCP servers
 # (evidencebook#2430, REQUIREMENT.md R1). Builds the real capsulectl at the capsule-evidence commit below (the one
 # that prints R1, capsule-evidence#1041; bump it with the core pin) and compares what each surface answers
 # for a seeded input failure. The HTTP leg joins with evidencebook#2469.
@@ -12,6 +12,8 @@ on:
       - "python/examples/goose/ctl.py"
       - "python/examples/goose/loop_server.py"
       - "examples/tau2-live/airline_mcp.py"
+      - "engine/python/capsule_engine/mcp/**"
+      - "engine/python/pyproject.toml"
       - ".github/workflows/r1-surfaces.yml"
   push:
     branches: [main]
@@ -47,6 +49,6 @@ jobs:
           echo "CAPSULECTL=$RUNNER_TEMP/bin/capsulectl" >> "$GITHUB_ENV"
           echo "CAPSULECTL_CORE_DIR=$dir" >> "$GITHUB_ENV"
       - name: Install this checkout's evidencebook and the surfaces' dependencies
-        run: python -m pip install ./python "mcp==2.3.0" "websockets==17.4" cryptography jsonschema opentelemetry-sdk pytest
+        run: python -m pip install ./python "mcp==2.3.0" "websockets==17.4" cryptography jsonschema opentelemetry-sdk pytest ./engine/python
       - name: Same failure, same object
         run: python -m pytest -q test/r1/test_cross_surface.py python/tests/test_failure.py

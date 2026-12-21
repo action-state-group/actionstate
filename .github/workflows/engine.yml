@@ -12,7 +12,7 @@ name: engine
 on:
   push:
     branches: [main]
-    paths: ["engine/**", "vectors/engine/**", "compiler/**", "python/countersign/**", ".github/workflows/engine.yml", ".github/scripts/report-failure.sh", ".github/scripts/paths-changed.sh"]
+    paths: ["engine/**", "vectors/engine/**", "compiler/**", "python/countersign/**", "python/evidencebook/failure.py", ".github/workflows/engine.yml", ".github/scripts/report-failure.sh", ".github/scripts/paths-changed.sh"]
   pull_request:
   schedule:
     - cron: "0 8 * * *"
@@ -86,7 +86,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: install
-        run: pip install -e "./python[dev]"
+        run: pip install ../python -e "./python[dev]"
       # test_countersign_anchor.py runs the countersign module through the real
       # recompute_statement of capsule-countersign (python/countersign, moved out of
       # capsule-anchor, capsule-anchor#188); capsule-anchor, at the merge commit of its extension hook
