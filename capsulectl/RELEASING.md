@@ -110,6 +110,15 @@ the release and in CI's dry run, and it is verified like a launcher: its
    [`scripts/release-build.sh`](scripts/release-build.sh) copies as it is, so when
    capsule-viewer is bumped, compare its `standard-history-module-vX.Y.Z.tar.gz`
    sha256 with `SOURCE.txt` there and refresh the files if it differs.
+   The same pull request replaces the release-specific paragraph of the notes text
+   in [`release.yml`](../.github/workflows/release.yml) (`notes`, after the first
+   sentence): the one that starts `New since vPREV:`, where `vPREV` is the last
+   `capsulectl/v*` release. It says what a reader of the new release gains, in plain
+   words (the viewer version, what the pages now do, and for someone coming from
+   the release before `vPREV` the core and capsule-cli versions), and is written with
+   Sherlock. `notes` is a double-quoted shell string: use single quotes inside it
+   and no backticks or double quotes. Without this step the next release repeats
+   the previous one's lines.
 2. Tag that merge commit with the release's own version. At that commit,
    `go -C capsulectl list -m -f '{{.Version}}' github.com/action-state-group/capsule-evidence/capsulectl github.com/action-state-group/capsule-cli`
    prints two release tags and never a pseudo-version, and
