@@ -384,7 +384,7 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
         # band is for pages other people see (Sherlock2, capsule-viewer#713 step 8, evidencebook-skills#674, #1136).
         if d["deal"] not in sampled and (exact := _exact_amount(details)):
             row["amount"] = exact
-            del row["amount_is_floor"]
+            row.pop("amount_is_floor", None)  # a card deal without an amount has no floor flag to drop (Scenario B hand run)
         if d["deal"] in sampled:
             row["sample"] = True
         elif v5 is not None:  # a sample deal's line draws neither (the viewer refuses them there)

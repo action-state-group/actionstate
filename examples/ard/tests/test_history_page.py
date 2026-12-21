@@ -579,6 +579,18 @@ def test_the_own_page_of_scenario_bs_buyer_is_headed_with_becket_not_maya(monkey
     assert desktop_server._own()[1] == "Maya"
 
 
+def test_a_deal_whose_card_entry_has_no_amount_takes_the_exact_price_without_a_floor_flag():
+    # Scenario B hand run at 570d7ec0a: deal-6ef8c69a5c1c2871 (15.00 USD) was on the /6 card with no amount, so the row had no
+    # floor flag, and swapping in the exact price deleted the flag with ``del`` and refused the page with 'amount_is_floor'
+    bare = {k: v for k, v in deal(1, role="bought").items() if k != "amount"}
+    sealed = {bare["deal"]: {"amount": {"value": "1500", "assetCode": "USD", "assetScale": 2}}}
+    row = view([bare], listing=[live_listed(1, role="buyer")], sealed=sealed)["rows"][0]
+    assert row["amount"] == {"value": "1500", "assetCode": "USD", "assetScale": 2} and "amount_is_floor" not in row
+    # and with no exact price either, the row carries no amount at all (the viewer's amount is optional)
+    row = view([bare], listing=[live_listed(1, role="buyer")])["rows"][0]
+    assert "amount" not in row and "amount_is_floor" not in row
+
+
 def test_a_page_given_no_sealed_price_keeps_the_band_674():
     rows = view([deal(1)], listing=[live_listed(1)])["rows"]
     assert rows[0]["amount_is_floor"] is True
