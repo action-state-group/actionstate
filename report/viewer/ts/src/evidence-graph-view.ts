@@ -105,6 +105,7 @@ import { claimReasons } from "./claim-reasons.js";
 import { ChartRefusal, checkChart, type ChartDataset } from "./chart-spec.js";
 import {
   CHART_ATTRIBUTE,
+  CHART_CSS,
   renderChart,
   renderChartRefused,
   renderCharts,
@@ -7536,6 +7537,51 @@ export async function renderReceiptTechnicalDetails(
   markUncheckedCheckpoint(root, context);
 }
 
+/**
+ * Where a module's stylesheets are, for the late frame guard (#2450): the `<style>` and stylesheet `<link>` elements of the
+ * root's document and shadow tree, and the constructed sheets adopted there. Owners are held as elements, not as their
+ * CSSStyleSheet objects, which the browser replaces when the core moves the element.
+ */
+interface StyleInventory {
+  readonly owners: ReadonlySet<Element>;
+  readonly adopted: ReadonlySet<CSSStyleSheet>;
+}
+
+function styleInventory(root: HTMLElement): StyleInventory {
+  const doc = root.ownerDocument;
+  const tree = root.getRootNode() as Document | ShadowRoot;
+  const owners = new Set<Element>();
+  const adopted = new Set<CSSStyleSheet>();
+  for (const at of tree === doc ? [doc] : [doc, tree]) {
+    for (const el of at.querySelectorAll("style, link[rel~=stylesheet]"))
+      owners.add(el);
+    // jsdom has no constructed stylesheets.
+    for (const sheet of at.adoptedStyleSheets ?? []) adopted.add(sheet);
+  }
+  return { owners, adopted };
+}
+
+/** What the late guard needs of the page: whether a module's stylesheets change the held parts, and a way to drop them. */
+interface LateGuard {
+  /** True when the held parts look different with the module's stylesheets on than off, in the page as it now is. */
+  violated(): boolean;
+  /** Takes the module's stylesheets out of the page. */
+  drop(): void;
+}
+
+// The late guard's comparison (#2450): both looks are of the same final page, with the module's sheets on and off, so the
+// core's own folded, filled and opened state is in both and cancels. What the sheets lay out around the frame (the box's
+// place, the strip's gap) differs legitimately with a module's styled opening, so only the computed look, what a reader
+// sees of the words and the clipping boxes are compared.
+const sameLateLook = (on: FrameLook, off: FrameLook): boolean =>
+  on.look === off.look &&
+  (on.readable !== "no" || off.readable === "no") &&
+  on.clips.length === off.clips.length &&
+  on.offsets.length === off.offsets.length &&
+  on.offsets.every(
+    (m, i) => Math.abs(m - off.offsets[i]!) <= SIDE_MARGIN_SLACK,
+  );
+
 async function renderVerifiedContext(
   checkedContext: VerifiedBundleContext,
   root: HTMLElement,
@@ -7550,12 +7596,25 @@ async function renderVerifiedContext(
     false,
   );
   try {
-    await drawVerifiedContext(checkedContext, root, options, guestRun);
+    const late = await drawVerifiedContext(
+      checkedContext,
+      root,
+      options,
+      guestRun,
+    );
+    relabelBuilt(root);
+    // The last synchronous core write is done: a module stylesheet keyed to any state the core wrote after the frame was
+    // last checked (counts, the status line's fold, an opened record, a relabelled row) is caught here (#2450). The page
+    // is refused as the frame check refuses it: drawn again with no module, the core's words and checks below.
+    if (late?.violated() === true) {
+      late.drop();
+      await drawVerifiedContext(checkedContext, root, options, guestRun, true);
+      relabelBuilt(root);
+    }
   } catch (error) {
     restoreMark();
     throw error;
   }
-  relabelBuilt(root);
 }
 
 async function drawVerifiedContext(
@@ -7563,7 +7622,9 @@ async function drawVerifiedContext(
   root: HTMLElement,
   options: RenderEvidenceGraphOptions,
   guestRun: boolean,
-): Promise<void> {
+  /** Draw the refusal: the module is not rendered (the late frame guard found its stylesheet changed the frame, #2450). */
+  refuseModule = false,
+): Promise<LateGuard | undefined> {
   // capsulectl's report of an x-deal-v1 copy (#405 route 1): a pass is shown
   // as capsulectl's, a fail refuses the copy; a report naming another bundle
   // refuses it too (#1135, below); any other report is ignored.
@@ -7716,6 +7777,7 @@ async function drawVerifiedContext(
         model: await sectionResolution.module.buildModel(context),
       };
   }
+  if (refuseModule) refusal = "presentation-failed";
   // A receipt module that took the file and refuses it (#1135): nothing on
   // the page may say the file is unchanged or that all its checks passed.
   const moduleRefused =
@@ -8469,7 +8531,9 @@ async function drawVerifiedContext(
     root.dataset.presentationRefused = refused.map((r) => r.id).join(" ");
   else delete root.dataset.presentationRefused;
   let chrome: string | undefined;
-  if (selected !== undefined) {
+  // Every stylesheet in the page before a module renders: what is new by the time the page settles is the module's.
+  const stylesBefore = styleInventory(root);
+  if (selected !== undefined && !refuseModule) {
     const host: WordedHost = {
       L0: regions.L0,
       L1: regions.L1,
@@ -8597,13 +8661,13 @@ async function drawVerifiedContext(
   // reach (#125). jsdom lays nothing out, so there the checks above are the
   // last.
   const view = root.ownerDocument.defaultView;
-  if (
+  const watchLate =
     refusal === undefined &&
     (selected !== undefined || section !== undefined) &&
     root.isConnected &&
     view !== null &&
-    !view.navigator.userAgent.includes("jsdom")
-  ) {
+    !view.navigator.userAgent.includes("jsdom");
+  if (watchLate) {
     await settled(view);
     try {
       assertFrameIntact();
@@ -8615,6 +8679,21 @@ async function drawVerifiedContext(
       drawFrame();
     }
   }
+  // The stylesheets the module added by now, for the late guard (the core's own chart styles, cloned into the slots while
+  // the module rendered, are the core's). Held as owners, so a sheet the browser makes anew when the core moves one is found.
+  const stylesAfter = watchLate ? styleInventory(root) : undefined;
+  const moduleOwners =
+    stylesAfter === undefined
+      ? []
+      : [...stylesAfter.owners].filter(
+          (el) => !stylesBefore.owners.has(el) && el.textContent !== CHART_CSS,
+        );
+  const moduleAdopted =
+    stylesAfter === undefined
+      ? []
+      : [...stylesAfter.adopted].filter(
+          (sheet) => !stylesBefore.adopted.has(sheet),
+        );
   // The modules have drawn their cards (or none, on a refusal): a calendar
   // case link with no card points at its record, or is plain text (#942).
   settleCaseLinks(root);
@@ -9004,6 +9083,49 @@ async function drawVerifiedContext(
   }
   // A page opened at a record's address shows that record.
   revealRecordsByHash(root.ownerDocument);
+  if (
+    refusal !== undefined ||
+    frame === undefined ||
+    (moduleOwners.length === 0 && moduleAdopted.length === 0)
+  )
+    return undefined;
+  const held = frame.held;
+  // The sheets that apply now: a link that loaded since the page settled, or an element the core moved, has its own.
+  const applying = (): CSSStyleSheet[] => [
+    ...moduleOwners.flatMap((el) => {
+      const sheet = (el as HTMLStyleElement | HTMLLinkElement).sheet;
+      return sheet === null || sheet === undefined ? [] : [sheet];
+    }),
+    ...moduleAdopted,
+  ];
+  return {
+    violated(): boolean {
+      const sheets = applying();
+      if (sheets.length === 0) return false;
+      const chromed = root.classList.contains("cv-shell-chrome");
+      const on = looks(held, chromed);
+      const was = sheets.map((sheet) => sheet.disabled);
+      for (const sheet of sheets) sheet.disabled = true;
+      let off: FrameLook;
+      try {
+        off = looks(held, chromed);
+      } finally {
+        sheets.forEach((sheet, i) => {
+          sheet.disabled = was[i]!;
+        });
+      }
+      return !sameLateLook(on, off);
+    },
+    drop(): void {
+      for (const el of moduleOwners) el.remove();
+      const doc = root.ownerDocument;
+      const tree = root.getRootNode() as Document | ShadowRoot;
+      for (const at of tree === doc ? [doc] : [doc, tree])
+        at.adoptedStyleSheets = at.adoptedStyleSheets.filter(
+          (sheet) => !moduleAdopted.includes(sheet),
+        );
+    },
+  };
 }
 
 // "Cited by" (capsule-viewer#83): each record a number on the page counts
