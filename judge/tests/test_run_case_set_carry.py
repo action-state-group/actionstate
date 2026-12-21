@@ -42,10 +42,12 @@ if argv[:3] == ["book", "result", "build"]:
 elif argv[:1] == ["disclose"]:
     sizes = json.loads(os.environ["FAKE_SIZES"])
     disclosures, payloads = {}, {}
+    shared = [c for c in os.environ.get("FAKE_SHARED", "").split(",") if c]
     for case, n in sizes.items():
-        digest = case * 32
-        disclosures["rec-" + case] = {"agent_input": {"record_type": "case_bundle", "payload_commitments": [digest]}}
-        if "rec-" + case not in withheld:
+        record = "rec-shared" if case in shared else "rec-" + case
+        digest = (shared[0] if case in shared else case) * 32
+        disclosures[record] = {"agent_input": {"record_type": "case_bundle", "payload_commitments": [digest]}}
+        if record not in withheld:
             payloads[digest] = base64.urlsafe_b64encode(os.urandom(n)).decode().rstrip("=")
     open(opts["--out"], "w").write(json.dumps({"disclosures": disclosures, "extensions": {"evidencebook/payloads": payloads}}))
 elif argv[:1] == ["verify"]:
@@ -130,6 +132,18 @@ class CarryExamples(unittest.TestCase):
                          [{"rule": "rB", "verdict": "not_met"}, {"rule": "rA", "verdict": "met"}])
         self.assertEqual(len(self.disclose_calls()), 4, "measure, base, first build, budgeted build")
         self.assertEqual(self.out.stat().st_size, 500 + 1334)
+
+    def test_a_record_two_cases_share_is_charged_to_each_whole(self):
+        # c1 and c2 hold one 1334-byte record: carried alone, either brings all of it, so with a base of 500 and a
+        # limit of 1800 neither fits (1834), and the page is built with no example rather than refused over it.
+        self.result.write_text(json.dumps({"view": {"title": "T"}, "claims": [
+            {"id": "c1::rA", "verdict": "not_met", "evidence": [{"digest": "rec-shared"}, {"digest": "set-1"}]},
+            {"id": "c2::rA", "verdict": "met", "evidence": [{"digest": "rec-shared"}, {"digest": "set-1"}]}]}))
+        env = {"FAKE_SHARED": "c1,c2", "FAKE_SIZES": json.dumps({"c1": 1000, "c2": 1000})}
+        with mock.patch.dict(os.environ, env), mock.patch.object(run_case_set, "PAGE_LIMIT_BYTES", 1800):
+            log = self.publish()
+        self.assertEqual(log["carried"], [])
+        self.assertEqual(self.out.stat().st_size, 500)
 
     def test_a_page_that_stays_over_the_limit_is_not_handed_over(self):
         with mock.patch.dict(os.environ, {"FAKE_FIXED": "5000"}), \
