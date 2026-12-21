@@ -1,0 +1,3 @@
+### Added: executable fixtures for the otel seeds of the agent-recovery eval (R4.4)
+
+- `test/recovery-eval/fixtures/otel/` gives each of the ten `otel` seeds a fixture that drives the released `capsule-evidence[otel]` package: `capsule-evidence verify --store`, the skill's sealing script (`seal-export`, option 2) and its step 4 check (`check-ledger`); `selftest.py --only otel` reproduces all ten (evidencebook#2428, capsule-evidence#1047). The seeds' surface was `capsule-emit otel verify --pair`, which the released package does not have, so the seed text is rewritten around what the product really prints (the venv: `uv venv ~/.cache/eb-recovery-eval-otel-venv && uv pip install --python <it>/bin/python "capsule-evidence[otel]"`).
