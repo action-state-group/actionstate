@@ -69,8 +69,9 @@ func (s *dealSession) v1Listings(ctx context.Context, p cli.Profile, in *dealLis
 		return nil, err
 	}
 	out := make([]dealListing, 0, len(ids))
+	journal := &journalCounts{}
 	for _, id := range ids {
-		l, ok, err := s.v1ListingOf(ctx, p, id, books, in, named)
+		l, ok, err := s.v1ListingOf(ctx, p, id, books, in, named, journal)
 		if err != nil {
 			return nil, err
 		}
@@ -87,7 +88,7 @@ func (s *dealSession) v1Listings(ctx context.Context, p cli.Profile, in *dealLis
 // and for --json the version, side, role, counterparty key and the offer's
 // summary. books are the shelf's logs that hold records. ok is false for a
 // deal with no record in in, when in is set; its state is not computed.
-func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID string, books []string, in *dealListBounds, named bool) (_ dealListing, ok bool, err error) {
+func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID string, books []string, in *dealListBounds, named bool, journal *journalCounts) (_ dealListing, ok bool, err error) {
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil {
 		return dealListing{}, false, err
@@ -131,12 +132,16 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 			l.OwnLegs = &legs
 		}
 	}
-	if named {
-		notes, err := s.v1Notes(ctx, dealID)
+	if named || in != nil {
+		// A range sees a note's time in both outputs, so the plain and the
+		// --json listing hold the same deals; only --json shows the notes.
+		notes, err := s.v1Notes(ctx, dealID, journal)
 		if err != nil {
 			return dealListing{}, false, fmt.Errorf("deal %s: %w", dealID, err)
 		}
-		l.Notes = &notes
+		if named {
+			l.Notes = &notes
+		}
 		for _, n := range notes {
 			if n.At != "" {
 				l.times = append(l.times, n.At)
@@ -461,12 +466,17 @@ type v1Note struct {
 }
 
 // v1Notes are the deal's sealed notes, in step order: the steps of a kind
-// `deal note` seals whose record the journal holds, so a step a stopped run
-// stored and did not append is not listed. It writes nothing (StoredSteps,
-// never Steps, which appends such a record; ExistingJournalView, which
-// creates no journal) and tolerates a local form this command line did not
-// write: the note is listed without its time.
-func (s *dealSession) v1Notes(ctx context.Context, dealID string) ([]v1Note, error) {
+// `deal note` seals whose own record the journal holds, so a step a stopped
+// run stored and did not append is not listed. A digest may stand in the
+// journal more than once (two identical steps of one second), so each step
+// takes the next place of its digest in step order, as Store.heldSteps does:
+// of k identical steps and j journal records of that digest, the first
+// min(k, j) are held. It writes nothing (StoredSteps, never Steps, which
+// appends such a record; ExistingJournalView, which creates no journal) and
+// tolerates a local form this command line did not write: the note is listed
+// without its time, and a time that is not RFC 3339 is left out, never
+// echoed.
+func (s *dealSession) v1Notes(ctx context.Context, dealID string, journal *journalCounts) ([]v1Note, error) {
 	out := []v1Note{}
 	st, err := s.dealStore(ctx)
 	if err != nil {
@@ -476,48 +486,64 @@ func (s *dealSession) v1Notes(ctx context.Context, dealID string) ([]v1Note, err
 	if err != nil {
 		return nil, libErr(err)
 	}
-	var held map[string]bool
+	left, err := journal.copy(ctx, s)
+	if err != nil {
+		return nil, err
+	}
 	for _, step := range steps {
-		if !v1NoteKinds[step.Kind] {
+		// Every step takes its place of its digest, typed or not.
+		if left[step.Digest] == 0 {
 			continue
 		}
-		if held == nil {
-			if held, err = s.journalDigests(ctx); err != nil {
-				return nil, err
-			}
-		}
-		if !held[step.Digest] {
+		left[step.Digest]--
+		if !v1NoteKinds[step.Kind] {
 			continue
 		}
 		n := v1Note{N: step.N, Kind: step.Kind, RecordDigest: step.Digest}
 		var ev dealEvent
 		if json.Unmarshal(step.Local, &ev) == nil {
-			n.At = ev.At
+			if _, err := time.Parse(time.RFC3339, ev.At); err == nil {
+				n.At = ev.At
+			}
 		}
 		out = append(out, n)
 	}
 	return out, nil
 }
 
-// journalDigests are the payload commitments of the shelf's journal, none
-// when it has no journal. It never creates one.
-func (s *dealSession) journalDigests(ctx context.Context) (map[string]bool, error) {
-	held := map[string]bool{}
-	journal, err := s.shelf.ExistingJournalView(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if journal == nil {
-		return held, nil
-	}
-	records, err := journal.Query(ctx, evidencebook.Filter{})
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range records {
-		for _, d := range r.Header.PayloadCommitments {
-			held[d] = true
+// journalCounts is how many times each digest stands as a payload
+// commitment in the shelf's journal, read once for a whole listing and none
+// when there is no journal.
+type journalCounts struct {
+	read   bool
+	counts map[string]int
+}
+
+// copy is the counts, for one deal's matching to use up. It never creates a
+// journal.
+func (j *journalCounts) copy(ctx context.Context, s *dealSession) (map[string]int, error) {
+	if !j.read {
+		j.counts = map[string]int{}
+		view, err := s.shelf.ExistingJournalView(ctx)
+		if err != nil {
+			return nil, err
 		}
+		if view != nil {
+			records, err := view.Query(ctx, evidencebook.Filter{})
+			if err != nil {
+				return nil, err
+			}
+			for _, r := range records {
+				for _, d := range r.Header.PayloadCommitments {
+					j.counts[d]++
+				}
+			}
+		}
+		j.read = true
 	}
-	return held, nil
+	out := make(map[string]int, len(j.counts))
+	for d, n := range j.counts {
+		out[d] = n
+	}
+	return out, nil
 }

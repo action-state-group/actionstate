@@ -147,3 +147,45 @@ func TestAV1ListNotesStayInTheDealsOfTheListing(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(raw), "record_digest", "the deals of the range carry their notes")
 }
+
+// Two identical notes of one second share a digest, and the journal holds it
+// twice: both are listed, each taking its own place of the digest.
+func TestAV1ListTwoIdenticalNotesAreBothListed(t *testing.T) {
+	h := openedV1(t)
+	for range 2 {
+		note(t, h.dealID, "message", `{"from":"counterparty","text":"same"}`)
+	}
+	deals, _ := v1List(t)
+	got := notesOf(t, deals[h.dealID])
+	require.Len(t, got, 3)
+	assert.Equal(t, "message", got[1]["kind"])
+	assert.Equal(t, "message", got[2]["kind"])
+}
+
+// A note's time is shown only when it is RFC 3339: a local form some other
+// program wrote with another value is left out and never echoed.
+func TestAV1ListNoteTimeIsNeverEchoedUnlessATime(t *testing.T) {
+	h := openedV1(t)
+	note(t, h.dealID, "message", `{"from":"counterparty","text":"hello"}`)
+	_, err := openWritableDB(t).Exec(`UPDATE deal_v1_events SET local=json_set(local,'$.at','secret-token-123') WHERE deal_id=? AND kind='message'`, h.dealID)
+	require.NoError(t, err)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "list", "--json")
+	require.NoError(t, err, out)
+	assert.NotContains(t, out, "secret-token-123")
+	deals, _ := v1List(t)
+	got := notesOf(t, deals[h.dealID])
+	require.Len(t, got, 2)
+	assert.NotContains(t, got[1], "at")
+}
+
+// The plain listing and --json hold the same deals in a range: a deal whose
+// only record in it is a note is listed in both.
+func TestAV1ListRangeIsTheSameInPlainAndJSON(t *testing.T) {
+	h := openedV1(t)
+	note(t, h.dealID, "message", `{"from":"counterparty","text":"later"}`)
+	_, err := openWritableDB(t).Exec(`UPDATE deal_v1_events SET local=json_set(local,'$.at','2099-10-06T12:00:00Z') WHERE deal_id=? AND kind='message'`, h.dealID)
+	require.NoError(t, err)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "list", "--since", "2099-10-06T00:00:00Z")
+	require.NoError(t, err, out)
+	assert.Contains(t, out, h.dealID)
+}
