@@ -1,0 +1,3 @@
+### Added: executable fixtures for the mesh-capsules-plugin recovery seeds (R4.4)
+
+- `test/recovery-eval/fixtures/mesh-capsules-plugin/` holds one fixture for each of the product's 10 seeds (evidencebook#2498). Each starts from the plugin's real payer bundle, which `capsulectl-book verify` reports as exit 3, INCOMPLETE, with only `interval_coverage` `selection_not_checkable` and `witness_receipt_absent` (a node with no witness set names none), injects one failure into a copy, and grades recovery by the bundle bytes and the product's own exit code, verdict and findings equalling that pristine state. The seeds' texts now name the failures `capsulectl-book verify` really prints.
