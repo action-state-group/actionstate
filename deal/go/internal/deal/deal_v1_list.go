@@ -486,16 +486,17 @@ func (s *dealSession) v1Notes(ctx context.Context, dealID string, journal *journ
 	if err != nil {
 		return nil, libErr(err)
 	}
-	left, err := journal.copy(ctx, s)
+	held, err := journal.counts(ctx, s)
 	if err != nil {
 		return nil, err
 	}
+	used := map[string]int{}
 	for _, step := range steps {
 		// Every step takes its place of its digest, typed or not.
-		if left[step.Digest] == 0 {
+		if used[step.Digest] >= held[step.Digest] {
 			continue
 		}
-		left[step.Digest]--
+		used[step.Digest]++
 		if !v1NoteKinds[step.Kind] {
 			continue
 		}
@@ -513,37 +514,34 @@ func (s *dealSession) v1Notes(ctx context.Context, dealID string, journal *journ
 
 // journalCounts is how many times each digest stands as a payload
 // commitment in the shelf's journal, read once for a whole listing and none
-// when there is no journal.
+// when there is no journal. The map is shared and never changed after it is
+// read: each deal counts the places it has taken itself.
 type journalCounts struct {
-	read   bool
-	counts map[string]int
+	read bool
+	by   map[string]int
 }
 
-// copy is the counts, for one deal's matching to use up. It never creates a
-// journal.
-func (j *journalCounts) copy(ctx context.Context, s *dealSession) (map[string]int, error) {
-	if !j.read {
-		j.counts = map[string]int{}
-		view, err := s.shelf.ExistingJournalView(ctx)
+// counts reads the journal's counts on first use. It never creates a journal.
+func (j *journalCounts) counts(ctx context.Context, s *dealSession) (map[string]int, error) {
+	if j.read {
+		return j.by, nil
+	}
+	by := map[string]int{}
+	view, err := s.shelf.ExistingJournalView(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if view != nil {
+		records, err := view.Query(ctx, evidencebook.Filter{})
 		if err != nil {
 			return nil, err
 		}
-		if view != nil {
-			records, err := view.Query(ctx, evidencebook.Filter{})
-			if err != nil {
-				return nil, err
-			}
-			for _, r := range records {
-				for _, d := range r.Header.PayloadCommitments {
-					j.counts[d]++
-				}
+		for _, r := range records {
+			for _, d := range r.Header.PayloadCommitments {
+				by[d]++
 			}
 		}
-		j.read = true
 	}
-	out := make(map[string]int, len(j.counts))
-	for d, n := range j.counts {
-		out[d] = n
-	}
-	return out, nil
+	j.by, j.read = by, true
+	return by, nil
 }

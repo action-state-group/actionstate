@@ -189,3 +189,23 @@ func TestAV1ListRangeIsTheSameInPlainAndJSON(t *testing.T) {
 	require.NoError(t, err, out)
 	assert.Contains(t, out, h.dealID)
 }
+
+// Two steps that share a digest take the journal's places of it in step
+// order: with one record held, only the first is sealed and listed (a boolean
+// "held" would list both).
+func TestAV1ListSharedDigestTakesTheJournalsPlacesInOrder(t *testing.T) {
+	h := openedV1(t)
+	note(t, h.dealID, "message", `{"from":"counterparty","text":"first"}`)
+	note(t, h.dealID, "message", `{"from":"counterparty","text":"second"}`)
+	deals, _ := v1List(t)
+	got := notesOf(t, deals[h.dealID])
+	require.Len(t, got, 3)
+	_, err := openWritableDB(t).Exec(`UPDATE deal_v1_events SET record_digest=? WHERE deal_id=? AND n=?`, got[1]["record_digest"], h.dealID, got[2]["n"])
+	require.NoError(t, err)
+
+	deals, _ = v1List(t)
+	got = notesOf(t, deals[h.dealID])
+	require.Len(t, got, 2, "the journal holds the digest once")
+	assert.Equal(t, "intent", got[0]["kind"])
+	assert.Equal(t, "message", got[1]["kind"])
+}
