@@ -165,22 +165,22 @@ describe("a /5 card on the shaped-input page", () => {
     expect(p.querySelectorAll('[data-history="row"]')).toHaveLength(17);
   });
 
-  it("hides the figure beside sample deals, split out or not", () => {
+  it("draws the file's figure beside sample deals, split out or not: samples are labelled, not subtracted (#2422 H4)", () => {
     const split: Json = standardPage("v5-shop-counted-shared");
     split["sample"] = 2;
     split["sample_outcomes"] = { held: 2, did_not_hold: 0, undecided: 0 };
     const d2 = document.createElement("div");
     expect(renderHistoryView(split, d2)).toBe(true);
-    expect(d2.querySelector('[data-history="shop-preauth"]')).toBeNull();
+    expect(d2.querySelector('[data-history="shop-preauth"]')).not.toBeNull();
 
     const input: Json = standardPage("v5-shop-counted-shared");
     input["sample"] = 3;
     const div = document.createElement("div");
     expect(renderHistoryView(input, div)).toBe(true);
-    expect(div.querySelector('[data-history="shop-preauth"]')).toBeNull();
+    expect(div.querySelector('[data-history="shop-preauth"]')).not.toBeNull();
     expect(
       squash(div.querySelector('[data-history="top-line"]')?.textContent),
-    ).toContain("Outcome counts not shown");
+    ).toMatch(/deals? (in the window )?met /u);
   });
 
   it("an empty /5 window reads 'No deals in the window.', not 'No deals yet.', with the figure at 0", () => {

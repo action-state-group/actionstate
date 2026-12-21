@@ -184,15 +184,15 @@ describe.skipIf(executablePath === undefined)(
     // and, where the card has sample deals, the sample tile.
     for (const [name, must] of [
       ["card-yours", ['[data-history="top-line"]']],
-      ["card-theirs", ['[data-history="top-line"]', '[data-tile="sample"]']],
+      ["card-theirs", ['[data-history="top-line"]', '[data-history="sample"]']],
       // #597: the holder's own card with sample deals, with and without their outcome split.
       [
         "card-yours-sample",
-        ['[data-history="top-line"]', '[data-tile="sample"]'],
+        ['[data-history="top-line"]', '[data-history="sample"]'],
       ],
       [
         "card-yours-sample-unsplit",
-        ['[data-history="top-line"]', '[data-tile="sample"]'],
+        ['[data-history="top-line"]', '[data-history="sample"]'],
       ],
     ] as const)
       it(`V1: ${name} shows ${must.join(" and ")} on the first 393x852 screen`, async () => {
@@ -213,7 +213,7 @@ describe.skipIf(executablePath === undefined)(
 
     // V1 and V9 in owner mode (#597), read from the page the reader sees at 393 px: the headline and the tiles use
     // the same outcome words and the same real-deal counts, and the sample deals are in the sample tile alone.
-    it("V1/V9 owner mode: with the sample split, the headline and tiles agree on real deals and the sample tile holds the rest", async () => {
+    it("H5 owner mode: with the sample split, the headline and tiles are the file's totals and one labelled line says how many are sample data", async () => {
       const url = write(
         "v9-owner.html",
         scriptedPage(iife, cases["card-yours-sample"]),
@@ -225,19 +225,22 @@ describe.skipIf(executablePath === undefined)(
       await page.goto(url);
       await page.waitForSelector('[data-history="footer"]');
       expect(await page.textContent('[data-history="top-line"]')).toContain(
-        "8 deals, 3 not met, 4 not final yet",
+        "1 of 11 counted deals met their terms, 5 not met, 5 not final yet.",
       );
       const tile = async (k: string) =>
         (await page.textContent(`[data-tile="${k}"]`)) ?? "";
-      expect(await tile("counted")).toBe("8Deals counted");
-      expect(await tile("did_not_hold")).toBe("3Not met");
+      expect(await tile("counted")).toBe("11Deals counted");
+      expect(await tile("did_not_hold")).toBe("5Not met");
       expect(await tile("held")).toBe("1Met");
-      expect(await tile("undecided")).toBe("4Not final yet");
-      expect(await tile("sample")).toBe("3Sample deals, not counted above");
+      expect(await tile("undecided")).toBe("5Not final yet");
+      expect(await page.locator('[data-tile="sample"]').count()).toBe(0);
+      expect(await page.textContent('[data-history="sample"]')).toBe(
+        "3 of these 11 deals are sample data. The signed file does not mark which.",
+      );
       await context.close();
     });
 
-    it("V1/V9 owner mode: without the split, no outcome split is drawn, in the headline or the tiles", async () => {
+    it("H4 owner mode: with a bare sample count the totals are still the file's and the line draws no number", async () => {
       const url = write(
         "v9-owner-unsplit.html",
         scriptedPage(iife, cases["card-yours-sample-unsplit"]),
@@ -249,10 +252,13 @@ describe.skipIf(executablePath === undefined)(
       await page.goto(url);
       await page.waitForSelector('[data-history="footer"]');
       expect(await page.textContent('[data-history="top-line"]')).toBe(
-        "Outcome counts not shown: this history includes sample deals.",
+        "1 of 11 counted deals met their terms, 5 not met, 5 not final yet.",
       );
-      expect(await page.locator('[data-tile="did_not_hold"]').count()).toBe(0);
-      expect(await page.locator('[data-tile="sample"]').count()).toBe(1);
+      expect(await page.locator('[data-tile="did_not_hold"]').count()).toBe(1);
+      expect(await page.locator('[data-tile="sample"]').count()).toBe(0);
+      expect(await page.textContent('[data-history="sample"]')).toBe(
+        "This history may include sample data. The signed file does not mark which deals.",
+      );
       await context.close();
     });
 
@@ -760,35 +766,14 @@ describe.skipIf(executablePath === undefined)(
         }
         await context.close();
       });
-      it("a received card draws one line above the sample deals tile, 393 px (#1393)", async () => {
-        // The line above the tile: the grid's 1 px gap under other tiles, or its outer border when the tile is alone.
-        const lines = async (name: string) => {
+      it("a received card draws the sample line and the persistent label, and no sample tile, 393 px (#2422 H4)", async () => {
+        for (const name of ["card-theirs", "card-theirs-sample-unsplit"]) {
           const { page, context } = await received(name, 393);
-          const seen = await page
-            .locator("[data-tile=sample]")
-            .evaluate((tile) => {
-              const grid = tile.parentElement!;
-              const before = tile.previousElementSibling;
-              return {
-                own: getComputedStyle(tile).borderTopWidth,
-                outer: getComputedStyle(grid).borderTopWidth,
-                gap:
-                  before === null
-                    ? null
-                    : tile.getBoundingClientRect().top -
-                      before.getBoundingClientRect().bottom,
-                fill: getComputedStyle(grid).backgroundColor,
-              };
-            });
+          expect(await page.locator("[data-tile=sample]").count()).toBe(0);
+          expect(await page.locator('[data-history="sample"]').count()).toBe(1);
+          expect(await page.locator('[data-stamp="sample"]').count()).toBe(1);
           await context.close();
-          return seen;
-        };
-        const alone = await lines("card-theirs-sample-unsplit");
-        expect(alone).toMatchObject({ own: "0px", outer: "1px", gap: null });
-        const under = await lines("card-theirs");
-        expect(under.own).toBe("0px");
-        expect(under.gap).toBeCloseTo(1, 0);
-        expect(under.fill).not.toBe("rgba(0, 0, 0, 0)");
+        }
       });
       it("the opened lines say the words the issue and the rulings give", async () => {
         const { page, context } = await ownerPage("owner-deals-v5", 393);

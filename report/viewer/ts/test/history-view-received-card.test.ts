@@ -228,12 +228,14 @@ describe("the builder's input path draws a received card with no name too (#707)
     expect(failed.textContent).not.toContain("Signed by key");
   });
 
-  it("a named card keeps its name and draws no signer line; the holder's own page is always named", () => {
+  it("a named card keeps its name and its key line says the name is the page's own record; the holder's own page is always named", () => {
     const named = draw(input({ name: "Alder Print Co." }));
     expect(named.querySelector("h1")?.textContent).toBe(
       "History · Alder Print Co.",
     );
-    expect(named.querySelector('[data-history="signer"]')).toBeNull();
+    expect(named.querySelector('[data-history="signer"]')?.textContent).toMatch(
+      /^Signed by key \S+\. The signed card does not carry the name Alder Print Co\.; that comes from this page's own record\.$/u,
+    );
     const own = input({});
     own["reader"] = "owner";
     own["audience"] = { kind: "private" };

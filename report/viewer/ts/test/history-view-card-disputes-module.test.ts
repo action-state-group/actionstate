@@ -11,6 +11,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as browser from "../src/browser.js";
 import { KESTREL } from "./history-view-card-disputes-input.js";
 
+const SEP =
+  " These are separate tallies in the signed file: one deal can carry several disputes, and this page does not match disputes to deals.";
+
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const here = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(here, "..", "..", "tests", "testdata", "standard-history");
@@ -50,7 +53,8 @@ describe("the module page's received disputes (#900)", () => {
   it("Kestrel's card, verified here, says it was ruled against, naming no one (the sealed card names no holder)", async () => {
     const p = await open(readJson(KESTREL));
     expect(line(p)).toBe(
-      "Disputes received from other parties, across all counted deals: 1 (1 ruled against them).",
+      "Disputes received from other parties, across all counted deals: 1 (1 ruled against them)." +
+        SEP,
     );
     // the counts in Steven's words, as on the builder's card page (u704, #937); no sample split is said here
     expect(
@@ -58,13 +62,14 @@ describe("the module page's received disputes (#900)", () => {
         .querySelector('[data-history="top-line"]')
         ?.textContent?.replace(/\s+/gu, " ")
         .trim(),
-    ).toBe("11 deals, 1 didn't go as agreed");
+    ).toBe("10 of 11 counted deals met their terms, 1 didn't go as agreed.");
   });
 
   it("a card with one open received dispute says it is still open", async () => {
     const p = await open(readJson(join(DATA, "person-shared.bundle.json")));
     expect(line(p)).toBe(
-      "Disputes received from other parties, across all counted deals: 1 (1 still open).",
+      "Disputes received from other parties, across all counted deals: 1 (1 still open)." +
+        SEP,
     );
   });
 
@@ -86,7 +91,7 @@ describe("the module page's received disputes (#900)", () => {
     const p = await open(b);
     // the card's own counts are drawn (not the failed page, which also has a top line)
     expect(p.querySelector('[data-history="top-line"]')?.textContent).toContain(
-      "5 deals",
+      "of 5 counted deals",
     );
     expect(line(p)).toBeUndefined();
     expect(p.textContent).not.toMatch(/disputes received/iu);

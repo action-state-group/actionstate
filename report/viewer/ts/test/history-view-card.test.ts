@@ -100,7 +100,7 @@ describe("the card page's object", () => {
     );
     const p = page(input);
     expect(p.querySelector('[data-history="top-line"]')?.textContent).toMatch(
-      /^\d+ deals?/u,
+      /^\d+ of \d+ counted deals? met /u,
     );
     expect(p.querySelectorAll('[data-history="row"]')).toHaveLength(0);
     expect(p.querySelector('[data-history="hero"]')?.textContent).toContain(
@@ -491,32 +491,37 @@ describe("#556 H1: X1 and V9", () => {
   it("#937: a card someone was sent says its counts in Steven's words (u704, u706); the owner's card does not", () => {
     const top = (input: unknown) =>
       page(input).querySelector('[data-history="top-line"]')?.textContent;
-    // Kestrel's 11 deals: 10 sample deals held, 1 real deal ruled against.
-    // The heading already says "Didn't go as agreed", so the line stops at the count (Sherlock2, #1488 V6, ops u389).
-    expect(top(kestrelPage())).toBe("1 deal.");
-    // The one sample deal said not to hold, so the 10 counted deals all held.
+    // Kestrel's 11 deals: 10 met, 1 did not (the signed file's own totals, #2422 H5), with the numerator and the denominator.
+    expect(top(kestrelPage())).toBe(
+      "10 of 11 counted deals met their terms, 1 didn't go as agreed.",
+    );
+    // The page's sample count and split change nothing about the headline: samples are labelled, not subtracted.
     expect(
       top({
         ...kestrelPage(),
         sample: 1,
         sample_outcomes: { held: 0, did_not_hold: 1, undecided: 0 },
       }),
-    ).toBe("10 deals.");
-    expect(top(cases["card-theirs"])).toBe("1 deal.");
+    ).toBe("10 of 11 counted deals met their terms, 1 didn't go as agreed.");
+    expect(top(cases["card-theirs"])).toBe(
+      "1 of 11 counted deals met their terms, 5 didn't go as agreed, 5 not final yet.",
+    );
+    // A thin counted history says so instead of a sweeping line (H1).
     expect(top(cases["card-theirs-v1-unwitnessed"])).toBe(
-      "5 deals, 1 didn't go as agreed, 1 not final yet",
+      "3 of 5 counted deals met their terms, 1 didn't go as agreed, 1 not final yet. Limited history: fewer than 10 counted deals.",
     );
     for (const name of ["card-yours", "card-yours-v1", "card-yours-sample"])
       expect(top(cases[name]), name).not.toMatch(/as agreed/u);
-    // The owner's all-met endings keep "met": card-yours-v1's 5 deals (3 held, 1 not, 1 undecided) with sample splits
-    // that leave only held deals counted.
-    const ownAllMet = (sample: number, held: number) => ({
+    // The owner's card says the same numerator and denominator in the tiles' words, whatever sample split the page gives.
+    const own = (sample: number, held: number) => ({
       ...(clone(cases["card-yours-v1"]) as Json),
       sample,
       sample_outcomes: { held, did_not_hold: 1, undecided: 1 },
     });
-    expect(top(ownAllMet(2, 0))).toBe("3 deals, every one was met.");
-    expect(top(ownAllMet(4, 2))).toBe("1 deal, and it was met.");
+    const expected =
+      "3 of 5 counted deals met their terms, 1 not met, 1 not final yet. Limited history: fewer than 10 counted deals.";
+    expect(top(own(2, 0))).toBe(expected);
+    expect(top(own(4, 2))).toBe(expected);
   });
 
   it('#597: a deal row never says "Not final yet"; that is a count label, and the row names why it is open', () => {
@@ -549,7 +554,7 @@ describe("#556 H1: X1 and V9", () => {
     );
   });
 
-  it("V9: with the sample deals' split, the headline and tiles count real deals; the sample tile holds the rest", () => {
+  it("H5: with the sample deals' split, the headline and tiles are the signed file's own totals; one labelled line says the file does not mark the samples", () => {
     const p = page(cases["card-theirs"]);
     const n = (k: string) =>
       p.querySelector(`[data-tile="${k}"] .cvh-tile-n`)?.textContent;
@@ -558,30 +563,36 @@ describe("#556 H1: X1 and V9", () => {
       n("held"),
       n("did_not_hold"),
       n("undecided"),
-    ]).toEqual(["1", "1", "0", "0"]);
-    expect(n("sample")).toBe("10");
-    // Nothing the headline leaves out warns about it.
-    expect(p.querySelector('[data-warning="as_offered"]')).toBeNull();
+    ]).toEqual(["11", "1", "5", "5"]);
+    expect(p.querySelector('[data-tile="sample"]')).toBeNull();
+    expect(p.querySelector('[data-history="sample"]')?.textContent).toBe(
+      "10 of these 11 deals are sample data. The signed file does not mark which.",
+    );
+    expect(p.querySelector('[data-stamp="sample"]')?.textContent).toBe(
+      "Includes sample data",
+    );
   });
 
-  it("V9: without the split, no outcome split is drawn and the page says why", () => {
+  it("H4: with a sample count and no split, the totals are still the file's and the line draws no count", () => {
     const p = page(cases["card-theirs-sample-unsplit"]);
     expect(p.querySelector('[data-history="top-line"]')?.textContent).toBe(
-      "Outcome counts not shown: this history includes sample deals.",
+      "1 of 11 counted deals met their terms, 5 didn't go as agreed, 5 not final yet.",
     );
-    expect(p.querySelector('[data-tile="counted"]')).toBeNull();
     expect(
-      p.querySelector('[data-tile="sample"] .cvh-tile-n')?.textContent,
-    ).toBe("10");
-    expect(p.textContent).not.toContain("went as agreed");
-    expect(p.querySelector('[data-warning="as_offered"]')).toBeNull();
+      p.querySelector('[data-tile="counted"] .cvh-tile-n')?.textContent,
+    ).toBe("11");
+    expect(p.querySelector('[data-history="sample"]')?.textContent).toBe(
+      "This history may include sample data. The signed file does not mark which deals.",
+    );
+    expect(p.querySelector('[data-stamp="sample"]')).not.toBeNull();
   });
 
-  it("V9: no sample deals, no sample tile; one sample deal is singular", () => {
+  it("H4: no sample input, no sample line and no label; a count above the file's total is refused with a split", () => {
     const none = clone(cases["card-theirs"]) as Json;
     delete none["sample"];
     delete none["sample_outcomes"];
-    expect(page(none).querySelector('[data-tile="sample"]')).toBeNull();
+    expect(page(none).querySelector('[data-history="sample"]')).toBeNull();
+    expect(page(none).querySelector('[data-stamp="sample"]')).toBeNull();
     expect(
       page(none).querySelector('[data-tile="counted"] .cvh-tile-n')
         ?.textContent,
@@ -589,8 +600,23 @@ describe("#556 H1: X1 and V9", () => {
     const one = clone(cases["card-theirs"]) as Json;
     one["sample"] = 1;
     one["sample_outcomes"] = { held: 0, did_not_hold: 1, undecided: 0 };
-    expect(page(one).querySelector('[data-tile="sample"]')?.textContent).toBe(
-      "1Sample deal, not counted above",
+    expect(
+      page(one).querySelector('[data-history="sample"]')?.textContent,
+    ).toBe(
+      "1 of these 11 deals is sample data. The signed file does not mark which.",
+    );
+    const over = clone(cases["card-theirs"]) as Json;
+    over["sample"] = 12;
+    over["sample_outcomes"] = { held: 2, did_not_hold: 5, undecided: 5 };
+    expect(buildHistoryView(over).ok).toBe(false);
+    // A bare count above the file's total draws no count at all.
+    const bare = clone(cases["card-theirs"]) as Json;
+    bare["sample"] = 12;
+    delete bare["sample_outcomes"];
+    expect(
+      page(bare).querySelector('[data-history="sample"]')?.textContent,
+    ).toBe(
+      "This history may include sample data. The signed file does not mark which deals.",
     );
   });
 
@@ -692,31 +718,33 @@ describe("the two perspectives", () => {
     expect(p.querySelector("h1")?.textContent).toBe(
       "History · Alder Print Co.",
     );
-    // V9: the headline counts the real deals alone; the 10 sample deals have a tile of their own. In Steven's words
-    // on a card someone was sent (u706, #937).
+    // H1 and H5: the headline is the signed file's totals with the numerator and the denominator; the sample count is one
+    // labelled line, not a tile.
     expect(p.querySelector('[data-history="top-line"]')?.textContent).toBe(
-      "1 deal.",
+      "1 of 11 counted deals met their terms, 5 didn't go as agreed, 5 not final yet.",
     );
     expect(p.textContent).toContain("As Alder Print Co. reported.");
-    expect(p.querySelector('[data-tile="sample"]')?.textContent).toBe(
-      "10Sample deals, not counted above",
-    );
+    expect(p.querySelector('[data-tile="sample"]')).toBeNull();
     expect(
       [
         ...p.querySelectorAll(
           '[data-tile]:not([data-tile="sample"]) .cvh-tile-n',
         ),
       ].map((e) => e.textContent),
-    ).toEqual(["1", "1", "0", "0"]);
+    ).toEqual(["11", "1", "5", "5"]);
     expect(p.querySelectorAll('[data-history="row"], .cvh-stamp')).toHaveLength(
       0,
     );
-    // Ethan's order of 2026-12-01: a card someone was sent wears the hero seal its counts give, and no other.
+    // Ethan's order of 2026-12-01: a card someone was sent wears the seal its counts give, and no other; H8 (#2422) draws
+    // it small, below the figures.
     expect(
       [...p.querySelectorAll("svg[data-seal]")].map((s) =>
         s.getAttribute("data-seal"),
       ),
-    ).toEqual(["done"]);
+    ).toEqual(["not_as_agreed"]);
+    expect(
+      p.querySelector('[data-history="mascot"] svg[data-seal]'),
+    ).not.toBeNull();
     expect(p.textContent).not.toMatch(/did not hold/u);
   });
 

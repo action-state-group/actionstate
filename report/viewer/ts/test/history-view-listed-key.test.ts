@@ -139,10 +139,13 @@ describe("the key line says the key is the listing's only where it was compared 
     expect(problems(historyViewHtml(upper), upper)).toEqual([]);
   });
 
-  it("draws no key line where the reader's own record names the holder", () => {
+  it("where the reader's own record names the holder, the key line says the name is that record's, not the file's (#2422 H6)", () => {
     const input = listed();
     input["holder"] = { ...(input["holder"] as Json), name: "Alder Print Co." };
-    expect(signer(input)).toBeUndefined();
+    expect(signer(input)).toMatch(
+      /^Signed by key \S+\. The signed card does not carry the name Alder Print Co\.; that comes from this page's own record\.$/u,
+    );
+    expect(signer(input)).not.toContain("listing named");
   });
 
   it("takes a product caller's words through its overlay", () => {

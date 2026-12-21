@@ -34,7 +34,7 @@ const executablePath = chromePath();
 const READ = `(() => {
   const root = document.querySelector(".cv-history");
   const out = document.querySelector(".cvh-outcome");
-  const seal = out && out.querySelector(":scope > svg");
+  const seal = out && document.querySelector(".cvh-mascot > svg");
   const stamps = [...document.querySelectorAll(".cvh-badge-item")].map((li) => { const cs = getComputedStyle(li, "::before"); return { w: parseFloat(cs.width), state: li.getAttribute("data-state"), glyph: cs.content, joined: li.classList.contains("cvh-badge-joined"), line: (() => { const a = getComputedStyle(li, "::after"); return a.display === "none" ? "none" : a.borderTopStyle; })() }; });
   const hs = getComputedStyle(document.querySelector(".cvh-header"));
   const chip = document.querySelector('[data-stamp="shared"]');
@@ -124,14 +124,18 @@ describe.skipIf(executablePath === undefined)(
             const name = file.split("/").pop()!;
             expect(r.layout, name).toBe("card");
             expect(r.bg, name).toBe("rgb(250, 249, 246)");
-            expect(r.width, name).toBeLessThanOrEqual(600);
+            // H10 (#2422): one column up to 960 px; from there the outcome card and the checks sit side by side.
+            expect(r.width, name).toBeLessThanOrEqual(
+              width >= 960 ? 1080 : 600,
+            );
             expect(r.inCard, name).toBe(true);
             const mood = expectedMood(r);
             if (mood === null) expect(r.seal, name).toBeNull();
             else {
               seals++;
               expect(r.seal?.mood, name).toBe(mood);
-              expect(r.seal?.w, name).toBe(96);
+              // H8 (#2422): the mascot is small, below the figures.
+              expect(r.seal?.w, name).toBe(44);
             }
             // At a desktop width the header is a wrapping row (title left, tags right, on one line whenever they fit: Sherlock2,
             // wrap by width, not by title length).

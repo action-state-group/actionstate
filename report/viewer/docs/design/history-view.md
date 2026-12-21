@@ -648,15 +648,28 @@ holder's own book does not carry.
 - The counts are the card's own `outcomes` tally (and `not_counted`'s
   `no_witness_time`, "waiting for a time-stamp"), never computed by the view,
   so whatever the card counts (shop_preauth purchases included, #372) is what
-  the page says, less the sample deals when the input gives their outcomes
-  (`sample_outcomes`; with sample deals and no such split the page says no
-  outcome counts), with "As <name> reported." under them. The holder's own card
-  uses the outcome words of the tiles under them ("24 deals, 0 not met, 2 not
-  final yet", "every one was met"; outcome words per #556 and #597). A card
-  someone was sent uses Steven's own count words, as the demo's chat does
-  ("1 deal, 1 didn't go as agreed", "10 deals, every one went as agreed.",
-  "1 deal, and it went as agreed."; evidencebook-skills#272 item 4, Sherlock2's
-  u704 and u706, #937).
+  the page says (#2422 H5, Sherlock's ruling, option 1: the headline and every
+  metric are the signed file's own totals, so a person and an agent reading the
+  download reach the same numbers; nothing is computed with sample deals taken
+  out). The headline names its numerator and its denominator, "1 of 11 counted
+  deals met their terms, 5 didn't go as agreed, 5 not final yet." (the holder's
+  own card says "not met"), and ends "Limited history: fewer than 10 counted
+  deals." where fewer than 10 are counted (#2422 H1; the threshold is the
+  viewer's, not the file's), with "As <name> reported." under it. The text a
+  host prints (`historyCountsLine`) keeps the older count words ("1 deal, 1
+  didn't go as agreed"; evidencebook-skills#272 item 4, Sherlock2's u704 and
+  u706, #937). A card someone was sent also says plainly that it counts
+  outcomes and roles as separate totals, so it cannot say which outcomes were as
+  a seller and which as a buyer (#2422 H2; the role by outcome split is
+  agent-action-capsule#505). Where the page's input marks sample deals
+  (`sample`, and optionally `sample_outcomes`), the page draws one persistent
+  "Includes sample data" label and one separately labelled line: "10 of these
+  11 deals are sample data. The signed file does not mark which." where the
+  input gives a valid split, and "This history may include sample data. The
+  signed file does not mark which deals." where it gives a bare count (the
+  demo cannot say the samples are still in the card's window). That line is
+  the only number the download does not hold, and `test/history-view-card-parity.test.ts`
+  recomputes every other drawn number from the downloaded card.
 - A `standard_history/5` card (SH §14, #1063) is read the same way: every deal
   in the window is counted, and the headline says "N deals in the window" (an
   empty window says "No deals in the window.", never "No deals yet.", because a
@@ -665,8 +678,7 @@ holder's own book does not carry.
   counted deals. That is how the holder's records say each deal was paid;
   nobody else checked it.", at 0 too; the holder's own page says "your
   records" in place of "the holder's records". The figure is the whole card's,
-  so it is not drawn when the page sets sample deals apart: the headline would
-  then count fewer deals than the figure does. A /5 card whose
+  so it is drawn beside sample deals too, as every figure is the file's. A /5 card whose
   `in_window.not_counted` is not 0, or that otherwise fails the card's own
   check, is refused with "its standard_history/5 card does not pass the card's
   own check", even when `verify` says VALID, because `verify` does not read the
@@ -711,10 +723,12 @@ holder's own book does not carry.
   the tally counts follows in the parentheses, only when it is not zero, the
   adverse one first: ruled against, still open, ruled for, split, no finding,
   withdrawn; with no name for the holder it says "them". The line names no deal
-  count ("of N deals"): one deal can carry several disputes. Where sample deals
-  are mixed in and not split out (the outcome counts are then not shown either),
-  the tally cannot be split from them, so the line is "Dispute counts not shown:
-  this history includes sample deals.", and only when the card counts a
+  count ("of N deals"): one deal can carry several disputes, and it ends "These
+  are separate tallies in the signed file: one deal can carry several disputes,
+  and this page does not match disputes to deals." (#2422 H3), so a count of deals
+  that met their terms and a ruling against the holder can both stand. Sample
+  deals do not change the line: it is the file's tally, drawn whole (#2422 H4,
+  samples are labelled, not subtracted), and only when the card counts a
   received dispute. A card with no received disputes, a card that did not
   verify and the holder's own page draw no line;
   on a sent card that verified, a `disputes` that is there but is not a tally
@@ -895,8 +909,8 @@ passed and that key equals the card's full signing key, the key line reads "Sign
 overlay says "ARD listing"); otherwise the key line is unchanged. The caller passes it only where the card's
 signer is the key the listing names; with only a listed name the page still draws
 "History card" where its signature check failed, `holder.name` wins wherever both are given, and the holder's own
-page refuses it. Where the card shows no outcome counts, its sample tile reads "10 Sample
-deals"; "not counted above" is said only under counts (#901). A row has no stamps: the
+page refuses it. A named card's key line says the key signed it and that the signed card does not carry the
+name, which is this page's own record (#2422 H6). Sample deals are one labelled line, not a tile (#2422 H4). A row has no stamps: the
 holder's book is not in the bundle. No sealed record names the holder
 (evidencebook#1031), so the lines that name one have nameless variants. The
 module inserts the view's stylesheet once per page; its manifest pins it

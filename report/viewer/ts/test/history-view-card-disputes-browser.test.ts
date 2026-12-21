@@ -57,7 +57,7 @@ function scriptedPage(iife: string, input: unknown): string {
 }
 
 const LINE =
-  "Disputes received from other parties, across all counted deals: 1 (1 ruled against Kestrel Print).";
+  "Disputes received from other parties, across all counted deals: 1 (1 ruled against Kestrel Print). These are separate tallies in the signed file: one deal can carry several disputes, and this page does not match disputes to deals.";
 const WIDTHS = [
   { width: 393, height: 852 },
   { width: 1280, height: 900 },
@@ -126,16 +126,18 @@ describe.skipIf(executablePath === undefined)(
         expect(await top.isVisible()).toBe(true);
         expect(
           ((await top.textContent()) ?? "").replace(/\s+/gu, " ").trim(),
-        ).toBe("1 deal.");
+        ).toBe(
+          "10 of 11 counted deals met their terms, 1 didn't go as agreed.",
+        );
         // #910: the seal's words are shown, not only read to a screen reader
         const words = page.locator('[data-history="outcome-words"]');
         expect(await words.textContent()).toBe("Didn't go as agreed");
         expect(await words.isVisible()).toBe(true);
         expect((await words.boundingBox())!.height).toBeGreaterThan(8);
-        // #911: one deal counted is "Deal counted"
+        // #911, #2422 H5: the tile reads the file's total, 11 deals, so the plural label
         expect(
           await page.textContent('[data-tile="counted"] .cvh-tile-label'),
-        ).toBe("Deal counted");
+        ).toBe("Deals counted");
         // #912: each check's name keeps to one line, never broken mid-word ("Witnesse / d" at 393)
         const lines = await page.evaluate(() =>
           [

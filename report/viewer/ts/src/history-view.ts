@@ -3120,7 +3120,6 @@ function buildCardPage(
       el(
         "section",
         { class: "cvh-outcome" },
-        parts.mood !== "" ? sealSvg(parts.mood, 96) : null,
         // The seal's words: shown on a card someone was sent, so a sighted buyer reads "Didn't go as agreed" too, not
         // only the red count (#910); the holder's own card keeps them for screen readers, as its deals page does.
         parts.moodWords !== null
@@ -3138,6 +3137,15 @@ function buildCardPage(
           ? el("p", { class: "cvh-backed" }, parts.backedBy)
           : null,
         parts.badges,
+        // H8 (#2422): the mascot is small and sits below the figures, away from the performance headline, so it cannot
+        // read as Action State endorsing what the card counts.
+        parts.mood !== ""
+          ? el(
+              "div",
+              { class: "cvh-mascot", "data-history": "mascot" },
+              sealSvg(parts.mood, 44),
+            )
+          : null,
       ),
       parts.rows,
       ...(parts.checks !== null
@@ -3272,18 +3280,11 @@ function drawCardParts(f: CardFrame): CardParts {
   const { owner, words, name, obj, extras, sample, failed } = f;
   // Whose verifier answered: the reader's own, or somebody else's report.
   const ownRun = owner || f.machine?.readersOwn === true;
-  // V9 (#556): the headline counts real deals only. The sample deals' split is the caller's statement, not the sealed
-  // card's; without it a card that holds sample deals shows no outcome split rather than a mixed one.
+  // #2422 H5 (Sherlock's ruling, option 1): the headline and every metric draw the signed file's own totals, so a
+  // person and an agent reading the download reach the same numbers. The caller's sample count and split are only
+  // labelled (one line, which says the file does not mark which deals they are); nothing is computed with them taken out.
   const sampleN = sample ?? 0;
-  const unsplit = sampleN > 0 && f.sampleSplit === undefined;
-  const real = f.sampleSplit
-    ? {
-        of: obj.outcomes.of - sampleN,
-        held: obj.outcomes.held - f.sampleSplit.held,
-        didNotHold: obj.outcomes.didNotHold - f.sampleSplit.didNotHold,
-        undecided: obj.outcomes.undecided - f.sampleSplit.undecided,
-      }
-    : obj.outcomes;
+  const real = obj.outcomes;
 
   const m = f.machine;
   const mod = f.module;
@@ -3297,21 +3298,14 @@ function drawCardParts(f: CardFrame): CardParts {
   const verdict = m?.verdict;
   const file = m?.file;
   const nameV = name === undefined ? "" : inputText("/holder/name", name);
-  // A count read from the card (less the caller's sample split, where the page states one), with its source.
+  // A count read from the card, with its source.
   const cnt = (
     k: "of" | "held" | "didNotHold" | "undecided",
     n: number,
   ): string => {
     const text = grouped(String(n));
     const ref = obj.refs?.[k];
-    if (ref === undefined) return text;
-    if (f.sampleSplit === undefined)
-      return markedDerived("grouped", [ref], text);
-    const sub =
-      k === "of"
-        ? "input:/sample"
-        : `input:/sample_outcomes/${k === "didNotHold" ? "did_not_hold" : k}`;
-    return markedDerived("grouped_minus", [ref, sub], text);
+    return ref === undefined ? text : markedDerived("grouped", [ref], text);
   };
   const shopV = (k: "shopCount" | "shopOf", n: number): string => {
     const ref = obj.refs?.[k];
@@ -3332,7 +3326,7 @@ function drawCardParts(f: CardFrame): CardParts {
   // /6 card, #1561); the holder's own page says "you" where the shared copy says "the holder", as the shop line does.
   const kindNotes = (): HistoryElement[] => {
     const k = obj.kinds;
-    if (k === undefined || sampleN > 0) return [];
+    if (k === undefined) return [];
     const line = (
       name: string,
       key: string,
@@ -3515,7 +3509,7 @@ function drawCardParts(f: CardFrame): CardParts {
           ),
           // A card someone was sent with no name to give (the sealed card names no one; a name comes only from the reader's own
           // record) says whose key signed it, "Signed by" only where the signature check passed (#707).
-          !owner && name === undefined && signerKey !== ""
+          !owner && signerKey !== ""
             ? el(
                 "span",
                 {
@@ -3526,22 +3520,31 @@ function drawCardParts(f: CardFrame): CardParts {
                     : "cvh-signer",
                   "data-history": "signer",
                 },
-                namesListing
-                  ? say(
-                      "card.module.signer.listed",
-                      {
-                        key: keyV(signerKey),
-                        name: inputText("/holder/listed_name", f.listedName),
-                      },
-                      undefined,
-                      "input:/holder/listed_key",
-                    )
-                  : say(
+                name !== undefined
+                  ? // H6 (#2422): the seller's name beside the key it is bound to, and what is not confirmed: the signed card
+                    // carries no holder name, so the name is this page's own record, never the file's.
+                    say(
                       sig === "pass"
-                        ? "card.module.signer"
-                        : "card.module.signer.named",
-                      { key: keyV(signerKey) },
-                    ),
+                        ? "card.signer.named.pass"
+                        : "card.signer.named",
+                      { key: keyV(signerKey), name: nameV },
+                    )
+                  : namesListing
+                    ? say(
+                        "card.module.signer.listed",
+                        {
+                          key: keyV(signerKey),
+                          name: inputText("/holder/listed_name", f.listedName),
+                        },
+                        undefined,
+                        "input:/holder/listed_key",
+                      )
+                    : say(
+                        sig === "pass"
+                          ? "card.module.signer"
+                          : "card.module.signer.named",
+                        { key: keyV(signerKey) },
+                      ),
               )
             : null,
           // A card someone was sent also wears the round SHARED stamp (#481).
@@ -3552,6 +3555,17 @@ function drawCardParts(f: CardFrame): CardParts {
                 { class: "cvh-shared-stamp", "data-stamp": "shared" },
                 say("card.stamp.shared"),
               ),
+          // H4 (#2422): the one persistent sample label, wherever the page's input marks sample deals.
+          sampleN > 0
+            ? el(
+                "span",
+                {
+                  class: "cvh-shared-stamp cvh-sample-stamp",
+                  "data-stamp": "sample",
+                },
+                say("card.sample.label"),
+              )
+            : null,
           download,
         ),
       );
@@ -3569,7 +3583,6 @@ function drawCardParts(f: CardFrame): CardParts {
       class: "cvh-hero-note",
       "data-history": "disputes-received",
     };
-    if (unsplit) return el("p", attrs, say("card.disputes.sample_unsplit"));
     const num = (k: DisputeOutcome | "of", n: number): string => {
       const ref = obj.refs?.[`dr:${k}`];
       const text = grouped(String(n));
@@ -3591,7 +3604,10 @@ function drawCardParts(f: CardFrame): CardParts {
             ),
           )
           .join(say("card.disputes.sep")) +
-        say("card.disputes.end"),
+        say("card.disputes.end") +
+        // H3 (#2422): the deal counts and the dispute tally are two separate tallies of the file, so a reader is told
+        // how a count of deals that met their terms and a ruling against the holder can both stand.
+        say("card.disputes.separate"),
     );
   };
 
@@ -3599,22 +3615,40 @@ function drawCardParts(f: CardFrame): CardParts {
   // ("didn't go as agreed", "went as agreed": u704, u706, #937); the holder's own card keeps the tiles' "met" and
   // "not met" (#597).
   const oc = real;
-  const counts = unsplit
-    ? say("card.counts.sample_unsplit")
-    : countsParts(
-        oc,
-        owner ? "owner" : "recipient",
-        obj.shopPreauth !== undefined,
-        !owner && !failed,
-      )
-        .map((p) =>
-          say(p.key, {
-            ...(p.n !== undefined && { n: cnt("of", p.n) }),
-            ...(p.k !== undefined && { k: cnt("didNotHold", p.k) }),
-            ...(p.u !== undefined && { u: cnt("undecided", p.u) }),
-          }),
-        )
-        .join("");
+  const counts = headlineParts(
+    oc,
+    owner ? "owner" : "recipient",
+    obj.shopPreauth !== undefined,
+  )
+    .map((p) =>
+      say(p.key, {
+        ...(p.n !== undefined && { n: cnt("of", p.n) }),
+        ...(p.h !== undefined && { h: cnt("held", p.h) }),
+        ...(p.k !== undefined && { k: cnt("didNotHold", p.k) }),
+        ...(p.u !== undefined && { u: cnt("undecided", p.u) }),
+      }),
+    )
+    .join("");
+  // H4 (#2422): sample data is labelled, never subtracted. The count and split come from the page's own input, not from the
+  // signed file, so the line says the file does not mark which deals they are. "N of M" is drawn only where the page gave a
+  // valid split (the count is then substantiated and no more than the file's total); a bare count draws no number.
+  const sampleLine: HistoryElement | null =
+    sampleN === 0
+      ? null
+      : el(
+          "p",
+          { class: "cvh-hero-note cvh-sample-line", "data-history": "sample" },
+          f.sampleSplit !== undefined
+            ? say(sampleN === 1 ? "card.sample.of.one" : "card.sample.of", {
+                n: inputDerived(
+                  "grouped",
+                  ["/sample"],
+                  grouped(String(sampleN)),
+                ),
+                of: cnt("of", obj.outcomes.of),
+              })
+            : say("card.sample.may"),
+        );
   const heroLines: (HistoryElement | null)[] = failed
     ? [
         el(
@@ -3643,9 +3677,8 @@ function drawCardParts(f: CardFrame): CardParts {
             // The markup contract of the page checks (#556): the headline, its outcome in the issue's words, and,
             // only where rows are drawn to hold it against, its count of the rows the card counts (V9).
             "data-headline": "",
-            "data-outcome": unsplit
-              ? "not evaluable"
-              : real.didNotHold > 0
+            "data-outcome":
+              real.didNotHold > 0
                 ? "not met"
                 : real.of > 0 && real.undecided === 0
                   ? "met"
@@ -3672,10 +3705,21 @@ function drawCardParts(f: CardFrame): CardParts {
               : say("card.reported", { name: nameV }),
         ),
         disputesLine(),
+        // H2 (#2422): the card carries outcomes and roles as separate totals (standard_history/3 on), so for a card someone
+        // was sent the page says plainly that it cannot tell which outcomes were as seller and which as buyer. The role
+        // by outcome split is agent-action-capsule#505. The holder's own deal rows say each deal's role.
+        owner
+          ? null
+          : el(
+              "p",
+              { class: "cvh-hero-note", "data-history": "roles-unsplit" },
+              say("card.roles.unsplit"),
+            ),
+        sampleLine,
         // Under /5 (SH 14, Sherlock2 ops ed8b6bbf): the card's count of shop purchases beside the outcomes, shown at 0 too.
         // Hidden whenever the page sets sample deals apart: the figure is the whole card's, and says nothing of how many
         // of the samples were shop purchases, so it would sit beside a headline count of other deals.
-        obj.shopPreauth === undefined || sampleN > 0
+        obj.shopPreauth === undefined
           ? null
           : el(
               "p",
@@ -3808,9 +3852,8 @@ function drawCardParts(f: CardFrame): CardParts {
               ),
             ],
           },
-      as_offered: unsplit
-        ? { state: "neutral", text: [say("card.trust.as_offered.sample")] }
-        : oc2.didNotHold > 0
+      as_offered:
+        oc2.didNotHold > 0
           ? {
               state: "not_met",
               // The count of deals that didn't hold, in Steven's phrase (u711, #913).
@@ -3901,7 +3944,7 @@ function drawCardParts(f: CardFrame): CardParts {
           // The headline already says how many deals did not go as agreed ("5 not met", "5 didn't go as agreed"): the as-offered
           // warning would say the same count a second time (hand run 0.36.0, F4). It stays where the headline cannot say it
           // (the sample deals are not split out).
-          if (q === "as_offered" && !unsplit && real.didNotHold > 0) return [];
+          if (q === "as_offered" && real.didNotHold > 0) return [];
           // A not-met answer is words alone (only the met answer carries a time).
           if (!a.text.every((t) => typeof t === "string"))
             throw new Error(`history-view: ${q} not_met holds a node`);
@@ -3929,44 +3972,25 @@ function drawCardParts(f: CardFrame): CardParts {
       : el(
           "ul",
           { class: "cvh-tiles", "data-history": "tiles" },
-          ...(unsplit
-            ? []
-            : (
-                [
-                  ["counted", "of", real.of],
-                  ["held", "held", real.held],
-                  ["did_not_hold", "didNotHold", real.didNotHold],
-                  ["undecided", "undecided", real.undecided],
-                ] as const
-              ).map(([k, c, n]) =>
-                tile(
-                  k,
-                  cnt(c, n),
-                  // "1 Deal counted", never "1 Deals counted" (#911); the other tiles name an outcome, not a noun.
-                  say(
-                    k === "counted" && n === 1
-                      ? "card.tile.counted.one"
-                      : `card.tile.${k}`,
-                  ),
-                ),
-              )),
-          sampleN > 0
-            ? tile(
-                "sample",
-                inputDerived("grouped", ["/sample"], grouped(String(sampleN))),
-                // #901 (Sherlock2, u705): "not counted above" only where counts are shown above.
-                plural(
-                  unsplit ? "card.tile.sample.unsplit" : "card.tile.sample",
-                  sampleN,
-                  {},
-                  inputDerived(
-                    "grouped",
-                    ["/sample"],
-                    grouped(String(sampleN)),
-                  ),
-                ),
-              )
-            : null,
+          ...(
+            [
+              ["counted", "of", real.of],
+              ["held", "held", real.held],
+              ["did_not_hold", "didNotHold", real.didNotHold],
+              ["undecided", "undecided", real.undecided],
+            ] as const
+          ).map(([k, c, n]) =>
+            tile(
+              k,
+              cnt(c, n),
+              // "1 Deal counted", never "1 Deals counted" (#911); the other tiles name an outcome, not a noun.
+              say(
+                k === "counted" && n === 1
+                  ? "card.tile.counted.one"
+                  : `card.tile.${k}`,
+              ),
+            ),
+          ),
         );
   // The three badges (#556 H1) and their trust rows come from this one list (V6), so a badge cannot say what its
   // row does not. A card page checks none of them itself: capsulectl verify did, so a badge it passed reads
@@ -5144,7 +5168,7 @@ function drawCardParts(f: CardFrame): CardParts {
   // the earlier no-seal answer (Q3, Sherlock2's PM answer; docs/design/history-view.md, Their History).
   const mood = failed
     ? "not_as_agreed"
-    : unsplit || real.of === 0
+    : real.of === 0
       ? ""
       : real.didNotHold > 0
         ? "not_as_agreed"
@@ -5699,14 +5723,55 @@ function witnessSlot(
 interface CountsPart {
   readonly key: string;
   readonly n?: number;
+  readonly h?: number;
   readonly k?: number;
   readonly u?: number;
 }
 
+/** Below this many counted deals the card's headline says "Limited history" (#2422 H1; the threshold is the viewer's, not the file's). */
+const THIN_HISTORY = 10;
+
+/**
+ * The card page's headline (#2422 H1): the numerator and the denominator, "1 of 11 counted deals met its terms", then the
+ * deals that did not hold and the ones not final yet, and "Limited history" where the counted history is thin. Never a
+ * sweeping line over a few deals. The text a host prints (historyCountsLine) keeps countsParts.
+ */
+function headlineParts(
+  c: {
+    readonly of: number;
+    readonly held: number;
+    readonly didNotHold: number;
+    readonly undecided: number;
+  },
+  reader: "owner" | "recipient",
+  windowed: boolean,
+): CountsPart[] {
+  if (c.of === 0)
+    return [{ key: windowed ? "card.counts.none.v5" : "card.counts.none" }];
+  const owner = reader === "owner";
+  return [
+    {
+      key: `card.headline${windowed ? ".v5" : ""}.${c.of === 1 ? "one" : "other"}`,
+      n: c.of,
+      h: c.held,
+    },
+    ...(c.didNotHold > 0
+      ? [
+          {
+            key: owner ? "card.counts.didnt" : "card.counts.didnt.theirs",
+            k: c.didNotHold,
+          },
+        ]
+      : []),
+    ...(c.undecided > 0 ? [{ key: "card.counts.open", u: c.undecided }] : []),
+    { key: c.of < THIN_HISTORY ? "card.headline.limited" : "card.counts.end" },
+  ];
+}
+
 /**
  * The pieces of the counts line, selected by who reads the card: the holder's own card says "met" and "not met"
- * (#597), a card someone was sent says Steven's "didn't go as agreed" (u704, u706, #937). The card page and a host
- * that prints the line (historyCountsLine) both come from here, so they cannot drift (capsule-viewer#845).
+ * (#597), a card someone was sent says Steven's "didn't go as agreed" (u704, u706, #937). A host that prints the line
+ * (historyCountsLine) comes from here; the card page's headline is headlineParts (#2422 H1).
  */
 function countsParts(
   c: {
@@ -5716,9 +5781,6 @@ function countsParts(
   },
   reader: "owner" | "recipient",
   windowed: boolean,
-  // The card's heading (deals.seal.*) already says "Didn't go as agreed" or "Every deal went as agreed": the line then
-  // leaves its tail out where the heading says the same (Sherlock2, #1488 V6, ops u389).
-  headingShown = false,
 ): CountsPart[] {
   const owner = reader === "owner";
   if (c.of === 0)
@@ -5727,12 +5789,6 @@ function countsParts(
     key: `${windowed ? "card.counts.v5" : "card.counts"}.${c.of === 1 ? "one" : "other"}`,
     n: c.of,
   };
-  if (
-    headingShown &&
-    c.undecided === 0 &&
-    (c.didNotHold === 0 || (c.of === 1 && c.didNotHold === 1))
-  )
-    return [head, { key: "card.counts.end" }];
   if (c.didNotHold === 0 && c.undecided === 0)
     return [
       head,
@@ -9310,7 +9366,8 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-tile-line{margin:0;font-size:0.8125rem;line-height:1.5;color:var(--cvh-slate);text-align:center}
 .cvh-tile-lines{display:contents}
 .cvh-stamp-legend{margin:0;font-size:0.75rem;color:var(--cvh-slate);text-align:center}
-@media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
+@media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}.cvh-mascot{display:flex;justify-content:center;opacity:.9}.cv-history[data-layout=card] .cvh-mascot .cvh-seal-art{width:44px;height:44px}
+@media (min-width:960px){.cv-history[data-layout=card]{grid-template-columns:minmax(0,1080px)}.cv-history[data-layout=card] .cvh-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:16px}.cv-history[data-layout=card] .cvh-main>.cvh-outcome{grid-column:1;grid-row:1}.cv-history[data-layout=card] .cvh-main>:not(.cvh-outcome):not(.cvh-rows-block){grid-column:2;grid-row:1}.cv-history[data-layout=card] .cvh-main>.cvh-rows-block{grid-column:1/-1;grid-row:2}}
 `;
 
 /** A whole static page (no script) holding the History view; throws HistoryViewRefused. */
