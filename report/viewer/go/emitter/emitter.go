@@ -272,7 +272,7 @@ func EmitEvidenceGraphHTMLWithOptions(bundle map[string]interface{}, browserIIFE
 		if len(bundleJSON) > MaxPackedBundleBytes {
 			return "", fmt.Errorf("the bundle is %d bytes, over the %d a packed page may inflate to; no page is written", len(bundleJSON), MaxPackedBundleBytes)
 		}
-		bootstrap = "window.__BUNDLE_READY__.then(function (__aacPackedBundle) { window.__BUNDLE__ = __aacPackedBundle; " + bootstrap + "\n}, function () { " + packedFailure + " });"
+		bootstrap = "window.__BUNDLE_READY__.then(function () { window.__BUNDLE__ = arguments[0]; }).then(function () { " + bootstrap + "\n}, function () { " + packedFailure + " });"
 		var err error
 		if template, err = replaceSingle(template, `<script type="application/json">`+bundleSlot+`</script>`, packedDataElement); err != nil {
 			return "", err

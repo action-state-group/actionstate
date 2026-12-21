@@ -176,9 +176,9 @@ func TestPackRefusesABundleOverTheBound(t *testing.T) {
 // A packed bootstrap may declare any name, `bundle` included, and the data element's type is
 // matched exactly, as the browser loader matches it.
 func TestPackedBootstrapMayDeclareBundleAndTheTypeIsExact(t *testing.T) {
-	packed, err := EmitEvidenceGraphHTMLWithOptions(loadWeekBundle(t), []byte("/*IIFE_MARKER*/"), Options{Pack: true, Bootstrap: "const bundle = window.__BUNDLE__;"})
+	packed, err := EmitEvidenceGraphHTMLWithOptions(loadWeekBundle(t), []byte("/*IIFE_MARKER*/"), Options{Pack: true, Bootstrap: "const bundle = window.__BUNDLE__; const __aacPackedBundle = 1;"})
 	require.NoError(t, err)
-	require.Contains(t, packed, "function (__aacPackedBundle) {")
+	require.Contains(t, packed, "window.__BUNDLE__ = arguments[0]; }).then(function () { const bundle")
 	upper := strings.Replace(packed, `type="application/x-aac-bundle-deflate"`, `type="Application/X-AAC-Bundle-Deflate"`, 1)
 	_, err = ExtractBundle([]byte(upper))
 	require.ErrorIs(t, err, ErrNoBundle)
