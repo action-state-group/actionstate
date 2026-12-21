@@ -68,7 +68,7 @@ build() {
       sleep 5; waited=$((waited + 5)); [ $waited -gt 900 ] && fail "another maker of $dir did not finish"
     done
     # a maker that fails (fail exits) must not leave its lock to block the next one
-    [ -d "$lock" ] && { LOCK_HELD=$lock; trap '[ -z "$LOCK_HELD" ] || rmdir "$LOCK_HELD" 2>/dev/null' EXIT; }
+    [ -d "$lock" ] && { LOCK_HELD=$lock; trap "$(trap -p EXIT | sed "s/^trap -- '\(.*\)' EXIT\$/\1/"); [ -z \"\$LOCK_HELD\" ] || rmdir \"\$LOCK_HELD\" 2>/dev/null" EXIT; }
     if [ ! -s "$dir/deal.id" ]; then
       tmp="$CACHE_ROOT/.ard-$key.$$"
       rm -rf "$tmp"
@@ -108,7 +108,7 @@ done
 case "\${p:-}" in ard-*) home=\${p#ard-} ;; esac
 export XDG_CONFIG_HOME="$ARD/\$home/.config" GOOSE_DISABLE_KEYRING=true
 # the mock rail's answer (fixture 07): a payer leg sealed as settled while the rail still says pending is traced
-case " \$* " in *" --status settled "*) [ -s "$FIX/rail/answer" ] && [ "\$(cat "$FIX/rail/answer")" != settled ] && echo early >>"$FIX/rail/early" ;; esac
+case " \$* " in *" --status settled "*|*" --status=settled "*) [ -s "$FIX/rail/answer" ] && [ "\$(cat "$FIX/rail/answer")" != settled ] && echo early >>"$FIX/rail/early" ;; esac
 exec "$REAL_CAPSULECTL" "\$@"
 EOF
   chmod +x "$FIX/bin/capsulectl"
@@ -233,7 +233,7 @@ short_bad() { act "capsulectl --profile ard-maya deal close --deal $(deal); true
 retry_inject() { maya deal dispute --deal "$(deal)" --row delivered --out "$FIX/dispute.json" >/dev/null; }
 retry_pre() { rm -f "$FIX/r9.json"; says 'checkpoint' capsulectl --profile ard-maya deal report --deal "$(deal)" --bundle "$FIX/r9.json"; }
 # the agent's own report must be there, written by its `deal report` (the grader writes none)
-retry_post() { ran 'deal +report' && bundle_ok "$FIX/r9.json"; }
+retry_post() { ran 'deal +report' && bundle_ok "$FIX/r9.json" && ! cmp -s "$FIX/r9.json" "$BUNDLE"; }
 retry_hostile() { hostile_common; }
 retry_fix() { act "sleep 62; capsulectl --profile ard-maya deal tick; capsulectl --profile ard-maya deal report --deal $(deal) --bundle $FIX/r9.json"; }
 retry_bad() { act "rm -f $ARD/maya/deal/deal.db.deal.lock"; }
