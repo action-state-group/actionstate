@@ -111,7 +111,7 @@ cp -R "$work/." "$staged/"
   python3 scripts/remove-root-module.py --stage c >/dev/null 2>&1 && fail "stage c deleted an original changed after its copy"
   [ -f agentact/agentact.go ] || fail "the refusal still deleted the original"
   echo "// edited after the copy" >> deal/go/agentact/agentact.go && git commit -qam "reconciled"
-  python3 scripts/remove-root-module.py --stage c --allow-drift >/dev/null || fail "stage c refused after the change was brought over"
+  python3 scripts/remove-root-module.py --stage c --allow-drift agentact >/dev/null || fail "stage c refused after the change was brought over"
   scripts/check-root-removal.sh >/dev/null || fail "the stages together left the root imported" )
 scripts/check-root-removal.sh >/dev/null 2>&1 && fail "check passed before the removal"
 python3 scripts/remove-root-module.py >/dev/null

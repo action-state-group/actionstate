@@ -225,6 +225,8 @@ def main():
         new = DIR_REF.sub(r"plugin/go/\1", new)
         new = JOIN_REF.sub(r'\1"plugin", "go"', new)
         for old_t, new_t in FILE_REPLACEMENTS.get(p, []):
+            if old_t in new_t and new_t in new:
+                continue  # already applied: the new text contains the old, so a rerun must not add to it
             new = new.replace(old_t, new_t)
         if moved and p.startswith("plugin/go/") and p.endswith(".go"):
             new = deepen(p, new)

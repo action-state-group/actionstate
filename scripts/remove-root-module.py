@@ -109,7 +109,7 @@ STAGE_MOVES = {
 }
 STAGE = "all"
 PINS = {}
-ALLOW_DRIFT = False
+ALLOW_DRIFT = set()
 
 
 def stage_of(p):
@@ -169,15 +169,21 @@ def do_moves():
     stage c, once nothing reads them."""
     moved = 0
     if STAGE == "c":
+        todo, drifted = [], []
         for src, dst in MOVES:
             if os.path.exists(src) and os.path.exists(dst):
+                todo.append(src)
                 # The copy's first commit; a change to the original after it never reached the copy.
                 added = git("log", "--diff-filter=A", "--format=%H", "--", dst).split()
-                if added and not ALLOW_DRIFT and subprocess.run(["git", "diff", "--quiet", added[-1], "HEAD", "--", src]).returncode != 0:
-                    sys.exit(f"{src} changed after it was copied to {dst}: bring the change over, then rerun with --allow-drift")
-                git("rm", "-r", "-q", "--", src)  # git refuses a file with local edits
-                moved += 1
-        return moved
+                if added and src not in ALLOW_DRIFT and subprocess.run(
+                        ["git", "diff", "--quiet", added[-1], "HEAD", "--", src]).returncode != 0:
+                    drifted.append(src)
+        if drifted:  # all checked before anything is deleted
+            sys.exit("changed after its copy: " + ", ".join(drifted)
+                     + "\nbring each change over, then rerun with --allow-drift PATH for it")
+        for src in todo:
+            git("rm", "-r", "-q", "--", src)  # git refuses a file with local edits
+        return len(todo)
     for src, dst in MOVES:
         if STAGE != "all" and src not in STAGE_MOVES[STAGE]:
             continue
@@ -569,14 +575,14 @@ def main():
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--stage", choices=["a", "b", "c", "all"], default="all")
-    ap.add_argument("--allow-drift", action="store_true",
-                    help="stage c: delete originals changed after their copy (the change was brought over by hand)")
+    ap.add_argument("--allow-drift", action="append", default=[], metavar="PATH",
+                    help="stage c: delete this original although it changed after its copy (the change was brought over by hand)")
     ap.add_argument("--pin", action="append", default=[], metavar="MODULE=VERSION",
                     help="require this own module at a merged commit's pseudo-version")
     args = ap.parse_args()
     STAGE = args.stage
     global ALLOW_DRIFT
-    ALLOW_DRIFT = args.allow_drift
+    ALLOW_DRIFT = set(args.allow_drift)
     for pin in args.pin:
         mod, _, ver = pin.partition("=")
         PINS[mod if mod.startswith(ORG) else ORG + mod] = ver

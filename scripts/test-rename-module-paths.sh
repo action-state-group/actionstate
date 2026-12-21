@@ -20,6 +20,7 @@ printf '%s/evidencebook/deal/go v0.0.0-20261201000000-aaaaaaaaaaaa h1:x=\n%s/cap
 printf 'module %s/evidencebook/deal/go\n\ngo 1.27.0\n' "$org" > deal/go/go.mod
 printf 'module %s/capsule-engine/go\n\ngo 1.27.0\n' "$org" > engine/go/go.mod
 printf 'package main\n\nimport _ "%s/evidencebook/deal/go"\n\nvar up = "../../deal/go"\nvar inside = "../testdata"\n' "$org" > capsulectl/cmd/main.go
+mkdir -p capsulectl/scripts && printf 'ROOT=$(cd "$(dirname "$0")/../.." && pwd)\n' > capsulectl/scripts/check-core-pins.sh
 mkdir -p deal/go/internal/deal
 printf 'package deal\n\nvar p = filepath.Join("..", "..", "..", "..", "capsulectl", "scripts")\n' > deal/go/internal/deal/p.go
 printf 'package shelfscript\n' > internal/shelfscript/s.go
@@ -39,6 +40,7 @@ python3 scripts/rename-module-paths.py
 git add . >/dev/null
 
 [ -f plugin/go/go.mod ] || fail "launcher folder not moved to plugin/go"
+grep -q 'dirname "$0")/../../.. && pwd' plugin/go/scripts/check-core-pins.sh || grep -q '/../../.."' plugin/go/scripts/check-core-pins.sh || fail "the moved script does not climb one more level"
 [ ! -e capsulectl/go.mod ] || fail "capsulectl/go.mod still exists"
 [ -f internal/shelfscript/s.go ] || fail "the root internals moved: they stay with the root"
 head -1 plugin/go/go.mod | grep -q "module $org/actionstate/plugin/go\$" || fail "launcher module path not renamed"
