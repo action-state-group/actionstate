@@ -1,0 +1,78 @@
+{
+  "id": "asg/admission_retail/1.0.0",
+  "version": "1.0.0",
+  "requirements": [
+    {
+      "id": "deny-list",
+      "profile": "outcome",
+      "statement": "The shop is not on the person's deny list.",
+      "tier": "must_have",
+      "evidence_rule": "admission check operator.not_deny_listed, from tier T0; a failure gives NO",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "adverse-adjudication",
+      "profile": "outcome",
+      "statement": "No ruling in the person's own records went against the shop in the last 180 days.",
+      "tier": "must_have",
+      "evidence_rule": "admission check own.no_adverse_adjudication (window_days 180), from tier T0; a failure gives NO",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "no-conflicting-deal",
+      "profile": "outcome",
+      "statement": "No deal with the shop is CONFLICTING in the person's own records.",
+      "tier": "must_have",
+      "evidence_rule": "admission check own.no_conflicting, from tier T1; a failure gives LIMIT",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "buyer-limit",
+      "profile": "outcome",
+      "statement": "The order is within the limit the buyer stated for it, in the same currency.",
+      "tier": "must_have",
+      "evidence_rule": "admission check deal.within_buyer_limit, from tier T1; a failure gives LIMIT",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "card-verified",
+      "profile": "outcome",
+      "statement": "A History card the shop showed verifies.",
+      "tier": "must_have",
+      "evidence_rule": "admission check card.verified, from tier T1; a failure gives LIMIT; when no card was received, recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "card-fresh",
+      "profile": "outcome",
+      "statement": "The card's latest checkpoint is at most 7 days old.",
+      "tier": "must_have",
+      "evidence_rule": "admission check card.fresh (max_age_s 604800), from tier T1; a failure gives LIMIT; when no card was received, recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "disputes-against",
+      "profile": "outcome",
+      "statement": "The card shows no dispute about the shop decided against it.",
+      "tier": "must_have",
+      "evidence_rule": "admission check card.disputes_against (max 0), from tier T1; a failure gives LIMIT; when no card was received, recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "refundable-card",
+      "profile": "outcome",
+      "statement": "The order is paid by a card payment recorded as refundable.",
+      "tier": "must_have",
+      "evidence_rule": "admission check deal.refundable_card, from tier T2; a failure gives LIMIT",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    }
+  ]
+}

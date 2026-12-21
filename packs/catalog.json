@@ -42,6 +42,16 @@
       "label": "example"
     },
     {
+      "path": "packs/admission-retail",
+      "id": "asg/admission_retail/1.0.0",
+      "version": "1.0.0",
+      "scope": "admission",
+      "definition_digest": "bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c",
+      "source": "packs/admission-retail/pack-source.yaml",
+      "compiled": "packs/admission-retail/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/airline-support-admission",
       "id": "demo/airline_support_admission/0.1.0",
       "version": "0.1.0",

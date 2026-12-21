@@ -142,6 +142,11 @@ pub struct Decision {
     /// Set on a decision of two composed packs ([`super::compose`]); `pack`
     /// then names the first (baseline) pack only and this names both.
     pub composed: Option<Composition>,
+    /// Whether a card was received (decision.go Decision.CardReceived): set
+    /// only when the pack has an on_unread no_card row, so a holder can tell
+    /// "no card shown" from "a card shown but no card row applied"
+    /// (evidencebook#1715). None otherwise, and the block keeps its bytes.
+    pub card_received: Option<bool>,
 }
 
 /// What a decision of two composed packs adds to the block (decision.go
@@ -247,6 +252,11 @@ impl Decision {
         if let Some(c) = &self.coverage {
             block
                 .push(("coverage", canon::obj([("kind", canon::s(&c.kind)), ("population", canon::s(&c.population))])));
+        }
+        // card_received is written only under a pack with a no_card row, so
+        // a decision under any other pack keeps its bytes.
+        if let Some(r) = self.card_received {
+            block.push(("card_received", Value::Bool(r)));
         }
         // A composed decision names the pair and the pack its tier belongs
         // to; a one-pack decision keeps its bytes.

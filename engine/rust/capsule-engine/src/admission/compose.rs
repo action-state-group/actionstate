@@ -116,6 +116,9 @@ pub fn compose(packs: &[&Pack], input: &Inputs) -> Result<Decision, ComposeError
     if out.coverage.is_none() {
         out.coverage = ds[1 - pick].coverage.clone();
     }
+    if out.card_received.is_none() {
+        out.card_received = ds[1 - pick].card_received;
+    }
     let pair = Value::Arr(comp.packs.iter().map(ref_value).collect());
     comp.digest = canon::digest(&canon::obj([("packs", pair)]))
         .map_err(|e| ComposeError(format!("compose: the composed digest: {e}")))?;

@@ -1154,6 +1154,92 @@
     }
    ],
    "want": "takes no params.min_periods"
+  },
+  {
+   "case": "on_unread no_card on a row that is not a card row",
+   "base": "packs/disputes-against.json",
+   "ops": [
+    {
+     "set": [
+      "rows",
+      0,
+      "on_unread"
+     ],
+     "value": "no_card"
+    }
+   ],
+   "want": "only a card row may carry on_unread no_card"
+  },
+  {
+   "case": "on_unread no_card with an ask",
+   "base": "packs/disputes-against.json",
+   "ops": [
+    {
+     "set": [
+      "rows",
+      2,
+      "on_unread"
+     ],
+     "value": "no_card"
+    },
+    {
+     "set": [
+      "rows",
+      2,
+      "ask"
+     ],
+     "value": {
+      "derivation": "history_card/1"
+     }
+    }
+   ],
+   "want": "a row with on_unread carries no ask"
+  },
+  {
+   "case": "on_unread record on a no_card check",
+   "base": "packs/disputes-against.json",
+   "ops": [
+    {
+     "set": [
+      "rows",
+      2,
+      "check"
+     ],
+     "value": "card.verified"
+    },
+    {
+     "set": [
+      "rows",
+      2,
+      "params"
+     ],
+     "value": {}
+    }
+   ],
+   "want": "only a card.disputes_against row may carry on_unread record"
+  },
+  {
+   "case": "a deal row decides NO",
+   "base": "packs/disputes-against.json",
+   "ops": [
+    {
+     "set": [
+      "rows",
+      0,
+      "source"
+     ],
+     "value": "deal"
+    },
+    {
+     "set": [
+      "rows",
+      0,
+      "check"
+     ],
+     "value": "deal.refundable_card"
+    }
+   ],
+   "want": "a deal row may not decide NO"
   }
  ],
  "raw": [

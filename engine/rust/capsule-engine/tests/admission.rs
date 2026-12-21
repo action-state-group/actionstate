@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 
 use capsule_engine::admission::{
     compose, evaluate, inference_service_history_counts_for, standard_history_3_counts, standard_history_5_counts,
-    standard_history_counts, AdjudicationVerdict, AdmitError, AdmitRefs, BandCount, Card, CardCheckpoint,
+    standard_history_counts, AdjudicationVerdict, AdmitError, AdmitRefs, BandCount, BuyerLimit, Card, CardCheckpoint,
     CardCheckpoints, Checkpoint, Claims, ContradictedPeriod, CoverageAsk, Decided, Decision, Disputes, Inputs,
-    Judgement, Operator, OwnHistory, Pack, PackRef, Pin, Platform, RailPin, Receipts, Selection, Served, ServedPeriod,
-    Stake, Streams, Timestamp, Verdict, Vouch, INFERENCE_SERVICE_HISTORY_PROPERTIES,
+    Judgement, Operator, OwnHistory, Pack, PackRef, Payment, Pin, Platform, RailPin, Receipts, Selection, Served,
+    ServedPeriod, Stake, Streams, Timestamp, Verdict, Vouch, INFERENCE_SERVICE_HISTORY_PROPERTIES,
 };
 use capsule_engine::canon;
 use serde_json::{Map, Value};
@@ -175,6 +175,8 @@ fn decode_input(raw: &Value) -> Inputs {
             "asks_made",
             "pin",
             "streams",
+            "payment",
+            "buyer_limit",
         ],
         "input",
     );
@@ -266,6 +268,17 @@ fn decode_input(raw: &Value) -> Inputs {
             })
             .unwrap_or_default(),
     };
+    // The deal source (evidencebook#1715): how it is paid, each member absent
+    // when not recorded, and the buyer's limit, null when none was stated.
+    let payment = object(v.get("payment").unwrap_or(&empty), &["rail", "refundable"], "payment");
+    input.payment = Payment {
+        rail: null_or(payment, "rail").map(|r| r.as_str().unwrap().to_string()),
+        refundable: opt_bool(payment, "refundable"),
+    };
+    input.buyer_limit = null_or(v, "buyer_limit").map(|l| {
+        let l = object(l, &["amount", "currency"], "buyer_limit");
+        BuyerLimit { amount: text(l, "amount"), currency: text(l, "currency") }
+    });
     input.pin = null_or(v, "pin").map(|p| {
         let p = object(p, &["log_size", "digest"], "pin");
         Pin { log_size: int(p, "log_size"), digest: text(p, "digest") }
@@ -849,6 +862,7 @@ fn admit_refuses_a_member_that_is_not_hex() {
         pack: PackRef { id: "asg/x/1.0.0".into(), digest: "a".repeat(64) },
         coverage: None,
         composed: None,
+        card_received: None,
     };
     let ok = AdmitRefs { card_digest: "c".repeat(64), nonce: "e".repeat(64), ..Default::default() };
     // No refs are written as empty arrays, as the profile requires.

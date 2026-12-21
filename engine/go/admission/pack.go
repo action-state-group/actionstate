@@ -48,7 +48,16 @@ const (
 	// signed over our nonce: a selection with inclusion proofs (design §3).
 	SourceBound  = "bound"
 	SourceJudged = "judged"
+	// SourceDeal is facts about the deal itself that the holder states from
+	// its own records: how it is paid and the buyer's limit
+	// (evidencebook#1715).
+	SourceDeal = "deal"
 )
+
+// NoCard is a card row's on_unread when a card that was not received
+// (absent, refused or unanswered) is recorded and lowers no tier
+// (evidencebook#1715).
+const NoCard = "no_card"
 
 // mayDecideNO are the sources whose failure may be NO: platform facts, our
 // own adjudicated history and the operator's config (Steven, 10-29).
@@ -127,6 +136,11 @@ type Row struct {
 	// card and a failing row still limit. It is Sherlock2's interim for
 	// evidencebook-skills#280, until #281.
 	RecordUnread bool
+	// NoCardUnread is set on a card row whose on_unread is no_card: when no
+	// card was received (Card.Received false) the row is recorded and lowers
+	// no tier. A received card whose row reads not_read still limits
+	// (evidencebook#1715).
+	NoCardUnread bool
 	// Lift is the own-settled lift this row carries (profile section 4.1), or
 	// nil. Only an own.settled row that is record only carries one.
 	Lift *Lift
@@ -479,13 +493,19 @@ func Load(src []byte) (*Pack, error) {
 			row.Ask = r.Ask.Derivation
 		}
 		if r.OnUnread != nil {
-			// Allowed on the lost-disputes row only, and never with an ask
-			// (evidencebook-skills#280).
-			if r.Check != "card.disputes_against" {
-				bad("%s: only a card.disputes_against row may carry on_unread", where)
-			}
-			if *r.OnUnread != Record {
-				bad("%s: on_unread must be record, got %q", where, *r.OnUnread)
+			// record on the lost-disputes row only (evidencebook-skills#280);
+			// no_card on any card row (evidencebook#1715); never with an ask.
+			switch *r.OnUnread {
+			case Record:
+				if r.Check != "card.disputes_against" {
+					bad("%s: only a card.disputes_against row may carry on_unread record", where)
+				}
+			case NoCard:
+				if r.Source != SourceCard {
+					bad("%s: only a card row may carry on_unread no_card", where)
+				}
+			default:
+				bad("%s: on_unread must be record or no_card, got %q", where, *r.OnUnread)
 			}
 			if row.OnFail != LIMIT {
 				bad("%s: only a LIMIT row may carry on_unread", where)
@@ -493,7 +513,8 @@ func Load(src []byte) (*Pack, error) {
 			if r.Ask != nil {
 				bad("%s: a row with on_unread carries no ask", where)
 			}
-			row.RecordUnread = true
+			row.RecordUnread = *r.OnUnread == Record
+			row.NoCardUnread = *r.OnUnread == NoCard
 		}
 		if r.Lift != nil {
 			lift := &Lift{UnlessFail: r.Lift.UnlessFail}
