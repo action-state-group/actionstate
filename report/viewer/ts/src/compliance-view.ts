@@ -1942,7 +1942,9 @@ function renderSession(
     "conversation",
     ...session.tests.map((t) => t.claim),
   );
-  if (withheldNote !== undefined) head.append(withheldNote);
+  // A case left out already says its text is not here: one sentence, not two.
+  if (withheldNote !== undefined && notCarried === undefined)
+    head.append(withheldNote);
   foldCase(item, head, () =>
     sessionBody(session, model, presentation, w, caseSet),
   );

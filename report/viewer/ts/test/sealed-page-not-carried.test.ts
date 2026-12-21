@@ -86,6 +86,10 @@ describe("a sealed page that leaves cases out of the copy (#2524)", () => {
     expect(rowsNotCarried(root)).toHaveLength(3);
     for (const note of root.querySelectorAll("[data-case-not-carried]"))
       expect(text(note)).toBe(CASE_NOT_CARRIED_ROW_NOTE);
+    // The row says it once: no second "text is not in this copy" sentence beside it.
+    for (const head of root.querySelectorAll(".conv-h"))
+      if (head.querySelector("[data-case-not-carried]") !== null)
+        expect(text(head)).not.toContain("The text of this conversation");
     // A carried case whose text the copy withholds keeps its own note.
     const heads = [...root.querySelectorAll<HTMLElement>(".conv-h")];
     expect(heads).toHaveLength(10);

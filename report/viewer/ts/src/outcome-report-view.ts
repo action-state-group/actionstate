@@ -903,7 +903,9 @@ function renderConversation(
     "conversation",
     ...conversation.criteria.map((c) => c.claim),
   );
-  if (withheldNote !== undefined) head.append(withheldNote);
+  // A case left out already says its text is not here: one sentence, not two.
+  if (withheldNote !== undefined && notCarried === undefined)
+    head.append(withheldNote);
   foldCase(item, head, () =>
     conversationBody(conversation, model, runInfo, w, caseSet),
   );
