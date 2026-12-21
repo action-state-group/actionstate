@@ -16,9 +16,16 @@ const workflow = readFileSync(
 
 describe("CI shards (test/shards.json)", () => {
   it("has the shards viewer.yml's ts job runs", () => {
+    // A full run (push, or a change the selection cannot stand for) has the
+    // five shards of shards.json; a selection (viewer-ts-select, at least
+    // three) replaces both the list and the count.
     const shards = Object.keys(lists);
-    expect(workflow).toContain(`shard: [${shards.join(", ")}]`);
-    expect(workflow).toContain(`}}/${shards.length}\n`);
+    expect(workflow).toContain(
+      `outputs.matrix || '[${shards.join(", ")}]') }}`,
+    );
+    expect(workflow).toContain(
+      `--shard=\${{ matrix.shard }}/\${{ needs.viewer-ts-select.outputs.shards || ${shards.length} }}`,
+    );
   });
 
   it("puts every test file, listed or not, in exactly one shard", async () => {
