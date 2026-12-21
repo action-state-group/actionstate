@@ -91,6 +91,33 @@ ROOT_STAYS_FILES = ("facade.go", "example_guide_test.go", "goose_reply_limit_tes
                     "go.mod", "go.sum")
 
 
+# The staged pull requests of the design note (section 6.2): each pins merged commits of the
+# stage before, so main builds at every tip. "all" is the one-pass run the proof uses.
+#   a: internal/plugin takes standardhistory and its host
+#   b: deal/go takes agentact, rowstatus, the row-status interop program and the helper
+#   c: everything else stops importing the root (report/go, capsulectl, the interop programs)
+STAGE_MOVES = {
+    "a": {"standardhistory", "standard_history_host.go", "standard_history_test.go"},
+    "b": {"agentact", "rowstatus", "test/interop/row-status"},
+    "c": set(),
+}
+STAGE = "all"
+PINS = {}
+
+
+def stage_of(p):
+    """The stage a file or module directory belongs to."""
+    if p == "internal/plugin" or p.startswith("internal/plugin/"):
+        return "a"
+    if p == "deal/go" or p.startswith("deal/go/"):
+        return "b"
+    return "c"
+
+
+def in_stage(p):
+    return STAGE == "all" or stage_of(p) == STAGE
+
+
 def git(*args):
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
@@ -132,6 +159,8 @@ def shift_climbs(text, sub, delta):
 def do_moves():
     moved = 0
     for src, dst in MOVES:
+        if STAGE != "all" and src not in STAGE_MOVES[STAGE]:
+            continue
         if os.path.exists(src) and not os.path.exists(dst):
             was_dir = os.path.isdir(src)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -219,6 +248,8 @@ def exported_decls(path):
 
 
 def write_facade():
+    if STAGE not in ("all", "b"):
+        return
     src = "internal/plugin/standardhistory/standardhistory.go"
     if not os.path.exists(src):
         return
@@ -348,6 +379,8 @@ func TestMatchesScript(t *testing.T) {
 
 
 def write_helper():
+    if STAGE not in ("all", "b"):
+        return
     if os.path.exists(DETRAND_SRC):
         write("deal/go/internal/detrand/detrand.go", read(DETRAND_SRC))
         if os.path.exists("internal/detrand/detrand_test.go"):
@@ -362,7 +395,7 @@ def write_helper():
 
 def importers(modules):
     for p in git("ls-files", "*.go").split("\n"):
-        if p and not root_stays(p) and os.path.isfile(p):
+        if p and not root_stays(p) and os.path.isfile(p) and in_stage(p):
             yield p
 
 
@@ -437,7 +470,7 @@ def fix_modfiles():
     own = {ROOT + "/deal/go", ROOT + "/internal/plugin"}
     for gm in [p for p in git("ls-files", "go.mod", "**/go.mod").split("\n") if p]:
         d = os.path.dirname(gm) or "."
-        if d == ".":
+        if d == "." or not in_stage(d):
             continue
         text = read(gm)
         files = [p for p in git("ls-files", "--", d).split("\n") if p.endswith(".go") and module_of(p) == d]
@@ -448,7 +481,9 @@ def fix_modfiles():
         mod = re.search(r"^module (\S+)", new, re.M).group(1)
         for dep in own:
             if dep != mod and ('"' + dep + '/' in src or '"' + dep + '"' in src) and dep not in new:
-                new = new.rstrip("\n") + f"\n\nrequire {dep} {PLACEHOLDER}\n"
+                new = new.rstrip("\n") + f"\n\nrequire {dep} {PINS.get(dep, PLACEHOLDER)}\n"
+        for dep, ver in PINS.items():
+            new = new.replace(f"{dep} {PLACEHOLDER}", f"{dep} {ver}")
         if new != text:
             write(gm, new)
             sumf = os.path.join(d, "go.sum")
@@ -459,6 +494,8 @@ def fix_modfiles():
 
 def rewrite_texts():
     n = 0
+    if STAGE not in ("all", "b"):
+        return n
     for p, edits in FILE_REPLACEMENTS.items():
         text = read(p)
         for old, repl in edits:
@@ -481,6 +518,17 @@ def rewrite_texts():
 
 
 def main():
+    global STAGE
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--stage", choices=["a", "b", "c", "all"], default="all")
+    ap.add_argument("--pin", action="append", default=[], metavar="MODULE=VERSION",
+                    help="require this own module at a merged commit's pseudo-version")
+    args = ap.parse_args()
+    STAGE = args.stage
+    for pin in args.pin:
+        mod, _, ver = pin.partition("=")
+        PINS[mod if mod.startswith(ORG) else ORG + mod] = ver
     if not (os.path.isdir(".git") or os.path.isfile(".git")):
         sys.exit("run from the repository root")
     moved = do_moves()

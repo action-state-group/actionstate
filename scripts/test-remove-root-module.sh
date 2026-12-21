@@ -94,6 +94,19 @@ git add -- scripts facade.go standard_history_host.go standard_history_test.go s
 git commit -qm fixture
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
+
+# The stages alone: a moves only the shared packages, b the deal/go ones, and together
+# they equal one pass.
+staged=$(mktemp -d); trap 'rm -rf "$work" "$staged"' EXIT
+cp -R "$work/." "$staged/"
+( cd "$staged"
+  python3 scripts/remove-root-module.py --stage a >/dev/null
+  [ -f internal/plugin/standardhistory/standardhistory.go ] || fail "stage a did not move standardhistory"
+  [ -d agentact ] || fail "stage a moved agentact"
+  python3 scripts/remove-root-module.py --stage b >/dev/null
+  [ -f deal/go/agentact/agentact.go ] || fail "stage b did not move agentact"
+  python3 scripts/remove-root-module.py --stage c >/dev/null
+  scripts/check-root-removal.sh >/dev/null || fail "the stages together left the root imported" )
 scripts/check-root-removal.sh >/dev/null 2>&1 && fail "check passed before the removal"
 python3 scripts/remove-root-module.py >/dev/null
 scripts/check-root-removal.sh || fail "check failed after the removal"
