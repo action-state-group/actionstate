@@ -93,7 +93,12 @@ def test_classify():
     # cannot be told from a 409 and fails at once, even beside a delivered checkpoint, whatever its text says
     old_binary = {"delivered": [4], "pending": [{"checkpoint": 1, "reason": "witness_error", "text": "x"}]}
     assert not wc.classify(old_binary).ok and "(HTTP" not in wc.classify(old_binary).line
-    assert "does not say what the witness answered" in wc.classify(old_binary).line and "refused" not in wc.classify(old_binary).line
+    assert "did not say why" in wc.classify(old_binary).line and "refused" not in wc.classify(old_binary).line
+    # Sherlock's wording (Bots Buzz e3156b6b), with the version when it is known and without it when it is not
+    assert wc.classify(old_binary).line == ("Action State's witness did not complete a test stamp, and this capsulectl-deal did not say why. "
+                                            "Update capsulectl-deal to v0.1.16 or later and run the check again.")
+    assert wc.classify(old_binary, "capsulectl-deal v0.1.15").line == ("Action State's witness did not complete a test stamp, and this "
+        "capsulectl-deal (v0.1.15) did not say why. Update capsulectl-deal to v0.1.16 or later and run the check again.")
     # a 5xx answer with the field is not a refusal that fails at once
     assert wc.classify({"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": 502, "permanent": False, "text": "(HTTP 409)"}]}) is None
     # a permanent refusal that is not a 409 fails at once and names its status from the field
@@ -366,7 +371,7 @@ def test_main_says_one_line(witness_on, monkeypatch, capsys, tmp_path):
 def test_a_status_that_is_no_number_is_read_as_one_the_tool_cannot_tell(status):
     row = {"checkpoint": 7, "reason": "witness_error", "http_status": status, "text": "not delivered"}
     r = wc.classify({"delivered": [3], "pending": [row]})
-    assert not r.ok and "does not say what the witness answered" in r.line and "\n" not in r.line
+    assert not r.ok and "did not say why" in r.line and "\n" not in r.line
 
 
 def test_a_permanent_that_is_not_true_does_not_fail_a_row_on_its_own():

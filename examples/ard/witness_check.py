@@ -63,6 +63,11 @@ class Result:
     line: str
 
 
+def _short(version: str) -> str:
+    """``capsulectl-deal v0.1.15`` (what ``--version`` prints) as ``v0.1.15``: the line already says capsulectl-deal."""
+    return version.removeprefix("capsulectl-deal").strip()
+
+
 def classify(tick: dict, version: str = "") -> Result | None:
     """What one ``deal tick --now`` result says about the witness: taken, refused for good, or ``None`` (not yet: try
     again while the wait lasts)."""
@@ -78,8 +83,9 @@ def classify(tick: dict, version: str = "") -> Result | None:
         known = isinstance(status, int) and not isinstance(status, bool)  # a number, as v0.1.15 on writes it
         if p.get("reason") == "witness_error" and (p.get("permanent") is True or status == 409 or not known):
             if not known:  # a capsulectl-deal older than v0.1.15, or a status that is no number: it cannot say what the witness answered
-                return Result(False, f"{WITNESS_NAME} did not complete a test stamp, and this capsulectl-deal does not say "
-                              "what the witness answered (v0.1.15 and later do)." + (f" ({version})" if version else ""))
+                # Sherlock's wording (Bots Buzz e3156b6b): before v0.1.16 capsulectl-deal cannot check the public witness's receipts (#2100)
+                return Result(False, f"{WITNESS_NAME} did not complete a test stamp, and this capsulectl-deal" + (f" ({_short(version)})" if version else "")
+                              + " did not say why. Update capsulectl-deal to v0.1.16 or later and run the check again.")
             if status == 0:
                 # Status 0 is no HTTP answer capsulectl could use: not reached, or a receipt that came back and failed
                 # its check (deal_cadence.go; evidencebook#2100: the public witness signs receipts under COSE alg -19,
