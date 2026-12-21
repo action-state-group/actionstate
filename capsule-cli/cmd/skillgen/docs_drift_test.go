@@ -48,6 +48,12 @@ var pluginGroups = map[string]string{
 	"presentation": "capsulectl-presentation",
 }
 
+// pluginExtended lists the core commands the deal plugin extends with flags of
+// its own (`cll checkpoint cadence --wait-up-to`, skills/deal/references/setup.md):
+// the plugin's tree holds them under its group word, and only these are retried
+// there, so a deal command written without `deal` still fails.
+var pluginExtended = map[string]bool{"cll checkpoint cadence": true}
+
 func route(words []string) launcher {
 	if bin, ok := pluginGroups[words[0]]; ok {
 		return launcher{bin, words[1:]}
@@ -168,7 +174,11 @@ func commandsIn(where, s string, assume func(first string) bool) []docCommand {
 		default:
 			continue
 		}
+		c := docCommand{where: where}
 		for len(rest) > 0 && strings.HasPrefix(rest[0], "--") {
+			if f := flagRe.FindString(rest[0]); f != "" {
+				c.flags = append(c.flags, f)
+			}
 			n := 1
 			if rest[0] == "--profile" {
 				n = 2
@@ -178,7 +188,6 @@ func commandsIn(where, s string, assume func(first string) bool) []docCommand {
 			}
 			rest = rest[n:]
 		}
-		c := docCommand{where: where}
 		j := 0
 		for ; j < len(rest) && wordRe.MatchString(rest[j]); j++ {
 			c.words = append(c.words, rest[j])
@@ -213,10 +222,10 @@ func knownCommand(t *testing.T) func(string) bool {
 // docCommands reads every command a Markdown file names in a code span or a
 // fenced block. A span may break across the lines of a paragraph, and a
 // fenced command across the lines of a shell continuation, so both are joined
-// first. Spans in a table row, where a command is written without
-// `capsulectl`, are commands when assumeTables is set and their first word is
-// one.
-func docCommands(t *testing.T, path string, assumeTables bool) []docCommand {
+// first. A span that writes a command without `capsulectl` (`deal offer`,
+// `verify --bundle`) is one when assumeShorthand is set and its first word is
+// a command of a launcher.
+func docCommands(t *testing.T, path string, assumeShorthand bool) []docCommand {
 	t.Helper()
 	var cmds []docCommand
 	fenced := false
@@ -229,7 +238,7 @@ func docCommands(t *testing.T, path string, assumeTables bool) []docCommand {
 		text := strings.Join(para, " ")
 		table := strings.HasPrefix(strings.TrimSpace(para[0]), "|")
 		var assume func(string) bool
-		if assumeTables && table {
+		if assumeShorthand {
 			assume = knownCommand(t)
 		}
 		if !table || assume != nil || strings.Contains(text, "capsulectl") {
@@ -339,10 +348,7 @@ func checkCommand(t *testing.T, c docCommand) string {
 	t.Helper()
 	l := route(c.words)
 	msg := checkOn(t, c, l, c.words[:len(c.words)-len(l.words)])
-	if msg != "" && l.binary == "capsulectl" {
-		// A core command a plugin extends with flags of its own (the deal
-		// plugin's `cll checkpoint cadence --wait-up-to`): the plugin's tree
-		// holds it under its group word.
+	if msg != "" && l.binary == "capsulectl" && pluginExtended[strings.Join(c.words, " ")] {
 		if alt := checkOn(t, c, launcher{"capsulectl-deal", c.words}, []string{"deal"}); alt == "" {
 			return ""
 		}
@@ -517,7 +523,7 @@ func TestDocsDriftCheckCatchesDrift(t *testing.T) {
 	body := "Run `capsulectl verify --bundle FILE`, then `capsulectl verify --no-such-flag`.\n" +
 		"Then `capsulectl nosuchverb --profile x`, `capsulectl cll appnd --capsule F`,\n" +
 		"and a span that breaks `capsulectl cll\nlist --nope-wrapped`.\n\n" +
-		"| Command |\n|---|\n| `deal nosuchdealverb` |\n| `deal offer cancle` |\n| `deal offer --pack X` |\n| `verify --nope-table` |\n\n" +
+		"A prose `deal report --deal ID\nwrapped --nope-prose` and `capsulectl --bogus-lead verify` and `capsulectl offer --input F`.\n\n| Command |\n|---|\n| `deal nosuchdealverb` |\n| `deal offer cancle` |\n| `deal offer --pack X` |\n| `verify --nope-table` |\n\n" +
 		"```\ncapsulectl cll list --profile NAME\ncapsulectl --profile deal deal settle \\\n  --no-such-continued\ncapsulectl cll list --nope\n```\n"
 	require.NoError(t, os.WriteFile(doc, []byte(body), 0o600))
 	var problems []string
@@ -527,9 +533,9 @@ func TestDocsDriftCheckCatchesDrift(t *testing.T) {
 		}
 	}
 	joined := strings.Join(problems, "\n")
-	require.Len(t, problems, 10, "%v", problems)
+	require.Len(t, problems, 13, "%v", problems)
 	for _, want := range []string{
-		"--no-such-flag", `"nosuchverb" is not a command`, `"appnd" is not a command`, "--nope-wrapped",
+		"--no-such-flag", "--nope-prose", "--bogus-lead", `"offer" is not a command`, `"nosuchverb" is not a command`, `"appnd" is not a command`, "--nope-wrapped",
 		`"nosuchdealverb" is not a command`, `"cancle" is not a command`, "--pack", "--nope-table", "--no-such-continued",
 	} {
 		assert.Contains(t, joined, want)

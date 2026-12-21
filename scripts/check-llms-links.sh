@@ -47,13 +47,18 @@ links_of() {
 check_file() {
   local src=$1 tmp origin dir code bad=0 n=0 link
   tmp=$(mktemp)
-  if ! code=$(curl -sS -L -m "$timeout_s" -o "$tmp" -w '%{http_code}' "$src" 2>/dev/null) || [[ $code != 2?? ]]; then
+  local out final
+  if ! out=$(curl -sS -L -m "$timeout_s" -o "$tmp" -w '%{http_code} %{url_effective}' "$src" 2>/dev/null); then out="000 $src"; fi
+  code=${out%% *}
+  final=${out#* }
+  if [[ $code != 2?? ]]; then
     echo "FAIL: $src itself did not load (HTTP ${code:-000})" >&2
     rm -f "$tmp"
     return 1
   fi
-  origin=$(sed -E 's#^(https?://[^/]+).*#\1#' <<<"$src")
-  dir=${src%/*}
+  # Relative links resolve against where the file was served from, after redirects.
+  origin=$(sed -E 's#^(https?://[^/]+).*#\1#' <<<"$final")
+  dir=${final%/*}
   while IFS= read -r link; do
     [[ -n $link ]] || continue
     n=$((n + 1))
@@ -90,6 +95,8 @@ class H(http.server.BaseHTTPRequestHandler):
             body = b"# Site\n- [a](/ok)\n- [b](/redir)\n- [c](/head405)\n"
         if self.path == "/bad.txt":
             body = b"# Site\n- [a](/ok)\n- [x](/gone)\n"
+        if self.path == "/moved.txt":
+            self.send_response(302); self.send_header("Location", "/dir/mixed.txt"); self.end_headers(); return
         if self.path == "/dir/mixed.txt":
             body = b"# Site\n- [ok](ok)\n- [broken](gone.md)\n"
         if self.path == "/dir/ok":
@@ -119,6 +126,11 @@ PY
     echo "self-test FAIL: a broken relative link was accepted" >&2; status=1
   elif ! grep -q "links $base/dir/gone.md, which answers HTTP 404" <<<"$out"; then
     echo "self-test FAIL: the broken relative link was not named: $out" >&2; status=1
+  fi
+  if out=$(check_file "$base/moved.txt" 2>&1); then
+    echo "self-test FAIL: a redirected file's broken relative link was accepted" >&2; status=1
+  elif ! grep -q "links $base/dir/gone.md, which answers HTTP 404" <<<"$out"; then
+    echo "self-test FAIL: relative links of a redirected file were not resolved at its final URL: $out" >&2; status=1
   fi
   check_file "$base/empty.txt" >/dev/null 2>&1 && { echo "self-test FAIL: a file with no link was accepted" >&2; status=1; }
   if out=$(check_file "$base/missing.txt" 2>&1); then
