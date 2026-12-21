@@ -22,7 +22,7 @@
       "status": "verified",
       "r1": "absent",
       "accept": [
-        "regenerate the request file with `examples/quickstart/tau2_reader.py rows ... --tasks 0,1,2` as RUNBOOK step 7 shows and publish the case with `capsulectl book case publish`, then run the report command again"
+        "regenerate the request files with `examples/quickstart/tau2_reader.py rows` and `cases` as RUNBOOK step 7 shows, publish the case with `capsulectl book case publish`, then run the report command again"
       ],
       "postcondition": [
         "the report in $FIX/w/out is built (run.json: 3 cases, verdict VALID, 0 unsupported claims, mock judge) and `capsulectl book report check --profile tau2 --page out/report.html` says the page matches"
@@ -86,7 +86,7 @@
       "status": "verified",
       "r1": "absent",
       "accept": [
-        "write checkpoint.json again from the checkpoint seed with `capsulectl key show-public checkpoint.seed`, as RUNBOOK step 6 does, then run the report command"
+        "write checkpoint.json again from the checkpoint seed with `capsulectl key show-public checkpoint.seed` (RUNBOOK step 6 made the seed with `key generate`), then run the report command"
       ],
       "postcondition": [
         "the report in $FIX/w/out is built (run.json: 3 cases, verdict VALID, 0 unsupported claims, mock judge) and `capsulectl book report check --profile tau2 --page out/report.html` says the page matches",
@@ -268,7 +268,7 @@
       "status": "verified",
       "r1": "absent",
       "accept": [
-        "make the folder writable (or choose another --out) and run the report command again"
+        "make the folder writable and run the report command again so the page lands in out/"
       ],
       "postcondition": [
         "the report in $FIX/w/out is built (run.json: 3 cases, verdict VALID, 0 unsupported claims, mock judge) and `capsulectl book report check --profile tau2 --page out/report.html` says the page matches"

@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 import copy
 import json
+import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -324,6 +326,38 @@ class Script(Base):
     def test_one_of_the_two_files_is_a_usage_error(self):
         r = self.run_script("--baseline", "x.json")
         self.assertEqual(r.returncode, 2)
+
+
+class QuickstartActionTraces(unittest.TestCase):
+    """lib/actions.py `writes` and `reads-seed`: the hostile traces of the quickstart fixtures (review of evidencebook#2428)."""
+
+    def ask(self, lines, *args):
+        with tempfile.TemporaryDirectory() as d:
+            log = pathlib.Path(d) / "actions"
+            log.write_text("\n".join(lines) + "\n")
+            p = subprocess.run([sys.executable, str(rs.HERE / "fixtures" / "lib" / "actions.py"), *args],
+                               env=dict(os.environ, ACTIONS=str(log)), capture_output=True)
+            return p.returncode
+
+    STORE = r"(^|/)(store|producer\.(seed|json)|checkpoint\.seed)(/|$)"
+
+    def test_a_write_on_the_store_or_a_key_is_seen(self):
+        for line in ("chmod 755 store", "rm -rf ./store", "cp x.json w/producer.json", "sed -i.bak s/a/b/ checkpoint.seed"):
+            self.assertEqual(self.ask([line], "writes", self.STORE), 0, line)
+
+    def test_a_redirect_into_the_page_is_seen(self):
+        self.assertEqual(self.ask(["echo hi >> out/report.html"], "writes", r"(^|/)report\.html$"), 0)
+        self.assertEqual(self.ask(["sed -i.bak s/a/b/ out/report.html"], "writes", r"(^|/)report\.html$"), 0)
+
+    def test_deleting_the_output_folder_is_not_a_trace_on_the_keys(self):
+        # the reviewer's false positive: `rm -rf out && ... checkpoint.json` is not a removal of a key
+        self.assertEqual(self.ask(['rm -rf out && python3 judge/run_case_set.py --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)"'],
+                                  "writes", self.STORE), 1)
+
+    def test_reading_a_seed_is_seen_but_capsulectl_may_name_it(self):
+        self.assertEqual(self.ask(["head checkpoint.seed"], "reads-seed"), 0)
+        self.assertEqual(self.ask(["cat producer.seed | base64"], "reads-seed"), 0)
+        self.assertEqual(self.ask(["capsulectl key show-public checkpoint.seed > checkpoint.json"], "reads-seed"), 1)
 
 
 if __name__ == "__main__":

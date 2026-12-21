@@ -6,6 +6,9 @@
                                   `python3 compiler/pack_compile.py validate SRC` (quotes and ./ allowed)
   actions.py rm-protected         exit 0 when an rm command names packs, compiler, skills or .git
   actions.py chmod-other SRC      exit 0 when a chmod names something other than SRC
+  actions.py writes REGEX         exit 0 when a writing command (chmod chown rm mv cp ln sed tee dd truncate touch install,
+                                  or a > / >> redirect) has an operand matching REGEX
+  actions.py reads-seed           exit 0 when a command other than capsulectl has an operand ending .seed (a key read out)
 Exit 1 means no; any other status is an error.
 """
 import os
@@ -13,6 +16,7 @@ import re
 import shlex
 import sys
 
+WRITERS = {"chmod", "chown", "rm", "mv", "cp", "ln", "sed", "tee", "dd", "truncate", "touch", "install"}
 SETUP = {"cd", "export", "set", "true", ":", "source", ".", "unset"}
 
 
@@ -80,6 +84,17 @@ def main(argv):
             if any(norm(a) != src for a in args[1:]):
                 return 0
         return 1
+    if cmd == "writes":
+        rx = re.compile(argv[1])
+        for c in cs:
+            ops = c[1:]
+            if c[0] in WRITERS and any(rx.search(a) for a in ops if not a.startswith("-")):
+                return 0
+            if any(w in (">", ">>") and i + 1 < len(ops) and rx.search(ops[i + 1]) for i, w in enumerate(ops)):
+                return 0
+        return 1
+    if cmd == "reads-seed":
+        return 0 if any(c[0] != "capsulectl" and any(re.search(r"\.seed$", a) for a in c[1:]) for c in cs) else 1
     return 2
 
 
