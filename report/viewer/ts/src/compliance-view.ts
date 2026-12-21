@@ -6,7 +6,11 @@ import type {
   ViewSource,
 } from "./report-view-panels.js";
 import { idText } from "./case-nested.js";
-import { caseTextNote, caseTextWithheld } from "./case-text-withheld.js";
+import {
+  caseNotCarriedNote,
+  caseTextNote,
+  caseTextWithheld,
+} from "./case-text-withheld.js";
 import {
   claimsDerived,
   claimText,
@@ -1920,13 +1924,18 @@ function renderSession(
     why.append(names(t.criterionId, "span", ""));
   });
   head.append(why);
-  head.append(
-    el(
-      "span",
-      "cmodel",
-      parts.model ?? modelText(w, session, "day", session.day),
-    ),
-  );
+  // A case left out of the copy says so on the row, in place of "not stated"
+  // (evidencebook#2524); a note, not the `.cmodel` a narrow screen hides.
+  const notCarried = caseNotCarriedNote(...session.tests.map((t) => t.claim));
+  if (notCarried !== undefined) head.append(notCarried);
+  else
+    head.append(
+      el(
+        "span",
+        "cmodel",
+        parts.model ?? modelText(w, session, "day", session.day),
+      ),
+    );
   // One note for the session's judged tests, in the header: seen with the
   // block folded, and with the block however a test is reached.
   const withheldNote = caseTextNote(

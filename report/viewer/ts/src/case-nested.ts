@@ -94,6 +94,21 @@ export function signedEvidence(claim: ResultClaim): ResultClaim["evidence"] {
 }
 
 const BOOK_PAYLOADS = "evidencebook/payloads";
+
+// A case is not carried when its case_bundle header states the payload
+// commitment and the bundle does not hold the payload under it (the holder
+// left the book out; the page keeps only the commitment, evidencebook#2180).
+// Read from the bundle, never inferred from a failed check or a missing date.
+const notCarriedClaims = new WeakSet<ResultClaim>();
+const notCarriedRoots = new WeakSet<ResultRoot>();
+
+/** Whether `claim` cites a case whose book this copy leaves out. */
+export const caseNotCarried = (claim: ResultClaim | undefined): boolean =>
+  claim !== undefined && notCarriedClaims.has(claim);
+
+/** Whether the page's Result cites at least one case this copy leaves out. */
+export const resultHasNotCarried = (root: ResultRoot | undefined): boolean =>
+  root !== undefined && notCarriedRoots.has(root);
 const HEX64 = /^[0-9a-f]{64}$/u;
 /** The `record_type` of a judge's report in a case bundle. */
 const REPORT_TYPES: ReadonlySet<string> = new Set([
@@ -170,10 +185,20 @@ function caseBundleHeader(
   const statement = header.statement;
   if (!isObject(statement)) return undefined;
   const commitments = header.payload_commitments;
-  const commitment = Array.isArray(commitments) ? commitments[0] : undefined;
+  // Exactly one commitment, as report/go caseset.go reads a case_bundle record.
+  const commitment =
+    Array.isArray(commitments) && commitments.length === 1
+      ? commitments[0]
+      : undefined;
   return typeof commitment === "string" && HEX64.test(commitment)
     ? { statement, commitment }
     : undefined;
+}
+
+/** Whether the outer bundle holds the payload a case_bundle header commits to. */
+function holdsPayload(outer: Obj, commitment: string): boolean {
+  const carried = outer[BOOK_PAYLOADS];
+  return isObject(carried) && str(carried[commitment]) !== undefined;
 }
 
 /** Open one case bundle: every check above, or undefined. */
@@ -376,16 +401,15 @@ export async function withNestedCases(
   root: ResultRoot,
   bundle: unknown,
 ): Promise<ResultRoot> {
-  const outer =
-    isObject(bundle) && isObject(bundle.extensions)
-      ? bundle.extensions
-      : undefined;
-  if (outer === undefined) return root;
+  // A bundle with no extensions holds no payload at all.
+  const outer: Obj =
+    isObject(bundle) && isObject(bundle.extensions) ? bundle.extensions : {};
   const opened = new Map<string, NestedCase | undefined>();
   const found = new Map<string, string>();
   const conflicted = new Set<string>();
   const records = new Map(root.records);
   let changed = false;
+  let anyNotCarried = false;
   const claims: ResultClaim[] = [];
   for (const claim of root.claims) {
     // One case bundle, sealed with its text: a claim citing more than one,
@@ -396,6 +420,12 @@ export async function withNestedCases(
     });
     const only = bundles.length === 1 ? bundles[0] : undefined;
     const header = caseBundleHeader(only);
+    if (header !== undefined && !holdsPayload(outer, header.commitment)) {
+      notCarriedClaims.add(claim);
+      anyNotCarried = true;
+      claims.push(claim);
+      continue;
+    }
     if (
       only === undefined ||
       header === undefined ||
@@ -474,6 +504,7 @@ export async function withNestedCases(
     changed = true;
   }
   const out = changed ? { ...root, claims, records } : root;
+  if (anyNotCarried) notCarriedRoots.add(out);
   const committed = committedContacts(found, conflicted);
   if (committed !== undefined) contacts.set(out, committed);
   return out;

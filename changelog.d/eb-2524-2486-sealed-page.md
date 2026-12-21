@@ -1,0 +1,1 @@
+- viewer: a sealed page that leaves cases out of its copy opens on Summary, and each conversation row of a case left out says on the row that it is not carried in this copy and is fetched with an Evidence Request (#2524). The case is read as not carried from the bundle (a case_bundle header with a payload commitment and no payload), never from a failed check or a missing date.
