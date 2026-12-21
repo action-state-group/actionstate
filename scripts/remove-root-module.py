@@ -170,7 +170,7 @@ def do_moves():
     if STAGE == "c":
         for src, dst in MOVES:
             if os.path.exists(src) and os.path.exists(dst):
-                git("rm", "-r", "-q", "-f", "--", src)
+                git("rm", "-r", "-q", "--", src)  # git refuses a file with local edits
                 moved += 1
         return moved
     for src, dst in MOVES:

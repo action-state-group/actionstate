@@ -56,6 +56,21 @@ JOIN_REF = re.compile(r'(\"\.\.\",\s*)\"capsulectl\"')
 
 # Tests whose vocabulary scan reads the module path of an import line as a product name.
 FILE_REPLACEMENTS = {
+    # The launcher folder is one level deeper: the scripts that find the repository root climb one more,
+    # and the staging folder name main_viewer.sh creates stays "capsulectl" (it is not a repository path).
+    "plugin/go/scripts/release-build.sh": [
+        ("ROOT=$(cd .. && pwd)", "ROOT=$(cd ../.. && pwd)"),
+        ("$RELEASE_BUILD_MODFILES/plugin/go/go.mod", "$RELEASE_BUILD_MODFILES/capsulectl/go.mod"),
+    ],
+    "plugin/go/scripts/check-core-pins.sh": [
+        ('$(dirname "$0")/../..', '$(dirname "$0")/../../..'),
+        ("MODULES=(capsulectl:capsulectl ", "MODULES=(plugin/go:capsulectl "),
+    ],
+    "plugin/go/scripts/test-check-core-pins.sh": [
+        ('"$here/../.."', '"$here/../../.."'),
+        ("for m in capsulectl deal/go ", "for m in plugin/go deal/go "),
+    ],
+    "plugin/go/scripts/test.sh": [('$(dirname "$0")/../..', '$(dirname "$0")/../../..')],
     "deal/go/codes_test.go": [
         ('if strings.HasPrefix(strings.TrimSpace(line), "//") {',
          'if strings.HasPrefix(strings.TrimSpace(line), "//") || strings.Contains(line, "github.com/action-state-group/") {'),
