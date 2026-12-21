@@ -108,6 +108,8 @@ expect "root: engine and engine vector changes race nothing" "" root \
 expect_has "root: a goose mailbox change races goose-limit" ./goose-limit root python/examples/goose/nostr_mailbox.py
 expect_lacks "root: a goose mailbox change does not race answer" ./answer root python/examples/goose/nostr_mailbox.py
 expect_has "root: a rowstatus change races port-parity" ./port-parity root deal/go/rowstatus/rowstatus.go
+expect_has "root: a schema change races parity" ./parity root schemas/record-header.schema.json
+expect_has "root: a disclosure-pack vector races parity" ./parity root testdata/disclosure-pack/shapes.json
 expect_has "root: the parity table races port-parity" ./port-parity root docs/PORT-PARITY.tsv
 expect_has "root: an interop program change races that program" ./verify root test/interop/verify/main.go
 expect "root: go.mod races everything" "$root_all" root test/interop/go.mod

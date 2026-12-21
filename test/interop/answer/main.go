@@ -7,7 +7,7 @@
 // returns.
 //
 //	go -C test/interop run ./answer -info
-//	go -C test/interop run ./answer -media-type application/json -requester alice -in req.json -out reply.json
+//	go -C test/interop run ./answer -media-type application/json -requester alice -in "$PWD/req.json" -out "$PWD/reply.json"
 //
 // Every run opens a new book in a temporary directory and seeds it the same
 // way: seven observation records, a checkpoint after the third and another

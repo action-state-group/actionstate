@@ -37,7 +37,8 @@ case "${1:-}" in
     module_dir=test/interop
     full_globs=(test/interop/go.mod test/interop/go.sum .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh .github/workflows/ci.yml 'testdata/personal-history-basic-v0/*')
     also=('python/examples/goose/nostr_mailbox.py=./goose-limit' 'docs/PORT-PARITY.*=./port-parity' 'deal/go/agentact/*=./port-parity'
-      'deal/go/dealprofile/*=./port-parity' 'deal/go/rowstatus/*=./port-parity' 'internal/plugin/standardhistoryhost/*=./port-parity')
+      'deal/go/dealprofile/*=./port-parity' 'deal/go/rowstatus/*=./port-parity' 'internal/plugin/standardhistoryhost/*=./port-parity'
+      'schemas/*=./parity' 'testdata/disclosure-pack/*=./parity')
     ;;
   capsulectl)
     # What is left of capsulectl/: the actionstate launcher, internal/check and

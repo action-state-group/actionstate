@@ -20,7 +20,7 @@ Requires Go 1.27 or newer. In a new directory:
 
 ```bash
 go mod init example.com/demo
-go get github.com/action-state-group/capsule-evidence/go@latest
+go get github.com/action-state-group/capsule-evidence/go/store@latest
 ```
 
 ## Guide
