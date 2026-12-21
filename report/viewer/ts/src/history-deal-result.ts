@@ -166,3 +166,5 @@ export function dealResult(rows: readonly DealRow[]): DealResultOf {
         : undefined,
   };
 }
+
+// eb-2505 measurement, not for merge.
