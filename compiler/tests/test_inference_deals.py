@@ -488,6 +488,16 @@ class SubjectBundles(unittest.TestCase):
         self.assertEqual(deals.receipt_digests([entry, dict(entry)]), deals.receipt_digests([entry]))
         held = {"exchange_capsule_id": xid, "held": True}
         self.assertEqual(deals.receipt_digests([held, dict(held)]), {})
+        closed = {"exchange_capsule_id": xid, "not_closed": True}
+        self.assertEqual(deals.receipt_digests([closed, dict(closed)]), {})
+
+    def test_a_not_closed_entry_is_a_state_with_no_receipt(self):
+        # evidencebook#2440: the node emits `not_closed` for a deal with no
+        # receipt yet; report.sh must not refuse a complete file that has one.
+        ids = self.exchange_ids(load("payer"))
+        entries = [{"exchange_capsule_id": ids["deal-settled"], "not_closed": True}]
+        self.assertEqual(deals.receipt_digests(entries), {})
+        self.assertNotIn("subject_bundle", claims(self.run_with(entries))[f"d1::{PAID}"])
 
     def test_an_unreadable_or_conflicting_receipts_list_is_refused(self):
         xid = self.exchange_ids(load("payer"))["deal-settled"]
@@ -498,6 +508,12 @@ class SubjectBundles(unittest.TestCase):
                         [{"exchange_capsule_id": xid, "receipt": json.dumps(self.receipt("a"))},
                          {"exchange_capsule_id": xid, "receipt": json.dumps(self.receipt("b"))}],
                         [{"exchange_capsule_id": xid, "held": True, "receipt": json.dumps(self.receipt("a"))}],
+                        [{"exchange_capsule_id": xid, "not_closed": True, "receipt": json.dumps(self.receipt("a"))}],
+                        [{"exchange_capsule_id": xid, "held": True, "not_closed": True}],
+                        [{"exchange_capsule_id": xid, "held": True},
+                         {"exchange_capsule_id": xid, "not_closed": True}],
+                        [{"exchange_capsule_id": xid, "not_closed": True},
+                         {"exchange_capsule_id": xid, "receipt": json.dumps(self.receipt("a"))}],
                         [{"exchange_capsule_id": xid, "held": True},
                          {"exchange_capsule_id": xid, "receipt": json.dumps(self.receipt("a"))}],
                         [{"exchange_capsule_id": xid, "receipt": json.dumps(self.receipt("a"))},

@@ -29,7 +29,7 @@ BASH = tw.BASH
 STUB_CAPSULECTL = tw.STUB_CAPSULECTL.replace(
     'if argv[:3] == ["book", "result", "build"]:',
     'if argv[:4] == ["book", "report", "build", "--help"]:\n'
-    '    print("usage: capsulectl book report build --card C --out F" + (" [--receipts FILE]" if os.environ.get("STUB_HAS_RECEIPTS") else ""))\n'
+    '    print("usage: capsulectl book report build --card C --out F" + (" [--receipts FILE]" if os.environ.get("STUB_HAS_RECEIPTS") else "") + (" [--require-receipt-state]" if os.environ.get("STUB_HAS_REQUIRE") else ""))\n'
     'elif argv[:3] == ["book", "result", "build"]:', 1)
 
 RECEIPTS = [{"exchange_capsule_id": "ab" * 32, "receipt": "{\"bundle\": \"as the node served it\"}"},
@@ -53,12 +53,15 @@ class ReportShReceipts(unittest.TestCase):
         self.receipts = self.tmp / "receipts.json"
         self.receipts.write_text(json.dumps(RECEIPTS, sort_keys=True))
 
-    def run_report(self, *args, has_flag=True, bash=BASH, spec=None):
+    def run_report(self, *args, has_flag=True, has_require=None, bash=BASH, spec=None):
         env = dict(os.environ, STUB_CAPTURE=str(self.capture),
                    PATH=f"{pathlib.Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}")
         env.pop("STUB_HAS_RECEIPTS", None)
+        env.pop("STUB_HAS_REQUIRE", None)
         if has_flag:
             env["STUB_HAS_RECEIPTS"] = "1"
+        if has_flag if has_require is None else has_require:
+            env["STUB_HAS_REQUIRE"] = "1"
         cmd = [bash, str(self.tmp / "judge" / "report.sh"), "--spec", str(spec or self.spec), "--profile", "p",
                "--date", "2026-10-01", "--out", str(self.tmp / "report.html"), "--capsulectl", str(self.ctl),
                "--work", str(self.tmp / "work"), *args]
@@ -124,6 +127,42 @@ class ReportShReceipts(unittest.TestCase):
         self.assertIn("takes --receipts", proc.stderr)
         self.assertEqual([c for c in self.calls() if "--help" not in c], [], "only the help probe, no book write")
         self.assertFalse(out.exists(), "a failed --seal run leaves no page at --out")
+
+    def test_the_build_must_refuse_a_deal_with_no_receipt_state_before_sealing(self):
+        # evidencebook#2440: the page builder owns "every deal has a state"
+        # (it knows the deals), so report.sh asks it to enforce it, in the same
+        # build that seals, never after it.
+        self.run_report("--seal", "--receipts", str(self.receipts))
+        argv = self.build_argv()
+        self.assertEqual(argv.count("--require-receipt-state"), 1)
+        self.assertIn("--seal", argv)
+        self.assertEqual(argv[argv.index("--receipts") + 1], str(self.receipts))
+
+    def test_a_build_refusing_a_deal_with_no_state_stops_the_run_and_hands_over_no_page(self):
+        stub = STUB_CAPSULECTL.replace(
+            'elif argv[:3] == ["book", "result", "build"]:',
+            'elif argv[:3] == ["book", "report", "build"] and os.environ.get("STUB_REFUSE_STATES"):\n'
+            '    sys.stderr.write("refused: 1 deal(s) on the page have no receipt state (carried, held or not closed): d1\\n")\n'
+            '    sys.exit(1)\n'
+            'elif argv[:3] == ["book", "result", "build"]:', 1)
+        tw._exe(self.ctl, stub)
+        os.environ["STUB_REFUSE_STATES"] = "1"
+        self.addCleanup(os.environ.pop, "STUB_REFUSE_STATES", None)
+        proc = self.run_report("--receipts", str(self.receipts))
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("no receipt state", proc.stderr)
+        self.assertIn("d1", proc.stderr)
+        self.assertFalse((self.tmp / "report.html").exists(), "no page is handed over")
+
+    def test_a_capsulectl_that_cannot_refuse_a_deal_with_no_state_is_refused(self):
+        # A build with --receipts but without --require-receipt-state would read
+        # a mis-keyed deal as "not carried" and seal the page.
+        out = self.tmp / "report.html"
+        proc = self.run_report("--seal", "--receipts", str(self.receipts), has_require=False)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("takes --require-receipt-state", proc.stderr)
+        self.assertEqual([c for c in self.calls() if "--help" not in c], [], "only the help probe, no book write")
+        self.assertFalse(out.exists())
 
     def test_a_missing_receipts_file_stops_the_run_before_any_capsulectl_call(self):
         proc = self.run_report("--receipts", str(self.tmp / "nope.json"))

@@ -7,11 +7,14 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"regexp"
 	"strings"
 	"testing"
 
+	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
+	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
@@ -164,9 +167,9 @@ func TestReceiptsAreRefusedBeforeAnythingIsRendered(t *testing.T) {
 	good := string(mustRead(t, settlementReceipt))
 	held := Receipt{Exchange: exchange(t), Held: true}
 
-	refused(settlementView(t, carried(t), carried(t)), `deal "d1" has more than one receipt`)
-	refused(settlementView(t, carried(t), held), `deal "d1" has more than one receipt`)
-	refused(settlementView(t, held, carried(t)), `deal "d1" has more than one receipt`)
+	refused(settlementView(t, carried(t), carried(t)), "is given more than once")
+	refused(settlementView(t, carried(t), held), "is given more than once")
+	refused(settlementView(t, held, carried(t)), "is given more than once")
 	refused(settlementView(t, Receipt{Exchange: exchange(t)}), "exactly one of them")
 	refused(settlementView(t, Receipt{Exchange: exchange(t), Bundle: good, Held: true}), "exactly one of them")
 	refused(settlementView(t, Receipt{Exchange: exchange(t), Bundle: "not json"}), "does not decode")
@@ -311,8 +314,27 @@ func TestAMultiDealResultMapsEachReceiptToItsOwnDeal(t *testing.T) {
 	got, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex4", Held: true}}}, claims, nil)
 	require.NoError(t, err, "a claim with no deal cites no exchange capsule, so the receipt is ignored")
 	assert.Empty(t, got.withheld)
-	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Held: true}, {Exchange: "leg1", Held: true}}}, claims, nil)
-	assert.ErrorContains(t, err, `deal "d1" has more than one receipt`, "two capsules of one deal name one deal twice")
+	// Two records of one deal with the same state are one receipt; the deal's
+	// receipts that differ are refused (the evaluator's one-digest-per-deal rule).
+	got, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Held: true}, {Exchange: "leg1", Held: true}}}, claims, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"d1"}, got.withheld, "two records of one deal with one state are one receipt")
+	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Held: true}, {Exchange: "leg1", NotClosed: true}}}, claims, nil)
+	assert.ErrorContains(t, err, `deal "d1" has receipts that differ`)
+	// Two carried copies of one receipt, serialized differently, are one
+	// receipt (equal bundle digests, as the evaluator compares); a changed
+	// bundle is a different one.
+	good = carried(t).Bundle
+	var tree map[string]any
+	require.NoError(t, json.Unmarshal([]byte(good), &tree))
+	reserialized, err := json.MarshalIndent(tree, "", "  ")
+	require.NoError(t, err)
+	require.NotEqual(t, good, string(reserialized))
+	got, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Bundle: good}, {Exchange: "leg1", Bundle: string(reserialized)}}}, claims, nil)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"d1": good}, got.texts, "the first copy is the one the page carries")
+	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Bundle: good}, {Exchange: "leg1", Held: true}}}, claims, nil)
+	assert.ErrorContains(t, err, `deal "d1" has receipts that differ`)
 }
 
 func TestAPageWithReceiptsGetsNoPermalink(t *testing.T) {
@@ -670,4 +692,151 @@ func TestAnMLDSAReportIsTamperRefusedAndSealedOnlyUnderTheKey(t *testing.T) {
 	plain, err := CheckPage(t.Context(), book, page.HTML)
 	require.NoError(t, err)
 	assert.NotEqual(t, "VALID", plain.Verdict, "without the key the check does not call it VALID")
+}
+
+// payerCapsules reads the Mesh capsules of the inference-deals payer vector
+// (real record shapes: the exchange capsule, whose compute_attestation has
+// x-mesh-poc-v1, and an observation, whose has x-mesh-settlement-v1).
+func payerCapsules(t *testing.T) (exchanges, others []map[string]any) {
+	t.Helper()
+	for _, line := range strings.Split(strings.TrimSpace(string(mustRead(t, "../../vectors/skills/inference-deals/payer.jsonl"))), "\n") {
+		var capsule map[string]any
+		require.NoError(t, json.Unmarshal([]byte(line), &capsule))
+		attestation, _ := capsule["model_attestation"].(map[string]any)
+		compute, _ := attestation["compute_attestation"].(map[string]any)
+		if _, ok := compute["x-mesh-poc-v1"]; ok {
+			exchanges = append(exchanges, capsule)
+		} else if _, ok := compute["x-mesh-settlement-v1"]; ok {
+			others = append(others, capsule)
+		}
+	}
+	require.GreaterOrEqual(t, len(exchanges), 3)
+	require.NotEmpty(t, others)
+	return exchanges, others
+}
+
+// bundleOf wraps capsules as the book records of a bundle whose disclosed
+// agent_input is the capsule, the shape a node's capsules take in a book
+// (the record id is the book's, the capsule_id is the node's), with the
+// verifier's disclosure result for each (matched, or not).
+func bundleOf(recordIDs []string, capsules []map[string]any, matched []bool) (map[string]any, []aacbundle.DisclosureResult) {
+	records := []any{}
+	disclosures := map[string]any{}
+	var results []aacbundle.DisclosureResult
+	for i, id := range recordIDs {
+		records = append(records, map[string]any{"capsule_id": id})
+		disclosures[id] = map[string]any{"agent_input": capsules[i]}
+		status := disclosure.Mismatch
+		if matched[i] {
+			status = disclosure.Match
+		}
+		results = append(results, aacbundle.DisclosureResult{CapsuleID: id, Member: "agent_input", Status: status})
+	}
+	return map[string]any{"records": records, "disclosures": disclosures}, results
+}
+
+// evidencebook#2439: a receipt a node keys by its own capsule id, which is
+// the payload of the book record a claim cites, pairs with that record's deal.
+func TestExchangePayloadIDsAreReadFromMatchedExchangeRecordsOnly(t *testing.T) {
+	exchanges, others := payerCapsules(t)
+	value, results := bundleOf(
+		[]string{"rec-x1", "rec-x2", "rec-obs", "rec-x3"},
+		[]map[string]any{exchanges[0], exchanges[1], others[0], exchanges[2]},
+		[]bool{true, true, true, false})
+	got := exchangePayloadIDs(value, results)
+	assert.Equal(t, map[string]string{
+		"rec-x1": exchanges[0]["capsule_id"].(string),
+		"rec-x2": exchanges[1]["capsule_id"].(string),
+	}, got, "an observation's payload and an unmatched disclosure give no id")
+
+	// A capsule that carries the exchange mark and also the observation's or a
+	// leg's is that, as the evaluator classifies it (observation, then leg,
+	// then exchange).
+	asObservation := maps.Clone(exchanges[0])
+	asObservation["model_attestation"] = map[string]any{"compute_attestation": map[string]any{"x-mesh-poc-v1": map[string]any{}, "x-mesh-settlement-v1": map[string]any{}}}
+	asLeg := maps.Clone(exchanges[1])
+	asLeg["settlement"] = map[string]any{}
+	value, results = bundleOf([]string{"rec-o", "rec-l"}, []map[string]any{asObservation, asLeg}, []bool{true, true})
+	assert.Empty(t, exchangePayloadIDs(value, results))
+}
+
+func TestAReceiptKeyedByTheNodesCapsuleIDPairsWithTheDealOfTheRecordItsPayloadIs(t *testing.T) {
+	exchanges, others := payerCapsules(t)
+	x1, x2, x3 := exchanges[0]["capsule_id"].(string), exchanges[1]["capsule_id"].(string), exchanges[2]["capsule_id"].(string)
+	obs := others[0]["capsule_id"].(string)
+	payloads := map[string]string{"rec-x1": x1, "rec-x2": x2, "rec-x3": x3}
+	claims := []evidenceresult.Claim{
+		{ID: "d1::paid", Evidence: []string{"rec-x1", "rec-obs"}},
+		{ID: "d1::served", Evidence: []string{"rec-x2"}},
+		{ID: "d2::paid", Evidence: []string{"rec-x3"}},
+	}
+	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
+	check := func(deals ...Receipt) (checkedReceipts, error) {
+		return checkReceiptsWithKeys(&Receipts{Modules: module, Deals: deals}, claims, nil, nil, payloads)
+	}
+
+	got, err := check(Receipt{Exchange: x1, Held: true}, Receipt{Exchange: x3, NotClosed: true})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"d1"}, got.withheld, "the node's capsule id pairs with the deal citing the record it is the payload of")
+	assert.Equal(t, []string{"d2"}, got.notClosed)
+	assert.Empty(t, got.ignored)
+
+	got, err = check(Receipt{Exchange: "rec-x1", Held: true}, Receipt{Exchange: x3, Held: true})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"d1", "d2"}, got.withheld, "a record id still pairs, beside a node capsule id in one file")
+
+	// A deal with several exchange records: one receipt state each, the same
+	// state is one receipt, however the entries are keyed.
+	got, err = check(Receipt{Exchange: x1, Held: true}, Receipt{Exchange: x2, Held: true})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"d1"}, got.withheld)
+	_, err = check(Receipt{Exchange: x1, Held: true}, Receipt{Exchange: x2, NotClosed: true})
+	assert.ErrorContains(t, err, `deal "d1" has receipts that differ`)
+
+	// The same exchange given twice: by one key, or by its record id and its capsule id.
+	_, err = check(Receipt{Exchange: x1, Held: true}, Receipt{Exchange: x1, Held: true})
+	assert.ErrorContains(t, err, "is given more than once")
+	_, err = check(Receipt{Exchange: x1, Held: true}, Receipt{Exchange: "rec-x1", Held: true})
+	assert.ErrorContains(t, err, "name the same exchange record")
+
+	// An observation's capsule id is not an exchange's: it pairs with nothing.
+	got, err = check(Receipt{Exchange: obs, Held: true})
+	require.NoError(t, err)
+	assert.Equal(t, []string{obs}, got.ignored)
+	assert.Empty(t, got.withheld)
+
+	// A capsule id no claim cites (a deal outside the window) is ignored.
+	got, err = check(Receipt{Exchange: strings.Repeat("e", 64), Held: true}, Receipt{Exchange: x1, Held: true})
+	require.NoError(t, err)
+	assert.Equal(t, []string{strings.Repeat("e", 64)}, got.ignored)
+	assert.Equal(t, []string{"d1"}, got.withheld)
+
+	// Two deals that cite records with one payload capsule id: ambiguous.
+	_, err = checkReceiptsWithKeys(&Receipts{Modules: module, Deals: []Receipt{{Exchange: x1, Held: true}}}, claims, nil, nil,
+		map[string]string{"rec-x1": x1, "rec-x3": x1})
+	assert.ErrorContains(t, err, "the claims of more than one deal cite")
+	// One deal's record id is another deal's payload capsule id: ambiguous.
+	_, err = checkReceiptsWithKeys(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "rec-x1", Held: true}}}, claims, nil, nil,
+		map[string]string{"rec-x3": "rec-x1"})
+	assert.ErrorContains(t, err, "the claims of more than one deal cite")
+}
+
+// evidencebook#2440: with RequireStates a deal of the page with no state is
+// named, and nothing else changes.
+func TestRequireStatesNamesTheDealsWithNoReceiptState(t *testing.T) {
+	claims := []evidenceresult.Claim{
+		{ID: "d1::paid", Evidence: []string{"ex1"}}, {ID: "d1::served", Evidence: []string{"ex1"}},
+		{ID: "d2::paid", Evidence: []string{"ex2"}}, {ID: "d3::paid", Evidence: []string{"ex3"}},
+	}
+	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
+	got, err := checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Held: true}, {Exchange: "ex9", Held: true}}}, claims, nil)
+	require.NoError(t, err, "without the requirement a deal with no entry is accepted")
+	err = got.requireStates()
+	assert.ErrorContains(t, err, "2 deal(s) on the page have no receipt state")
+	assert.ErrorContains(t, err, "d2, d3")
+	assert.NotContains(t, err.Error(), "d1")
+
+	got, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Held: true}, {Exchange: "ex2", NotClosed: true}, {Exchange: "ex3", Held: true}, {Exchange: "ex9", Held: true}}}, claims, nil)
+	require.NoError(t, err)
+	assert.NoError(t, got.requireStates(), "every deal has a state; a receipt outside the window is fine")
 }

@@ -15,7 +15,8 @@ tied to AAC #315 `period_policy` (ops f4f269eb).
 Subject bundles (capsule-viewer#353; agent-action-capsule Evidence Result
 §4.5, agent-action-capsule#674). With --receipts FILE, the list
 judge/report.sh forwards to the page builder ({"exchange_capsule_id",
-"receipt": <bundle JSON text>} or {"exchange_capsule_id", "held": true}), every
+"receipt": <bundle JSON text>} or {"exchange_capsule_id", "held": true} or
+{"exchange_capsule_id", "not_closed": true}), every
 claim of a deal whose own exchange record's capsule id has a receipt carries
 `subject_bundle`: that receipt's bundle digest (SHA-256 of the RFC 8785 JCS
 form of the bundle with `countersignatures` left out), computed here, before
@@ -715,21 +716,25 @@ def bundle_digest(bundle):
 
 def receipt_digests(entries):
     """{exchange record capsule id: bundle digest} from report.sh's receipts
-    list. A held entry carries no bundle and is skipped. An entry this cannot
+    list. A held entry and a not_closed entry (the deal had not closed, so it
+    has no receipt yet) carry no bundle and are skipped. An entry this cannot
     read is a DealsError: the Result would otherwise name no bundle for a deal
-    whose receipt the page then carries."""
+    whose receipt the page then carries. Exactly one of receipt, held and
+    not_closed per entry, as `book report build --receipts` reads it."""
     if not isinstance(entries, list):
         raise DealsError("--receipts: not a JSON list")
-    states = {}  # exchange record capsule id -> its digest, or None when held
+    states = {}  # exchange record capsule id -> its digest, or None when held or not closed
     for i, entry in enumerate(entries):
         xid = entry.get("exchange_capsule_id") if isinstance(entry, dict) else None
         if not isinstance(xid, str) or not xid:
             raise DealsError(f"--receipts: entry {i} has no exchange_capsule_id")
-        held = entry.get("held") is True
-        if held and "receipt" in entry:
-            raise DealsError(f"--receipts: entry {i} ({xid}) is held and also carries a receipt")
-        if held:
-            state = None
+        held, not_closed = entry.get("held") is True, entry.get("not_closed") is True
+        if held and not_closed:
+            raise DealsError(f"--receipts: entry {i} ({xid}) is both held and not closed")
+        if (held or not_closed) and "receipt" in entry:
+            raise DealsError(f"--receipts: entry {i} ({xid}) is {'held' if held else 'not closed'} and also carries a receipt")
+        if held or not_closed:
+            state = ("held" if held else "not_closed", None)
         else:
             text = entry.get("receipt")
             try:
@@ -738,11 +743,11 @@ def receipt_digests(entries):
                 bundle = None
             if not isinstance(bundle, dict):
                 raise DealsError(f"--receipts: entry {i} ({xid}) has no receipt bundle JSON object")
-            state = bundle_digest(bundle)
+            state = ("receipt", bundle_digest(bundle))
         if xid in states and states[xid] != state:
             raise DealsError(f"--receipts: entries for exchange record {xid} disagree")
         states[xid] = state
-    return {xid: digest for xid, digest in states.items() if digest is not None}
+    return {xid: digest for xid, (_, digest) in states.items() if digest is not None}
 
 
 def _subject_bundle(deal, receipts):

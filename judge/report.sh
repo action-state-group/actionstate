@@ -118,9 +118,14 @@
 # page can open it from the deal's line (capsules-plugin#336, evidencebook#764).
 # FILE is what the plugin's settlement-report.sh writes: a JSON list of
 # {"exchange_capsule_id", "receipt": <bundle JSON text>} or
-# {"exchange_capsule_id", "held": true}. It is forwarded unchanged to
-# `capsulectl book report build --receipts FILE`, which owns every check on the
-# page side; report.sh itself reads nothing in it. A capsulectl whose `book report build --help`
+# {"exchange_capsule_id", "held": true} or {"exchange_capsule_id", "not_closed": true}. It is forwarded
+# unchanged to `capsulectl book report build --receipts FILE --require-receipt-state`, which owns every
+# check on the page side, among them that each deal on the page has exactly one receipt state (carried,
+# held or not closed), refused before anything is written or sealed (evidencebook#2440); a receipt for a
+# deal outside the window is ignored. An entry is keyed by an exchange record's id or by the capsule id
+# of its payload (evidencebook#2439). report.sh itself reads nothing in it.
+# (Only the payload capsule id, the id a node serves a receipt by, is what the evaluator below names
+# a subject_bundle by; a file keyed by record ids pairs on the page without that digest check.) A capsulectl whose `book report build --help`
 # does not list --receipts is refused before anything is written to the book.
 # On the evaluator path the same FILE also goes to the evaluator, which names
 # each deal's receipt as its claims' `subject_bundle` (agent-action-capsule
@@ -242,6 +247,10 @@ if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then
   BUILD_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}" 2>&1 || true)
   grep -q -e '--receipts' <<<"$BUILD_HELP" \
     || { echo "report.sh: --receipts needs a capsulectl whose 'book report build' takes --receipts (this one, $CAPSULECTL, does not)" >&2; exit 2; }
+  # A deal with no receipt state must stop the run before any page is written or sealed (evidencebook#2440), so
+  # an older build, which would read it as "not carried", is refused too.
+  grep -q -e '--require-receipt-state' <<<"$BUILD_HELP" \
+    || { echo "report.sh: --receipts needs a capsulectl whose 'book report build' takes --require-receipt-state, which refuses a deal with no receipt state before the page is sealed (this one, $CAPSULECTL, does not)" >&2; exit 2; }
 fi
 if [[ -n "$WORDING" ]]; then
   # capsulectl's own check of the pack and its digest (the one `report build --wording` runs), before anything is written to the book. A
@@ -764,7 +773,7 @@ json.dump({'title': json.load(open(sys.argv[1]))['view']['title']}, open(sys.arg
 # The page is built beside --out and reaches it only once it is built (and, with --seal, checked): stage_page.
 stage_page
 REPORT_EXTRA=() WORDING_ARGS=() RECEIPTS_ARGS=() CHARTS_ARGS=()
-if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then RECEIPTS_ARGS=(--receipts "$RECEIPTS"); fi
+if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then RECEIPTS_ARGS=(--receipts "$RECEIPTS" --require-receipt-state); fi
 if [[ -n "$WORDING" ]]; then WORDING_ARGS=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
 if [[ "$SEAL" -eq 1 ]]; then REPORT_EXTRA+=(--seal); fi
 # The pack's chart views (compiler/chart_views.py, the declarations its presentation.json carries) are
