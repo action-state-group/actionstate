@@ -82,7 +82,7 @@ export interface HistorySlot {
   readonly own?: true;
   /**
    * Only with `own`: the domain the host's directory gives that witness (the host of its entry's endpoint). The page
-   * says it beside "your directory's witness" as plain text; absent, it says none (#782).
+   * says it beside "a witness your directory lists as its own" as plain text; absent, it says none (#782).
    */
   readonly own_witness_domain?: string;
 }
