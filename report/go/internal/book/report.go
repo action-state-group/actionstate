@@ -284,9 +284,16 @@ func reportCommands() *cobra.Command {
 		if receiptsPath != "" && diagnostic {
 			return cli.InputError("--diagnostic cannot be used with --receipts: a diagnostic page carries no receipt")
 		}
+		requireStates, _ := c.Flags().GetBool("require-receipt-state")
+		if requireStates && receiptsPath == "" {
+			return cli.InputError("--require-receipt-state needs --receipts: it refuses a deal on the page with no receipt state, and without a receipts file every deal has none")
+		}
 		var err error
 		if view.Receipts, err = readReceipts(receiptsPath); err != nil {
 			return err
+		}
+		if view.Receipts != nil {
+			view.Receipts.RequireStates = requireStates
 		}
 		if view.Wording, err = readWording(wordingPath, wordingDigest); err != nil {
 			return err
@@ -378,7 +385,8 @@ func reportCommands() *cobra.Command {
 	build.Flags().String("wording-digest", "", "Lowercase hex SHA-256 of the --wording file's bytes; the build is refused and no page is written if they differ")
 	build.Flags().String("contract", "", "The compiled Evidence Contract v0 the Result cites; the page reads each requirement's tier from it. Needs --contract-digest. Cannot be used with --permalink")
 	build.Flags().String("contract-digest", "", "Lowercase hex SHA-256 of the --contract file's bytes; the build is refused and no page is written if they differ")
-	build.Flags().String("receipts", "", "A JSON list of the deal receipts the page carries: {\"exchange_capsule_id\", \"receipt\": <the bundle the node served>} or {\"exchange_capsule_id\", \"held\": true} when the holder's share policy keeps it off the page, or {\"exchange_capsule_id\", \"not_closed\": true} when the deal had not closed when the page was built (one of the three per entry). Each entry is mapped to the deal whose claims cite its exchange capsule (an id no deal cites is ignored; one two deals cite is refused); a deal with no entry reads \"Receipt not carried with this page\". Nothing is carried without it. Each carried receipt must be VALID by the deal plugin's capsulectl deal verify --bundle, so --receipts needs the deal plugin installed; without --receipts it is not needed. Cannot be used with --permalink or --diagnostic")
+	build.Flags().Bool("require-receipt-state", false, "With --receipts, refuse the build, before any page is written or sealed, when a deal on the page has no receipt state (carried, held or not closed), naming each such deal. A receipt no deal cites (a deal outside the report's window) is still ignored. Without it a deal with no entry reads \"Receipt not carried with this page\"")
+	build.Flags().String("receipts", "", "A JSON list of the deal receipts the page carries: {\"exchange_capsule_id\", \"receipt\": <the bundle the node served>} or {\"exchange_capsule_id\", \"held\": true} when the holder's share policy keeps it off the page, or {\"exchange_capsule_id\", \"not_closed\": true} when the deal had not closed when the page was built (one of the three per entry). Each entry is mapped to the deal whose claims cite its exchange capsule: the id of a book record a claim cites, or the capsule id of that record's payload when it is a Mesh exchange capsule, which is how a node names the capsule it serves a receipt by (an id no deal cites is ignored; one two deals cite is refused, as are entries of one deal whose states differ); a deal with no entry reads \"Receipt not carried with this page\". Nothing is carried without it. Each carried receipt must be VALID by the deal plugin's capsulectl deal verify --bundle, so --receipts needs the deal plugin installed; without --receipts it is not needed. Cannot be used with --permalink or --diagnostic")
 	build.Flags().String("holder-checkpoint-key", "", "For a report over a holder's windows (`report derive --chain`) or over case books (`case set seal`): the holder's checkpoint key (64 hex), obtained independently of the bundle. The page states the range or the cases covered; any gap is refused and no page is written")
 	build.Flags().String("witness-directory", "", "For a report over windows: a witness directory under which every window's final checkpoint must carry a receipt that verifies under it")
 	build.Flags().String("charts", "", "A JSON list of view entries (capsule-viewer docs/design/report-views.md: a calendar or by-period view of chart specs) the page draws over the Result's sealed dataset; the build states each chart's window and values from the dataset and refuses a view the viewer's checker refuses. Cannot be used with --permalink")

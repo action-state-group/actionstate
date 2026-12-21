@@ -183,6 +183,47 @@ func TestANotClosedEntryIsAnEntryAndOnlyOneStateAnEntry(t *testing.T) {
 	refused(map[string]any{"exchange_capsule_id": settlementExchange(t), "notclosed": true}, "is not one of")
 }
 
+// evidencebook#2440: --require-receipt-state turns a deal with no receipt
+// state into a refusal before any page is written, and leaves a complete
+// file, a receipt outside the window, and a build without the flag alone.
+func TestRequireReceiptStateRefusesADealWithNoStateBeforeAnyPageIsWritten(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("CAPSULECTL_BIN", filepath.Join(installedCapsulectl(t), "capsulectl"))
+	build := func(entries any, args ...string) (string, error) {
+		out := filepath.Join(t.TempDir(), "page.html")
+		full := []string{"report", "build", "--bundle", filepath.Join(settlementDir, "bundle.json"), "--card", "settlement", "--out", out}
+		if entries != nil {
+			full = append(full, "--receipts", receiptsFile(t, entries))
+		}
+		output, err := invoke(t, "", append(full, args...)...)
+		if err != nil {
+			_, statErr := os.Stat(out)
+			assert.True(t, os.IsNotExist(statErr), "a refused build writes no page")
+		}
+		return output, err
+	}
+	// The only receipt is mis-keyed: d1 has no state.
+	_, err := build([]map[string]any{{"exchange_capsule_id": "a-node-capsule-no-claim-cites", "held": true}}, "--require-receipt-state")
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "1 deal(s) on the page have no receipt state")
+	assert.ErrorContains(t, err, "d1")
+	// An empty list leaves every deal with no state.
+	_, err = build([]map[string]any{}, "--require-receipt-state")
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "d1")
+	// The same file without the flag is the page that reads "not carried".
+	_, err = build([]map[string]any{{"exchange_capsule_id": "a-node-capsule-no-claim-cites", "held": true}})
+	require.NoError(t, err)
+	// A complete file, with a receipt outside the window beside it, passes.
+	output, err := build([]map[string]any{{"exchange_capsule_id": settlementExchange(t), "not_closed": true}, {"exchange_capsule_id": "outside-the-window", "held": true}}, "--require-receipt-state")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"outside-the-window"}, ignoredReceipts(t, output))
+	// It names no receipts file: nothing to require.
+	_, err = build(nil, "--require-receipt-state")
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "--require-receipt-state needs --receipts")
+}
+
 // ignoredReceipts reads the ignored_receipts the build reports.
 func ignoredReceipts(t *testing.T, output string) []string {
 	t.Helper()
@@ -226,7 +267,7 @@ func TestReceiptsFlagRefusals(t *testing.T) {
 	refused("bundle.json", text(`[{"exchange_capsule_id":"A","exchange_cap\u017fule_id":"B","held":true}]`), "is not one of")
 	refused("bundle.json", text(`[{"exchange_capsule_id":"a","exchange_capsule_id":"b","held":true}]`), "is written twice")
 	refused("bundle.json", text(`[null]`), "it is not an object")
-	refused("bundle.json", receiptsFile(t, []map[string]any{entry, entry}), `deal "d1" has more than one receipt`)
+	refused("bundle.json", receiptsFile(t, []map[string]any{entry, entry}), "is given more than once")
 	refused("bundle.json", receiptsFile(t, []map[string]any{{"exchange_capsule_id": settlementExchange(t)}}), "exactly one of them")
 	refused("shared-bundle.json", receiptsFile(t, []map[string]any{entry}), "more than one deal cite")
 	// A bundle that is no deal receipt is refused: no receipt module would draw it.

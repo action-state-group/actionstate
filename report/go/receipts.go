@@ -78,6 +78,12 @@ type Receipts struct {
 	// Its error is shown through cli.SafeError: return a cli.InputError for
 	// its text to reach the refusal.
 	Gate func(bundle []byte) error
+	// RequireStates refuses the build when a deal on the page has no receipt
+	// state (carried, held or not closed), before anything is written or
+	// sealed: a page that reads "Receipt not carried" for a deal the caller
+	// meant to carry is then a refusal, not a page (evidencebook#2440). It is
+	// off by default, where a deal with no entry reads "not carried".
+	RequireStates bool
 }
 
 // Receipt is one deal's receipt, carried, held by policy or not closed, named by the
@@ -85,7 +91,8 @@ type Receipts struct {
 type Receipt struct {
 	// Exchange is the id of an exchange capsule of the deal: the capsule a
 	// node serves a deal's receipt by. The deal is the one whose claims cite
-	// it as evidence. A receipt whose capsule no deal of the report cites is
+	// it as evidence, or cite the book record whose payload it is (the
+	// capsule id of an exchange record's disclosed payload). A receipt whose capsule no deal of the report cites is
 	// ignored (a node hands over every exchange it holds, and the report's
 	// window decides which became deals), and one the claims of two deals cite
 	// is refused. That the bundle is the receipt of this capsule's deal
@@ -124,6 +131,9 @@ type checkedReceipts struct {
 	// ignored are the exchange capsule ids of receipts no deal's claims cite,
 	// in the order given.
 	ignored []string
+	// states are the deals that have a receipt state (carried, held or not
+	// closed), by deal.
+	states map[string]string
 }
 
 // dealOf is a claim's deal, as Receipts describes it: the one subject the
@@ -159,18 +169,42 @@ func dealOf(claim evidenceresult.Claim, records []evidencebook.PeerRecord) (stri
 	return deal, true, nil
 }
 
+// requireStates refuses a deal of the page that has no receipt state, naming
+// each, sorted.
+func (c checkedReceipts) requireStates() error {
+	var missing []string
+	seen := make(map[string]bool)
+	for _, deal := range c.deals {
+		if _, ok := c.states[deal]; !ok && !seen[deal] {
+			seen[deal] = true
+			missing = append(missing, deal)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	sort.Strings(missing)
+	return refusef("receipts: %d deal(s) on the page have no receipt state (carried, held or not closed): %s; each is keyed by the record id or the payload capsule id of an exchange record its claims cite", len(missing), strings.Join(missing, ", "))
+}
+
 // checkReceipts judges receipts against the Result's claims before anything
 // is rendered: each module is a receipt module, a receipt's exchange capsule is
 // cited by the claims of at most one deal (one no deal cites is ignored), a
-// deal has at most one receipt, and each carried bundle of a deal on the page
+// deal has one receipt (entries for several of its exchange records that agree,
+// by state or bundle digest, are one; ones that differ, or that name one
+// exchange record twice, are refused), and each carried bundle of a deal on the page
 // passes the page gate and is one that one of the page's receipt modules takes.
 // records are the bundle's records as evidencebook.VerifyBundle read them.
 func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord) (checkedReceipts, error) {
-	return checkReceiptsWithKeys(receipts, claims, records, nil)
+	return checkReceiptsWithKeys(receipts, claims, records, nil, nil)
 }
 
-// checkReceiptsWithKeys is checkReceipts with the caller's ML-DSA keys (View.ProducerKeys).
-func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord, keys []cosekey.Key) (checkedReceipts, error) {
+// checkReceiptsWithKeys is checkReceipts with the caller's ML-DSA keys
+// (View.ProducerKeys) and the payload capsule ids of the exchange records the
+// bundle discloses (exchangePayloadIDs): a receipt keyed by the node's own
+// capsule id, which is the payload of the book record a claim cites, pairs
+// with that record's deal as a receipt keyed by the record id does.
+func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord, keys []cosekey.Key, payloadIDs map[string]string) (checkedReceipts, error) {
 	var manifests []presentation.Manifest
 	for _, module := range receipts.Modules {
 		manifest, err := presentation.ParseManifest(module.Manifest)
@@ -187,8 +221,20 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 	if len(manifests) == 0 {
 		return checkedReceipts{}, refusef("receipts: no receipt module is given, so no receipt could open")
 	}
-	// The deals that cite each capsule.
+	// The deals that cite each key, and the cited records each key names. A
+	// key is a cited record's id or, for an exchange record, the capsule id of
+	// its payload; the second is how a node names the capsule it serves a
+	// receipt by.
 	citedBy := make(map[string]map[string]bool)
+	recordsOf := make(map[string]map[string]bool)
+	cite := func(key, record, deal string) {
+		if citedBy[key] == nil {
+			citedBy[key] = make(map[string]bool)
+			recordsOf[key] = make(map[string]bool)
+		}
+		citedBy[key][deal] = true
+		recordsOf[key][record] = true
+	}
 	deals := make(map[string]string)
 	for _, claim := range claims {
 		deal, ok, err := dealOf(claim, records)
@@ -200,17 +246,24 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 		}
 		deals[claim.ID] = deal
 		for _, id := range claim.Evidence {
-			if citedBy[id] == nil {
-				citedBy[id] = make(map[string]bool)
+			cite(id, id, deal)
+			if payload := payloadIDs[id]; payload != "" {
+				cite(payload, id, deal)
 			}
-			citedBy[id][deal] = true
 		}
 	}
 	if len(deals) == 0 {
 		return checkedReceipts{}, refusef("receipts: no claim of the Result has a deal (cites a member of a subject, or has an id of the form <deal>::<requirement>), so there is nothing to carry")
 	}
 	out := checkedReceipts{texts: make(map[string]string), deals: deals}
-	seen := make(map[string]string)
+	// seenKey and seenRecord say which entry named a key and a cited record, so
+	// one exchange given twice, by the same key or by its record id and its
+	// payload id, is refused. state is each deal's receipt, as a string two
+	// entries of the same state share.
+	seenKey := make(map[string]bool)
+	seenRecord := make(map[string]string)
+	state := make(map[string]string)
+	via := make(map[string]string)
 	for _, r := range receipts.Deals {
 		dealsOf := citedBy[r.Exchange]
 		switch len(dealsOf) {
@@ -229,10 +282,16 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 		for d := range dealsOf {
 			deal = d
 		}
-		if prior, dup := seen[deal]; dup {
-			return checkedReceipts{}, refusef("receipts: deal %q has more than one receipt (%q and %q)", deal, prior, r.Exchange)
+		if seenKey[r.Exchange] {
+			return checkedReceipts{}, refusef("receipts: the exchange capsule %q is given more than once", r.Exchange)
 		}
-		seen[deal] = r.Exchange
+		seenKey[r.Exchange] = true
+		for record := range recordsOf[r.Exchange] {
+			if prior, dup := seenRecord[record]; dup {
+				return checkedReceipts{}, refusef("receipts: %q and %q name the same exchange record %q (its record id and its payload capsule id), so deal %q would carry it twice", prior, r.Exchange, record, deal)
+			}
+			seenRecord[record] = r.Exchange
+		}
 		states := 0
 		for _, set := range []bool{r.Bundle != "", r.Held, r.NotClosed} {
 			if set {
@@ -242,24 +301,53 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 		if states != 1 {
 			return checkedReceipts{}, refusef("receipts: the receipt of %q (deal %q) must either carry its bundle, be held by the share policy, or be not closed, and exactly one of them", r.Exchange, deal)
 		}
-		if r.NotClosed {
-			out.notClosed = append(out.notClosed, deal)
-			continue
-		}
-		if r.Held {
-			out.withheld = append(out.withheld, deal)
-			continue
-		}
-		if err := checkReceiptBundleWithKeys(deal, r, manifests, keys); err != nil {
-			return checkedReceipts{}, err
-		}
-		if receipts.Gate != nil {
-			if err := receipts.Gate([]byte(r.Bundle)); err != nil {
-				return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %q does not pass the caller's check, so it is not carried: %s", deal, cli.SafeError(err))
+		signature := "held"
+		switch {
+		case r.NotClosed:
+			signature = "not_closed"
+		case r.Held:
+		default:
+			// Every carried copy is checked, so a deal's second receipt is
+			// never accepted unread; two copies are the same receipt when
+			// their bundle digests are (the evaluator's rule,
+			// inference_deals.py receipt_digests), whatever their spacing,
+			// member order or countersignatures.
+			if err := checkReceiptBundleWithKeys(deal, r, manifests, keys); err != nil {
+				return checkedReceipts{}, err
 			}
+			if receipts.Gate != nil {
+				if err := receipts.Gate([]byte(r.Bundle)); err != nil {
+					return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %q does not pass the caller's check, so it is not carried: %s", deal, cli.SafeError(err))
+				}
+			}
+			value, err := cli.DecodeBundleJSON([]byte(r.Bundle))
+			if err != nil {
+				return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %q does not decode: %s", deal, cli.SafeError(err))
+			}
+			digest, err := aacbundle.BundleDigest(value)
+			if err != nil {
+				return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %q has no digest: %s", deal, cli.SafeError(err))
+			}
+			signature = "bundle " + digest
 		}
-		out.texts[deal] = r.Bundle
+		if prior, dup := state[deal]; dup {
+			if prior != signature {
+				return checkedReceipts{}, refusef("receipts: deal %q has receipts that differ (%q is %s, %q is %s), so which one the page carries is ambiguous", deal, via[deal], prior, r.Exchange, signature)
+			}
+			continue
+		}
+		state[deal] = signature
+		via[deal] = r.Exchange
+		switch {
+		case r.NotClosed:
+			out.notClosed = append(out.notClosed, deal)
+		case r.Held:
+			out.withheld = append(out.withheld, deal)
+		default:
+			out.texts[deal] = r.Bundle
+		}
 	}
+	out.states = state
 	sort.Strings(out.withheld)
 	sort.Strings(out.notClosed)
 	return out, nil

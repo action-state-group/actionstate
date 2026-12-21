@@ -131,7 +131,7 @@ elif argv[:1] == ["disclose"]:
 elif argv[:3] == ["book", "report", "build"]:
     if "--help" in argv:
         # As cobra lists flags; a capsulectl without --charts (#916) lists none.
-        print("      --receipts string")
+        print("      --receipts string\n      --require-receipt-state")
         if not os.environ.get("STUB_NO_CHARTS"):
             print("      --charts string   A JSON list of view entries")
         if not os.environ.get("STUB_NO_CONTRACT"):

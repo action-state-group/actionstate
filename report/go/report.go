@@ -471,8 +471,13 @@ func Build(bundle []byte, view View) (*Page, error) {
 		if err != nil {
 			return nil, refusal("receipts: the bundle's records do not verify as an evidence bundle, so the subjects its claims cite cannot be read, and no receipt is filed by a claim id's prefix instead: " + err.Error())
 		}
-		if receipts, err = checkReceiptsWithKeys(view.Receipts, checked.Claims, book.Records, view.ProducerKeys); err != nil {
+		if receipts, err = checkReceiptsWithKeys(view.Receipts, checked.Claims, book.Records, view.ProducerKeys, exchangePayloadIDs(value, verified.Disclosures)); err != nil {
 			return nil, err
+		}
+		if view.Receipts.RequireStates {
+			if err := receipts.requireStates(); err != nil {
+				return nil, err
+			}
 		}
 	}
 	var tiers map[string]string
@@ -945,6 +950,45 @@ func resultRecords(value map[string]interface{}, checked []aacbundle.DisclosureR
 	}
 	return records
 }
+
+// exchangePayloadIDs maps each exchange record of the bundle to the capsule
+// id of its payload, the id a node names the capsule it serves a deal's
+// receipt by (the book record's own id is the id the Result cites). Only a
+// payload the bundle verifier matched to its commitment counts, and only an
+// exchange capsule (model_attestation.compute_attestation["x-mesh-poc-v1"],
+// the evaluator's exchange kind): the payloads of a deal's observations and
+// settlement legs name capsules no receipt is fetched by.
+func exchangePayloadIDs(value map[string]interface{}, checked []aacbundle.DisclosureResult) map[string]string {
+	matched := make(map[string]bool)
+	for _, d := range checked {
+		if d.Member == "agent_input" && d.Status == disclosure.Match {
+			matched[d.CapsuleID] = true
+		}
+	}
+	disclosures, _ := value["disclosures"].(map[string]interface{})
+	ids := make(map[string]string)
+	for _, raw := range asSlice(value["records"]) {
+		record, _ := raw.(map[string]interface{})
+		id, _ := record["capsule_id"].(string)
+		members, _ := disclosures[id].(map[string]interface{})
+		payload, _ := members["agent_input"].(map[string]interface{})
+		if !matched[id] || payload == nil {
+			continue
+		}
+		attestation, _ := payload["model_attestation"].(map[string]interface{})
+		compute, _ := attestation["compute_attestation"].(map[string]interface{})
+		if _, isExchange := compute[exchangeKind].(map[string]interface{}); !isExchange {
+			continue
+		}
+		if capsuleID, _ := payload["capsule_id"].(string); capsuleID != "" {
+			ids[id] = capsuleID
+		}
+	}
+	return ids
+}
+
+// exchangeKind is the compute_attestation member of a Mesh exchange capsule.
+const exchangeKind = "x-mesh-poc-v1"
 
 func asSlice(value interface{}) []interface{} {
 	items, _ := value.([]interface{})
