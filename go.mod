@@ -4,7 +4,6 @@ go 1.27.0
 
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.32.0
-	github.com/action-state-group/capsule-engine/go v0.9.1-0.20261208021541-11c53a5988ec
 	github.com/action-state-group/capsule-evidence/go v0.9.0
 	github.com/action-state-group/checkpointed-local-log/go v0.10.0
 	github.com/fxamacker/cbor/v2 v2.9.0
@@ -13,7 +12,6 @@ require (
 )
 
 require (
-	github.com/action-state-group/capsule-emit/go v0.3.1-0.20261027234055-9defe98af14b // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect
@@ -30,7 +28,6 @@ require (
 	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
 	golang.org/x/text v0.42.0 // indirect
-	gopkg.in/yaml.v3 v3.0.1 // indirect
 	modernc.org/libc v1.75.6 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect

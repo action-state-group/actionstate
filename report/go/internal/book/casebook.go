@@ -17,8 +17,8 @@ import (
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
-	"github.com/action-state-group/evidencebook"
 	"github.com/spf13/cobra"
 )
 

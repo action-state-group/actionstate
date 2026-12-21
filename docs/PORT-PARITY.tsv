@@ -1,19 +1,14 @@
 package	kind	symbol	feature	rust	python
 .	func	AttachCardReceipt	card-registration	frozen #618	frozen #619
 .	func	BuildCardStatement	card-registration	frozen #618	frozen #619
-.	func	CardChecker	standard-history	frozen #1624	not needed
 .	func	ChainPredecessorFromBook	window-books	frozen #798	frozen #799
 .	func	CheckCardRegistered	card-registration	frozen #618	frozen #619
 .	func	CheckHistoryCard2	standard-history	ported	ported
-.	func	CheckStandardHistoryMaterial	standard-history	frozen #648	frozen #647
-.	func	CheckStaple	root-misc	ported	ported
 .	func	DefaultDisclosurePolicy	disclosure-policy	frozen #633	frozen #632
 .	func	DefaultSharePolicy	request-reply-respond	ported	ported
-.	func	DeriveStandardHistory	standard-history	ported	ported
 .	func	DerivedFillers	root-misc	ported	ported
 .	func	DiffBundles	evidence-bundle	frozen #636	frozen #635
 .	func	DisclosurePolicyFromPack	disclosure-policy	frozen #633	frozen #632
-.	func	DoctorStandardHistoryCompare	standard-history	frozen #1624	not needed
 .	func	EncodeRequest	request-reply-respond	frozen #131	ported
 .	func	EntryID	shelf	ported	ported
 .	func	EpistemicTypes	originals-and-stores	ported	ported
@@ -60,8 +55,6 @@ package	kind	symbol	feature	rust	python
 .	func	RegisterCard	card-registration	frozen #618	frozen #619
 .	func	SamePayloadCommitments	reconcile-halves	ported	frozen #643
 .	func	StampProofRecomputes	shelf	frozen #875	frozen #876
-.	func	StandardPolicy	standard-history	frozen #1624	not needed
-.	func	StapleCardChecker	standard-history	frozen #1624	ported
 .	func	StatusOfClose	reconcile-halves	frozen #644	frozen #643
 .	func	SubjectBundleDefinition	subject-convention	frozen #1071	frozen #1013
 .	func	SubjectsOfRecord	subject-convention	ported	frozen #1013
@@ -153,7 +146,6 @@ package	kind	symbol	feature	rust	python
 .	type	CoverageOptions	window-books	frozen #798	frozen #799
 .	type	DealCoverage	window-books	frozen #844	frozen #845
 .	type	DealHalf	deal-reconcile	frozen #631	frozen #630
-.	type	DealMapping	standard-history	frozen #648	frozen #647
 .	type	DealReconcile	deal-reconcile	frozen #631	frozen #630
 .	type	DealReconcileInput	deal-reconcile	frozen #631	frozen #630
 .	type	DealReconcileResult	deal-reconcile	frozen #631	frozen #630
@@ -314,9 +306,6 @@ package	kind	symbol	feature	rust	python
 .	type	StampStatusProvider	shelf	ported	frozen #645
 .	type	StandardHistoryAnchor	root-misc	ported	ported
 .	type	StandardHistoryBundleRequest	standard-history	frozen #648	frozen #647
-.	type	StandardHistoryCheck	standard-history	frozen #648	frozen #647
-.	type	StandardHistoryMaterial	standard-history	frozen #648	frozen #647
-.	type	StandardHistorySource	standard-history	ported	ported
 .	type	Staple	root-misc	ported	ported
 .	type	StapleCheck	root-misc	ported	ported
 .	type	StatusInput	shelf	ported	ported
@@ -373,7 +362,6 @@ package	kind	symbol	feature	rust	python
 .	var	ErrInGrace	sentinel-errors	not needed	not needed
 .	var	ErrInvalid	sentinel-errors	not needed	not needed
 .	var	ErrLegalHold	sentinel-errors	not needed	not needed
-.	var	ErrMaterialWithheld	standard-history	not needed	not needed
 .	var	ErrNeverList	disclosure-policy	not needed	not needed
 .	var	ErrNoPolicy	disclosure-policy	not needed	not needed
 .	var	ErrNotCovered	sentinel-errors	not needed	not needed
@@ -388,7 +376,6 @@ package	kind	symbol	feature	rust	python
 .	var	NeverList	disclosure-policy	frozen #633	frozen #632
 .	var	RefusalReasons	request-reply-respond	frozen #131	frozen #131
 .	var	SettingsFields	disclosure-policy	frozen #633	frozen #632
-.	var	StandardHistoryCardTokens	standard-history	frozen #1624	not needed
 .	var	SubjectForms	request-reply-respond	frozen #131	frozen #131
 agentact	func	DecodeRulesInput	front-door	frozen #903	frozen #904
 agentact	func	EvaluatePack	front-door	frozen #903	frozen #904
@@ -766,3 +753,16 @@ rowstatus	type	Statement	row-status	ported	not needed
 rowstatus	type	Time	row-status	ported	not needed
 rowstatus	type	Withdrawal	row-status	ported	not needed
 rowstatus	var	ErrInvalid	row-status	not needed	not needed
+standardhistoryhost	func	CardChecker	standard-history	frozen #1624	not needed
+standardhistoryhost	func	CheckStandardHistoryMaterial	standard-history	frozen #648	frozen #647
+standardhistoryhost	func	CheckStaple	root-misc	ported	ported
+standardhistoryhost	func	DeriveStandardHistory	standard-history	ported	ported
+standardhistoryhost	func	DoctorStandardHistoryCompare	standard-history	frozen #1624	not needed
+standardhistoryhost	func	StandardPolicy	standard-history	frozen #1624	not needed
+standardhistoryhost	func	StapleCardChecker	standard-history	frozen #1624	ported
+standardhistoryhost	type	DealMapping	standard-history	frozen #648	frozen #647
+standardhistoryhost	type	StandardHistoryCheck	standard-history	frozen #648	frozen #647
+standardhistoryhost	type	StandardHistoryMaterial	standard-history	frozen #648	frozen #647
+standardhistoryhost	type	StandardHistorySource	standard-history	ported	ported
+standardhistoryhost	var	ErrMaterialWithheld	standard-history	not needed	not needed
+standardhistoryhost	var	StandardHistoryCardTokens	standard-history	frozen #1624	not needed

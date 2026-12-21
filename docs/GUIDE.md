@@ -7,7 +7,7 @@ it. The API reference is the package documentation on pkg.go.dev:
 
 - [`github.com/action-state-group/evidencebook`](https://pkg.go.dev/github.com/action-state-group/evidencebook)
 - [`github.com/action-state-group/evidencebook/report/go`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go)
-- [`github.com/action-state-group/evidencebook/agentact`](https://pkg.go.dev/github.com/action-state-group/evidencebook/agentact), the root module's package that records your agent's acts and evaluates a capsule-engine rules pack over them; the examples that run capsule-engine live there, so the root package imports no engine
+- [`github.com/action-state-group/evidencebook/deal/go/agentact`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal/go/agentact), the `deal/go` module's package that records your agent's acts and evaluates a capsule-engine rules pack over them; the examples that run capsule-engine live there, so the root package imports no engine
 
 Every Example below renders there with its output, from v0.9.0 for the root
 module and `report/v0.3.0` for the report module. Path 4's Example renders
@@ -17,7 +17,7 @@ checkout:
 
 ```bash
 go test -run 'Example_joinTheLoop|ExampleBook_SealResult|ExampleBook_Respond' -v .
-go test -run 'ExampleEvaluatePack|Example_staple|Example_admitAPeer' -v ./agentact
+go -C deal/go test -run 'ExampleEvaluatePack|Example_staple|Example_admitAPeer' -v ./agentact ./agentactexample
 ```
 
 Path 4's Mesh History also runs in Rust, from `rust/`:
@@ -82,8 +82,8 @@ Example: [a deal from offer to status](https://pkg.go.dev/github.com/action-stat
 approves and performs a delivery, and reads the deal's status, importing
 only this module.
 
-Example: [`EvaluatePack`](https://pkg.go.dev/github.com/action-state-group/evidencebook/agentact#example-EvaluatePack)
-(`agentact/example_frontdoor_test.go`). It records three purchases and evaluates them
+Example: [`EvaluatePack`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal/go/agentact#example-EvaluatePack)
+(`deal/go/agentact/example_frontdoor_test.go`). It records three purchases and evaluates them
 under capsule-engine's Everyday Rules 0.3.8 (`pack.LoadEveryday038()`). Its
 acts are written in the Example, not read from `testdata/`.
 
@@ -251,8 +251,8 @@ joining them on the deal id. Design note
 | each party's half | `Book.Bundle` gives an Evidence Bundle rooted at the party's record of the deal |
 | the staple | agent-action-capsule's `bundle.ComposedDigest` and `bundle.VerifyComposed` build and verify a `composed/v1` block (Evidence Bundle -02, "The composed/v1 Extension") whose members are the parties' Bundles |
 
-Example: [`Example (Staple)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/agentact#example-package-Staple)
-(`agentact/example_staple_test.go`). A Goose agent buys inference from a Mesh node.
+Example: [`Example (Staple)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal/go/agentactexample#example-package-Staple)
+(`deal/go/agentactexample/example_staple_test.go`). A Goose agent buys inference from a Mesh node.
 
 - **The Goose agent** keeps a book for the deal, a node book and the
   cadence. Each book answers `history_card/1`, and the agent's
@@ -347,7 +347,7 @@ and denominator, and the asks. The evaluator reads nothing but its inputs: it fe
 nothing, so a card that was not verified is passed as `unverifiable`, never
 guessed.
 
-Example: [`Example (AdmitAPeer)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/agentact#example-package-AdmitAPeer) (`agentact/example_admit_test.go`). It runs
+Example: [`Example (AdmitAPeer)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal/go/agentact#example-package-AdmitAPeer) (`deal/go/agentact/example_admit_test.go`). It runs
 `admission-baseline@1`'s fixtures (`testdata/admission-baseline/`, from
 capsule-engine) for a deal of 20,000 sat:
 

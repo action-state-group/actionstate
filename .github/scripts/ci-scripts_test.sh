@@ -105,8 +105,8 @@ expect "root: capsulectl, report, deal, prose and workflow changes race nothing"
   capsulectl/cmd/x.go report/go/report.go deal/go/internal/deal/deal.go internal/plugin/packfile/packfile.go docs/GUIDE.md changelog.d/x.md .github/workflows/rust.yml
 expect "root: engine and engine vector changes race nothing" "" root \
   engine/go/guard/x.go engine/python/capsule_engine/x.py vectors/engine/guard/v0/a.json
-expect_has "root: a rowstatus change races rowstatus" ./rowstatus root rowstatus/rowstatus.go
-expect_lacks "root: a rowstatus change does not race adapter/acp" ./adapter/acp root rowstatus/rowstatus.go
+expect_has "root: a witness change races witness" ./witness root witness/witness.go
+expect_lacks "root: a witness change does not race adapter/acp" ./adapter/acp root witness/witness.go
 expect_has "root: a Python file the root tests read races the root package" . root python/evidencebook/x.py
 expect "root: go.mod races everything" "$root_all" root go.mod
 expect "root: testdata races everything" "$root_all" root testdata/shelf/after-continue.json
@@ -138,7 +138,7 @@ touched "touched: a report change is the report package" . report-go report/go/r
 touched "touched: a change in another module is no package here" "" capsulectl deal/go/internal/deal/deal.go report/go/internal/book/book.go
 touched "touched: capsulectl's cmd" ./cmd capsulectl capsulectl/cmd/cmd.go
 touched "touched: root testdata and go.mod are the root package" . root testdata/shelf/after-continue.json go.mod
-touched "touched: a rowstatus change is rowstatus alone" ./rowstatus root rowstatus/rowstatus.go
+touched "touched: a witness change is witness alone" ./witness root witness/witness.go
 touched "touched: rust and python run their own tests, not the root package's" "" root rust/Cargo.toml deal/python/evidencebook_deal/_data/x-deal-v1-types.json deal/rust/src/lib.rs
 touched "touched: the local check's own file selects no package" "" root .asg-local-check
 
@@ -948,7 +948,7 @@ PATH="$lp/fakegit:$PATH" listing "listing: ci Goose loop with a failing git stat
 listing "listing: ci skips root jobs for design notes" ci changes 0 root=false docs/design.md docs/design/é.md capsulectl/a.go
 listing "listing: ci root jobs for a document a test reads" ci changes 0 root=true docs/design.md docs/THIRD-PARTY-VERIFIER.md
 listing "listing: ci root jobs for a non-Markdown file beside the design notes" ci changes 0 root=true docs/design/a.json
-listing "listing: ci races the package of a non-ASCII path" ci changes 0 ./rowstatus "rowstatus/testdata/é.json"
+listing "listing: ci races the package of a non-ASCII path" ci changes 0 ./witness "witness/testdata/é.json"
 # The aac-vectors job (evidencebook#1295) also runs for the folders whose Result producers it checks, which `root` skips.
 listing "listing: ci runs the AAC Result vectors for a report change" ci changes 0 aac=true report/go/report.go
 listing "listing: ci runs the AAC Result vectors for an engine change" ci changes 0 aac=true engine/go/go.mod
@@ -1050,8 +1050,8 @@ listing "plan: a failing touched selector fails the plan" capsulectl plan 3 'tou
 (cd "$lp/repo" && git tag -f base good > /dev/null)
 
 # Two paths, each deciding its own output: the conversion keeps every record.
-for want in goose=true ./rowstatus; do
-  listing "listing: ci reads both of two paths ($want)" ci changes 0 "$want" "python/examples/goose/é.json" "rowstatus/testdata/é.json"
+for want in goose=true ./witness; do
+  listing "listing: ci reads both of two paths ($want)" ci changes 0 "$want" "python/examples/goose/é.json" "witness/testdata/é.json"
 done
 listing "listing: ci selects no root job for an empty change" ci changes 0 root=false
 for w in "ci changes" "capsulectl plan" "rust changes" "report changes"; do

@@ -44,7 +44,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 const (

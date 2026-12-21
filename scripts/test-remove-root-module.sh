@@ -90,6 +90,20 @@ import "$org/evidencebook/standardhistory"
 
 var _ standardhistory.Deal
 EOG
+mkdir -p adapter/acp
+printf 'package adapter\n' > adapter/facade.go
+printf 'package acp\n' > adapter/acp/facade.go
+cat > deal/go/dealprofile/adapter_use_test.go <<EOG
+package dealprofile
+
+import (
+	"$org/evidencebook/adapter"
+	"$org/evidencebook/adapter/acp"
+)
+
+var _ adapter.Adapter
+var _ acp.Adapter
+EOG
 cat > report/go/use.go <<EOG
 package report
 
@@ -122,7 +136,11 @@ cp -R "$work/." "$staged/"
   [ -f agentact/agentact.go ] || fail "the refusal still deleted the original"
   echo "// edited after the copy" >> deal/go/agentact/agentact.go && git commit -qam "reconciled"
   python3 scripts/remove-root-module.py --stage c --allow-drift agentact >/dev/null || fail "stage c refused after the change was brought over"
-  scripts/check-root-removal.sh >/dev/null || fail "the stages together left the root imported" )
+  scripts/check-root-removal.sh >/dev/null || fail "the stages together left the root imported"
+  # what stage c alone owns, which the one-pass assertions below would not catch if it broke
+  grep -q "$org/capsule-evidence/go/store/adapter/acp\"" deal/go/dealprofile/adapter_use_test.go || fail "stage c did not rewrite the adapter imports of deal/go"
+  ! grep -q "$org/evidencebook/adapter" deal/go/dealprofile/adapter_use_test.go || fail "stage c left a root adapter import in deal/go"
+  ! grep -q "evidencebook v0.1.0" deal/go/go.mod || fail "stage c left the root requirement in deal/go/go.mod" )
 scripts/check-root-removal.sh >/dev/null 2>&1 && fail "check passed before the removal"
 python3 scripts/remove-root-module.py >/dev/null
 scripts/check-root-removal.sh || fail "check failed after the removal"
@@ -143,6 +161,9 @@ grep -q "$org/evidencebook/deal/go/agentact\"" deal/go/dealprofile/use.go || fai
 grep -q "$org/evidencebook/deal/go/internal/detrand\"" deal/go/dealprofile/use.go || fail "detrand import not the helper"
 grep -q "$org/evidencebook/deal/go/standardhistory\"" deal/go/dealprofile/use.go || fail "public package not used by dealprofile"
 grep -q 'parents\[5\] / "python"' deal/go/test/interop/row-status/diff.py && grep -q 'parents\[5\] / "test" / "interop"' deal/go/test/interop/row-status/diff.py || fail "both path edits of diff.py must apply"
+grep -q "$org/capsule-evidence/go/store/adapter\"" deal/go/dealprofile/adapter_use_test.go && grep -q "$org/capsule-evidence/go/store/adapter/acp\"" deal/go/dealprofile/adapter_use_test.go || fail "adapter imports not rewritten to the store"
+! grep -q "$org/evidencebook/adapter" deal/go/dealprofile/adapter_use_test.go || fail "root adapter import left"
+grep -q 'package adapter' adapter/facade.go || fail "the root adapter package itself must stay"
 grep -q "standardhistoryhost.CardChecker" report/go/use.go || fail "host name not rewritten"
 grep -q "internal/plugin v0.0.0-00010101000000-000000000000" report/go/go.mod || fail "report/go does not require internal/plugin"
 if grep -q "evidencebook v0.1.0" deal/go/go.mod; then fail "deal/go still requires the root"; fi

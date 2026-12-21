@@ -3,13 +3,13 @@ package book
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/action-state-group/evidencebook/internal/plugin/standardhistoryhost"
 	"io"
 
 	"github.com/spf13/cobra"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	store "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook"
 )
 
 // historyCheckMaxCard bounds the card octets read from standard input; a card
@@ -31,7 +31,7 @@ type historyCheckerResult struct {
 
 // historyCheckCommand is `capsulectl-book history-check <token>`: the card the
 // core hands over on standard input is checked as Standard History §6 says
-// (evidencebook.CardChecker), and the answer is accept, refuse or not_checked.
+// (standardhistoryhost.CardChecker), and the answer is accept, refuse or not_checked.
 // A token this plugin does not declare, or a card the checker cannot run on,
 // answers not_checked or fails; the core never accepts either.
 func historyCheckCommand() *cobra.Command {
@@ -48,7 +48,7 @@ func historyCheckCommand() *cobra.Command {
 			if len(card) > historyCheckMaxCard {
 				return cli.InputError("the card is larger than " + fmt.Sprint(historyCheckMaxCard) + " bytes")
 			}
-			verdict, err := evidencebook.CardChecker(args[0], card)
+			verdict, err := standardhistoryhost.CardChecker(args[0], card)
 			if err != nil {
 				return err
 			}
@@ -72,5 +72,5 @@ func historyCheckCommand() *cobra.Command {
 // historyCheckerTokens are the card tokens the plugin declares a checker for:
 // the four verify routes (standard_history/2 is not one).
 func historyCheckerTokens() []string {
-	return append([]string(nil), evidencebook.StandardHistoryCardTokens...)
+	return append([]string(nil), standardhistoryhost.StandardHistoryCardTokens...)
 }

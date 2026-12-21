@@ -21,8 +21,8 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
-	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 	"github.com/action-state-group/evidencebook/report/go"
 )

@@ -227,7 +227,7 @@ invalid = [
 ]
 names = [c["name"] for c in cases] + [c["name"] for c in invalid]
 assert len(names) == len(set(names))
-doc = {"about": "Row status vectors (evidencebook#461, acceptance 6): each case's expect is the status of one term row as of input.at, written by hand from the rule in rowstatus/rowstatus.go's package comment; Go, Rust and Python must give exactly expect for every case and refuse every invalid input.",
+doc = {"about": "Row status vectors (evidencebook#461, acceptance 6): each case's expect is the status of one term row as of input.at, written by hand from the rule in deal/go/rowstatus/rowstatus.go's package comment; Go, Rust and Python must give exactly expect for every case and refuse every invalid input.",
        "cases": cases, "invalid": invalid}
 json.dump(doc, open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
 open(sys.argv[1], "a").write("\n")

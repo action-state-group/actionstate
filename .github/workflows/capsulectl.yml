@@ -311,7 +311,7 @@ jobs:
     # job failed or was cancelled (a job the plan skipped counts as passed).
     name: capsulectl result
     if: always()
-    needs: [plan, quality, tests, skill, interop-at-resolved-versions, deal-pages, portability, presentation-pass]
+    needs: [plan, quality, tests, skill, deal-pages, portability, presentation-pass]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -348,54 +348,6 @@ jobs:
       - name: The skill's book demo
         working-directory: ${{ github.workspace }}
         run: skills/deal/scripts/run-book-demo.sh
-
-  interop-at-resolved-versions:
-    # The Go <-> Python round trip at the versions this module resolves,
-    # which can differ from the library's own pins (scripts/interop-resolved.sh).
-    name: capsulectl interop at the resolved versions (Go <-> Python)
-    needs: [plan]
-    if: needs.plan.outputs.run == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: capsulectl/go.mod
-          cache-dependency-path: capsulectl/go.sum
-      - name: The evidencebook version this module resolves
-        id: resolved
-        run: |
-          version=$(go list -m -f '{{.Version}}' github.com/action-state-group/evidencebook)
-          commit=$(go mod download -json "github.com/action-state-group/evidencebook@$version" | jq -er '.Origin.Hash')
-          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          echo "evidencebook=$commit" >> "$GITHUB_OUTPUT"
-      - name: Check out evidencebook at that version (its Python verifier scripts)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.resolved.outputs.evidencebook }}
-          path: .interop/evidencebook
-      - name: Check out Python CLL (the commit the resolved release's scripts were written against)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: action-state-group/checkpointed-local-log
-          ref: a13b556d22746866197c1b6acfc66d4459d3e6ad # python/v0.13.0
-          path: .interop/checkpointed-local-log
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.12"
-      - name: Install Python CLL, the AAC bundle verifier and capsule-evidence (locked, with hashes)
-        run: |
-          python -m pip install --no-deps ../.interop/checkpointed-local-log/python
-          python -m pip install --require-hashes -r scripts/interop-requirements.txt
-          python -m pip check
-      - name: Install the -00 refusal verifier in its own environment (locked, with hashes)
-        run: |
-          python -m venv "$RUNNER_TEMP/aac-00"
-          "$RUNNER_TEMP/aac-00/bin/python" -m pip install --require-hashes -r scripts/interop-refusal-requirements.txt
-          "$RUNNER_TEMP/aac-00/bin/python" -m pip check
-      - name: The round trip, both ways, with the tampered copies refused
-        run: REFUSAL_PYTHON="$RUNNER_TEMP/aac-00/bin/python" bash scripts/interop-resolved.sh ../.interop/evidencebook
 
   deal-pages:
     # A deal receipt's page in headless Chrome (deal/go/scripts/check-deal-pages.sh),
@@ -539,7 +491,7 @@ jobs:
     # or comments on one issue. A cancelled run is not reported.
     name: report a red main or nightly run
     if: failure() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule')
-    needs: [plan, quality, tests, skill, interop-at-resolved-versions, deal-pages, portability, presentation-pass]
+    needs: [plan, quality, tests, skill, deal-pages, portability, presentation-pass]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

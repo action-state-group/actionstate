@@ -8,7 +8,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 // The core's gate (capsule-cli resultplugin.CheckResult, capsule-cli#473) checks a Result's close

@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 root='github\.com/action-state-group/evidencebook'
 stays=(':!facade.go' ':!example_guide_test.go' ':!goose_reply_limit_test.go' ':!parity_test.go'
-  ':!port_parity_test.go' ':!store_fixtures_test.go' ':!adapter' ':!test/interop/personal-history' ':!cmd/evidencebook' ':!evidenceplan'
+  ':!port_parity_test.go' ':!store_fixtures_test.go' ':!adapter' ':!test/interop/personal-history' ':!testdata/personal-history-basic-v0/producer' ':!cmd/evidencebook' ':!evidenceplan'
   ':!inferencehistory' ':!personalhistorybasic' ':!personalhistoryoutcome' ':!witness'
   ':!internal/detrand' ':!internal/shelfscript' ':!docs/design/module-paths.md' ':!changelog.d')
 status=0

@@ -345,6 +345,35 @@ jobs:
           python evidencebook/test/interop/python-aac/verify_bundle.py "$interop_dir/bundle.json"
           python evidencebook/test/interop/python-cll/verify_bundle.py "$interop_dir/bundle.json"
           python evidencebook/test/interop/python-cll/verify_refusal.py "$interop_dir/refusal.json"
+          # expect_reject NAME MESSAGE CMD...: CMD must fail and say MESSAGE (not fail for another reason).
+          expect_reject() {
+            local name=$1 message=$2 out
+            shift 2
+            if out=$("$@" 2>&1); then echo "$name: ACCEPTED, it must not be: $out"; exit 1; fi
+            grep -q -- "$message" <<<"$out" || { echo "$name: failed for another reason: $out"; exit 1; }
+            echo "$name: rejected"
+          }
+          # tamper BUNDLE writes BUNDLE.record-changed.json (a record's operator changed: record identity)
+          # and BUNDLE.digest-changed.json (a body digest changed: the range proof).
+          tamper() {
+            python - "$1" <<'EOF2'
+          import json, sys
+          path = sys.argv[1]
+          bundle = json.load(open(path))
+          rc = json.loads(json.dumps(bundle))
+          rc["records"][1]["operator"] = "someone-else"
+          json.dump(rc, open(path.removesuffix(".json") + ".record-changed.json", "w"))
+          dc = json.loads(json.dumps(bundle))
+          d = dc["completeness_certificate"]["body_digests"]
+          d[0] = ("0" if d[0][0] != "0" else "1") + d[0][1:]
+          json.dump(dc, open(path.removesuffix(".json") + ".digest-changed.json", "w"))
+          EOF2
+          }
+          tamper "$interop_dir/bundle.json"
+          expect_reject "Python AAC, a changed record" "record_identity_invalid" \
+            python evidencebook/test/interop/python-aac/verify_bundle.py "$interop_dir/bundle.record-changed.json"
+          expect_reject "Python cll, a changed body digest" "interval range proof" \
+            python evidencebook/test/interop/python-cll/verify_bundle.py "$interop_dir/bundle.digest-changed.json"
       - name: Verify a Python-produced bundle with this module (and refuse a tampered one)
         shell: bash
         run: |
@@ -357,6 +386,35 @@ jobs:
           fi
           grep -q "evidencebook rejected the bundle" <<<"$out" || { echo "the tampered bundle failed for another reason: $out"; exit 1; }
           echo "tampered copy rejected: $out"
+          # expect_reject NAME MESSAGE CMD...: CMD must fail and say MESSAGE (not fail for another reason).
+          expect_reject() {
+            local name=$1 message=$2 out
+            shift 2
+            if out=$("$@" 2>&1); then echo "$name: ACCEPTED, it must not be: $out"; exit 1; fi
+            grep -q -- "$message" <<<"$out" || { echo "$name: failed for another reason: $out"; exit 1; }
+            echo "$name: rejected"
+          }
+          # tamper BUNDLE writes BUNDLE.record-changed.json (a record's operator changed: record identity)
+          # and BUNDLE.digest-changed.json (a body digest changed: the range proof).
+          tamper() {
+            python - "$1" <<'EOF2'
+          import json, sys
+          path = sys.argv[1]
+          bundle = json.load(open(path))
+          rc = json.loads(json.dumps(bundle))
+          rc["records"][1]["operator"] = "someone-else"
+          json.dump(rc, open(path.removesuffix(".json") + ".record-changed.json", "w"))
+          dc = json.loads(json.dumps(bundle))
+          d = dc["completeness_certificate"]["body_digests"]
+          d[0] = ("0" if d[0][0] != "0" else "1") + d[0][1:]
+          json.dump(dc, open(path.removesuffix(".json") + ".digest-changed.json", "w"))
+          EOF2
+          }
+          tamper "$interop_dir/bundle.json"
+          expect_reject "evidencebook, a changed record" "record_identity_invalid" \
+            go -C evidencebook run ./test/interop/verify "$interop_dir/bundle.record-changed.json"
+          expect_reject "evidencebook, a changed body digest" "range_proof_invalid" \
+            go -C evidencebook run ./test/interop/verify "$interop_dir/bundle.digest-changed.json"
 
   interop-profile:
     name: Evidence interop profile (the reference verifier over this responder's replies)
