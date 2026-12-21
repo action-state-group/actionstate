@@ -35,6 +35,7 @@ afterwards, so removing the module is `git rm` of that list (printed at the end)
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -59,6 +60,11 @@ TEXT_REPLACEMENTS = [
 ]
 # Edits to one file: (old, new); skipped when new is already there.
 FILE_REPLACEMENTS = {
+    "deal/go/test/interop/row-status/diff.py": [
+        ('parents[3] / "python"', 'parents[5] / "python"'),
+        ("sys.path.insert(0, str(Path(__file__).resolve().parents[1]))",
+         'sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "test" / "interop"))'),
+    ],
     "port_parity_test.go": [(
         '\t"dealprofile":         "deal/go/dealprofile",\n',
         '\t"agentact":            "deal/go/agentact",\n\t"dealprofile":         "deal/go/dealprofile",\n'
@@ -157,14 +163,30 @@ def shift_climbs(text, sub, delta):
 
 
 def do_moves():
+    """One pass ("all") moves. In the stages the new copy is added first (a, b) so every
+    file the root's other packages still use stays where it is, and the originals go in
+    stage c, once nothing reads them."""
     moved = 0
+    if STAGE == "c":
+        for src, dst in MOVES:
+            if os.path.exists(src) and os.path.exists(dst):
+                git("rm", "-r", "-q", "-f", "--", src)
+                moved += 1
+        return moved
     for src, dst in MOVES:
         if STAGE != "all" and src not in STAGE_MOVES[STAGE]:
             continue
         if os.path.exists(src) and not os.path.exists(dst):
             was_dir = os.path.isdir(src)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            git("mv", src, dst)
+            if STAGE == "all":
+                git("mv", src, dst)
+            elif was_dir:
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy2(src, dst)
+            if STAGE != "all":
+                git("add", "--", dst)
             moved += 1
             delta = dst.count("/") - src.count("/")
             files = [os.path.join(r, f) for r, _, fs in os.walk(dst) for f in fs] if was_dir else [dst]
@@ -341,7 +363,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -351,7 +375,9 @@ import (
 // TestMatchesScript keeps this helper's keys and host parameters equal to the shelf
 // script's vectors, which stay in testdata/shelf with the store core.
 func TestMatchesScript(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "shelf", "script.json"))
+	dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-evidence/go").Output()
+	require.NoError(t, err)
+	raw, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(dir)), "store", "testdata", "shelf", "script.json"))
 	require.NoError(t, err)
 	var script struct {
 		File string            `json:"file"`
@@ -466,6 +492,21 @@ def module_of(p):
     return "."
 
 
+# Packages that stay in the root module until capsule-evidence#537.
+ROOT_PKGS = ("adapter", "evidenceplan", "inferencehistory", "personalhistorybasic",
+             "personalhistoryoutcome", "witness", "internal/detrand", "internal/shelfscript",
+             "cmd/evidencebook")
+
+
+def imports_exact(src, path):
+    return re.search(r'(?m)^\s*(?:import\s+)?(?:[\w.]+\s+)?"' + re.escape(path) + r'"\s*$', src) is not None
+
+
+def imports(src, path):
+    """Whether the Go source has an import declaration of the path or of one below it."""
+    return re.search(r'(?m)^\s*(?:import\s+)?(?:[\w.]+\s+)?"' + re.escape(path) + r'(?:/[^"]*)?"\s*$', src) is not None
+
+
 def fix_modfiles():
     own = {ROOT + "/deal/go", ROOT + "/internal/plugin"}
     for gm in [p for p in git("ls-files", "go.mod", "**/go.mod").split("\n") if p]:
@@ -476,14 +517,15 @@ def fix_modfiles():
         files = [p for p in git("ls-files", "--", d).split("\n") if p.endswith(".go") and module_of(p) == d]
         src = "\n".join(read(p) or "" for p in files)
         new = text
-        if not re.search(r'"' + re.escape(ROOT) + r'"', src):
+        root_left = imports_exact(src, ROOT) or any(imports(src, ROOT + "/" + q) for q in ROOT_PKGS)
+        if not root_left:
             new = re.sub(r"(?m)^\s*(?:require\s+)?" + re.escape(ROOT) + r" v\S+.*\n", "", new)
         mod = re.search(r"^module (\S+)", new, re.M).group(1)
         for dep in own:
-            if dep != mod and ('"' + dep + '/' in src or '"' + dep + '"' in src) and dep not in new:
+            if dep != mod and imports(src, dep) and dep not in new:
                 new = new.rstrip("\n") + f"\n\nrequire {dep} {PINS.get(dep, PLACEHOLDER)}\n"
         for dep, ver in PINS.items():
-            new = new.replace(f"{dep} {PLACEHOLDER}", f"{dep} {ver}")
+            new = re.sub(r"(?m)^(\s*(?:require\s+)?)" + re.escape(dep) + r" v\S+", r"\g<1>" + dep + " " + ver, new)
         if new != text:
             write(gm, new)
             sumf = os.path.join(d, "go.sum")

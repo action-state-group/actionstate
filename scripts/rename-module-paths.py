@@ -15,8 +15,8 @@ What it does, in order, and what it leaves alone:
    strings in MODULE_PATHS and the folder references in DIR_REFS.
 3. In each go.mod and go.sum, drops the pins of this repository's own modules (their
    old pseudo-versions name commits that do not hold the new path) and requires the new
-   path at PLACEHOLDER; `--pins <sha>` or a later bump replaces it once the repository
-   is renamed and the proxy serves the new paths.
+   path at PLACEHOLDER; `--pin actionstate/<module>=<version>` sets a merged commit's pseudo-version once the
+   repository is renamed and the proxy serves the new paths.
 
 Left alone, on purpose: the root package `github.com/action-state-group/evidencebook`
 (its removal is capsule-evidence#537's, and it holds deal code until then),
@@ -68,6 +68,7 @@ UP_QUOTED = re.compile(r'"((?:\.\./)+)')
 UP_JOIN = re.compile(r'"\.\.",(?:\s*"\.\.",)*')
 
 PLACEHOLDER = "v0.0.0-00010101000000-000000000000"
+PINS = {}
 
 # Files whose text is history or this tool itself.
 EXCLUDE_PREFIXES = ("changelog.d/", "docs/design/module-paths.md", "release-set/")
@@ -152,7 +153,7 @@ def add_missing_requires(own_new):
                 continue
             src = read(f) or ""
             for other in own_new:
-                if other != path and re.search(r'"' + re.escape(other) + r'[/"]', src):
+                if other != path and re.search(r'(?m)^\s*(?:import\s+)?(?:[\w.]+\s+)?"' + re.escape(other) + r'(?:/[^"]*)?"\s*$', src):
                     wanted.add(other)
         add = [o for o in sorted(wanted) if not re.search(r"^\s*(require\s+)?" + re.escape(o) + r"\s", text, re.M)]
         if add:
@@ -161,18 +162,28 @@ def add_missing_requires(own_new):
                 f.write(text)
 
 
-def rewrite_modfile(text, own_new_paths):
-    """Drop pins of this repository's own modules and require them at PLACEHOLDER."""
+def rewrite_modfile(text):
+    """A requirement of one of this repository's own modules at its OLD path names a commit
+    that does not hold the new path: require the new path at PLACEHOLDER. Requirements already
+    at a new path (a resolved pin from an earlier run) are left alone."""
+    old_to_new = dict(MODULE_PATHS)
     lines = []
     for line in text.split("\n"):
         m = re.match(r"^(\s*(?:require\s+)?)(\S+)\s+(v\S+)(.*)$", line)
-        if m and m.group(2) in own_new_paths and m.group(3) != PLACEHOLDER:
-            line = f"{m.group(1)}{m.group(2)} {PLACEHOLDER}{m.group(4)}"
+        if m and m.group(2) in old_to_new:
+            line = f"{m.group(1)}{old_to_new[m.group(2)]} {PLACEHOLDER}{m.group(4)}"
         lines.append(line)
     return "\n".join(lines)
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--pin", action="append", default=[], metavar="MODULE=VERSION",
+                    help="require this renamed module at a merged commit's pseudo-version")
+    for pin in ap.parse_args().pin:
+        mod, _, ver = pin.partition("=")
+        PINS[mod if mod.startswith(ORG) else ORG + mod] = ver
     own_new = {new for _, new in MODULE_PATHS}
     if not os.path.isdir(".git") and not os.path.isfile(".git"):
         sys.exit("run from the repository root")
@@ -185,6 +196,12 @@ def main():
         if text is None:
             continue
         new = text
+        base = os.path.basename(p)
+        if base == "go.mod":
+            new = rewrite_modfile(new)
+        elif base == "go.sum":
+            old_paths = {o for o, _ in MODULE_PATHS}
+            new = "\n".join(l for l in new.split("\n") if l.split(" ")[0] not in old_paths)
         for old, repl in MODULE_PATHS:
             new = new.replace(old, repl)
         new = DIR_REF.sub(r"plugin/go/\1", new)
@@ -195,14 +212,9 @@ def main():
             new = deepen(p, new)
         for old_t, new_t in TEXT_REPLACEMENTS:
             new = new.replace(old_t, new_t)
-        base = os.path.basename(p)
         if base == "go.mod":
-            new = rewrite_modfile(new, own_new)
-        elif base == "go.sum":
-            new = "\n".join(
-                l for l in new.split("\n")
-                if not (l.split(" ")[0] in own_new)
-            )
+            for dep, ver in PINS.items():
+                new = re.sub(r"(?m)^(\s*(?:require\s+)?)" + re.escape(dep) + r" v\S+", r"\g<1>" + dep + " " + ver, new)
         if new != text:
             with open(p, "w", encoding="utf-8") as f:
                 f.write(new)

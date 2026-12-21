@@ -59,10 +59,13 @@ grep -q "$org/capsule-engine/go" release-set/release-set.json || fail "a release
 
 scripts/check-module-paths.sh >/dev/null 2>&1 || fail "the check failed after the rename"
 
-before="$(git add . >/dev/null; git diff --cached --stat | tail -1)"
+treehash() { find . -path ./.git -prune -o -type f -print | sort | xargs shasum | shasum; }
+# a resolved pin from an earlier run survives a rerun
+sed -i.bak "s#\\($org/actionstate/deal/go\\) v[^ ]*#\\1 v1.2.3#" plugin/go/go.mod && rm plugin/go/go.mod.bak
+grep -q "actionstate/deal/go v1.2.3" plugin/go/go.mod || fail "fixture: the pin was not set"
+before=$(treehash)
 python3 scripts/rename-module-paths.py
-git add . >/dev/null
-[ "$before" = "$(git diff --cached --stat | tail -1)" ] || fail "a second run changed files"
+[ "$before" = "$(treehash)" ] || fail "a second run changed files (or reset a resolved pin)"
 
 printf 'import "%s/evidencebook/deal/go"\n' "$org" > plugin/go/cmd/late.go
 git add . >/dev/null

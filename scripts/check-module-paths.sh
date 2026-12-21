@@ -13,8 +13,14 @@ dir='(?<!capsule-evidence/)(?<![A-Za-z0-9_-])capsulectl/(go\.mod|go\.sum|scripts
 excl=(':!changelog.d' ':!release-set' ':!CHANGELOG*.md' ':!**/CHANGELOG*.md' ':!docs/design/module-paths.md'
   ':!scripts/rename-module-paths.py' ':!scripts/check-module-paths.sh' ':!scripts/test-rename-module-paths.sh')
 status=0
-if git grep -n -E "$old" -- . "${excl[@]}"; then status=1; fi
-if git grep -n -P "$dir" -- . "${excl[@]}"; then status=1; fi
+# git grep exits 0 on a match, 1 on none; any other status is an error, never "clean".
+grepcheck() {
+  local rc=0
+  git grep -n "$@" || rc=$?
+  if [ "$rc" -eq 0 ]; then status=1; elif [ "$rc" -ne 1 ]; then echo "check-module-paths: git grep failed ($rc)" >&2; exit 2; fi
+}
+grepcheck -E "$old" -- . "${excl[@]}"
+grepcheck -P "$dir" -- . "${excl[@]}"
 if [ -e capsulectl/go.mod ]; then
   echo "capsulectl/go.mod exists: the launcher module lives in plugin/go"
   status=1

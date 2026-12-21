@@ -126,9 +126,10 @@ grep -q "$org/evidencebook/deal/go/standardhistory\"" deal/go/dealprofile/use.go
 grep -q "standardhistoryhost.CardChecker" report/go/use.go || fail "host name not rewritten"
 grep -q "internal/plugin v0.0.0-00010101000000-000000000000" report/go/go.mod || fail "report/go does not require internal/plugin"
 if grep -q "evidencebook v0.1.0" deal/go/go.mod; then fail "deal/go still requires the root"; fi
-before=$(git status --short | md5sum)
+treehash() { find . -path ./.git -prune -o -type f -print | sort | xargs shasum | shasum; }
+before=$(treehash)
 python3 scripts/remove-root-module.py | grep -q "moved 0; rewrote 0 Go files" || fail "a second run changed Go files"
-[ "$(git status --short | md5sum)" = "$before" ] || fail "a second run changed the tree"
+[ "$(treehash)" = "$before" ] || fail "a second run changed the tree"
 printf 'package report\n\nimport _ "%s/evidencebook"\n' "$org" > report/go/again.go
 git add -- report/go/again.go
 if scripts/check-root-removal.sh >/dev/null 2>&1; then fail "check passed with the root imported again"; fi

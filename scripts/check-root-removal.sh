@@ -11,7 +11,10 @@ stays=(':!facade.go' ':!example_guide_test.go' ':!goose_reply_limit_test.go' ':!
   ':!inferencehistory' ':!personalhistorybasic' ':!personalhistoryoutcome' ':!witness'
   ':!internal/detrand' ':!internal/shelfscript' ':!docs/design/module-paths.md' ':!changelog.d')
 status=0
-if git grep -n -E "^[[:space:]]*(import[[:space:]]+)?([A-Za-z_.]+[[:space:]]+)?\"($root|$root/(agentact|rowstatus|standardhistory))\"[[:space:]]*$" -- '*.go' "${stays[@]}"; then status=1; fi
+rc=0
+git grep -n -E "^[[:space:]]*(import[[:space:]]+)?([A-Za-z_.]+[[:space:]]+)?\"($root|$root/(agentact|rowstatus|standardhistory))\"[[:space:]]*$" -- '*.go' "${stays[@]}" || rc=$?
+# 0: a match; 1: none; anything else is an error, never "clean".
+if [ "$rc" -eq 0 ]; then status=1; elif [ "$rc" -ne 1 ]; then echo "check-root-removal: git grep failed ($rc)" >&2; exit 2; fi
 for p in standardhistory agentact rowstatus standard_history_host.go standard_history_test.go test/interop/row-status; do
   if [ -e "$p" ]; then echo "$p still exists: scripts/remove-root-module.py moves it"; status=1; fi
 done
