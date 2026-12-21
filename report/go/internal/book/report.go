@@ -123,7 +123,7 @@ func reportCheckWordingCommand() *cobra.Command {
 		}
 		entries, err := emitter.CheckWordingPack(emitter.Wording{Pack: wording.Pack, SHA256: wording.SHA256})
 		if err != nil {
-			return cli.Hint(cli.ErrInput, "--wording "+err.Error())
+			return refuseWordingPack(c, cli.Hint(cli.ErrInput, "--wording "+err.Error()))
 		}
 		// The same refusal as report.Build: the page ignores such a key, with no sign it did.
 		if unread := emitter.UnreadReportViewKeys(entries); len(unread) > 0 {
@@ -136,17 +136,33 @@ func reportCheckWordingCommand() *cobra.Command {
 	return cmd
 }
 
+// refuseWordingPack is the refusal of a pack the viewer's own check rejects.
+// Its message can quote the file's keys, so it stays on the error line and the
+// stdout object says only that the viewer refused the pack.
+func refuseWordingPack(c *cobra.Command, err error) error {
+	safe := cli.Hint(cli.ErrInput, "--wording: the viewer's wording check refused the pack; the reason is on the error line")
+	narration := cli.Narration{Voice: cli.VoiceError, Hold: true, Say: "The wording pack was refused by the viewer's check. The reason is on the error line."}
+	if werr := cli.Output(c, cli.Narrate(map[string]any{"error": cli.SafeError(safe)}, narration)); werr != nil {
+		return errors.Join(err, werr)
+	}
+	return err
+}
+
 // refuseUnreadWordingKeys is the refusal of a pack with keys the report views
-// do not read. Its error line is report.Build's, as refused() words it. The
-// core's own error object says only "Something in the request was not right.",
-// so the command prints its own, which names the cause and the keys (the same
-// ones the error line quotes), and the core, finding stdout written, adds none.
+// do not read. Its error line is report.Build's, as refused() words it, and
+// names the keys so the author can fix the spelling. The core's own error
+// object says only "Something in the request was not right.", so the command
+// prints its own, which names the cause; the keys are the file's text, so
+// stdout does not repeat them and says they are on the error line (R2 of
+// capsule-evidence#1038, evidencebook#2447). The core, finding stdout
+// written, adds none.
 func refuseUnreadWordingKeys(c *cobra.Command, unread []string) error {
 	err := cli.Hint(cli.ErrInput, "--wording: the pack carries keys the report views do not read (check the spelling): "+quotedKeys(unread))
+	safe := cli.Hint(cli.ErrInput, "--wording: the pack carries keys the report views do not read (check the spelling); the keys are on the error line")
 	narration := cli.NarrateWith(c, func(w cli.Wording) cli.Narration {
-		return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line("say.report.check_wording.unread_keys", cli.V{"keys": quotedKeys(unread)})}
+		return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line("say.report.check_wording.unread_keys", cli.V{"keys": "named on the error line"})}
 	})
-	if werr := cli.Output(c, cli.Narrate(map[string]any{"error": cli.SafeError(err)}, narration)); werr != nil {
+	if werr := cli.Output(c, cli.Narrate(map[string]any{"error": cli.SafeError(safe)}, narration)); werr != nil {
 		return errors.Join(err, werr)
 	}
 	return err

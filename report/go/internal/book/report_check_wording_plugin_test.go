@@ -17,8 +17,9 @@ import (
 func init() { RegisterWording() }
 
 // A pack with unread keys is refused by the built plugin the way a person
-// meets it: exit 2, one stderr line, and one error object on stdout whose
-// spoken message names the cause and the sorted bad keys (evidencebook#1926).
+// meets it: exit 2, one stderr line naming the sorted bad keys, and one error
+// object on stdout whose spoken message names the cause but not the keys,
+// which are the file's text (evidencebook#1926, #2447).
 // A good pack's result is untouched.
 func TestCheckWordingUnreadKeysSpeakThroughThePlugin(t *testing.T) {
 	bin := filepath.Join(t.TempDir(), "capsulectl-book")
@@ -49,10 +50,12 @@ func TestCheckWordingUnreadKeysSpeakThroughThePlugin(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(stdout), &result), stdout)
 	assert.Equal(t, "error", result["voice"])
 	assert.Equal(t, true, result["hold"])
-	assert.Contains(t, result["say"], `"calendar.activty.other", "lane.routed.titel"`)
+	// The keys are the file's text: the error line names them, stdout does not.
+	assert.NotContains(t, result["say"], "calendar.activty.other")
+	assert.NotContains(t, stdout, "lane.routed.titel")
 	assert.Contains(t, result["say"], "carries keys")
 	assert.NotContains(t, result["say"], "Something in the request was not right")
-	assert.Contains(t, line, result["error"].(string))
+	assert.Equal(t, "--wording: the pack carries keys the report views do not read (check the spelling); the keys are on the error line", result["error"])
 
 	good, goodDigest := wordingFixture(t, wordingPackJSON)
 	stdout, stderr, code = run("--wording", good, "--wording-digest", goodDigest)

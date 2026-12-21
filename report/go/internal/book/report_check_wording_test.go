@@ -49,7 +49,13 @@ func TestReportCheckWording(t *testing.T) {
 			} else {
 				require.ErrorIs(t, err, cli.ErrInput)
 				assert.Contains(t, err.Error(), tc.want)
-				assert.Empty(t, stdout)
+				// The viewer's own refusals print one fixed failure object: their
+				// messages quote the file's text, which stays on the error line.
+				if name == "a digest that does not match" || name == "a refused shape" || name == "a reserved key" {
+					assert.JSONEq(t, `{"spec_version":"capsule-cli-result/v1","voice":"error","hold":true,"say":"The wording pack was refused by the viewer's check. The reason is on the error line.","error":"--wording: the viewer's wording check refused the pack; the reason is on the error line"}`, stdout)
+				} else {
+					assert.Empty(t, stdout)
+				}
 			}
 			assert.Empty(t, filesUnder(t, home))
 			assert.Empty(t, filesUnder(t, work))

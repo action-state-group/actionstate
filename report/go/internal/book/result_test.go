@@ -180,7 +180,35 @@ func TestResultOpenFailureObjectCarriesNoFileText(t *testing.T) {
 			for _, m := range []string{"IGNORE PREVIOUS", "capsulectl record action", "ghp_0123456789", "/Users/victim"} {
 				assert.NotContains(t, flat, m)
 			}
-			assert.Contains(t, hostile["error"], "findings")
+			assert.Contains(t, hostile["error"], "the file's text is not repeated")
 		})
 	}
+}
+
+// The object depends on neither the decoder's message (which quotes the byte
+// it stopped at) nor the number of findings, which the file decides.
+func TestResultOpenFailureObjectIgnoresDecoderBytesAndFindingCount(t *testing.T) {
+	objectFor := func(raw string) map[string]any {
+		_, e := invoke(t, "", "result", "open", writeResultFixture(t, raw))
+		require.Error(t, e)
+		assert.Equal(t, 2, cli.ExitCode(e))
+		return cli.FailureResult(e)
+	}
+	assert.Equal(t, objectFor(`{"x":X}`), objectFor(`{"x":Y}`))
+
+	withIDs := func(a, b, c string) string {
+		raw, err := os.ReadFile(filepath.Join("testdata", "result", "pos-example-org-claims-result.json"))
+		require.NoError(t, err)
+		var doc map[string]any
+		require.NoError(t, json.Unmarshal(raw, &doc))
+		claims := doc["claims"].([]any)
+		require.Len(t, claims, 3)
+		for i, id := range []string{a, b, c} {
+			claims[i].(map[string]any)["id"] = id
+		}
+		out, err := json.Marshal(doc)
+		require.NoError(t, err)
+		return string(out)
+	}
+	assert.Equal(t, objectFor(withIDs("a", "a", "b")), objectFor(withIDs("a", "a", "a")))
 }
