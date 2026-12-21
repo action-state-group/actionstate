@@ -294,6 +294,28 @@ describe("the commands the rows give are safe to paste, and the challenge is for
     expect(challengeOf(closed)).toBeNull();
   });
 
+  // A provisional ruling holds back only its own term: another term still open to dispute keeps "Dispute a term",
+  // and the provisionally ruled term is never offered for a new dispute.
+  it("a provisional ruling leaves another open term's dispute action in place", async () => {
+    let ruled = "";
+    const root = await edited("kestrel-ruled", (m) => {
+      const r = m.rows.find((x: Obj) => x.status === "ruled");
+      ruled = r.id;
+      r.status = "in_dispute";
+      r.ruling = { ...r.ruling, final: false, digest: "cd".repeat(32) };
+      r.challenge_by = "2000-01-01T00:00:00Z";
+      for (const x of m.rows) x.window_end = "2099-01-01T00:00:00Z";
+      // A third term, open and unpaid (the fixture's other term is settled by its payment).
+      const other = m.rows.find((x: Obj) => x !== r);
+      m.rows.push({ ...other, id: "packaged", status: "no_statement" });
+    });
+    const cmd = text(
+      root.querySelector('[data-surface="problem"] [data-command]'),
+    );
+    expect(cmd).toMatch(/^capsulectl deal dispute --deal \S+ --row \S+$/u);
+    expect(cmd.endsWith(`--row ${ruled}`)).toBe(false);
+  });
+
   it("every dispute window ended: the Challenge row stays and says the adjudicator sets the deadline (#869)", async () => {
     const root = await edited("kestrel-ruled", (m) => {
       for (const r of m.rows) r.window_end = "2026-11-01T00:00:00Z";

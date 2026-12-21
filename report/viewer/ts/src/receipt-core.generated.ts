@@ -7282,9 +7282,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         [this.note(w("deal.challenge.sub"))].concat(cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeDigest.value, challengeDigest.src, "shell") }))), { "data-surface": "challenge" }));
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
-    if (model_ok && !this.guestRun && rulings.length === 0 && model.rows_state === "listed") {
+    // A provisional ruling holds back only its own term: another term still open can be disputed beside it, and the term it
+    // rules on is challenged, not disputed again.
+    var finalRuled = rulings.some(function (r) { return r.status === "ruled"; });
+    if (model_ok && !this.guestRun && !finalRuled && model.rows_state === "listed") {
       var settledIds = settledTerms(model);
-      var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
+      var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && r.ruling === null && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
       // The term the other side called not met first (the headline points at it), else the first still open.
       var open = candidates.find(function (r) { return otherSaidNotMet(model, r); }) || candidates[0];
       // The headline names a term the other side called not met whose window has ended: no row offers another term's deadline
@@ -8486,7 +8489,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d3d08b485dd405275ea4487c1c431b2c9b3e00a13c65a49e3d421b737bd6b90b",
+      "script_sha256": "52fc5e7696c3959a63284433c006d6e2d839b5f1d714fb67decd039e8ad634d6",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8533,7 +8536,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "5e0520ff54db693ace95b1325a79aebc6e3cab6afa807b74e8dec122f897dd85",
+      "script_sha256": "f1009d5397b973884c6eebfc374be57d83bb4a335841c60215b37b0eb6260346",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8579,7 +8582,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d5d304d244baf57bfb76fd712bee69f700079568e4a93856597e7b058d0fb512",
+      "script_sha256": "10ee099835e046f296a185e0e62c3ab19297a39e7c7e4a50a6c943f31ef17844",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8627,7 +8630,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "110bdb427f6c3875b40917f3fdbc3f3ad463131120cd44d206a1628530584fd3",
+      "script_sha256": "b197b53b995da9bfbb2cc54054f348065a7aa5d95d8d5ecdc7d35a99cb65cf43",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8669,7 +8672,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2891bb3b4f3c7b775d7706dae1863f5659dee37c80be4756df3cd8cbe2ec94f2",
+      "script_sha256": "bd63f507d8ede1ec85b891d5ea4d4fd73e0693f431805488c8c0ff13cdecd85a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

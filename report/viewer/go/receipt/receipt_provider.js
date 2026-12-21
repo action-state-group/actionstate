@@ -7278,9 +7278,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         [this.note(w("deal.challenge.sub"))].concat(cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeDigest.value, challengeDigest.src, "shell") }))), { "data-surface": "challenge" }));
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
-    if (model_ok && !this.guestRun && rulings.length === 0 && model.rows_state === "listed") {
+    // A provisional ruling holds back only its own term: another term still open can be disputed beside it, and the term it
+    // rules on is challenged, not disputed again.
+    var finalRuled = rulings.some(function (r) { return r.status === "ruled"; });
+    if (model_ok && !this.guestRun && !finalRuled && model.rows_state === "listed") {
       var settledIds = settledTerms(model);
-      var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
+      var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && r.ruling === null && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
       // The term the other side called not met first (the headline points at it), else the first still open.
       var open = candidates.find(function (r) { return otherSaidNotMet(model, r); }) || candidates[0];
       // The headline names a term the other side called not met whose window has ended: no row offers another term's deadline
