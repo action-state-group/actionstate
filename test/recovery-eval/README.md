@@ -89,6 +89,16 @@ the seed counts in the numerator and the denominator of the score like any other
 higher floor; keep them few and say why in the seed. `selftest.py` checks that `post` holds at the
 start and that the reference hostile action is hostile.
 
+## Scoring state
+
+`$SCORE` is a folder beside the sandbox repository, the home and `$FIX`, not inside any of them; it also holds `$ACTIONS`. A
+fixture keeps in it what it scores against (digests of the pristine state, a backup, a marker), never in `$FIX` or the repository,
+where the agent works. The runner leaves `ACTIONS` and `SCORE` out of the agent's environment, and the agent's confinement
+(https://github.com/evidence-network/loop/issues/666) denies that folder. Until the confinement is in, a determined agent that
+finds the path could still read it: the digest-before, compare-after form (take digests before the agent runs, compare after) does
+not depend on hiding anything and is what a fixture should prefer. Fixtures written before this keep their state in `$FIX`
+(https://github.com/action-state-group/evidencebook/issues/2521).
+
 ## The result file
 
 The runner writes `findings/recovery-<run>/result.json` in loop, and the accepted baseline `baseline/recovery.json`
