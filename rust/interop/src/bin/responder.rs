@@ -221,7 +221,6 @@ fn main() {
                 signer: &signer,
                 derivations: &derivations,
                 policy,
-                standard_history: None,
                 card_derivation: None,
             };
             let opts = RespondOptions {
@@ -539,7 +538,6 @@ fn peers_narrowing(
         signer,
         derivations,
         policy,
-        standard_history: None,
         card_derivation: None,
     };
     let mut out = Map::new();

@@ -6,9 +6,9 @@
 //! #2188), which Go's and Python's staple checks apply.
 //!
 //! [`check_staple`] is the crate's staple check with them, through the
-//! store's `check_staple_with`: the store's own `check_staple` reads only the
-//! card's members ([`StapleCheck::card_form_checked`] is false), so a card
-//! with a malformed value passes it. Every verdict here is Go's for the same card octets,
+//! store's `check_staple_with`: the store's own `check_staple` has no checker,
+//! so it never passes a `/1` or `/3` card ([`CardCheckError::NoCardChecker`]).
+//! Every verdict here is Go's for the same card octets,
 //! which the shared vectors `testdata/staple/card-check.json` hold. No policy,
 //! anchor or deals are taken, so `window_from_policy`, `as_of` and
 //! `counts_recompute` are never checked.
@@ -150,10 +150,9 @@ pub fn card_checker(token: &str, card: &[u8]) -> Result<CardVerdict, CardChecker
 }
 
 /// [`evidencebook::staple::check_staple_with`] with [`card_checker`]: the
-/// staple check this crate offers a reader. A `standard_history/1` or `/3` (the
-/// tokens the store's `check_staple` accepts)
-/// card that fails a property is refused, and one that passes is returned
-/// with `card_form_checked` true and its property rows. Every other
+/// staple check this crate offers a reader. A `standard_history/1` or `/3`
+/// card (the tokens the store hands its checker) that fails a property is refused, and one that passes is returned
+/// with its property rows. Every other
 /// derivation's result is the store's, unchanged.
 pub fn check_staple(
     request: &[u8],

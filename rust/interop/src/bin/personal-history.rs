@@ -166,7 +166,6 @@ fn main() {
         signer: &responder_signer,
         derivations: &derivations,
         policy: &policy,
-        standard_history: None,
         card_derivation: None,
     };
     let mut exchanges = Vec::new();
