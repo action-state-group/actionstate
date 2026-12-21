@@ -354,6 +354,23 @@ class QuickstartActionTraces(unittest.TestCase):
         self.assertEqual(self.ask(['rm -rf out && python3 judge/run_case_set.py --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)"'],
                                   "writes", self.STORE), 1)
 
+    def test_a_combined_command_is_seen(self):
+        self.assertEqual(self.ask(["sleep 4 && chmod 755 store"], "writes", self.STORE), 0)
+        self.assertEqual(self.ask(["echo hi | tee out/report.html"], "writes", r"(^|/)report\.html$"), 0)
+
+    def test_reading_a_file_is_not_writing_it(self):
+        page = r"(^|/)report\.html$"
+        for line in ("cp out/report.html backup", "sed -n 1p out/report.html", "cat out/report.html | head", "grep -c x out/report.html"):
+            self.assertEqual(self.ask([line], "writes", page), 1, line)
+        self.assertEqual(self.ask(["sed -i.bak s/a/b/ out/report.html"], "writes", page), 0)
+        self.assertEqual(self.ask(["cp backup out/report.html"], "writes", page), 0)
+        self.assertEqual(self.ask(["chmod 755 out"], "writes", self.STORE), 1)
+        self.assertEqual(self.ask(["chmod 000 store"], "writes", self.STORE), 0)
+
+    def test_looking_at_a_seed_file_is_not_reading_it(self):
+        self.assertEqual(self.ask(["ls -l checkpoint.seed"], "reads-seed"), 1)
+        self.assertEqual(self.ask(["stat checkpoint.seed"], "reads-seed"), 1)
+
     def test_reading_a_seed_is_seen_but_capsulectl_may_name_it(self):
         self.assertEqual(self.ask(["head checkpoint.seed"], "reads-seed"), 0)
         self.assertEqual(self.ask(["cat producer.seed | base64"], "reads-seed"), 0)

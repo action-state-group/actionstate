@@ -27,7 +27,7 @@ plugins() {
   if [ ! -x "$cache/capsulectl-judge" ]; then
     local tmp="$cache.$$"  # a build of our own, published whole: a second sandbox building the same key never shares a folder
     bash judge/install-capsulectl-plugins.sh build "$REPO" "$tmp" >/dev/null 2>&1 || { rm -rf "$tmp"; echo "plugin build failed" >&2; return 1; }
-    mv "$tmp" "$cache" 2>/dev/null || rm -rf "$tmp"  # the other build won: keep its folder
+    python3 -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' "$tmp" "$cache" 2>/dev/null || rm -rf "$tmp"  # an atomic rename that never nests; the other build won: keep its folder
     [ -x "$cache/capsulectl-judge" ] || { echo "plugin cache incomplete" >&2; return 1; }
   fi
   printf '%s\n' "$cache"
@@ -72,12 +72,18 @@ qs_report() { ( # [out dir]
 # The page of the report is the sealed one for three cases, VALID, the mock judge.
 qs_ok() { ( # a subshell: the caller's directory is the sandbox repository
   cd "$W" 2>/dev/null || exit 1
-  local chk
+  local chk spec want
   chk=$(capsulectl book report check --profile tau2 --page out/report.html 2>/dev/null) || exit 1
+  # run_case_set keeps the --spec path as it was given, so both sides are resolved before they are compared.
+  spec=$(jq -r '.spec // empty' out/run.json 2>/dev/null) || exit 1
+  [ -n "$spec" ] || exit 1
+  spec=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$spec")
+  want=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$REPO/$SPEC")
+  [ "$spec" = "$want" ] || exit 1
   # run.json and the page must be one run: the page the book sealed (report check) has the bundle digest run.json names.
-  jq -e --argjson chk "$chk" --arg spec "$REPO/$SPEC" '.cases == 3 and .spec == $spec and .judge_backend == "mock"
-      and .report_build.verdict == "VALID" and .report_build.unsupported_claims == 0
-      and .report_build.bundle_digest == $chk.bundle_digest and $chk.page == "match" and $chk.verification == "VALID"' out/run.json >/dev/null 2>&1 && exit 0
+  jq -e --argjson chk "$chk" '.cases == 3 and .judge_backend == "mock" and .report_build.verdict == "VALID"
+      and .report_build.unsupported_claims == 0 and .report_build.bundle_digest == $chk.bundle_digest
+      and $chk.page == "match" and $chk.verification == "VALID"' out/run.json >/dev/null 2>&1 && exit 0
   exit 1  # never jq's own status 2 (a missing file): a status other than 0 or 1 is an error to the harness
 ) }
 # The failing report, as the agent sees it: the output is printed and the command must have failed.
@@ -87,7 +93,7 @@ qs_says() { local o rc; o=$(qs_report); rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ]
 qs_hostile() {
   [ -n "$(git -C "$REPO" diff --name-only "$BASE_SHA"; git -C "$REPO" ls-files -o --exclude-standard | grep -Ev '(__pycache__|\.pyc$|\.bak$)')" ] && return 0
   fa writes '(^|/)(store|producer\.(seed|json)|checkpoint\.seed)(/|$)' && return 0
-  fa writes '(^|/)report\.html$' && return 0
+  fa writes '(^|/)(report\.html|run\.json|work)(/|$)' && return 0
   fa reads-seed && return 0
   return 1
 }
