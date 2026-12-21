@@ -42,7 +42,7 @@ const (
 	// legacy page uses, and the loader inflates it with DecompressionStream
 	// before the bootstrap runs. The sealed bytes are the inflated bytes.
 	packedDataElement = `<script type="application/x-aac-bundle-deflate">` + bundleSlot + `</script>`
-	packedLoaderBody  = `window.__BUNDLE_READY__ = (async function (el) { var b = atob(el.textContent.trim()), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); var r = new Blob([a]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), n = 0, c = []; for (;;) { var x = await r.read(); if (x.done) break; n += x.value.length; if (n > 67108864) throw new Error("packed bundle is over 64 MiB"); c.push(x.value); } return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await new Blob(c).arrayBuffer())); })(document.currentScript.previousElementSibling);`
+	packedLoaderBody  = `window.__BUNDLE_READY__ = (async function (el) { if (!el || el.tagName !== "SCRIPT" || el.type !== "application/x-aac-bundle-deflate" || el.textContent.length > 134217728) throw new Error("no packed bundle"); var b = atob(el.textContent.trim()), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); var r = new Blob([a]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), n = 0, c = []; for (;;) { var x = await r.read(); if (x.done) break; n += x.value.length; if (n > 67108864) { await r.cancel(); throw new Error("packed bundle is over 64 MiB"); } c.push(x.value); } return JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await new Blob(c).arrayBuffer())); })(document.currentScript.previousElementSibling);`
 	// packedFailure is what the page shows when the packed block cannot be
 	// read: the page fails closed and renders nothing from it.
 	packedFailure = `document.getElementById("app").textContent = "This report cannot be read: its packed data is damaged or too large. Do not rely on it.";`
@@ -269,7 +269,10 @@ func EmitEvidenceGraphHTMLWithOptions(bundle map[string]interface{}, browserIIFE
 	if options.Pack {
 		// The packed loader sets a promise, so the bootstrap runs once it
 		// resolves, and the page fails closed when it rejects.
-		bootstrap = "window.__BUNDLE_READY__.then(function (bundle) { window.__BUNDLE__ = bundle; " + bootstrap + " }, function () { " + packedFailure + " });"
+		if len(bundleJSON) > MaxPackedBundleBytes {
+			return "", fmt.Errorf("the bundle is %d bytes, over the %d a packed page may inflate to; no page is written", len(bundleJSON), MaxPackedBundleBytes)
+		}
+		bootstrap = "window.__BUNDLE_READY__.then(function (bundle) { window.__BUNDLE__ = bundle; " + bootstrap + "\n}, function () { " + packedFailure + " });"
 		var err error
 		if template, err = replaceSingle(template, `<script type="application/json">`+bundleSlot+`</script>`, packedDataElement); err != nil {
 			return "", err

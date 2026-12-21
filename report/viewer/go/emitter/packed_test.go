@@ -110,6 +110,8 @@ func TestExtractBundleRefusesAPackedBlockThatCannotBeRead(t *testing.T) {
 		"not UTF-8":        deflated(t, []byte{'{', '"', 'a', '"', ':', '"', 0xff, '"', '}'}, nil),
 		"over the bound":   deflated(t, append([]byte(`{"a":"`), append(bytes.Repeat([]byte("x"), MaxPackedBundleBytes), []byte(`"}`)...)...), nil),
 		"base64 with tail": deflated(t, []byte(`{"a":1}`), nil) + "!",
+		"byte order mark":  deflated(t, append([]byte("\xef\xbb\xbf"), []byte(`{"a":1}`)...), nil),
+		"text over bound":  strings.Repeat("A", 2*MaxPackedBundleBytes+4),
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := ExtractBundle(packedPageWith(t, block))
@@ -137,4 +139,31 @@ func TestPackIsForHTMLPagesOnly(t *testing.T) {
 	html, err := BuildOfflineHTML(loadWeekBundle(t), []byte("/*IIFE_MARKER*/"), OfflineOptions{Audience: "*", Pack: true})
 	require.NoError(t, err)
 	require.Contains(t, html, "application/x-aac-bundle-deflate")
+}
+
+// A page with two loaders, or a packed loader beside another, is read one way
+// by the browser and could be read another by this: it is refused.
+func TestExtractBundleRefusesMoreThanOneLoader(t *testing.T) {
+	page := string(packedPageWith(t, deflated(t, []byte(`{"a":1}`), nil)))
+	twice := strings.Replace(page, "</body>", `<script type="application/x-aac-bundle-deflate">`+deflated(t, []byte(`{"b":2}`), nil)+`</script><script>`+packedLoaderBody+`</script></body>`, 1)
+	_, err := ExtractBundle([]byte(twice))
+	require.ErrorContains(t, err, "more than one bundle loader")
+	mixed := strings.Replace(page, "</body>", `<script type="application/json">{"b":2}</script><script>`+bundleLoaderBody+`</script></body>`, 1)
+	_, err = ExtractBundle([]byte(mixed))
+	require.ErrorContains(t, err, "more than one bundle loader")
+}
+
+// The wrapper puts the caller's bootstrap on its own lines, so one that ends in
+// a line comment cannot swallow the closing of the wrapper.
+func TestPackedBootstrapMayEndInALineComment(t *testing.T) {
+	packed, err := EmitEvidenceGraphHTMLWithOptions(loadWeekBundle(t), []byte("/*IIFE_MARKER*/"), Options{Pack: true, Bootstrap: "render(window.__BUNDLE__); // done"})
+	require.NoError(t, err)
+	require.Contains(t, packed, "render(window.__BUNDLE__); // done\n}, function () {")
+}
+
+// A bundle the readers would refuse (over the bound) is not written as a page.
+func TestPackRefusesABundleOverTheBound(t *testing.T) {
+	bundle := map[string]interface{}{"payload": strings.Repeat("x", MaxPackedBundleBytes)}
+	_, err := EmitEvidenceGraphHTMLWithOptions(bundle, nil, Options{Pack: true})
+	require.ErrorContains(t, err, "over the")
 }

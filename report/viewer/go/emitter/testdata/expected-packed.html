@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NFLeLBqDtJwOXPyRCqzI4MgMwGFjnOIciuUO+G0/45M=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-wbpeDj85oP4w7A16tjqwOTcSA18QX5p/wmD+WaVFgg8='; style-src 'sha256-jekCHxWHjk1MpHGBY/0wz6byz49v0GzZGwryvQftKbA=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-pWfaEUyfdKw4eI+AR55a9iNjZ08aco/9m1zIZw0Y1BI=' 'sha256-zh1CS7jPykcSRRwLyP3DUL+UQ85+Mtx1qWPuM7+UUqM=' 'sha256-AZvXbrRr/NVAnHawN9eTlo7zhRhDzw74O+uHLnYFkc0=' 'sha256-gWGfYAEx3ii+OVHYiyDuK04E5fcPtid8ZGoBebBtxMM=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-H5lIvKgm2iRxJJF15FdKNyJSl9W71+2RvmMsm+nFZPk=' 'sha256-CLlPjv+p9UekocMf5aGLlr8j+5xlZi4sfDfrZ98zyVI=' 'sha256-ZbMf0TJUklrLo4/FANzZiXzK5UDvKdG53WipG4fjhH8=' 'sha256-ezNsxVbkMEAAWU6TX71gRA0kXLj9YDmJPsVUF0J0guY=' 'sha256-Zd+nI7cLv3aY4mQDoQ5eO/9AH86DCYwRNyQKR84zKuU=' 'sha256-C7N+r0Um4ksjMjo63ttr5CFw2NFTJaeLH7p9e38WS8s=' 'sha256-mR6E6MjNEQ1aBLQ5aH4c3l3XWBV60FEhV52cwZu3DbI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HWYRwwi9rzaCdZU5zmg7sYOoYRLhjGlHKlM/eoq9ixU=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-eoyh+NFKSdCldKQJlvNdcXDlkCV+eiJx8Uhtq9bMD4U='; style-src 'sha256-jekCHxWHjk1MpHGBY/0wz6byz49v0GzZGwryvQftKbA=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-pWfaEUyfdKw4eI+AR55a9iNjZ08aco/9m1zIZw0Y1BI=' 'sha256-zh1CS7jPykcSRRwLyP3DUL+UQ85+Mtx1qWPuM7+UUqM=' 'sha256-AZvXbrRr/NVAnHawN9eTlo7zhRhDzw74O+uHLnYFkc0=' 'sha256-gWGfYAEx3ii+OVHYiyDuK04E5fcPtid8ZGoBebBtxMM=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-H5lIvKgm2iRxJJF15FdKNyJSl9W71+2RvmMsm+nFZPk=' 'sha256-CLlPjv+p9UekocMf5aGLlr8j+5xlZi4sfDfrZ98zyVI=' 'sha256-ZbMf0TJUklrLo4/FANzZiXzK5UDvKdG53WipG4fjhH8=' 'sha256-ezNsxVbkMEAAWU6TX71gRA0kXLj9YDmJPsVUF0J0guY=' 'sha256-Zd+nI7cLv3aY4mQDoQ5eO/9AH86DCYwRNyQKR84zKuU=' 'sha256-C7N+r0Um4ksjMjo63ttr5CFw2NFTJaeLH7p9e38WS8s=' 'sha256-mR6E6MjNEQ1aBLQ5aH4c3l3XWBV60FEhV52cwZu3DbI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Evidence Graph</title>
     <style>
@@ -492,12 +492,13 @@
     <!-- prettier-ignore -->
     <script type="application/x-aac-bundle-deflate">__PACKED_BLOCK__</script>
     <!-- prettier-ignore -->
-    <script>window.__BUNDLE_READY__ = (async function (el) { var b = atob(el.textContent.trim()), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); var r = new Blob([a]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), n = 0, c = []; for (;;) { var x = await r.read(); if (x.done) break; n += x.value.length; if (n > 67108864) throw new Error("packed bundle is over 64 MiB"); c.push(x.value); } return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await new Blob(c).arrayBuffer())); })(document.currentScript.previousElementSibling);</script>
+    <script>window.__BUNDLE_READY__ = (async function (el) { if (!el || el.tagName !== "SCRIPT" || el.type !== "application/x-aac-bundle-deflate" || el.textContent.length > 134217728) throw new Error("no packed bundle"); var b = atob(el.textContent.trim()), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); var r = new Blob([a]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), n = 0, c = []; for (;;) { var x = await r.read(); if (x.done) break; n += x.value.length; if (n > 67108864) { await r.cancel(); throw new Error("packed bundle is over 64 MiB"); } c.push(x.value); } return JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await new Blob(c).arrayBuffer())); })(document.currentScript.previousElementSibling);</script>
     <!-- prettier-ignore -->
     <script>/*IIFE_MARKER*/</script>
     <!-- prettier-ignore -->
     
     <!-- prettier-ignore -->
-    <script>window.__BUNDLE_READY__.then(function (bundle) { window.__BUNDLE__ = bundle; renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app")); }, function () { document.getElementById("app").textContent = "This report cannot be read: its packed data is damaged or too large. Do not rely on it."; });</script>
+    <script>window.__BUNDLE_READY__.then(function (bundle) { window.__BUNDLE__ = bundle; renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"));
+}, function () { document.getElementById("app").textContent = "This report cannot be read: its packed data is damaged or too large. Do not rely on it."; });</script>
   </body>
 </html>

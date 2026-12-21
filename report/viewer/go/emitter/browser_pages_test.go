@@ -16,7 +16,7 @@ import (
 // (capsule-viewer#946). That test cannot call Go, so it runs this one with
 // CV_GO_PAGES_DIR set: the directory holds the runtime to emit with
 // (runtime.js), the style hash list that goes with it (style-hashes.txt) and
-// the pages to emit (<name>.in.json: {"bundle": ..., "bootstrap": "..."}); each
+// the pages to emit (<name>.in.json: {"bundle": ..., "bootstrap": "...", "pack": false}); each
 // page is written beside its input as <name>.out.html, with the CSP the Go
 // emitter builds from that list, for the browser to load and report any
 // violation. Without the variable the test is skipped.
@@ -42,12 +42,13 @@ func TestEmitPagesForBrowser(t *testing.T) {
 		var page struct {
 			Bundle    map[string]interface{} `json:"bundle"`
 			Bootstrap string                 `json:"bootstrap"`
+			Pack      bool                   `json:"pack"`
 		}
 		// UseNumber: the emitter's JCS serialization refuses a float64.
 		decoder := json.NewDecoder(bytes.NewReader(text))
 		decoder.UseNumber()
 		require.NoError(t, decoder.Decode(&page))
-		html, err := EmitEvidenceGraphHTMLWithOptions(page.Bundle, runtime, Options{Bootstrap: page.Bootstrap})
+		html, err := EmitEvidenceGraphHTMLWithOptions(page.Bundle, runtime, Options{Bootstrap: page.Bootstrap, Pack: page.Pack})
 		require.NoError(t, err)
 		out := strings.TrimSuffix(input, ".in.json") + ".out.html"
 		require.NoError(t, os.WriteFile(out, []byte(html), 0o600))
