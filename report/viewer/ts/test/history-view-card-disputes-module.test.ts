@@ -49,6 +49,18 @@ beforeAll(() => {
   );
 });
 
+describe("the module page draws the card's own tallies too (#2449 H9)", () => {
+  it("Kestrel's card shows how its deals were recorded, from the card, beside the same totals", async () => {
+    const card = readJson(KESTREL);
+    const p = await open(card);
+    const text = p.querySelector('[data-history="happened"]')?.textContent;
+    expect(text).toMatch(
+      /^How the counted deals were recorded in the signed file: stamped by both sides \d+ of \d+, receipt only \d+ of \d+, no record \d+ of \d+\.$/u,
+    );
+    expect(p.querySelector('[data-history="bands"]')).not.toBeNull();
+  });
+});
+
 describe("the module page's received disputes (#900)", () => {
   it("Kestrel's card, verified here, says it was ruled against, naming no one (the sealed card names no holder)", async () => {
     const p = await open(readJson(KESTREL));

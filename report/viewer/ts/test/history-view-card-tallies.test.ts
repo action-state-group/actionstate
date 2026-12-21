@@ -82,6 +82,20 @@ describe("H9: the card's own tallies, each beside its own total", () => {
           : undefined;
       expect(said, `${ptr} via ${how}`).toBe(d.textContent);
     }
+    // Each denominator points at its own tally, and the unpriced row is beside the card's counted total.
+    const ptrs = (sel: string): string[] =>
+      [...dom.querySelectorAll(`${sel} data[data-ptr]`)].map((d) =>
+        (d.getAttribute("data-ptr") ?? "").replace(/^.*agent_input/u, ""),
+      );
+    expect(ptrs('[data-history="remedy"]')).toEqual([
+      "/remedied/of",
+      "/remedied/count",
+      "/remedied/of",
+      "/not_honoured/count",
+      "/not_honoured/of",
+    ]);
+    expect(ptrs('[data-history="band-unpriced"]')).toContain("/unpriced/of");
+    expect(ptrs('[data-history="band-unpriced"]')).toContain("/outcomes/of");
     expect(dom.querySelector('[data-history="happened"]')!.textContent).toBe(
       "How the counted deals were recorded in the signed file: stamped by both sides 4 of 11, receipt only 4 of 11, no record 3 of 11.",
     );
@@ -138,6 +152,20 @@ describe("H9: the card's own tallies, each beside its own total", () => {
       ((c["bands"] as Json[])[0] as Json)["did_not_hold"] = 2;
     });
     expect(bad3.querySelector('[data-history="bands"]')).toBeNull();
+    // #2449 review: remedied and not honoured together cannot exceed the deals that did not hold
+    const bad5 = base("card-theirs", (c) => {
+      (c["remedied"] as Json)["count"] = 4;
+      (c["not_honoured"] as Json)["count"] = 4;
+    });
+    expect(bad5.querySelector('[data-history="remedy"]')).toBeNull();
+    // a band whose outcomes contradict the card's, with the combined total unchanged
+    const bad6 = base("card-theirs", (c) => {
+      const b = (c["bands"] as Json[])[0] as Json;
+      b["did_not_hold"] = 0;
+      b["held"] = 1;
+    });
+    expect(bad6.querySelector('[data-history="bands"]')).toBeNull();
+    expect(bad6.querySelector('[data-history="band-unpriced"]')).toBeNull();
     // a currency that is not an asset code is never drawn
     const bad4 = base("card-theirs", (c) => {
       ((c["bands"] as Json[])[0] as Json)["currency"] = "<b>x</b>";

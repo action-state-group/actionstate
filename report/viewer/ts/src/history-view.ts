@@ -1765,6 +1765,8 @@ interface HappenedTally {
 /** `remedied` and `not_honoured` (SH 11.8), each over the card's `did_not_hold` count. */
 interface RemedyTally {
   readonly of: number;
+  /** `not_honoured.of`, its own total (equal to `of` on a card that passes the card's check). */
+  readonly nhOf: number;
   readonly remedied: number;
   readonly notHonoured: number;
 }
@@ -1795,7 +1797,7 @@ function bandRange(decade: number | null): string {
 const BAND_CURRENCY =
   /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
 
-/** A tally over `of`: every part a count, summing to `of`; else undefined. */
+/** A tally over `of`: every part a count; else undefined. */
 function readOutcomeTally(v: Json): OutcomeTally | undefined {
   if (!isObj(v)) return undefined;
   const of = count(v["of"]);
@@ -1806,24 +1808,30 @@ function readOutcomeTally(v: Json): OutcomeTally | undefined {
     of === undefined ||
     held === undefined ||
     dnh === undefined ||
-    und === undefined ||
-    held + dnh + und !== of
+    und === undefined
   )
     return undefined;
   return { of, held, didNotHold: dnh, undecided: und };
 }
 
 /**
- * #2449 H9: `happened`, `remedied` with `not_honoured`, `bands` and `unpriced`, each read only where it is a tally that
- * agrees with the card's own `outcomes` (SH 4: the bands and `unpriced` sum to `outcomes.of`; `happened.of` is
- * `outcomes.of`; `remedied.of` and `not_honoured.of` are `did_not_hold`). A part that is absent or does not agree is
- * simply not drawn; the page makes no figure of its own to stand in for it.
+ * #2449 H9: `happened`, `remedied` with `not_honoured`, `bands` and `unpriced`. The card's own check (standard-history-card.ts)
+ * is the one authority on whether they are tallies of the counted deals (SH 4, 11.4: partitions, bands and `unpriced`
+ * summing to `outcomes` per outcome, `remedied` and `not_honoured` over `did_not_hold`, at most that many together); a
+ * card that does not pass it, or a part it does not carry, draws that part not at all, and the page makes no figure of its
+ * own to stand in for it.
  */
 function readFileTallies(
   card: Record<string, Json>,
-  oc: OutcomeTally,
   derivation: string,
 ): Pick<CardObject, "happened" | "remedy" | "bands" | "unpriced"> {
+  const props = checkCard(card, null, null, null, derivation);
+  if (
+    props.card_form !== "PASS" ||
+    props.counts_integral !== "PASS" ||
+    props.denominator !== "PASS"
+  )
+    return {};
   const out: {
     happened?: HappenedTally;
     remedy?: RemedyTally;
@@ -1837,7 +1845,7 @@ function readFileTallies(
     const receipt = count(h["receipt_only"]);
     const none = count(h["no_record"]);
     if (
-      of === oc.of &&
+      of !== undefined &&
       both !== undefined &&
       receipt !== undefined &&
       none !== undefined &&
@@ -1853,23 +1861,21 @@ function readFileTallies(
     const nhOf = count(nh["of"]);
     const nhN = count(nh["count"]);
     if (
-      remOf === oc.didNotHold &&
-      nhOf === oc.didNotHold &&
+      remOf !== undefined &&
       remN !== undefined &&
-      nhN !== undefined &&
-      remN <= remOf &&
-      nhN <= nhOf
+      nhOf !== undefined &&
+      nhN !== undefined
     )
-      out.remedy = { of: remOf, remedied: remN, notHonoured: nhN };
+      out.remedy = { of: remOf, nhOf, remedied: remN, notHonoured: nhN };
   }
   const list = card["bands"];
   if (Array.isArray(list)) {
     const bands: BandTally[] = [];
-    let ok = true;
     for (const b of list) {
       const t = readOutcomeTally(b);
       const cur = isObj(b) ? b["currency"] : undefined;
       const dec = isObj(b) ? b["decade"] : undefined;
+      // The currency is drawn, so only an asset code is ever read (SR "Amounts").
       if (
         t === undefined ||
         typeof cur !== "string" ||
@@ -1878,23 +1884,16 @@ function readFileTallies(
           dec === null ||
           (typeof dec === "number" && Number.isSafeInteger(dec))
         )
-      ) {
-        ok = false;
-        break;
-      }
+      )
+        return out;
       bands.push({ ...t, currency: cur, decade: dec });
     }
-    // `unpriced` is /2 on; the bands and it together are the counted deals (SH 4).
+    out.bands = bands;
     const un =
-      derivation === "standard_history/1" || !isObj(card["unpriced"])
+      derivation === "standard_history/1"
         ? undefined
         : readOutcomeTally(card["unpriced"]);
-    if (derivation !== "standard_history/1" && un === undefined) ok = false;
-    const total = bands.reduce((a, b) => a + b.of, 0) + (un?.of ?? 0);
-    if (ok && total === oc.of) {
-      out.bands = bands;
-      if (un !== undefined) out.unpriced = un;
-    }
+    if (un !== undefined) out.unpriced = un;
   }
   return out;
 }
@@ -2075,11 +2074,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   const nc = card["not_counted"];
   const waiting = isObj(nc) ? (count(nc["no_witness_time"]) ?? 0) : 0;
   const dr = readReceivedDisputes(card);
-  const tallies = readFileTallies(
-    card,
-    { of, held, didNotHold, undecided },
-    derivation,
-  );
+  const tallies = readFileTallies(card, derivation);
   const keyId = typeof root["key_id"] === "string" ? root["key_id"] : "";
   const signedAt =
     typeof root["timestamp"] === "string"
@@ -3836,6 +3831,7 @@ function drawCardParts(f: CardFrame): CardParts {
           of: tn("rem:of", rm.of),
           remedied: tn("rem:n", rm.remedied),
           not_honoured: tn("nh:n", rm.notHonoured),
+          nh_of: tn("nh:of", rm.nhOf),
         }),
       );
     if (
@@ -3873,6 +3869,7 @@ function drawCardParts(f: CardFrame): CardParts {
             { "data-history": "band-unpriced" },
             say(`card.band.unpriced.${who}`, {
               of: tn("unp:of", u.of),
+              total: cnt("of", obj.outcomes.of),
               held: tn("unp:held", u.held),
               did_not_hold: tn("unp:did_not_hold", u.didNotHold),
               undecided: tn("unp:undecided", u.undecided),
@@ -5792,6 +5789,10 @@ function moduleCardObject(mc: ModuleCard): CardObject {
     // u568), and an unsigned card is one this page did not verify.
     ...(mc.frame.signature.status === "PASS"
       ? readReceivedDisputes(card as Record<string, Json>)
+      : {}),
+    // #2449 H9: the card's own tallies, drawn on the same terms as the sent card page (its check held them partitions).
+    ...(typeof card["derivation"] === "string"
+      ? readFileTallies(card as Record<string, Json>, card["derivation"])
       : {}),
   };
 }
