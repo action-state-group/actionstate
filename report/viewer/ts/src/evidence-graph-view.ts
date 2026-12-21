@@ -8006,7 +8006,9 @@ async function drawVerifiedContext(
               carried: carriedText(strip.result),
             },
           ),
-      strip !== undefined &&
+      // A refused presentation draws the full banner (the frame check failed).
+      refusal === undefined &&
+        strip !== undefined &&
         receipt === undefined &&
         isCaseSetWith(strip.result, readCaseDays(options.caseDays)) &&
         caseCount(strip.result) > 0,
