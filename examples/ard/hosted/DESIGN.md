@@ -504,3 +504,59 @@ against the live services.
 - Held requests ("ask me") finish only by their holder's `deal decline`, which stores the signed refusal at the same Location. The reply is kept 24 hours after the later of its storing and the request's deadline, then deleted with its nonce (a request with no deadline: 24 hours after its reply was stored).
 - Growth: at most 20 new requests per requester and 200 in all a day, 8 MiB of this state, a reply of at most 1 MiB (past it the stored reply is a signed `capacity_exceeded`), and a new request only with room left in the book's size limit for its reply.
 - The target URI a signature is checked over is the one the requester used (`https` for a configured public host): behind Cloud Run's proxy it is built from the Host header, as the MCP endpoint's is.
+
+## 10. The hosted cases endpoint (evidencebook#2125; DEPLOY.md 10)
+
+**What it is.** It is a third service, `cases`, that answers auditors' Evidence Requests for the cases a sealed EU report
+page lists. `server.py cases` restores the cases book from `cases/book.tar` and starts `capsulectl book serve` on the
+instance's own loopback. It then serves the front in `cases.py` on `$PORT`. The front forwards two routes and nothing else:
+the manifest (GET or HEAD) and the request URL (POST).
+
+Each instance answers from its own copy of the book. The answers it records are not written back, so a restart forgets
+them, and two revisions may run side by side. It is a service of its own, not a route on a seller, so a burst of fetches
+cannot take a seller's one instance, and a seller redeploy does not drop fetches.
+
+**Limits.** They are the hosted deploy's, in front of serve. They are not serve's, and not the store's: the store's
+unsigned-ask limit is a disclosure-policy count, not a cost bound.
+
+- **Per client:** 120 requests an hour per client address, the last `X-Forwarded-For` entry; an IPv6 address counts by its
+  /64. One `fetch --all` of a 50-case page is about 47 requests, so two full checks an hour pass. A refusal is 429 problem
+  details, type `/problems/client-limit`, with the real `Retry-After`. The limiter holds at most 50,000 addresses at once:
+  an unseen address waits while the table is full, and expired addresses are dropped without a scan (`hostlimits.RateLimiter`,
+  which the sellers share).
+- **For everyone:** 1 GiB of reply bytes a UTC day, about 2,500 case answers of about 415 KB each. The allowance is kept in
+  the bucket as `cases/allowance/<day>.json` and taken in 8 MiB blocks, each with one generation-matched write.
+  - A write conflict reads the object again. A throttled call (429 or 503) waits 0.5, 1, 2 and 4 s; if it still fails,
+    the request is refused (503, `/problems/allowance-unavailable`). The allowance's bucket calls have a 3 s timeout and
+    none of the client library's own retries (3 s applies to connecting and to each read, so it is not a cap on a call),
+    and a charge starts no attempt 10 s after its call, waiting for another request's charge included. Cloud Run's 60 s is
+    the client's deadline, not the charge's: a request cut off there has sent no reply, but a bucket call in flight
+    may go on and hold the next charges back until it returns (they refuse with 503 after 10 s).
+  - A block whose write lands after midnight is dropped, so no reply is charged to a day that has passed.
+  - Each reply is read from serve in full, charged to the instance's block, and only then sent. A reply that cannot be
+    charged is not sent (429, `/problems/daily-allowance`, with `Retry-After` until 00:00 UTC). So no reply leaves
+    uncharged, at any concurrency and across restarts.
+  - A block belongs to its day and is dropped at midnight. An instance that stops forfeits what it holds; 24 hourly cold
+    probes forfeit at most 192 MiB.
+  - Once the day is spent, the instance makes no more bucket calls until the next day.
+- **The trade-off:** a flood that spends the day's allowance also refuses real auditors until 00:00 UTC.
+
+**Cost, USD a month** (section 6's rates; internet egress 0.12 per GiB, Google's Premium-tier table, 0 to 1 TiB, with
+1 GiB free in North America):
+
+- **Bounded by the allowance:** answer egress of at most 31 GiB in a 31-day month, about 3.6 USD. Committed block writes are
+  at most 128 a day, about 0.02 USD.
+- **Bounded by the settings, not by the limits:** one instance busy all month (1 vCPU, 1 GiB) is about 69 USD. This is an
+  estimate: Cloud Run can briefly run more instances than its maximum.
+- **Not bounded by anything the service does:**
+  - Every request, refused or not, reaches the container and is billed at 0.40 per million. A sustained 100 requests a
+    second is about 104 USD a month.
+  - Its request log line goes to Cloud Logging, and the bytes of a refusal are egress too.
+  - Bucket reads after restarts and retries on conflicts also vary with traffic.
+  - No Cloud Run setting caps spending. The 20 USD budget alert is a notice, and the kill switch (`--scaling=0`) is the
+    response.
+- **Expected:** a few hundred fetches a month, inside the free tier.
+
+**Checks.** The deploy, and the hourly probe in `hosted-skew.yml`, run `cases.py check`: one
+`capsulectl book report fetch` of a case the published page leaves out. Only the line "fetched, checked" passes, because
+serve answers a signed refusal with HTTP 200 too.

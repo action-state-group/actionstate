@@ -10,7 +10,7 @@ import asyncio
 import contextvars
 import threading
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from typing import Callable
 
 #: DESIGN.md 3, Limits table.
@@ -31,32 +31,72 @@ def client_address(headers: dict[str, str], peer: str = "") -> str:
 
 
 class RateLimiter:
-    """At most ``limit`` events per ``window_s`` for each key (a sliding window)."""
+    """At most ``limit`` events per ``window_s`` for each key (a sliding window), over at most ``max_keys`` keys at once.
 
-    def __init__(self, limit: int, window_s: float = 60.0, clock: Callable[[], float] = time.monotonic):
-        self.limit, self.window, self.clock, self._seen = limit, window_s, clock, defaultdict(deque)
+    Keys are kept in the order of their last event, so the ones whose window has passed are dropped from the front as they
+    are met: each key is dropped once, and an admission does no scan. A refund (:meth:`release`) can leave a key's last
+    event earlier than its place says, so when the table is full one sweep, at most once a second, drops every expired or
+    empty key before an unseen key is refused. At ``max_keys`` live keys an unseen key is refused until one of them
+    expires, so a flood of distinct addresses cannot grow the table, or the time an admission takes, without bound
+    (evidencebook#2125)."""
+
+    MAX_KEYS = 50_000
+
+    def __init__(self, limit: int, window_s: float = 60.0, clock: Callable[[], float] = time.monotonic,
+                 max_keys: int = MAX_KEYS):
+        self.limit, self.window, self.clock, self.max_keys = limit, window_s, clock, max_keys
+        self._seen: OrderedDict[str, deque] = OrderedDict()
+        self._swept = float("-inf")
         self._mu = threading.Lock()
 
     def allow(self, key: str) -> bool:
         with self._mu:
             return self._allow(key)
 
+    def retry_after(self, key: str) -> float:
+        """Seconds until ``key`` may send again (0 when it may now): when its oldest event in the window leaves it."""
+        with self._mu:
+            q = self._seen.get(key)
+            if q is None:  # an unseen key waits only while the table is full: until its oldest key expires
+                return 0.0 if len(self._seen) < self.max_keys else self._front_expiry()
+            if len(q) < self.limit:
+                return 0.0
+            return max(0.0, q[len(q) - self.limit] + self.window - self.clock())
+
     def release(self, key: str) -> None:
         """Give back the newest token of ``key`` (a reservation that was not used)."""
         with self._mu:
             if self._seen.get(key):
                 self._seen[key].pop()
+                if not self._seen[key]:
+                    del self._seen[key]
+
+    def _front_expiry(self) -> float:
+        first = next(iter(self._seen.values()))
+        return max(0.0, (first[-1] if first else self.clock()) + self.window - self.clock())
 
     def _allow(self, key: str) -> bool:
-        now, q = self.clock(), self._seen[key]
+        now = self.clock()
+        while self._seen:  # drop the keys whose last event has left the window, oldest first
+            first_key, first = next(iter(self._seen.items()))
+            if first and now - first[-1] < self.window:
+                break
+            del self._seen[first_key]
+        q = self._seen.get(key)
+        if q is None:
+            if len(self._seen) >= self.max_keys and now - self._swept >= 1.0:
+                self._swept = now
+                for k in [k for k, v in self._seen.items() if not v or now - v[-1] >= self.window]:
+                    del self._seen[k]
+            if len(self._seen) >= self.max_keys:
+                return False
+            q = self._seen[key] = deque()
         while q and now - q[0] >= self.window:
             q.popleft()
         if len(q) >= self.limit:
             return False
         q.append(now)
-        if len(self._seen) > 50_000:  # a flood of distinct addresses cannot grow this without bound
-            for k in [k for k, v in self._seen.items() if not v or now - v[-1] >= self.window]:
-                del self._seen[k]
+        self._seen.move_to_end(key)
         return True
 
 

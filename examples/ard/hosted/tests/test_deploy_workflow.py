@@ -30,6 +30,8 @@ def test_only_a_manual_trigger_and_no_default_permissions():
     assert d["jobs"]["resolve"]["permissions"] == {"contents": "read"} and "environment" not in d["jobs"]["resolve"]
     assert job["needs"] == "resolve"
     assert d["concurrency"]["cancel-in-progress"] is False
+    # the cases service queues apart from the sellers: a cases run awaiting approval never holds a sellers deploy
+    assert d["concurrency"]["group"] == "hosted-sellers-deploy${{ inputs.sellers == 'cases' && '-cases' || '' }}"
 
 
 def test_every_action_is_pinned_to_a_commit():
@@ -343,3 +345,67 @@ def test_a_traffic_move_that_fails_does_not_stop_the_next_one(tmp_path):
 def test_a_run_stopped_during_the_rollbacks_drain_moves_no_traffic(tmp_path):
     rc, out, calls = redeploy(tmp_path, interrupt=True)
     assert rc != 0 and moved_back(calls) == [] and calls[-1] == "sleep 180", out
+
+
+# ---- the cases service (evidencebook#2125, DEPLOY.md 10) ----
+
+CASES_STEP = "Redeploy the cases service and check it; a failure puts its traffic back"
+CASES_VARS = dict(CASES_PAGE_URL="https://pages.example/eu.html", CASES_PAGE_SHA256="e" * 64, CASES_CHECKPOINT_KEY="ck",
+                  CASES_RESPONDER_KEY="rk")
+
+
+def cases_deploy(tmp_path, check_exit=0, urls=("https://cases-1.r.run.app", "https://cases-x.a.run.app"), **env):
+    log = tmp_path / "calls"
+    import json as _json
+    svc = {"status": {"traffic": [{"percent": 100, "revisionName": "cases-old"}]},
+           "spec": {"template": {"spec": {"containers": [{"env": [{"name": "ARD_HOSTED_ORIGIN", "value": "https://cases-1.r.run.app"}]}]}}},
+           "metadata": {"annotations": {"run.googleapis.com/urls": _json.dumps(list(urls))}}}
+    (tmp_path / "svc.json").write_text(_json.dumps(svc))
+    gcloud = r'''
+echo "$*" >> "$LOG"
+case "$*" in
+  *"--format json"*) cat "$SVC" ;;
+esac'''
+    fakes = {"gcloud": gcloud, "curl": 'case "$*" in *evidence-manifest) echo \'{"derivations":["record_payload/1"]}\' ;; esac',
+             "docker": f'echo "docker $*" >> "$LOG"; exit {check_exit}'}
+    run = bash(run_of("deploy", CASES_STEP), tmp_path, fakes, LOG=str(log), DIGEST="r@sha256:0", PROJECT_ID="p", REGION="r",
+               BUCKET="b", RUNTIME_SA="sa", GITHUB_STEP_SUMMARY=str(tmp_path / "summary"), SVC=str(tmp_path / "svc.json"),
+               **{**CASES_VARS, **env})
+    return run, (log.read_text().splitlines() if log.exists() else [])
+
+
+def test_cases_is_a_choice_and_only_its_own_step_runs_for_it():
+    d = load()
+    assert d["on" if "on" in d else True]["workflow_dispatch"]["inputs"]["sellers"]["options"] == ["both", "alder", "kestrel", "cases"]
+    steps = {s.get("name"): s for s in d["jobs"]["deploy"]["steps"]}
+    assert steps[CASES_STEP]["if"] == "inputs.sellers == 'cases'"
+    assert steps["Redeploy each service that exists and check it; a failure puts every deployed service back"]["if"] == \
+        "inputs.sellers != 'cases'"
+
+
+def test_the_cases_deploy_checks_a_verified_fetch_with_the_images_own_capsulectl(tmp_path):
+    run, calls = cases_deploy(tmp_path)
+    assert run.returncode == 0, run.stdout + run.stderr
+    deploy = next(c for c in calls if c.startswith("run deploy cases"))
+    for want in ("--args cases", "--max-instances 1", "--labels app=ard-demo", "--service-account sa", "ARD_HOSTED_ORIGIN=https://cases-1.r.run.app"):
+        assert want in deploy
+    check = next(c for c in calls if c.startswith("docker run"))
+    # the seeded (project-number) origin, not status.url's hash-form alias
+    assert "r@sha256:0 hosted/cases.py check --endpoint https://cases-1.r.run.app" in check and "--responder-key rk" in check
+    assert not any("--to-revisions" in c for c in calls)
+
+
+def test_the_cases_deploy_refuses_an_origin_the_service_does_not_answer_on(tmp_path):
+    run, calls = cases_deploy(tmp_path, urls=("https://cases-x.a.run.app",))
+    assert run.returncode != 0 and "ARD_HOSTED_ORIGIN" in run.stdout and not any(c.startswith("run deploy") for c in calls)
+
+
+def test_a_failed_cases_check_puts_the_old_revision_back(tmp_path):
+    run, calls = cases_deploy(tmp_path, check_exit=1)
+    assert run.returncode != 0
+    assert calls[-1].startswith("run services update-traffic cases") and "--to-revisions cases-old=100" in calls[-1]
+
+
+def test_the_cases_deploy_needs_the_page_and_keys_first(tmp_path):
+    run, calls = cases_deploy(tmp_path, CASES_RESPONDER_KEY="")
+    assert run.returncode != 0 and "CASES_RESPONDER_KEY" in run.stdout and calls == []
