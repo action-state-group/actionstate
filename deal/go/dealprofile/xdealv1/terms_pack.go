@@ -57,7 +57,7 @@ func TermsPackOf(rows []Row) (*TermsPack, error) {
 			continue
 		}
 		if n != 3 || !termsPackID.MatchString(got[0]) || !termsPackVersion.MatchString(got[1]) || !termsPackDigest.MatchString(got[2]) {
-			return nil, fmt.Errorf("xdealv1: row %q names a terms pack without all of terms_pack_id (a pack folder name), terms_pack_version (x.y.z) and terms_pack_digest (64 lowercase hex)", r.ID)
+			return nil, fmt.Errorf("xdealv1: row %q names a terms pack that is incomplete or malformed: it needs terms_pack_id (a pack folder name), terms_pack_version (x.y.z) and terms_pack_digest (64 lowercase hex)", r.ID)
 		}
 		tp := &TermsPack{ID: got[0], Version: got[1], DefinitionDigest: got[2]}
 		if found != nil && *found != *tp {
