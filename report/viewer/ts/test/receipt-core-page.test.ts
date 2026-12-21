@@ -1013,14 +1013,17 @@ describe("a step the payer's report cites that this receipt does not carry (#146
     expect(core).toContain('this.dealWord("fact.price")');
   });
 
-  it("the closure line names the links between records it checked", async () => {
-    const root = await draw(mesh("mesh-payer-selected.bundle.json"));
-    expect(text(root)).toContain(
-      "Every record another record links to is included (verified)",
-    );
-    expect(text(root)).not.toContain(
-      "Every record these records point to is included",
-    );
+  it("at closure_depth 0 the closure line says linked records were not followed, never included (verified) (#2502)", async () => {
+    const bundle = mesh("mesh-payer-selected.bundle.json");
+    expect((bundle["completeness"] as Obj)["closure_depth"]).toBe(0);
+    const root = await draw(bundle);
+    expect(text(root)).toContain("Linked records were not followed");
+    expect(text(root)).not.toContain("included (verified)");
+    expect(text(root)).toContain("Payment receiptIncomplete");
+    expect(text(root)).not.toContain("Payment receiptVerified");
+    expect(text(root)).not.toContain("Every record another record links to");
+    // Passed checks no longer count the closure one: it is not checked here.
+    expect(text(root)).toMatch(/\b[23] passed · 2 not checked here/);
   });
 
   it("a copy whose records do not verify draws no cited step, so no by-design words stand beside it", async () => {

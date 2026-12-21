@@ -44,11 +44,13 @@ async function draw(page) {
   // carry: this is what the page's runtime returns for this fixture, pinned by ts/test/receipt-provider-trust.test.ts.
   // The twin's inputs are keyed by their context object, so the copy with the strict result reads them through it.
   const provider = page.kind === "provider";
-  const context = provider ? { ...inputs.context, strict: PROVIDER_STRICT } : inputs.context;
+  const context = { ...inputs.context, strict: PROVIDER_STRICT };
   const back = (ctx) => (ctx === context ? inputs.context : ctx);
   const env = provider
     ? { ...inputs.env, verification: (ctx) => inputs.env.verification(back(ctx)), assurance: (ctx) => inputs.env.assurance(back(ctx)) }
-    : inputs.env;
+    // The payer's page takes the module's default verification, the page's own, as the saved page does at run time, not the
+    // twin's frozen one: the closure check reads not checked at closure_depth 0 only there (evidencebook#2502).
+    : { ...inputs.env, verification: undefined, assurance: (ctx) => inputs.env.assurance(back(ctx)) };
   const module = lib.api.createModule(page.kind, env);
   expect(await module.canRender(context)).toBe(true);
   const model = await module.buildModel(context);
@@ -85,8 +87,14 @@ describe("the fixtures are the copies the modes name (#556)", () => {
     const verify = readFileSync(join(ROOT, "tests", "testdata", "receipt", "mesh-payer-selected.verify.json"), "utf8");
     expect(verify).toContain("selection_not_checkable");
     const { model, host } = await draw(PAGES[1]);
-    // The page's own headline is Incomplete, never Verified; "(verified)" appears only as capsulectl's per-check answers.
+    // Drawn by the page's own verification, as the saved page is at run time. This copy declares closure_depth 0, so no linked
+    // record was followed: the page says so and counts the check as not checked, never "included (verified)" (evidencebook#2502).
+    expect(host.L0.textContent).toContain("Linked records were not followed, so this page did not check whether every record another record links to is included");
+    expect(host.L0.textContent).not.toContain("included (verified)");
+    // Checks were not run, so the headline reads Incomplete, never Verified.
     expect(host.L0.textContent.startsWith("Payment receiptIncomplete")).toBe(true);
+    expect(host.L0.textContent).not.toContain("graph closure (verified)");
+    expect(host.L0.textContent).toContain("3 passed · 2 not checked here");
     expect(host.L0.textContent).toContain("No record is missing from the period shown: not checked here");
     expect(model.headline.amount).toBe("not_present");
     // A mesh payment is no deal (#1372): the lines under "Why" say payment.
