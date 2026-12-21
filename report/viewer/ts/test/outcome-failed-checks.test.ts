@@ -40,7 +40,7 @@ async function draw(
 
 it("the untampered case-set page draws the strip, the evidence status and a non-failed banner", async () => {
   const page = await draw(false);
-  expect(page.querySelector(".evidence-status")).not.toBeNull();
+  expect(page.querySelector(".cv-status-line")).not.toBeNull();
   expect(
     page.querySelector<HTMLElement>("[data-verify]")!.dataset.verify,
   ).not.toBe("failed");
@@ -52,7 +52,7 @@ it("a failing check reads failed in the banner and the verification section, and
     "failed",
   );
   expect(page.querySelector("[data-refusal]")).not.toBeNull();
-  expect(page.querySelector(".evidence-status")).toBeNull();
+  expect(page.querySelector(".cv-status-line")).toBeNull();
   expect(page.querySelector(".cv-counts")).toBeNull();
   expect(page.textContent).toContain("did not verify");
   expect(page.textContent).not.toMatch(/\d+ passed/u);
@@ -68,4 +68,35 @@ it("the Outcomes report says its time is this copy's own; the EU case-set page k
   expect(eu.querySelector("[data-banner-checked]")!.textContent).toMatch(
     /^Checked by this page /u,
   );
+});
+
+it("the Outcomes report's one compact evidence-status line replaces the banner, with the trust statement once in its detail (#2434)", async () => {
+  const page = await draw(false, "airline-case-set-week");
+  const bar = page.querySelector<HTMLElement>(".cv-status-line")!;
+  expect(page.querySelectorAll("[data-verify]")).toHaveLength(1);
+  expect(bar.querySelector("[data-verify]")!.textContent).toBe(
+    "Evidence status",
+  );
+  const items = [...bar.querySelectorAll(".cv-status-item")].map(
+    (item) => item.textContent,
+  );
+  expect(items[0]).toBe("Record integrity Passed");
+  expect(items[1]).toBe("Outside witness Not provided");
+  // The sentence is in the detail under the line, once, never in the line itself.
+  const sentence = "No outside witness has vouched for this log";
+  expect(bar.textContent).not.toContain(sentence);
+  expect(page.textContent!.split(sentence)).toHaveLength(2);
+  const detail = page.querySelector("[data-status-sentence]")!;
+  expect(detail.previousElementSibling).toBe(bar);
+  // Expanding is one click on the line's own button.
+  const toggle = bar.querySelector<HTMLButtonElement>(".cv-status-toggle")!;
+  expect(bar.hasAttribute("data-expanded")).toBe(false);
+  toggle.click();
+  expect(bar.hasAttribute("data-expanded")).toBe(true);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+});
+
+it("a page that is not the Outcomes report keeps its full banner (#2434)", async () => {
+  const eu = await draw(false, "eu-case-set-week");
+  expect(eu.querySelector(".cv-status-line")).toBeNull();
 });

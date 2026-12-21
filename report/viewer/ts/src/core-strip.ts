@@ -226,7 +226,7 @@ export function fillCoreCounts(
       counts[key],
     );
   if (conversations !== undefined && conversations > 0)
-    drawEvidenceStatus(node, counts, status);
+    drawEvidenceStatus(node, status);
   const label = node.querySelector<HTMLElement>(".counts-notmet")!;
   const list = node.querySelector<HTMLElement>(".counts-failed")!;
   if (failedRows.length === 0) {
@@ -1049,8 +1049,14 @@ ${S} .cv-nav a{font-weight:600;text-decoration:none;}
 ${S} .cv-labels{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;}
 ${S} .cv-label{border:1px solid var(--rpt-line);border-radius:999px;padding:2px 10px;font-size:var(--rpt-fs-xs);}
 ${S} .cv-label small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
-${S}:has(.evidence-status) .cv-shell-bar{padding:6px 12px;gap:2px 10px;font-size:14px;line-height:1.3;}
-${S}:has(.evidence-status) .cv-shell-bar :is(img,svg){max-height:22px;width:auto;}
+${S} .cv-status-line{padding:6px 12px;gap:2px 10px;font-size:14px;line-height:1.3;}
+${S} .cv-status-line :is(img,svg){max-height:22px;width:auto;}
+${S} .cv-status-items{display:flex;flex-wrap:wrap;gap:2px 14px;}
+${S} .cv-status-item[data-failed]{color:var(--rpt-bad);font-weight:600;}
+${S} .cv-status-item small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
+${S} .cv-status-toggle{font:inherit;font-size:var(--rpt-fs-xs);color:inherit;background:none;border:0;padding:2px 4px;text-decoration:underline;cursor:pointer;margin-left:auto;}
+${S} .cv-status-line:not([data-expanded]) ~ :is(.cv-banner-detail, .cv-witness-notice){display:none;}
+@media print{${S} .cv-status-toggle{display:none;}${S} .cv-status-line ~ :is(.cv-banner-detail, .cv-witness-notice){display:block !important;}}
 ${S} .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
 ${S} .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-xs);}
 ${S} .cv-core-id{margin: 0 0 var(--rpt-gap);}
@@ -1101,7 +1107,6 @@ const EVIDENCE_STATUS_WORDS = Object.freeze({
   witness: "Outside witness",
   evaluation: "Evaluation",
   notProvided: "Not provided",
-  evaluationLabel: "Evaluation",
   originLabel: "Origin",
   imported: "Imported records (holder's mark)",
   importedSome: "Includes imported records (holder's mark)",
@@ -1109,15 +1114,7 @@ const EVIDENCE_STATUS_WORDS = Object.freeze({
   sample: "Sample data (marked by the publisher)",
 });
 
-function drawEvidenceStatus(
-  node: HTMLElement,
-  counts: {
-    readonly passed: number;
-    readonly failed: number;
-    readonly notChecked: number;
-  },
-  status: StatusFacts,
-): void {
+function drawEvidenceStatus(node: HTMLElement, status: StatusFacts): void {
   const W = EVIDENCE_STATUS_WORDS;
   // The judge the page names, never a guess: a placeholder only where the
   // Result's own pins say every counted verdict is one (`headlinePlaceholder`).
@@ -1131,41 +1128,17 @@ function drawEvidenceStatus(
         : status.judge === "both"
           ? `${mockWord} · ${standinWord}`
           : "";
-  const items: [string, string][] = [
-    [
-      W.integrity,
-      `${fmt(counts.passed)} passed · ${fmt(counts.failed)} failed · ${fmt(counts.notChecked)} not checked here`,
-    ],
-    [W.witness, status.witnessNotProvided === true ? W.notProvided : ""],
-    [W.evaluation, judged],
-  ];
-  const details = document.createElement("details");
-  details.className = "evidence-status";
-  details.dataset.evidenceStatus = "";
-  // A failed check is never behind the fold (#2416 C): the status opens on it.
-  if (counts.failed > 0) {
-    details.open = true;
-    details.dataset.failed = "";
-  }
-  const summary = el("summary", "", W.title);
-  details.append(summary);
-  const list = el("ul", "");
-  for (const [name, said] of items) {
-    if (said === "") continue;
-    const li = el("li", "");
-    li.append(el("b", "", name), ` ${said}`);
-    list.append(li);
-  }
-  details.append(list);
-  node.querySelector(".counts-line")!.replaceWith(details);
-  // Three labels, each its own (#2416 B): the evaluation from the judge the
-  // verdicts name, the origin from the holder's backfill mark. No label is
+  node.dataset.evaluation = judged;
+  // The evidence status itself is the core's compact line in the verification
+  // bar (`drawStatusLine`, #2434); this strip keeps the labels only.
+  const line = node.querySelector(".counts-line")!;
+  // Two labels, each its own (#2416 B): the data and the origin from the
+  // holder's backfill mark; the evaluation is the status line's item (#2434). No label is
   // drawn for what the bundle does not say; "sample data" has no sealed
   // source, so none is drawn.
   const labels = el("p", "cv-labels");
   const chips: [string, string][] = [
     [W.dataLabel, status.sample === true ? W.sample : ""],
-    [W.evaluationLabel, judged],
     [
       W.originLabel,
       status.imported === true
@@ -1181,5 +1154,76 @@ function drawEvidenceStatus(
     chip.append(el("small", "", name), ` ${said}`);
     labels.append(chip);
   }
-  if (labels.childElementCount > 0) details.before(labels);
+  if (labels.childElementCount > 0) line.before(labels);
+  line.remove();
+}
+
+/** What the compact evidence-status line says, from facts the page already checked (#2434). */
+export interface StatusLineFacts {
+  /** The record-integrity item: the verification's own verdict in a word. */
+  readonly integrity: string;
+  /** A check failed: the item draws in the failed colour. */
+  readonly integrityFailed?: boolean;
+  /** The outside-witness item: "Not provided" when no witness vouched, else what the page checked. */
+  readonly witness: string;
+  /** The evaluation item (the judge the verdicts name); empty when none is named. */
+  readonly evaluation: string;
+  /** The sentence the expanded detail carries when no outside witness vouched: the trust statement, said once. */
+  readonly sentence: string;
+}
+
+const STATUS_LINE_WORDS = Object.freeze({
+  title: "Evidence status",
+  integrity: "Record integrity",
+  witness: "Outside witness",
+  evaluation: "Evaluation",
+  more: "Details",
+  less: "Hide details",
+});
+
+/**
+ * Turn the verification bar into the compact evidence-status line (#2434):
+ * one row of three named items, never folded, with the detail (the sentence
+ * naming a missing witness, the details and the checked line) expanding under
+ * it. The bar stays the one core element the frame checks hold (`data-verify`
+ * once, the same place); this runs after those checks, from the state they
+ * verified, so a module could not have drawn into it.
+ */
+export function drawStatusLine(bar: HTMLElement, facts: StatusLineFacts): void {
+  const pill = bar.querySelector<HTMLElement>(".cv-pill[data-verify]");
+  if (pill === null || bar.classList.contains("cv-status-line")) return;
+  const W = STATUS_LINE_WORDS;
+  bar.classList.add("cv-status-line");
+  pill.textContent = W.title;
+  const items = el("span", "cv-status-items");
+  for (const [name, said] of [
+    [W.integrity, facts.integrity],
+    [W.witness, facts.witness],
+    [W.evaluation, facts.evaluation],
+  ] as const) {
+    if (said === "") continue;
+    const item = el("span", "cv-status-item");
+    if (name === W.integrity && facts.integrityFailed === true)
+      item.dataset.failed = "";
+    item.append(el("small", "", name), ` ${said}`);
+    items.append(item);
+  }
+  pill.after(" ", items);
+  if (facts.sentence !== "") {
+    const sentence = el("p", "cv-banner-detail");
+    sentence.dataset.statusSentence = "";
+    sentence.textContent = facts.sentence;
+    bar.after(sentence);
+  }
+  const toggle = el("button", "cv-status-toggle", W.more);
+  toggle.setAttribute("type", "button");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.addEventListener("click", () => {
+    const open = bar.dataset.expanded === undefined;
+    if (open) bar.dataset.expanded = "";
+    else delete bar.dataset.expanded;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.textContent = open ? W.less : W.more;
+  });
+  items.after(" ", toggle);
 }

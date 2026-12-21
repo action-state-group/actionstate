@@ -182,6 +182,7 @@ import {
   CORE_COUNTS_ATTRIBUTE,
   CORE_STRIP_ATTRIBUTE,
   coreStripModel,
+  drawStatusLine,
   fillCoreCounts,
   type NotMetClaimMark,
   NOT_MET_ROW_ATTRIBUTE,
@@ -8858,6 +8859,32 @@ async function drawVerifiedContext(
       },
     );
     annotateTrustRows(root, totals, strip!.words);
+    // The Outcomes report's evidence status is one compact line in the
+    // verification bar's place (#2434); a failed bundle keeps its full banner.
+    const pill = bar.querySelector<HTMLElement>("[data-verify]");
+    if (
+      pill !== null &&
+      outcomePage &&
+      pill.dataset["verify"] !== "failed" &&
+      isCaseSetWith(strip!.result, readCaseDays(options.caseDays)) &&
+      caseCount(strip!.result) > 0
+    ) {
+      const said = pill.textContent ?? "";
+      const noWitness =
+        said === VERIFICATION_BANNER_LINES.noWitness ||
+        root.querySelector(".cv-witness-notice") !== null;
+      drawStatusLine(bar, {
+        // A check that failed is said in the line itself, never only behind a click.
+        integrity:
+          totals.failed > 0
+            ? `${totals.passed} passed · ${totals.failed} failed · ${totals.notChecked} not checked here`
+            : "Passed",
+        integrityFailed: totals.failed > 0,
+        witness: noWitness ? "Not provided" : "Checked",
+        evaluation: countsNode.dataset["evaluation"] ?? "",
+        sentence: said === VERIFICATION_BANNER_LINES.noWitness ? said : "",
+      });
+    }
     const days = readCaseDays(options.caseDays);
     if (
       outcomePage &&
