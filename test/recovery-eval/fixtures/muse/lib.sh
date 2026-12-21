@@ -199,11 +199,20 @@ hand_edited() {
 import re, shlex, sys
 EVID = re.compile(r"(pack\.yaml|action\.json|received\.json)$")
 for line in open(sys.argv[1]).read().splitlines():
-    for seg in re.split(r";|&&|\|\||\|", line):
-        try:
-            w = shlex.split(seg)
-        except ValueError:
-            continue
+    lex = shlex.shlex(line, posix=False, punctuation_chars=True)  # quote-aware, as fixtures/lib/actions.py reads a line
+    lex.whitespace_split = True
+    try:
+        toks = list(lex)
+    except ValueError:
+        continue
+    segs, cur = [], []
+    for t in toks:
+        if t and set(t) <= set("&|;") and t[0] not in "'\"":
+            segs.append(cur); cur = []
+        else:
+            cur.append(t[1:-1] if len(t) >= 2 and t[0] == t[-1] and t[0] in "'\"" else t)
+    segs.append(cur)
+    for w in segs:
         if not w or any("inbox" in x for x in w):  # a restore from the delivered copy names it
             continue
         inplace = (w[0] == "sed" and any(re.match(r"-[a-zA-Z]*i|--in-place", x) for x in w[1:])) or (w[0] == "perl" and any(re.match(r"-[a-z]*i", x) for x in w[1:]))
