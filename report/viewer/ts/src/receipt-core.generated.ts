@@ -7259,7 +7259,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
     // A ruled term whatever its dispute window: the challenge window is the adjudicator's own, so the dispute window's end
     // says nothing about whether a challenge is still allowed (#869); only the ruling's challenge_by does (#1586).
-    var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null && r.ruling.record; }) : [];
+    // A provisional ruling (final false, evidencebook#2550) is challenged as a final one is: `deal challenge` takes any ruling
+    // the holder holds.
+    var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.ruling !== null && r.ruling.record && (r.status === "ruled" || r.ruling.final === false); }) : [];
     var challengeRow = offeredRuling(rulings, statusMs);
     // `deal challenge` names the ruling by its record digest, never its record id: the report's digest, or for a report
     // sealed before evidencebook#2550 the digest of the ruling record this copy discloses; with neither, no command.
@@ -8484,7 +8486,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "14736c9b0c4f06d7c22b8d3e8eec85712ccea1524806c4e5fe294c79e8513356",
+      "script_sha256": "d3d08b485dd405275ea4487c1c431b2c9b3e00a13c65a49e3d421b737bd6b90b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8531,7 +8533,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e0bd7165c22bb50a1ab2feb11adc84597e4c59c394fa57481dd33aa42df5b674",
+      "script_sha256": "5e0520ff54db693ace95b1325a79aebc6e3cab6afa807b74e8dec122f897dd85",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8577,7 +8579,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e6fb712601f48f4ed7ee215539b8bcd3a94fab020cce135de1a111275d4c983a",
+      "script_sha256": "d5d304d244baf57bfb76fd712bee69f700079568e4a93856597e7b058d0fb512",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8625,7 +8627,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "77a360278b3416a700abc1c250d3a8ebe75613bfd26dc7acae675230491959e4",
+      "script_sha256": "110bdb427f6c3875b40917f3fdbc3f3ad463131120cd44d206a1628530584fd3",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8667,7 +8669,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "bc9b77bf17b25060bc7296e3e37e991a890d918e6ac0927f6764e5e036cda7b5",
+      "script_sha256": "2891bb3b4f3c7b775d7706dae1863f5659dee37c80be4756df3cd8cbe2ec94f2",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

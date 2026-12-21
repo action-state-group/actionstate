@@ -535,6 +535,11 @@ func TestReportVectors(t *testing.T) {
 	forked := heldAt(b, "2026-11-21T12:00:00Z")
 	forked.ConflictingFinalRulings = []string{"as_described"}
 	add("conflicting-finals-after-a-provisional", reportBooks(t, forked), keepCopy("2026-11-21T12:00:00Z"))
+	// The conflict alone suppresses the line: here the case book holds the
+	// provisional ruling and no final one.
+	flagged := heldAt(b, "2026-11-15T12:00:00Z")
+	flagged.ConflictingFinalRulings = []string{"as_described"}
+	add("conflict-flag-over-a-provisional", reportBooks(t, flagged), keepCopy("2026-11-15T12:00:00Z"))
 
 	writeOrCompare(t, filepath.Join(reportDir, "vectors.json"), map[string]any{
 		"description": "x-deal-v1 reports (evidencebook#461, docs/design/461-deal-profile.md §9): BuildReport(books, copy) must give report. Written by dealprofile/xdealv1's TestReportVectors (EB_WRITE_DEAL_V1_VECTORS=1).",

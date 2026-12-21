@@ -276,6 +276,24 @@ describe("the commands the rows give are safe to paste, and the challenge is for
     expect(challengeOf(undisclosed)).toBeNull();
   });
 
+  // A provisional ruling is challenged as a final one is (evidencebook#2550): its row is not ruled, yet its challenge
+  // row names it by digest while its challenge window is open, and offers nothing once it has closed.
+  it("a provisional ruling is offered for challenge by its digest while its window is open", async () => {
+    const challengeOf = (root: Element) =>
+      root.querySelector('[data-surface="challenge"] [data-command]');
+    const provisional = (by: string) =>
+      edited("kestrel-ruled", (m) => {
+        const r = m.rows.find((x: Obj) => x.status === "ruled");
+        r.status = "in_dispute";
+        r.ruling = { ...r.ruling, final: false, digest: "cd".repeat(32) };
+        r.challenge_by = by;
+      });
+    const open = await provisional("2099-01-01T00:00:00Z");
+    expect(text(challengeOf(open))).toContain("--challenge " + "cd".repeat(32));
+    const closed = await provisional("2000-01-01T00:00:00Z");
+    expect(challengeOf(closed)).toBeNull();
+  });
+
   it("every dispute window ended: the Challenge row stays and says the adjudicator sets the deadline (#869)", async () => {
     const root = await edited("kestrel-ruled", (m) => {
       for (const r of m.rows) r.window_end = "2026-11-01T00:00:00Z";

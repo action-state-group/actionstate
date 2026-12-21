@@ -7214,7 +7214,9 @@
     var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
     // A ruled term whatever its dispute window: the challenge window is the adjudicator's own, so the dispute window's end
     // says nothing about whether a challenge is still allowed (#869); only the ruling's challenge_by does (#1586).
-    var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null && r.ruling.record; }) : [];
+    // A provisional ruling (final false, evidencebook#2550) is challenged as a final one is: `deal challenge` takes any ruling
+    // the holder holds.
+    var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.ruling !== null && r.ruling.record && (r.status === "ruled" || r.ruling.final === false); }) : [];
     var challengeRow = offeredRuling(rulings, statusMs);
     // `deal challenge` names the ruling by its record digest, never its record id: the report's digest, or for a report
     // sealed before evidencebook#2550 the digest of the ruling record this copy discloses; with neither, no command.
