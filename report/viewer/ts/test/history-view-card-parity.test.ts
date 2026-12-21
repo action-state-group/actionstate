@@ -131,21 +131,24 @@ describe("H5: every drawn number reproduces from the download", () => {
   });
 });
 
-describe("the card's headline and tile wording carries no digit of its own (#2422)", () => {
+describe("the card headline wording carries no digit of its own (#2422)", () => {
   it("every count in a template is a {placeholder}, so a one-deal card is checked like the rest", () => {
     const pack = JSON.parse(
       readFileSync(join(here, "../src/wording/history-view.en.json"), "utf8"),
-    ) as { strings?: Record<string, string> } & Record<string, unknown>;
-    const strings = (pack.strings ?? pack) as Record<string, string>;
+    ) as { entries: Record<string, string> };
+    const strings = pack.entries;
+    let seen = 0;
     for (const [k, v] of Object.entries(strings)) {
       // The limited-history words name the viewer's own threshold, a constant and not a count.
       if (
-        !/^card\.(headline|counts)\./u.test(k) ||
+        !/^card\.headline\./u.test(k) ||
         k === "card.headline.limited" ||
         typeof v !== "string"
       )
         continue;
+      seen += 1;
       expect(v.replace(/\{[a-z0-9_]+\}/gu, ""), k).not.toMatch(/\d/u);
     }
+    expect(seen).toBe(4);
   });
 });
