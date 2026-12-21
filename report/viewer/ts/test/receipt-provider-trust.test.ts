@@ -271,15 +271,16 @@ describe("the provider receipt's banner carries no second count and no token (#1
     expect(
       root.querySelector('[data-refusal="presentation-failed"]'),
     ).not.toBeNull();
+    // The provider fixture declares closure_depth 0: the closure walk follows no link, so it is not counted as passed (#2502).
     expect(root.querySelector("[data-verify-summary]")?.textContent).toMatch(
-      /^9 of 10 checks passed, 1 not run/u,
+      /^8 of 10 checks passed, 2 not run/u,
     );
     expect(root.querySelector("[data-banner-detail]")?.textContent).toBe(
       "This page did not check whether anything was left out, because the producer chose which records this file holds.",
     );
     expect(
       root.querySelector("details[data-checked] > summary")?.textContent,
-    ).toMatch(/^How this page was checked · 9 of 10 checks passed/u);
+    ).toMatch(/^How this page was checked · 8 of 10 checks passed/u);
     root.remove();
   });
 });
