@@ -93,10 +93,10 @@ release, checks each download against the release's `SHA256SUMS`, and stops,
 installing nothing, if GitHub cannot say which release is the latest or no published capsule-cli
 release has a judge built for that release's capsulectl core.
 
-With `--main`, the set-up resolves evidencebook and capsule-viewer at their
+With `--main`, the set-up resolves evidencebook at its
 current `origin/main`, builds `capsulectl` (from capsule-evidence's `main`), its book plugin (with
-capsule-viewer's page) and evidencebook's own plugins (`judge`, `contract`,
-`result` and the rest, installed in `~/.local/lib/capsulectl/plugins`) from them
+the page of the viewer in evidencebook's `report/viewer/`) and evidencebook's own plugins (`judge`, `contract`,
+`result` and the rest, installed in `~/.local/lib/capsulectl/plugins`) from it
 instead of installing a release, and records
 the commits in `~/outcome-report/resolved.txt`. A main that cannot be fetched or
 built stops the set-up and names the repository, and it never falls back to a

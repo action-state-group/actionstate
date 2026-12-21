@@ -16,9 +16,9 @@
 # State gets. --main (or ARD_SETUP_MAIN=1) is for our own runs: it resolves evidencebook and
 # capsule-engine at their current origin/main, builds from those checkouts, and prints and records the commits it
 # built in $DEMO/resolved.txt. A dependency whose main does not build stops the set-up naming it; nothing falls back
-# to an older release. --main also resolves capsule-viewer at main (evidencebook-skills#525): the deal plugin, whose
-# receipt page capsule-viewer draws, is built against that checkout, and the History page's script is built from it
-# (examples/ard/main_viewer.sh). --main --update does only the resolving, building and recording: the refresh `demo.py reset`
+# to an older release. --main also builds the viewer, which lives in the evidencebook checkout (its report/viewer/ folder,
+# evidencebook#1629): the deal plugin, whose receipt page the viewer draws, is built against it, and the History page's script
+# is built from it (examples/ard/main_viewer.sh). --main --update does only the resolving, building and recording: the refresh `demo.py reset`
 # runs in main mode, so every internal run follows main without a full set-up.
 #
 # The whole script is functions, and main runs on the last line: bash reads all of it before running any, so moving
@@ -41,7 +41,7 @@ ENGINE_FRESH=0  # 1: this run's capsulectl update also installed the engine, so 
 EVIDENCEBOOK_COMMIT=""
 CAPSULE_CLI_COMMIT=""
 CAPSULE_ENGINE_COMMIT=""
-VIEWER_COMMIT=""  # --main only: capsule-viewer, which a release brings with its capsulectl
+VIEWER_DIR=""  # --main only: the viewer, report/viewer/ of the evidencebook checkout (it moves with evidencebook's commit); a release brings its own with its capsulectl
 # The versions of the third-party tools stay fixed, in the checkout's examples/release-set.pin (read_tool_pins): they are not ours
 # to float.
 GOOSE_VERSION=""
@@ -50,7 +50,7 @@ ACP_VERSION=""
 ORG=https://github.com/action-state-group
 DEMO="${ARD_DEMO_DIR:-$HOME/ard-demo}"  # ARD_DEMO_DIR: another folder, which reset.py and pages.py read as well
 VIEWER_SET="$DEMO/viewer-set"
-VIEWER_MAIN="$DEMO/viewer-main"  # --main only: the History page script built from capsule-viewer main (pages.py reads it)
+VIEWER_MAIN="$DEMO/viewer-main"  # --main only: the History page script built from the viewer in evidencebook (pages.py reads it)
 SKILLS="$DEMO/evidencebook-skills"
 VPY="$SKILLS/.venv/bin/python"
 LOCAL_BIN="$HOME/.local/bin"
@@ -389,9 +389,9 @@ build_capsulectl_main() {  # in a copy of evidencebook's capsulectl module files
         -o "$LOCAL_BIN/capsulectl" "$ce/cmd/capsulectl")
 }
 build_plugins_main() {  # evidencebook's own release build, so the views come from the same commit as the launchers, with
-  # capsule-viewer/go replaced by the capsule-viewer checkout (main_viewer.sh): the receipt page is that commit's
+  # capsule-viewer/go replaced by the viewer's folder of the same checkout (main_viewer.sh): the receipt page is that commit's
   local d="$DEMO/dist/$PLUGIN_V" mods="$DEMO/dist/modfile"
-  rm -rf "$DEMO"/dist/main-* "$mods" && viewer_modfiles "$DEMO/evidencebook" "$DEMO/capsule-viewer" "$mods" \
+  rm -rf "$DEMO"/dist/main-* "$mods" && viewer_modfiles "$DEMO/evidencebook" "$VIEWER_DIR" "$mods" \
     && (cd "$DEMO/evidencebook/capsulectl" && RELEASE_BUILD_MODFILES="$mods" scripts/release-build.sh "$PLUGIN_V" "$EVIDENCEBOOK_COMMIT" "$d") \
     && tar -xzf "$d/standard-history-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
     && tar -xzf "$d/deal-view-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
@@ -402,10 +402,9 @@ build_plugins_main() {  # evidencebook's own release build, so the views come fr
     && install_launcher  # beside the engine, not a plugin of this capsulectl (see launcher_at_pin)
 }
 # What the plugins and the History script were built from is stamped in $VIEWER_MAIN/built, removed before any rebuild and
-# written last, so a stop midway is rebuilt, and a capsule-viewer that moved alone is noticed (capsulectl_at_pin knows
-# only capsule-evidence and evidencebook).
+# written last, so a stop midway is rebuilt. The viewer is a folder of the evidencebook checkout, so the stamp names that commit.
 viewer_at_pin() {  # the stamp names this commit and the script still is the one its checksum names (a corrupted or half-deleted folder is rebuilt)
-  [ "$(cat "$VIEWER_MAIN/built" 2>/dev/null)" = "$VIEWER_COMMIT" ] \
+  [ "$(cat "$VIEWER_MAIN/built" 2>/dev/null)" = "$EVIDENCEBOOK_COMMIT" ] \
     && (cd "$VIEWER_MAIN" && shasum -a 256 -c history-view.iife.js.sha256 >/dev/null 2>&1)
 }
 capsulectl_main_step() {
@@ -413,21 +412,21 @@ capsulectl_main_step() {
   . "$SKILLS/examples/ard/main_viewer.sh"  # from the checkout this copy runs in (step 2 moved it already)
   say "capsulectl and its book and deal plugins, built from main ..."
   if installed_at_pin && viewer_at_pin; then
-    already "already built (capsule-evidence ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}, capsule-viewer ${VIEWER_COMMIT:0:7})"; return 0
+    already "already built (capsule-evidence ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7})"; return 0
   fi
   mkdir -p "$LOCAL_BIN" "$PLUGINS"
   rm -f "$VIEWER_MAIN/built"
   say "  Building capsulectl from capsule-evidence ${CAPSULE_CLI_COMMIT:0:7} ..."
   DOING="building capsulectl from capsule-evidence main (${CAPSULE_CLI_COMMIT:0:7})"; run build_capsulectl_main
-  say "  Building the book and deal plugins from evidencebook ${EVIDENCEBOOK_COMMIT:0:7} against capsule-viewer ${VIEWER_COMMIT:0:7} ..."
+  say "  Building the book and deal plugins from evidencebook ${EVIDENCEBOOK_COMMIT:0:7}, with its viewer ..."
   local eb_from=main
   [ -z "${ARD_EVIDENCEBOOK_REF:-}" ] || eb_from="at the ref tried"
-  DOING="building the book and deal plugins from evidencebook $eb_from (${EVIDENCEBOOK_COMMIT:0:7}) against capsule-viewer main (${VIEWER_COMMIT:0:7}); either one may be the one that does not build"
+  DOING="building the book and deal plugins from evidencebook $eb_from (${EVIDENCEBOOK_COMMIT:0:7}) with its viewer; either one may be the one that does not build"
   run build_plugins_main
-  say "  Building the History page's script from capsule-viewer ${VIEWER_COMMIT:0:7} ..."
-  DOING="building the History page's script from capsule-viewer main (${VIEWER_COMMIT:0:7})"; run viewer_history_bundle "$DEMO/capsule-viewer" "$VIEWER_MAIN"
+  say "  Building the History page's script from the viewer in evidencebook ${EVIDENCEBOOK_COMMIT:0:7} ..."
+  DOING="building the History page's script from the viewer in evidencebook (${EVIDENCEBOOK_COMMIT:0:7})"; run viewer_history_bundle "$VIEWER_DIR" "$VIEWER_MAIN"
   DOING="checking capsulectl and its plugins"; run installed_at_pin
-  printf '%s\n' "$VIEWER_COMMIT" >"$VIEWER_MAIN/built"
+  printf '%s\n' "$EVIDENCEBOOK_COMMIT" >"$VIEWER_MAIN/built"
 }
 
 # ---- Step 4: capsule-engine and the Python environment -------------------------------------------------------------
@@ -752,12 +751,11 @@ record_resolved() {
     [ -z "$CORE_NOTE" ] || printf 'capsulectl-core: %s\n' "$CORE_V"
     [ "$MAIN_MODE" = 0 ] || printf 'capsule-engine: %s\n' "$CAPSULE_ENGINE_COMMIT"
     if [ "$MAIN_MODE" = 1 ]; then  # the repository's name is the key, as for the others; the script's digest is what pages.py reads
-      printf 'capsule-viewer: %s\ncapsule-viewer-history-sha256: %s\n' "$VIEWER_COMMIT" "$digest"
+      printf 'capsule-viewer-history-sha256: %s\n' "$digest"
     fi
   } >"$tmp" || stop "$DEMO/resolved.txt could not be written."
   mv -f "$tmp" "$DEMO/resolved.txt" || stop "$DEMO/resolved.txt could not be written."
   built="evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), evidencebook $EVIDENCEBOOK_COMMIT, ${CORE_REPO:-capsule-cli} $CAPSULE_CLI_COMMIT, $([ "$MAIN_MODE" = 0 ] && engine_label || echo "capsule-engine $CAPSULE_ENGINE_COMMIT")"
-  [ "$MAIN_MODE" = 0 ] || built="$built, capsule-viewer $VIEWER_COMMIT"
   say "Built from ($mode, recorded in $DEMO/resolved.txt): $built."
 }
 
@@ -772,7 +770,7 @@ main() {
       --continue) CONTINUED=1 ;;  # set by this script when it hands over to the checkout's copy (step 2)
       -h|--help) say "Sets up the ARD demo on this Mac (RUNBOOK.md, \"Set up, once\"). Run it again at any time: it skips what is done."
                  say "  --real-rail  also check for Rust, which the real rail needs"
-                 say "  --main       Action State's own runs: build evidencebook, capsule-engine and capsule-viewer (and capsulectl from capsule-evidence) from their main"
+                 say "  --main       Action State's own runs: build evidencebook (with its viewer) and capsule-engine (and capsulectl from capsule-evidence) from their main"
                  say "  --update     with --main: only resolve main again, rebuild what moved and record it (no Goose or witness step)"; return 0 ;;
       *) stop "unknown option $arg (the options are --real-rail, --main and --update)." ;;
     esac
@@ -812,16 +810,15 @@ main() {
     fi
     if [ -n "$eb_ref" ]; then
       export ARD_EVIDENCEBOOK_REF="$eb_ref"
-      say "Resolving evidencebook at the ref tried, $eb_ref, and capsule-engine and capsule-viewer at main ..."
+      say "Resolving evidencebook at the ref tried, $eb_ref, and capsule-engine at main ..."
     else
       unset ARD_EVIDENCEBOOK_REF
-      say "Resolving evidencebook, capsule-engine and capsule-viewer at main, and capsule-evidence's capsulectl ..."
+      say "Resolving evidencebook and capsule-engine at main, and capsule-evidence's capsulectl ..."
     fi
     at_commit evidencebook "${eb_ref:-origin/main}" built
     at_commit capsule-engine origin/main built
-    at_commit capsule-viewer origin/main built
-    VIEWER_COMMIT=$(git -C "$DEMO/capsule-viewer" rev-parse HEAD)
     EVIDENCEBOOK_COMMIT=$(git -C "$DEMO/evidencebook" rev-parse HEAD)
+    VIEWER_DIR="$DEMO/evidencebook/report/viewer"
     # the core: capsule-evidence's main, which the book build and this script's stamps name as the core's commit (the name
     # CAPSULE_CLI_COMMIT is kept for the released paths)
     CORE_REPO=capsule-evidence

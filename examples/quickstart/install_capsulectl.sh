@@ -9,7 +9,7 @@
 #
 # --main DIR (setup.sh --main, our own runs; evidencebook-skills#1007): no release. Builds capsulectl from capsule-evidence's main
 # (a go -modfile copy of DIR/evidencebook/capsulectl's module files), the plugins that were capsule-cli's from DIR/evidencebook, and capsulectl-book from DIR/evidencebook/report/go (its own module since evidencebook#1293), with every module those
-# checkouts and DIR/capsule-viewer supply replaced by the checkout, so the page is drawn by capsule-viewer's main. Needs Go, Node, npm and jq. A build that fails names the
+# checkouts and the viewer's own folder (DIR/evidencebook/report/viewer) supply replaced by it, so the page is drawn by that commit's viewer. Needs Go, Node, npm and jq. A build that fails names the
 # repository and installs nothing; the set it built is load-checked in a scratch HOME before it replaces the installed one.
 set -euo pipefail
 EC=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -95,14 +95,13 @@ install_set() {
     && book_ok
 }
 install_main() {
-  local dir=$1 eb viewer ctl main_mod shared_mod shared_dir assets f files info pkg=github.com/action-state-group/capsule-evidence/capsulectl/cli org=github.com/action-state-group
+  local dir=$1 eb ctl main_mod shared_mod shared_dir assets f files info pkg=github.com/action-state-group/capsule-evidence/capsulectl/cli org=github.com/action-state-group
   # the builds need no GitHub sign-in, and the viewer's npm scripts must not see one
   unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN
   export GOTOOLCHAIN=auto
   umask 022  # capsulectl refuses a plugin folder others in the group can write, the scratch HOME's included
   dir=$(cd "$dir" && pwd -P) || die "$1 is not a folder"
   EVIDENCEBOOK_COMMIT=$(git -C "$dir/evidencebook" rev-parse HEAD)
-  viewer=$(git -C "$dir/capsule-viewer" rev-parse HEAD)
   eb=$EVIDENCEBOOK_COMMIT
   # evidencebook#1293 moved the book plugin into its own module, report/go; a main from before the move has it in capsulectl/
   # (transitional: drop the else once no main without report/go is built)
@@ -134,15 +133,17 @@ install_main() {
   [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || die "capsule-evidence main resolved to no full commit ($ce_commit)"
   echo "  capsule-evidence main at $ce_commit (capsulectl $ce_version)"
   CAPSULE_CLI_COMMIT=$ce_commit CORE_V="main-${ce_commit:0:7}"
-  # the page runtime is brought up to the viewer's ts/ in a work tree of its own, so the checkout is never changed
-  VIEWER_CHECKOUT="$dir/capsule-viewer"
-  VIEWER_BUILD=$(mktemp -d "$dir/.viewer-build.XXXXXX")
+  # the viewer is report/viewer of the evidencebook checkout (evidencebook#1629); the page runtime is brought up to its ts/ in a
+  # work tree of that checkout of its own, so the checkout is never changed
+  VIEWER_CHECKOUT="$dir/evidencebook"
+  VIEWER_TREE=$(mktemp -d "$dir/.viewer-build.XXXXXX")
+  VIEWER_BUILD="$VIEWER_TREE/report/viewer"
   # removes that one work tree and its registration; any other of the checkout's is left alone
-  trap 'git -C "$VIEWER_CHECKOUT" worktree remove --force "$VIEWER_BUILD" 2>/dev/null; rm -rf "$D" "$VIEWER_BUILD"' EXIT
-  git -C "$VIEWER_CHECKOUT" worktree add -q --detach "$VIEWER_BUILD" "$viewer" \
-    || die "could not make a work tree of capsule-viewer main ($viewer)"
-  echo "  Building the page runtime of capsule-viewer ${viewer:0:7} ..."
-  (cd "$VIEWER_BUILD" && logged scripts/pageruntime.sh --stage) || die "capsule-viewer main ($viewer) did not build its page runtime"
+  trap 'git -C "$VIEWER_CHECKOUT" worktree remove --force "$VIEWER_TREE" 2>/dev/null; rm -rf "$D" "$VIEWER_TREE"' EXIT
+  git -C "$VIEWER_CHECKOUT" worktree add -q --detach "$VIEWER_TREE" "$eb" \
+    || die "could not make a work tree of evidencebook main ($eb)"
+  echo "  Building the page runtime of the viewer in evidencebook ${eb:0:7} ..."
+  (cd "$VIEWER_BUILD" && logged scripts/pageruntime.sh --stage) || die "the viewer in evidencebook main ($eb) did not build its page runtime"
   mkdir -p "$D/bin" "$D/home" "$D/standard-history-module"
   echo "  Building capsulectl from capsule-evidence ${ce_commit:0:7} ..."
   (cd "$dir/evidencebook/capsulectl" && logged go build -modfile="$CE_MODFILE" -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
@@ -150,7 +151,7 @@ install_main() {
   echo "  Building evidencebook ${eb:0:7}'s own plugins (judge, contract, result, ...) ..."
   PLUGIN_LDFLAGS="-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
     logged bash "$EC/judge/install-capsulectl-plugins.sh" build "$dir/evidencebook" "$D/bin" || die "evidencebook main ($eb) did not build its plugins"
-  echo "  Building capsulectl-book from evidencebook ${eb:0:7} against capsule-viewer ${viewer:0:7} and capsule-evidence ${ce_commit:0:7} ..."
+  echo "  Building capsulectl-book from evidencebook ${eb:0:7} with its viewer and capsule-evidence ${ce_commit:0:7} ..."
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py)
   . "$EC/examples/ard/main_viewer.sh"
   # report/go requires no root evidencebook module since evidencebook#1294 stage c; only the shared module is replaced
@@ -158,7 +159,7 @@ install_main() {
     && (cd "$ctl" && logged go build -modfile="$D/mods/go.mod" -mod=mod -trimpath -buildvcs=false \
       -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
       -o "$D/bin/capsulectl-book" ./cmd/capsulectl-book) \
-    || die "capsulectl-book did not build from evidencebook main ($eb) with capsule-viewer main ($viewer) and capsule-evidence main ($CAPSULE_CLI_COMMIT); the lines above say which"
+    || die "capsulectl-book did not build from evidencebook main ($eb) with its viewer and capsule-evidence main ($CAPSULE_CLI_COMMIT); the lines above say which"
   info=$(go version -m "$D/bin/capsulectl-book")
   main_module "$info" "$main_mod" \
     && linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && linked "$info" "$shared_mod" "$shared_dir" \

@@ -67,8 +67,8 @@ case "$url" in https://registry.npmjs.org/*) f="$STUB_DIR/npm-registry/${url##*/
 case "$args" in *" -w "*) if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then printf 200; else printf 404; fi; exit 0 ;; esac
 if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then cp "$STUB_DIR/releases/$rel" "${out:-/dev/stdout}"; exit 0; fi
 echo "curl: (6) Could not resolve host" >&2; exit 6''',
-    # capsule-viewer's `npm run build` (in its ts/) writes dist/history-view.iife.js and its .sha256, here a script naming the
-    # commit the checkout is at; $STUB_DIR/fail-npm makes the build fail
+    # the viewer's `npm run build` (in report/viewer/ts/ of the evidencebook checkout) writes dist/history-view.iife.js and its
+    # .sha256, here a script naming the commit the checkout is at; $STUB_DIR/fail-npm makes the build fail
     "npm": r'''echo "npm $*" >>"$STUB_LOG"
 [ ! -f "$STUB_DIR/fail-npm" ] || { echo "npm: build failed" >&2; exit 1; }
 case "$1 $2 $4" in "install --prefix @action-state-group/capsule-viewer@"*)  # the viewer's words command, installed under the prefix
@@ -76,8 +76,8 @@ case "$1 $2 $4" in "install --prefix @action-state-group/capsule-viewer@"*)  # t
   printf '{"version": "%s"}' "${4##*@}" >"$3/node_modules/@action-state-group/capsule-viewer/package.json"
   printf '#!/bin/sh\necho words\n' >"$3/node_modules/.bin/capsule-viewer-words"; chmod +x "$3/node_modules/.bin/capsule-viewer-words" ;;
 esac
-if [ "$1 $2" = "run build" ] && [ -d ../.git ]; then mkdir -p dist
-  printf 'script-%s' "$(cat ../.git/HEAD-stub)" >dist/history-view.iife.js
+if [ "$1 $2" = "run build" ] && [ -d ../../../.git ]; then mkdir -p dist
+  printf 'script-%s' "$(cat ../../../.git/HEAD-stub)" >dist/history-view.iife.js
   (cd dist && shasum -a 256 history-view.iife.js >history-view.iife.js.sha256); fi''',
     "security": '[ ! -f "$STUB_DIR/no-keychain" ]',
     "plutil": 'cat "$STUB_DIR/goose-version" 2>/dev/null || exit 1',
@@ -975,13 +975,13 @@ def test_a_witness_that_takes_no_stamp_stops_the_set_up(mac):
 
 
 # ---- --main: our own runs build from the three repositories' main (#513) ----------------------------------------------
-MAIN_SHA = {"evidencebook": "1" * 40, "capsule-evidence": "2" * 40, "capsule-engine": "3" * 40, "capsule-viewer": "b" * 40}
-DEPS = ("evidencebook", "capsule-engine", "capsule-viewer")  # the checkouts; capsulectl is capsule-evidence's main, no checkout
+MAIN_SHA = {"evidencebook": "1" * 40, "capsule-evidence": "2" * 40, "capsule-engine": "3" * 40}
+DEPS = ("evidencebook", "capsule-engine")  # the checkouts; capsulectl is capsule-evidence's main, no checkout
 
 
-def _digest(viewer_sha: str) -> str:
-    """The digest of the stand-in History script the stand-in npm builds at that capsule-viewer commit."""
-    return hashlib.sha256(f"script-{viewer_sha}".encode()).hexdigest()
+def _digest(evidencebook_sha: str) -> str:
+    """The digest of the stand-in History script the stand-in npm builds in the evidencebook checkout at that commit."""
+    return hashlib.sha256(f"script-{evidencebook_sha}".encode()).hexdigest()
 
 
 def _release_build_stub(mac) -> None:
@@ -996,8 +996,8 @@ def _release_build_stub(mac) -> None:
     _exe(d / "release-build.sh", r'''echo "release-build $*" >>"$STUB_LOG"
 echo "release-build MODFILES=${RELEASE_BUILD_MODFILES:-}" >>"$STUB_LOG"
 [ ! -f "$STUB_DIR/fail-build-evidencebook" ] || { echo "release-build: does not compile" >&2; exit 1; }
-# with capsule-viewer replaced (RELEASE_BUILD_MODFILES names the folder of alternate modfiles, one per launcher module), the
-# build fails when capsule-viewer main does not compile
+# with the viewer replaced (RELEASE_BUILD_MODFILES names the folder of alternate modfiles, one per launcher module), the
+# build fails when the viewer of that evidencebook commit does not compile
 [ ! -f "$STUB_DIR/fail-build-capsule-viewer" ] || [ -z "${RELEASE_BUILD_MODFILES:-}" ] || { echo "release-build: capsule-viewer/go does not compile with evidencebook" >&2; exit 1; }
 v=$1; c=$2; o=$3; mkdir -p "$o"
 for n in book deal actionstate; do printf '#!/bin/bash\necho "capsulectl-%s %s (commit %s)"\n' $n "$v" "$c" >"$o/capsulectl-$n-$v-darwin-arm64"
@@ -1010,13 +1010,11 @@ def mainmac(mac):
     """A Mac whose repositories' mains are ahead of the pins and that has not built them yet (capsule-evidence, whose
     main the core is built at, is not cloned at all)."""
     for repo, sha in MAIN_SHA.items():
-        if repo not in ("capsule-evidence", "capsule-viewer"):
+        if repo != "capsule-evidence":
             (mac.demo / repo / ".git" / "main-stub").write_text(sha + "\n")
-    # capsule-viewer is cloned, with its ts/ folder; evidencebook's capsulectl module files are what the alternate modfile copies
-    (mac.demo / "capsule-viewer" / "ts").mkdir(parents=True)
-    (mac.demo / "capsule-viewer" / ".git").mkdir()
-    (mac.demo / "capsule-viewer" / ".git" / "HEAD-stub").write_text("0" * 40 + "\n")
-    (mac.demo / "capsule-viewer" / ".git" / "main-stub").write_text(MAIN_SHA["capsule-viewer"] + "\n")
+    # the viewer is a folder of the evidencebook checkout, with its ts/ folder; evidencebook's capsulectl module files are what the
+    # alternate modfile copies
+    (mac.demo / "evidencebook" / "report" / "viewer" / "ts").mkdir(parents=True)
     # the three launcher modules of evidencebook#1293: capsulectl's own go.mod is copied, deal/go's and report/go's get the replace
     for module in ("capsulectl", "deal/go", "report/go"):
         (mac.demo / "evidencebook" / module).mkdir(parents=True, exist_ok=True)
@@ -1051,23 +1049,23 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
     _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
-    assert _resolved(mac) == {"mode": "main", **MAIN_SHA, "capsule-viewer-history-sha256": _digest(MAIN_SHA["capsule-viewer"])}
+    assert _resolved(mac) == {"mode": "main", **MAIN_SHA, "capsule-viewer-history-sha256": _digest(MAIN_SHA["evidencebook"])}
     for repo, sha in MAIN_SHA.items():
         if repo in DEPS:
             assert (mac.demo / repo / ".git" / "HEAD-stub").read_text().strip() == sha
         assert sha in run.stdout  # printed in full
-    # capsule-viewer main is what the receipt page and the History page are built from (#525): the plugins are built with
-    # capsule-viewer/go replaced by its checkout (an alternate modfile, so evidencebook's own go.mod is never written), and
-    # the History script is the one built from the same commit
+    # the viewer in the evidencebook checkout is what the receipt page and the History page are built from (#525, #1629): the
+    # plugins are built with capsule-viewer/go replaced by its folder (an alternate modfile, so evidencebook's own go.mod is
+    # never written), and the History script is the one built from the same commit
     for module in ("deal-go", "report-go"):  # one replacement manifest per module that links the viewer; capsulectl's is a copy
         assert any(re.fullmatch(re.escape(f"go mod edit -modfile={mac.demo}/dist/modfile.partial.") + r"\d+/" + module + r"\.partial\.\d+/go\.mod -replace "
-                                + re.escape(f"github.com/action-state-group/capsule-viewer/go={mac.demo}/capsule-viewer/go"), c)
+                                + re.escape(f"github.com/action-state-group/capsule-viewer/go={mac.demo}/evidencebook/report/viewer/go"), c)
                    for c in mac.calls()), (module, mac.calls())
     assert any(c == f"release-build MODFILES={mac.demo}/dist/modfile" for c in mac.calls())
     for module in ("capsulectl", "deal/go", "report/go"):
         assert (mac.demo / "evidencebook" / module / "go.mod").read_text() == "stand-in go.mod\n"
-    assert mac.viewer_script() == f"script-{MAIN_SHA['capsule-viewer']}"
-    assert (mac.demo / "viewer-main" / "built").read_text().strip() == MAIN_SHA["capsule-viewer"]
+    assert mac.viewer_script() == f"script-{MAIN_SHA['evidencebook']}"
+    assert (mac.demo / "viewer-main" / "built").read_text().strip() == MAIN_SHA["evidencebook"]
     short = MAIN_SHA["capsule-evidence"][:7]
     assert _installed(mac)[0] == f"capsulectl main-{short} (commit {MAIN_SHA['capsule-evidence']})"
     assert _installed(mac)[1:] == [f"capsulectl-{n} main-{MAIN_SHA['evidencebook'][:7]} (commit {MAIN_SHA['evidencebook']})"
@@ -1086,13 +1084,13 @@ def test_main_run_again_builds_nothing_and_a_moved_main_is_built(mainmac):
     assert not [c for c in mac.calls() if CHANGES.match(c) and not c.startswith("git -C") and "checkout" not in c]
     assert "already built" in run.stdout
     # main moves: every moved repository is rebuilt and the record names the new commits
-    moved = {"evidencebook": "4" * 40, "capsule-evidence": "5" * 40, "capsule-engine": "6" * 40, "capsule-viewer": "d" * 40}
+    moved = {"evidencebook": "4" * 40, "capsule-evidence": "5" * 40, "capsule-engine": "6" * 40}
     for repo, sha in moved.items():
         mac.set_main(repo, sha)
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
-    assert _resolved(mac) == {"mode": "main", **moved, "capsule-viewer-history-sha256": _digest(moved["capsule-viewer"])}
-    assert mac.viewer_script() == f"script-{moved['capsule-viewer']}"
+    assert _resolved(mac) == {"mode": "main", **moved, "capsule-viewer-history-sha256": _digest(moved["evidencebook"])}
+    assert mac.viewer_script() == f"script-{moved['evidencebook']}"
     assert _installed(mac)[0].endswith(f"(commit {moved['capsule-evidence']})")
     assert (mac.demo / "bin" / "capsule-engine").read_text().strip() == moved["capsule-engine"]
 
@@ -1185,22 +1183,22 @@ def test_a_main_that_does_not_build_stops_the_set_up_and_never_falls_back(mainma
     assert _resolved(mac)["mode"] == "main" and "7" * 40 not in (mac.demo / "resolved.txt").read_text()
 
 
-def _viewer_stands_alone(mac) -> None:
-    """A first main set-up is done; then only capsule-viewer's main moves (the other three are where they were built)."""
+def _evidencebook_moves(mac) -> None:
+    """A first main set-up is done; then only evidencebook's main moves, and the viewer with it (a folder of that checkout)."""
     _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, "--main").returncode == 0
-    mac.set_main("capsule-viewer", "e" * 40)
+    mac.set_main("evidencebook", "e" * 40)
 
 
-def test_a_viewer_that_moved_alone_is_built_into_the_plugins_and_the_page_script(mainmac):
-    """capsulectl_at_pin knows only capsule-evidence and evidencebook: the plugins would stay on the old receipt page."""
+def test_a_moved_evidencebook_is_built_into_the_plugins_and_the_page_script(mainmac):
+    """The viewer is part of the evidencebook checkout: when only evidencebook moves, both the plugins and the page script follow."""
     mac = mainmac
-    _viewer_stands_alone(mac)
+    _evidencebook_moves(mac)
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
     assert any(c.startswith("release-build MODFILES=") and not c.endswith("MODFILES=") for c in mac.calls()), "the plugins were not rebuilt"
     assert mac.viewer_script() == f"script-{'e' * 40}"
-    assert _resolved(mac)["capsule-viewer"] == "e" * 40
+    assert _resolved(mac)["evidencebook"] == "e" * 40 and "capsule-viewer" not in _resolved(mac)
     assert _resolved(mac)["capsule-viewer-history-sha256"] == _digest("e" * 40)
     assert (mac.demo / "viewer-main" / "built").read_text().strip() == "e" * 40
 
@@ -1213,7 +1211,7 @@ def test_a_build_stopped_midway_is_built_again_and_a_script_without_its_stamp_is
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
     assert any(c.startswith("release-build ") for c in mac.calls()) and "already built (capsule-evidence" not in run.stdout
-    assert (mac.demo / "viewer-main" / "built").read_text().strip() == MAIN_SHA["capsule-viewer"]
+    assert (mac.demo / "viewer-main" / "built").read_text().strip() == MAIN_SHA["evidencebook"]
 
 
 def test_a_modfile_edit_that_fails_leaves_no_modfile_and_stops_the_set_up(mainmac):
@@ -1221,7 +1219,7 @@ def test_a_modfile_edit_that_fails_leaves_no_modfile_and_stops_the_set_up(mainma
     _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     (mac.stubs / "fail-modedit").write_text("")
     run = mac.run(None, "--main")
-    assert run.returncode != 0 and "against capsule-viewer main" in run.stderr
+    assert run.returncode != 0 and "with its viewer" in run.stderr
     assert not (mac.demo / "dist" / "modfile").exists() and not list((mac.demo / "dist").glob("modfile.partial*"))  # none of the three modules' manifests is left
     assert not list((mac.demo / "dist").rglob("*.partial*"))
     assert not [c for c in mac.calls() if c.startswith("release-build")], "no plugin was built without the replacement"
@@ -1255,18 +1253,18 @@ def test_a_history_script_that_no_longer_matches_its_checksum_is_built_again(mai
         (d / "history-view.iife.js.sha256").unlink()
     run = mac.run(None, "--main", "--update")
     assert run.returncode == 0, run.stdout + run.stderr
-    assert mac.viewer_script() == f"script-{MAIN_SHA['capsule-viewer']}"
-    assert _resolved(mac)["capsule-viewer-history-sha256"] == _digest(MAIN_SHA["capsule-viewer"])
+    assert mac.viewer_script() == f"script-{MAIN_SHA['evidencebook']}"
+    assert _resolved(mac)["capsule-viewer-history-sha256"] == _digest(MAIN_SHA["evidencebook"])
 
 
-def test_a_viewer_main_that_does_not_build_with_evidencebook_stops_the_set_up_naming_it(mainmac):
+def test_a_viewer_that_does_not_build_with_evidencebook_stops_the_set_up_naming_it(mainmac):
     mac = mainmac
-    _viewer_stands_alone(mac)
+    _evidencebook_moves(mac)
     before = mac.viewer_script(), (mac.demo / "resolved.txt").read_text()
     (mac.stubs / "fail-build-capsule-viewer").write_text("")
     run = mac.run(None, "--main")
     assert run.returncode != 0 and "Set-up stopped while " in run.stderr
-    assert "against capsule-viewer main (" + "e" * 7 + ")" in run.stderr, run.stderr
+    assert "(" + "e" * 7 + ") with its viewer" in run.stderr, run.stderr
     assert not [c for c in mac.calls() if c.startswith("curl ") and "/releases/download/" in c], "no fallback to a release"
     assert "Set-up is done" not in run.stdout
     assert not (mac.demo / "viewer-main" / "built").exists(), "a stopped build must not read as built"
@@ -1275,13 +1273,13 @@ def test_a_viewer_main_that_does_not_build_with_evidencebook_stops_the_set_up_na
 
 def test_a_history_script_that_does_not_build_stops_the_set_up_naming_the_viewer(mainmac):
     mac = mainmac
-    _viewer_stands_alone(mac)
+    _evidencebook_moves(mac)
     (mac.stubs / "fail-npm").write_text("")
     run = mac.run(None, "--main")
     assert run.returncode != 0
-    assert "building the History page's script from capsule-viewer main (" + "e" * 7 + ")" in run.stderr, run.stderr
+    assert "building the History page's script from the viewer in evidencebook (" + "e" * 7 + ")" in run.stderr, run.stderr
     assert "Set-up is done" not in run.stdout and not (mac.demo / "viewer-main" / "built").exists()
-    assert _resolved(mac)["capsule-viewer"] == MAIN_SHA["capsule-viewer"]
+    assert _resolved(mac)["evidencebook"] == MAIN_SHA["evidencebook"]
 
 
 def test_update_follows_main_and_does_nothing_else(mainmac):
@@ -1289,11 +1287,11 @@ def test_update_follows_main_and_does_nothing_else(mainmac):
     mac = mainmac
     _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, "--main").returncode == 0
-    for repo, sha in (("evidencebook", "4" * 40), ("capsule-evidence", "5" * 40), ("capsule-engine", "6" * 40), ("capsule-viewer", "e" * 40)):
+    for repo, sha in (("evidencebook", "4" * 40), ("capsule-evidence", "5" * 40), ("capsule-engine", "6" * 40)):
         mac.set_main(repo, sha)
     run = mac.run(None, "--main", "--update")
     assert run.returncode == 0, run.stdout + run.stderr
-    assert _resolved(mac)["capsule-viewer"] == "e" * 40 and _resolved(mac)["evidencebook"] == "4" * 40
+    assert _resolved(mac)["evidencebook"] == "4" * 40
     assert "Main is followed" in run.stdout and "Set-up is done" not in run.stdout
     assert not [c for c in mac.calls() if c.startswith(("open ", "osascript", "witness-check", "claude "))]
 
@@ -1443,7 +1441,7 @@ def test_the_testbed_passes_main_to_the_set_up(mainmac):
     _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     run = mac.run(None, "--main", "--witness", "local", script=HERE / "testbed.sh")
     assert run.returncode == 0, run.stdout + run.stderr
-    assert _resolved(mac)["mode"] == "main" and _resolved(mac)["capsule-viewer"] == MAIN_SHA["capsule-viewer"]
+    assert _resolved(mac)["mode"] == "main" and _resolved(mac)["evidencebook"] == MAIN_SHA["evidencebook"]
     assert any(c.endswith("testbed.py up --witness local") for c in mac.calls())
     # the set-up prints once: the reset that starts the run is told main was just resolved and does not set up again (#542)
     assert run.stdout.count("Checking what the demo needs") == 1 and "Next:" not in run.stdout

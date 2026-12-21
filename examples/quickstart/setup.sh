@@ -11,9 +11,9 @@
 # done, and moves to a newer capsulectl release when one is published (it asks GitHub, so it needs the network).
 #
 # Two modes (evidencebook-skills#1007). The default installs the latest published release: what a person outside Action
-# State gets. --main (or QUICKSTART_SETUP_MAIN=1) is for our own runs: it resolves evidencebook and
-# capsule-viewer at their current origin/main, builds capsulectl and its book plugin (with capsule-viewer's page) from
-# those checkouts (install_capsulectl.sh --main), and records the commits in resolved.txt beside the checkout. It needs Go, Node and
+# State gets. --main (or QUICKSTART_SETUP_MAIN=1) is for our own runs: it resolves evidencebook at its
+# current origin/main, builds capsulectl and its book plugin (with the viewer's page: the viewer is report/viewer of that
+# checkout) from it (install_capsulectl.sh --main), and records the commits in resolved.txt beside the checkout. It needs Go, Node and
 # npm. A main that cannot be fetched or built stops the set-up naming it; nothing falls back to a release or an older
 # main. --main --update does only the resolving, building and recording.
 #
@@ -25,7 +25,7 @@
 
 REPO_URL=${QUICKSTART_REPO_URL:-https://github.com/action-state-group/evidencebook}  # another URL: tests only
 ORG_URL=${QUICKSTART_ORG_URL:-https://github.com/action-state-group}  # --main's repositories; another URL: tests only
-MAIN_REPOS=(evidencebook capsule-viewer)
+MAIN_REPOS=(evidencebook)  # the viewer is report/viewer of the evidencebook checkout (evidencebook#1629)
 MAIN_MODE=0
 UPDATE_ONLY=0
 case ${QUICKSTART_SETUP_MAIN:-0} in 1|true|yes) MAIN_MODE=1 ;; esac
@@ -146,7 +146,7 @@ main_checkout() {
 }
 main_step() {
   local name
-  say "Resolving evidencebook and capsule-viewer at main ..."
+  say "Resolving evidencebook (with its viewer) at main ..."
   for name in "${MAIN_REPOS[@]}"; do main_checkout "$name"; done
   say "capsulectl, its book plugin and evidencebook's own plugins (judge, contract, result, ...), built from main ..."
   bash "$SKILLS/examples/quickstart/install_capsulectl.sh" --main "$DIR" </dev/null \
@@ -207,7 +207,7 @@ main() {
       -h|--help) say "Sets up the outcome report quickstart (examples/quickstart/RUNBOOK.md, \"1. Set up, once\"). Run it again at any time: it skips what is done."
                  say "  QUICKSTART_DIR=<folder>  hold the checkout there instead of ~/outcome-report"
                  say "  QUICKSTART_REF=<ref>     set up that commit or branch of evidencebook instead of main"
-                 say "  --main                   Action State's own runs: build capsulectl and its book plugin (with capsule-viewer's page) from the current main of each repository (needs Go, Node and npm)"
+                 say "  --main                   Action State's own runs: build capsulectl and its book plugin (with the viewer's page, from report/viewer) from the current main of evidencebook (needs Go, Node and npm)"
                  say "  QUICKSTART_SETUP_MAIN=1  the same as --main"
                  say "  --update                 with --main: only resolve main again, rebuild and record the commits"; return 0 ;;
       *) stop "unknown option $arg (the options are --main and --update; see --help)." ;;
