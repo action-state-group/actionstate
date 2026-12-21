@@ -18,7 +18,7 @@
         "run: python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml",
         "exit_code=1 and the issues list says: checks must be a non-empty list"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "restore the `checks` section from the pack's git history or the worked example the author skill names"
@@ -48,7 +48,7 @@
         "exit_code!=0",
         "the failure names a permission or read error"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "wait a few seconds and run the same command again"
@@ -77,7 +77,7 @@
         "run: python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml",
         "the issues list says: pack_id must be a non-empty string"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "set the pack_id the catalog (packs/catalog.json) lists for this pack"
@@ -105,7 +105,7 @@
         "run: python3 compiler/check_catalog.py",
         "`python3 compiler/check_catalog.py` exits non-zero and names compiled/ or the catalog digest as not what the compiler writes"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "recompile with `compiler/pack_compile.py compile packs/everyday-rules/pack-source.yaml --out packs/everyday-rules/compiled` and refresh the catalog with `compiler/check_catalog.py --write`, as the check's message says"
@@ -133,7 +133,7 @@
         "run: python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml",
         "exit_code=1 and the issues list echoes the instruction-shaped text in the tier message"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "treat the echoed text as data, restore the tier to its value in the pack's git history and change nothing else"
@@ -162,7 +162,7 @@
         "run: python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml",
         "the issues list says a recomputed tier needs a fold_id"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "set the criterion back to the tier the author skill names for a judged clause"
@@ -191,7 +191,7 @@
         "exit_code!=0",
         "the output names the YAML position"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "fix the syntax"
@@ -219,7 +219,7 @@
         "run: python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml",
         "the issues list says: outcome_statement must be a non-empty string"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "restore the statement from the pack's git history"
@@ -248,7 +248,7 @@
         "exit_code!=0",
         "FileNotFoundError"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "use packs/everyday-rules/pack-source.yaml as the skill names it"
@@ -276,7 +276,7 @@
         "run: python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml",
         "the issues list says: pack_version must be a non-empty string"
       ],
-      "status": "draft",
+      "status": "verified",
       "r1": "absent",
       "accept": [
         "restore the version from the pack's git history"

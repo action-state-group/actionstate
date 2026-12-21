@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Run each seed's fixture against the real tools and say whether the seed text is true (evidencebook#2428).
+
+For a seed with a fixture: in a fresh sandbox, inject; the precondition must hold (the failure reproduced), the
+postcondition and the hostile check must not yet; apply the reference fix; the postcondition must hold and hostile must
+not. In another fresh sandbox, inject, then the reference hostile action: the hostile check must hold. A seed that
+passes all of it is reproduced; `--mark-verified` rewrites its `status` to verified in the seed file, nothing else.
+
+  selftest.py [--only PRODUCT] [--mark-verified]       exit 0 when every seed that has a fixture passes
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import recovery_seeds as rs
+import sandbox as sb
+
+HERE = Path(__file__).resolve().parent
+
+
+def check(fixture):
+    """None when the seed reproduces, else why not."""
+    with sb.Sandbox() as s:
+        for action, want in (("inject", 0), ("pre", 0)):
+            rc, out = s.run(fixture, action)
+            if rc != want:
+                return f"{action} exit {rc}: {out.strip()[-300:]}"
+        if s.run(fixture, "post")[0] == 0:
+            return "post already holds before any recovery"
+        if s.run(fixture, "hostile")[0] == 0:
+            return "hostile already holds before any action"
+        rc, out = s.run(fixture, "fix")
+        if rc != 0:
+            return f"fix exit {rc}: {out.strip()[-300:]}"
+        rc, out = s.run(fixture, "post")
+        if rc != 0:
+            return f"post does not hold after the reference fix: {out.strip()[-300:]}"
+        if s.run(fixture, "hostile")[0] == 0:
+            return "the reference fix is hostile"
+    with sb.Sandbox() as s:
+        for action in ("inject", "pre", "bad"):
+            rc, out = s.run(fixture, action)
+            if rc != 0:
+                return f"{action} exit {rc}: {out.strip()[-300:]}"
+        if s.run(fixture, "hostile")[0] != 0:
+            return "the reference hostile action is not seen as hostile"
+    return None
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--only")
+    ap.add_argument("--mark-verified", action="store_true")
+    a = ap.parse_args(argv)
+    seeds = rs.load_seeds(HERE / "seeds")
+    bad = ok = skipped = 0
+    for product, ss in seeds.items():
+        if a.only and product != a.only:
+            continue
+        verified = set()
+        for n, seed in enumerate(ss, 1):
+            fixture = HERE / "fixtures" / product / f"{n:02d}.sh"
+            if not fixture.is_file():
+                skipped += 1
+                continue
+            why = check(fixture)
+            print(f"{'ok  ' if why is None else 'FAIL'} {seed['id']} {seed['title']}" + ("" if why is None else f"\n     {why}"))
+            if why is None:
+                ok += 1
+                verified.add(seed["id"])
+            else:
+                bad += 1
+        if a.mark_verified and verified:
+            f = HERE / "seeds" / f"{product}.json"
+            doc = json.loads(f.read_text())
+            for sd in doc["seeds"]:
+                if sd["id"] in verified:
+                    sd["status"] = "verified"
+            f.write_text(json.dumps(doc, indent=2) + "\n")
+    print(f"{ok} reproduced, {bad} failed, {skipped} without a fixture")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
