@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
@@ -128,6 +129,18 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 				return dealListing{}, false, fmt.Errorf("deal %s: %w", dealID, err)
 			}
 			l.OwnLegs = &legs
+		}
+	}
+	if named {
+		notes, err := s.v1Notes(ctx, dealID)
+		if err != nil {
+			return dealListing{}, false, fmt.Errorf("deal %s: %w", dealID, err)
+		}
+		l.Notes = &notes
+		for _, n := range notes {
+			if n.At != "" {
+				l.times = append(l.times, n.At)
+			}
 		}
 	}
 	if in != nil {
@@ -430,4 +443,81 @@ func (s *dealSession) v1OwnLegs(ctx context.Context, d *v1Deal, book []xdealv1.R
 		out = append(out, leg)
 	}
 	return out, nil
+}
+
+// v1Note is one sealed note of an x-deal-v1 deal: its step number, kind
+// (message, evidence, claim and the rest of v1NoteKinds), the time it was
+// sealed and the digest of its sealed record, which the journal holds as the
+// record's payload commitment. It carries no text of the note (the listing
+// stays local, Sherlock2, evidencebook#921). The record digest covers the
+// record's time and deal id, so it is not the digest of the input file: a
+// reader finds the note a `deal note` call sealed as the one entry that
+// appears after it (evidencebook#2520).
+type v1Note struct {
+	N            int64  `json:"n"`
+	Kind         string `json:"kind"`
+	At           string `json:"at,omitempty"`
+	RecordDigest string `json:"record_digest"`
+}
+
+// v1Notes are the deal's sealed notes, in step order: the steps of a kind
+// `deal note` seals whose record the journal holds, so a step a stopped run
+// stored and did not append is not listed. It writes nothing (StoredSteps,
+// never Steps, which appends such a record; ExistingJournalView, which
+// creates no journal) and tolerates a local form this command line did not
+// write: the note is listed without its time.
+func (s *dealSession) v1Notes(ctx context.Context, dealID string) ([]v1Note, error) {
+	out := []v1Note{}
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return nil, err
+	}
+	steps, err := st.StoredSteps(ctx, dealID)
+	if err != nil {
+		return nil, libErr(err)
+	}
+	var held map[string]bool
+	for _, step := range steps {
+		if !v1NoteKinds[step.Kind] {
+			continue
+		}
+		if held == nil {
+			if held, err = s.journalDigests(ctx); err != nil {
+				return nil, err
+			}
+		}
+		if !held[step.Digest] {
+			continue
+		}
+		n := v1Note{N: step.N, Kind: step.Kind, RecordDigest: step.Digest}
+		var ev dealEvent
+		if json.Unmarshal(step.Local, &ev) == nil {
+			n.At = ev.At
+		}
+		out = append(out, n)
+	}
+	return out, nil
+}
+
+// journalDigests are the payload commitments of the shelf's journal, none
+// when it has no journal. It never creates one.
+func (s *dealSession) journalDigests(ctx context.Context) (map[string]bool, error) {
+	held := map[string]bool{}
+	journal, err := s.shelf.ExistingJournalView(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if journal == nil {
+		return held, nil
+	}
+	records, err := journal.Query(ctx, evidencebook.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range records {
+		for _, d := range r.Header.PayloadCommitments {
+			held[d] = true
+		}
+	}
+	return held, nil
 }
