@@ -1258,26 +1258,17 @@ export function fillStatusLine(
   // differs once folded, the detail stays open (#2434).
   const view = bar.ownerDocument.defaultView;
   const parts = (): Element[] => [bar, ...bar.querySelectorAll("*")];
+  // Every computed property, not a list of them: the check holds for any property a stylesheet might set.
   const look = (): string =>
-    JSON.stringify(
-      parts().map((node) => {
+    parts()
+      .map((node) => {
         const style = view!.getComputedStyle(node);
-        return [
-          style.display,
-          style.visibility,
-          style.opacity,
-          style.transform,
-          style.clipPath,
-          style.filter,
-          style.position,
-          style.overflow,
-          style.height,
-          style.width,
-          style.color,
-          style.fontSize,
-        ];
-      }),
-    );
+        return Array.from(
+          style,
+          (name) => `${name}:${style.getPropertyValue(name)}`,
+        ).join(";");
+      })
+      .join("|");
   if (bar.querySelector(".cv-status-toggle") !== null && view !== null) {
     const details = detailsOf(bar);
     const before = look();

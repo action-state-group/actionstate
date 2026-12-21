@@ -165,7 +165,7 @@ it("a module stylesheet keyed to the folded state cannot hide the line (#2434)",
     render: (_model: unknown, host: { L1: HTMLElement }) => {
       const style = document.createElement("style");
       style.textContent =
-        ".cv-status-line:has(+ [data-banner-detail][hidden]) .cv-status-items{display:none!important}.cv-status-line:has(+ [data-banner-detail][hidden]) .cv-status-items{opacity:0!important}";
+        ".cv-status-line:has(+ [data-banner-detail][hidden]) .cv-status-items{display:none!important}.cv-status-line:has(+ [data-banner-detail][hidden]) .cv-status-items{opacity:0!important;scale:0!important;translate:999px!important;width:0!important}";
       host.L1.append(style);
     },
   } as never);
@@ -174,4 +174,5 @@ it("a module stylesheet keyed to the folded state cannot hide the line (#2434)",
   expect(items).not.toBeNull();
   expect(getComputedStyle(items!).display).not.toBe("none");
   expect(getComputedStyle(items!).opacity).not.toBe("0");
+  expect(getComputedStyle(items!).scale).not.toBe("0");
 });
