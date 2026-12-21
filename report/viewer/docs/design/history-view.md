@@ -200,7 +200,7 @@ caller passes is drawn as text, never parsed as HTML.
   the state of the signature, chain and consistency checks (all `pass`: the
   check's state; one `fail`: failed; otherwise not checked here). A failed
   witness slot fails the row too and says "the witness's time-stamp didn't
-  verify". The witness is named only when its slot passed, and is said as "your directory's witness"
+  verify". The witness is named only when its slot passed, and is said as "a witness your directory lists as its own"
   only on the directory's key mark, never from the name (#638). The chain's entries are
   never a deal count.
 - A slot is `{state, by?, at?, through?}` with `state` one of `passed`,

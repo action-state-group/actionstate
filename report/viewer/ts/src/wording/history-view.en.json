@@ -78,7 +78,7 @@
     "proof.record": "record {id}…",
     "slot.timestamped.at": "{at}",
     "witness.short": "the witness",
-    "witness.own": "your directory's witness",
+    "witness.own": "a witness your directory lists as its own",
     "witness.domain": " ({domain})",
     "witness.quoted": "“{name}”",
     "slot.timestamped.by": "{at} · by {by}",
