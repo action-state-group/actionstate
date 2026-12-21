@@ -296,6 +296,8 @@ ${S} .oi .cc-met b{color: var(--rpt-ok);}
 ${S} .oi .cc-missed b{color: var(--rpt-bad);}
 ${S} .oi .cc-undecided b{color: var(--rpt-open-num);}
 ${S} tr.rule td:first-child{min-width: 11em;}
+/* The five count heads wrap rather than widen the table past its box on a wider font (the hosted runner's), so the page never scrolls sideways. */
+${S} .oi table.rules th{white-space: normal;}
 /* A phone's first screens stay short (#2416 H): the rule rows read two counts a line, a conversation row is its name, its why on one line and its four counts. */
 @media (max-width: 640px){
   /* Each cell names itself (its data-head), so the header row, six columns wide, is dropped: it was the part that ran past the viewport. */

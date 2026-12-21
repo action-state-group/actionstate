@@ -1775,7 +1775,20 @@ describe.skipIf(executablePath === undefined)(
             cues: document.querySelectorAll("[data-scroll-cue]").length,
             cueAt: [...document.querySelectorAll("[data-scroll-cue]")].map(
               (e) =>
-                `${e.tagName.toLowerCase()}.${e.className} ${e.clientWidth}/${e.scrollWidth}`,
+                `${e.tagName.toLowerCase()}.${e.className} ${e.clientWidth}/${e.scrollWidth} past: ${[
+                  ...e.querySelectorAll("*"),
+                ]
+                  .filter(
+                    (c) =>
+                      c.getBoundingClientRect().right >
+                      e.getBoundingClientRect().right + 1,
+                  )
+                  .slice(0, 4)
+                  .map(
+                    (c) =>
+                      `${c.tagName.toLowerCase()}.${c.className}@${Math.round(c.getBoundingClientRect().right)}`,
+                  )
+                  .join(",")}`,
             ),
             sum: (() => {
               const t = document.querySelector("table.grid.sum");
