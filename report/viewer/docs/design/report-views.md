@@ -483,7 +483,47 @@ rule drawers (219,799 words). With every drawer closed the two pages read
 the other views one after another: the obligation cards, Findings, the
 judge's blind checks and the calendar.
 
-### The switcher
+### Amendment: the views move into Conversations (#2421, #2424)
+
+Steven's yes and Sherlock's rulings of 2026-12-21 (evidencebook#2421, Buzz
+ae4c460c, b4dfb7a5, f351c2ef) replace the page-level switcher below for the
+Outcomes and EU reports; where a paragraph below disagrees, this one governs
+and the paragraph is the 12-05 history.
+
+- There is no page-level "View" row and no "selectable at the top" (the
+  12-05 ruling). The Conversations section holds two independent controls
+  (script only): **Status**, All / Met / Missed / Could not decide, at every
+  width (a conversation that is unverified counts under Could not decide; one
+  where nothing applied is in All only), and **Group**, List / By day / week /
+  By contact, By day hidden when every case is from one day. The Group row
+  is the radio group `cv-views` (`data-view-pick`), drawn in the All pane
+  just before the list.
+- The All pane is the page's own body (rules, charts, blind checks, list)
+  and is never hidden; choosing another Group only marks it
+  `data-list-hidden`, which hides its conversation list, and shows that
+  group's pane after it. Rules has no control: it is already by rule, so
+  "All rules" and "By rule" are gone.
+- There is no By rule view on the Outcomes report and no By obligation view
+  on the EU report. The EU obligation cards, with the cards' heading and the
+  in-force obligations no session decided, are a permanent block at the head
+  of the Rules section, at every width and in print. The generic page keeps
+  By requirement. A chart of a view the page does not offer goes to the All
+  slot.
+- Status is a CSS filter on `data-case-status` (screen only): cards and rows
+  carry their conversation's filter, `all-only` when no filter names it, and
+  a group with no matching row is hidden. An address that names a conversation
+  (or a rule inside its card) that the filter hides returns the filter to All.
+- No script: the list is drawn plain, and By day and By contact are closed
+  `<details name="cv-views">`; no Status or Group row is drawn.
+- Print: the other groups never print, and the List prints whatever is chosen:
+  one copy of each case card, as #1281 and #2416 H say (the two-page summary
+  of a page with exceptions is unchanged).
+- #2424: a rule cell's supporting records are mounted with its closed
+  drill, so a record's "Cited by" list counts them at the default depth; a
+  count that lists more records than conversations says why in one line,
+  read from how the counted claims cite the records.
+
+### The switcher (12-05; superseded by the amendment above)
 
 One component, `viewSwitcher` in `ts/src/report-front.ts`, which
 `ts/src/contract-report.ts` draws once for every grouping (`lines`, `groups`,

@@ -456,6 +456,28 @@ export function statusPick(w: Words, scope: HTMLElement): HTMLElement {
     row.append(input, el("span", "", label));
     pick.append(row);
   });
+  // An address that names a conversation, or a rule inside its card, shows it
+  // (#2421): a filter that would hide the target gives way to "All".
+  const reveal = (): void => {
+    const filter = scope.dataset.statusFilter;
+    if (filter === undefined) return;
+    let id: string;
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
+    const held = scope.ownerDocument
+      .getElementById(id)
+      ?.closest("[data-case-status]");
+    if (
+      held instanceof HTMLElement &&
+      scope.contains(held) &&
+      held.dataset.caseStatus !== filter
+    )
+      pick.querySelector<HTMLInputElement>('input[value="all"]')!.click();
+  };
+  scope.ownerDocument.defaultView?.addEventListener("hashchange", reveal);
   return pick;
 }
 

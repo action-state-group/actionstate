@@ -13,6 +13,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
+import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
+import { VIEWSET_CSS } from "../src/report-front.js";
+import {
+  ALL_ONLY,
+  compactRows,
+  conversationList,
+  type ViewSource,
+} from "../src/report-view-panels.js";
 import {
   fillForNoScript,
   fillPanels,
@@ -214,7 +222,7 @@ describe("the view switcher", () => {
     const seen = new Set(cards.map((c) => c.dataset.caseStatus));
     expect(seen.size).toBeGreaterThan(1);
     for (const value of seen)
-      expect(["met", "missed", "undecided", undefined]).toContain(value);
+      expect(["met", "missed", "undecided", "all-only"]).toContain(value);
     // A row carries its case's filter, so the grouped views filter the same way.
     for (const row of root.querySelectorAll<HTMLElement>(
       ".vs-row[data-row-case]",
@@ -245,6 +253,88 @@ describe("the view switcher", () => {
         .hasAttribute("data-status-filter"),
     ).toBe(false);
     root.remove();
+  }, 240_000);
+});
+
+describe("Status and by-day choices (#2421)", () => {
+  const w = DEFAULT_WORDS.lines;
+  const card = (id: string): HTMLElement => {
+    const node = document.createElement("div");
+    node.dataset.case = id;
+    return node;
+  };
+  const source = (): ViewSource => ({
+    requirements: [],
+    claims: [
+      { id: "c1", caseId: "a", requirement: "r", verdict: "met" },
+      { id: "c2", caseId: "b", requirement: "r", verdict: "not_applicable" },
+    ],
+    cases: [
+      { id: "a", name: "A", status: "resolved", card: () => card("a") },
+      { id: "b", name: "B", status: "nothing-applied", card: () => card("b") },
+    ],
+  });
+
+  it("a conversation no filter names is marked all-only on its card and its row, so every filter but All hides it", () => {
+    const src = source();
+    const cards = [
+      ...conversationList(src, w)!.querySelectorAll<HTMLElement>("[data-case]"),
+    ];
+    expect(cards.map((c) => c.dataset.caseStatus)).toEqual(["met", ALL_ONLY]);
+    const rows = [
+      ...compactRows(
+        "contact",
+        src.claims,
+        src,
+        w,
+      ).querySelectorAll<HTMLElement>(".vs-row[data-row-case]"),
+    ];
+    expect(rows.map((r) => r.dataset.caseStatus)).toEqual(["met", ALL_ONLY]);
+    expect(VIEWSET_CSS).toContain(
+      '[data-status-filter="missed"] [data-case-status]:not([data-case-status="missed"])',
+    );
+  });
+
+  it("an address that names a card the filter hides gives the filter back to All", async () => {
+    const root = await pages[0]!.root();
+    const scope = root.querySelector<HTMLElement>("[data-viewset]")!;
+    const cards = [
+      ...root.querySelectorAll<HTMLElement>(
+        "[data-view-conversations] [data-case][data-case-status]",
+      ),
+    ];
+    const shown = cards.find((c) => c.dataset.caseStatus !== "all-only")!;
+    const other = ["met", "missed", "undecided"].find(
+      (v) => v !== shown.dataset.caseStatus,
+    )!;
+    const target = (
+      shown.querySelector<HTMLElement>("[data-case-slot][id]") ?? shown
+    ).id;
+    expect(target).not.toBe("");
+    const pick = root.querySelector<HTMLInputElement>(
+      `.vs-status input[value="${other}"]`,
+    )!;
+    pick.click();
+    expect(scope.dataset.statusFilter).toBe(other);
+    window.location.hash = `#${encodeURIComponent(target)}`;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(scope.dataset.statusFilter).toBeUndefined();
+    window.location.hash = "";
+    root.remove();
+  }, 120_000);
+
+  it("the EU report hides By day when every case is from one day, and shows it for several (#2416 F)", async () => {
+    const bundle = testdata("eu-case-set-week-days.bundle.json");
+    const options = testdata("eu-case-set-week-days.options.json") as Obj;
+    const several = await draw(bundle, options);
+    expect(several.hasAttribute("data-one-day")).toBe(false);
+    several.remove();
+    const days = options.caseDays as Record<string, string>;
+    const same: Record<string, string> = {};
+    for (const record of Object.keys(days)) same[record] = "2025-11-03";
+    const one = await draw(bundle, { ...options, caseDays: same });
+    expect(one.hasAttribute("data-one-day")).toBe(true);
+    one.remove();
   }, 240_000);
 });
 

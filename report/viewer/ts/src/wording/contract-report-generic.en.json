@@ -278,7 +278,7 @@
     "evidence.show.other": "Show {n} records",
     "evidence.show.for.one": "Show {n} record: {what}",
     "evidence.show.for.other": "Show {n} records: {what}",
-    "evidence.extra.shared": "One record is cited by more than one conversation, so the list holds one more record than there are conversations.",
+    "evidence.extra.shared": "Some conversations cite a record they share, so the list holds more records than there are conversations.",
     "evidence.extra.own": "A conversation cites more than one record, so the list holds more records than there are conversations.",
     "evidence.records": "The records the claims behind this number cite, each a link to its entry in this bundle's records",
     "evidence.record": "record {n}",

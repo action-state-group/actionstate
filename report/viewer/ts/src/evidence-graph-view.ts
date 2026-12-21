@@ -8985,14 +8985,15 @@ async function drawVerifiedContext(
           ),
       });
     const days = readCaseDays(options.caseDays);
-    if (
-      outcomePage &&
+    const caseSetPage =
       isCaseSetWith(strip!.result, readCaseDays(options.caseDays)) &&
-      caseCount(strip!.result) > 0
-    ) {
+      caseCount(strip!.result) > 0;
+    // One day's cases need no by-day view, on the Outcomes and the EU report
+    // alike (#2416 F, #2421).
+    if (caseSetPage && new Set(days?.values() ?? []).size <= 1)
+      root.dataset.oneDay = "";
+    if (outcomePage && caseSetPage) {
       countsNode.prepend(caseSetNav(root));
-      // One day's cases need no by-day view (#2416 F).
-      if (new Set(days?.values() ?? []).size <= 1) root.dataset.oneDay = "";
       // The records footnote belongs to Evidence, not to the results card (#2416).
       const note = root.querySelector("[data-footnote=records]");
       const trust = root.querySelector("section.trust");

@@ -130,6 +130,9 @@ export interface ViewSource {
 export const STATUS_FILTERS = ["met", "missed", "undecided"] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 
+/** The `data-case-status` of a conversation no filter names: shown under "All" only, hidden by every other. */
+export const ALL_ONLY = "all-only";
+
 /** The filter a conversation or session status falls under, or undefined for "All" only. */
 export function caseFilter(
   status: string | undefined,
@@ -226,10 +229,9 @@ export function compactRows(
     const own = byCase.get(caseId)!;
     const item = el("li", "vs-row");
     item.dataset.rowCase = caseId;
-    const filter = caseFilter(
-      source.cases.find((c) => c.id === caseId)?.status,
-    );
-    if (filter !== undefined) item.dataset.caseStatus = filter;
+    const known = source.cases.find((c) => c.id === caseId);
+    if (known !== undefined)
+      item.dataset.caseStatus = caseFilter(known.status) ?? ALL_ONLY;
     item.dataset.rowClaims = own.map((c) => c.id).join(" ");
     item.dataset.rowVerdicts = [...new Set(own.map((c) => c.verdict))].join(
       " ",
@@ -341,8 +343,7 @@ export function conversationList(
   // number, whatever order the grouping lists them in.
   for (const c of [...source.cases].sort((x, y) => byCaseNumber(x.id, y.id))) {
     const card = c.card();
-    const filter = caseFilter(c.status);
-    if (filter !== undefined) card.dataset.caseStatus = filter;
+    card.dataset.caseStatus = caseFilter(c.status) ?? ALL_ONLY;
     list.append(card);
   }
   return list;
