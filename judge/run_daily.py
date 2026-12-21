@@ -80,8 +80,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # packs/<pack>/compiled/compiled.json, not examples/<name>/compiled.json (#709).
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from clause_report import CLAUSE_REPORT  # noqa: E402
-from capsulectl_calls import EvidenceUnavailable, case_id_of, run, verify  # noqa: E402
-from case_shelf import judge_pin_digest, read_shelf, seal_set, shelf_lock  # noqa: E402
+from capsulectl_calls import EvidenceUnavailable, case_books, case_id_of, run, verify  # noqa: E402
+from case_shelf import (REPORT_ACTION, NotJudgeable, ShelfCase, _on_case_day, _utc_day, bundle_of, committed_days,  # noqa: E402
+                        judge_pin_digest, read_case, read_shelf, seal_set, shelf_lock, source_day)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
 from recompute import RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
 from result_v0 import legacy_ungranted  # noqa: E402
@@ -440,6 +441,76 @@ def ended(day, now=None):
     return day < now.date()
 
 
+def _may_commit_on(bundle, day):
+    """Whether a record of this case book other than its own reports could have been committed on `day`: the
+    conversation Capsule is the one record committed_days counts besides the import records and our reports, and
+    only reading the book says which record it is, so any other record committed that day asks for the read."""
+    for record in bundle.get("records") or []:
+        action = record.get("action_id") or ""
+        if "/case/" in action or action.startswith(REPORT_ACTION):
+            continue
+        if _utc_day((record.get("evidence_record_header") or {}).get("committed_at")) == str(day):
+            return True
+    return False
+
+
+def read_day_shelf(ctl, profile, day):
+    """read_shelf(ctl, profile, "all", "none", None, strict=False) as the day's run uses it, reading a book's records
+    only when the day needs them: the books of the day (first source row on it), and a book that may have committed
+    its conversation Capsule on it (see _may_commit_on). Any other book is closed by this day only if it committed
+    an import record or a report on it, which its bundle states, so it is not read: a day on which no case falls
+    reads no book's records, and the same shelf comes back (same cases, the same closes_due). Every book of the
+    report's period is read once, strictly, by `--check-shelf` before any day is judged."""
+    if not case_books(ctl, profile):
+        return {}, []  # an empty shelf: `case set seal` refuses it
+    sealed = seal_set(ctl, profile, "all", "none", None)
+    out = []
+    for entry in sealed.get("cases") or []:
+        bundle = bundle_of(ctl, profile, entry["record"])
+        first = source_day(bundle)
+        if first != str(day) and not _may_commit_on(bundle, day):
+            out.append(ShelfCase(entry["case"], entry["record"], None, None, [], first, first,
+                                 committed_days(bundle, None)))
+            continue
+        try:
+            conv_id, conv, bodies, case_day = read_case(ctl, profile, entry["case"], bundle)
+        except NotJudgeable as e:
+            out.append(ShelfCase(entry["case"], entry["record"], None, None, [], first, first,
+                                 committed_days(bundle, None), str(e)))
+            continue
+        out.append(ShelfCase(entry["case"], entry["record"], conv_id, conv, _on_case_day(bodies, case_day), first,
+                             case_day, committed_days(bundle, conv_id)))
+    return sealed, out
+
+
+def check_shelf(argv):
+    """`--check-shelf --profile P --from D --to D`: read every case book of the period once, strictly, as
+    judge/run_case_set.py's last step does (a record that cannot be read, a book with no conversation or two, one
+    that states no time), and say nothing is judged. judge/report.sh runs it before its first daily run, so a
+    report that cannot read a book fails before anything is judged or sealed; the daily runs read a book only when
+    their day needs it (read_day_shelf)."""
+    ap = argparse.ArgumentParser(prog="run_daily.py --check-shelf")
+    ap.add_argument("--check-shelf", action="store_true", required=True)
+    ap.add_argument("--profile", required=True)
+    ap.add_argument("--from", dest="period_from", required=True)
+    ap.add_argument("--to", dest="period_to", required=True)
+    ap.add_argument("--capsulectl", default="capsulectl")
+    args = ap.parse_args(argv)
+    log = {"skill": "daily-judge-and-close", "check_shelf": [args.period_from, args.period_to], "profile": args.profile}
+    try:
+        with shelf_lock(args.profile):
+            _, shelf = read_shelf(args.capsulectl, args.profile, "all", "none", (args.period_from, args.period_to))
+        log["cases"] = len(shelf)
+    except EvidenceUnavailable as e:
+        if NO_CASE_IN_PERIOD not in str(e):
+            log["evidence_unavailable"] = str(e)
+            print(json.dumps(log, indent=2))
+            return 2
+        log["cases"] = 0
+    print(json.dumps(log, indent=2))
+    return 0
+
+
 def closes_due(shelf, day):
     """The case books the daily Close for `day` is sealed in: every book of the day (its first source row is
     on it) and every book that committed an import record, its conversation Capsule or a clause report on it.
@@ -459,6 +530,9 @@ def close_dir(closes, book_case):
 # capsulectl's refusals of a shelf that does not fit one case set (evidencebook
 # report/go/internal/book/caseset.go): the case bundles together exceed what a reader verifies
 # (tooManyCases), or one case's bundle exceeds what one case_bundle record holds, though headers only.
+# capsulectl's refusal of a period in which no case book's first source row falls: nothing to read there, and
+# judge/run_case_set.py's own read reports it (with the calendar record), as it did before --check-shelf.
+NO_CASE_IN_PERIOD = "no case book's first source row is on"
 SHELF_TOO_LARGE = ("too many cases:", "and one case_bundle record holds at most")
 
 
@@ -526,24 +600,49 @@ def close_case(ctl, profile, book_case, day, counterparty, folder):
 
 
 def main(argv):
+    if "--check-shelf" in argv:
+        return check_shelf(argv)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", required=True, help="a book profile whose case shelf holds the case books")
     ap.add_argument("--spec", required=True, type=pathlib.Path)
     ap.add_argument("--judge-cmd", required=True)
     ap.add_argument("--judge-model-id", required=True, help="the pinned judge's model id, as the judge command reports it")
     ap.add_argument("--date", required=True, help="the day to judge and close, YYYY-MM-DD (UTC), a day that has ended")
+    ap.add_argument("--through", default=None, metavar="YYYY-MM-DD",
+                    help="judge and close every day from --date through this one, in this process: the operator, the pin "
+                         "input and the judge pin are resolved once, each day reads the shelf afresh and writes and prints "
+                         "what a run of that day alone does; the first day that fails stops the run with its exit code")
     ap.add_argument("--out", required=True, type=pathlib.Path)
     ap.add_argument("--capsulectl", default="capsulectl")
     ap.add_argument("--judge-timeout", type=int, default=DEFAULT_JUDGE_TIMEOUT,
                     help="seconds one judge-cmd call may take before the run stops with evidence unavailable")
     args = ap.parse_args(argv)
+    first = datetime.date.fromisoformat(args.date)
+    last = datetime.date.fromisoformat(args.through) if args.through else first
+    if last < first:
+        ap.error(f"--through {last} is before --date {first}")
+    resolved = {}  # the spec, the operator and the judge pin, which no day changes, resolved by the first day's run
+    for offset in range((last - first).days + 1):
+        day = first + datetime.timedelta(days=offset)
+        code = run_day(args, day, resolved)
+        if code:
+            print(f"run_daily.py: the run for {day} failed (its log above); the later days of the range were not run",
+                  file=sys.stderr)
+            return code
+    return 0
+
+
+def run_day(args, day, resolved):
+    """One day's run (judge, close, seal), as `run_daily.py --date <day>` ran it alone; `resolved` carries the spec, the operator,
+    the pin input and the pin from an earlier day of the same process."""
     # run_case_set imports this module's judging functions, so it is imported here, not at the top.
     from run_case_set import current_reports, judge_case
 
     root = REPO_ROOT
-    spec = json.loads(args.spec.read_text())
+    if "spec" not in resolved:  # read once, with the pin built from it: a pack recompiled between two days is not judged under the first day's pin
+        resolved["spec"] = json.loads(args.spec.read_text())
+    spec = resolved["spec"]
     switches = spec.get("switches") or {}
-    day = datetime.date.fromisoformat(args.date)
     out = args.out / f"day-{day}"
     work = out / "work"
     ctl, profile = args.capsulectl, args.profile
@@ -556,12 +655,14 @@ def main(argv):
     work.mkdir(parents=True, exist_ok=True)
 
     try:
-        operator = run(ctl, "profile", "show", profile)["Operator"]
-        judge_reference_files(spec, root)
-        # 1. Resolve the pinned judge before judging anything.
-        pin_input = build_pin_input(spec, root, args.judge_model_id,
-                                    describe_judge(args.judge_cmd, args.judge_timeout))
-        pin = judge_pin_digest(ctl, pin_input, work)
+        if "pin" not in resolved:
+            resolved["operator"] = run(ctl, "profile", "show", profile)["Operator"]
+            judge_reference_files(spec, root)
+            # 1. Resolve the pinned judge before judging anything (once for the process: no day changes it).
+            resolved["pin_input"] = build_pin_input(spec, root, args.judge_model_id,
+                                                    describe_judge(args.judge_cmd, args.judge_timeout))
+            resolved["pin"] = judge_pin_digest(ctl, resolved["pin_input"], work)
+        operator, pin_input, pin = resolved["operator"], resolved["pin_input"], resolved["pin"]
         log["judge_pin_digest"] = pin
 
         with shelf_lock(profile):
@@ -570,7 +671,7 @@ def main(argv):
             #    the run here, before a judge is paid. The day's cases are the books whose first source row is
             #    on the day (evidencebook's rule, the one `--from/--to` selects by).
             try:
-                _, shelf = read_shelf(ctl, profile, "all", "none", None, strict=False)
+                _, shelf = read_day_shelf(ctl, profile, day)
             except EvidenceUnavailable as e:
                 if shelf_too_large(e):
                     raise EvidenceUnavailable(f"{e}. {SHELF_OVER_LIMIT}; nothing was judged or closed") from e
@@ -619,7 +720,9 @@ def main(argv):
             log["window_backfilled"] = sum(c["window_backfilled"] for c in log["closes"])
             # The same seal once more (the seal alone; nothing is read back): the books changed, so a re-run's
             # read finds every case bundle and the case_set current and writes nothing.
-            if shelf:
+            # A day that judged nothing and closed nothing left the books as the read above sealed them, so that seal
+            # is the one the closing seal would repeat: it is not made again.
+            if shelf and (new or log["closes"]):
                 try:
                     seal_set(ctl, profile, "all", "none", None)
                 except EvidenceUnavailable as e:

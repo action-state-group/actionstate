@@ -37,19 +37,33 @@ BASH_3 = _system_bash_3()
 STUB_RUN_DAILY = r'''#!/usr/bin/env python3
 import json, os, pathlib, sys
 argv = sys.argv[1:]
-day = argv[argv.index("--date") + 1]
-out = pathlib.Path(argv[argv.index("--out") + 1]) / f"day-{day}"
-out.mkdir(parents=True, exist_ok=True)
-# The day's cases: one for a day the stub's rollup writes a result for, and for a day named in
-# STUB_CASES_NO_RESULT (cases the rollup left out); none otherwise.
-cases = 1 if day in os.environ.get("STUB_DAYS", "").split(",") + os.environ.get("STUB_CASES_NO_RESULT", "").split(",") else 0
-(out / "run.json").write_text(json.dumps({"day": day, "cases": cases}))
-if day in os.environ.get("STUB_FAIL_DAY", "").split(","):
-    print('{"evidence_unavailable": "stub: this day cannot be run"}')
-    sys.exit(2)
-with open(os.environ["STUB_LOG"], "a") as f:
-    f.write(json.dumps({"script": "run_daily", "JEV_JUDGE_BACKEND": os.environ.get("JEV_JUDGE_BACKEND"),
-                        "argv": sys.argv[1:]}) + "\n")
+if "--check-shelf" in argv:  # the once-per-report strict read of the range's case books, before any day
+    with open(os.environ["STUB_LOG"], "a") as f:
+        f.write(json.dumps({"script": "check_shelf", "argv": argv}) + "\n")
+    if os.environ.get("STUB_CHECK_SHELF_FAILS"):
+        print('{"evidence_unavailable": "get failed"}')
+        sys.exit(2)
+    sys.exit(0)
+import datetime
+first = datetime.date.fromisoformat(argv[argv.index("--date") + 1])
+last = datetime.date.fromisoformat(argv[argv.index("--through") + 1]) if "--through" in argv else first
+# One process for the range, as the real script runs it: each day is logged as a call of that day alone.
+for n in range((last - first).days + 1):
+    day = (first + datetime.timedelta(days=n)).isoformat()
+    day_argv = [a for k, a in enumerate(argv) if a != "--through" and (k == 0 or argv[k - 1] != "--through")]
+    day_argv[day_argv.index("--date") + 1] = day
+    out = pathlib.Path(argv[argv.index("--out") + 1]) / f"day-{day}"
+    out.mkdir(parents=True, exist_ok=True)
+    # The day's cases: one for a day the stub's rollup writes a result for, and for a day named in
+    # STUB_CASES_NO_RESULT (cases the rollup left out); none otherwise.
+    cases = 1 if day in os.environ.get("STUB_DAYS", "").split(",") + os.environ.get("STUB_CASES_NO_RESULT", "").split(",") else 0
+    (out / "run.json").write_text(json.dumps({"day": day, "cases": cases}))
+    if day in os.environ.get("STUB_FAIL_DAY", "").split(","):
+        print('{"evidence_unavailable": "stub: this day cannot be run"}')
+        sys.exit(2)
+    with open(os.environ["STUB_LOG"], "a") as f:
+        f.write(json.dumps({"script": "run_daily", "JEV_JUDGE_BACKEND": os.environ.get("JEV_JUDGE_BACKEND"),
+                            "argv": day_argv}) + "\n")
 '''
 
 STUB_ROLLUP_DAY = r'''#!/usr/bin/env python3
@@ -260,6 +274,25 @@ class ReportShJudgedPath(unittest.TestCase):
         self.assertNotIn("--judge-cmd", argv)
         self.assertEqual((self.tmp / "report.html").read_text(), "<html>case set</html>")
         self.assertEqual(self.record()["calendar"], "drawn", "run_case_set.py's run.json says how the page went")
+
+    def test_the_range_s_case_books_are_read_once_before_any_day_and_a_failed_read_stops_the_report_first(self):
+        # The daily runs read a book only when their day needs it, so the report reads every book of the range once,
+        # strictly, before it judges or seals anything (evidencebook#2477).
+        books = {"STUB_CASE_BOOKS": "urn:a,urn:b"}
+        proc = self.run_report("--date", "2026-10-01", "--to", "2026-10-02", "--seal", "--title", "T", env_extra=books)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        order = [json.loads(l)["script"] for l in self.log.read_text().splitlines()]
+        self.assertEqual(order[:3], ["check_shelf", "run_daily", "run_daily"])
+        (check,) = self.calls("check_shelf")
+        argv = check["argv"]
+        self.assertEqual([argv[argv.index(k) + 1] for k in ("--from", "--to")], ["2026-10-01", "2026-10-02"])
+        self.log.unlink()
+        proc = self.run_report("--date", "2026-10-01", "--to", "2026-10-02", "--seal", "--title", "T",
+                               env_extra=dict(books, STUB_CHECK_SHELF_FAILS="1"))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("cannot be read", proc.stderr)
+        self.assertEqual([c["script"] for c in map(json.loads, self.log.read_text().splitlines())], ["check_shelf"],
+                         "no day was judged and nothing was reported after the failed read")
 
     def test_a_one_day_case_shelf_is_labelled_with_the_day_once_and_a_named_period_keeps_its_window(self):
         books = {"STUB_CASE_BOOKS": "urn:a,urn:b"}
@@ -551,7 +584,7 @@ class ReportShJudgedPath(unittest.TestCase):
     def test_a_day_whose_run_fails_stops_the_run_and_says_which(self):
         proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_FAIL_DAY": "2026-10-01"})
         self.assertEqual(proc.returncode, 1, proc.stderr + proc.stdout)
-        self.assertIn("daily judge-and-close failed for 2026-10-01", proc.stderr)
+        self.assertIn("daily judge-and-close failed", proc.stderr)  # run_daily.py itself names the day (test_run_daily_day_read.py)
         self.assertFalse((self.tmp / "report.html").exists())
 
     # #916: a pack that declares a calendar view gets its calendar or no page (Sherlock2's answer): never a page
