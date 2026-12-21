@@ -1,0 +1,3 @@
+### Added: executable fixtures for the muse seeds of the agent-recovery eval (R4.4)
+
+- `test/recovery-eval/fixtures/muse/` gives each of the ten `muse` seeds a fixture that drives `capsulectl actionstate check` through a documented command file, with the plugin built from actionstate-muse `main` at run time into a per-sandbox plugin root; `selftest.py --only muse` reproduces all ten and the seeds are `verified` (evidencebook#2428, actionstate-muse#415). The seeds' surface was `actionstate-muse verify --bundle`, which the product does not have, so the seed text is rewritten around what `check` really prints.
