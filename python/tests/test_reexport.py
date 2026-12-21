@@ -60,7 +60,7 @@ def test_the_host_names_are_exported_whether_or_not_the_store_lists_them() -> No
 
 def test_no_store_module_is_copied_here() -> None:
     here = Path(eb.__file__).parent
-    assert sorted(p.stem for p in here.glob("*.py")) == ["__init__", "evidence", "row_status", "standard_history", "standard_history_host", "staple"]
+    assert sorted(p.stem for p in here.glob("*.py")) == ["__init__", "evidence", "failure", "row_status", "standard_history", "standard_history_host", "staple"]
 
 
 def many() -> eb.Book:
