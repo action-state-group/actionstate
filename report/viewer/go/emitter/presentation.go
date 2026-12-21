@@ -252,6 +252,10 @@ type OfflineOptions struct {
 	// refuse them. Like every host option they are the caller's own data and
 	// reach the page as given: the caller filters them for the audience.
 	Notices *Notices
+	// Pack writes the bundle deflate-packed (Options.Pack), so the page is
+	// smaller and reads only in a browser with DecompressionStream. Html
+	// packaging only: an embedded snippet and a fragment refuse it.
+	Pack bool
 }
 
 // checkCaseDays refuses a case day the page cannot read: an empty or
@@ -708,6 +712,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		Modules:           o.Modules,
 		Bootstrap:         bootstrap,
 		Notices:           o.Notices,
+		Pack:              o.Pack,
 	})
 }
 
@@ -946,6 +951,9 @@ func BuildPresentationFragment(value interface{}, runtime []byte, o FragmentOpti
 	// a diagnostic page's warning must not vanish on the way back.
 	if o.Notices != nil {
 		return nil, fmt.Errorf("a fragment permalink carries no notices; build the html page to carry them")
+	}
+	if o.Pack {
+		return nil, fmt.Errorf("a fragment permalink is not packed; build the html page to pack it")
 	}
 	sum := sha256.Sum256(runtime)
 	runtimePin := hex.EncodeToString(sum[:])

@@ -3,10 +3,14 @@ package emitter
 
 import (
 	"bytes"
+	"compress/flate"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -59,7 +63,7 @@ func ExtractBundle(page []byte) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrNoBundle, err)
 	}
-	var loader, legacy *html.Node
+	var loader, packed, legacy *html.Node
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
 		// Inert content is not the page: a template's contents, and anything in
@@ -75,6 +79,8 @@ func ExtractBundle(page []byte) ([]byte, error) {
 			switch trimmed := strings.TrimSpace(text); {
 			case loader == nil && trimmed == bundleLoaderBody:
 				loader = n
+			case packed == nil && trimmed == packedLoaderBody:
+				packed = n
 			case legacy == nil && strings.HasPrefix(trimmed, legacyPrefix):
 				legacy = n
 			}
@@ -93,6 +99,16 @@ func ExtractBundle(page []byte) ([]byte, error) {
 			return nil, fmt.Errorf("%w: no JSON data element before its loader", ErrNoBundle)
 		}
 		return validJSON(scriptText(prev))
+	}
+	if packed != nil && legacy == nil {
+		prev := packed.PrevSibling
+		for prev != nil && prev.Type != html.ElementNode {
+			prev = prev.PrevSibling
+		}
+		if prev == nil || prev.DataAtom != atom.Script || prev.Namespace != "" || !strings.EqualFold(attr(prev, "type"), packedDataType) {
+			return nil, fmt.Errorf("%w: no packed data element before its loader", ErrNoBundle)
+		}
+		return inflatePacked(scriptText(prev))
 	}
 	if legacy != nil {
 		body := strings.TrimSpace(scriptText(legacy))
@@ -141,6 +157,35 @@ func scriptText(n *html.Node) string {
 
 // validJSON returns a copy of the text when it is JSON (JSON whitespace
 // around the value allowed, as JSON.parse allows it), else an error.
+// packedDataType is the type of the data element of a packed page (Options.Pack).
+const packedDataType = "application/x-aac-bundle-deflate"
+
+// inflatePacked reads a packed block: base64 of one raw-deflate stream of the
+// bundle JSON. It fails closed on bad base64, a corrupt or truncated stream,
+// bytes after the stream (the browser's DecompressionStream refuses them, so
+// both readers agree), a result over MaxPackedBundleBytes, or non-JSON.
+func inflatePacked(text string) ([]byte, error) {
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(text))
+	if err != nil {
+		return nil, fmt.Errorf("%w: the packed block is not base64: %v", ErrNoBundle, err)
+	}
+	source := bytes.NewReader(raw)
+	inflated, err := io.ReadAll(io.LimitReader(flate.NewReader(source), MaxPackedBundleBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("%w: the packed block is corrupt: %v", ErrNoBundle, err)
+	}
+	if len(inflated) > MaxPackedBundleBytes {
+		return nil, fmt.Errorf("%w: the packed block inflates to over %d bytes", ErrNoBundle, MaxPackedBundleBytes)
+	}
+	if source.Len() != 0 {
+		return nil, fmt.Errorf("%w: the packed block has bytes after its deflate stream", ErrNoBundle)
+	}
+	if !utf8.Valid(inflated) {
+		return nil, fmt.Errorf("%w: the packed block is not UTF-8", ErrNoBundle)
+	}
+	return validJSON(string(inflated))
+}
+
 func validJSON(text string) ([]byte, error) {
 	raw := []byte(text)
 	if !json.Valid(raw) {

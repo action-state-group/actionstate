@@ -51,6 +51,9 @@ func BuildEmbeddedHTML(value interface{}, runtime []byte, o OfflineOptions) (*Bu
 	if o.Notices != nil {
 		return nil, fmt.Errorf("an embedded snippet carries no notices; build the html page to carry them")
 	}
+	if o.Pack {
+		return nil, fmt.Errorf("an embedded snippet is not packed; build the html page to pack it")
+	}
 	if _, err := checkSettings(o); err != nil {
 		return nil, err
 	}

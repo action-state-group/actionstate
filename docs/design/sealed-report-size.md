@@ -187,7 +187,9 @@ Not yet done: the viewer change that reads packed blocks, and the place
 `report/` records which cases are carried (the Result already lists every case's
 `case_bundle`; carried versus not is the page's payload map).
 
-## Viewer change (one capsule-viewer PR: `go/emitter/shell.html`, `go/emitter/extract.go`, `go/emitter/emitter.go`)
+## Viewer change (evidencebook `report/viewer/go/emitter`: `emitter.go`, `presentation.go`, `extract.go`)
+
+Built as `Options.Pack` / `OfflineOptions.Pack` (evidencebook#2102; the viewer now lives in this repository, so there is no separate capsule-viewer PR). The Go emitter substitutes the packed data element and loader on the shell's own text, so `shell.html`, its TypeScript twin and every existing golden are unchanged; the page's bootstrap runs once the loader's promise resolves and the page shows a fixed refusal when it rejects. Measured on `week-bundle.json` in headless Chrome 155 from `file://`: the packed page's `#app` DOM equals the unpacked page's. `report/go` selects packing after a viewer release and pin bump.
 
 One packed form for the page's embedded JSON, no change to the sealed bytes:
 
