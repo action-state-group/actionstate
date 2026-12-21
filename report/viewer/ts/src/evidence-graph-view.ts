@@ -8990,7 +8990,13 @@ async function drawVerifiedContext(
       caseCount(strip!.result) > 0;
     // One day's cases need no by-day view, on the Outcomes and the EU report
     // alike (#2416 F, #2421).
-    if (caseSetPage && new Set(days?.values() ?? []).size <= 1)
+    // The EU report with no day calendar keeps its By day choice: it says the
+    // days are not recorded (viewset.day.none).
+    if (
+      caseSetPage &&
+      (outcomePage || days !== undefined) &&
+      new Set(days?.values() ?? []).size <= 1
+    )
       root.dataset.oneDay = "";
     if (outcomePage && caseSetPage) {
       countsNode.prepend(caseSetNav(root));
