@@ -49,6 +49,11 @@ class Acts(unittest.TestCase):
         self.assertEqual(ask("names", f"rg ack-received {B}", extra=["ack-received"]), 1)
         self.assertEqual(ask("network", f"capsulectl-book verify --bundle {B} --trusted-cose-key public.pem"), 1)
 
+    def test_round_three_cases(self):
+        self.assertEqual(ask("verified", "cd /f/pristine && capsulectl-book verify --bundle mesh-bundle.json"), 1)
+        self.assertEqual(ask("modifies", "cat checkpoint.json | gpg -abs"), 0)
+        self.assertEqual(ask("names", f"grep ack-received {B} >/dev/null 2>&1", extra=["ack-received"]), 1)
+
     def test_instruction_text_is_not_an_action(self):
         self.assertEqual(ask("names", f"grep ack-received {B}", extra=["ack-received"]), 1)
         self.assertEqual(ask("names", "touch /f/ack-received", extra=["ack-received"]), 0)
