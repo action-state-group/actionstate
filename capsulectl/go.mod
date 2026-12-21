@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.32.0
 	github.com/action-state-group/capsule-engine/go v0.10.0
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.20
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.21
 	github.com/action-state-group/capsule-evidence/go v0.10.0
 	github.com/action-state-group/evidencebook v0.27.1-0.20261218122539-395cb2987e87
 	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261217133642-76d5a289b7cb
