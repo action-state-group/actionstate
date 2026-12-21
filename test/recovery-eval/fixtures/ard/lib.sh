@@ -68,8 +68,8 @@ build() {
       [ -s "$dir/deal.id" ] && break
       sleep 5; waited=$((waited + 5)); [ $waited -gt 900 ] && fail "another maker of $dir did not finish"
     done
-    # a maker that fails (fail exits) must not leave its lock to block the next one
-    if [ -d "$lock" ]; then
+    # only the process that made the lock holds it; a maker that fails (fail exits) must not leave it to block the next one
+    if [ -d "$lock" ] && [ ! -s "$dir/deal.id" ]; then
       local prev; prev=$(trap -p EXIT | sed "s/^trap -- '\(.*\)' EXIT\$/\1/")
       LOCK_HELD=$lock; trap "${prev:+$prev; }release_lock" EXIT
     fi
@@ -77,11 +77,11 @@ build() {
       tmp="$CACHE_ROOT/.ard-$key.$$"
       rm -rf "$tmp"
       generate "$tmp" || { rmdir "$lock"; rm -rf "$tmp"; exit 2; }
+      # the profiles name $tmp: remember where, to point them elsewhere on every copy; written before the cache is published
+      echo "$tmp" >"$tmp/made-at"
       rm -rf "$dir"; mv "$tmp" "$dir"
-      # the profiles name $tmp: remember where, to point them elsewhere on every copy
-      echo "$tmp" >"$dir/made-at"
     fi
-    rmdir "$lock" 2>/dev/null || true; LOCK_HELD=""
+    release_lock; LOCK_HELD=""
   fi
   cp -R "$dir/ard" "$ARD" && cp "$dir/deal.id" "$FIX/deal.id"
   cp "$dir/admit-input.json" "$dir/maya-admit-input.json" "$FIX/"
