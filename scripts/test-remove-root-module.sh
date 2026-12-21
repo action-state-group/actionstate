@@ -136,7 +136,11 @@ cp -R "$work/." "$staged/"
   [ -f agentact/agentact.go ] || fail "the refusal still deleted the original"
   echo "// edited after the copy" >> deal/go/agentact/agentact.go && git commit -qam "reconciled"
   python3 scripts/remove-root-module.py --stage c --allow-drift agentact >/dev/null || fail "stage c refused after the change was brought over"
-  scripts/check-root-removal.sh >/dev/null || fail "the stages together left the root imported" )
+  scripts/check-root-removal.sh >/dev/null || fail "the stages together left the root imported"
+  # what stage c alone owns, which the one-pass assertions below would not catch if it broke
+  grep -q "$org/capsule-evidence/go/store/adapter/acp\"" deal/go/dealprofile/adapter_use_test.go || fail "stage c did not rewrite the adapter imports of deal/go"
+  ! grep -q "$org/evidencebook/adapter" deal/go/dealprofile/adapter_use_test.go || fail "stage c left a root adapter import in deal/go"
+  ! grep -q "evidencebook v0.1.0" deal/go/go.mod || fail "stage c left the root requirement in deal/go/go.mod" )
 scripts/check-root-removal.sh >/dev/null 2>&1 && fail "check passed before the removal"
 python3 scripts/remove-root-module.py >/dev/null
 scripts/check-root-removal.sh || fail "check failed after the removal"
