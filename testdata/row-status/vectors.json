@@ -1,5 +1,5 @@
 {
- "about": "Row status vectors (evidencebook#461, acceptance 6): each case's expect is the status of one term row as of input.at, written by hand from the rule in rowstatus/rowstatus.go's package comment; Go, Rust and Python must give exactly expect for every case and refuse every invalid input.",
+ "about": "Row status vectors (evidencebook#461, acceptance 6): each case's expect is the status of one term row as of input.at, written by hand from the rule in deal/go/rowstatus/rowstatus.go's package comment; Go, Rust and Python must give exactly expect for every case and refuse every invalid input.",
  "cases": [
   {
    "name": "r6-not-due-at-due-date",
