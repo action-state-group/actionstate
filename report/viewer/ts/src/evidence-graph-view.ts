@@ -1012,7 +1012,7 @@ export function checkCounts(model: CheckedModel): {
     passed: c.passed,
     failed: c.failed + c.pageFailed,
     notChecked:
-      c.notRun + c.unanchored.length + model.checkLists.notChecked.length,
+      c.notRun + c.unanchored.length + notCheckedBeyondNumbered(model).length,
   };
 }
 
@@ -1103,7 +1103,7 @@ export function checkedSummaryLine(
     const words = SIGNATURE_CHECKS.get(id);
     return words === undefined ? [] : [words];
   });
-  const others = model.checkLists.notChecked.length - signatures.length;
+  const others = notCheckedBeyondNumbered(model).length - signatures.length;
   if (signatures.length > 0)
     parts.push(
       `${
@@ -1174,6 +1174,8 @@ export function withUnanchoredChecks<
     readonly intervalCoverage: { readonly findings: readonly string[] };
     readonly perRecordMembership: { readonly findings: readonly string[] };
   },
+  /** The bundle's `completeness.closure_depth`: at 0 no linked record is followed, so the closure walk passes trivially. */
+  closureDepth?: unknown,
 ): (Omit<T, "status" | "result"> & {
   readonly status: string;
   readonly result: string;
@@ -1185,6 +1187,14 @@ export function withUnanchoredChecks<
         ? verified.perRecordMembership
         : undefined;
   return checks.map((check) => {
+    // The AAC spec: a closure declaration says nothing beyond its stated depth. At depth 0 the walk follows no link, so
+    // "Graph closure: pass" is not a check that ran, and no count may say it passed (evidencebook#2502).
+    if (
+      check.name === "Graph closure" &&
+      check.status === "pass" &&
+      closureDepth === 0
+    )
+      return { ...check, status: "withheld", result: NOT_FOLLOWED_RESULT };
     const claim = claimOf(check.name);
     const result = (check as { result?: string }).result ?? "";
     // "pass" before agent-action-capsule 0.21.0; since then the library withholds both checks once their proofs hold, with the
@@ -1203,6 +1213,41 @@ export function withUnanchoredChecks<
       : { ...check, result };
   });
 }
+
+/** Whether the bundle declares `completeness.closure_depth` 0: no linked record is followed. */
+export function closureNotFollowed(bundle: unknown): boolean {
+  return object(object(bundle).completeness).closure_depth === 0;
+}
+
+/** The check lists with the closure check moved from "checked on this page" to "not checked". */
+export function moveClosureToNotChecked<
+  L extends {
+    readonly page: readonly string[];
+    readonly notChecked: readonly string[];
+  },
+>(lists: L): L {
+  if (!lists.page.includes("closure")) return lists;
+  return {
+    ...lists,
+    page: lists.page.filter((id) => id !== "closure"),
+    notChecked: lists.notChecked.includes("closure")
+      ? lists.notChecked
+      : [...lists.notChecked, "closure"],
+  };
+}
+
+/**
+ * The not-checked list's entries that are not a numbered check's own ground: a numbered check (the closure walk at depth
+ * 0, say) is already counted once as not run, so counting its list entry too would say it twice (evidencebook#2502).
+ */
+function notCheckedBeyondNumbered(model: CheckedModel): readonly string[] {
+  return model.checkLists.notChecked.filter(
+    (id) => !NUMBERED_CHECK_GROUND.has(id),
+  );
+}
+
+/** What the ten checks list says of the closure check at closure_depth 0. */
+const NOT_FOLLOWED_RESULT = "not run: no linked record was followed";
 
 /** The summary's lead for a bundle that failed outside every counted check. */
 export const SUMMARY_NOT_VERIFIED = "the bundle did not verify";
@@ -3020,11 +3065,19 @@ async function renderVerificationPage(
   }
   // The strict result too, so these lists are the ones the banner's line
   // points at (verificationBanner reads the same lists).
-  const model = buildVerificationPageModel(bundle, verified, applied, {
+  const builtModel = buildVerificationPageModel(bundle, verified, applied, {
     stamps,
     citedSigners,
     ...(context.strict === undefined ? {} : { strict: context.strict }),
   });
+  // At closure_depth 0 the closure walk follows no link: the page did not check it, so its lists say so too, beside the
+  // ten checks' own row (evidencebook#2502).
+  const model = closureNotFollowed(bundle)
+    ? {
+        ...builtModel,
+        checkLists: moveClosureToNotChecked(builtModel.checkLists),
+      }
+    : builtModel;
 
   // AAC's page model carries no presentation refusals: this registry lays
   // its refusal rows over AAC's extension rows (the integrity words from
@@ -3169,7 +3222,11 @@ async function renderVerificationPage(
     if (typeof object(raw).capsule_id === "string")
       rawRecords.set(object(raw).capsule_id as string, raw);
   // A receipt page says its checks once, in the check lists below (#489).
-  const pageChecks = withUnanchoredChecks(model.checks, verified);
+  const pageChecks = withUnanchoredChecks(
+    model.checks,
+    verified,
+    closureNotFollowed(bundle) ? 0 : undefined,
+  );
   // Technical details says UTC on a copy made for others, and on a page that
   // runs no script, which cannot know the reader's zone (R6). A report is made
   // to send, so its shared copy says named UTC too (Steven D1, evidencebook#1170).

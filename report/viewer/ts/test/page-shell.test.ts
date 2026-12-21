@@ -17,6 +17,8 @@ import {
   CHECKED_SECTION_TITLE,
   checkedSummaryLine,
   withUnanchoredChecks,
+  closureNotFollowed,
+  moveClosureToNotChecked,
   SUMMARY_NOT_VERIFIED,
 } from "../src/evidence-graph-view.js";
 
@@ -280,6 +282,52 @@ describe("checkedSummaryLine", () => {
     ).toEqual(["pass", "fail", "pass"]);
   });
 
+  it("reads a passing graph closure as not run at closure_depth 0, and leaves a failure or a walked depth alone (#2502)", () => {
+    const none = { findings: [] };
+    const claims = { intervalCoverage: none, perRecordMembership: none };
+    const row = (status: string) => [
+      { name: "Graph closure", status, result: "ok" },
+    ];
+    expect(
+      withUnanchoredChecks(row("pass"), claims, 0).map((c) => c.status),
+    ).toEqual(["withheld"]);
+    expect(withUnanchoredChecks(row("pass"), claims, 0)[0]!.result).toMatch(
+      /^not run/,
+    );
+    expect(
+      withUnanchoredChecks(row("pass"), claims, 1).map((c) => c.status),
+    ).toEqual(["pass"]);
+    expect(
+      withUnanchoredChecks(row("pass"), claims).map((c) => c.status),
+    ).toEqual(["pass"]);
+    expect(
+      withUnanchoredChecks(row("fail"), claims, 0).map((c) => c.status),
+    ).toEqual(["fail"]);
+  });
+
+  it("moves the closure check from the page's checked list to its not-checked list at closure_depth 0 only (#2502)", () => {
+    const lists = {
+      page: ["digests", "closure", "range"],
+      notChecked: ["signatures"],
+      failed: [],
+    };
+    expect(closureNotFollowed({ completeness: { closure_depth: 0 } })).toBe(
+      true,
+    );
+    expect(closureNotFollowed({ completeness: { closure_depth: 1 } })).toBe(
+      false,
+    );
+    expect(closureNotFollowed({})).toBe(false);
+    expect(moveClosureToNotChecked(lists)).toEqual({
+      page: ["digests", "range"],
+      notChecked: ["signatures", "closure"],
+      failed: [],
+    });
+    // A list without the closure check is returned as it is.
+    const without = { page: ["digests"], notChecked: [], failed: [] };
+    expect(moveClosureToNotChecked(without)).toBe(without);
+  });
+
   it("moves a withheld check only when its one finding is the unverified checkpoint (agent-action-capsule 0.21.0, #1534)", () => {
     const rows = [
       { name: "Interval coverage", status: "withheld", result: "" },
@@ -308,6 +356,19 @@ describe("checkedSummaryLine", () => {
     ).toBe(
       "10 of 10 checks passed · 7 top-level records · checkpoint signature and producer signatures not checked here",
     );
+  });
+
+  it("counts the closure walk once at closure_depth 0: as the numbered check not run, not again as an other check (#2502)", () => {
+    const rows = checks(10).map((c, i) =>
+      i === 2 ? { ...c, status: "withheld" } : c,
+    );
+    expect(
+      checkedSummaryLine(true, {
+        checks: rows,
+        records: [1],
+        checkLists: { failed: [], notChecked: ["closure"] },
+      }),
+    ).toBe("9 of 10 checks passed, 1 not run · 1 top-level record");
   });
 
   it("names a signature check only from the not-checked list, never one that ran or failed (#118)", () => {

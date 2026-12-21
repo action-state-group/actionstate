@@ -1019,6 +1019,9 @@ describe("a step the payer's report cites that this receipt does not carry (#146
     const root = await draw(bundle);
     expect(text(root)).toContain("Linked records were not followed");
     expect(text(root)).not.toContain("included (verified)");
+    // The verifier's numbered-check tally agrees with the strip: the closure walk is not a pass at depth 0.
+    expect(text(root)).toContain("8 of 10 checks passed, 2 not run");
+    expect(text(root)).not.toContain("9 of 10 checks passed");
     expect(text(root)).toContain("Payment receiptIncomplete");
     expect(text(root)).not.toContain("Payment receiptVerified");
     expect(text(root)).not.toContain("Every record another record links to");

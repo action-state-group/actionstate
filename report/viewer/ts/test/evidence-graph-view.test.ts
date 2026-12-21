@@ -1570,3 +1570,23 @@ it("#756: a one-entry checkpoint reads in the singular", async () => {
   )!.nextElementSibling!;
   expect(size.firstChild!.textContent).toBe("1 tree node (1 log entry)");
 });
+
+it("at closure_depth 0 the closure check is under not checked, not under checked on this page (#2502)", async () => {
+  const vectors = (await fixture("aac-vectors/bundle/strict/vectors.json")) as {
+    cases: { id: string; bundle: Record<string, unknown> }[];
+  };
+  const bundle = structuredClone(
+    vectors.cases.find((c) => c.id === "pos-signed-whole-log")!.bundle,
+  ) as { completeness: Record<string, unknown> };
+  bundle.completeness["closure_depth"] = 0;
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root);
+  const lists = (which: string): string =>
+    root.querySelector(`[data-checks="${which}"]`)?.textContent ?? "";
+  expect(lists("page")).not.toMatch(/every record the root cites/iu);
+  expect(lists("not-checked")).toMatch(/every record the root cites/iu);
+  // The banner counts it as one more check not run.
+  expect(root.textContent).toContain("3 passed · 0 failed · 2 not checked");
+  // Counted once: the numbered check's not-run, not also as an "other check not run here".
+  expect(root.textContent).not.toContain("other check");
+});
