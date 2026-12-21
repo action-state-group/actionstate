@@ -9385,7 +9385,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-tile-lines{display:contents}
 .cvh-stamp-legend{margin:0;font-size:0.75rem;color:var(--cvh-slate);text-align:center}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}.cvh-mascot{display:flex;justify-content:center;opacity:.9}.cvh-disputes{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px 16px;text-align:center}.cvh-disputes .cvh-hero-note{margin:0}.cv-history[data-layout=card] .cvh-mascot .cvh-seal-art{width:44px;height:44px}
-@media (min-width:960px){.cv-history[data-layout=card]{grid-template-columns:minmax(0,1080px)}.cv-history[data-layout=card] .cvh-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:16px}.cv-history[data-layout=card] .cvh-main>.cvh-outcome{grid-column:1;grid-row:1}.cv-history[data-layout=card] .cvh-main>:not(.cvh-outcome):not(.cvh-rows-block){grid-column:2;grid-row:1}.cv-history[data-layout=card] .cvh-main>.cvh-rows-block{grid-column:1/-1;grid-row:2}}
+@media (min-width:960px){.cv-history[data-layout=card]{grid-template-columns:minmax(0,1080px)}.cv-history[data-layout=card] .cvh-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:16px}.cv-history[data-layout=card] .cvh-main>.cvh-outcome{grid-column:1;grid-row:1/span 2}.cv-history[data-layout=card] .cvh-main>:not(.cvh-outcome):not(.cvh-rows-block){grid-column:2}.cv-history[data-layout=card] .cvh-main>.cvh-rows-block{grid-column:1/-1;grid-row:3}}
 `;
 
 /** A whole static page (no script) holding the History view; throws HistoryViewRefused. */

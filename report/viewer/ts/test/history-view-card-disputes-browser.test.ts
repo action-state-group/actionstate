@@ -121,6 +121,21 @@ describe.skipIf(executablePath === undefined)(
         expect(box.height).toBeGreaterThan(8);
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        // #2422 H10: the disputes block overlaps no other block of the card, and sits beside the summary at 1280 px
+        const block = (await page.locator(".cvh-disputes").boundingBox())!;
+        for (const other of [".cvh-outcome", ".cvh-checks"]) {
+          const o = (await page.locator(other).first().boundingBox())!;
+          const apart =
+            block.x + block.width <= o.x + 0.5 ||
+            o.x + o.width <= block.x + 0.5 ||
+            block.y + block.height <= o.y + 0.5 ||
+            o.y + o.height <= block.y + 0.5;
+          expect(apart, `${other} at ${viewport.width} px`).toBe(true);
+        }
+        if (viewport.width >= 960) {
+          const outcome = (await page.locator(".cvh-outcome").boundingBox())!;
+          expect(block.x).toBeGreaterThan(outcome.x + outcome.width - 1);
+        }
         // #937 (u704): the count is in Steven's words, shown, and the whole line
         const top = page.locator('[data-history="top-line"]');
         expect(await top.isVisible()).toBe(true);

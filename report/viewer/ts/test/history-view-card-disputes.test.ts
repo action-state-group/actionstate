@@ -87,10 +87,6 @@ describe("a sent card's received disputes (#900)", () => {
     expect(p.querySelector('[data-history="top-line"]')?.textContent).toBe(
       "10 of 11 counted deals met their terms, 1 didn't go as agreed.",
     );
-    // under "As Kestrel Print reported.", so the holder-reported scope applies to it
-    const notes = [...p.querySelectorAll(".cvh-hero-note")].map(
-      (n) => n.getAttribute("data-history") ?? n.textContent,
-    );
     // H10 (#2422): the disputes are a block of their own right after the outcome card, not a line inside it.
     expect(
       p.querySelector(
