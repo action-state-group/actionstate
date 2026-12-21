@@ -527,3 +527,5 @@ export function stapledCardHtml(card: CardFacts): string {
 export function cardRefusalHtml(reasons: readonly string[]): string {
   return `<p class="cv-card-refused" data-card="refused">${esc(w("card.refused", { reasons: reasons.join("; ") }))}</p>`;
 }
+
+// eb-2505 measurement, not for merge.
