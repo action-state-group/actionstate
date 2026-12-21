@@ -23,6 +23,11 @@ on:
 permissions:
   contents: read
 
+# A newer push cancels a pull request's older run; main and the nightly are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CORE_COMMIT: 13b6ec8e1225
 
