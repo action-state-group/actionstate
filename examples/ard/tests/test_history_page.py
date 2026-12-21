@@ -437,6 +437,19 @@ def test_a_main_page_for_a_seller_says_its_demo_site_and_leaves_sample_rows_with
     assert "counterparty" not in sample  # the viewer refuses it on a sample row
 
 
+def test_a_deal_without_an_amount_draws_without_one_and_the_page_is_still_built():
+    # the shape of Becket's standard_history/6 card from the Scenario B hand run (evidencebook#1629): its seven sample deals
+    # carry no amount, only the deal made in the run does; the own page was refused with 'amount' (a KeyError)
+    bare = {"deal": "02" * 32, "agreed_at": AT.format(2), "role": "bought", "happened": "stamped_by_both", "disputes": [],
+            "returns": [], "rows": [{"owed_by": "holder", "status": "agreed", "value": "met", "kind": "not_stated", "stated_by": "both"},
+                                    {"owed_by": "counterparty", "status": "agreed", "value": "met", "kind": "not_stated",
+                                     "stated_by": "both"}]}
+    got = view([bare, deal(3, role="bought")], sample_before=pages._when(AT.format(3)).timestamp())
+    sample, real = got["rows"][1], got["rows"][0]
+    assert "amount" not in sample and "amount_is_floor" not in sample and sample["sample"] is True
+    assert real["amount"] == {"value": "100", "assetCode": "BTC", "assetScale": 8} and real["amount_is_floor"] is True
+
+
 def test_an_empty_card_sends_no_member_the_viewer_refuses_without_a_row():
     got = pages.history_input([], name="Maya", built_at="2026-11-29T11:00:00Z", witnessed=None,
                               v5={"site": None, "disputes": {"open": 0, "decided": 0}})

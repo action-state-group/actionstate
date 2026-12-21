@@ -366,12 +366,16 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
         opened, last = times.get(d["deal"], (d["agreed_at"], d["agreed_at"]))
         row = {"kind": "deal", "asked": verb, "outcome": _outcome(d.get("rows", []), d.get("role", "")),
                "result": _result(d.get("rows", [])),
-               "amount": dict(d["amount"]), "amount_is_floor": True, "opened_at": opened, "last_at": last,
+               "opened_at": opened, "last_at": last,
                "record": d["deal"][:16],
                # a /5 card also counts a deal no witness has timed (no_witness_time): the card's own anchor is not its witness
                "witness": ({"state": "passed", **witnessed} if witnessed and not d.get("no_witness_time")
                            else {"state": "none"}),
                "both_sides_signed": both, "second_signature": countersign_slot(countersigns.get(d["deal"]))}
+        # A /6 card's sample deals carry no amount (only a deal made in the run does); the view's ``amount`` is optional, so a
+        # deal without one draws without one rather than refusing the page (evidencebook#1629 hand run, Scenario B)
+        if "amount" in d:
+            row["amount"], row["amount_is_floor"] = dict(d["amount"]), True
         details = (sealed or {}).get(d["deal"])
         # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
         # band is for pages other people see (Sherlock2, capsule-viewer#713 step 8, evidencebook-skills#674, #1136).
