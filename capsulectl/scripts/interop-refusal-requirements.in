@@ -1,9 +1,0 @@
-# The Python stack verify_refusal.py runs in, apart from interop-requirements.in: the -00
-# refusal verifier (agent_action_capsule.evidence_request) is agent-action-capsule 0.8.0 and
-# later. scripts/interop-resolved.sh runs the refusal check in its own environment, apart from
-# interop-requirements.in.
-# Locked with hashes, transitively, in interop-refusal-requirements.txt:
-#   uv pip compile scripts/interop-refusal-requirements.in --generate-hashes \
-#     --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -o scripts/interop-refusal-requirements.txt
-agent-action-capsule==0.16.0
-cryptography

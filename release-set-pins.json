@@ -193,10 +193,6 @@
       "reason": "takes every component version from capsulectl/go.mod, which the go.mod pins read"
     },
     {
-      "path": "capsulectl/scripts/interop-resolved.sh",
-      "reason": "records the resolved stack of an interop run in a comment; installs no pinned component"
-    },
-    {
       "path": "capsulectl/scripts/presentation-goldens/build-fixtures.sh",
       "reason": "a test fixture generator, not an install: it builds capsulectl-book from BOOK_REF (main by default) and capsulectl-deal v0.1.4 for its old deals; the core and presentation plugin come from capsulectl/go.mod"
     },
