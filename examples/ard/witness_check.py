@@ -14,7 +14,8 @@ witness's receipt:
    ``delivered``: the witness answered it with a receipt capsulectl checked. Each tick gets the time left as its
    ``--deliver-for`` budget (the default 5 s would end a slower witness's request first), and none starts with under
    :data:`MIN_TRY_S` left.
-3. A refusal (any answered 4xx but 403: capsulectl records a 409 as sent once more and others as "not retried",
+3. A refusal (any answered 4xx but 403: capsulectl records a 409 as sent once more and others as ``permanent``, read from the
+   pending row's ``permanent`` and ``http_status`` fields, never its words;
    capsule-cli ``cli/checkpoint.go``) fails at once; a witness not reached, timing out or answering 403 or 5xx fails once the wait
    is over. Each failure is one plain line; capsulectl's own output goes to a log file, never to the screen.
 
@@ -54,7 +55,6 @@ WITNESS_NAME = "Action State's witness"
 PROFILE = "ard-witness-check"
 #: How long the plugin's ``--version`` may take; the line is printed without it when it does not answer.
 _VERSION_TIMEOUT_S = 10
-_HTTP = re.compile(r"HTTP (\d{3})")
 
 
 @dataclass
@@ -63,9 +63,9 @@ class Result:
     line: str
 
 
-def _status(text: str) -> str:
-    m = _HTTP.search(text or "")
-    return m.group(1) if m else ""
+def _short(version: str) -> str:
+    """``capsulectl-deal v0.1.15`` (what ``--version`` prints) as ``v0.1.15``: the line already says capsulectl-deal."""
+    return version.removeprefix("capsulectl-deal").strip()
 
 
 def classify(tick: dict, version: str = "") -> Result | None:
@@ -76,16 +76,24 @@ def classify(tick: dict, version: str = "") -> Result | None:
     # at once although capsulectl sends it once more a minute later (capsule-cli 052a8a6 ``cli/checkpoint.go``): the
     # probe's log is new, so the witness has no earlier checkpoint of it that the stamp could fail to continue.
     for p in tick.get("pending") or []:
-        text = p.get("text", "")
-        if p.get("reason") == "witness_error" and ("not retried" in text or "(HTTP 409)" in text):
-            if p.get("http_status") == 0:
+        # the row's own fields, not its text: `permanent` (capsulectl never sends it again) and `http_status` (0: no HTTP
+        # answer; evidencebook#1242, capsulectl-deal v0.1.15 on). A witness_error row with no `http_status` is from a
+        # capsulectl-deal that predates the fields: it cannot be told from a 409, so it fails at once rather than pass
+        status = p.get("http_status")
+        known = isinstance(status, int) and not isinstance(status, bool)  # a number, as v0.1.15 on writes it
+        if p.get("reason") == "witness_error" and (p.get("permanent") is True or status == 409 or not known):
+            if not known:  # a capsulectl-deal older than v0.1.15, or a status that is no number: it cannot say what the witness answered
+                # Sherlock's wording (Bots Buzz e3156b6b): before v0.1.16 capsulectl-deal cannot check the public witness's receipts (#2100)
+                return Result(False, f"{WITNESS_NAME} did not complete a test stamp, and this capsulectl-deal" + (f" ({_short(version)})" if version else "")
+                              + " did not say why. Update capsulectl-deal to v0.1.16 or later and run the check again.")
+            if status == 0:
                 # Status 0 is no HTTP answer capsulectl could use: not reached, or a receipt that came back and failed
                 # its check (deal_cadence.go; evidencebook#2100: the public witness signs receipts under COSE alg -19,
                 # which capsulectl-deal before v0.1.16 does not accept: it runs the receipt check, built on checkpointed-local-log go v0.6.0). The witness did not necessarily refuse.
                 return Result(False, f"{WITNESS_NAME} did not complete a test stamp: capsulectl got no answer it could "
                               "use (no HTTP status). The witness's home page may still load, but the demo's records "
                               "would not be time-stamped." + (f" ({version})" if version else ""))
-            code = _status(text)
+            code = status
             return Result(False, f"{WITNESS_NAME} answered but refused a test stamp"
                           + (f" (HTTP {code})" if code else "")
                           + ". Its home page may still load, but the demo's records would not be time-stamped.")
@@ -96,13 +104,15 @@ def classify(tick: dict, version: str = "") -> Result | None:
 
 def last_reason(tick: dict, wait_s: float = WAIT_S) -> str:
     """The plain line for a wait that ended without a stamp taken, from the last tick's pending rows."""
-    reasons = {p.get("reason"): p.get("text", "") for p in tick.get("pending") or []}
+    rows = tick.get("pending") or []
+    reasons = {p.get("reason") for p in rows}
     if "network_consent_needed" in reasons:
         return f"{WITNESS_NAME} could not be reached: check this Mac's network."
     if "witness_timeout" in reasons:
         return f"{WITNESS_NAME} did not answer a test stamp within {round(wait_s)} seconds."
-    for reason, text in reasons.items():
-        if reason in ("witness_error", "refused") and (code := _status(text)):
+    for row in rows:  # every row, not one per reason: a later row of the same reason must not hide an earlier status
+        code = row.get("http_status")
+        if row.get("reason") in ("witness_error", "refused") and isinstance(code, int) and not isinstance(code, bool) and code:
             return f"{WITNESS_NAME} answered a test stamp with an error (HTTP {code})."
     return f"{WITNESS_NAME} took no test stamp."
 

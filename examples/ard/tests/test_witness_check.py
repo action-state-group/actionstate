@@ -64,7 +64,7 @@ def test_taken(witness_on, monkeypatch):
 
 
 REFUSED_409 = {"checkpoint": 7, "delivered": [], "state": "ticked", "pending": [{"checkpoint": 7, "reason": "witness_error",
-    "text": "not delivered: the witness answered with an error (HTTP 409); this delivery is not retried."}]}
+    "http_status": 409, "permanent": True, "text": "not delivered: the witness answered with an error (HTTP 409); this delivery is not retried."}]}
 
 
 def test_classify():
@@ -74,7 +74,8 @@ def test_classify():
     assert "(HTTP 409)" in wc.classify(REFUSED_409).line
     # capsule-cli 052a8a6 sends a refused stamp once more a minute later; on the probe's new log a first 409 already
     # means the witness refuses stamps
-    first_409 = {"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "text": "pending: the witness "
+    first_409 = {"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": 409, "permanent": False,
+                 "text": "pending: the witness "
                  "refused it as not continuing the checkpoint it last accepted (HTTP 409); it is sent once more at a "
                  "later capsulectl run, a minute or more after the refusal."}]}
     assert wc.classify(first_409) == wc.classify(REFUSED_409)
@@ -87,7 +88,32 @@ def test_classify():
     # an earlier checkpoint taken and a later one failing is still a failure, and the line does not claim none was taken
     assert wc.classify({**no_status, "delivered": [2]}) == r
     assert wc.classify({"delivered": [], "pending": [{"reason": "not_attempted", "text": "pending: not sent yet"}]}) is None
-    assert wc.classify({"delivered": [], "pending": [{"reason": "refused", "text": "pending: ... (HTTP 403) ..."}]}) is None
+    assert wc.classify({"delivered": [], "pending": [{"reason": "refused", "http_status": 403, "text": "pending: ... (HTTP 403) ..."}]}) is None
+    # the row's fields decide, never its words (#1788): a row with no `http_status` (a capsulectl-deal older than v0.1.15)
+    # cannot be told from a 409 and fails at once, even beside a delivered checkpoint, whatever its text says
+    old_binary = {"delivered": [4], "pending": [{"checkpoint": 1, "reason": "witness_error", "text": "x"}]}
+    assert not wc.classify(old_binary).ok and "(HTTP" not in wc.classify(old_binary).line
+    assert "did not say why" in wc.classify(old_binary).line and "refused" not in wc.classify(old_binary).line
+    # Sherlock's wording (Bots Buzz e3156b6b), with the version when it is known and without it when it is not
+    assert wc.classify(old_binary).line == ("Action State's witness did not complete a test stamp, and this capsulectl-deal did not say why. "
+                                            "Update capsulectl-deal to v0.1.16 or later and run the check again.")
+    assert wc.classify(old_binary, "capsulectl-deal v0.1.15").line == ("Action State's witness did not complete a test stamp, and this "
+        "capsulectl-deal (v0.1.15) did not say why. Update capsulectl-deal to v0.1.16 or later and run the check again.")
+    # a 5xx answer with the field is not a refusal that fails at once
+    assert wc.classify({"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": 502, "permanent": False, "text": "(HTTP 409)"}]}) is None
+    # a permanent refusal that is not a 409 fails at once and names its status from the field
+    gone = {"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": 422, "permanent": True, "text": "x"}]}
+    assert "(HTTP 422)" in wc.classify(gone).line
+
+
+def test_last_reason_names_the_status_from_the_rows_field_not_its_words():
+    """#1788: the plain line for a wait that ended without a stamp reads ``http_status``, never the row's text."""
+    five_oh_two = {"delivered": [], "pending": [{"reason": "witness_error", "http_status": 502, "text": "x"}]}
+    assert wc.last_reason(five_oh_two) == "Action State's witness answered a test stamp with an error (HTTP 502)."
+    words_only = {"delivered": [], "pending": [{"reason": "witness_error", "text": "answered (HTTP 502)"}]}
+    assert wc.last_reason(words_only) == "Action State's witness took no test stamp."
+    no_answer = {"delivered": [], "pending": [{"reason": "witness_error", "http_status": 0, "text": "x"}]}
+    assert wc.last_reason(no_answer) == "Action State's witness took no test stamp."
 
 
 def _plugin(tmp_path, body):
@@ -108,7 +134,7 @@ def test_a_version_that_cannot_be_read_leaves_the_line_without_it(tmp_path, monk
     monkeypatch.setattr(wc, "_VERSION_TIMEOUT_S", 0.5)  # only the hanging plugin waits
     assert wc._version(_plugin(tmp_path, body)) == ""
     assert wc._version(str(tmp_path / "absent")) == ""
-    line = wc.classify({"delivered": [], "pending": [{"http_status": 0, "reason": "witness_error",
+    line = wc.classify({"delivered": [], "pending": [{"http_status": 0, "permanent": True, "reason": "witness_error",
                                                        "text": "not delivered: the delivery failed; it is not retried."}]}, "").line
     assert line.endswith("would not be time-stamped.")
 
@@ -339,3 +365,20 @@ def test_main_says_one_line(witness_on, monkeypatch, capsys, tmp_path):
     err = capsys.readouterr().err.splitlines()
     assert err[0] == "Action State's witness took no test stamp."
     assert err[1].startswith(f"The details are in {tmp_path}") and err[1].endswith(".log.")
+
+
+@pytest.mark.parametrize("status", [None, "409", True, "HTTP 409\nx"])
+def test_a_status_that_is_no_number_is_read_as_one_the_tool_cannot_tell(status):
+    row = {"checkpoint": 7, "reason": "witness_error", "http_status": status, "text": "not delivered"}
+    r = wc.classify({"delivered": [3], "pending": [row]})
+    assert not r.ok and "did not say why" in r.line and "\n" not in r.line
+
+
+def test_a_permanent_that_is_not_true_does_not_fail_a_row_on_its_own():
+    row = {"checkpoint": 7, "reason": "witness_error", "http_status": 502, "permanent": "false", "text": "not delivered"}
+    assert wc.classify({"delivered": [], "pending": [row]}) is None
+
+
+def test_a_later_row_of_the_same_reason_does_not_hide_an_earlier_status():
+    tick = {"pending": [{"reason": "witness_error", "http_status": 502}, {"reason": "witness_error", "http_status": 0}]}
+    assert "HTTP 502" in wc.last_reason(tick)

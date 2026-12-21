@@ -725,3 +725,23 @@ def test_the_status_path_takes_only_its_own_forms(seller, tmp_path):
     assert seller.http("GET", eh.REQUEST_PATH)[0] == 405 and seller.http("POST", eh.MANIFEST_PATH)[0] == 405
     assert seller.get(eh.STATUS_PATH + "short", key)[0] == 404
     assert seller.get(eh.STATUS_PATH + "A" * 32 + "/x", key)[0] == 405
+
+
+def test_a_409_in_the_pending_rows_status_field_marks_the_agent_refused_never_its_words(capsys):
+    """#1788: ``HostedAgent._watched`` reads the pending row's ``http_status``, not the witness's words in its text."""
+    import server
+    agent = object.__new__(server.HostedAgent)  # as the class default says: built without __init__
+    agent.seller = "alder"
+    row = {"checkpoint": 3, "reason": "witness_error"}
+    watched = agent._watched("tick", lambda **kw: {"pending": [{**row, "http_status": 409, "text": "x"}]})
+    watched()
+    assert agent.refused is True
+    agent.refused = False
+    for pending in ({**row, "http_status": 502, "text": "(HTTP 409)"}, {**row, "reason": "witness_timeout", "text": "x"}):
+        agent._watched("tick", lambda p=pending, **kw: {"pending": [p]})()
+        assert agent.refused is False, pending  # another status (whatever the words), or another reason: no refusal
+    # a witness_error row with no status field is from a capsulectl-deal older than v0.1.15: taken for a 409, so the book
+    # is not committed
+    agent._watched("tick", lambda **kw: {"pending": [{**row, "text": "the witness answered (HTTP 502)"}]})()
+    assert agent.refused is True
+    assert "witness pending: alder: tick: checkpoint 3: witness_error" in capsys.readouterr().out
