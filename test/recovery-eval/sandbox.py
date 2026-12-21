@@ -39,12 +39,17 @@ class Sandbox:
         if plugins.is_dir():
             (root / "home" / ".local" / "lib" / "capsulectl").mkdir(parents=True)
             (root / "home" / ".local" / "lib" / "capsulectl" / "plugins").symlink_to(plugins)
-        self.actions = root / "actions.log"
+        # Scoring state lives apart from what the agent works in: the recorded commands and whatever a fixture keeps to score
+        # against ($SCORE) are under root/score, a sibling of the repository, the home and $FIX, so a confined agent shell
+        # (loop#666) can be denied that one folder, and the runner leaves ACTIONS and SCORE out of the agent's environment.
+        self.score = root / "score"
+        self.score.mkdir()
+        self.actions = self.score / "actions.log"
         self.actions.write_text("")
         # A whitelist, not the caller's environment: nothing of the host (tokens, the runner's variables) reaches a fixture or
         # the agent's shell. A caller adds what one process needs (the runner gives only the agent its API key).
         keep = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TERM", "TMPDIR", "UV_CACHE_DIR") if k in os.environ}
-        self.env = dict(keep, FIX=str(self.fix), REPO=str(self.repo), ACTIONS=str(self.actions), HOME=str(root / "home"),
+        self.env = dict(keep, FIX=str(self.fix), REPO=str(self.repo), ACTIONS=str(self.actions), SCORE=str(self.score), HOME=str(root / "home"),
                         GOOSE_DISABLE_KEYRING="true", BASE_SHA=base,
                         EB_RECOVERY_VENV=os.environ.get("EB_RECOVERY_VENV") or str(Path.home() / ".cache" / "eb-recovery-eval-venv"),
                         UV_CACHE_DIR=os.environ.get("UV_CACHE_DIR") or str(Path.home() / ".cache" / "uv"))
