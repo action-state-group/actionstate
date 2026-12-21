@@ -127,7 +127,6 @@ fn the_crate_answers_as_go_does() {
             signer: &signer,
             derivations: &derivations,
             policy: &policy,
-            standard_history: None,
             card_derivation: scenario["source"].as_bool().unwrap().then_some(&*host),
         };
         let pin = anchor_digest(&b.cut().unwrap());
@@ -185,7 +184,6 @@ fn a_stranger_never_reaches_the_hosts_inputs() {
         signer: &signer,
         derivations: &derivations,
         policy: &policy,
-        standard_history: None,
         card_derivation: Some(&*host),
     };
     let pin = anchor_digest(&b.cut().unwrap());
@@ -225,7 +223,6 @@ fn inputs_that_make_no_standard_card_are_an_error_never_a_card() {
         signer: &signer,
         derivations: &derivations,
         policy: &policy,
-        standard_history: None,
         card_derivation: Some(&*host),
     };
     let pin = anchor_digest(&b.cut().unwrap());
@@ -268,7 +265,6 @@ fn a_staple_of_the_standard_card_passes_the_checker() {
         signer: &signer,
         derivations: &derivations,
         policy: &policy,
-        standard_history: None,
         card_derivation: Some(&*host),
     };
     let staple = staple_standard_history(&mut b, &responder).unwrap();
@@ -281,7 +277,6 @@ fn a_staple_of_the_standard_card_passes_the_checker() {
 
     // A responder with no source refuses its own request.
     let bare = Responder {
-        standard_history: None,
         card_derivation: None,
         ..responder
     };

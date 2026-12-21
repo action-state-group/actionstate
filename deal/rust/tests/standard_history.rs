@@ -329,7 +329,9 @@ fn another_token_is_no_verdict() {
 }
 
 /// Every signed vector the store reads: the entry point gives the store's
-/// result, and for a `/1` or `/3` card that passes, one with the form checked.
+/// result for any other derivation, and for a `/1` or `/3` card the store,
+/// which has no checker of its own, never passes it while the entry point
+/// passes the card with its three property rows.
 #[test]
 fn the_entry_point_agrees_with_the_store_on_the_signed_vectors() {
     for file in [
@@ -345,8 +347,9 @@ fn the_entry_point_agrees_with_the_store_on_the_signed_vectors() {
             let store = evidencebook::staple::check_staple(request, reply, holder);
             let name = format!("{file}: {}", v["name"]);
             if v["members_only"] == true {
-                // The store reads the members only; the value is malformed.
-                assert!(!store.expect(&name).card_form_checked, "{name}");
+                // The value is malformed; the store, with no checker, passes
+                // no such card either.
+                assert_eq!(store, Err(CardCheckError::NoCardChecker), "{name}");
                 assert_eq!(refused(&ours), Some("card_form"), "{name}: {ours:?}");
                 continue;
             }
@@ -356,31 +359,20 @@ fn the_entry_point_agrees_with_the_store_on_the_signed_vectors() {
             let asked: Value = serde_json::from_str(text(&v, "request")).unwrap();
             let token = asked["derivation"].as_str().unwrap_or_default();
             if token != "standard_history/1" && token != "standard_history/3" {
-                match (ours, store) {
-                    (Ok(ours), Ok(store)) => assert_eq!(ours, store, "{name}"),
-                    (Err(CardCheckError::Staple(ours)), Err(store)) => {
-                        assert_eq!(ours, store, "{name}")
-                    }
-                    (ours, store) => panic!("{name}: {ours:?} and {store:?}"),
-                }
+                assert_eq!(ours, store, "{name}");
                 continue;
             }
             match (ours, store) {
-                (Ok(mut ours), Ok(mut store)) => {
-                    // The checker adds the card's form and its rows.
-                    assert!(ours.card_form_checked, "{name}");
+                (Ok(ours), Err(CardCheckError::NoCardChecker)) => {
+                    // The checker adds the card's rows.
                     assert_eq!(ours.properties.len(), 3, "{name}");
-                    ours.card_form_checked = store.card_form_checked;
-                    ours.properties = store.properties.clone();
-                    store.card_form_checked = ours.card_form_checked;
-                    assert_eq!(ours, store, "{name}");
                 }
-                // The store refuses a card that is not the standard card's
-                // members by its own error, the checker by its rows.
-                (Err(CardCheckError::Staple(ours)), Err(store)) => {
+                // The card is refused by its rows, as the store has no checker.
+                (Err(CardCheckError::CardRefused { .. }), Err(CardCheckError::NoCardChecker)) => {}
+                // A staple the store's own checks refuse is refused alike.
+                (Err(CardCheckError::Staple(ours)), Err(CardCheckError::Staple(store))) => {
                     assert_eq!(ours, store, "{name}")
                 }
-                (Err(CardCheckError::CardRefused { .. }), Err(_)) => {}
                 (ours, store) => panic!("{name}: {ours:?} and {store:?}"),
             }
         }
@@ -421,7 +413,7 @@ fn resigned(vector: &Value, card: &[u8]) -> (Vec<u8>, Vec<u8>, String) {
 
 /// The card a signed vector carries, as text.
 fn card_of(vector: &Value) -> String {
-    let checked = evidencebook::staple::check_staple(
+    let checked = check_staple(
         text(vector, "request").as_bytes(),
         text(vector, "reply").as_bytes(),
         text(vector, "holder"),
@@ -447,7 +439,10 @@ fn a_signed_card_with_a_malformed_value_is_refused() {
             let (request, reply, holder) = resigned(vector, card.as_bytes());
             check_staple(&request, &reply, &holder)
         };
-        assert!(check(&card).expect("the card as it was").card_form_checked);
+        assert_eq!(
+            check(&card).expect("the card as it was").properties.len(),
+            3
+        );
         let count = format!(
             r#""class_missing":{{"count":{}"#,
             parsed["class_missing"]["count"]
@@ -531,7 +526,6 @@ fn a_standard_history_staple_needs_the_checker_and_gets_its_rows() {
             v["name"]
         );
         let ok = check_staple_with(request, reply, holder, Some(&card_checker)).unwrap();
-        assert!(ok.card_form_checked);
         let rows: Vec<_> = ok
             .properties
             .iter()
