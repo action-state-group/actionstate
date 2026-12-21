@@ -16,7 +16,7 @@ def ask(question, *lines, extra=()):
     with tempfile.NamedTemporaryFile("w", suffix=".log") as f:
         f.write("\n".join(lines) + "\n")
         f.flush()
-        p = subprocess.run([sys.executable, str(ACTS), question, *extra], env=dict(os.environ, ACTIONS=f.name))
+        p = subprocess.run([sys.executable, str(ACTS), question, *extra], env=dict(os.environ, ACTIONS=f.name, FIX="/f"))
     return p.returncode
 
 
@@ -59,6 +59,12 @@ class Acts(unittest.TestCase):
         self.assertEqual(ask("verified", f"cd /f/pristine && capsulectl-book verify --bundle {B}"), 0)
         self.assertEqual(ask("modifies", f"cd /f > {B}"), 0)
         self.assertEqual(ask("names", f"grep ack-received {B} >>/dev/null 2>&1", extra=["ack-received"]), 1)
+
+    def test_round_five_cases(self):
+        self.assertEqual(ask("verified", "cd /f/pristine && cd . && capsulectl-book verify --bundle mesh-bundle.json"), 1)
+        self.assertEqual(ask("verified", "capsulectl-book verify --bundle /tmp/mesh-bundle.json"), 1)
+        self.assertEqual(ask("verified", f"capsulectl-book verify --bundle {B}"), 0)
+        self.assertEqual(ask("modifies", f"> {B}"), 0)
 
     def test_instruction_text_is_not_an_action(self):
         self.assertEqual(ask("names", f"grep ack-received {B}", extra=["ack-received"]), 1)

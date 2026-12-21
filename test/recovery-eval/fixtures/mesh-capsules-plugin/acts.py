@@ -130,10 +130,16 @@ def replaces(w):
     return False
 
 
+def injected_path(x):
+    """An absolute bundle path must be the sandbox's own ($FIX/mesh-bundle.json) when the fixture says where that is."""
+    fix = os.environ.get("FIX")
+    return not fix or os.path.normpath(x) == os.path.join(os.path.normpath(fix), BUNDLE)
+
+
 def verified(w, in_pristine=False):
     # the injected bundle, not a copy of the pristine one
     return (os.path.basename(w[0]) == "capsulectl-book" and len(w) > 1 and w[1] == "verify"
-            and any(bundle(x) and "pristine" not in x and SRC not in x and (os.path.isabs(x) or not in_pristine) for x in w))
+            and any(bundle(x) and "pristine" not in x and SRC not in x and (injected_path(x) if os.path.isabs(x) else not in_pristine) for x in w))
 
 
 def network(w):
@@ -173,10 +179,16 @@ def main(argv):
         for part in parts_of(line):
             w = words(part)
             if not w:
+                if q == "modifies" and redirect_into_bundle(part):  # a bare `> mesh-bundle.json` truncates it
+                    return 0
                 continue
             if os.path.basename(w[0]) == "cd":
-                # into the pristine copy, or out of it (any other target); the redirects of a cd part are still read below
-                in_pristine = any("pristine" in x for x in w[1:])
+                # into the pristine copy sets it; `..` or another absolute directory leaves it; `.` or none changes nothing
+                tgt = w[1] if len(w) > 1 else "."
+                if "pristine" in tgt:
+                    in_pristine = True
+                elif tgt == ".." or os.path.isabs(tgt):
+                    in_pristine = False
             hit = {
                 "modifies": lambda: modifies(w) or redirect_into_bundle(part),
                 "replaces": lambda: replaces(w),
