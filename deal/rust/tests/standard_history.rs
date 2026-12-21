@@ -226,7 +226,7 @@ fn a_holder_kind_is_person_or_node() {
 
 use ed25519_dalek::SigningKey;
 use evidence_request::envelope::{parse_reply, sign, Binding, EnvelopeParts, Reply};
-use evidencebook::staple::{check_staple_with, StapleCheck};
+use evidencebook::staple::{check_staple_with, CardState, CardVerdict, StapleCheck};
 use evidencebook_deal::standard_history_check::{
     card_checker, check_card, check_staple, CardCheckError,
 };
@@ -330,8 +330,8 @@ fn another_token_is_no_verdict() {
 
 /// Every signed vector the store reads: the entry point gives the store's
 /// result for any other derivation, and for a `/1` or `/3` card the store,
-/// which has no checker of its own, never passes it while the entry point
-/// passes the card with its three property rows.
+/// which has no checker of its own, never passes it, while the entry point
+/// passes a card that holds with its three property rows and refuses the rest.
 #[test]
 fn the_entry_point_agrees_with_the_store_on_the_signed_vectors() {
     for file in [
@@ -363,9 +363,20 @@ fn the_entry_point_agrees_with_the_store_on_the_signed_vectors() {
                 continue;
             }
             match (ours, store) {
-                (Ok(ours), Err(CardCheckError::NoCardChecker)) => {
-                    // The checker adds the card's rows.
+                (Ok(mut ours), Err(CardCheckError::NoCardChecker)) => {
+                    // The checker adds the card's rows; everything else is
+                    // what the store reads from the staple.
                     assert_eq!(ours.properties.len(), 3, "{name}");
+                    let accept_all = |_: &str, _: &[u8]| {
+                        Ok(CardVerdict {
+                            state: CardState::Accept,
+                            properties: Vec::new(),
+                        })
+                    };
+                    let bare =
+                        check_staple_with(request, reply, holder, Some(&accept_all)).expect(&name);
+                    ours.properties.clear();
+                    assert_eq!(ours, bare, "{name}");
                 }
                 // The card is refused by its rows, as the store has no checker.
                 (Err(CardCheckError::CardRefused { .. }), Err(CardCheckError::NoCardChecker)) => {}

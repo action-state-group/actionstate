@@ -150,9 +150,8 @@ pub fn card_checker(token: &str, card: &[u8]) -> Result<CardVerdict, CardChecker
 }
 
 /// [`evidencebook::staple::check_staple_with`] with [`card_checker`]: the
-/// staple check this crate offers a reader. A `standard_history/1` or `/3` (the
-/// tokens the store's `check_staple` accepts)
-/// card that fails a property is refused, and one that passes is returned
+/// staple check this crate offers a reader. A `standard_history/1` or `/3`
+/// card (the tokens the store hands its checker) that fails a property is refused, and one that passes is returned
 /// with its property rows. Every other
 /// derivation's result is the store's, unchanged.
 pub fn check_staple(
