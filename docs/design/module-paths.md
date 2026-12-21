@@ -186,6 +186,8 @@ send store users to `actionstate`. The order therefore is:
    `standardhistory.Deal` keeps resolving. Then `deal/go` takes `agentact`,
    `rowstatus` and the test helper of 6.1; then `report/go` and the plugin modules pin those merged
    commits (`report/go`'s tests, not its launcher, import `agentact`, so the boundary test still holds).
+   (Stages a and b add the packages at their new place and leave the originals, so the root's own
+   packages keep building; the last stage deletes the originals.)
    Finally the three move onto the capsule-evidence store (their imports of
    `github.com/action-state-group/evidencebook` become imports of the store module) and the root module is
    removed (capsule-evidence#537; `adapter` and `cmd/evidencebook` go to capsule-evidence). The path list

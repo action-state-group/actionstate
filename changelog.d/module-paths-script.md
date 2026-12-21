@@ -1,0 +1,1 @@
+- `scripts/rename-module-paths.py` renames every company Go module path to its actionstate path in one rerunnable pass (the launcher module moves from `capsulectl/` to `plugin/go`), and `scripts/check-module-paths.sh` fails on any old path left (evidencebook#1294, design note `docs/design/module-paths.md`).
