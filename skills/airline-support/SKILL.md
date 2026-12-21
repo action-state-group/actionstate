@@ -35,8 +35,9 @@ Run from the repository root, after `pip install -r scripts/skills-requirements.
 | Check both packs against the catalog | `python3 compiler/check_catalog.py` (also recomputes the admission pack's digest) |
 | Judge a day of tau2 cases and write the report | `judge/report.sh --spec packs/airline-support-outcomes/compiled/compiled.json --profile tau2 --date YYYY-MM-DD --out report.html --judge-backend live --judge-cmd CMD --judge-model-id ID`; the judge command and id are in `docs/skills/cli-judge.md`, the other flags in the usage `bash judge/report.sh --help` prints (it exits 2) |
 
-Without `--judge-backend live`, `report.sh` runs a mock judge and its report says no model read the conversation
-(`judge/report.sh:520-526`); never present that run as a judgment.
+With the default Jev judge and no `--judge-backend live`, `report.sh` runs a mock judge and its report says no model read
+the conversation (`judge/report.sh:520-526`); never present that run as a judgment. A CLI judge command refuses a mock
+model id (`judge/judges/cli_judge.py:378-379`), so name the live backend with it.
 
 The demo `examples/tau2-live` judges against the older `packs/tau2-outcomes` copy, not this source (see
 [`tau2-live`](../tau2-live/SKILL.md)).
