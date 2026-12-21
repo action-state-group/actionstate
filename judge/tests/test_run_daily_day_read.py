@@ -90,7 +90,7 @@ class DayRead(unittest.TestCase):
                 skipped = self.daily(f"skip-{day}", day, False)
                 self.assertEqual(skipped, full)
 
-    def days(self, name, first, last, one_process):
+    def days(self, name, first, last, one_process, fail=""):
         """run_daily.main over a copy of the shelf for the days first..last: one `--through` run, or one run per day
         (what report.sh did), stopping at the first that fails. Returns (exit code, stdout, the shelf after, every day's
         run.json, the capsulectl calls)."""
@@ -100,11 +100,11 @@ class DayRead(unittest.TestCase):
         shelf.write_text(json.dumps(self.state))
         out = folder / "runs"
         self.calls.write_text("")
-        env = dict(FAKE_SHELF=str(shelf), FAKE_NOW=f"{NEXT}T01:00:00Z", FAKE_FAIL="", XDG_STATE_HOME=str(folder / "state"))
+        env = dict(FAKE_SHELF=str(shelf), FAKE_NOW=f"{NEXT}T01:00:00Z", FAKE_FAIL=fail, XDG_STATE_HOME=str(folder / "state"))
         base = ["--profile", "p", "--spec", str(SPEC), "--capsulectl", self.ctl(shelf), "--out", str(out),
                 "--judge-cmd", JUDGE, "--judge-model-id", "stub-judge/0"]
-        buffer = io.StringIO()
-        with mock.patch.dict(os.environ, env), contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(io.StringIO()):
+        buffer, errors = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(errors):
             if one_process:
                 code = run_daily.main(base + ["--date", first, "--through", last])
             else:
@@ -114,6 +114,7 @@ class DayRead(unittest.TestCase):
                     day += datetime.timedelta(days=1)
         runs = {p.parent.name: p.read_text().replace(str(out), "OUT") for p in sorted(out.glob("day-*/run.json"))}
         calls = [l for l in self.calls.read_text().splitlines()]
+        self.stderr = errors.getvalue()
         return code, buffer.getvalue().replace(str(out), "OUT"), json.loads(shelf.read_text()), runs, calls
 
     def test_one_process_for_a_range_writes_what_a_process_per_day_wrote(self):
@@ -133,6 +134,31 @@ class DayRead(unittest.TestCase):
         failed = self.days("refused", IMPORTED, NEXT, True)
         self.assertEqual(failed[0], 2)
         self.assertEqual(list(failed[3]), [f"day-{IMPORTED}"])
+
+    def test_a_day_that_fails_stops_the_range_and_is_named(self):
+        # 2026-09-20 reads the book whose conversation was committed that day; its record cannot be read.
+        conv = hashlib.sha256(b"conv-3").hexdigest()
+        code, stdout, _, runs, _ = self.days("failing", "2026-09-19", "2026-09-22", True, fail=f"get:{conv}")
+        self.assertEqual(code, 2)
+        self.assertEqual(list(runs), ["day-2026-09-19"], "the days after the failed one were not run")
+        self.assertIn("get failed", stdout)
+        self.assertIn("2026-09-20", self.stderr)
+        # The same range, a process per day, stops the same way.
+        many = self.days("failing-many", "2026-09-19", "2026-09-22", False, fail=f"get:{conv}")
+        self.assertEqual((many[0], many[1], list(many[3])), (code, stdout, list(runs)))
+
+    def test_the_spec_and_the_pin_are_read_once_for_the_range(self):
+        reads = []
+        real = pathlib.Path.read_text
+        with mock.patch.object(pathlib.Path, "read_text",
+                               lambda self, *a, **k: (reads.append(self) if self == SPEC else None, real(self, *a, **k))[1]):
+            self.days("spec-once", "2026-09-18", "2026-09-21", True)
+        self.assertEqual(len(reads), 1, "a spec changed between two days is not judged under the first day's pin")
+
+    def test_check_shelf_passes_a_period_no_case_falls_in_and_leaves_that_report_to_run_case_set(self):
+        proc, _ = self.check_shelf("", ("2026-01-01", "2026-01-31"))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["cases"], 0)
 
     def test_a_book_whose_conversation_alone_was_committed_on_the_day_still_gets_its_close(self):
         log, shelf, _ = self.daily("conv", CONV_DAY, False)

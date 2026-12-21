@@ -502,9 +502,11 @@ def check_shelf(argv):
             _, shelf = read_shelf(args.capsulectl, args.profile, "all", "none", (args.period_from, args.period_to))
         log["cases"] = len(shelf)
     except EvidenceUnavailable as e:
-        log["evidence_unavailable"] = str(e)
-        print(json.dumps(log, indent=2))
-        return 2
+        if NO_CASE_IN_PERIOD not in str(e):
+            log["evidence_unavailable"] = str(e)
+            print(json.dumps(log, indent=2))
+            return 2
+        log["cases"] = 0
     print(json.dumps(log, indent=2))
     return 0
 
@@ -528,6 +530,9 @@ def close_dir(closes, book_case):
 # capsulectl's refusals of a shelf that does not fit one case set (evidencebook
 # report/go/internal/book/caseset.go): the case bundles together exceed what a reader verifies
 # (tooManyCases), or one case's bundle exceeds what one case_bundle record holds, though headers only.
+# capsulectl's refusal of a period in which no case book's first source row falls: nothing to read there, and
+# judge/run_case_set.py's own read reports it (with the calendar record), as it did before --check-shelf.
+NO_CASE_IN_PERIOD = "no case book's first source row is on"
 SHELF_TOO_LARGE = ("too many cases:", "and one case_bundle record holds at most")
 
 
@@ -616,7 +621,7 @@ def main(argv):
     last = datetime.date.fromisoformat(args.through) if args.through else first
     if last < first:
         ap.error(f"--through {last} is before --date {first}")
-    resolved = {}  # the operator and the judge pin, which no day changes, resolved by the first day's run
+    resolved = {}  # the spec, the operator and the judge pin, which no day changes, resolved by the first day's run
     for offset in range((last - first).days + 1):
         day = first + datetime.timedelta(days=offset)
         code = run_day(args, day, resolved)
@@ -628,13 +633,15 @@ def main(argv):
 
 
 def run_day(args, day, resolved):
-    """One day's run (judge, close, seal), as `run_daily.py --date <day>` ran it alone; `resolved` carries the operator,
+    """One day's run (judge, close, seal), as `run_daily.py --date <day>` ran it alone; `resolved` carries the spec, the operator,
     the pin input and the pin from an earlier day of the same process."""
     # run_case_set imports this module's judging functions, so it is imported here, not at the top.
     from run_case_set import current_reports, judge_case
 
     root = REPO_ROOT
-    spec = json.loads(args.spec.read_text())
+    if "spec" not in resolved:  # read once, with the pin built from it: a pack recompiled between two days is not judged under the first day's pin
+        resolved["spec"] = json.loads(args.spec.read_text())
+    spec = resolved["spec"]
     switches = spec.get("switches") or {}
     out = args.out / f"day-{day}"
     work = out / "work"
@@ -648,7 +655,7 @@ def run_day(args, day, resolved):
     work.mkdir(parents=True, exist_ok=True)
 
     try:
-        if not resolved:
+        if "pin" not in resolved:
             resolved["operator"] = run(ctl, "profile", "show", profile)["Operator"]
             judge_reference_files(spec, root)
             # 1. Resolve the pinned judge before judging anything (once for the process: no day changes it).
