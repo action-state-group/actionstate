@@ -182,7 +182,9 @@ import {
   CORE_COUNTS_ATTRIBUTE,
   CORE_STRIP_ATTRIBUTE,
   coreStripModel,
+  drawStatusLine,
   fillCoreCounts,
+  fillStatusLine,
   type NotMetClaimMark,
   NOT_MET_ROW_ATTRIBUTE,
   renderCoreCounts,
@@ -562,6 +564,7 @@ function renderVerificationBanner(
   trust?: TrustGlyphState,
   drawSeal = true,
   checked?: string,
+  compact = false,
 ): HTMLElement {
   const bar = element("div");
   // A failed bundle's bar is a callout on every page, with or without a
@@ -663,6 +666,25 @@ function renderVerificationBanner(
     line.className = "cv-banner-detail";
     line.dataset.bannerChecked = "";
     root.append(line);
+  }
+  // The Outcomes report's evidence status: one compact line in place of the
+  // full-width banner (#2434). A failed bundle never gets one.
+  if (compact && model.state !== "failed") {
+    const noWitness = model.line === VERIFICATION_BANNER_LINES.noWitness;
+    // "Passed" only where the verification passed: a page that is incomplete for another reason says it, never "Passed".
+    const onlyWitness =
+      noWitness && coverage.uncheckpointed === 0 && model.refusal === undefined;
+    drawStatusLine(bar, {
+      integrity:
+        model.state === "verified" || onlyWitness ? "Passed" : "Incomplete",
+      witness: noWitness
+        ? "Not provided"
+        : model.state === "verified"
+          ? "Checked"
+          : "See details",
+      // The statement the banner made, said once in the detail.
+      sentence: onlyWitness || model.state !== "verified" ? model.line : "",
+    });
   }
   if (model.refusal === undefined) return bar;
   const refusal = element("p", model.refusal);
@@ -7984,6 +8006,12 @@ async function drawVerifiedContext(
               carried: carriedText(strip.result),
             },
           ),
+      // A refused presentation draws the full banner (the frame check failed).
+      refusal === undefined &&
+        strip !== undefined &&
+        receipt === undefined &&
+        isCaseSetWith(strip.result, readCaseDays(options.caseDays)) &&
+        caseCount(strip.result) > 0,
     );
     const L2 = region("L2");
     const core = region("L2-core");
@@ -8848,7 +8876,6 @@ async function drawVerifiedContext(
         ? caseCount(strip!.result)
         : undefined,
       {
-        witnessNotProvided: root.querySelector(".cv-witness-notice") !== null,
         // The Origin label reads the case-set notice's own fields, so the
         // label and the notice's sentence cannot disagree (#2416 B).
         imported: notice?.dataset.imported === "all",
@@ -8858,6 +8885,18 @@ async function drawVerifiedContext(
       },
     );
     annotateTrustRows(root, totals, strip!.words);
+    // The compact evidence-status line (#2434) was drawn with the bar; the
+    // strip's own numbers fill the two items that need them.
+    if (bar.classList.contains("cv-status-line"))
+      fillStatusLine(bar, {
+        failed: totals.failed,
+        summary: `${totals.passed} passed · ${totals.failed} failed · ${totals.notChecked} not checked here`,
+        evaluation: countsNode.dataset["evaluation"] ?? "",
+        openEvidence: () =>
+          openWithAncestors(
+            root.ownerDocument.getElementById(CHECKED_SECTION_ID),
+          ),
+      });
     const days = readCaseDays(options.caseDays);
     if (
       outcomePage &&

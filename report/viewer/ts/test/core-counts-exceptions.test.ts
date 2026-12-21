@@ -7,7 +7,12 @@
 // total, or a pack without the head words, keeps the plain links.
 
 import { describe, expect, it } from "vitest";
-import { fillCoreCounts, renderCoreCounts } from "../src/core-strip.js";
+import {
+  drawStatusLine,
+  fillCoreCounts,
+  fillStatusLine,
+  renderCoreCounts,
+} from "../src/core-strip.js";
 import type { FailedRowLink } from "../src/core-strip.js";
 import type { Words } from "../src/contract-report-wording.js";
 
@@ -105,20 +110,18 @@ describe("the exceptions table", () => {
     document.body.replaceChildren(node);
     fillCoreCounts(node, { passed: 3, failed: 0, notChecked: 0 }, [], 50);
     expect(node.hasAttribute("data-exceptions")).toBe(true);
-    expect(
-      [...node.querySelectorAll(".evidence-status li b")].map(
-        (b) => b.textContent,
-      ),
-    ).toEqual(["Record integrity"]);
+    // The evidence status is the verification bar's compact line now (#2434), not a fold here.
+    expect(node.querySelector(".evidence-status")).toBeNull();
+    expect(node.dataset.evaluation).toBe("");
     expect(node.querySelector(".cv-label")).toBeNull();
     const both = renderCoreCounts(words(PACK));
     document.body.replaceChildren(both);
     fillCoreCounts(both, { passed: 3, failed: 0, notChecked: 0 }, [], 50, {
       judge: "both",
     });
-    expect(both.querySelector(".cv-label")!.textContent).toBe(
-      "Evaluation Mock judge · Stand-in judge",
-    );
+    // The evaluation is the status line's item, not a second label (#2434).
+    expect(both.dataset.evaluation).toBe("Mock judge · Stand-in judge");
+    expect(both.querySelector(".cv-label")).toBeNull();
   });
 
   it("keeps the plain links without a conversation total", () => {
@@ -138,7 +141,7 @@ describe("the exceptions table", () => {
     );
   });
 
-  it("folds record integrity, outside witness and evaluation into one evidence status", () => {
+  it("draws no fold: the counts line goes, the labels stay and the evaluation is handed to the status line (#2434)", () => {
     const node = renderCoreCounts(words(PACK));
     document.body.replaceChildren(node);
     fillCoreCounts(
@@ -148,66 +151,23 @@ describe("the exceptions table", () => {
       50,
       { judge: "mock" },
     );
-    const status = node.querySelector("details.evidence-status")!;
-    expect(status.querySelector("summary")!.textContent).toBe(
-      "Evidence status",
-    );
-    expect(
-      [...status.querySelectorAll("li b")].map((b) => b.textContent),
-    ).toEqual(["Record integrity", "Evaluation"]);
-    expect(status.textContent).toContain(
-      "10 passed · 0 failed · 2 not checked here",
-    );
-    expect(status.textContent).toContain("Mock judge");
-    expect(
-      [...node.querySelectorAll(".cv-label")].map((c) => c.textContent),
-    ).toEqual(["Evaluation Mock judge"]);
-    // The plain counts line is replaced, not drawn twice.
+    expect(node.querySelector(".evidence-status")).toBeNull();
     expect(node.querySelector(".counts-line")).toBeNull();
+    expect(node.dataset.evaluation).toBe("Mock judge");
+    expect(node.querySelector(".cv-label")).toBeNull();
   });
 
-  it("says the witness notice the page itself drew, and keeps the plain line without conversations", () => {
+  it("keeps the origin label from the holder's mark, and the plain counts line without conversations", () => {
     const node = renderCoreCounts(words(PACK));
     document.body.replaceChildren(node);
     fillCoreCounts(node, { passed: 1, failed: 0, notChecked: 0 }, [], 50, {
-      witnessNotProvided: true,
       imported: true,
     });
-    // One word, never the statement's own prose again.
-    expect(node.querySelector(".evidence-status")!.textContent).toContain(
-      "Outside witness Not provided",
-    );
-    expect(node.querySelector(".evidence-status")!.textContent).not.toContain(
-      "vouched",
-    );
-    // The origin label comes from the holder's backfill mark; with no
-    // judged rows there is no evaluation label.
     expect(
       [...node.querySelectorAll(".cv-label")].map((c) => c.textContent),
     ).toEqual(["Origin Imported records (holder's mark)"]);
     const plain = draw(PACK, [row("A", 4)]);
-    expect(plain.querySelector(".evidence-status")).toBeNull();
     expect(plain.querySelector(".counts-line")).not.toBeNull();
-  });
-
-  it("opens the evidence status when a check failed, and keeps it folded otherwise", () => {
-    const failed = renderCoreCounts(words(PACK));
-    document.body.replaceChildren(failed);
-    fillCoreCounts(
-      failed,
-      { passed: 8, failed: 2, notChecked: 0 },
-      [row("A", 4)],
-      50,
-    );
-    const open = failed.querySelector<HTMLDetailsElement>(
-      "details.evidence-status",
-    )!;
-    expect(open.open).toBe(true);
-    expect(open.textContent).toContain("8 passed · 2 failed");
-    const passed = draw(PACK, [row("A", 4)], 50);
-    expect(
-      passed.querySelector<HTMLDetailsElement>("details.evidence-status")!.open,
-    ).toBe(false);
   });
 
   it("draws the data and origin labels only from what the page states", () => {
@@ -236,5 +196,47 @@ describe("the exceptions table", () => {
       "Origin Imported records (holder's mark)",
     ]);
     expect(labels({})).toEqual([]);
+  });
+
+  it("names a placeholder judge on the status line, else links to the Evidence section (#2434)", () => {
+    const draw2 = (
+      evaluation: string,
+    ): { bar: HTMLElement; opened: number } => {
+      document.body.replaceChildren();
+      const bar = document.createElement("div");
+      const pill = document.createElement("span");
+      pill.className = "cv-pill";
+      pill.dataset["verify"] = "incomplete";
+      bar.append(pill);
+      document.body.append(bar);
+      drawStatusLine(bar, {
+        integrity: "Passed",
+        witness: "Checked",
+        sentence: "",
+      });
+      const seen = { bar, opened: 0 };
+      fillStatusLine(bar, {
+        failed: 0,
+        summary: "",
+        evaluation,
+        openEvidence: () => void (seen.opened += 1),
+      });
+      return seen;
+    };
+    const named = draw2("Mock judge");
+    expect(
+      named.bar.querySelector('[data-item="evaluation"]')!.textContent,
+    ).toBe("Evaluation Mock judge");
+    const unnamed = draw2("");
+    const link = unnamed.bar.querySelector<HTMLAnchorElement>(
+      '[data-item="evaluation"] a',
+    )!;
+    expect(link.textContent).toBe("Named under Evidence");
+    expect(link.getAttribute("href")).toBe("#cv-checked");
+    link.click();
+    expect(unnamed.opened).toBe(1);
+    expect(
+      unnamed.bar.querySelector('[data-item="witness"]')!.textContent,
+    ).toBe("Outside witness Checked");
   });
 });

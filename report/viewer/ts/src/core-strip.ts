@@ -225,8 +225,21 @@ export function fillCoreCounts(
     node.querySelector<HTMLElement>(`[data-count="${key}"]`)!.textContent = fmt(
       counts[key],
     );
+  // The judge the page names, never a guess: a placeholder only where the
+  // Result's own pins say every counted verdict is one (`headlinePlaceholder`).
+  const mockWord = node.dataset.mockWord ?? "";
+  const standinWord = node.dataset.standinWord ?? "";
+  const judged =
+    status.judge === "mock"
+      ? mockWord
+      : status.judge === "standin"
+        ? standinWord
+        : status.judge === "both"
+          ? `${mockWord} · ${standinWord}`
+          : "";
+  node.dataset.evaluation = judged;
   if (conversations !== undefined && conversations > 0)
-    drawEvidenceStatus(node, counts, status);
+    drawEvidenceStatus(node, status);
   const label = node.querySelector<HTMLElement>(".counts-notmet")!;
   const list = node.querySelector<HTMLElement>(".counts-failed")!;
   if (failedRows.length === 0) {
@@ -1034,14 +1047,8 @@ ${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip .agg-bu
 ${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
 ${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
 ${S} .cv-trust-glyph,${S} .cv-trust-seal{flex:none;vertical-align:middle}
-${S} .evidence-status{margin:0 0 var(--rpt-gap);font-size:var(--rpt-fs-sm);}
-${S} .evidence-status[data-failed] summary,${S} .evidence-status[data-failed] li:first-child{color:var(--rpt-bad);}
-${S} .evidence-status summary{cursor:pointer;font-weight:600;}
-${S} .evidence-status ul{list-style:none;margin:6px 0 0;padding:0;}
-${S} .evidence-status li{padding:2px 0;}
-${S} .evidence-status li b{display:inline-block;min-width:8.5em;}
 ${S} :is(.cv-shell-bar, .cv-banner-detail)::before{content: none !important; display: none !important;}
-@media print{body:has(.cv-counts[data-exceptions]){zoom: 0.8;}${S}:has(.cv-counts[data-exceptions]) :is(.cv-nav, details.conv, [data-section="rules"], [data-section="lines"], [data-core-strip], .cv-charts, details[data-drill], [data-region="L2"], [data-region="L2-core"], .vs-pick, .vs-convs, .tier-note, .sc-gaps, .aac-banner[data-case-set]){display: none !important;}${S}:has(.cv-counts[data-exceptions]) .evidence-status > ul{display: block !important;}}
+@media print{body:has(.cv-counts[data-exceptions]){zoom: 0.8;}${S}:has(.cv-counts[data-exceptions]) :is(.cv-nav, details.conv, [data-section="rules"], [data-section="lines"], [data-core-strip], .cv-charts, details[data-drill], [data-region="L2"], [data-region="L2-core"], .vs-pick, .vs-convs, .tier-note, .sc-gaps, .aac-banner[data-case-set]){display: none !important;}}
 [data-one-day] .vs-pick label:has(input[value="day"]){display: none;}
 ${S} .cv-convs-fold > summary{cursor:pointer;font-weight:700;font-size:1.1em;margin:0 0 8px;}
 ${S} .cv-nav{display:flex;gap:4px 16px;flex-wrap:wrap;margin:0 0 8px;font-size:var(--rpt-fs-sm);}
@@ -1049,8 +1056,13 @@ ${S} .cv-nav a{font-weight:600;text-decoration:none;}
 ${S} .cv-labels{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;}
 ${S} .cv-label{border:1px solid var(--rpt-line);border-radius:999px;padding:2px 10px;font-size:var(--rpt-fs-xs);}
 ${S} .cv-label small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
-${S}:has(.evidence-status) .cv-shell-bar{padding:6px 12px;gap:2px 10px;font-size:14px;line-height:1.3;}
-${S}:has(.evidence-status) .cv-shell-bar :is(img,svg){max-height:22px;width:auto;}
+${S} .cv-status-line{padding:6px 12px;gap:2px 10px;font-size:14px;line-height:1.3;}
+${S} .cv-status-line :is(img,svg){max-height:22px;width:auto;}
+${S} .cv-status-items{display:inline-flex;flex-wrap:wrap;gap:2px 14px;}
+${S} .cv-status-item[data-failed]{color:var(--rpt-bad);font-weight:600;}
+${S} .cv-status-item small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
+${S} .cv-status-toggle{font:inherit;font-size:var(--rpt-fs-xs);color:inherit;background:none;border:0;padding:2px 4px;text-decoration:underline;cursor:pointer;margin-left:auto;}
+@media print{${S} .cv-status-toggle{display:none;}${S} .cv-status-line ~ :is(.cv-banner-detail, .cv-witness-notice)[hidden]{display:block !important;}}
 ${S} .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
 ${S} .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-xs);}
 ${S} .cv-core-id{margin: 0 0 var(--rpt-gap);}
@@ -1085,8 +1097,6 @@ ${S} .cv-strip .agg-bucket > :not(b):not(.agg-cap){grid-column: 1 / -1; contain:
  */
 /** What the page itself states about its evidence, for the status and labels (#2416 B, C). */
 export interface StatusFacts {
-  /** The page drew its no-witness notice (`.cv-witness-notice`): the row says so in one word, never the notice's prose again. */
-  witnessNotProvided?: boolean | undefined;
   imported?: boolean | undefined;
   importedSome?: boolean | undefined;
   /** The page builder's own statement that the data is a sample (`RenderEvidenceGraphOptions.demo`). */
@@ -1096,12 +1106,6 @@ export interface StatusFacts {
 }
 
 const EVIDENCE_STATUS_WORDS = Object.freeze({
-  title: "Evidence status",
-  integrity: "Record integrity",
-  witness: "Outside witness",
-  evaluation: "Evaluation",
-  notProvided: "Not provided",
-  evaluationLabel: "Evaluation",
   originLabel: "Origin",
   imported: "Imported records (holder's mark)",
   importedSome: "Includes imported records (holder's mark)",
@@ -1109,63 +1113,18 @@ const EVIDENCE_STATUS_WORDS = Object.freeze({
   sample: "Sample data (marked by the publisher)",
 });
 
-function drawEvidenceStatus(
-  node: HTMLElement,
-  counts: {
-    readonly passed: number;
-    readonly failed: number;
-    readonly notChecked: number;
-  },
-  status: StatusFacts,
-): void {
+function drawEvidenceStatus(node: HTMLElement, status: StatusFacts): void {
   const W = EVIDENCE_STATUS_WORDS;
-  // The judge the page names, never a guess: a placeholder only where the
-  // Result's own pins say every counted verdict is one (`headlinePlaceholder`).
-  const mockWord = node.dataset.mockWord ?? "";
-  const standinWord = node.dataset.standinWord ?? "";
-  const judged =
-    status.judge === "mock"
-      ? mockWord
-      : status.judge === "standin"
-        ? standinWord
-        : status.judge === "both"
-          ? `${mockWord} · ${standinWord}`
-          : "";
-  const items: [string, string][] = [
-    [
-      W.integrity,
-      `${fmt(counts.passed)} passed · ${fmt(counts.failed)} failed · ${fmt(counts.notChecked)} not checked here`,
-    ],
-    [W.witness, status.witnessNotProvided === true ? W.notProvided : ""],
-    [W.evaluation, judged],
-  ];
-  const details = document.createElement("details");
-  details.className = "evidence-status";
-  details.dataset.evidenceStatus = "";
-  // A failed check is never behind the fold (#2416 C): the status opens on it.
-  if (counts.failed > 0) {
-    details.open = true;
-    details.dataset.failed = "";
-  }
-  const summary = el("summary", "", W.title);
-  details.append(summary);
-  const list = el("ul", "");
-  for (const [name, said] of items) {
-    if (said === "") continue;
-    const li = el("li", "");
-    li.append(el("b", "", name), ` ${said}`);
-    list.append(li);
-  }
-  details.append(list);
-  node.querySelector(".counts-line")!.replaceWith(details);
-  // Three labels, each its own (#2416 B): the evaluation from the judge the
-  // verdicts name, the origin from the holder's backfill mark. No label is
+  // The evidence status itself is the core's compact line in the verification
+  // bar (`drawStatusLine`, #2434); this strip keeps the labels only.
+  const line = node.querySelector(".counts-line")!;
+  // Two labels, each its own (#2416 B): the data and the origin from the
+  // holder's backfill mark; the evaluation is the status line's item (#2434). No label is
   // drawn for what the bundle does not say; "sample data" has no sealed
   // source, so none is drawn.
   const labels = el("p", "cv-labels");
   const chips: [string, string][] = [
     [W.dataLabel, status.sample === true ? W.sample : ""],
-    [W.evaluationLabel, judged],
     [
       W.originLabel,
       status.imported === true
@@ -1181,5 +1140,154 @@ function drawEvidenceStatus(
     chip.append(el("small", "", name), ` ${said}`);
     labels.append(chip);
   }
-  if (labels.childElementCount > 0) details.before(labels);
+  if (labels.childElementCount > 0) line.before(labels);
+  line.remove();
+}
+
+/** What the compact evidence-status line says, from facts the verification already settled (#2434). */
+export interface StatusLineFacts {
+  /** The record-integrity item: "Passed" only where the verification passed; otherwise a word for what it did say. */
+  readonly integrity: string;
+  /** The outside-witness item: "Not provided" when no witness vouched, else what the page checked. */
+  readonly witness: string;
+  /** The sentence the expanded detail carries first: the trust statement the old banner said, said once. */
+  readonly sentence: string;
+}
+
+const STATUS_LINE_WORDS = Object.freeze({
+  title: "Evidence status",
+  integrity: "Record integrity",
+  witness: "Outside witness",
+  evaluation: "Evaluation",
+  evaluationElsewhere: "Named under Evidence",
+  more: "Details",
+  less: "Hide details",
+});
+
+/** The banner's detail paragraphs that follow the bar: the frame's own list. */
+function detailsOf(bar: HTMLElement): HTMLElement[] {
+  const found: HTMLElement[] = [];
+  let next = bar.nextElementSibling;
+  while (
+    next instanceof HTMLElement &&
+    (next.hasAttribute("data-banner-detail") ||
+      next.hasAttribute("data-witness-notice") ||
+      next.hasAttribute("data-banner-checked"))
+  ) {
+    found.push(next);
+    next = next.nextElementSibling;
+  }
+  return found;
+}
+
+/**
+ * Turn the verification bar into the compact evidence-status line (#2434): one
+ * row of three named items, never folded, with the detail (the sentence naming
+ * a missing witness, the details and the checked line) expanding under it. It
+ * is drawn with the bar, before the frame is measured, so a module cannot hide,
+ * move, rewrite or restyle any part of it; `fillStatusLine` writes the two
+ * items that need the strip's counts, in place, once those are known.
+ */
+export function drawStatusLine(bar: HTMLElement, facts: StatusLineFacts): void {
+  const pill = bar.querySelector<HTMLElement>(".cv-pill[data-verify]");
+  if (pill === null || bar.classList.contains("cv-status-line")) return;
+  const W = STATUS_LINE_WORDS;
+  bar.classList.add("cv-status-line");
+  pill.textContent = W.title;
+  const items = el("span", "cv-status-items");
+  for (const [key, name, said] of [
+    ["integrity", W.integrity, facts.integrity],
+    ["witness", W.witness, facts.witness],
+    ["evaluation", W.evaluation, W.evaluationElsewhere],
+  ] as const) {
+    const item = el("span", "cv-status-item");
+    item.dataset.item = key;
+    item.append(el("small", "", name), " ", el("span", "", said));
+    items.append(" ", item);
+  }
+  pill.after(" ", items);
+  if (facts.sentence !== "") {
+    // The frame holds one details paragraph (`data-banner-detail`) right after the bar: the sentence joins it, or is it.
+    const existing = bar.nextElementSibling;
+    if (existing?.hasAttribute("data-banner-detail") === true) {
+      existing.textContent = `${facts.sentence} ${existing.textContent ?? ""}`;
+    } else {
+      const sentence = el("p", "cv-banner-detail");
+      sentence.dataset.bannerDetail = "";
+      sentence.textContent = facts.sentence;
+      bar.after(sentence);
+    }
+  }
+  const toggle = el("button", "cv-status-toggle", W.more);
+  toggle.setAttribute("type", "button");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    for (const node of detailsOf(bar)) node.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.textContent = open ? W.less : W.more;
+  });
+  items.after(" ", toggle);
+}
+
+/**
+ * The two items the strip's own numbers decide, written into the line
+ * `drawStatusLine` drew: a failed check says so in the integrity item, and the
+ * evaluation names the placeholder judge the verdicts are from, else points
+ * to the Evidence section that names the judge.
+ */
+export function fillStatusLine(
+  bar: HTMLElement,
+  facts: {
+    readonly failed: number;
+    readonly summary: string;
+    readonly evaluation: string;
+    /** Opens the Evidence section, where the judge is named. */
+    readonly openEvidence: () => void;
+  },
+): void {
+  const word = (key: string): HTMLElement | null =>
+    bar.querySelector<HTMLElement>(`[data-item="${key}"] span`);
+  if (facts.failed > 0) {
+    const integrity = word("integrity");
+    if (integrity !== null) {
+      integrity.textContent = facts.summary;
+      integrity.parentElement!.dataset.failed = "";
+    }
+  }
+  // Folding the detail must change nothing about the line itself: a module's stylesheet keyed to the folded state
+  // (a sibling or :has() selector on [hidden]) would otherwise hide it after the frame checks. If the line's look
+  // differs once folded, the detail stays open (#2434).
+  const view = bar.ownerDocument.defaultView;
+  const parts = (): Element[] => [bar, ...bar.querySelectorAll("*")];
+  // Every computed property, not a list of them: the check holds for any property a stylesheet might set.
+  const look = (): string =>
+    parts()
+      .map((node) => {
+        const style = view!.getComputedStyle(node);
+        return Array.from(
+          style,
+          (name) => `${name}:${style.getPropertyValue(name)}`,
+        ).join(";");
+      })
+      .join("|");
+  if (bar.querySelector(".cv-status-toggle") !== null && view !== null) {
+    const details = detailsOf(bar);
+    const before = look();
+    for (const node of details) node.hidden = true;
+    if (look() !== before) {
+      for (const node of details) node.hidden = false;
+      bar.querySelector<HTMLElement>(".cv-status-toggle")!.hidden = true;
+    }
+  }
+  const evaluation = word("evaluation");
+  if (evaluation !== null && facts.evaluation !== "")
+    evaluation.textContent = facts.evaluation;
+  else if (evaluation !== null) {
+    // No placeholder judge to name: the item points to the Evidence section, which names the judge.
+    const link = el("a", "", "Named under Evidence");
+    link.setAttribute("href", "#cv-checked");
+    link.addEventListener("click", () => facts.openEvidence());
+    evaluation.replaceChildren(link);
+  }
 }
