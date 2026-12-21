@@ -3120,7 +3120,6 @@ function buildCardPage(
       el(
         "section",
         { class: "cvh-outcome" },
-        parts.mood !== "" ? sealSvg(parts.mood, 96) : null,
         // The seal's words: shown on a card someone was sent, so a sighted buyer reads "Didn't go as agreed" too, not
         // only the red count (#910); the holder's own card keeps them for screen readers, as its deals page does.
         parts.moodWords !== null
@@ -3138,7 +3137,18 @@ function buildCardPage(
           ? el("p", { class: "cvh-backed" }, parts.backedBy)
           : null,
         parts.badges,
+        // H8 (#2422): the mascot is small and sits below the figures, away from the performance headline, so it cannot
+        // read as the operator vouching for what the card counts.
+        parts.mood !== ""
+          ? el(
+              "div",
+              { class: "cvh-mascot", "data-history": "mascot" },
+              sealSvg(parts.mood, 44),
+            )
+          : null,
       ),
+      // H10 (#2422): the disputes are their own block, so at 1280 px they sit in the second column beside the summary.
+      parts.disputes,
       parts.rows,
       ...(parts.checks !== null
         ? [parts.checks]
@@ -3251,6 +3261,8 @@ interface CardParts {
   readonly mood: string;
   /** The seal's meaning for a reader who cannot see it (null with no seal, or on a failed card, as the owner page's failed branch). */
   readonly moodWords: HistoryElement | string | null;
+  /** The disputes received, a block of its own beside the summary at desktop width (#2422 H10). */
+  readonly disputes: HistoryElement | null;
   /** The v3 Checks card (only when the frame asks for it): the parts it holds are then not drawn on their own. */
   readonly checks: HistoryElement | null;
   /** The "Backed by" label over the stamps (the v3 target). */
@@ -3272,18 +3284,11 @@ function drawCardParts(f: CardFrame): CardParts {
   const { owner, words, name, obj, extras, sample, failed } = f;
   // Whose verifier answered: the reader's own, or somebody else's report.
   const ownRun = owner || f.machine?.readersOwn === true;
-  // V9 (#556): the headline counts real deals only. The sample deals' split is the caller's statement, not the sealed
-  // card's; without it a card that holds sample deals shows no outcome split rather than a mixed one.
+  // #2422 H5 (Sherlock's ruling, option 1): the headline and every metric draw the signed file's own totals, so a
+  // person and an agent reading the download reach the same numbers. The caller's sample count and split are only
+  // labelled (one line, which says the file does not mark which deals they are); nothing is computed with them taken out.
   const sampleN = sample ?? 0;
-  const unsplit = sampleN > 0 && f.sampleSplit === undefined;
-  const real = f.sampleSplit
-    ? {
-        of: obj.outcomes.of - sampleN,
-        held: obj.outcomes.held - f.sampleSplit.held,
-        didNotHold: obj.outcomes.didNotHold - f.sampleSplit.didNotHold,
-        undecided: obj.outcomes.undecided - f.sampleSplit.undecided,
-      }
-    : obj.outcomes;
+  const real = obj.outcomes;
 
   const m = f.machine;
   const mod = f.module;
@@ -3297,21 +3302,14 @@ function drawCardParts(f: CardFrame): CardParts {
   const verdict = m?.verdict;
   const file = m?.file;
   const nameV = name === undefined ? "" : inputText("/holder/name", name);
-  // A count read from the card (less the caller's sample split, where the page states one), with its source.
+  // A count read from the card, with its source.
   const cnt = (
     k: "of" | "held" | "didNotHold" | "undecided",
     n: number,
   ): string => {
     const text = grouped(String(n));
     const ref = obj.refs?.[k];
-    if (ref === undefined) return text;
-    if (f.sampleSplit === undefined)
-      return markedDerived("grouped", [ref], text);
-    const sub =
-      k === "of"
-        ? "input:/sample"
-        : `input:/sample_outcomes/${k === "didNotHold" ? "did_not_hold" : k}`;
-    return markedDerived("grouped_minus", [ref, sub], text);
+    return ref === undefined ? text : markedDerived("grouped", [ref], text);
   };
   const shopV = (k: "shopCount" | "shopOf", n: number): string => {
     const ref = obj.refs?.[k];
@@ -3332,7 +3330,7 @@ function drawCardParts(f: CardFrame): CardParts {
   // /6 card, #1561); the holder's own page says "you" where the shared copy says "the holder", as the shop line does.
   const kindNotes = (): HistoryElement[] => {
     const k = obj.kinds;
-    if (k === undefined || sampleN > 0) return [];
+    if (k === undefined) return [];
     const line = (
       name: string,
       key: string,
@@ -3515,7 +3513,7 @@ function drawCardParts(f: CardFrame): CardParts {
           ),
           // A card someone was sent with no name to give (the sealed card names no one; a name comes only from the reader's own
           // record) says whose key signed it, "Signed by" only where the signature check passed (#707).
-          !owner && name === undefined && signerKey !== ""
+          !owner && signerKey !== ""
             ? el(
                 "span",
                 {
@@ -3526,22 +3524,31 @@ function drawCardParts(f: CardFrame): CardParts {
                     : "cvh-signer",
                   "data-history": "signer",
                 },
-                namesListing
-                  ? say(
-                      "card.module.signer.listed",
-                      {
-                        key: keyV(signerKey),
-                        name: inputText("/holder/listed_name", f.listedName),
-                      },
-                      undefined,
-                      "input:/holder/listed_key",
-                    )
-                  : say(
+                name !== undefined
+                  ? // H6 (#2422): the seller's name beside the key it is bound to, and what is not confirmed: the signed card
+                    // carries no holder name, so the name is this page's own record, never the file's.
+                    say(
                       sig === "pass"
-                        ? "card.module.signer"
-                        : "card.module.signer.named",
-                      { key: keyV(signerKey) },
-                    ),
+                        ? "card.signer.named.pass"
+                        : "card.signer.named",
+                      { key: keyV(signerKey), name: nameV },
+                    )
+                  : namesListing
+                    ? say(
+                        "card.module.signer.listed",
+                        {
+                          key: keyV(signerKey),
+                          name: inputText("/holder/listed_name", f.listedName),
+                        },
+                        undefined,
+                        "input:/holder/listed_key",
+                      )
+                    : say(
+                        sig === "pass"
+                          ? "card.module.signer"
+                          : "card.module.signer.named",
+                        { key: keyV(signerKey) },
+                      ),
               )
             : null,
           // A card someone was sent also wears the round SHARED stamp (#481).
@@ -3552,6 +3559,17 @@ function drawCardParts(f: CardFrame): CardParts {
                 { class: "cvh-shared-stamp", "data-stamp": "shared" },
                 say("card.stamp.shared"),
               ),
+          // H4 (#2422): the one persistent sample label, wherever the page's input marks sample deals.
+          sampleN > 0
+            ? el(
+                "span",
+                {
+                  class: "cvh-shared-stamp cvh-sample-stamp",
+                  "data-stamp": "sample",
+                },
+                say("card.sample.label"),
+              )
+            : null,
           download,
         ),
       );
@@ -3569,7 +3587,6 @@ function drawCardParts(f: CardFrame): CardParts {
       class: "cvh-hero-note",
       "data-history": "disputes-received",
     };
-    if (unsplit) return el("p", attrs, say("card.disputes.sample_unsplit"));
     const num = (k: DisputeOutcome | "of", n: number): string => {
       const ref = obj.refs?.[`dr:${k}`];
       const text = grouped(String(n));
@@ -3591,7 +3608,10 @@ function drawCardParts(f: CardFrame): CardParts {
             ),
           )
           .join(say("card.disputes.sep")) +
-        say("card.disputes.end"),
+        say("card.disputes.end") +
+        // H3 (#2422): the deal counts and the dispute tally are two separate tallies of the file, so a reader is told
+        // how a count of deals that met their terms and a ruling against the holder can both stand.
+        say("card.disputes.separate"),
     );
   };
 
@@ -3599,22 +3619,40 @@ function drawCardParts(f: CardFrame): CardParts {
   // ("didn't go as agreed", "went as agreed": u704, u706, #937); the holder's own card keeps the tiles' "met" and
   // "not met" (#597).
   const oc = real;
-  const counts = unsplit
-    ? say("card.counts.sample_unsplit")
-    : countsParts(
-        oc,
-        owner ? "owner" : "recipient",
-        obj.shopPreauth !== undefined,
-        !owner && !failed,
-      )
-        .map((p) =>
-          say(p.key, {
-            ...(p.n !== undefined && { n: cnt("of", p.n) }),
-            ...(p.k !== undefined && { k: cnt("didNotHold", p.k) }),
-            ...(p.u !== undefined && { u: cnt("undecided", p.u) }),
-          }),
-        )
-        .join("");
+  const counts = headlineParts(
+    oc,
+    owner ? "owner" : "recipient",
+    obj.shopPreauth !== undefined,
+  )
+    .map((p) =>
+      say(p.key, {
+        ...(p.n !== undefined && { n: cnt("of", p.n) }),
+        ...(p.h !== undefined && { h: cnt("held", p.h) }),
+        ...(p.k !== undefined && { k: cnt("didNotHold", p.k) }),
+        ...(p.u !== undefined && { u: cnt("undecided", p.u) }),
+      }),
+    )
+    .join("");
+  // H4 (#2422): sample data is labelled, never subtracted. The count and split come from the page's own input, not from the
+  // signed file, so the line says the file does not mark which deals they are. "N of M" is drawn only where the page gave a
+  // valid split (the count is then substantiated and no more than the file's total); a bare count draws no number.
+  const sampleLine: HistoryElement | null =
+    sampleN === 0
+      ? null
+      : el(
+          "p",
+          { class: "cvh-hero-note cvh-sample-line", "data-history": "sample" },
+          f.sampleSplit !== undefined
+            ? say(sampleN === 1 ? "card.sample.of.one" : "card.sample.of", {
+                n: inputDerived(
+                  "grouped",
+                  ["/sample"],
+                  grouped(String(sampleN)),
+                ),
+                of: cnt("of", obj.outcomes.of),
+              })
+            : say("card.sample.may"),
+        );
   const heroLines: (HistoryElement | null)[] = failed
     ? [
         el(
@@ -3643,9 +3681,8 @@ function drawCardParts(f: CardFrame): CardParts {
             // The markup contract of the page checks (#556): the headline, its outcome in the issue's words, and,
             // only where rows are drawn to hold it against, its count of the rows the card counts (V9).
             "data-headline": "",
-            "data-outcome": unsplit
-              ? "not evaluable"
-              : real.didNotHold > 0
+            "data-outcome":
+              real.didNotHold > 0
                 ? "not met"
                 : real.of > 0 && real.undecided === 0
                   ? "met"
@@ -3671,11 +3708,21 @@ function drawCardParts(f: CardFrame): CardParts {
               ? say("card.reported.unnamed")
               : say("card.reported", { name: nameV }),
         ),
-        disputesLine(),
+        // H2 (#2422): the card carries outcomes and roles as separate totals (standard_history/3 on), so for a card someone
+        // was sent the page says plainly that it cannot tell which outcomes were as seller and which as buyer. The role
+        // by outcome split is agent-action-capsule#505. The holder's own deal rows say each deal's role.
+        owner
+          ? null
+          : el(
+              "p",
+              { class: "cvh-hero-note", "data-history": "roles-unsplit" },
+              say("card.roles.unsplit"),
+            ),
+        sampleLine,
         // Under /5 (SH 14, Sherlock2 ops ed8b6bbf): the card's count of shop purchases beside the outcomes, shown at 0 too.
         // Hidden whenever the page sets sample deals apart: the figure is the whole card's, and says nothing of how many
         // of the samples were shop purchases, so it would sit beside a headline count of other deals.
-        obj.shopPreauth === undefined || sampleN > 0
+        obj.shopPreauth === undefined
           ? null
           : el(
               "p",
@@ -3808,9 +3855,8 @@ function drawCardParts(f: CardFrame): CardParts {
               ),
             ],
           },
-      as_offered: unsplit
-        ? { state: "neutral", text: [say("card.trust.as_offered.sample")] }
-        : oc2.didNotHold > 0
+      as_offered:
+        oc2.didNotHold > 0
           ? {
               state: "not_met",
               // The count of deals that didn't hold, in Steven's phrase (u711, #913).
@@ -3901,7 +3947,7 @@ function drawCardParts(f: CardFrame): CardParts {
           // The headline already says how many deals did not go as agreed ("5 not met", "5 didn't go as agreed"): the as-offered
           // warning would say the same count a second time (hand run 0.36.0, F4). It stays where the headline cannot say it
           // (the sample deals are not split out).
-          if (q === "as_offered" && !unsplit && real.didNotHold > 0) return [];
+          if (q === "as_offered" && real.didNotHold > 0) return [];
           // A not-met answer is words alone (only the met answer carries a time).
           if (!a.text.every((t) => typeof t === "string"))
             throw new Error(`history-view: ${q} not_met holds a node`);
@@ -3929,44 +3975,25 @@ function drawCardParts(f: CardFrame): CardParts {
       : el(
           "ul",
           { class: "cvh-tiles", "data-history": "tiles" },
-          ...(unsplit
-            ? []
-            : (
-                [
-                  ["counted", "of", real.of],
-                  ["held", "held", real.held],
-                  ["did_not_hold", "didNotHold", real.didNotHold],
-                  ["undecided", "undecided", real.undecided],
-                ] as const
-              ).map(([k, c, n]) =>
-                tile(
-                  k,
-                  cnt(c, n),
-                  // "1 Deal counted", never "1 Deals counted" (#911); the other tiles name an outcome, not a noun.
-                  say(
-                    k === "counted" && n === 1
-                      ? "card.tile.counted.one"
-                      : `card.tile.${k}`,
-                  ),
-                ),
-              )),
-          sampleN > 0
-            ? tile(
-                "sample",
-                inputDerived("grouped", ["/sample"], grouped(String(sampleN))),
-                // #901 (Sherlock2, u705): "not counted above" only where counts are shown above.
-                plural(
-                  unsplit ? "card.tile.sample.unsplit" : "card.tile.sample",
-                  sampleN,
-                  {},
-                  inputDerived(
-                    "grouped",
-                    ["/sample"],
-                    grouped(String(sampleN)),
-                  ),
-                ),
-              )
-            : null,
+          ...(
+            [
+              ["counted", "of", real.of],
+              ["held", "held", real.held],
+              ["did_not_hold", "didNotHold", real.didNotHold],
+              ["undecided", "undecided", real.undecided],
+            ] as const
+          ).map(([k, c, n]) =>
+            tile(
+              k,
+              cnt(c, n),
+              // "1 Deal counted", never "1 Deals counted" (#911); the other tiles name an outcome, not a noun.
+              say(
+                k === "counted" && n === 1
+                  ? "card.tile.counted.one"
+                  : `card.tile.${k}`,
+              ),
+            ),
+          ),
         );
   // The three badges (#556 H1) and their trust rows come from this one list (V6), so a badge cannot say what its
   // row does not. A card page checks none of them itself: capsulectl verify did, so a badge it passed reads
@@ -5144,7 +5171,7 @@ function drawCardParts(f: CardFrame): CardParts {
   // the earlier no-seal answer (Q3, Sherlock2's PM answer; docs/design/history-view.md, Their History).
   const mood = failed
     ? "not_as_agreed"
-    : unsplit || real.of === 0
+    : real.of === 0
       ? ""
       : real.didNotHold > 0
         ? "not_as_agreed"
@@ -5164,7 +5191,21 @@ function drawCardParts(f: CardFrame): CardParts {
     technical,
     footer,
     mood,
-    moodWords: mood !== "" && !failed ? say(`deals.seal.${mood}`) : null,
+    // H1 (#2422): a sweeping "Every deal went as agreed" is not said over a thin counted history.
+    disputes: ((): HistoryElement | null => {
+      const line = failed ? null : disputesLine();
+      return line === null
+        ? null
+        : el("section", { class: "cvh-disputes" }, line);
+    })(),
+    moodWords:
+      mood !== "" && !failed
+        ? say(
+            mood === "done" && real.of < THIN_HISTORY
+              ? "card.seal.done.limited"
+              : `deals.seal.${mood}`,
+          )
+        : null,
     checks,
     backedBy: say("deals.backed"),
   };
@@ -5544,6 +5585,7 @@ export function historyModuleCardParts(mc: ModuleCard): {
       "L0",
       header,
       parts.hero,
+      parts.disputes,
       parts.rows,
       mc.dealsUnreadable && !failed
         ? el(
@@ -5699,14 +5741,55 @@ function witnessSlot(
 interface CountsPart {
   readonly key: string;
   readonly n?: number;
+  readonly h?: number;
   readonly k?: number;
   readonly u?: number;
 }
 
+/** Below this many counted deals the card's headline says "Limited history" (#2422 H1; the threshold is the viewer's, not the file's). */
+const THIN_HISTORY = 10;
+
+/**
+ * The card page's headline (#2422 H1): the numerator and the denominator, "1 of 11 counted deals met its terms", then the
+ * deals that did not hold and the ones not final yet, and "Limited history" where the counted history is thin. Never a
+ * sweeping line over a few deals. The text a host prints (historyCountsLine) keeps countsParts.
+ */
+function headlineParts(
+  c: {
+    readonly of: number;
+    readonly held: number;
+    readonly didNotHold: number;
+    readonly undecided: number;
+  },
+  reader: "owner" | "recipient",
+  windowed: boolean,
+): CountsPart[] {
+  if (c.of === 0)
+    return [{ key: windowed ? "card.counts.none.v5" : "card.counts.none" }];
+  const owner = reader === "owner";
+  return [
+    {
+      key: `card.headline${windowed ? ".v5" : ""}.${c.of === 1 ? "one" : "other"}`,
+      n: c.of,
+      h: c.held,
+    },
+    ...(c.didNotHold > 0
+      ? [
+          {
+            key: owner ? "card.counts.didnt" : "card.counts.didnt.theirs",
+            k: c.didNotHold,
+          },
+        ]
+      : []),
+    ...(c.undecided > 0 ? [{ key: "card.counts.open", u: c.undecided }] : []),
+    { key: c.of < THIN_HISTORY ? "card.headline.limited" : "card.counts.end" },
+  ];
+}
+
 /**
  * The pieces of the counts line, selected by who reads the card: the holder's own card says "met" and "not met"
- * (#597), a card someone was sent says Steven's "didn't go as agreed" (u704, u706, #937). The card page and a host
- * that prints the line (historyCountsLine) both come from here, so they cannot drift (capsule-viewer#845).
+ * (#597), a card someone was sent says Steven's "didn't go as agreed" (u704, u706, #937). A host that prints the line
+ * (historyCountsLine) comes from here; the card page's headline is headlineParts (#2422 H1).
  */
 function countsParts(
   c: {
@@ -5716,9 +5799,6 @@ function countsParts(
   },
   reader: "owner" | "recipient",
   windowed: boolean,
-  // The card's heading (deals.seal.*) already says "Didn't go as agreed" or "Every deal went as agreed": the line then
-  // leaves its tail out where the heading says the same (Sherlock2, #1488 V6, ops u389).
-  headingShown = false,
 ): CountsPart[] {
   const owner = reader === "owner";
   if (c.of === 0)
@@ -5727,12 +5807,6 @@ function countsParts(
     key: `${windowed ? "card.counts.v5" : "card.counts"}.${c.of === 1 ? "one" : "other"}`,
     n: c.of,
   };
-  if (
-    headingShown &&
-    c.undecided === 0 &&
-    (c.didNotHold === 0 || (c.of === 1 && c.didNotHold === 1))
-  )
-    return [head, { key: "card.counts.end" }];
   if (c.didNotHold === 0 && c.undecided === 0)
     return [
       head,
@@ -9205,7 +9279,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-card .cvh-hero-line{font-size:1.5rem;line-height:1.25}.cvh-card .cvh-row{border-radius:var(--cv-radius-card)}.cvh-card .cvh-row[data-deal-state=not_as_agreed]{border-color:var(--cv-color-negative-fg);border-width:2px}
 .cvh-hero:has(>.cvh-hero-text){display:flex;gap:12px;align-items:center}.cvh-hero-text{display:grid;gap:4px}.cvh-pills{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}.cvh-pill{border:1px solid var(--cvh-line);border-radius:999px;padding:2px 10px;font-size:0.8125rem}.cvh-pill[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}.cvh-trust-rows{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:4px}.cvh-closing{margin:0;color:var(--cvh-slate);font-size:0.875rem}.cvh-trust-block{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px}
 .cvh-asof{grid-column:1/-1;margin:0;color:var(--cvh-slate);font-size:0.875rem}
-.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvh-tile{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:1.5rem;font-weight:700}.cvh-tile-label{font-size:0.8125rem;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
+.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvh-tile{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:1.5rem;font-weight:700}.cvh-tile-label{font-size:0.8125rem;color:var(--cvh-slate)}
 .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:0.8125rem}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
 .cvh-trust-line{display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:0.875rem;color:var(--cvh-slate)}.cvh-trust-glyph{flex:none}.cvh-deal-when .cvh-trust-glyph{margin-right:6px;vertical-align:middle}.cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:1.0625rem}
 .cvh-panel p{margin:0 0 8px}.cvh-panel ul{margin:0;padding-left:18px}.cvh-proof-list{list-style:none;padding:0!important;display:grid;gap:8px}
@@ -9244,7 +9318,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 /* The v3 Checks card (#713 step 8b): one card holding a neutral strip, one legend line, plain rows with the mark on the left and the count on the right, the closing paragraph and Technical details as a chevron row. */
 :is([data-layout=deals],[data-layout=card]) .cvh-trust-block{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card);padding:18px 16px 6px}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block>h2{margin:0 0 12px;font-size:1.125rem}.cvh-tally.cvh-ran{list-style:none;display:flex;flex-wrap:wrap;gap:0 6px}.cvh-tally.cvh-ran .cvh-pill{border:0;padding:0;font-size:inherit;color:inherit}.cvh-fact{margin:0 0 8px;font-size:0.8125rem;color:var(--cvh-slate)}.cvh-ran{margin:0 0 8px;border:1.5px solid var(--cv-color-text);border-radius:var(--cv-radius-pill);padding:8px 16px;font-weight:600;font-size:0.875rem;background:var(--cv-color-surface)}.cvh-legend{margin:0 0 4px;font:0.75rem ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cvh-slate)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows{gap:0;margin:0}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;column-gap:10px;align-items:baseline;padding:12px 0;border-top:1px solid var(--cvh-line)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li::before{grid-column:1;grid-row:1/span 3;font-size:0.875rem;color:var(--cvh-slate);content:"\\25CB";content:"\\25CB" / ""}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-fact=none]::before{content:"";content:"" / ""}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=passed]::before{content:"\\2713";content:"\\2713" / "";color:var(--cv-color-positive-fg)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=reported]::before{content:"\\25D0";content:"\\25D0" / "";color:var(--cv-color-text)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=failed]::before{content:"\\2717";content:"\\2717" / "";color:var(--cv-color-negative-fg)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-title{grid-column:2;font-weight:600}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;text-align:right;font:0.75rem ui-monospace,SFMono-Regular,Menlo,monospace;max-width:16rem}@media (max-width:480px){:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left;max-width:none}}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block .cvh-closing{border-top:1px solid var(--cvh-line);padding:12px 0;font-size:0.8125rem}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block .cvh-records{margin:0;border-top:1px solid var(--cvh-line);padding:12px 0}
 /* The card page (#713 step 8b): the outcome as 8a's centred card; the SHARED mark a small chip beside the tag; Download a text link; the sample count one quiet line. */
-.cv-history[data-layout=card] .cvh-main{display:grid;gap:12px;min-width:0}.cvh-checks .cvh-trust-block,.cvh-checks .cvh-callout{border:0;border-top:1px solid var(--cvh-line);border-radius:0;box-shadow:none;background:transparent;padding:12px 0;margin:0}.cvh-checks .cvh-trust-block>h2{display:none}.cvh-checks .cvh-callout>h2{font-size:0.875rem;margin:0 0 4px}.cvh-checks .cvh-callout ul{margin:0;padding-left:18px;font-size:0.8125rem;color:var(--cvh-slate)}.cvh-checks .cvh-technical{border-top:1px solid var(--cvh-line);padding:12px 0;margin:0}.cv-history[data-layout=card] .cvh-outcome{display:grid;gap:12px;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:20px 16px}.cv-history[data-layout=card] .cvh-outcome>.cvh-seal-art{width:96px;height:96px;justify-self:center}.cv-history[data-layout=card] .cvh-outcome>.cvh-hero{border:0;box-shadow:none;background:transparent;padding:0;margin:0;display:grid;justify-items:center;text-align:center}.cv-history[data-layout=card] .cvh-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 0}@media (min-width:560px){.cv-history[data-layout=card] .cvh-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=card] .cvh-header .cvh-tags{margin:0;justify-content:flex-end}}.cv-history[data-layout=card] .cvh-shared-stamp{width:auto;height:auto;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-pill);padding:2px 10px;font-size:0.6875rem;letter-spacing:.12em;transform:none;box-shadow:none}.cv-history[data-layout=card] .cvh-button{background:none;border:0;padding:0;color:var(--cv-color-link);text-decoration:underline;font-size:0.8125rem;font-weight:400}.cv-history[data-layout=card] .cvh-stamp-name::after{content:none}.cv-history[data-layout=card] .cvh-outcome .cvh-tiles{gap:1px;background:var(--cvh-line)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile{background:var(--cv-color-surface)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile+.cvh-tile{border-left:0}.cv-history[data-layout=card] .cvh-tile[data-tile=sample]{grid-column:1/-1;border:0;border-radius:0;background:var(--cv-color-surface);padding:10px 14px 12px;color:var(--cvh-slate)}
+.cv-history[data-layout=card] .cvh-main{display:grid;gap:12px;min-width:0}.cvh-checks .cvh-trust-block,.cvh-checks .cvh-callout{border:0;border-top:1px solid var(--cvh-line);border-radius:0;box-shadow:none;background:transparent;padding:12px 0;margin:0}.cvh-checks .cvh-trust-block>h2{display:none}.cvh-checks .cvh-callout>h2{font-size:0.875rem;margin:0 0 4px}.cvh-checks .cvh-callout ul{margin:0;padding-left:18px;font-size:0.8125rem;color:var(--cvh-slate)}.cvh-checks .cvh-technical{border-top:1px solid var(--cvh-line);padding:12px 0;margin:0}.cv-history[data-layout=card] .cvh-outcome{display:grid;gap:12px;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:20px 16px}.cv-history[data-layout=card] .cvh-outcome>.cvh-hero{border:0;box-shadow:none;background:transparent;padding:0;margin:0;display:grid;justify-items:center;text-align:center}.cv-history[data-layout=card] .cvh-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 0}@media (min-width:560px){.cv-history[data-layout=card] .cvh-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=card] .cvh-header .cvh-tags{margin:0;justify-content:flex-end}}.cv-history[data-layout=card] .cvh-shared-stamp{width:auto;height:auto;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-pill);padding:2px 10px;font-size:0.6875rem;letter-spacing:.12em;transform:none;box-shadow:none}.cv-history[data-layout=card] .cvh-button{background:none;border:0;padding:0;color:var(--cv-color-link);text-decoration:underline;font-size:0.8125rem;font-weight:400}.cv-history[data-layout=card] .cvh-stamp-name::after{content:none}.cv-history[data-layout=card] .cvh-outcome .cvh-tiles{gap:1px;background:var(--cvh-line)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile{background:var(--cv-color-surface)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile+.cvh-tile{border-left:0}
 .cvh-header-side{display:block;text-align:left;color:var(--cvh-slate);font-size:0.8125rem}.cvh-header-side p{display:inline;margin:0}.cvh-header-side .cvh-badge+.cvh-asof::before{content:" · "}.cvh-header-side .cvh-badge{border:0;background:none;padding:0;border-radius:0;font-size:0.8125rem;font-weight:400;color:var(--cvh-slate)}
 .cvh-outcome{text-align:center;justify-items:center}.cvh-outcome .cvh-hero{flex-direction:column;text-align:center}.cvh-outcome .cvh-hero-text{justify-items:center}.cvh-outcome .cvh-seal-art{width:96px;height:96px}.cvh-outcome .cvh-tiles{width:100%;text-align:left}
 .cvh-outcome .cvh-tiles{gap:0;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);overflow:hidden}.cvh-outcome .cvh-tile{border:0;border-radius:0;background:transparent;box-shadow:none;padding:12px 14px}.cvh-outcome .cvh-tile+.cvh-tile{border-left:1px solid var(--cvh-line)}
@@ -9310,7 +9384,8 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-tile-line{margin:0;font-size:0.8125rem;line-height:1.5;color:var(--cvh-slate);text-align:center}
 .cvh-tile-lines{display:contents}
 .cvh-stamp-legend{margin:0;font-size:0.75rem;color:var(--cvh-slate);text-align:center}
-@media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
+@media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}.cvh-mascot{display:flex;justify-content:center;opacity:.9}.cvh-disputes{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px 16px;text-align:center}.cvh-disputes .cvh-hero-note{margin:0}.cv-history[data-layout=card] .cvh-mascot .cvh-seal-art{width:44px;height:44px}
+@media (min-width:960px){.cv-history[data-layout=card]{grid-template-columns:minmax(0,1080px)}.cv-history[data-layout=card] .cvh-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;column-gap:16px}.cv-history[data-layout=card] .cvh-main>.cvh-outcome{grid-column:1;grid-row:1/span 2}.cv-history[data-layout=card] .cvh-main>:not(.cvh-outcome):not(.cvh-rows-block){grid-column:2}.cv-history[data-layout=card] .cvh-main>.cvh-rows-block{grid-column:1/-1;grid-row:3}}
 `;
 
 /** A whole static page (no script) holding the History view; throws HistoryViewRefused. */

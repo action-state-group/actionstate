@@ -353,7 +353,7 @@ describe("the page it draws", () => {
     const page = draw(model);
     expect(
       page.L0.querySelector('[data-history="top-line"]')?.textContent,
-    ).toMatch(/^\d+ deals?/u);
+    ).toMatch(/^\d+ of \d+ counted deals? met /u);
     expect(page.L0.querySelectorAll('[data-history="row"]').length).toBe(
       model.deals!.length,
     );
@@ -565,7 +565,7 @@ describe("Codex round 1 (#478): the signature claim, accepted entries, sources a
     const page = draw(model);
     expect(
       page.L0.querySelector('[data-history="top-line"]')?.textContent,
-    ).toMatch(/^\d+ deals?/u);
+    ).toMatch(/^\d+ of \d+ counted deals? met /u);
     expect(page.L0.querySelectorAll('[data-history="row"]')).toHaveLength(
       deals.length,
     );

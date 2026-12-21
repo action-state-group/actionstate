@@ -204,12 +204,12 @@ describe("a /6 card on the shaped-input page", () => {
     ).toBe(LINES["returns"]);
   });
 
-  it("hides the by-kind lines beside sample deals, as the shop line is", () => {
+  it("draws the by-kind lines beside sample deals: they are the file's figures and samples are only labelled (#2422 H4)", () => {
     const input = structuredClone(CASES["card-theirs-v6"]!);
     input.sample = 3;
     const div = document.createElement("div");
     expect(renderHistoryView(input, div)).toBe(true);
-    expect(div.querySelector('[data-history^="kind-"]')).toBeNull();
+    expect(div.querySelector('[data-history^="kind-"]')).not.toBeNull();
   });
 
   it("a /5 or earlier card draws no by-kind line", () => {

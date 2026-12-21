@@ -177,28 +177,32 @@ describe("a listing's name heads a received card, and nothing else (#923)", () =
   });
 });
 
-describe("the sample tile points at counts above only where they are shown (#901)", () => {
-  const tile = (input: Json): string =>
-    draw(input).querySelector('[data-tile="sample"]')?.textContent ?? "";
+describe("the sample line is a label, never a subtraction (#2422 H4, Sherlock's ruling on H5)", () => {
+  const line = (input: Json): string =>
+    draw(input).querySelector('[data-history="sample"]')?.textContent ?? "";
 
-  it("with no outcome counts shown: '10 Sample deals' and '1 Sample deal'", () => {
+  it("with only a count, the line says the history may include sample data and draws no number", () => {
     const unsplit = vector("card-theirs-sample-unsplit");
-    expect(draw(unsplit).textContent).toContain(
-      "Outcome counts not shown: this history includes sample deals.",
+    expect(line(unsplit)).toBe(
+      "This history may include sample data. The signed file does not mark which deals.",
     );
-    expect(tile(unsplit)).toBe("10Sample deals");
-    expect(tile({ ...unsplit, sample: 1 })).toBe("1Sample deal");
+    expect(draw(unsplit).querySelector('[data-tile="sample"]')).toBeNull();
+    expect(line({ ...unsplit, sample: 1 })).toBe(line(unsplit));
   });
 
-  it("with outcome counts shown, the tile keeps 'not counted above'", () => {
+  it("with a split, the line says how many of the file's deals are sample data, and the file does not mark which", () => {
     const split = vector("card-theirs");
-    expect(tile(split)).toBe("10Sample deals, not counted above");
+    expect(line(split)).toBe(
+      "10 of these 11 deals are sample data. The signed file does not mark which.",
+    );
     expect(
-      tile({
+      line({
         ...split,
         sample: 1,
         sample_outcomes: { held: 0, did_not_hold: 1, undecided: 0 },
       }),
-    ).toBe("1Sample deal, not counted above");
+    ).toBe(
+      "1 of these 11 deals is sample data. The signed file does not mark which.",
+    );
   });
 });
