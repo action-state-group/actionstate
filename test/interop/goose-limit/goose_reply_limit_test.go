@@ -1,4 +1,4 @@
-package evidencebook_test
+package gooselimit_test
 
 import (
 	"math/big"
@@ -10,13 +10,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 // The Goose mailbox keeps a Python copy of MaxReplyBytes. The check lives here,
-// not in the Goose job, so a go.mod bump that moves the limit runs it too.
+// not in the Goose job, so a go.mod bump that moves the limit runs it too (this
+// module's go.mod and go.sum are in the goose job's path filter).
 func TestGooseMailboxReplyLimit(t *testing.T) {
-	text, err := os.ReadFile("python/examples/goose/nostr_mailbox.py")
+	text, err := os.ReadFile("../../../python/examples/goose/nostr_mailbox.py")
 	require.NoError(t, err)
 	m := regexp.MustCompile(`(?m)^MAX_REPLY_BYTES = (\d+) << (\d+)$`).FindSubmatch(text)
 	require.NotNil(t, m, "nostr_mailbox.py no longer defines MAX_REPLY_BYTES as N << M")

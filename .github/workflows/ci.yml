@@ -47,7 +47,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Changes
         id: changes
@@ -80,7 +80,7 @@ jobs:
             aac=true
           fi
           goose=false
-          if matched -E '^(python/examples/goose/|test/interop/goose-capsule/|\.github/workflows/ci\.yml$)'; then
+          if matched -E '^(python/examples/goose/|test/interop/(goose-capsule/|go\.(mod|sum)$)|\.github/workflows/ci\.yml$)'; then
             goose=true
           fi
           # A checked assignment, not a pipeline: a script error fails this job.
@@ -117,7 +117,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Tests
         run: bash .github/scripts/ci-scripts_test.sh
@@ -134,22 +134,26 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Check formatting and module files
+        working-directory: test/interop
         run: |
           test -z "$(gofmt -l .)"
           go mod tidy
           git diff --exit-code -- go.mod go.sum
       - name: Vet
+        working-directory: test/interop
         run: go vet ./...
-      # The root package carries no engine and no deal profile
-      # (evidencebook#1282): they are agentact's and dealprofile's.
-      - name: The root package imports no capsule-engine or deal package
+      # The interop module holds the programs and checks that read other trees; it
+      # requires the store, the engine-free libraries and nothing of the company
+      # (evidencebook#1282): no capsule-engine or deal package in its build.
+      - name: The interop module imports no capsule-engine or deal package
+        working-directory: test/interop
         run: |
-          deps=$(go list -deps .)
+          deps=$(go list -deps ./...)
           if printf '%s\n' "$deps" | grep -E '^github.com/action-state-group/(capsule-engine/|evidencebook/(deal|dealprofile|report)(/|$))'; then
-            echo "::error::the root package imports a capsule-engine or deal package"; exit 1
+            echo "::error::the interop module imports a capsule-engine or deal package"; exit 1
           fi
 
   unit:
@@ -164,7 +168,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Test
         # On a pull request the Race tests job runs the same tests, with the
@@ -176,6 +180,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           RACE_PACKAGES: ${{ needs.changes.outputs.race }}
         run: |
+          cd test/interop
           if [[ "$EVENT" != pull_request ]]; then go test ./...; exit; fi
           read -r -a planned <<<"$RACE_PACKAGES"
           raced=""
@@ -198,7 +203,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Race test
         # From a queue, one process per CPU (GOMAXPROCS when a local gate sets
@@ -209,7 +214,8 @@ jobs:
           RACE_PACKAGES: ${{ needs.changes.outputs.race }}
         run: |
           read -r -a packages <<<"$RACE_PACKAGES"
-          bash .github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race \
+          cd test/interop
+          bash ../../.github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race \
             --jobs "${GOMAXPROCS:-$(getconf _NPROCESSORS_ONLN)}" -- "${packages[@]}"
 
   verifier-pack:
@@ -224,7 +230,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       # The script downloads the page's inputs from their public URLs and runs
       # this checkout's responder, so a change that breaks a command or a
@@ -267,7 +273,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -328,8 +334,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: evidencebook/go.mod
-          cache-dependency-path: evidencebook/go.sum
+          go-version-file: evidencebook/test/interop/go.mod
+          cache-dependency-path: evidencebook/test/interop/go.sum
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -341,7 +347,7 @@ jobs:
         run: |
           interop_dir=$(mktemp -d)
           trap 'rm -rf "$interop_dir"' EXIT
-          go -C evidencebook run ./test/interop/bundle "$interop_dir/book" "$interop_dir/bundle.json" "$interop_dir/refusal.json"
+          go -C evidencebook/test/interop run ./bundle "$interop_dir/book" "$interop_dir/bundle.json" "$interop_dir/refusal.json"
           python evidencebook/test/interop/python-aac/verify_bundle.py "$interop_dir/bundle.json"
           python evidencebook/test/interop/python-cll/verify_bundle.py "$interop_dir/bundle.json"
           python evidencebook/test/interop/python-cll/verify_refusal.py "$interop_dir/refusal.json"
@@ -380,8 +386,8 @@ jobs:
           interop_dir=$(mktemp -d)
           trap 'rm -rf "$interop_dir"' EXIT
           python evidencebook/test/interop/python-cll/build_bundle.py "$interop_dir/bundle.json" "$interop_dir/tampered.json"
-          go -C evidencebook run ./test/interop/verify "$interop_dir/bundle.json"
-          if out=$(go -C evidencebook run ./test/interop/verify "$interop_dir/tampered.json" 2>&1); then
+          go -C evidencebook/test/interop run ./verify "$interop_dir/bundle.json"
+          if out=$(go -C evidencebook/test/interop run ./verify "$interop_dir/tampered.json" 2>&1); then
             echo "a tampered Python-produced bundle verified: $out"; exit 1
           fi
           grep -q "evidencebook rejected the bundle" <<<"$out" || { echo "the tampered bundle failed for another reason: $out"; exit 1; }
@@ -412,9 +418,9 @@ jobs:
           }
           tamper "$interop_dir/bundle.json"
           expect_reject "evidencebook, a changed record" "record_identity_invalid" \
-            go -C evidencebook run ./test/interop/verify "$interop_dir/bundle.record-changed.json"
+            go -C evidencebook/test/interop run ./verify "$interop_dir/bundle.record-changed.json"
           expect_reject "evidencebook, a changed body digest" "range_proof_invalid" \
-            go -C evidencebook run ./test/interop/verify "$interop_dir/bundle.digest-changed.json"
+            go -C evidencebook/test/interop run ./verify "$interop_dir/bundle.digest-changed.json"
 
   interop-profile:
     name: Evidence interop profile (the reference verifier over this responder's replies)
@@ -443,8 +449,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: evidencebook/go.mod
-          cache-dependency-path: evidencebook/go.sum
+          go-version-file: evidencebook/test/interop/go.mod
+          cache-dependency-path: evidencebook/test/interop/go.sum
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -456,7 +462,7 @@ jobs:
         run: |
           interop_dir=$(mktemp -d)
           trap 'rm -rf "$interop_dir"' EXIT
-          go -C evidencebook run ./test/interop/responder "$interop_dir" "$interop_dir/responder.json"
+          go -C evidencebook/test/interop run ./responder "$interop_dir" "$interop_dir/responder.json"
           python evidencebook/test/interop/python-profile/verify_responder.py agent-action-capsule "$interop_dir/responder.json"
           cmp "$interop_dir/artifact-alice-json-nonce-c.bin" "$interop_dir/artifact-bob-cbor-nonce-d.bin"
           # FR-8: request R sent over the native stream, A2A and MCP; only the
@@ -470,12 +476,12 @@ jobs:
           interop_dir=$(mktemp -d)
           trap 'rm -rf "$interop_dir"' EXIT
           mkdir "$interop_dir/v0" "$interop_dir/v1"
-          go -C evidencebook run ./test/interop/responder -profile evidence-interop/1 "$interop_dir/v1" "$interop_dir/v1/responder.json"
+          go -C evidencebook/test/interop run ./responder -profile evidence-interop/1 "$interop_dir/v1" "$interop_dir/v1/responder.json"
           python evidencebook/test/interop/python-profile/verify_responder.py agent-action-capsule "$interop_dir/v1/responder.json"
           cmp "$interop_dir/v1/artifact-native-cbor.bin" "$interop_dir/v1/artifact-mcp-cbor.bin"
           cmp "$interop_dir/v1/artifact-native-cbor.bin" "$interop_dir/v1/artifact-a2a-cbor.bin"
           # The profile governs the envelope, never the artifact (v1 §3.3 step 3).
-          go -C evidencebook run ./test/interop/responder "$interop_dir/v0" "$interop_dir/v0/responder.json"
+          go -C evidencebook/test/interop run ./responder "$interop_dir/v0" "$interop_dir/v0/responder.json"
           for f in artifact-alice-json-nonce-c.bin artifact-bob-cbor-nonce-d.bin artifact-native-cbor.bin; do cmp "$interop_dir/v0/$f" "$interop_dir/v1/$f"; done
 
   aac-vectors:
@@ -594,8 +600,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: evidencebook/go.mod
-          cache-dependency-path: evidencebook/go.sum
+          go-version-file: evidencebook/test/interop/go.mod
+          cache-dependency-path: evidencebook/test/interop/go.sum
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -610,10 +616,12 @@ jobs:
           corpus=evidencebook/testdata/personal-history-basic-v0
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
-          # main.go is the corpus producer, byte for byte (its -correlated mode, #82,
-          # leaves the default run unchanged).
-          cmp "$corpus/producer/main.go" evidencebook/test/interop/personal-history/main.go
-          go -C evidencebook run ./test/interop/personal-history > "$work/responder-run.json"
+          # The corpus's producer/main.go is the published file and stays frozen (it
+          # imported the retired root module; test/interop/personal-history makes the
+          # same calls through the store module), so the live program's output is
+          # what is compared: it must be the published run byte for byte (its
+          # -correlated mode, #82, leaves the default run unchanged).
+          go -C evidencebook/test/interop run ./personal-history > "$work/responder-run.json"
           want=$(python -c 'import json, sys; print(json.load(open(sys.argv[1]))["responder"]["run_sha256"])' "$corpus/manifest.json")
           got=$(sha256sum "$work/responder-run.json" | cut -d' ' -f1)
           echo "run_sha256: want $want, got $got"
@@ -649,7 +657,7 @@ jobs:
           cp -R evidencebook/testdata evidencebook/spec evidencebook/python "$work/eb/"
           corpus="$work/eb/testdata/personal-history-basic-v0"
           export PYTHONPATH="$work/eb/python/scripts:$GITHUB_WORKSPACE/agent-action-capsule/python:$GITHUB_WORKSPACE/agent-action-capsule/python/scripts"
-          go -C evidencebook run ./test/interop/personal-history -correlated > "$work/correlated-run.json"
+          go -C evidencebook/test/interop run ./personal-history -correlated > "$work/correlated-run.json"
           find "$corpus" -mindepth 1 -maxdepth 1 ! -name README.md ! -name producer -exec rm -rf {} +
           python "$work/eb/python/scripts/generate_personal_history_basic_v0_vectors.py" --out "$corpus" --run "$work/correlated-run.json"
           if cmp -s "$corpus/vectors.json" evidencebook/testdata/personal-history-basic-v0/vectors.json; then
@@ -677,7 +685,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -718,7 +726,15 @@ jobs:
           key: ${{ steps.rust-cache.outputs.cache-primary-key }}
       - name: Build the Go side and install the Python side
         run: |
-          go build -o "$RUNNER_TEMP/shelf-go" ./test/interop/shelf
+          # The Go writer is the store module's shelf program (capsule-evidence/go/store/interop/shelf,
+          # required by test/interop). It reads its vectors from go/store/testdata/shelf under
+          # the directory it runs in, so the wrapper runs it in a directory whose
+          # go/store/testdata is this repository's testdata.
+          go -C test/interop build -o "$RUNNER_TEMP/shelf-go-bin" github.com/action-state-group/capsule-evidence/go/store/interop/shelf
+          mkdir -p "$RUNNER_TEMP/shelf-cwd/go/store"
+          ln -s "$PWD/testdata" "$RUNNER_TEMP/shelf-cwd/go/store/testdata"
+          printf '#!/bin/sh\ncd "%s/shelf-cwd" && exec "%s/shelf-go-bin" "$@"\n' "$RUNNER_TEMP" "$RUNNER_TEMP" > "$RUNNER_TEMP/shelf-go"
+          chmod +x "$RUNNER_TEMP/shelf-go"
           python -m pip install ./python ./deal/python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
           printf '#!/bin/sh\nexec python "%s/test/interop/python-evidencebook/shelf.py" "$@"\n' "$PWD" > "$RUNNER_TEMP/shelf-py"
           chmod +x "$RUNNER_TEMP/shelf-py"
@@ -960,7 +976,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -1026,7 +1042,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -1094,7 +1110,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -1135,7 +1151,7 @@ jobs:
           key: ${{ steps.rust-cache.outputs.cache-primary-key }}
       - name: Build the Go and Rust sides
         run: |
-          go build -o "$RUNNER_TEMP/subject-go" ./test/interop/subject
+          go -C test/interop build -o "$RUNNER_TEMP/subject-go" ./subject
       - name: Install the Python side
         run: python -m pip install ./python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
       - name: Test the parallel runner
@@ -1164,7 +1180,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: test/interop/go.mod
           cache: true
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -1248,8 +1264,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: evidencebook/go.mod
-          cache-dependency-path: evidencebook/go.sum
+          go-version-file: evidencebook/test/interop/go.mod
+          cache-dependency-path: evidencebook/test/interop/go.sum
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -1263,7 +1279,7 @@ jobs:
         run: |
           interop_dir=$(mktemp -d)
           trap 'rm -rf "$interop_dir"' EXIT
-          go -C evidencebook run ./test/interop/capsules "$interop_dir/book" "$interop_dir/capsules.json"
+          go -C evidencebook/test/interop run ./capsules "$interop_dir/book" "$interop_dir/capsules.json"
           python -m agent_action_capsule.registry_conformance "$interop_dir/capsules.json"
           # The check must bite: records sealed by the previous writer carry
           # link types in references[].citation_purpose and must fail it.
@@ -1305,8 +1321,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: evidencebook/go.mod
-          cache-dependency-path: evidencebook/go.sum
+          go-version-file: evidencebook/test/interop/go.mod
+          cache-dependency-path: evidencebook/test/interop/go.sum
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -1383,7 +1399,7 @@ jobs:
           test "$got" = "$want"
           cmp "$corpus/responder-run.json" "$work/run.json"
           python evidencebook/test/interop/python-evidencebook/personal_history.py --correlated > "$work/correlated.json"
-          go -C evidencebook run ./test/interop/personal-history -correlated > "$work/correlated-go.json"
+          go -C evidencebook/test/interop run ./personal-history -correlated > "$work/correlated-go.json"
           cmp "$work/correlated-go.json" "$work/correlated.json"
       - name: Read every checkpoint rule as Go reads it (the differential checkpoint test)
         shell: bash
@@ -1391,7 +1407,7 @@ jobs:
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           python evidencebook/test/interop/python-evidencebook/checkpoint_parity.py cases "$work/cases.json"
-          go -C evidencebook run ./test/interop/checkpoint-parity < "$work/cases.json" > "$work/go.json"
+          go -C evidencebook/test/interop run ./checkpoint-parity < "$work/cases.json" > "$work/go.json"
           python evidencebook/test/interop/python-evidencebook/checkpoint_parity.py compare "$work/cases.json" "$work/go.json"
       - name: Answer the profile vectors' requests, verify every reply, and compare with the Go run
         shell: bash
@@ -1403,7 +1419,7 @@ jobs:
           mkdir "$work/py" "$work/go"
           python evidencebook/test/interop/python-evidencebook/responder.py --profile "$profile" "$work/py" "$work/py/responder.json"
           python evidencebook/test/interop/python-profile/verify_responder.py agent-action-capsule "$work/py/responder.json"
-          go -C evidencebook run ./test/interop/responder -profile "$profile" "$work/go" "$work/go/responder.json"
+          go -C evidencebook/test/interop run ./responder -profile "$profile" "$work/go" "$work/go/responder.json"
           python - "$work/py/responder.json" "$work/go/responder.json" <<'PY'
           import json, sys
           py, go = (json.load(open(path)) for path in sys.argv[1:])

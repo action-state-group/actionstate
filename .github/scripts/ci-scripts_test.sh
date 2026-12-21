@@ -99,17 +99,19 @@ expect_has "report/go: a change to the report package races what imports it" ./i
 expect_lacks "report/go: ... but not the report package itself, which is report.yml's" . report-go report/go/report.go
 expect_has "report/go: a plugin helper races book" ./internal/book report-go internal/plugin/currency/currency.go
 
-# root module
-root_all=$(pkgs_of .)
+# the interop module (test/interop; the root module is gone, evidencebook#1294)
+root_all=$(pkgs_of test/interop)
 expect "root: capsulectl, report, deal, prose and workflow changes race nothing" "" root \
   capsulectl/cmd/x.go report/go/report.go deal/go/internal/deal/deal.go internal/plugin/packfile/packfile.go docs/GUIDE.md changelog.d/x.md .github/workflows/rust.yml
 expect "root: engine and engine vector changes race nothing" "" root \
   engine/go/guard/x.go engine/python/capsule_engine/x.py vectors/engine/guard/v0/a.json
-expect_has "root: a witness change races witness" ./witness root witness/witness.go
-expect_lacks "root: a witness change does not race adapter/acp" ./adapter/acp root witness/witness.go
-expect_has "root: a Python file the root tests read races the root package" . root python/evidencebook/x.py
-expect "root: go.mod races everything" "$root_all" root go.mod
-expect "root: testdata races everything" "$root_all" root testdata/shelf/after-continue.json
+expect_has "root: a goose mailbox change races goose-limit" ./goose-limit root python/examples/goose/nostr_mailbox.py
+expect_lacks "root: a goose mailbox change does not race answer" ./answer root python/examples/goose/nostr_mailbox.py
+expect_has "root: a rowstatus change races port-parity" ./port-parity root deal/go/rowstatus/rowstatus.go
+expect_has "root: the parity table races port-parity" ./port-parity root docs/PORT-PARITY.tsv
+expect_has "root: an interop program change races that program" ./verify root test/interop/verify/main.go
+expect "root: go.mod races everything" "$root_all" root test/interop/go.mod
+expect "root: the personal-history corpus races everything" "$root_all" root testdata/personal-history-basic-v0/vectors.json
 expect "root: the shared test queue alone races everything" "$root_all" root .github/scripts/go-test-queue.sh
 
 # The pre-push check's selection (evidencebook#1392): only the packages the
@@ -137,9 +139,9 @@ touched "touched: a book change is internal/book" ./internal/book report-go repo
 touched "touched: a report change is the report package" . report-go report/go/report.go
 touched "touched: a change in another module is no package here" "" capsulectl deal/go/internal/deal/deal.go report/go/internal/book/book.go
 touched "touched: capsulectl's cmd" ./cmd capsulectl capsulectl/cmd/cmd.go
-touched "touched: root testdata and go.mod are the root package" . root testdata/shelf/after-continue.json go.mod
-touched "touched: a witness change is witness alone" ./witness root witness/witness.go
-touched "touched: rust and python run their own tests, not the root package's" "" root rust/Cargo.toml deal/python/evidencebook_deal/_data/x-deal-v1-types.json deal/rust/src/lib.rs
+touched "touched: the interop module's go.mod is no package (it has none at its root)" "" root test/interop/go.mod
+touched "touched: an interop program change is that program alone" ./verify root test/interop/verify/main.go
+touched "touched: rust and python run their own tests, not the interop module's" "" root rust/Cargo.toml deal/python/evidencebook_deal/_data/x-deal-v1-types.json deal/rust/src/lib.rs
 touched "touched: the local check's own file selects no package" "" root .asg-local-check
 
 # ci.yml's Unit tests job leaves the packages the Race tests job runs to it on a
@@ -271,7 +273,7 @@ prepush_plan "pre-push: an engine Result fixture runs the Result producer check 
 prepush_plan "pre-push: a viewer change alone runs the viewer's own light check (evidencebook#1629)" \
   "viewer check" report/viewer/ts/src/browser.ts
 prepush_plan "pre-push: a testdata change runs the AAC vectors" \
-  "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors|vector index" testdata/subject/x.json
+  "AAC vectors|vector index" testdata/subject/x.json
 prepush_plan "pre-push: engine vectors alone run the engine check and not the AAC vectors" \
   "engine check" vectors/engine/admission/x.json
 prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
@@ -283,30 +285,29 @@ prepush_plan "pre-push: the plan needs no Chrome" "$dc|deal cmd tests|internal/d
 prepush_plan "pre-push: a fixture alone runs its package and the module checks" \
   "$bc|report tests|report cmd tests" report/go/internal/book/testdata/x.json
 # The company-specs job's seconds-fast steps (evidencebook#1988), each by its own inputs.
-rootgo='root gofmt|root go mod tidy|root go vet|root go test|root go test -race' # schemas/ also selects the root module
 prepush_plan "pre-push: VECTORS.md alone runs the vector index check" "vector index" VECTORS.md
 prepush_plan "pre-push: the vector index script alone runs the vector index check" "vector index|CI scripts tests" scripts/check_vector_index.py
 prepush_plan "pre-push: the vector index tests alone run the vector index check" "vector index|CI scripts tests" scripts/test_check_vector_index.py
-prepush_plan "pre-push: a moved set's TS test file runs the TS tests" "$rootgo|TS tests" ts/test/card-registration-vectors.test.ts
-prepush_plan "pre-push: a moved set's corpus a TS test reads runs the TS tests and the vector index check" "$rootgo|AAC vectors|vector index|TS tests" testdata/card-registration-v0/vectors.json
-prepush_plan "pre-push: the standard-history-v0 corpus no TS test reads does not run the TS tests (capsule-viewer's checker covers it)" "$rootgo|AAC vectors|vector index" testdata/standard-history-v0/vectors-6.json
+prepush_plan "pre-push: a moved set's TS test file runs the TS tests" "TS tests" ts/test/card-registration-vectors.test.ts
+prepush_plan "pre-push: a moved set's corpus a TS test reads runs the TS tests and the vector index check" "AAC vectors|vector index|TS tests" testdata/card-registration-v0/vectors.json
+prepush_plan "pre-push: the standard-history-v0 corpus no TS test reads does not run the TS tests (capsule-viewer's checker covers it)" "AAC vectors|vector index" testdata/standard-history-v0/vectors-6.json
 prepush_plan "pre-push: the display terms spec runs the spec terms check" "spec terms" spec/verification-display-v0.md
 prepush_plan "pre-push: a judge schema fixture runs the judge schema check and the vector index check" \
-  "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors|vector index|judge schemas" testdata/judge/x.json
-prepush_plan "pre-push: the display terms checker runs the spec terms check" "$rootgo|spec terms" spec/check-verification-display-terms.py
+  "AAC vectors|vector index|judge schemas" testdata/judge/x.json
+prepush_plan "pre-push: the display terms checker runs the spec terms check" "spec terms" spec/check-verification-display-terms.py
 prepush_plan "pre-push: another spec does not run the spec terms check" "" spec/contract-report-v1.md
-prepush_plan "pre-push: a judge schema file runs the judge schema check" "$rootgo|judge schemas" schemas/judge/x.schema.json
-prepush_plan "pre-push: the judge schema checker alone runs only its check" "$rootgo|judge schemas" schemas/check_judge_record_examples.py
-prepush_plan "pre-push: the judge types alone run the judge schema check" "$rootgo|judge schemas" schemas/_judge_types.py
-prepush_plan "pre-push: a vendored schema runs the judge schema check" "$rootgo|judge schemas" schemas/vendor/epistemic-types.json
+prepush_plan "pre-push: a judge schema file runs the judge schema check" "judge schemas" schemas/judge/x.schema.json
+prepush_plan "pre-push: the judge schema checker alone runs only its check" "judge schemas" schemas/check_judge_record_examples.py
+prepush_plan "pre-push: the judge types alone run the judge schema check" "judge schemas" schemas/_judge_types.py
+prepush_plan "pre-push: a vendored schema runs the judge schema check" "judge schemas" schemas/vendor/epistemic-types.json
 prepush_plan "pre-push: an unrelated doc runs none of the three" "" docs/GUIDE.md
 # A list longer than a pipe's buffer, the matching paths first: no step is lost.
 many=()
 for ((i = 0; i < 3000; i++)); do many+=("deal/rust/src/a-rather-long-file-name-$i.rs"); done
 prepush_plan "pre-push: a long change list loses no step" "$rs" "${many[@]}"
 prepush_plan "pre-push: a deleted package runs the module checks and no test" "$dc" deal/go/internal/gone/gone.go
-prepush_plan "pre-push: a root package change runs the root checks and both passes" \
-  "root gofmt|root go mod tidy|root go vet|root go test|root go test -race" subject.go
+prepush_plan "pre-push: an interop program change runs the interop checks and both passes" \
+  "interop gofmt|interop go mod tidy|interop go vet|interop go test|interop go test -race" test/interop/verify/verify.go
 prepush_plan "pre-push: a report change" \
   "$bc|report tests|AAC Result vectors" report/go/report.go
 prepush_plan "pre-push: a rust change runs no Go step" "$rs" deal/rust/src/lib.rs
@@ -418,17 +419,17 @@ pp=$(mktemp -d)
 (
   set -e
   r=$pp/repo
-  mkdir -p "$r/scripts" "$r/.github/scripts" "$r/capsulectl/scripts" "$r/capsulectl/cmd" "$r/deal/go/internal/deal" "$r/deal/go/cmd" "$r/report/go/internal/book" "$r/report/go/cmd"
+  mkdir -p "$r/test/interop/verify" "$r/scripts" "$r/.github/scripts" "$r/capsulectl/scripts" "$r/capsulectl/cmd" "$r/deal/go/internal/deal" "$r/deal/go/cmd" "$r/report/go/internal/book" "$r/report/go/cmd"
   cp "$here/../../scripts/pre-push.sh" "$r/scripts/"
   cp "$here/../../scripts/find-chrome.sh" "$r/scripts/"
   cp "$here/race-packages.sh" "$here/go-test-queue.sh" "$r/.github/scripts/"
   cp "$here/../../capsulectl/scripts/test.sh" "$r/capsulectl/scripts/"
-  gov=$(awk '$1 == "go" { print $2 }' "$here/../../go.mod")
-  printf 'module example.test/root\n\ngo %s\n' "$gov" > "$r/go.mod"
+  gov=$(awk '$1 == "go" { print $2 }' "$here/../../test/interop/go.mod")
+  printf 'module example.test/root/test/interop\n\ngo %s\n' "$gov" > "$r/test/interop/go.mod"
   printf 'module example.test/root/capsulectl\n\ngo %s\n' "$gov" > "$r/capsulectl/go.mod"
   printf 'module example.test/root/deal/go\n\ngo %s\n' "$gov" > "$r/deal/go/go.mod"
   printf 'module example.test/root/report/go\n\ngo %s\n' "$gov" > "$r/report/go/go.mod"
-  printf 'package root\n' > "$r/root.go"
+  printf 'package verify\n' > "$r/test/interop/verify/verify.go"
   printf 'package cmd\n' > "$r/capsulectl/cmd/cmd.go"
   # dir:package:the name its tests carry; the two cmd packages are told apart by it
   for spec in deal/go/internal/deal:deal:Deal deal/go/cmd:cmd:Dcmd report/go/internal/book:book:Book report/go/cmd:cmd:Rcmd; do
@@ -469,7 +470,7 @@ GOTEST
   git init -q
   git config user.name t
   git config user.email t@example.test
-  git add scripts .github capsulectl deal report go.mod root.go
+  git add scripts .github capsulectl deal report test
   git commit -qm base
   git update-ref refs/remotes/origin/main HEAD
 ) || { printf 'FAIL pre-push run: could not build the fixture repository\n'; fails=$((fails + 1)); }

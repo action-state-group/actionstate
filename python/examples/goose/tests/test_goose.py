@@ -4,7 +4,7 @@
 and by the loop's own commitment checker; and the refusals a tool makes before it seals anything.
 
 ``GOOSE_CAPSULECTL_DEAL`` and ``GOOSE_CAPSULE_ENGINE`` name the binaries (every test skips without them);
-``GOOSE_GO_CHECK=1`` runs Go's check of the model-call Capsule (``go run ./test/interop/goose-capsule``) and
+``GOOSE_GO_CHECK=1`` runs Go's check of the model-call Capsule (``go -C test/interop run ./goose-capsule``) and
 ``GOOSE_LOOP_SCRIPTS`` is the loop checkout's ``scripts/`` (the commitment checker); each skips when unset."""
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ def test_a_finished_deal_read_by_a_new_process_has_its_amount_and_a_passed_payme
 
 @pytest.mark.skipif(not GO, reason="GOOSE_GO_CHECK is not set")
 def test_go_accepts_the_model_call_capsule(run):
-    done = subprocess.run(["go", "run", "./test/interop/goose-capsule", str(run / "buyer-model-call.json")],
+    done = subprocess.run(["go", "-C", "test/interop", "run", "./goose-capsule", str(run / "buyer-model-call.json")],
                           cwd=ROOT, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout)["effect_attestation"] == "runtime_claimed"

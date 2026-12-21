@@ -207,7 +207,7 @@ jobs:
           toolchain: stable
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: evidencebook/go.mod
+          go-version-file: evidencebook/test/interop/go.mod
           cache-dependency-path: evidencebook/go.sum
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -266,7 +266,7 @@ jobs:
             evidencebook/python/tests/test_personal_history_basic_v0_vectors.py
           python evidencebook/test/interop/python-personal/count_by_class.py "$junit" "$corpus/vectors.json"
           "$bin/personal-history" --correlated > "$work/correlated.json"
-          go -C evidencebook run ./test/interop/personal-history -correlated > "$work/correlated-go.json"
+          go -C evidencebook/test/interop run ./personal-history -correlated > "$work/correlated-go.json"
           cmp "$work/correlated-go.json" "$work/correlated.json"
       - name: Answer the profile vectors' requests, verify every reply, and compare with the Go run
         shell: bash
@@ -278,7 +278,7 @@ jobs:
           mkdir "$work/rs" "$work/go"
           evidencebook/rust/target/debug/responder -profile "$profile" "$work/rs" "$work/rs/responder.json"
           python evidencebook/test/interop/python-profile/verify_responder.py agent-action-capsule "$work/rs/responder.json"
-          go -C evidencebook run ./test/interop/responder -profile "$profile" "$work/go" "$work/go/responder.json"
+          go -C evidencebook/test/interop run ./responder -profile "$profile" "$work/go" "$work/go/responder.json"
           python - "$work/rs/responder.json" "$work/go/responder.json" <<'PY'
           import json, sys
           rs, go = (json.load(open(path)) for path in sys.argv[1:])

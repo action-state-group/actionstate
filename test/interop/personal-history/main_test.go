@@ -19,8 +19,10 @@ import (
 
 // The agent-action-capsule commit whose spec/evidence-result-v0.md §6.1 of the
 // guide downloads, and the SHA-256 of the files the guide relies on in
-// testdata/personal-history-basic-v0/. main.go is that corpus's
-// producer/main.go, unchanged (CI compares the two).
+// testdata/personal-history-basic-v0/. The corpus's producer/main.go is frozen
+// as published (it imported the retired root module); main.go makes the same
+// calls through the store module, and TestRunIsThePublishedRun holds its output
+// to the corpus's responder-run.json byte for byte.
 const (
 	evidenceResultCommit = "2e33a13d1c92ebeaa3c4cd5341600bf2f5039f3c"
 	vectorsSHA256        = "abc36decf0ceed546d5edceeea9404b6653991983cba85b3898bda9a5b765050"
@@ -210,12 +212,14 @@ func TestRunIsThePublishedRun(t *testing.T) {
 	}
 }
 
-// TestProducerIsTheCorpusProducer: main.go is the pinned producer (see
-// producerSHA256), so any change to it is deliberate. Its header comment
-// still describes the corpus README's copy step.
-func TestProducerIsTheCorpusProducer(t *testing.T) {
-	if got := sha(readFile(t, "main.go")); got != producerSHA256 {
-		t.Fatalf("main.go has SHA-256 %s, not the pinned %s: update producerSHA256 together with the corpus pin", got, producerSHA256)
+// TestFrozenProducerIsUnchanged: the corpus's producer/main.go is the published
+// file, pinned by producerSHA256 and by the corpus's SHA256SUMS. It is not
+// compared with main.go, which imports the store module where the frozen file
+// imported the retired root module; the run's output is what must match.
+func TestFrozenProducerIsUnchanged(t *testing.T) {
+	data := readFile(t, "..", "..", "..", "testdata", "personal-history-basic-v0", "producer", "main.go")
+	if got := sha(data); got != producerSHA256 {
+		t.Fatalf("the corpus's producer/main.go has SHA-256 %s, not the pinned %s: a published corpus file must stay byte-identical", got, producerSHA256)
 	}
 }
 

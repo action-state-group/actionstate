@@ -143,11 +143,11 @@ To check evidencebook's answers with a verifier you wrote yourself, from the
 profile text and with keys you choose to trust, follow
 [docs/THIRD-PARTY-VERIFIER.md](docs/THIRD-PARTY-VERIFIER.md). It starts from a
 fresh machine. It names the pinned profile, request draft and conformance
-vectors, and runs a test responder (`go run ./test/interop/answer`) that
+vectors, and runs a test responder (`go -C test/interop run ./answer`) that
 answers your own request octets. For each vector class it gives the request to
 send and the result the vectors specify, and it says what to report back. Its
 personal-evidence part reproduces the run the Personal-Agent History vectors
-were cut from (`go run ./test/interop/personal-history`) and gives the result
+were cut from (`go -C test/interop run ./personal-history`) and gives the result
 specified for each of their cases.
 
 ## Checking foreign evidence
@@ -158,7 +158,7 @@ is x402 (the payer's signed transfer authorization, the settlement response,
 and an optional payee receipt):
 
 ```bash
-go run ./cmd/evidencebook adapt x402 -policy trust-policy.json exchange.http
+go run github.com/action-state-group/capsule-evidence/go/cmd/capsule-adapt@latest adapt x402 -policy trust-policy.json exchange.http
 ```
 
 The ACP adapter (`adapt acp`) reads the Agentic Commerce Protocol's checkout
@@ -171,6 +171,7 @@ checks and does not check, and how a failed check maps to a requirement.
 ## Development
 
 ```bash
+cd test/interop   # the only Go module at the root level; the others are under deal/, report/, capsulectl/ and internal/plugin/
 gofmt -l .
 go vet ./...
 go test ./...
@@ -245,7 +246,7 @@ says BSD-3-Clause, which are under that license
 ([LICENSE-BSD-3-Clause](LICENSE-BSD-3-Clause)):
 
 - `.github/workflows/prepare-release.yml`, `.github/workflows/tag-release.yml`
-- `evidenceplan/vectors_test.go`, `witness/card_vectors_test.go`, `test/interop/personal-history/main.go`
+- `test/interop/personal-history/main.go`
 - `python/scripts/generate_*_vectors.py`, `python/tests/test_*_vectors.py`
 - `deal/rust/tests/card_registration_vectors.rs`
 - `schemas/_judge_types.py`, `schemas/check_evidence_dataset_examples.py`,

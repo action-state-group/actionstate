@@ -8,7 +8,7 @@
 #
 # The steps follow the paths HEAD changes since its merge base with
 # origin/main, or since ASG_CHECK_BASE when that is set:
-#   - each touched Go module (root, capsulectl, deal/go, report/go, internal/plugin, judge/go;
+#   - each touched Go module (test/interop, capsulectl, deal/go, report/go, internal/plugin, judge/go;
 #     evidencebook#1293): gofmt, go mod tidy,
 #     go vet; then go test and go test -race on the packages the change touches
 #     (.github/scripts/race-packages.sh with RACE_PACKAGES_TOUCHED=1: not the
@@ -169,8 +169,8 @@ touches() {
 # Go. A module's format, module files and vet follow its Go and module files.
 go_checks() { # module dir
   local dir=$1 label=$1
-  [[ "$dir" == . ]] && label=root
-  [[ "$dir" == capsulectl ]] || [[ "$dir" == . ]] || label=${dir%/go} # deal/go -> deal, report/go -> report
+  [[ "$dir" == capsulectl ]] || [[ "$dir" == test/interop ]] || label=${dir%/go} # deal/go -> deal, report/go -> report
+  [[ "$dir" == test/interop ]] && label=interop
   step "$label gofmt" "cd $dir && out=\$(gofmt -l .) && [ -z \"\$out\" ] || { echo \"gofmt: \$out\"; exit 1; }"
   step "$label go mod tidy" "cd $dir && go mod tidy -diff"
   step "$label go vet" "cd $dir && go vet ./..."
@@ -186,15 +186,15 @@ deal_pkgs=$(touched deal-go) || { echo "race-packages.sh deal-go failed" >&2; ex
 report_pkgs=$(touched report-go) || { echo "race-packages.sh report-go failed" >&2; exit 2; }
 gomod='(\.go|(^|/)go\.(mod|sum))$'
 # A module's checks also run for a change that only selects its tests (a fixture).
-if touches "$gomod" '^(capsulectl|deal|report|internal/plugin|engine)/' || [[ -n "$root_pkgs" ]]; then go_checks .; fi
+if touches '^test/interop/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$root_pkgs" ]]; then go_checks test/interop; fi
 if touches '^capsulectl/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$capsulectl_pkgs" ]]; then go_checks capsulectl; fi
 if touches '^deal/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$deal_pkgs" ]]; then go_checks deal/go; fi
 if touches '^report/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$report_pkgs" ]]; then go_checks report/go; fi
 if touches '^internal/plugin/'; then go_checks internal/plugin; fi
 if touches '^judge/go/'; then go_checks judge/go; fi
 if [[ -n "$root_pkgs" ]]; then
-  step "root go test" "go test -count=1 $root_pkgs"
-  step "root go test -race" "bash .github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race --jobs $cpus -- $root_pkgs"
+  step "interop go test" "cd test/interop && go test -count=1 $root_pkgs"
+  step "interop go test -race" "cd test/interop && bash ../../.github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race --jobs $cpus -- $root_pkgs"
 fi
 # The launcher modules' tests through capsulectl/scripts/test.sh, which runs both
 # passes (race and plain) as CI's jobs do. Every variable it reads is set here, so

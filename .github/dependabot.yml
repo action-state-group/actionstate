@@ -19,7 +19,7 @@ multi-ecosystem-groups:
       prefix: "chore(deps)"
 updates:
   - package-ecosystem: "gomod"
-    directory: "/"
+    directory: "/test/interop"
     multi-ecosystem-group: "asg-libraries"
     patterns:
       - "github.com/action-state-group/*"

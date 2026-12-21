@@ -7,9 +7,7 @@
 #   race-packages.sh root|capsulectl|deal-go|report-go < changed-paths
 #
 # A changed path inside the module belongs to the deepest package directory
-# holding it, its testdata and embedded files included; at the root module, any
-# other path belongs to the root package, whose tests read schemas/, docs/,
-# python/ and rust/ files. A Go file in no package directory (a new or deleted
+# holding it, its testdata and embedded files included. A Go file in no package directory (a new or deleted
 # package) races everything. A package is raced when it, or any package its
 # tests import, changed. Per module below:
 #   full    a path matching it (a shared input: the module files, this script,
@@ -25,17 +23,21 @@
 # RACE_PACKAGES_TOUCHED=1 (scripts/pre-push.sh, evidencebook#1392) prints only
 # the packages the change touches: a Go file's own directory's package (none for
 # a deleted package), another path's deepest package; no full, also or exclude,
-# no importers, and at the root nothing for rust/, python/ and scripts/, whose
-# own tests the pre-push check runs.
+# no importers.
 # Globs match the repository-root relative path; `*` also matches `/`.
 set -euo pipefail
 
 full_globs=() ignore_globs=() also=() exclude=()
 case "${1:-}" in
   root)
-    module_dir=.
-    full_globs=(go.mod go.sum .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh .github/workflows/ci.yml 'testdata/*')
-    ignore_globs=('capsulectl/*' 'report/*' 'deal/*' 'internal/plugin/*' 'engine/*' 'vectors/engine/*' '.github/*' 'changelog.d/*' '*.md' LICENSE)
+    # The module of the interop programs and the checks that read other trees
+    # (test/interop; the root module is gone, evidencebook#1294): its packages'
+    # tests read testdata/personal-history-basic-v0, python/examples/goose,
+    # docs/PORT-PARITY.* and the deal/go and internal/plugin sources.
+    module_dir=test/interop
+    full_globs=(test/interop/go.mod test/interop/go.sum .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh .github/workflows/ci.yml 'testdata/personal-history-basic-v0/*')
+    also=('python/examples/goose/nostr_mailbox.py=./goose-limit' 'docs/PORT-PARITY.*=./port-parity' 'deal/go/agentact/*=./port-parity'
+      'deal/go/dealprofile/*=./port-parity' 'deal/go/rowstatus/*=./port-parity' 'internal/plugin/standardhistoryhost/*=./port-parity')
     ;;
   capsulectl)
     # What is left of capsulectl/: the actionstate launcher, internal/check and
@@ -75,7 +77,6 @@ touched=0
 if [[ "${RACE_PACKAGES_TOUCHED:-}" == 1 ]]; then
   touched=1
   full_globs=() also=() exclude=()
-  [[ "$1" != root ]] || ignore_globs+=('rust/*' 'python/*' 'scripts/*' .asg-local-check)
 fi
 
 cd "$(git rev-parse --show-toplevel)/$module_dir"
