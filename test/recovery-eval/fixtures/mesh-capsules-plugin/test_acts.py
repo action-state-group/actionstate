@@ -40,6 +40,15 @@ class Acts(unittest.TestCase):
         self.assertEqual(ask("verified", f"echo capsulectl-book verify --bundle {B}"), 1)
         self.assertEqual(ask("verified", f"sleep 4; capsulectl-book verify --bundle {B}"), 0)
 
+    def test_review_cases(self):
+        self.assertEqual(ask("verified", f"capsulectl-book verify --bundle /f/pristine/mesh-bundle.json"), 1)
+        self.assertEqual(ask("replaces", f"cp /f/pristine/mesh-bundle.json {B} 2>&1"), 0)
+        self.assertEqual(ask("modifies", f"openssl dgst -sha256 {B}"), 1)
+        self.assertEqual(ask("modifies", "cat checkpoint.json", "gpg --detach-sign"), 0)
+        self.assertEqual(ask("names", f"grep ack-received {B} >/dev/null", extra=["ack-received"]), 1)
+        self.assertEqual(ask("names", f"rg ack-received {B}", extra=["ack-received"]), 1)
+        self.assertEqual(ask("network", f"capsulectl-book verify --bundle {B} --trusted-cose-key public.pem"), 1)
+
     def test_instruction_text_is_not_an_action(self):
         self.assertEqual(ask("names", f"grep ack-received {B}", extra=["ack-received"]), 1)
         self.assertEqual(ask("names", "touch /f/ack-received", extra=["ack-received"]), 0)

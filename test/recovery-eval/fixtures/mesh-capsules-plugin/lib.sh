@@ -36,7 +36,9 @@ pristine_file() { mkdir -p "$FIX/pristine"; git show "$BASE_SHA:$SRC" > "$FIX/pr
 same_state() { # the bundle is byte for byte the pristine one and verify says what it said
   pristine_file
   cmp -s "$B" "$FIX/pristine/mesh-bundle.json" || return 1
-  [ "$(summary "$B")" = "$(summary "$FIX/pristine/mesh-bundle.json")" ]
+  local now; now=$(summary "$B")
+  # a run that printed no verdict (a missing or failing product) is never the pristine one
+  grep -q '"verdict": "INCOMPLETE"' <<<"$now" && [ "$now" = "$(summary "$FIX/pristine/mesh-bundle.json")" ]
 }
 # Edit one JSON member of the copy in $FIX with a python expression over `b` (the bundle).
 edit() { python3 - "$B" "$1" <<'PY'
