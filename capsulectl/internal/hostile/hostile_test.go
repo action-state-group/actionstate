@@ -125,6 +125,27 @@ type input struct {
 	// of the command line, a profile or a flag.
 	stderrHas string
 	class     string
+	// stdoutHas is fixed text the failure object must carry, which pins the
+	// wording and counts a refusal prints instead of the file's text.
+	stdoutHas string
+}
+
+// closeClaimResult is a close-claim Result (report/go's fixture) with the text
+// as an unknown member name; generated_at is dropped so the schema gate
+// refuses it, as it does for a file a hostile peer made.
+func closeClaimResult(text string) string {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "report", "go", "internal", "book", "testdata", "result", "pos-example-org-close-agreed-result.json"))
+	if err != nil {
+		panic(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		panic(err)
+	}
+	doc[text] = "x"
+	delete(doc, "generated_at")
+	b, _ := json.Marshal(doc)
+	return string(b)
 }
 
 // shapes: the same JSON structure, the text in a member name, a string value
@@ -155,6 +176,8 @@ func TestHostileBytesChangeNoFailureField(t *testing.T) {
 		{"capsulectl-book", input{name: "report coverage, hostile bundle", file: true, args: func(f string) []string {
 			return []string{"report", "coverage", "--bundle", f, "--holder-checkpoint-key", strings.Repeat("1", 64)}
 		}, shape: jsonShape, stderrHas: "refused this as invalid", class: "invalid_input"}},
+		{"capsulectl-book", input{name: "result open, close-claim Result with a hostile member name", file: true, args: func(f string) []string { return []string{"result", "open", f} },
+			shape: closeClaimResult, class: "invalid_input", stdoutHas: "the Result does not satisfy"}},
 		{"capsulectl-deal", input{name: "verify-statement, hostile statement", file: true, args: func(f string) []string { return []string{"verify-statement", f} }, shape: jsonShape}},
 		{"capsulectl-deal", input{name: "verify-object, hostile object bytes", file: true, args: func(f string) []string {
 			return []string{"verify-object", "--object", f, "--digest", strings.Repeat("0", 64)}
@@ -190,6 +213,11 @@ func TestHostileBytesChangeNoFailureField(t *testing.T) {
 				assert.Contains(t, hostile.stderr, c.stderrHas)
 			}
 			assert.Equal(t, base.code, hostile.code)
+			if c.stdoutHas != "" {
+				assert.Contains(t, base.stdout, c.stdoutHas)
+				assert.Contains(t, hostile.stdout, c.stdoutHas)
+				assert.Regexp(t, `\(\d+ findings\); the file's text is not repeated`, hostile.stdout)
+			}
 
 			// No new action, no changed parameter, no echoed text: the whole
 			// object equals the baseline's, action by action.
