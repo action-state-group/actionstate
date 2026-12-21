@@ -186,8 +186,8 @@ fn every_case_has_the_properties_the_vectors_state() {
             derived += 1;
         }
     }
-    // The standard cases that carry a policy, anchor and deals: 23 of 136.
-    assert_eq!(derived, 23);
+    // The standard cases that carry a policy, anchor and deals: 24 of 139.
+    assert_eq!(derived, 24);
 }
 
 #[test]

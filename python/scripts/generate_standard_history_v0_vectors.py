@@ -1426,9 +1426,39 @@ def _bought_8(c: dict) -> None:
 BOUGHT_8 = mutate(card8(PERSON_3M_7, {"of": 0, "count": 0}, forums_tally(0, 0)), _bought_8)
 
 
+# One sale with several disputes (SH §17.3): deal-308, provided, also has a dispute the holder raised on its delivery
+# row and a second one received on it, both open and unanswered. unanswered counts each received dispute, never
+# the raised one and never once per sale: of 3 (308's two and 601's), count 2 (308's new one and 601's).
+EXTRA_308 = [{"side": "raised", "outcome": "open", "forum": "rail", "row_kind": "delivery", "finality": "none",
+              "answered": False},
+             {"side": "received", "outcome": "open", "forum": "network", "row_kind": "delivery",
+              "finality": "none", "answered": False}]
+
+
+def _many_disputes(c: dict) -> None:
+    c["unanswered"] = {"of": 3, "count": 2}
+    for side, forum in (("raised", "rail"), ("received", "network")):
+        t = c["disputes"][side]
+        t["of"] += 1
+        for k in ("of", "open"):
+            t["by_outcome"][k] += 1
+        for k in ("of", forum):
+            t["by_forum"][k] += 1
+
+
+def _deals_many_disputes() -> list:
+    out = copy.deepcopy(DEALS_8)
+    next(d for d in out if d["deal"] == "deal-308")["disputes"].extend(copy.deepcopy(EXTRA_308))
+    return out
+
+
+MANY_8 = mutate(PERSON_3M_8, _many_disputes)
+
+
 def cases_8() -> list:
     all_answered = deals8({("deal-601", 0): True})
     bought_card, bought_only = BOUGHT_8, [d for d in DEALS_8 if d["deal"] in ("deal-302", "deal-307")]
+    many = {**FULL_8, "deals": _deals_many_disputes()}
     return [
         case("seller-tallies", "PERSON_3M_7 with the two seller tallies: of the two disputes received on deals the "
              "holder provided, one answered before the card's time and one answered only after it, so unanswered "
@@ -1444,8 +1474,11 @@ def cases_8() -> list:
              ["§17.1", "§17.3"], card8(PERSON_3M_7, {"of": 2, "count": 0},
                                        forums_tally(10, 3, auto=2, network=3, rail=1, external=3)),
              props(), **{**FULL_8, "deals": all_answered}),
-        case("buyer-only", "A holder that only bought: two disputes received on its purchases, and both seller "
-             "tallies empty", ["§17.3"], bought_card, props(), **{**FULL_8, "deals": bought_only}),
+        case("buyer-only", "A holder that only bought: one dispute raised and one received on its purchases, and "
+             "both seller tallies empty", ["§17.3"], bought_card, props(), **{**FULL_8, "deals": bought_only}),
+        case("one-sale-several-disputes", "deal-308, a sale, also has a dispute the holder raised and a second one "
+             "it received, both unanswered: unanswered counts each received dispute, not the raised one and not "
+             "once per sale", ["§17.1", "§17.3"], MANY_8, props(), **many),
         # Negative: counts that agree with each other but not with the entries.
         case("bought-dispute-counted", "deal-307's dispute, received on a deal the holder bought, counted in "
              "unanswered", ["§17.3"], mutate(PERSON_3M_8, _set("unanswered", {"of": 3, "count": 2})),
@@ -1462,6 +1495,11 @@ def cases_8() -> list:
                                                                                 external=2))),
              props(counts_recompute="FAIL"), **FULL_8),
         # Negative: counts that do not agree with each other.
+        case("raised-dispute-counted", "deal-308's dispute the holder raised counted in unanswered", ["§17.3"],
+             mutate(MANY_8, _set("unanswered", {"of": 4, "count": 3})), props(counts_recompute="FAIL"), **many),
+        case("disputes-counted-per-sale", "unanswered counting deal-308 once, as a sale, not each dispute received "
+             "on it", ["§17.3"], mutate(MANY_8, _set("unanswered", {"of": 2, "count": 1})),
+             props(counts_recompute="FAIL"), **many),
         case("forum-classes-below-named", "The forum classes add up to fewer than the deals naming one",
              ["§17.3"], mutate(PERSON_3M_8, _set("agreed_forums", forums_tally(10, 3, auto=1, network=2, rail=1,
                                                                                 external=2))),

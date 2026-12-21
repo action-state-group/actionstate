@@ -187,11 +187,12 @@ a warning: the holder signed the counts, and recomputing them needs the whole st
 - `subject` `{"full_history": null}` [ER §3.1]: the holder's stream;
 - `coverage` `{"expected_pin": <the anchor>}`;
 - `derivation` `"standard_history/1"`, `"standard_history/2"`, `"standard_history/3"`,
-  `"standard_history/4"`, `"standard_history/5"`, `"standard_history/6"` or `"standard_history/7"`;
+  `"standard_history/4"`, `"standard_history/5"`, `"standard_history/6"`, `"standard_history/7"` or
+  `"standard_history/8"`;
 - `profile` `"evidence-interop/0"`.
 
 Everything §1 to §9 say of a card holds under `/1` and `/2` unless it names one, under `/3`
-as §11 says, under `/4` as §12 says, under `/5` as §14 says, under `/6` as §15 says, and under `/7` as §16 says. A responder answers a request with a card of the token the request names, never of
+as §11 says, under `/4` as §12 says, under `/5` as §14 says, under `/6` as §15 says, under `/7` as §16 says, and under `/8` as §17 says. A responder answers a request with a card of the token the request names, never of
 another one. A
 responder whose records do not give a deal's agreed amount cannot fill that deal's `/1` entry
 (§5.2), so it cannot answer `/1`: it refuses the request with reason `no_such_subject` [IP §6.3,

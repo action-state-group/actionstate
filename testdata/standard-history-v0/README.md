@@ -131,9 +131,11 @@ deal's `forums`: of the two disputes received on the holder's sales one is unans
 time, the disputes received on its purchases are in neither tally, and of its ten sales three name no
 forum and two name two classes), the same card without the deal entries
 (`seller-tallies-without-shelf`) and with nothing beside it (`seller-tallies-card-only`),
-`all-answered` and `buyer-only` (a holder that only bought: both tallies empty). Negative:
-`bought-dispute-counted`, `unanswered-counted-answered`, `bought-forum-counted` and
-`forum-classes-counted-once` (`counts_recompute`); `forum-classes-below-named`,
+`all-answered`, `buyer-only` (a holder that only bought: both tallies empty) and
+`one-sale-several-disputes` (a sale with a dispute the holder raised and two it received: each
+received dispute counts, the raised one does not). Negative: `bought-dispute-counted`,
+`unanswered-counted-answered`, `bought-forum-counted`, `forum-classes-counted-once`,
+`raised-dispute-counted` and `disputes-counted-per-sale` (`counts_recompute`); `forum-classes-below-named`,
 `forum-class-above-named`, `agreed-forums-not-provided`, `unanswered-above-of`,
 `unanswered-above-received` and `unanswered-without-provided` (`denominator`);
 `agreed-forums-without-none`, `v7-card-for-v8-request` and `v8-card-for-v7-request` (`card_form`). A

@@ -9,7 +9,7 @@ it leaves open are listed under [Open points](#9-open-points) (HF-1, HF-2, …).
 This document defines one **History frame**: the rules every History shares, a closed set of
 **frame parameters**, and two documents each instance supplies, a **counting table** and a
 **wording pack**. A History is an instance of the frame: it sets its values of the parameters and
-pins one table and one pack. Thirteen instances exist, defined by four documents:
+pins one table and one pack. Fifteen instances exist, defined by four documents:
 
 | Tag | Document | Instance identifier |
 |---|---|---|
