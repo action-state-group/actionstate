@@ -222,8 +222,9 @@ type View struct {
 	Coverage *Coverage
 	// CaseSet, for a report over a set of case books (evidencebook#1210),
 	// has Build check from the bundle alone that every case of the Result's
-	// case set is carried whole at its listed tree under the holder's
-	// checkpoint key the caller obtained, and cited (VerifyCaseSet). A set
+	// case set is, at its listed tree under the holder's checkpoint key the
+	// caller obtained, either carried whole or left out by its payload
+	// commitment (not carried), and cited (VerifyCaseSet). A set
 	// with any finding is refused, every finding named, and no page is
 	// rendered; a passing set is stated in a notice directly after the
 	// report with its case lines and what the check does not show. Required for, and

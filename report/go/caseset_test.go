@@ -977,13 +977,17 @@ func TestNotCarriedCasesDoNotHideTheCarriedOnes(t *testing.T) {
 		assert.True(t, notice.Cases[0].TextWithheld, "a not-carried case's text is not in the copy, whatever mode it states")
 		assert.False(t, notice.BackfillOnly)
 	})
-	t.Run("a page is not built over a case whose book is not in the copy", func(t *testing.T) {
+	t.Run("a page is built over a case whose book is not in the copy and states it", func(t *testing.T) {
 		f := newCaseFixture(t)
 		s := f.sealSet(threeCases[:2], CasePayloadsSelected, all, nil, nil)
 		bundle := f.resultBundleWithholding(caseResult(t, s.set, s.citedAll(), true), s.links(), s.bundles[threeCases[0].id])
-		_, err := Build(bundle, View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}})
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "1 of the case set's cases are not carried in this bundle")
+		page, err := Build(bundle, View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}})
+		require.NoError(t, err)
+		notice := caseSetNotice(*page.CaseSet)
+		assert.Equal(t, 1, notice.NotCarried)
+		assert.True(t, notice.Cases[0].NotCarried)
+		assert.False(t, notice.Cases[1].NotCarried)
+		assert.Contains(t, string(page.HTML), "The other case is not in this copy, so this page does not check its records", "the case-set banner states the uncarried case")
 	})
 	t.Run("a not-carried case still states a readable payloads mode", func(t *testing.T) {
 		f := newCaseFixture(t)
@@ -1122,4 +1126,24 @@ func TestAFetchedBundleIsOnlyForACaseTheSetLists(t *testing.T) {
 	_, err := VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{stray: payloadIn(t, full, stray)}})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "which the case set does not list")
+}
+
+// A case_bundle statement that disagrees with its set entry is a finding
+// whatever becomes of the bundle: carried, not carried, or fetched but not
+// the one the commitment names.
+func TestACaseBundleStatementThatDisagreesWithItsSetEntryIsAFinding(t *testing.T) {
+	entry := CaseSetEntry{Case: "case-a", LogID: "log-a", Entries: 3, Root: "root-a", Record: "rec-a"}
+	st := CaseBundleStatement{RecordVersion: CaseBundleVersion, Case: "case-a", LogID: "log-a", Entries: 4, Root: "root-a", Payloads: CasePayloadsSelected}
+	body, err := json.Marshal(st)
+	require.NoError(t, err)
+	for name, record := range map[string]CaseBundleRecord{
+		"not carried":         {RecordID: "rec-a", Statement: body, Commitment: "sha256:c"},
+		"fetched, wrong":      {RecordID: "rec-a", Statement: body, Commitment: "sha256:c", Payload: []byte("{}"), fetched: true, fetchMismatch: true},
+		"no payload no proof": {RecordID: "rec-a", Statement: body},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, findings := checkCaseBundleRecord(entry, record, holderKeyID())
+			assert.Contains(t, joinAll(findings), "case case-a's case_bundle states log-a at 4 records, not the log-a at 3 the set lists")
+		})
+	}
 }

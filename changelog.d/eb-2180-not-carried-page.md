@@ -1,0 +1,1 @@
+- `report`: a page over a case set that leaves some cases' books out of the copy now builds instead of being refused. The case-set notice marks each uncarried case and carries their count (capsule-viewer v0.43.0), so the page states which cases it does not check; `report coverage` is unchanged (#2180, #2102).
