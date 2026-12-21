@@ -288,10 +288,13 @@ def countersign_slot(stamp: dict | None) -> dict:
 def _exact_amount(sealed: dict | None) -> dict | None:
     """The deal's own price as its owner's book says it, as the raw amount the viewer says with its ``amountText`` (#841, #1779):
     the payment row's ``owed`` in the party's own report (the amount the receipt reads), where the card entry carries only the
-    value band's floor. A BTC ``amount_minor`` is msat (party.py CURRENCY). None when no report was read or it holds no such
+    value band's floor. A BTC ``amount_minor`` is msat and a USD one is cents (party.py CURRENCY). None when no report was read or it holds no such
     amount: the row then keeps the card's band amount, sent as a floor, which says "or more" and so claims nothing more.
     ``deal list --json`` is not the source: its ``summary`` says "not recorded" and no amount for a live deal."""
-    msat = (sealed or {}).get("msat")
+    sealed = sealed or {}
+    if isinstance(sealed.get("amount"), dict):  # another currency's own price (the dollar run: cents, scale 2)
+        return dict(sealed["amount"])
+    msat = sealed.get("msat")
     return {"value": str(msat), "assetCode": "BTC", "assetScale": 11} if type(msat) is int and msat >= 0 else None
 
 
@@ -569,8 +572,11 @@ def _sealed_details(p: pt.Party, entries: list[dict], listing: list[dict], sampl
         try:
             rep = p.report(listed["deal_id"])
             owed = next((r.get("owed") for r in rep.get("report", rep).get("rows", []) if r.get("id") == pt.PAID), None)
-            if isinstance(owed, dict) and owed.get("currency", "BTC") == "BTC" and type(owed.get("amount_minor")) is int:
-                found["msat"] = owed["amount_minor"]
+            if isinstance(owed, dict) and type(owed.get("amount_minor")) is int and owed["amount_minor"] >= 0:
+                if owed.get("currency", "BTC") == "BTC":
+                    found["msat"] = owed["amount_minor"]
+                elif owed.get("currency") == "USD":  # the dollar run's payment row: cents (party.py CURRENCY, money())
+                    found["amount"] = {"value": str(owed["amount_minor"]), "assetCode": "USD", "assetScale": 2}
         except (pt.Refused, AttributeError, TypeError) as exc:  # a report of another shape leaves the price out, never the card
             p.log(f"report of {listed['deal_id']} for the History page: {exc!r}")
         if entry.get("role") == "bought":

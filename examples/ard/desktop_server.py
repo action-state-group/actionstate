@@ -2743,7 +2743,7 @@ def _own() -> tuple[pt.Party, str]:
     if ROLE in SELLERS:
         sel = seller()
         return sel.party, sel.label
-    return session().maya, "Maya"
+    return session().maya, label(BUYER)  # Becket in scenario B, Maya in A
 
 
 def _labelled(name: str, line: str) -> str:

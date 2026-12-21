@@ -561,6 +561,24 @@ def test_the_owners_page_says_the_deals_own_price_with_the_released_viewer_too_1
     assert "counterparty" not in rows[0] and rows[0]["amount"] == {"value": "2000", "assetCode": "BTC", "assetScale": 11} and "amount_is_floor" not in rows[0]
 
 
+def test_the_owners_page_says_a_dollar_deals_own_price_not_the_card_floor():
+    sealed = {deal(1)["deal"]: {"amount": {"value": "1500", "assetCode": "USD", "assetScale": 2}}}
+    row = view([deal(1)], listing=[live_listed(1)], sealed=sealed)["rows"][0]
+    assert row["amount"] == {"value": "1500", "assetCode": "USD", "assetScale": 2} and "amount_is_floor" not in row
+
+
+def test_the_own_page_of_scenario_bs_buyer_is_headed_with_becket_not_maya(monkeypatch):
+    import types
+    import desktop_server
+    monkeypatch.setattr(desktop_server, "ROLE", "becket")
+    monkeypatch.setattr(desktop_server, "BUYER", "becket")
+    monkeypatch.setattr(desktop_server, "label", lambda name: {"becket": "Becket", "maya": "Maya"}.get(name, name))
+    monkeypatch.setattr(desktop_server, "session", lambda: types.SimpleNamespace(maya="the buyer's party"))
+    assert desktop_server._own() == ("the buyer's party", "Becket")
+    monkeypatch.setattr(desktop_server, "BUYER", "maya")
+    assert desktop_server._own()[1] == "Maya"
+
+
 def test_a_page_given_no_sealed_price_keeps_the_band_674():
     rows = view([deal(1)], listing=[live_listed(1)])["rows"]
     assert rows[0]["amount_is_floor"] is True
@@ -618,7 +636,11 @@ def test_the_sealed_details_leave_out_what_cannot_be_read_and_log_it_674(tmp_pat
     pages._sealed_details(refused, *args)
     assert any("report of" in line for line in refused.logged)
     usd = Book(tmp_path, owed={"amount_minor": 2000, "currency": "USD"}, seller=("", ""))
-    assert pages._sealed_details(usd, *args) == {key: {}}  # another currency is no msat; a blank name is no name
+    # the dollar run's payment row is cents: the owner's page says the deal's own price, not the card's band floor (Scenario B
+    # hand run: a $15.00 order read "10 USD or more"); a blank name is no name
+    assert pages._sealed_details(usd, *args) == {key: {"amount": {"value": "2000", "assetCode": "USD", "assetScale": 2}}}
+    other = Book(tmp_path, owed={"amount_minor": 2000, "currency": "EUR"}, seller=("", ""))
+    assert pages._sealed_details(other, *args) == {key: {}}  # a currency the demo has no rail for is left out, never guessed
 
 
 def test_a_sealed_sample_deal_is_skipped_674(tmp_path):
