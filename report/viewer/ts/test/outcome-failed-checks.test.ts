@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
+import { PresentationRegistry } from "../src/presentation-registry.js";
 
 type Obj = Record<string, unknown>;
 const testdata = (name: string): Obj =>
@@ -141,4 +142,35 @@ it("the EU case-set page's evaluation names the judge its headline names (#2434)
     (item) => item.textContent,
   );
   expect(items[2]).toBe("Evaluation Mock judge");
+});
+
+it("a module stylesheet keyed to the folded state cannot hide the line (#2434)", async () => {
+  const registry = new PresentationRegistry();
+  registry.register({
+    manifest: {
+      spec_version: "aac.presentation-manifest/v0",
+      id: "org.example.fold-test/v0",
+      presentation_api: "aac.presentation-api/v0",
+      runtime_min: "0.1.0",
+      trust_class: "trusted-executable",
+      requires: { bundle_kind: "evidence-bundle/v2" },
+      audiences: ["*"],
+      formats: ["html", "fragment", "embedded"],
+      fallback: false,
+      priority: 1000,
+      executable: { carrier: "module-slot", script_sha256: "0".repeat(64) },
+    },
+    canRender: () => true,
+    buildModel: () => ({}),
+    render: (_model: unknown, host: { L1: HTMLElement }) => {
+      const style = document.createElement("style");
+      style.textContent =
+        ".cv-status-line:has(+ [data-banner-detail][hidden]) .cv-status-items{display:none!important}";
+      host.L1.append(style);
+    },
+  } as never);
+  const page = await draw(false, "airline-case-set-week", { registry });
+  const items = page.querySelector<HTMLElement>(".cv-status-items");
+  expect(items).not.toBeNull();
+  expect(getComputedStyle(items!).display).not.toBe("none");
 });

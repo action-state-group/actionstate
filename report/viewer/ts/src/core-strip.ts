@@ -1256,6 +1256,21 @@ export function fillStatusLine(
   // Folded once the frame checks are done: the detail opens with the line's button.
   if (bar.querySelector(".cv-status-toggle") !== null)
     for (const node of detailsOf(bar)) node.hidden = true;
+  // The line stays on screen whatever a stylesheet keys to its folded state: inline !important beats an author rule.
+  for (const [node, display] of [
+    [bar, "flex"],
+    [bar.querySelector<HTMLElement>(".cv-status-items"), "inline-flex"],
+    [bar.querySelector<HTMLElement>(".cv-status-toggle"), "inline-block"],
+    ...[...bar.querySelectorAll<HTMLElement>(".cv-status-item")].map(
+      (item) => [item, "inline"] as const,
+    ),
+    ...[...bar.querySelectorAll<HTMLElement>(".cv-status-item *")].map(
+      (child) => [child, "inline"] as const,
+    ),
+  ] as const) {
+    node?.style.setProperty("display", display, "important");
+    node?.style.setProperty("visibility", "visible", "important");
+  }
   const evaluation = word("evaluation");
   if (evaluation !== null && facts.evaluation !== "")
     evaluation.textContent = facts.evaluation;
