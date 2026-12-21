@@ -86,7 +86,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import zlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "judges"))
@@ -259,7 +258,7 @@ def carry_within_budget(verdicts, sizes, base, limit=PAGE_LIMIT_BYTES, cost=None
     size on the page. When the greedy cover would reach `limit`, take the `not_met` pairs first (rule order, the
     smallest case that failed the rule, one already carried preferred), then the `met` pairs, adding a case only
     while the page stays under `limit`. `cost` is each case's size on the page when that differs from `sizes`
-    (the decoded size, which only breaks ties); it defaults to `sizes`. Returns (carried case ids,
+    (the page's own measure of a case, as publish_report calibrates it); it defaults to `sizes`. Returns (carried case ids,
     [(rule, verdict) pairs with no carried example]). Raises EvidenceUnavailable when `base` alone is `limit` or more: there is no page to build."""
     if base >= limit:
         raise EvidenceUnavailable(f"the page is {base} bytes with no case carried, at or over the {limit}-byte limit")
@@ -270,7 +269,6 @@ def carry_within_budget(verdicts, sizes, base, limit=PAGE_LIMIT_BYTES, cost=None
     carried, total = [], base
     wanted = [(r, "not_met") for r in sorted({r for v in verdicts.values() for r, x in v.items() if x == "not_met"})]
     wanted += [(r, "met") for r in sorted({r for v in verdicts.values() for r, x in v.items() if x == "met"})]
-    uncovered = []
     for rule, verdict in wanted:
         holders = [c for c, v in verdicts.items() if v.get(rule) == verdict]
         if any(c in carried for c in holders):
@@ -279,41 +277,41 @@ def carry_within_budget(verdicts, sizes, base, limit=PAGE_LIMIT_BYTES, cost=None
         if total + cost.get(pick, 0) < limit:
             carried.append(pick)
             total += cost.get(pick, 0)
-        else:
-            uncovered.append((rule, verdict))
+    # Left from what was finally carried, not from what was skipped: a case taken for a later rule can serve an
+    # earlier one that was skipped for its own cost.
+    uncovered = [(r, v) for r, v in wanted if not any(verdicts[c].get(r) == v for c in carried)]
     return carried, uncovered
-
-
-def packed_size(text):
-    """The bytes `text` takes on a page that packs its sealed JSON: the base64 of its raw deflate (the viewer's
-    packing, docs/design/sealed-report-size.md, "Viewer change"). An estimate of one case's share of the page."""
-    packer = zlib.compressobj(9, zlib.DEFLATED, -15)
-    packed = packer.compress(text.encode()) + packer.flush()
-    return (len(packed) + 2) // 3 * 4
 
 
 def measure_cases(bundle, claims):
     """What the first disclose (every case carried) says about each case of a Result's claims: ({report case id:
-    its case_bundle record id}, {case: decoded bundle bytes}, {case: its size on the page, packed_size}).
-    The record is the first evidence a claim cites (cite_case_bundles); its payload commitment names the case
-    bundle in the bundle's `evidencebook/payloads` extension. Raises EvidenceUnavailable on a case whose
+    [its case_bundle record ids]}, {case: their decoded bundle bytes}, {case: the length of their payloads as the
+    bundle holds them}). A claim's case_bundle records are the evidence it cites whose disclosure says
+    `case_bundle` (a report-spec claim cites one per case of its group); each payload commitment names a
+    bundle in the bundle's `evidencebook/payloads` extension. Raises EvidenceUnavailable on a record whose
     bundle is not carried, which leaves nothing to measure it by."""
     held = ((bundle.get("extensions") or {}).get("evidencebook/payloads")) or {}
-    records, decoded, packed = {}, {}, {}
+    disclosures = bundle.get("disclosures") or {}
+    records, decoded, text = {}, {}, {}
     for claim in claims:
         case, sep, _ = claim["id"].partition(CASE_SEPARATOR)
         if not sep or case in records:
             continue
-        record = claim["evidence"][0]["digest"]
-        commitments = (((bundle.get("disclosures") or {}).get(record) or {}).get("agent_input") or {}).get(
-            "payload_commitments") or []
-        if len(commitments) != 1 or commitments[0] not in held:
-            raise EvidenceUnavailable(f"case {case}: its case_bundle record {record} carries no sealed bundle in the "
-                                      "first disclose, so its size on the page cannot be measured")
-        records[case] = record
-        decoded[case] = len(base64.urlsafe_b64decode(held[commitments[0]] + "=" * (-len(held[commitments[0]]) % 4)))
-        packed[case] = packed_size(held[commitments[0]])
-    return records, decoded, packed
+        cited = [e["digest"] for e in claim["evidence"]
+                 if ((disclosures.get(e["digest"]) or {}).get("agent_input") or {}).get("record_type") == "case_bundle"]
+        if not cited:
+            raise EvidenceUnavailable(f"case {case}: its claims cite no case_bundle record, so it cannot be measured")
+        records[case], decoded[case], text[case] = [], 0, 0
+        for record in cited:
+            commitments = ((disclosures[record].get("agent_input") or {}).get("payload_commitments")) or []
+            if len(commitments) != 1 or commitments[0] not in held:
+                raise EvidenceUnavailable(f"case {case}: its case_bundle record {record} carries no sealed bundle in "
+                                          "the first disclose, so its size on the page cannot be measured")
+            raw = held[commitments[0]]
+            records[case].append(record)
+            decoded[case] += len(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+            text[case] += len(raw)
+    return records, decoded, text
 
 
 def cite_case_bundles(document, case_records, set_id):
@@ -1083,19 +1081,33 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
     if getattr(args, "carry", "all") == "examples":
         # Layer one of the page: the example cases in full, every other case named and fetched by Evidence Request
         # (docs/design/sealed-report-size.md). The first disclose carries every case so each can be measured; the
-        # page is then built with the examples only, and checked against the limit as built: the estimate of a
-        # case's share (packed_size) picks the cases, the page's own size decides.
+        # page is then built with the examples only, and checked against the limit as built.
         measured = work / "bundle-measure.json"
         measured.unlink(missing_ok=True)
         run(ctl, "disclose", "--profile", args.profile, "--root", record_id, "--payloads", "selected",
             "--closure-depth", "2", "--out", str(measured))
-        records, decoded, packed = measure_cases(json.loads(measured.read_text()), claims)
+        records, decoded, text = measure_cases(json.loads(measured.read_text()), claims)
         measured.unlink(missing_ok=True)
         verdicts = case_verdicts(claims)
+        every = [r for rs in records.values() for r in dict.fromkeys(rs)]
+
+        def withheld_for(carried_cases):
+            kept = {r for c in carried_cases for r in records[c]}  # a record two cases share stays if either is carried
+            return [r for r in every if r not in kept]
+
+        # The base page (no case carried) is what the limit leaves for the cases; a case's share is its payload
+        # text scaled by what the first page with the examples measures per byte, so the page's own size, not an
+        # estimate of a packing the viewer may not do, decides.
+        bundle, built, page = make(withheld_for([]), seal=False)
+        base = built.stat().st_size
+        if base >= PAGE_LIMIT_BYTES:
+            built.unlink(missing_ok=True)
+            raise EvidenceUnavailable(f"the page is {base} bytes with no case carried, at or over the "
+                                      f"{PAGE_LIMIT_BYTES}-byte limit; it is not handed over")
         carried = example_cases(verdicts, decoded)
         uncovered = []
         for attempt in (1, 2):
-            bundle, built, page = make([records[c] for c in records if c not in carried], seal=False)
+            bundle, built, page = make(withheld_for(carried), seal=False)
             size = built.stat().st_size
             if size < PAGE_LIMIT_BYTES:
                 break
@@ -1103,16 +1115,15 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
                 built.unlink(missing_ok=True)
                 raise EvidenceUnavailable(
                     f"the page is {size} bytes with the examples {sorted(carried)} carried, at or over the "
-                    f"{PAGE_LIMIT_BYTES}-byte limit; it is not handed over, and the carried cases are not enough "
-                    "to shrink it: the base page alone is too large")
-            # The page with these examples reached the limit: what is not the examples is the base, and the budget
-            # step takes the failed pairs first and adds a case only while the page stays under the limit.
-            base = size - sum(packed.get(c, 0) for c in carried)
-            carried, uncovered = carry_within_budget(verdicts, decoded, base, limit=PAGE_LIMIT_BYTES, cost=packed)
+                    f"{PAGE_LIMIT_BYTES}-byte limit; it is not handed over")
+            held = sum(text[c] for c in carried)
+            per_byte = (size - base) / held if held else 1.0
+            cost = {c: int(text[c] * per_byte) + 1 for c in records}
+            carried, uncovered = carry_within_budget(verdicts, decoded, base, limit=PAGE_LIMIT_BYTES, cost=cost)
         if args.seal:
             # Sealing writes the page's digest into the book, so only the page that is handed over is sealed;
             # the sealed page is measured again, as the limit applies to the page as handed over.
-            bundle, built, page = make([records[c] for c in records if c not in carried], seal=True)
+            bundle, built, page = make(withheld_for(carried), seal=True)
             size = built.stat().st_size
             if size >= PAGE_LIMIT_BYTES:
                 built.unlink(missing_ok=True)
@@ -1171,8 +1182,9 @@ def main(argv):
     ap.add_argument("--seal", action="store_true",
                     help="grade 2 (sealed and checked): `book report build --seal`, then `book report check` must "
                          "say the page matches with the evidence VALID before the page reaches --out")
-    ap.add_argument("--payloads", choices=("none", "selected"), default="none",
-                    help="what the sealed case bundles the Result cites carry: none (default) withholds the "
+    ap.add_argument("--payloads", choices=("none", "selected"), default=None,
+                    help="what the sealed case bundles the Result cites carry: none (default, except with "
+                         "--carry examples, which needs selected and defaults to it) withholds the "
                          "conversation text by digest; selected carries it, so the page can show it (a larger "
                          "bundle). Listing the cases and reading them always uses a headers-only seal")
     ap.add_argument("--carry", choices=("all", "examples"), default="all",
@@ -1206,6 +1218,10 @@ def main(argv):
     ap.add_argument("--subject-share-id", default=None,
                     help="with --subject-tier shared, required: an id picked fresh for each share")
     args = ap.parse_args(argv)
+    if args.payloads is None:
+        args.payloads = "selected" if args.carry == "examples" else "none"
+    if args.carry == "examples" and args.payloads == "none":
+        ap.error("--carry examples needs --payloads selected: the example cases carry their conversation text")
     # Checked before anything is judged, sealed or written: a shared build with no salt or share id, or one
     # that would put a raw customer id in the copy, delivers nothing (evidencebook-skills#950).
     try:

@@ -804,6 +804,18 @@ class CalendarRows(unittest.TestCase):
         self.assertEqual([a["--payloads"] for a in self.load()["seal_args"]], ["none", "selected"],
                          "the cases are listed from a headers-only seal; the Result cites the one the caller chose")
 
+    def test_carry_examples_seals_the_conversation_text_and_refuses_payloads_none(self):
+        # The fixture's capsulectl does not disclose case_bundle headers, so the page step stops; the seals ran first.
+        self.run_case_set("ex", "--carry", "examples")
+        self.assertEqual([a["--payloads"] for a in self.load()["seal_args"]], ["none", "selected"],
+                         "the example cases carry their conversation text, so --carry examples implies selected")
+        proc = subprocess.run([sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "p", "--spec",
+                               str(SPEC), "--date", "2026-12-02", "--generated-at", "2026-12-02T23:59:59Z",
+                               "--out", str(self.dir / "x"), "--holder-checkpoint-key", KEY, "--carry", "examples",
+                               "--payloads", "none"], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("--carry examples needs --payloads selected", proc.stderr)
+
     def test_a_period_needs_both_dates(self):
         proc = subprocess.run([sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "p", "--spec",
                                str(SPEC), "--date", "2026-12-02", "--generated-at", "2026-12-02T23:59:59Z",

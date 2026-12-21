@@ -109,7 +109,9 @@ class CarryExamples(unittest.TestCase):
             log = self.publish()
         self.assertEqual(log["carried"], ["c1", "c2"], "the greedy cover: c2 (smaller) first, then c1 for what is left")
         self.assertEqual(log["examples_not_carried"], [])
-        first, built = self.disclose_calls()
+        first, base, built = self.disclose_calls()
+        self.assertEqual([a for a in base if a == "--withhold-payload"], ["--withhold-payload"] * 3,
+                         "the base page carries no case")
         self.assertNotIn("--withhold-payload", first, "the first disclose carries every case, to measure them")
         withheld = [built[i + 1] for i, a in enumerate(built) if a == "--withhold-payload"]
         self.assertEqual(withheld, ["rec-c3"])
@@ -119,15 +121,14 @@ class CarryExamples(unittest.TestCase):
 
     def test_a_page_over_the_limit_is_rebuilt_with_the_budget_step_and_names_the_rules_it_leaves(self):
         # Exact page arithmetic: every case costs 1334 on the page, the base is 500, the limit 2000.
-        with mock.patch.object(run_case_set, "packed_size", return_value=1334), \
-                mock.patch.object(run_case_set, "PAGE_LIMIT_BYTES", 2000), \
+        with mock.patch.object(run_case_set, "PAGE_LIMIT_BYTES", 2000), \
                 mock.patch("run_case_set.carry_within_budget", wraps=run_case_set.carry_within_budget) as budget:
             log = self.publish()
         self.assertEqual(budget.call_args.args[2], 500, "the base is the page less the carried cases' share")
         self.assertEqual(log["carried"], ["c1"], "the failed pair of rule A first, then nothing else fits")
         self.assertEqual(log["examples_not_carried"],
                          [{"rule": "rB", "verdict": "not_met"}, {"rule": "rA", "verdict": "met"}])
-        self.assertEqual(len(self.disclose_calls()), 3, "measure, first build, budgeted build")
+        self.assertEqual(len(self.disclose_calls()), 4, "measure, base, first build, budgeted build")
         self.assertEqual(self.out.stat().st_size, 500 + 1334)
 
     def test_a_page_that_stays_over_the_limit_is_not_handed_over(self):
@@ -142,13 +143,11 @@ class CarryExamples(unittest.TestCase):
         # The budget step rebuilds the page: a seal writes the page's digest into the book, so every build but the
         # last is unsealed, and the sealed page is checked against the limit as it is handed over.
         self.args.seal = True
-        with mock.patch.object(run_case_set, "packed_size", return_value=1334), \
-                mock.patch.object(run_case_set, "PAGE_LIMIT_BYTES", 2000), \
-                mock.patch.object(run_case_set, "run", wraps=run_case_set.run):
+        with mock.patch.object(run_case_set, "PAGE_LIMIT_BYTES", 2000):
             self.publish()
         builds = [json.loads(line) for line in self.log.read_text().splitlines()]
         builds = [c for c in builds if c[:3] == ["book", "report", "build"]]
-        self.assertEqual(["--seal" in b for b in builds], [False, False, True])
+        self.assertEqual(["--seal" in b for b in builds], [False, False, False, True])
 
     def test_a_sealed_page_over_the_limit_is_not_handed_over(self):
         self.args.seal = True
@@ -173,16 +172,32 @@ class CarryExamples(unittest.TestCase):
             run_case_set.measure_cases(bundle, [{"id": "c1::rA", "evidence": [{"digest": "rec-c1"}]}])
         self.assertIn("cannot be measured", str(caught.exception))
 
-    def test_measure_reads_decoded_and_packed_sizes_by_the_record_a_claim_cites(self):
+    def test_measure_reads_every_case_bundle_a_claim_cites(self):
         raw = base64.urlsafe_b64encode(b"z" * 300).decode().rstrip("=")
-        bundle = {"disclosures": {"rec-c1": {"agent_input": {"payload_commitments": ["d1"]}}},
-                  "extensions": {"evidencebook/payloads": {"d1": raw}}}
-        claims = [{"id": "c1::rA", "evidence": [{"digest": "rec-c1"}]}, {"id": "c1::rB", "evidence": [{"digest": "rec-c1"}]}]
-        records, decoded, packed = run_case_set.measure_cases(bundle, claims)
-        self.assertEqual(records, {"c1": "rec-c1"})
-        self.assertEqual(decoded, {"c1": 300})
-        self.assertEqual(packed["c1"], run_case_set.packed_size(raw))
-        self.assertLess(packed["c1"], len(raw), "a repetitive payload packs smaller than it is")
+        header = lambda d: {"agent_input": {"record_type": "case_bundle", "payload_commitments": [d]}}
+        bundle = {"disclosures": {"r1": header("d1"), "r2": header("d2"), "set-1": {"agent_input": {"record_type": "case_set"}}},
+                  "extensions": {"evidencebook/payloads": {"d1": raw, "d2": raw}}}
+        claims = [{"id": "g::rA", "evidence": [{"digest": "r1"}, {"digest": "r2"}, {"digest": "set-1"}]}]
+        records, decoded, text = run_case_set.measure_cases(bundle, claims)
+        self.assertEqual(records, {"g": ["r1", "r2"]})
+        self.assertEqual(decoded, {"g": 600})
+        self.assertEqual(text, {"g": 2 * len(raw)})
+
+    def test_a_case_bundle_shared_by_two_cases_stays_when_either_is_carried(self):
+        header = {"agent_input": {"record_type": "case_bundle", "payload_commitments": ["d1"]}}
+        bundle = {"disclosures": {"r1": header}, "extensions": {"evidencebook/payloads": {"d1": "AAAA"}}}
+        records, _, _ = run_case_set.measure_cases(bundle, [{"id": "g1::rA", "evidence": [{"digest": "r1"}]},
+                                                            {"id": "g2::rA", "evidence": [{"digest": "r1"}]}])
+        self.assertEqual(records, {"g1": ["r1"], "g2": ["r1"]})
+
+    def test_a_skipped_rule_is_not_listed_when_a_later_case_covers_it(self):
+        verdicts = {"big": {"rA": "not_met"}, "small": {"rA": "met", "rB": "not_met"}, "other": {"rA": "not_met", "rB": "met"}}
+        sizes = {"big": 500, "small": 10, "other": 20}
+        # rA not_met is taken by `other` (smaller than big) and covers rB met as well; nothing is left uncovered
+        # that a carried case covers.
+        carried, uncovered = run_case_set.carry_within_budget(verdicts, sizes, 100, limit=200)
+        for rule, verdict in uncovered:
+            self.assertFalse(any(verdicts[c].get(rule) == verdict for c in carried))
 
 
 if __name__ == "__main__":
