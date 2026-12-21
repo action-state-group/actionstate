@@ -280,6 +280,30 @@ def exported_decls(path):
     return out
 
 
+def func_wrapper(path, name):
+    """A wrapper `func Name(params) results { return impl.Name(args) }` of one single-line
+    exported function; the parameter and result types resolve to the facade's own aliases."""
+    m = re.search(r"^func " + name + r"\((.*?)\)\s*(.*?)\s*\{", read(path) or "", re.M)
+    if not m:
+        sys.exit(f"remove-root-module: {path}: no single-line signature for func {name}")
+    params, results = m.group(1), m.group(2)
+    names, parts, depth, cur = [], [], 0, ""
+    for ch in params + ",":
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    for part in parts:
+        names.append(part.split()[0])
+    call = f"impl.{name}({', '.join(names)})"
+    return f"func {name}({params}) {results} {{\n\treturn {call}\n}}\n"
+
+
 def write_facade():
     if STAGE not in ("all", "b"):
         return
@@ -294,17 +318,26 @@ def write_facade():
              "package standardhistory", "",
              "import impl \"" + SH_SHARED + "\"", ""]
     seen = set()
+    prev = None
     for kind, name in exported_decls(src):
         if name in seen:
             continue
         seen.add(name)
+        if prev is not None and prev != kind and prev != "func":
+            lines.append("")  # a blank line between groups of one kind
+        prev = kind
         if kind == "type":
             lines.append(f"type {name} = impl.{name}")
         elif kind == "const":
             lines.append(f"const {name} = impl.{name}")
-        else:  # var and func: a package variable holds the value or the function
+        elif kind == "func":  # a wrapper, so no caller can reassign the shared function
+            lines.append(func_wrapper(src, name))
+        else:  # var: the value itself
             lines.append(f"var {name} = impl.{name}")
-    write("deal/go/standardhistory/standardhistory.go", "\n".join(lines) + "\n")
+    text = "\n".join(lines) + "\n"
+    if "time." in text:
+        text = text.replace('import impl "' + SH_SHARED + '"', 'import (\n\t"time"\n\n\timpl "' + SH_SHARED + '"\n)', 1)
+    write("deal/go/standardhistory/standardhistory.go", text)
 
 
 DETRAND_SRC = "internal/detrand/detrand.go"
@@ -437,9 +470,10 @@ def importers(modules):
 
 
 def host_import(p):
-    """Public API files of deal/go name the facade; everything else the shared package.
+    """Every file of deal/go names the public facade (so the facade is what its tests exercise); the
+    other modules, which must not link deal/go, name the shared package.
     (The host's own files are in the host package; this is for the pure package.)"""
-    if p.startswith("deal/go/dealprofile/") and not p.endswith("_test.go"):
+    if p.startswith("deal/go/") and not p.startswith("deal/go/standardhistory/"):
         return SH_PUBLIC
     return SH_SHARED
 
@@ -550,8 +584,8 @@ def rewrite_texts():
     if STAGE not in ("all", "b"):
         return n
     for p, edits in FILE_REPLACEMENTS.items():
-        text = read(p)
         for old, repl in edits:
+            text = read(p)  # again for each edit: the one before may have rewritten the file
             if text is not None and repl not in text and old in text:
                 write(p, text.replace(old, repl, 1))
                 n += 1

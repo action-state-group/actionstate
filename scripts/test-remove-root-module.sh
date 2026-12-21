@@ -43,16 +43,19 @@ printf 'package evidencebook\n' > standard_history_test.go
 cat > standardhistory/standardhistory.go <<'EOG'
 package standardhistory
 
+import "time"
+
 const Derivation = "standard_history/1"
 
 var Properties = []string{"a"}
 
 type Deal struct{ ID string }
 
-func Derive(d Deal) string { return d.ID }
+func Derive(d Deal, at time.Time) (string, error) { return d.ID, nil }
 EOG
 printf 'package agentact\n\nconst X = 1\n' > agentact/agentact.go
 printf 'package rowstatus\n' > rowstatus/rowstatus.go
+mkdir -p test/interop/row-status && printf 'sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python"))\nsys.path.insert(0, str(Path(__file__).resolve().parents[1]))\n' > test/interop/row-status/diff.py
 printf 'package detrand\n\nfunc New(s string) int { return len(s) }\n' > internal/detrand/detrand.go
 cat > internal/shelfscript/receipt.go <<EOG
 package shelfscript
@@ -80,6 +83,13 @@ var _ standardhistory.Deal
 var _ evidencebook.Book
 var _, _ = evidencebook.CardChecker("t")
 EOG
+cat > deal/go/dealprofile/standard_history_test.go <<EOG
+package dealprofile
+
+import "$org/evidencebook/standardhistory"
+
+var _ standardhistory.Deal
+EOG
 cat > report/go/use.go <<EOG
 package report
 
@@ -90,7 +100,7 @@ EOG
 printf 'module %s/evidencebook\n\ngo 1.27.0\n' "$org" > go.mod
 printf 'module %s/evidencebook/deal/go\n\ngo 1.27.0\n\nrequire %s/evidencebook v0.1.0\n' "$org" "$org" > deal/go/go.mod
 printf 'module %s/evidencebook/report/go\n\ngo 1.27.0\n\nrequire %s/evidencebook v0.1.0\n' "$org" "$org" > report/go/go.mod
-git add -- scripts facade.go standard_history_host.go standard_history_test.go standardhistory agentact rowstatus internal deal report testdata go.mod >/dev/null
+git add -- scripts facade.go standard_history_host.go standard_history_test.go standardhistory agentact rowstatus internal deal report test testdata go.mod >/dev/null
 git commit -qm fixture
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -105,7 +115,7 @@ cp -R "$work/." "$staged/"
   [ -d agentact ] || fail "stage a moved agentact"
   python3 scripts/remove-root-module.py --stage b >/dev/null
   [ -f deal/go/agentact/agentact.go ] || fail "stage b did not move agentact"
-  git add -- agentact rowstatus standardhistory internal deal report scripts standard_history_host.go standard_history_test.go go.mod facade.go testdata >/dev/null 2>&1
+  git add -- agentact rowstatus standardhistory internal deal report scripts standard_history_host.go standard_history_test.go go.mod facade.go test testdata >/dev/null 2>&1
   git commit -qm "stages a and b"
   echo "// edited after the copy" >> agentact/agentact.go && git commit -qam "drift"
   python3 scripts/remove-root-module.py --stage c >/dev/null 2>&1 && fail "stage c deleted an original changed after its copy"
@@ -122,13 +132,17 @@ grep -q '^package standardhistoryhost' internal/plugin/standardhistoryhost/host.
 grep -q 'type Deal = impl.Deal' deal/go/standardhistory/standardhistory.go || fail "facade type alias"
 grep -q 'const Derivation = impl.Derivation' deal/go/standardhistory/standardhistory.go || fail "facade const"
 grep -q 'var Properties = impl.Properties' deal/go/standardhistory/standardhistory.go || fail "facade var"
-grep -q 'var Derive = impl.Derive' deal/go/standardhistory/standardhistory.go || fail "facade func"
+grep -q '^func Derive(d Deal, at time.Time) (string, error) {$' deal/go/standardhistory/standardhistory.go && grep -q 'return impl.Derive(d, at)' deal/go/standardhistory/standardhistory.go || fail "facade func is not a wrapper"
+! grep -q 'var Derive' deal/go/standardhistory/standardhistory.go || fail "facade func is a reassignable variable"
+grep -q '"time"' deal/go/standardhistory/standardhistory.go || fail "facade lacks the time import"
+grep -q "$org/evidencebook/deal/go/standardhistory\"" deal/go/dealprofile/standard_history_test.go || fail "test file of deal/go not on the public package"
 grep -q 'type MaterialRecord = store.MaterialRecord' internal/plugin/standardhistoryhost/names_gen.go || fail "generated store alias"
 [ -f deal/go/internal/detrand/detrand.go ] && [ -f deal/go/internal/shelfscript/shelfscript.go ] && [ -f deal/go/internal/shelfscript/script_test.go ] || fail "deal/go helper not written"
 grep -q "evidencebook \"$org/capsule-evidence/go/store\"" deal/go/dealprofile/use.go || fail "root import not turned into the store"
 grep -q "$org/evidencebook/deal/go/agentact\"" deal/go/dealprofile/use.go || fail "agentact import not moved"
 grep -q "$org/evidencebook/deal/go/internal/detrand\"" deal/go/dealprofile/use.go || fail "detrand import not the helper"
 grep -q "$org/evidencebook/deal/go/standardhistory\"" deal/go/dealprofile/use.go || fail "public package not used by dealprofile"
+grep -q 'parents\[5\] / "python"' deal/go/test/interop/row-status/diff.py && grep -q 'parents\[5\] / "test" / "interop"' deal/go/test/interop/row-status/diff.py || fail "both path edits of diff.py must apply"
 grep -q "standardhistoryhost.CardChecker" report/go/use.go || fail "host name not rewritten"
 grep -q "internal/plugin v0.0.0-00010101000000-000000000000" report/go/go.mod || fail "report/go does not require internal/plugin"
 if grep -q "evidencebook v0.1.0" deal/go/go.mod; then fail "deal/go still requires the root"; fi
