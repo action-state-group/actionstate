@@ -286,13 +286,23 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
   const chainRow = (input: Json): string =>
     textOf(html(input).replace(/^[\s\S]*?(?=<li class="cvh-badge-row)/u, ""));
 
+  // #2502: a History has no Terms section, so the technical details number 1, 2, 3, never 1, 2, 4.
+  it("numbers the technical-details sections as drawn", () => {
+    const d = document.createElement("div");
+    d.innerHTML = html(clone(vectors.cases["mesh-witness-own"] as Json));
+    const nums = [...d.querySelectorAll(".td-h .td-n")].map(
+      (n) => n.textContent,
+    );
+    expect(nums).toEqual(["1", "2", "3"]);
+  });
+
   it("says the entries, the last sealed time and the witness, and states what ran", () => {
     const d = document.createElement("div");
     d.innerHTML = html(clone(vectors.cases["mesh-witness-own"] as Json));
     const row = d.querySelector('[data-trust-row="chain"]');
     // The trust block comes first, so the chain row is the first mention and carries the full name (#1282, #607).
     expect(row?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by your directory's witness (witness.agentactioncapsule.org). The count covers every entry the node sealed up to its latest checkpoint, not only deals, so it is not a number of deals and it can differ from a count of records.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by a witness your directory lists as its own (witness.agentactioncapsule.org). The count covers every entry the node sealed up to its latest checkpoint, not only deals, so it is not a number of deals and it can differ from a count of records.",
     );
     expect(row?.getAttribute("data-state")).toBe("reported");
     expect(d.querySelectorAll('[data-history="rows"]').length).toBe(0);
@@ -1550,7 +1560,7 @@ describe("the page names the directory's own witness only on a key mark (#638, #
       (e) => `${e.getAttribute("data-witness-own")}|${e.textContent}`,
     );
   const DOMAIN = "witness.agentactioncapsule.org";
-  const LABEL = `your directory's witness (${DOMAIN})`;
+  const LABEL = `a witness your directory lists as its own (${DOMAIN})`;
   it("a marked witness is said in the pack's own words whatever name the node gave, once, then as the witness", () => {
     // The settings list comes first in reading order, then the chain row.
     expect(mentions(drawn(vectors.cases["mesh-witness-own"]))).toEqual([
@@ -1607,7 +1617,7 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     delete (m["sharing"] as Json)["own_witness_domain"];
     const none = drawn(m);
     expect(mentions(none)).toEqual([
-      "true|your directory's witness",
+      "true|a witness your directory lists as its own",
       "true|the witness",
     ]);
     expect(none.textContent).not.toContain("agentactioncapsule");
@@ -1618,7 +1628,7 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     (other["sharing"] as Json)["own_witness_domain"] = "w.example.test";
     const page = drawn(other);
     expect(mentions(page)[0]).toBe(
-      "true|your directory's witness (w.example.test)",
+      "true|a witness your directory lists as its own (w.example.test)",
     );
     expect(page.textContent).not.toContain("agentactioncapsule");
   });

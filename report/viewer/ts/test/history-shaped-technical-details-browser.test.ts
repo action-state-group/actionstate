@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // A History drawn from a shaped input ends on the same Technical details section (capsule-viewer#693), with scripts
-// off: one section, 1, 2 and 4, every rung NOT_CHECKED, check rows that open their rungs, one record open at a time.
+// off: one section, 1, 2 and 3, every rung NOT_CHECKED, check rows that open their rungs, one record open at a time.
 
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -56,7 +56,7 @@ describe.skipIf(executablePath === undefined)(
       return tab;
     }
 
-    it("every page has one closed section: 1, 2 and 4, no Terms, 11 rungs NOT_CHECKED, no sideways scroll", async () => {
+    it("every page has one closed section: 1, 2 and 3, no Terms, 11 rungs NOT_CHECKED, no sideways scroll", async () => {
       expect(urls.length).toBe(77);
       for (const [name, url] of urls) {
         const tab = await open(url, 393);
@@ -68,7 +68,7 @@ describe.skipIf(executablePath === undefined)(
         expect(
           await section.locator("h3.td-h .td-n").allTextContents(),
           name,
-        ).toEqual(["1", "2", "4"]);
+        ).toEqual(["1", "2", "3"]);
         expect(
           await section
             .locator('li[data-rung][data-rung-status="NOT_CHECKED"]')

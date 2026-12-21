@@ -1,0 +1,1 @@
+- viewer: the History page's technical details number their sections as drawn (1, 2, 3, no skipped 4), and the witness a directory marks as its own reads "a witness your directory lists as its own" (with its domain when the host gives one) (#2502).

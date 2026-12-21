@@ -163,11 +163,13 @@ export function reportedTechnicalDetails<N>(
   h: TreeFactory<N>,
   d: ReportedDetails<N>,
 ): N {
-  const head = (n: number, key: string): N =>
+  // Numbered as they are drawn: a History has no Terms section, so About is third, never fourth (#2502).
+  let section = 0;
+  const head = (key: string): N =>
     h(
       "h3",
       { class: "td-h" },
-      h("span", { class: "td-n" }, String(n)),
+      h("span", { class: "td-n" }, String(++section)),
       " ",
       d.t(key),
     );
@@ -206,7 +208,7 @@ export function reportedTechnicalDetails<N>(
   return h(
     "div",
     { class: "td", "data-technical-details": "" },
-    head(1, "technical.ladder.h"),
+    head("technical.ladder.h"),
     h(
       "div",
       { class: "cv-l3 cv-td-ladder", "data-page-ladder": "" },
@@ -228,7 +230,7 @@ export function reportedTechnicalDetails<N>(
       ),
     ),
     ...d.checks,
-    head(2, "technical.records.h"),
+    head("technical.records.h"),
     h("p", { class: "td-lede" }, d.recordsLede),
     h(
       "div",
@@ -256,7 +258,7 @@ export function reportedTechnicalDetails<N>(
         ),
       ),
     ),
-    head(4, "technical.about.h"),
+    head("technical.about.h"),
     h(
       "dl",
       { class: "td-foot", "data-about": "" },

@@ -200,7 +200,7 @@ caller passes is drawn as text, never parsed as HTML.
   the state of the signature, chain and consistency checks (all `pass`: the
   check's state; one `fail`: failed; otherwise not checked here). A failed
   witness slot fails the row too and says "the witness's time-stamp didn't
-  verify". The witness is named only when its slot passed, and is said as "your directory's witness"
+  verify". The witness is named only when its slot passed, and is said as "a witness your directory lists as its own"
   only on the directory's key mark, never from the name (#638). The chain's entries are
   never a deal count.
 - A slot is `{state, by?, at?, through?}` with `state` one of `passed`,
@@ -272,7 +272,7 @@ members in `v0`; a change of meaning is `v1`.
 | Closing | what the page proves and does not; the positive half only when the chain's checks ran | the same |
 
 Every History drawn from a shaped input, the card page included, ends on the shared Technical details section
-(`ts/src/technical-details-tree.ts`, capsule-viewer#693): 1 "How it was checked", 2 "Every sealed record", 4 "About
+(`ts/src/technical-details-tree.ts`, capsule-viewer#693): 1 "How it was checked", 2 "Every sealed record", 3 "About
 this file"; a History has no deal terms. The page runs none of the ladder, so every rung reads NOT_CHECKED: a shaped
 input does not hold the records themselves, and the card page, which does carry its bundle for
 download, shows results it was given and who reported them. What the
