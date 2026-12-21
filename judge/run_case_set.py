@@ -1118,15 +1118,11 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
                 raise EvidenceUnavailable(
                     f"the page is {size} bytes with the examples {sorted(carried)} carried, at or over the "
                     f"{PAGE_LIMIT_BYTES}-byte limit; it is not handed over")
-            # A record two cases hold is on the page once: it counts once in what the carried cases add, and is
-            # split between the cases that hold it.
-            sharers = {}
-            for c, rs in records.items():
-                for r in rs:
-                    sharers[r] = sharers.get(r, 0) + 1
+            # A record two cases hold is on the page once, so it counts once in what the carried cases add; each
+            # case is charged the whole of its records, since a case carried alone brings them all.
             held = sum(text[r] for r in {r for c in carried for r in records[c]})
             per_byte = (size - base) / held if held else 1.0
-            cost = {c: int(sum(text[r] / sharers[r] for r in rs) * per_byte) + 1 for c, rs in records.items()}
+            cost = {c: int(sum(text[r] for r in rs) * per_byte) + 1 for c, rs in records.items()}
             carried, uncovered = carry_within_budget(verdicts, decoded, base, limit=PAGE_LIMIT_BYTES, cost=cost)
         if args.seal:
             # Sealing writes the page's digest into the book, so only the page that is handed over is sealed;
