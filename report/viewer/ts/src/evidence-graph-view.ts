@@ -1012,7 +1012,7 @@ export function checkCounts(model: CheckedModel): {
     passed: c.passed,
     failed: c.failed + c.pageFailed,
     notChecked:
-      c.notRun + c.unanchored.length + model.checkLists.notChecked.length,
+      c.notRun + c.unanchored.length + notCheckedBeyondNumbered(model).length,
   };
 }
 
@@ -1103,7 +1103,7 @@ export function checkedSummaryLine(
     const words = SIGNATURE_CHECKS.get(id);
     return words === undefined ? [] : [words];
   });
-  const others = model.checkLists.notChecked.length - signatures.length;
+  const others = notCheckedBeyondNumbered(model).length - signatures.length;
   if (signatures.length > 0)
     parts.push(
       `${
@@ -1234,6 +1234,16 @@ export function moveClosureToNotChecked<
       ? lists.notChecked
       : [...lists.notChecked, "closure"],
   };
+}
+
+/**
+ * The not-checked list's entries that are not a numbered check's own ground: a numbered check (the closure walk at depth
+ * 0, say) is already counted once as not run, so counting its list entry too would say it twice (evidencebook#2502).
+ */
+function notCheckedBeyondNumbered(model: CheckedModel): readonly string[] {
+  return model.checkLists.notChecked.filter(
+    (id) => !NUMBERED_CHECK_GROUND.has(id),
+  );
 }
 
 /** What the ten checks list says of the closure check at closure_depth 0. */

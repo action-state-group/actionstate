@@ -1587,4 +1587,6 @@ it("at closure_depth 0 the closure check is under not checked, not under checked
   expect(lists("not-checked")).toMatch(/every record the root cites/iu);
   // The banner counts it as one more check not run.
   expect(root.textContent).toContain("3 passed · 0 failed · 2 not checked");
+  // Counted once: the numbered check's not-run, not also as an "other check not run here".
+  expect(root.textContent).not.toContain("other check");
 });

@@ -358,6 +358,19 @@ describe("checkedSummaryLine", () => {
     );
   });
 
+  it("counts the closure walk once at closure_depth 0: as the numbered check not run, not again as an other check (#2502)", () => {
+    const rows = checks(10).map((c, i) =>
+      i === 2 ? { ...c, status: "withheld" } : c,
+    );
+    expect(
+      checkedSummaryLine(true, {
+        checks: rows,
+        records: [1],
+        checkLists: { failed: [], notChecked: ["closure"] },
+      }),
+    ).toBe("9 of 10 checks passed, 1 not run · 1 top-level record");
+  });
+
   it("names a signature check only from the not-checked list, never one that ran or failed (#118)", () => {
     const summary = (
       verified: boolean,
