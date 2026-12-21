@@ -529,8 +529,9 @@ unsigned-ask limit is a disclosure-policy count, not a cost bound.
   - A write conflict reads the object again. A throttled call (429 or 503) waits 0.5, 1, 2 and 4 s; if it still fails,
     the request is refused (503, `/problems/allowance-unavailable`). The allowance's bucket calls have a 3 s timeout and
     none of the client library's own retries (3 s applies to connecting and to each read, so it is not a cap on a call),
-    and a charge starts no attempt 10 s after its call, waiting for another request's charge included. Nothing bounds a
-    charge tighter than Cloud Run's 60 s request timeout, and a request cut off there has sent no reply.
+    and a charge starts no attempt 10 s after its call, waiting for another request's charge included. Cloud Run's 60 s is
+    the client's deadline, not the charge's: a request cut off there has sent no reply, but a bucket call in flight
+    may go on and hold the next charges back until it returns (they refuse with 503 after 10 s).
   - A block whose write lands after midnight is dropped, so no reply is charged to a day that has passed.
   - Each reply is read from serve in full, charged to the instance's block, and only then sent. A reply that cannot be
     charged is not sent (429, `/problems/daily-allowance`, with `Retry-After` until 00:00 UTC). So no reply leaves

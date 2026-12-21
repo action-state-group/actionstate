@@ -43,8 +43,9 @@ MANIFEST, REQUEST = "/.well-known/evidence-manifest", "/evidence-request"
 THROTTLE_TRIES, CONFLICT_TRIES = 5, 20
 #: A charge starts no bucket attempt after :data:`TAKE_S` from its call (waiting for the lock included), and an attempt is
 #: at most three calls with no retries of the client library's own (:func:`allowance_store`), each with the client's
-#: :data:`STORE_TIMEOUT_S` connect and read timeouts, which do not cap a whole call. The hard bound is Cloud Run's 60 s:
-#: a request cut off there has sent no reply.
+#: :data:`STORE_TIMEOUT_S` connect and read timeouts, which do not cap a whole call. Cloud Run's 60 s is the client's
+#: deadline only: a request cut off there has sent no reply, but a call in flight goes on and the next charges wait for it
+#: (and refuse after TAKE_S).
 TAKE_S, STORE_TIMEOUT_S = 10.0, 3.0
 ANSWER_S = 45.0  # serve bounds one answer at 30 s (serveAnswerTimeout); the queue for its one turn comes on top
 CLIENT_LIMIT = "/problems/client-limit"
