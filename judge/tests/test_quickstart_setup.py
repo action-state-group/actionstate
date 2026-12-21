@@ -750,7 +750,7 @@ class InstallFromMain(unittest.TestCase):
             (repo / "capsulectl").mkdir()  # evidencebook's capsulectl module, whose files the main resolution copies
             (repo / "capsulectl" / "go.mod").write_text("module y\n")
             (repo / "capsulectl" / "go.sum").write_text("")
-            write_exe(repo / "report" / "viewer" / "scripts" / "pageruntime.sh", f'[ ! -f "{self.t}/stage-fails" ]\n')
+            write_exe(repo / "report" / "viewer" / "scripts" / "pageruntime.sh", f'echo "pageruntime $* in $(basename "$(git rev-parse --show-toplevel)")" >>"{self.t}/log"; [ ! -f "{self.t}/stage-fails" ]\n')
             git("init", "-q", "-b", "main", cwd=repo)
             git("add", ".", cwd=repo)
             git("commit", "-q", "-m", "one", cwd=repo)
@@ -778,6 +778,8 @@ class InstallFromMain(unittest.TestCase):
         self.assertNotIn("gh ", log)
         self.assertNotIn("not-for-a-build", log)
         self.assertEqual(list(self.dir.glob(".viewer-build*")), [])
+        # the work tree is removed from the checkout's registration too, not only the folder
+        self.assertEqual(len(git("worktree", "list", cwd=self.dir / "evidencebook").splitlines()), 1)
 
     def main_module(self, info, module):
         """install_capsulectl.sh's main_module on a `go version -m` output (fields tab-separated, each line led by a tab)."""
@@ -799,6 +801,12 @@ class InstallFromMain(unittest.TestCase):
     def test_a_viewer_whose_page_runtime_does_not_build_is_named(self):
         (self.t / "stage-fails").write_text("")
         self.assert_failed(self.install(), "the viewer in evidencebook main (")
+
+    def test_the_page_runtime_is_staged_in_a_work_tree_of_the_evidencebook_checkout(self):
+        self.install()
+        log = (self.t / "log").read_text()
+        self.assertRegex(log, r"pageruntime --stage in \.viewer-build\.")  # run from report/viewer of the work tree, not the checkout
+        self.assertEqual(git("status", "--porcelain", cwd=self.dir / "evidencebook"), "")
 
     def test_capsule_evidence_main_is_resolved_first_and_its_commit_printed(self):
         run = self.install()

@@ -819,6 +819,8 @@ main() {
     at_commit capsule-engine origin/main built
     EVIDENCEBOOK_COMMIT=$(git -C "$DEMO/evidencebook" rev-parse HEAD)
     VIEWER_DIR="$DEMO/evidencebook/report/viewer"
+    # a ref from before the viewer moved into evidencebook (evidencebook#1629) has no report/viewer to build from
+    [ -d "$VIEWER_DIR/ts" ] || stop "evidencebook at ${EVIDENCEBOOK_COMMIT:0:7} has no report/viewer (it is from before the viewer moved into evidencebook, evidencebook#1629). Name a ref after that move in ARD_EVIDENCEBOOK_REF, or leave it unset for main."
     # the core: capsule-evidence's main, which the book build and this script's stamps name as the core's commit (the name
     # CAPSULE_CLI_COMMIT is kept for the released paths)
     CORE_REPO=capsule-evidence
@@ -843,7 +845,7 @@ main() {
   goose_settings_step
   witness_step
   say ""
-  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $([ "$MAIN_MODE" = 1 ] && echo "$CORE_V" || echo "$PLUGIN_V$CORE_NOTE") (${CORE_REPO:-capsule-cli} ${CAPSULE_CLI_COMMIT:0:7}, plugins built from evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
+  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $([ "$MAIN_MODE" = 1 ] && echo "$CORE_V" || echo "$PLUGIN_V$CORE_NOTE") (${CORE_REPO:-capsule-cli} ${CAPSULE_CLI_COMMIT:0:7}, plugins built from evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
   # testbed.sh runs the set-up and then brings everything up itself: no page to go to next
   [ "${ARD_SETUP_WITNESS:-}" = testbed ] || say "Next: \"In every terminal\" in the RUNBOOK."
   # Tell the run's reset that this set-up has just resolved and built main, so it does not print it all again (#542). A child

@@ -1282,6 +1282,16 @@ def test_a_history_script_that_does_not_build_stops_the_set_up_naming_the_viewer
     assert _resolved(mac)["evidencebook"] == MAIN_SHA["evidencebook"]
 
 
+def test_an_evidencebook_ref_from_before_the_viewer_moved_in_stops_naming_it(mainmac):
+    """ARD_EVIDENCEBOOK_REF tries a branch; one cut before evidencebook#1629 has no report/viewer, so the build would fail resolving a path."""
+    mac = mainmac
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
+    shutil.rmtree(mac.demo / "evidencebook" / "report" / "viewer")
+    run = mac.run(None, "--main")
+    assert run.returncode != 0 and "has no report/viewer" in run.stderr, run.stdout + run.stderr
+    assert not [c for c in mac.calls() if c.startswith("release-build")], "nothing was built"
+
+
 def test_update_follows_main_and_does_nothing_else(mainmac):
     """--main --update is what `demo.py reset` runs: resolve, build what moved, record; no Goose, no witness, no summary."""
     mac = mainmac
