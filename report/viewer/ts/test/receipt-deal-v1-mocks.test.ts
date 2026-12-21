@@ -115,7 +115,7 @@ describe("the ruled receipt follows v14 in content", () => {
     const challenge = root.querySelector('[data-surface="challenge"]');
     expect(text(challenge)).toContain("Challenge the ruling");
     expect(text(challenge)).toMatch(
-      /capsulectl deal dispute --deal deal-dde508ffeb3774bf --challenge 78cfc3d1b660d07648979282768abf5a19525d6fc45558792754822d03faca75 --grounds grounds\.txt/u,
+      /capsulectl deal dispute --deal deal-dde508ffeb3774bf --challenge a3b260eeb0a25c204f951e8e28137b9468c215e8080f8a85b8f768bec87b4655 --grounds grounds\.txt/u,
     );
     expect(text(challenge)).toContain(
       "Send the grounds to the adjudicator yourself",
@@ -247,8 +247,73 @@ describe("the commands the rows give are safe to paste, and the challenge is for
     const cmd = text(
       root.querySelector('[data-surface="challenge"] [data-command]'),
     );
-    expect(cmd).toContain("--challenge 78cfc3d1");
+    expect(cmd).toContain("--challenge a3b260ee");
     expect(cmd).not.toContain("eeeeeeee");
+  });
+
+  // `deal challenge` takes the ruling's record digest, never its record id (evidencebook#2550): the report's digest
+  // where it carries one; for a report sealed before, the digest of the ruling record the copy discloses; with
+  // neither, no command.
+  it("the challenge names the ruling by its digest, never its record id", async () => {
+    const challengeOf = (root: Element) =>
+      root.querySelector('[data-surface="challenge"] [data-command]');
+    const withDigest = await edited("kestrel-ruled", (m) => {
+      const r = m.rows.find((x: Obj) => x.status === "ruled");
+      r.ruling = { ...r.ruling, digest: "ab".repeat(32) };
+    });
+    expect(text(challengeOf(withDigest))).toContain(
+      "--challenge " + "ab".repeat(32),
+    );
+    const legacy = await edited("kestrel-ruled", () => {});
+    expect(text(challengeOf(legacy))).toContain("--challenge a3b260ee");
+    expect(text(challengeOf(legacy))).not.toContain("78cfc3d1");
+    const undisclosed = await edited("kestrel-ruled", (m) => {
+      const r = m.rows.find((x: Obj) => x.status === "ruled");
+      m.sealed_steps = m.sealed_steps.filter(
+        (st: Obj) => st.record !== r.ruling.record,
+      );
+    });
+    expect(challengeOf(undisclosed)).toBeNull();
+  });
+
+  // A provisional ruling is challenged as a final one is (evidencebook#2550): its row is not ruled, yet its challenge
+  // row names it by digest while its challenge window is open, and offers nothing once it has closed.
+  it("a provisional ruling is offered for challenge by its digest while its window is open", async () => {
+    const challengeOf = (root: Element) =>
+      root.querySelector('[data-surface="challenge"] [data-command]');
+    const provisional = (by: string) =>
+      edited("kestrel-ruled", (m) => {
+        const r = m.rows.find((x: Obj) => x.status === "ruled");
+        r.status = "in_dispute";
+        r.ruling = { ...r.ruling, final: false, digest: "cd".repeat(32) };
+        r.challenge_by = by;
+      });
+    const open = await provisional("2099-01-01T00:00:00Z");
+    expect(text(challengeOf(open))).toContain("--challenge " + "cd".repeat(32));
+    const closed = await provisional("2000-01-01T00:00:00Z");
+    expect(challengeOf(closed)).toBeNull();
+  });
+
+  // A provisional ruling holds back only its own term: another term still open to dispute keeps "Dispute a term",
+  // and the provisionally ruled term is never offered for a new dispute.
+  it("a provisional ruling leaves another open term's dispute action in place", async () => {
+    let ruled = "";
+    const root = await edited("kestrel-ruled", (m) => {
+      const r = m.rows.find((x: Obj) => x.status === "ruled");
+      ruled = r.id;
+      r.status = "in_dispute";
+      r.ruling = { ...r.ruling, final: false, digest: "cd".repeat(32) };
+      r.challenge_by = "2000-01-01T00:00:00Z";
+      for (const x of m.rows) x.window_end = "2099-01-01T00:00:00Z";
+      // A third term, open and unpaid (the fixture's other term is settled by its payment).
+      const other = m.rows.find((x: Obj) => x !== r);
+      m.rows.push({ ...other, id: "packaged", status: "no_statement" });
+    });
+    const cmd = text(
+      root.querySelector('[data-surface="problem"] [data-command]'),
+    );
+    expect(cmd).toMatch(/^capsulectl deal dispute --deal \S+ --row \S+$/u);
+    expect(cmd.endsWith(`--row ${ruled}`)).toBe(false);
   });
 
   it("every dispute window ended: the Challenge row stays and says the adjudicator sets the deadline (#869)", async () => {

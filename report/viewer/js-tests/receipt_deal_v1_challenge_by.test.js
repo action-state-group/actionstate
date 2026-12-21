@@ -71,7 +71,9 @@ describe("ruling.challenge_by", () => {
     expect(p.tileLabel).toBe("Either side can challenge until");
     expect(p.tileTime).toBe(OPEN);
     expect(p.row).toContain("Until Dec 4, 2026");
-    expect(p.command).toContain(RECORD);
+    expect(p.command).toContain(RULING_DIGEST);
+    // `deal challenge` takes the ruling's digest, never its record id (evidencebook#2550).
+    expect(p.command).not.toContain(RECORD);
   });
 
   it("after the deadline: the tile says could, and no row or other action is offered", async () => {
@@ -100,7 +102,7 @@ describe("ruling.challenge_by", () => {
     ];
     const p = await draw(bundle({ challengeBy: OPEN, rows: two }));
     expect(p.tileTime).toBe(OPEN);
-    expect(p.command).toContain(RECORD);
+    expect(p.command).toContain(RULING_DIGEST);
   });
 
   describe("a challenge the records carry", () => {

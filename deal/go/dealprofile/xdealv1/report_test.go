@@ -522,6 +522,25 @@ func TestReportVectors(t *testing.T) {
 	notRun.Payments = paymentsOver(t, notRun, "", ReasonSeveralPayments)
 	add("appendix-a-payment-not-run", reportBooks(t, notRun), keepCopy("2026-11-09T12:00:00Z"))
 
+	// A provisional ruling shows on the receipt with its digest, final false
+	// (evidencebook#2550): Appendix A's first ruling, not final, held alone
+	// on 15 Nov; on 21 Nov the final ruling is the line, as before.
+	add("appendix-a-provisional-ruling", reportBooks(t, heldAt(b, "2026-11-15T12:00:00Z")), keepCopy("2026-11-15T12:00:00Z"))
+	// Two rulings not final: the later one is the line.
+	two := heldAt(b, "2026-11-15T12:00:00Z")
+	two.CaseBook = twoProvisionalRulings(t, two.CaseBook)
+	add("two-provisional-rulings", reportBooks(t, two), keepCopy("2026-11-15T12:00:00Z"))
+	// A case book with conflicting final rulings shows no line, not the
+	// provisional ruling before them.
+	forked := heldAt(b, "2026-11-21T12:00:00Z")
+	forked.ConflictingFinalRulings = []string{"as_described"}
+	add("conflicting-finals-after-a-provisional", reportBooks(t, forked), keepCopy("2026-11-21T12:00:00Z"))
+	// The conflict alone suppresses the line: here the case book holds the
+	// provisional ruling and no final one.
+	flagged := heldAt(b, "2026-11-15T12:00:00Z")
+	flagged.ConflictingFinalRulings = []string{"as_described"}
+	add("conflict-flag-over-a-provisional", reportBooks(t, flagged), keepCopy("2026-11-15T12:00:00Z"))
+
 	writeOrCompare(t, filepath.Join(reportDir, "vectors.json"), map[string]any{
 		"description": "x-deal-v1 reports (evidencebook#461, docs/design/461-deal-profile.md §9): BuildReport(books, copy) must give report. Written by dealprofile/xdealv1's TestReportVectors (EB_WRITE_DEAL_V1_VECTORS=1).",
 		"cases":       cases,
@@ -754,4 +773,24 @@ func TestBuildReportCounterpartyKindFollowsTheClass(t *testing.T) {
 	raw, err := ReportPayload(r)
 	require.NoError(t, err)
 	assert.Contains(t, string(raw), `"counterparty_kind":"shop_preauth"`)
+}
+
+// twoProvisionalRulings is cases (one ruling, not final) with a second
+// ruling not final after it, a day later, finding the row met.
+func twoProvisionalRulings(t *testing.T, cases []StatusRecord) []StatusRecord {
+	t.Helper()
+	require.Len(t, cases, 1)
+	first := cases[0]
+	require.False(t, first.Record.Body.(*RulingBody).Final)
+	d, err := Digest(first.Record)
+	require.NoError(t, err)
+	second := first
+	body := *first.Record.Body.(*RulingBody)
+	body.Value, body.Against, body.Remedy = ValueMet, Some(RoleBuyer), nil
+	second.Record.Body = &body
+	prev := RefTo(d)
+	second.Record.Block.Seq, second.Record.Block.Prev = 2, &prev
+	second.Time = KnownTime("2026-11-14T10:00:00Z")
+	second.RecordID = strings.Repeat("e", 64)
+	return []StatusRecord{first, second}
 }

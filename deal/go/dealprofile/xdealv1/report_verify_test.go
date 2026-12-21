@@ -151,6 +151,30 @@ func verifyCases(t *testing.T) []verifyCase {
 	add("ruled-against-buyer", seal(withRuling(RoleBuyer)), h.agreementPair, "", "")
 	add("ruling-against-null", seal(withRuling(nil)), h.agreementPair, "", "")
 	add("no-ruling", seal(payloadOf(t, sampleReport(t, h, "appendix-a-12-nov"))), h.agreementPair, "", "")
+	{
+		// A provisional ruling (evidencebook#2550): final false on a row that
+		// is not ruled, always with its record digest; a final ruling only on
+		// a ruled row; a final ruling from before #2550 carries no digest.
+		add("provisional-ruling", seal(payloadOf(t, sampleReport(t, h, "appendix-a-provisional-ruling"))), h.agreementPair, "", "")
+		legacy := sampleReport(t, h, "appendix-a-21-nov")
+		delete(rulingRow(t, legacy), "digest")
+		add("final-ruling-without-digest", seal(payloadOf(t, legacy)), h.agreementPair, "", "")
+		r := sampleReport(t, h, "appendix-a-provisional-ruling")
+		delete(rulingRow(t, r), "digest")
+		add("provisional-ruling-without-digest", seal(payloadOf(t, r)), h.agreementPair, StageReport, "a provisional ruling has no digest")
+		r = sampleReport(t, h, "appendix-a-provisional-ruling")
+		rulingRow(t, r)["final"] = true
+		add("final-ruling-on-a-row-not-ruled", seal(payloadOf(t, r)), h.agreementPair, StageReport, "a final ruling on a row whose status is")
+		r = sampleReport(t, h, "appendix-a-21-nov")
+		rulingRow(t, r)["final"] = false
+		add("provisional-ruling-on-a-ruled-row", seal(payloadOf(t, r)), h.agreementPair, StageReport, "a ruled row's ruling is not final")
+		r = sampleReport(t, h, "appendix-a-21-nov")
+		rulingRow(t, r)["final"] = "true"
+		add("final-not-a-boolean", seal(payloadOf(t, r)), h.agreementPair, StageReport, "does not read as a report")
+		r = sampleReport(t, h, "appendix-a-provisional-ruling")
+		rulingRow(t, r)["digest"] = strings.ToUpper(rulingRow(t, r)["digest"].(string))
+		add("ruling-digest-not-lowercase-hex", seal(payloadOf(t, r)), h.agreementPair, StageReport, "is not 64 lowercase hex")
+	}
 	add("against-the-adjudicator", seal(withRuling(SideAdjudicator)), h.agreementPair, StageReport, "against buyer, seller or null")
 	add("against-in-another-case", seal(withRuling("Seller")), h.agreementPair, StageReport, "against buyer, seller or null")
 	add("against-empty", seal(withRuling("")), h.agreementPair, StageReport, "against buyer, seller or null")

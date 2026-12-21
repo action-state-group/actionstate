@@ -8,11 +8,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
 )
 
 // StageReport is a sealed report read against its deal's first record
@@ -113,6 +115,23 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 		if row.Ruling != nil && row.Ruling.ChallengeBy != "" {
 			if t, err := time.Parse(time.RFC3339, row.Ruling.ChallengeBy); err != nil || t.UTC().Format(time.RFC3339) != row.Ruling.ChallengeBy {
 				return bad("row %q: ruling.challenge_by %q must be a UTC time to the second ending in Z, like 2026-12-17T09:38:10Z", row.ID, row.Ruling.ChallengeBy)
+			}
+		}
+		if row.Ruling != nil {
+			// A final ruling is the one rowstatus applied, so only a ruled row
+			// shows one; a provisional ruling (final false) shows on a row
+			// that is not ruled, and always with its record digest, which a
+			// final ruling from before evidencebook#2550 may lack.
+			switch ruled := row.Status == rowstatus.Ruled; {
+			case row.Ruling.Final && !ruled:
+				return bad("row %q: a final ruling on a row whose status is %q, not %q", row.ID, row.Status, rowstatus.Ruled)
+			case !row.Ruling.Final && ruled:
+				return bad("row %q: a ruled row's ruling is not final", row.ID)
+			case !row.Ruling.Final && row.Ruling.Digest == "":
+				return bad("row %q: a provisional ruling has no digest", row.ID)
+			}
+			if d := row.Ruling.Digest; d != "" && (len(d) != 64 || strings.Trim(d, "0123456789abcdef") != "") {
+				return bad("row %q: ruling.digest %q is not 64 lowercase hex", row.ID, d)
 			}
 		}
 		if row.Ruling == nil || row.Ruling.Against == nil {

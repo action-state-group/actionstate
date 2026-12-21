@@ -45,6 +45,8 @@ STAGE_REPORT = "report"
 _RANGE = {"int64": (-(1 << 63), (1 << 63) - 1), "uint64": (0, (1 << 64) - 1)}
 _PAIR = "report pair {record, agent_input}"
 
+_DIGEST = re.compile(r"[0-9a-f]{64}")
+
 
 def report_pair(capsule: bytes, envelope: bytes, payload: bytes) -> bytes:
     """A sealed report as it travels (Go ``ReportPair``): the form of a sent
@@ -152,6 +154,20 @@ def _check_rulings(doc: dict) -> None:
     the port does not write it)."""
     for row in doc["rows"]:
         ruling = row["ruling"] or {}
+        if row["ruling"] is not None:
+            # A final ruling only on a ruled row; a provisional one (final
+            # false) only on a row that is not, always with its record digest
+            # (evidencebook#2550), which a final ruling from before may lack.
+            final, status, digest = ruling.get("final"), row.get("status"), ruling.get("digest")
+            ruled = status == "ruled"
+            if final is True and not ruled:
+                raise _err(STAGE_REPORT, f"row {row['id']!r}: a final ruling on a row whose status is {status!r}, not 'ruled'")
+            if final is False and ruled:
+                raise _err(STAGE_REPORT, f"row {row['id']!r}: a ruled row's ruling is not final")
+            if final is False and digest is None:
+                raise _err(STAGE_REPORT, f"row {row['id']!r}: a provisional ruling has no digest")
+            if digest is not None and not (isinstance(digest, str) and _DIGEST.fullmatch(digest)):
+                raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.digest {digest!r} is not 64 lowercase hex")
         against = ruling.get("against")
         if against is not None and against not in (ROLE_BUYER, ROLE_SELLER):
             raise _err(STAGE_REPORT, f"row {row['id']!r}: a ruling is against buyer, seller or null, not {against!r}")

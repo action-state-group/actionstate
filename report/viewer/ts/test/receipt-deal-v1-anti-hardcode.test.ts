@@ -512,7 +512,9 @@ describe("a differential pair differs on the page exactly where its one member d
     {
       a: "view-model/pair/ruled-a",
       b: "view-model/pair/ruled-b",
-      member: /\/against$/,
+      // The ruling's record digest, which the challenge command names (evidencebook#2550), is a digest of the
+      // ruling's payload, so it differs with `against` too.
+      member: /\/against$|#\/header\/payload_commitments\/0$/,
       want: null,
     },
   ];
