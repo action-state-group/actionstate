@@ -24,12 +24,13 @@ import (
 // The rows keep the package names the table was written with; dealprofile and
 // its xdealv1 package now live in the deal/go module (evidencebook#1293), so
 // portParitySource resolves a name to the folder its files are in.
-var portParityPackages = []string{".", "agentact", "dealprofile", "dealprofile/xdealv1", "rowstatus"}
+var portParityPackages = []string{".", "agentact", "dealprofile", "dealprofile/xdealv1", "rowstatus", "standardhistoryhost"}
 
 var portParitySources = map[string]string{
 	"agentact":            "deal/go/agentact",
 	"dealprofile":         "deal/go/dealprofile",
 	"rowstatus":           "deal/go/rowstatus",
+	"standardhistoryhost": "internal/plugin/standardhistoryhost",
 	"dealprofile/xdealv1": "deal/go/dealprofile/xdealv1",
 }
 
@@ -55,6 +56,9 @@ func exportedAPIs(t *testing.T, dir string) map[string]bool {
 	out := map[string]bool{}
 	add := func(kind, name string) { out[dir+"\t"+kind+"\t"+name] = true }
 	for _, name := range pkg.GoFiles {
+		if name == "names_gen.go" {
+			continue // aliases of the store's names, generated; the store's own rows cover them
+		}
 		file, err := parser.ParseFile(fset, filepath.Join(src, name), nil, 0)
 		require.NoError(t, err)
 		for _, decl := range file.Decls {
