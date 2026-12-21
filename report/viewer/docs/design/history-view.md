@@ -700,8 +700,10 @@ holder's own book does not carry.
   `stamped_by_both`, the stamp row and a link to that deal's receipt page.
 - **Their History** (`reader: recipient`, `audience: shared`): the card the
   holder sent, counts only: no rows and no per-deal stamps (Q3, Sherlock2's PM
-  answer: a sent card is counts only). It wears the same 96 px hero seal its
-  counts give as the owner's card does, and the three card-level stamps (Ethan's
+  answer: a sent card is counts only). It wears the seal its counts give as the
+  owner's card does, drawn small (44 px) below the figures, away from the headline
+  (#2422 H8), and never over "Every deal went as agreed" where fewer than 10 deals
+  are counted ("Met so far: limited history", #2422 H1), and the three card-level stamps (Ethan's
   order of 2026-12-01, "where is the seal?!!", which replaces Q3's "no seal").
   Its closing is one short paragraph inside the Checks card; the trust line and
   its gloss sit in Technical details. An object carrying deal entries is refused on
@@ -895,7 +897,8 @@ draws the same for a card someone was sent (`reader: recipient`) whose `holder` 
 absent or `{}`: "History card", "Copy made for you" and the key line, "Signed by key
 <short key>" only where the verifier's signature check passed (the card page's "Who
 signed this card" says the same). With `holder.name` the page is "History · <name>" as
-before and draws no key line; the holder's own page (`reader: owner`) is always named.
+before and its key line says the key signed the card and that the signed card does not carry
+the name, which is this page's own record (#2422 H6); the holder's own page (`reader: owner`) is always named.
 A card someone was sent may instead carry `holder.listed_name`, the name the holder's own
 listing gives (#923, u705 (PM)): it changes the heading, to "History · <name>
 (name from its listing, not checked)" (`card.title.listed`; a product caller words its

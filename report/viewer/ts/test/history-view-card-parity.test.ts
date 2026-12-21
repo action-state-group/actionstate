@@ -36,11 +36,17 @@ function parity(name: string): {
   dom: Element;
 } {
   const input = cases[name]!;
-  const download = JSON.parse(
-    (input["machine"] as { text: string }).text,
-  ) as unknown;
   const dom = document.createElement("div");
   dom.innerHTML = historyViewHtml(input);
+  // The bytes the Download link saves (a data: link), not the fixture's own field.
+  const href = dom
+    .querySelector('[data-history="download"]')!
+    .getAttribute("href")!;
+  const saved = decodeURIComponent(href.slice(href.indexOf(",") + 1));
+  expect(saved, `${name}: the download is the card's exact bytes`).toBe(
+    (input["machine"] as { text: string }).text,
+  );
+  const download = JSON.parse(saved) as unknown;
   let fromFile = 0;
   const fromInput: Element[] = [];
   for (const d of dom.querySelectorAll('data[data-derive="grouped"]')) {
@@ -67,6 +73,9 @@ describe("H5: every drawn number reproduces from the download", () => {
     "card-theirs-v1-unwitnessed",
     "card-theirs-v6",
     "card-theirs-listed",
+    "card-yours",
+    "card-yours-v1",
+    "card-yours-sample",
   ]) {
     it(`${name}: each count is the downloaded card's own value, and the only number from the page is the labelled sample line`, () => {
       const { fromFile, fromInput, dom } = parity(name);
@@ -84,7 +93,8 @@ describe("H5: every drawn number reproduces from the download", () => {
       ]) {
         const el = dom.querySelector(sel)!;
         const clone = el.cloneNode(true) as Element;
-        for (const d of clone.querySelectorAll("data")) d.remove();
+        // Only the marked values are removed: a digit in the viewer's own words is a defect too.
+        for (const d of clone.querySelectorAll("data[data-derive]")) d.remove();
         expect(
           (clone.textContent ?? "").replace(/fewer than 10 counted deals/u, ""),
           `${name}: ${sel}`,
