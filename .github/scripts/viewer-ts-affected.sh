@@ -36,6 +36,8 @@ cat > "$changed"
 
 # Whether $1, a repository-root path, is one a selection can stand for.
 selectable() {
+  # A name a shell word and a vitest filter take literally; anything else runs everything.
+  [[ "$1" =~ ^[A-Za-z0-9._/-]+$ ]] || return 1
   case "$1" in
     "$viewer"/ts/src/*.ts) [[ -f "$root/$1" ]] ;;
     "$viewer"/ts/test/*/*) return 1 ;;
@@ -48,10 +50,13 @@ classify() {
   local p any=false
   while IFS= read -r p; do
     [[ -n "$p" ]] || continue
-    # Paths outside the viewer, other than this workflow's own, never reach it.
+    # No ts test reads a file outside report/viewer except viewer.yml (test/shards.test.ts),
+    # so other paths never reach them; the workflow, the scripts that decide this and their
+    # tests are the exceptions that run everything.
     case "$p" in
       "$viewer"/*) ;;
-      *) [[ "$p" != .github/workflows/viewer.yml && "$p" != .github/scripts/paths-changed.sh && "$p" != .github/scripts/viewer-ts-affected.sh ]] && continue ;;
+      .github/workflows/viewer.yml | .github/scripts/paths-changed.sh | .github/scripts/viewer-ts-affected.sh | .github/scripts/test_viewer_ts_affected.py) echo full; return ;;
+      *) continue ;;
     esac
     any=true
     selectable "$p" || { echo full; return; }
@@ -59,14 +64,15 @@ classify() {
   if [[ "$any" == true ]]; then echo related; else echo full; fi
 }
 
-# The tests that bundle ts/src or read its directory: named files under ts/test
-# whose text says so, and every test that imports one of those helpers.
+# The tests that bundle ts/src, read its directory or read the page runtime staged
+# from it (go/pageruntime, built by scripts/pageruntime.sh): files under ts/test whose
+# text says so, and every test that imports one of those helpers.
 always_include() {
   cd "$root/$viewer/ts"
-  local helpers h
-  helpers=$(grep -lE 'esbuild|readdirSync\([^)]*src' test/helpers/*.ts 2>/dev/null || true)
+  local helpers h bundlers='esbuild|readdirSync\([^)]*src|pageruntime|iife'
+  helpers=$(grep -lE "$bundlers" test/helpers/*.ts 2>/dev/null || true)
   {
-    grep -lE 'esbuild|readdirSync\([^)]*src' test/*.test.ts || true
+    grep -lE "$bundlers" test/*.test.ts || true
     for h in $helpers; do
       h=$(basename "$h" .ts)
       grep -lE "helpers/$h(\\.js)?\"" test/*.test.ts || true
@@ -116,14 +122,16 @@ plan() {
     esac
   done < "$changed"
 
-  local sel
+  local sel related=""
+  # A listing that fails fails the plan (and the select job): never a smaller selection.
+  if ((${#srcs[@]})); then related=$(cd "$root/$viewer/ts" && related_list "${srcs[@]}"); fi
   sel=$(mktemp)
   {
     printf '%s\n' ${tests[@]+"${tests[@]}"}
     if ((${#srcs[@]})); then
       # Tests that name a changed source file, and the tests vitest relates to it.
       (cd "$root/$viewer" && bash scripts/ts-touched.sh ts-direct < "$changed")
-      (cd "$root/$viewer/ts" && related_list "${srcs[@]}") | grep '^test/.*\.test\.ts$' || true
+      printf '%s\n' "$related" | grep '^test/.*\.test\.ts$' || true
       always_include
     fi
   } | sed '/^$/d' | sort -u > "$sel"
@@ -134,7 +142,8 @@ plan() {
   for p in ${srcs[@]+"${srcs[@]}"}; do
     reached=$(cd "$root/$viewer" && bash scripts/ts-touched.sh ts-direct <<< "$viewer/ts/$p" | wc -l)
     if ((reached == 0)); then
-      reached=$(cd "$root/$viewer/ts" && related_list "$p" | grep -c '^test/.*\.test\.ts$' || true)
+      reached=$(cd "$root/$viewer/ts" && related_list "$p" > "$sel.one" && { grep -c '^test/.*\.test\.ts$' "$sel.one" || true; })
+      rm -f "$sel.one"
     fi
     if ((reached == 0)); then
       rm -f "$sel"; : > "$out"

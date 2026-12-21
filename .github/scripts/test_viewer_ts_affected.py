@@ -70,12 +70,25 @@ def test_classify_everything_else_is_full():
         "report/viewer/tests/testdata/deal-v1/keep-copy.bundle.json",
         "report/viewer/go/pageruntime/x.js",
         ".github/workflows/viewer.yml",
+        ".github/scripts/viewer-ts-affected.sh",
+        ".github/scripts/test_viewer_ts_affected.py",
+        ".github/scripts/paths-changed.sh",
+        "report/viewer/ts/src/a b.ts",
+        "report/viewer/ts/src/[x].ts",
+        "report/viewer/ts/src/-x.ts ",
+        "report/viewer/ts/src/é.ts",
         "report/viewer/ts/src/deleted-by-this-change.ts",
         "report/viewer/ts/test/deleted-by-this-change.test.ts",
         "report/viewer/something-new/x",
     ]:
         out, _ = run("classify", [a_source(), path])
         assert out.strip() == "full", path
+
+
+def test_classify_paths_no_ts_test_reads_do_not_force_full():
+    # Only report/viewer and viewer.yml reach the ts tests (grep of ts/test and ts/scripts).
+    out, _ = run("classify", [a_source(), "changelog.d/x.md", "README.md", "docs/x.md"])
+    assert out.strip() == "related"
 
 
 def test_classify_a_change_outside_the_viewer_alone_is_full():
@@ -119,3 +132,23 @@ def test_shard_count_follows_the_selection_and_never_drops_below_three():
     paths = [f"{TEST}/{n}" for n in many]
     assert plan(paths, related=[])[:2] == ("related", 5)
     assert plan(paths[:1], related=[])[:2] == ("related", 3)
+
+
+def test_a_source_selects_the_tests_that_read_the_staged_page_runtime():
+    # test/go-history-selection-page-browser.test.ts reads go/pageruntime, built from ts/src.
+    _, _, tests = plan([a_source()], related=["test/shards.test.ts"])
+    assert "test/go-history-selection-page-browser.test.ts" in tests
+
+
+def test_a_failing_vitest_listing_fails_the_plan():
+    with tempfile.TemporaryDirectory() as tmp:
+        env = dict(os.environ, VIEWER_TS_RELATED_LIST=str(Path(tmp) / "missing.txt"))
+        done = subprocess.run(
+            ["bash", str(SCRIPT), "plan", str(Path(tmp) / "out.txt")],
+            input=a_source() + "\n",
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+            env=env,
+        )
+    assert done.returncode != 0
