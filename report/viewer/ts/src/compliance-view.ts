@@ -1927,15 +1927,18 @@ function renderSession(
   // A case left out of the copy says so on the row, in place of "not stated"
   // (evidencebook#2524); a note, not the `.cmodel` a narrow screen hides.
   const notCarried = caseNotCarriedNote(...session.tests.map((t) => t.claim));
+  // The header grid has a fixed slot for `.cmodel`; the note goes after it, on a row of its own,
+  // or its length squeezes the rule names beside it into a narrow column.
+  head.append(
+    el(
+      "span",
+      "cmodel",
+      notCarried !== undefined
+        ? ""
+        : (parts.model ?? modelText(w, session, "day", session.day)),
+    ),
+  );
   if (notCarried !== undefined) head.append(notCarried);
-  else
-    head.append(
-      el(
-        "span",
-        "cmodel",
-        parts.model ?? modelText(w, session, "day", session.day),
-      ),
-    );
   // One note for the session's judged tests, in the header: seen with the
   // block folded, and with the block however a test is reached.
   const withheldNote = caseTextNote(

@@ -86,6 +86,11 @@ describe("a sealed page that leaves cases out of the copy (#2524)", () => {
     expect(rowsNotCarried(root)).toHaveLength(3);
     for (const note of root.querySelectorAll("[data-case-not-carried]"))
       expect(text(note)).toBe(CASE_NOT_CARRIED_ROW_NOTE);
+    // Beside the header's date slot, not in it: the slot is a narrow grid column.
+    for (const note of root.querySelectorAll("[data-case-not-carried]"))
+      expect(note.previousElementSibling?.classList.contains("cmodel")).toBe(
+        true,
+      );
     // The row says it once: no second "text is not in this copy" sentence beside it.
     for (const head of root.querySelectorAll(".conv-h"))
       if (head.querySelector("[data-case-not-carried]") !== null)
