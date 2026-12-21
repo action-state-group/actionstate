@@ -9128,10 +9128,16 @@ async function drawVerifiedContext(
   return {
     violated(): boolean {
       const on = looks(held, root.classList.contains("cv-shell-chrome"));
-      if (sameLateLook(on, lookWithout(candidates))) return false;
-      culprits = candidates.filter((c) => !sameLateLook(on, lookWithout([c])));
-      // Several sheets that change the frame only together: all of them.
-      if (culprits.length === 0) culprits = candidates;
+      const bare = lookWithout(candidates);
+      if (sameLateLook(on, bare)) return false;
+      // The smallest set whose removal gives the page its look without any of the module's sheets: from all of them, put
+      // each back that the frame does not need removed. Two sheets that each hide the report stay, one that only recolours
+      // the module's own content goes back, and a style another script added while the module ran goes back too.
+      culprits = [...candidates];
+      for (const c of candidates) {
+        const rest = culprits.filter((other) => other !== c);
+        if (sameLateLook(lookWithout(rest), bare)) culprits = rest;
+      }
       return true;
     },
     drop(): void {

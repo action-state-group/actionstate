@@ -96,10 +96,14 @@ describe.skipIf(executablePath === undefined)(
         when?: "render" | "timer";
         /** A receipt page module id whose model says it cannot check the file: the banner reads incomplete. */
         cannotCheck?: string;
+        /** A receipt module id the module takes, without a model that cannot check. */
+        moduleId?: string;
         /** The page root sits in a box that already clips (overflow hidden). */
         wrap?: boolean;
         /** The module throws while rendering (the existing refusal) instead of adding a stylesheet. */
         throws?: boolean;
+        /** A second head stylesheet with the same hiding rule as the module's other one. */
+        secondHiding?: boolean;
         /** A second, harmless stylesheet the module adds to <head>. */
         extraHeadStyle?: boolean;
       } = {},
@@ -128,8 +132,10 @@ describe.skipIf(executablePath === undefined)(
             delivery,
             when,
             cannotCheck,
+            moduleId,
             throws,
             extraHeadStyle,
+            secondHiding,
           }) => {
             const { renderEvidenceGraph, PresentationRegistry } = (
               globalThis as unknown as {
@@ -150,7 +156,7 @@ describe.skipIf(executablePath === undefined)(
             registry.register({
               manifest: {
                 spec_version: "aac.presentation-manifest/v0",
-                id: cannotCheck ?? "org.example.late-style-test/v0",
+                id: cannotCheck ?? moduleId ?? "org.example.late-style-test/v0",
                 presentation_api: "aac.presentation-api/v0",
                 runtime_min: "0.1.0",
                 trust_class: "trusted-executable",
@@ -178,6 +184,12 @@ describe.skipIf(executablePath === undefined)(
                   extra.dataset.harmless = "";
                   extra.textContent = "[data-test-module]{font-weight:bold}";
                   document.head.append(extra);
+                }
+                if (secondHiding && css !== undefined) {
+                  const twin = document.createElement("style");
+                  twin.dataset.testModuleStyle = "";
+                  twin.textContent = css;
+                  document.head.append(twin);
                 }
                 if (css === undefined) return;
                 const add = (): void => {
@@ -239,8 +251,10 @@ describe.skipIf(executablePath === undefined)(
             delivery,
             when: options.when ?? "timer",
             cannotCheck: options.cannotCheck,
+            moduleId: options.moduleId,
             throws: options.throws === true,
             extraHeadStyle: options.extraHeadStyle === true,
+            secondHiding: options.secondHiding === true,
           },
         );
       } finally {
@@ -362,6 +376,17 @@ describe.skipIf(executablePath === undefined)(
       expect(seen.harmless).toBe(1);
     });
 
+    it("two stylesheets that each hide the report are both dropped, and one that only recolours stays", async () => {
+      const seen = await draw(
+        "main:has([data-core-counts][data-passed]){opacity:0!important}",
+        "head",
+        { extraHeadStyle: true, secondHiding: true },
+      );
+      expect(seen.refusal).toBe("presentation-failed");
+      expect(seen.rootOpacity).toBe("1");
+      expect(seen.harmless).toBe(1);
+    });
+
     it("refuses a box that already clips and that the counts' fill shrinks to nothing", async () => {
       const seen = await draw(
         "#wrap:has([data-core-counts][data-passed]){height:0!important}",
@@ -382,6 +407,24 @@ describe.skipIf(executablePath === undefined)(
       expect(late.banner).toBe(thrown.banner);
       expect(late.text).toBe(thrown.text);
     });
+
+    for (const moduleId of [
+      "capsuleviewer.receipt.deal/v1",
+      "capsuleviewer.receipt.provider/v0",
+    ])
+      it(`a late refusal of ${moduleId} draws the banner a failed ${moduleId} draws`, async () => {
+        const late = await draw(
+          "main:has([data-core-counts][data-passed]){opacity:0!important}",
+          "region",
+          { moduleId },
+        );
+        const thrown = await draw(undefined, "region", {
+          moduleId,
+          throws: true,
+        });
+        expect(late.refusal).toBe("presentation-failed");
+        expect(late.text).toBe(thrown.text);
+      });
 
     it("keeps the EU case-set page with its own stylesheet in the module", async () => {
       const seen = await draw(
