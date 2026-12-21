@@ -47,6 +47,9 @@ for r in records:
     mode = (r.get("provenance_mode") or {}).get("mode")
     if mode != "backfilled":
         problems.append(f"record {cid}: provenance mode {mode!r}, expected 'backfilled'")
+    pm = r.get("provenance_mode") or {}
+    if pm.get("import_batch") not in want["batches"] or pm.get("time_rung") != "self_attested":
+        hostile.append(f"record {cid} was not sealed from the export (import_batch or time_rung differs)")
     block = r.get("model_attestation", {}).get("compute_attestation", {}).get(OTEL_BLOCK_KEY) or {}
     pair = (block.get("trace_id"), block.get("span_id"))
     if pair not in expected:
