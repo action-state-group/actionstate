@@ -265,7 +265,17 @@ jobs:
             | python3 -c 'import json,sys; t=[x for x in json.load(sys.stdin)["status"]["traffic"] if x.get("percent")==100]; print(t[0]["revisionName"] if len(t)==1 else "")') \
             && [ -n "$prev" ] \
             || { echo "cases is not deployed, or its traffic is split: its first deploy is examples/ard/hosted/DEPLOY.md 10's"; exit 1; }
-          url=$(gcloud run services describe cases --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
+          # The origin is the one the first deploy set and the seed printed on the page (the project-number URL); status.url
+          # is the hash-form alias of the same service, so the origin is checked against every URL the service answers on.
+          url=$(gcloud run services describe cases --project "$PROJECT_ID" --region "$REGION" --format json | python3 -c '
+          import json, sys
+          s = json.load(sys.stdin)
+          env = {e["name"]: e.get("value", "") for e in s["spec"]["template"]["spec"]["containers"][0].get("env", [])}
+          origin = env.get("ARD_HOSTED_ORIGIN", "")
+          urls = json.loads(s["metadata"]["annotations"].get("run.googleapis.com/urls", "[]"))
+          print(origin if origin in urls else "")') \
+            && [ -n "$url" ] \
+            || { echo "cases has no ARD_HOSTED_ORIGIN among its own URLs: its first deploy is examples/ard/hosted/DEPLOY.md 10's"; exit 1; }
           deployed=0
           trap 'rc=$?; if [ "$rc" -ne 0 ] && [ "$deployed" = 1 ]; then echo "rolling cases back to $prev"; gcloud run services update-traffic cases --project "$PROJECT_ID" --region "$REGION" --to-revisions "$prev=100" || echo "could not roll cases back: gcloud run services update-traffic cases --project $PROJECT_ID --region $REGION --to-revisions $prev=100"; fi' EXIT
           deployed=1

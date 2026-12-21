@@ -41,9 +41,11 @@ BLOCK = 8 << 20
 MAX_REPLY, MAX_REQUEST = 8 << 20, 64 << 10
 MANIFEST, REQUEST = "/.well-known/evidence-manifest", "/evidence-request"
 THROTTLE_TRIES, CONFLICT_TRIES = 5, 20
-#: The most one charge waits on the bucket, retries included; each bucket call has its own :data:`STORE_TIMEOUT_S` and no
-#: retries of the client library's own (:func:`allowance_store`), so a request still ends within Cloud Run's 60 s.
-TAKE_S, STORE_TIMEOUT_S = 15.0, 5.0
+#: A charge starts no bucket attempt after :data:`TAKE_S` from its call (waiting for the lock included), and an attempt is
+#: at most three calls of :data:`STORE_TIMEOUT_S` with no retries of the client library's own (:func:`allowance_store`):
+#: so one charge ends within TAKE_S + 3 * STORE_TIMEOUT_S, 19 s. A request's slowest path is the body (hostlimits.READ_S),
+#: then serve's answer, then this; past Cloud Run's 60 s the request is cut off and its reply was never sent.
+TAKE_S, STORE_TIMEOUT_S = 10.0, 3.0
 ANSWER_S = 45.0  # serve bounds one answer at 30 s (serveAnswerTimeout); the queue for its one turn comes on top
 CLIENT_LIMIT = "/problems/client-limit"
 DAILY_ALLOWANCE = "/problems/daily-allowance"
@@ -104,8 +106,10 @@ class Allowance:
 
     def charge(self, n: int) -> bool:
         """Charge ``n`` bytes to today's allowance; False when they do not fit. Raises :class:`Unavailable`."""
-        with self._mu:
-            deadline = self.monotonic() + TAKE_S
+        deadline = self.monotonic() + TAKE_S  # from the call, so a charge queued behind a slow one is bounded too
+        if not self._mu.acquire(timeout=TAKE_S):
+            raise Unavailable(f"the allowance was busy for {TAKE_S:.0f} s")
+        try:
             while True:
                 day = utc_day(self.clock())
                 if day != self.day:
@@ -118,6 +122,8 @@ class Allowance:
                 got = self._take(day, deadline)
                 if utc_day(self.clock()) == day:  # a block taken as midnight passed was yesterday's: it is dropped
                     self.held += got
+        finally:
+            self._mu.release()
 
     def _take(self, day: str, deadline: float) -> int:
         """One block (or what is left of the day, if less) from the bucket; 0 and the day marked spent when none is left.
@@ -276,6 +282,7 @@ PAGE = f"{WORK}/eu-report/report.html"
 #: on one day, judged against the EU AI Act example pack by the mock judge.
 TAU2_RESULTS = "examples/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
 EU_SPEC = "packs/eu-ai-act-obligations/compiled/compiled.json"
+ORIGIN = "origin.txt"  # under WORK
 SOURCE_DAY = "2025-06-05"
 
 
@@ -345,6 +352,7 @@ def seed(store: state.ObjectStore, home, repo, origin: str, capsulectl: str = "c
        "--date", utc_day(t), "--generated-at", datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime(
            "%Y-%m-%dT%H:%M:%SZ"), "--holder-checkpoint-key", checkpoint, "--from", SOURCE_DAY, "--to", SOURCE_DAY,
        "--seal", "--out", "./eu-report", "--jobs", "8", "--capsulectl", c, "--fetch-endpoint", origin)
+    (work / ORIGIN).write_text(origin)  # the book keeps the origin its page names, for a resumed publication
     store.put(BOOK_OBJ, state.pack(home, book_paths()), 0)  # create-only: a second seed never replaces the book's keys
     publish_public(store, home / "published", origin, say)
 
@@ -358,6 +366,9 @@ def publish_public(store: state.ObjectStore, home, origin: str, say=print) -> No
 
     restore(store, home)
     home = Path(home)
+    seeded = (home / WORK / ORIGIN).read_text()
+    if seeded != origin:
+        raise SystemExit(f"{BOOK_OBJ} was seeded for {seeded}, not {origin}: run the seed with that origin")
     page = (home / PAGE).read_bytes()
     checkpoint = json.loads((home / WORK / "checkpoint.json").read_text())["public_key"]
     producer = json.loads((home / WORK / "producer.json").read_text())["public_key"]
@@ -421,8 +432,7 @@ CHECK_OK, CHECK_THROTTLED, CHECK_FAILED = 0, 4, 1
 def check(endpoint: str, page_url: str, page_sha256: str, checkpoint_key: str, responder_key: str,
           capsulectl: str = "capsulectl", say=print) -> int:
     """Fetch the published page, check its digest, and fetch one case it leaves out with ``capsulectl book report fetch``,
-    which verifies the reply and checks the case against the page. The fetch goes to the endpoint the page's own fetch
-    line names, as an auditor's does, and that endpoint must be ``endpoint``: a page that names another passes nothing.
+    which verifies the reply and checks the case against the page. The manifest's request URL must be on ``endpoint``.
     HTTP 200 alone would pass a signed refusal (serve answers refusals with 200 too); only "fetched, checked" passes."""
     import hashlib
     import subprocess
@@ -456,11 +466,11 @@ def check(endpoint: str, page_url: str, page_sha256: str, checkpoint_key: str, r
             say("FAIL: the page leaves no case out, so there is nothing to fetch" if offline else "FAIL: see above")
             return CHECK_FAILED
         case = left_out[0]["record"]
-        result = fetch("--page-case", case)  # the page's own endpoint
+        result = fetch("--endpoint", endpoint, "--page-case", case)
         line = next((c for c in result.get("cases", []) if c.get("record") == case), {})
         asked = str(result.get("request_url", ""))
         if line.get("line") == "fetched, checked" and not asked.startswith(endpoint.rstrip("/") + "/"):
-            say(f"FAIL: the page names {asked or 'no endpoint'}, not {endpoint}")
+            say(f"FAIL: the manifest's request URL is {asked or 'not given'}, not on {endpoint}")
             return CHECK_FAILED
         if line.get("line") == "fetched, checked":
             say(f"OK: {endpoint} answered case {case} and it checked against the page")

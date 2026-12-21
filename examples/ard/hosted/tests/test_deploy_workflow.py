@@ -354,18 +354,23 @@ CASES_VARS = dict(CASES_PAGE_URL="https://pages.example/eu.html", CASES_PAGE_SHA
                   CASES_RESPONDER_KEY="rk")
 
 
-def cases_deploy(tmp_path, check_exit=0, **env):
+def cases_deploy(tmp_path, check_exit=0, urls=("https://cases-1.r.run.app", "https://cases-x.a.run.app"), **env):
     log = tmp_path / "calls"
+    import json as _json
+    svc = {"status": {"traffic": [{"percent": 100, "revisionName": "cases-old"}]},
+           "spec": {"template": {"spec": {"containers": [{"env": [{"name": "ARD_HOSTED_ORIGIN", "value": "https://cases-1.r.run.app"}]}]}}},
+           "metadata": {"annotations": {"run.googleapis.com/urls": _json.dumps(list(urls))}}}
+    (tmp_path / "svc.json").write_text(_json.dumps(svc))
     gcloud = r'''
 echo "$*" >> "$LOG"
 case "$*" in
-  *"--format json"*) echo '{"status":{"traffic":[{"percent":100,"revisionName":"cases-old"}]}}' ;;
-  *status.url*) echo "https://cases-x.run.app" ;;
+  *"--format json"*) cat "$SVC" ;;
 esac'''
     fakes = {"gcloud": gcloud, "curl": 'case "$*" in *evidence-manifest) echo \'{"derivations":["record_payload/1"]}\' ;; esac',
              "docker": f'echo "docker $*" >> "$LOG"; exit {check_exit}'}
     run = bash(run_of("deploy", CASES_STEP), tmp_path, fakes, LOG=str(log), DIGEST="r@sha256:0", PROJECT_ID="p", REGION="r",
-               BUCKET="b", RUNTIME_SA="sa", GITHUB_STEP_SUMMARY=str(tmp_path / "summary"), **{**CASES_VARS, **env})
+               BUCKET="b", RUNTIME_SA="sa", GITHUB_STEP_SUMMARY=str(tmp_path / "summary"), SVC=str(tmp_path / "svc.json"),
+               **{**CASES_VARS, **env})
     return run, (log.read_text().splitlines() if log.exists() else [])
 
 
@@ -382,11 +387,17 @@ def test_the_cases_deploy_checks_a_verified_fetch_with_the_images_own_capsulectl
     run, calls = cases_deploy(tmp_path)
     assert run.returncode == 0, run.stdout + run.stderr
     deploy = next(c for c in calls if c.startswith("run deploy cases"))
-    for want in ("--args cases", "--max-instances 1", "--labels app=ard-demo", "--service-account sa", "ARD_HOSTED_ORIGIN=https://cases-x.run.app"):
+    for want in ("--args cases", "--max-instances 1", "--labels app=ard-demo", "--service-account sa", "ARD_HOSTED_ORIGIN=https://cases-1.r.run.app"):
         assert want in deploy
     check = next(c for c in calls if c.startswith("docker run"))
-    assert "r@sha256:0 hosted/cases.py check --endpoint https://cases-x.run.app" in check and "--responder-key rk" in check
+    # the seeded (project-number) origin, not status.url's hash-form alias
+    assert "r@sha256:0 hosted/cases.py check --endpoint https://cases-1.r.run.app" in check and "--responder-key rk" in check
     assert not any("--to-revisions" in c for c in calls)
+
+
+def test_the_cases_deploy_refuses_an_origin_the_service_does_not_answer_on(tmp_path):
+    run, calls = cases_deploy(tmp_path, urls=("https://cases-x.a.run.app",))
+    assert run.returncode != 0 and "ARD_HOSTED_ORIGIN" in run.stdout and not any(c.startswith("run deploy") for c in calls)
 
 
 def test_a_failed_cases_check_puts_the_old_revision_back(tmp_path):

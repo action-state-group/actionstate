@@ -4,6 +4,7 @@ the two routes it forwards, and the seed's steps. serve itself is stood in for b
 import asyncio
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -446,7 +447,7 @@ cases = [{{"case": "c1", "record": "r1", "line": "carried, checked here"}},
          {{"case": "c2", "record": "r2", "line": "no answer" if offline else {online_line!r}, "detail": {detail!r}}}]
 if not offline:
     assert a[a.index("--page-case") + 1] == "r2" and a[a.index("--responder-key") + 1] == "rk", a
-    assert "--endpoint" not in a  # the page's own endpoint, as an auditor's fetch uses
+    assert a[a.index("--endpoint") + 1] == "https://cases.example", a
 out = {{"cases": cases}}
 if not offline:
     out["request_url"] = {page_endpoint!r} + "/evidence-request"
@@ -476,7 +477,7 @@ def test_check_refuses_a_page_that_is_not_the_published_one(tmp_path, page_serve
     assert "sha256" in said[0]
 
 
-def test_check_fails_a_page_that_names_another_endpoint(tmp_path, page_server):
+def test_check_fails_a_manifest_that_sends_requests_elsewhere(tmp_path, page_server):
     url, digest = page_server
     said = []
     capsulectl = fake_capsulectl(tmp_path, "fetched, checked", page_endpoint="https://elsewhere.example")
@@ -591,3 +592,44 @@ def test_a_body_past_its_deadline_or_cut_off_is_not_forwarded(monkeypatch):
     t[0] = 0.0
     cut = [{"type": "http.request", "body": b"x", "more_body": True}, {"type": "http.disconnect"}]
     assert asyncio.run(cases._read_body(stream(cut), {"content-length": "10"})) is None
+
+
+def test_a_resumed_publication_keeps_the_seeded_origin(tmp_path):
+    class Stopping(state.LocalStore):
+        stopped = False
+
+        def put(self, name, data, if_generation_match):
+            if name == cases.PUBLIC_PAGE and not self.stopped:
+                self.stopped = True
+                raise OSError("the job stopped here")
+            return super().put(name, data, if_generation_match)
+    store = Stopping(tmp_path / "bucket")
+    run, _ = fake_run(tmp_path / "home")
+    with pytest.raises(OSError):
+        cases.seed(store, tmp_path / "home", tmp_path / "repo", "https://cases.example", run=run, say=lambda s: None,
+                   now=Clock())
+    with pytest.raises(SystemExit, match="seeded for https://cases.example"):
+        cases.seed(store, tmp_path / "home2", tmp_path / "repo", "https://other.example", run=fake_run(tmp_path / "home2")[0],
+                   say=lambda s: None)
+    assert store.get(cases.PUBLIC_KEYS) is None
+
+
+def test_a_charge_waiting_behind_a_slow_one_gives_up_at_its_deadline(tmp_path, monkeypatch):
+    monkeypatch.setattr(cases, "TAKE_S", 0.2)
+    gate, entered = threading.Event(), threading.Event()
+
+    class Slow(state.LocalStore):
+        def put(self, name, data, if_generation_match):
+            entered.set()
+            gate.wait(5)
+            return super().put(name, data, if_generation_match)
+    a = cases.Allowance(Slow(tmp_path), clock=Clock())
+    first = threading.Thread(target=a.charge, args=(1,))
+    first.start()
+    assert entered.wait(5)
+    started = time.monotonic()
+    with pytest.raises(cases.Unavailable, match="busy"):
+        a.charge(1)
+    assert time.monotonic() - started < 1.0
+    gate.set()
+    first.join(5)

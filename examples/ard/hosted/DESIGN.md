@@ -527,9 +527,9 @@ unsigned-ask limit is a disclosure-policy count, not a cost bound.
 - **For everyone:** 1 GiB of reply bytes a UTC day, about 2,500 case answers of about 415 KB each. The allowance is kept in
   the bucket as `cases/allowance/<day>.json` and taken in 8 MiB blocks, each with one generation-matched write.
   - A write conflict reads the object again. A throttled call (429 or 503) waits 0.5, 1, 2 and 4 s; if it still fails,
-    the request is refused (503, `/problems/allowance-unavailable`). The allowance's bucket calls have a 5 s timeout and
-    none of the client library's own retries, and one charge waits at most 15 s in all, so a slow bucket ends the request
-    well inside Cloud Run's 60 s.
+    the request is refused (503, `/problems/allowance-unavailable`). The allowance's bucket calls have a 3 s timeout and
+    none of the client library's own retries, and a charge starts no attempt 10 s after its call, waiting for another
+    request's charge included, so one charge ends within 19 s. A request cut off at Cloud Run's 60 s sent no reply.
   - A block whose write lands after midnight is dropped, so no reply is charged to a day that has passed.
   - Each reply is read from serve in full, charged to the instance's block, and only then sent. A reply that cannot be
     charged is not sent (429, `/problems/daily-allowance`, with `Retry-After` until 00:00 UTC). So no reply leaves

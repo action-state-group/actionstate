@@ -291,9 +291,10 @@ with the listed URL.
 2. Set the repository variables `CASES_PAGE_URL` (step 1's address), and `CASES_PAGE_SHA256`, `CASES_CHECKPOINT_KEY` and
    `CASES_RESPONDER_KEY` (`keys.json`'s `page_sha256`, `checkpoint_key` and `responder_key`). They are public values.
 3. Run **hosted sellers deploy** with `cases`. Its check downloads the page from `CASES_PAGE_URL`, checks its sha256, and
-   makes a verified fetch of one case the page leaves out, with the image's own capsulectl, at the endpoint the page names,
-   after a cold start. It fails if the page names an endpoint other than the service's.
-4. Set `CASES_ENDPOINT` to the service URL. That turns on the hourly probe in **hosted sellers version**, which has its own
+   makes a verified fetch of one case the page leaves out, with the image's own capsulectl, after a cold start. It fetches
+   at the origin the service was seeded and first deployed with (its `ARD_HOSTED_ORIGIN`), and refuses to deploy when that
+   origin is not one of the service's own URLs.
+4. Set `CASES_ENDPOINT` to `keys.json`'s `endpoint`, the origin auditors are given. That turns on the hourly probe in **hosted sellers version**, which has its own
    `ci-red` issue: "hosted cases endpoint does not answer", or "... throttled the hourly probe (429)".
 
 Publish the endpoint on a page only after step 3 passes.
