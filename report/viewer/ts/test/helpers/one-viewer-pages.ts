@@ -243,16 +243,17 @@ function v0Pages(): PageCase[] {
 }
 
 /** The provider's copy: no range certificate and no disclosed payloads to check. */
+// The fixture declares closure_depth 0: the closure walk follows no link, so the page lists it as not checked (#2502).
 const PROVIDER: CoreLists = {
   ...none,
   page: [
     "record-digests",
     "record-rules",
-    "closure",
     "membership",
     "checkpoint-signature",
     "producer-signatures",
   ],
+  notChecked: ["closure"],
 };
 
 function providerPages(): PageCase[] {
