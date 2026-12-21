@@ -189,6 +189,7 @@ export function openCasesIn(
           ?.closest<HTMLDetailsElement>("details[data-case-card]") ?? undefined;
     }
     if (card === undefined) continue;
+    showThroughStatus(card);
     if (!card.open) openToggle(card);
     cards.push(card);
   }
@@ -1314,6 +1315,22 @@ export function revealCase(from: Node, caseId: string): void {
 }
 
 /**
+ * An element a Status filter hides (a conversation's card or a rule row in it,
+ * #2421) gives the filter back to All: a link or an address that names it must
+ * show it. The filter's own state is the radio, so choosing All is a click.
+ */
+export function showThroughStatus(target: Element): void {
+  const scope = target.closest<HTMLElement>("[data-viewset]");
+  const filter = scope?.dataset.statusFilter;
+  if (scope === null || scope === undefined || filter === undefined) return;
+  const held = target.closest<HTMLElement>("[data-case-status]");
+  if (held !== null && held.dataset.caseStatus !== filter)
+    scope
+      .querySelector<HTMLInputElement>('.vs-status input[value="all"]')
+      ?.click();
+}
+
+/**
  * Shows an element where it is: the view that holds it, when that view is
  * not the one shown (capsule-viewer#801), then every toggle that shows it,
  * each <details> around it and the toggle of each expandable row whose
@@ -1321,6 +1338,7 @@ export function revealCase(from: Node, caseId: string): void {
  */
 export function revealAround(target: Element): void {
   revealDepth(target);
+  showThroughStatus(target);
   // Every view or choice around it that is not shown, outermost first.
   const panes: HTMLElement[] = [];
   for (let at = target.parentElement; at !== null; at = at.parentElement)

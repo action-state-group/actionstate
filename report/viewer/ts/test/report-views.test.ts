@@ -25,6 +25,7 @@ import {
   fillForNoScript,
   fillPanels,
   nestingProblems,
+  revealAround,
   revealTarget,
 } from "../src/report-levels.js";
 import {
@@ -295,31 +296,36 @@ describe("Status and by-day choices (#2421)", () => {
     );
   });
 
-  it("an address that names a card the filter hides gives the filter back to All", async () => {
+  it("a link that reveals a card or a rule row the filter hides gives the filter back to All", async () => {
     const root = await pages[0]!.root();
+    document.body.append(root);
     const scope = root.querySelector<HTMLElement>("[data-viewset]")!;
-    const cards = [
+    const shown = [
       ...root.querySelectorAll<HTMLElement>(
         "[data-view-conversations] [data-case][data-case-status]",
       ),
-    ];
-    const shown = cards.find((c) => c.dataset.caseStatus !== "all-only")!;
+    ].find((c) => c.dataset.caseStatus !== "all-only")!;
     const other = ["met", "missed", "undecided"].find(
       (v) => v !== shown.dataset.caseStatus,
     )!;
-    const target = (
-      shown.querySelector<HTMLElement>("[data-case-slot][id]") ?? shown
-    ).id;
-    expect(target).not.toBe("");
-    const pick = root.querySelector<HTMLInputElement>(
-      `.vs-status input[value="${other}"]`,
-    )!;
-    pick.click();
+    const choose = (value: string): void =>
+      root
+        .querySelector<HTMLInputElement>(`.vs-status input[value="${value}"]`)!
+        .click();
+    // A card, as an address or a Not met link reaches it.
+    choose(other);
     expect(scope.dataset.statusFilter).toBe(other);
-    window.location.hash = `#${encodeURIComponent(target)}`;
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    revealAround(shown);
     expect(scope.dataset.statusFilter).toBeUndefined();
-    window.location.hash = "";
+    // A row inside a card (a rule's row, whose address keeps its escapes).
+    choose(other);
+    const inside = shown.querySelector<HTMLElement>("*")!;
+    revealAround(inside);
+    expect(scope.dataset.statusFilter).toBeUndefined();
+    // A card the filter shows leaves the filter alone.
+    choose(shown.dataset.caseStatus!);
+    revealAround(shown);
+    expect(scope.dataset.statusFilter).toBe(shown.dataset.caseStatus);
     root.remove();
   }, 120_000);
 
