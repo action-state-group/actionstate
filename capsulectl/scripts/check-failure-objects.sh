@@ -39,13 +39,13 @@ trap 'rm -rf "$work"' EXIT
 
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 
-python3 -c 'import jsonschema' 2>/dev/null || { echo "check-failure-objects: python3 jsonschema is not installed" >&2; exit 77; }
+python3 -I -c 'import jsonschema, referencing' 2>/dev/null || { echo "check-failure-objects: python3 jsonschema is not installed" >&2; exit 77; }
 
 schema=$work/schema.json
 if [ -n "${R4_SCHEMA:-}" ]; then
   cp "$R4_SCHEMA" "$schema"
 else
-  curl -fsS --retry 3 -o "$schema" "$SCHEMA_URL" || { echo "check-failure-objects: cannot fetch $SCHEMA_URL" >&2; exit 77; }
+  curl -fsS --connect-timeout 10 --max-time 60 --retry 3 -o "$schema" "$SCHEMA_URL" || { echo "check-failure-objects: cannot fetch $SCHEMA_URL" >&2; exit 77; }
 fi
 got=$(sha256 "$schema")
 if [ "$got" != "$SCHEMA_SHA256" ]; then
@@ -66,7 +66,7 @@ elif [ "$mode" = run ]; then
   (cd "$root/report/go" && go build -o "$bin/capsulectl-book" ./cmd/capsulectl-book)
 fi
 
-exec python3 -I - "$mode" "$schema" "$work" <<'PY'
+python3 -I - "$mode" "$schema" "$work" <<'PY'
 import json, os, re, subprocess, sys, tempfile
 from jsonschema import Draft202012Validator
 
@@ -174,6 +174,10 @@ def walk(binary, env, path):
     return paths
 
 
+# Registered commands `--help` does not list (hidden protocol verbs that go
+# through the same cli.Run), so the tree walk would miss them.
+HIDDEN = {"capsulectl-actionstate": ["check-plugin"], "capsulectl-book": ["history-check"],
+          "capsulectl-deal": ["check-adapter"]}
 # The launchers' own tree: the commands their --help lists, recursively.
 # `deal canary` is an operator monitor marked narration-exempt: its failure keeps
 # its plain stderr line and no object, as capsule-evidence's own check accepts
@@ -185,7 +189,7 @@ for name in ("capsulectl-actionstate", "capsulectl-book", "capsulectl-deal"):
     home = tempfile.mkdtemp(dir=work)
     env = {"PATH": os.environ.get("PATH", ""), "HOME": home, "XDG_CONFIG_HOME": home,
            "XDG_DATA_HOME": home, "CAPSULE_PROFILE": "", "NO_COLOR": "1"}
-    paths = walk(binary, env, [])
+    paths = walk(binary, env, []) + [[h] for h in HIDDEN.get(name, [])]
     if len(paths) < 3:
         failures.append("%s: the tree was not enumerated: %s" % (name, paths))
         continue
@@ -195,17 +199,17 @@ for name in ("capsulectl-actionstate", "capsulectl-book", "capsulectl-deal"):
         for i, tail in enumerate((["--no-such-flag-r41"], ["--profile", "r41-missing-profile"])):
             args = path + tail
             code, out, err = run(binary, args, env)
-            total += 1
             if code == 0:
                 if i == 0:
                     failures.append("%s %s: an unknown flag must fail every command (exit 0)" % (name, " ".join(path)))
                 continue  # a missing profile is not a failure for every command
+            total += 1
             e = check_one_failure_object(out)
             if e:
                 failures.append("%s %s (exit %d, stderr %r): %s" % (name, " ".join(args), code, err[:200], e))
 
 for f in failures:
     print("FAIL " + f, file=sys.stderr)
-print("%d failing runs checked, %d findings" % (total, len(failures)))
+print("%d failing runs validated, %d findings" % (total, len(failures)))
 sys.exit(1 if failures else 0)
 PY
