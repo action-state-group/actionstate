@@ -3,10 +3,14 @@ package emitter
 
 import (
 	"bytes"
+	"compress/flate"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -59,7 +63,8 @@ func ExtractBundle(page []byte) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrNoBundle, err)
 	}
-	var loader, legacy *html.Node
+	var loader, packed, legacy *html.Node
+	packedLoaders := 0
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
 		// Inert content is not the page: a template's contents, and anything in
@@ -75,6 +80,11 @@ func ExtractBundle(page []byte) ([]byte, error) {
 			switch trimmed := strings.TrimSpace(text); {
 			case loader == nil && trimmed == bundleLoaderBody:
 				loader = n
+			case trimmed == packedLoaderBody:
+				packedLoaders++
+				if packed == nil {
+					packed = n
+				}
 			case legacy == nil && strings.HasPrefix(trimmed, legacyPrefix):
 				legacy = n
 			}
@@ -84,6 +94,12 @@ func ExtractBundle(page []byte) ([]byte, error) {
 		}
 	}
 	walk(doc)
+	// A page the browser reads one way and this reads another is refused: a
+	// packed loader beside any other loader, or two packed loaders (the
+	// second would replace the first's bundle).
+	if packedLoaders > 1 || (packedLoaders == 1 && (loader != nil || legacy != nil)) {
+		return nil, fmt.Errorf("%w: the page has more than one bundle loader", ErrNoBundle)
+	}
 	if loader != nil {
 		prev := loader.PrevSibling
 		for prev != nil && prev.Type != html.ElementNode {
@@ -93,6 +109,16 @@ func ExtractBundle(page []byte) ([]byte, error) {
 			return nil, fmt.Errorf("%w: no JSON data element before its loader", ErrNoBundle)
 		}
 		return validJSON(scriptText(prev))
+	}
+	if packed != nil {
+		prev := packed.PrevSibling
+		for prev != nil && prev.Type != html.ElementNode {
+			prev = prev.PrevSibling
+		}
+		if prev == nil || prev.DataAtom != atom.Script || prev.Namespace != "" || attr(prev, "type") != packedDataType {
+			return nil, fmt.Errorf("%w: no packed data element before its loader", ErrNoBundle)
+		}
+		return inflatePacked(scriptText(prev))
 	}
 	if legacy != nil {
 		body := strings.TrimSpace(scriptText(legacy))
@@ -141,6 +167,41 @@ func scriptText(n *html.Node) string {
 
 // validJSON returns a copy of the text when it is JSON (JSON whitespace
 // around the value allowed, as JSON.parse allows it), else an error.
+// packedDataType is the type of the data element of a packed page (Options.Pack).
+const packedDataType = "application/x-aac-bundle-deflate"
+
+// inflatePacked reads a packed block: base64 of one raw-deflate stream of the
+// bundle JSON. It fails closed on bad base64, a corrupt or truncated stream,
+// bytes after the stream (the browser's DecompressionStream refuses them, so
+// both readers agree), a result over MaxPackedBundleBytes, or non-JSON.
+func inflatePacked(text string) ([]byte, error) {
+	if len(text) > 2*MaxPackedBundleBytes {
+		return nil, fmt.Errorf("%w: the packed block is over %d bytes of text", ErrNoBundle, 2*MaxPackedBundleBytes)
+	}
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(text))
+	if err != nil {
+		return nil, fmt.Errorf("%w: the packed block is not base64: %v", ErrNoBundle, err)
+	}
+	source := bytes.NewReader(raw)
+	inflated, err := io.ReadAll(io.LimitReader(flate.NewReader(source), MaxPackedBundleBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("%w: the packed block is corrupt: %v", ErrNoBundle, err)
+	}
+	if len(inflated) > MaxPackedBundleBytes {
+		return nil, fmt.Errorf("%w: the packed block inflates to over %d bytes", ErrNoBundle, MaxPackedBundleBytes)
+	}
+	if source.Len() != 0 {
+		return nil, fmt.Errorf("%w: the packed block has bytes after its deflate stream", ErrNoBundle)
+	}
+	if !utf8.Valid(inflated) || bytes.HasPrefix(inflated, []byte("\xef\xbb\xbf")) {
+		return nil, fmt.Errorf("%w: the packed block is not UTF-8 without a byte order mark", ErrNoBundle)
+	}
+	if !json.Valid(inflated) {
+		return nil, fmt.Errorf("%w: the embedded text is not JSON", ErrNoBundle)
+	}
+	return inflated, nil
+}
+
 func validJSON(text string) ([]byte, error) {
 	raw := []byte(text)
 	if !json.Valid(raw) {

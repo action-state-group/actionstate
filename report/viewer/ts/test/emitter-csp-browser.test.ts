@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
+import { deflateRawSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { build } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright-core";
@@ -340,6 +341,87 @@ describe.skipIf(executablePath === undefined)(
         },
       );
     }
+
+    // A packed page (evidencebook#2102): the Go emitter writes the bundle as the
+    // base64 of its raw deflate, the loader inflates it before the bootstrap
+    // runs, and a block that cannot be read fails closed with no bootstrap.
+    it.skipIf(!goAvailable)(
+      "a Go-emitted packed page boots with the inflated bundle under its CSP and a damaged one fails closed",
+      async () => {
+        const runtime = source(runtimePath);
+        const hashes = source(hashesPath);
+        expect(runtime).toBeDefined();
+        expect(hashes).toBeDefined();
+        if (runtime === undefined || hashes === undefined) return;
+        const goDir = mkdtempSync(join(directory, "go-packed-"));
+        writeFileSync(join(goDir, "runtime.js"), "window.coreRan = true;");
+        writeFileSync(join(goDir, "style-hashes.txt"), hashes);
+        const note = "packed </script> \u00e9 note ".repeat(200);
+        writeFileSync(
+          join(goDir, "0.in.json"),
+          JSON.stringify({
+            bundle: { note },
+            bootstrap:
+              "window.booted = window.__BUNDLE__.note.length === " +
+              String(note.length) +
+              ' && window.__BUNDLE__.note.indexOf("</" + "script>") === 7;',
+            pack: true,
+          }),
+        );
+        const ran = spawnSync(
+          "go",
+          [
+            "test",
+            "./emitter",
+            "-run",
+            "^TestEmitPagesForBrowser$",
+            "-count=1",
+          ],
+          {
+            cwd: resolve(process.cwd(), "..", "go"),
+            encoding: "utf8",
+            env: { ...process.env, CV_GO_PAGES_DIR: goDir },
+          },
+        );
+        expect(ran.status, `${ran.stdout}${ran.stderr}`).toBe(0);
+        const html = readFileSync(join(goDir, "0.out.html"), "utf8");
+        expect(html).toContain("application/x-aac-bundle-deflate");
+        const { page: loaded, violations } = await load(html);
+        await loaded.waitForFunction(() => "booted" in globalThis);
+        expect(await flag(loaded, "coreRan")).toBe(true);
+        expect(await flag(loaded, "booted")).toBe(true);
+        expect(violations).toEqual([]);
+        // The same page with a damaged block: nothing boots, the page says so.
+        const damaged = html.replace(
+          /(<script type="application\/x-aac-bundle-deflate">)[A-Za-z0-9+/]{8}/u,
+          "$1@@@@@@@@",
+        );
+        expect(damaged).not.toBe(html);
+        const { page: bad } = await load(damaged);
+        await bad.waitForFunction(
+          () => document.getElementById("app")?.textContent !== "",
+        );
+        expect(await flag(bad, "booted")).toBeUndefined();
+        expect(await bad.locator("#app").textContent()).toContain(
+          "cannot be read",
+        );
+        // A whole deflate stream followed by extra bytes is refused too: the
+        // browser's DecompressionStream and the Go extractor agree on it.
+        const trailing = html.replace(
+          /(<script type="application\/x-aac-bundle-deflate">)[A-Za-z0-9+/=]+/u,
+          `$1${Buffer.concat([deflateRawSync(Buffer.from('{"note":"x"}')), Buffer.from("junk")]).toString("base64")}`,
+        );
+        expect(trailing).not.toBe(html);
+        const { page: extra } = await load(trailing);
+        await extra.waitForFunction(
+          () => document.getElementById("app")?.textContent !== "",
+        );
+        expect(await flag(extra, "booted")).toBeUndefined();
+        expect(await extra.locator("#app").textContent()).toContain(
+          "cannot be read",
+        );
+      },
+    );
 
     describe("with the reference core runtime", () => {
       let runtime: string;

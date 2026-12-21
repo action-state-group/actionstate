@@ -2,6 +2,8 @@
 package emitter
 
 import (
+	"bytes"
+	"compress/flate"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/base64"
@@ -27,6 +29,23 @@ const (
 	DefaultTitle = "Evidence Graph"
 	// DefaultBootstrap is the bootstrap script used when Options.Bootstrap is empty.
 	DefaultBootstrap = `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"));`
+)
+
+const (
+	// MaxPackedBundleBytes bounds what a packed bundle may inflate to, in the
+	// browser loader and in ExtractBundle alike (capsulectl's bundle limit).
+	MaxPackedBundleBytes = 64 << 20
+
+	// packedDataElement and packedLoader replace the shell's JSON data element
+	// and its loader (shell.html) on a packed page: the data element holds the
+	// base64 of the raw deflate (RFC 1951) of the bundle JSON, under a type no
+	// legacy page uses, and the loader inflates it with DecompressionStream
+	// before the bootstrap runs. The sealed bytes are the inflated bytes.
+	packedDataElement = `<script type="application/x-aac-bundle-deflate">` + bundleSlot + `</script>`
+	packedLoaderBody  = `window.__BUNDLE_READY__ = (async function (el) { if (!el || el.tagName !== "SCRIPT" || el.type !== "application/x-aac-bundle-deflate" || el.textContent.length > 134217728) throw new Error("no packed bundle"); var b = atob(el.textContent.trim()), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); var r = new Blob([a]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), n = 0, c = []; for (;;) { var x = await r.read(); if (x.done) break; n += x.value.length; if (n > 67108864) { await r.cancel(); throw new Error("packed bundle is over 64 MiB"); } c.push(x.value); } return JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await new Blob(c).arrayBuffer())); })(document.currentScript.previousElementSibling);`
+	// packedFailure is what the page shows when the packed block cannot be
+	// read: the page fails closed and renders nothing from it.
+	packedFailure = `document.getElementById("app").textContent = "This report cannot be read: its packed data is damaged or too large. Do not rely on it.";`
 )
 
 var slots = []string{cspSlot, titleSlot, themeSlot, bundleSlot, coreRuntimeSlot, moduleSlot, bootstrapSlot}
@@ -79,6 +98,11 @@ type Options struct {
 	// emitter draws them from these facts (notices.go), and a diagnostic
 	// page's title wins over Title.
 	Notices *Notices
+	// Pack writes the bundle as a packed block (packedDataElement): the page
+	// is smaller, the sealed bytes are unchanged, and ExtractBundle returns the
+	// same JSON. It needs a browser with DecompressionStream, so it is off by
+	// default; an unpacked page is what every earlier build wrote.
+	Pack bool
 }
 
 func replaceSingle(template, placeholder, value string) (string, error) {
@@ -241,6 +265,22 @@ func EmitEvidenceGraphHTMLWithOptions(bundle map[string]interface{}, browserIIFE
 	if bootstrap == "" {
 		bootstrap = DefaultBootstrap
 	}
+	template := shell
+	if options.Pack {
+		// The packed loader sets a promise, so the bootstrap runs once it
+		// resolves, and the page fails closed when it rejects.
+		if len(bundleJSON) > MaxPackedBundleBytes {
+			return "", fmt.Errorf("the bundle is %d bytes, over the %d a packed page may inflate to; no page is written", len(bundleJSON), MaxPackedBundleBytes)
+		}
+		bootstrap = "window.__BUNDLE_READY__.then(function () { window.__BUNDLE__ = arguments[0]; }).then(function () { " + bootstrap + "\n}, function () { " + packedFailure + " });"
+		var err error
+		if template, err = replaceSingle(template, `<script type="application/json">`+bundleSlot+`</script>`, packedDataElement); err != nil {
+			return "", err
+		}
+		if template, err = replaceSingle(template, "<script>"+bundleLoaderBody+"</script>", "<script>"+packedLoaderBody+"</script>"); err != nil {
+			return "", err
+		}
+	}
 
 	type input struct{ name, value string }
 	inputs := []input{
@@ -298,11 +338,25 @@ func EmitEvidenceGraphHTMLWithOptions(bundle map[string]interface{}, browserIIFE
 	// reads with JSON.parse, so every member, "__proto__" included, stays data
 	// (an object literal would make "__proto__" the object's prototype, #109).
 	embeddedBundleText := escapeJSONForHTMLScript(bundleText)
+	if options.Pack {
+		var packed bytes.Buffer
+		writer, err := flate.NewWriter(&packed, flate.BestCompression)
+		if err != nil {
+			return "", err
+		}
+		if _, err := writer.Write(bundleJSON); err != nil {
+			return "", err
+		}
+		if err := writer.Close(); err != nil {
+			return "", err
+		}
+		embeddedBundleText = base64.StdEncoding.EncodeToString(packed.Bytes())
+	}
 	// The shell is split once at its own mount point, a constant of the shell,
 	// and each slot is filled in the half that holds it; the notices go between
 	// the halves as the last step, so notice text is placed, never read for a
 	// slot, and no caller text is ever mistaken for the mount point.
-	pre, post, err := splitAtMountPoint(shell)
+	pre, post, err := splitAtMountPoint(template)
 	if err != nil {
 		return "", err
 	}
