@@ -234,16 +234,10 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 		}
 		return nil
 	}
-	if !xdealv1.StatusVersionKnown(v.V) {
-		return standardhistory.Deal{}, false, fmt.Errorf("%w: book %s: a status value of version %d, which this reader does not know", evidencebook.ErrCorrupt, bookID, v.V)
+	if err := checkStatusVersion(bookID, v.V, derivation); err != nil {
+		return standardhistory.Deal{}, false, err
 	}
 	seven := derivation == standardhistory.Derivation7
-	if seven && v.V < xdealv1.StatusVersion {
-		// A /7 card reads each ruling's challenge_by and challenge times, which
-		// a version 1 status value does not carry: the card cannot be derived
-		// from it, and a final is never guessed (SH §16.1).
-		return standardhistory.Deal{}, false, fmt.Errorf("%w: book %s", errStatusVersion, bookID)
-	}
 	times := statusTimes(v)
 	if derivation == standardhistory.Derivation6 || seven {
 		// Only /6 and /7 read returns; /3 to /5 resolve exactly the times they did.
@@ -493,6 +487,19 @@ func rowsAndDisputes(v xdealv1.StatusValue, at string, stamps map[uint64]string,
 		}
 	}
 	return rows, out, nil
+}
+
+// checkStatusVersion refuses a status value of a version this reader does not
+// know, for every card, and a /7 card over a version before challenge times
+// (a final is never guessed, SH §16.1).
+func checkStatusVersion(bookID string, v int, derivation string) error {
+	if !xdealv1.StatusVersionKnown(v) {
+		return fmt.Errorf("%w: book %s: a status value of version %d, which this reader does not know", evidencebook.ErrCorrupt, bookID, v)
+	}
+	if derivation == standardhistory.Derivation7 && v < xdealv1.StatusVersion {
+		return fmt.Errorf("%w: book %s", errStatusVersion, bookID)
+	}
+	return nil
 }
 
 // errStatusVersion says a /7 card was asked over a deal whose status value is

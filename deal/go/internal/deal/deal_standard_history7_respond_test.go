@@ -52,9 +52,10 @@ func TestRespondAnswersStandardHistory7OverV1Deals(t *testing.T) {
 // A real ruling and a challenge made in time, through the books and the
 // request path: the seller (the holder) is ruled against, challenges within
 // challenge_by, and its /7 card counts the dispute as against_provisional and
-// the condition claim not lost; a card of a later anchor, past challenge_by
-// but still with the undecided challenge, stays provisional; without the
-// challenge it would be final (evidencebook#2189, SH §16.1).
+// the condition claim not lost; a card of a later anchor, past challenge_by,
+// is final here because this holder has no witness, so the challenge's stamp
+// resolves to no time and an untimed challenge never keeps a ruling
+// provisional (nothing in x-deal-v1 decides a challenge, evidencebook#2441) (evidencebook#2189, SH §16.1).
 func TestRespondCountsAChallengedRulingAsProvisional(t *testing.T) {
 	h, adj := adjudicatedDeal(t)
 	h.buyer.act(t)

@@ -3,8 +3,6 @@
 package deal
 
 import (
-	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/action-state-group/evidencebook"
@@ -180,43 +178,13 @@ func TestAStatusValueOfAnUnknownVersionIsRefused(t *testing.T) {
 	}
 }
 
-// A status value sealed before version 2 (the shared vector of a deal with
-// rulings, written with v 1 and no challenge members) reads, and /6 derives
-// its disputes as before: version 2 changes nothing a /1 to /6 card reads.
-func TestAVersionOneStatusValueStillGivesItsV6Disputes(t *testing.T) {
-	raw, err := os.ReadFile("../../../../testdata/deal-v1/status/vectors.json")
-	require.NoError(t, err)
-	var vectors struct {
-		Cases []struct {
-			Name   string          `json:"name"`
-			At     string          `json:"at"`
-			Status json.RawMessage `json:"status"`
-		} `json:"cases"`
+// A status value sealed before version 2 (v 1) is still read by /1 to /6 and
+// refused only by /7; version 2 is read by all.
+func TestAVersionOneStatusValueIsReadByEveryCardButV7(t *testing.T) {
+	for _, d := range []string{standardhistory.Derivation3, standardhistory.Derivation5, standardhistory.Derivation6} {
+		require.NoError(t, checkStatusVersion("book", 1, d), d)
+		require.NoError(t, checkStatusVersion("book", xdealv1.StatusVersion, d), d)
 	}
-	require.NoError(t, json.Unmarshal(raw, &vectors))
-	for _, c := range vectors.Cases {
-		if c.Name != "appendix-a" {
-			continue
-		}
-		var v2 xdealv1.StatusValue
-		require.NoError(t, json.Unmarshal(c.Status, &v2))
-		// The same value as a version 1 writer sealed it: v 1, and no ruling
-		// carries a challenge member.
-		v1 := v2
-		v1.V = 1
-		for i := range v1.Rows {
-			rulings := append([]xdealv1.StatusRuling(nil), v1.Rows[i].Input.Rulings...)
-			for j := range rulings {
-				rulings[j].ChallengeBy, rulings[j].Challenges = "", nil
-			}
-			v1.Rows[i].Input.Rulings = rulings
-		}
-		_, got, err := rowsAndDisputes(v1, c.At, nil, true, false)
-		require.NoError(t, err)
-		_, want, err := rowsAndDisputes(v2, c.At, nil, true, false)
-		require.NoError(t, err)
-		assert.Equal(t, want, got, "/6 reads the same disputes from either version")
-		return
-	}
-	t.Fatal("the appendix-a status vector is missing")
+	require.NoError(t, checkStatusVersion("book", xdealv1.StatusVersion, standardhistory.Derivation7))
+	require.ErrorIs(t, checkStatusVersion("book", 1, standardhistory.Derivation7), errStatusVersion)
 }

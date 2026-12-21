@@ -605,7 +605,7 @@ dealprofile/xdealv1	func	Some	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	StampTime	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	Start	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	StartFromBooks	x-deal-v1	ported	ported
-dealprofile/xdealv1	func	StatusVersionKnown	x-deal-v1	ported	ported
+dealprofile/xdealv1	func	StatusVersionKnown	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	func	TermsLeg	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	TermsPackForReport	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	func	TermsPackOf	x-deal-v1	not needed	not needed
