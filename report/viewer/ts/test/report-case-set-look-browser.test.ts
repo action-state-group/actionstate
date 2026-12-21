@@ -1773,6 +1773,10 @@ describe.skipIf(executablePath === undefined)(
               return (s.maskImage || "none") !== "none";
             }).length,
             cues: document.querySelectorAll("[data-scroll-cue]").length,
+            cueAt: [...document.querySelectorAll("[data-scroll-cue]")].map(
+              (e) =>
+                `${e.tagName.toLowerCase()}.${e.className} ${e.clientWidth}/${e.scrollWidth}`,
+            ),
             sum: (() => {
               const t = document.querySelector("table.grid.sum");
               return t === null
@@ -1789,7 +1793,7 @@ describe.skipIf(executablePath === undefined)(
             ].filter((e) => getComputedStyle(e).position === "sticky").length,
           }));
           expect(seen.masked).toBe(0);
-          expect(seen.cues).toBe(0);
+          expect(seen.cues, seen.cueAt.join("; ")).toBe(0);
           expect(seen.sticky).toBe(0);
           if (seen.sum !== null)
             expect(seen.sum).toEqual({ display: "table", head: "static" });
