@@ -240,8 +240,11 @@ func runV1Report(c *cobra.Command) (err error) {
 	// The deal terms pack the signed offer names, read from the rows both
 	// sides signed and shown beside the report, never in the sealed payload
 	// (evidencebook#1727). A pack file you pass only checks it. An
-	// adjudicator's copy withholds the rows, so it shows none.
+	// adjudicator's copy withholds the rows, so it shows none. A pack name the
+	// report cannot read never stops the report: the pack is left out and the
+	// report says so, and only a pack file you pass is refused.
 	var termsPack *xdealv1.TermsPack
+	var termsPackUnreadable string
 	if share != dealprofile.AudienceAdjudicator {
 		offer, err := s.offerByDigest(ctx, d.OfferDigest)
 		if err != nil {
@@ -249,9 +252,7 @@ func runV1Report(c *cobra.Command) (err error) {
 		}
 		if offer != nil {
 			if of, ok := proposeOf(offer.Record); ok {
-				if termsPack, err = xdealv1.TermsPackOf(of.TermsRows.Rows); err != nil {
-					return cli.InputError("the offer's rows name a terms pack the report cannot read: " + err.Error())
-				}
+				termsPack, termsPackUnreadable = xdealv1.TermsPackForReport(of.TermsRows.Rows)
 			}
 		}
 	}
@@ -263,6 +264,9 @@ func runV1Report(c *cobra.Command) (err error) {
 		if termsPackFile == "" {
 			return cli.InputError("--terms-pack names a deal pack's compiled.json; it cannot be empty")
 		}
+		if termsPackUnreadable != "" {
+			return cli.InputError("--terms-pack: " + termsPackUnreadable)
+		}
 		raw, err := os.ReadFile(termsPackFile)
 		if err != nil {
 			return cli.InputError("--terms-pack: " + err.Error())
@@ -273,6 +277,9 @@ func runV1Report(c *cobra.Command) (err error) {
 	}
 	if termsPack != nil {
 		result["terms_pack"] = termsPack
+	}
+	if termsPackUnreadable != "" {
+		result["terms_pack_note"] = termsPackUnreadable
 	}
 	// The countersign stamp from the stored countersignatures, beside the
 	// report and never in the sealed payload (evidencebook#865).
