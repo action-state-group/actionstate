@@ -36,13 +36,52 @@ def offered(s, made, first):
     decision = flow.seller_decision(SELLERS[seller]["price_msat"])
     out = Path(os.environ["ARD_HOME"]).parent / "admit-input.json"
     out.write_text(json.dumps(decision))
+    # A buyer's own admission decision for her side of this offer: capsule-engine's output is drawn for one deal only (the
+    # assessment's was sealed for the first deal), so this is a fresh run of the engine, as the demo's sample buyers make.
+    (out.parent / "maya-admit-input.json").write_text(json.dumps(flow.sample_buyer_decision(SELLERS[seller]["price_msat"])))
     print(f"OFFER2={d2.deal_id} DIGEST={d2.offer} ADMIT={out}")
+
+
+class PendingRail(demo.pay.FakeRail):
+    """The payment rail's mock for a payment the rail has not settled: its answer is `pending`, which the product's own rails
+    raise as a RailError (pay.LocalRail: "did not pay: status pending"), so the buyer's side leaves the payment in flight."""
+
+    def pay_invoice(self, inv):
+        raise demo.pay.RailError("the buyer's wallet did not pay: status pending")
+
+
+def paying(s, made):
+    """A third deal, with the other seller, whose payment the rail has not settled: counted in flight, no payer leg."""
+    other = next(k for k, a in made.items() if a.verdict == "GO" and k != "kestrel")
+    s.rail = PendingRail()
+    checks = []
+    real = demo.pt.Party.check
+
+    def check(self, *a, **k):  # the pay check's id: the later steps of the deal (`deal settle`) name it
+        out = real(self, *a, **k)
+        checks.append(out["check_id"])
+        return out
+
+    demo.pt.Party.check = check
+    try:
+        s.buy(made, other)
+    except demo.pay.RailError as exc:
+        print(f"PENDING: {exc}")
+    deal = next(d for d in reversed(demo.buyer.deals_from_notes(s.maya)) if d.seller == other)
+    print(f"DEAL3={deal.deal_id} SELLER3={other} CHECK3={checks[-1]}")
 
 
 def main(stage):
     home = Path(os.environ["ARD_HOME"])
     s = demo.Script(home, demo.pay.from_env("ucp"), True, False)
     wait = stage == "disputed"
+    if stage == "paying":
+        try:
+            s.discover()
+            paying(s, s.assess("Deal 3: History cards and assessment"))
+            return 0
+        finally:
+            s.close(wait=False)
     try:
         s.discover()
         made = s.assess("Deal 1: History cards and assessment")
@@ -62,6 +101,6 @@ def main(stage):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("bought", "disputed"):
+    if len(sys.argv) != 2 or sys.argv[1] not in ("bought", "disputed", "paying"):
         sys.exit(__doc__)
     sys.exit(main(sys.argv[1]))
