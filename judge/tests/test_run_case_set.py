@@ -1670,5 +1670,76 @@ class CompanionComparison(ShelfFixture):
         self.assertEqual(run_case_set.member_there("x", {"records": [{"capsule_id": "2"}]}, "1"), ("x", None))
 
 
+class ExampleCases(unittest.TestCase):
+    """Which cases a page carries in full (evidencebook#2102, docs/design/sealed-report-size.md): per rule, one case
+    that failed it and one that met it, deduped, under the page limit."""
+
+    def claims(self, table):
+        return [{"id": f"{case}{CASE_SEPARATOR}{rule}", "verdict": v} for case, rules in table.items()
+                for rule, v in rules.items()]
+
+    TABLE = {
+        "c1": {"r1": "not_met", "r2": "met", "r3": "not_evaluable"},
+        "c2": {"r1": "not_met", "r2": "not_met", "r3": "out_of_scope"},
+        "c3": {"r1": "met", "r2": "met", "r3": "not_met"},
+        "c4": {"r1": "out_of_scope", "r2": "not_evaluable", "r3": "met"},
+    }
+
+    def test_verdicts_come_from_the_claim_ids(self):
+        self.assertEqual(run_case_set.case_verdicts(self.claims({"c1": {"r1": "met"}})), {"c1": {"r1": "met"}})
+
+    def test_every_available_pair_is_covered_once_met_only_rules_included(self):
+        v = run_case_set.case_verdicts(self.claims(self.TABLE))
+        carried = run_case_set.example_cases(v, {c: 100 for c in v})
+        self.assertEqual(len(carried), len(set(carried)))
+        need = {(r, x) for rules in v.values() for r, x in rules.items() if x in ("met", "not_met")}
+        got = {(r, x) for c in carried for r, x in v[c].items() if x in ("met", "not_met")}
+        self.assertEqual(got, need)
+        self.assertIn(("r3", "met"), got)  # r3 is met by one case only, a not_evaluable one never stands for it
+
+    def test_a_case_not_evaluable_or_out_of_scope_is_no_example_of_the_rule(self):
+        v = {"c1": {"r": "not_evaluable"}, "c2": {"r": "out_of_scope"}}
+        self.assertEqual(run_case_set.example_cases(v, {"c1": 1, "c2": 1}), [])
+
+    def test_ties_go_to_the_smaller_bundle_then_the_case_id_whatever_the_input_order(self):
+        v = {"b": {"r": "met"}, "a": {"r": "met"}, "c": {"r": "met"}}
+        sizes = {"a": 20, "b": 10, "c": 10}
+        self.assertEqual(run_case_set.example_cases(v, sizes), ["b"])
+        self.assertEqual(run_case_set.example_cases(dict(reversed(list(v.items()))), sizes), ["b"])
+
+    def test_greedy_takes_the_case_that_serves_most_pairs(self):
+        v = {"big": {"r1": "met", "r2": "met", "r3": "met"}, "x": {"r1": "met"}, "y": {"r2": "met"}}
+        self.assertEqual(run_case_set.example_cases(v, {"big": 900, "x": 1, "y": 1}), ["big"])
+
+    def test_under_the_limit_the_cover_is_carried_whole(self):
+        v = run_case_set.case_verdicts(self.claims(self.TABLE))
+        sizes = {c: 100 for c in v}
+        carried, uncovered = run_case_set.carry_within_budget(v, sizes, base=1000, limit=10_000)
+        self.assertEqual(carried, run_case_set.example_cases(v, sizes))
+        self.assertEqual(uncovered, [])
+
+    def test_a_day_where_every_rule_fails_stays_under_the_limit_and_names_what_it_left_out(self):
+        rules = [f"r{i:02d}" for i in range(36)]
+        v = {f"c{i:02d}": {r: ("not_met" if r == rules[i] else "out_of_scope") for r in rules} for i in range(36)}
+        v["m"] = {r: "met" for r in rules}
+        sizes = {c: 155_000 for c in v}
+        carried, uncovered = run_case_set.carry_within_budget(v, sizes, base=2_100_000)
+        self.assertLess(2_100_000 + sum(sizes[c] for c in carried), run_case_set.PAGE_LIMIT_BYTES)
+        self.assertEqual(len(carried), 5)  # 0.9 MB of room, 155 KB a case
+        # not_met examples are taken before met ones, in rule order
+        self.assertEqual(carried, [f"c{i:02d}" for i in range(5)])
+        self.assertEqual(sorted(uncovered), sorted([(r, "not_met") for r in rules[5:]] + [(r, "met") for r in rules]))
+
+    def test_the_limit_is_strict(self):
+        v = {"c": {"r": "met"}}
+        with self.assertRaises(EvidenceUnavailable):
+            run_case_set.carry_within_budget(v, {"c": 1}, base=run_case_set.PAGE_LIMIT_BYTES)
+        carried, _ = run_case_set.carry_within_budget(v, {"c": 1}, base=run_case_set.PAGE_LIMIT_BYTES - 2)
+        self.assertEqual(carried, ["c"])
+        # a case that would bring the page to exactly the limit is not added
+        carried, uncovered = run_case_set.carry_within_budget(v, {"c": 2}, base=run_case_set.PAGE_LIMIT_BYTES - 2)
+        self.assertEqual((carried, uncovered), ([], [("r", "met")]))
+
+
 if __name__ == "__main__":
     unittest.main()
