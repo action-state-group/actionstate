@@ -86,8 +86,9 @@ def test_freshly_created_chain_has_not_reached_a_six_month_window_yet(three_chec
 def test_require_witnessed_with_no_witnessing_ts_is_not_met(three_checkpoint_segment, ledger_keys):
     segment, _ = three_checkpoint_segment
     # stub witnesses never grade WITNESSED (matches capsule-emit's own test
-    # expectation of "0/3" for the stub harness).
-    assert segment.links and all(link.checkpoint.witnesses for link in segment.links)
+    # expectation of "0/3" for the stub harness). capsule-evidence 0.25 no longer puts them on
+    # the checkpoint record, so the fixture is only required to be a chain with links.
+    assert segment.links
     result = evaluate_retention_continuity(segment, as_of=_now(), window_days=0, require_witnessed=True, keys=ledger_keys)
     assert result.verdict == "not_met"
     assert "grade 'witnessed'" in result.detail

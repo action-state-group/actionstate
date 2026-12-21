@@ -20,11 +20,20 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    # The one Python encoder of the R1 failure object (capsule-cli-result/v1), in evidencebook (evidencebook#2430).
+    from evidencebook.failure import failure
+except ImportError as exc:  # fail at import, not in the first failed call
+    raise ImportError(
+        "capsule_engine.mcp needs evidencebook.failure (the R1 failure object): install capsule-evidencebook "
+        "from the evidencebook repository's python/ (evidencebook#2470)"
+    ) from exc
+
 from ..cli.constraints_cmd import CHECKS, DEFAULT_CAPS_FOLD_ID
 from ..cli.format import summarize_action
 from ..folds.catalog import Catalog
-from ..folds.engine import evaluate_one
-from ..folds.errors import FoldDefinitionError, FoldDeterminismError
+from ..folds.engine import _parse_timestamp, evaluate_one
+from ..folds.errors import AS_OF_REQUIRED_NOT_WALL_CLOCK, FoldDefinitionError, FoldDeterminismError
 from ..folds.loader import load_definition_file
 from ..guards import Action, GuardEngine
 from ..guards.checks.caps import cap_for, resolve_caps_minor
@@ -48,8 +57,34 @@ __all__ = [
 _DEDUPE_WINDOW_DAYS = 30  # matches GuardEngine's own default (guards/engine.py)
 
 
-def _error(reason: str, message: str) -> dict[str, Any]:
-    return {"error": {"reason": reason, "message": message}}
+def _error(cause: str, reason: str, message: str) -> dict[str, Any]:
+    """The R1 object for a failed tool call. ``cause`` (a key of ``evidencebook.failure.CAUSES``) is chosen by the
+    call site, never from ``message``; the tool's own ``reason`` and ``message`` stay under ``detail``."""
+    # ``error`` is one line (a YAML parse error spans several); the full text stays under ``detail``.
+    return failure(cause, error=message.strip().splitlines()[0] if message.strip() else reason,
+                   detail={"reason": reason, "message": message})
+
+
+def _fold_error(exc: FoldDefinitionError | FoldDeterminismError) -> dict[str, Any]:
+    """A fold failure: the caller's own input (a bad definition, a missing as_of) is ``input``; a rule the ledger's
+    data broke (a float or non-numeric reduce field) is ``other``."""
+    if isinstance(exc, FoldDeterminismError) and exc.reason != AS_OF_REQUIRED_NOT_WALL_CLOCK:
+        return _error("other", exc.reason, str(exc))
+    return _error("input", exc.reason, str(exc))
+
+
+def _bad_as_of(as_of: str | None) -> dict[str, Any] | None:
+    """The input failure for an ``as_of`` the fold engine cannot parse, else ``None``."""
+    if as_of is None:
+        return None
+    try:
+        parsed = _parse_timestamp(as_of)
+    except ValueError:
+        parsed = None
+    # An as_of with no offset cannot be compared with the ledger's aware timestamps (a TypeError inside the fold).
+    if parsed is None or parsed.tzinfo is None:
+        return _error("input", "invalid_as_of", f"as_of is not an RFC 3339 time with an offset or Z: {as_of!r}")
+    return None
 
 
 def _record_dict(record: HistoryRecord) -> dict[str, Any]:
@@ -60,14 +95,14 @@ def _record_dict(record: HistoryRecord) -> dict[str, Any]:
     }
 
 
-def _until(value: str) -> datetime:
-    """``ledger_query``'s ``until`` as an instant: a date alone is midnight
+def _until(value: str, name: str = "until") -> datetime:
+    """``ledger_query``'s ``until`` or ``since`` as an instant: a date alone is midnight
     UTC and a time with no offset is UTC, as the ledger's scan read it."""
     if re.fullmatch(r"\d{4}-\d\d-\d\d", value.strip()):
         return datetime.fromisoformat(value.strip()).replace(tzinfo=timezone.utc)
     parsed = parse_instant(value)
     if parsed is None:
-        raise ValueError(f"until is not an RFC 3339 time or date: {value!r}")
+        raise ValueError(f"{name} is not an RFC 3339 time or date: {value!r}")
     return parsed
 
 
@@ -107,11 +142,24 @@ def ledger_query(
     """The same filtered scan `capsule log` runs: every matching record, plus the
     honest total (a filtered view is never mistaken for the whole ledger) and
     the chain-gap count `capsule log`'s own footer reports."""
+    bound = None
+    for name, value in (("since", since), ("until", until)):
+        if value is None:
+            continue
+        try:
+            parsed = _until(value, name)
+            if name == "since":
+                parsed.astimezone(timezone.utc)  # the store's own UTC conversion of the bound, which can leave the calendar
+        except ValueError as exc:
+            return _error("input", f"invalid_{name}", str(exc))
+        except OverflowError:
+            return _error("input", f"invalid_{name}", f"{name} is out of range: {value!r}")
+        if name == "until":
+            bound = parsed
     total = ledger.size()
     records = ledger.find(Query(where={"developer": agent, "operator": counterparty, "action_type": action_type},
                                 since=since))
-    if until is not None:
-        bound = _until(until)
+    if bound is not None:
         records = [r for r in records if (at := parse_instant(r.capsule.get("timestamp"))) is not None and at <= bound]
     if verdict is not None:
         records = [r for r in records if (r.capsule.get("disposition") or {}).get("verdict_class") == verdict]
@@ -171,21 +219,40 @@ def fold_get(
     """
     path = Path(fold)
     try:
-        if path.exists():
-            definition = load_definition_file(path)
+        path_exists = path.exists()
+    except PermissionError as exc:
+        return _error("input", "unreadable_fold", f"cannot read fold {fold!r}: {type(exc).__name__}")
+    except (OSError, ValueError):  # a name too long for the filesystem, a NUL byte: not a path, so a fold id
+        path_exists = False
+    try:
+        if path_exists:
+            try:
+                definition = load_definition_file(path)
+            except (OSError, UnicodeDecodeError) as exc:  # the caller's own path: a directory, no permission, not UTF-8
+                return _error("input", "unreadable_fold", f"cannot read fold {fold!r}: {type(exc).__name__}")
         else:
-            entry = Catalog(catalog_dir).get(fold)
+            try:
+                entry = Catalog(catalog_dir).get(fold)
+            except (OSError, UnicodeDecodeError) as exc:  # the server's own catalog
+                return _error("other", "catalog_unreadable", f"cannot read the fold catalog: {type(exc).__name__}")
             if entry is None:
-                return _error("not_found", f"no such fold {fold!r} in catalog {catalog_dir}")
+                return _error("input", "not_found", f"no such fold {fold!r} in catalog {catalog_dir}")
             definition = entry.definition
     except FoldDefinitionError as exc:
-        return _error(exc.reason, str(exc))
+        return _fold_error(exc)
+
+    # The engine reads as_of only for a rolling window; another fold takes any as_of as it always did.
+    if definition.window is not None and definition.window.mode == "rolling":
+        if (bad := _bad_as_of(as_of)) is not None:
+            return bad
 
     records = [r.capsule for r in ledger.find()]
     try:
         trace = evaluate_one(definition, records, key_value=key, as_of=as_of)
     except FoldDeterminismError as exc:
-        return _error(exc.reason, str(exc))
+        return _fold_error(exc)
+    except OverflowError:  # an as_of so early the window start is before year 1
+        return _error("input", "invalid_as_of", f"as_of is out of range: {as_of!r}")
 
     return {"fold_id": definition.fold_id, "key": key, **trace.to_envelope()}
 
@@ -223,13 +290,23 @@ def budget_remaining(
             "reason": "no cap configured for this action class",
         }
 
-    entry = Catalog(catalog_dir).get(DEFAULT_CAPS_FOLD_ID)
+    if (bad := _bad_as_of(as_of)) is not None:
+        return bad
+    try:
+        entry = Catalog(catalog_dir).get(DEFAULT_CAPS_FOLD_ID)
+    except (OSError, UnicodeDecodeError) as exc:
+        return _error("other", "catalog_unreadable", f"cannot read the fold catalog: {type(exc).__name__}")
     if entry is None:
-        return _error("not_found", f"caps fold {DEFAULT_CAPS_FOLD_ID!r} not found in catalog {catalog_dir}")
+        return _error("other", "not_found", f"caps fold {DEFAULT_CAPS_FOLD_ID!r} not found in catalog {catalog_dir}")
 
     records = [r.capsule for r in ledger.find(Query(where={"developer": agent}))]
     resolved_as_of = as_of or datetime.now(timezone.utc).isoformat()
-    trace = evaluate_one(entry.definition, records, key_value=agent, as_of=resolved_as_of)
+    try:
+        trace = evaluate_one(entry.definition, records, key_value=agent, as_of=resolved_as_of)
+    except FoldDeterminismError as exc:
+        return _fold_error(exc)
+    except OverflowError:
+        return _error("input", "invalid_as_of", f"as_of is out of range: {resolved_as_of!r}")
     spent_minor = trace.result or 0
     remaining_minor = cap_minor - spent_minor
 
@@ -276,7 +353,10 @@ def action_been_done(
         equivalence_key=equivalence_key,
         timestamp=timestamp,
     )
-    since = _shift(action.resolved_timestamp(), days=since_days)
+    try:
+        since = _shift(action.resolved_timestamp(), days=since_days)
+    except (ValueError, OverflowError):
+        return _error("input", "invalid_window", "timestamp is not an RFC 3339 time, or since_days is out of range")
     outcome = check_dedupe(action, ledger, since=since)
     c = outcome.constraint
     return {
@@ -333,7 +413,7 @@ def decision_explain(ledger: History, *, capsule_id: str) -> dict[str, Any]:
     other reasoning to fetch."""
     record = lookup(ledger, capsule_id)
     if record is None:
-        return _error("not_found", f"no such capsule {capsule_id!r}")
+        return _error("input", "not_found", f"no such capsule {capsule_id!r}")
 
     capsule = record.capsule
     disposition = capsule.get("disposition") or {}
@@ -364,7 +444,7 @@ def record_get(ledger: History, *, capsule_id: str) -> dict[str, Any]:
     own output, unchanged."""
     record = lookup(ledger, capsule_id)
     if record is None:
-        return _error("not_found", f"no such capsule {capsule_id!r}")
+        return _error("input", "not_found", f"no such capsule {capsule_id!r}")
     return _record_dict(record)
 
 
@@ -374,7 +454,7 @@ def record_verify(ledger: History, *, capsule_id: str) -> dict[str, Any]:
     (never just a bare boolean) so a `False` always comes with a reason."""
     verified = verify_stored(ledger, capsule_id)
     if verified is None:
-        return _error("not_found", f"no such capsule {capsule_id!r}")
+        return _error("input", "not_found", f"no such capsule {capsule_id!r}")
     found_id, result = verified
     return {
         "capsule_id": found_id,

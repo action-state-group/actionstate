@@ -27,7 +27,7 @@ dependencies = [
     "agent-action-capsule>=0.21.0",
     # cll.log: the CLL entry log a store directory keeps (guards/history.py),
     # with its entry count (checkpointed-local-log#98, in 0.8.0).
-    "checkpointed-local-log>=0.13.0,<0.14",
+    "checkpointed-local-log>=0.18,<0.19",
     # capsule_engine/schemas/evidence-contract-v0.json's validator entry point
     # (packs/contract_validate.py).
     "jsonschema>=4.18",
@@ -35,7 +35,7 @@ dependencies = [
     # capsule_emit.produce (the producer envelope a stored record carries),
     # .period and .evidence_file (--period sugar and the thread-bundle check).
     # The index and produce (capsule-emit#381, #382) landed in capsule-emit 0.14.0.
-    "capsule-evidence>=0.23.0,<0.24",
+    "capsule-evidence>=0.25,<0.26",
     "pyyaml>=6.0",
 ]
 

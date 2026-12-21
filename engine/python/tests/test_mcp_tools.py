@@ -73,8 +73,8 @@ def test_fold_get_evaluates_a_real_fold_with_envelope(store):
 
 def test_fold_get_unknown_fold_is_an_answer_shaped_error_not_a_crash(store):
     result = tools.fold_get(store, CATALOG_DIR, fold="no.such.fold/1.0.0")
-    assert "error" in result
-    assert "no.such.fold/1.0.0" in result["error"]["message"]
+    assert "no.such.fold/1.0.0" in result["error"]
+    assert result["detail"]["reason"] == "not_found"
 
 
 # -- budget.remaining ---------------------------------------------------------
@@ -164,12 +164,14 @@ def test_decision_explain_record_get_record_verify_round_trip(store, guard):
 
 def test_record_get_not_found_is_answer_shaped(store):
     result = tools.record_get(store, capsule_id="deadbeef" * 8)
-    assert result == {"error": {"reason": "not_found", "message": "no such capsule 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef'"}}
+    assert result["error"] == "no such capsule 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef'"
+    assert result["detail"] == {"reason": "not_found", "message": result["error"]}
+    assert result["error_class"] == "invalid_input" and result["requirement"] == "input"
 
 
 def test_record_verify_not_found_is_answer_shaped(store):
     result = tools.record_verify(store, capsule_id="deadbeef" * 8)
-    assert result["error"]["reason"] == "not_found"
+    assert result["detail"]["reason"] == "not_found"
 
 
 # -- intent.declare: the round-trip acceptance test ----------------------------
