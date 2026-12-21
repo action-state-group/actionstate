@@ -788,7 +788,7 @@ class InstallFromMain(unittest.TestCase):
         """The binary's main module is report/go, which evidencebook#1293 made the book plugin's own module (it was a replaced dependency)."""
         org = "github.com/action-state-group/evidencebook"
         info = (f"x/capsulectl-book: go1.27\n\tpath\t{org}/report/go/cmd/capsulectl-book\n\tmod\t{org}/report/go\t(devel)\t\n"
-                f"\tdep\t{org}\tv0.27.1\t\n\t=>\t/checkouts/evidencebook\n")
+                f"\tdep\t{org}/internal/plugin\tv0.0.0\t\n\t=>\t/checkouts/evidencebook/internal/plugin\n")
         self.assertEqual(self.main_module(info, f"{org}/report/go"), 0)
         # a build in another module of the same repository, or of the old report module, names a launcher and carries other code
         for other in (f"{org}/capsulectl", f"{org}/deal/go", f"{org}/report"):

@@ -153,17 +153,16 @@ install_main() {
   echo "  Building capsulectl-book from evidencebook ${eb:0:7} against capsule-viewer ${viewer:0:7} and capsule-evidence ${ce_commit:0:7} ..."
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py)
   . "$EC/examples/ard/main_viewer.sh"
-  logged viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" "$org/evidencebook=$dir/evidencebook" \
-      "$shared_mod=$shared_dir" \
+  # report/go requires no root evidencebook module since evidencebook#1294 stage c; only the shared module is replaced
+  logged viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" "$shared_mod=$shared_dir" \
     && (cd "$ctl" && logged go build -modfile="$D/mods/go.mod" -mod=mod -trimpath -buildvcs=false \
       -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
       -o "$D/bin/capsulectl-book" ./cmd/capsulectl-book) \
     || die "capsulectl-book did not build from evidencebook main ($eb) with capsule-viewer main ($viewer) and capsule-evidence main ($CAPSULE_CLI_COMMIT); the lines above say which"
   info=$(go version -m "$D/bin/capsulectl-book")
   main_module "$info" "$main_mod" \
-    && linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && linked "$info" "$org/evidencebook" "$dir/evidencebook" \
-    && linked "$info" "$shared_mod" "$shared_dir" \
-    || die "capsulectl-book was not built from the checkouts (go version -m does not show report/go as its main module and the three replaces)"
+    && linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && linked "$info" "$shared_mod" "$shared_dir" \
+    || die "capsulectl-book was not built from the checkouts (go version -m does not show report/go as its main module and the two replaces)"
   # the History view's module, the files the plugin's handshake names, as evidencebook's release build packs them
   assets="$ctl/internal/book/assets/standard-history"
   files=$(jq -er '.files[].path | sub("^standard-history-module/"; "")' "$assets/presentation.json") \

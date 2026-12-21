@@ -1,0 +1,1 @@
+- `quickstart`: the `--main` build of capsulectl-book replaces and checks two checkouts (the viewer and `internal/plugin`), no longer the root evidencebook module that report/go stopped requiring (#2537).
