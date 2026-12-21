@@ -1,0 +1,1 @@
+- A CI check (`capsulectl/scripts/check-failure-objects.sh`, workflow `launcher-failure-check`) runs every command of `capsulectl-actionstate`, `capsulectl-book` and `capsulectl-deal` with a failing input and requires exactly one `capsule-cli-result/v1` failure object on stdout, validated against the published schema (evidencebook#2452, R4.1 of evidencebook#2426).

@@ -1,6 +1,7 @@
 package cmd_test
 
 import (
+	"errors"
 	"os/exec"
 	"strings"
 	"testing"
@@ -36,4 +37,17 @@ func TestActionstateLauncherExitsNonZeroOnABadPin(t *testing.T) {
 	var exit *exec.ExitError
 	require.ErrorAs(t, err, &exit)
 	assert.NotContains(t, string(got), `"decision"`)
+}
+
+// R4.1 (evidencebook#2452): the failure-object check's own checker rejects two
+// objects, none, an old-style failure and non-JSON, and accepts one valid object.
+// The script skips (exit 77) when python's jsonschema or the published schema is
+// not available here; the launcher-failure-check workflow runs it in full.
+func TestFailureObjectCheckerSelfTest(t *testing.T) {
+	out, err := exec.Command("../scripts/check-failure-objects.sh", "--self-test").CombinedOutput()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 77 {
+		t.Skip(strings.TrimSpace(string(out)))
+	}
+	require.NoError(t, err, string(out))
 }

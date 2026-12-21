@@ -1,0 +1,44 @@
+name: launcher-failure-check
+
+# R4.1 (evidencebook#2452, part of evidencebook#2426): every command of the three
+# launchers built here (capsulectl-actionstate, capsulectl-book, capsulectl-deal)
+# prints exactly one capsule-cli-result/v1 failure object when it fails. The check
+# is capsulectl/scripts/check-failure-objects.sh, which follows capsule-evidence's
+# own (capsule-evidence#1044) and validates against the published schema pinned by
+# sha256. It runs when a pull request or a push touches a launcher or the core pin.
+
+on:
+  push:
+    branches: [main]
+    paths: ["capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", ".github/workflows/launcher-failure-check.yml"]
+  pull_request:
+    paths: ["capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", ".github/workflows/launcher-failure-check.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launcher-failure-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  failure-objects:
+    name: launcher failure objects
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: capsulectl/go.mod
+          cache-dependency-path: |
+            capsulectl/go.sum
+            deal/go/go.sum
+            report/go/go.sum
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install "jsonschema==4.26.0"
+      - name: Every launcher command fails with one valid object
+        run: capsulectl/scripts/check-failure-objects.sh
