@@ -17,6 +17,8 @@ import {
   CHECKED_SECTION_TITLE,
   checkedSummaryLine,
   withUnanchoredChecks,
+  closureNotFollowed,
+  moveClosureToNotChecked,
   SUMMARY_NOT_VERIFIED,
 } from "../src/evidence-graph-view.js";
 
@@ -301,6 +303,25 @@ describe("checkedSummaryLine", () => {
     expect(
       withUnanchoredChecks(row("fail"), claims, 0).map((c) => c.status),
     ).toEqual(["fail"]);
+  });
+
+  it("moves the closure check from the page's checked list to its not-checked list at closure_depth 0 only (#2502)", () => {
+    const lists = {
+      page: ["digests", "closure", "range"],
+      notChecked: ["signatures"],
+      failed: [],
+    };
+    expect(closureNotFollowed({ completeness: { closure_depth: 0 } })).toBe(true);
+    expect(closureNotFollowed({ completeness: { closure_depth: 1 } })).toBe(false);
+    expect(closureNotFollowed({})).toBe(false);
+    expect(moveClosureToNotChecked(lists)).toEqual({
+      page: ["digests", "range"],
+      notChecked: ["signatures", "closure"],
+      failed: [],
+    });
+    // A list without the closure check is returned as it is.
+    const without = { page: ["digests"], notChecked: [], failed: [] };
+    expect(moveClosureToNotChecked(without)).toBe(without);
   });
 
   it("moves a withheld check only when its one finding is the unverified checkpoint (agent-action-capsule 0.21.0, #1534)", () => {

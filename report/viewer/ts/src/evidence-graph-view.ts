@@ -1214,6 +1214,28 @@ export function withUnanchoredChecks<
   });
 }
 
+/** Whether the bundle declares `completeness.closure_depth` 0: no linked record is followed. */
+export function closureNotFollowed(bundle: unknown): boolean {
+  return object(object(bundle).completeness).closure_depth === 0;
+}
+
+/** The check lists with the closure check moved from "checked on this page" to "not checked". */
+export function moveClosureToNotChecked<
+  L extends {
+    readonly page: readonly string[];
+    readonly notChecked: readonly string[];
+  },
+>(lists: L): L {
+  if (!lists.page.includes("closure")) return lists;
+  return {
+    ...lists,
+    page: lists.page.filter((id) => id !== "closure"),
+    notChecked: lists.notChecked.includes("closure")
+      ? lists.notChecked
+      : [...lists.notChecked, "closure"],
+  };
+}
+
 /** What the ten checks list says of the closure check at closure_depth 0. */
 const NOT_FOLLOWED_RESULT = "not run: no linked record was followed";
 
@@ -3033,11 +3055,19 @@ async function renderVerificationPage(
   }
   // The strict result too, so these lists are the ones the banner's line
   // points at (verificationBanner reads the same lists).
-  const model = buildVerificationPageModel(bundle, verified, applied, {
+  const builtModel = buildVerificationPageModel(bundle, verified, applied, {
     stamps,
     citedSigners,
     ...(context.strict === undefined ? {} : { strict: context.strict }),
   });
+  // At closure_depth 0 the closure walk follows no link: the page did not check it, so its lists say so too, beside the
+  // ten checks' own row (evidencebook#2502).
+  const model = closureNotFollowed(bundle)
+    ? {
+        ...builtModel,
+        checkLists: moveClosureToNotChecked(builtModel.checkLists),
+      }
+    : builtModel;
 
   // AAC's page model carries no presentation refusals: this registry lays
   // its refusal rows over AAC's extension rows (the integrity words from
@@ -3185,7 +3215,7 @@ async function renderVerificationPage(
   const pageChecks = withUnanchoredChecks(
     model.checks,
     verified,
-    object(object(bundle).completeness).closure_depth,
+    closureNotFollowed(bundle) ? 0 : undefined,
   );
   // Technical details says UTC on a copy made for others, and on a page that
   // runs no script, which cannot know the reader's zone (R6). A report is made
