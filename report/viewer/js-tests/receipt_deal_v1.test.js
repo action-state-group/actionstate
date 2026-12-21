@@ -212,6 +212,38 @@ describe("the deal/v1 receipt", () => {
     ]) expect((await page(withConflict(bad))).shown, JSON.stringify(bad)).toBe(false);
   });
 
+  // evidencebook#2550: a provisional ruling (final false, on a row not ruled) shows with its record digest and the
+  // word "provisional", never as decided; the problems list does not call it ruled.
+  it("shows a provisional ruling with its digest, labeled provisional", async () => {
+    const D = "6b267a988b8c8a740551218ff0edb570dc63a33a41a0b09ac4d2ef81054c7a8e";
+    const row = { ...ROW, status: "in_dispute", value: null, ruling: { record: "r".repeat(64), digest: D, value: "not_met", against: "seller", final: false, remedy_due: null } };
+    const p = await page(content({ rows: [row] }), "L2");
+    expect(p.shown).toBe(true);
+    expect(p.text).toMatch(/Provisional ruling: /);
+    expect(p.text).not.toMatch(/ruled not met/);
+    const cell = p.host.L2.querySelector("[data-ruling-digest]");
+    expect(cell.getAttribute("data-ruling-digest")).toBe(D);
+    // A final ruling with a digest shows it too; one sealed before #2550 without it still shows, with no digest.
+    const ruled = { ...ROW, status: "ruled", value: "not_met", remedy: "due", ruling: { record: "r".repeat(64), digest: D, value: "not_met", against: "seller", final: true, remedy_due: null } };
+    const f = await page(content({ rows: [ruled] }), "L2");
+    expect(f.text).toMatch(/Ruling: /);
+    expect(f.text).not.toMatch(/Provisional ruling/);
+    expect(f.host.L2.querySelector("[data-ruling-digest]").getAttribute("data-ruling-digest")).toBe(D);
+    const { digest: _d, ...legacyRuling } = ruled.ruling;
+    const legacy = await page(content({ rows: [{ ...ruled, ruling: legacyRuling }] }), "L2");
+    expect(legacy.shown).toBe(true);
+    expect(legacy.host.L2.querySelector("[data-ruling-digest]")).toBeNull();
+    // Declined, as VerifyReport refuses them: a provisional ruling without a digest, a provisional ruling on a ruled
+    // row, a final ruling on a row not ruled, and a digest that is not 64 lowercase hex.
+    const { digest: _e, ...noDigest } = row.ruling;
+    for (const bad of [
+      { ...row, ruling: noDigest },
+      { ...ruled, ruling: { ...ruled.ruling, final: false } },
+      { ...row, ruling: { ...row.ruling, final: true } },
+      { ...row, ruling: { ...row.ruling, digest: D.toUpperCase() } },
+    ]) expect((await page(content({ rows: [bad] }))).shown, JSON.stringify(bad)).toBe(false);
+  });
+
   it("declines malformed members instead of showing a value the producer never asserted", async () => {
     for (const bad of [
       { rows: null }, { rows: {} }, { rows: [null] },

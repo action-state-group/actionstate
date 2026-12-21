@@ -216,9 +216,16 @@ type ReportLateDispute struct {
 	Record string `json:"record"`
 }
 
-// ReportRuling is the effective ruling rowstatus applied to a ruled row.
+// ReportRuling is a row's ruling line: the effective ruling rowstatus
+// applied to a ruled row (Final true), or, on a reached row with no final
+// ruling, the latest ruling not marked final (Final false, a provisional
+// ruling; evidencebook#2550).
 type ReportRuling struct {
-	Record    string  `json:"record"`
+	Record string `json:"record"`
+	// Digest is the ruling's record digest (PROFILE.md "Digest"), the one a
+	// challenge names; Record is its record id. A report built before
+	// evidencebook#2550 carries no Digest on a final ruling.
+	Digest    string  `json:"digest,omitempty"`
 	Value     string  `json:"value"`
 	Against   *string `json:"against"`
 	Final     bool    `json:"final"`
@@ -516,20 +523,41 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 		r, _ := rec(src.disputes[i])
 		row.Late.Disputes = append(row.Late.Disputes, ReportLateDispute{Side: in.Disputes[i].Side, Record: r.RecordID})
 	}
+	rulingLine := func(k int, final bool) (*ReportRuling, *RulingBody, error) {
+		r, _ := rec(src.rulings[k])
+		body, _ := bodyOf[RulingBody](r.Record.Body)
+		d, err := Digest(r.Record)
+		if err != nil {
+			return nil, nil, fmt.Errorf("xdealv1: report: row %s's ruling digest: %w", agreed.ID, err)
+		}
+		ru := in.Rulings[k]
+		return &ReportRuling{Record: r.RecordID, Digest: d, Value: ru.Value, Against: body.Against.V, Final: final, RemedyDue: ru.RemedyDue, ChallengeBy: body.ChallengeBy}, body, nil
+	}
 	if res.Status == rowstatus.Ruled {
 		for k, ru := range in.Rulings {
 			if !ru.Final {
 				continue
 			}
-			r, _ := rec(src.rulings[k])
-			body, _ := bodyOf[RulingBody](r.Record.Body)
-			row.Ruling = &ReportRuling{Record: r.RecordID, Value: ru.Value, Against: body.Against.V, Final: true, RemedyDue: ru.RemedyDue, ChallengeBy: body.ChallengeBy}
+			line, body, err := rulingLine(k, true)
+			if err != nil {
+				return ReportRow{}, err
+			}
+			row.Ruling = line
 			if body.Remedy != nil && body.Remedy.AmountMinor != nil {
 				nc := RemedyNotCounted
 				row.Remedy = &nc
 			}
 			break
 		}
+	} else if k := provisionalRuling(in, res.Status); k >= 0 {
+		// A provisional ruling shows on the receipt with its digest, labeled
+		// by Final false; it is not applied, so status and remedy are
+		// rowstatus's (evidencebook#2550).
+		line, _, err := rulingLine(k, false)
+		if err != nil {
+			return ReportRow{}, err
+		}
+		row.Ruling = line
 	}
 	// A remedy held for the row, ruled or not (Q5), is one of the records
 	// the row relied on.
@@ -856,4 +884,23 @@ func jcsJSON(v any) ([]byte, error) {
 		return nil, err
 	}
 	return canonical.JCS(doc)
+}
+
+// provisionalRuling is the index in in.Rulings of the ruling a row's report
+// shows as provisional, or -1: the latest ruling not marked final, on a row
+// rowstatus reached, whose case book holds no final ruling (one applied
+// shows as final; conflicting finals or one held but not applied show no
+// line, as a provisional line beside them would read as the decision).
+func provisionalRuling(in rowstatus.Input, status string) int {
+	if status == rowstatus.NotReached || status == rowstatus.Ruled || in.ConflictingFinalRulings {
+		return -1
+	}
+	k := -1
+	for i, r := range in.Rulings {
+		if r.Final {
+			return -1
+		}
+		k = i
+	}
+	return k
 }

@@ -283,19 +283,29 @@ def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tu
     for i in late["late_disputes"]:
         r, _ = rec(src.disputes[i])
         row["late"]["disputes"].append({"side": disputes[i]["side"], "record": r.record_id})
+    rulings = inp.get("rulings") or []
+
+    def ruling_line(k: int, final: bool) -> dict:
+        r, _ = rec(src.rulings[k])
+        against = r.record.body["against"]
+        return {"record": r.record_id, "digest": digest(r.record), "value": rulings[k]["value"],
+                "against": against if isinstance(against, str) else None, "final": final,
+                "remedy_due": rulings[k].get("remedy_due")}
+
     if res.status == "ruled":
-        for k, ru in enumerate(inp.get("rulings") or []):
+        for k, ru in enumerate(rulings):
             if not ru["final"]:
                 continue
-            r, _ = rec(src.rulings[k])
-            body = r.record.body
-            against = body["against"]
-            row["ruling"] = {"record": r.record_id, "value": ru["value"],
-                             "against": against if isinstance(against, str) else None, "final": True,
-                             "remedy_due": ru.get("remedy_due")}
+            row["ruling"] = ruling_line(k, True)
+            body = rec(src.rulings[k])[0].record.body
             if body["remedy"] is not None and body["remedy"]["amount_minor"] is not None:
                 row["remedy"] = REMEDY_NOT_COUNTED
             break
+    elif (k := _provisional_ruling(inp, res.status)) is not None:
+        # A provisional ruling shows on the receipt with its digest, labeled
+        # by final false; it is not applied, so status and remedy are
+        # rowstatus's (evidencebook#2550).
+        row["ruling"] = ruling_line(k, False)
     owing, owing_book = b.counterpart, "c"
     if own_role == agreed["owed_by"]:
         owing, owing_book = b.own, "o"
@@ -342,3 +352,13 @@ def settled(start: Any, rows: list[dict]) -> bool:
         else:
             return False
     return True
+
+
+def _provisional_ruling(inp: dict, status: str) -> int | None:
+    """The index in inp's rulings of the ruling a row's report shows as
+    provisional: the latest ruling not marked final, on a row rowstatus
+    reached, whose case book holds no final ruling (Go's provisionalRuling)."""
+    rulings = inp.get("rulings") or []
+    if status in ("not_reached", "ruled") or inp.get("conflicting_final_rulings") or any(r["final"] for r in rulings):
+        return None
+    return len(rulings) - 1 if rulings else None

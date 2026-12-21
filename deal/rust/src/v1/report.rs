@@ -230,11 +230,18 @@ pub struct ReportLateDispute {
     pub record: String,
 }
 
-/// The effective ruling rowstatus applied to a ruled row.
+/// A row's ruling line: the effective ruling rowstatus applied to a ruled
+/// row (`final` true), or, on a reached row with no final ruling, the latest
+/// ruling not marked final (`final` false, a provisional ruling;
+/// evidencebook#2550).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReportRuling {
     pub record: String,
+    /// The ruling's record digest, the one a challenge names. A report built
+    /// before evidencebook#2550 carries none on a final ruling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub digest: Option<String>,
     pub value: String,
     pub against: Option<String>,
     pub r#final: bool,
@@ -549,20 +556,26 @@ fn report_row(
             record: r.record_id.clone(),
         });
     }
+    let ruling_line = |k: usize, fin: bool| -> Result<Option<ReportRuling>, Error> {
+        let (r, _) = rec(src.rulings[k]);
+        let Body::Ruling(body) = &r.record.body else {
+            return Ok(None);
+        };
+        let ru = &input.rulings[k];
+        Ok(Some(ReportRuling {
+            record: r.record_id.clone(),
+            digest: Some(record_digest(&r.record)?),
+            value: ru.value.clone(),
+            against: body.against.value().cloned(),
+            r#final: fin,
+            remedy_due: ru.remedy_due.clone(),
+        }))
+    };
     if res.status == "ruled" {
-        for (k, ru) in input.rulings.iter().enumerate() {
-            if !ru.r#final {
-                continue;
-            }
+        if let Some(k) = input.rulings.iter().position(|ru| ru.r#final) {
+            row.ruling = ruling_line(k, true)?;
             let (r, _) = rec(src.rulings[k]);
             if let Body::Ruling(body) = &r.record.body {
-                row.ruling = Some(ReportRuling {
-                    record: r.record_id.clone(),
-                    value: ru.value.clone(),
-                    against: body.against.value().cloned(),
-                    r#final: true,
-                    remedy_due: ru.remedy_due.clone(),
-                });
                 if body
                     .remedy
                     .as_ref()
@@ -571,8 +584,12 @@ fn report_row(
                     row.remedy = Some(REMEDY_NOT_COUNTED.into());
                 }
             }
-            break;
         }
+    } else if let Some(k) = provisional_ruling(input, &res.status) {
+        // A provisional ruling shows on the receipt with its digest, labeled
+        // by final false; it is not applied, so status and remedy are
+        // rowstatus's (evidencebook#2550).
+        row.ruling = ruling_line(k, false)?;
     }
     let (owing, owing_book) = if own_role == agreed.owed_by {
         (&b.own, BookKind::Own)
@@ -641,4 +658,17 @@ pub fn settled(start: &StartResult, rows: &[ReportRow]) -> bool {
         "ruled" => matches!(r.remedy.as_deref(), Some("none") | Some("made")),
         _ => false,
     })
+}
+
+/// The index in `input.rulings` of the ruling a row's report shows as
+/// provisional: the latest ruling not marked final, on a row rowstatus
+/// reached, whose case book holds no final ruling (Go's `provisionalRuling`).
+fn provisional_ruling(input: &Input, status: &str) -> Option<usize> {
+    if status == "not_reached" || status == "ruled" || input.conflicting_final_rulings {
+        return None;
+    }
+    if input.rulings.iter().any(|r| r.r#final) {
+        return None;
+    }
+    input.rulings.len().checked_sub(1)
 }

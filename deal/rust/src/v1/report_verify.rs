@@ -89,6 +89,38 @@ pub fn verify_report(report: &[u8], first: &[u8]) -> Result<ReportRead, Error> {
         return Err(bad(format!("not a deal_report of {PROFILE}")));
     }
     for row in &r.rows {
+        if let Some(ru) = &row.ruling {
+            // A final ruling only on a ruled row; a provisional one (final
+            // false) only on a row that is not, always with its record digest
+            // (evidencebook#2550), which a final ruling from before may lack.
+            let ruled = row.status == "ruled";
+            if ru.r#final && !ruled {
+                return Err(bad(format!(
+                    "row {:?}: a final ruling on a row whose status is {:?}, not \"ruled\"",
+                    row.id, row.status
+                )));
+            }
+            if !ru.r#final && ruled {
+                return Err(bad(format!(
+                    "row {:?}: a ruled row's ruling is not final",
+                    row.id
+                )));
+            }
+            if !ru.r#final && ru.digest.is_none() {
+                return Err(bad(format!(
+                    "row {:?}: a provisional ruling has no digest",
+                    row.id
+                )));
+            }
+            if let Some(d) = &ru.digest {
+                if d.len() != 64 || !d.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')) {
+                    return Err(bad(format!(
+                        "row {:?}: ruling.digest {d:?} is not 64 lowercase hex",
+                        row.id
+                    )));
+                }
+            }
+        }
         if let Some(a) = row.ruling.as_ref().and_then(|ru| ru.against.as_deref()) {
             if a != ROLE_BUYER && a != ROLE_SELLER {
                 return Err(bad(format!(

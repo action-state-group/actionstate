@@ -110,14 +110,14 @@ describe("the ruling line (#1632)", () => {
     expect(lines(root)).toHaveLength(0);
   });
 
-  it("leaves out the side when none is ruled against, and says not final", async () => {
+  it("leaves out the side when none is ruled against, and says provisional", async () => {
     const root = await edited((m) => {
       const r = ruled(m).ruling;
       r.value.against = null;
       r.value.final = false;
     });
     expect(text(lines(root)[0]!)).toMatch(
-      /^Adjudicated: not met, not final · Forum:/u,
+      /^Adjudicated: not met, provisional · Forum:/u,
     );
   });
 

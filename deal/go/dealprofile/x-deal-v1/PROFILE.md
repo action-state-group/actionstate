@@ -740,6 +740,19 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   report"), it refuses a report not signed by the key that signed that record, and a row whose
   `ruling.against` is not `buyer`, `seller` or `null`. A report that passes shows who signed it,
   not that its rows are correct. The vectors are in `testdata/deal-v1/report-verify/`.
+- **A provisional ruling and the ruling digest (`ruling.final`, `ruling.digest`).** A row's
+  `ruling` is the effective ruling of a ruled row, with `final` true, or, on a row that is reached
+  and not ruled and whose case book holds no final ruling and no conflicting final rulings, the
+  latest ruling in case-book order that is not marked final, with `final` false: a provisional
+  ruling, which a page labels provisional and never shows as decided. A provisional ruling leaves
+  the row's `status` and `remedy` as rowstatus gives them, since it is not applied. `digest` is the
+  ruling's record digest (section 2, "Digest"), the one a challenge names and the same on both
+  parties' receipts; `record` stays its record id. A report writes `digest` on every ruling; one
+  built before it (evidencebook#2550) carries none on a final ruling, and a reader never shows
+  `record` as the digest. `VerifyReport` refuses `final` true on a row that is not ruled, `final`
+  false on a ruled row, a provisional ruling with no `digest`, and a `digest` that is not 64
+  lowercase hex. A verifier from before the member refuses a report that carries it, since a
+  report is read strictly; Go, Rust and Python write and check it alike.
 - **The adjudicator's independence (`ruling.independence`).** A ruled row's `ruling` may carry the
   member `independence`, whose one value is `"shared_operator"`: the producer's finding, at the
   time it built the report (`capsulectl deal report --ruling`), that the ruling's adjudicator key

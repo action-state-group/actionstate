@@ -1683,8 +1683,8 @@ records by reading that leg, not a new report member.
  "check": "passed" | "failed" | "not_run" | "not_recomputed",
  "late": {"statements": [{"side": "seller", "value": "met", "record": "<record id>"}],
           "disputes": [{"side": "buyer", "record": "<record id>"}]},
- "ruling": {"record": "<record id>", "value": "not_met", "against": "seller",
-            "final": true, "remedy_due": "2026-11-27T23:59:59Z"} | null,
+ "ruling": {"record": "<record id>", "digest": "<record digest>", "value": "not_met",
+            "against": "seller", "final": true, "remedy_due": "2026-11-27T23:59:59Z"} | null,
  "relied_on": [{"record": "<record id>", "side": "buyer",
                 "time": "<RFC 3339>" | null, "witnessed": true}]}
 ```
@@ -1700,7 +1700,10 @@ records by reading that leg, not a new report member.
     and `late_disputes` (indices into the input), computed by the same rule in Go, Rust and Python
     with new vectors, and no change to any existing result (decided, Q9). Until it lands, `late` is
     absent.
-  - `ruling` is the first final ruling rowstatus applied, or `null`.
+  - `ruling` is the first final ruling rowstatus applied (`final` true), or, on a row reached and
+    not ruled whose case book holds no final ruling, the latest ruling not marked final (`final`
+    false, a provisional ruling, evidencebook#2550), or `null`; `digest` is its record digest
+    (PROFILE.md "A provisional ruling and the ruling digest").
   - `relied_on` lists each record the row's inputs came from, with its record time (4.3) and
     whether that time came from a named witness; on a payment row, these include the settle legs
     the payment check read (evidencebook#588).

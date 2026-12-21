@@ -2027,7 +2027,7 @@
   // Every field name section 9's report has, at any level. VerifyReport refuses a member spelled otherwise (another case, or
   // U+017F long s and U+212A Kelvin sign, which case-fold to s and k): the reader reads exact names only, and declines the
   // report rather than ignore a second spelling beside, or in place of, the one it reads.
-  var V1_FIELD_NAMES = ["against", "agreement", "as_of", "audience", "basis", "by", "challenge_by", "check", "claimant", "conflict", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "disputes", "due", "final", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "others", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "record_id", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
+  var V1_FIELD_NAMES = ["against", "agreement", "as_of", "audience", "basis", "by", "challenge_by", "check", "claimant", "conflict", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "digest", "disputes", "due", "final", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "others", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "record_id", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
   function foldName(k) { return String(k).toUpperCase().toLowerCase(); }
   function refuseRespelledNames(node) {
     if (Array.isArray(node)) { node.forEach(refuseRespelledNames); return; }
@@ -2074,8 +2074,15 @@
     var id = str(get(r, "id"));
     if (id === null || id === "") throw new Unavailable("a row of the v1 report has no id");
     var ruling = get(r, "ruling");
-    // section 9: the first final ruling rowstatus applied, or null.
-    if (ruling !== null && (!isMap(ruling) || flag(ruling, "final", "ruling final") !== true)) throw new Unavailable("the v1 report's ruling is not a final ruling or null");
+    // section 9: the first final ruling rowstatus applied, or on a row not ruled the latest ruling not marked final (a
+    // provisional ruling, evidencebook#2550), or null. As VerifyReport: final only on a ruled row, a provisional ruling
+    // only on a row that is not and always with its record digest, which a final ruling sealed before #2550 may lack.
+    var rulingFinal = ruling !== null && isMap(ruling) ? flag(ruling, "final", "ruling final") : null;
+    if (ruling !== null && !isMap(ruling)) throw new Unavailable("the v1 report's ruling is not an object or null");
+    if (ruling !== null && (rulingFinal === true) !== (get(r, "status") === "ruled")) throw new Unavailable("the v1 report's ruling is final exactly on a ruled row");
+    var rulingDigest = isMap(ruling) && own(ruling, "digest") ? str(get(ruling, "digest")) : null;
+    if (isMap(ruling) && own(ruling, "digest") && (rulingDigest === null || !/^[0-9a-f]{64}$/.test(rulingDigest))) throw new Unavailable("the v1 report's ruling digest is not 64 lowercase hex");
+    if (ruling !== null && rulingFinal !== true && rulingDigest === null) throw new Unavailable("the v1 report's provisional ruling has no digest");
     // A ruling names its side, buyer, seller or null, and always carries the member.
     if (ruling !== null && !own(ruling, "against")) throw new Unavailable("the v1 report's ruling has no against member");
     // section 10: the adjudicator's own deadline for challenging the ruling, absent where the ruling states none; a value
@@ -2112,8 +2119,11 @@
             // The verifier's finding that the adjudicator is run by an operator that also runs a party (capsulectl, not the
             // page's check); absent unless the producer writes it (evidencebook#1186). Nothing else is read as "independent".
             independence: str(get(ruling, "independence")) === "shared_operator" ? "shared_operator" : null,
-            // The ruling's own record (section 9), which a challenge names.
-            record: str(get(ruling, "record")) }
+            // The ruling's own record id (section 9), and its record digest, which a challenge names (null on a final
+            // ruling sealed before evidencebook#2550).
+            record: str(get(ruling, "record")), digest: rulingDigest,
+            // False for a provisional ruling: shown as provisional, never as decided.
+            final: rulingFinal === true }
         : null,
       challenge_by: challengeBy,
       relied_on: relied.map(function (e) {
@@ -5323,7 +5333,11 @@
     if (row.ruling !== null) {
       var value = this.token("deal.value", row.ruling.value, at(row.src, "/ruling/value"));
       // `against` is buyer, seller or null (anything else declined the report); null: the ruling alone.
-      bits.push(row.ruling.against !== null ? w("deal.row.ruling", { value: value, side: this.token("deal.side", row.ruling.against, at(row.src, "/ruling/against")) }) : w("deal.row.ruling.bare", { value: value }));
+      // A provisional ruling (evidencebook#2550) says so: a challenge can still change it.
+      var rkey = "deal.row.ruling" + (row.ruling.final ? "" : ".provisional");
+      bits.push(row.ruling.against !== null ? w(rkey, { value: value, side: this.token("deal.side", row.ruling.against, at(row.src, "/ruling/against")) }) : w(rkey + ".bare", { value: value }));
+      // The ruling record's digest, the same on both parties' receipts (PRD v5 :241, :362).
+      if (row.ruling.digest !== null) bits.push(w("deal.row.ruling.digest", { digest: this.val(row.ruling.digest, at(row.src, "/ruling/digest"), "short", { class: "cv-mono", title: row.ruling.digest, "data-ruling-digest": row.ruling.digest }) }));
     }
     bits.push(w("deal.row.check", { check: this.token("deal.check", row.check, at(row.src, "/check")) }));
     if (row.local) bits.push(w(this.localKey(model)));
@@ -6486,7 +6500,7 @@
   // The terms problemText lists, and the Checks row counts (#1488: the row's number is this list's length, never a second filter).
   P.problemList = function (model) {
     var rows = model.rows_state === "listed" ? model.rows : [];
-    return rows.filter(function (r) { return r.status === "in_dispute" || r.status === "in_disagreement" || (r.ruling !== null && r.ruling.value === "not_met"); });
+    return rows.filter(function (r) { return r.status === "in_dispute" || r.status === "in_disagreement" || (r.ruling !== null && r.ruling.final && r.ruling.value === "not_met"); });
   };
   P.problemText = function (model) {
     var problems = this.problemList(model);
@@ -6496,7 +6510,7 @@
         var term = self.token("deal.term", r.id, at(r.src, "/id"));
         // A final not-met ruling says its outcome and, when the record names one, the side it went against (#621): a
         // bare "Ruled" names a state, not what went wrong. `against` is buyer, seller or null, as in the row text.
-        if (r.ruling !== null && r.ruling.value === "not_met") {
+        if (r.ruling !== null && r.ruling.final && r.ruling.value === "not_met") {
           return r.ruling.against !== null
             ? w("deal.problem.ruled", { term: term, side: self.token("deal.side", r.ruling.against, at(r.src, "/ruling/against")) })
             : w("deal.problem.ruled.bare", { term: term });
@@ -7202,13 +7216,23 @@
     // says nothing about whether a challenge is still allowed (#869); only the ruling's challenge_by does (#1586).
     var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null && r.ruling.record; }) : [];
     var challengeRow = offeredRuling(rulings, statusMs);
+    // `deal challenge` names the ruling by its record digest, never its record id: the report's digest, or for a report
+    // sealed before evidencebook#2550 the digest of the ruling record this copy discloses; with neither, no command.
+    var challengeDigest = null;
+    if (challengeRow !== undefined) {
+      if (challengeRow.ruling.digest !== null) challengeDigest = { value: challengeRow.ruling.digest, src: at(challengeRow.src, "/ruling/digest") };
+      else {
+        var disclosed = steps.find(function (s) { return s.record === challengeRow.ruling.record && vof(s.ruling) !== null && s.payload_digest !== null; });
+        if (disclosed !== undefined) challengeDigest = { value: disclosed.payload_digest, src: inRecord(disclosed.record, "/header/payload_commitments/0") };
+      }
+    }
     var model_ok = this.mode(model) === "keep" && model.deal_id;
-    if (model_ok && !this.guestRun && challengeRow !== undefined) {
+    if (model_ok && !this.guestRun && challengeRow !== undefined && challengeDigest !== null) {
       var until = challengeRow.challenge_by !== null
         ? w("deal.challenge.until", { when: this.timeEl(challengeRow.challenge_by, at(challengeRow.src, "/ruling/challenge_by")) })
         : w("deal.challenge.deadline");
       out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), until,
-        [this.note(w("deal.challenge.sub"))].concat(cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeRow.ruling.record, at(challengeRow.src, "/ruling/record"), "shell") }))), { "data-surface": "challenge" }));
+        [this.note(w("deal.challenge.sub"))].concat(cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeDigest.value, challengeDigest.src, "shell") }))), { "data-surface": "challenge" }));
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
     if (model_ok && !this.guestRun && rulings.length === 0 && model.rows_state === "listed") {
