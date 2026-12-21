@@ -86,9 +86,10 @@ type wireInputs struct {
 			At      string `json:"at"`
 			Adverse bool   `json:"adverse"`
 			// Final reads absent as final, as the producers wrote it before
-			// rulings could be provisional.
-			Final       *bool  `json:"final"`
-			Adjudicator string `json:"adjudicator"`
+			// rulings could be provisional; a present value must be true or
+			// false, so a null is refused, never read as final.
+			Final       wireFinal `json:"final"`
+			Adjudicator string    `json:"adjudicator"`
 		} `json:"verdicts"`
 	} `json:"own"`
 	Operator struct {
@@ -215,8 +216,14 @@ func DecodeInputs(raw []byte) (Inputs, error) {
 	}
 	if v.Own != nil {
 		in.Own = &OwnHistory{Exchanges: v.Own.Exchanges, Settled: v.Own.Settled, HeldHalves: v.Own.HeldHalves, Conflicting: v.Own.Conflicting}
+		final := func(f wireFinal) bool {
+			if f.bad && perr == nil {
+				perr = errors.New("admission input: own.verdicts[].final must be true or false")
+			}
+			return !f.set || f.value
+		}
 		for _, vd := range v.Own.Verdicts {
-			in.Own.Verdicts = append(in.Own.Verdicts, Verdict{At: at(vd.At), Adverse: vd.Adverse, Final: vd.Final == nil || *vd.Final, Adjudicator: vd.Adjudicator})
+			in.Own.Verdicts = append(in.Own.Verdicts, Verdict{At: at(vd.At), Adverse: vd.Adverse, Final: final(vd.Final), Adjudicator: vd.Adjudicator})
 		}
 	}
 	if v.Stake != nil {
@@ -230,4 +237,19 @@ func DecodeInputs(raw []byte) (Inputs, error) {
 		return Inputs{}, perr
 	}
 	return in, nil
+}
+
+// wireFinal is a verdict's final member: absent reads as final, and a
+// present one must be true or false (a null or any other value is refused,
+// never read as final).
+type wireFinal struct {
+	set, value, bad bool
+}
+
+func (f *wireFinal) UnmarshalJSON(b []byte) error {
+	f.set = true
+	if err := json.Unmarshal(b, &f.value); err != nil || string(bytes.TrimSpace(b)) == "null" {
+		f.bad = true
+	}
+	return nil
 }

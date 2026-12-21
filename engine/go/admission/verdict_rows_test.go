@@ -137,3 +137,21 @@ func TestAdverseAdjudicationCounting(t *testing.T) {
 		t.Errorf("no ruling held: got %s %q", res.Result, res.Reason)
 	}
 }
+
+func TestDecodeVerdictFinal(t *testing.T) {
+	in := func(f string) []byte {
+		return []byte(`{"now":"2026-10-30T12:00:00Z","own":{"verdicts":[{"at":"2026-10-20T00:00:00Z","adverse":true` + f + `}]}}`)
+	}
+	for _, tc := range []struct {
+		name, member string
+		final, ok    bool
+	}{{"absent reads as final", "", true, true}, {"true", `,"final":true`, true, true}, {"false", `,"final":false`, false, true},
+		{"null is refused", `,"final":null`, false, false}, {"a string is refused", `,"final":"true"`, false, false}} {
+		got, err := DecodeInputs(in(tc.member))
+		if (err == nil) != tc.ok {
+			t.Errorf("%s: err %v", tc.name, err)
+		} else if tc.ok && got.Own.Verdicts[0].Final != tc.final {
+			t.Errorf("%s: final %v", tc.name, got.Own.Verdicts[0].Final)
+		}
+	}
+}

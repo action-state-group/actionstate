@@ -37,7 +37,7 @@ The baseline pack is [`packs/admission-baseline/`](../../packs/admission-baselin
 | `accept` | the mapping table. Each accepted currency maps to its band unit and scale, `{band, scale}`: an amount in that currency times `10^scale` is the amount in the band unit, so `msat: {band: sat, scale: -3}`. Nothing converts across units |
 | `tiers` | the ladder, lowest first, each `{id, max_decade: {<band unit>: <decade>}}`. Every key must be a band unit in `accept`. A unit's ceiling rises above that of the last lower tier naming it |
 | `budget` | `{max_asks, deadline_s}` (0 to 1,000 asks; 1 second to a century): how many asks a counterparty may get in the caller's budget window, and how long an ask waits before an unanswered one is recorded as absence (design §8) |
-| `trust_roots` | optional `{controllers, witnesses, judges, adjudicators, rails}`. The first four are lists of names, saying whose word this pack counts (`adjudicators` are key ids: see `own.no_adverse_adjudication`). `rails` is a list of `{id, digest}` pins, each naming a rail by its adapter declaration: the declaration's id and the SHA-256 of its bytes (AAC#406). An empty or absent list trusts none |
+| `trust_roots` | optional `{controllers, witnesses, judges, adjudicators, rails}`. The first four are lists of names, saying whose word this pack counts (`adjudicators` are key ids: see `own.no_adverse_adjudication`). `rails` is a list of `{id, digest}` pins, each naming a rail by its adapter declaration: the declaration's id and the SHA-256 of its bytes (AAC#406). An empty or absent list trusts none, except `adjudicators`: absent counts every final ruling held (see `own.no_adverse_adjudication`) |
 | `rows` | the rows, below |
 
 No other field is read, and an unknown field is refused. A pack has no weight,
@@ -564,7 +564,7 @@ The evaluator's input is the deal and what was received:
     `{open, of, decided: {against, of}}` (`decided` absent when the caller
     did not read the decided disputes), and its served periods (§3.4);
   - a bound selection, with its state and its unanswered disputes;
-  - the party's own book with the counterparty, as counts and adjudications;
+  - the party's own book with the counterparty, as counts and adjudications, each `{at, adverse, final, adjudicator}` (`final` absent reads as final, and a present `final` must be true or false; `adjudicator` is the ruling's key id);
   - the operator's list result;
   - verified vouches (by controller) and the counterparty's own controller;
   - any stake posted on the deal, with its rail's pin `{id, digest}`;
@@ -602,6 +602,7 @@ The new members are additive:
   `definition_form`, `definition_binding`, `artifact_form`, `anchor_match`,
   `coverage_declaration_form`, `coverage_declaration_anchor`, `units`,
   `labels`, `period_alignment`, `period_anchor` or `period_floor`;
+- on an `own.no_adverse_adjudication` row that reads a held ruling, `reason`: `no adjudicators listed: every final ruling held counts` or `listed adjudicators: only a final ruling from one counts`;
 - on a `card.disputes_against` row that reads `not_read` because a verified
   card carries no dispute tally, or the input gives its received disputes
   without `decided` (§3.3), `reason`: `no_dispute_tally`;

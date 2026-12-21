@@ -143,6 +143,249 @@
    }
   },
   {
+   "case": "t0-adverse-provisional-never-counts",
+   "pack": "packs/ladder.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "500",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {},
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": [
+      {
+       "at": "2026-10-20T00:00:00Z",
+       "adverse": true,
+       "final": false
+      }
+     ]
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "48783fefcf5f76fed378bc563dbc4074f7fd5bbea5ba198d0ad6fe25aa99dd33"
+   }
+  },
+  {
+   "case": "t0-adverse-final-explicit-counts",
+   "pack": "packs/ladder.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "500",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {},
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": [
+      {
+       "at": "2026-10-20T00:00:00Z",
+       "adverse": true,
+       "final": true
+      }
+     ]
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "NO",
+    "source": "adverse",
+    "tier": null,
+    "block_sha256": "2dc23683eef1654c02da3e48c31cafb05859f173362968a19a146d3e7cde4594"
+   }
+  },
+  {
+   "case": "t0-adverse-listed-adjudicator-counts",
+   "pack": "packs/adjudicators.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "500",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {},
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": [
+      {
+       "at": "2026-10-20T00:00:00Z",
+       "adverse": true,
+       "final": true,
+       "adjudicator": "adj-key-1"
+      }
+     ]
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "NO",
+    "source": "adverse",
+    "tier": null,
+    "block_sha256": "c8d8ea96b0cd947a978eb7afe0b0c88b9e35bb5e7b578decbe299dcf459fea92"
+   }
+  },
+  {
+   "case": "t0-adverse-unlisted-adjudicator-not-counted",
+   "pack": "packs/adjudicators.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "500",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {},
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": [
+      {
+       "at": "2026-10-20T00:00:00Z",
+       "adverse": true,
+       "final": true,
+       "adjudicator": "adj-other"
+      }
+     ]
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "200577b7a8e6247d5ae1f52cf535d5f6d24ecc3e29c00a59220e33a2a1db601d"
+   }
+  },
+  {
+   "case": "t0-adverse-no-adjudicator-key-not-counted-when-listed",
+   "pack": "packs/adjudicators.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "500",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {},
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": [
+      {
+       "at": "2026-10-20T00:00:00Z",
+       "adverse": true,
+       "final": true
+      }
+     ]
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "200577b7a8e6247d5ae1f52cf535d5f6d24ecc3e29c00a59220e33a2a1db601d"
+   }
+  },
+  {
+   "case": "t0-adverse-listed-but-provisional-not-counted",
+   "pack": "packs/adjudicators.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "500",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {},
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": [
+      {
+       "at": "2026-10-20T00:00:00Z",
+       "adverse": true,
+       "final": false,
+       "adjudicator": "adj-key-1"
+      }
+     ]
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "200577b7a8e6247d5ae1f52cf535d5f6d24ecc3e29c00a59220e33a2a1db601d"
+   }
+  },
+  {
    "case": "t0-adverse-outside-window",
    "pack": "packs/ladder.json",
    "input": {

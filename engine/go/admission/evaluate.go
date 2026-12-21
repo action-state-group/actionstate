@@ -315,7 +315,9 @@ type RowResult struct {
 	// Reason is set on a card.verified row that fails with a reason from
 	// InferenceServiceHistoryProperties, and on a card.disputes_against row
 	// that reads not_read because a verified card carries no dispute tally
-	// (ReasonNoDisputeTally).
+	// (ReasonNoDisputeTally), and on an own.no_adverse_adjudication row
+	// that read a held ruling (ReasonAdjudicatorsListed or
+	// ReasonNoAdjudicatorsListed).
 	Reason string
 	// NotCounted is set on a card.self_reported_served_periods row that
 	// read the card: the periods of its window not counted, by why. Its
