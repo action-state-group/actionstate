@@ -201,7 +201,7 @@ func dealListCommand() *cobra.Command {
 		}
 		return nil
 	}}
-	cmd.Flags().Bool("json", false, "Emit the deals as one JSON array, each with a plain summary and its reconcile state (null until a verified sealed terms Result: then counterparty_half_held, halves_conflict, at); an x-deal-v1 deal also has notes (each sealed note's step number n, kind, time at and sealed record_digest, never its text; compare two listings to find the note a `deal note` call sealed) and, once it has a book, own_legs (each payment leg's leg, status pending, settled or failed, and payment_ref_type), instead of tab-separated lines; with --since or --until, one object: the range, its deals, totals and disclosures")
+	cmd.Flags().Bool("json", false, "Emit the deals as one JSON array, each with a plain summary and its reconcile state (null until a verified sealed terms Result: then counterparty_half_held, halves_conflict, at); an x-deal-v1 deal also has notes (each sealed note's step number n, kind, time at and sealed record_digest, never its text, and only notes the journal holds, so a stored note not yet appended is missing; compare two listings to find the note a `deal note` call sealed) and, once it has a book, own_legs (each payment leg's leg, status pending, settled or failed, and payment_ref_type), instead of tab-separated lines; with --since or --until, one object: the range, its deals, totals and disclosures")
 	cmd.Flags().String("since", "", "List only deals with a step at or after this date (2026-10-01, UTC) or time (2026-10-01T00:00:00-07:00)")
 	cmd.Flags().String("until", "", "List only deals with a step before this date or time (exclusive), each as it stood then")
 	return cmd
