@@ -296,6 +296,15 @@ async function verified(
   };
 }
 
+/** Whether the bundle declares `completeness.closure_depth` 0: no link was followed. */
+function closureNotFollowed(context: VerifiedBundleContext): boolean {
+  const bundle: unknown = context.bundle;
+  if (typeof bundle !== "object" || bundle === null) return false;
+  const completeness = (bundle as { completeness?: unknown }).completeness;
+  if (typeof completeness !== "object" || completeness === null) return false;
+  return (completeness as { closure_depth?: unknown }).closure_depth === 0;
+}
+
 /**
  * The banner line, naming what was not run when the runtime's verdict is
  * incomplete and it draws no not-checked list (capsule-viewer#523). A
@@ -310,7 +319,14 @@ function runtimeLine(
 ): string {
   if (banner.line !== VERIFICATION_BANNER_LINES.incompleteNoList)
     return banner.line;
-  if (selectionOnly(context)) return fill("row.page.not_run.selection");
+  if (selectionOnly(context))
+    // At closure_depth 0 no linked record was followed, so the closure check
+    // is a second one not run (evidencebook#2502).
+    return fill(
+      closureNotFollowed(context)
+        ? "row.page.not_run.selection_closure"
+        : "row.page.not_run.selection",
+    );
   return banner.detail === ""
     ? banner.line
     : `${banner.line}. ${banner.detail}`;

@@ -393,6 +393,9 @@
       .map(function (pair) {
         var c = claim(pair[1]);
         var result = own(OUTCOME_OF, c.status) ? OUTCOME_OF[c.status] : "failed";
+        // The closure declaration says nothing beyond its stated depth (AAC disclosure bundle, completeness.closure_depth):
+        // at depth 0 no linked record was followed, so the walk passes trivially and is not a check that ran (evidencebook#2502).
+        if (pair[0] === "graph closure" && result === "verified" && map(map(map(context).bundle).completeness).closure_depth === 0) result = "not_checked";
         // A proof against a checkpoint nobody checked is not a verified one (capsule-viewer#1398).
         if (result === "verified" && c.findings.indexOf("checkpoint_unverified") >= 0) result = "not_checked";
         // Records that claim no log position have no proof to fail: they are not yet in a checkpoint (agent-action-capsule#913).
@@ -4172,6 +4175,7 @@
     };
     var line = function (r) {
       // "No record is missing from the period shown: not checked here" (Sherlock2, #1356).
+      if (plain && r.c.outcome === "not_checked" && r.c.name === "graph closure") return w("verify.mesh.graph_closure.not_followed");
       if (plain && r.c.outcome === "not_checked" && word("verify.mesh." + String(r.c.name).replace(/ /g, "_")) !== null) return w("verify.mesh.line_not_checked", { name: named(r) });
       return WW("verify.check_one", { name: named(r), outcome: said(r) }, verSrc(""));
     };

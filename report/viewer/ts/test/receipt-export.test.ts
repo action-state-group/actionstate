@@ -43,9 +43,10 @@ const fixture = (name: string): string =>
     ),
     "utf8",
   );
-// Sherlock2's words for #523 (go/receipt/wording-en.json row.page.not_run.selection).
+// Sherlock2's words for #523 (go/receipt/wording-en.json row.page.not_run.selection_closure): these
+// fixtures declare closure_depth 0, so the closure check is a second one not run (#2502).
 const SELECTION_LINE =
-  "None of the bundle's checks failed, but one can't be run on this file: whether anything was left out, because the producer chose which records it holds.";
+  "None of the bundle's checks failed, but two can't be run on this file: whether anything was left out, because the producer chose which records it holds, and whether the records they link to are included, because this receipt does not follow links.";
 
 const goManifest = (kind: string): { id: string } =>
   JSON.parse(
