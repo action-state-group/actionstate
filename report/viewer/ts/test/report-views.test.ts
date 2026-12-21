@@ -25,6 +25,7 @@ import {
   fillForNoScript,
   fillPanels,
   nestingProblems,
+  openCasesIn,
   revealAround,
   revealTarget,
 } from "../src/report-levels.js";
@@ -317,11 +318,37 @@ describe("Status and by-day choices (#2421)", () => {
     expect(scope.dataset.statusFilter).toBe(other);
     revealAround(shown);
     expect(scope.dataset.statusFilter).toBeUndefined();
-    // A row inside a card (a rule's row, whose address keeps its escapes).
-    choose(other);
-    const inside = shown.querySelector<HTMLElement>("*")!;
-    revealAround(inside);
-    expect(scope.dataset.statusFilter).toBeUndefined();
+    // A rule's row inside a card, by its address, which keeps its escapes.
+    const row = [...root.querySelectorAll<HTMLElement>('[id^="rule-"]')].find(
+      (r) => r.closest("[data-case-status]") !== null,
+    );
+    if (row !== undefined) {
+      const held = row.closest<HTMLElement>("[data-case-status]")!;
+      const wrong = ["met", "missed", "undecided"].find(
+        (v) => v !== held.dataset.caseStatus,
+      )!;
+      choose(wrong);
+      expect(scope.dataset.statusFilter).toBe(wrong);
+      expect(revealTarget(document, row.id)).toBe(true);
+      expect(scope.dataset.statusFilter).toBeUndefined();
+    }
+    // A Not met link's path: openCasesIn finds the card in its own toggle.
+    const home = [...root.querySelectorAll<HTMLDetailsElement>("details")].find(
+      (d) => d.querySelector("details[data-case-card]") !== null,
+    );
+    if (home !== undefined) {
+      const card = home.querySelector<HTMLDetailsElement>(
+        "details[data-case-card][data-case-status]",
+      );
+      if (card !== null) {
+        const wrong = ["met", "missed", "undecided"].find(
+          (v) => v !== card.dataset.caseStatus,
+        )!;
+        choose(wrong);
+        expect(openCasesIn(home, [card.dataset.case!])).toContain(card);
+        expect(scope.dataset.statusFilter).toBeUndefined();
+      }
+    }
     // A card the filter shows leaves the filter alone.
     choose(shown.dataset.caseStatus!);
     revealAround(shown);
