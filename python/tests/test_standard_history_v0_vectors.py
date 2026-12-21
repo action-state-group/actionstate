@@ -740,19 +740,25 @@ def test_v8_entry_forums_refused(bad: dict) -> None:
         sh._check_entry(_deal_8(**bad), sh.DERIVATION_8)
 
 
-def test_v8_entry_without_forums_or_answered_refused() -> None:
-    """SH §17.1, §17.2: forums and each dispute's answered are required under /8, and only /8 reads them."""
+def test_v8_entry_without_forums_or_answer_refused() -> None:
+    """SH §17.1, §17.2: forums and each dispute's answer are required under /8, and only /8 reads them; an
+    answer is one of §17.1's values, and withdrawn only for a withdrawn dispute."""
     d = _deal_8()
     del d["forums"]
     with pytest.raises(ValueError):
         sh._check_entry(d, sh.DERIVATION_8)
-    for answered in (None, "true", 1):
+    for answer in (None, True, "late", "ANSWERED", 1):
         d = _deal_8()
-        d["disputes"][0]["answered"] = answered
+        d["disputes"][0]["answer"] = answer
         with pytest.raises(ValueError):
             sh._check_entry(d, sh.DERIVATION_8)
     d = _deal_8()
-    del d["disputes"][0]["answered"]
+    assert d["disputes"][0]["outcome"] != "withdrawn"
+    d["disputes"][0]["answer"] = "withdrawn"
+    with pytest.raises(ValueError):
+        sh._check_entry(d, sh.DERIVATION_8)
+    d = _deal_8()
+    del d["disputes"][0]["answer"]
     with pytest.raises(ValueError):
         sh._check_entry(d, sh.DERIVATION_8)
     # /7 refuses the /8 member forums, as any member its entry does not have.

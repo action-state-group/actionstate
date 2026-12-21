@@ -63,7 +63,8 @@ DERIVATION_6 = "standard_history/6"
 #: SH §16: /6 with each dispute's outcome counted as provisional or final.
 DERIVATION_7 = "standard_history/7"
 #: SH §17: /7 with two seller tallies added: the disputes received on deals the holder provided that it
-#: has not answered, and those deals by the forum classes their agreements name.
+#: did not answer within the response window, or that still wait for an answer, and those deals by the
+#: forum classes their agreements name.
 DERIVATION_8 = "standard_history/8"
 DERIVATIONS = (DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7,
                DERIVATION_8)
@@ -150,6 +151,9 @@ DELIVERY_PARTS = ("confirmed_by_buyer", "seller_only", "other")
 #: SH §17.3: a /8 card's agreed_forums parts: the deals naming no forum, then each forum class. A deal
 #: naming several classes is in each, so the parts do not partition ``of``.
 AGREED_FORUM_PARTS = ("none",) + FORUMS
+#: SH §17.1: a /8 dispute entry's answer: a valid answer held as of the card's time, however late; none yet
+#: with the response window open; none with the window passed; withdrawn within the window before any answer.
+ANSWERS = ("answered", "waiting", "unanswered", "withdrawn")
 
 # SH §4: each tally's parts. `of` is every tally's denominator.
 TALLIES = {
@@ -202,7 +206,7 @@ def _tallies(derivation: str) -> dict:
         t["deliveries"] = DELIVERY_PARTS
         t["kind_not_stated"] = ("count",)
     if derivation == DERIVATION_8:
-        t["unanswered"] = ("count",)
+        t["unanswered"] = ("count", "waiting")
         t["agreed_forums"] = AGREED_FORUM_PARTS
     return t
 
@@ -335,9 +339,11 @@ def _check_entry(deal: Mapping[str, Any], derivation: str) -> None:
                 d.get("finality") not in FINALITIES
                 or (d["finality"] == "none") != (d["outcome"] in ("open", "withdrawn"))):
             raise ValueError(f"deal {deal['deal']}: dispute finality {d!r}")
-        # SH §17.1: every /8 dispute says whether the side that did not raise it answered it.
-        if derivation == DERIVATION_8 and not isinstance(d.get("answered"), bool):
-            raise ValueError(f"deal {deal['deal']}: dispute without a boolean answered {d!r}")
+        # SH §17.1: every /8 dispute states its answer, withdrawn only for a withdrawn dispute.
+        if derivation == DERIVATION_8 and (
+                not isinstance(d.get("answer"), str) or d["answer"] not in ANSWERS
+                or (d["answer"] == "withdrawn" and d["outcome"] != "withdrawn")):
+            raise ValueError(f"deal {deal['deal']}: dispute answer {d!r}")
     if derivation == DERIVATION_8:
         # SH §17.2: the forum classes the agreement names, sorted, each once; never a forum id.
         forums = deal.get("forums")
@@ -470,7 +476,8 @@ def _counts(deals: Sequence[Mapping[str, Any]], window: Mapping[str, Any], ancho
             for d in deal["disputes"]:
                 if d["side"] == "received":
                     t["unanswered"]["of"] += 1
-                    t["unanswered"]["count"] += int(not d["answered"])
+                    t["unanswered"]["count"] += int(d["answer"] == "unanswered")
+                    t["unanswered"]["waiting"] += int(d["answer"] == "waiting")
         if derivation in SHELF:
             result, detail = outcome(deal["rows"])
             if result == "did_not_hold":
@@ -672,7 +679,8 @@ def _denominator(card: Mapping[str, Any], derivation: str) -> bool:
             if t["lost"] > t["of"]:
                 return False
         elif name == "unanswered":
-            if t["count"] > t["of"]:
+            # SH §17.3: answered and withdrawn disputes are in neither part.
+            if t["count"] + t["waiting"] > t["of"]:
                 return False
         elif name == "agreed_forums":
             # SH §17.3: a deal names no forum or at least one class, and may name several, so the classes do

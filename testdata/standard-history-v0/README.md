@@ -14,7 +14,7 @@ deal in the window, shop purchases paid up front included, in a `shop_preauth` t
 `kind` and `stated_by`, each dispute's `row_kind` and each deal's `returns`.
 `vectors-7.json` holds the `/7` cases (SH §16): `/6` with each dispute's `finality`, and each ruled
 outcome counted as provisional or final.
-`vectors-8.json` holds the `/8` cases (SH §17): `/7` with each dispute's `answered` and each deal's
+`vectors-8.json` holds the `/8` cases (SH §17): `/7` with each dispute's `answer` and each deal's
 `forums`, and the two seller tallies `unanswered` and `agreed_forums`.
 
 ## Derivation
@@ -126,21 +126,24 @@ Negative: `provisional-counted-final` and `final-loss-not-counted-lost` (`counts
 and `v7-card-for-v6-request` (`card_form`). A `finality` that is missing, unknown or at odds with
 the outcome is the caller's error, not a vector: the Go and Python tests refuse it.
 
-In `vectors-8.json`, positive: `seller-tallies` (`/7`'s shelf with each dispute's `answered` and each
+In `vectors-8.json`, positive: `seller-tallies` (`/7`'s shelf with each dispute's `answer` and each
 deal's `forums`: of the two disputes received on the holder's sales one is unanswered as of the card's
-time, the disputes received on its purchases are in neither tally, and of its ten sales three name no
-forum and two name two classes), the same card without the deal entries
+time with its response window passed, the disputes received on its purchases are in no part, and of
+its ten sales three name no forum and two name two classes), the same card without the deal entries
 (`seller-tallies-without-shelf`) and with nothing beside it (`seller-tallies-card-only`),
-`all-answered`, `buyer-only` (a holder that only bought: both tallies empty) and
+`answered-late` (an answer after the window but before the card's time is an answer),
+`waiting-within-window` (no answer yet, the window still open), `withdrawn-within-window` (in
+neither part), `buyer-only` (a holder that only bought: both tallies empty) and
 `one-sale-several-disputes` (a sale with a dispute the holder raised and two it received: each
 received dispute counts, the raised one does not). Negative: `bought-dispute-counted`,
 `unanswered-counted-answered`, `bought-forum-counted`, `forum-classes-counted-once`,
-`raised-dispute-counted` and `disputes-counted-per-sale` (`counts_recompute`); `forum-classes-below-named`,
-`forum-class-above-named`, `agreed-forums-not-provided`, `unanswered-above-of`,
-`unanswered-above-received` and `unanswered-without-provided` (`denominator`);
+`raised-dispute-counted`, `disputes-counted-per-sale`, `waiting-counted-unanswered` and
+`withdrawn-counted` (`counts_recompute`); `forum-classes-below-named`, `forum-class-above-named`,
+`agreed-forums-not-provided`, `unanswered-above-of`, `unanswered-above-received`,
+`unanswered-without-provided` and `unanswered-parts-above-of` (`denominator`);
 `agreed-forums-without-none`, `v7-card-for-v8-request` and `v8-card-for-v7-request` (`card_form`). A
-`forums` or `answered` that is missing or malformed is the caller's error, not a vector: the Go and
-Python tests refuse it.
+`forums` or `answer` that is missing or malformed, or `withdrawn` on a dispute not withdrawn, is the
+caller's error, not a vector: the Go, Python and Rust tests refuse it.
 
 `finality-7.json` holds the cases of SH §16.1 (a ruling's mark, `challenge_by`, its challenges and their
 decision, and the card's time, giving `provisional` or `final`), which the Go function `Finality`

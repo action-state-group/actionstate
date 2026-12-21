@@ -20,7 +20,7 @@ use crate::check::no_reserved_members;
 use crate::standard_history_card::{
     counts, counts_all, currency, dispute_outcomes, finalitied, is_derivation, kinded, shelf, time,
     StandardHistoryError, Window, AGREED_FORUM_PARTS, DELIVERY_PARTS, DERIVATION_3, DERIVATION_8,
-    FORUMS, HAPPENED, MAX_COUNT, OUTCOMES, RETURN_PARTS, ROLES, SIDES,
+    FORUMS, HAPPENED, MAX_COUNT, OUTCOMES, RETURN_PARTS, ROLES, SIDES, UNANSWERED_PARTS,
 };
 
 /// The deepest a value may nest, as the store reads a card.
@@ -325,7 +325,7 @@ fn tallies(derivation: &str) -> Vec<(&'static str, &'static [&'static str])> {
     }
     if derivation == DERIVATION_8 {
         out.extend([
-            ("unanswered", &["count"][..]),
+            ("unanswered", &UNANSWERED_PARTS[..]),
             ("agreed_forums", &AGREED_FORUM_PARTS[..]),
         ]);
     }
@@ -532,7 +532,8 @@ fn denominator(card: &Value, derivation: &str) -> Option<()> {
         } else if name == "condition_claims" {
             need(field(tally, "lost")? <= field(tally, "of")?)?;
         } else if name == "unanswered" {
-            need(field(tally, "count")? <= field(tally, "of")?)?;
+            // SH §17.3: answered and withdrawn disputes are in neither part.
+            need(field(tally, "count")? + field(tally, "waiting")? <= field(tally, "of")?)?;
         } else if name == "agreed_forums" {
             // SH §17.3: a sale names no forum or at least one class, and may
             // name several, so the classes do not partition `of`.

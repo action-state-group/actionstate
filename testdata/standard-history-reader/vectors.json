@@ -2665,7 +2665,8 @@
           },
           "unanswered": {
             "of": 2,
-            "count": 1
+            "count": 1,
+            "waiting": 0
           },
           "agreed_forums": {
             "of": 10,

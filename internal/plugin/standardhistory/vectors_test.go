@@ -797,8 +797,9 @@ func TestV6DecodedMembers(t *testing.T) {
 
 // TestV8EntryErrors: a /8 entry whose forums is missing, not the sorted
 // forum classes each once, or names a forum id, or whose dispute has no
-// boolean answered, is the caller's error, never a count (SH §17.1, §17.2);
-// /7 refuses the /8 member forums.
+// answer of SH §17.1's values, or withdrawn for a dispute not withdrawn, is
+// the caller's error, never a count (SH §17.1, §17.2); /7 refuses the /8
+// member forums.
 func TestV8EntryErrors(t *testing.T) {
 	load8 := func(t *testing.T) vectorCase {
 		for _, c := range loadFile(t, "vectors-8.json").Cases {
@@ -823,21 +824,23 @@ func TestV8EntryErrors(t *testing.T) {
 	}
 	require.NoError(t, derive(t, standardhistory.Derivation8, load8(t).Inputs.Deals))
 	for name, edit := range map[string][2]string{
-		"forums unsorted":       {`"forums":["auto","external"]`, `"forums":["external","auto"]`},
-		"forums repeated":       {`"forums":["auto","external"]`, `"forums":["auto","auto"]`},
-		"forums a forum id":     {`"forums":["rail"]`, `"forums":["forum-7f3a"]`},
-		"forums not an array":   {`"forums":["rail"]`, `"forums":"rail"`},
-		"forums null":           {`"forums":["rail"]`, `"forums":null`},
-		"forums missing":        {`,"forums":["rail"]`, ``},
-		"answered missing":      {`,"answered":true`, ``},
-		"answered not boolean":  {`"answered":true`, `"answered":"true"`},
-		"answered null":         {`"answered":true`, `"answered":null`},
-		"answered another case": {`"answered":true`, `"ANSWERED":true`},
+		"forums unsorted":         {`"forums":["auto","external"]`, `"forums":["external","auto"]`},
+		"forums repeated":         {`"forums":["auto","external"]`, `"forums":["auto","auto"]`},
+		"forums a forum id":       {`"forums":["rail"]`, `"forums":["forum-7f3a"]`},
+		"forums not an array":     {`"forums":["rail"]`, `"forums":"rail"`},
+		"forums null":             {`"forums":["rail"]`, `"forums":null`},
+		"forums missing":          {`,"forums":["rail"]`, ``},
+		"answer missing":          {`,"answer":"answered"`, ``},
+		"answer unknown":          {`"answer":"answered"`, `"answer":"late"`},
+		"answer a boolean":        {`"answer":"answered"`, `"answer":true`},
+		"answer null":             {`"answer":"answered"`, `"answer":null`},
+		"answer another case":     {`"answer":"answered"`, `"ANSWER":"answered"`},
+		"withdrawn not withdrawn": {`"answer":"answered"`, `"answer":"withdrawn"`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			require.Error(t, derive(t, standardhistory.Derivation8, reread(t, edit[0], edit[1])))
 		})
 	}
-	// /7 reads no answered, and refuses the member forums as any member its entry does not have.
+	// /7 reads no answer, and refuses the member forums as any member its entry does not have.
 	require.Error(t, derive(t, standardhistory.Derivation7, load8(t).Inputs.Deals))
 }

@@ -61,8 +61,8 @@ STATUS_7 = ("Conformance vectors for the informational Standard History Derivati
             "provisional or final. Every digest is a label digest for these vectors only.")
 STATUS_8 = ("Conformance vectors for the informational Standard History Derivation v0 "
             "(spec/standard-history-v0.md), standard_history/8: /7 with two seller tallies: the disputes "
-            "received on deals the holder provided that it has not answered, and those deals by the forum "
-            "classes their agreements name. Every digest is a label digest for these vectors only.")
+            "received on deals the holder provided that it did not answer within the response window, or that "
+            "still wait for an answer, and those deals by the forum classes their agreements name. Every digest is a label digest for these vectors only.")
 STATUS_F = ("Conformance vectors for the informational Standard History Derivation v0 "
             "(spec/standard-history-v0.md section 16.1): a ruling's finality as of the card's time, from its "
             "mark, its challenge_by and a challenge. Every time is a UTC time to the second.")
@@ -1347,13 +1347,14 @@ def cases_7() -> list:
     ]
 
 
-# standard_history/8 (SH §17): /7 with each dispute's `answered` as of the card's time and each deal's agreed
+# standard_history/8 (SH §17): /7 with each dispute's `answer` as of the card's time and each deal's agreed
 # forum classes, and two seller tallies. The counted provided deals of DEALS_7 are 301, 304, 305, 306, 308, 310,
 # 311, 314, 315 and 601 (313 is agreed before the window). Their received disputes: deal-308's `against`, which
 # the holder answered with a statement on the disputed row before the card's time, and deal-601's `for`, which
-# the holder answered only after the card's time (so not as of it). deal-307's and deal-312's received disputes
-# are on deals the holder bought, so in neither seller tally; deal-312's buyer answered it.
-ANSWERED_8 = {("deal-308", 0): True, ("deal-312", 0): True}
+# the holder answered only after the card's time and whose response window had passed by it (so `unanswered`).
+# deal-307's and deal-312's received disputes are on deals the holder bought, so in neither seller tally;
+# deal-312's buyer answered it. Every other dispute is `unanswered`.
+ANSWER_8 = {("deal-308", 0): "answered", ("deal-312", 0): "answered"}
 # The forum classes each agreement names (SH §17.2): none, one, or several; a bought deal's too, which the seller
 # tallies never read.
 FORUMS_8 = {"deal-301": ["network"], "deal-305": ["auto", "external"], "deal-306": ["rail"],
@@ -1362,15 +1363,15 @@ FORUMS_8 = {"deal-301": ["network"], "deal-305": ["auto", "external"], "deal-306
             "deal-602": ["network"]}
 
 
-def deals8(answered: dict | None = None, forums: dict | None = None, deals: list | None = None) -> list:
-    """DEALS_7 (or ``deals``) as /8 entries: each dispute gains `answered` (false unless ANSWERED_8, or
-    ``answered``, says otherwise) and each deal `forums` (none unless FORUMS_8, or ``forums``, names some)."""
-    ans = {**ANSWERED_8, **(answered or {})}
+def deals8(answer: dict | None = None, forums: dict | None = None, deals: list | None = None) -> list:
+    """DEALS_7 (or ``deals``) as /8 entries: each dispute gains `answer` (unanswered unless ANSWER_8, or
+    ``answer``, says otherwise) and each deal `forums` (none unless FORUMS_8, or ``forums``, names some)."""
+    ans = {**ANSWER_8, **(answer or {})}
     fs = {**FORUMS_8, **(forums or {})}
     out = copy.deepcopy(DEALS_7 if deals is None else deals)
     for d in out:
         for i, x in enumerate(d["disputes"]):
-            x["answered"] = ans.get((d["deal"], i), False)
+            x["answer"] = ans.get((d["deal"], i), "unanswered")
         d["forums"] = fs.get(d["deal"], [])
         assert d["forums"] == sorted(set(d["forums"])), d["deal"]
     return out
@@ -1397,10 +1398,10 @@ def forums_tally(of: int, none: int, auto: int = 0, network: int = 0, rail: int 
 
 
 # SH §17.3 by hand over DEALS_8: PERSON_3M_7 with the seller tallies. unanswered: deal-308's and deal-601's received
-# disputes, deal-601's not answered as of the card's time. agreed_forums over the 10 counted provided deals: 304,
+# disputes, deal-601's not answered as of the card's time with its window passed (count); none waiting. agreed_forums over the 10 counted provided deals: 304,
 # 310 and 315 name no forum; auto 305 and 314; network 301, 311 and 601; rail 306; external 305, 308 and 601.
 # 305 and 601 name two classes each, so the classes add up to 9, above the 7 deals naming one.
-PERSON_3M_8 = card8(PERSON_3M_7, {"of": 2, "count": 1}, forums_tally(10, 3, auto=2, network=3, rail=1, external=3))
+PERSON_3M_8 = card8(PERSON_3M_7, {"of": 2, "count": 1, "waiting": 0}, forums_tally(10, 3, auto=2, network=3, rail=1, external=3))
 FULL_8 = {"policy": POLICY_3M, "as_of": AS_OF_3, "deals": DEALS_8, "derivation": SH8}
 
 
@@ -1423,20 +1424,21 @@ def _bought_8(c: dict) -> None:
         t["by_forum"] = {k: int(k == forum) for k in t["by_forum"]} | {"of": 1}
 
 
-BOUGHT_8 = mutate(card8(PERSON_3M_7, {"of": 0, "count": 0}, forums_tally(0, 0)), _bought_8)
+BOUGHT_8 = mutate(card8(PERSON_3M_7, {"of": 0, "count": 0, "waiting": 0}, forums_tally(0, 0)), _bought_8)
 
 
 # One sale with several disputes (SH §17.3): deal-308, provided, also has a dispute the holder raised on its delivery
-# row and a second one received on it, both open and unanswered. unanswered counts each received dispute, never
-# the raised one and never once per sale: of 3 (308's two and 601's), count 2 (308's new one and 601's).
+# row and a second one received on it, both open and unanswered with their windows passed. unanswered counts each
+# received dispute, never the raised one and never once per sale: of 3 (308's two and 601's), count 2 (308's new one
+# and 601's).
 EXTRA_308 = [{"side": "raised", "outcome": "open", "forum": "rail", "row_kind": "delivery", "finality": "none",
-              "answered": False},
+              "answer": "unanswered"},
              {"side": "received", "outcome": "open", "forum": "network", "row_kind": "delivery",
-              "finality": "none", "answered": False}]
+              "finality": "none", "answer": "unanswered"}]
 
 
 def _many_disputes(c: dict) -> None:
-    c["unanswered"] = {"of": 3, "count": 2}
+    c["unanswered"] = {"of": 3, "count": 2, "waiting": 0}
     for side, forum in (("raised", "rail"), ("received", "network")):
         t = c["disputes"][side]
         t["of"] += 1
@@ -1455,13 +1457,36 @@ def _deals_many_disputes() -> list:
 MANY_8 = mutate(PERSON_3M_8, _many_disputes)
 
 
+def _withdrawn_in_window(c: dict) -> None:
+    """MANY_8 with deal-308's second received dispute withdrawn within its window before any answer: in
+    disputes.received as withdrawn, not open, and in neither part of unanswered."""
+    c["unanswered"] = {"of": 3, "count": 1, "waiting": 0}
+    by = c["disputes"]["received"]["by_outcome"]
+    by["open"] -= 1
+    by["withdrawn"] += 1
+
+
+def _deals_withdrawn_in_window() -> list:
+    out = _deals_many_disputes()
+    x = next(d for d in out if d["deal"] == "deal-308")["disputes"][2]
+    assert x["side"] == "received", x
+    x.update(outcome="withdrawn", answer="withdrawn")
+    return out
+
+
+WITHDRAWN_8 = mutate(MANY_8, _withdrawn_in_window)
+
+
 def cases_8() -> list:
-    all_answered = deals8({("deal-601", 0): True})
+    answered_late = deals8({("deal-601", 0): "answered"})
+    waiting = deals8({("deal-601", 0): "waiting"})
+    withdrawn = {**FULL_8, "deals": _deals_withdrawn_in_window()}
     bought_card, bought_only = BOUGHT_8, [d for d in DEALS_8 if d["deal"] in ("deal-302", "deal-307")]
     many = {**FULL_8, "deals": _deals_many_disputes()}
     return [
         case("seller-tallies", "PERSON_3M_7 with the two seller tallies: of the two disputes received on deals the "
-             "holder provided, one answered before the card's time and one answered only after it, so unanswered "
+             "holder provided, one answered before the card's time and one answered only after it, its response "
+             "window passed, so unanswered "
              "as of it; the disputes received on deals it bought are in neither; of its ten deals as a seller, "
              "three name no forum and two name two classes, each counted in both", ["§17.1", "§17.2", "§17.3"],
              PERSON_3M_8, props(), **FULL_8),
@@ -1470,10 +1495,19 @@ def cases_8() -> list:
              policy=POLICY_3M, as_of=AS_OF_3, derivation=SH8),
         case("seller-tallies-card-only", "The same card, checked with nothing beside it", ["§17"], PERSON_3M_8,
              props(window_from_policy=NC, as_of=NC, counts_recompute=NC), derivation=SH8),
-        case("all-answered", "deal-601's received dispute answered before the card's time too: none unanswered",
-             ["§17.1", "§17.3"], card8(PERSON_3M_7, {"of": 2, "count": 0},
+        case("answered-late", "deal-601's received dispute answered before the card's time but after its response "
+             "window passed: a late answer is an answer, so none unanswered",
+             ["§17.1", "§17.3"], card8(PERSON_3M_7, {"of": 2, "count": 0, "waiting": 0},
                                        forums_tally(10, 3, auto=2, network=3, rail=1, external=3)),
-             props(), **{**FULL_8, "deals": all_answered}),
+             props(), **{**FULL_8, "deals": answered_late}),
+        case("waiting-within-window", "deal-601's received dispute not answered as of the card's time, its response "
+             "window still open (the card's time just inside it): waiting, not unanswered", ["§17.1", "§17.3"],
+             card8(PERSON_3M_7, {"of": 2, "count": 0, "waiting": 1},
+                   forums_tally(10, 3, auto=2, network=3, rail=1, external=3)),
+             props(), **{**FULL_8, "deals": waiting}),
+        case("withdrawn-within-window", "deal-308's second received dispute withdrawn within its response window "
+             "before any answer: in neither part of unanswered", ["§17.1", "§17.3"], WITHDRAWN_8, props(),
+             **withdrawn),
         case("buyer-only", "A holder that only bought: one dispute raised and one received on its purchases, and "
              "both seller tallies empty", ["§17.3"], bought_card, props(), **{**FULL_8, "deals": bought_only}),
         case("one-sale-several-disputes", "deal-308, a sale, also has a dispute the holder raised and a second one "
@@ -1481,10 +1515,10 @@ def cases_8() -> list:
              "once per sale", ["§17.1", "§17.3"], MANY_8, props(), **many),
         # Negative: counts that agree with each other but not with the entries.
         case("bought-dispute-counted", "deal-307's dispute, received on a deal the holder bought, counted in "
-             "unanswered", ["§17.3"], mutate(PERSON_3M_8, _set("unanswered", {"of": 3, "count": 2})),
+             "unanswered", ["§17.3"], mutate(PERSON_3M_8, _set("unanswered", {"of": 3, "count": 2, "waiting": 0})),
              props(counts_recompute="FAIL"), **FULL_8),
         case("unanswered-counted-answered", "deal-601's dispute, answered only after the card's time, counted as "
-             "answered", ["§17.1"], mutate(PERSON_3M_8, _set("unanswered", {"of": 2, "count": 0})),
+             "answered", ["§17.1"], mutate(PERSON_3M_8, _set("unanswered", {"of": 2, "count": 0, "waiting": 0})),
              props(counts_recompute="FAIL"), **FULL_8),
         case("bought-forum-counted", "deal-302's forum class, on a deal the holder bought, counted in agreed_forums",
              ["§17.3"], mutate(PERSON_3M_8, _set("agreed_forums", forums_tally(10, 3, auto=2, network=3, rail=2,
@@ -1496,10 +1530,18 @@ def cases_8() -> list:
              props(counts_recompute="FAIL"), **FULL_8),
         # Negative: counts that do not agree with each other.
         case("raised-dispute-counted", "deal-308's dispute the holder raised counted in unanswered", ["§17.3"],
-             mutate(MANY_8, _set("unanswered", {"of": 4, "count": 3})), props(counts_recompute="FAIL"), **many),
+             mutate(MANY_8, _set("unanswered", {"of": 4, "count": 3, "waiting": 0})), props(counts_recompute="FAIL"),
+             **many),
         case("disputes-counted-per-sale", "unanswered counting deal-308 once, as a sale, not each dispute received "
-             "on it", ["§17.3"], mutate(MANY_8, _set("unanswered", {"of": 2, "count": 1})),
+             "on it", ["§17.3"], mutate(MANY_8, _set("unanswered", {"of": 2, "count": 1, "waiting": 0})),
              props(counts_recompute="FAIL"), **many),
+        case("waiting-counted-unanswered", "deal-601's dispute, its response window still open, counted as "
+             "unanswered (the card's time just past the window would make it so)", ["§17.1"],
+             mutate(PERSON_3M_8, _set("unanswered", {"of": 2, "count": 1, "waiting": 0})),
+             props(counts_recompute="FAIL"), **{**FULL_8, "deals": waiting}),
+        case("withdrawn-counted", "deal-308's dispute withdrawn within its window counted as unanswered", ["§17.1"],
+             mutate(WITHDRAWN_8, _set("unanswered", {"of": 3, "count": 2, "waiting": 0})),
+             props(counts_recompute="FAIL"), **withdrawn),
         case("forum-classes-below-named", "The forum classes add up to fewer than the deals naming one",
              ["§17.3"], mutate(PERSON_3M_8, _set("agreed_forums", forums_tally(10, 3, auto=1, network=2, rail=1,
                                                                                 external=2))),
@@ -1513,14 +1555,17 @@ def cases_8() -> list:
                                                                                 external=3))),
              props(denominator="FAIL", counts_recompute=NC), **FULL_8),
         case("unanswered-above-of", "unanswered counts more disputes than it is of", ["§17.3"],
-             mutate(PERSON_3M_8, _set("unanswered", {"of": 2, "count": 3})),
+             mutate(PERSON_3M_8, _set("unanswered", {"of": 2, "count": 3, "waiting": 0})),
              props(denominator="FAIL", counts_recompute=NC), **FULL_8),
         case("unanswered-above-received", "unanswered is of more disputes than the holder received", ["§17.3"],
-             mutate(PERSON_3M_8, _set("unanswered", {"of": 5, "count": 1})),
+             mutate(PERSON_3M_8, _set("unanswered", {"of": 5, "count": 1, "waiting": 0})),
              props(denominator="FAIL", counts_recompute=NC), **FULL_8),
         case("unanswered-without-provided", "A holder that provided no deal with disputes in unanswered",
-             ["§17.3"], mutate(bought_card, _set("unanswered", {"of": 1, "count": 1})),
+             ["§17.3"], mutate(bought_card, _set("unanswered", {"of": 1, "count": 1, "waiting": 0})),
              props(denominator="FAIL", counts_recompute=NC), **{**FULL_8, "deals": bought_only}),
+        case("unanswered-parts-above-of", "unanswered's count and waiting add up to more than it is of", ["§17.3"],
+             mutate(PERSON_3M_8, _set("unanswered", {"of": 2, "count": 1, "waiting": 2})),
+             props(denominator="FAIL", counts_recompute=NC), **FULL_8),
         case("agreed-forums-without-none", "agreed_forums without its none part", ["§17.3"],
              mutate(PERSON_3M_8, lambda c: c["agreed_forums"].pop("none")),
              props(card_form="FAIL", denominator=NC, counts_recompute=NC), **FULL_8),
@@ -1636,10 +1681,14 @@ PACK_STRINGS_7 = {**PACK_STRINGS_6,  # §16.3 "What a verifier shows"
                                                 "challenged and not yet decided, or not marked final"}
 FINALITIES = ["provisional", "final", "none"]  # §16.1
 FORUM_CLASSES = ["auto", "network", "rail", "external"]  # §5.4, §17.2
+ANSWERS = ["answered", "waiting", "unanswered", "withdrawn"]  # §17.1
 PACK_STRINGS_8 = {**PACK_STRINGS_7,  # §17.3 "What a verifier shows"
-                  "deals.unanswered": "disputes buyers raised on the holder's sales that it has not answered",
-                  "deals.agreed_forums": "deals with an agreed forum: of the holder's sales, those whose agreement "
-                                         "names no forum, and those naming each kind of forum"}
+                  "deals.unanswered": "disputes buyers raised on the holder's sales that it had not answered when "
+                                      "the response window passed, as of the card's time",
+                  "deals.unanswered.waiting": "disputes on the holder's sales not answered yet, with the response "
+                                              "window still open",
+                  "deals.agreed_forums": "the holder's sales by the forums their agreements name: how many name "
+                                         "none, and how many name each kind"}
 ROW_KINDS = ["delivery", "condition", "warranty", "payment", "other", "not_stated"]  # §15.1
 STATED_BY = ["none", "holder", "counterparty", "both"]  # §15.2
 RETURN_RESULT = ["at", "recorded_by", "condition"]  # §15.2
@@ -1707,7 +1756,7 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
     deal_entry = DEAL_ENTRY_4 + ["returns"] + (["forums"] if v8 else []) if v6 else DEAL_ENTRY_4 if v4 else DEAL_ENTRY_3
     row_result = ROW_RESULT + ["kind", "stated_by"] if v6 else ROW_RESULT
     dispute_entry = (["side", "outcome", "forum"] + (["row_kind"] if v6 else []) + (["finality"] if v7 else [])
-                     + (["answered"] if v8 else []))
+                     + (["answer"] if v8 else []))
     assert all(set(d) <= set(deal_entry) for d in every_deal), "deal entry"
     every_row = [r for d in every_deal for r in d["rows"]]
     assert all(set(r) <= set(row_result) for r in every_row), "row result"
@@ -1735,7 +1784,7 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
                    "owed_by": ["holder", "counterparty"],
                    **({"row_kind": ROW_KINDS, "stated_by": STATED_BY} if v6 else {}),
                    **({"finality": FINALITIES} if v7 else {}),
-                   **({"forum_class": FORUM_CLASSES} if v8 else {}),
+                   **({"forum_class": FORUM_CLASSES, "answer": ANSWERS} if v8 else {}),
                    "dispute_entry": dispute_entry,
                    **({"return_result": RETURN_RESULT, "return_recorded_by": ["both", "buyer", "seller"],
                        "return_condition": ["used", "unused", "differs"]} if v6 else {}),

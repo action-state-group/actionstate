@@ -80,13 +80,19 @@
       "rail",
       "external"
     ],
+    "answer": [
+      "answered",
+      "waiting",
+      "unanswered",
+      "withdrawn"
+    ],
     "dispute_entry": [
       "side",
       "outcome",
       "forum",
       "row_kind",
       "finality",
-      "answered"
+      "answer"
     ],
     "return_result": [
       "at",
@@ -196,7 +202,8 @@
     ],
     "unanswered": [
       "of",
-      "count"
+      "count",
+      "waiting"
     ],
     "agreed_forums": [
       "of",

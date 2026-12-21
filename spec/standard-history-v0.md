@@ -1589,9 +1589,9 @@ answering a `/7` request and the reverse (`card_form`).
 ## 17. `standard_history/8`
 
 `standard_history/8` is `/7` with two tallies added, both about the holder as a seller: the
-disputes buyers raised on its sales that it has **not answered**, and its sales by the **forum
-classes their agreements name**. A buyer choosing a seller reads both: a seller that leaves
-disputes unanswered, and one whose deals name no forum, leave a buyer with less recourse. Everything
+disputes buyers raised on its sales that it did **not answer within the response window**, beside
+those still waiting for an answer, and its sales by the **forum classes their agreements name**. A
+buyer choosing a seller reads both: a seller that leaves disputes unanswered, and one whose deals name no forum, leave a buyer with less recourse. Everything
 §16 says of `/7` holds of `/8`, `/7`'s rules wherever they name a token, except where this section
 says otherwise. `/1` to `/7` are unchanged by it, in every member, value, rule, document and vector.
 
@@ -1599,23 +1599,39 @@ Where it applies, `/8` takes the place of `/7` as the commerce card: a holder th
 a `/7` request with a `/7` card as before, and a requester that wants the two seller tallies names
 `/8`.
 
-### 17.1 What the records give: an answer
+### 17.1 What the records give: an answer and its window
 
-`/8` reads one thing from a dispute's records that `/1` to `/7` do not: whether it was
-**answered** as of `T` (§11.1). A host profile states where it comes from (SH-2). A dispute is
-answered when, as of `T`, the holder of the side that did not raise it holds a valid answer to it:
-a record of that side that names the dispute and states the disputed row. In the deal profile
-`x-deal-v1` the answer is the existing `statement` record (PROFILE.md, "statement"): signed by the
-side that did not raise the dispute, whose `names` names the dispute by its record digest, carrying
-at least one statement and each of them on the disputed row. There is no separate answer record. A
-statement by the side that raised the dispute, one on another row, or one with no statement is not
-an answer. An answer whose record has a time after `T` does not yet exist (§11.1), so a dispute
-answered only after `T` is not answered as of `T`; an answer with no time exists, as any record
-with no time does under §11.1.
+`/8` reads one thing from a dispute's records that `/1` to `/7` do not: its **answer** as of `T`
+(§11.1). A host profile states where it comes from (SH-2).
 
-A `/8` dispute (§5.4, §15.2, §16.2) has one more member, REQUIRED: `answered`, `true` or `false`,
-as this section reads it. A dispute is answered or not whatever its outcome: a dispute ruled,
-withdrawn or still open may have been answered or not.
+**A valid answer.** A dispute is answered when, as of `T`, the holder of the side that did not raise
+it holds a valid answer to it: a record of that side that names the dispute and states the disputed
+row. In the deal profile `x-deal-v1` the answer is the existing `statement` record (PROFILE.md,
+"statement"): signed by the side that did not raise the dispute, whose `names` names the dispute by
+its record digest, carrying at least one statement and each of them on the disputed row. There is
+no separate answer record. A statement by the side that raised the dispute, one on another row, or
+one with no statement is not an answer. An answer whose record has a time after `T` does not yet
+exist (§11.1); an answer with no time exists, as any record with no time does under §11.1.
+
+**The response window.** The side that did not raise a dispute has a response window to answer it
+(Steven's ruling of 11-04: "response window 72 hours"; "silence past the window is recorded
+absence"). It runs from the dispute's time for 72 hours, unless the deal's sealed agreement states
+another response window, which then applies. `x-deal-v1` states none, so its window is 72 hours. A
+dispute with no time exists at every time (§11.1), so its window has passed at every `T`.
+
+**The answer.** A `/8` dispute (§5.4, §15.2, §16.2) has one more member, REQUIRED: `answer`, one
+of:
+
+- `answered`: a valid answer is held as of `T`, whenever it was made. A late answer, made after the
+  window passed but at or before `T`, is an answer.
+- `waiting`: no valid answer is held as of `T`, and the window has not passed at `T`.
+- `unanswered`: no valid answer is held as of `T`, and the window passed at or before `T`.
+- `withdrawn`: the dispute was withdrawn within its window, before any answer. Only a dispute whose
+  `outcome` is `withdrawn` has it; one withdrawn after its window passed with no answer is
+  `unanswered`, and one answered before it was withdrawn is `answered`.
+
+A dispute has an answer whatever its outcome otherwise: a dispute ruled or still open may be any of
+the first three.
 
 ### 17.2 The deal entry: forum classes
 
@@ -1625,8 +1641,8 @@ deal's sealed agreement names for resolving a dispute, each one of §5.4's class
 none. It is a class, never a forum's identifier: the card says what kind of recourse a deal
 agreed, not which forum. A seller's published policy is not read: `forums` is what the deal's own
 agreement names. An entry whose `forums` is missing, not an array, unsorted, repeats a class, or
-holds anything but a class, or whose dispute has no boolean `answered`, is the caller's error and
-no count is derived from it.
+holds anything but a class, or whose dispute has no `answer` of §17.1's values, or `withdrawn` for a
+dispute not withdrawn, is the caller's error and no count is derived from it.
 
 ### 17.3 The card
 
@@ -1634,9 +1650,11 @@ A `/8` card is `/7`'s with two members added, both REQUIRED, each a tally beside
 part of (§2), both over the counted deals whose `role` is `provided` (the holder's sales, as
 `deliveries`, §15.3):
 
-- **`unanswered`** is `{"of", "count"}`: `of` is the number of disputes with `side` `received` of
-  those deals, and `count` the number of them whose `answered` is `false`. A dispute received on a
-  deal the holder bought is in neither.
+- **`unanswered`** is `{"of", "count", "waiting"}`: `of` is the number of disputes with `side`
+  `received` of those deals, `count` the number of them whose `answer` is `unanswered`, and
+  `waiting` the number whose `answer` is `waiting`. An answered dispute, and one withdrawn within
+  its window, is in neither part, so the parts do not partition `of`. A dispute received on a deal
+  the holder bought is in no part of it.
 - **`agreed_forums`** is `{"of", "none", "auto", "network", "rail", "external"}`: `of` is the
   number of those deals, `none` the number whose `forums` is empty, and each class the number whose
   `forums` names it. A deal naming several classes is counted under each, so the classes do not
@@ -1651,26 +1669,28 @@ Its `derivation` is `"standard_history/8"`. No other member is allowed in a `/8`
 level. Any change to a member, a value list or a counting rule of `/8` is a new token, and `/8`
 stays as it is.
 
-**Denominators** (§16, as it holds them), and also: `unanswered.count` is at most `unanswered.of`,
-which is at most `disputes.received.of`, and `unanswered.of` is 0 when `roles.provided` is 0;
+**Denominators** (§16, as it holds them), and also: `unanswered.count` plus `unanswered.waiting` is
+at most `unanswered.of`, which is at most `disputes.received.of`, and `unanswered.of` is 0 when `roles.provided` is 0;
 `agreed_forums.of` equals `roles.provided`; `agreed_forums.none` is at most `of`; each class is at
 most `of - none`; and the classes add up to at least `of - none`.
 
 **Card properties** (§11.7, as §16 holds them): `card_form` checks this section's members. A `/8`
 card answering a `/1` to `/7` request, or a `/1` to `/7` card answering a `/8` request, fails
 `card_form`. `counts_recompute` derives the two tallies by this section's rule from the deal
-entries, whose disputes carry `answered` and which carry `forums`. A verifier that does not
+entries, whose disputes carry `answer` and which carry `forums`. A verifier that does not
 implement `/8`, given a `/8` card, reports its `derivation` as unknown, checks no property of it and
 shows none of its counts: never `PASS`.
 
 **What a verifier shows** (§11.8, as §16 holds it), and also: the disputes buyers raised on the
-holder's sales that it has not answered, beside their total; and the holder's sales whose
-agreement names no forum and those naming each class, beside their total, labelled as deals with
-an agreed forum, apart from the disputes by forum. An answer is as of the card's time, and a
-verifier says so.
+holder's sales that it had not answered when the response window passed, and those not answered
+yet with the window still open, beside their total; and the holder's sales by the forums their
+agreements name (how many name none, and how many name each class), beside their total, apart
+from the disputes by forum. An answer is as of the card's time, and a verifier says so.
 
-**The holder's levers** (§9, §11.9): an answer is read as of `T` from the records, so a holder
-cannot count a dispute as answered by answering it after the card's time. A holder that does not
+**The holder's levers** (§9, §11.9): an answer is read as of `T` from the records, and an answer
+whose record has a time after `T` does not count. An answer with no time counts on the holder's
+word (§11.1), as any untimed record does. The card shows that the holder holds an answer, not that
+the answer reached the buyer. A holder that does not
 keep a dispute received shows fewer disputes; the buyer's own record of the dispute shows it, as
 §11.9 says of any record left out. `forums` is read from the sealed agreement both sides signed, so
 the holder cannot change it after the deal.
@@ -1680,9 +1700,9 @@ the holder cannot change it after the deal.
 
 **Documents.** The counting table `spec/history-frame/standard-history-8-table.json` and the
 wording pack `spec/history-frame/standard-history-8-pack.json`, with their digests, are `/7`'s with
-`forums` added to `deal_entry`, `answered` to `dispute_entry`, the value list `forum_class` to the
-inputs, the two tallies to the card members and tallies, and in the pack the strings
-`deals.unanswered` and `deals.agreed_forums` added.
+`forums` added to `deal_entry`, `answer` to `dispute_entry`, the value lists `forum_class` and
+`answer` to the inputs, the two tallies to the card members and tallies, and in the pack the
+strings `deals.unanswered`, `deals.unanswered.waiting` and `deals.agreed_forums` added.
 
 **Why a new token.** `/7` fixes its members (§16), and HF §5.4 pins its documents' bytes. Adding
 two tallies cannot be made to `/7` in place.
@@ -1690,16 +1710,22 @@ two tallies cannot be made to `/7` in place.
 ### 17.4 Vectors
 
 `testdata/standard-history-v0/vectors-8.json` holds the `/8` cases, each naming its token in
-`inputs.derivation`: `/7`'s shelf with each dispute's `answered` and each deal's `forums`, a
-dispute received on a sale and answered before the card's time, one answered only after it (not
-answered as of it), disputes received on purchases (in neither tally), sales naming no forum, one
-class and two classes, a holder that only bought (both tallies empty), every dispute answered, and
-the card checked without the deal entries and with nothing beside it. Negatives, each failing the
-property named: a dispute received on a purchase counted in `unanswered`, a dispute answered after
-the card's time counted as answered, a purchase's forum class counted, and a sale's two classes
-counted as none (each `counts_recompute`); the classes adding up to fewer than the sales naming
-one, a class above them, `agreed_forums.of` other than `roles.provided`, `unanswered.count` above
-its `of`, `unanswered.of` above the disputes received, and disputes in `unanswered` with no sale
-(each `denominator`); `agreed_forums` without `none`, and a `/7` card answering a `/8` request and
-the reverse (`card_form`). Which statement is a valid answer (§17.1) is the host mapping's test, as
-§16.1's finality is: a card checks only the `answered` an entry states.
+`inputs.derivation`: `/7`'s shelf with each dispute's `answer` and each deal's `forums`, a dispute
+received on a sale and answered before the card's time, one answered only after it with its window
+passed (`unanswered`), the same dispute answered late but before the card's time (`answered`), the
+same dispute with its window still open at the card's time (`waiting`), a dispute withdrawn within
+its window (in neither part), disputes received on purchases (in no part), a sale with a raised
+dispute and two received ones, sales naming no forum, one class and two classes, a holder that only
+bought (both tallies empty), and the card checked without the deal entries and with nothing beside
+it. Negatives, each failing the property named: a dispute received on a purchase counted in
+`unanswered`, a dispute answered after the card's time counted as answered, a waiting dispute
+counted as unanswered, a dispute withdrawn within its window counted, a raised dispute counted,
+a sale's disputes counted once, a purchase's forum class counted, and a sale's two classes counted
+as none (each `counts_recompute`); the classes adding up to fewer than the sales naming one, a
+class above them, `agreed_forums.of` other than `roles.provided`, `unanswered.count` above its
+`of`, `unanswered`'s parts adding up to more than its `of`, `unanswered.of` above the disputes
+received, and disputes in `unanswered` with no sale (each `denominator`); `agreed_forums` without
+`none`, and a `/7` card answering a `/8` request and the reverse (`card_form`). Which statement is a
+valid answer and when a window has passed (§17.1) are the host mapping's tests, as §16.1's finality
+is: a card checks only the `answer` an entry states, so the window's edges (a `T` just inside it and
+just past it) are `waiting` and `unanswered` entries here.

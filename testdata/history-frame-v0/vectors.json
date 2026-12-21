@@ -57,8 +57,8 @@
       "instance": "standard_history/8",
       "table": "spec/history-frame/standard-history-8-table.json",
       "pack": "spec/history-frame/standard-history-8-pack.json",
-      "table_digest": "643425aac4c3fafd9555bdb73264d0ad561a7663bfe2db6fa77e6d951cafcecd",
-      "pack_digest": "a239e1220a91eed564bf5a72905aa446317f0c12737347f7f09fa3853018be54"
+      "table_digest": "b198141ef821574493b115428ae6c70cf9365a60db8284c65531d9993b8cff53",
+      "pack_digest": "59c35142fd257fe556efa91619bd48f0d3a5955cf143570db0c9231b1cc476e2"
     },
     {
       "instance": "personal_history_basic/1",
@@ -1789,8 +1789,8 @@
       "inputs": {
         "instance": "standard_history/8",
         "listed": {
-          "table": "643425aac4c3fafd9555bdb73264d0ad561a7663bfe2db6fa77e6d951cafcecd",
-          "pack": "a239e1220a91eed564bf5a72905aa446317f0c12737347f7f09fa3853018be54"
+          "table": "b198141ef821574493b115428ae6c70cf9365a60db8284c65531d9993b8cff53",
+          "pack": "59c35142fd257fe556efa91619bd48f0d3a5955cf143570db0c9231b1cc476e2"
         },
         "table": {
           "document": "counting_table",
@@ -1874,13 +1874,19 @@
               "rail",
               "external"
             ],
+            "answer": [
+              "answered",
+              "waiting",
+              "unanswered",
+              "withdrawn"
+            ],
             "dispute_entry": [
               "side",
               "outcome",
               "forum",
               "row_kind",
               "finality",
-              "answered"
+              "answer"
             ],
             "return_result": [
               "at",
@@ -1990,7 +1996,8 @@
             ],
             "unanswered": [
               "of",
-              "count"
+              "count",
+              "waiting"
             ],
             "agreed_forums": [
               "of",
@@ -2102,8 +2109,9 @@
             "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
             "deals.kind_not_stated": "rows of the counted deals that state no kind",
             "deals.disputes.provisional": "disputes with a ruling not yet final: still inside its challenge window, challenged and not yet decided, or not marked final",
-            "deals.unanswered": "disputes buyers raised on the holder's sales that it has not answered",
-            "deals.agreed_forums": "deals with an agreed forum: of the holder's sales, those whose agreement names no forum, and those naming each kind of forum"
+            "deals.unanswered": "disputes buyers raised on the holder's sales that it had not answered when the response window passed, as of the card's time",
+            "deals.agreed_forums": "the holder's sales by the forums their agreements name: how many name none, and how many name each kind",
+            "deals.unanswered.waiting": "disputes on the holder's sales not answered yet, with the response window still open"
           }
         }
       },

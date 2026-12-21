@@ -71,8 +71,8 @@ DIGESTS = {
         "pack": "b4afe37f05f0ec574cf6a567de7c90c64b9a568ba63ba47b66bb762a6353cc95",
     },
     "standard_history/8": {
-        "table": "643425aac4c3fafd9555bdb73264d0ad561a7663bfe2db6fa77e6d951cafcecd",
-        "pack": "a239e1220a91eed564bf5a72905aa446317f0c12737347f7f09fa3853018be54",
+        "table": "b198141ef821574493b115428ae6c70cf9365a60db8284c65531d9993b8cff53",
+        "pack": "59c35142fd257fe556efa91619bd48f0d3a5955cf143570db0c9231b1cc476e2",
     },
     "personal_history_basic/1": {
         "table": "d7f17129d98f5b849c59fb4d906bc3e9c57ce13fe08d00433fbe09161125ebb1",

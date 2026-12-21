@@ -35,8 +35,9 @@ pub const DERIVATION_6: &str = "standard_history/6";
 /// SH §16: `/6` with each dispute's outcome counted as provisional or final.
 pub const DERIVATION_7: &str = "standard_history/7";
 /// SH §17: `/7` with two seller tallies: the disputes received on the
-/// holder's sales that it has not answered, and its sales by the forum
-/// classes their agreements name.
+/// holder's sales that it did not answer within the response window, or that
+/// still wait for an answer, and its sales by the forum classes their
+/// agreements name.
 pub const DERIVATION_8: &str = "standard_history/8";
 /// Every token of this module, `/1` to `/8`.
 pub const DERIVATIONS: [&str; 8] = [
@@ -170,6 +171,13 @@ pub(crate) const DELIVERY_PARTS: [&str; 3] = ["confirmed_by_buyer", "seller_only
 /// then each forum class. A sale naming several classes is in each, so the
 /// parts do not partition `of`.
 pub(crate) const AGREED_FORUM_PARTS: [&str; 5] = ["none", "auto", "network", "rail", "external"];
+/// SH §17.1: a `/8` dispute entry's answer: a valid answer held as of the
+/// card's time, however late; none yet with the response window open; none
+/// with the window passed; withdrawn within the window before any answer.
+const ANSWERS: [&str; 4] = ["answered", "waiting", "unanswered", "withdrawn"];
+/// SH §17.3: a `/8` card's `unanswered` parts; answered and withdrawn disputes
+/// are in neither.
+pub(crate) const UNANSWERED_PARTS: [&str; 2] = ["count", "waiting"];
 
 /// SH §15.2: who may state a row of each status.
 fn stated_by_status(status: &str) -> &'static [&'static str] {
@@ -641,11 +649,13 @@ fn check_entry(deal: &Value, derivation: &str) -> Result<(), StandardHistoryErro
                 return bad(format!("deal {reference}: dispute finality {d}"));
             }
         }
-        // SH §17.1: every /8 dispute says whether it was answered.
-        if derivation == DERIVATION_8 && !d.get("answered").is_some_and(Value::is_boolean) {
-            return bad(format!(
-                "deal {reference}: dispute without a boolean answered {d}"
-            ));
+        // SH §17.1: every /8 dispute states its answer, withdrawn only for a
+        // withdrawn dispute.
+        if derivation == DERIVATION_8
+            && !(named("answer", &ANSWERS)
+                && (d["answer"] != "withdrawn" || d["outcome"] == "withdrawn"))
+        {
+            return bad(format!("deal {reference}: dispute answer {d}"));
         }
     }
     if derivation == DERIVATION_8 {
@@ -911,7 +921,7 @@ pub(crate) fn counts(
     let mut condition_claims = Tally::new(&["lost"]);
     let mut deliveries = Tally::new(&DELIVERY_PARTS);
     let mut kind_not_stated = Tally::new(&["count"]);
-    let mut unanswered = Tally::new(&["count"]);
+    let mut unanswered = Tally::new(&UNANSWERED_PARTS);
     let mut agreed_forums = Tally::new(&AGREED_FORUM_PARTS);
     // (currency, decade) -> its outcome tally; a zero amount's decade is None,
     // which sorts first (SH §4).
@@ -1018,8 +1028,10 @@ pub(crate) fn counts(
             for d in deal["disputes"].as_array().into_iter().flatten() {
                 if d["side"] == "received" {
                     unanswered.add("of");
-                    if d["answered"] == false {
-                        unanswered.add("count");
+                    match d["answer"].as_str() {
+                        Some("unanswered") => unanswered.add("count"),
+                        Some("waiting") => unanswered.add("waiting"),
+                        _ => {}
                     }
                 }
             }

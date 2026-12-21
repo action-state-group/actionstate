@@ -68,8 +68,9 @@ const Derivation7 = "standard_history/7"
 
 // Derivation8 is the derivation token standard_history/8 (SH §17): /7 with
 // two seller tallies added: the disputes received on deals the holder
-// provided that it has not answered, and those deals by the forum classes
-// their agreements name.
+// provided that it did not answer within the response window, or that still
+// wait for an answer, and those deals by the forum classes their agreements
+// name.
 const Derivation8 = "standard_history/8"
 
 // kinded reports whether the token has the counts by kind of /6 (SH §15, §16, §17).
@@ -153,6 +154,11 @@ var (
 	// deals naming no forum, then each forum class; a deal naming several
 	// classes is in each, so they do not partition of.
 	agreedForumParts = []string{"none", "auto", "network", "rail", "external"}
+	// answers are a /8 dispute entry's answer values (SH §17.1): a valid
+	// answer held as of the card's time, however late; none yet with the
+	// response window open; none with the window passed; and a dispute
+	// withdrawn within the window before any answer.
+	answers = []string{"answered", "waiting", "unanswered", "withdrawn"}
 )
 
 type tallySpec struct {
@@ -185,7 +191,7 @@ func talliesOf(derivation string) []tallySpec {
 			tallySpec{"kind_not_stated", []string{"count"}})
 	}
 	if derivation == Derivation8 {
-		out = append(out, tallySpec{"unanswered", []string{"count"}},
+		out = append(out, tallySpec{"unanswered", []string{"count", "waiting"}},
 			tallySpec{"agreed_forums", agreedForumParts})
 	}
 	return out
@@ -395,13 +401,12 @@ type Dispute struct {
 	RowKind string `json:"row_kind,omitempty"`
 	// Finality is a /7 dispute's finality as of the card's time (SH §16.1).
 	Finality string `json:"finality,omitempty"`
-	// Answered is a /8 dispute's answer as of the card's time (SH §17.1):
-	// whether the side that did not raise it holds a valid answer to it; nil
-	// when the entry has no answered member, which /8 refuses.
-	Answered *bool `json:"answered,omitempty"`
+	// Answer is a /8 dispute's answer as of the card's time (SH §17.1), one
+	// of answers; "" when the entry has no answer member, which /8 refuses.
+	Answer string `json:"answer,omitempty"`
 	// finalityBad records a finality member that is not a string, and
-	// answeredBad an answered member that is not a boolean.
-	finalityBad, answeredBad bool
+	// answerBad an answer member that is not a string.
+	finalityBad, answerBad bool
 	// rowKindBad records a row_kind member that is not a string, which only
 	// /6 reads, so that a /1 to /5 entry reads as it always has.
 	rowKindBad bool
@@ -418,8 +423,8 @@ func (x *Dispute) UnmarshalJSON(data []byte) error {
 		// Finality shadows plain's, so that a value that is not a string does
 		// not fail the decode; it is read below from the exact key.
 		Finality json.RawMessage `json:"finality"`
-		// Answered likewise (SH §17.1).
-		Answered json.RawMessage `json:"answered"`
+		// Answer likewise (SH §17.1).
+		Answer json.RawMessage `json:"answer"`
 	}{plain: &p}
 	if err := json.Unmarshal(data, &w); err != nil {
 		return err
@@ -438,15 +443,10 @@ func (x *Dispute) UnmarshalJSON(data []byte) error {
 	if raw, ok := names["finality"]; ok && json.Unmarshal(raw, &p.Finality) != nil {
 		p.finalityBad = true
 	}
-	// SH §17.1 names the member `answered` exactly, as finality.
-	p.Answered, p.answeredBad = nil, false
-	if raw, ok := names["answered"]; ok {
-		var b bool
-		if !bytes.Equal(raw, []byte("true")) && !bytes.Equal(raw, []byte("false")) || json.Unmarshal(raw, &b) != nil {
-			p.answeredBad = true
-		} else {
-			p.Answered = &b
-		}
+	// SH §17.1 names the member `answer` exactly, as finality.
+	p.Answer, p.answerBad = "", false
+	if raw, ok := names["answer"]; ok && json.Unmarshal(raw, &p.Answer) != nil {
+		p.answerBad = true
 	}
 	*x = Dispute(p)
 	return nil
@@ -783,9 +783,11 @@ func checkEntry(d Deal, derivation string) error {
 				return fmt.Errorf("deal %s: dispute finality %q for outcome %q", d.Deal, x.Finality, x.Outcome)
 			}
 		}
-		if derivation == Derivation8 && (x.answeredBad || x.Answered == nil) {
-			// SH §17.1: every /8 dispute says whether it was answered.
-			return fmt.Errorf("deal %s: dispute without a boolean answered", d.Deal)
+		// SH §17.1: every /8 dispute states its answer, withdrawn only for a
+		// withdrawn dispute.
+		if derivation == Derivation8 && (x.answerBad || !slices.Contains(answers, x.Answer) ||
+			x.Answer == "withdrawn" && x.Outcome != "withdrawn") {
+			return fmt.Errorf("deal %s: dispute answer %q for outcome %q", d.Deal, x.Answer, x.Outcome)
 		}
 	}
 	if derivation == Derivation8 {
@@ -1094,7 +1096,12 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 			for _, x := range d.Disputes {
 				if x.Side == "received" {
 					t["unanswered"]["of"]++
-					t["unanswered"]["count"] += btoi(!*x.Answered)
+					switch x.Answer {
+					case "unanswered":
+						t["unanswered"]["count"]++
+					case "waiting":
+						t["unanswered"]["waiting"]++
+					}
 				}
 			}
 		}
@@ -1614,7 +1621,8 @@ func denominator(v any, derivation string) bool {
 				return false
 			}
 		case t.name == "unanswered":
-			if field(x, "count") > field(x, "of") {
+			// SH §17.3: answered and withdrawn disputes are in neither part.
+			if field(x, "count")+field(x, "waiting") > field(x, "of") {
 				return false
 			}
 		case t.name == "agreed_forums":

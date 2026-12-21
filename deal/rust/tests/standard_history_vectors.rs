@@ -186,8 +186,8 @@ fn every_case_has_the_properties_the_vectors_state() {
             derived += 1;
         }
     }
-    // The standard cases that carry a policy, anchor and deals: 24 of 139.
-    assert_eq!(derived, 24);
+    // The standard cases that carry a policy, anchor and deals: 26 of 144.
+    assert_eq!(derived, 26);
 }
 
 #[test]
@@ -740,8 +740,9 @@ fn finality_refuses_a_time_that_is_not_one_whatever_the_mark() {
 }
 
 /// SH §17.1, §17.2: a /8 entry whose forums is missing, not the sorted forum
-/// classes each once, or names a forum id, or whose dispute has no boolean
-/// `answered`, is the caller's error; /7 refuses the /8 member `forums`.
+/// classes each once, or names a forum id, or whose dispute has no `answer`
+/// of §17.1's values, or `withdrawn` for a dispute not withdrawn, is the
+/// caller's error; /7 refuses the /8 member `forums`.
 #[test]
 fn a_malformed_v8_deal_entry_is_an_error() {
     type Edit = Box<dyn Fn(&mut Value)>;
@@ -779,21 +780,31 @@ fn a_malformed_v8_deal_entry_is_an_error() {
             }),
         ),
         (
-            "answered missing",
+            "answer missing",
             "deal-308",
             Box::new(|d| {
-                d["disputes"][0].as_object_mut().unwrap().remove("answered");
+                d["disputes"][0].as_object_mut().unwrap().remove("answer");
             }),
         ),
         (
-            "answered not boolean",
+            "answer unknown",
             "deal-308",
-            Box::new(|d| d["disputes"][0]["answered"] = json!("true")),
+            Box::new(|d| d["disputes"][0]["answer"] = json!("late")),
         ),
         (
-            "answered null",
+            "answer a boolean",
             "deal-308",
-            Box::new(|d| d["disputes"][0]["answered"] = Value::Null),
+            Box::new(|d| d["disputes"][0]["answer"] = json!(true)),
+        ),
+        (
+            "answer null",
+            "deal-308",
+            Box::new(|d| d["disputes"][0]["answer"] = Value::Null),
+        ),
+        (
+            "withdrawn not withdrawn",
+            "deal-308",
+            Box::new(|d| d["disputes"][0]["answer"] = json!("withdrawn")),
         ),
     ];
     for (name, reference, edit) in edits {
