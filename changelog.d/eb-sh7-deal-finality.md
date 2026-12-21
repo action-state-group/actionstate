@@ -1,0 +1,5 @@
+### Added: the deal request path answers `standard_history/7`
+
+- `capsulectl-deal` derives and answers `standard_history/7` (spec/standard-history-v0.md §16, #2189): `deal standard-history card --derivation standard_history/7` and a signed reply to a `/7` request give `/6`'s card with each ruled dispute counted as provisional or final as of the card's time. A dispute's `finality` is read from the deal's x-deal-v1 records through the status value: the row's first final ruling held at the card's time, its `challenge_by`, and the challenges made to it. A challenge counts as made in time only when its time is known and at or before `challenge_by`; no x-deal-v1 record decides a challenge yet (#2441), so a challenge made in time keeps its ruling provisional.
+- A `/7` card is refused (`coverage_unsatisfiable`) over a deal sealed under status value version 1, which carries no challenge times; `/1` to `/6` are unchanged.
+- `deal/go` now requires the root module at the commit that adds `standardhistory.Finality` (962129bce).

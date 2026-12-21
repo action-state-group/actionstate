@@ -236,7 +236,19 @@ pub struct StatusRuling {
     pub time: StatusTime,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remedy_due: Option<String>,
+    /// The ruling's challenge_by and the times of the challenges made to it,
+    /// in the buyer's book then the seller's (SH §16.1). Times only. Version 2
+    /// and later.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub challenge_by: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub challenges: Vec<StatusTime>,
 }
+
+/// The status value's version. Version 2 adds each ruling's challenge_by and
+/// the times of its challenges (SH §16.1); a version 1 value carries neither,
+/// so a /7 card cannot be derived from it.
+pub const STATUS_VERSION: i64 = 2;
 
 /// A remedy's time.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -461,7 +473,7 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
     }
     let (ins, srcs) = row_inputs_with(&rb, &as_of)?;
     let mut v = StatusValue {
-        v: 1,
+        v: STATUS_VERSION,
         role: own.role.clone(),
         side: own.side.clone(),
         agreed_at,
@@ -581,6 +593,11 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
                 value: r.value.clone(),
                 time: time_of(src.rulings[i]),
                 remedy_due: r.remedy_due.clone(),
+                challenge_by: src.ruling_challenge_by[i].clone(),
+                challenges: src.ruling_challenges[i]
+                    .iter()
+                    .map(|c| time_of(*c))
+                    .collect(),
             });
         }
         for rf in src.remedies.iter().take(input.remedies.len()) {

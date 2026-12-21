@@ -330,6 +330,22 @@ before `challenge_by` refuses a ruling that carries it. Implementations accept a
 evidencebook#2006 on; until then `x-deal-v1.schema.json` and the checks refuse it, and no producer
 writes it.
 
+**The status value's challenge times (status value version 2).** A status value carries `v`, its
+version, now 2. Version 2 adds two members to each ruling of a row's `input.rulings`, for
+`standard_history/7` (spec/standard-history-v0.md section 16.1, evidencebook#2189): `challenge_by`
+(the ruling's, omitted when it states none) and `challenges`, a list of the times of the
+challenges made to that ruling, each a status time as the other records' (a string, `null` or
+`{"stamp": n}`), in the buyer's book then the seller's, each in book order, omitted when there is
+none. A challenge belongs to the ruling whose record digest it names (`dispute` kind `challenge`,
+`ruling`); the digest, the grounds and the challenger are not carried, times only (Steven's yes,
+relayed by Sherlock: buzz message 7f160654ae2361e0eab99dcabc743d1f361342c4d85d2301320347533812eae0).
+A status value of version 1 has neither member: it stays valid and is read as before, and a
+`standard_history/7` card is never derived from it (the host refuses, and does not guess a ruling
+final). A reader reads a challenge as made in time only when its time is known and is at or before
+the ruling's `challenge_by`; an untimed challenge, or one whose stamp has no time yet, never makes a
+ruling provisional. No x-deal-v1 record yet decides a challenge (evidencebook#2441), so a challenge
+made in time keeps its ruling provisional; the status value carries no decision time.
+
 **`ask`, `answer`.** `ask` holds `request` (the digest ref of the library's request document) and
 `to` (`counterparty` or `adjudicator`); `answer` holds `request`, `outcome` (`evidence`,
 `refusal` or `absence`) and `answer` (the digest ref of the library's answer document).

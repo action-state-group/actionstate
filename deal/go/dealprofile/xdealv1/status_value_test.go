@@ -62,7 +62,7 @@ func TestBuildStatusAppendixA(t *testing.T) {
 	_, b := appendixAStatus(t)
 	v, err := BuildStatus(b)
 	require.NoError(t, err)
-	assert.Equal(t, 1, v.V)
+	assert.Equal(t, StatusVersion, v.V)
 	assert.Equal(t, RoleBuyer, v.Role)
 	assert.Equal(t, SideOfferer, v.Side)
 	assert.True(t, v.CounterpartyLayer)

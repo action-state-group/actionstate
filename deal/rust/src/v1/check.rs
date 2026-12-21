@@ -263,6 +263,18 @@ fn check_doc(doc: &Value) -> Result<(), Error> {
     }
     stage_schema(doc)?;
     let r = decode_value(doc).map_err(|e| stage_err(STAGE_SCHEMA, e.to_string()))?;
+    // The port is frozen (evidencebook#782): its record check refuses a ruling
+    // that carries `challenge_by` (evidencebook#2006), as it did when the body
+    // type had no such member. The body type has it now only so that the
+    // status builder reads and writes a ruling's challenge deadline (status
+    // value version 2, evidencebook#2189).
+    if matches!(&r.body, Body::Ruling(b) if !b.challenge_by.is_empty()) {
+        return Err(stage_err(
+            STAGE_SCHEMA,
+            "unknown field `challenge_by`: the Rust port does not read it from a ruling record"
+                .into(),
+        ));
+    }
     check_record(&r)
 }
 

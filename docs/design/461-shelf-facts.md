@@ -82,6 +82,9 @@ once, the marker itself (section 4).
     to it; it does not interpret it. The deal profile's status (step 5) holds, for each row, the
     input of the row status function (#466), plus the deal members section 4.3 of the target
     lists: inputs, never a computed status, so a quiet book gets no new fact when a date passes.
+    Version 2 of the status value (evidencebook#2189) adds, to each ruling of a row's input, its
+    `challenge_by` and the times of the challenges made to it (times only), which a
+    `standard_history/7` card reads; deal/go/dealprofile/x-deal-v1/PROFILE.md states them.
     The row status function takes as given which rulings are the named adjudicator's and whether
     two conflicting final rulings are held; the deal profile derives both, from the agreement and
     the case books it holds, before it builds the status.

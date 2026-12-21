@@ -14203,7 +14203,7 @@
         "checkpoint_sha256": "83fede95850319e511842e06704447de10ce6f67d3a52c5e59a2d67a7c4e1aa3",
         "prev_fact_size": 0,
         "link_commitment": "c900ac2fad2b047fa45c3ac4ddf471dcf7c317b1e84fae6023f678a7a6186fbe",
-        "status_commitment": "a5722254d78a9ce632054e53a3f1a1082df62e7742b13b81e0f2dc2d7f907119"
+        "status_commitment": "c84313ac21eb433635ba5edcb5bd3693d5428c8b36cb43d7fcb113e2c4bd22f2"
        },
        "link": {
         "salt": "ab7ce16477ec4acfac59e4df6c47b5861f144eae544937dcd4cc9e2b2f7cbeb9",
@@ -14370,7 +14370,7 @@
           "same_offer_and_rows": true,
           "side": "offerer"
          },
-         "v": 1,
+         "v": 2,
          "value_band": {
           "currency": "USD",
           "decade": 1
@@ -15626,7 +15626,7 @@
         "checkpoint_sha256": "a2b903f16f6136fc6cc8eb8d0b8587c60be6483fbdbf308fb4d405e6176a3a12",
         "prev_fact_size": 1,
         "link_commitment": "7a6ec11675251abee59675d03506ca650903f7462a8453235454134be61eefcc",
-        "status_commitment": "3fcf7df827b04fe848b46d5eef914683451ff1935092c68cadf93c7f6e824fdc"
+        "status_commitment": "940c1743486f01cf46241411542cb7f5d836575253484a82e7d41c76b75b4d54"
        },
        "link": {
         "salt": "979c0b3b3913f3b970a8b82cc3105bc641fadad4147646b3d3f88b0781bc6d6d",
@@ -15772,7 +15772,7 @@
           "same_offer_and_rows": null,
           "side": "acceptor"
          },
-         "v": 1,
+         "v": 2,
          "value_band": {
           "currency": "USD",
           "decade": 1
@@ -16210,7 +16210,7 @@
         "checkpoint_sha256": "9ab7cdf1c6c828ba389952fdda4d44a2e68169f3cba97a69339c645c8692dc2b",
         "prev_fact_size": 1,
         "link_commitment": "7a6ec11675251abee59675d03506ca650903f7462a8453235454134be61eefcc",
-        "status_commitment": "de812b01d9a2fd5f38c7ddbf0ba09873be0d9b19661171c25ae10261e8fb9cfd"
+        "status_commitment": "dcc06deea952727f6403e6223a6763c709849deb26f7af659e53c97224156b84"
        },
        "link": {
         "salt": "979c0b3b3913f3b970a8b82cc3105bc641fadad4147646b3d3f88b0781bc6d6d",
@@ -16348,7 +16348,7 @@
           "same_offer_and_rows": null,
           "side": "acceptor"
          },
-         "v": 1,
+         "v": 2,
          "value_band": {
           "currency": "USD",
           "decade": 1
