@@ -107,6 +107,10 @@ export const MAX_DIFFERING = 0;
 const NOW = new Date("2026-11-27T12:00:00Z");
 const ZONE = "America/Chicago";
 const VIEW_HEIGHT = 900;
+/** The pages whose first screen is a golden, and its widths and schemes (#2434). */
+const FIRST_SCREEN = ["report-airline-week-case-set"] as const;
+const FIRST_SCREEN_WIDTHS = [393, 1280] as const;
+const FIRST_SCREEN_SCHEMES = ["light", "dark"] as const;
 
 /**
  * One case's ceiling (helpers/stall-guard.ts, capsule-viewer#1118). A case
@@ -474,6 +478,15 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           p.schemes.map((s) => `${name(p.id, w, s)}.png`),
         ),
       )
+      .concat(
+        FIRST_SCREEN.flatMap((id) =>
+          FIRST_SCREEN_WIDTHS.flatMap((w) =>
+            FIRST_SCREEN_SCHEMES.map(
+              (s) => `${name(`first-screen-${id}`, w, s)}.png`,
+            ),
+          ),
+        ),
+      )
       .sort();
     if (UPDATE) return;
     expect(readdirSync(GOLDENS).sort()).toEqual(want);
@@ -498,6 +511,54 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
             }
           },
         );
+
+  // The Outcomes report's first screen (#2434): the evidence-status line is on it at 393 and 1280 px,
+  // and the viewport (not the full page) is the golden, so the bar is a real check, not the top of a tall image.
+  for (const id of FIRST_SCREEN) {
+    const page = pages.find((p) => p.id === id)!;
+    for (const width of FIRST_SCREEN_WIDTHS)
+      for (const scheme of FIRST_SCREEN_SCHEMES)
+        drive(
+          `${id} at ${width} px, ${scheme}, shows the evidence-status line on its first screen`,
+          async () => {
+            const tab = await open(page, width, scheme);
+            try {
+              await tab.evaluate(() => window.scrollTo(0, 0));
+              const bar = await tab.evaluate(() => {
+                const el =
+                  document.querySelector<HTMLElement>(".cv-status-line");
+                if (el === null) return null;
+                const r = el.getBoundingClientRect();
+                return {
+                  top: r.top,
+                  bottom: r.bottom,
+                  height: window.innerHeight,
+                  text: el.textContent ?? "",
+                };
+              });
+              expect(
+                bar,
+                "the compact evidence-status line is drawn",
+              ).not.toBeNull();
+              expect(bar!.top).toBeGreaterThanOrEqual(0);
+              expect(
+                bar!.bottom,
+                "the line ends inside the first screen",
+              ).toBeLessThanOrEqual(bar!.height);
+              expect(bar!.text).toContain("Outside witness");
+              guard.at("screenshot");
+              const image = await tab.screenshot({
+                animations: "disabled",
+                caret: "hide",
+              });
+              guard.at("compare");
+              check(name(`first-screen-${id}`, width, scheme), image);
+            } finally {
+              await closeContext(tab.context());
+            }
+          },
+        );
+  }
 
   describe("the comparison fails on a real change", () => {
     const KEY = name("receipt-deal", 393, "light");
