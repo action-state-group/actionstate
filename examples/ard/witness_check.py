@@ -79,7 +79,7 @@ def classify(tick: dict, version: str = "") -> Result | None:
         if p.get("reason") == "witness_error" and (p.get("permanent") is True or status == 409 or not known):
             if not known:  # a capsulectl-deal older than v0.1.15, or a status that is no number: it cannot say what the witness answered
                 return Result(False, f"{WITNESS_NAME} did not complete a test stamp, and this capsulectl-deal does not say "
-                              "what the witness answered (it predates v0.1.15)." + (f" ({version})" if version else ""))
+                              "what the witness answered (v0.1.15 and later do)." + (f" ({version})" if version else ""))
             if status == 0:
                 # Status 0 is no HTTP answer capsulectl could use: not reached, or a receipt that came back and failed
                 # its check (deal_cadence.go; evidencebook#2100: the public witness signs receipts under COSE alg -19,
