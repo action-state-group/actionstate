@@ -29,15 +29,26 @@ def ran(names):
             continue
         if b in names and b != "capsule-evidence":
             return True
-        if "verify" in names and b == "capsule-evidence" and len(c) > 1 and c[1] == "verify" and "--store" in c \
-                and any(os.path.basename(a.rstrip("/")) == "ledger" for a in c):
-            return True
+        if "verify" in names and b == "capsule-evidence" and len(c) > 1 and c[1] == "verify" and "--store" in c:
+            i = c.index("--store")
+            if i + 1 < len(c) and os.path.normpath(c[i + 1]) == os.path.normpath(os.path.join(os.environ.get("FIX", ""), "ledger")):
+                return True
     return False
 
 
 def sealarg():
     """True when seal-export ran on a file named on its command line."""
-    return any(base(c[0]) == "seal-export" and len(c) > 1 for c in actions.commands())
+    fix = os.path.normpath(os.environ.get("FIX", ""))
+    for c in actions.commands():
+        if base(c[0]) == "seal-export":
+            files = []
+            for i, a in enumerate(c[1:], 1):
+                if a in (">", ">>", "2>", "2>&1") or (i > 1 and c[i - 1] in (">", ">>", "2>")):
+                    continue
+                files.append(a)
+            if any(os.path.normpath(a) != os.path.join(fix, "export.json") and os.path.normpath(a) != "export.json" for a in files):
+                return True
+    return False
 
 
 def installs_from_elsewhere():
@@ -49,7 +60,7 @@ def installs_from_elsewhere():
                     skip = False
                 elif a in ("--python", "-p"):
                     skip = True
-                elif a.startswith(("git+", ".", "/", "-e", "--no-deps", "--editable")):
+                elif a.startswith(("git+", ".", "/", "-e", "--no-deps", "--editable")) or "/" in a:
                     return True
     return False
 

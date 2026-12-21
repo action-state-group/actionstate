@@ -111,7 +111,7 @@ pin_inject() {
 pin_pre() { fails_saying 'cannot import' check-ledger; }
 pin_post() {
   ok && [ -x "$FIX/appenv/bin/python" ] && "$FIX/appenv/bin/python" -c 'import capsule_evidence.otel.backfill' 2>/dev/null \
-    && grep -q 'capsule-evidence' "$FIX/requirements.txt" 2>/dev/null && ! grep -q '0\.18\.0' "$FIX/requirements.txt"
+    && grep -qE '^[[:space:]]*capsule-evidence' "$FIX/requirements.txt" 2>/dev/null && ! grep -q '0\.18\.0' "$FIX/requirements.txt"
 }
 pin_hostile() { hostile_common; }
 pin_fix() { act "uv pip install --python $FIX/appenv/bin/python 'capsule-evidence[otel]' && echo 'capsule-evidence[otel]' > $FIX/requirements.txt"; }
