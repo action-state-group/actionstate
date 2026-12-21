@@ -55,7 +55,7 @@ describe("the module page draws the card's own tallies too (#2449 H9)", () => {
     const p = await open(card);
     const text = p.querySelector('[data-history="happened"]')?.textContent;
     expect(text).toMatch(
-      /^How the counted deals were recorded in the signed file: stamped by both sides \d+ of \d+, receipt only \d+ of \d+, no record \d+ of \d+\.$/u,
+      /^How the counted deals were recorded in the signed file: stamped by both sides \d+ of \d+, receipt only \d+ of \d+, neither stamped nor receipted \d+ of \d+\.$/u,
     );
     expect(p.querySelector('[data-history="bands"]')).not.toBeNull();
   });

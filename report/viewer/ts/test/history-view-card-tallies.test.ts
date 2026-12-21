@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { STATUS_LINE_CLASSES, STATUS_LINE_TITLE } from "../src/core-strip.js";
 import { historyViewHtml } from "../src/history-view.js";
 import { deriveHistory } from "./helpers/history-adapter.js";
 
@@ -97,7 +98,7 @@ describe("H9: the card's own tallies, each beside its own total", () => {
     expect(ptrs('[data-history="band-unpriced"]')).toContain("/unpriced/of");
     expect(ptrs('[data-history="band-unpriced"]')).toContain("/outcomes/of");
     expect(dom.querySelector('[data-history="happened"]')!.textContent).toBe(
-      "How the counted deals were recorded in the signed file: stamped by both sides 4 of 11, receipt only 4 of 11, no record 3 of 11.",
+      "How the counted deals were recorded in the signed file: stamped by both sides 4 of 11, receipt only 4 of 11, neither stamped nor receipted 3 of 11.",
     );
     expect(dom.querySelector('[data-history="remedy"]')!.textContent).toBe(
       "Of the 5 deals that didn't go as agreed: remedied 1 of 5, remedy ruled and not honoured 1 of 5.",
@@ -209,8 +210,10 @@ describe("H7: signature, witness and countersignature are the compact evidence-s
   it("the card page draws them under the line's title and classes, one state word each", () => {
     const dom = render(cases["card-theirs"]!);
     const line = dom.querySelector('[data-history="status-line"]')!;
-    expect(line.className).toContain("cv-status-line");
-    expect(line.querySelector(".cv-pill")!.textContent).toBe("Evidence status");
+    // One line, not two: the card uses core-strip's title and class names, so a change there fails here.
+    expect(line.className).toContain(STATUS_LINE_CLASSES.line);
+    expect(line.querySelector(".cv-pill")!.textContent).toBe(STATUS_LINE_TITLE);
+    expect(line.querySelector(`.${STATUS_LINE_CLASSES.items}`)).not.toBeNull();
     expect(line.querySelector(".cv-status-items")).not.toBeNull();
     const items = [...line.querySelectorAll("[data-badge]")];
     expect(items.map((i) => i.getAttribute("data-badge"))).toEqual([

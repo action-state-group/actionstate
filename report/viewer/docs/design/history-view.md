@@ -741,7 +741,7 @@ holder's own book does not carry.
 
   **The card's own tallies (#2449 H9).** Under the disputes line the card page draws
   what the signed file already counts: how the counted deals were recorded
-  (`happened`: stamped by both sides, receipt only, no record, each of the
+  (`happened`: stamped by both sides, receipt only, neither stamped nor receipted, each of the
   counted deals); the remedies on the deals that did not go as agreed
   (`remedied` and `not_honoured`, each of the `did_not_hold` count, SH 11.8);
   and the value bands, one row per currency and tenfold range (a decade's
