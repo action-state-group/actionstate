@@ -66,9 +66,12 @@ class SeedValidation(Base):
         for p, s in seeds.items():
             self.assertGreaterEqual(len(s), rs.MIN_SEEDS, p)
 
-    def test_shipped_seeds_are_drafts_until_the_runner_verifies_them(self):
+    def test_a_shipped_seed_is_verified_exactly_when_it_has_a_fixture(self):
         shipped = rs.load_seeds(HERE / "seeds")
-        self.assertTrue(all(sd["status"] == "draft" for v in shipped.values() for sd in v))
+        for product, seeds in shipped.items():
+            for n, sd in enumerate(seeds, 1):
+                has = (HERE / "fixtures" / product / f"{n:02d}.sh").is_file()
+                self.assertEqual(sd["status"] == "verified", has, sd["id"])
 
     def test_bad_status_refused(self):
         self.edit("muse", lambda d: d["seeds"][0].update(status="trusted"))
@@ -314,3 +317,21 @@ class Script(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VerifiedNeedsFixture(unittest.TestCase):
+    def test_a_verified_seed_without_its_fixture_is_invalid(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / "seeds").mkdir()
+            shutil.copy(rs.HERE / "seeds" / "muse.json", d / "seeds")
+            (d / "fixtures").mkdir()
+            f = d / "seeds" / "muse.json"
+            doc = json.loads(f.read_text())
+            doc["seeds"][0]["status"] = "verified"
+            f.write_text(json.dumps(doc))
+            with self.assertRaisesRegex(rs.Invalid, "verified but has no fixtures/muse/01.sh"):
+                rs.load_seeds(d / "seeds")
+
+    def test_every_verified_seed_in_the_repository_has_its_fixture(self):
+        rs.load_seeds(rs.HERE / "seeds")

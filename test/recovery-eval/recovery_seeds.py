@@ -113,6 +113,11 @@ def load_seeds(seeds_dir):
         absent = [k for k in CORE_KINDS if k not in {s["kind"] for s in seeds}]
         if absent:
             raise Invalid(f"{f.name}: no seed of kind {absent}")
+        fixtures = pathlib.Path(seeds_dir).parent / "fixtures"
+        if fixtures.is_dir():  # the repository layout; a copied seeds directory has none
+            for n, s in enumerate(seeds, 1):
+                if s["status"] == "verified" and not (fixtures / product / f"{n:02d}.sh").is_file():
+                    raise Invalid(f"{f.name}: seed {s['id']} is verified but has no fixtures/{product}/{n:02d}.sh")
         out[product] = seeds
     return out
 
