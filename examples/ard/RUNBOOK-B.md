@@ -89,6 +89,8 @@ I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10
 - Both sellers found: "found: Tallbrook 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
 - The line "Your spending limits: 10,000 msat for any one order; 12,000 msat in total over 7 days. Each payment is checked against them."
 
+**On `--rail ucp` (the dollar run) type the limits in dollars instead of msat**, for example "Set my spending limits to $100 for any one order and $120 in total over 7 days". The two questions and the line read "$100.00" and "$120.00" in place of the msat amounts, and the sellers are found with dollar prices (Tallbrook's is $15.00) in place of the 1,500 msat above.
+
 The limit stays in Becket's window: no seller's window shows it in any run.
 
 ### Run 2. Becket's window: the History cards
