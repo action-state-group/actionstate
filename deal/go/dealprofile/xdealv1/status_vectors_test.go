@@ -108,7 +108,9 @@ func TestStatusVectors(t *testing.T) {
 			nb := *rb
 			nb.ChallengeBy = []string{"2026-11-20T10:00:00Z", "2026-11-28T10:00:00Z"}[len(rulingIDs)%2]
 			chal.CaseBook[i].Record.Body = &nb
-			rulingIDs = append(rulingIDs, r.RecordID)
+			rd, err := Digest(chal.CaseBook[i].Record)
+			require.NoError(t, err)
+			rulingIDs = append(rulingIDs, rd)
 		}
 	}
 	require.Len(t, rulingIDs, 2)

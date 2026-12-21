@@ -341,7 +341,9 @@ none. A challenge belongs to the ruling whose record digest it names (`dispute` 
 relayed by Sherlock: buzz message 7f160654ae2361e0eab99dcabc743d1f361342c4d85d2301320347533812eae0).
 A status value of version 1 has neither member: it stays valid and is read as before, and a
 `standard_history/7` card is never derived from it (the host refuses, and does not guess a ruling
-final). A reader reads a challenge as made in time only when its time is known and is at or before
+final). A reader refuses a status value of a version it does not know (not 1 or 2), never reading it as
+one it is not. A challenge is matched to its ruling by the ruling record's digest (the digest the
+challenge's `ruling` names), not by the ruling's record id in a book. A reader reads a challenge as made in time only when its time is known and is at or before
 the ruling's `challenge_by`; an untimed challenge, or one whose stamp has no time yet, never makes a
 ruling provisional. No x-deal-v1 record yet decides a challenge (evidencebook#2441), so a challenge
 made in time keeps its ruling provisional; the status value carries no decision time.

@@ -3,8 +3,11 @@
 package deal
 
 import (
+	"encoding/json"
+	"os"
 	"testing"
 
+	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/evidencebook/standardhistory"
 	"github.com/stretchr/testify/assert"
@@ -163,4 +166,57 @@ func TestTheV7CardRefusesAVersionOneStatusValue(t *testing.T) {
 func TestTheV7CardRefusesAMalformedChallengeBy(t *testing.T) {
 	_, _, err := rowsAndDisputes(f7Deal(f7Final("soon")), "2026-11-25T00:00:00Z", nil, true, true)
 	require.Error(t, err)
+}
+
+// A status value of a version this reader does not know is refused for every
+// card, never read as one it is not.
+func TestAStatusValueOfAnUnknownVersionIsRefused(t *testing.T) {
+	v := f7Deal(f7Final(f7By))
+	for _, derivation := range []string{standardhistory.Derivation3, standardhistory.Derivation6, standardhistory.Derivation7} {
+		v.V = 3
+		_, _, err := (&dealSession{}).dealEntry3(t.Context(), "book", v, "2026-11-25T00:00:00Z", derivation)
+		require.ErrorIs(t, err, evidencebook.ErrCorrupt, derivation)
+		assert.Contains(t, err.Error(), "version 3", derivation)
+	}
+}
+
+// A status value sealed before version 2 (the shared vector of a deal with
+// rulings, written with v 1 and no challenge members) reads, and /6 derives
+// its disputes as before: version 2 changes nothing a /1 to /6 card reads.
+func TestAVersionOneStatusValueStillGivesItsV6Disputes(t *testing.T) {
+	raw, err := os.ReadFile("../../../../testdata/deal-v1/status/vectors.json")
+	require.NoError(t, err)
+	var vectors struct {
+		Cases []struct {
+			Name   string          `json:"name"`
+			At     string          `json:"at"`
+			Status json.RawMessage `json:"status"`
+		} `json:"cases"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &vectors))
+	for _, c := range vectors.Cases {
+		if c.Name != "appendix-a" {
+			continue
+		}
+		var v2 xdealv1.StatusValue
+		require.NoError(t, json.Unmarshal(c.Status, &v2))
+		// The same value as a version 1 writer sealed it: v 1, and no ruling
+		// carries a challenge member.
+		v1 := v2
+		v1.V = 1
+		for i := range v1.Rows {
+			rulings := append([]xdealv1.StatusRuling(nil), v1.Rows[i].Input.Rulings...)
+			for j := range rulings {
+				rulings[j].ChallengeBy, rulings[j].Challenges = "", nil
+			}
+			v1.Rows[i].Input.Rulings = rulings
+		}
+		_, got, err := rowsAndDisputes(v1, c.At, nil, true, false)
+		require.NoError(t, err)
+		_, want, err := rowsAndDisputes(v2, c.At, nil, true, false)
+		require.NoError(t, err)
+		assert.Equal(t, want, got, "/6 reads the same disputes from either version")
+		return
+	}
+	t.Fatal("the appendix-a status vector is missing")
 }

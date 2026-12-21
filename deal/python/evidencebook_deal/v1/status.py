@@ -335,7 +335,7 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
             rul.append(ru)
             src.rulings.append((_CASE, k))
             src.ruling_challenge_by.append(rb.get("challenge_by") or "")
-            src.ruling_challenges.append(_challenges_to(r.record_id, books, book_of))
+            src.ruling_challenges.append(_challenges_to(_record_digest(r.record), books, book_of))
             if rb["final"] and effective is None and not conflicting:
                 effective = rb
         remedies: list[dict] = []

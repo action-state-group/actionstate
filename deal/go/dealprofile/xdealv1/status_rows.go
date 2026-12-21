@@ -177,8 +177,13 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			}
 			in.Rulings = append(in.Rulings, ru)
 			src.rulings = append(src.rulings, recRef{bookCase, rulingAt[k]})
+			// A challenge names its ruling by the record's digest (SH §16.1).
+			rd, err := Digest(r.Record)
+			if err != nil {
+				return nil, nil, fmt.Errorf("xdealv1: row inputs: the ruling's digest: %w", err)
+			}
 			src.rulingChallengeBy = append(src.rulingChallengeBy, rb.ChallengeBy)
-			src.rulingChallenges = append(src.rulingChallenges, challengesTo(r.RecordID, books, bookOf))
+			src.rulingChallenges = append(src.rulingChallenges, challengesTo(rd, books, bookOf))
 			if rb.Final && effective == nil && !in.ConflictingFinalRulings {
 				effective = rb
 			}

@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::check::record_digest;
 use super::names::*;
 use super::record::{Body, Record};
 use super::types::*;
@@ -304,7 +305,7 @@ pub(crate) fn row_inputs_with(
             });
             src.ruling_challenge_by.push(rb.challenge_by.clone());
             src.ruling_challenges
-                .push(challenges_to(&r.record_id, &book));
+                .push(challenges_to(&record_digest(&r.record)?, &book));
             if rb.r#final && effective.is_none() && !input.conflicting_final_rulings {
                 effective = Some(rb);
             }

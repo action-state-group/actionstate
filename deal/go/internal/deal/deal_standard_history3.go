@@ -234,6 +234,9 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 		}
 		return nil
 	}
+	if !xdealv1.StatusVersionKnown(v.V) {
+		return standardhistory.Deal{}, false, fmt.Errorf("%w: book %s: a status value of version %d, which this reader does not know", evidencebook.ErrCorrupt, bookID, v.V)
+	}
 	seven := derivation == standardhistory.Derivation7
 	if seven && v.V < xdealv1.StatusVersion {
 		// A /7 card reads each ruling's challenge_by and challenge times, which

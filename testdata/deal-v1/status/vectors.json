@@ -1438,7 +1438,7 @@
                 "ruling": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
-                  "digest": "2e76b582de3c889391ea4b977e075144494661563e21805c8b618e626e6abc44"
+                  "digest": "03bfd300e5e29ba8ba83f49e3de56696ab2d36dc23e9aefce0eaca6abb2c2750"
                 },
                 "grounds_commitment": "grounds"
               }
@@ -1461,7 +1461,7 @@
                 "ruling": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
-                  "digest": "2e76b582de3c889391ea4b977e075144494661563e21805c8b618e626e6abc44"
+                  "digest": "03bfd300e5e29ba8ba83f49e3de56696ab2d36dc23e9aefce0eaca6abb2c2750"
                 },
                 "grounds_commitment": "grounds"
               }
@@ -1761,7 +1761,7 @@
                 "ruling": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
-                  "digest": "7919aaf522ae434a4d5263c220066d34d318b112e3c83145a1bd7284feb2b106"
+                  "digest": "3058bfbfbb527358915fbef3080a0a2d8da72401ad48ec162f3b9cdb51472a24"
                 },
                 "grounds_commitment": "grounds"
               }

@@ -111,6 +111,11 @@ type StatusBooks struct {
 // carries neither, so a /7 card cannot be derived from it.
 const StatusVersion = 2
 
+// StatusVersionKnown says whether a reader knows a status value's version: 1,
+// and StatusVersion. A value of any other version is refused, never read as
+// one it is not.
+func StatusVersionKnown(v int) bool { return v == 1 || v == StatusVersion }
+
 // StatusValue is the v1 deal book's status value (design §8.1).
 type StatusValue struct {
 	V                     int             `json:"v"`
