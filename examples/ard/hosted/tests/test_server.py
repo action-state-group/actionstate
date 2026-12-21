@@ -194,3 +194,18 @@ def test_the_first_card_read_stamps_on_a_host_that_has_only_just_started(monkeyp
     h.last_card = h.last_stamp = float("-inf")  # what HostedAgent.__init__ sets
     h.round()
     assert stamps == [True]
+
+
+@pytest.mark.parametrize("status", [409, None, "409"])
+def test_a_witness_row_with_a_409_or_no_number_status_refuses_the_request(status):
+    h = object.__new__(server.HostedAgent)
+    h.seller, h.refused = "alder", False
+    h._watched("tick", lambda: {"pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": status, "text": "x"}]})()
+    assert h.refused is True
+
+
+def test_a_witness_row_with_another_status_does_not_refuse_the_request():
+    h = object.__new__(server.HostedAgent)
+    h.seller, h.refused = "alder", False
+    h._watched("tick", lambda: {"pending": [{"reason": "witness_error", "http_status": 502, "text": "x"}]})()
+    assert h.refused is False

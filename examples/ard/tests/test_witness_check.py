@@ -360,3 +360,20 @@ def test_main_says_one_line(witness_on, monkeypatch, capsys, tmp_path):
     err = capsys.readouterr().err.splitlines()
     assert err[0] == "Action State's witness took no test stamp."
     assert err[1].startswith(f"The details are in {tmp_path}") and err[1].endswith(".log.")
+
+
+@pytest.mark.parametrize("status", [None, "409", True, "HTTP 409\nx"])
+def test_a_status_that_is_no_number_is_read_as_one_the_tool_cannot_tell(status):
+    row = {"checkpoint": 7, "reason": "witness_error", "http_status": status, "text": "not delivered"}
+    r = wc.classify({"delivered": [3], "pending": [row]})
+    assert not r.ok and "does not say what the witness answered" in r.line and "\n" not in r.line
+
+
+def test_a_permanent_that_is_not_true_does_not_fail_a_row_on_its_own():
+    row = {"checkpoint": 7, "reason": "witness_error", "http_status": 502, "permanent": "false", "text": "not delivered"}
+    assert wc.classify({"delivered": [], "pending": [row]}) is None
+
+
+def test_a_later_row_of_the_same_reason_does_not_hide_an_earlier_status():
+    tick = {"pending": [{"reason": "witness_error", "http_status": 502}, {"reason": "witness_error", "http_status": 0}]}
+    assert "HTTP 502" in wc.last_reason(tick)
