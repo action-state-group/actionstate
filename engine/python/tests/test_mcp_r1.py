@@ -4,6 +4,7 @@
 ``reason`` and ``message`` are under ``detail``. The cause is fixed by the call site, never read from the text."""
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -38,6 +39,11 @@ def loaded(store):
     return store
 
 
+@pytest.mark.parametrize("since", ["not a date", "2026-02-30", ""])
+def test_a_bad_since_is_an_input_failure_not_a_raw_error(loaded, since):
+    assert_r1(tools.ledger_query(loaded, since=since), "input", "invalid_since")
+
+
 @pytest.mark.parametrize("until", ["not a date", "2026-02-30", "2026-13-01", ""])
 def test_a_bad_until_is_an_input_failure_not_a_raw_error(loaded, until):
     assert_r1(tools.ledger_query(loaded, until=until), "input", "invalid_until")
@@ -65,7 +71,7 @@ def test_a_rolling_fold_without_as_of_is_an_input_failure(loaded):
     assert_r1(result, "input", "as_of_required_not_wall_clock")
 
 
-@pytest.mark.parametrize("as_of", ["yesterday", "2026-02-30T00:00:00Z"])
+@pytest.mark.parametrize("as_of", ["yesterday", "2026-02-30T00:00:00Z", "2026-07-01", "2026-07-01T00:00:00"])
 def test_a_bad_as_of_is_an_input_failure_not_a_raw_error(loaded, as_of):
     assert_r1(tools.fold_get(loaded, CATALOG_DIR, fold="spend.weekly/3.0.0", key="x", as_of=as_of), "input", "invalid_as_of")
     assert_r1(tools.budget_remaining(loaded, CATALOG_DIR, {"money.transfer": 100}, agent="x", as_of=as_of), "input", "invalid_as_of")
@@ -92,3 +98,41 @@ def test_an_unknown_capsule_id_is_an_input_failure(loaded, tool):
 
 def test_every_cause_the_tools_use_is_in_the_helper_table():
     assert {"input", "other"} <= set(CAUSES)
+
+
+def test_a_fold_path_that_cannot_be_read_is_an_input_failure(loaded, tmp_path):
+    assert_r1(tools.fold_get(loaded, CATALOG_DIR, fold=str(tmp_path)), "input", "unreadable_fold")
+
+
+def test_a_malformed_fold_file_puts_one_line_in_error_and_the_whole_text_in_detail(loaded, tmp_path):
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("fold_id: [unclosed\n  - x: : :\n", encoding="utf-8")
+    result = tools.fold_get(loaded, CATALOG_DIR, fold=str(bad))
+    assert "\n" not in result["error"] and result["requirement"] == "input"
+
+
+@pytest.mark.parametrize("args", [{"since_days": 10**9}, {"timestamp": "not a time"}])
+def test_action_been_done_with_an_unusable_window_is_an_input_failure(loaded, args):
+    result = tools.action_been_done(loaded, verb="v", operator="o", developer="d", **args)
+    assert_r1(result, "input", "invalid_window")
+
+
+def test_a_budget_query_with_no_cap_does_not_need_a_valid_as_of(loaded):
+    result = tools.budget_remaining(loaded, CATALOG_DIR, {}, agent="x", action_class="no.such.class", as_of="yesterday")
+    assert result.get("cap_configured") is False
+
+
+def test_the_server_returns_the_r1_object_through_the_real_mcp_dispatch(tmp_path, monkeypatch):
+    """The same dispatch a real MCP host uses (as test_mcp_session.py): the registered tool adds nothing to the object."""
+    import capsule_engine.mcp.server as srv
+
+    monkeypatch.setenv("CAPSULE_STORE", str(tmp_path))
+    for name in ("_config", "_ledger", "_close_ledger", "_guard"):
+        monkeypatch.setattr(srv, name, None)
+    try:
+        result = asyncio.run(srv.mcp.call_tool("ledger_query", {"until": "not a date"}))
+        answer = json.loads(result[0][0].text)
+    finally:
+        if srv._close_ledger is not None:
+            srv._close_ledger()
+    assert_r1(answer, "input", "invalid_until")

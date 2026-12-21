@@ -60,7 +60,9 @@ _DEDUPE_WINDOW_DAYS = 30  # matches GuardEngine's own default (guards/engine.py)
 def _error(cause: str, reason: str, message: str) -> dict[str, Any]:
     """The R1 object for a failed tool call. ``cause`` (a key of ``evidencebook.failure.CAUSES``) is chosen by the
     call site, never from ``message``; the tool's own ``reason`` and ``message`` stay under ``detail``."""
-    return failure(cause, error=message, detail={"reason": reason, "message": message})
+    # ``error`` is one line (a YAML parse error spans several); the full text stays under ``detail``.
+    return failure(cause, error=message.strip().splitlines()[0] if message.strip() else reason,
+                   detail={"reason": reason, "message": message})
 
 
 def _fold_error(exc: FoldDefinitionError | FoldDeterminismError) -> dict[str, Any]:
@@ -76,9 +78,12 @@ def _bad_as_of(as_of: str | None) -> dict[str, Any] | None:
     if as_of is None:
         return None
     try:
-        _parse_timestamp(as_of)
+        parsed = _parse_timestamp(as_of)
     except ValueError:
-        return _error("input", "invalid_as_of", f"as_of is not an RFC 3339 time: {as_of!r}")
+        parsed = None
+    # An as_of with no offset cannot be compared with the ledger's aware timestamps (a TypeError inside the fold).
+    if parsed is None or parsed.tzinfo is None:
+        return _error("input", "invalid_as_of", f"as_of is not an RFC 3339 time with an offset or Z: {as_of!r}")
     return None
 
 
@@ -90,14 +95,14 @@ def _record_dict(record: HistoryRecord) -> dict[str, Any]:
     }
 
 
-def _until(value: str) -> datetime:
-    """``ledger_query``'s ``until`` as an instant: a date alone is midnight
+def _until(value: str, name: str = "until") -> datetime:
+    """``ledger_query``'s ``until`` or ``since`` as an instant: a date alone is midnight
     UTC and a time with no offset is UTC, as the ledger's scan read it."""
     if re.fullmatch(r"\d{4}-\d\d-\d\d", value.strip()):
         return datetime.fromisoformat(value.strip()).replace(tzinfo=timezone.utc)
     parsed = parse_instant(value)
     if parsed is None:
-        raise ValueError(f"until is not an RFC 3339 time or date: {value!r}")
+        raise ValueError(f"{name} is not an RFC 3339 time or date: {value!r}")
     return parsed
 
 
@@ -138,11 +143,15 @@ def ledger_query(
     honest total (a filtered view is never mistaken for the whole ledger) and
     the chain-gap count `capsule log`'s own footer reports."""
     bound = None
-    if until is not None:
+    for name, value in (("since", since), ("until", until)):
+        if value is None:
+            continue
         try:
-            bound = _until(until)
+            parsed = _until(value, name)
         except ValueError as exc:
-            return _error("input", "invalid_until", str(exc))
+            return _error("input", f"invalid_{name}", str(exc))
+        if name == "until":
+            bound = parsed
     total = ledger.size()
     records = ledger.find(Query(where={"developer": agent, "operator": counterparty, "action_type": action_type},
                                 since=since))
@@ -217,6 +226,8 @@ def fold_get(
             definition = entry.definition
     except FoldDefinitionError as exc:
         return _fold_error(exc)
+    except OSError as exc:  # a fold path the caller named that cannot be read (a directory, no permission)
+        return _error("input", "unreadable_fold", f"cannot read fold {fold!r}: {type(exc).__name__}")
 
     records = [r.capsule for r in ledger.find()]
     try:
@@ -251,8 +262,6 @@ def budget_remaining(
     ``cap_configured: false`` rather than a fabricated remaining amount --
     matching the caps check's own `n/a` result for an unconfigured class.
     """
-    if (bad := _bad_as_of(as_of)) is not None:
-        return bad
     cap_minor = cap_for(resolve_caps_minor(caps_minor), action_class)
     if cap_minor is None:
         return {
@@ -262,6 +271,8 @@ def budget_remaining(
             "reason": "no cap configured for this action class",
         }
 
+    if (bad := _bad_as_of(as_of)) is not None:
+        return bad
     entry = Catalog(catalog_dir).get(DEFAULT_CAPS_FOLD_ID)
     if entry is None:
         return _error("other", "not_found", f"caps fold {DEFAULT_CAPS_FOLD_ID!r} not found in catalog {catalog_dir}")
@@ -318,7 +329,10 @@ def action_been_done(
         equivalence_key=equivalence_key,
         timestamp=timestamp,
     )
-    since = _shift(action.resolved_timestamp(), days=since_days)
+    try:
+        since = _shift(action.resolved_timestamp(), days=since_days)
+    except (ValueError, OverflowError):
+        return _error("input", "invalid_window", "timestamp is not an RFC 3339 time, or since_days is out of range")
     outcome = check_dedupe(action, ledger, since=since)
     c = outcome.constraint
     return {
