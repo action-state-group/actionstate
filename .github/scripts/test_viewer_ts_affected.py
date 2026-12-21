@@ -152,3 +152,9 @@ def test_a_failing_vitest_listing_fails_the_plan():
             env=env,
         )
     assert done.returncode != 0
+
+
+def test_an_unsafe_name_selected_indirectly_runs_everything():
+    # An unchanged test whose name a shell word or a glob would change, selected by vitest.
+    for name in ["test/a b.test.ts", "test/[x].test.ts", "test/é.test.ts"]:
+        assert plan([a_source()], related=[name]) == ("full", 5, []), name

@@ -152,6 +152,13 @@ plan() {
     fi
   done
 
+  # Every selected name, however it got in, is one the workflow's shell and vitest take literally.
+  if grep -qvE '^test/[A-Za-z0-9._-]+\.test\.ts$' "$sel"; then
+    rm -f "$sel"; : > "$out"
+    echo "mode=full"; echo "shards=$shards_full"; echo "tests="
+    return
+  fi
+
   local total selected n
   total=$(cd "$root/$viewer/ts" && find test -maxdepth 1 -name '*.test.ts' | wc -l | tr -d ' ')
   selected=$(wc -l < "$sel" | tr -d ' ')
