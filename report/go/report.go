@@ -977,7 +977,12 @@ func exchangePayloadIDs(value map[string]interface{}, checked []aacbundle.Disclo
 		}
 		attestation, _ := payload["model_attestation"].(map[string]interface{})
 		compute, _ := attestation["compute_attestation"].(map[string]interface{})
-		if _, isExchange := compute[exchangeKind].(map[string]interface{}); !isExchange {
+		// The evaluator's classification (inference_deals.py _kind): a
+		// capsule that is also an observation or a settlement leg is that, not
+		// an exchange.
+		_, isObservation := compute["x-mesh-settlement-v1"].(map[string]interface{})
+		_, isLeg := payload["settlement"].(map[string]interface{})
+		if _, isExchange := compute[exchangeKind].(map[string]interface{}); !isExchange || isObservation || isLeg {
 			continue
 		}
 		if capsuleID, _ := payload["capsule_id"].(string); capsuleID != "" {

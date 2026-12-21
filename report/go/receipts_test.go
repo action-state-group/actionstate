@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"regexp"
 	"strings"
 	"testing"
@@ -747,6 +748,16 @@ func TestExchangePayloadIDsAreReadFromMatchedExchangeRecordsOnly(t *testing.T) {
 		"rec-x1": exchanges[0]["capsule_id"].(string),
 		"rec-x2": exchanges[1]["capsule_id"].(string),
 	}, got, "an observation's payload and an unmatched disclosure give no id")
+
+	// A capsule that carries the exchange mark and also the observation's or a
+	// leg's is that, as the evaluator classifies it (observation, then leg,
+	// then exchange).
+	asObservation := maps.Clone(exchanges[0])
+	asObservation["model_attestation"] = map[string]any{"compute_attestation": map[string]any{"x-mesh-poc-v1": map[string]any{}, "x-mesh-settlement-v1": map[string]any{}}}
+	asLeg := maps.Clone(exchanges[1])
+	asLeg["settlement"] = map[string]any{}
+	value, results = bundleOf([]string{"rec-o", "rec-l"}, []map[string]any{asObservation, asLeg}, []bool{true, true})
+	assert.Empty(t, exchangePayloadIDs(value, results))
 }
 
 func TestAReceiptKeyedByTheNodesCapsuleIDPairsWithTheDealOfTheRecordItsPayloadIs(t *testing.T) {

@@ -123,7 +123,9 @@
 # check on the page side, among them that each deal on the page has exactly one receipt state (carried,
 # held or not closed), refused before anything is written or sealed (evidencebook#2440); a receipt for a
 # deal outside the window is ignored. An entry is keyed by an exchange record's id or by the capsule id
-# of its payload (evidencebook#2439). report.sh itself reads nothing in it. A capsulectl whose `book report build --help`
+# of its payload (evidencebook#2439). report.sh itself reads nothing in it.
+# (Only the payload capsule id, the id a node serves a receipt by, is what the evaluator below names
+# a subject_bundle by; a file keyed by record ids pairs on the page without that digest check.) A capsulectl whose `book report build --help`
 # does not list --receipts is refused before anything is written to the book.
 # On the evaluator path the same FILE also goes to the evaluator, which names
 # each deal's receipt as its claims' `subject_bundle` (agent-action-capsule
