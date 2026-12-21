@@ -29,10 +29,11 @@ on:
 permissions:
   contents: read
 
-# A newer push cancels a pull request's run; main's and the nightly runs queue
-# instead, so a started run always finishes and reports.
+# A newer push cancels a pull request's run; a push to main keeps one run
+# waiting behind the running one and drops an older waiting run (the newest commit's run covers it);
+# the nightly gets a group of its own; a started run always finishes and reports.
 concurrency:
-  group: skills-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: skills-${{ github.event_name == 'pull_request' && github.ref || (github.event_name == 'push' && github.ref || github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

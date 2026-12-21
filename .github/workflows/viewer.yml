@@ -21,10 +21,11 @@ on:
 permissions:
   contents: read
 
-# A newer push cancels a pull request's older run; a run on main is never
-# cancelled or replaced, so each one finishes and reports.
+# A newer push cancels a pull request's older run; a push to main keeps one run
+# waiting behind the running one and drops an older waiting run (the newest commit's run covers it);
+# a started run on main is never cancelled and reports.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || (github.event_name == 'push' && github.ref || github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

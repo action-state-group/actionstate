@@ -103,8 +103,10 @@ on:
 permissions:
   contents: read
 
+# A push to main keeps one run waiting behind the running one and drops an older waiting run;
+# a started run is never cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref || github.run_id) }}
   cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
 
 jobs:
