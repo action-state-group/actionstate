@@ -977,13 +977,17 @@ func TestNotCarriedCasesDoNotHideTheCarriedOnes(t *testing.T) {
 		assert.True(t, notice.Cases[0].TextWithheld, "a not-carried case's text is not in the copy, whatever mode it states")
 		assert.False(t, notice.BackfillOnly)
 	})
-	t.Run("a page is not built over a case whose book is not in the copy", func(t *testing.T) {
+	t.Run("a page is built over a case whose book is not in the copy and states it", func(t *testing.T) {
 		f := newCaseFixture(t)
 		s := f.sealSet(threeCases[:2], CasePayloadsSelected, all, nil, nil)
 		bundle := f.resultBundleWithholding(caseResult(t, s.set, s.citedAll(), true), s.links(), s.bundles[threeCases[0].id])
-		_, err := Build(bundle, View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}})
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "1 of the case set's cases are not carried in this bundle")
+		page, err := Build(bundle, View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}})
+		require.NoError(t, err)
+		notice := caseSetNotice(*page.CaseSet)
+		assert.Equal(t, 1, notice.NotCarried)
+		assert.True(t, notice.Cases[0].NotCarried)
+		assert.False(t, notice.Cases[1].NotCarried)
+		assert.Contains(t, string(page.HTML), "The other case is not in this copy, so this page does not check its records", "the case-set banner states the uncarried case")
 	})
 	t.Run("a not-carried case still states a readable payloads mode", func(t *testing.T) {
 		f := newCaseFixture(t)

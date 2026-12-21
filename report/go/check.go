@@ -40,7 +40,7 @@ func coverageNotice(c evidencebook.ReportCoverage, witnessed bool) *emitter.Cove
 
 // caseSetNotice is a checked case set, for the viewer's banner.
 func caseSetNotice(c CaseSetCoverage) *emitter.CaseSetNotice {
-	out := &emitter.CaseSetNotice{BackfillOnly: c.BackfillOnly, SourceBackfillOnly: c.SourceBackfillOnly, Own: c.Own, Limit: c.Limit}
+	out := &emitter.CaseSetNotice{BackfillOnly: c.BackfillOnly, SourceBackfillOnly: c.SourceBackfillOnly, Own: c.Own, Limit: c.Limit, NotCarried: c.NotCarried}
 	if c.Selection == CaseSetSelectionPerson {
 		out.Selection = "person"
 	}
@@ -48,7 +48,7 @@ func caseSetNotice(c CaseSetCoverage) *emitter.CaseSetNotice {
 		out.PeriodFrom, out.PeriodTo = c.Period.From, c.Period.To
 	}
 	for _, line := range c.Cases {
-		out.Cases = append(out.Cases, emitter.CaseSetNoticeCase{Line: line.Line, TextWithheld: line.NotCarried || line.Payloads != CasePayloadsSelected})
+		out.Cases = append(out.Cases, emitter.CaseSetNoticeCase{Line: line.Line, TextWithheld: line.NotCarried || line.Payloads != CasePayloadsSelected, NotCarried: line.NotCarried})
 	}
 	return out
 }

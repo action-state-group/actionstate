@@ -33,8 +33,9 @@ import (
 // Result cites those in-book records, so its bundle stays an ordinary
 // one-book bundle whose every citation the page resolves. VerifyCaseSet
 // checks from that bundle alone that every listed case is carried whole at
-// the tree the set lists, under the holder's key, and cited, and names every
-// gap.
+// the tree the set lists, under the holder's key, or left out by its payload
+// commitment (not carried, which the page states), and that every case is
+// cited, and names every gap.
 
 // Record types and statement versions of a case set.
 const (
@@ -373,7 +374,8 @@ func resultEvidence(result []byte) (map[string]int, error) {
 // (resultplugin.CheckResult) is the caller's, run over its own records before this.
 // It checks that the Result cites exactly one
 // case_set, every case_bundle it cites is listed there, and every listed
-// case is cited; each listed case's bundle is checked by CheckCaseBundle
+// case is cited; each listed case's bundle, unless it is left out by its
+// payload commitment (not carried), is checked by CheckCaseBundle
 // under key; the set's identities and selection hold; and the Result's
 // coverage_report reads backfill-only exactly when the cases are. Every gap
 // is a finding; err is for input that cannot be read at all.
@@ -1041,12 +1043,6 @@ func checkCaseSetView(bundle []byte, view View, page *Page) error {
 	}
 	if len(coverage.Findings) > 0 {
 		return refusal("the report does not cover its case set, so no page was rendered: " + strings.Join(coverage.Findings, "; "))
-	}
-	if coverage.NotCarried > 0 {
-		// The page's case-set notice (capsule-viewer v0.41.0) says every case
-		// carries all its records; until it can state a case whose book is not
-		// in the copy, such a page is refused rather than mislabeled.
-		return refusal(fmt.Sprintf("%d of the case set's cases are not carried in this bundle, and the page cannot yet state a case whose book is not in the copy: check it with `report coverage`, or build the page from a bundle that carries every case", coverage.NotCarried))
 	}
 	page.CaseSet = &coverage
 	page.CaseDays = CaseDays(coverage)

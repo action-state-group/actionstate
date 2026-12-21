@@ -377,7 +377,7 @@ func reportCoverageCommand() *cobra.Command {
 		Long: "Checks the bundle `report derive --chain` wrote, under the holder's checkpoint key you obtained yourself (never one read from the bundle). Each gap is named (\"window 2026-03 has no answer\", \"chain breaks at 2026-04\"); a range with any finding is not covered, and the command exits non-zero. " +
 			"On a deal store's report, every deal placed in a window needs its own answer too (\"deal/… of window 2026-03 has no answer\"), and each covered deal is printed with its line: its answer covers its whole book, records after its window included. " +
 			"Without --witness-directory, the windows' continuity is as the holder signed it. Each answer proves its rows are in the holder's log; the rows' field values are the holder's word; no proof shows that no row was left out. " +
-			"On a report over case books (`case set seal`), every case of the set must be carried, every record at its listed tree, under the key, and cited; each case is printed with its line.",
+			"On a report over case books (`case set seal`), every case of the set must be cited and either carried (every record at its listed tree, under the key) or left out by its payload commitment, which is printed as not carried; each case is printed with its line.",
 		Args: cli.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			bundlePath, _ := c.Flags().GetString("bundle")
@@ -391,7 +391,7 @@ func reportCoverageCommand() *cobra.Command {
 				return err
 			}
 			// A report over case books (evidencebook#1210) is checked as a
-			// case set: every record of every case carried under the key, and cited.
+			// case set: every case cited, and each case's records carried under the key or the case left out by its payload commitment.
 			if set, e := caseSetView(raw, holderKey, directory, false, false); e != nil {
 				return e
 			} else if set != nil {
