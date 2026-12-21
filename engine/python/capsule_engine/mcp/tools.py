@@ -148,18 +148,16 @@ def ledger_query(
             continue
         try:
             parsed = _until(value, name)
+            parsed.astimezone(timezone.utc)  # the store's own UTC conversion of a bound, which can leave the calendar
         except ValueError as exc:
             return _error("input", f"invalid_{name}", str(exc))
+        except OverflowError:
+            return _error("input", f"invalid_{name}", f"{name} is out of range: {value!r}")
         if name == "until":
             bound = parsed
     total = ledger.size()
-    try:
-        records = ledger.find(Query(where={"developer": agent, "operator": counterparty, "action_type": action_type},
-                                    since=since))
-    except (OverflowError, ValueError):  # a since whose UTC instant is outside the calendar
-        if since is None:
-            raise
-        return _error("input", "invalid_since", f"since is out of range: {since!r}")
+    records = ledger.find(Query(where={"developer": agent, "operator": counterparty, "action_type": action_type},
+                                since=since))
     if bound is not None:
         records = [r for r in records if (at := parse_instant(r.capsule.get("timestamp"))) is not None and at <= bound]
     if verdict is not None:
@@ -220,7 +218,11 @@ def fold_get(
     """
     path = Path(fold)
     try:
-        if path.exists():
+        path_exists = path.exists()
+    except (OSError, ValueError):  # a name too long for the filesystem, a NUL byte: not a path, so a fold id
+        path_exists = False
+    try:
+        if path_exists:
             try:
                 definition = load_definition_file(path)
             except (OSError, UnicodeDecodeError) as exc:  # the caller's own path: a directory, no permission, not UTF-8

@@ -162,3 +162,29 @@ def test_an_unreadable_server_catalog_is_other_not_input(loaded, monkeypatch):
 def test_a_fold_that_does_not_read_as_of_still_takes_any_as_of(loaded):
     result = tools.fold_get(loaded, CATALOG_DIR, fold="actions.count_by_developer/1.0.0", key="procurement-agent@v1", as_of="2026-12-31")
     assert "error" not in result
+
+
+def test_a_fold_name_the_filesystem_rejects_is_a_fold_id_not_a_crash(loaded):
+    assert_r1(tools.fold_get(loaded, CATALOG_DIR, fold="q" * 300), "input", "not_found")
+    assert_r1(tools.fold_get(loaded, CATALOG_DIR, fold="a\x00b"), "input", "not_found")
+
+
+def test_a_backend_fault_under_a_valid_since_is_not_called_the_callers_input(loaded, monkeypatch):
+    def boom(*a, **k):
+        raise ValueError("stored record is not JSON")
+
+    monkeypatch.setattr(loaded, "find", boom)
+    with pytest.raises(ValueError, match="not JSON"):
+        tools.ledger_query(loaded, since="2026-12-30T00:00:00Z")
+
+
+@pytest.mark.parametrize("tool", ["fold_get", "budget_remaining"])
+def test_an_as_of_that_puts_the_window_start_before_year_1_is_an_input_failure(store, tool):
+    store.append({"capsule_id": "a" * 64, "operator": "x", "developer": "x", "timestamp": "2026-12-30T00:00:00Z",
+                  "asg_payload": {"amount_minor": 10}, "disposition": {"decision": "accept"}})
+    early = "0001-01-01T00:00:00Z"
+    if tool == "fold_get":
+        result = tools.fold_get(store, CATALOG_DIR, fold="spend.weekly/1.0.0", key="x", as_of=early)
+    else:
+        result = tools.budget_remaining(store, CATALOG_DIR, {"money.transfer": 100}, agent="x", as_of=early)
+    assert_r1(result, "input", "invalid_as_of")
