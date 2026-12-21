@@ -108,7 +108,10 @@ const NOW = new Date("2026-11-27T12:00:00Z");
 const ZONE = "America/Chicago";
 const VIEW_HEIGHT = 900;
 /** The pages whose first screen is a golden, and its widths and schemes (#2434). */
-const FIRST_SCREEN = ["report-airline-week-case-set"] as const;
+const FIRST_SCREEN = [
+  "report-airline-week-case-set",
+  "report-eu-week",
+] as const;
 const FIRST_SCREEN_WIDTHS = [393, 1280] as const;
 const FIRST_SCREEN_SCHEMES = ["light", "dark"] as const;
 
@@ -323,7 +326,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
         // The view the golden shows, picked as a reader does (capsule-viewer#801).
         await tab
           .locator(
-            `[data-viewset] > .vs-pick label:has(input[value="${page.view}"])`,
+            `[data-viewset] [data-view-pick] label:has(input[value="${page.view}"])`,
           )
           .click();
         await tab.evaluate(() => document.fonts.ready.then(() => true));

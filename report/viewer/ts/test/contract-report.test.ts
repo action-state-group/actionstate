@@ -352,6 +352,8 @@ it("every locked line is a default entry, and every default line that states wha
     "lines.verdict.not_evaluable.withheld",
     "lines.verdict.unsupported",
     "lines.why.undecided",
+    // The Conversations Status filter's label for the "could not decide" verdict word (#2421).
+    "viewset.status.notdecided",
   ]);
 });
 
@@ -2251,7 +2253,6 @@ it("a date not yet in force is never drawn without its conditions (D3)", async (
     `checked against ${total} requirements (${inForce} in force) under`,
   );
   document.body.append(root);
-  root.querySelector<HTMLInputElement>('input[value="obligation"]')!.click();
   expect(root.querySelector("[data-evaluations]")!.textContent).toContain(
     "rule checks sealed, including requirements not yet in force",
   );
@@ -2300,7 +2301,6 @@ it("a Result whose every requirement is not yet in force draws each as readiness
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
   document.body.append(root);
-  root.querySelector<HTMLInputElement>('input[value="obligation"]')!.click();
   const rows = [...root.querySelectorAll<HTMLElement>("tr.test")];
   expect(rows.length).toBeGreaterThan(0);
   for (const row of rows) expect(row.textContent).toContain("Not yet in force");

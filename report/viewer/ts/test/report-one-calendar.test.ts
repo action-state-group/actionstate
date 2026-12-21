@@ -78,7 +78,7 @@ describe("one calendar on a report page (#942)", () => {
   // week says the days are not recorded, never inferring a day.
   const showDay = (root: HTMLElement): HTMLElement => {
     const input = root.querySelector<HTMLInputElement>(
-      '[data-viewset] > .vs-pick input[value="day"]',
+      '[data-viewset] [data-view-pick] input[value="day"]',
     )!;
     input.checked = true;
     input.dispatchEvent(new Event("change"));

@@ -174,22 +174,20 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(
       root.querySelector('[data-charts-slot="day"] table.cv-cal'),
     ).not.toBeNull();
-    // The obligation cards are in By obligation, under the cards' heading,
-    // each with its requirement (capsule-viewer#801), never in All
-    // obligations.
+    // The obligation cards are a permanent block at the head of the page's
+    // Rules section, under the cards' heading (#2421); there is no By
+    // obligation view.
     expect(
       root.querySelector(
-        '[data-view-panel="obligation"] [data-section="obligation-cards"] > h2',
+        '[data-view-panel="all"] > div > [data-section="obligation-cards"] > h2',
       ),
     ).not.toBeNull();
     expect(
       root.querySelector(
-        '[data-view-panel="obligation"] article[data-obligation]',
+        '[data-section="obligation-cards"] article[data-obligation]',
       ),
     ).not.toBeNull();
-    expect(
-      root.querySelector('[data-view-panel="all"] article[data-obligation]'),
-    ).toBeNull();
+    expect(root.querySelector('[data-view-panel="obligation"]')).toBeNull();
     // One calendar, inside the slot: the core's own, moved, never a second.
     expect(root.querySelectorAll("table.cv-cal").length).toBe(1);
     expect(
@@ -380,14 +378,13 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(top).toContain("170 rule checks not yet in force");
   });
 
-  // capsule-viewer#801: the list sits at the head of By obligation, above
-  // the pick; the obligation keeps its row in All obligations and its pane
-  // in By obligation, which counts its sessions as could not decide.
-  it("in-force obligations no session decided are listed at the head of By obligation with their counts, never dropped", async () => {
+  // capsule-viewer#801, #2421: the list sits in the permanent obligation block at the head of the
+  // Rules section; the obligation keeps its row in All obligations.
+  it("in-force obligations no session decided are listed in the obligation block at the head of the Rules section with their counts, never dropped", async () => {
     const root = await week();
     const items = [
       ...root.querySelectorAll<HTMLElement>(
-        '[data-view-panel="obligation"] [data-undecided-obligations] li[data-obligation]',
+        '[data-view-panel="all"] [data-undecided-obligations] li[data-obligation]',
       ),
     ];
     expect(items.map((li) => li.dataset.obligation)).toContain("art4");
@@ -399,14 +396,11 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(
       root.querySelector('[data-view-panel="all"] tr[data-obligation="art4"]'),
     ).not.toBeNull();
-    const pane = root.querySelector<HTMLElement>(
-      '[data-view-panel="obligation"] [data-choice-pane="art4.eu_04"]',
-    )!;
-    expect(pane.querySelector("article[data-obligation]")).toBeNull();
-    const counts = pane.querySelector<HTMLElement>(".vs-counts")!;
-    expect(text(counts)).toMatch(/^Could not decide \d+$/u);
-    const href = counts.querySelector("a")!.getAttribute("href")!;
-    expect(root.querySelector(href), href).not.toBeNull();
+    // Each links to the obligation's row in the page.
+    for (const li of items)
+      expect(
+        root.querySelector(li.querySelector("a")!.getAttribute("href")!),
+      ).not.toBeNull();
   });
 
   it("two calendars over the same days: each marks only its own day tiles", async () => {
@@ -522,7 +516,7 @@ describe("the EU page on a single Result and on a case set built over it (#943)"
         expect(seen, block).toContain(block);
       expect(
         root.querySelector(
-          '[data-view-panel="obligation"] article[data-obligation]',
+          '[data-section="obligation-cards"] article[data-obligation]',
         ),
       ).not.toBeNull();
       // No chart was given: the slot is removed, never left empty.

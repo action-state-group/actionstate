@@ -1113,6 +1113,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "evidence.label.interpretation",
   "evidence.no-evidence.one",
   "evidence.no-evidence.other",
+  // Why a conversation count lists more records than conversations (#2416 E).
+  "evidence.extra.shared",
+  "evidence.extra.own",
   // The views (capsule-viewer#801): what a view says it does not sort by
   // states what the page was given, so none is a pack's to reword.
   "viewset.day.none",
@@ -1780,9 +1783,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "5ec67fb671225b982e3c58b1709905ab5257aed2433eadac1e41313a719e0522",
-  groups: "53709b9aaf1bee2b4a1cfa13ecf79729700ada4c892503005ab7dcc52d55e0d8",
-  generic: "c731e2e41b86d006ab372c8588613b915bcc650f0855ae482d35faf9283e9dd4",
+  lines: "02e3fb6a3fbbd5f4178dc47153279a0c5462d4a12d7b7821db8e09d706070c8a",
+  groups: "88609b2cf9d9c2cfd5135d763ac64b7106355e247dabf733d705f6af8cca72cc",
+  generic: "7a3fa405b5e7c3005389150474781e3a939a7eeac725036fc92361d43a7b6272",
 });
 
 export interface Words {

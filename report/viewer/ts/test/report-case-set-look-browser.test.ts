@@ -136,7 +136,9 @@ describe.skipIf(executablePath === undefined)(
     /** Shows a view by its switcher, as a reader does (capsule-viewer#801). */
     const showView = (page: Page, view: string): Promise<void> =>
       page
-        .locator(`[data-viewset] > .vs-pick label:has(input[value="${view}"])`)
+        .locator(
+          `[data-viewset] [data-view-pick] label:has(input[value="${view}"])`,
+        )
         .click();
 
     async function open(

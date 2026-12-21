@@ -205,7 +205,7 @@ it("an address names All's card: followed with another view shown, it shows All 
   const id = caseIds(source)[3]!;
   const root = await renderAt(source, "");
   const by = root.querySelector<HTMLInputElement>(
-    '[data-viewset] > .vs-pick input[value="obligation"]',
+    '[data-viewset] [data-view-pick] input[value="contact"]',
   )!;
   by.checked = true;
   by.dispatchEvent(new Event("change"));

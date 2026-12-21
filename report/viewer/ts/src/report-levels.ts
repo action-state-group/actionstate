@@ -189,6 +189,7 @@ export function openCasesIn(
           ?.closest<HTMLDetailsElement>("details[data-case-card]") ?? undefined;
     }
     if (card === undefined) continue;
+    showThroughStatus(card);
     if (!card.open) openToggle(card);
     cards.push(card);
   }
@@ -946,6 +947,8 @@ export function evidenceAction(
   what?: string,
   /** Marks the uncited count with where it comes from, when the caller can name that (the count has no claim to point at, #1597). */
   markUncited: (n: string) => string = (n) => n,
+  /** The count is of conversations: a list with more records than conversations says why (#2416 E). */
+  explainExtra = false,
 ): HTMLElement | undefined {
   if (counted.length === 0) return undefined;
   const claims = counted.filter((c): c is ResultClaim => c !== undefined);
@@ -1037,6 +1040,28 @@ export function evidenceAction(
     list.append(item);
   }
   body.append(list);
+  // One line for the extra record, read from how the counted claims cite the
+  // records (never assumed): a record cited by several of them is the shared
+  // one, else a claim that cites more than one record has its own.
+  if (explainExtra && cited.size + missing.size > counted.length) {
+    const cites = new Map<string, number>();
+    for (const claim of claims)
+      for (const ref of new Set(signedEvidence(claim).map((r) => r.digest)))
+        cites.set(ref, (cites.get(ref) ?? 0) + 1);
+    const shared = [...cites.values()].some((n) => n > 1);
+    const own = claims.some(
+      (c) => new Set(signedEvidence(c).map((r) => r.digest)).size > 1,
+    );
+    if (shared || own) {
+      const why = el(
+        "p",
+        "cv-ev-why",
+        w.t(shared ? "evidence.extra.shared" : "evidence.extra.own"),
+      );
+      why.dataset.evidenceExtra = shared ? "shared" : "own";
+      body.append(why);
+    }
+  }
   details.append(body);
   // Where script runs and a host loaded the component, each claim side by
   // side, drawn the first time the toggle opens; a static page has none.
@@ -1290,6 +1315,22 @@ export function revealCase(from: Node, caseId: string): void {
 }
 
 /**
+ * An element a Status filter hides (a conversation's card or a rule row in it,
+ * #2421) gives the filter back to All: a link or an address that names it must
+ * show it. The filter's own state is the radio, so choosing All is a click.
+ */
+export function showThroughStatus(target: Element): void {
+  const scope = target.closest<HTMLElement>("[data-viewset]");
+  const filter = scope?.dataset.statusFilter;
+  if (scope === null || scope === undefined || filter === undefined) return;
+  const held = target.closest<HTMLElement>("[data-case-status]");
+  if (held !== null && held.dataset.caseStatus !== filter)
+    scope
+      .querySelector<HTMLInputElement>('.vs-status input[value="all"]')
+      ?.click();
+}
+
+/**
  * Shows an element where it is: the view that holds it, when that view is
  * not the one shown (capsule-viewer#801), then every toggle that shows it,
  * each <details> around it and the toggle of each expandable row whose
@@ -1297,6 +1338,7 @@ export function revealCase(from: Node, caseId: string): void {
  */
 export function revealAround(target: Element): void {
   revealDepth(target);
+  showThroughStatus(target);
   // Every view or choice around it that is not shown, outermost first.
   const panes: HTMLElement[] = [];
   for (let at = target.parentElement; at !== null; at = at.parentElement)

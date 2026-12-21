@@ -6259,9 +6259,11 @@ function placeChartsInSlot(
     section.append(part);
   }
   charts.remove();
-  for (const [view, slot] of byView) {
-    const section = sections.get(view);
-    if (section === undefined) continue;
+  // A view the page does not offer (the Outcomes and EU pages have no By
+  // obligation view, #2421) has no slot: its charts go to the All slot, so a
+  // chart is never dropped for lack of a view.
+  for (const [view, section] of sections) {
+    const slot = byView.get(view) ?? byView.get("all")!;
     slot.append(section);
     placed(slot);
   }
@@ -8983,14 +8985,21 @@ async function drawVerifiedContext(
           ),
       });
     const days = readCaseDays(options.caseDays);
-    if (
-      outcomePage &&
+    const caseSetPage =
       isCaseSetWith(strip!.result, readCaseDays(options.caseDays)) &&
-      caseCount(strip!.result) > 0
-    ) {
+      caseCount(strip!.result) > 0;
+    // One day's cases need no by-day view, on the Outcomes and the EU report
+    // alike (#2416 F, #2421).
+    // The EU report with no day calendar keeps its By day choice: it says the
+    // days are not recorded (viewset.day.none).
+    if (
+      caseSetPage &&
+      (outcomePage || days !== undefined) &&
+      new Set(days?.values() ?? []).size <= 1
+    )
+      root.dataset.oneDay = "";
+    if (outcomePage && caseSetPage) {
       countsNode.prepend(caseSetNav(root));
-      // One day's cases need no by-day view (#2416 F).
-      if (new Set(days?.values() ?? []).size <= 1) root.dataset.oneDay = "";
       // The records footnote belongs to Evidence, not to the results card (#2416).
       const note = root.querySelector("[data-footnote=records]");
       const trust = root.querySelector("section.trust");

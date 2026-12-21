@@ -1000,7 +1000,9 @@ describe.skipIf(executablePath === undefined)(
 
     /** Shows a report page's view (capsule-viewer#801): the calendar is By day / week's. */
     const showView = (tab: Page, view: string): Promise<void> =>
-      tab.locator(`[data-viewset] > .vs-pick input[value="${view}"]`).check();
+      tab
+        .locator(`[data-viewset] [data-view-pick] input[value="${view}"]`)
+        .check();
 
     /** Opens a page at a width and scheme, offline, its module drawn and its scheme checked. */
     async function open(

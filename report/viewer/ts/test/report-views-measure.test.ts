@@ -151,7 +151,7 @@ function openAll(root: HTMLElement): void {
 /** Shows a view as a reader does: checks its radio (none on a page with no switcher). */
 function show(root: HTMLElement, view: string): boolean {
   const input = root.querySelector<HTMLInputElement>(
-    `[data-viewset] > .vs-pick input[value="${view}"]`,
+    `[data-viewset] [data-view-pick] input[value="${view}"]`,
   );
   if (input === null) return false;
   input.checked = true;

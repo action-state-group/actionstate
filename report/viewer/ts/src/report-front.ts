@@ -232,6 +232,8 @@ export interface Choice {
 export interface ChoiceGroup {
   readonly node: HTMLElement;
   readonly panes: ReadonlyMap<string, HTMLElement>;
+  /** With `keep` and script, the radio row, which the caller places where it belongs; else absent (the row is in `node`). */
+  readonly pick?: HTMLElement;
 }
 
 /** `name`, or `name-2`, `name-3`, ... : the first no element on the page holds yet. */
@@ -256,6 +258,11 @@ function pageName(name: string): string {
  * (`cv-views` for the views); `kind` marks each pane, as
  * `data-view-panel` for the views or `data-choice-pane` for a choice inside
  * a view; `afterBuild` runs on each pane built (the host's depth policy).
+ * `keep` names a choice whose pane is never hidden and never a toggle: the
+ * page's own body (#2421), which the other choices add to; choosing another
+ * choice marks it `data-list-hidden` instead (what the CSS hides is the
+ * conversation list), and the radio row is returned for the caller to place
+ * in the section it filters.
  */
 export function choiceGroup(
   name: string,
@@ -264,6 +271,7 @@ export function choiceGroup(
   noScript: boolean,
   kind: "view" | "choice",
   afterBuild: (pane: HTMLElement) => void = () => {},
+  keep?: string,
 ): ChoiceGroup {
   const group = el("div", kind === "view" ? "vs" : "vs-choice");
   group.dataset[kind === "view" ? "viewset" : "choiceGroup"] = name;
@@ -283,11 +291,18 @@ export function choiceGroup(
   };
   if (noScript) {
     choices.forEach((choice, i) => {
+      if (choice.key === keep) {
+        // The kept pane is the page's body: drawn plain, never a toggle.
+        const body = pane(choice);
+        group.append(body);
+        showsPanel(body, () => {});
+        return;
+      }
       const toggle = document.createElement("details");
       toggle.className = "vs-view";
       toggle.setAttribute("name", unique);
       toggle.dataset.viewChoice = choice.key;
-      if (i === 0) toggle.open = true;
+      if (i === 0 && keep === undefined) toggle.open = true;
       const summary = el("summary", "", choice.label);
       const body = pane(choice);
       toggle.append(summary, body);
@@ -307,11 +322,18 @@ export function choiceGroup(
   }
   const pick = document.createElement("fieldset");
   pick.className = "vs-pick";
+  // The views' own row, as the tests and the page's other code find it.
+  if (kind === "view") pick.dataset.viewPick = "";
   pick.append(el("legend", "", legend));
-  group.append(pick);
+  if (keep === undefined) group.append(pick);
   const inputs = new Map<string, HTMLInputElement>();
   const show = (key: string): void => {
-    for (const [k, p] of panes) p.hidden = k !== key;
+    for (const [k, p] of panes) {
+      if (k === keep) {
+        if (key === keep) delete p.dataset.listHidden;
+        else p.dataset.listHidden = "";
+      } else p.hidden = k !== key;
+    }
     const input = inputs.get(key);
     if (input !== undefined && !input.checked) input.checked = true;
     const shown = panes.get(key);
@@ -331,7 +353,7 @@ export function choiceGroup(
     label.append(input, el("span", "", choice.label));
     pick.append(label);
     const body = pane(choice);
-    if (i !== 0) body.hidden = true;
+    if (i !== 0 && choice.key !== keep) body.hidden = true;
     group.append(body);
     if (choice.build !== undefined)
       deferPanel(body, choice.build, () => show(choice.key), afterBuild);
@@ -343,86 +365,98 @@ export function choiceGroup(
     const first = panes.get(choices[0]?.key ?? "");
     if (first !== undefined) fillPanel(first);
   }
-  return { node: group, panes };
+  return keep === undefined
+    ? { node: group, panes }
+    : { node: group, panes, pick };
 }
 
 /**
- * The page's one view switcher (capsule-viewer#801): the four views as one
- * choice group named `cv-views` (`choiceGroup`). All obligations is filled
- * by the caller at draw; each other view is built by its `builds` entry the
- * first time it is shown.
+ * The page's one view switcher (capsule-viewer#801, #2421): the views as one
+ * choice group named `cv-views` (`choiceGroup`), with All the page's own body,
+ * always shown, and the others (By day / week, By contact, and on the EU page
+ * By obligation) shown after it. The Group row is not a page-level row: it is
+ * returned for the caller to draw in the Conversations section. The first
+ * view is filled by the caller at draw; each other view is built by its
+ * `builds` entry the first time it is shown. Printing needs no listener: the
+ * stylesheet hides the other views and shows the list whatever is chosen
+ * (#1281, docs/design/report-views.md, Print).
  */
-/** The All obligations panels of the page's view switchers, held weakly: a render that is dropped is not kept alive by the print listeners. */
-const printPanes = new Set<WeakRef<HTMLElement>>();
-let printWatched = false;
-
-/**
- * Printing from another view shows All obligations' cards (#1281;
- * docs/design/report-views.md, Print): while the page prints, each switcher's
- * All panel shows its cards and what no card says, though another view is
- * shown. One pair of listeners serves every switcher.
- */
-function watchPrinting(): void {
-  if (printWatched || typeof window === "undefined") return;
-  printWatched = true;
-  window.addEventListener("beforeprint", () => {
-    for (const ref of printPanes) {
-      const pane = ref.deref();
-      if (pane === undefined) printPanes.delete(ref);
-      else if (pane.hidden) {
-        pane.hidden = false;
-        pane.dataset.printCardsOnly = "";
-      }
-    }
-  });
-  window.addEventListener("afterprint", () => {
-    for (const ref of printPanes) {
-      const pane = ref.deref();
-      if (pane === undefined) printPanes.delete(ref);
-      else if ("printCardsOnly" in pane.dataset) {
-        delete pane.dataset.printCardsOnly;
-        pane.hidden = true;
-      }
-    }
-  });
-}
-
 export function viewSwitcher(
   w: Words,
-  builds: Readonly<Record<Exclude<ViewName, "all">, () => Node>>,
+  builds: Readonly<
+    Record<Exclude<ViewName, "all" | "obligation">, () => Node>
+  > & { readonly obligation?: () => Node },
   noScript: boolean,
   afterBuild: (pane: HTMLElement) => void = () => {},
-): { node: HTMLElement; panels: Readonly<Record<ViewName, HTMLElement>> } {
-  const { node, panes } = choiceGroup(
+): {
+  node: HTMLElement;
+  /** The Group radio row (script only), for the caller to place where it filters. */
+  pick: HTMLElement | undefined;
+  panels: Readonly<Record<ViewName, HTMLElement>>;
+} {
+  const keys = VIEWS.filter((key) => key !== "obligation" || builds.obligation);
+  const { node, panes, pick } = choiceGroup(
     VIEW_TOGGLES,
-    w.t("viewset.legend"),
-    VIEWS.map((key) => ({
+    w.t("viewset.group"),
+    keys.map((key) => ({
       key,
-      label: w.t(`viewset.${key}`),
-      ...(key === "all" ? {} : { build: builds[key] }),
+      label: w.t(key === "all" ? "viewset.list" : `viewset.${key}`),
+      ...(key === "all" ? {} : { build: builds[key]! }),
     })),
     noScript,
     "view",
     afterBuild,
+    "all",
   );
-  // Printing a view prints the page's one copy of each case's card, which is
-  // in All obligations (#1281; docs/design/report-views.md, Print): while the
-  // page prints, All's panel shows its cards and what no card says, though
-  // another view is shown.
-  const all = panes.get("all")!;
-  for (const ref of printPanes)
-    if (ref.deref() === undefined) printPanes.delete(ref);
-  printPanes.add(new WeakRef(all));
-  watchPrinting();
+  // A view the page does not offer still has a pane object, so the slots and
+  // the callers that name it stay uniform; nothing shows it.
+  const none = document.createElement("div");
+  none.hidden = true;
   return {
     node,
+    pick,
     panels: {
-      all,
+      all: panes.get("all")!,
       day: panes.get("day")!,
       contact: panes.get("contact")!,
-      obligation: panes.get("obligation")!,
+      obligation: panes.get("obligation") ?? none,
     },
   };
+}
+
+/**
+ * The Conversations Status filter (#2421): All / Met / Missed / Could not
+ * decide, as one radio row that sets `data-status-filter` on `scope`, the
+ * switcher's node, whose stylesheet hides the conversations and rows of
+ * another status. Drawn only where script runs.
+ */
+export function statusPick(w: Words, scope: HTMLElement): HTMLElement {
+  const pick = document.createElement("fieldset");
+  pick.className = "vs-pick vs-status";
+  pick.append(el("legend", "", w.t("viewset.status")));
+  const name = pageName("cv-status");
+  const choices: readonly (readonly [string, string])[] = [
+    ["all", w.t("viewset.status.all")],
+    ["met", w.t("viewset.status.met")],
+    ["missed", w.t("viewset.status.missed")],
+    ["undecided", w.t("viewset.status.notdecided")],
+  ];
+  choices.forEach(([key, label], i) => {
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = name;
+    input.value = key;
+    if (i === 0) input.checked = true;
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      if (key === "all") delete scope.dataset.statusFilter;
+      else scope.dataset.statusFilter = key;
+    });
+    const row = document.createElement("label");
+    row.append(input, el("span", "", label));
+    pick.append(row);
+  });
+  return pick;
 }
 
 /**
@@ -444,7 +478,13 @@ details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
 .vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;position:relative}.vs-row>.vs-at{position:absolute}
 .vs-group{margin:12px 0}
 .vs-group>h3{margin:0 0 6px;font-size:1em;overflow-wrap:anywhere}
-@media print{.vs-pick{display:none}.vs-view[data-view-choice="all"]:not([open])::details-content{content-visibility:visible;display:block}.vs-view[data-view-choice="all"]:not([open])>summary{display:none}.vs-view[data-view-choice="all"]:not([open]) .vs-pane>:not([data-view-conversations]):not([data-spot-gaps]){display:none}.vs-pane[data-print-cards-only]>:not([data-view-conversations]):not([data-spot-gaps]){display:none}}
+.vs-controls{display:flex;flex-wrap:wrap;gap:0 24px;margin:8px 0}
+[data-list-hidden] [data-view-conversations],[data-list-hidden] [data-spot-gaps]{display:none}
+@media screen{
+[data-status-filter="met"] [data-case-status]:not([data-case-status="met"]):not(:has(:target)),[data-status-filter="missed"] [data-case-status]:not([data-case-status="missed"]):not(:has(:target)),[data-status-filter="undecided"] [data-case-status]:not([data-case-status="undecided"]):not(:has(:target)){display:none}
+[data-status-filter="met"] .vs-group:not(:has([data-case-status="met"])),[data-status-filter="missed"] .vs-group:not(:has([data-case-status="missed"])),[data-status-filter="undecided"] .vs-group:not(:has([data-case-status="undecided"])){display:none}
+}
+@media print{.vs-pick{display:none}.vs-pane[data-view-panel]:not([data-view-panel="all"]),details.vs-view{display:none}[data-list-hidden] [data-view-conversations],[data-list-hidden] [data-spot-gaps]{display:block}}
 `;
 
 // ---------------------------------------------------------------------------

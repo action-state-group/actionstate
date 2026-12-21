@@ -3110,6 +3110,22 @@ function obligationCardsHead(
   return wrap;
 }
 
+/**
+ * The EU page's permanent obligation block (#2421), at the head of its Rules
+ * section: the cards' heading, the obligations no session decided, and the
+ * card of each decided, in-force obligation, once each, in the model's order.
+ */
+function obligationBlock(
+  model: ComplianceModel,
+  w: Words,
+): HTMLElement | undefined {
+  const head = obligationCardsHead(model, w);
+  if (head === undefined) return undefined;
+  for (const o of model.obligations)
+    if (isCardObligation(o)) head.append(obligationCard(o, model, w));
+  return head;
+}
+
 /** Block 4: the card of one decided, in-force obligation (`isCardObligation`). */
 function obligationCard(
   o: ObligationModel,
@@ -3129,8 +3145,13 @@ function obligationCard(
   }
   art.append(producerText(w, modelText(w, o, "article", o.article)));
   const title = el("div", "ctt");
+  // The pack's own `group.<segment>.title` heads the card where it sets one,
+  // as it heads the obligation everywhere else (`obligationName`).
+  const packTitle = w.group(o.key);
   title.append(
-    maybeProducer(w, "h3", "", modelText(w, o, "title", o.title), true),
+    packTitle !== undefined
+      ? packWord("h3", "", packTitle)
+      : maybeProducer(w, "h3", "", modelText(w, o, "title", o.title), true),
     maybeProducer(w, "p", "plain", modelText(w, o, "plain", o.plain), true),
   );
   const badge = el("span", "applies");
@@ -4191,7 +4212,7 @@ function groupsViewSource(
   return {
     requirements: [...requirements.values()],
     ...(suppliesObligation
-      ? { obligationHead: () => obligationCardsHead(model, w) }
+      ? { obligationHead: () => obligationBlock(model, w) }
       : {}),
     verdictWord: (verdict) => w.t(`groups.verdict.${verdict}`),
     claims,
@@ -4201,6 +4222,7 @@ function groupsViewSource(
     cases: model.sessions.map((session) => ({
       id: session.conversationId,
       name: stripMarks(caseParts(session.conversationId, w).label),
+      status: sessionStatus(session, tierOf),
       card: () =>
         renderSession(session, model, presentation, w, tierOf, caseSet),
     })),

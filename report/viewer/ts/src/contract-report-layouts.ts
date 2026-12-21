@@ -68,6 +68,13 @@ export interface FrameTraits {
   readonly chartsMarkInformational: boolean;
   /** A case-set page of this frame says what its copy carries of the conversation text, and that its time is the copy's own (#2416). */
   readonly statesCopyCarried: boolean;
+  /**
+   * The page offers a By obligation / By requirement view of its conversations.
+   * The Outcomes report does not (#2421): its Rules section is already by rule.
+   * The EU page does not either: its obligation cards are a permanent block at
+   * the head of its Rules section (Sherlock's answer on #2421).
+   */
+  readonly obligationView: boolean;
 }
 
 const FRAMES: Readonly<Record<string, FrameTraits>> = Object.freeze({
@@ -83,6 +90,7 @@ const FRAMES: Readonly<Record<string, FrameTraits>> = Object.freeze({
     coreTitle: true,
     chartsMarkInformational: true,
     statesCopyCarried: true,
+    obligationView: false,
   },
   "eu-ai-act": {
     ...GROUPS_FRAME,
@@ -96,6 +104,7 @@ const FRAMES: Readonly<Record<string, FrameTraits>> = Object.freeze({
     coreTitle: false,
     chartsMarkInformational: false,
     statesCopyCarried: false,
+    obligationView: false,
   },
   generic: {
     ...GENERIC_FRAME,
@@ -109,6 +118,7 @@ const FRAMES: Readonly<Record<string, FrameTraits>> = Object.freeze({
     coreTitle: false,
     chartsMarkInformational: false,
     statesCopyCarried: false,
+    obligationView: true,
   },
 });
 

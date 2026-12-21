@@ -809,12 +809,12 @@ describe("a carried layout cannot break the EU body", () => {
     });
   });
 
-  it("the By obligation view is the block's: its cards are drawn with it and not without it", async () => {
+  it("the obligation cards block is the block's: its cards are drawn with it and not without it", async () => {
     const open = async (layout: ReturnType<typeof withoutBlocks>) => {
       const root = await drawn(EU, layout);
       fillPanels(root);
       return root.querySelector(
-        '[data-view-panel="obligation"] [data-section="obligation-cards"]',
+        '[data-view-panel="all"] [data-section="obligation-cards"]',
       );
     };
     expect(await open(withoutBlocks(1))).not.toBeNull();

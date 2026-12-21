@@ -139,7 +139,7 @@ async function page(
     },
   );
   const contact = root.querySelector<HTMLInputElement>(
-    '[data-viewset] > .vs-pick input[value="contact"]',
+    '[data-viewset] [data-view-pick] input[value="contact"]',
   );
   if (contact !== null) {
     contact.checked = true;

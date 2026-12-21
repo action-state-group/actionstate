@@ -114,7 +114,9 @@ describe.skipIf(executablePath === undefined)(
 
     const pick = (tab: Page, view: string): Promise<void> =>
       tab
-        .locator(`[data-viewset] > .vs-pick label:has(input[value="${view}"])`)
+        .locator(
+          `[data-viewset] [data-view-pick] label:has(input[value="${view}"])`,
+        )
         .click();
 
     for (const page of PAGES)
@@ -122,13 +124,33 @@ describe.skipIf(executablePath === undefined)(
         const tab = await open(page, 393);
         try {
           for (const view of VIEWS) {
+            // The Outcomes report offers no By rule view (#2421).
+            if (
+              (await tab
+                .locator(`[data-view-pick] input[value="${view}"]`)
+                .count()) === 0
+            )
+              continue;
             await pick(tab, view);
             const shown = await tab.evaluate(() =>
               [...document.querySelectorAll<HTMLElement>("[data-view-panel]")]
                 .filter((p) => p.checkVisibility())
                 .map((p) => p.dataset.viewPanel),
             );
-            expect(shown, view).toEqual([view]);
+            // The All pane holds the rules, so it stays shown; only its list
+            // gives way to the grouped view chosen.
+            expect(shown, view).toEqual(
+              view === "all" ? ["all"] : ["all", view],
+            );
+            // A page with a conversation list shows it only for List.
+            if ((await tab.locator("[data-view-conversations]").count()) > 0)
+              expect(
+                await tab
+                  .locator("[data-view-conversations]")
+                  .first()
+                  .isVisible(),
+                `${view}: the list shows only for List`,
+              ).toBe(view === "all" ? true : false);
             // Each choice inside the view (Day / Week, the requirement pick).
             const choices = tab.locator(
               `[data-view-panel="${view}"] [data-choice-group] > .vs-pick label`,
@@ -305,25 +327,86 @@ describe.skipIf(executablePath === undefined)(
           }
         }, 180_000);
 
-    it("print shows the view on screen, and no switcher", async () => {
+    it("print shows the page with the list from the All pane, whichever view is chosen, and no switcher", async () => {
       const tab = await open(PAGES[3]!, 1280);
       try {
-        await pick(tab, "obligation");
+        await pick(tab, "contact");
         await tab.emulateMedia({ media: "print" });
         const seen = await tab.evaluate(() => ({
           pick: document
-            .querySelector<HTMLElement>("[data-viewset] > .vs-pick")!
+            .querySelector<HTMLElement>("[data-viewset] [data-view-pick]")!
             .checkVisibility(),
           shown: [
             ...document.querySelectorAll<HTMLElement>("[data-view-panel]"),
           ]
             .filter((p) => p.checkVisibility())
             .map((p) => p.dataset.viewPanel),
+          // Each case card once, from the All pane, whatever is chosen (#1281).
+          list: document
+            .querySelector<HTMLElement>("[data-view-conversations]")!
+            .checkVisibility(),
         }));
-        expect(seen).toEqual({ pick: false, shown: ["obligation"] });
+        expect(seen).toEqual({ pick: false, shown: ["all"], list: true });
       } finally {
         await tab.context().close();
       }
     }, 120_000);
+
+    for (const width of [393, 1280])
+      it(`the Status filter at ${width} px hides the other conversations in the list and in By contact, and a case link keeps its card (#2421)`, async () => {
+        const tab = await open(PAGES[2]!, width);
+        try {
+          const count = (selector: string): Promise<number> =>
+            tab
+              .locator(selector)
+              .evaluateAll(
+                (nodes) =>
+                  nodes.filter((n) => (n as HTMLElement).checkVisibility())
+                    .length,
+              );
+          // The Status row is in Conversations and reachable at this width.
+          // On a phone the list folds behind its heading; open it.
+          await tab.evaluate(() => {
+            for (const f of document.querySelectorAll<HTMLDetailsElement>(
+              ".cv-convs-fold",
+            ))
+              f.open = true;
+          });
+          const status = tab.locator(
+            '.vs-status label:has(input[value="missed"])',
+          );
+          await status.scrollIntoViewIfNeeded();
+          const all = await count(
+            "[data-view-conversations] [data-case-status]",
+          );
+          await status.click();
+          const missed = await count(
+            "[data-view-conversations] [data-case-status]",
+          );
+          const hiddenOnes = await tab
+            .locator(
+              '[data-view-conversations] [data-case-status]:not([data-case-status="missed"])',
+            )
+            .evaluateAll((n) =>
+              n.every((e) => !(e as HTMLElement).checkVisibility()),
+            );
+          expect(hiddenOnes).toBe(true);
+          expect(missed).toBeLessThan(all);
+          expect(missed).toBeGreaterThan(0);
+          // The same filter applies in the grouped view.
+          await pick(tab, "contact");
+          expect(
+            await tab
+              .locator(
+                '[data-view-panel="contact"] .vs-row[data-case-status]:not([data-case-status="missed"])',
+              )
+              .evaluateAll((n) =>
+                n.every((e) => !(e as HTMLElement).checkVisibility()),
+              ),
+          ).toBe(true);
+        } finally {
+          await tab.context().close();
+        }
+      }, 180_000);
   },
 );

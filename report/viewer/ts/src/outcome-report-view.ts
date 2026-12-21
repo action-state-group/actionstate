@@ -17,6 +17,7 @@ import {
   plain,
   sourcedList,
   recordSplitText,
+  expandMarksIn,
 } from "./report-marks.js";
 import { stripMarks, upperFirstVisible } from "./history-marks.js";
 import {
@@ -1721,6 +1722,10 @@ function conversationsDrill(
   w: Words,
   records?: HTMLElement,
 ): HTMLDetailsElement {
+  // The supporting records are mounted with the closed drill, not built when it
+  // opens (#2416 E, #2424): the record's "Cited by" list counts them at the
+  // default depth. Only the conversation rows wait for the drill to open, and
+  // they go before the records, where the reader reads them.
   const details = drill(
     label,
     () => {
@@ -1731,12 +1736,13 @@ function conversationsDrill(
         key,
         w,
       );
-      // The supporting records sit inside the conversation view (#2416 E).
-      if (records !== undefined) list.append(records);
-      return list;
+      if (records === undefined) return list;
+      details.insertBefore(expandMarksIn(list), records);
+      return document.createDocumentFragment();
     },
     key,
   );
+  if (records !== undefined) details.append(records);
   listsCases(
     details,
     conversations.map((c) => c.conversationId),
@@ -2910,6 +2916,7 @@ function renderRules(
                 [[model.conversations]],
                 n,
               ),
+            caseSet,
           );
           // A case-set page counts in its own unit: the action opens the
           // conversations behind the number, and the records they cite are listed inside (#2416 E).
@@ -4089,6 +4096,7 @@ function linesViewSource(
     cases: model.conversations.map((c) => ({
       id: c.conversationId,
       name: stripMarks(caseParts(c.conversationId, w).label),
+      status: conversationStatus(c, model.gating),
       card: () => renderConversation(c, model, runInfo, w, caseSet),
     })),
     // The By contact view's source (`contact.history`): the producer's
