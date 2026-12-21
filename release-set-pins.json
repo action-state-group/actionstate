@@ -181,6 +181,10 @@
       "reason": "takes every component version from capsulectl/go.mod, which the go.mod pins read"
     },
     {
+      "path": "capsulectl/scripts/check-failure-objects.sh",
+      "reason": "runs the launchers this repository builds and validates their failure output against the published capsule-cli-result schema; installs no component and reads no pin"
+    },
+    {
       "path": "capsulectl/scripts/check-core-pins.sh",
       "reason": "reads the core pins of capsulectl, deal/go and report/go and compares them; installs no component"
     },
