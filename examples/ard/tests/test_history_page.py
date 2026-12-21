@@ -884,7 +884,10 @@ def test_the_released_script_shows_the_real_ruled_against_deal_of_a_received_car
         (tmp_path / tag).mkdir()
         drawn[tag] = _drawn_text(view, tmp_path / tag)
     held = drawn["held"]
-    assert "Didn't go as agreed" in held and "1 deal , 1 didn't go as agreed" in held, held
+    # the pinned viewer (set 6) words the count "1 deal , 1 didn't go as agreed" in one line; v0.43.0 (set 7, capsule-viewer#2422)
+    # says "1 deal" and the outcome in a tile of its own: the viewer owns its words, so either is the page saying the same count
+    assert "Didn't go as agreed" in held and ("1 deal , 1 didn't go as agreed" in held
+                                              or ("Didn't go as agreed 1 deal" in held and re.search(r"(?<!\d)0 Met 1 Not met", held))), held
     # capsule-viewer#1378 starts the tile with a capital; only that letter may differ between the pinned viewer and main.
     assert re.search(r"10 [Ss]ample deals, not counted above", held) and "11 deals" not in held
     assert "Outcome counts not shown" not in held
