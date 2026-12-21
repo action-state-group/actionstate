@@ -680,7 +680,7 @@ function renderVerificationBanner(
       witness: noWitness
         ? "Not provided"
         : model.state === "verified"
-          ? "Provided"
+          ? "Checked"
           : "See details",
       // The statement the banner made, said once in the detail.
       sentence: onlyWitness || model.state !== "verified" ? model.line : "",
@@ -8892,6 +8892,10 @@ async function drawVerifiedContext(
         failed: totals.failed,
         summary: `${totals.passed} passed · ${totals.failed} failed · ${totals.notChecked} not checked here`,
         evaluation: countsNode.dataset["evaluation"] ?? "",
+        openEvidence: () =>
+          openWithAncestors(
+            root.ownerDocument.getElementById(CHECKED_SECTION_ID),
+          ),
       });
     const days = readCaseDays(options.caseDays);
     if (

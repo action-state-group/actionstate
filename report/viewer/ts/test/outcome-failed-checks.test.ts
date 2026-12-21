@@ -103,7 +103,7 @@ it("the Outcomes report's one compact evidence-status line replaces the banner, 
   expect(folded().every(Boolean)).toBe(true);
   // The evaluation is the one placeholder judge, or points to Evidence.
   expect(items[2]).toMatch(
-    /^Evaluation (Mock judge|Stand-in judge|See Evidence)/u,
+    /^Evaluation (Mock judge|Stand-in judge|Named under Evidence)/u,
   );
 });
 

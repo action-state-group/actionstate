@@ -7,7 +7,12 @@
 // total, or a pack without the head words, keeps the plain links.
 
 import { describe, expect, it } from "vitest";
-import { fillCoreCounts, renderCoreCounts } from "../src/core-strip.js";
+import {
+  drawStatusLine,
+  fillCoreCounts,
+  fillStatusLine,
+  renderCoreCounts,
+} from "../src/core-strip.js";
 import type { FailedRowLink } from "../src/core-strip.js";
 import type { Words } from "../src/contract-report-wording.js";
 
@@ -191,5 +196,47 @@ describe("the exceptions table", () => {
       "Origin Imported records (holder's mark)",
     ]);
     expect(labels({})).toEqual([]);
+  });
+
+  it("names a placeholder judge on the status line, else links to the Evidence section (#2434)", () => {
+    const draw2 = (
+      evaluation: string,
+    ): { bar: HTMLElement; opened: number } => {
+      document.body.replaceChildren();
+      const bar = document.createElement("div");
+      const pill = document.createElement("span");
+      pill.className = "cv-pill";
+      pill.dataset["verify"] = "incomplete";
+      bar.append(pill);
+      document.body.append(bar);
+      drawStatusLine(bar, {
+        integrity: "Passed",
+        witness: "Checked",
+        sentence: "",
+      });
+      const seen = { bar, opened: 0 };
+      fillStatusLine(bar, {
+        failed: 0,
+        summary: "",
+        evaluation,
+        openEvidence: () => void (seen.opened += 1),
+      });
+      return seen;
+    };
+    const named = draw2("Mock judge");
+    expect(
+      named.bar.querySelector('[data-item="evaluation"]')!.textContent,
+    ).toBe("Evaluation Mock judge");
+    const unnamed = draw2("");
+    const link = unnamed.bar.querySelector<HTMLAnchorElement>(
+      '[data-item="evaluation"] a',
+    )!;
+    expect(link.textContent).toBe("Named under Evidence");
+    expect(link.getAttribute("href")).toBe("#cv-checked");
+    link.click();
+    expect(unnamed.opened).toBe(1);
+    expect(
+      unnamed.bar.querySelector('[data-item="witness"]')!.textContent,
+    ).toBe("Outside witness Checked");
   });
 });

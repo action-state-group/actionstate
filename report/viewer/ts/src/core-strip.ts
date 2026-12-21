@@ -1159,7 +1159,7 @@ const STATUS_LINE_WORDS = Object.freeze({
   integrity: "Record integrity",
   witness: "Outside witness",
   evaluation: "Evaluation",
-  evaluationElsewhere: "See Evidence",
+  evaluationElsewhere: "Named under Evidence",
   more: "Details",
   less: "Hide details",
 });
@@ -1242,6 +1242,8 @@ export function fillStatusLine(
     readonly failed: number;
     readonly summary: string;
     readonly evaluation: string;
+    /** Opens the Evidence section, where the judge is named. */
+    readonly openEvidence: () => void;
   },
 ): void {
   const word = (key: string): HTMLElement | null =>
@@ -1281,4 +1283,11 @@ export function fillStatusLine(
   const evaluation = word("evaluation");
   if (evaluation !== null && facts.evaluation !== "")
     evaluation.textContent = facts.evaluation;
+  else if (evaluation !== null) {
+    // No placeholder judge to name: the item points to the Evidence section, which names the judge.
+    const link = el("a", "", "Named under Evidence");
+    link.setAttribute("href", "#cv-checked");
+    link.addEventListener("click", () => facts.openEvidence());
+    evaluation.replaceChildren(link);
+  }
 }
