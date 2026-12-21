@@ -107,6 +107,9 @@ describe("the module page's received disputes (#900)", () => {
     );
     expect(line(p)).toBeUndefined();
     expect(p.textContent).not.toMatch(/disputes received/iu);
+    // #2449: nor does it say its tallies are "in the signed file"
+    expect(p.querySelector('[data-history="happened"]')).toBeNull();
+    expect(p.querySelector('[data-history="bands"]')).toBeNull();
   });
 
   it("a card its own check refuses draws no dispute words", async () => {

@@ -5790,8 +5790,10 @@ function moduleCardObject(mc: ModuleCard): CardObject {
     ...(mc.frame.signature.status === "PASS"
       ? readReceivedDisputes(card as Record<string, Json>)
       : {}),
-    // #2449 H9: the card's own tallies, drawn on the same terms as the sent card page (its check held them partitions).
-    ...(typeof card["derivation"] === "string"
+    // #2449 H9: the card's own tallies, said "in the signed file" only where this page's signature check passed, as for
+    // the received disputes above; the card's check already held them partitions.
+    ...(mc.frame.signature.status === "PASS" &&
+    typeof card["derivation"] === "string"
       ? readFileTallies(card as Record<string, Json>, card["derivation"])
       : {}),
   };
