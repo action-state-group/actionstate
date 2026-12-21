@@ -234,6 +234,18 @@ const cases: { name: string; notices: PageNotices }[] = [
     },
   },
   {
+    name: "case set, rules with no carried example",
+    notices: {
+      caseSet: {
+        cases: [{ line: "a" }, { line: "c", notCarried: true }],
+        notCarried: 1,
+        noExampleFailed: ["refund <rule>", "tone"],
+        noExamplePassed: ["greeting"],
+        limit: "L.",
+      },
+    },
+  },
+  {
     name: "case set, one carried, all text withheld",
     notices: {
       caseSet: {
@@ -457,6 +469,21 @@ describe("the html page's notices", () => {
             ...caseSet,
             periodFrom: "2026-02-30",
             periodTo: "2026-03-01",
+          },
+        },
+      ],
+      [
+        "rules with no example while every case is carried",
+        { caseSet: { ...caseSet, noExampleFailed: ["r"] } },
+      ],
+      [
+        "a rule with no name",
+        {
+          caseSet: {
+            ...caseSet,
+            cases: [{ line: "a", notCarried: true }],
+            notCarried: 1,
+            noExamplePassed: [""],
           },
         },
       ],

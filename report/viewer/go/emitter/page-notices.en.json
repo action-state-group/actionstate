@@ -32,6 +32,8 @@
     "notice.case-set.each-case.carried.other": " {n} of the {total} cases carry every record of their own book, from record 1 to the count their line gives, at a tree the holder signed, and the Result cites them.",
     "notice.case-set.each-case.not-carried.one": " The other case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment.",
     "notice.case-set.each-case.not-carried.other": " The other {n} are not in this copy, so this page does not check their records: only the payload commitment of each is here. Ask the holder for them with an Evidence Request, and check each against its commitment.",
+    "notice.case-set.no-example.failed": " No case in this copy shows a failure of {rules}. Ask the holder for one with an Evidence Request.",
+    "notice.case-set.no-example.passed": " No case in this copy shows a pass of {rules}. Ask the holder for one with an Evidence Request.",
     "notice.case-set.each-case.none.one": " The case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment.",
     "notice.case-set.each-case.none.other": " None of the {n} cases is in this copy, so this page does not check their records: only the payload commitment of each is here. Ask the holder for them with an Evidence Request, and check each against its commitment.",
     "notice.case-set.text.all": " The conversation text the cases were judged on is not in this copy: each case carries its records' Capsules and headers, with their payloads withheld by digest.",

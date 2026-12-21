@@ -54,6 +54,12 @@ export interface CaseSetNotice {
   readonly own?: number;
   /** The number of cases whose book is not in this copy; it must equal the number of cases marked `notCarried`. */
   readonly notCarried?: number;
+  /**
+   * The rules (caller data) no carried case shows failed, or shows met; empty
+   * when every case is carried.
+   */
+  readonly noExampleFailed?: readonly string[];
+  readonly noExamplePassed?: readonly string[];
   /** The report's limit, one sentence. */
   readonly limit: string;
 }
@@ -160,6 +166,14 @@ export function checkPageNotices(
     fail(
       `case set notice counts ${notCarried} cases not carried but marks ${flagged}; no page is written`,
     );
+  for (const rules of [s.noExampleFailed ?? [], s.noExamplePassed ?? []]) {
+    if (rules.length > 0 && notCarried === 0)
+      fail(
+        "case set notice names rules with no carried example but carries every case; no page is written",
+      );
+    if (rules.some((rule) => rule === ""))
+      fail("case set notice names a rule with no name; no page is written");
+  }
 }
 
 /** The tab title a diagnostic page carries, undefined when none. */
@@ -250,6 +264,12 @@ export function renderPageNotices(n: PageNotices | undefined): {
           n: total,
         });
     }
+    for (const [key, rules] of [
+      ["notice.case-set.no-example.failed", s.noExampleFailed ?? []],
+      ["notice.case-set.no-example.passed", s.noExamplePassed ?? []],
+    ] as const)
+      if (rules.length > 0)
+        text += word(key, { rules: rules.map(esc).join(", ") });
     let imported = "";
     if (s.backfillOnly === true)
       imported = word("notice.case-set.imported.all");
