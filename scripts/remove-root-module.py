@@ -581,6 +581,11 @@ def main():
     changed = [p for p in importers(None) if rewrite_go(p, hosts)]
     if changed:
         subprocess.run(["gofmt", "-w", *changed], check=True)
+    gen = [p for p in (HOST_DIR + "names_gen.go",) if os.path.exists(p)]
+    gen += [os.path.join(r, f) for d in ("deal/go/standardhistory", "deal/go/internal/detrand", "deal/go/internal/shelfscript")
+            if os.path.isdir(d) for r, _, fs in os.walk(d) for f in fs if f.endswith(".go")]
+    if gen:
+        subprocess.run(["gofmt", "-w", *gen], check=True)
     texts = rewrite_texts()
     fix_modfiles()
     print(f"remove-root-module: rewrote {texts} text files")
