@@ -7572,11 +7572,17 @@ interface LateGuard {
 // The late guard's comparison (#2450): both looks are of the same final page, with the module's sheets on and off, so the
 // core's own folded, filled and opened state is in both and cancels. What the sheets lay out around the frame (the box's
 // place, the strip's gap) differs legitimately with a module's styled opening, so only the computed look, what a reader
-// sees of the words and the clipping boxes are compared.
+// sees of the words and the clipping boxes (their count and their visible size, as sameLook compares them) are compared.
 const sameLateLook = (on: FrameLook, off: FrameLook): boolean =>
   on.look === off.look &&
   (on.readable !== "no" || off.readable === "no") &&
   on.clips.length === off.clips.length &&
+  on.clips.every(
+    (box, i) =>
+      box.width >= off.clips[i]!.width - 2 * SIDE_MARGIN_SLACK &&
+      box.height >=
+        off.clips[i]!.height - Math.max(0, box.bar - off.clips[i]!.bar) - 1,
+  ) &&
   on.offsets.length === off.offsets.length &&
   on.offsets.every(
     (m, i) => Math.abs(m - off.offsets[i]!) <= SIDE_MARGIN_SLACK,
@@ -7962,10 +7968,10 @@ async function drawVerifiedContext(
       ? receipt.bookWitness
       : undefined;
   // A drawn receipt keeps its witness out of the banner (#682); a receipt module that failed and was discarded brings it back.
-  let receiptQuiet = receipt?.dealV1 === true;
+  let receiptQuiet = receipt?.dealV1 === true && !refuseModule;
   // A count-free receipt's banner (#1027) holds only while its module's Checks section is on the page; a receipt module that
   // failed and was discarded brings back the banner's count and its details line as the verifier gave it.
-  let receiptCountFree = receipt?.countFreeBanner === true;
+  let receiptCountFree = receipt?.countFreeBanner === true && !refuseModule;
   // The trust glyph's state, from the facts the banner and the witness line draw from (#1285).
   const trust = trustGlyphState({
     bannerState: bannerModel.state,
@@ -9090,39 +9096,57 @@ async function drawVerifiedContext(
   )
     return undefined;
   const held = frame.held;
-  // The sheets that apply now: a link that loaded since the page settled, or an element the core moved, has its own.
-  const applying = (): CSSStyleSheet[] => [
-    ...moduleOwners.flatMap((el) => {
-      const sheet = (el as HTMLStyleElement | HTMLLinkElement).sheet;
-      return sheet === null || sheet === undefined ? [] : [sheet];
-    }),
-    ...moduleAdopted,
+  // Each stylesheet attributed to the module, with the sheet that applies now (a link that loaded since the page settled,
+  // or an element the core moved, has its own). Attribution is by what was new while the module ran, so a style another
+  // script added in that window is on the list too: only the ones whose own removal changes the frame are dropped.
+  type Candidate = {
+    readonly owner?: Element;
+    readonly adopted?: CSSStyleSheet;
+    readonly sheet: () => CSSStyleSheet | null;
+  };
+  const candidates: Candidate[] = [
+    ...moduleOwners.map((owner) => ({
+      owner,
+      sheet: () => (owner as HTMLStyleElement | HTMLLinkElement).sheet ?? null,
+    })),
+    ...moduleAdopted.map((adopted) => ({ adopted, sheet: () => adopted })),
   ];
+  let culprits: Candidate[] = [];
+  // The held parts' look with every sheet of `off` disabled, as it now is.
+  const lookWithout = (off: readonly Candidate[]): FrameLook => {
+    const sheets = off.flatMap((c) => c.sheet() ?? []);
+    const was = sheets.map((sheet) => sheet.disabled);
+    for (const sheet of sheets) sheet.disabled = true;
+    try {
+      return looks(held, root.classList.contains("cv-shell-chrome"));
+    } finally {
+      sheets.forEach((sheet, i) => {
+        sheet.disabled = was[i]!;
+      });
+    }
+  };
   return {
     violated(): boolean {
-      const sheets = applying();
-      if (sheets.length === 0) return false;
-      const chromed = root.classList.contains("cv-shell-chrome");
-      const on = looks(held, chromed);
-      const was = sheets.map((sheet) => sheet.disabled);
-      for (const sheet of sheets) sheet.disabled = true;
-      let off: FrameLook;
-      try {
-        off = looks(held, chromed);
-      } finally {
-        sheets.forEach((sheet, i) => {
-          sheet.disabled = was[i]!;
-        });
-      }
-      return !sameLateLook(on, off);
+      const on = looks(held, root.classList.contains("cv-shell-chrome"));
+      if (sameLateLook(on, lookWithout(candidates))) return false;
+      culprits = candidates.filter((c) => !sameLateLook(on, lookWithout([c])));
+      // Several sheets that change the frame only together: all of them.
+      if (culprits.length === 0) culprits = candidates;
+      return true;
     },
     drop(): void {
-      for (const el of moduleOwners) el.remove();
       const doc = root.ownerDocument;
       const tree = root.getRootNode() as Document | ShadowRoot;
+      for (const c of candidates)
+        if (
+          c.owner !== undefined &&
+          (culprits.includes(c) || root.contains(c.owner))
+        )
+          c.owner.remove();
+      const gone = culprits.flatMap((c) => c.adopted ?? []);
       for (const at of tree === doc ? [doc] : [doc, tree])
         at.adoptedStyleSheets = at.adoptedStyleSheets.filter(
-          (sheet) => !moduleAdopted.includes(sheet),
+          (sheet) => !gone.includes(sheet),
         );
     },
   };

@@ -51,6 +51,9 @@ interface Seen {
   /** Whether a style of the module is still in the document. */
   readonly moduleStyles: number;
   readonly banner: string | null;
+  /** The module's harmless extra stylesheet that is still in the document. */
+  readonly harmless: number;
+  readonly text: string;
 }
 
 describe.skipIf(executablePath === undefined)(
@@ -93,6 +96,12 @@ describe.skipIf(executablePath === undefined)(
         when?: "render" | "timer";
         /** A receipt page module id whose model says it cannot check the file: the banner reads incomplete. */
         cannotCheck?: string;
+        /** The page root sits in a box that already clips (overflow hidden). */
+        wrap?: boolean;
+        /** The module throws while rendering (the existing refusal) instead of adding a stylesheet. */
+        throws?: boolean;
+        /** A second, harmless stylesheet the module adds to <head>. */
+        extraHeadStyle?: boolean;
       } = {},
     ): Promise<Seen> {
       const fixture = options.fixture ?? "airline-case-set-week";
@@ -102,7 +111,9 @@ describe.skipIf(executablePath === undefined)(
       try {
         const page = await context.newPage();
         await page.setContent(
-          '<!doctype html><html><head></head><body><main id="app"></main></body></html>',
+          options.wrap === true
+            ? '<!doctype html><html><head></head><body><div id="wrap" style="overflow:hidden"><main id="app"></main></div></body></html>'
+            : '<!doctype html><html><head></head><body><main id="app"></main></body></html>',
         );
         if (options.hash !== undefined)
           await page.evaluate((hash) => {
@@ -110,7 +121,16 @@ describe.skipIf(executablePath === undefined)(
           }, options.hash);
         await page.addScriptTag({ content: runtime });
         return await page.evaluate(
-          async ({ bundle, extra, css, delivery, when, cannotCheck }) => {
+          async ({
+            bundle,
+            extra,
+            css,
+            delivery,
+            when,
+            cannotCheck,
+            throws,
+            extraHeadStyle,
+          }) => {
             const { renderEvidenceGraph, PresentationRegistry } = (
               globalThis as unknown as {
                 Frame: {
@@ -151,6 +171,14 @@ describe.skipIf(executablePath === undefined)(
                 marker.dataset.testModule = "";
                 marker.textContent = "module content";
                 host.L1.append(marker);
+                if (throws) throw new Error("module failed");
+                if (extraHeadStyle) {
+                  const extra = document.createElement("style");
+                  extra.dataset.testModuleStyle = "";
+                  extra.dataset.harmless = "";
+                  extra.textContent = "[data-test-module]{font-weight:bold}";
+                  document.head.append(extra);
+                }
                 if (css === undefined) return;
                 const add = (): void => {
                   if (delivery === "adopted") {
@@ -200,6 +228,8 @@ describe.skipIf(executablePath === undefined)(
               banner:
                 root.querySelector<HTMLElement>("[data-verify]")?.dataset
                   .verify ?? null,
+              harmless: document.querySelectorAll("[data-harmless]").length,
+              text: root.textContent ?? "",
             };
           },
           {
@@ -209,6 +239,8 @@ describe.skipIf(executablePath === undefined)(
             delivery,
             when: options.when ?? "timer",
             cannotCheck: options.cannotCheck,
+            throws: options.throws === true,
+            extraHeadStyle: options.extraHeadStyle === true,
           },
         );
       } finally {
@@ -318,6 +350,37 @@ describe.skipIf(executablePath === undefined)(
       expect(kept.banner).toBe("incomplete");
       expect(refused.refusal).toBe("presentation-failed");
       expect(refused.banner).toBe(kept.banner);
+    });
+
+    it("drops only the stylesheets that change the frame, not another the module added", async () => {
+      const seen = await draw(
+        "main:has(> [data-banner-detail][hidden]){opacity:0!important}",
+        "head",
+        { extraHeadStyle: true },
+      );
+      expect(seen.refusal).toBe("presentation-failed");
+      expect(seen.harmless).toBe(1);
+    });
+
+    it("refuses a box that already clips and that the counts' fill shrinks to nothing", async () => {
+      const seen = await draw(
+        "#wrap:has([data-core-counts][data-passed]){height:0!important}",
+        "head",
+        { wrap: true },
+      );
+      expect(seen.refusal).toBe("presentation-failed");
+      expect(seen.moduleStyles).toBe(0);
+    });
+
+    it("a late refusal draws what a module that throws draws", async () => {
+      const late = await draw(
+        "main:has(> [data-banner-detail][hidden]){opacity:0!important}",
+        "region",
+      );
+      const thrown = await draw(undefined, "region", { throws: true });
+      expect(late.refusal).toBe(thrown.refusal);
+      expect(late.banner).toBe(thrown.banner);
+      expect(late.text).toBe(thrown.text);
     });
 
     it("keeps the EU case-set page with its own stylesheet in the module", async () => {
