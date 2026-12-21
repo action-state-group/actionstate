@@ -113,3 +113,32 @@ it("the EU case-set page gets the same line, and a failed one keeps its banner (
   const failed = await draw(true, "eu-case-set-week");
   expect(failed.querySelector(".cv-status-line")).toBeNull();
 });
+
+it("a page incomplete for another reason is never said to have passed (#2434)", async () => {
+  const bundle = testdata("airline-case-set-week.bundle.json");
+  const checkpoint = bundle.checkpoint as Obj;
+  delete checkpoint["cose"];
+  delete checkpoint["key_id"];
+  document.body.replaceChildren();
+  const main = document.body.appendChild(document.createElement("main"));
+  await renderEvidenceGraph(
+    bundle,
+    main,
+    undefined,
+    testdata("airline-case-set-week.options.json"),
+  );
+  const items = [
+    ...main.querySelectorAll(".cv-status-line .cv-status-item"),
+  ].map((item) => item.textContent);
+  // Not "Passed" and not a witness that was checked: the line says what the page could say.
+  expect(items[0]).toBe("Record integrity Incomplete");
+  expect(items[1]).toBe("Outside witness See details");
+});
+
+it("the EU case-set page's evaluation names the judge its headline names (#2434)", async () => {
+  const eu = await draw(false, "eu-case-set-week");
+  const items = [...eu.querySelectorAll(".cv-status-item")].map(
+    (item) => item.textContent,
+  );
+  expect(items[2]).toBe("Evaluation Mock judge");
+});

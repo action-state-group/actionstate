@@ -225,6 +225,19 @@ export function fillCoreCounts(
     node.querySelector<HTMLElement>(`[data-count="${key}"]`)!.textContent = fmt(
       counts[key],
     );
+  // The judge the page names, never a guess: a placeholder only where the
+  // Result's own pins say every counted verdict is one (`headlinePlaceholder`).
+  const mockWord = node.dataset.mockWord ?? "";
+  const standinWord = node.dataset.standinWord ?? "";
+  const judged =
+    status.judge === "mock"
+      ? mockWord
+      : status.judge === "standin"
+        ? standinWord
+        : status.judge === "both"
+          ? `${mockWord} · ${standinWord}`
+          : "";
+  node.dataset.evaluation = judged;
   if (conversations !== undefined && conversations > 0)
     drawEvidenceStatus(node, status);
   const label = node.querySelector<HTMLElement>(".counts-notmet")!;
@@ -1102,19 +1115,6 @@ const EVIDENCE_STATUS_WORDS = Object.freeze({
 
 function drawEvidenceStatus(node: HTMLElement, status: StatusFacts): void {
   const W = EVIDENCE_STATUS_WORDS;
-  // The judge the page names, never a guess: a placeholder only where the
-  // Result's own pins say every counted verdict is one (`headlinePlaceholder`).
-  const mockWord = node.dataset.mockWord ?? "";
-  const standinWord = node.dataset.standinWord ?? "";
-  const judged =
-    status.judge === "mock"
-      ? mockWord
-      : status.judge === "standin"
-        ? standinWord
-        : status.judge === "both"
-          ? `${mockWord} · ${standinWord}`
-          : "";
-  node.dataset.evaluation = judged;
   // The evidence status itself is the core's compact line in the verification
   // bar (`drawStatusLine`, #2434); this strip keeps the labels only.
   const line = node.querySelector(".counts-line")!;
