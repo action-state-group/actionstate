@@ -597,6 +597,12 @@ except jev_judge.JudgeError as e:
     [[ "$ATTACH_ORIGINALS" -eq 0 && "$RECEIPTS_GIVEN" -eq 0 ]] \
       || fail "--attach-input-originals and --receipts do not apply to a report over case books (judge/run_case_set.py builds it); nothing was judged"
     resolve_holder_key
+    # Every case book of the range is read once, strictly, before anything is judged or sealed: the daily runs
+    # below read a book only when their day needs it, so a book that cannot be read stops the report here.
+    step "run_daily.py --check-shelf: the case books of ${DATES[0]} to $LAST_DATE, read once before any judging"
+    python3 "$REPO/judge/run_daily.py" --check-shelf --profile "$PROFILE" --capsulectl "$CAPSULECTL" \
+      --from "${DATES[0]}" --to "$LAST_DATE" \
+      || fail "a case book of ${DATES[0]} to $LAST_DATE cannot be read (above); nothing was judged"
   else
     [[ "$SUBJECT_TIER" != "shared" ]] \
       || fail "--subject-tier shared applies to a report over case books: this profile has none, and the rollup's bundle would carry each conversation's text with the customer's own id; nothing was judged"
@@ -604,12 +610,13 @@ except jev_judge.JudgeError as e:
     # gets no new judgment, and the rollup below reports the clause reports its own book already holds.
     printf 'note: profile %s has no case books; the daily runs judge nothing, and the report covers only the clause reports its own book already holds\n' "$PROFILE" >&2
   fi
-  for day in "${DATES[@]}"; do
-    step "daily-judge-and-close: $day (JEV_JUDGE_BACKEND=$JEV_JUDGE_BACKEND)"
-    python3 "$REPO/judge/run_daily.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
-      --judge-cmd "$JUDGE_CMD" --judge-model-id "$EFFECTIVE_MODEL_ID" --date "$day" --out "$WORK/runs" \
-      || fail "daily judge-and-close failed for $day (its output above says why); nothing was reported"
-  done
+  # One process for the whole range (DATES is one day after another): it resolves the judge pin once and runs each
+  # day as a run of that day alone does, so a month is not thirty-one interpreter starts and judge descriptions.
+  step "daily-judge-and-close: ${DATES[0]} to $LAST_DATE (JEV_JUDGE_BACKEND=$JEV_JUDGE_BACKEND)"
+  python3 "$REPO/judge/run_daily.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+    --judge-cmd "$JUDGE_CMD" --judge-model-id "$EFFECTIVE_MODEL_ID" --date "${DATES[0]}" --through "$LAST_DATE" \
+    --out "$WORK/runs" \
+    || fail "daily judge-and-close failed (its output above says which day and why); nothing was reported"
   # A profile with a case shelf (one case book per ticket, evidencebook#1209): a Result over case books cites
   # each case through its case_bundle, which only judge/run_case_set.py builds, so it reports the range. It
   # judges nothing (--reuse-only: a case the daily runs above did not judge, such as one imported while they
