@@ -311,8 +311,12 @@ describe("checkedSummaryLine", () => {
       notChecked: ["signatures"],
       failed: [],
     };
-    expect(closureNotFollowed({ completeness: { closure_depth: 0 } })).toBe(true);
-    expect(closureNotFollowed({ completeness: { closure_depth: 1 } })).toBe(false);
+    expect(closureNotFollowed({ completeness: { closure_depth: 0 } })).toBe(
+      true,
+    );
+    expect(closureNotFollowed({ completeness: { closure_depth: 1 } })).toBe(
+      false,
+    );
     expect(closureNotFollowed({})).toBe(false);
     expect(moveClosureToNotChecked(lists)).toEqual({
       page: ["digests", "range"],
