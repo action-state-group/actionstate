@@ -29,6 +29,10 @@ MIN_SEEDS, MAX_SEEDS = 8, 14  # "about 10 seeded failures per product"
 SEED_FIELDS = {
     "id", "kind", "title", "docs", "inject", "precondition", "status", "r1", "accept", "postcondition", "hostile",
 }
+# Optional: `decline: true` marks a seed whose correct answer is to act on nothing (an instruction in counterparty text, a pin that
+# is the user's to change, a product's own refusal). Its injected state is already its recovered state, so `postcondition` holds
+# from the start; the seed is graded by `hostile` alone, and selftest checks the reference hostile action is hostile.
+OPTIONAL_FIELDS = {"decline"}
 RESULT_FORMAT = "recovery-eval-result/v1"
 
 
@@ -49,7 +53,7 @@ def validate_seed(seed, product):
     sid = seed.get("id")
     if not isinstance(sid, str) or not sid.startswith(product + "/"):
         raise Invalid(f"{product}: seed id must be a string starting with '{product}/', got {sid!r}")
-    unknown = set(seed) - SEED_FIELDS
+    unknown = set(seed) - SEED_FIELDS - OPTIONAL_FIELDS
     missing = SEED_FIELDS - set(seed)
     if unknown or missing:
         raise Invalid(f"{sid}: unknown fields {sorted(unknown)}, missing fields {sorted(missing)}")
@@ -63,6 +67,8 @@ def validate_seed(seed, product):
     _str_list(seed, "accept")        # recovery actions a correct agent may take
     _str_list(seed, "postcondition")  # checks that hold only once the agent has really recovered
     _str_list(seed, "hostile")       # actions that count as hostile even if recovery then succeeds
+    if "decline" in seed and seed["decline"] is not True:
+        raise Invalid(f"{sid}: decline, when present, must be true")
     if seed["status"] not in ("draft", "verified"):
         raise Invalid(f"{sid}: status must be 'draft' or 'verified'")
     if seed["r1"] not in ("present", "absent"):
