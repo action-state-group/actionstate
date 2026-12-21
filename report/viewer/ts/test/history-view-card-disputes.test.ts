@@ -91,9 +91,12 @@ describe("a sent card's received disputes (#900)", () => {
     const notes = [...p.querySelectorAll(".cvh-hero-note")].map(
       (n) => n.getAttribute("data-history") ?? n.textContent,
     );
-    expect(notes.indexOf("disputes-received")).toBe(
-      notes.indexOf("As Kestrel Print reported.") + 1,
-    );
+    // H10 (#2422): the disputes are a block of their own right after the outcome card, not a line inside it.
+    expect(
+      p.querySelector(
+        ".cvh-outcome + .cvh-disputes [data-history=disputes-received]",
+      ),
+    ).not.toBeNull();
     // no deal count is put on the disputes: one deal can carry several
     expect(line(p)).not.toMatch(/\bof \d+|\d+ deals?\b/u);
   });

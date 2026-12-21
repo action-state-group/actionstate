@@ -3147,6 +3147,8 @@ function buildCardPage(
             )
           : null,
       ),
+      // H10 (#2422): the disputes are their own block, so at 1280 px they sit in the second column beside the summary.
+      parts.disputes,
       parts.rows,
       ...(parts.checks !== null
         ? [parts.checks]
@@ -3259,6 +3261,8 @@ interface CardParts {
   readonly mood: string;
   /** The seal's meaning for a reader who cannot see it (null with no seal, or on a failed card, as the owner page's failed branch). */
   readonly moodWords: HistoryElement | string | null;
+  /** The disputes received, a block of its own beside the summary at desktop width (#2422 H10). */
+  readonly disputes: HistoryElement | null;
   /** The v3 Checks card (only when the frame asks for it): the parts it holds are then not drawn on their own. */
   readonly checks: HistoryElement | null;
   /** The "Backed by" label over the stamps (the v3 target). */
@@ -3704,7 +3708,6 @@ function drawCardParts(f: CardFrame): CardParts {
               ? say("card.reported.unnamed")
               : say("card.reported", { name: nameV }),
         ),
-        disputesLine(),
         // H2 (#2422): the card carries outcomes and roles as separate totals (standard_history/3 on), so for a card someone
         // was sent the page says plainly that it cannot tell which outcomes were as seller and which as buyer. The role
         // by outcome split is agent-action-capsule#505. The holder's own deal rows say each deal's role.
@@ -5189,6 +5192,12 @@ function drawCardParts(f: CardFrame): CardParts {
     footer,
     mood,
     // H1 (#2422): a sweeping "Every deal went as agreed" is not said over a thin counted history.
+    disputes: ((): HistoryElement | null => {
+      const line = failed ? null : disputesLine();
+      return line === null
+        ? null
+        : el("section", { class: "cvh-disputes" }, line);
+    })(),
     moodWords:
       mood !== "" && !failed
         ? say(
@@ -5576,6 +5585,7 @@ export function historyModuleCardParts(mc: ModuleCard): {
       "L0",
       header,
       parts.hero,
+      parts.disputes,
       parts.rows,
       mc.dealsUnreadable && !failed
         ? el(
@@ -9269,7 +9279,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-card .cvh-hero-line{font-size:1.5rem;line-height:1.25}.cvh-card .cvh-row{border-radius:var(--cv-radius-card)}.cvh-card .cvh-row[data-deal-state=not_as_agreed]{border-color:var(--cv-color-negative-fg);border-width:2px}
 .cvh-hero:has(>.cvh-hero-text){display:flex;gap:12px;align-items:center}.cvh-hero-text{display:grid;gap:4px}.cvh-pills{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}.cvh-pill{border:1px solid var(--cvh-line);border-radius:999px;padding:2px 10px;font-size:0.8125rem}.cvh-pill[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}.cvh-trust-rows{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:4px}.cvh-closing{margin:0;color:var(--cvh-slate);font-size:0.875rem}.cvh-trust-block{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px}
 .cvh-asof{grid-column:1/-1;margin:0;color:var(--cvh-slate);font-size:0.875rem}
-.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvh-tile{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:1.5rem;font-weight:700}.cvh-tile-label{font-size:0.8125rem;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
+.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvh-tile{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:1.5rem;font-weight:700}.cvh-tile-label{font-size:0.8125rem;color:var(--cvh-slate)}
 .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:0.8125rem}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
 .cvh-trust-line{display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:0.875rem;color:var(--cvh-slate)}.cvh-trust-glyph{flex:none}.cvh-deal-when .cvh-trust-glyph{margin-right:6px;vertical-align:middle}.cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:1.0625rem}
 .cvh-panel p{margin:0 0 8px}.cvh-panel ul{margin:0;padding-left:18px}.cvh-proof-list{list-style:none;padding:0!important;display:grid;gap:8px}
@@ -9374,7 +9384,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-tile-line{margin:0;font-size:0.8125rem;line-height:1.5;color:var(--cvh-slate);text-align:center}
 .cvh-tile-lines{display:contents}
 .cvh-stamp-legend{margin:0;font-size:0.75rem;color:var(--cvh-slate);text-align:center}
-@media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}.cvh-mascot{display:flex;justify-content:center;opacity:.9}.cv-history[data-layout=card] .cvh-mascot .cvh-seal-art{width:44px;height:44px}
+@media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}.cvh-mascot{display:flex;justify-content:center;opacity:.9}.cvh-disputes{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px 16px;text-align:center}.cvh-disputes .cvh-hero-note{margin:0}.cv-history[data-layout=card] .cvh-mascot .cvh-seal-art{width:44px;height:44px}
 @media (min-width:960px){.cv-history[data-layout=card]{grid-template-columns:minmax(0,1080px)}.cv-history[data-layout=card] .cvh-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:16px}.cv-history[data-layout=card] .cvh-main>.cvh-outcome{grid-column:1;grid-row:1}.cv-history[data-layout=card] .cvh-main>:not(.cvh-outcome):not(.cvh-rows-block){grid-column:2;grid-row:1}.cv-history[data-layout=card] .cvh-main>.cvh-rows-block{grid-column:1/-1;grid-row:2}}
 `;
 
