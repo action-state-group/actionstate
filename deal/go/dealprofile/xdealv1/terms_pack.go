@@ -57,7 +57,7 @@ func TermsPackOf(rows []Row) (*TermsPack, error) {
 			continue
 		}
 		if n != 3 || !termsPackID.MatchString(got[0]) || !termsPackVersion.MatchString(got[1]) || !termsPackDigest.MatchString(got[2]) {
-			return nil, fmt.Errorf("xdealv1: row %q names a terms pack without all of terms_pack_id (a pack folder name), terms_pack_version (x.y.z) and terms_pack_digest (64 lowercase hex)", r.ID)
+			return nil, fmt.Errorf("xdealv1: row %q names a terms pack that is incomplete or malformed: it needs terms_pack_id (a pack folder name), terms_pack_version (x.y.z) and terms_pack_digest (64 lowercase hex)", r.ID)
 		}
 		tp := &TermsPack{ID: got[0], Version: got[1], DefinitionDigest: got[2]}
 		if found != nil && *found != *tp {
@@ -95,4 +95,18 @@ func (t *TermsPack) CheckCompiled(compiled []byte) error {
 		return fmt.Errorf("the terms pack file's definition digest %s is not the %s the offer names", c.DefinitionDigest, t.DefinitionDigest)
 	}
 	return nil
+}
+
+// TermsPackForReport is TermsPackOf for a report that must always be written:
+// the offer is signed, so a holder cannot correct a pack name it cannot read,
+// and the other side could cause that on purpose. An unreadable naming (a
+// malformed id, or two rows naming different packs) gives no pack and a note
+// saying so; the report omits terms_pack and says the note. A pack file passed
+// with --terms-pack is checked against TermsPackOf, which still refuses.
+func TermsPackForReport(rows []Row) (pack *TermsPack, unreadable string) {
+	pack, err := TermsPackOf(rows)
+	if err != nil {
+		return nil, "the offer's pack name cannot be read: " + strings.TrimPrefix(err.Error(), "xdealv1: ")
+	}
+	return pack, ""
 }

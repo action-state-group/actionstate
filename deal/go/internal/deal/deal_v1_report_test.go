@@ -576,3 +576,33 @@ func TestAV1ReportTermsPackEmptyAndAdjudicatorCopy(t *testing.T) {
 	ok := termsPackFile(t, "ard-demo@1.0.0", "deal", termsPackTestDigest)
 	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--share", "adjudicator", "--to", "Lamp Court", "--terms-pack", ok, "--out", filepath.Join(t.TempDir(), "x.json")), "withholds the rows")
 }
+
+// A pack name the report cannot read (a bad id, or two rows naming different
+// packs) never stops the report: it is produced without terms_pack and says
+// the name cannot be read, and a pack file you pass is still refused.
+func TestAV1ReportWithAnUnreadablePackNameStillReports(t *testing.T) {
+	owed := func(id string) string {
+		return `{"terms_pack_id": "` + id + `", "terms_pack_version": "1.0.0", "terms_pack_digest": "` + termsPackTestDigest + `"}`
+	}
+	row := func(rowID, id string) string {
+		return `{"id": "` + rowID + `", "owed_by": "seller", "owed": ` + owed(id) + `, "due": {"at": "2026-11-01T23:59:59Z"}, "window_end": {"at": "2026-11-04T23:59:59Z"}},
+      `
+	}
+	for name, rows := range map[string]string{
+		"a bad pack id":             row("delivered", "Bad Id"),
+		"two rows, different packs": row("delivered", "ard-demo") + row("shipped", "other-pack"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := noLayerAgreedWith(t, func(o string) string {
+				return strings.Replace(o, `{"id": "paid_as_agreed"`, rows+`{"id": "paid_as_agreed"`, 1)
+			})
+			tickCovering(t)
+			report := dealRun(t, "report", "--deal", dealID)
+			assert.NotContains(t, report, "terms_pack")
+			assert.Contains(t, report["terms_pack_note"], "the offer's pack name cannot be read")
+			assert.Contains(t, report, "report", "the report itself is still produced")
+			ok := termsPackFile(t, "ard-demo@1.0.0", "deal", termsPackTestDigest)
+			assert.Contains(t, v1Err(t, "report", "--deal", dealID, "--terms-pack", ok), "cannot be read")
+		})
+	}
+}

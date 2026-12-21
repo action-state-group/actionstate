@@ -67,3 +67,23 @@ func TestTermsPackCheckCompiled(t *testing.T) {
 		}
 	}
 }
+
+func TestTermsPackForReportNeverFails(t *testing.T) {
+	good := tpRow("delivered", tpOwed("ard-demo", "1.0.0", tpDigest))
+	tp, note := TermsPackForReport([]Row{good})
+	if tp == nil || note != "" {
+		t.Fatalf("a readable pack: got %+v, %q", tp, note)
+	}
+	if tp, note := TermsPackForReport([]Row{tpRow("p", `{"amount_minor":1,"currency":"USD"}`)}); tp != nil || note != "" {
+		t.Fatalf("no pack named: got %+v, %q", tp, note)
+	}
+	for name, rows := range map[string][]Row{
+		"bad id":    {tpRow("d", `{"terms_pack_id":"Bad Id"}`)},
+		"two packs": {good, tpRow("e", tpOwed("other", "1.0.0", tpDigest))},
+	} {
+		tp, note := TermsPackForReport(rows)
+		if tp != nil || !strings.Contains(note, "pack name cannot be read") {
+			t.Errorf("%s: got %+v, %q", name, tp, note)
+		}
+	}
+}

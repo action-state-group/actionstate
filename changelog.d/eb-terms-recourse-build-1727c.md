@@ -1,0 +1,1 @@
+`capsulectl-deal deal report` on an x-deal-v1 deal is always produced: when the signed offer's pack name cannot be read (a bad pack id, or rows naming two different packs), the report leaves out `terms_pack`, says so in `terms_pack_note`, and only a `--terms-pack` file you pass is refused (evidencebook#1727).
