@@ -17,6 +17,7 @@ import type {
 } from "@action-state-group/agent-action-capsule";
 import { reportSealedDay } from "@action-state-group/agent-action-capsule";
 import { caseDaysOf, isDay } from "./case-day.js";
+import { caseNotCarried } from "./case-nested.js";
 
 // Sherlock2's wording (Buzz thread on #791): the mechanism ("case bundle",
 // "headers only") is not for the face of the page.
@@ -28,6 +29,29 @@ export const CASE_TEXT_WITHHELD_CHECKED_NOTE =
   "The conversation text in this claim's records is not in this copy.";
 export const CASE_TEXT_WITHHELD_CONVERSATION_NOTE =
   "The text of this conversation is not in this copy.";
+
+// The conversation row of a case whose book this copy leaves out (evidencebook#2524). Sherlock's
+// wording (Buzz, final unless Steven overrides): it replaces "not stated" on the row.
+export const CASE_NOT_CARRIED_ROW_NOTE =
+  "Not in this copy, to keep the page small. Ask the holder for it with an Evidence Request.";
+
+/**
+ * The row's note, or undefined unless every given claim cites a case left out of this copy. Not a
+ * `.cmodel`: a narrow screen hides that column, and this reason must stay on the row.
+ */
+export function caseNotCarriedNote(
+  ...claims: readonly (ResultClaim | undefined)[]
+): HTMLElement | undefined {
+  // A rule that did not apply has no claim; it neither makes nor breaks the row.
+  const own = claims.filter((c) => c !== undefined);
+  if (own.length === 0 || !own.every((c) => caseNotCarried(c)))
+    return undefined;
+  const note = document.createElement("span");
+  note.className = "small";
+  note.dataset.caseNotCarried = "row";
+  note.textContent = CASE_NOT_CARRIED_ROW_NOTE;
+  return note;
+}
 
 const withheld = new WeakSet<ResultClaim>();
 

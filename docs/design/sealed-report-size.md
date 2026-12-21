@@ -157,8 +157,10 @@ Budget step (Sherlock, Buzz 5f563c8c257b): the margin is thin (4 cases is about
 36 + 36), and a refusal would leave the auditor with no page. So when the greedy
 cover would reach 3,000,000 bytes or more, the build instead takes the `not_met`
 pairs first (rule order, smallest case), then the `met` pairs, adding a case only
-while the page stays under 3,000,000 bytes, and every rule left uncovered shows
-"example not carried, fetch". The build refuses only when the base page alone is
+while the page stays under 3,000,000 bytes, and every rule left uncovered is named in
+the case-set notice (`notice.case-set.no-example.failed` for a rule no carried case
+shows failed, `notice.case-set.no-example.passed` for one no carried case shows met,
+each ending "Ask the holder for one with an Evidence Request"). The build refuses only when the base page alone is
 3,000,000 bytes or more. This stays inside option (a): the examples are still per
 rule, and none is silently dropped; the page names each one not carried.
 

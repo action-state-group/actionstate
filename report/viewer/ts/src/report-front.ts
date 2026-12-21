@@ -559,6 +559,8 @@ export interface DepthControlInput {
    */
   readonly body?: HTMLElement;
   readonly initial: DepthView;
+  /** The view an address that names none restores to; Audit when absent. */
+  readonly fallback?: DepthView;
   /** A receipt page's control: in its card column, with the receipt's own hints. */
   readonly receipt?: boolean;
   /** The window whose address carries `?depth=`; undefined where the page does not own it (an embedded copy). */
@@ -729,7 +731,10 @@ export function installDepthControl(input: DepthControlInput): void {
       : {
           restore: () => {
             if (!ownsAddress(win, input.page)) return;
-            choose(readDepthView(win.location.search) ?? "audit", false);
+            choose(
+              readDepthView(win.location.search) ?? input.fallback ?? "audit",
+              false,
+            );
             // A fragment navigation raises popstate too: what the address names opens again.
             revealAddress(doc);
           },

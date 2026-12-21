@@ -209,6 +209,7 @@ import {
   claimDepthAddress,
   installDepthControl,
   readDepthView,
+  type DepthView,
 } from "./report-front.js";
 import {
   parentWitnessLine,
@@ -292,6 +293,7 @@ import {
   isNestedRecord,
   shownRecordId,
   signedEvidence,
+  resultHasNotCarried,
   withNestedCases,
 } from "./case-nested.js";
 import { markUncheckedCheckpoint, relabelBuilt } from "./checkpoint-checked.js";
@@ -9082,6 +9084,12 @@ async function drawVerifiedContext(
       view !== null &&
       options.format !== "embedded" &&
       claimDepthAddress(view, root);
+    // A sealed page that leaves cases out of its copy opens on Summary: its
+    // Audit view is mostly rows that say "not carried" (evidencebook#2524).
+    // Every other page opens on Audit.
+    const fallback: DepthView = resultHasNotCarried(strip?.result)
+      ? "summary"
+      : "audit";
     installDepthControl({
       L1: regions.L1,
       ...(receipt !== undefined ? { receipt: true } : {}),
@@ -9092,7 +9100,8 @@ async function drawVerifiedContext(
         : {}),
       into: regions.L0,
       initial:
-        (owns ? readDepthView(view.location.search) : undefined) ?? "audit",
+        (owns ? readDepthView(view.location.search) : undefined) ?? fallback,
+      fallback,
       ...(owns ? { address: view, page: root } : {}),
     });
   }

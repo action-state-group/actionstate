@@ -21,6 +21,7 @@ import {
 } from "./report-marks.js";
 import { stripMarks, upperFirstVisible } from "./history-marks.js";
 import {
+  caseNotCarriedNote,
   caseTextNote,
   caseTextWithheld,
   withheldCaseOf,
@@ -892,13 +893,19 @@ function renderConversation(
       .querySelector(".cwhy")!
       .append(" ", el("span", "pill held", w.t("lines.line.held")));
   head.append(el("span", "cmodel", parts.model ?? ""));
+  const notCarried = caseNotCarriedNote(
+    ...conversation.criteria.map((c) => c.claim),
+  );
+  if (notCarried !== undefined) head.append(notCarried);
   // One note for the conversation's judged rules, in the header: seen with
   // the block folded, and with the block however a rule is reached.
   const withheldNote = caseTextNote(
     "conversation",
     ...conversation.criteria.map((c) => c.claim),
   );
-  if (withheldNote !== undefined) head.append(withheldNote);
+  // A case left out already says its text is not here: one sentence, not two.
+  if (withheldNote !== undefined && notCarried === undefined)
+    head.append(withheldNote);
   foldCase(item, head, () =>
     conversationBody(conversation, model, runInfo, w, caseSet),
   );
