@@ -219,6 +219,36 @@ describe("the line under a report's trust statement (#1299)", () => {
     // A report is made to send: its shared copy says named UTC in any browser zone.
     const said = checkedLine("passed", { checkedAt: at, copy: "shared" })!;
     expect(said).toContain("Checked by this page Nov 28, 2026, 18:30 UTC");
+    // A case-set copy says what it carries (#2416 A), by its own carried count.
+    const says = (carried: "none" | "some" | "all") =>
+      checkedLine("passed", {
+        checkedAt: at,
+        copy: "shared",
+        caseSet: true,
+        carried,
+      });
+    expect(says("none")).toContain(
+      "leaves out the conversation text, and with it the names and contact details",
+    );
+    expect(says("all")).toContain(
+      "keeps the conversation text as it was judged, including any names and contact details",
+    );
+    expect(says("some")).toContain(
+      "keeps the conversation text of some cases and leaves it out for the rest",
+    );
+    expect(says("all")).not.toContain("names, payees and contact");
+    // A page that is not a case set keeps the old note.
+    expect(
+      checkedLine("passed", { checkedAt: at, copy: "shared", carried: "all" }),
+    ).toContain("names, payees and contact");
+    // A case-set page says the time is this copy's own (#2416 I); others keep the line.
+    expect(
+      checkedLine("passed", {
+        checkedAt: new Date("2026-11-28T18:30:00Z"),
+        copy: "shared",
+        caseSet: true,
+      }),
+    ).toMatch(/^This copy was checked by this page Nov 28, 2026, 18:30 UTC:/u);
   });
 
   it("a shared report's checked line is the same text in a UTC and an Asia/Tokyo browser; a private one differs (D1, #1170)", () => {

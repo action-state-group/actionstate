@@ -74,6 +74,7 @@ const GROUPING: Readonly<Record<string, ContractReportGrouping>> = {
   "contract-report": "generic",
 };
 type Drawn = {
+  root: HTMLElement;
   regions: Element[];
   inputs: ReportInputs;
 };
@@ -213,6 +214,7 @@ async function drawn(c: Case): Promise<Drawn> {
     singleContract: true,
   });
   return {
+    root,
     // The card, and the one line before the banner that states the Result (#769).
     regions: [
       ...root.querySelectorAll(
@@ -320,6 +322,61 @@ it("recomputes both figures of the mock and model split, and refuses either one 
     expect(problemsIn(d), figure).not.toEqual([]);
     node.textContent = was;
   }
+}, 120_000);
+
+it("a case-set page draws one navigation of four parts, and a page that is not a case set draws none (#2416 F)", async () => {
+  const navOf = async (c: Case): Promise<string[]> => {
+    const d = await drawn(c);
+    const nav = d.root.querySelector("nav.cv-nav");
+    return nav === null
+      ? []
+      : [...nav.querySelectorAll("a")].map((a) => a.textContent ?? "");
+  };
+  const caseSet = CASE_SET_CASES.find(
+    (c) => c.name === "outcome-case-set-none",
+  )!;
+  expect(await navOf(caseSet)).toEqual([
+    "Overview",
+    "Conversations",
+    "Rules",
+    "Evidence",
+  ]);
+  expect(await navOf(CASES[0]!)).toEqual([]);
+  // The conversation list sits behind its own heading on a case-set page (#2416 H), open where there is no phone media query.
+  const folded = await drawn(caseSet);
+  const fold = folded.root.querySelector<HTMLDetailsElement>(
+    "details.cv-convs-fold",
+  );
+  expect(fold?.querySelector("summary")?.textContent).toContain("conversation");
+  expect(fold?.querySelectorAll("[data-conversation]").length).toBeGreaterThan(
+    0,
+  );
+  expect(
+    (await drawn(CASES[0]!)).root.querySelector("details.cv-convs-fold"),
+  ).toBeNull();
+  // Other pages keep their old layout (#2416): no per-conversation counts on a
+  // report that is not a case set, and none of the case-set parts on the EU week.
+  const plain = (await drawn(CASES[0]!)).root;
+  expect(plain.querySelector(".ccounts")).toBeNull();
+  const eu = (await drawn(EU_WEEK)).root;
+  for (const part of [
+    ".cv-nav",
+    ".evidence-status",
+    ".cv-counts[data-exceptions]",
+    ".cv-convs-fold",
+    ".ccounts",
+  ])
+    expect(eu.querySelector(part), part).toBeNull();
+  // A rule cell's drill lists each conversation with that rule's own result,
+  // not the conversation's status (the key ends in its column).
+  const outcome = (await drawn(caseSet)).root;
+  const cell = outcome.querySelector<HTMLDetailsElement>(
+    'details[data-drill^="rule:"][data-drill$=":met"]',
+  )!;
+  cell.open = true;
+  cell.dispatchEvent(new Event("toggle"));
+  const row = cell.querySelector<HTMLElement>("[data-rule-result]");
+  expect(row?.dataset.ruleResult).toMatch(/^[^:]+$/u);
 }, 120_000);
 
 const cases = [...CASES, ...CASE_SET_CASES, EU_WEEK, EU_MIXED_JUDGES].filter(

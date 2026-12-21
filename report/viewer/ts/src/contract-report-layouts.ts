@@ -66,6 +66,8 @@ export interface FrameTraits {
   readonly coreTitle: boolean;
   /** The core's charts mark informational rules apart. */
   readonly chartsMarkInformational: boolean;
+  /** A case-set page of this frame says what its copy carries of the conversation text, and that its time is the copy's own (#2416). */
+  readonly statesCopyCarried: boolean;
 }
 
 const FRAMES: Readonly<Record<string, FrameTraits>> = Object.freeze({
@@ -80,6 +82,7 @@ const FRAMES: Readonly<Record<string, FrameTraits>> = Object.freeze({
     closingNoteKey: "lines.vd.note",
     coreTitle: true,
     chartsMarkInformational: true,
+    statesCopyCarried: true,
   },
   "eu-ai-act": {
     ...GROUPS_FRAME,
@@ -92,6 +95,7 @@ const FRAMES: Readonly<Record<string, FrameTraits>> = Object.freeze({
     closingNoteKey: "groups.vd.note",
     coreTitle: false,
     chartsMarkInformational: false,
+    statesCopyCarried: false,
   },
   generic: {
     ...GENERIC_FRAME,
@@ -104,6 +108,7 @@ const FRAMES: Readonly<Record<string, FrameTraits>> = Object.freeze({
     closingNoteKey: undefined,
     coreTitle: false,
     chartsMarkInformational: false,
+    statesCopyCarried: false,
   },
 });
 

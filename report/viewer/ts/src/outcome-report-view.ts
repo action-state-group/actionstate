@@ -812,6 +812,41 @@ function renderConversation(
   const outOfScope = inAnswer.criteria.filter(
     (c) => c.verdict === "out_of_scope",
   );
+  // The conversation's own counts, seen before it is opened (#2416 G):
+  // met / missed / could not decide / out of scope, in the pack's own words.
+  const metCount = inAnswer.criteria.filter((c) => c.verdict === "met").length;
+  const counts = el("span", "ccounts");
+  counts.dataset.rowCounts = [
+    metCount,
+    misses.length,
+    undecided.length,
+    outOfScope.length,
+  ].join("/");
+  const tally = (cls: string, n: number, word: string): HTMLElement => {
+    const part = el("span", `cc cc-${cls}`);
+    // Each count is derived from the conversation's own rule results.
+    part.append(
+      el(
+        "b",
+        "",
+        modelDerived(
+          w,
+          `criteriacount:${cls}`,
+          [[conversation, "criteria"]],
+          fmtCount(n),
+        ),
+      ),
+      ` ${word}`,
+    );
+    return part;
+  };
+  counts.append(
+    tally("met", metCount, w.t("lines.tile.resolved")),
+    tally("missed", misses.length, w.t("lines.tile.missed")),
+    tally("undecided", undecided.length, w.t("lines.tile.undecided")),
+    tally("oos", outOfScope.length, w.t("front.agg.bucket.out_of_scope")),
+  );
+  if (caseSet) head.append(counts);
   head.append(
     el(
       "span",
@@ -1610,7 +1645,12 @@ function renderConversationList(
   list.dataset.conversationCount = String(conversations.length);
   if (conversations.length === 0)
     list.append(el("p", "small", w.t("lines.list.empty")));
-  const rule = key.startsWith("rule:") ? key.slice("rule:".length) : undefined;
+  // A case-set rule cell's key ends in its column; the rule is what comes before it.
+  const rule = key.startsWith("rule:")
+    ? key
+        .slice("rule:".length)
+        .replace(/:(met|not_met|undecided|unverified|out_of_scope)$/u, "")
+    : undefined;
   // A compact row, never the card: each view draws a case's card once, in
   // its conversation list (capsule-viewer#801, One card home per view).
   for (const conversation of conversations)
@@ -1679,10 +1719,22 @@ function conversationsDrill(
   runInfo: OutcomeReportRunInfo,
   key: string,
   w: Words,
+  records?: HTMLElement,
 ): HTMLDetailsElement {
   const details = drill(
     label,
-    () => renderConversationList(conversations, model, runInfo, key, w),
+    () => {
+      const list = renderConversationList(
+        conversations,
+        model,
+        runInfo,
+        key,
+        w,
+      );
+      // The supporting records sit inside the conversation view (#2416 E).
+      if (records !== undefined) list.append(records);
+      return list;
+    },
     key,
   );
   listsCases(
@@ -2633,6 +2685,7 @@ function renderRules(
   runInfo: OutcomeReportRunInfo,
   result: ResultRoot,
   w: Words,
+  caseSet: boolean,
 ): void {
   const tierOf = model.singleTier ? undefined : model.gating?.tierOf;
   const section = el("section", "sec");
@@ -2858,6 +2911,30 @@ function renderRules(
                 n,
               ),
           );
+          // A case-set page counts in its own unit: the action opens the
+          // conversations behind the number, and the records they cite are listed inside (#2416 E).
+          if (caseSet) {
+            if (counted.length > 0)
+              cell.append(
+                conversationsDrill(
+                  w.p("lines.drill.show", counted.length, {
+                    n: modelDerived(
+                      w,
+                      `rulecount:${column}:${ref}`,
+                      [[model.conversations]],
+                      fmtCount(counted.length),
+                    ),
+                  }),
+                  counted,
+                  model,
+                  runInfo,
+                  `rule:${ref}:${column}`,
+                  w,
+                  action,
+                ),
+              );
+            return cell;
+          }
           if (action !== undefined) cell.append(action);
           return cell;
         };
@@ -3748,7 +3825,7 @@ const LINES_DRAW: Readonly<Record<string, (d: LinesDraw) => void>> = {
     renderCanvasNotes(d.notes, d.model, d.bundle, d.w);
   },
   rules: (d) => {
-    renderRules(d.views.L1, d.model, d.runInfo, d.result, d.w);
+    renderRules(d.views.L1, d.model, d.runInfo, d.result, d.w, d.caseSet);
   },
   "outcomes.not-yet-in-force": (d) => {
     renderNotYetInForce(d.views.L1, d.model, d.w);

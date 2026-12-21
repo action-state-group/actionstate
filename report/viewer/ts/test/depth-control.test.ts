@@ -20,10 +20,12 @@ const testdata = (name: string): Record<string, unknown> =>
     readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
   ) as Record<string, unknown>;
 
-const FIXTURES = ["airline-case-set-week", "eu-case-set-week"] as const;
+// The airline week is the Outcomes report: its one navigation replaces the
+// toggle (#2416 F), so only the EU AI Act week carries the control.
+const FIXTURES = ["eu-case-set-week"] as const;
 
 async function page(
-  fixture: (typeof FIXTURES)[number],
+  fixture: (typeof FIXTURES)[number] | "airline-case-set-week",
   extra: Record<string, unknown> = {},
 ): Promise<HTMLElement> {
   const root = document.createElement("main");
@@ -37,6 +39,9 @@ async function page(
   return root;
 }
 
+const renderOutcomes = (): Promise<HTMLElement> =>
+  page("airline-case-set-week");
+
 const control = (root: HTMLElement): HTMLElement =>
   root.querySelector<HTMLElement>("[data-depth-control]")!;
 const button = (root: HTMLElement, name: string): HTMLButtonElement =>
@@ -49,6 +54,15 @@ const region = (root: HTMLElement, name: string): HTMLElement =>
 beforeEach(() => {
   document.body.replaceChildren();
   window.history.replaceState({}, "", "/");
+});
+
+describe("the Outcomes report has no depth control (#2416 F)", () => {
+  it("the airline week draws its navigation and no Summary / Review / Audit toggle", async () => {
+    const root = await renderOutcomes();
+    expect(root.querySelector('[data-page="outcome-report"]')).not.toBeNull();
+    expect(root.querySelector(".cv-nav")).not.toBeNull();
+    expect(root.querySelector("[data-depth-control]")).toBeNull();
+  });
 });
 
 describe.each(FIXTURES)("depth control on %s", (fixture) => {
@@ -124,7 +138,7 @@ describe.each(FIXTURES)("depth control on %s", (fixture) => {
     const root = await page(fixture);
     button(root, "Summary").click();
     const link = root.querySelector<HTMLAnchorElement>(
-      "[data-core-counts] a[href^='#']",
+      "[data-core-counts] .counts-failed a[href^='#']",
     );
     if (link === null) return; // a fixture with no not-met check has none
     const id = decodeURIComponent(link.getAttribute("href")!.slice(1));
@@ -189,7 +203,7 @@ describe("the control's edge cases", () => {
     proto.checkVisibility = function (this: Element) {
       return shown(this);
     };
-    const root = await page("airline-case-set-week");
+    const root = await page("eu-case-set-week");
     const target = root.querySelector<HTMLElement>(".cv-ev[id]")!;
     const link = document.createElement("a");
     link.href = `#${target.id}`;
@@ -204,7 +218,7 @@ describe("the control's edge cases", () => {
 
   it("going back to an address shows the view the address names, anchored or not", async () => {
     window.history.replaceState({}, "", "/?depth=summary");
-    const root = await page("airline-case-set-week", {});
+    const root = await page("eu-case-set-week", {});
     button(root, "Review").click();
     expect(region(root, "L1").hidden).toBe(false);
     window.history.replaceState({}, "", "/?depth=summary");
@@ -214,7 +228,7 @@ describe("the control's edge cases", () => {
 
   it("going back to an address with an anchor restores its view before the anchor opens what it needs", async () => {
     window.history.replaceState({}, "", "/?depth=summary#nowhere");
-    const root = await page("airline-case-set-week");
+    const root = await page("eu-case-set-week");
     button(root, "Audit").click();
     window.history.replaceState({}, "", "/?depth=summary#nowhere");
     window.dispatchEvent(new PopStateEvent("popstate"));
@@ -222,7 +236,7 @@ describe("the control's edge cases", () => {
   });
 
   it("two reports in one window do not share the address: the first owns it", async () => {
-    const first = await page("airline-case-set-week");
+    const first = await page("eu-case-set-week");
     const second = await page("eu-case-set-week");
     button(second, "Summary").click();
     expect(window.location.search).toBe("");
@@ -236,7 +250,7 @@ describe("the control's edge cases", () => {
       return shown(this);
     };
     window.history.replaceState({}, "", "/?depth=summary");
-    const root = await page("airline-case-set-week");
+    const root = await page("eu-case-set-week");
     const target = root.querySelector<HTMLElement>(".cv-ev[id]")!;
     const link = document.createElement("a");
     link.href = `#${target.id}`;
@@ -251,7 +265,7 @@ describe("the control's edge cases", () => {
   });
 
   it("a report put back after another took the address no longer writes it", async () => {
-    const first = await page("airline-case-set-week");
+    const first = await page("eu-case-set-week");
     first.remove();
     const second = await page("eu-case-set-week");
     document.body.append(first);
@@ -262,7 +276,7 @@ describe("the control's edge cases", () => {
   });
 
   it("a report taken out of the document for a moment still opens its levels for print when it is put back", async () => {
-    const root = await page("airline-case-set-week");
+    const root = await page("eu-case-set-week");
     button(root, "Summary").click();
     root.remove();
     window.dispatchEvent(new PopStateEvent("popstate"));
@@ -282,7 +296,7 @@ describe("the control's edge cases", () => {
     base.target = "_blank";
     document.head.append(base);
     try {
-      const root = await page("airline-case-set-week");
+      const root = await page("eu-case-set-week");
       const target = root.querySelector<HTMLElement>(".cv-ev[id]")!;
       const link = document.createElement("a");
       link.href = `#${target.id}`;
@@ -304,7 +318,7 @@ describe("the control's edge cases", () => {
     base.href = "http://example.test/other";
     document.head.append(base);
     try {
-      const root = await page("airline-case-set-week");
+      const root = await page("eu-case-set-week");
       const target = root.querySelector<HTMLElement>(".cv-ev[id]")!;
       const link = document.createElement("a");
       link.setAttribute("href", `#${target.id}`);
@@ -322,7 +336,7 @@ describe("the control's edge cases", () => {
     proto.checkVisibility = function (this: Element) {
       return shown(this);
     };
-    const root = await page("airline-case-set-week");
+    const root = await page("eu-case-set-week");
     const target = root.querySelector<HTMLElement>(".cv-ev[id]")!;
     const link = document.createElement("a");
     link.href = `#${target.id}`;
@@ -375,7 +389,7 @@ describe("the control's edge cases", () => {
     };
     let root0: HTMLElement | undefined;
     window.addEventListener("beforeprint", earlier);
-    root0 = await page("airline-case-set-week");
+    root0 = await page("eu-case-set-week");
     button(root0, "Summary").click();
     window.dispatchEvent(new Event("beforeprint"));
     window.removeEventListener("beforeprint", earlier);
@@ -403,18 +417,18 @@ describe("the control's edge cases", () => {
 describe("the address", () => {
   it("a shared ?depth=summary opens at Summary; an unknown value falls back to the default", async () => {
     window.history.replaceState({}, "", "/?depth=summary#top");
-    const root = await page("airline-case-set-week");
+    const root = await page("eu-case-set-week");
     expect(button(root, "Summary").getAttribute("aria-pressed")).toBe("true");
     expect(region(root, "L1").hidden).toBe(true);
     document.body.replaceChildren();
     window.history.replaceState({}, "", "/?depth=everything");
-    const other = await page("airline-case-set-week");
+    const other = await page("eu-case-set-week");
     expect(button(other, "Audit").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("choosing a view writes ?depth= and keeps the hash", async () => {
     window.history.replaceState({}, "", "/?x=1#case-a");
-    const root = await page("airline-case-set-week");
+    const root = await page("eu-case-set-week");
     button(root, "Review").click();
     expect(window.location.search).toBe("?x=1&depth=review");
     expect(window.location.hash).toBe("#case-a");
@@ -422,14 +436,14 @@ describe("the address", () => {
 
   it("an embedded copy neither reads nor writes the host's address", async () => {
     window.history.replaceState({}, "", "/?depth=summary");
-    const root = await page("airline-case-set-week", { format: "embedded" });
+    const root = await page("eu-case-set-week", { format: "embedded" });
     expect(region(root, "L1").hidden).toBe(false);
     button(root, "Review").click();
     expect(window.location.search).toBe("?depth=summary");
   });
 
   it("a page that runs no script draws no control", async () => {
-    const root = await page("airline-case-set-week", { noScript: true });
+    const root = await page("eu-case-set-week", { noScript: true });
     expect(root.querySelector("[data-depth-control]")).toBeNull();
   });
 });

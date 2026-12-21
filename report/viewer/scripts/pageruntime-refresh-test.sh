@@ -225,6 +225,7 @@ if ! (cd "$seed" && scripts/pageruntime.sh --main) >/dev/null 2>&1; then
   git -C "$seed" push --quiet origin main
 fi
 head="$(git -C "$work/origin.git" rev-parse main)"
+seeded="$head"
 
 # A change to ts/ that main made after the record.
 stale="$work/stale"
@@ -293,7 +294,10 @@ cmp -s "$css/ts/dist/runtime-style-hashes.txt" "$css/$hashes" || fail "--stage d
 # the list existed, so the list that commit committed is the baseline.
 old="$work/old"
 git clone --quiet --no-local "$root" "$old"
-git -C "$old" checkout --quiet "$head0"
+# A page-code pull request's HEAD has a stale runtime on purpose, so the baseline is
+# the seeded main (HEAD's own tree when its runtime was fresh).
+git -C "$old" fetch --quiet "$work/origin.git" main
+git -C "$old" checkout --quiet "$seeded"
 awk 'done == 0 && /^sha256-/ { sub(/^sha256-./, "sha256-X"); done = 1 } { print }' "$old/$hashes" > "$old/$hashes.new"
 mv "$old/$hashes.new" "$old/$hashes"
 git -C "$old" diff --quiet -- "$hashes" && fail "the fixture did not change the hash list"

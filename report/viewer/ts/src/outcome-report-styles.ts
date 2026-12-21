@@ -289,5 +289,40 @@ ${S} .oi .sec{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
 ${S} .oi .sec.rp{padding: 0;}
 ${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
 ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
+/* The outcome opens with its three conversation totals: the one line before the banner, its numbers large (inline only: the core frame allows nothing else there). */
+${S} .oi .ccounts{display: flex; flex-wrap: wrap; gap: 2px 14px; grid-column: 1 / -1; order: 10; font-size: var(--rpt-fs-xs); color: var(--rpt-muted); margin: 2px 0 0;}
+${S} .oi .ccounts b{font-variant-numeric: tabular-nums; font-size: var(--rpt-fs-sm);}
+${S} .oi .cc-met b{color: var(--rpt-ok);}
+${S} .oi .cc-missed b{color: var(--rpt-bad);}
+${S} .oi .cc-undecided b{color: var(--rpt-open-num);}
+${S} tr.rule td:first-child{min-width: 11em;}
+/* The five count heads wrap rather than widen the table past its box on a wider font (the hosted runner's), so the page never scrolls sideways. */
+${S} .oi table.rules th{white-space: normal;}
+${S} .oi table.rules td.n{white-space: normal;}
+${S} .oi table.rules td.n .nof{white-space: nowrap;}
+/* A phone's first screens stay short (#2416 H): the rule rows read two counts a line, a conversation row is its name, its why on one line and its four counts. */
+@media (max-width: 640px){
+  /* Each cell names itself (its data-head), so the header row, six columns wide, is dropped: it was the part that ran past the viewport. */
+  ${S} table.rules.pft > thead{display: none;}
+  ${S} tr.rule{display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; max-width: 100%;}
+  ${S} tr.rule td.desc{grid-column: 1 / -1;}
+  ${S} tr.rule td.desc small{display: none;}
+  ${S} tr.rule td[data-column]{padding: 4px 0; min-width: 0;}
+  ${S} tr.rule td[data-column] :is(.convs, .conv-row, details, .cv-ev-body, .cv-ev-body > *){min-width: 0; max-width: 100%; box-sizing: border-box;}
+  ${S} tr.rule td[data-column] .conv-row{flex-wrap: wrap; overflow-wrap: anywhere;}
+  ${S} tr.rule td.desc .pill, ${S} tr.rule td.desc .tier{display: none;}
+  ${S} [data-section="lines"]{display: none;}
+  ${S} .conv-h .cwhy{display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;}
+  ${S} .oi .ccounts{gap: 0 8px; font-size: 11px;}
+  ${S} details.lv2.conv > summary.conv-h{padding: 6px 10px; gap: 4px 8px;}
+}
+${S} tr.rule td.n .cv-ev summary, ${S} tr.rule details.line > summary{font-size: var(--rpt-fs-xs);}
+/* The three totals are the opening's headline; the tiles repeat them (#2416 C). */
+${S} .case-tiles[data-unit="conversations"]{display: none;}
+${S} [data-opening] .headline{font-size: 22px; line-height: 1.25;}
+${S} [data-opening] .headline data[data-derive^="convstatus"]{font-size: 56px; line-height: 1; letter-spacing: -0.02em; margin: 0 4px 0 0;}
+${S} [data-opening] .headline data[data-derive="number"]{font-size: 30px;}
+${S} [data-opening] .headline data[data-derive$=":undecided"],${S} [data-opening] .headline data[data-derive$=":nothing-applied"]{color: var(--rpt-open-num);}
+@media (max-width: 640px){${S} [data-opening] .headline{font-size: 18px;}${S} [data-opening] .headline data[data-derive^="convstatus"]{font-size: 40px;}${S} [data-opening] .headline data[data-derive="number"]{font-size: 24px;}}
 `;
 }

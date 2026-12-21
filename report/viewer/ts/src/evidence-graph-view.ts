@@ -272,6 +272,7 @@ import {
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import {
+  caseCount,
   caseSetDaysOf,
   isCaseSet,
   readCaseDays,
@@ -279,7 +280,11 @@ import {
   type CaseDays,
 } from "./case-day.js";
 import { datingStatement, outcomeModelOf } from "./outcome-report-view.js";
-import { caseTextNote, markCaseTextWithheld } from "./case-text-withheld.js";
+import {
+  caseTextNote,
+  caseTextWithheld,
+  markCaseTextWithheld,
+} from "./case-text-withheld.js";
 import {
   isNestedRecord,
   shownRecordId,
@@ -1202,6 +1207,65 @@ function openWithAncestors(target: Element | null): void {
   for (let at = target; at !== null; at = at.parentElement) {
     if (at.tagName === "DETAILS") (at as HTMLDetailsElement).open = true;
   }
+}
+
+/**
+ * How much conversation text a case-set copy carries, read from its own
+ * claims: none when every claim was judged on withheld text, all when none
+ * was, else some (#2416 A). Never from the pack.
+ */
+function carriedText(result: ResultRoot): "none" | "some" | "all" | undefined {
+  // Each statement needs a case record the page can see: a claim with none
+  // says nothing, so unknown coverage makes no statement at all.
+  const isCase = (c: ResultClaim): boolean =>
+    c.evidence.some((ref) => {
+      const record = result.records.get(ref.digest);
+      return (
+        record?.agentInput.state === "disclosed" &&
+        (record.agentInput.payload as { record_type?: unknown } | null)
+          ?.record_type === "case_bundle"
+      );
+    });
+  const total = result.claims.length;
+  const withheld = result.claims.filter((c) => caseTextWithheld(c)).length;
+  const carried = result.claims.filter(
+    (c) => !caseTextWithheld(c) && isCase(c),
+  ).length;
+  if (total === 0) return undefined;
+  if (withheld === total) return "none";
+  if (carried === total) return "all";
+  return withheld > 0 && carried > 0 ? "some" : undefined;
+}
+
+/**
+ * A case-set page's one navigation (#2416 F): where on the page each of its
+ * four parts is, found when the link is used so the parts the module draws
+ * later are reached too. Core-held words, like the checked line.
+ */
+const CASE_SET_NAV: readonly (readonly [string, string])[] = [
+  ["Overview", "[data-opening]"],
+  ["Conversations", "[data-conversation]"],
+  ["Rules", "[data-rule]"],
+  ["Evidence", `#${"cv-checked"}`],
+];
+
+function caseSetNav(root: HTMLElement): HTMLElement {
+  const nav = element("nav");
+  nav.className = "cv-nav";
+  nav.setAttribute("aria-label", "Report sections");
+  for (const [name, selector] of CASE_SET_NAV) {
+    const link = element("a", name);
+    link.setAttribute("href", "#");
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const target = root.querySelector(selector);
+      if (target === null) return;
+      openWithAncestors(target);
+      target.scrollIntoView({ block: "start" });
+    });
+    nav.append(link);
+  }
+  return nav;
 }
 
 /** The folded verification section's heading. */
@@ -5813,6 +5877,13 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly caseDays?: Readonly<Record<string, string>>;
   /**
+   * The page builder's statement that this page's data is a sample (#2416 B),
+   * the one flag the history pages read as `input.holder.demo`, as a page
+   * option for a case-set page: the page draws "Sample data (marked by the
+   * publisher)" and never infers it from anything sealed.
+   */
+  readonly demo?: boolean;
+  /**
    * Whose copy the record pages (level 3) are written for: `own` is the
    * holder's own preview, in the second person; `shared` (the default) is a
    * copy that was shared, in the third person.
@@ -7903,7 +7974,15 @@ async function drawVerifiedContext(
               : said.state !== "failed" && said.verdict === "valid"
                 ? "passed"
                 : "unfinished",
-            { ...options.trust, copy: copyOf(options) },
+            {
+              ...options.trust,
+              copy: copyOf(options),
+              // Only the Outcomes report says what its copy carries; other case-set pages keep the old line.
+              caseSet:
+                plan?.drawn?.frame.statesCopyCarried === true &&
+                readCaseDays(options.caseDays) !== undefined,
+              carried: carriedText(strip.result),
+            },
           ),
     );
     const L2 = region("L2");
@@ -8752,13 +8831,66 @@ async function drawVerifiedContext(
   }
   // The first screen's counts, and a link to every Not met row (#605).
   if (countsNode !== undefined) {
+    const outcomePage =
+      root.querySelector('[data-page="outcome-report"]') !== null;
+    const notice =
+      root.ownerDocument.querySelector<HTMLElement>(CASE_SET_NOTICE);
     const totals = withTrustRows(root, checked.counts, checked.listed);
     fillCoreCounts(
       countsNode,
       totals,
       await notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
+      // The Outcomes report's exceptions read against its conversations
+      // (#2416 D): the case records its claims cite, not the days the builder
+      // keyed. Other case-set pages (the EU report) keep their own layout.
+      outcomePage &&
+        isCaseSetWith(strip!.result, readCaseDays(options.caseDays))
+        ? caseCount(strip!.result)
+        : undefined,
+      {
+        witnessNotProvided: root.querySelector(".cv-witness-notice") !== null,
+        // The Origin label reads the case-set notice's own fields, so the
+        // label and the notice's sentence cannot disagree (#2416 B).
+        imported: notice?.dataset.imported === "all",
+        importedSome: notice?.dataset.imported === "source",
+        sample: options.demo === true,
+        judge: strip!.judge,
+      },
     );
     annotateTrustRows(root, totals, strip!.words);
+    const days = readCaseDays(options.caseDays);
+    if (
+      outcomePage &&
+      isCaseSetWith(strip!.result, readCaseDays(options.caseDays)) &&
+      caseCount(strip!.result) > 0
+    ) {
+      countsNode.prepend(caseSetNav(root));
+      // One day's cases need no by-day view (#2416 F).
+      if (new Set(days?.values() ?? []).size <= 1) root.dataset.oneDay = "";
+      // The records footnote belongs to Evidence, not to the results card (#2416).
+      const note = root.querySelector("[data-footnote=records]");
+      const trust = root.querySelector("section.trust");
+      if (note !== null && trust !== null) trust.append(note);
+      // On a phone the conversation list folds behind its own heading, so the
+      // collapsed page stays short; elsewhere it is open (#2416 H).
+      const list = root.querySelector<HTMLElement>(
+        "[data-page=outcome-report] .vs-convs",
+      );
+      const head = list?.querySelector(":scope > h3");
+      if (list !== null && head !== null && head !== undefined) {
+        const fold = document.createElement("details");
+        fold.className = "cv-convs-fold";
+        fold.open = !(
+          typeof matchMedia === "function" &&
+          matchMedia("(max-width: 640px)").matches
+        );
+        const summary = document.createElement("summary");
+        summary.append(...head.childNodes);
+        head.remove();
+        fold.append(summary, ...list.childNodes);
+        list.append(fold);
+      }
+    }
   }
   // The receipt's links to the core's check list (#489) open it, as the
   // banner's own link does.
@@ -8803,7 +8935,14 @@ async function drawVerifiedContext(
     options.noScript !== true &&
     // A receipt with nothing at level 1 draws Summary and Review alike, so it
     // gets no control (capsule-viewer#1346).
-    !(receipt !== undefined && regions.L1.textContent?.trim() === "")
+    !(receipt !== undefined && regions.L1.textContent?.trim() === "") &&
+    // The Outcomes report's one navigation replaces the Summary / Review /
+    // Audit toggle; its levels stay open (#2416 F).
+    !(
+      strip !== undefined &&
+      root.querySelector('[data-page="outcome-report"]') !== null &&
+      isCaseSetWith(strip.result, readCaseDays(options.caseDays))
+    )
   ) {
     const view = root.ownerDocument.defaultView;
     const owns =

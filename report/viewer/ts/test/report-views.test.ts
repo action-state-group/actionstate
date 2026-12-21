@@ -207,7 +207,7 @@ describe("each conversation once per page (#1281)", () => {
       fillPanels(root);
       const cardsOf = (view: string): HTMLElement[] => [
         ...panel(root, view).querySelectorAll<HTMLElement>(
-          "[data-view-conversations] > [data-case]",
+          "[data-view-conversations] > [data-case], [data-view-conversations] > .cv-convs-fold > [data-case]",
         ),
       ];
       const all = cardsOf("all");

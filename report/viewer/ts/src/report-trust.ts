@@ -70,6 +70,10 @@ export interface TrustCheck {
 export interface TrustOptions {
   readonly checkedAt?: Date;
   readonly copy?: "private" | "shared";
+  /** A case-set page: its checked line says the time is this copy's own (#2416 I). */
+  readonly caseSet?: boolean;
+  /** A case-set copy's own carried conversation text: none of the cases', all, or some (#2416 A). */
+  readonly carried?: "none" | "some" | "all" | undefined;
   /**
    * The host's command that re-checks the page (`RenderEvidenceGraphOptions.verifierHint`):
    * drawn once, as Technical details' "Re-check this file" line (#693).
@@ -223,11 +227,20 @@ export function copyTime(at: Date, copy: "private" | "shared"): string {
 export const CHECKED_LINE_WORDS = Object.freeze({
   timed:
     "Checked by this page {time}: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+  // The same line on a case-set page, where the time is when this copy was checked (#2416 I).
+  timedCopy:
+    "This copy was checked by this page {time}: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
   untimed:
     "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
   notChecked:
     "This page has not checked the seals. A check shows only that the sealed results are unchanged and signed by the keys named in this report, not that the judgement was right, that items outside its scope were met, or who owns each key.",
   copyNote: "This copy leaves out names, payees and contact.",
+  // A case-set copy says what its own payload mode carries (eb-2416-part-a-export, #2419).
+  copyNoteCarried: Object.freeze({
+    none: "This copy leaves out the conversation text, and with it the names and contact details in it.",
+    all: "This copy keeps the conversation text as it was judged, including any names and contact details in it.",
+    some: "This copy keeps the conversation text of some cases and leaves it out for the rest; where kept, it includes any names and contact details in it.",
+  }),
 });
 
 /**
@@ -249,11 +262,16 @@ export function checkedLine(
         ? undefined
         : options.checkedAt === undefined
           ? CHECKED_LINE_WORDS.untimed
-          : CHECKED_LINE_WORDS.timed.replace(
-              "{time}",
-              copyTime(options.checkedAt, copy),
-            );
-  const note = copy === "shared" ? CHECKED_LINE_WORDS.copyNote : undefined;
+          : (options.caseSet === true
+              ? CHECKED_LINE_WORDS.timedCopy
+              : CHECKED_LINE_WORDS.timed
+            ).replace("{time}", copyTime(options.checkedAt, copy));
+  const note =
+    copy !== "shared"
+      ? undefined
+      : options.caseSet === true && options.carried !== undefined
+        ? CHECKED_LINE_WORDS.copyNoteCarried[options.carried]
+        : CHECKED_LINE_WORDS.copyNote;
   const line = [said, note].filter((part) => part !== undefined).join(" ");
   return line === "" ? undefined : line;
 }

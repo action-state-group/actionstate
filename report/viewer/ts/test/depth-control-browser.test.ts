@@ -40,7 +40,9 @@ const testdata = (name: string): Obj =>
     readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
   ) as Obj;
 
-const FIXTURES = ["airline-case-set-week", "eu-case-set-week"] as const;
+// The airline week is the Outcomes report: its one navigation replaced the depth
+// control (#2416 F), so only the EU AI Act week still carries it.
+const FIXTURES = ["eu-case-set-week"] as const;
 // One screen at 1180 px: the 900 px height the repository's other browser tests use for these pages.
 const VIEWPORT = { width: 1180, height: 900 };
 
@@ -75,7 +77,7 @@ describe.skipIf(executablePath === undefined)(
     });
 
     async function open(
-      fixture: (typeof FIXTURES)[number],
+      fixture: (typeof FIXTURES)[number] | "airline-case-set-week",
       search = "",
     ): Promise<{ page: Page; close: () => Promise<void> }> {
       const html = emitEvidenceGraphHtml(
@@ -90,7 +92,12 @@ describe.skipIf(executablePath === undefined)(
       const context = await browser.newContext({ viewport: VIEWPORT });
       const page = await context.newPage();
       await page.goto(pathToFileURL(file).href + search);
-      await page.waitForSelector("[data-depth-control]");
+      // The Outcomes report draws its navigation, not the control.
+      await page.waitForSelector(
+        fixture === "airline-case-set-week"
+          ? '[data-page="outcome-report"]'
+          : "[data-depth-control]",
+      );
       return { page, close: () => context.close() };
     }
 
@@ -135,6 +142,19 @@ describe.skipIf(executablePath === undefined)(
         expect(buttons.find((b) => b.pressed === "true")?.background).toBe(
           "rgb(169, 196, 216)",
         );
+      } finally {
+        await close();
+      }
+    });
+
+    it("the airline week, the Outcomes report, draws its navigation and no depth control (#2416 F)", async () => {
+      const { page, close } = await open("airline-case-set-week");
+      try {
+        expect(await page.locator(".cv-nav").count()).toBe(1);
+        expect(await page.locator("[data-depth-control]").count()).toBe(0);
+        expect(
+          await page.getByRole("button", { name: "Summary" }).count(),
+        ).toBe(0);
       } finally {
         await close();
       }

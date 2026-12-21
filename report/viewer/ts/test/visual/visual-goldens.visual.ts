@@ -597,10 +597,10 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
   describe("the block-gap guard fails on touching blocks (#1078)", () => {
     const report = (): VisualPage =>
       pages.find((p) => p.id === "report-airline-week-case-set")!;
-    const PAIR = { above: ".cv-strip", below: ".cv-counts" } as const;
+    const PAIR = { above: ".cv-counts", below: ".cv-strip" } as const;
 
     drive(
-      "the case-set report passes, and with the summary card's bottom margin removed fails on exactly that pair",
+      "the case-set report passes, and with the counts' bottom margin removed fails on exactly that pair",
       async () => {
         const control = await open(report(), 1280, "light");
         try {
@@ -609,7 +609,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           await closeContext(control.context());
         }
         const tab = await open(report(), 1280, "light", {
-          selector: ".cv-strip",
+          selector: ".cv-counts",
           property: "margin-bottom",
           value: "0px",
         });

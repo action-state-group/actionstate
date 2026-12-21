@@ -298,12 +298,14 @@ func renderNotices(n *Notices) (before, after string) {
 				text = noticeWord("notice.case-set.text.carried.some", "withheld", formatCount(withheld), "n", total)
 			}
 		}
-		imported := ""
+		imported, importedMark := "", ""
 		switch {
 		case c.BackfillOnly:
 			imported = noticeWord("notice.case-set.imported.all")
+			importedMark = ` data-imported="all"`
 		case c.SourceBackfillOnly:
 			imported = noticePlural("notice.case-set.imported.source", c.Own, "own", formatCount(c.Own))
+			importedMark = ` data-imported="source"`
 		}
 		var items strings.Builder
 		for _, line := range c.Cases {
@@ -311,7 +313,7 @@ func renderNotices(n *Notices) (before, after string) {
 		}
 		list := `<details><summary>` + noticePlural("notice.case-set.list", len(c.Cases)) +
 			`</summary><ul>` + items.String() + `</ul></details>`
-		after += `<div class="aac-banner" data-state="verified" data-case-set="` + strconv.Itoa(len(c.Cases)) + `" role="status"><strong>` +
+		after += `<div class="aac-banner" data-state="verified" data-case-set="` + strconv.Itoa(len(c.Cases)) + `"` + importedMark + ` role="status"><strong>` +
 			lead + `</strong>` + tail + eachCase + text + imported +
 			noticeWord("notice.checked-by-builder") + " " + esc(c.Limit) + " " + list + `</div>`
 	}

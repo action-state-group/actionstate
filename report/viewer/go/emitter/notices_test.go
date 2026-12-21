@@ -58,7 +58,7 @@ func TestRenderNoticesCaseSet(t *testing.T) {
 		Limit: "Limit.", SourceBackfillOnly: true, Own: 1,
 	}})
 	const each = ` Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it.`
-	require.Equal(t, `<div class="aac-banner" data-state="verified" data-case-set="2" role="status"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong>`+each+
+	require.Equal(t, `<div class="aac-banner" data-state="verified" data-case-set="2" data-imported="source" role="status"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong>`+each+
 		` The conversation text 1 of the 2 cases were judged on is not in this copy: those cases carry their records' Capsules and headers, with their payloads withheld by digest; their lines below say so.`+
 		` Every case holds records the holder marks as added later from older logs, not recorded as they happened. The 1 other published Capsule is not marked that way; this page does not check what it is.`+checkedBy+
 		` Limit. <details><summary>The 2 cases and what each carries</summary><ul><li>case &lt;1&gt;</li><li>case 2</li></ul></details></div>`, after)
@@ -67,7 +67,7 @@ func TestRenderNoticesCaseSet(t *testing.T) {
 		Selection: "person", PeriodFrom: "2026-01-01", PeriodTo: "2026-01-31",
 		Cases: []CaseSetNoticeCase{{Line: "c", TextWithheld: true}}, Limit: "L.", BackfillOnly: true,
 	}})
-	require.Equal(t, `<div class="aac-banner" data-state="verified" data-case-set="1" role="status"><strong>Covers the 1 case book whose source names one person and first source row is on 2026-01-01 to 2026-01-31 (UTC, both days included).</strong>`+
+	require.Equal(t, `<div class="aac-banner" data-state="verified" data-case-set="1" data-imported="all" role="status"><strong>Covers the 1 case book whose source names one person and first source row is on 2026-01-01 to 2026-01-31 (UTC, both days included).</strong>`+
 		` The holder keeps who that person is; that each case is theirs is the holder's word.`+each+
 		` The conversation text the cases were judged on is not in this copy: each case carries its records' Capsules and headers, with their payloads withheld by digest.`+
 		` The holder marks every published Capsule of every case as added later from older logs, not recorded as it happened.`+checkedBy+

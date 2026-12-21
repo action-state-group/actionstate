@@ -60,7 +60,7 @@ describe.each(WEEKS)("%s: a report with no outside witness", (name) => {
       trust: { checkedAt: new Date("2026-11-28T18:30:00Z") },
     });
     expect(root.querySelector("[data-banner-checked]")!.textContent).toMatch(
-      /^Checked by this page .*: the sealed results are unchanged and signed/u,
+      /^(This copy was checked|Checked) by this page .*: the sealed results are unchanged and signed/u,
     );
     expect(words(root)).not.toContain("This page has not checked the seals");
   });
