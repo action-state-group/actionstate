@@ -1154,8 +1154,16 @@ export interface StatusLineFacts {
   readonly sentence: string;
 }
 
+/** The compact evidence-status line's title and class names: the History card draws its signature, witness and countersignature rows under the same ones (#2449 H7), so there is one line, not two. */
+export const STATUS_LINE_TITLE = "Evidence status";
+export const STATUS_LINE_CLASSES = Object.freeze({
+  line: "cv-status-line",
+  items: "cv-status-items",
+  item: "cv-status-item",
+});
+
 const STATUS_LINE_WORDS = Object.freeze({
-  title: "Evidence status",
+  title: STATUS_LINE_TITLE,
   integrity: "Record integrity",
   witness: "Outside witness",
   evaluation: "Evaluation",
@@ -1190,17 +1198,17 @@ function detailsOf(bar: HTMLElement): HTMLElement[] {
  */
 export function drawStatusLine(bar: HTMLElement, facts: StatusLineFacts): void {
   const pill = bar.querySelector<HTMLElement>(".cv-pill[data-verify]");
-  if (pill === null || bar.classList.contains("cv-status-line")) return;
+  if (pill === null || bar.classList.contains(STATUS_LINE_CLASSES.line)) return;
   const W = STATUS_LINE_WORDS;
-  bar.classList.add("cv-status-line");
+  bar.classList.add(STATUS_LINE_CLASSES.line);
   pill.textContent = W.title;
-  const items = el("span", "cv-status-items");
+  const items = el("span", STATUS_LINE_CLASSES.items);
   for (const [key, name, said] of [
     ["integrity", W.integrity, facts.integrity],
     ["witness", W.witness, facts.witness],
     ["evaluation", W.evaluation, W.evaluationElsewhere],
   ] as const) {
-    const item = el("span", "cv-status-item");
+    const item = el("span", STATUS_LINE_CLASSES.item);
     item.dataset.item = key;
     item.append(el("small", "", name), " ", el("span", "", said));
     items.append(" ", item);

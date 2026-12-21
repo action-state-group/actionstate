@@ -36,6 +36,7 @@ const READ = `(() => {
   const out = document.querySelector(".cvh-outcome");
   const seal = out && document.querySelector(".cvh-mascot > svg");
   const stamps = [...document.querySelectorAll(".cvh-badge-item")].map((li) => { const cs = getComputedStyle(li, "::before"); return { w: parseFloat(cs.width), state: li.getAttribute("data-state"), glyph: cs.content, joined: li.classList.contains("cvh-badge-joined"), line: (() => { const a = getComputedStyle(li, "::after"); return a.display === "none" ? "none" : a.borderTopStyle; })() }; });
+  const statusLine = !!document.querySelector(".cvh-status-line.cv-status-line");
   const hs = getComputedStyle(document.querySelector(".cvh-header"));
   const chip = document.querySelector('[data-stamp="shared"]');
   const n = (k) => { const e = document.querySelector('[data-tile="' + k + '"] .cvh-tile-n'); return e ? Number(e.textContent.replace(/,/g, "")) : null; };
@@ -44,7 +45,7 @@ const READ = `(() => {
     bg: getComputedStyle(root).backgroundColor, width: root.querySelector(".cvh-main").getBoundingClientRect().width,
     inCard: !!(out && out.querySelector('[data-history="top-line"]')), tilesInCard: !!(out && out.querySelector('[data-history="tiles"]')),
     seal: seal ? { mood: seal.getAttribute("data-seal"), w: seal.getBoundingClientRect().width } : null,
-    stamps, sameLine: hs.display === "flex" && hs.flexWrap === "wrap" && hs.justifyContent === "space-between", chip: chip ? chip.getBoundingClientRect().height : null,
+    statusLine, stamps, sameLine: hs.display === "flex" && hs.flexWrap === "wrap" && hs.justifyContent === "space-between", chip: chip ? chip.getBoundingClientRect().height : null,
     counts: { of: n("counted"), didNotHold: n("did_not_hold"), undecided: n("undecided"), sample: n("sample") },
   };
 })()`;
@@ -58,6 +59,7 @@ type Read = {
   inCard: boolean;
   tilesInCard: boolean;
   seal: { mood: string; w: number } | null;
+  statusLine: boolean;
   stamps: {
     w: number;
     state: string;
@@ -146,6 +148,13 @@ describe.skipIf(executablePath === undefined)(
               expect(r.stamps.length, name).toBe(3);
               let prefix = true;
               r.stamps.forEach((s, i) => {
+                // #2449 H7: a card page's signature, witness and countersignature are the compact evidence-status line's
+                // plain rows, with no ring, glyph or joining line.
+                if (r.statusLine) {
+                  expect(s.glyph, `${name} ${s.state}`).toBe("none");
+                  expect(s.line, `${name} stamp ${i} line`).toBe("none");
+                  return;
+                }
                 expect(s.w, name).toBe(56);
                 // Each state draws its own glyph; the line joins a stamp only while every stamp so far is reached.
                 expect(s.glyph, `${name} ${s.state}`).toBe(
@@ -219,7 +228,7 @@ describe.skipIf(executablePath === undefined)(
             const lines = new Set(stamps.map((r) => Math.round(r.top / 4)));
             expect(lines.size).toBeLessThanOrEqual(width >= 1280 ? 1 : 2);
           }
-          // Negative control: the Backed by stamps keep their 56 px circles, so the check can fail.
+          // Negative control: the deal-row stamps keep their 56 px circles, so the check can fail.
           const backed = (await tab.evaluate(
             `parseFloat(getComputedStyle(document.querySelector(".cvh-badge-item"), "::before").width)`,
           )) as number;
@@ -232,6 +241,7 @@ describe.skipIf(executablePath === undefined)(
     it("the mood rule sees a card that did not hold and one still open (negative control on the rule)", () => {
       const base: Read = {
         layout: "card",
+        statusLine: false,
         perspective: "yours",
         verdict: "pass",
         bg: "",

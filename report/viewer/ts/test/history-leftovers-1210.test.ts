@@ -135,7 +135,7 @@ describe("a received card checked by the reader's own agent (#872 item 3)", () =
     expect(badge.getAttribute("data-state")).toBe("passed");
     expect(text(badge)).toContain("Checked by your verifier");
     expect(text(p.querySelector('[data-history="ran"]'))).toBe(
-      "✓ 2 passed · 0 not checked here",
+      "✓ 2 passed · 0 not checked here (from this page's own record)",
     );
     expect(p.querySelector('[data-check-row="signed"]')).toBeNull();
     expect(p.querySelector('[data-check-row="countersigned"]')).toBeNull();
@@ -151,8 +151,16 @@ describe("a received card checked by the reader's own agent (#872 item 3)", () =
 
   it("never turns a check that failed or did not run into a pass, and counts a failed one as failed", () => {
     for (const [answer, state, ran] of [
-      ["fail", "failed", "✓ 1 passed · 1 failed · 0 not checked here"],
-      ["withheld", "not-checked", "✓ 1 passed · 1 not checked here"],
+      [
+        "fail",
+        "failed",
+        "✓ 1 passed · 1 failed · 0 not checked here (from this page's own record)",
+      ],
+      [
+        "withheld",
+        "not-checked",
+        "✓ 1 passed · 1 not checked here (from this page's own record)",
+      ],
     ] as const) {
       const input = checked("card-theirs", { readers_own: true });
       const verify = (input["machine"] as Json)["verify"] as Json;

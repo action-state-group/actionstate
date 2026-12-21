@@ -371,6 +371,18 @@ export function deriveHistory(
       }
       return [...counts].map(([w, n]) => `${n} ${w}`).join(", ");
     }
+    case "decade": {
+      // A value band's range (SH 5.3), written from the band's decade alone: 10^d to below 10^(d+1) units.
+      if (v === null) return "a zero amount";
+      if (typeof v !== "number" || !Number.isInteger(v)) return null;
+      const edge = (e: number): string =>
+        e >= 0 && e <= 15
+          ? grouped(String(10 ** e))
+          : e < 0 && e >= -15
+            ? (10 ** e).toFixed(-e)
+            : `10^${e}`;
+      return `${edge(v)} to under ${edge(v + 1)} units`;
+    }
     case "grouped":
       return typeof v === "number" ? grouped(String(v)) : null;
     case "grouped_minus":
