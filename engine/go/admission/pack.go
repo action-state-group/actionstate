@@ -83,6 +83,11 @@ type TrustRoots struct {
 	Witnesses   []string
 	Judges      []string
 	Rails       []RailPin
+	// Adjudicators are the key ids of the adjudicators whose final rulings
+	// own.no_adverse_adjudication counts. Empty counts every final ruling
+	// this node holds (the row says so); it is written to the pack only
+	// when listed, so a pack without it keeps its bytes.
+	Adjudicators []string
 }
 
 // RailPin names a rail by its adapter declaration: the declaration's id and
@@ -165,6 +170,8 @@ type sourceFile struct {
 		Controllers []string `json:"controllers"`
 		Witnesses   []string `json:"witnesses"`
 		Judges      []string `json:"judges"`
+		// Adjudicators is written only when a pack lists one.
+		Adjudicators []string `json:"adjudicators"`
 		// Rails is written only when a pack names one, so a pack that names
 		// none keeps the bytes it compiled to before rails existed.
 		Rails []struct {
@@ -342,14 +349,14 @@ func Load(src []byte) (*Pack, error) {
 	for _, k := range []struct {
 		kind  string
 		names []string
-	}{{"controllers", f.TrustRoots.Controllers}, {"witnesses", f.TrustRoots.Witnesses}, {"judges", f.TrustRoots.Judges}} {
+	}{{"controllers", f.TrustRoots.Controllers}, {"witnesses", f.TrustRoots.Witnesses}, {"judges", f.TrustRoots.Judges}, {"adjudicators", f.TrustRoots.Adjudicators}} {
 		for _, n := range k.names {
 			if strings.TrimSpace(n) == "" {
 				bad("trust_roots.%s: a name must not be empty", k.kind)
 			}
 		}
 	}
-	p.TrustRoots = TrustRoots{Controllers: f.TrustRoots.Controllers, Witnesses: f.TrustRoots.Witnesses, Judges: f.TrustRoots.Judges}
+	p.TrustRoots = TrustRoots{Controllers: f.TrustRoots.Controllers, Witnesses: f.TrustRoots.Witnesses, Judges: f.TrustRoots.Judges, Adjudicators: f.TrustRoots.Adjudicators}
 	for i, r := range f.TrustRoots.Rails {
 		if strings.TrimSpace(r.ID) == "" {
 			bad("trust_roots.rails[%d]: id must not be empty", i)
@@ -584,7 +591,7 @@ var (
 	unitKeys   = []string{"band", "scale"}
 	tierKeys   = []string{"id", "max_decade"}
 	budgetKeys = []string{"max_asks", "deadline_s"}
-	rootKeys   = []string{"controllers", "witnesses", "judges", "rails"}
+	rootKeys   = []string{"controllers", "witnesses", "judges", "adjudicators", "rails"}
 	railKeys   = []string{"id", "digest"}
 	rowKeys    = []string{"id", "statement", "source", "check", "params", "from", "on_fail", "on_unread", "ask", "lift"}
 	askKeys    = []string{"derivation"}

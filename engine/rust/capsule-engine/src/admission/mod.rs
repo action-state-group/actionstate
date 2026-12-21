@@ -402,6 +402,12 @@ pub struct OwnHistory {
 pub struct AdjudicationVerdict {
     pub at: Timestamp,
     pub adverse: bool,
+    /// Set when the ruling is final; a provisional ruling is shown but
+    /// never counted by own.no_adverse_adjudication.
+    pub is_final: bool,
+    /// The key id of who ruled; with trust_roots.adjudicators listed only a
+    /// ruling from a listed adjudicator counts.
+    pub adjudicator: String,
 }
 
 /// What the operator's own config says about the counterparty (evaluate.go

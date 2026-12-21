@@ -378,6 +378,14 @@
                 "pattern": "\\S"
               }
             },
+            "adjudicators": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            },
             "rails": {
               "type": "array",
               "items": {

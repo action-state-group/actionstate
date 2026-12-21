@@ -489,6 +489,11 @@ fn counted(status: RowStatus, count: i64, denominator: i64) -> RowResult {
     RowResult { count: Some(count), denominator: Some(denominator), ..result(status) }
 }
 
+/// The reasons own.no_adverse_adjudication records on its row (evaluate.go
+/// ReasonAdjudicatorsListed, ReasonNoAdjudicatorsListed).
+pub const REASON_ADJUDICATORS_LISTED: &str = "listed adjudicators: only a final ruling from one counts";
+pub const REASON_NO_ADJUDICATORS_LISTED: &str = "no adjudicators listed: every final ruling held counts";
+
 /// evaluate.go contains, over a trust-root list.
 fn trusts(roots: &[String], who: &str) -> bool {
     roots.iter().any(|r| r == who)
@@ -624,9 +629,16 @@ fn read_row(r: &Row, input: &Inputs, p: &Pack) -> RowResult {
                         RowResult { held: true, ..not_read() }
                     } else {
                         let since = add(input.now, -days(param(r, "window_days")));
+                        let listed = &p.trust_roots.adjudicators;
                         let (mut adverse, mut in_window) = (0i64, 0i64);
                         for v in &own.verdicts {
                             if v.at < since || v.at > input.now {
+                                continue;
+                            }
+                            // A provisional ruling, or one from an
+                            // adjudicator the pack does not list, is held
+                            // but never counted.
+                            if !v.is_final || (!listed.is_empty() && !trusts(listed, &v.adjudicator)) {
                                 continue;
                             }
                             in_window += 1;
@@ -634,7 +646,15 @@ fn read_row(r: &Row, input: &Inputs, p: &Pack) -> RowResult {
                                 adverse += 1;
                             }
                         }
-                        counted(of(adverse == 0), adverse, in_window)
+                        RowResult {
+                            reason: if listed.is_empty() {
+                                REASON_NO_ADJUDICATORS_LISTED
+                            } else {
+                                REASON_ADJUDICATORS_LISTED
+                            }
+                            .to_string(),
+                            ..counted(of(adverse == 0), adverse, in_window)
+                        }
                     }
                 }
             }

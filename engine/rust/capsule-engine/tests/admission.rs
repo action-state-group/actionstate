@@ -293,10 +293,18 @@ fn decode_input(raw: &Value) -> Inputs {
                         .unwrap()
                         .iter()
                         .map(|vd| {
-                            let vd = object(vd, &["at", "adverse"], "own.verdicts[]");
+                            let vd = object(vd, &["at", "adverse", "final", "adjudicator"], "own.verdicts[]");
                             AdjudicationVerdict {
                                 at: time(&text(vd, "at")),
                                 adverse: opt_bool(vd, "adverse").unwrap_or(false),
+                                // Absent reads as final, as the Go decoder does.
+                                is_final: match vd.get("final") {
+                                    None => true,
+                                    Some(f) => f
+                                        .as_bool()
+                                        .unwrap_or_else(|| panic!("own.verdicts[].final must be true or false")),
+                                },
+                                adjudicator: vd.get("adjudicator").and_then(|a| a.as_str()).unwrap_or("").to_string(),
                             }
                         })
                         .collect()

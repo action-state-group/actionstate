@@ -71,7 +71,9 @@ pub struct RowResult {
     /// Set on a card.witness_label row that read the card.
     pub label: String,
     /// Set on a card.verified row that fails with a reason from
-    /// INFERENCE_SERVICE_HISTORY_PROPERTIES.
+    /// INFERENCE_SERVICE_HISTORY_PROPERTIES, and on an own.no_adverse_adjudication
+    /// row that read a held ruling (REASON_ADJUDICATORS_LISTED or
+    /// REASON_NO_ADJUDICATORS_LISTED).
     pub reason: String,
     /// Set on a card.self_reported_served_periods row that read the card:
     /// the periods of its window not counted, by why. Its counts are the

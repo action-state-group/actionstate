@@ -240,7 +240,21 @@ type OwnHistory struct {
 type Verdict struct {
 	At      time.Time
 	Adverse bool
+	// Final is set when the ruling is final; a provisional ruling is shown
+	// to the buyer but never counted by own.no_adverse_adjudication, so
+	// only a final ruling can give a NO at T0.
+	Final bool
+	// Adjudicator is the key id of who ruled. With trust_roots.adjudicators
+	// listed, only a ruling from a listed adjudicator counts.
+	Adjudicator string
 }
+
+// Reasons own.no_adverse_adjudication records on its row, so the buyer
+// sees which trust rule counted the rulings.
+const (
+	ReasonAdjudicatorsListed   = "listed adjudicators: only a final ruling from one counts"
+	ReasonNoAdjudicatorsListed = "no adjudicators listed: every final ruling held counts"
+)
 
 // Operator is what the operator's own config says about the counterparty.
 type Operator struct {
@@ -301,7 +315,9 @@ type RowResult struct {
 	// Reason is set on a card.verified row that fails with a reason from
 	// InferenceServiceHistoryProperties, and on a card.disputes_against row
 	// that reads not_read because a verified card carries no dispute tally
-	// (ReasonNoDisputeTally).
+	// (ReasonNoDisputeTally), and on an own.no_adverse_adjudication row
+	// that read a held ruling (ReasonAdjudicatorsListed or
+	// ReasonNoAdjudicatorsListed).
 	Reason string
 	// NotCounted is set on a card.self_reported_served_periods row that
 	// read the card: the periods of its window not counted, by why. Its
@@ -1085,9 +1101,18 @@ func readRow(r Row, in Inputs, accept map[string]Unit, roots TrustRoots) RowResu
 				return RowResult{Result: NotRead, held: true}
 			}
 			since := in.Now.Add(-time.Duration(r.Params["window_days"]) * 24 * time.Hour)
+			reason := ReasonNoAdjudicatorsListed
+			if len(roots.Adjudicators) > 0 {
+				reason = ReasonAdjudicatorsListed
+			}
 			var adverse, inWindow int64
 			for _, v := range in.Own.Verdicts {
 				if v.At.Before(since) || v.At.After(in.Now) {
+					continue
+				}
+				// A provisional ruling, or one from an adjudicator the pack
+				// does not list, is held but never counted.
+				if !v.Final || (len(roots.Adjudicators) > 0 && !slices.Contains(roots.Adjudicators, v.Adjudicator)) {
 					continue
 				}
 				inWindow++
@@ -1095,7 +1120,9 @@ func readRow(r Row, in Inputs, accept map[string]Unit, roots TrustRoots) RowResu
 					adverse++
 				}
 			}
-			return counted(of(adverse == 0), adverse, inWindow)
+			res := counted(of(adverse == 0), adverse, inWindow)
+			res.Reason = reason
+			return res
 		case "operator.not_deny_listed":
 			return RowResult{Result: of(!in.Operator.DenyListed)}
 		case "operator.allow_listed":

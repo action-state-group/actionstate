@@ -74,7 +74,7 @@ PREDICATES = {
 
 ADMISSION_KEYS = {"pack_id", "pack_version", "scope", "source", "outcomes", "missing", "accept", "tiers",
                   "budget", "trust_roots", "rows"}
-TRUST_ROOT_KEYS = ("controllers", "witnesses", "judges")
+TRUST_ROOT_KEYS = ("controllers", "witnesses", "judges", "adjudicators")
 # trust_roots.rails pins each rail by its adapter declaration, {id, digest}
 # (AAC#406), rather than naming it.
 RAIL_KEYS = {"id", "digest"}
@@ -435,8 +435,9 @@ def compile_pack(source):
     cites. The evaluator (capsule-engine#265, Go and Rust) reads only these
     bytes, never the YAML, so PyYAML here is the one YAML reader there is.
     Optional fields are written out (params {}, every trust_roots list of
-    names), so the evaluator has no default to apply. trust_roots.rails is
-    the one exception: it is written only when the pack pins a rail, so a
+    names), so the evaluator has no default to apply. trust_roots.rails and
+    trust_roots.adjudicators are the exceptions: each is written only when the
+    pack pins a rail or lists an adjudicator, so a
     pack that pins none compiles to the bytes, and the digest, it had before
     rails existed; the evaluator reads it absent as an empty list."""
     roots = source.get("trust_roots") or {}
@@ -449,9 +450,11 @@ def compile_pack(source):
         "accept": {cur: {"band": u["band"], "scale": u["scale"]} for cur, u in source["accept"].items()},
         "tiers": [{"id": t["id"], "max_decade": dict(t["max_decade"])} for t in source["tiers"]],
         "budget": {"max_asks": source["budget"]["max_asks"], "deadline_s": source["budget"]["deadline_s"]},
-        "trust_roots": {k: list(roots.get(k, [])) for k in TRUST_ROOT_KEYS},
+        "trust_roots": {k: list(roots.get(k, [])) for k in TRUST_ROOT_KEYS if k != "adjudicators"},
         "rows": [],
     }
+    if roots.get("adjudicators"):
+        doc["trust_roots"]["adjudicators"] = list(roots["adjudicators"])
     if roots.get("rails"):
         doc["trust_roots"]["rails"] = [{"id": p["id"], "digest": p["digest"]} for p in roots["rails"]]
     if "source" in source:

@@ -1,6 +1,9 @@
 package admission
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // The two record-only rows over a peer's published verdict counts
 // (evidencebook#1954, Sherlock2's ruling on capsules-plugin#289).
@@ -91,6 +94,64 @@ func TestVerdictRows(t *testing.T) {
 		}
 		if *res.Count != tc.count || *res.Denominator != 4 {
 			t.Errorf("%s: got %d/%d, want %d/4", tc.name, *res.Count, *res.Denominator, tc.count)
+		}
+	}
+}
+
+// own.no_adverse_adjudication counts only final rulings, and with
+// trust_roots.adjudicators listed only those from a listed adjudicator
+// (evidencebook#1728; Sherlock 2026-12-21: no list counts every final ruling
+// held, and the row says which rule it used).
+func TestAdverseAdjudicationCounting(t *testing.T) {
+	now := time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
+	at := now.AddDate(0, 0, -3)
+	r := Row{ID: "adverse", Check: "own.no_adverse_adjudication", Params: map[string]int64{"window_days": 30}}
+	in := func(vs ...Verdict) Inputs { return Inputs{Now: now, Own: &OwnHistory{Verdicts: vs}} }
+	adv := func(final bool, who string) Verdict {
+		return Verdict{At: at, Adverse: true, Final: final, Adjudicator: who}
+	}
+	for _, tc := range []struct {
+		name   string
+		roots  TrustRoots
+		vs     []Verdict
+		result string
+		count  int64
+		denom  int64
+		reason string
+	}{
+		{"no list, final adverse counts", TrustRoots{}, []Verdict{adv(true, "adj-x")}, Fail, 1, 1, ReasonNoAdjudicatorsListed},
+		{"no list, provisional never counts", TrustRoots{}, []Verdict{adv(false, "adj-x")}, Pass, 0, 0, ReasonNoAdjudicatorsListed},
+		{"list, listed final counts", TrustRoots{Adjudicators: []string{"adj-x"}}, []Verdict{adv(true, "adj-x")}, Fail, 1, 1, ReasonAdjudicatorsListed},
+		{"list, unlisted final does not count", TrustRoots{Adjudicators: []string{"adj-y"}}, []Verdict{adv(true, "adj-x")}, Pass, 0, 0, ReasonAdjudicatorsListed},
+		{"list, listed provisional does not count", TrustRoots{Adjudicators: []string{"adj-x"}}, []Verdict{adv(false, "adj-x")}, Pass, 0, 0, ReasonAdjudicatorsListed},
+		{"list, one listed final among others", TrustRoots{Adjudicators: []string{"adj-x"}},
+			[]Verdict{adv(true, "adj-y"), adv(true, "adj-x"), adv(false, "adj-x")}, Fail, 1, 1, ReasonAdjudicatorsListed},
+	} {
+		res := readRow(r, in(tc.vs...), nil, tc.roots)
+		if res.Result != tc.result || *res.Count != tc.count || *res.Denominator != tc.denom || res.Reason != tc.reason {
+			t.Errorf("%s: got %s %d/%d %q", tc.name, res.Result, *res.Count, *res.Denominator, res.Reason)
+		}
+	}
+	// No ruling held at all stays not_read and names no rule.
+	if res := readRow(r, in(), nil, TrustRoots{}); res.Result != NotRead || res.Reason != "" {
+		t.Errorf("no ruling held: got %s %q", res.Result, res.Reason)
+	}
+}
+
+func TestDecodeVerdictFinal(t *testing.T) {
+	in := func(f string) []byte {
+		return []byte(`{"now":"2026-10-30T12:00:00Z","own":{"verdicts":[{"at":"2026-10-20T00:00:00Z","adverse":true` + f + `}]}}`)
+	}
+	for _, tc := range []struct {
+		name, member string
+		final, ok    bool
+	}{{"absent reads as final", "", true, true}, {"true", `,"final":true`, true, true}, {"false", `,"final":false`, false, true},
+		{"null is refused", `,"final":null`, false, false}, {"a string is refused", `,"final":"true"`, false, false}} {
+		got, err := DecodeInputs(in(tc.member))
+		if (err == nil) != tc.ok {
+			t.Errorf("%s: err %v", tc.name, err)
+		} else if tc.ok && got.Own.Verdicts[0].Final != tc.final {
+			t.Errorf("%s: final %v", tc.name, got.Own.Verdicts[0].Final)
 		}
 	}
 }
