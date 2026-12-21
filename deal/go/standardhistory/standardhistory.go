@@ -6,7 +6,11 @@
 // scripts/remove-root-module.py; do not edit).
 package standardhistory
 
-import impl "github.com/action-state-group/evidencebook/internal/plugin/standardhistory"
+import (
+	"time"
+
+	impl "github.com/action-state-group/evidencebook/internal/plugin/standardhistory"
+)
 
 const Derivation = impl.Derivation
 const Derivation2 = impl.Derivation2
@@ -28,17 +32,36 @@ type Dispute = impl.Dispute
 type Return = impl.Return
 type Deal = impl.Deal
 
-var Outcome = impl.Outcome
+func Outcome(rows []Row) (outcome, detail string) {
+	return impl.Outcome(rows)
+}
 
 type Challenge = impl.Challenge
 type Ruling = impl.Ruling
 
-var Finality = impl.Finality
-var Derive = impl.Derive
-var DeriveAs = impl.DeriveAs
-var Check = impl.Check
-var CheckAs = impl.CheckAs
-var IsStandard = impl.IsStandard
+func Finality(r Ruling, t time.Time) (string, error) {
+	return impl.Finality(r, t)
+}
+
+func Derive(holderKind, controllerClass string, asOf AsOf, policy Policy, deals []Deal) ([]byte, error) {
+	return impl.Derive(holderKind, controllerClass, asOf, policy, deals)
+}
+
+func DeriveAs(derivation, holderKind, controllerClass string, asOf AsOf, policy Policy, deals []Deal) ([]byte, error) {
+	return impl.DeriveAs(derivation, holderKind, controllerClass, asOf, policy, deals)
+}
+
+func Check(card []byte, policy *Policy, asOf *AsOf, deals []Deal) (map[string]string, error) {
+	return impl.Check(card, policy, asOf, deals)
+}
+
+func CheckAs(derivation string, card []byte, policy *Policy, asOf *AsOf, deals []Deal) (map[string]string, error) {
+	return impl.CheckAs(derivation, card, policy, asOf, deals)
+}
+
+func IsStandard(p map[string]string) bool {
+	return impl.IsStandard(p)
+}
 
 const Pass = impl.Pass
 const Fail = impl.Fail
