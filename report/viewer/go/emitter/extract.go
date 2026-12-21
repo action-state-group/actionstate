@@ -115,7 +115,7 @@ func ExtractBundle(page []byte) ([]byte, error) {
 		for prev != nil && prev.Type != html.ElementNode {
 			prev = prev.PrevSibling
 		}
-		if prev == nil || prev.DataAtom != atom.Script || prev.Namespace != "" || !strings.EqualFold(attr(prev, "type"), packedDataType) {
+		if prev == nil || prev.DataAtom != atom.Script || prev.Namespace != "" || attr(prev, "type") != packedDataType {
 			return nil, fmt.Errorf("%w: no packed data element before its loader", ErrNoBundle)
 		}
 		return inflatePacked(scriptText(prev))

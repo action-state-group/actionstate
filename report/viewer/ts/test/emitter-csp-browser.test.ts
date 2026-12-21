@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
+import { deflateRawSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { build } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright-core";
@@ -402,6 +403,21 @@ describe.skipIf(executablePath === undefined)(
         );
         expect(await flag(bad, "booted")).toBeUndefined();
         expect(await bad.locator("#app").textContent()).toContain(
+          "cannot be read",
+        );
+        // A whole deflate stream followed by extra bytes is refused too: the
+        // browser's DecompressionStream and the Go extractor agree on it.
+        const trailing = html.replace(
+          /(<script type="application\/x-aac-bundle-deflate">)[A-Za-z0-9+/=]+/u,
+          `$1${Buffer.concat([deflateRawSync(Buffer.from('{"note":"x"}')), Buffer.from("junk")]).toString("base64")}`,
+        );
+        expect(trailing).not.toBe(html);
+        const { page: extra } = await load(trailing);
+        await extra.waitForFunction(
+          () => document.getElementById("app")?.textContent !== "",
+        );
+        expect(await flag(extra, "booted")).toBeUndefined();
+        expect(await extra.locator("#app").textContent()).toContain(
           "cannot be read",
         );
       },
