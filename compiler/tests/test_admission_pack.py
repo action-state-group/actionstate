@@ -83,6 +83,18 @@ class Ladder(unittest.TestCase):
         empty = baseline_text().replace("  judges: [placeholder-judge]\n", "  judges: [placeholder-judge]\n  rails: []\n")
         self.assertEqual(admission_pack.compiled_bytes(load(empty)), admission_pack.compiled_bytes(load(baseline_text())))
 
+    def test_adjudicators_are_compiled_only_when_listed(self):
+        # Like rails: a pack that lists none keeps its bytes; a listed key id
+        # is written; an empty or blank name is refused.
+        self.assertNotIn("adjudicators", admission_pack.compile_pack(load(baseline_text()))["trust_roots"])
+        listed = baseline_text().replace("  judges: [placeholder-judge]\n",
+                                         "  judges: [placeholder-judge]\n  adjudicators: [adj-key-1]\n")
+        self.assertEqual(pack_compile.validate_source(load(listed)), [])
+        self.assertEqual(admission_pack.compile_pack(load(listed))["trust_roots"]["adjudicators"], ["adj-key-1"])
+        blank = baseline_text().replace("  judges: [placeholder-judge]\n",
+                                        "  judges: [placeholder-judge]\n  adjudicators: [\" \"]\n")
+        self.assertTrue(pack_compile.validate_source(load(blank)))
+
     def test_open_disputes_beside_the_ladder(self):
         row = """  - id: open-disputes-limit
     statement: The card shows at most one open dispute raised about the counterparty.

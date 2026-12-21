@@ -85,6 +85,10 @@ type wireInputs struct {
 		Verdicts    []struct {
 			At      string `json:"at"`
 			Adverse bool   `json:"adverse"`
+			// Final reads absent as final, as the producers wrote it before
+			// rulings could be provisional.
+			Final       *bool  `json:"final"`
+			Adjudicator string `json:"adjudicator"`
 		} `json:"verdicts"`
 	} `json:"own"`
 	Operator struct {
@@ -212,7 +216,7 @@ func DecodeInputs(raw []byte) (Inputs, error) {
 	if v.Own != nil {
 		in.Own = &OwnHistory{Exchanges: v.Own.Exchanges, Settled: v.Own.Settled, HeldHalves: v.Own.HeldHalves, Conflicting: v.Own.Conflicting}
 		for _, vd := range v.Own.Verdicts {
-			in.Own.Verdicts = append(in.Own.Verdicts, Verdict{At: at(vd.At), Adverse: vd.Adverse})
+			in.Own.Verdicts = append(in.Own.Verdicts, Verdict{At: at(vd.At), Adverse: vd.Adverse, Final: vd.Final == nil || *vd.Final, Adjudicator: vd.Adjudicator})
 		}
 	}
 	if v.Stake != nil {

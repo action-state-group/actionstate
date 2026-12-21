@@ -138,6 +138,9 @@ pub(crate) struct TrustRoots {
     pub(crate) controllers: Vec<String>,
     pub(crate) witnesses: Vec<String>,
     pub(crate) judges: Vec<String>,
+    /// Written only when listed (pack.go TrustRoots.Adjudicators); empty
+    /// counts every final ruling held.
+    pub(crate) adjudicators: Vec<String>,
     pub(crate) rails: Vec<RailPin>,
 }
 
@@ -467,6 +470,7 @@ fn decode(v: &Value) -> Decoded<(SourceFile, Vec<RawRow<'_>>)> {
             controllers: strings(s.get("controllers"), "trust_roots.controllers")?,
             witnesses: strings(s.get("witnesses"), "trust_roots.witnesses")?,
             judges: strings(s.get("judges"), "trust_roots.judges")?,
+            adjudicators: strings(s.get("adjudicators"), "trust_roots.adjudicators")?,
             // Written only when a pack pins a rail, so a pack that pins none
             // keeps the bytes it compiled to before rails existed.
             rails: array(s.get("rails"), "trust_roots.rails")?
@@ -660,6 +664,7 @@ fn validate(src: &[u8], f: SourceFile, raw_rows: Vec<RawRow<'_>>) -> Result<Pack
         ("controllers", &f.trust_roots.controllers),
         ("witnesses", &f.trust_roots.witnesses),
         ("judges", &f.trust_roots.judges),
+        ("adjudicators", &f.trust_roots.adjudicators),
     ] {
         for n in names {
             if n.trim().is_empty() {

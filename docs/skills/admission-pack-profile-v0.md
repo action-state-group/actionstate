@@ -37,7 +37,7 @@ The baseline pack is [`packs/admission-baseline/`](../../packs/admission-baselin
 | `accept` | the mapping table. Each accepted currency maps to its band unit and scale, `{band, scale}`: an amount in that currency times `10^scale` is the amount in the band unit, so `msat: {band: sat, scale: -3}`. Nothing converts across units |
 | `tiers` | the ladder, lowest first, each `{id, max_decade: {<band unit>: <decade>}}`. Every key must be a band unit in `accept`. A unit's ceiling rises above that of the last lower tier naming it |
 | `budget` | `{max_asks, deadline_s}` (0 to 1,000 asks; 1 second to a century): how many asks a counterparty may get in the caller's budget window, and how long an ask waits before an unanswered one is recorded as absence (design §8) |
-| `trust_roots` | optional `{controllers, witnesses, judges, rails}`. The first three are lists of names, saying whose word this pack counts. `rails` is a list of `{id, digest}` pins, each naming a rail by its adapter declaration: the declaration's id and the SHA-256 of its bytes (AAC#406). An empty or absent list trusts none |
+| `trust_roots` | optional `{controllers, witnesses, judges, adjudicators, rails}`. The first four are lists of names, saying whose word this pack counts (`adjudicators` are key ids: see `own.no_adverse_adjudication`). `rails` is a list of `{id, digest}` pins, each naming a rail by its adapter declaration: the declaration's id and the SHA-256 of its bytes (AAC#406). An empty or absent list trusts none |
 | `rows` | the rows, below |
 
 No other field is read, and an unknown field is refused. A pack has no weight,
@@ -75,10 +75,11 @@ file is what a deployment pins and what a decision cites.
 - It is the source in JSON with `"format": "admission-pack/v0"` added, encoded
   as RFC 8785 (JCS) bytes. Optional fields are written out: `params` as `{}`,
   and the three `trust_roots` lists of names. The evaluator therefore applies
-  no default. `trust_roots.rails` is the one exception: it is written only when
-  the pack pins a rail, and the evaluator reads its absence as an empty list.
-  A pack that pins no rail therefore keeps the bytes, and the digest, it had
-  before rails were added.
+  no default. `trust_roots.rails` and `trust_roots.adjudicators` are the
+  exceptions: each is written only when the pack pins a rail or lists an
+  adjudicator, and the evaluator reads its absence as an empty list.
+  A pack that pins no rail and lists no adjudicator therefore keeps the bytes,
+  and the digest, it had before they were added.
 - A pin is named and cited as a live pack's is: `pack_id` plus
   `definition_digest`, the SHA-256 of those bytes. The decision's `reads`
   policy entry carries both. Admission adds no digest name of its own.
@@ -169,7 +170,7 @@ records its count, and its denominator where one exists.
 | `own.settled` | own_history | `min` | settled ≥ `min` | own book not read | settled / exchanges |
 | `own.held_halves` | own_history | `min` | halves held ≥ `min` | own book not read | halves / exchanges |
 | `own.no_conflicting` | own_history | | no CONFLICTING deal | own book not read | conflicting / exchanges |
-| `own.no_adverse_adjudication` | own_history | `window_days` | no adverse verdict in the window | own book not read, or no verdict held yet | adverse / verdicts in the window |
+| `own.no_adverse_adjudication` | own_history | `window_days` | no adverse verdict in the window; only a **final** ruling counts, and with `trust_roots.adjudicators` listed only one from a listed adjudicator (any other ruling is held and shown, never counted); the row's `reason` says which rule it used: `no adjudicators listed: every final ruling held counts` or `listed adjudicators: only a final ruling from one counts` | own book not read, or no verdict held yet | adverse / verdicts counted in the window |
 | `operator.not_deny_listed` | operator | | not on the deny list | never | |
 | `operator.allow_listed` | operator | | on the allow list, or no allow list kept | never | |
 | `vouch.distinct_controllers` | vouch | `min` | distinct vouching controllers, the counterparty's own excluded, ≥ `min` | never | distinct / vouches |
