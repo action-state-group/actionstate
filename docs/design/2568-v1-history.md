@@ -97,16 +97,21 @@ form of the holder's deal book at the book's latest checkpoint:
 - extensions: `producer-key/v1` only. No `x-deal-v0`, no `x-deal-v1`, no report.
 
 **Proposed: the readers check the withheld form on read.** Today only the producer checks it
-(`withheldForm`, `deal_v1_countersign.go:109-131`: the Capsule member allowlist, the
-`model_attestation` holding only the header's digest, and `settlement` only as a payer or payee leg).
-A holder could seal a member by other means, with an `effect.status` of `confirmed` that the L0 count
-would read (`recompute.py:83-89`). Step 2 moves those checks into one function both `withheldForm`
-and `deal verify --bundle` call on a v1 member, and the twins apply the same structural checks. A v1
-member that fails them fails the History with `deal_not_withheld_form:<id>`.
+(`withheldForm`, `deal_v1_countersign.go:91-136`). A holder could seal a member by other means: with an
+`effect.status` of `confirmed` that the L0 count would read (`recompute.py:83-89`), or with a witness
+receipt left in its checkpoint, which `withheldForm` copies whole (`:96-101`) and which constraint 7
+forbids. Step 2 moves the checks into one function that `withheldForm` and `deal verify --bundle`
+both call on a v1 member, and the twins apply the same structural checks:
 
-`steps_after_checkpoint` for a v1 entry is the number of the book's records after that checkpoint
-(the book's size minus the checkpoint's entries), as for v0 it is the steps after the checkpoint
-(`deal_history.go:175`).
+- the bundle's top-level members are exactly `withheldBundleMembers` plus `extensions`
+  (`deal_v1_countersign.go:37`);
+- `extensions` holds `producer-key/v1` only (`:102-107`);
+- the checkpoint carries no `witnesses` (no witness material, constraint 7);
+- `completeness.payloads_mode` is `selected` (`:133`);
+- each Capsule carries only `withheldCapsuleMembers` (`:53-57`), its `model_attestation` only the
+  header's digest, and a `settlement` only as a payer or payee leg (`:109-131`).
+
+A v1 member that fails them fails the History with `deal_not_withheld_form:<id>`.
 
 ### 3.3 Binding the copy to its deal
 
@@ -126,7 +131,8 @@ A v0 entry is unchanged and has neither `profile` nor `book`. Being in the selec
 sealed by the selection record and covered by `selection_sealed` like the rest. A reader checks a v1
 entry from the file:
 
-1. the member covers its book from the start: its completeness states `first_seq` 1;
+1. the member covers its book from the start: its `completeness_certificate` states `first_seq` 1
+   (agent-action-capsule v0.32.0 `bundle/producer.go:472,517-518`);
 2. the seq-1 record is found by its locator, the Capsule whose `action_id` is `<book.log_id>#1`
    (capsule-evidence `go/store/close.go:235-237`, `book.go:845`), and its membership coordinates say
    seq 1 of `book.log_id`; never by its place in `records`, whose order the bundle verifier does not
@@ -143,7 +149,9 @@ entry from the file:
 6. no two entries name the same `book.log_id`.
 
 Together these tie the member to the deal id through the holder's own signed first record, so a
-substituted, reordered or repeated book fails. What stays holder-stated is unchanged: the recipient
+substituted or repeated book fails. A member whose records are reordered still binds (checks 2 to 5
+read no array order); it fails only if the selection's `bundle_digest` was not sealed over it
+(`deal_bundle_not_the_selected_one`, `deal_verify_history.go:197-199`). What stays holder-stated is unchanged: the recipient
 and each `steps_after_checkpoint`.
 
 **The trust boundary is v0's.** `capsulectl deal verify --bundle` authenticates check 5 on the signed
@@ -254,15 +262,19 @@ Today it refuses (`deal_checkpoint_status.go:81`). Muse reads the result by name
 `capsule-cli-result/v1`, `deal_id`, `log_entries`, `checkpoint.{id, at, entries}` and
 `witness.{state, extent, witnessed_mmr_size}` (actionstate-muse `receipt.go:96-120`).
 
-**Proposed.** The command tells a v1 deal apart before it opens a deal log: it opens the store with
-`openDealStoreRead` (`deal_checkpoint_status.go:151-216`, which provisions nothing and never
-migrates), asks `isV1Deal`, and for a v1 deal reads the deal's own log id from its `deal_versions` row
-with a plain read (`deal/go/store.go:424`). It does not call `v1DealOf`, whose `dealapi.Open` creates
-tables and adds missing columns (`deal_v1_store.go:44-76`; `deal/go/store.go:146-182`). A v0 deal
-goes on to `openDealSessionRead` as today. `openDealSessionRead` and `runDealRead` keep their v1
-refusals (`:81`, `:128`), since `deal disclosures` and the other read verbs share them
-(`deal_disclosures.go:34`). The v1 path prints the same shape as v0's
-(`deal_checkpoint_status.go:221-249`):
+**Proposed.** The command opens the store once, with `openDealStoreRead`
+(`deal_checkpoint_status.go:151-216`, which provisions nothing, never migrates, and takes the shelf's
+lock), and asks `isV1Deal` on that session. A v0 deal goes on in the same session: step 2 splits the
+deal-log opening out of `openDealSessionRead` (`:85-102`) so status does not open and lock the shelf
+a second time (capsule-evidence `go/store/shelf_lock_unix.go:16-31`). A v1 deal is read with plain
+reads of its `deal_versions` row (`own_log_id`, `deal/go/store.go:424`) and its `deal_v1` row
+(`own_agreement_id`, set only once the agreement is sealed, `deal/go/book.go:204-209`); `own_log_id`
+is written before the agreement exists (`book.go:94-108`), so a deal with no `own_agreement_id` is
+refused as having no book yet, even if an interrupted agreement left its log. It does not call
+`v1DealOf`, whose `dealapi.Open` creates tables and adds missing columns (`deal_v1_store.go:44-76`;
+`deal/go/store.go:146-182`). `openDealSessionRead` and `runDealRead` keep their v1 refusals (`:81`,
+`:128`), since `deal disclosures` and the other read verbs share them (`deal_disclosures.go:34`). The
+v1 path prints the same shape as v0's (`deal_checkpoint_status.go:221-249`):
 
 | Case | `log_id` | `log_entries` | `checkpoint` | `witness` |
 |---|---|---|---|---|
@@ -273,25 +285,29 @@ refusals (`:81`, `:128`), since `deal disclosures` and the other read verbs shar
 **The witness state comes from the cadence's stamps.** A v1 deal needs a migrated store, and on a
 migrated store every tick is a stamp (capsule-evidence `go/store/cadence.go:614-623`). A stamp's
 receipt is kept on its own tick and bypasses the index `Cadence.Chain` reads (`cadence.go:861-870`),
-so v0's path (`dealWitnessState`, `deal_cadence.go:415`) does not see it. A stamp records each book it
-covers as a leaf with the book's checkpoint digest and size (`Leaves.Deals`,
-`go/store/shelf_stamp.go:613-620`; `TickLeaf`, `go/store/cadence_tree.go:114-122`). The v1 path walks
-the finished stamps from the newest:
+so v0's path (`dealWitnessState`, `deal_cadence.go:415`) does not see it. A stamp holds a fact only
+for a book that changed since its last fact (`go/store/shelf_stamp.go:705-709`), so a later stamp can
+cover an unchanged book without naming it; the stamp proof finds the book's latest fact at or before a
+stamp (`Cadence.StampProof`, `go/store/shelf_stamp_proof.go`). The v1 path therefore walks the
+finished stamps from the newest, as `bestStampProof` does for `deal checkpoint proof`
+(`deal_v1_proof.go:243-289`): for each, the stamp proof for the holder's agreement record id
+(`own_agreement_id`), checked with `VerifyStampProof` (the book and shelf checkpoints signed by one
+key, `shelf_stamp_proof.go:56-70`), whose book checkpoint is of the book's log; and the stamp's
+receipts (`Cadence.Receipts`), verified under the profile's pinned witness. Unlike `bestStampProof`
+it does not stop at an older checkpoint.
 
 | What the stamps hold for the book | `witness` |
 |---|---|
-| a stamp whose leaf names the latest checkpoint, with a receipt that verifies under the profile's pinned witness | `witnessed`, `extent` `all`, `witnessed_mmr_size` that checkpoint's, `tick` and `tick_at` that stamp's |
-| no such stamp, but one whose leaf names an earlier checkpoint of the book, with a receipt that verifies | `witnessed`, `extent` `part`, `witnessed_mmr_size` that leaf's, and `current` the state of the latest checkpoint by the rows below |
-| a stamp names the latest checkpoint, no receipt held yet | `pending`, with its `tick` |
-| no stamp names it yet | `scheduled` |
-| a receipt held for the stamp that names it, none verifying under the pinned witness (a changed pin, a tampered receipt) | `unverified` |
+| a stamp proof binding the latest checkpoint (same digest), with a receipt that verifies | `witnessed`, `extent` `all`, `witnessed_mmr_size` that checkpoint's, `tick` and `tick_at` that stamp's |
+| none, but a stamp proof binding an earlier checkpoint of the book, with a receipt that verifies, and the book's consistency proof from that checkpoint to the latest verifying | `witnessed`, `extent` `part`, `witnessed_mmr_size` the earlier checkpoint's, and `current` the state of the latest checkpoint by the rows below |
+| a stamp proof binding the latest checkpoint, no receipt held yet | `pending`, with its `tick` |
+| no stamp proof binds it yet | `scheduled` |
+| receipts held for the stamp that binds it, none verifying under the pinned witness (a changed pin, a tampered receipt) | `unverified` |
 | no witness configured | `not_configured` |
 
-This is the stamp walk `bestStampProof` does for `deal checkpoint proof` (`deal_v1_proof.go:243-289`),
-except that it does not stop at an older checkpoint, so `part` is found. The words are v0's
-(`witnessStatus`, `deal_checkpoint_status.go:255-273`), which carries no step counts. The path reads
-only the local store: it seals nothing, cuts no checkpoint and contacts no witness, as the command's
-help says (`deal_checkpoint_status.go:29`).
+The words are v0's (`witnessStatus`, `deal_checkpoint_status.go:255-273`), which carries no step
+counts. The path reads only the local store: it seals nothing, cuts no checkpoint and contacts no
+witness, as the command's help says (`deal_checkpoint_status.go:29`).
 
 ## 6. `deal standard-history staple`
 
@@ -327,8 +343,10 @@ to 4), `deal_not_of_its_log:<id>` (check 5) and `deal_book_repeated:<id>` (check
 **Muse does not reach these readers today.** Muse checks a History with the core's
 `capsulectl verify --bundle` and requires it to read the History extension
 (actionstate-muse `history.go:581-629`). The core's verb passes no extension reader
-(capsule-evidence capsulectl v0.1.18 `cli/verify_bundle.go:72-74`), so on capsulectl v0.1.18 Muse
-refuses every History, v0 or v1, as "this capsulectl has no History check". The History check is the
+(capsule-evidence capsulectl v0.1.18 `cli/verify_bundle.go:72-74`) and reports an extension it does
+not read as `uninterpreted` (`:368-370`). So on capsulectl v0.1.18 Muse finds the History extension
+with a status that is not `pass` and refuses every History, v0 or v1, with "reads the History as ...
+not a pass for history; nothing is attached" (`history.go:609-613`). The History check is the
 plugin's `capsulectl deal verify --bundle` (`deal_verify_reader.go:237-244`). Muse's change under
 actionstate-muse#423 is to call that verb; it is outside this repository and is handed to Muse's lane
 with this note.
@@ -360,17 +378,20 @@ with this note.
 1. **Produced output.** A v1-only History and a mixed v0/v1 one whose v1 book has records after its
    checkpoint, each `capsulectl deal verify --bundle` VALID with the History claim passing and each
    nested verdict VALID, both counts in the summary and the later records absent from the member;
-   accepted by both twins and rendered by the page. A paid v1 deal with a payer leg, a payee leg with
+   accepted by both twins and rendered by the page. A member whose records are reordered and whose
+   digest is sealed over that order, which passes. A paid v1 deal with a payer leg, a payee leg with
    fees, and a merchant-order reference. A History written before the change, kept as a fixture,
    verifying the same in every reader; v0 members built under a fixed clock and keys equal before and
    after (a History file is never byte-equal across runs: its nonce, log, times and signature differ,
    `deal_history.go:192-245`). An ML-DSA History verifying with its key among the candidates and
    failing without it, and its page refused as today.
 2. **Malformed files given to verify and the twins.** A v1 entry whose header has another
-   `subject_ref`, another `book_id` or another digest; a member whose records are reordered; a member
+   `subject_ref`, another `book_id` or another digest; a member whose records are reordered with the selection's digest left as sealed (fails
+   `deal_bundle_not_the_selected_one`); a member
    that starts after seq 1; two entries with one `book.log_id`; two books of one holder swapped
    between entries; a member re-sealed with an `effect`, an unlisted Capsule member, a settlement that
-   is not a payer or payee leg, or witness material; a v1 member with a disclosure; a member whose
+   is not a payer or payee leg, a valid witness receipt in its checkpoint, another extension, or
+   another bundle member; a v1 member with a disclosure; a member whose
    shown log id disagrees with its signed checkpoint; a v1 entry in a `keep` History; a tampered
    member. Each fails with its named finding in verify, and in both twins where section 3.3 says they
    check it.
@@ -380,7 +401,9 @@ with this note.
    after the call. A v0-only pick beside an unpicked v1 deal whose report cannot be computed is not
    refused.
 4. **Standalone verbs.** `deal checkpoint status` on a v1 deal in each row of section 5's two tables,
-   a changed witness pin among them, on an earlier store schema and on a read-only profile, asserting
+   an unchanged book witnessed by a later stamp that holds no fact for it, a changed witness pin, an
+   interrupted agreement (log id set, no agreement), ordinary v0 status in the same session, an
+   earlier store schema and a read-only profile, asserting
    the store and the book's checkpoints are unchanged and no witness is called; `deal disclosures` and
    the other `openDealSessionRead` verbs still refusing a v1 deal; the staple on a v1 profile.
 
