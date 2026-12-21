@@ -1,0 +1,1 @@
+- `release-set`: release set 7 is the released graph of `capsulectl/v0.1.19` (core `capsulectl/v0.1.21`, `capsule-cli` `v0.1.20`) and pins `capsule-viewer` `v0.43.0`, which reads `standard_history/6` cards, so a History card page opens on the release set-up (#2184).

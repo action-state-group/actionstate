@@ -129,11 +129,11 @@ checkpointed-local-log and gate modules at their versions (the Collector's modul
 [`release-set.pin`](../release-set.pin) and [`release-set-pins.json`](../release-set-pins.json) hold `capsulectl/go.mod` and
 `report/go.mod` against the set. [`scripts/check-release-set.sh`](../scripts/check-release-set.sh) reads the manifest from the
 pinned set's release and runs `pins`, or with `--artifacts FILE...` runs `artifacts`: the Release set workflow runs the pins on every pull request,
-and the capsulectl release dry run and the release run both, over the built binaries and the core copied from the release `capsulectl/go.mod` requires (capsule-evidence's core from `capsulectl/v0.1.16`; capsule-cli's before).
+and the capsulectl release dry run and the release run both, over the built binaries and the core copied from the release `capsulectl/go.mod` requires (capsule-evidence's core from set 6; capsule-cli's before).
 
 ## Set 6
 
-Set 6 is set 5 with two changes, both made before it is cut or published, so it is completed in place and there is no set 7
+Set 6 is set 5 with two changes, both made before it is cut or published, so it was completed in place
 (evidencebook#1928, #1987):
 
 - The `packs` entry moved from the archived `evidencebook-skills` repository to this one: repo `action-state-group/evidencebook`,
@@ -151,6 +151,17 @@ An installer (`examples/ard/setup.sh`) takes the core from the set's `capsule-ev
 against the set; the plugins, views and engine come from the `capsulectl` entry at its own version. A set without that entry (sets
 1 to 5) still takes the core from `capsule-cli`'s release. `examples/release-set.pin` names the checker's commit
 (`tool_commit`, which must accept a set that carries the core entry) and, once set 6 is published, its number and digest.
+
+## Set 7
+
+Set 7 is the released graph of `capsulectl/v0.1.19` (evidencebook#2184), so the viewer it pins reads `standard_history/6` cards
+(a History card page opens on the release set-up) and carries the named-UTC ruling. Set 6's viewer, `v0.41.0`, reads only
+`standard_history/1` to `/5`. `capsulectl` is at `capsulectl/v0.1.19` (`dd08d8595729`), the core `capsule-evidence-capsulectl` at
+`capsulectl/v0.1.21` (`76ae741ee494`), `capsule-cli` at `v0.1.20` (`3f427830de7e`), `capsule-viewer` Go and TypeScript at `v0.43.0`
+(the latest published), `capsule-evidence/go` at `go/v0.10.0`, `checkpointed-local-log/go` at `go/v0.10.0`, the gate at `go/v0.32.0`
+and the engine at its tag `go/v0.10.0` (set 6 named a commit on `main`). `capsule-emit/go` stays at `go/v0.7.1`, the Collector at its
+set 6 commit, and `packs` is set 6's entry unchanged. Each version is what the `go.mod` files of `capsulectl/v0.1.19` require.
+`examples/release-set.pin` moves to set 7 (its number and digest) in a later pull request, once `release-set/v7` is published.
 
 ## The core pin (from set 6)
 

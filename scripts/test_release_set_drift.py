@@ -1305,15 +1305,24 @@ def test_a_set_may_carry_capsule_evidence_beside_capsule_emit_and_old_sets_stay_
     assert rsd.check_set(with_evidence()) == []
 
 
-def test_the_committed_manifest_names_capsule_evidence_go_v0_8_1_and_the_core_from_its_own_release():
+def test_the_committed_manifest_names_capsule_evidence_go_v0_10_0_and_the_core_from_its_own_release():
     c = json.loads(rsd.MANIFEST.read_text())["components"]
-    assert c["capsule-evidence-go"] == {**EVIDENCE, "tag": "go/v0.8.1", "go_version": "v0.8.1",
-                                        "commit": "7a1e3ae58252f158b8c2a51ff30ab0eb77c2de0c"} and "capsule-emit-go" in c
-    # set 6 (evidencebook#1928): the core is capsule-evidence's, capsulectl numbered by itself, the core's three binaries listed
-    assert c["capsule-evidence-capsulectl"]["tag"] == "capsulectl/v0.1.18" and c["capsulectl"]["tag"] == "capsulectl/v0.1.16"
-    assert {a.rsplit("-v0.1.18-", 1)[-1] for a in c["capsule-evidence-capsulectl"]["assets"] if "-v0.1.18-" in a} \
+    assert c["capsule-evidence-go"] == {**EVIDENCE, "tag": "go/v0.10.0", "go_version": "v0.10.0",
+                                        "commit": "6e20c080deb99e3d1a5de62f3370c2b9e1a150df"} and "capsule-emit-go" in c
+    # set 7 (evidencebook#2184, as set 6 did for #1928): the core is capsule-evidence's, capsulectl numbered by itself, the core's three binaries listed
+    assert c["capsule-evidence-capsulectl"]["tag"] == "capsulectl/v0.1.21" and c["capsulectl"]["tag"] == "capsulectl/v0.1.19"
+    assert {a.rsplit("-v0.1.21-", 1)[-1] for a in c["capsule-evidence-capsulectl"]["assets"] if "-v0.1.21-" in a} \
         == {"darwin-arm64", "linux-amd64", "linux-arm64"}
     assert rsd.check_set(json.loads(rsd.MANIFEST.read_text()), committed=True) == []
+
+
+def test_the_committed_manifest_pins_a_viewer_that_reads_standard_history_6():
+    # set 6's viewer v0.41.0 reads only standard_history/1 to /5; v0.42.0 reads /6 and the named-UTC ruling needs 0.42.1 or later (evidencebook#2184)
+    c = json.loads(rsd.MANIFEST.read_text())["components"]
+    ver = lambda v: tuple(int(x) for x in v.removeprefix("v").split("."))  # noqa: E731
+    assert ver(c["capsule-viewer-go"]["go_version"]) >= (0, 42, 1)
+    assert ver(c["capsule-viewer-ts"]["npm"]["version"]) >= (0, 42, 1)
+    assert c["capsule-viewer-go"]["go_version"].removeprefix("v") == c["capsule-viewer-ts"]["npm"]["version"]
 
 
 def test_capsule_evidence_go_must_name_its_module_and_an_exact_version():
