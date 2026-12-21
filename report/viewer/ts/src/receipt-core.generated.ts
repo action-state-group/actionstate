@@ -7274,12 +7274,14 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       }
     }
     var model_ok = this.mode(model) === "keep" && model.deal_id;
-    if (model_ok && !this.guestRun && challengeRow !== undefined && challengeDigest !== null) {
+    if (model_ok && !this.guestRun && challengeRow !== undefined) {
       var until = challengeRow.challenge_by !== null
         ? w("deal.challenge.until", { when: this.timeEl(challengeRow.challenge_by, at(challengeRow.src, "/ruling/challenge_by")) })
         : w("deal.challenge.deadline");
+      // The row stays where the digest is not held; only its command goes, never one naming the record id.
+      var challengeCmd = challengeDigest === null ? [] : cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeDigest.value, challengeDigest.src, "shell") }));
       out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), until,
-        [this.note(w("deal.challenge.sub"))].concat(cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeDigest.value, challengeDigest.src, "shell") }))), { "data-surface": "challenge" }));
+        [this.note(w("deal.challenge.sub"))].concat(challengeCmd), { "data-surface": "challenge" }));
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
     // A provisional ruling holds back only its own term: another term still open can be disputed beside it, and the term it
@@ -8489,7 +8491,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "52fc5e7696c3959a63284433c006d6e2d839b5f1d714fb67decd039e8ad634d6",
+      "script_sha256": "99bae9ec169ee05d13c9aa49ca9f48588ae2d2aabca76381d54427cb137a6fcf",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8536,7 +8538,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f1009d5397b973884c6eebfc374be57d83bb4a335841c60215b37b0eb6260346",
+      "script_sha256": "7acd1bed428fb493deb1ad2db530275a90611497a49ca59d6a5a219131e94061",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8582,7 +8584,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "10ee099835e046f296a185e0e62c3ab19297a39e7c7e4a50a6c943f31ef17844",
+      "script_sha256": "7aa009bee050871f1c8198d83d7efa1d43c427c698c420b52cca9763c9c08f00",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8630,7 +8632,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b197b53b995da9bfbb2cc54054f348065a7aa5d95d8d5ecdc7d35a99cb65cf43",
+      "script_sha256": "735253539f3400f88a68eeaf5fda591adba8113ce11aced3b9aa65b70b8ce573",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8672,7 +8674,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "bd63f507d8ede1ec85b891d5ea4d4fd73e0693f431805488c8c0ff13cdecd85a",
+      "script_sha256": "6af08ea1bdc116961537f83a52a5ccc0e157f05d1e8de6ad06012f8602dd2852",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

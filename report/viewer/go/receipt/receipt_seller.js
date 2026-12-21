@@ -7270,12 +7270,14 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       }
     }
     var model_ok = this.mode(model) === "keep" && model.deal_id;
-    if (model_ok && !this.guestRun && challengeRow !== undefined && challengeDigest !== null) {
+    if (model_ok && !this.guestRun && challengeRow !== undefined) {
       var until = challengeRow.challenge_by !== null
         ? w("deal.challenge.until", { when: this.timeEl(challengeRow.challenge_by, at(challengeRow.src, "/ruling/challenge_by")) })
         : w("deal.challenge.deadline");
+      // The row stays where the digest is not held; only its command goes, never one naming the record id.
+      var challengeCmd = challengeDigest === null ? [] : cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeDigest.value, challengeDigest.src, "shell") }));
       out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), until,
-        [this.note(w("deal.challenge.sub"))].concat(cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeDigest.value, challengeDigest.src, "shell") }))), { "data-surface": "challenge" }));
+        [this.note(w("deal.challenge.sub"))].concat(challengeCmd), { "data-surface": "challenge" }));
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
     // A provisional ruling holds back only its own term: another term still open can be disputed beside it, and the term it
