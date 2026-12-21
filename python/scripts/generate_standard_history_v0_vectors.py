@@ -1698,7 +1698,8 @@ FORUM_CLASSES = ["auto", "network", "rail", "external"]  # §5.4, §17.2
 ANSWERS = ["answered", "waiting", "unanswered", "withdrawn"]  # §17.1
 PACK_STRINGS_8 = {**PACK_STRINGS_7,  # §17.3 "What a verifier shows"
                   "deals.unanswered": "disputes buyers raised on the holder's sales still unanswered as of the "
-                                      "card's time, with the response window passed",
+                                      "card's time, with the response window passed or no witnessed time to "
+                                      "measure it from",
                   "deals.unanswered.waiting": "disputes on the holder's sales not answered yet, with the response "
                                               "window still open",
                   "deals.agreed_forums": "the holder's sales by the forums their agreements name: how many name "

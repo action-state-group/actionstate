@@ -1589,8 +1589,9 @@ answering a `/7` request and the reverse (`card_form`).
 ## 17. `standard_history/8`
 
 `standard_history/8` is `/7` with two tallies added, both about the holder as a seller: the
-disputes buyers raised on its sales that are **still unanswered as of the card's time with their
-response window passed** (a late answer counts as an answer), beside those still waiting for an
+disputes buyers raised on its sales that are **still unanswered as of the card's time, with the
+response window passed or no witnessed time to measure it from** (a late answer counts as an
+answer), beside those still waiting for an
 answer, and its sales by the **forum classes their agreements name**. A
 buyer choosing a seller reads both: a seller that leaves disputes unanswered, and one whose deals name no forum, leave a buyer with less recourse. Everything
 §16 says of `/7` holds of `/8`, `/7`'s rules wherever they name a token, except where this section
@@ -1618,7 +1619,8 @@ exist (§11.1); an answer with no time exists, as any record with no time does u
 (Steven's ruling of 11-04: "response window 72 hours"; "silence past the window is recorded
 absence"). It runs from the dispute's time for 72 hours, unless the deal's sealed agreement states
 another response window, which then applies. `x-deal-v1` states none, so its window is 72 hours. A
-dispute with no time exists at every time (§11.1), so its window has passed at every `T`.
+dispute with no time gives no start to measure the window from. It counts as `unanswered` until a
+valid answer is held, so that leaving out a witness never hides an unanswered dispute.
 
 **The answer.** A `/8` dispute (§5.4, §15.2, §16.2) has one more member, REQUIRED: `answer`, one
 of:
@@ -1626,7 +1628,8 @@ of:
 - `answered`: a valid answer is held as of `T`, whenever it was made. A late answer, made after the
   window passed but at or before `T`, is an answer.
 - `waiting`: no valid answer is held as of `T`, and the window has not passed at `T`.
-- `unanswered`: no valid answer is held as of `T`, and the window passed at or before `T`.
+- `unanswered`: no valid answer is held as of `T`, and the window passed at or before `T`, or the
+  dispute has no time.
 - `withdrawn`: the dispute was withdrawn within its window, before any answer. Only a dispute whose
   `outcome` is `withdrawn` has it; one withdrawn after its window passed with no answer is
   `unanswered`, and one answered before it was withdrawn is `answered`. A withdrawn dispute is never
@@ -1685,7 +1688,8 @@ implement `/8`, given a `/8` card, reports its `derivation` as unknown, checks n
 shows none of its counts: never `PASS`.
 
 **What a verifier shows** (§11.8, as §16 holds it), and also: the disputes buyers raised on the
-holder's sales still unanswered as of the card's time with the response window passed, and those
+holder's sales still unanswered as of the card's time, with the response window passed or no
+witnessed time to measure it from, and those
 not answered yet with the window still open, beside their total; and the holder's sales by the forums their
 agreements name (how many name none, and how many name each class), beside their total, apart
 from the disputes by forum. An answer is as of the card's time, and a verifier says so.

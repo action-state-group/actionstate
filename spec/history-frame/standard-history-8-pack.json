@@ -25,7 +25,7 @@
     "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
     "deals.kind_not_stated": "rows of the counted deals that state no kind",
     "deals.disputes.provisional": "disputes with a ruling not yet final: still inside its challenge window, challenged and not yet decided, or not marked final",
-    "deals.unanswered": "disputes buyers raised on the holder's sales still unanswered as of the card's time, with the response window passed",
+    "deals.unanswered": "disputes buyers raised on the holder's sales still unanswered as of the card's time, with the response window passed or no witnessed time to measure it from",
     "deals.agreed_forums": "the holder's sales by the forums their agreements name: how many name none, and how many name each kind",
     "deals.unanswered.waiting": "disputes on the holder's sales not answered yet, with the response window still open"
   }
