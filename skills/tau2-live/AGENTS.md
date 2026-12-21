@@ -25,8 +25,8 @@ Run from `examples/tau2-live`, in a shell with the README's `export` line, after
 | Report and verify | the README's parenthesized block: `report.py "$CASE"`, then `capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"` and the same for `bundle-adjudicator.json`; each prints `"verdict":"VALID"` |
 | Export the walkthrough | `uv run python export_walkthrough.py "$CASE"` |
 | Report over a range of windows, no Goose needed | `uv run python range_report.py "$(mktemp -d)/range"` |
-| Unit tests | `uv run --group dev pytest -q tests/test_units.py` |
-| Range check, no Goose needed | `uv run python tests/e2e_range.py "$(mktemp -d)/w"` |
+| Unit tests | `uv run --group dev pytest -q ./tests/test_units.py` |
+| Range check, no Goose needed | `uv run python ./tests/e2e_range.py "$(mktemp -d)/w"` |
 
 `--task` takes a tau2 airline task id from 0 to 49; task 40 (a passenger name change) has one confirmed write, so
 it shows the gate, the act and the span join. A live run differs each time: the agents are models.
