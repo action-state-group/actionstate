@@ -45,6 +45,7 @@ fn a_card_is_the_one_go_derives() {
                 anchor: c["as_of"]["anchor"].as_str().unwrap().into(),
                 anchor_time: c["as_of"]["anchor_time"].as_str().unwrap().into(),
                 first_checkpoint_time: c["as_of"]["first_checkpoint_time"].as_str().unwrap().into(),
+                coverage_start_time: None,
             },
             &Policy {
                 digest: c["policy"]["digest"].as_str().unwrap().into(),

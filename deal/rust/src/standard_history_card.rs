@@ -1,14 +1,15 @@
-//! The `standard_history/1` card (agent-action-capsule
-//! `spec/standard-history-v0.md`, cited as SH): a card, as of one anchor,
-//! that counts the holder's deals in the window its policy sets. It is
-//! recipient-free: every requester answered gets the same bytes.
+//! The `standard_history/1` to `/7` cards (agent-action-capsule
+//! `spec/standard-history-v0.md`, cited as SH; `/3` is SH §11, `/4` §12, `/5`
+//! §14, `/6` §15 and `/7` §16): a card, as of one anchor, that counts the
+//! holder's deals in the window its policy sets. It is recipient-free: every
+//! requester answered gets the same bytes.
 //!
-//! A port of the Go `standardhistory.Derive`, byte for byte, moved here from
-//! capsule-evidence's Rust store (evidencebook#1624). Inputs that make no
-//! card are [`StandardHistoryError`] before any count, as in Go. The card is
-//! not checked against its own inputs afterwards (SH §6, `Check`); what a
-//! reader checks of a card it was handed is
-//! [`standard_history_check`](crate::standard_history_check).
+//! A port of the Go `standardhistory.DeriveAs`, byte for byte, moved here from
+//! capsule-evidence's Rust store (evidencebook#1624) and extended past `/1`
+//! (evidencebook#2188). Inputs that make no card are [`StandardHistoryError`]
+//! before any count, as in Go. The card is not checked against its own inputs
+//! afterwards (SH §6, `CheckAs`); what a reader checks of a card it was
+//! handed is [`standard_history_check`](crate::standard_history_check).
 
 use evidencebook::canonical::jcs;
 use evidencebook::respond::{CardDerivation, DeriveInput};
@@ -18,6 +19,53 @@ use std::fmt;
 
 /// The registered token of the standard card.
 pub const DERIVATION: &str = "standard_history/1";
+/// SH §4, §5.3: `/2` also counts the counted deals with no recorded amount, in
+/// `unpriced`.
+pub const DERIVATION_2: &str = "standard_history/2";
+/// SH §11: `/3` counts each deal's outcome from its term rows, the deals that
+/// did not hold that were remedied or whose ruling was not honoured, and
+/// carries the shelf log's coverage start.
+pub const DERIVATION_3: &str = "standard_history/3";
+/// SH §12: `/3` with no deal left out for want of a witness time.
+pub const DERIVATION_4: &str = "standard_history/4";
+/// SH §14: `/4` counting every deal in the window, shop purchases included.
+pub const DERIVATION_5: &str = "standard_history/5";
+/// SH §15: `/5` with the counts by kind.
+pub const DERIVATION_6: &str = "standard_history/6";
+/// SH §16: `/6` with each dispute's outcome counted as provisional or final.
+pub const DERIVATION_7: &str = "standard_history/7";
+/// Every token of this module, `/1` to `/7`.
+pub const DERIVATIONS: [&str; 7] = [
+    DERIVATION,
+    DERIVATION_2,
+    DERIVATION_3,
+    DERIVATION_4,
+    DERIVATION_5,
+    DERIVATION_6,
+    DERIVATION_7,
+];
+
+/// Whether `derivation` is one of [`DERIVATIONS`].
+pub fn is_derivation(derivation: &str) -> bool {
+    DERIVATIONS.contains(&derivation)
+}
+
+/// Whether the token has the counts by kind of `/6` (SH §15, §16).
+pub(crate) fn kinded(derivation: &str) -> bool {
+    derivation == DERIVATION_6 || derivation == DERIVATION_7
+}
+
+/// Whether the token counts every deal in the window, shop purchases paid up
+/// front included (SH §14, §15).
+pub(crate) fn counts_all(derivation: &str) -> bool {
+    derivation == DERIVATION_5 || kinded(derivation)
+}
+
+/// Whether the token counts a shelf log's deals from their term rows (SH §11,
+/// §12, §14).
+pub(crate) fn shelf(derivation: &str) -> bool {
+    derivation == DERIVATION_3 || derivation == DERIVATION_4 || counts_all(derivation)
+}
 
 /// Inputs that make no standard card.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,7 +96,84 @@ pub(crate) const HAPPENED: [&str; 3] = ["stamped_by_both", "receipt_only", "no_r
 pub(crate) const SIDES: [&str; 2] = ["raised", "received"];
 pub(crate) const DISPUTE_OUTCOMES: [&str; 6] =
     ["open", "for", "against", "split", "no_finding", "withdrawn"];
+/// SH §16.2: a `/7` card's `by_outcome` parts; `open` and `withdrawn` are not
+/// split, each other outcome is provisional or final.
+pub(crate) const DISPUTE_OUTCOMES_7: [&str; 10] = [
+    "open",
+    "withdrawn",
+    "for_provisional",
+    "for_final",
+    "against_provisional",
+    "against_final",
+    "split_provisional",
+    "split_final",
+    "no_finding_provisional",
+    "no_finding_final",
+];
+pub(crate) const FINALITIES: [&str; 3] = ["provisional", "final", "none"];
 pub(crate) const FORUMS: [&str; 4] = ["auto", "network", "rail", "external"];
+/// SH §11.2: the members of a row result's values.
+const ROW_STATUSES: [&str; 10] = [
+    "not_reached",
+    "not_due",
+    "no_statement",
+    "waiting",
+    "uncontested",
+    "agreed_so_far",
+    "agreed",
+    "in_disagreement",
+    "in_dispute",
+    "ruled",
+];
+const VALUED: [&str; 5] = ["waiting", "uncontested", "agreed_so_far", "agreed", "ruled"];
+const ROW_VALUES: [&str; 2] = ["met", "not_met"];
+const REMEDIES: [&str; 4] = ["none", "due", "made", "not_honoured"];
+/// SH §11.2: the remedy states of an unmet row that is not ruled.
+const UNRULED_REMEDIES: [&str; 2] = ["none", "made"];
+const UNMET_STATUSES: [&str; 3] = ["agreed_so_far", "agreed", "uncontested"];
+const OWED_BY: [&str; 2] = ["holder", "counterparty"];
+const LEFT_OUT: [&str; 1] = ["no_witness_time"];
+/// SH §15.1, §15.2: a `/6` row result's kind, whose statements its status
+/// rests on, and a return result's sides and conditions.
+const ROW_KINDS: [&str; 6] = [
+    "delivery",
+    "condition",
+    "warranty",
+    "payment",
+    "other",
+    "not_stated",
+];
+const STATED_BY: [&str; 4] = ["none", "holder", "counterparty", "both"];
+const RETURN_SIDES: [&str; 3] = ["both", "buyer", "seller"];
+const RETURN_CONDITIONS: [&str; 3] = ["used", "unused", "differs"];
+/// SH §15.3: the `/6` tallies' parts.
+pub(crate) const RETURN_PARTS: [&str; 5] = [
+    "both",
+    "buyer_only",
+    "seller_only",
+    "used_both",
+    "condition_differs",
+];
+pub(crate) const DELIVERY_PARTS: [&str; 3] = ["confirmed_by_buyer", "seller_only", "other"];
+
+/// SH §15.2: who may state a row of each status.
+fn stated_by_status(status: &str) -> &'static [&'static str] {
+    match status {
+        "not_due" | "no_statement" => &["none"],
+        "waiting" | "uncontested" => &["holder", "counterparty"],
+        "agreed_so_far" | "agreed" => &["both"],
+        _ => &STATED_BY,
+    }
+}
+
+/// SH §16.2: the parts of a card's `by_outcome`.
+pub(crate) fn dispute_outcomes(derivation: &str) -> &'static [&'static str] {
+    if derivation == DERIVATION_7 {
+        &DISPUTE_OUTCOMES_7
+    } else {
+        &DISPUTE_OUTCOMES
+    }
+}
 
 /// SH §5.1: the policy's window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +200,9 @@ pub struct AsOf {
     pub anchor: String,
     pub anchor_time: String,
     pub first_checkpoint_time: String,
+    /// The time of the shelf log's coverage start (SH §11.5), read by `/3` to
+    /// `/7` only.
+    pub coverage_start_time: Option<String>,
 }
 
 /// SH §4: the one controller class `/1` allows for each holder kind.
@@ -88,9 +216,9 @@ pub fn controller_class(holder_kind: &str) -> Result<&'static str, StandardHisto
     }
 }
 
-/// The card SH §4 states for these inputs, in its JCS octets. `controller_class`
-/// is the card's member as given (see [`controller_class`] for the one a
-/// holder kind allows).
+/// The `standard_history/1` card SH §4 states for these inputs, in its JCS
+/// octets. `controller_class` is the card's member as given (see
+/// [`controller_class`] for the one a holder kind allows).
 pub fn derive_card(
     holder_kind: &str,
     controller_class: &str,
@@ -98,6 +226,31 @@ pub fn derive_card(
     policy: &Policy,
     deals: &[Value],
 ) -> Result<Vec<u8>, StandardHistoryError> {
+    derive_card_as(
+        DERIVATION,
+        holder_kind,
+        controller_class,
+        as_of,
+        policy,
+        deals,
+    )
+}
+
+/// The card of the token `derivation` (one of [`DERIVATIONS`]) that SH §4
+/// states for these inputs (§11.6 for `/3` and on), in its JCS octets, as Go's
+/// `DeriveAs` writes it. An unknown token, or a `/3` to `/7` card without a
+/// coverage start between the first checkpoint and the anchor, is an error.
+pub fn derive_card_as(
+    derivation: &str,
+    holder_kind: &str,
+    controller_class: &str,
+    as_of: &AsOf,
+    policy: &Policy,
+    deals: &[Value],
+) -> Result<Vec<u8>, StandardHistoryError> {
+    if !is_derivation(derivation) {
+        return bad(format!("not a standard_history token: {derivation:?}"));
+    }
     if let Window::Months(n) = policy.window {
         if !(1..=MAX_COUNT).contains(&n) {
             return bad(format!("not a policy window: {n} months"));
@@ -110,26 +263,33 @@ pub fn derive_card(
         Window::Months(n) => json!({"months": n}),
     };
     let mut card = Map::new();
-    card.insert("derivation".into(), json!(DERIVATION));
+    card.insert("derivation".into(), json!(derivation));
     card.insert("holder_kind".into(), json!(holder_kind));
     card.insert("controller_class".into(), json!(controller_class));
     card.insert("anchor".into(), json!(as_of.anchor));
     card.insert("since".into(), json!(&first.text[..7]));
     card.insert("window".into(), window);
     card.insert("policy".into(), json!(policy.digest));
-    counts(deals, policy.window, &anchor_time, &mut card)?;
+    if shelf(derivation) {
+        let start = time(as_of.coverage_start_time.as_deref().unwrap_or_default())?;
+        if !(first.text <= start.text && start.text <= anchor_time.text) {
+            return bad("the coverage start is not between the first checkpoint and the anchor");
+        }
+        card.insert("coverage_start".into(), json!(&start.text[..7]));
+    }
+    counts(deals, policy.window, &anchor_time, derivation, &mut card)?;
     jcs(&Value::Object(card)).map_err(|e| StandardHistoryError(e.to_string()))
 }
 
 /// A time in the profile's form (IP §5.2), read as its parts.
-struct Time {
-    text: String,
+pub(crate) struct Time {
+    pub(crate) text: String,
     year: i64,
     month: i64,
     day: i64,
 }
 
-fn time(text: &str) -> Result<Time, StandardHistoryError> {
+pub(crate) fn time(text: &str) -> Result<Time, StandardHistoryError> {
     let b = text.as_bytes();
     let digits = |from: usize, to: usize| -> Option<i64> {
         let part = b.get(from..to)?;
@@ -206,7 +366,7 @@ fn window_start(anchor: &Time, months: u64) -> Option<String> {
     ))
 }
 
-fn in_window(agreed_at: &str, window: Window, anchor: &Time) -> bool {
+pub(crate) fn in_window(agreed_at: &str, window: Window, anchor: &Time) -> bool {
     if agreed_at > anchor.text.as_str() {
         return false;
     }
@@ -220,7 +380,7 @@ fn in_window(agreed_at: &str, window: Window, anchor: &Time) -> bool {
 
 /// SH §5.3: floor(log10(value / 10^assetScale)), exactly
 /// `digits(value) - assetScale - 1`; `None` for a zero amount.
-fn decade(amount: &Value) -> Result<Option<i64>, StandardHistoryError> {
+pub(crate) fn decade(amount: &Value) -> Result<Option<i64>, StandardHistoryError> {
     let value = amount.get("value").and_then(Value::as_str);
     let exact = value.is_some_and(|v| {
         v == "0" || (!v.starts_with('0') && !v.is_empty() && v.bytes().all(|c| c.is_ascii_digit()))
@@ -231,14 +391,18 @@ fn decade(amount: &Value) -> Result<Option<i64>, StandardHistoryError> {
             amount.get("value")
         ));
     };
-    let scale = amount.get("assetScale").and_then(Value::as_u64);
-    let Some(scale) = scale.filter(|s| *s <= 255) else {
+    // A JSON integer literal, `-0` included (it is 0, as Go and Python read it).
+    let scale = match amount.get("assetScale") {
+        Some(Value::Number(n)) => n.to_string().parse::<i64>().ok(),
+        _ => None,
+    };
+    let Some(scale) = scale.filter(|s| (0..=255).contains(s)) else {
         return bad(format!(
             "amount assetScale out of range: {:?}",
             amount.get("assetScale")
         ));
     };
-    Ok((value != "0").then(|| value.len() as i64 - scale as i64 - 1))
+    Ok((value != "0").then(|| value.len() as i64 - scale - 1))
 }
 
 /// SR "Amounts" assetCode: an ISO 4217 alphabetic code (BTC included), or a
@@ -283,16 +447,109 @@ fn member<'a>(
     }
 }
 
-/// The deal entry's form (SH §5.2). A malformed entry is the caller's error,
-/// never a count.
-fn check_entry(deal: &Value) -> Result<(), StandardHistoryError> {
-    if !deal.is_object() {
-        return bad("a deal entry is not an object");
+/// SH §11.2: the members a `/3` to `/7` deal entry may carry; a `/4` or later
+/// entry has `no_witness_time` in place of `left_out` (SH §12, §14), and a `/6`
+/// or `/7` entry also `returns` (SH §15.2).
+fn entry_members(derivation: &str) -> Vec<&'static str> {
+    let mut m = vec![
+        "deal",
+        "agreed_at",
+        "counterparty_class",
+        "role",
+        "amount",
+        "rows",
+        "happened",
+        "disputes",
+    ];
+    m.push(if derivation == DERIVATION_3 {
+        "left_out"
+    } else {
+        "no_witness_time"
+    });
+    if kinded(derivation) {
+        m.push("returns");
     }
-    let reference = match deal.get("deal").and_then(Value::as_str) {
+    m
+}
+
+/// SH §11.2, §15.2: a row result, with `value` and `remedy` exactly where the
+/// status carries them, and `local` only as `true`; under `/6` and `/7` also
+/// its `kind` and `stated_by`.
+fn check_row(reference: &str, row: &Value, derivation: &str) -> Result<(), StandardHistoryError> {
+    let six = kinded(derivation);
+    let malformed = || bad(format!("deal {reference}: malformed row result {row}"));
+    let Some(m) = row.as_object() else {
+        return malformed();
+    };
+    let known = ["owed_by", "status", "value", "remedy", "local"];
+    if !m
+        .keys()
+        .all(|k| known.contains(&k.as_str()) || (six && (k == "kind" || k == "stated_by")))
+    {
+        return malformed();
+    }
+    let text = |name: &str| m.get(name).and_then(Value::as_str);
+    let (Some(status), Some(owed)) = (text("status"), text("owed_by")) else {
+        return malformed();
+    };
+    if !OWED_BY.contains(&owed) || !ROW_STATUSES.contains(&status) {
+        return malformed();
+    }
+    if six {
+        let stated = text("stated_by");
+        let ok = text("kind").is_some_and(|k| ROW_KINDS.contains(&k))
+            && stated
+                .is_some_and(|s| STATED_BY.contains(&s) && stated_by_status(status).contains(&s));
+        if !ok {
+            return bad(format!("deal {reference}: row kind or stated_by {row}"));
+        }
+    }
+    if m.contains_key("value") != VALUED.contains(&status)
+        || text("value").is_none() != !m.contains_key("value")
+        || text("value").is_some_and(|v| !ROW_VALUES.contains(&v))
+    {
+        return bad(format!("deal {reference}: row value {row}"));
+    }
+    let unmet = UNMET_STATUSES.contains(&status) && text("value") == Some("not_met");
+    let allowed: &[&str] = if status == "ruled" {
+        &REMEDIES
+    } else if unmet {
+        &UNRULED_REMEDIES
+    } else {
+        &[]
+    };
+    if m.contains_key("remedy") != !allowed.is_empty()
+        || text("remedy").is_none() != !m.contains_key("remedy")
+        || text("remedy").is_some_and(|r| !allowed.contains(&r))
+    {
+        return bad(format!("deal {reference}: row remedy {row}"));
+    }
+    if m.get("local").is_some_and(|l| l != &Value::Bool(true)) {
+        return bad(format!("deal {reference}: row local {row}"));
+    }
+    Ok(())
+}
+
+/// The deal entry's form (SH §5.2; under `/3` to `/7`, §11.2 and on). A
+/// malformed entry is the caller's error, never a count. `amount` may be
+/// absent except under `/1`: a `/1` entry cannot be filled without it (SH §3).
+fn check_entry(deal: &Value, derivation: &str) -> Result<(), StandardHistoryError> {
+    let Some(entry) = deal.as_object() else {
+        return bad("a deal entry is not an object");
+    };
+    let reference = match entry.get("deal").and_then(Value::as_str) {
         Some(r) if !r.is_empty() => r,
         _ => return bad("deal entry without a deal reference"),
     };
+    let shelf = shelf(derivation);
+    if shelf {
+        let allowed = entry_members(derivation);
+        if !entry.keys().all(|k| allowed.contains(&k.as_str())) {
+            return bad(format!(
+                "deal {reference}: a member a {derivation} entry does not have"
+            ));
+        }
+    }
     time(
         deal.get("agreed_at")
             .and_then(Value::as_str)
@@ -307,16 +564,39 @@ fn check_entry(deal: &Value) -> Result<(), StandardHistoryError> {
         }
     }
     member(deal, "role", &ROLES)?;
-    member(deal, "outcome", &OUTCOMES)?;
     member(deal, "happened", &HAPPENED)?;
-    let amount = deal.get("amount");
-    let code = amount
-        .and_then(|a| a.get("assetCode"))
-        .and_then(Value::as_str);
-    if !code.is_some_and(currency) {
-        return bad(format!("deal {reference}: amount without an SR assetCode"));
+    if !shelf {
+        member(deal, "outcome", &OUTCOMES)?;
     }
-    decade(amount.expect("an amount with an assetCode is an object"))?;
+    if shelf {
+        if let Some(left_out) = entry.get("left_out") {
+            if !left_out.as_str().is_some_and(|l| LEFT_OUT.contains(&l)) {
+                return bad(format!("deal {reference}: left_out {left_out}"));
+            }
+        }
+        if let Some(flag) = entry.get("no_witness_time") {
+            if flag != &Value::Bool(true) {
+                return bad(format!("deal {reference}: no_witness_time {flag}"));
+            }
+        }
+        let rows = entry.get("rows").and_then(Value::as_array);
+        let Some(rows) = rows.filter(|r| !r.is_empty()) else {
+            return bad(format!("deal {reference}: rows is not a non-empty array"));
+        };
+        for row in rows {
+            check_row(reference, row, derivation)?;
+        }
+    }
+    if entry.contains_key("amount") || derivation == DERIVATION {
+        let amount = deal.get("amount");
+        let code = amount
+            .and_then(|a| a.get("assetCode"))
+            .and_then(Value::as_str);
+        if !code.is_some_and(currency) {
+            return bad(format!("deal {reference}: amount without an SR assetCode"));
+        }
+        decade(amount.expect("an amount with an assetCode is an object"))?;
+    }
     let Some(disputes) = deal.get("disputes").and_then(Value::as_array) else {
         return bad(format!("deal {reference}: disputes is not an array"));
     };
@@ -332,8 +612,204 @@ fn check_entry(deal: &Value) -> Result<(), StandardHistoryError> {
         {
             return bad(format!("deal {reference}: malformed dispute {d}"));
         }
+        if kinded(derivation) && !named("row_kind", &ROW_KINDS) {
+            return bad(format!("deal {reference}: dispute row_kind {d}"));
+        }
+        // SH §16.1: a ruling's finality; `none` exactly for an open or
+        // withdrawn dispute.
+        if derivation == DERIVATION_7 {
+            let open = matches!(d["outcome"].as_str(), Some("open" | "withdrawn"));
+            if !named("finality", &FINALITIES) || (d["finality"] == "none") != open {
+                return bad(format!("deal {reference}: dispute finality {d}"));
+            }
+        }
+    }
+    if kinded(derivation) {
+        let Some(returns) = deal.get("returns").and_then(Value::as_array) else {
+            return bad(format!("deal {reference}: returns is not an array"));
+        };
+        for x in returns {
+            let malformed = || bad(format!("deal {reference}: malformed return result {x}"));
+            let Some(m) = x.as_object().filter(|m| {
+                m.len() == 3
+                    && ["at", "recorded_by", "condition"]
+                        .iter()
+                        .all(|k| m.contains_key(*k))
+            }) else {
+                return malformed();
+            };
+            let (Some(by), Some(condition)) = (m["recorded_by"].as_str(), m["condition"].as_str())
+            else {
+                return malformed();
+            };
+            if !RETURN_SIDES.contains(&by) || !RETURN_CONDITIONS.contains(&condition) {
+                return malformed();
+            }
+            // SH §15.2: a return one side recorded alone states one condition.
+            if condition == "differs" && by != "both" {
+                return bad(format!(
+                    "deal {reference}: a return recorded by one side cannot differ"
+                ));
+            }
+            match &m["at"] {
+                Value::Null => {}
+                Value::String(at) => {
+                    time(at)?;
+                }
+                _ => return malformed(),
+            }
+        }
     }
     Ok(())
+}
+
+/// A challenge to a ruling (SH §16.1): its time and the time of its decision
+/// (`None` for none).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Challenge {
+    pub at: String,
+    pub decided_at: Option<String>,
+}
+
+/// SH §16.1: `"provisional"` or `"final"` for a ruling as of the card's time
+/// `at`, from whether it is marked final, its `challenge_by` and the
+/// challenges made to it. A challenge or decision made after `at` does not yet
+/// exist. Every time is read, so a malformed one is an error whatever the mark.
+pub fn finality(
+    is_final: bool,
+    challenge_by: Option<&str>,
+    challenges: &[Challenge],
+    at: &str,
+) -> Result<&'static str, StandardHistoryError> {
+    let t = time(at)?.text;
+    let by = challenge_by.map(time).transpose()?.map(|b| b.text);
+    let mut open = false;
+    for c in challenges {
+        let made = time(&c.at)?.text;
+        let decided = match &c.decided_at {
+            Some(d) => time(d)?.text <= t,
+            None => false,
+        };
+        // A challenge made in time and not decided as of `at` keeps the
+        // ruling provisional.
+        if by.as_ref().is_some_and(|by| made <= *by) && made <= t && !decided {
+            open = true;
+        }
+    }
+    Ok(match (is_final, &by) {
+        (false, _) => "provisional",
+        (true, None) => "final",
+        (true, Some(by)) if t <= *by || open => "provisional",
+        (true, Some(_)) => "final",
+    })
+}
+
+/// SH §15.3: the class of a delivery row the holder owed as a seller.
+fn delivery(row: &Value) -> &'static str {
+    let (value, status) = (row["value"].as_str(), row["status"].as_str());
+    if value == Some("met") && matches!(status, Some("agreed" | "agreed_so_far")) {
+        "confirmed_by_buyer"
+    } else if value == Some("met")
+        && matches!(status, Some("waiting" | "uncontested"))
+        && row["stated_by"] == "holder"
+    {
+        "seller_only"
+    } else {
+        "other"
+    }
+}
+
+/// SH §15.3 `returns`: a bought deal's return results whose own time is in the
+/// window, whatever the deal's `agreed_at`; a return with no time is in the
+/// window (SH §11.1).
+fn count_returns(
+    t: &mut Tally,
+    returns: &[Value],
+    window: Window,
+    anchor: &Time,
+) -> Result<(), StandardHistoryError> {
+    for x in returns {
+        if let Some(at) = x["at"].as_str() {
+            time(at)?;
+            if !in_window(at, window, anchor) {
+                continue;
+            }
+        }
+        t.add("of");
+        let by = x["recorded_by"].as_str().unwrap_or_default();
+        if by == "both" {
+            t.add("both");
+            if x["condition"] == "used" {
+                t.add("used_both");
+            }
+            if x["condition"] == "differs" {
+                t.add("condition_differs");
+            }
+        } else {
+            t.add(&format!("{by}_only"));
+        }
+    }
+    Ok(())
+}
+
+/// SH §11.3 and §11.4: a counted `/3` to `/7` deal's outcome, the first rule
+/// that applies, and for a `did_not_hold` deal whether the holder did not
+/// honour a ruling (`"not_honoured"`) or remedied its unmet rows
+/// (`"remedied"`); `None` otherwise. Only rows the holder owed can make a deal
+/// `did_not_hold`; the counterparty's unmet rows are read as met. `rows` are
+/// checked row results.
+pub fn outcome(rows: &[Value]) -> (&'static str, Option<&'static str>) {
+    let status = |r: &Value| r["status"].as_str().unwrap_or_default().to_string();
+    let own: Vec<&Value> = rows.iter().filter(|r| r["owed_by"] == "holder").collect();
+    if own
+        .iter()
+        .any(|r| r["status"] == "ruled" && r["remedy"] == "not_honoured")
+    {
+        return ("did_not_hold", Some("not_honoured"));
+    }
+    let unmet: Vec<&&Value> = own
+        .iter()
+        .filter(|r| {
+            (UNMET_STATUSES.contains(&status(r).as_str()) || r["status"] == "ruled")
+                && r["value"] == "not_met"
+        })
+        .collect();
+    // Remedied when every unmet row has its remedy made, by a ruling or
+    // without one.
+    let failed = (
+        "did_not_hold",
+        unmet
+            .iter()
+            .all(|r| r["remedy"] == "made")
+            .then_some("remedied"),
+    );
+    // A final unmet row comes before the rows still open, so a dispute cannot
+    // hide it.
+    if unmet.iter().any(|r| r["status"] != "agreed_so_far") {
+        return failed;
+    }
+    if rows.iter().any(|r| {
+        matches!(
+            status(r).as_str(),
+            "in_disagreement" | "in_dispute" | "no_statement"
+        ) || (r["status"] == "waiting" && r["value"] == "not_met")
+    }) {
+        return ("undecided", None);
+    }
+    if !unmet.is_empty() {
+        return failed;
+    }
+    // A row not reached comes after did_not_hold, so it cannot hide an unmet
+    // row.
+    if rows.iter().any(|r| {
+        matches!(
+            status(r).as_str(),
+            "not_reached" | "not_due" | "waiting" | "agreed_so_far"
+        )
+    }) {
+        return ("undecided", None);
+    }
+    ("held", None)
 }
 
 /// A tally: `of`, then each part.
@@ -366,18 +842,34 @@ impl Tally {
     }
 }
 
-/// The tallies SH §5 derives from the deal entries, written into `card`.
-fn counts(
+/// The tallies SH §5 derives from the deal entries, written into `card`, for
+/// the token's card.
+pub(crate) fn counts(
     deals: &[Value],
     window: Window,
     anchor: &Time,
+    derivation: &str,
     card: &mut Map<String, Value>,
 ) -> Result<(), StandardHistoryError> {
+    let all = counts_all(derivation);
+    let (shelf, kinded) = (shelf(derivation), kinded(derivation));
     let mut in_window_tally = Tally::new(&["counted", "not_counted"]);
     let mut class_missing = Tally::new(&["count"]);
     let mut outcomes = Tally::new(&OUTCOMES);
     let mut roles = Tally::new(&ROLES);
     let mut happened = Tally::new(&HAPPENED);
+    let mut not_counted = Tally::new(&["shop_preauth", "no_witness_time"]);
+    let mut unpriced = Tally::new(&OUTCOMES);
+    let (mut remedied, mut not_honoured, mut local_times) = (
+        Tally::new(&["count"]),
+        Tally::new(&["count"]),
+        Tally::new(&["count"]),
+    );
+    let mut shop_preauth = Tally::new(&["count"]);
+    let mut returns = Tally::new(&RETURN_PARTS);
+    let mut condition_claims = Tally::new(&["lost"]);
+    let mut deliveries = Tally::new(&DELIVERY_PARTS);
+    let mut kind_not_stated = Tally::new(&["count"]);
     // (currency, decade) -> its outcome tally; a zero amount's decade is None,
     // which sorts first (SH §4).
     let mut bands: BTreeMap<(String, Option<i64>), Tally> = BTreeMap::new();
@@ -388,22 +880,44 @@ fn counts(
                 *s,
                 (
                     Tally::new(&[]),
-                    Tally::new(&DISPUTE_OUTCOMES),
+                    Tally::new(dispute_outcomes(derivation)),
                     Tally::new(&FORUMS),
                 ),
             )
         })
         .collect();
     for deal in deals {
-        check_entry(deal)?;
+        check_entry(deal, derivation)?;
+        if kinded && deal["role"] == "bought" {
+            // SH §15.3: a return counts by its own time, so a deal agreed
+            // before the window is read for its returns too.
+            count_returns(
+                &mut returns,
+                deal["returns"].as_array().map_or(&[], Vec::as_slice),
+                window,
+                anchor,
+            )?;
+        }
         let agreed_at = deal["agreed_at"].as_str().unwrap_or_default();
         if !in_window(agreed_at, window, anchor) {
             continue;
         }
         in_window_tally.add("of");
         let class = deal.get("counterparty_class").and_then(Value::as_str);
-        if class == Some(NOT_COUNTED) {
+        let shop = class == Some(NOT_COUNTED);
+        // SH §11.2: under /3 a deal left out is not counted either; /4 leaves
+        // none out (SH §12), and /5 counts shop purchases too (SH §14).
+        let left_out = derivation == DERIVATION_3 && deal.get("left_out").is_some();
+        if (shop && !all) || left_out {
             in_window_tally.add("not_counted");
+            if derivation == DERIVATION_3 {
+                not_counted.add("of");
+                not_counted.add(if shop {
+                    "shop_preauth"
+                } else {
+                    "no_witness_time"
+                });
+            }
             continue;
         }
         in_window_tally.add("counted");
@@ -411,29 +925,96 @@ fn counts(
         if class.is_none() {
             class_missing.add("count");
         }
-        for (tally, name) in [
-            (&mut outcomes, "outcome"),
-            (&mut roles, "role"),
-            (&mut happened, "happened"),
+        if all {
+            shop_preauth.add("of");
+            if shop {
+                shop_preauth.add("count");
+            }
+        }
+        let empty = Vec::new();
+        let rows = deal["rows"].as_array().unwrap_or(&empty);
+        if kinded {
+            for row in rows {
+                kind_not_stated.add("of");
+                if row["kind"] == "not_stated" {
+                    kind_not_stated.add("count");
+                }
+                if deal["role"] == "provided"
+                    && row["owed_by"] == "holder"
+                    && row["kind"] == "delivery"
+                {
+                    deliveries.add("of");
+                    deliveries.add(delivery(row));
+                }
+            }
+            for d in deal["disputes"].as_array().into_iter().flatten() {
+                if d["side"] == "raised" && d["row_kind"] == "condition" {
+                    condition_claims.add("of");
+                    // SH §16.3: a loss still provisional is not yet a loss.
+                    if d["outcome"] == "against"
+                        && (derivation != DERIVATION_7 || d["finality"] == "final")
+                    {
+                        condition_claims.add("lost");
+                    }
+                }
+            }
+        }
+        let result = if shelf {
+            let (result, detail) = outcome(rows);
+            if result == "did_not_hold" {
+                remedied.add("of");
+                not_honoured.add("of");
+                match detail {
+                    Some("remedied") => remedied.add("count"),
+                    Some("not_honoured") => not_honoured.add("count"),
+                    _ => {}
+                }
+            }
+            local_times.add("of");
+            // SH §12: under /4 and later a deal with no witnessed time is in
+            // local_times whatever its rows say.
+            if rows.iter().any(|r| r["local"] == true) || deal.get("no_witness_time").is_some() {
+                local_times.add("count");
+            }
+            result
+        } else {
+            deal["outcome"].as_str().unwrap_or_default()
+        };
+        for (tally, value) in [
+            (&mut outcomes, result),
+            (&mut roles, deal["role"].as_str().unwrap_or_default()),
+            (&mut happened, deal["happened"].as_str().unwrap_or_default()),
         ] {
             tally.add("of");
-            tally.add(deal[name].as_str().unwrap_or_default());
+            tally.add(value);
         }
-        let amount = &deal["amount"];
-        let key = (
-            amount["assetCode"].as_str().unwrap_or_default().to_string(),
-            decade(amount)?,
-        );
-        let band = bands.entry(key).or_insert_with(|| Tally::new(&OUTCOMES));
+        let band = match deal.get("amount") {
+            // SH §5.3: an unpriced deal (/2 and later) is in `unpriced` and in
+            // no band.
+            None => &mut unpriced,
+            Some(amount) => {
+                let key = (
+                    amount["assetCode"].as_str().unwrap_or_default().to_string(),
+                    decade(amount)?,
+                );
+                bands.entry(key).or_insert_with(|| Tally::new(&OUTCOMES))
+            }
+        };
         band.add("of");
-        band.add(deal["outcome"].as_str().unwrap_or_default());
+        band.add(result);
         for d in deal["disputes"].as_array().into_iter().flatten() {
             let (of, by_outcome, by_forum) = disputes
                 .get_mut(d["side"].as_str().unwrap_or_default())
                 .expect("a checked side");
             of.add("of");
             by_outcome.add("of");
-            by_outcome.add(d["outcome"].as_str().unwrap_or_default());
+            let outcome = d["outcome"].as_str().unwrap_or_default();
+            match d["finality"].as_str() {
+                Some(f) if derivation == DERIVATION_7 && f != "none" => {
+                    by_outcome.add(&format!("{outcome}_{f}"))
+                }
+                _ => by_outcome.add(outcome),
+            }
             by_forum.add("of");
             by_forum.add(d["forum"].as_str().unwrap_or_default());
         }
@@ -443,6 +1024,26 @@ fn counts(
     card.insert("outcomes".into(), outcomes.value());
     card.insert("roles".into(), roles.value());
     card.insert("happened".into(), happened.value());
+    if derivation != DERIVATION {
+        card.insert("unpriced".into(), unpriced.value());
+    }
+    if derivation == DERIVATION_3 {
+        card.insert("not_counted".into(), not_counted.value());
+    }
+    if shelf {
+        card.insert("remedied".into(), remedied.value());
+        card.insert("not_honoured".into(), not_honoured.value());
+        card.insert("local_times".into(), local_times.value());
+    }
+    if all {
+        card.insert("shop_preauth".into(), shop_preauth.value());
+    }
+    if kinded {
+        card.insert("returns".into(), returns.value());
+        card.insert("condition_claims".into(), condition_claims.value());
+        card.insert("deliveries".into(), deliveries.value());
+        card.insert("kind_not_stated".into(), kind_not_stated.value());
+    }
     let bands: Vec<Value> = bands
         .into_iter()
         .map(|((code, decade), tally)| {
@@ -496,6 +1097,7 @@ pub fn card_derivation(
             anchor: input.anchor.clone(),
             anchor_time: input.anchor_time.clone(),
             first_checkpoint_time: input.first_checkpoint_time.clone(),
+            coverage_start_time: None,
         };
         Ok(derive_card(&holder_kind, class, &as_of, &policy, &deals)?)
     }))
