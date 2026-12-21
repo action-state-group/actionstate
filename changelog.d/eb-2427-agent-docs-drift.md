@@ -1,0 +1,3 @@
+CI now checks that the agent-facing docs stay true (evidencebook#2427): the new `agent-docs` workflow fails a pull request when a SKILL.md or AGENTS.md of capsulectl, capsulectl-discover, the deal skill or the report skill names a command or flag the launcher's own `--help` does not have (the drift tests in `capsule-cli/cmd/skillgen`), and a nightly run fails when a link in the `llms.txt` of agentactioncapsule.org or actionstate.ai no longer resolves (`scripts/check-llms-links.sh`).
+
+The deal skill gets an `AGENTS.md` that points to its `SKILL.md` as the one source, and is covered by the same check (evidencebook#2429).
