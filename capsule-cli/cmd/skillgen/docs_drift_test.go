@@ -175,19 +175,23 @@ func commandsIn(where, s string, assume func(first string) bool) []docCommand {
 			continue
 		}
 		c := docCommand{where: where}
-		for len(rest) > 0 && strings.HasPrefix(rest[0], "--") {
-			if f := flagRe.FindString(rest[0]); f != "" {
-				c.flags = append(c.flags, f)
+		// Leading flags and their values, in any number: --profile NAME, --flag=value,
+		// or a placeholder (`--bogus NAME`) after a flag.
+		for len(rest) > 0 {
+			if strings.HasPrefix(rest[0], "--") {
+				if f := flagRe.FindString(rest[0]); f != "" {
+					c.flags = append(c.flags, f)
+				}
+				n := 1
+				if rest[0] == "--profile" || strings.HasSuffix(rest[0], "=") { // tokens() splits --flag=value
+					n = 2
+				}
+				rest = rest[min(n, len(rest)):]
+			} else if len(c.flags) > 0 && !wordRe.MatchString(rest[0]) {
+				rest = rest[1:]
+			} else {
+				break
 			}
-			n := 1
-			if rest[0] == "--profile" || strings.HasSuffix(rest[0], "=") { // tokens() splits --flag=value
-				n = 2
-			}
-			rest = rest[min(n, len(rest)):]
-		}
-		// A placeholder after a leading flag (`--bogus NAME verify`) is its value.
-		for len(rest) > 0 && !wordRe.MatchString(rest[0]) && !strings.HasPrefix(rest[0], "--") {
-			rest = rest[1:]
 		}
 		j := 0
 		for ; j < len(rest) && wordRe.MatchString(rest[j]); j++ {
@@ -524,7 +528,7 @@ func TestDocsDriftCheckCatchesDrift(t *testing.T) {
 	body := "Run `capsulectl verify --bundle FILE`, then `capsulectl verify --no-such-flag`.\n" +
 		"Then `capsulectl nosuchverb --profile x`, `capsulectl cll appnd --capsule F`,\n" +
 		"and a span that breaks `capsulectl cll\nlist --nope-wrapped`.\n\n" +
-		"A prose `deal report --deal ID\nwrapped --nope-prose` and `capsulectl --bogus-lead verify`, `capsulectl --bogus-val NAME verify` and `capsulectl --profile=deal deal settle --deal ID` and `capsulectl offer --input F`.\n\n| Command |\n|---|\n| `deal nosuchdealverb` |\n| `deal offer cancle` |\n| `deal offer --pack X` |\n| `verify --nope-table` |\n\n" +
+		"A prose `deal report --deal ID\nwrapped --nope-prose` and `capsulectl --bogus-lead verify`, `capsulectl --bogus-val NAME verify`, `capsulectl --bogus-two NAME --profile deal verify` and `capsulectl --profile=deal deal settle --deal ID` and `capsulectl offer --input F`.\n\n| Command |\n|---|\n| `deal nosuchdealverb` |\n| `deal offer cancle` |\n| `deal offer --pack X` |\n| `verify --nope-table` |\n\n" +
 		"```\ncapsulectl cll list --profile NAME\ncapsulectl --profile deal deal settle \\\n  --no-such-continued\ncapsulectl cll list --nope\n```\n"
 	require.NoError(t, os.WriteFile(doc, []byte(body), 0o600))
 	var problems []string
@@ -534,9 +538,9 @@ func TestDocsDriftCheckCatchesDrift(t *testing.T) {
 		}
 	}
 	joined := strings.Join(problems, "\n")
-	require.Len(t, problems, 14, "%v", problems)
+	require.Len(t, problems, 15, "%v", problems)
 	for _, want := range []string{
-		"--no-such-flag", "--nope-prose", "--bogus-lead", "--bogus-val", `"offer" is not a command`, `"nosuchverb" is not a command`, `"appnd" is not a command`, "--nope-wrapped",
+		"--no-such-flag", "--nope-prose", "--bogus-lead", "--bogus-val", "--bogus-two", `"offer" is not a command`, `"nosuchverb" is not a command`, `"appnd" is not a command`, "--nope-wrapped",
 		`"nosuchdealverb" is not a command`, `"cancle" is not a command`, "--pack", "--nope-table", "--no-such-continued",
 	} {
 		assert.Contains(t, joined, want)
