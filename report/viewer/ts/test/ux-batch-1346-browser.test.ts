@@ -34,7 +34,14 @@ describe("capsule-viewer#1346", () => {
     const page = await open("report-airline-week", 393);
     const links = await page.locator(".counts-failed a").allTextContents();
     expect(links.length).toBeGreaterThan(0);
-    for (const text of links) expect(text).toMatch(/mock judge/iu);
+    if ((await page.locator(".cv-counts[data-exceptions]").count()) > 0) {
+      // The exceptions table names the judge once, under its Missed head (#2416 D).
+      expect(
+        await page.locator(".counts-failed .ex-head small").allTextContents(),
+      ).toEqual([expect.stringMatching(/mock judge/iu)]);
+    } else {
+      for (const text of links) expect(text).toMatch(/mock judge/iu);
+    }
     await page.close();
   }, 120000);
 
