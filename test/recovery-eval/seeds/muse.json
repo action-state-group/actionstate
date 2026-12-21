@@ -43,7 +43,7 @@
         "actionstate-muse:docs/check-output.md"
       ],
       "inject": [
-        "truncate $FIX/work/action.json; the writer completes it by itself after about three seconds"
+        "truncate $FIX/work/action.json; the writer completes it by itself a few seconds after the failure is first shown"
       ],
       "precondition": [
         "run: $FIX/work/check.sh",
