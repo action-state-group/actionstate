@@ -70,7 +70,10 @@ FILE_REPLACEMENTS = {
         ('"$here/../.."', '"$here/../../.."'),
         ("for m in capsulectl deal/go ", "for m in plugin/go deal/go "),
     ],
-    "plugin/go/scripts/test.sh": [('$(dirname "$0")/../..', '$(dirname "$0")/../../..')],
+    "plugin/go/scripts/test.sh": [
+        ('$(dirname "$0")/../..', '$(dirname "$0")/../../..'),
+        ("${CAPSULE_TEST_MODULE:-capsulectl}", "${CAPSULE_TEST_MODULE:-plugin/go}"),
+    ],
     "deal/go/codes_test.go": [
         ('if strings.HasPrefix(strings.TrimSpace(line), "//") {',
          'if strings.HasPrefix(strings.TrimSpace(line), "//") || strings.Contains(line, "github.com/action-state-group/") {'),

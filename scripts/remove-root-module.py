@@ -170,6 +170,10 @@ def do_moves():
     if STAGE == "c":
         for src, dst in MOVES:
             if os.path.exists(src) and os.path.exists(dst):
+                # The copy's first commit; a change to the original after it never reached the copy.
+                added = git("log", "--diff-filter=A", "--format=%H", "--", dst).split()
+                if added and subprocess.run(["git", "diff", "--quiet", added[-1], "HEAD", "--", src]).returncode != 0:
+                    sys.exit(f"{src} changed after it was copied to {dst}: bring the change over, then rerun")
                 git("rm", "-r", "-q", "--", src)  # git refuses a file with local edits
                 moved += 1
         return moved
