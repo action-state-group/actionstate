@@ -935,7 +935,7 @@ def test_the_card_page_names_the_viewer_that_drew_it(tmp_path, monkeypatch):
     monkeypatch.setattr(pages, "set_viewer_dir", lambda: set_dir)
     assert pages.viewer_label() == "this page's code: capsule-viewer History script, release set 6, sha256 " + "b" * 12
     monkeypatch.setattr(pages, "main_viewer_dir", lambda: main_dir)
-    assert pages.viewer_label() == "this page's code: capsule-viewer History script, main aaaaaaa, sha256 " + "b" * 12
+    assert pages.viewer_label() == "this page's code: capsule-viewer History script, evidencebook main aaaaaaa, sha256 " + "b" * 12
     monkeypatch.setattr(pages, "viewer_script", lambda: "")
     assert pages.html.escape(pages.viewer_label()) in pages.history_page({"rows": []}, "t")
 
