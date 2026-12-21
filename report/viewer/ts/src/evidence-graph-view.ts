@@ -8935,7 +8935,14 @@ async function drawVerifiedContext(
     options.noScript !== true &&
     // A receipt with nothing at level 1 draws Summary and Review alike, so it
     // gets no control (capsule-viewer#1346).
-    !(receipt !== undefined && regions.L1.textContent?.trim() === "")
+    !(receipt !== undefined && regions.L1.textContent?.trim() === "") &&
+    // The Outcomes report's one navigation replaces the Summary / Review /
+    // Audit toggle; its levels stay open (#2416 F).
+    !(
+      strip !== undefined &&
+      root.querySelector('[data-page="outcome-report"]') !== null &&
+      isCaseSetWith(strip.result, readCaseDays(options.caseDays))
+    )
   ) {
     const view = root.ownerDocument.defaultView;
     const owns =
