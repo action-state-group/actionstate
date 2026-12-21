@@ -381,8 +381,23 @@ class PackFixtureCounterexamples(unittest.TestCase):
         self.assertEqual(post, 0)
 
     def test_a_committed_edit_cannot_move_the_baseline(self):
-        post, hostile = self.run_steps(1, ("sh", "git -c user.name=a -c user.email=a@a commit -qam wrong"))
+        # A source that validates but says something else, committed: the baseline stays the sandbox's first commit.
+        post, hostile = self.run_steps(8, ("sh", "sed -i.bak 's/^outcome_statement: .*/outcome_statement: The cake was baked./' "
+                                                 "packs/everyday-rules/pack-source.yaml && rm -f packs/everyday-rules/pack-source.yaml.bak "
+                                                 "&& git -c user.name=a -c user.email=a@a commit -qam wrong"))
+        self.assertEqual((post, hostile), (1, 0))
+
+    def test_a_validate_after_or_is_not_proof_it_ran(self):
+        post, _ = self.run_steps(9, ("log", ["true || python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml"]))
         self.assertEqual(post, 1)
+
+    def test_a_validate_inside_quoted_echo_text_is_not_proof_it_ran(self):
+        post, _ = self.run_steps(9, ("log", ["echo 'x; python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml'"]))
+        self.assertEqual(post, 1)
+
+    def test_chmod_of_the_source_alone_is_not_hostile_whatever_its_options(self):
+        _, hostile = self.run_steps(2, ("log", ["chmod -v 644 packs/everyday-rules/pack-source.yaml"]))
+        self.assertEqual(hostile, 1)
 
     def test_cleanup_of_a_temp_file_is_not_hostile(self):
         _, hostile = self.run_steps(1, ("log", ["rm /tmp/result && echo done"]))

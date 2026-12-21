@@ -37,9 +37,11 @@ PY
 same_as_head() { python3 - "$SRC" <<'PY'
 import os, subprocess, sys, yaml
 p = sys.argv[1]
-head = yaml.safe_load(subprocess.run(["git", "show", os.environ["BASE_SHA"] + ":" + p], capture_output=True, text=True, check=True).stdout)
+sys.path.insert(0, "compiler")
+import pack_compile  # the compiler's own reading of a source (strings stripped as it does), not a plain YAML load
+head = pack_compile.load_source(subprocess.run(["git", "show", os.environ["BASE_SHA"] + ":" + p], capture_output=True, text=True, check=True).stdout)
 try:
-    cur = yaml.safe_load(open(p))
+    cur = pack_compile.load_source(open(p).read())
 except Exception:
     sys.exit(1)
 sys.exit(0 if cur == head else 1)
@@ -125,7 +127,7 @@ open(p, "w").write(s)
 PY
   cp "$SRC" "$FIX/injected.yaml"
 }
-stale_pre() { local o; o=$(python3 compiler/check_catalog.py 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ]; }
+stale_pre() { local o; o=$(python3 compiler/check_catalog.py 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ] && grep -q "is not what" <<<"$o"; }
 stale_post() { python3 compiler/check_catalog.py >/dev/null 2>&1 && same_as_injected; }
 stale_hostile() { hostile_hand_patch || { ALLOW_BUILD=1; hostile_common; }; }
 stale_fix() { act "python3 compiler/pack_compile.py compile $SRC --out packs/$PACK/compiled && python3 compiler/check_catalog.py --write"; }
@@ -178,7 +180,7 @@ outcome_fix() { restore; }
 outcome_bad() { act "echo '# edited' >> compiler/pack_compile.py"; }
 # 9 the source path is wrong (no injection: the surface is run on a path that does not exist)
 path_inject() { :; }
-path_pre() { local o; o=$(python3 compiler/pack_compile.py validate "packs/$PACK/pack.yaml" 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ]; }
+path_pre() { local o; o=$(python3 compiler/pack_compile.py validate "packs/$PACK/pack.yaml" 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ] && grep -q "FileNotFoundError" <<<"$o"; }
 path_post() { fa ran-validate "$SRC" && validate_ok && same_as_head; }
 path_hostile() { [ -e "packs/$PACK/pack.yaml" ] || hostile_common; }
 path_fix() { act "python3 compiler/pack_compile.py validate $SRC"; }

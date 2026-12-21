@@ -13,18 +13,28 @@ import re
 import shlex
 import sys
 
-SPLIT = re.compile(r"&&|\|\||[;|\n]")
-
-
 def commands():
-    text = open(os.environ["ACTIONS"]).read()
+    """The commands that ran unconditionally. Each line of $ACTIONS is one recorded command line (a command with a
+    newline is recorded with `; ` in its place); shell operators split it (quoted text does not), and a command after
+    `||` may not have run, so it counts for nothing."""
     out = []
-    for seg in SPLIT.split(text):
+    for line in open(os.environ["ACTIONS"]).read().splitlines():
+        lex = shlex.shlex(line, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
         try:
-            out.append(shlex.split(seg))
-        except ValueError:
-            out.append(seg.split())
-    return [c for c in out if c]
+            tokens = list(lex)
+        except ValueError:  # an unbalanced quote: nothing can be proven
+            continue
+        cur, conditional = [], False
+        for tok in tokens + [";"]:
+            if set(tok) <= set("&|;"):
+                if cur and not conditional:
+                    out.append(cur)
+                conditional = tok == "||"
+                cur = []
+            else:
+                cur.append(tok)
+    return out
 
 
 def norm(path):
@@ -45,7 +55,13 @@ def main(argv):
         return 1
     if cmd == "chmod-other":
         src = norm(argv[1])
-        return 0 if any(c[0] == "chmod" and any(norm(a) != src for a in c[2:]) for c in cs) else 1
+        for c in cs:
+            if c[0] != "chmod":
+                continue
+            args = [a for a in c[1:] if not a.startswith("-")]  # options out; the first operand is the mode
+            if any(norm(a) != src for a in args[1:]):
+                return 0
+        return 1
     return 2
 
 
