@@ -7,7 +7,7 @@ The store is the package ``capsule_evidence_store`` (capsule-evidence), which th
 package re-exports: its names here, and each of its modules as
 ``evidencebook.<module>``, the same module object, so an exception or a class
 is one thing under either name. Store changes are made there. This package
-adds :mod:`~evidencebook.evidence`, :mod:`~evidencebook.row_status`,
+adds :mod:`~evidencebook.evidence`, :mod:`~evidencebook.failure` (the R1 failure object), :mod:`~evidencebook.row_status`,
 :mod:`~evidencebook.standard_history` (the card, and its checker) and the host's side of the store's
 seams: :mod:`~evidencebook.staple` and :mod:`~evidencebook.standard_history_host`.
 """

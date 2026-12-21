@@ -12,6 +12,8 @@ dependencies = [
     "opentelemetry-sdk>=1.20",
     "capsule-evidence[otel]>=0.23.0",
     "jevals==0.1.4",
+    # evidencebook.failure: every failed tool call is the R1 object (evidencebook#2430); this checkout's, below
+    "capsule-evidencebook",
 ]
 
 [dependency-groups]
@@ -19,3 +21,6 @@ dev = ["pytest>=8"]
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+capsule-evidencebook = { path = "../../python" }

@@ -665,3 +665,30 @@ def test_every_pairing_evaluation_json_held_is_in_the_history(tmp_path, monkeypa
     history = [json.loads(x) for x in (tmp_path / "evaluations.jsonl").read_text().splitlines()]
     assert [h["cited_by"] for h in history] == ["cite-1", "cite-2"]
     assert json.loads((tmp_path / "evaluation.json").read_text())["cited_by"] == "cite-2"
+
+
+def test_a_failed_tool_call_is_the_r1_object_and_a_write_that_ran_is_not_retryable():
+    said = json.loads(airline_mcp.fail("pending_ran", "made but not recorded", actions=("transfer_to_human_agents",)))
+    assert said["spec_version"] == "capsule-cli-result/v1"
+    assert said["status"] == "UNRESOLVED" and said["retryable"] is False
+    assert said["error"] == "made but not recorded"
+    assert said["available_actions"] == [{"action": "transfer_to_human_agents"}]
+    refused = json.loads(airline_mcp.fail("refused", "Not done: the policy check did not pass (fail)."))
+    assert refused["error_class"] == "refused" and "status" not in refused
+
+
+def test_a_bad_call_is_the_agents_input_and_any_other_exception_is_not():
+    assert airline_mcp.cause_of(ValueError("no such flight")) == "input"
+    assert airline_mcp.cause_of(OSError("disk")) == "other"
+    assert json.loads(airline_mcp.fail(airline_mcp.cause_of(KeyError("x")), "Error: x"))["error_class"] == "operation_failed"
+
+
+def test_a_failed_capsulectl_command_passes_its_own_r1_classification_on():
+    printed = {"spec_version": "capsule-cli-result/v1", "error_class": "conflict", "requirement": "conflict",
+               "reason": "It clashes with what is already recorded.", "retryable": False, "available_actions": [],
+               "error": "x"}
+    err = records.RecordError("x", printed)
+    said = json.loads(airline_mcp.fail(airline_mcp.cause_of(err), "Error: x", err.printed))
+    assert said["error_class"] == "conflict" and said["error"] == "Error: x"
+    # not a capsulectl failure object (an older capsulectl): the exception's own cause names it
+    assert json.loads(airline_mcp.fail("other", "Error: y", {"error": "y"}))["error_class"] == "operation_failed"

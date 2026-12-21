@@ -255,6 +255,8 @@ def test_registering_a_card_without_a_service_sends_nothing(node, monkeypatch, t
     out = json.loads(ls.loop_register_card(str(tmp_path / "statement.json")))
     assert out["ok"] is False and "opt-in" in out["error"]
     assert "GOOSE_CARD_SERVICE=<path to a service file> to this extension's args" in out["error"]
+    # evidencebook#2430: the refusal is also the R1 object
+    assert out["spec_version"] == "capsule-cli-result/v1" and out["error_class"] == "refused" and out["retryable"] is False
     assert not (tmp_path / "statement.json").exists()
 
 
@@ -725,3 +727,4 @@ def test_a_listing_without_own_legs_is_refused_never_signed_as_zero(node, monkey
     with pytest.raises(Refused, match="own_legs"):
         st.disclosure(node, "lightning", 1)
     assert not node.notes(gn.SETTLEMENT_DISCLOSURE)
+
