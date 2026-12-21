@@ -148,11 +148,13 @@ func TestNoticesMatchTheSharedVectors(t *testing.T) {
 						TextWithheld bool   `json:"textWithheld"`
 						NotCarried   bool   `json:"notCarried"`
 					} `json:"cases"`
-					BackfillOnly       bool   `json:"backfillOnly"`
-					SourceBackfillOnly bool   `json:"sourceBackfillOnly"`
-					Own                int    `json:"own"`
-					NotCarried         int    `json:"notCarried"`
-					Limit              string `json:"limit"`
+					BackfillOnly       bool     `json:"backfillOnly"`
+					SourceBackfillOnly bool     `json:"sourceBackfillOnly"`
+					Own                int      `json:"own"`
+					NotCarried         int      `json:"notCarried"`
+					NoExampleFailed    []string `json:"noExampleFailed"`
+					NoExamplePassed    []string `json:"noExamplePassed"`
+					Limit              string   `json:"limit"`
 				} `json:"caseSet"`
 			} `json:"notices"`
 			Title  string `json:"title"`
@@ -169,7 +171,7 @@ func TestNoticesMatchTheSharedVectors(t *testing.T) {
 		}
 		if v := c.Notices.CaseSet; v != nil {
 			s := &CaseSetNotice{Selection: v.Selection, PeriodFrom: v.PeriodFrom, PeriodTo: v.PeriodTo,
-				BackfillOnly: v.BackfillOnly, SourceBackfillOnly: v.SourceBackfillOnly, Own: v.Own, NotCarried: v.NotCarried, Limit: v.Limit}
+				BackfillOnly: v.BackfillOnly, SourceBackfillOnly: v.SourceBackfillOnly, Own: v.Own, NotCarried: v.NotCarried, NoExampleFailed: v.NoExampleFailed, NoExamplePassed: v.NoExamplePassed, Limit: v.Limit}
 			for _, line := range v.Cases {
 				s.Cases = append(s.Cases, CaseSetNoticeCase{Line: line.Line, TextWithheld: line.TextWithheld, NotCarried: line.NotCarried})
 			}
@@ -321,4 +323,16 @@ func TestRenderNoticesCaseSetNotCarried(t *testing.T) {
 	single := render(CaseSetNoticeCase{Line: "a", NotCarried: true})
 	require.Contains(t, single, " The case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment.")
 	require.NotContains(t, single, "The other")
+}
+
+// Rules with no carried example are named only on a page that leaves cases out of
+// the copy, and each name is escaped.
+func TestCheckNoticesRulesWithNoCarriedExample(t *testing.T) {
+	cases := []CaseSetNoticeCase{{Line: "a"}, {Line: "b", NotCarried: true}}
+	require.NoError(t, checkNotices(&Notices{CaseSet: &CaseSetNotice{Cases: cases, NotCarried: 1, NoExampleFailed: []string{"r"}, Limit: "L."}}))
+	require.ErrorContains(t, checkNotices(&Notices{CaseSet: &CaseSetNotice{Cases: cases[:1], NoExampleFailed: []string{"r"}, Limit: "L."}}), "carries every case")
+	require.ErrorContains(t, checkNotices(&Notices{CaseSet: &CaseSetNotice{Cases: cases, NotCarried: 1, NoExamplePassed: []string{""}, Limit: "L."}}), "no name")
+	_, after := renderNotices(&Notices{CaseSet: &CaseSetNotice{Cases: cases, NotCarried: 1, NoExampleFailed: []string{"<x>", "y"}, Limit: "L."}})
+	require.Contains(t, after, "No case in this copy shows a failure of &lt;x&gt;, y.")
+	require.NotContains(t, after, "shows a pass of")
 }

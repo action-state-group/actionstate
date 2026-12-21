@@ -86,6 +86,10 @@ type CaseSetNotice struct {
 	// the payload commitment of each is); it must equal the number of cases
 	// with NotCarried set, which checkNotices enforces.
 	NotCarried int
+	// NoExampleFailed and NoExamplePassed name the rules (caller data) no
+	// carried case shows failed, or shows met. They are for a page whose set
+	// leaves cases out of the copy, so each is empty when NotCarried is 0.
+	NoExampleFailed, NoExamplePassed []string
 	// Limit is the report's limit, one sentence.
 	Limit string
 }
@@ -183,6 +187,16 @@ func checkNotices(n *Notices) error {
 		}
 		if c.NotCarried != flagged {
 			return fmt.Errorf("case set notice counts %d cases not carried but marks %d; no page is written", c.NotCarried, flagged)
+		}
+		for _, rules := range [][]string{c.NoExampleFailed, c.NoExamplePassed} {
+			if len(rules) > 0 && c.NotCarried == 0 {
+				return fmt.Errorf("case set notice names rules with no carried example but carries every case; no page is written")
+			}
+			for _, rule := range rules {
+				if rule == "" {
+					return fmt.Errorf("case set notice names a rule with no name; no page is written")
+				}
+			}
 		}
 	}
 	return nil
@@ -296,6 +310,18 @@ func renderNotices(n *Notices) (before, after string) {
 				text = noticeWord("notice.case-set.text.carried.all")
 			case withheld > 0:
 				text = noticeWord("notice.case-set.text.carried.some", "withheld", formatCount(withheld), "n", total)
+			}
+		}
+		for _, entry := range []struct {
+			key   string
+			rules []string
+		}{{"notice.case-set.no-example.failed", c.NoExampleFailed}, {"notice.case-set.no-example.passed", c.NoExamplePassed}} {
+			if len(entry.rules) > 0 {
+				names := make([]string, len(entry.rules))
+				for i, rule := range entry.rules {
+					names[i] = esc(rule)
+				}
+				text += noticeWord(entry.key, "rules", strings.Join(names, ", "))
 			}
 		}
 		imported, importedMark := "", ""
