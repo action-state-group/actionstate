@@ -487,7 +487,7 @@ def fix_modfiles():
         if new != text:
             write(gm, new)
             sumf = os.path.join(d, "go.sum")
-            if os.path.exists(sumf) and ROOT not in new:
+            if os.path.exists(sumf) and not re.search(r"(?m)^\s*(?:require\s+)?" + re.escape(ROOT) + r" v", new):
                 s = read(sumf)
                 write(sumf, "".join(l for l in s.splitlines(True) if not l.startswith(ROOT + " ")))
 
