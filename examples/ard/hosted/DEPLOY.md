@@ -281,8 +281,10 @@ gcloud run deploy cases --image $IMAGE --region us-central1 --args cases --min-i
 ```
 
 Check that `gcloud run services describe cases --format 'value(metadata.annotations."run.googleapis.com/urls")'` lists the
-URL the seed used. If it does not, delete `cases/book.tar` and `cases/public/` (not `cases/allowance/`) and seed again
-with the listed URL.
+URL the seed used. If it does not, delete `cases/book.tar` and `cases/public/` (not `cases/allowance/`), seed again with
+the listed URL, and set the service's origin to it, which the deploy workflow checks against the service's URLs:
+`gcloud run services update cases --region us-central1 --update-env-vars ARD_HOSTED_ORIGIN=<the listed URL>`. Check
+that it equals `keys.json`'s `endpoint`.
 
 **Publish.**
 
