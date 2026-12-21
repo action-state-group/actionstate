@@ -1,1 +1,1 @@
-- `examples`: the ARD demo's release set pin moves to set 7 (`examples/release-set.pin`), so the release set-up installs `capsule-viewer` `v0.43.0`, which reads `standard_history/6` cards, and a History card page opens (#2184).
+- `examples`: the ARD demo's release set pin moves to set 7 (`examples/release-set.pin`): the drift check and the hosted sellers' version check now compare against set 7, whose `capsule-viewer` `v0.43.0` reads `standard_history/6` cards (#2184).
