@@ -1253,23 +1253,39 @@ export function fillStatusLine(
       integrity.parentElement!.dataset.failed = "";
     }
   }
-  // Folded once the frame checks are done: the detail opens with the line's button.
-  if (bar.querySelector(".cv-status-toggle") !== null)
-    for (const node of detailsOf(bar)) node.hidden = true;
-  // The line stays on screen whatever a stylesheet keys to its folded state: inline !important beats an author rule.
-  for (const [node, display] of [
-    [bar, "flex"],
-    [bar.querySelector<HTMLElement>(".cv-status-items"), "inline-flex"],
-    [bar.querySelector<HTMLElement>(".cv-status-toggle"), "inline-block"],
-    ...[...bar.querySelectorAll<HTMLElement>(".cv-status-item")].map(
-      (item) => [item, "inline"] as const,
-    ),
-    ...[...bar.querySelectorAll<HTMLElement>(".cv-status-item *")].map(
-      (child) => [child, "inline"] as const,
-    ),
-  ] as const) {
-    node?.style.setProperty("display", display, "important");
-    node?.style.setProperty("visibility", "visible", "important");
+  // Folding the detail must change nothing about the line itself: a module's stylesheet keyed to the folded state
+  // (a sibling or :has() selector on [hidden]) would otherwise hide it after the frame checks. If the line's look
+  // differs once folded, the detail stays open (#2434).
+  const view = bar.ownerDocument.defaultView;
+  const parts = (): Element[] => [bar, ...bar.querySelectorAll("*")];
+  const look = (): string =>
+    JSON.stringify(
+      parts().map((node) => {
+        const style = view!.getComputedStyle(node);
+        return [
+          style.display,
+          style.visibility,
+          style.opacity,
+          style.transform,
+          style.clipPath,
+          style.filter,
+          style.position,
+          style.overflow,
+          style.height,
+          style.width,
+          style.color,
+          style.fontSize,
+        ];
+      }),
+    );
+  if (bar.querySelector(".cv-status-toggle") !== null && view !== null) {
+    const details = detailsOf(bar);
+    const before = look();
+    for (const node of details) node.hidden = true;
+    if (look() !== before) {
+      for (const node of details) node.hidden = false;
+      bar.querySelector<HTMLElement>(".cv-status-toggle")!.hidden = true;
+    }
   }
   const evaluation = word("evaluation");
   if (evaluation !== null && facts.evaluation !== "")
