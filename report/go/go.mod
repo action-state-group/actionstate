@@ -3,24 +3,6 @@ module github.com/action-state-group/evidencebook/report/go
 go 1.27.0
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.32.0
-	github.com/action-state-group/capsule-engine/go v0.10.0
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.21
-	github.com/action-state-group/capsule-evidence/go v0.10.0
-	github.com/action-state-group/capsule-viewer/go v0.43.0
-	github.com/action-state-group/checkpointed-local-log/go v0.10.0
-	github.com/action-state-group/evidencebook v0.27.1-0.20261218122539-395cb2987e87
-	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261220162206-728e286a8eb8
-	github.com/fxamacker/cbor/v2 v2.9.0
-	github.com/spf13/cobra v1.10.2
-	github.com/spf13/pflag v1.0.10
-	github.com/stretchr/testify v1.12.1
-	github.com/veraison/go-cose v1.3.0
-	go.yaml.in/yaml/v3 v3.0.5
-	golang.org/x/net v0.65.0
-)
-
-require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/action-state-group/capsule-emit/go v0.7.1 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
@@ -61,3 +43,21 @@ require (
 )
 
 tool github.com/action-state-group/capsule-engine/go/cmd/capsule-engine
+
+require (
+	github.com/action-state-group/agent-action-capsule/go v0.32.0
+	github.com/action-state-group/capsule-engine/go v0.10.0
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.21
+	github.com/action-state-group/capsule-evidence/go v0.10.0
+	github.com/action-state-group/capsule-viewer/go v0.43.0
+	github.com/action-state-group/checkpointed-local-log/go v0.10.0
+	github.com/action-state-group/evidencebook/deal/go v0.0.0-20261221110321-c92a2d3f517d
+	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261221030213-2f1866c76af9
+	github.com/fxamacker/cbor/v2 v2.9.0
+	github.com/spf13/cobra v1.10.2
+	github.com/spf13/pflag v1.0.10
+	github.com/stretchr/testify v1.12.1
+	github.com/veraison/go-cose v1.3.0
+	go.yaml.in/yaml/v3 v3.0.5
+	golang.org/x/net v0.65.0
+)

@@ -7,8 +7,7 @@ require (
 	github.com/action-state-group/capsule-engine/go v0.10.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.21
 	github.com/action-state-group/capsule-evidence/go v0.10.0
-	github.com/action-state-group/evidencebook v0.27.1-0.20261218122539-395cb2987e87
-	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261217133642-76d5a289b7cb
+	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261221030213-2f1866c76af9
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 )
