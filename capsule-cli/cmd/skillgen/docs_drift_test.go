@@ -362,7 +362,7 @@ func TestDealSkillCommandsMatchHelp(t *testing.T) {
 	var cmds []docCommand
 	refs, err := filepath.Glob(repoRoot + "/skills/deal/references/*.md")
 	require.NoError(t, err)
-	for _, f := range append([]string{repoRoot + "/skills/deal/SKILL.md"}, refs...) {
+	for _, f := range append([]string{repoRoot + "/skills/deal/SKILL.md", repoRoot + "/skills/deal/AGENTS.md"}, refs...) {
 		cmds = append(cmds, docCommands(t, f, true)...)
 	}
 	checkDocs(t, cmds)
