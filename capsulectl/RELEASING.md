@@ -97,13 +97,16 @@ the release and in CI's dry run, and it is verified like a launcher: its
 
 ## The cut
 
-1. Merge a pull request that sets the requirements of capsule-evidence/capsulectl
-   and capsule-cli to their published releases (`$CORE`, `$CLI`) in
-   `capsulectl/go.mod`, `deal/go/go.mod` and `report/go/go.mod` (the launcher
+1. Merge a pull request that sets the requirement of capsule-evidence/capsulectl
+   to its published release (`$CORE`) in `capsulectl/go.mod`, `deal/go/go.mod`,
+   `report/go/go.mod`, `internal/plugin/go.mod` and `judge/go/go.mod` (the launcher
    modules of `capsulectl-deal` and `capsulectl-book`; since evidencebook#2131 they
-   no longer live under `capsulectl/`), and `$CORE` alone in `internal/plugin/go.mod`.
-   [`scripts/check-core-pins.sh`](scripts/check-core-pins.sh) checks that the four
-   modules agree. It does not check capsule-viewer, whose pin (the pages) is in
+   no longer live under `capsulectl/`), and the requirement of capsule-cli to its
+   published release (`$CLI`) in `capsulectl/go.mod` alone (evidencebook#1917 moved
+   the code of capsule-cli's deal and judge launchers into `deal/go` and `judge/go`,
+   so those modules no longer require capsule-cli).
+   [`scripts/check-core-pins.sh`](scripts/check-core-pins.sh) checks that those
+   modules agree on `$CORE`; it does not check `$CLI`. It does not check capsule-viewer, whose pin (the pages) is in
    `deal/go/go.mod` and `report/go/go.mod` only. The History card module is not
    that pin: it is the vendored copy in
    `report/go/internal/book/assets/standard-history`, which
@@ -121,7 +124,8 @@ the release and in CI's dry run, and it is verified like a launcher: its
    the previous one's lines.
 2. Tag that merge commit with the release's own version. At that commit,
    `go -C capsulectl list -m -f '{{.Version}}' github.com/action-state-group/capsule-evidence/capsulectl github.com/action-state-group/capsule-cli`
-   prints two release tags and never a pseudo-version, and
+   prints two release tags and never a pseudo-version (`$CLI` is required there
+   alone), and
    `go -C deal/go list -m -f '{{.Version}}' github.com/action-state-group/capsule-viewer/go`
    and the same in `report/go` print the capsule-viewer release the notes name, and
    `report/go/internal/book/assets/standard-history/SOURCE.txt` names that release's
