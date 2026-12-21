@@ -114,9 +114,6 @@ describe.skipIf(executablePath === undefined)(
       });
       try {
         const page = await context.newPage();
-        // The page names the minute its checks ran; two draws compared below must
-        // not straddle a minute boundary (the bot refresh of #2493 failed on it).
-        await page.clock.setFixedTime(new Date("2026-01-01T00:00:00Z"));
         await page.setContent(
           options.wrap === true
             ? '<!doctype html><html><head></head><body><div id="wrap" style="overflow:hidden"><main id="app"></main></div></body></html>'
@@ -217,6 +214,12 @@ describe.skipIf(executablePath === undefined)(
             const root = document.getElementById("app")!;
             await renderEvidenceGraph(bundle, root, undefined, {
               ...(extra as object),
+              // The page names the minute its checks ran; two draws compared
+              // below must not straddle a minute boundary (#2493 failed on it).
+              trust: {
+                ...((extra as { trust?: object }).trust ?? {}),
+                checkedAt: new Date("2026-01-01T00:00:00Z"),
+              },
               registry,
             });
             const opacity = (selector: string): string | null => {
