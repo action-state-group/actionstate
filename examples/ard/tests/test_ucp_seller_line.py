@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """evidencebook#2108: the seller's window tells its owner of each UCP order the seller's endpoint placed, once per order, in words
-that say "placed" (not paid), that the payment is simulated and that the History card does not count it; the window then marks the
+that say "placed" (not paid), that the payment is simulated and what the History card does with it (an order on a deal the seller
+agreed is counted once with that deal, after both signatures and the time-stamp; an order with no agreement signed by both sides
+is not counted); the window then marks the
 order delivered (simulated) once, and the buyer's order check then says the seller marked it (evidencebook#2011 group 4)."""
 from __future__ import annotations
 
@@ -11,6 +13,12 @@ import pytest
 from test_ucp_order import CARD, KEY, KID, PLAT, TERMS
 from test_ucp_tools import _ep, desk  # noqa: F401 - the fixture
 from ucp import catalog, checkout, shopper
+
+
+CARD_SAYS_NONE = "does not count this order"
+CARD_SAYS_ONCE = ("This order is on a deal you agreed. Your History card counts that deal once, after your shop has both "
+                  "signatures and the card's next checkpoint covers it.")
+NO_AGREEMENT = "Your History card does not count this order: there is no agreement signed by both sides."
 
 
 def _store(notes):
@@ -73,7 +81,8 @@ def test_the_line_says_placed_simulated_and_that_the_card_does_not_count_it(desk
                         {"order_id": "ord_1", "deal_id": "deal-aabbccddeeff", "lines": [["conference badges", 2]], "total": 40000})
     line, = desk._ucp_order_lines(types.SimpleNamespace(home=tmp_path, name="kestrel"))
     assert "Order placed" in line and "2 x conference badges" in line and "$400.00" in line and "ord_1" in line
-    assert "deal-aabbccddeeff" in line and "evidence link" in line and "simulated" in line and "does not count UCP orders" in line
+    assert "deal-aabbccddeeff" in line and "evidence link" in line and "simulated" in line and CARD_SAYS_NONE not in line  # no `agreed`: unknown
+    assert "History card" not in line  # a notice noted before the endpoint recorded `agreed` says nothing of the card
     assert "paid" not in line.replace("The payment is simulated", "") and "Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped." in line
 
 
@@ -237,3 +246,42 @@ def test_a_first_order_that_stands_does_not_hide_a_second_whose_answer_was_lost(
     monkeypatch.setattr(sh, "buy", real)
     out = desk.ard_ucp_order("kestrel")
     assert "may have been placed: its answer was lost" in out and "has not marked order ord_" in out
+
+
+def test_an_order_with_no_code_is_noted_not_agreed_and_its_line_says_no_agreement(desk, tmp_path):
+    notes = []
+    _buy(_store(notes))
+    assert notes[0]["agreed"] is False
+    checkout.note_order(checkout.orders_path(tmp_path, "kestrel"), notes[0])
+    line, = desk._ucp_order_lines(types.SimpleNamespace(home=tmp_path, name="kestrel"))
+    assert line.endswith(NO_AGREEMENT) and "counts that deal once" not in line
+
+
+def test_an_order_placed_with_the_sellers_agreed_price_code_is_noted_agreed_and_its_line_says_the_deal_counts_once(desk, tmp_path):
+    notes = []
+    st = _store(notes)
+    v = st.catalog.variant("badges-200")
+    deal = "deal-0123456789ab"
+    code = checkout.issue_code(st._codes, st.catalog, "1" * 64, "badges-200", 1, v["price_cents"] - 1000, deal)
+    call = lambda tool, args: getattr(st, tool)(args, "1" * 64)  # noqa: E731
+    offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
+    p = shopper.buy(call, offer, 1, CARD, v["price_cents"] - 1000, TERMS["digest"], PLAT, [st.merchant_jwk], approved=True,
+                    agreement=shopper.Agreement(code, deal))
+    assert p.deal_id == deal and notes[0]["agreed"] is True and notes[0]["deal_id"] == deal
+    checkout.note_order(checkout.orders_path(tmp_path, "kestrel"), notes[0])
+    line, = desk._ucp_order_lines(types.SimpleNamespace(home=tmp_path, name="kestrel"))
+    assert line.endswith(CARD_SAYS_ONCE) and NO_AGREEMENT not in line
+
+
+def test_a_notice_written_twice_gives_one_line(desk, tmp_path):
+    note = {"order_id": "ord_dup", "deal_id": None, "lines": [["badges", 1]], "total": 100, "agreed": False}
+    for _ in range(2):
+        checkout.note_order(checkout.orders_path(tmp_path, "kestrel"), note)
+    assert len(desk._ucp_order_lines(types.SimpleNamespace(home=tmp_path, name="kestrel"))) == 1
+
+
+def test_a_notice_whose_agreed_is_not_a_boolean_is_skipped(tmp_path):
+    path = checkout.orders_path(tmp_path, "kestrel")
+    checkout.note_order(path, {"order_id": "bad", "lines": [], "total": 1, "agreed": "yes"})
+    checkout.note_order(path, {"order_id": "ok", "lines": [], "total": 1, "agreed": True})
+    assert [n["order_id"] for n in checkout.read_orders(path)] == ["ok"]

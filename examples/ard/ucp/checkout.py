@@ -480,7 +480,10 @@ class Store:
         if self.on_order is not None:
             self.on_order({"order_id": oid, "deal_id": (c.get(CAP_EVIDENCE) or {}).get("deal_id"),
                            "lines": [[li["item"]["title"], li["quantity"]] for li in c["line_items"]],
-                           "total": c["totals"][-1]["amount"]})
+                           "total": c["totals"][-1]["amount"],
+                           # a seller-issued agreed-price code was applied: the seller agreed the deal this order is on (what
+                           # the seller's line says of its History card rests on this, not on a count the card may not show yet)
+                           "agreed": bool((c.get("discounts") or {}).get("applied"))})
         return self._view(c)
 
     # -- the order and its record (part 4) ---------------------------------------------------------------------------
@@ -684,6 +687,7 @@ def _is_notice(note) -> bool:
     """A line that :func:`note_order` could have written: a reader renders every notice, so one of another shape is skipped here."""
     return (isinstance(note, dict) and isinstance(note.get("order_id"), str)
             and (note.get("deal_id") is None or isinstance(note["deal_id"], str))
+            and (note.get("agreed") is None or type(note["agreed"]) is bool)  # absent in a notice noted before this field: unknown
             and type(note.get("total")) is int
             and isinstance(note.get("lines"), list)
             and all(isinstance(l, list) and len(l) == 2 and isinstance(l[0], str) and type(l[1]) is int for l in note["lines"]))

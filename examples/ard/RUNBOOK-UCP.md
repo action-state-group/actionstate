@@ -119,7 +119,7 @@ Call ard_seller_watch and show me the lines it prints exactly as printed.
 **Expect:** the tool prints what your shop did since the window's first reply (waiting up to 50 seconds if there is nothing new), and among it this line for the order:
 
 ```
-Order placed through your UCP catalog: 2 x 200 conference badges, delivered by Friday, $400.00 in all, order ord_.... It carries the buyer's evidence link (deal deal-...). The payment is simulated: no money moved. Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped. Your History card does not count UCP orders.
+Order placed through your UCP catalog: 2 x 200 conference badges, delivered by Friday, $400.00 in all, order ord_.... It carries the buyer's evidence link (deal deal-...). The payment is simulated: no money moved. Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped. Your History card does not count this order: there is no agreement signed by both sides.
 ```
 
 It says "placed", not paid; the delivery is simulated. Type the same line again: the order is not shown a second time. Quit Kestrel's window and open it again with the same link: its first reply, the activity, lists the order again, because the seller's home keeps it (`.ucp-orders-kestrel.jsonl` in the demo's home folder, `~/.config/ard-commerce-demo` by default). The activity has just shown it, so the typed watch then prints no second copy. Alder's window has the same tool and shows no line for an order Kestrel took. If Kestrel's chat words the line differently from the tool's, the tool's line is the one to compare (evidencebook#2118).

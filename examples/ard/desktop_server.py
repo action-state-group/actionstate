@@ -2310,22 +2310,34 @@ _ucp_orders_lock = threading.Lock()  # two watch calls at once tell an order onc
 
 
 def _ucp_order_lines(agent) -> list[str]:
-    """One line for each UCP order the seller's endpoint placed, oldest first. It says "placed", not paid or delivered; the
-    History card does not count a UCP order, so the line says so (the owner sees no disagreement between the two)."""
+    """One line for each UCP order the seller's endpoint placed, oldest first. It says "placed", not paid or delivered. What it
+    says of the History card rests on a fact the endpoint recorded when it placed the order, not on a count the card may not
+    show yet (the buyer's signature may still be on its way): an order placed with a seller-issued agreed-price code is on a deal
+    the seller agreed, which the card counts once when both agreements are in and its next checkpoint covers it, with or without the witness's
+    time (a /6 card counts a deal with no witness time and flags it; Sherlock's wording, #2011);
+    an order with no code has no agreement signed by both sides, and the card does not count it. A notice noted before the
+    endpoint recorded this (no ``agreed``) says nothing of the card."""
     out = []
     if getattr(agent, "home", None) is None:  # a window with no home of its own (a test's stand-in) has no orders to tell of
         return out
     shipped = ucp_checkout.read_deliveries(ucp_checkout.deliveries_path(agent.home, agent.name))
+    told: set[str] = set()  # a notice written twice is one order: one line
     for n in ucp_checkout.read_orders(ucp_checkout.orders_path(agent.home, agent.name)):
+        if n["order_id"] in told:
+            continue
+        told.add(n["order_id"])
         if n["order_id"] not in shipped:  # the seller's window ships what it has told its owner of (simulated: nothing is sent)
             ucp_checkout.note_delivery(ucp_checkout.deliveries_path(agent.home, agent.name), n["order_id"])
         what = ", ".join(f"{q} x {t}" for t, q in n.get("lines", []))
         link = (f"It carries the buyer's evidence link (deal {n['deal_id']})." if n.get("deal_id")
                 else "It carries no evidence link.")
+        card = {True: " This order is on a deal you agreed. Your History card counts that deal once, after your shop has both "
+                      "signatures and the card's next checkpoint covers it.",
+                False: " Your History card does not count this order: there is no agreement signed by both sides."
+                }.get(n.get("agreed"), "")
         out.append(f"Order placed through your UCP catalog: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
                    f"order {n['order_id']}. {link} The payment is simulated: no money moved. "
-                   "Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped. "
-                   "Your History card does not count UCP orders.")
+                   f"Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped.{card}")
     return out
 
 
