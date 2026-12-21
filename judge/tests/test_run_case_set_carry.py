@@ -181,7 +181,15 @@ class CarryExamples(unittest.TestCase):
         records, decoded, text = run_case_set.measure_cases(bundle, claims)
         self.assertEqual(records, {"g": ["r1", "r2"]})
         self.assertEqual(decoded, {"g": 600})
-        self.assertEqual(text, {"g": 2 * len(raw)})
+        self.assertEqual(text, {"r1": len(raw), "r2": len(raw)})
+
+    def test_claims_of_one_group_citing_different_bundles_are_all_measured(self):
+        header = lambda d: {"agent_input": {"record_type": "case_bundle", "payload_commitments": [d]}}
+        bundle = {"disclosures": {"r1": header("d1"), "r2": header("d2"), "r3": header("d3")},
+                  "extensions": {"evidencebook/payloads": {"d1": "AAAA", "d2": "AAAA", "d3": "AAAA"}}}
+        records, _, _ = run_case_set.measure_cases(bundle, [{"id": "g::rA", "evidence": [{"digest": "r1"}, {"digest": "r2"}]},
+                                                            {"id": "g::rB", "evidence": [{"digest": "r1"}, {"digest": "r2"}, {"digest": "r3"}]}])
+        self.assertEqual(records, {"g": ["r1", "r2", "r3"]})
 
     def test_a_case_bundle_shared_by_two_cases_stays_when_either_is_carried(self):
         header = {"agent_input": {"record_type": "case_bundle", "payload_commitments": ["d1"]}}

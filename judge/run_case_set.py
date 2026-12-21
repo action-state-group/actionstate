@@ -285,8 +285,8 @@ def carry_within_budget(verdicts, sizes, base, limit=PAGE_LIMIT_BYTES, cost=None
 
 def measure_cases(bundle, claims):
     """What the first disclose (every case carried) says about each case of a Result's claims: ({report case id:
-    [its case_bundle record ids]}, {case: their decoded bundle bytes}, {case: the length of their payloads as the
-    bundle holds them}). A claim's case_bundle records are the evidence it cites whose disclosure says
+    [its case_bundle record ids]}, {case: their decoded bundle bytes}, {record id: the length of its payload as the
+    bundle holds it}). A claim's case_bundle records are the evidence it cites whose disclosure says
     `case_bundle` (a report-spec claim cites one per case of its group); each payload commitment names a
     bundle in the bundle's `evidencebook/payloads` extension. Raises EvidenceUnavailable on a record whose
     bundle is not carried, which leaves nothing to measure it by."""
@@ -295,22 +295,24 @@ def measure_cases(bundle, claims):
     records, decoded, text = {}, {}, {}
     for claim in claims:
         case, sep, _ = claim["id"].partition(CASE_SEPARATOR)
-        if not sep or case in records:
+        if not sep:
             continue
         cited = [e["digest"] for e in claim["evidence"]
                  if ((disclosures.get(e["digest"]) or {}).get("agent_input") or {}).get("record_type") == "case_bundle"]
-        if not cited:
+        if not cited and case not in records:
             raise EvidenceUnavailable(f"case {case}: its claims cite no case_bundle record, so it cannot be measured")
-        records[case], decoded[case], text[case] = [], 0, 0
+        # Every claim of the group counts: claims of one group may cite different bundles.
         for record in cited:
+            if record in records.setdefault(case, []):
+                continue
             commitments = ((disclosures[record].get("agent_input") or {}).get("payload_commitments")) or []
             if len(commitments) != 1 or commitments[0] not in held:
                 raise EvidenceUnavailable(f"case {case}: its case_bundle record {record} carries no sealed bundle in "
                                           "the first disclose, so its size on the page cannot be measured")
             raw = held[commitments[0]]
             records[case].append(record)
-            decoded[case] += len(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
-            text[case] += len(raw)
+            decoded[case] = decoded.get(case, 0) + len(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+            text[record] = len(raw)
     return records, decoded, text
 
 
@@ -1116,9 +1118,15 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
                 raise EvidenceUnavailable(
                     f"the page is {size} bytes with the examples {sorted(carried)} carried, at or over the "
                     f"{PAGE_LIMIT_BYTES}-byte limit; it is not handed over")
-            held = sum(text[c] for c in carried)
+            # A record two cases hold is on the page once: it counts once in what the carried cases add, and is
+            # split between the cases that hold it.
+            sharers = {}
+            for c, rs in records.items():
+                for r in rs:
+                    sharers[r] = sharers.get(r, 0) + 1
+            held = sum(text[r] for r in {r for c in carried for r in records[c]})
             per_byte = (size - base) / held if held else 1.0
-            cost = {c: int(text[c] * per_byte) + 1 for c in records}
+            cost = {c: int(sum(text[r] / sharers[r] for r in rs) * per_byte) + 1 for c, rs in records.items()}
             carried, uncovered = carry_within_budget(verdicts, decoded, base, limit=PAGE_LIMIT_BYTES, cost=cost)
         if args.seal:
             # Sealing writes the page's digest into the book, so only the page that is handed over is sealed;
@@ -1188,10 +1196,10 @@ def main(argv):
                          "conversation text by digest; selected carries it, so the page can show it (a larger "
                          "bundle). Listing the cases and reading them always uses a headers-only seal")
     ap.add_argument("--carry", choices=("all", "examples"), default="all",
-                    help="all (default): the page carries every case in full. examples: it carries, per rule, one case "
+                    help="all: the page carries every case in full. examples: it carries, per rule, one case "
                          "that failed it and one that met it (greedy cover, under 3,000,000 bytes), and every other "
                          "case by id and digest only, to fetch with an Evidence Request (needs capsulectl "
-                         "disclose --withhold-payload)")
+                         "disclose --withhold-payload). Default: all")
     ap.add_argument("--capsulectl", default="capsulectl")
     ap.add_argument("--judge-backend", choices=("mock", "live"), default="mock")
     ap.add_argument("--judge-cmd", default=DEFAULT_JUDGE_CMD)
