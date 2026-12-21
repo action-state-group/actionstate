@@ -843,8 +843,9 @@ paths() { # description, want, workflow, paths...
     fails=$((fails + 1))
   fi
 }
-paths "paths: a root Go file reaches Rust CI" true rust book.go
-paths "paths: a Go file in a subpackage does not reach Rust CI (*.go is root only)" false rust adapter/acp/acp.go
+paths "paths: an interop Go file reaches Rust CI" true rust test/interop/verify/main.go
+paths "paths: the interop go.mod reaches Rust CI" true rust test/interop/go.mod
+paths "paths: a deal Go file does not reach Rust CI" false rust deal/go/agentact/agentact.go
 paths "paths: a shelf fixture reaches Rust CI" true rust testdata/shelf/after-continue.json
 paths "paths: docs reach no module workflow" false rust docs/GUIDE.md
 paths "paths: report/go reaches report" true report report/go/report.go
@@ -949,7 +950,7 @@ PATH="$lp/fakegit:$PATH" listing "listing: ci Goose loop with a failing git stat
 listing "listing: ci skips root jobs for design notes" ci changes 0 root=false docs/design.md docs/design/é.md capsulectl/a.go
 listing "listing: ci root jobs for a document a test reads" ci changes 0 root=true docs/design.md docs/THIRD-PARTY-VERIFIER.md
 listing "listing: ci root jobs for a non-Markdown file beside the design notes" ci changes 0 root=true docs/design/a.json
-listing "listing: ci races the package of a non-ASCII path" ci changes 0 ./witness "witness/testdata/é.json"
+listing "listing: ci races the package of a non-ASCII path" ci changes 0 ./verify "test/interop/verify/testdata/é.json"
 # The aac-vectors job (evidencebook#1295) also runs for the folders whose Result producers it checks, which `root` skips.
 listing "listing: ci runs the AAC Result vectors for a report change" ci changes 0 aac=true report/go/report.go
 listing "listing: ci runs the AAC Result vectors for an engine change" ci changes 0 aac=true engine/go/go.mod
@@ -1051,8 +1052,8 @@ listing "plan: a failing touched selector fails the plan" capsulectl plan 3 'tou
 (cd "$lp/repo" && git tag -f base good > /dev/null)
 
 # Two paths, each deciding its own output: the conversion keeps every record.
-for want in goose=true ./witness; do
-  listing "listing: ci reads both of two paths ($want)" ci changes 0 "$want" "python/examples/goose/é.json" "witness/testdata/é.json"
+for want in goose=true ./verify; do
+  listing "listing: ci reads both of two paths ($want)" ci changes 0 "$want" "python/examples/goose/é.json" "test/interop/verify/testdata/é.json"
 done
 listing "listing: ci selects no root job for an empty change" ci changes 0 root=false
 for w in "ci changes" "capsulectl plan" "rust changes" "report changes"; do

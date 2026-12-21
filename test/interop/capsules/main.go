@@ -5,7 +5,7 @@
 // for the producer-side registry conformance check (AAC
 // agent_action_capsule.registry_conformance). It can also write the bundle.
 //
-//	go run ./test/interop/capsules <dir> <capsules.json> [bundle.json]
+//	go -C test/interop run ./capsules <dir> <capsules.json> [bundle.json]
 package main
 
 import (

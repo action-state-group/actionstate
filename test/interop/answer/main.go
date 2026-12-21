@@ -6,8 +6,8 @@
 // encoded them, with the signed reply octets that evidencebook's Respond
 // returns.
 //
-//	go run ./test/interop/answer -info
-//	go run ./test/interop/answer -media-type application/json -requester alice -in req.json -out reply.json
+//	go -C test/interop run ./answer -info
+//	go -C test/interop run ./answer -media-type application/json -requester alice -in req.json -out reply.json
 //
 // Every run opens a new book in a temporary directory and seeds it the same
 // way: seven observation records, a checkpoint after the third and another

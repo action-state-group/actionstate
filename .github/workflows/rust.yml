@@ -12,7 +12,7 @@ name: Rust CI
 on:
   push:
     branches: [main]
-    paths: ["rust/**", "testdata/refusal-interop/**", "testdata/evidence-request/**", "testdata/shelf/**", "testdata/card-registration-v0/**", "testdata/inference-service-history-*/**", "testdata/staple/**", "testdata/history-card-2/**", "testdata/standard-history-respond/**", "testdata/standard-history-v0/**", "testdata/mesh-history/**", "testdata/row-status/**", "testdata/personal-history-basic-v0/**", "python/scripts/generate_personal_history_basic_v0_vectors.py", "python/scripts/history_frame.py", "python/tests/test_personal_history_basic_v0_vectors.py", "spec/history-frame/personal-history-basic-1-*.json", "spec/personal-agent-history-profile-v0.md", "testdata/deal-v1/**", "testdata/subject/**", "rowstatus/**", "test/interop/shelf/**", "test/interop/subject/**", "test/interop/personal-history/**", "test/interop/responder/**", "test/interop/python-profile/**", "test/interop/python-personal/**", "deal/go/dealprofile/**", "deal/rust/**", "*.go", "go.mod", "go.sum", ".github/workflows/rust.yml", ".github/scripts/check_crate_metadata.py"]
+    paths: ["rust/**", "testdata/refusal-interop/**", "testdata/evidence-request/**", "testdata/shelf/**", "testdata/card-registration-v0/**", "testdata/inference-service-history-*/**", "testdata/staple/**", "testdata/history-card-2/**", "testdata/standard-history-respond/**", "testdata/standard-history-v0/**", "testdata/mesh-history/**", "testdata/row-status/**", "testdata/personal-history-basic-v0/**", "python/scripts/generate_personal_history_basic_v0_vectors.py", "python/scripts/history_frame.py", "python/tests/test_personal_history_basic_v0_vectors.py", "spec/history-frame/personal-history-basic-1-*.json", "spec/personal-agent-history-profile-v0.md", "testdata/deal-v1/**", "testdata/subject/**", "rowstatus/**", "test/interop/shelf/**", "test/interop/subject/**", "test/interop/personal-history/**", "test/interop/responder/**", "test/interop/python-profile/**", "test/interop/python-personal/**", "deal/go/dealprofile/**", "deal/rust/**", "test/interop/**/*.go", "test/interop/go.mod", "test/interop/go.sum", ".github/workflows/rust.yml", ".github/scripts/check_crate_metadata.py"]
   # Every pull request, so `Rust result` can be a required check; the changes job
   # skips the rest when the pull request touches none of the push paths.
   pull_request:
@@ -208,7 +208,7 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: evidencebook/test/interop/go.mod
-          cache-dependency-path: evidencebook/go.sum
+          cache-dependency-path: evidencebook/test/interop/go.sum
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"

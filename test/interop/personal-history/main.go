@@ -11,7 +11,7 @@
 //
 //	mkdir -p test/interop/personal-history
 //	cp <this file> test/interop/personal-history/main.go
-//	go run ./test/interop/personal-history > fixture.json
+//	go -C test/interop run ./personal-history > fixture.json
 //
 // It opens a new book in a temporary directory and seeds a holder stream of
 // four deals with a checkpoint after the sixth record and another after the

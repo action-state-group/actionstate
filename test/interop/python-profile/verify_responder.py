@@ -4,7 +4,7 @@ responder's output, case by case against the profile's conformance vectors.
 
     python verify_responder.py <agent-action-capsule checkout> <responder.json>
 
-<responder.json> is written by `go run ./test/interop/responder`. The checkout
+<responder.json> is written by `go -C test/interop run ./responder`. The checkout
 supplies the verifier (python/agent_action_capsule/interop_profile) and the
 vectors (vectors/interop-profile-v0/vectors.json, or interop-profile-v1 when
 <responder.json> names evidence-interop/1 as its profile, from `-profile

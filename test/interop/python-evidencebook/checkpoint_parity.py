@@ -4,7 +4,7 @@ against Go's (checkpointed-local-log checkpoint.ParseRecord, as
 checkpointFromStatement applies it).
 
     python checkpoint_parity.py cases cases.json
-    go run ./test/interop/checkpoint-parity < cases.json > go.json
+    go -C test/interop run ./checkpoint-parity < cases.json > go.json
     python checkpoint_parity.py compare cases.json go.json
 
 Each case is one field of a real checkpoint statement changed by one rule

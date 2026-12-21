@@ -20,7 +20,7 @@ Requires Go 1.27 or newer. In a new directory:
 
 ```bash
 go mod init example.com/demo
-go get github.com/action-state-group/evidencebook@latest
+go get github.com/action-state-group/capsule-evidence/go@latest
 ```
 
 ## Guide
@@ -48,7 +48,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 func main() {

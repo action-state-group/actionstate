@@ -3,7 +3,7 @@
 // Command bundle writes an Evidence Bundle and a signed refusal produced by a
 // fresh book, for verification by other implementations.
 //
-//	go run ./test/interop/bundle <dir> <bundle.json> [refusal.json]
+//	go -C test/interop run ./bundle <dir> <bundle.json> [refusal.json]
 package main
 
 import (

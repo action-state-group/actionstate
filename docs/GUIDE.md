@@ -16,7 +16,8 @@ from the first release after v0.26.0. To run them from a
 checkout:
 
 ```bash
-go test -run 'Example_joinTheLoop|ExampleBook_SealResult|ExampleBook_Respond' -v .
+# in a capsule-evidence checkout:
+go -C go test -run 'Example_joinTheLoop|ExampleBook_SealResult|ExampleBook_Respond' -v ./store
 go -C deal/go test -run 'ExampleEvaluatePack|Example_staple|Example_admitAPeer' -v ./agentact ./agentactexample
 ```
 

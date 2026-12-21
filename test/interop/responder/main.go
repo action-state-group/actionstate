@@ -6,7 +6,7 @@
 // verifier (test/interop/python-profile/verify_responder.py runs the AAC
 // reference verifier over them).
 //
-//	go run ./test/interop/responder [-profile evidence-interop/1] <dir> <out.json>
+//	go -C test/interop run ./responder [-profile evidence-interop/1] <dir> <out.json>
 //
 // Every request names -profile, evidence-interop/0 by default; the
 // verifier checks the run against that profile's vectors. Under /1 the
