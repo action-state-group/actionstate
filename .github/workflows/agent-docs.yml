@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: Apache-2.0
+# Agent-facing docs stay true (evidencebook#2427, R4.2 and R4.3 of #2425):
+#  - drift: every command and flag the SKILL.md and AGENTS.md files of capsulectl,
+#    capsulectl-discover, the deal skill and the report skill name exists in the
+#    launcher's own --help (capsule-cli/cmd/skillgen's drift tests; the launchers are
+#    built from this checkout);
+#  - llms-links: every link of the llms.txt files of agentactioncapsule.org and
+#    actionstate.ai resolves. Pull requests run the checker's self-test against a local
+#    fixture; the live sites are fetched on the nightly run only, so a site outage never
+#    blocks an unrelated pull request.
+name: agent-docs
+
+on:
+  pull_request:
+    paths:
+      - capsule-cli/**
+      - skills/deal/**
+      - skills/evidencebook-report/**
+      - deal/go/**
+      - report/go/**
+      - internal/plugin/**
+      - scripts/check-llms-links.sh
+      - .github/workflows/agent-docs.yml
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 7 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: skill commands match --help
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: capsule-cli/go.mod
+          cache-dependency-path: |
+            capsule-cli/go.sum
+            deal/go/go.sum
+            report/go/go.sum
+      - name: Rendered files match their specs
+        working-directory: capsule-cli
+        run: |
+          go run ./cmd/skillgen --check
+          go run ./cmd/skillgen --check --spec skills/capsulectl-discover/spec.yaml --skill-md skills/capsulectl-discover/SKILL.md --agents-md skills/capsulectl-discover/AGENTS.md
+      - name: Commands and flags in the skill files exist in --help
+        working-directory: capsule-cli
+        run: go test -count=1 -run 'MatchHelp|DriftCheck' ./cmd/skillgen
+      - name: The deal skill's book verbs exist in capsulectl-book
+        run: bash skills/deal/scripts/check-book-verbs.sh
+
+  llms-links:
+    name: llms.txt links resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The checker catches a dead link (local fixture)
+        run: bash scripts/check-llms-links.sh --self-test
+      - name: Every link of both live llms.txt files resolves
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: bash scripts/check-llms-links.sh
+
+  result:
+    # One result to require: no job failed or was cancelled (a skipped job counts as passed).
+    name: agent-docs result
+    if: always()
+    needs: [drift, llms-links]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "jobs: $RESULTS"
+          for r in $RESULTS; do [[ "$r" == success || "$r" == skipped ]]; done
+
+  report-failure:
+    # A red nightly or main run reaches a person the same day (evidencebook#925).
+    name: report a red run
+    if: failure() && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    needs: [drift, llms-links]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Report on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: agent-docs CI failed on main or nightly
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/report-failure.sh

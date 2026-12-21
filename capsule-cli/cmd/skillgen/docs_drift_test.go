@@ -1,0 +1,401 @@
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// R4.2 (evidencebook#2427): the command lists in the SKILL.md and AGENTS.md
+// files of the products whose files live in this repository must match the
+// CLI's own --help. The skill files are checked docs -> CLI only: every
+// command path and flag a file names must exist in the CLI's help; the CLI may
+// have commands the skill chooses not to teach (the four-verb split).
+//
+// The CLI is the real launcher, built from this checkout: capsulectl, and the
+// plugin launchers that own the `deal`, `book` and `discover` commands, the
+// same binaries skills/deal/scripts/check-book-verbs.sh builds. A plugin
+// launcher's own tree has no group word (`capsulectl-deal offer`, not
+// `capsulectl-deal deal offer`), so the first word of a documented path routes
+// it. CI builds them once and sets AGENT_DOCS_BINDIR; otherwise the test builds
+// them itself.
+
+const repoRoot = "../../.."
+
+// launcher is the binary that answers --help for a documented path, and the
+// words left for it to resolve.
+type launcher struct {
+	binary string
+	words  []string
+}
+
+// pluginGroups maps the first word of a documented path to the plugin
+// launcher that owns it. Any other first word is a core capsulectl command.
+var pluginGroups = map[string]string{
+	"deal":     "capsulectl-deal",
+	"book":     "capsulectl-book",
+	"discover": "capsulectl-discover",
+}
+
+func route(words []string) launcher {
+	if bin, ok := pluginGroups[words[0]]; ok {
+		return launcher{bin, words[1:]}
+	}
+	return launcher{"capsulectl", words}
+}
+
+var (
+	buildOnce sync.Once
+	binDir    string
+	buildErr  error
+)
+
+// launchers returns the directory holding the four launcher binaries.
+func launchers(t *testing.T) string {
+	t.Helper()
+	buildOnce.Do(func() {
+		if dir := os.Getenv("AGENT_DOCS_BINDIR"); dir != "" {
+			binDir = dir
+			return
+		}
+		dir, err := os.MkdirTemp("", "agent-docs-bin")
+		if err != nil {
+			buildErr = err
+			return
+		}
+		binDir = dir
+		type build struct{ module, pkg, out string }
+		for _, b := range []build{
+			{"../..", "./cmd/capsulectl", "capsulectl"},
+			{repoRoot + "/deal/go", "./cmd/capsulectl-deal", "capsulectl-deal"},
+			{repoRoot + "/deal/go", "./cmd/capsulectl-discover", "capsulectl-discover"},
+			{repoRoot + "/report/go", "./cmd/capsulectl-book", "capsulectl-book"},
+		} {
+			cmd := exec.Command("go", "build", "-o", filepath.Join(dir, b.out), b.pkg)
+			cmd.Dir = b.module
+			if out, err := cmd.CombinedOutput(); err != nil {
+				buildErr = fmt.Errorf("go build %s in %s: %v\n%s", b.pkg, b.module, err, out)
+				return
+			}
+		}
+	})
+	require.NoError(t, buildErr)
+	return binDir
+}
+
+type helpResult struct {
+	ok   bool
+	text string
+}
+
+var helpCache sync.Map
+
+// help runs `<binary> <words> --help` and returns whether the CLI knows the
+// command and what it printed.
+func help(t *testing.T, binary string, words []string) helpResult {
+	t.Helper()
+	key := binary + " " + strings.Join(words, " ")
+	if v, ok := helpCache.Load(key); ok {
+		return v.(helpResult)
+	}
+	cmd := exec.Command(filepath.Join(launchers(t), binary), append(append([]string{}, words...), "--help")...)
+	cmd.Env = append(os.Environ(), "HOME="+t.TempDir(), "XDG_CONFIG_HOME="+t.TempDir())
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	res := helpResult{ok: cmd.Run() == nil, text: out.String()}
+	helpCache.Store(key, res)
+	return res
+}
+
+// docCommand is one command a document names: where, its words and its flags.
+type docCommand struct {
+	where string
+	words []string
+	flags []string
+}
+
+var (
+	wordRe  = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+	flagRe  = regexp.MustCompile(`^--[a-z][a-z0-9-]*`)
+	spanRe  = regexp.MustCompile("`([^`\n]+)`")
+	fenceRe = regexp.MustCompile("^\\s*```")
+)
+
+// tokens splits a span the way a reader does: whitespace, with the brackets
+// and punctuation of usage notation stripped.
+func tokens(s string) []string {
+	s = strings.NewReplacer("[", " ", "]", " ", "(", " ", ")", " ", "|", " ", ",", " ", ";", " ", "\\", " ", "=", "= ").Replace(s)
+	return strings.Fields(s)
+}
+
+// commandsIn pulls the commands out of one span or fenced line. A command
+// starts at the word `capsulectl`; when assumeGroup is set a span that starts
+// with deal or book is taken as one too (skills/deal's tables write
+// `deal offer`, not `capsulectl deal offer`).
+func commandsIn(where, s string, assumeGroup bool) []docCommand {
+	toks := tokens(s)
+	var cmds []docCommand
+	for i := 0; i < len(toks); i++ {
+		var rest []string
+		switch {
+		case toks[i] == "capsulectl":
+			rest = toks[i+1:]
+		case i == 0 && assumeGroup && (toks[0] == "deal" || toks[0] == "book"):
+			rest = toks
+		default:
+			continue
+		}
+		c := docCommand{where: where}
+		j := 0
+		for ; j < len(rest) && wordRe.MatchString(rest[j]); j++ {
+			c.words = append(c.words, rest[j])
+		}
+		for ; j < len(rest) && rest[j] != "capsulectl" && rest[j] != "--"; j++ {
+			if f := flagRe.FindString(rest[j]); f != "" {
+				c.flags = append(c.flags, f)
+			}
+		}
+		if len(c.words) > 0 {
+			cmds = append(cmds, c)
+		}
+	}
+	return cmds
+}
+
+// docCommands reads every command a Markdown file names in a code span or a
+// fenced block.
+func docCommands(t *testing.T, path string, assumeGroup bool) []docCommand {
+	t.Helper()
+	var cmds []docCommand
+	fenced := false
+	for n, line := range strings.Split(readFile(t, path), "\n") {
+		where := fmt.Sprintf("%s:%d", path, n+1)
+		if fenceRe.MatchString(line) {
+			fenced = !fenced
+			continue
+		}
+		if fenced {
+			cmds = append(cmds, commandsIn(where, line, false)...)
+			continue
+		}
+		for _, m := range spanRe.FindAllStringSubmatch(line, -1) {
+			cmds = append(cmds, commandsIn(where, m[1], assumeGroup)...)
+		}
+	}
+	return cmds
+}
+
+// usagePath is the command path the first line of a --help Usage block
+// names (`capsulectl cll [command]` -> cll). Cobra prints a parent's help for
+// an unknown word after a group, so a word is known only when the usage line
+// carries it.
+func usagePath(text string) []string {
+	usage := strings.Split(between2(text, "Usage:", "\n\n"), "\n")
+	if len(usage) < 2 {
+		return nil
+	}
+	f := strings.Fields(usage[1])
+	if len(f) == 0 || f[0] != "capsulectl" {
+		return nil
+	}
+	var path []string
+	for _, w := range f[1:] {
+		if !wordRe.MatchString(w) {
+			break
+		}
+		path = append(path, w)
+	}
+	return path
+}
+
+// checkCommand returns what is wrong with one documented command, or "".
+func checkCommand(t *testing.T, c docCommand) string {
+	t.Helper()
+	l := route(c.words)
+	group := c.words[:len(c.words)-len(l.words)] // the plugin's own word, which its launcher does not take
+	// The longest prefix the CLI knows. A word past it is an argument, unless
+	// the last known command is a group with no action of its own.
+	known := -1
+	var h helpResult
+	for k := len(l.words); k >= 0; k-- {
+		r := help(t, l.binary, l.words[:k])
+		want := append(append([]string{}, group...), l.words[:k]...)
+		if r.ok && strings.Join(usagePath(r.text), " ") == strings.Join(want, " ") {
+			known, h = k, r
+			break
+		}
+	}
+	name := strings.TrimSpace("capsulectl " + strings.Join(append(append([]string{}, group...), l.words[:max(known, 0)]...), " "))
+	switch {
+	case known < 0:
+		return fmt.Sprintf("`%s`: the CLI has no command %q", strings.Join(c.words, " "), c.words[0])
+	case known < len(l.words) && groupOnly(h.text):
+		return fmt.Sprintf("`%s`: %q is not a command of `%s` (its --help lists: %s)", strings.Join(c.words, " "), l.words[known], name, subcommands(h.text))
+	}
+	var missing []string
+	for _, f := range c.flags {
+		if !regexp.MustCompile(`(^|[\s,])` + regexp.QuoteMeta(f) + `([\s=,\[]|$)`).MatchString(h.text) {
+			missing = append(missing, f)
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Sprintf("`%s`: --help of `%s` does not list %s", strings.Join(c.words, " "), name, strings.Join(missing, ", "))
+	}
+	return ""
+}
+
+// groupOnly reports whether a --help text shows a command that only holds
+// subcommands (cobra prints `x [command]` without `x [flags]`).
+func groupOnly(text string) bool {
+	usage := between2(text, "Usage:", "\n\n")
+	return strings.Contains(usage, "[command]") && !strings.Contains(usage, "[flags]")
+}
+
+func between2(s, start, end string) string {
+	i := strings.Index(s, start)
+	if i < 0 {
+		return ""
+	}
+	j := strings.Index(s[i:], end)
+	if j < 0 {
+		return s[i:]
+	}
+	return s[i : i+j]
+}
+
+var subcommandLine = regexp.MustCompile(`^  ([a-z][a-z0-9-]*)\s{2,}\S`)
+
+// subcommands lists the commands a --help text offers: the indented
+// `name  description` lines before its flags, grouped or not.
+func subcommands(text string) string {
+	var names []string
+	for _, line := range strings.Split(text, "\n") {
+		if strings.HasPrefix(line, "Flags:") {
+			break
+		}
+		if m := subcommandLine.FindStringSubmatch(line); m != nil {
+			names = append(names, m[1])
+		}
+	}
+	sort.Strings(names)
+	return strings.Join(names, ", ")
+}
+
+func checkDocs(t *testing.T, cmds []docCommand) {
+	t.Helper()
+	require.NotEmpty(t, cmds, "no command found in the documents: the extraction is broken")
+	for _, c := range cmds {
+		assert.Empty(t, checkCommand(t, c), "%s", c.where)
+	}
+}
+
+// specCommands turns a spec's verbs into the commands its rendered files
+// document: the verb's words, and the flags of its args.
+func specCommands(t *testing.T, specPath string) []docCommand {
+	t.Helper()
+	spec, err := loadSpec(specPath, fixtureSchemaPath)
+	require.NoError(t, err)
+	var cmds []docCommand
+	for _, v := range append(append([]Verb{}, spec.Verbs...), spec.ExpertVerbs...) {
+		words := strings.Fields(v.Name)
+		for _, w := range words {
+			require.Regexp(t, wordRe, w, "verb %q", v.Name)
+		}
+		for _, args := range v.Args {
+			c := docCommand{where: specPath + ": " + v.Name, words: words}
+			for _, tok := range tokens(strings.SplitN(args, " -- ", 2)[0]) {
+				if f := flagRe.FindString(tok); f != "" {
+					c.flags = append(c.flags, f)
+				}
+			}
+			cmds = append(cmds, c)
+		}
+		if len(v.Args) == 0 {
+			cmds = append(cmds, docCommand{where: specPath + ": " + v.Name, words: words})
+		}
+	}
+	return cmds
+}
+
+func markdownIn(t *testing.T, dir string) []string {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(dir, "*.md"))
+	require.NoError(t, err)
+	refs, err := filepath.Glob(filepath.Join(dir, "references", "*.md"))
+	require.NoError(t, err)
+	return append(files, refs...)
+}
+
+// TestCapsulectlSkillCommandsMatchHelp: the capsulectl skill's spec and every
+// command its files name resolve in `capsulectl --help`.
+func TestCapsulectlSkillCommandsMatchHelp(t *testing.T) {
+	cmds := specCommands(t, skillDir+"/spec.yaml")
+	for _, f := range markdownIn(t, skillDir) {
+		cmds = append(cmds, docCommands(t, f, false)...)
+	}
+	checkDocs(t, cmds)
+}
+
+// TestDiscoverSkillCommandsMatchHelp: the same for the discover plugin's skill.
+func TestDiscoverSkillCommandsMatchHelp(t *testing.T) {
+	const dir = "../../skills/capsulectl-discover"
+	cmds := specCommands(t, dir+"/spec.yaml")
+	for _, f := range markdownIn(t, dir) {
+		cmds = append(cmds, docCommands(t, f, false)...)
+	}
+	checkDocs(t, cmds)
+}
+
+// TestDealSkillCommandsMatchHelp: the deal skill's tables and reference name
+// deal, book and core commands; each is checked against the launcher that owns it.
+func TestDealSkillCommandsMatchHelp(t *testing.T) {
+	var cmds []docCommand
+	refs, err := filepath.Glob(repoRoot + "/skills/deal/references/*.md")
+	require.NoError(t, err)
+	for _, f := range append([]string{repoRoot + "/skills/deal/SKILL.md"}, refs...) {
+		cmds = append(cmds, docCommands(t, f, true)...)
+	}
+	checkDocs(t, cmds)
+}
+
+// TestReportSkillCommandsMatchHelp: the report skill's SKILL.md and AGENTS.md.
+func TestReportSkillCommandsMatchHelp(t *testing.T) {
+	var cmds []docCommand
+	for _, f := range []string{"SKILL.md", "AGENTS.md"} {
+		cmds = append(cmds, docCommands(t, repoRoot+"/skills/evidencebook-report/"+f, false)...)
+	}
+	checkDocs(t, cmds)
+}
+
+// The check itself must fail on a skill that drifted from the CLI.
+func TestDocsDriftCheckCatchesDrift(t *testing.T) {
+	dir := t.TempDir()
+	doc := filepath.Join(dir, "SKILL.md")
+	body := "Run `capsulectl verify --bundle FILE`, then `capsulectl verify --no-such-flag`.\n" +
+		"Then `capsulectl nosuchverb --profile x`, `capsulectl cll appnd --capsule F` and `deal nosuchdealverb`.\n\n" +
+		"```\ncapsulectl cll list --profile NAME\ncapsulectl cll list --nope\n```\n"
+	require.NoError(t, os.WriteFile(doc, []byte(body), 0o600))
+	var problems []string
+	for _, c := range docCommands(t, doc, true) {
+		if p := checkCommand(t, c); p != "" {
+			problems = append(problems, p)
+		}
+	}
+	require.Len(t, problems, 5, "%v", problems)
+	joined := strings.Join(problems, "\n")
+	assert.Contains(t, joined, "--no-such-flag")
+	assert.Contains(t, joined, `"nosuchverb" is not a command of `+"`capsulectl`")
+	assert.Contains(t, joined, `"appnd" is not a command`)
+	assert.Contains(t, joined, "--nope")
+	assert.Contains(t, joined, "nosuchdealverb")
+}
