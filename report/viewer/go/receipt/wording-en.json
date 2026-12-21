@@ -160,7 +160,7 @@
     "verify.mesh.strip.not_checked": "{n} not checked here",
     "verify.mesh.not_checked": "not checked here",
     "verify.mesh.graph_closure": "Every record another record links to is included",
-    "verify.mesh.graph_closure.not_followed": "Linked records were not followed: this receipt carries only this node's own records, so the records they link to are not checked here",
+    "verify.mesh.graph_closure.not_followed": "Linked records were not followed, so this page did not check whether every record another record links to is included",
     "verify.mesh.interval_coverage": "No record is missing from the period shown",
     "verify.mesh.per_record_membership": "Each record is in the log the checkpoint covers",
     "verify.mesh.checkpoint": "The log's checkpoint verifies",
