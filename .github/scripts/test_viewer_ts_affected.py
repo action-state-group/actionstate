@@ -158,3 +158,18 @@ def test_an_unsafe_name_selected_indirectly_runs_everything():
     # An unchanged test whose name a shell word or a glob would change, selected by vitest.
     for name in ["test/a b.test.ts", "test/[x].test.ts", "test/é.test.ts"]:
         assert plan([a_source()], related=[name]) == ("full", 5, []), name
+
+
+def test_an_unsafe_changed_name_that_exists_is_full():
+    # Real files, so only the name guard (not the existence check) can answer.
+    made = []
+    try:
+        for name in ["a b.ts", "[x].ts", "é.ts"]:
+            path = ROOT / SRC / name
+            path.write_text("export {};\n")
+            made.append(path)
+            out, _ = run("classify", [f"{SRC}/{name}"])
+            assert out.strip() == "full", name
+    finally:
+        for path in made:
+            path.unlink()
