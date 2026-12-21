@@ -78,6 +78,7 @@ import {
   applyPaneDepth,
   VIEWSET_CSS,
   viewSwitcher,
+  statusPick,
   type ReportLevels,
   type ViewName,
 } from "./report-front.js";
@@ -764,7 +765,14 @@ export async function renderContractReport(
           caseOfRecord,
         ),
       contact: () => buildContactView(source!, w),
-      obligation: () => buildObligationView(source!, w, views.noScript, after),
+      // Only a page that offers By obligation (the generic page) draws it;
+      // the Outcomes and EU reports do not (Sherlock's ruling on #2421).
+      ...(frame.obligationView
+        ? {
+            obligation: () =>
+              buildObligationView(source!, w, views.noScript, after),
+          }
+        : {}),
     },
     views.noScript,
     after,
@@ -785,7 +793,7 @@ export async function renderContractReport(
   daySlot.addEventListener(CHARTS_PLACED_EVENT, (event) => {
     caseOfRecord = (event as CustomEvent<ChartsPlaced>).detail.caseOf;
   });
-  slot("obligation");
+  if (frame.obligationView) slot("obligation");
   const allL1 = document.createElement("div");
   switcher.panels.all.append(allL1);
   const viewRegions: ViewRegions = {
@@ -890,17 +898,37 @@ export async function renderContractReport(
       contactLabel: shortHandle,
     };
   }
+  // The EU obligation cards and the obligations no session decided, once By
+  // obligation is gone (#2421): a permanent block at the head of the page's
+  // Rules section, shown at every width and in print (Sherlock's answer).
+  if (!frame.obligationView) {
+    const head = source.obligationHead?.();
+    if (head !== undefined) allL1.prepend(head);
+  }
   // The All view's card home: the layout places a block that homes the cards.
   const list = active.some((b) => homesCards(b))
     ? conversationList(source, w)
     : undefined;
-  if (list !== undefined)
+  // The Group and Status rows live in the section they filter (#2421): in the
+  // All pane, just before the conversation list (the generic page, which has
+  // none, at the pane's foot). The pane stays shown whatever is chosen, so the
+  // rules above them are never hidden by a grouping.
+  const controls = document.createElement("div");
+  controls.className = "vs-controls";
+  if (switcher.pick !== undefined) {
+    controls.append(switcher.pick);
+    if (source.cases.length > 0) controls.append(statusPick(w, switcher.node));
+  }
+  if (list !== undefined) {
+    switcher.panels.all.append(controls);
     switcher.panels.all.append(
       // The Outcomes and EU pages say what was re-graded in their own
       // line or tile, so the card does not say it again (#1352).
       spotCheckGaps(w, source.regraded === true || traits.saysRegraded),
       list,
     );
+  } else if (controls.childElementCount > 0)
+    switcher.panels.all.append(controls);
   // At the head of L1, before the trust section: the views are the
   // module's why, and producer text never opens in L0 (presentation
   // contract section 6).

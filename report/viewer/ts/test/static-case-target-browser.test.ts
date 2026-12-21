@@ -90,11 +90,11 @@ describe.skipIf(executablePath === undefined)(
           '[data-view-panel="all"] [data-view-conversations] [data-case] > [data-case-slot][id]',
         );
         if (card === null) throw new Error("no card in All obligations");
-        // A group's own address in another view (By obligation's first).
+        // A group's own address in another view (By contact's first).
         const group = parsed.querySelector(
-          '[data-view-panel="obligation"] .vs-group[id]',
+          '[data-view-panel="contact"] .vs-group[id]',
         );
-        if (group === null) throw new Error("no group in By obligation");
+        if (group === null) throw new Error("no group in By contact");
         const path = join(directory, `${name}.html`);
         writeFileSync(path, built.html);
 
@@ -134,8 +134,8 @@ describe.skipIf(executablePath === undefined)(
           "static, at the address",
         ).toBe(true);
         expect(
-          await shown(`#${card.id}`, card.id, "obligation"),
-          "static, from By obligation",
+          await shown(`#${card.id}`, card.id, "contact"),
+          "static, from By contact",
         ).toBe(true);
         expect(await shown(`#${group.id}`, group.id), "static, a group").toBe(
           true,
@@ -149,7 +149,7 @@ describe.skipIf(executablePath === undefined)(
           await page.goto(pathToFileURL(path).href);
           await page
             .locator(
-              '[data-viewset] > details[data-view-choice="obligation"] > summary',
+              '[data-viewset] > details[data-view-choice="contact"] > summary',
             )
             .click();
           await page.emulateMedia({ media: "print" });
@@ -157,7 +157,7 @@ describe.skipIf(executablePath === undefined)(
             await page
               .locator(`[id="${card.id}"]`)
               .evaluate((el) => el.checkVisibility()),
-            "static, printed from By obligation",
+            "static, printed from By contact",
           ).toBe(true);
         } finally {
           await printed.close();
@@ -184,14 +184,14 @@ describe.skipIf(executablePath === undefined)(
             target.evaluate((el) => el.checkVisibility());
           expect(await visible(), "scripted, on open").toBe(false);
           await page
-            .locator('[data-viewset] > .vs-pick input[value="obligation"]')
+            .locator('[data-viewset] [data-view-pick] input[value="contact"]')
             .check();
-          expect(await visible(), "scripted, By obligation").toBe(false);
+          expect(await visible(), "scripted, By contact").toBe(false);
           await page.evaluate(() =>
             window.dispatchEvent(new Event("beforeprint")),
           );
           await page.emulateMedia({ media: "print" });
-          expect(await visible(), "scripted, printed from By obligation").toBe(
+          expect(await visible(), "scripted, printed from By contact").toBe(
             true,
           );
           await page.evaluate(() =>
@@ -209,7 +209,7 @@ describe.skipIf(executablePath === undefined)(
           expect(await visible()).toBe(true);
           expect(
             await page
-              .locator('[data-viewset] > .vs-pick input[value="all"]')
+              .locator('[data-viewset] [data-view-pick] input[value="all"]')
               .isChecked(),
           ).toBe(true);
         } finally {

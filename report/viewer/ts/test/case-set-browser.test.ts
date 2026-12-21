@@ -125,7 +125,7 @@ describe.skipIf(executablePath === undefined)(
           // By day / week, as a reader opens it.
           document
             .querySelector<HTMLInputElement>(
-              '[data-viewset] > .vs-pick input[value="day"]',
+              '[data-viewset] [data-view-pick] input[value="day"]',
             )!
             .click();
           return {

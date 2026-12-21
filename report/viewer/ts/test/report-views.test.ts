@@ -44,6 +44,12 @@ async function draw(bundle: unknown, options: Obj = {}): Promise<HTMLElement> {
 const panel = (root: HTMLElement, view: string): HTMLElement =>
   root.querySelector<HTMLElement>(`[data-view-panel="${view}"]`)!;
 
+/** The views other than All that the page offers: the Outcomes report has no By rule view (#2421). */
+const otherViews = (root: HTMLElement): string[] =>
+  VIEWS.slice(1).filter(
+    (view) => root.querySelector(`[data-view-panel="${view}"]`) !== null,
+  );
+
 /** The claims a group's rows name. */
 const rowClaims = (scope: Element): string[] =>
   [...scope.querySelectorAll<HTMLElement>(".vs-row")].flatMap((row) =>
@@ -64,8 +70,9 @@ function partitions(root: HTMLElement): Record<string, string[]> {
   ].flatMap(rowClaims);
   const out: Record<string, string[]> = {
     contact: groupClaims(panel(root, "contact")),
-    obligation: groupClaims(panel(root, "obligation")),
   };
+  if (root.querySelector('[data-view-panel="obligation"]') !== null)
+    out.obligation = groupClaims(panel(root, "obligation"));
   const panes = [
     ...day.querySelectorAll<HTMLElement>(
       '[data-choice-group="cv-day"] > .vs-pane',
@@ -117,42 +124,128 @@ const pages: Page[] = [
 
 describe("the view switcher", () => {
   it("opens on All obligations, names the four views in order, and builds only the view shown", async () => {
-    const root = await pages[1]!.root();
-    const pick = root.querySelector<HTMLElement>("[data-viewset] > .vs-pick")!;
+    const root = await pages[2]!.root();
+    const pick = root.querySelector<HTMLElement>(
+      "[data-viewset] [data-view-pick]",
+    )!;
     const inputs = [...pick.querySelectorAll<HTMLInputElement>("input")];
     expect(inputs.map((i) => i.value)).toEqual([...VIEWS]);
     expect(
       [...pick.querySelectorAll("label")].map((l) => l.textContent),
-    ).toEqual([
-      "All obligations",
-      "By day / week",
-      "By contact",
-      "By obligation",
-    ]);
+    ).toEqual(["List", "By day / week", "By contact", "By requirement"]);
     expect(inputs.map((i) => i.checked)).toEqual([true, false, false, false]);
     for (const view of VIEWS.slice(1)) {
       expect(panel(root, view).hidden, view).toBe(true);
       expect(panel(root, view).dataset.panel, view).toBe("pending");
       expect(panel(root, view).querySelector(".vs-group"), view).toBeNull();
     }
+    // The All pane is the page's own body and is never hidden (#2421).
     expect(panel(root, "all").hidden).toBe(false);
-    // Showing a view builds it and hides the others.
+    expect(panel(root, "all").dataset.listHidden).toBeUndefined();
+    // Showing a view builds it and hides the other views, and the list.
     inputs[3]!.checked = true;
     inputs[3]!.dispatchEvent(new Event("change"));
     expect(panel(root, "obligation").dataset.panel).toBe("built");
     expect(panel(root, "obligation").hidden).toBe(false);
-    expect(panel(root, "all").hidden).toBe(true);
+    expect(panel(root, "all").hidden).toBe(false);
+    expect(panel(root, "all").dataset.listHidden).toBe("");
     expect(panel(root, "day").dataset.panel).toBe("pending");
   }, 120_000);
 
-  it("the Outcomes page names its unit: All rules, By rule", async () => {
-    const root = await pages[0]!.root();
+  it("the EU page draws the same three views and no By obligation view; its obligation cards are a block in All (#2421)", async () => {
+    const root = await pages[1]!.root();
     expect(
-      [...root.querySelectorAll("[data-viewset] > .vs-pick label")].map(
+      [...root.querySelectorAll("[data-view-pick] label")].map(
         (l) => l.textContent,
       ),
-    ).toEqual(["All rules", "By day / week", "By contact", "By rule"]);
+    ).toEqual(["List", "By day / week", "By contact"]);
+    expect(root.querySelector('[data-view-panel="obligation"]')).toBeNull();
+    expect(
+      root.querySelector(
+        '[data-view-panel="all"] [data-section="obligation-cards"]',
+      ),
+    ).not.toBeNull();
+    root.remove();
   }, 120_000);
+
+  it("the Outcomes page draws Group and Status inside Conversations, and no By rule view (#2421)", async () => {
+    const root = await pages[0]!.root();
+    expect(
+      [...root.querySelectorAll("[data-viewset] [data-view-pick] label")].map(
+        (l) => l.textContent,
+      ),
+    ).toEqual(["List", "By day / week", "By contact"]);
+    expect(
+      [...root.querySelectorAll(".vs-status label")].map((l) => l.textContent),
+    ).toEqual(["All", "Met", "Missed", "Could not decide"]);
+    expect(root.querySelector('[data-view-panel="obligation"]')).toBeNull();
+    // Both rows sit in the Conversations section, ahead of the list, and no
+    // page-level View row is drawn above the rules.
+    const controls = root.querySelector(".vs-controls")!;
+    expect(
+      controls.nextElementSibling?.matches(
+        "[data-view-conversations],[data-spot-gaps]",
+      ),
+    ).toBe(true);
+    expect(
+      root.querySelector('[data-view-panel="all"]')!.contains(controls),
+    ).toBe(true);
+    expect(
+      root.querySelector('[data-section="rules"]')?.closest(".vs-controls"),
+    ).toBeNull();
+    // The rules stay shown whatever is grouped.
+    const day = root.querySelector<HTMLInputElement>(
+      '[data-view-pick] input[value="day"]',
+    )!;
+    day.checked = true;
+    day.dispatchEvent(new Event("change"));
+    expect(panel(root, "all").hidden).toBe(false);
+    root.remove();
+  }, 120_000);
+
+  it("Status marks every conversation and row with a filter, and a link into a filtered-out card keeps it shown", async () => {
+    const root = await pages[0]!.root();
+    fillPanels(root);
+    const cards = [
+      ...root.querySelectorAll<HTMLElement>(
+        "[data-view-conversations] [data-case]",
+      ),
+    ];
+    const seen = new Set(cards.map((c) => c.dataset.caseStatus));
+    expect(seen.size).toBeGreaterThan(1);
+    for (const value of seen)
+      expect(["met", "missed", "undecided", undefined]).toContain(value);
+    // A row carries its case's filter, so the grouped views filter the same way.
+    for (const row of root.querySelectorAll<HTMLElement>(
+      ".vs-row[data-row-case]",
+    )) {
+      const card = cards.find((c) => c.dataset.case === row.dataset.rowCase);
+      expect(row.dataset.caseStatus, row.dataset.rowCase).toBe(
+        card?.dataset.caseStatus,
+      );
+    }
+    const missed = root.querySelector<HTMLInputElement>(
+      '.vs-status input[value="missed"]',
+    )!;
+    missed.checked = true;
+    missed.dispatchEvent(new Event("change"));
+    expect(
+      panel(root, "all")
+        .closest("[data-viewset]")!
+        .getAttribute("data-status-filter"),
+    ).toBe("missed");
+    const all = root.querySelector<HTMLInputElement>(
+      '.vs-status input[value="all"]',
+    )!;
+    all.checked = true;
+    all.dispatchEvent(new Event("change"));
+    expect(
+      panel(root, "all")
+        .closest("[data-viewset]")!
+        .hasAttribute("data-status-filter"),
+    ).toBe(false);
+    root.remove();
+  }, 240_000);
 });
 
 describe("every view counts the same claims", () => {
@@ -161,7 +254,7 @@ describe("every view counts the same claims", () => {
       const root = await page.root();
       fillPanels(root);
       const views = partitions(root);
-      const reference = [...views.obligation!].sort();
+      const reference = [...(views.obligation ?? views.contact!)].sort();
       expect(reference.length).toBeGreaterThan(0);
       if (page.claims >= 0) expect(reference).toHaveLength(page.claims);
       expect(new Set(reference).size).toBe(reference.length);
@@ -214,7 +307,7 @@ describe("each conversation once per page (#1281)", () => {
       expect(all.length).toBeGreaterThan(0);
       const ids = all.map((card) => card.dataset.case!);
       expect(new Set(ids).size, "one card per case in All").toBe(ids.length);
-      for (const view of VIEWS.slice(1)) {
+      for (const view of otherViews(root)) {
         expect(cardsOf(view), view).toHaveLength(0);
         expect(
           panel(root, view).querySelector("[data-case-card]"),
@@ -230,7 +323,7 @@ describe("each conversation once per page (#1281)", () => {
         );
       expect(Math.max(...onPage.values())).toBe(1);
       // A row in another view links to All's card.
-      for (const view of VIEWS.slice(1)) {
+      for (const view of otherViews(root)) {
         const links = [
           ...panel(root, view).querySelectorAll<HTMLAnchorElement>(
             ".vs-row[data-row-case] > a",
@@ -257,24 +350,31 @@ describe("each conversation once per page (#1281)", () => {
     }, 240_000);
 });
 
-describe("By rule lands on the rule (#1281)", () => {
-  it("Outcomes week: a row's case link opens the card and marks that rule", async () => {
+describe("a grouped row lands on the card (#1281, #2421)", () => {
+  it("Outcomes week: a By contact row's case link shows the list again and opens the card", async () => {
     const root = await pages[0]!.root();
-    fillPanels(root);
+    const contact = root.querySelector<HTMLInputElement>(
+      '[data-view-pick] input[value="contact"]',
+    )!;
+    contact.checked = true;
+    contact.dispatchEvent(new Event("change"));
+    expect(panel(root, "all").dataset.listHidden).toBe("");
     const links = [
-      ...panel(root, "obligation").querySelectorAll<HTMLAnchorElement>(
+      ...panel(root, "contact").querySelectorAll<HTMLAnchorElement>(
         ".vs-row[data-row-case] > a",
       ),
     ];
     expect(links.length).toBeGreaterThan(0);
-    for (const link of links)
-      expect(link.getAttribute("href")).toMatch(/^#rule-.+\/.+/u);
     const href = links[0]!.getAttribute("href")!;
+    expect(href).toMatch(/^#case-/u);
     window.location.hash = href;
     window.dispatchEvent(new HashChangeEvent("hashchange"));
     await vi.waitFor(() => {
-      const row = document.getElementById(href.slice(1));
-      expect(row?.hasAttribute("data-rule-marked"), href).toBe(true);
+      expect(panel(root, "all").dataset.listHidden).toBeUndefined();
+      expect(contact.checked).toBe(false);
+      expect(
+        document.getElementById(decodeURIComponent(href.slice(1))),
+      ).not.toBeNull();
     });
     window.location.hash = "";
     root.remove();
@@ -359,7 +459,7 @@ describe("addresses and words in the views", () => {
   it("another view holds no card address, and a verdict reads in the page's words", async () => {
     const root = await pages[1]!.root();
     fillPanels(root);
-    for (const view of VIEWS.slice(1)) {
+    for (const view of otherViews(root)) {
       expect(
         panel(root, view).querySelectorAll(`[id^="cv-${view}-case-"]`),
         view,
@@ -382,7 +482,7 @@ describe("addresses and words in the views", () => {
       ...new Set(
         [
           ...root.querySelectorAll<HTMLInputElement>(
-            "[data-viewset] > .vs-pick input",
+            "[data-viewset] [data-view-pick] input",
           ),
         ].map((i) => i.name),
       ),
@@ -390,12 +490,12 @@ describe("addresses and words in the views", () => {
     expect(names(one)).toEqual(["cv-views"]);
     expect(names(two)).toEqual(["cv-views-2"]);
     const pick = two.querySelector<HTMLInputElement>(
-      '[data-viewset] > .vs-pick input[value="day"]',
+      '[data-viewset] [data-view-pick] input[value="day"]',
     )!;
     pick.click();
     expect(
       one.querySelector<HTMLInputElement>(
-        '[data-viewset] > .vs-pick input[value="all"]',
+        '[data-viewset] [data-view-pick] input[value="all"]',
       )!.checked,
     ).toBe(true);
     one.remove();
@@ -415,10 +515,12 @@ describe("a page that runs no script", () => {
         "[data-viewset] > details[data-view-choice]",
       ),
     ];
-    expect(toggles.map((t) => t.getAttribute("name"))).toEqual(
-      VIEWS.map(() => "cv-views"),
-    );
-    expect(toggles.map((t) => t.open)).toEqual([true, false, false, false]);
+    // The list is the page's own body, drawn plain; the other views are toggles.
+    expect(toggles.map((t) => t.getAttribute("name"))).toEqual([
+      "cv-views",
+      "cv-views",
+    ]);
+    expect(toggles.map((t) => t.open)).toEqual([false, false]);
     expect(root.querySelector("[data-viewset] input")).toBeNull();
     expect(root.querySelector('[data-panel="pending"]')).toBeNull();
     expect(nestingProblems(root)).toEqual([]);

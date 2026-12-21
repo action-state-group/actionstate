@@ -71,6 +71,12 @@ export interface ViewCase {
   readonly id: string;
   readonly name: string;
   readonly card: () => HTMLElement;
+  /**
+   * The case's status as the Conversations filter reads it (`caseFilter`):
+   * the grouping's own conversation or session status. Absent on a page
+   * that has no such status; the case then shows under "All" only.
+   */
+  readonly status?: string;
 }
 
 /** What a grouping hands the views. */
@@ -113,6 +119,33 @@ export interface ViewSource {
    * force), so each view says what that table says of the same claim.
    */
   readonly verdictWord?: (verdict: string) => string | undefined;
+}
+
+/**
+ * The Conversations Status filter's choices after "All" (#2421): the
+ * conversation-level statuses a reader asks for. A conversation that is
+ * unverified counts as one the page could not decide; one where nothing
+ * applied (or only informational rules did) is in "All" only.
+ */
+export const STATUS_FILTERS = ["met", "missed", "undecided"] as const;
+export type StatusFilter = (typeof STATUS_FILTERS)[number];
+
+/** The filter a conversation or session status falls under, or undefined for "All" only. */
+export function caseFilter(
+  status: string | undefined,
+): StatusFilter | undefined {
+  switch (status) {
+    case "resolved":
+    case "met":
+      return "met";
+    case "missed":
+      return "missed";
+    case "undecided":
+    case "unverified":
+      return "undecided";
+    default:
+      return undefined;
+  }
 }
 
 /** The verdicts in the order every view counts them; any other verdict follows, by the module's word for it (`ViewSource.verdictWord`). */
@@ -193,6 +226,10 @@ export function compactRows(
     const own = byCase.get(caseId)!;
     const item = el("li", "vs-row");
     item.dataset.rowCase = caseId;
+    const filter = caseFilter(
+      source.cases.find((c) => c.id === caseId)?.status,
+    );
+    if (filter !== undefined) item.dataset.caseStatus = filter;
     item.dataset.rowClaims = own.map((c) => c.id).join(" ");
     item.dataset.rowVerdicts = [...new Set(own.map((c) => c.verdict))].join(
       " ",
@@ -302,8 +339,12 @@ export function conversationList(
   );
   // The order the Proofs list uses (capsule-viewer#1346): by task and trial
   // number, whatever order the grouping lists them in.
-  for (const c of [...source.cases].sort((x, y) => byCaseNumber(x.id, y.id)))
-    list.append(c.card());
+  for (const c of [...source.cases].sort((x, y) => byCaseNumber(x.id, y.id))) {
+    const card = c.card();
+    const filter = caseFilter(c.status);
+    if (filter !== undefined) card.dataset.caseStatus = filter;
+    list.append(card);
+  }
   return list;
 }
 

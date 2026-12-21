@@ -108,9 +108,12 @@ function renumberRecordGroups(root: Element): void {
 function oneSwitcher(root: Element): Element {
   const copy = root.cloneNode(true) as Element;
   for (const pick of copy.querySelectorAll(
-    ".vs > .vs-pick, .vs-choice > .vs-pick",
+    ".vs-controls, .vs-choice > .vs-pick",
   ))
     pick.remove();
+  // The All pane stays shown whatever view is picked; its list is marked hidden.
+  for (const pane of copy.querySelectorAll("[data-list-hidden]"))
+    pane.removeAttribute("data-list-hidden");
   for (const toggle of copy.querySelectorAll("details[data-view-choice]")) {
     toggle.querySelector(":scope > summary")?.remove();
     toggle.replaceWith(...toggle.childNodes);
@@ -180,10 +183,13 @@ export function openEveryBody(root: Element): void {
       if (tried.has(pane)) throw new Error("a view's pane did not build");
       tried.add(pane);
       const key = pane.dataset.viewPanel ?? pane.dataset.choicePane;
+      // The views' row sits in the Conversations section (#2421); a choice's own row in its group.
+      const row =
+        pane.dataset.viewPanel !== undefined
+          ? root.querySelector("[data-view-pick]")
+          : pane.parentElement!.querySelector(":scope > .vs-pick");
       const input = [
-        ...pane.parentElement!.querySelectorAll<HTMLInputElement>(
-          ":scope > .vs-pick input",
-        ),
+        ...(row?.querySelectorAll<HTMLInputElement>("input") ?? []),
       ].find((i) => i.value === key);
       if (input === undefined) throw new Error(`no pick for the pane ${key}`);
       pick(input);

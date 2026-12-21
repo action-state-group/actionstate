@@ -6259,9 +6259,11 @@ function placeChartsInSlot(
     section.append(part);
   }
   charts.remove();
-  for (const [view, slot] of byView) {
-    const section = sections.get(view);
-    if (section === undefined) continue;
+  // A view the page does not offer (the Outcomes and EU pages have no By
+  // obligation view, #2421) has no slot: its charts go to the All slot, so a
+  // chart is never dropped for lack of a view.
+  for (const [view, section] of sections) {
+    const slot = byView.get(view) ?? byView.get("all")!;
     slot.append(section);
     placed(slot);
   }

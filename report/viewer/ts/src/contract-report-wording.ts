@@ -1113,6 +1113,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "evidence.label.interpretation",
   "evidence.no-evidence.one",
   "evidence.no-evidence.other",
+  // Why a conversation count lists more records than conversations (#2416 E).
+  "evidence.extra.shared",
+  "evidence.extra.own",
   // The views (capsule-viewer#801): what a view says it does not sort by
   // states what the page was given, so none is a pack's to reword.
   "viewset.day.none",

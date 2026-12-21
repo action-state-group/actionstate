@@ -469,3 +469,81 @@ describe("Show evidence, a capsule carried by a record whose disclosure is withh
     );
   });
 });
+
+describe("Show evidence, the extra record of a conversation count (#2416 E, #2424)", () => {
+  const w = DEFAULT_WORDS.lines;
+  const result = {} as never;
+  const rec = (c: string) => ({ digest: c.repeat(64), resolved: true });
+  const claim = (
+    id: string,
+    evidence: { digest: string; resolved: boolean }[],
+  ) => ({ evidence, id }) as unknown as ResultClaim;
+
+  it("says one record is shared when more conversations cite it than own it", () => {
+    // Three conversations, each its own transcript, and one record all three cite: four records.
+    const node = evidenceAction(
+      "k",
+      "n",
+      [
+        claim("t:airline:task-1:trial-0::a.b", [rec("1"), rec("9")]),
+        claim("t:airline:task-2:trial-0::a.b", [rec("2"), rec("9")]),
+        claim("t:airline:task-3:trial-0::a.b", [rec("3"), rec("9")]),
+      ],
+      result,
+      w,
+      undefined,
+      undefined,
+      true,
+    )!;
+    expect(node.querySelectorAll("li[data-cited]")).toHaveLength(4);
+    const why = node.querySelector<HTMLElement>("[data-evidence-extra]")!;
+    expect(why.dataset.evidenceExtra).toBe("shared");
+    expect(why.textContent).toBe(w.t("evidence.extra.shared"));
+  });
+
+  it("says a conversation cites more than one record when no record is shared", () => {
+    const node = evidenceAction(
+      "k",
+      "n",
+      [
+        claim("t:airline:task-1:trial-0::a.b", [rec("1"), rec("2")]),
+        claim("t:airline:task-2:trial-0::a.b", [rec("3")]),
+      ],
+      result,
+      w,
+      undefined,
+      undefined,
+      true,
+    )!;
+    const why = node.querySelector<HTMLElement>("[data-evidence-extra]")!;
+    expect(why.dataset.evidenceExtra).toBe("own");
+    expect(why.textContent).toBe(w.t("evidence.extra.own"));
+  });
+
+  it("says nothing when each conversation has one record, or when the count is not of conversations", () => {
+    const one = [
+      claim("t:airline:task-1:trial-0::a.b", [rec("1")]),
+      claim("t:airline:task-2:trial-0::a.b", [rec("2")]),
+    ];
+    expect(
+      evidenceAction(
+        "k",
+        "n",
+        one,
+        result,
+        w,
+        undefined,
+        undefined,
+        true,
+      )!.querySelector("[data-evidence-extra]"),
+    ).toBeNull();
+    const extra = [
+      claim("t:airline:task-1:trial-0::a.b", [rec("1"), rec("2")]),
+    ];
+    expect(
+      evidenceAction("k", "n", extra, result, w)!.querySelector(
+        "[data-evidence-extra]",
+      ),
+    ).toBeNull();
+  });
+});

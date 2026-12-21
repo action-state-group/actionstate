@@ -156,7 +156,9 @@ describe.skipIf(executablePath === undefined)(
               if (tried.has(pane)) throw new Error("a view's pane did not build");
               tried.add(pane);
               const key = pane.dataset.viewPanel ?? pane.dataset.choicePane;
-              const input = [...pane.parentElement.querySelectorAll(":scope > .vs-pick input")].find((i) => i.value === key);
+              // The views' row sits in the Conversations section (#2421), a choice's own row in its group.
+              const row = pane.dataset.viewPanel !== undefined ? app.querySelector("[data-view-pick]") : pane.parentElement.querySelector(":scope > .vs-pick");
+              const input = [...row.querySelectorAll("input")].find((i) => i.value === key);
               if (input === undefined) throw new Error("no pick for the pane " + key);
               pick(input);
             }
@@ -186,9 +188,11 @@ describe.skipIf(executablePath === undefined)(
         // page with script, <details name> toggles on a static page, by
         // design, over the same panes in the same order.
         for (const pick of holder.querySelectorAll(
-          ".vs > .vs-pick, .vs-choice > .vs-pick",
+          ".vs-controls, .vs-choice > .vs-pick",
         ))
           pick.remove();
+        for (const pane of holder.querySelectorAll("[data-list-hidden]"))
+          pane.removeAttribute("data-list-hidden");
         for (const toggle of holder.querySelectorAll(
           "details[data-view-choice]",
         )) {

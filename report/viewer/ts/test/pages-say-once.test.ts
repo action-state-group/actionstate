@@ -10,6 +10,7 @@ import { resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
+import { VIEWSET_CSS } from "../src/report-front.js";
 import {
   caseAddress,
   caseHref,
@@ -202,18 +203,25 @@ it("Outcomes: what no card shows is said once above the cards, and a rule's word
   ).toBeNull();
 });
 
-it("printing from another view shows All obligations' cards, and afterwards hides them again", async () => {
+it("another view keeps All's pane shown with its list marked hidden, and the print rule shows the list whatever is chosen (#1281, #2421)", async () => {
   const root = await renderAt(fixture("outcome-report-bundle.json"), "");
   const day = root.querySelector<HTMLInputElement>(
-    '[data-viewset] > .vs-pick input[value="obligation"]',
+    '[data-viewset] [data-view-pick] input[value="contact"]',
   )!;
   day.checked = true;
   day.dispatchEvent(new Event("change"));
   const all = root.querySelector<HTMLElement>('[data-view-panel="all"]')!;
-  expect(all.hidden).toBe(true);
-  window.dispatchEvent(new Event("beforeprint"));
+  // The rules are in this pane, so it is never hidden; the list is.
   expect(all.hidden).toBe(false);
+  expect(all.dataset.listHidden).toBe("");
   expect(all.querySelector("[data-view-conversations]")).not.toBeNull();
-  window.dispatchEvent(new Event("afterprint"));
-  expect(all.hidden).toBe(true);
+  // Printing needs no listener: the stylesheet hides the other views and
+  // shows the list again, so a printed page holds each card once from All.
+  const print = /@media print\{[^@]*\}\}/u.exec(VIEWSET_CSS)![0];
+  expect(print).toContain(
+    "[data-list-hidden] [data-view-conversations],[data-list-hidden] [data-spot-gaps]{display:block}",
+  );
+  expect(print).toContain(
+    '.vs-pane[data-view-panel]:not([data-view-panel="all"])',
+  );
 });
