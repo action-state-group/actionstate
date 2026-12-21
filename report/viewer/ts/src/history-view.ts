@@ -3138,7 +3138,7 @@ function buildCardPage(
           : null,
         parts.badges,
         // H8 (#2422): the mascot is small and sits below the figures, away from the performance headline, so it cannot
-        // read as Action State endorsing what the card counts.
+        // read as the operator vouching for what the card counts.
         parts.mood !== ""
           ? el(
               "div",
