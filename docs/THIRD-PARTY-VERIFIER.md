@@ -90,8 +90,8 @@ cd evidencebook
 ```
 
 Every remaining command runs from this `evidencebook` directory. The first
-`go run` downloads evidencebook's Go dependencies and compiles. That takes a
-minute or two. Later runs start within a few seconds.
+`go build` downloads evidencebook's Go dependencies and compiles. That takes a
+minute or two. Later builds start within a few seconds.
 
 ## 3. The test responder
 
@@ -100,7 +100,8 @@ reads one request from a file or from stdin, with its media type, and writes the
 signed reply that evidencebook's `Respond` returns for it.
 
 ```bash
-go run ./test/interop/answer -info
+go -C test/interop build -o "$PWD/answer" ./answer
+./answer -info
 ```
 
 `-info` prints what you need to pin and to ask for:
@@ -177,7 +178,7 @@ REC=19477cb8d49e03ee5cbca2d40d3dde694dcfe78fbf6d7f586ed76e185fe1961a
 
 ```bash
 printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-1","profile":"evidence-interop/0","subject":{"record":"'$REC'"}}' > run/positive.req.json
-go run ./test/interop/answer -media-type application/json -requester alice -in run/positive.req.json -out run/positive.reply.json
+./answer -media-type application/json -requester alice -in run/positive.req.json -out run/positive.reply.json
 ```
 
 **Invariance.** The same question, as `alice` again with another nonce, in
@@ -186,7 +187,7 @@ deterministic CBOR. Your encoder's output must be these 211 bytes, with SHA-256
 
 ```bash
 printf '%b' '\xa4\x65nonce\x65again\x67profile\x72evidence-interop/0\x67subject\xa1\x66record\x78\x40'$REC'\x68coverage\xa1\x6cexpected_pin\x78\x40'$PIN > run/invariance.req.cbor
-go run ./test/interop/answer -media-type application/cbor -requester alice -in run/invariance.req.cbor -out run/invariance.reply.cbor
+./answer -media-type application/cbor -requester alice -in run/invariance.req.cbor -out run/invariance.reply.cbor
 ```
 
 Under `counterparties` a record is answered to its one counterparty, so this
@@ -196,7 +197,7 @@ together with the positive pair (`run/positive.*`).
 **Declined.** The positive request, sent to a responder that declines it:
 
 ```bash
-go run ./test/interop/answer -media-type application/json -requester alice -decline -in run/positive.req.json -out run/declined.reply.json
+./answer -media-type application/json -requester alice -decline -in run/positive.req.json -out run/declined.reply.json
 ```
 
 **Missing evidence: no such subject.** A record digest this book does not
@@ -204,7 +205,7 @@ hold (the SHA-256 of the empty string):
 
 ```bash
 printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-2","profile":"evidence-interop/0","subject":{"record":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}' > run/missing.req.json
-go run ./test/interop/answer -media-type application/json -requester alice -in run/missing.req.json -out run/missing.reply.json
+./answer -media-type application/json -requester alice -in run/missing.req.json -out run/missing.reply.json
 ```
 
 **Unsupported version.** A profile identifier this responder does not
@@ -212,7 +213,7 @@ implement:
 
 ```bash
 printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-3","profile":"evidence-interop/9","subject":{"record":"'$REC'"}}' > run/unsupported.req.json
-go run ./test/interop/answer -media-type application/json -requester alice -in run/unsupported.req.json -out run/unsupported.reply.json
+./answer -media-type application/json -requester alice -in run/unsupported.req.json -out run/unsupported.reply.json
 ```
 
 **Missing evidence: recorded absence.** An absence is the requester's own
@@ -345,8 +346,10 @@ eighth, and registers the Basic level definition for one recipient. Then it
 asks for each deal as the requester each exchange names. Its clock is fixed and
 its keys are test keys, so every run on every machine gives the same bytes.
 
-Its `main.go` is the corpus's `producer/main.go`, byte for byte; it also has a
-`-correlated` flag that adds a second run, which is not the corpus's. Without the flag
+Its `main.go` makes the same calls as the corpus's `producer/main.go`. That
+file is frozen as published, so it still imports evidencebook's retired root
+module, whose store now lives in `github.com/action-state-group/capsule-evidence/go/store`;
+the output is what is held byte for byte. It also has a `-correlated` flag that adds a second run, which is not the corpus's. Without the flag
 the output is the corpus run, byte for byte.
 
 In the `evidencebook` clone of §2:
@@ -354,8 +357,8 @@ In the `evidencebook` clone of §2:
 ```bash
 cd ~/eb-verifier-test/evidencebook
 PH=testdata/personal-history-basic-v0
-cmp "$PH/producer/main.go" test/interop/personal-history/main.go
-go run ./test/interop/personal-history > run/responder-run.json
+go -C test/interop build -o "$PWD/personal-history" ./personal-history
+./personal-history > run/responder-run.json
 cmp "$PH/responder-run.json" run/responder-run.json
 (sha256sum run/responder-run.json 2>/dev/null || shasum -a 256 run/responder-run.json) | cut -d' ' -f1
 ```

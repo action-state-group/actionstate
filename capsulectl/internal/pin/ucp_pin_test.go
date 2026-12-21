@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-package ucp
+package pin
 
 import (
 	"os"
@@ -22,27 +22,26 @@ var pinLine = regexp.MustCompile(`(?m)^\s*github\.com/action-state-group/capsule
 var pseudo = regexp.MustCompile(`^v0\.\d+\.\d+-(?:0\.)?(\d{14})-[0-9a-f]{12}$`)
 var release = regexp.MustCompile(`^v0\.(\d+)\.(\d+)$`)
 
-// TestPinnedAdapterReadsNeutralNames fails if either module's capsule-evidence
+// TestPinnedAdapterReadsNeutralNames fails if the module's capsule-evidence
 // pin moves behind the neutral-name reader. The reader's own tests run over
-// agent-action-capsule's vectors upstream; this keeps both pins from going
+// agent-action-capsule's vectors upstream; this keeps the pin from going
 // behind them. A pseudo-version must be at or after the reader's commit time;
 // a release must be later than v0.8.1, the newest tag when the reader landed.
 func TestPinnedAdapterReadsNeutralNames(t *testing.T) {
-	for _, mod := range []string{"../../go.mod", "../../capsulectl/go.mod"} {
-		b, err := os.ReadFile(mod)
-		require.NoError(t, err)
-		m := pinLine.FindSubmatch(b)
-		require.NotNilf(t, m, "%s has no capsule-evidence/go pin", mod)
-		v := string(m[1])
-		if p := pseudo.FindStringSubmatch(v); p != nil {
-			ts, _ := strconv.ParseInt(p[1], 10, 64)
-			require.GreaterOrEqualf(t, ts, int64(neutralReaderTime), "%s pins %s, before the neutral-name reader", mod, v)
-			continue
-		}
-		r := release.FindStringSubmatch(v)
-		require.NotNilf(t, r, "%s pins %s, neither a release nor a pseudo-version", mod, v)
-		minor, _ := strconv.Atoi(r[1])
-		patch, _ := strconv.Atoi(r[2])
-		require.Truef(t, minor > 8 || (minor == 8 && patch > 1), "%s pins %s, a release before the neutral-name reader", mod, v)
+	const mod = "../../go.mod"
+	b, err := os.ReadFile(mod)
+	require.NoError(t, err)
+	m := pinLine.FindSubmatch(b)
+	require.NotNilf(t, m, "%s has no capsule-evidence/go pin", mod)
+	v := string(m[1])
+	if p := pseudo.FindStringSubmatch(v); p != nil {
+		ts, _ := strconv.ParseInt(p[1], 10, 64)
+		require.GreaterOrEqualf(t, ts, int64(neutralReaderTime), "%s pins %s, before the neutral-name reader", mod, v)
+		return
 	}
+	r := release.FindStringSubmatch(v)
+	require.NotNilf(t, r, "%s pins %s, neither a release nor a pseudo-version", mod, v)
+	minor, _ := strconv.Atoi(r[1])
+	patch, _ := strconv.Atoi(r[2])
+	require.Truef(t, minor > 8 || (minor == 8 && patch > 1), "%s pins %s, a release before the neutral-name reader", mod, v)
 }

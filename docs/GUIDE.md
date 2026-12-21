@@ -5,7 +5,7 @@ six paths, in the order a developer meets them.
 Each path names the functions it uses and the runnable Go `Example` that shows
 it. The API reference is the package documentation on pkg.go.dev:
 
-- [`github.com/action-state-group/evidencebook`](https://pkg.go.dev/github.com/action-state-group/evidencebook)
+- [`github.com/action-state-group/capsule-evidence/go/store`](https://pkg.go.dev/github.com/action-state-group/capsule-evidence/go/store), the store core (the former root package of this repository, capsule-evidence#537)
 - [`github.com/action-state-group/evidencebook/report/go`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go)
 - [`github.com/action-state-group/evidencebook/deal/go/agentact`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal/go/agentact), the `deal/go` module's package that records your agent's acts and evaluates a capsule-engine rules pack over them; the examples that run capsule-engine live there, so the root package imports no engine
 
@@ -16,7 +16,8 @@ from the first release after v0.26.0. To run them from a
 checkout:
 
 ```bash
-go test -run 'Example_joinTheLoop|ExampleBook_SealResult|ExampleBook_Respond' -v .
+# in a capsule-evidence checkout:
+go -C go test -run 'Example_joinTheLoop|ExampleBook_SealResult|ExampleBook_Respond' -v ./store
 go -C deal/go test -run 'ExampleEvaluatePack|Example_staple|Example_admitAPeer' -v ./agentact ./agentactexample
 ```
 
@@ -36,10 +37,10 @@ the same files.
 Requires Go 1.27 or newer. In an existing Go module, or a new one (`go mod init example.com/demo`):
 
 ```bash
-go get github.com/action-state-group/evidencebook@latest
+go get github.com/action-state-group/capsule-evidence/go/store@latest
 ```
 
-The report builder is its own module, so the root module does not depend on
+The report builder is its own module, so the store module does not depend on
 capsule-cli or the viewer. Add it only for path 2:
 
 ```bash
@@ -53,7 +54,7 @@ deal. This section only points to them; each is described where it lives.
 
 `agentact.RecordAct` and `agentact.EvaluatePack` are on `main` and ship in the first release
 after v0.26.0; the v0.26.0 module does not have them. Until that release,
-`go get github.com/action-state-group/evidencebook@main` gets them.
+`go get github.com/action-state-group/evidencebook/deal/go@main` gets them.
 
 | Call | What it does | Where |
 |---|---|---|
@@ -113,8 +114,8 @@ it, or the page built from it, only with someone who may see all of them.
 | verify | `Book.RecordResponse` checks the reply under the responder's pinned keys (`ResponderKeys`) and records the outcome: an artifact, a signed refusal, or a reply that failed verification. `Book.RecordAbsence` records that no reply came in the window |
 | doctor --probe | `Book.Doctor` lists what your node would emit: what is self-attested, unwitnessed, `NOT_CHECKED` or unsupported. With `DoctorOptions.Probe` it asks your own responder as a stranger and compares the answers with the advertised policy; a book that serves `standard_history/1` also reports the card a signed requester receives (`probe_standard_history`, the card in `card`), built in-process. It seals nothing |
 
-Example: [`Example (JoinTheLoop)`](https://pkg.go.dev/github.com/action-state-group/evidencebook#example-package-JoinTheLoop)
-(`example_guide_test.go`). Bob asks Alice for the request draft's vector
+Example: [`Example (JoinTheLoop)`](https://pkg.go.dev/github.com/action-state-group/capsule-evidence/go/store#example-package-JoinTheLoop)
+(`go/store/example_guide_test.go` in capsule-evidence). Bob asks Alice for the request draft's vector
 `pos-derivation-history-card`, verifies her answer, and Alice runs the doctor
 with a probe.
 
@@ -158,8 +159,8 @@ What this module does is seal the Result an evaluator produced:
 `evidence_result` record about the contract it reports, and makes sure a
 checkpoint covers it, so a bundle can be built on it at once.
 
-Example: [`Book.SealResult`](https://pkg.go.dev/github.com/action-state-group/evidencebook#example-Book.SealResult)
-(`example_guide_test.go`). It seals the expected Result of the Deal Reconcile
+Example: [`Book.SealResult`](https://pkg.go.dev/github.com/action-state-group/capsule-evidence/go/store#example-Book.SealResult)
+(`go/store/example_guide_test.go` in capsule-evidence). It seals the expected Result of the Deal Reconcile
 Contract's vector `pair-matched`.
 
 ## Path 2: build a Report
@@ -222,8 +223,8 @@ capsulectl book report check-wording --wording pack.json \
 | a History for one recipient | `Book.RegisterDerivation` registers a derivation definition; its identifier binds the document alone, and only its recipient is answered |
 | carriage | `Book.A2A` and `Book.MCP` carry the same Artifact, byte for byte |
 
-Example: [`Book.Respond`](https://pkg.go.dev/github.com/action-state-group/evidencebook#example-Book.Respond)
-(`example_guide_test.go`). It answers every malformed case of the request
+Example: [`Book.Respond`](https://pkg.go.dev/github.com/action-state-group/capsule-evidence/go/store#example-Book.Respond)
+(`go/store/example_guide_test.go` in capsule-evidence). It answers every malformed case of the request
 draft's corpus with the reason the vector states, then registers the
 derivation vectors' definition `for-alice` and serves it to its recipient
 only.
@@ -430,7 +431,7 @@ record-set material (agent-action-capsule#668) the proofs use the existing
 `cll-checkpoint` and `cll-inclusion-proof` kinds, and a verifier that does not
 read them reports `anchor_inclusion` NOT_CHECKED.
 
-Tests: `TestTermsPackReportEndToEnd` (root package) answers, records, reports and
+Tests: `TestTermsPackReportEndToEnd` (capsule-evidence's `go/store`) answers, records, reports and
 verifies a five-row pack; the report module's
 `TestDerivedReportBundleRendersAsTheReportPage` renders the same bundle, which the root test holds to what the producer builds,
 (`report/go/testdata/derived-report/bundle.json`) with no unsupported claim.

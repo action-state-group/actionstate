@@ -68,7 +68,8 @@ echo "evidencebook $(git rev-parse HEAD)"
 [ -e run ] && mv run "run.$(date +%Y%m%dT%H%M%S)"
 
 step "§3 the test responder"
-info=$(go run ./test/interop/answer -info)
+go -C test/interop build -o "$EB/answer" ./answer
+info=$(./answer -info)
 for v in e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117 \
   c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af \
   9e0276b16c7b286c95fd5c91d2b149122c025110ba0099b82d97133b835a9bf5 \
@@ -88,17 +89,17 @@ mkdir -p run
 PIN=a81e7c98a40568ccd47789bc63fa16e96d8d4594c1bd32412bd338a8c375944b
 REC=19477cb8d49e03ee5cbca2d40d3dde694dcfe78fbf6d7f586ed76e185fe1961a
 printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-1","profile":"evidence-interop/0","subject":{"record":"'$REC'"}}' > run/positive.req.json
-go run ./test/interop/answer -media-type application/json -requester alice -in run/positive.req.json -out run/positive.reply.json
+./answer -media-type application/json -requester alice -in run/positive.req.json -out run/positive.reply.json
 printf '%b' '\xa4\x65nonce\x65again\x67profile\x72evidence-interop/0\x67subject\xa1\x66record\x78\x40'$REC'\x68coverage\xa1\x6cexpected_pin\x78\x40'$PIN > run/invariance.req.cbor
 n=$(wc -c < run/invariance.req.cbor | tr -d ' ')
 [ "$n" = 211 ] || fail "the CBOR request is $n bytes, the page says 211"
 want_sha run/invariance.req.cbor 3d7532a0791bae2ab513929533e410777ee43fef29f64b180f4732f88d9b83f9
-go run ./test/interop/answer -media-type application/cbor -requester alice -in run/invariance.req.cbor -out run/invariance.reply.cbor
-go run ./test/interop/answer -media-type application/json -requester alice -decline -in run/positive.req.json -out run/declined.reply.json
+./answer -media-type application/cbor -requester alice -in run/invariance.req.cbor -out run/invariance.reply.cbor
+./answer -media-type application/json -requester alice -decline -in run/positive.req.json -out run/declined.reply.json
 printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-2","profile":"evidence-interop/0","subject":{"record":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}' > run/missing.req.json
-go run ./test/interop/answer -media-type application/json -requester alice -in run/missing.req.json -out run/missing.reply.json
+./answer -media-type application/json -requester alice -in run/missing.req.json -out run/missing.reply.json
 printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-3","profile":"evidence-interop/9","subject":{"record":"'$REC'"}}' > run/unsupported.req.json
-go run ./test/interop/answer -media-type application/json -requester alice -in run/unsupported.req.json -out run/unsupported.reply.json
+./answer -media-type application/json -requester alice -in run/unsupported.req.json -out run/unsupported.reply.json
 printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-4","profile":"evidence-interop/0","subject":{"record":"'$REC'"}}' > run/absence.req.json
 D=$(sha256 run/absence.req.json)
 printf '%s' '{"outcome":"recorded_absence","recorded_at":"2026-10-12T00:01:10Z","request_digest":"'$D'","window":{"closed":"2026-10-12T00:01:10Z","opened":"2026-10-12T00:00:10Z"}}' > run/absence.record.json
@@ -124,9 +125,8 @@ want_sha "$PH/vectors.json" abc36decf0ceed546d5edceeea9404b6653991983cba85b3898b
 
 step "§6.2 reproduce the responder run"
 cd "$EB"
-cmp "$PH/producer/main.go" test/interop/personal-history/main.go ||
-  fail "main.go differs from the corpus producer"
-go run ./test/interop/personal-history > run/responder-run.json
+go -C test/interop build -o "$EB/personal-history" ./personal-history
+./personal-history > run/responder-run.json
 cmp "$PH/responder-run.json" run/responder-run.json || fail "the responder run differs from the corpus"
 want_sha run/responder-run.json c65753e375e77eeaa477590500c03f2f21ac38fa60a55dbdde6be3b81fc975e7
 

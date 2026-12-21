@@ -1,13 +1,11 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Releasing
 
-This repository releases five packages: the Go module at the repository
-root, the Rust crate in `rust/evidencebook/`, the Python package `capsule-evidencebook` in `python/`, the report builder, the nested
+This repository releases four packages (it has no root Go module since evidencebook#1294; the store core is capsule-evidence's): the Rust crate in `rust/evidencebook/`, the Python package `capsule-evidencebook` in `python/`, the report builder, the nested
 Go module `report/go/`, and the launchers capsulectl-book and capsulectl-deal, which `capsulectl/` releases from its nested Go module and the modules `report/go/` and `deal/go/` (evidencebook#1293). They are versioned and tagged independently.
 
 | Package | Manifest | Changelog | Tag | Released by |
 |---|---|---|---|---|
-| Go module `github.com/action-state-group/evidencebook` | `CHANGELOG.md` heading | `CHANGELOG.md` | `v<version>` | an admin pushing the tag |
 | Python package `capsule-evidencebook` (import `evidencebook`) | `python/pyproject.toml` | `python/CHANGELOG.md` | `python/v<version>` | `publish-python.yml`, environment `pypi` (tag rule `python/v*`) |
 | crate `evidencebook` | `rust/evidencebook/Cargo.toml` and `rust/Cargo.lock` | `rust/evidencebook/CHANGELOG.md` | `crates/evidencebook-v<version>` | `publish-rust.yml`, environment `crates-io` (tag rule `crates/*-v*`) |
 | Go module `github.com/action-state-group/evidencebook/report/go` | the tag | `CHANGELOG.md` | `report/go/v<version>`, not cut until evidencebook#1294 settles the module paths | a maintainer pushing the tag; Go needs nothing else |
@@ -89,22 +87,7 @@ PyPI holds a version forever: a bad release is fixed by a new version. Re-runnin
 
 ## Go
 
-The module is `github.com/action-state-group/evidencebook`, at the repository
-root, so its tags are bare `v<version>` (not `go/v<version>`). Go has no
-manifest version and no publisher workflow; a Go release is the pushed tag
-itself.
-
-1. Merge a `chore(release): v<version>` pull request that moves the
-   CHANGELOG's Unreleased entries under `## v<version> (<date>)`. In that
-   branch, first run `python3 .github/changelog_fragments.py fold`: it appends
-   every pending `changelog.d/` fragment to its changelog's Unreleased section
-   and deletes the fragments.
-2. An admin pushes `v<version>` on that merge commit. Only an admin pushes
-   `v*` tags, and no workflow creates them.
-
-The version is fetchable through the Go module proxy as soon as the tag
-exists, so a bad release can only be withdrawn with a `retract` directive in a
-later version. CI on `main` covers the module's tests.
+The repository root has no Go module (evidencebook#1294), so nothing here cuts a bare `v<version>` tag. The store core is released by capsule-evidence (`github.com/action-state-group/capsule-evidence/go`); `test/interop` is unpublished; the nested modules are released as their rows above say. The deprecating final release of the old root module is tracked in `docs/design/module-paths.md`.
 
 ## Safeguards
 

@@ -148,7 +148,7 @@ witness's receipt for the checkpoint, submit the checkpoint statement (`loop_boo
 receipt file and the witness directory.
 
 `loop_seal` seals the model call as a `runtime_claimed` effect record of the node book and writes the Capsule
-(with its `signature` and `key_id`) to a file; `go run ./test/interop/goose-capsule FILE` checks it.
+(with its `signature` and `key_id`) to a file; `go -C test/interop run ./goose-capsule FILE` (run from the repository root, FILE an absolute path) checks it.
 `runtime_claimed` is the node's own claim that the call happened, not the provider attesting it. The prompt is stored in
 your node book as the record's payload, so don't seal a prompt you would not disclose with the book; the completion is
 kept by digest only.

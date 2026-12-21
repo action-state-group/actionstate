@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-package evidencebook
+package report
 
 import (
 	"io/fs"
@@ -22,12 +22,12 @@ func TestStoreFixturesAreThePinnedModules(t *testing.T) {
 	require.NoError(t, err)
 	for _, set := range []string{"derived-report", "settlement-receipts"} {
 		theirs := filepath.Join(strings.TrimSpace(string(dir)), "store", "testdata", set)
-		assert.Equal(t, files(t, theirs), files(t, filepath.Join("report", "go", "testdata", set)), "report/go/testdata/%s", set)
+		assert.Equal(t, storeFixtureFiles(t, theirs), storeFixtureFiles(t, filepath.Join("testdata", set)), "report/go/testdata/%s", set)
 	}
 }
 
-// files is every file under dir, by its path in it.
-func files(t *testing.T, dir string) map[string]string {
+// storeFixtureFiles is every file under dir, by its path in it.
+func storeFixtureFiles(t *testing.T, dir string) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	require.NoError(t, filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {

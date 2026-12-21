@@ -213,7 +213,7 @@ refuses `replace`).
 
 | Item | Owner | Issue |
 |---|---|---|
-| Root removal and the moves of `agentact`, `rowstatus`, `standardhistory`, `adapter`, `cmd/evidencebook` (first, before any new tag) | the lane that takes capsule-evidence#537 | capsule-evidence#537 |
+| Root removal and the moves of `agentact`, `rowstatus`, `standardhistory`, `adapter`, `cmd/evidencebook` (first, before any new tag) | the lane that takes capsule-evidence#537 | capsule-evidence#537 (done: the root module is removed; the interop programs are the unpublished module `test/interop` and `cmd/evidencebook` is capsule-evidence's `capsule-adapt`) |
 | CI wiring of the `capsulectl/` to `plugin/go` move (`race-packages.sh`, `ci-scripts_test.sh`, `release.yml`, `skills-check.sh`; lands in the same PR as the folder move) | lane eb-1294-module-paths | #2216 |
 | Release-set files and `scripts/release_set_drift.py` (pin old paths by `go_module`; the drift check fails on the renamed tree; the fix lands in the PR that renames) | release lane | #1628 |
 | Tests that build a sibling module from inside a test (`report/go/internal/book/helpers_test.go:166`), run after the repository rename and before the first tag | lane eb-1294-module-paths | #2217 |

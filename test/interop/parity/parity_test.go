@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
-package evidencebook
+// The checks that hold this repository's schemas/ and testdata/disclosure-pack copies to the store
+// (capsule-evidence/go/store); they were the root package's parity_test.go (evidencebook#1294).
+package parity_test
 
 import (
 	"encoding/json"
@@ -9,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	. "github.com/action-state-group/capsule-evidence/go/store"
 	store "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -48,7 +51,7 @@ func sorted(values []string) []string {
 // set is compared case-folded; the wire casing itself is pinned by the
 // schema enum and the Go constants, which must match exactly.
 func TestEpistemicTypeThreeWayParity(t *testing.T) {
-	vendored := readJSON[struct{ Values []string }](t, "schemas/vendor/epistemic-types.json").Values
+	vendored := readJSON[struct{ Values []string }](t, "../../../schemas/vendor/epistemic-types.json").Values
 	var folded []string
 	for _, v := range vendored {
 		folded = append(folded, strings.ToLower(v))
@@ -57,7 +60,7 @@ func TestEpistemicTypeThreeWayParity(t *testing.T) {
 	for _, v := range EpistemicTypes() {
 		implementation = append(implementation, string(v))
 	}
-	schema := readJSON[headerSchema](t, "schemas/record-header.schema.json")
+	schema := readJSON[headerSchema](t, "../../../schemas/record-header.schema.json")
 	if !slices.Equal(sorted(folded), sorted(implementation)) {
 		t.Fatalf("Go EpistemicTypes %v drifted from vendored set %v", implementation, folded)
 	}
@@ -75,7 +78,7 @@ func TestEpistemicTypeThreeWayParity(t *testing.T) {
 }
 
 func TestLinkAndRetentionVocabularyParity(t *testing.T) {
-	schema := readJSON[headerSchema](t, "schemas/record-header.schema.json")
+	schema := readJSON[headerSchema](t, "../../../schemas/record-header.schema.json")
 	for _, v := range []LinkType{Amends, Disputes, Resolves} {
 		if !slices.Contains(LinkTypes(), v) {
 			t.Fatalf("LinkTypes() lacks %s", v)
@@ -103,7 +106,7 @@ func TestLinkAndRetentionVocabularyParity(t *testing.T) {
 // pack profile section 7, evidencebook#1558). One that says it answers lists
 // standard_history/5.
 func TestAJoinedBooksPolicyListsNoStandardHistory(t *testing.T) {
-	raw, err := os.ReadFile("testdata/disclosure-pack/shapes.json")
+	raw, err := os.ReadFile("../../../testdata/disclosure-pack/shapes.json")
 	require.NoError(t, err)
 	var shapes []struct {
 		Name   string          `json:"name"`
@@ -140,7 +143,7 @@ func TestAJoinedBooksPolicyListsNoStandardHistory(t *testing.T) {
 // `reads`, and the earlier member is the same, so its digest is too
 // (evidencebook#1907).
 func TestServiceHistoryShapesAreReadPerServedRevision(t *testing.T) {
-	raw, err := os.ReadFile("testdata/disclosure-pack/shapes.json")
+	raw, err := os.ReadFile("../../../testdata/disclosure-pack/shapes.json")
 	require.NoError(t, err)
 	var shapes []struct {
 		Name         string          `json:"name"`
@@ -176,7 +179,7 @@ func TestServiceHistoryShapesAreReadPerServedRevision(t *testing.T) {
 	require.Contains(t, byName, oneKey)
 	require.Contains(t, byName, threeKey)
 	// Each shape names its own revision's definitions, in order, by the files check-cases.json resolves them to.
-	rawCases, err := os.ReadFile("testdata/disclosure-pack/check-cases.json")
+	rawCases, err := os.ReadFile("../../../testdata/disclosure-pack/check-cases.json")
 	require.NoError(t, err)
 	var cases struct {
 		Known []struct {

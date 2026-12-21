@@ -5,7 +5,7 @@
 // claims pass, the checkpoint is authenticated, and every record's capsule
 // verifies.
 //
-//	go run ./test/interop/verify <bundle.json> [<checkpoint key hex> <witnesses.json>]
+//	go -C test/interop run ./verify <bundle.json> [<checkpoint key hex> <witnesses.json>]
 //
 // With a checkpoint key and a witness directory it checks the bundle as a
 // holder's answer (VerifyBundleAnswer): anchored to that key, and a receipt
