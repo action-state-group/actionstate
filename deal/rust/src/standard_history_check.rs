@@ -766,7 +766,11 @@ pub fn check_as(
 /// SH §6: a standard card has no `FAIL`, and its form, counts and denominators
 /// `PASS`.
 pub fn is_standard(properties: &[(&str, &str)]) -> bool {
-    let core = ["card_form", "counts_integral", "denominator"];
-    properties.iter().all(|(_, s)| *s != FAIL)
-        && core.iter().all(|k| properties.contains(&(*k, PASS)))
+    let status = |name: &str| properties.iter().find(|(k, _)| *k == name).map(|(_, s)| *s);
+    PROPERTIES
+        .iter()
+        .all(|k| matches!(status(k), Some(PASS | NOT_CHECKED)))
+        && ["card_form", "counts_integral", "denominator"]
+            .iter()
+            .all(|k| status(k) == Some(PASS))
 }

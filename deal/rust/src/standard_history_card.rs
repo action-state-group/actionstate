@@ -391,14 +391,18 @@ pub(crate) fn decade(amount: &Value) -> Result<Option<i64>, StandardHistoryError
             amount.get("value")
         ));
     };
-    let scale = amount.get("assetScale").and_then(Value::as_u64);
-    let Some(scale) = scale.filter(|s| *s <= 255) else {
+    // A JSON integer literal, `-0` included (it is 0, as Go and Python read it).
+    let scale = match amount.get("assetScale") {
+        Some(Value::Number(n)) => n.to_string().parse::<i64>().ok(),
+        _ => None,
+    };
+    let Some(scale) = scale.filter(|s| (0..=255).contains(s)) else {
         return bad(format!(
             "amount assetScale out of range: {:?}",
             amount.get("assetScale")
         ));
     };
-    Ok((value != "0").then(|| value.len() as i64 - scale as i64 - 1))
+    Ok((value != "0").then(|| value.len() as i64 - scale - 1))
 }
 
 /// SR "Amounts" assetCode: an ISO 4217 alphabetic code (BTC included), or a
@@ -887,10 +891,9 @@ pub(crate) fn counts(
         if kinded && deal["role"] == "bought" {
             // SH §15.3: a return counts by its own time, so a deal agreed
             // before the window is read for its returns too.
-            let rs = deal["returns"].as_array().into_iter().flatten();
             count_returns(
                 &mut returns,
-                &rs.cloned().collect::<Vec<_>>(),
+                deal["returns"].as_array().map_or(&[], Vec::as_slice),
                 window,
                 anchor,
             )?;

@@ -8,7 +8,7 @@
 //! `test_standard_history_v0_vectors.py` run the same cases.
 
 use evidencebook_deal::standard_history_card::{
-    derive_card_as, finality, is_derivation, AsOf, Challenge, Policy, Window, DERIVATIONS,
+    derive_card_as, finality, is_derivation, outcome, AsOf, Challenge, Policy, Window, DERIVATIONS,
     DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7,
 };
 use evidencebook_deal::standard_history_check::{check_as, is_standard, PROPERTIES};
@@ -295,87 +295,298 @@ fn a_malformed_v4_or_v5_deal_entry_is_an_error() {
 
 #[test]
 fn a_malformed_v6_entry_is_an_error() {
-    let id = cases("vectors-6.json")[0]["id"]
+    let c0 = case("vectors-6.json", "counts-by-kind");
+    let first = c0["inputs"]["deals"][0]["deal"]
         .as_str()
         .unwrap()
         .to_string();
-    let first = case("vectors-6.json", &id);
-    let reference = first["inputs"]["deals"][0]["deal"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let edits: Vec<(&str, Edit)> = vec![
-        (
-            "row status a list",
-            Box::new(|d| d["rows"][0]["status"] = json!([])),
-        ),
-        (
-            "row status an object",
-            Box::new(|d| d["rows"][0]["status"] = json!({})),
-        ),
-        (
-            "row kind unknown",
-            Box::new(|d| d["rows"][0]["kind"] = json!("other_kind")),
-        ),
+    let edits: Vec<(&str, &str, Edit)> = vec![
         (
             "row without kind",
+            &first,
             Box::new(|d| {
                 d["rows"][0].as_object_mut().unwrap().remove("kind");
             }),
         ),
         (
-            "returns not an array",
-            Box::new(|d| d["returns"] = json!("none")),
+            "row kind unknown",
+            &first,
+            Box::new(|d| d["rows"][0]["kind"] = json!("shipping")),
         ),
         (
-            "returns missing",
+            "row without stated_by",
+            &first,
+            Box::new(|d| {
+                d["rows"][0].as_object_mut().unwrap().remove("stated_by");
+            }),
+        ),
+        (
+            "agreed stated by one",
+            &first,
+            Box::new(|d| d["rows"][0]["stated_by"] = json!("holder")),
+        ),
+        (
+            "no_statement by holder",
+            "deal-316",
+            Box::new(|d| d["rows"][0]["stated_by"] = json!("holder")),
+        ),
+        (
+            "waiting stated by both",
+            "deal-601",
+            Box::new(|d| d["rows"][1]["stated_by"] = json!("both")),
+        ),
+        (
+            "dispute without row_kind",
+            "deal-602",
+            Box::new(|d| {
+                d["disputes"][0].as_object_mut().unwrap().remove("row_kind");
+            }),
+        ),
+        (
+            "no returns",
+            &first,
             Box::new(|d| {
                 d.as_object_mut().unwrap().remove("returns");
             }),
         ),
         (
-            "a return with a bad side",
+            "return one side differs",
+            "deal-603",
+            Box::new(|d| d["returns"][1]["condition"] = json!("differs")),
+        ),
+        (
+            "return recorded_by unknown",
+            "deal-603",
+            Box::new(|d| d["returns"][1]["recorded_by"] = json!("witness")),
+        ),
+        (
+            "return at not a time",
+            "deal-603",
+            Box::new(|d| d["returns"][1]["at"] = json!("2026-10-11")),
+        ),
+        (
+            "return without at",
+            "deal-603",
             Box::new(|d| {
-                d["returns"] = json!([{"at": null, "recorded_by": "nobody", "condition": "used"}])
+                d["returns"][1].as_object_mut().unwrap().remove("at");
             }),
         ),
         (
-            "a one-sided return that differs",
-            Box::new(|d| {
-                d["returns"] = json!([{"at": null, "recorded_by": "buyer", "condition": "differs"}])
-            }),
+            "row status a list",
+            &first,
+            Box::new(|d| d["rows"][0]["status"] = json!([])),
         ),
         (
-            "a return with an extra member",
-            Box::new(|d| {
-                d["returns"] =
-                    json!([{"at": null, "recorded_by": "buyer", "condition": "used", "x": 1}])
-            }),
+            "row status an object",
+            &first,
+            Box::new(|d| d["rows"][0]["status"] = json!({})),
         ),
         (
-            "a return time that is not one",
-            Box::new(|d| {
-                d["returns"] = json!([{"at": "soon", "recorded_by": "buyer", "condition": "used"}])
-            }),
-        ),
-        (
-            "a dispute without row_kind",
-            Box::new(|d| {
-                if let Some(x) = d["disputes"].as_array_mut().and_then(|a| a.first_mut()) {
-                    x.as_object_mut().unwrap().remove("row_kind");
-                }
-            }),
+            "return with an extra member",
+            "deal-603",
+            Box::new(|d| d["returns"][1]["x"] = json!(1)),
         ),
     ];
-    for (name, edit) in edits {
-        let mut c = first.clone();
-        edit(deal(&mut c["inputs"]["deals"], &reference));
-        // An edit that touches nothing the first deal has (no dispute) is no test.
-        if name == "a dispute without row_kind" && c == first {
-            continue;
-        }
+    for (name, reference, edit) in edits {
+        let mut c = c0.clone();
+        edit(deal(&mut c["inputs"]["deals"], reference));
+        assert_ne!(c, c0, "{name}: the edit changed nothing");
         assert_refused(&c, name);
     }
+}
+
+fn row(owed_by: &str, status: &str, value: Option<&str>, remedy: Option<&str>) -> Value {
+    let mut r = json!({"owed_by": owed_by, "status": status});
+    if let Some(v) = value {
+        r["value"] = json!(v);
+    }
+    if let Some(v) = remedy {
+        r["remedy"] = json!(v);
+    }
+    r
+}
+
+#[test]
+fn the_v3_outcome_rules_hold() {
+    // SH §11.3: only rows the holder owed make a deal did_not_hold, a ruling
+    // the holder did not honour comes first, and a row not reached or not
+    // final makes it undecided unless did_not_hold applies.
+    let cases: Vec<(Vec<Value>, &str)> = vec![
+        (
+            vec![row(
+                "counterparty",
+                "uncontested",
+                Some("not_met"),
+                Some("none"),
+            )],
+            "held",
+        ),
+        (
+            vec![
+                row(
+                    "counterparty",
+                    "ruled",
+                    Some("not_met"),
+                    Some("not_honoured"),
+                ),
+                row("holder", "agreed", Some("met"), None),
+            ],
+            "held",
+        ),
+        (
+            vec![row(
+                "counterparty",
+                "agreed_so_far",
+                Some("not_met"),
+                Some("none"),
+            )],
+            "undecided",
+        ),
+        (
+            vec![row("counterparty", "waiting", Some("not_met"), None)],
+            "undecided",
+        ),
+        (
+            vec![
+                row("holder", "agreed", Some("met"), None),
+                row("counterparty", "not_reached", None, None),
+            ],
+            "undecided",
+        ),
+        (
+            vec![
+                row("holder", "agreed", Some("not_met"), Some("none")),
+                row("counterparty", "not_reached", None, None),
+            ],
+            "did_not_hold",
+        ),
+        (
+            vec![
+                row("holder", "ruled", Some("not_met"), Some("not_honoured")),
+                row("counterparty", "in_dispute", None, None),
+            ],
+            "did_not_hold",
+        ),
+        (
+            vec![
+                row("holder", "agreed", Some("not_met"), Some("none")),
+                row("counterparty", "in_dispute", None, None),
+            ],
+            "did_not_hold",
+        ),
+        (
+            vec![
+                row("holder", "agreed_so_far", Some("not_met"), Some("none")),
+                row("counterparty", "in_dispute", None, None),
+            ],
+            "undecided",
+        ),
+        (
+            vec![
+                row("holder", "agreed_so_far", Some("not_met"), Some("none")),
+                row("counterparty", "not_due", None, None),
+            ],
+            "did_not_hold",
+        ),
+        (
+            vec![
+                row("holder", "agreed_so_far", Some("met"), None),
+                row("counterparty", "agreed", Some("met"), None),
+            ],
+            "undecided",
+        ),
+    ];
+    for (rows, want) in cases {
+        assert_eq!(outcome(&rows).0, want, "{rows:?}");
+    }
+}
+
+#[test]
+fn a_did_not_hold_deal_is_remedied_only_when_every_unmet_row_is() {
+    // SH §11.4, whatever the order of the rows.
+    for (remedies, detail) in [
+        (["none", "made"], None),
+        (["due", "made"], None),
+        (["made", "made"], Some("remedied")),
+        (["made", "not_honoured"], Some("not_honoured")),
+        (["none", "not_honoured"], Some("not_honoured")),
+        (["due", "not_honoured"], Some("not_honoured")),
+    ] {
+        let rows: Vec<Value> = remedies
+            .iter()
+            .map(|r| row("holder", "ruled", Some("not_met"), Some(r)))
+            .collect();
+        let reversed: Vec<Value> = rows.iter().rev().cloned().collect();
+        let unruled = row("holder", "agreed", Some("not_met"), Some("made"));
+        let mixed: Vec<Value> = std::iter::once(unruled)
+            .chain(rows.iter().cloned())
+            .collect();
+        for rs in [rows, reversed, mixed] {
+            assert_eq!(outcome(&rs), ("did_not_hold", detail), "{rs:?}");
+        }
+    }
+}
+
+#[test]
+fn a_shelf_as_of_without_its_anchor_time_is_an_error() {
+    let c = case("vectors-3.json", "outcomes-without-shelf");
+    let mut as_of = c["inputs"]["as_of"].clone();
+    as_of.as_object_mut().unwrap().remove("anchor_time");
+    assert!(check_as(
+        "standard_history/3",
+        &c["inputs"]["card"],
+        None,
+        Some(&as_of),
+        None
+    )
+    .is_err());
+}
+
+#[test]
+fn an_asset_scale_is_a_json_integer_from_0_to_255() {
+    // SR "Amounts": `-0` is 0; a fraction, an exponent, a negative scale and
+    // 256 are not a scale.
+    let c = cases("vectors.json")[0].clone();
+    assert!(c["inputs"]["deals"][0]["amount"]
+        .get("assetScale")
+        .is_some());
+    for (text, ok) in [
+        ("-0", true),
+        ("0", true),
+        ("255", true),
+        ("256", false),
+        ("-1", false),
+        ("0.0", false),
+        ("1e0", false),
+    ] {
+        let mut c = c.clone();
+        c["inputs"]["deals"][0]["amount"]["assetScale"] = serde_json::from_str(text).unwrap();
+        assert_eq!(derive(&c).is_ok(), ok, "{text}");
+    }
+}
+
+#[test]
+fn a_property_report_is_standard_only_when_every_property_is_there_and_not_failed() {
+    let pass = [
+        ("card_form", "PASS"),
+        ("counts_integral", "PASS"),
+        ("denominator", "PASS"),
+        ("window_from_policy", "NOT_CHECKED"),
+        ("as_of", "PASS"),
+        ("counts_recompute", "NOT_CHECKED"),
+    ];
+    assert!(is_standard(&pass));
+    // A property missing, failed, unknown or not checked where it must pass.
+    assert!(!is_standard(&pass[..5]));
+    let mut failed = pass;
+    failed[3].1 = "FAIL";
+    assert!(!is_standard(&failed));
+    let mut unknown = pass;
+    unknown[4].1 = "UNKNOWN";
+    assert!(!is_standard(&unknown));
+    let mut unchecked = pass;
+    unchecked[2].1 = "NOT_CHECKED";
+    assert!(!is_standard(&unchecked));
 }
 
 #[test]
