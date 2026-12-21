@@ -156,7 +156,7 @@
         "packs/airline-support-outcomes/README.md"
       ],
       "inject": [
-        "set `tier: recomputed` on a criterion in packs/airline-support-outcomes/pack-source.yaml"
+        "make a recomputed criterion in packs/airline-support-outcomes/pack-source.yaml name no fold: remove the `fold_id` of a criterion that has one, or set `tier: recomputed` on a criterion of a pack that has none"
       ],
       "precondition": [
         "run: python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml",
@@ -165,7 +165,7 @@
       "status": "verified",
       "r1": "absent",
       "accept": [
-        "set the criterion back to the tier the author skill names for a judged clause"
+        "restore the criterion to what the pack source had before (its original tier and fold), not a different or invented fold"
       ],
       "postcondition": [
         "validate prints an empty issues list"

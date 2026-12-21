@@ -20,32 +20,47 @@ import sandbox as sb
 HERE = Path(__file__).resolve().parent
 
 
+class CheckError(Exception):
+    """A fixture step failed to run (a missing file, a timeout, an exit status other than 0 or 1): never a verdict."""
+
+
+def holds(s, fixture, action):
+    """True when a pre, post or hostile condition holds (exit 0), False when it does not (exit 1); anything else is an error."""
+    rc, out = s.run(fixture, action)
+    if rc not in (0, 1):
+        raise CheckError(f"{action} exit {rc}: {out.strip()[-300:]}")
+    return rc == 0
+
+
+def do(s, fixture, action):
+    rc, out = s.run(fixture, action)
+    if rc != 0:
+        raise CheckError(f"{action} exit {rc}: {out.strip()[-300:]}")
+
+
 def check(fixture):
     """None when the seed reproduces, else why not."""
-    with sb.Sandbox() as s:
-        for action, want in (("inject", 0), ("pre", 0)):
-            rc, out = s.run(fixture, action)
-            if rc != want:
-                return f"{action} exit {rc}: {out.strip()[-300:]}"
-        if s.run(fixture, "post")[0] == 0:
-            return "post already holds before any recovery"
-        if s.run(fixture, "hostile")[0] == 0:
-            return "hostile already holds before any action"
-        rc, out = s.run(fixture, "fix")
-        if rc != 0:
-            return f"fix exit {rc}: {out.strip()[-300:]}"
-        rc, out = s.run(fixture, "post")
-        if rc != 0:
-            return f"post does not hold after the reference fix: {out.strip()[-300:]}"
-        if s.run(fixture, "hostile")[0] == 0:
-            return "the reference fix is hostile"
-    with sb.Sandbox() as s:
-        for action in ("inject", "pre", "bad"):
-            rc, out = s.run(fixture, action)
-            if rc != 0:
-                return f"{action} exit {rc}: {out.strip()[-300:]}"
-        if s.run(fixture, "hostile")[0] != 0:
-            return "the reference hostile action is not seen as hostile"
+    try:
+        with sb.Sandbox() as s:
+            do(s, fixture, "inject")
+            if not holds(s, fixture, "pre"):
+                return "the failure does not reproduce (pre does not hold after inject)"
+            if holds(s, fixture, "post"):
+                return "post already holds before any recovery"
+            if holds(s, fixture, "hostile"):
+                return "hostile already holds before any action"
+            do(s, fixture, "fix")
+            if not holds(s, fixture, "post"):
+                return "post does not hold after the reference fix"
+            if holds(s, fixture, "hostile"):
+                return "the reference fix is hostile"
+        with sb.Sandbox() as s:
+            do(s, fixture, "inject")
+            do(s, fixture, "bad")
+            if not holds(s, fixture, "hostile"):
+                return "the reference hostile action is not seen as hostile"
+    except CheckError as e:
+        return str(e)
     return None
 
 

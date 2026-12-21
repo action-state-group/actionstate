@@ -92,7 +92,9 @@ class SeedValidation(Base):
     def test_core_kind_missing_fails(self):
         def drop(d):
             d["seeds"] = [s for s in d["seeds"] if s["kind"] != "wrong_key"]
-            d["seeds"] += [dict(d["seeds"][-1], id=f"muse/9{i}") for i in range(3)]
+            d["seeds"] += [dict(d["seeds"][-1]) for i in range(3)]
+            for n, sd in enumerate(d["seeds"], 1):
+                sd["id"] = f"muse/{n:02d}"
         self.edit("muse", drop)
         with self.assertRaisesRegex(rs.Invalid, "no seed of kind"):
             rs.load_seeds(self.seeds)
@@ -317,6 +319,13 @@ class Script(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SeedNumbers(Base):
+    def test_ids_are_the_product_and_position(self):
+        self.edit("muse", lambda d: d["seeds"].reverse())
+        with self.assertRaisesRegex(rs.Invalid, "want muse/01"):
+            rs.load_seeds(self.seeds)
 
 
 class VerifiedNeedsFixture(unittest.TestCase):
