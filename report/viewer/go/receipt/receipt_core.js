@@ -428,6 +428,9 @@
     }
     if (notYet) { outcome = "incomplete"; }
     if (declined || unchecked.length || notYet) outcome = "incomplete";
+    // A check this page did not run (interval coverage of a producer selection, the closure walk at closure_depth 0) never
+    // sits under a "Verified" headline: the receipt reads Incomplete, as the twin's verification did (evidencebook#2502).
+    if (outcome === "verified" && checks.some(function (c) { return c.outcome === "not_checked"; })) outcome = "incomplete";
     // The page's own check ran in full only when the runtime has a strict
     // result: without Ed25519 a producer selection is read on its plain
     // checks alone (agent-action-capsule's buildVerifiedBundleContext).

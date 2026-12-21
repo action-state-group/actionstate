@@ -431,6 +431,9 @@ const root = {};
     }
     if (notYet) { outcome = "incomplete"; }
     if (declined || unchecked.length || notYet) outcome = "incomplete";
+    // A check this page did not run (interval coverage of a producer selection, the closure walk at closure_depth 0) never
+    // sits under a "Verified" headline: the receipt reads Incomplete, as the twin's verification did (evidencebook#2502).
+    if (outcome === "verified" && checks.some(function (c) { return c.outcome === "not_checked"; })) outcome = "incomplete";
     // The page's own check ran in full only when the runtime has a strict
     // result: without Ed25519 a producer selection is read on its plain
     // checks alone (agent-action-capsule's buildVerifiedBundleContext).
@@ -8457,7 +8460,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "45804f83d531852a391918f9b1cd5e817943243b206d27d7a35cd1ace2ba5fa5",
+      "script_sha256": "ea824fea75daf5c6be654e4eb0bf83942ccf91a0772dea57bd8904a1c8721be6",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8504,7 +8507,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ef8689046ef25ac689fe09c5af18bb52048b32e5019b3aad5ca08db6a169c018",
+      "script_sha256": "4923d0beae9b86545f816c122fadb65214202c24e54215faa20f232c70f6d727",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8550,7 +8553,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e690e6e2b6bbf16d572b5bb17b05b75683acb1c00abcb293674294003e7e281f",
+      "script_sha256": "351bc10a8e600c582dd15aa4ea555cae2907c095cb41669b123bea39b80ed110",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8598,7 +8601,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "06a42adca6a98e768a3ccc759fa1f36ea0b5689904dc33d78c230227a82d13e6",
+      "script_sha256": "b2bf0f22ded54edf5fee7520a4b7374999e6c26b1199448ccc8b889df901a8e8",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8640,7 +8643,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "67bd08f43b72601aa021fd57ed1c52b582060049ccd9ffbfe4b5c4112be3db71",
+      "script_sha256": "2257d9839f30f4d04d01c9d8a02414d6d8e75c5824e58afe5988e978df1985c7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

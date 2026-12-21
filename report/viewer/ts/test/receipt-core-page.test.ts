@@ -1019,6 +1019,8 @@ describe("a step the payer's report cites that this receipt does not carry (#146
     const root = await draw(bundle);
     expect(text(root)).toContain("Linked records were not followed");
     expect(text(root)).not.toContain("included (verified)");
+    expect(text(root)).toContain("Payment receiptIncomplete");
+    expect(text(root)).not.toContain("Payment receiptVerified");
     expect(text(root)).not.toContain("Every record another record links to");
     // Passed checks no longer count the closure one: it is not checked here.
     expect(text(root)).toMatch(/\b[23] passed · 2 not checked here/);

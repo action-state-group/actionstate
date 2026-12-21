@@ -91,6 +91,8 @@ describe("the fixtures are the copies the modes name (#556)", () => {
     // record was followed: the page says so and counts the check as not checked, never "included (verified)" (evidencebook#2502).
     expect(host.L0.textContent).toContain("Linked records were not followed, so this page did not check whether every record another record links to is included");
     expect(host.L0.textContent).not.toContain("included (verified)");
+    // Checks were not run, so the headline reads Incomplete, never Verified.
+    expect(host.L0.textContent.startsWith("Payment receiptIncomplete")).toBe(true);
     expect(host.L0.textContent).not.toContain("graph closure (verified)");
     expect(host.L0.textContent).toContain("3 passed · 2 not checked here");
     expect(host.L0.textContent).toContain("No record is missing from the period shown: not checked here");
