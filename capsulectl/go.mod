@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.32.0
 	github.com/action-state-group/capsule-engine/go v0.10.0
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.21
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.22
 	github.com/action-state-group/capsule-evidence/go v0.10.0
 	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261221030213-2f1866c76af9
 	github.com/spf13/cobra v1.10.2
