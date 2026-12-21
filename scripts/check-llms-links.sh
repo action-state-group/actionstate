@@ -34,7 +34,7 @@ links_of() {
     grep -Eo 'https?://[^][ )>"<`]+' "$file" || true
     # Markdown links with a relative target: /-rooted ones against the origin,
     # the others against the directory of the llms.txt itself.
-    { grep -Eo '\]\([^)[:space:]]+\)' "$file" || true; } | sed -E 's/^\]\((.*)\)$/\1/' | while IFS= read -r target; do
+    { grep -Eo '\]\([^)[:space:]]+' "$file" || true; } | sed -E 's/^\]\(//' | while IFS= read -r target; do
       case $target in
         http://* | https://* | mailto:* | '#'*) ;;
         /*) echo "$origin$target" ;;
@@ -98,7 +98,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path == "/moved.txt":
             self.send_response(302); self.send_header("Location", "/dir/mixed.txt"); self.end_headers(); return
         if self.path == "/dir/mixed.txt":
-            body = b"# Site\n- [ok](ok)\n- [broken](gone.md)\n"
+            body = b"# Site\n- [ok](ok)\n- [broken](gone.md \"a title\")\n"
         if self.path == "/dir/ok":
             body = b"ok"
         if self.path == "/empty.txt":
