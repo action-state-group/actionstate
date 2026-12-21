@@ -186,8 +186,8 @@ fn every_case_has_the_properties_the_vectors_state() {
             derived += 1;
         }
     }
-    // The standard cases that carry a policy, anchor and deals: 26 of 144.
-    assert_eq!(derived, 26);
+    // The standard cases that carry a policy, anchor and deals: 28 of 147.
+    assert_eq!(derived, 28);
 }
 
 #[test]
@@ -805,6 +805,16 @@ fn a_malformed_v8_deal_entry_is_an_error() {
             "withdrawn not withdrawn",
             "deal-308",
             Box::new(|d| d["disputes"][0]["answer"] = json!("withdrawn")),
+        ),
+        (
+            "withdrawn and waiting",
+            "deal-308",
+            Box::new(|d| {
+                let x = &mut d["disputes"][0];
+                x["outcome"] = json!("withdrawn");
+                x["finality"] = json!("none");
+                x["answer"] = json!("waiting");
+            }),
         ),
     ];
     for (name, reference, edit) in edits {

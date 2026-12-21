@@ -35,7 +35,7 @@ pub const DERIVATION_6: &str = "standard_history/6";
 /// SH §16: `/6` with each dispute's outcome counted as provisional or final.
 pub const DERIVATION_7: &str = "standard_history/7";
 /// SH §17: `/7` with two seller tallies: the disputes received on the
-/// holder's sales that it did not answer within the response window, or that
+/// holder's sales still unanswered with the response window passed, or that
 /// still wait for an answer, and its sales by the forum classes their
 /// agreements name.
 pub const DERIVATION_8: &str = "standard_history/8";
@@ -650,10 +650,11 @@ fn check_entry(deal: &Value, derivation: &str) -> Result<(), StandardHistoryErro
             }
         }
         // SH §17.1: every /8 dispute states its answer, withdrawn only for a
-        // withdrawn dispute.
+        // withdrawn dispute, and a withdrawn dispute never waits for one.
         if derivation == DERIVATION_8
             && !(named("answer", &ANSWERS)
-                && (d["answer"] != "withdrawn" || d["outcome"] == "withdrawn"))
+                && (d["answer"] != "withdrawn" || d["outcome"] == "withdrawn")
+                && (d["answer"] != "waiting" || d["outcome"] != "withdrawn"))
         {
             return bad(format!("deal {reference}: dispute answer {d}"));
         }

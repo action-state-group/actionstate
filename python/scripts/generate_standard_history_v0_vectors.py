@@ -61,7 +61,7 @@ STATUS_7 = ("Conformance vectors for the informational Standard History Derivati
             "provisional or final. Every digest is a label digest for these vectors only.")
 STATUS_8 = ("Conformance vectors for the informational Standard History Derivation v0 "
             "(spec/standard-history-v0.md), standard_history/8: /7 with two seller tallies: the disputes "
-            "received on deals the holder provided that it did not answer within the response window, or that "
+            "received on deals the holder provided that are still unanswered with the response window passed, or that "
             "still wait for an answer, and those deals by the forum classes their agreements name. Every digest is a label digest for these vectors only.")
 STATUS_F = ("Conformance vectors for the informational Standard History Derivation v0 "
             "(spec/standard-history-v0.md section 16.1): a ruling's finality as of the card's time, from its "
@@ -1466,15 +1466,20 @@ def _withdrawn_in_window(c: dict) -> None:
     by["withdrawn"] += 1
 
 
-def _deals_withdrawn_in_window() -> list:
+def _deals_withdrawn_in_window(answer: str = "withdrawn") -> list:
+    """deal-308's second received dispute withdrawn: within its window before any answer (``withdrawn``),
+    after its window passed with no answer (``unanswered``), or after an answer (``answered``)."""
     out = _deals_many_disputes()
     x = next(d for d in out if d["deal"] == "deal-308")["disputes"][2]
     assert x["side"] == "received", x
-    x.update(outcome="withdrawn", answer="withdrawn")
+    x.update(outcome="withdrawn", answer=answer)
     return out
 
 
 WITHDRAWN_8 = mutate(MANY_8, _withdrawn_in_window)
+# The same withdrawn dispute, withdrawn only after its window passed with no answer: silence past the window is
+# recorded, so it is in count (of 3, count 2: 601's and this one).
+WITHDRAWN_LATE_8 = mutate(WITHDRAWN_8, _set("unanswered", {"of": 3, "count": 2, "waiting": 0}))
 
 
 def cases_8() -> list:
@@ -1508,6 +1513,12 @@ def cases_8() -> list:
         case("withdrawn-within-window", "deal-308's second received dispute withdrawn within its response window "
              "before any answer: in neither part of unanswered", ["§17.1", "§17.3"], WITHDRAWN_8, props(),
              **withdrawn),
+        case("withdrawn-after-window", "deal-308's second received dispute withdrawn only after its response "
+             "window passed with no answer: unanswered, not left out for being withdrawn", ["§17.1", "§17.3"],
+             WITHDRAWN_LATE_8, props(), **{**FULL_8, "deals": _deals_withdrawn_in_window("unanswered")}),
+        case("withdrawn-after-answer", "deal-308's second received dispute answered, then withdrawn: answered",
+             ["§17.1", "§17.3"], WITHDRAWN_8, props(),
+             **{**FULL_8, "deals": _deals_withdrawn_in_window("answered")}),
         case("buyer-only", "A holder that only bought: one dispute raised and one received on its purchases, and "
              "both seller tallies empty", ["§17.3"], bought_card, props(), **{**FULL_8, "deals": bought_only}),
         case("one-sale-several-disputes", "deal-308, a sale, also has a dispute the holder raised and a second one "
@@ -1542,6 +1553,9 @@ def cases_8() -> list:
         case("withdrawn-counted", "deal-308's dispute withdrawn within its window counted as unanswered", ["§17.1"],
              mutate(WITHDRAWN_8, _set("unanswered", {"of": 3, "count": 2, "waiting": 0})),
              props(counts_recompute="FAIL"), **withdrawn),
+        case("withdrawn-late-left-out", "deal-308's dispute withdrawn only after its window passed unanswered, left "
+             "out of count for being withdrawn", ["§17.1"], WITHDRAWN_8, props(counts_recompute="FAIL"),
+             **{**FULL_8, "deals": _deals_withdrawn_in_window("unanswered")}),
         case("forum-classes-below-named", "The forum classes add up to fewer than the deals naming one",
              ["§17.3"], mutate(PERSON_3M_8, _set("agreed_forums", forums_tally(10, 3, auto=1, network=2, rail=1,
                                                                                 external=2))),
@@ -1683,8 +1697,8 @@ FINALITIES = ["provisional", "final", "none"]  # §16.1
 FORUM_CLASSES = ["auto", "network", "rail", "external"]  # §5.4, §17.2
 ANSWERS = ["answered", "waiting", "unanswered", "withdrawn"]  # §17.1
 PACK_STRINGS_8 = {**PACK_STRINGS_7,  # §17.3 "What a verifier shows"
-                  "deals.unanswered": "disputes buyers raised on the holder's sales that it had not answered when "
-                                      "the response window passed, as of the card's time",
+                  "deals.unanswered": "disputes buyers raised on the holder's sales still unanswered as of the "
+                                      "card's time, with the response window passed",
                   "deals.unanswered.waiting": "disputes on the holder's sales not answered yet, with the response "
                                               "window still open",
                   "deals.agreed_forums": "the holder's sales by the forums their agreements name: how many name "

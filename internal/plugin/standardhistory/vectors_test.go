@@ -841,6 +841,17 @@ func TestV8EntryErrors(t *testing.T) {
 			require.Error(t, derive(t, standardhistory.Derivation8, reread(t, edit[0], edit[1])))
 		})
 	}
+	// A withdrawn dispute never waits for an answer (SH §17.1).
+	for _, c := range loadFile(t, "vectors-8.json").Cases {
+		if c.ID != "withdrawn-within-window" {
+			continue
+		}
+		raw := mustJSON(t, c.Inputs.Deals)
+		require.Contains(t, raw, `"answer":"withdrawn"`)
+		var deals []standardhistory.Deal
+		require.NoError(t, json.Unmarshal([]byte(strings.Replace(raw, `"answer":"withdrawn"`, `"answer":"waiting"`, 1)), &deals))
+		require.Error(t, derive(t, standardhistory.Derivation8, deals))
+	}
 	// /7 reads no answer, and refuses the member forums as any member its entry does not have.
 	require.Error(t, derive(t, standardhistory.Derivation7, load8(t).Inputs.Deals))
 }

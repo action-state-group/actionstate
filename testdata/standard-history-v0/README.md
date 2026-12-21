@@ -133,16 +133,18 @@ its ten sales three name no forum and two name two classes), the same card witho
 (`seller-tallies-without-shelf`) and with nothing beside it (`seller-tallies-card-only`),
 `answered-late` (an answer after the window but before the card's time is an answer),
 `waiting-within-window` (no answer yet, the window still open), `withdrawn-within-window` (in
-neither part), `buyer-only` (a holder that only bought: both tallies empty) and
+neither part), `withdrawn-after-window` (withdrawn after the window passed unanswered: in `count`),
+`withdrawn-after-answer` (answered), `buyer-only` (a holder that only bought: both tallies empty) and
 `one-sale-several-disputes` (a sale with a dispute the holder raised and two it received: each
 received dispute counts, the raised one does not). Negative: `bought-dispute-counted`,
 `unanswered-counted-answered`, `bought-forum-counted`, `forum-classes-counted-once`,
-`raised-dispute-counted`, `disputes-counted-per-sale`, `waiting-counted-unanswered` and
-`withdrawn-counted` (`counts_recompute`); `forum-classes-below-named`, `forum-class-above-named`,
+`raised-dispute-counted`, `disputes-counted-per-sale`, `waiting-counted-unanswered`,
+`withdrawn-counted` and `withdrawn-late-left-out` (`counts_recompute`); `forum-classes-below-named`, `forum-class-above-named`,
 `agreed-forums-not-provided`, `unanswered-above-of`, `unanswered-above-received`,
 `unanswered-without-provided` and `unanswered-parts-above-of` (`denominator`);
 `agreed-forums-without-none`, `v7-card-for-v8-request` and `v8-card-for-v7-request` (`card_form`). A
-`forums` or `answer` that is missing or malformed, or `withdrawn` on a dispute not withdrawn, is the
+`forums` or `answer` that is missing or malformed, `withdrawn` on a dispute not withdrawn, or
+`waiting` on a withdrawn dispute, is the
 caller's error, not a vector: the Go, Python and Rust tests refuse it.
 
 `finality-7.json` holds the cases of SH §16.1 (a ruling's mark, `challenge_by`, its challenges and their

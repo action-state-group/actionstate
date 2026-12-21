@@ -63,7 +63,7 @@ DERIVATION_6 = "standard_history/6"
 #: SH §16: /6 with each dispute's outcome counted as provisional or final.
 DERIVATION_7 = "standard_history/7"
 #: SH §17: /7 with two seller tallies added: the disputes received on deals the holder provided that it
-#: did not answer within the response window, or that still wait for an answer, and those deals by the
+#: are still unanswered with the response window passed, or that still wait for an answer, and those deals by the
 #: forum classes their agreements name.
 DERIVATION_8 = "standard_history/8"
 DERIVATIONS = (DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7,
@@ -339,10 +339,12 @@ def _check_entry(deal: Mapping[str, Any], derivation: str) -> None:
                 d.get("finality") not in FINALITIES
                 or (d["finality"] == "none") != (d["outcome"] in ("open", "withdrawn"))):
             raise ValueError(f"deal {deal['deal']}: dispute finality {d!r}")
-        # SH §17.1: every /8 dispute states its answer, withdrawn only for a withdrawn dispute.
+        # SH §17.1: every /8 dispute states its answer, withdrawn only for a withdrawn dispute, and a
+        # withdrawn dispute never waits for one.
         if derivation == DERIVATION_8 and (
                 not isinstance(d.get("answer"), str) or d["answer"] not in ANSWERS
-                or (d["answer"] == "withdrawn" and d["outcome"] != "withdrawn")):
+                or (d["answer"] == "withdrawn" and d["outcome"] != "withdrawn")
+                or (d["answer"] == "waiting" and d["outcome"] == "withdrawn")):
             raise ValueError(f"deal {deal['deal']}: dispute answer {d!r}")
     if derivation == DERIVATION_8:
         # SH §17.2: the forum classes the agreement names, sorted, each once; never a forum id.

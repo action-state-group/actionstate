@@ -757,6 +757,15 @@ def test_v8_entry_without_forums_or_answer_refused() -> None:
     d["disputes"][0]["answer"] = "withdrawn"
     with pytest.raises(ValueError):
         sh._check_entry(d, sh.DERIVATION_8)
+    # A withdrawn dispute was withdrawn within its window, answered, or left unanswered past it: never waiting.
+    for answer, ok in (("waiting", False), ("withdrawn", True), ("answered", True), ("unanswered", True)):
+        d = _deal_8()
+        d["disputes"][0].update(outcome="withdrawn", finality="none", answer=answer)
+        if ok:
+            sh._check_entry(d, sh.DERIVATION_8)
+        else:
+            with pytest.raises(ValueError):
+                sh._check_entry(d, sh.DERIVATION_8)
     d = _deal_8()
     del d["disputes"][0]["answer"]
     with pytest.raises(ValueError):

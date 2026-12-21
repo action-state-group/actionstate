@@ -50,7 +50,7 @@ and registry conformance. The workflow names each pin.
 The company's specs (`spec/`) and their vector sets, moved here from agent-action-capsule
 ([agent-action-capsule#853](https://github.com/action-state-group/agent-action-capsule/issues/853)): byte for byte agent-action-capsule `vectors/<set>/` at
 `8fc903a2719bd2ef2c39d7690021994dd8d38040` (for `judge` the JSON; its README is rewritten for this repository; `personal-history-basic-v0` at `c37f241b`; `viewer-core-text` has since dropped its `failed` banner case, evidencebook#1554), each with its own `SHA256SUMS`. `scripts/check_vector_index.py` checks every set's
-checksums and case count (18 sets, 604 cases) and that this table lists it; the `company-specs` job of `ci.yml` runs it with the tests. The verifier libraries (`go/`, `python/agent_action_capsule`, `rust/agent-action-capsule`, `ts/src`) stay in agent-action-capsule; the tests and generators here import them.
+checksums and case count (18 sets, 607 cases) and that this table lists it; the `company-specs` job of `ci.yml` runs it with the tests. The verifier libraries (`go/`, `python/agent_action_capsule`, `rust/agent-action-capsule`, `ts/src`) stay in agent-action-capsule; the tests and generators here import them.
 
 | Path | What it is (cases) | Owning spec | Read by |
 |---|---|---|---|
@@ -60,7 +60,7 @@ checksums and case count (18 sets, 604 cases) and that this table lists it; the 
 | `testdata/evidence-dataset/` | dataset plans and datasets, 32 | `spec/evidence-plan-ir-v0.md` §5.1, §6.2 | `go/vectors/evidenceplan/` in capsule-evidence, `schemas/check_evidence_dataset_examples.py` |
 | `testdata/viewer-core-text/` | the verification display's fixed text, 24 | `spec/verification-display-v0.md` §6.1, §6.2 | `ts/test/verification-states.test.ts` |
 | `testdata/history-frame-v0/` | history frame counting tables and wording packs, 20 | `spec/history-frame-v0.md` | `python/tests/test_history_frame_v0_vectors.py` |
-| `testdata/standard-history-v0/` | `standard_history/1` to `/8` cards, 159 | `spec/standard-history-v0.md` | `internal/plugin/standardhistory/`, `python/tests/test_standard_history_v0_vectors.py` |
+| `testdata/standard-history-v0/` | `standard_history/1` to `/8` cards, 162 | `spec/standard-history-v0.md` | `internal/plugin/standardhistory/`, `python/tests/test_standard_history_v0_vectors.py` |
 | `testdata/standard-history-reader/` | the reference checks' input handling, 30 | `spec/standard-history-v0.md` §6 | `internal/plugin/standardhistory/`, `python/tests/test_standard_history_reader_vectors.py` |
 | `testdata/card-registration-v0/` | card registration, 49 | `spec/standard-history-v0.md` §13 | `python/tests/test_card_registration_v0_vectors.py`, `ts/test/card-registration-vectors.test.ts`, `report/go/internal/book/card_test.go`, `go/vectors/witness/card_vectors_test.go` in capsule-evidence, `deal/rust/tests/card_registration_vectors.rs` |
 | `testdata/personal-history-basic-v0/` | Personal Agent History, Basic, 23 | `spec/personal-agent-history-profile-v0.md` | `go/vectors/personalhistorybasic/` in capsule-evidence, `test/interop/personal-history/` (the published `producer/main.go` is frozen and still imports the retired root module; the live program must reproduce `responder-run.json` byte for byte), `python/tests/test_personal_history_basic_v0_vectors.py`, `python/tests/test_personal_history_outcome_v0_vectors.py` |

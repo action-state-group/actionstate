@@ -58,7 +58,7 @@
       "table": "spec/history-frame/standard-history-8-table.json",
       "pack": "spec/history-frame/standard-history-8-pack.json",
       "table_digest": "b198141ef821574493b115428ae6c70cf9365a60db8284c65531d9993b8cff53",
-      "pack_digest": "59c35142fd257fe556efa91619bd48f0d3a5955cf143570db0c9231b1cc476e2"
+      "pack_digest": "5324106171ef8b167f986b9eaa24dd1b35076fa7a0791b2d2c24a4bab9effb29"
     },
     {
       "instance": "personal_history_basic/1",
@@ -1790,7 +1790,7 @@
         "instance": "standard_history/8",
         "listed": {
           "table": "b198141ef821574493b115428ae6c70cf9365a60db8284c65531d9993b8cff53",
-          "pack": "59c35142fd257fe556efa91619bd48f0d3a5955cf143570db0c9231b1cc476e2"
+          "pack": "5324106171ef8b167f986b9eaa24dd1b35076fa7a0791b2d2c24a4bab9effb29"
         },
         "table": {
           "document": "counting_table",
@@ -2109,7 +2109,7 @@
             "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
             "deals.kind_not_stated": "rows of the counted deals that state no kind",
             "deals.disputes.provisional": "disputes with a ruling not yet final: still inside its challenge window, challenged and not yet decided, or not marked final",
-            "deals.unanswered": "disputes buyers raised on the holder's sales that it had not answered when the response window passed, as of the card's time",
+            "deals.unanswered": "disputes buyers raised on the holder's sales still unanswered as of the card's time, with the response window passed",
             "deals.agreed_forums": "the holder's sales by the forums their agreements name: how many name none, and how many name each kind",
             "deals.unanswered.waiting": "disputes on the holder's sales not answered yet, with the response window still open"
           }

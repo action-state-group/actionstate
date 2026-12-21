@@ -68,8 +68,8 @@ const Derivation7 = "standard_history/7"
 
 // Derivation8 is the derivation token standard_history/8 (SH §17): /7 with
 // two seller tallies added: the disputes received on deals the holder
-// provided that it did not answer within the response window, or that still
-// wait for an answer, and those deals by the forum classes their agreements
+// provided that are still unanswered with the response window passed, or that
+// still wait for an answer, and those deals by the forum classes their agreements
 // name.
 const Derivation8 = "standard_history/8"
 
@@ -783,10 +783,12 @@ func checkEntry(d Deal, derivation string) error {
 				return fmt.Errorf("deal %s: dispute finality %q for outcome %q", d.Deal, x.Finality, x.Outcome)
 			}
 		}
-		// SH §17.1: every /8 dispute states its answer, withdrawn only for a
-		// withdrawn dispute.
+		// SH §17.1: every /8 dispute states its answer, withdrawn exactly for a
+		// dispute withdrawn within its window, and a withdrawn dispute never
+		// waits for one.
 		if derivation == Derivation8 && (x.answerBad || !slices.Contains(answers, x.Answer) ||
-			x.Answer == "withdrawn" && x.Outcome != "withdrawn") {
+			x.Answer == "withdrawn" && x.Outcome != "withdrawn" ||
+			x.Answer == "waiting" && x.Outcome == "withdrawn") {
 			return fmt.Errorf("deal %s: dispute answer %q for outcome %q", d.Deal, x.Answer, x.Outcome)
 		}
 	}

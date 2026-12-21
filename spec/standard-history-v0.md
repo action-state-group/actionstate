@@ -1589,8 +1589,9 @@ answering a `/7` request and the reverse (`card_form`).
 ## 17. `standard_history/8`
 
 `standard_history/8` is `/7` with two tallies added, both about the holder as a seller: the
-disputes buyers raised on its sales that it did **not answer within the response window**, beside
-those still waiting for an answer, and its sales by the **forum classes their agreements name**. A
+disputes buyers raised on its sales that are **still unanswered as of the card's time with their
+response window passed** (a late answer counts as an answer), beside those still waiting for an
+answer, and its sales by the **forum classes their agreements name**. A
 buyer choosing a seller reads both: a seller that leaves disputes unanswered, and one whose deals name no forum, leave a buyer with less recourse. Everything
 §16 says of `/7` holds of `/8`, `/7`'s rules wherever they name a token, except where this section
 says otherwise. `/1` to `/7` are unchanged by it, in every member, value, rule, document and vector.
@@ -1628,7 +1629,8 @@ of:
 - `unanswered`: no valid answer is held as of `T`, and the window passed at or before `T`.
 - `withdrawn`: the dispute was withdrawn within its window, before any answer. Only a dispute whose
   `outcome` is `withdrawn` has it; one withdrawn after its window passed with no answer is
-  `unanswered`, and one answered before it was withdrawn is `answered`.
+  `unanswered`, and one answered before it was withdrawn is `answered`. A withdrawn dispute is never
+  `waiting`.
 
 A dispute has an answer whatever its outcome otherwise: a dispute ruled or still open may be any of
 the first three.
@@ -1641,8 +1643,9 @@ deal's sealed agreement names for resolving a dispute, each one of §5.4's class
 none. It is a class, never a forum's identifier: the card says what kind of recourse a deal
 agreed, not which forum. A seller's published policy is not read: `forums` is what the deal's own
 agreement names. An entry whose `forums` is missing, not an array, unsorted, repeats a class, or
-holds anything but a class, or whose dispute has no `answer` of §17.1's values, or `withdrawn` for a
-dispute not withdrawn, is the caller's error and no count is derived from it.
+holds anything but a class, or whose dispute has no `answer` of §17.1's values, `withdrawn` for a
+dispute not withdrawn, or `waiting` for a withdrawn one, is the caller's error and no count is
+derived from it.
 
 ### 17.3 The card
 
@@ -1682,8 +1685,8 @@ implement `/8`, given a `/8` card, reports its `derivation` as unknown, checks n
 shows none of its counts: never `PASS`.
 
 **What a verifier shows** (§11.8, as §16 holds it), and also: the disputes buyers raised on the
-holder's sales that it had not answered when the response window passed, and those not answered
-yet with the window still open, beside their total; and the holder's sales by the forums their
+holder's sales still unanswered as of the card's time with the response window passed, and those
+not answered yet with the window still open, beside their total; and the holder's sales by the forums their
 agreements name (how many name none, and how many name each class), beside their total, apart
 from the disputes by forum. An answer is as of the card's time, and a verifier says so.
 
@@ -1714,12 +1717,14 @@ two tallies cannot be made to `/7` in place.
 received on a sale and answered before the card's time, one answered only after it with its window
 passed (`unanswered`), the same dispute answered late but before the card's time (`answered`), the
 same dispute with its window still open at the card's time (`waiting`), a dispute withdrawn within
-its window (in neither part), disputes received on purchases (in no part), a sale with a raised
+its window (in neither part), one withdrawn only after its window passed with no answer
+(`unanswered`), one answered and then withdrawn (`answered`), disputes received on purchases (in no part), a sale with a raised
 dispute and two received ones, sales naming no forum, one class and two classes, a holder that only
 bought (both tallies empty), and the card checked without the deal entries and with nothing beside
 it. Negatives, each failing the property named: a dispute received on a purchase counted in
 `unanswered`, a dispute answered after the card's time counted as answered, a waiting dispute
-counted as unanswered, a dispute withdrawn within its window counted, a raised dispute counted,
+counted as unanswered, a dispute withdrawn within its window counted, one withdrawn after its window
+passed unanswered left out, a raised dispute counted,
 a sale's disputes counted once, a purchase's forum class counted, and a sale's two classes counted
 as none (each `counts_recompute`); the classes adding up to fewer than the sales naming one, a
 class above them, `agreed_forums.of` other than `roles.provided`, `unanswered.count` above its
