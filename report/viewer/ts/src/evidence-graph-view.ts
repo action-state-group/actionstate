@@ -8008,7 +8008,6 @@ async function drawVerifiedContext(
           ),
       strip !== undefined &&
         receipt === undefined &&
-        plan?.drawn?.frame.statesCopyCarried === true &&
         isCaseSetWith(strip.result, readCaseDays(options.caseDays)) &&
         caseCount(strip.result) > 0,
     );

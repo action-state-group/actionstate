@@ -1207,11 +1207,16 @@ export function drawStatusLine(bar: HTMLElement, facts: StatusLineFacts): void {
   }
   pill.after(" ", items);
   if (facts.sentence !== "") {
-    const sentence = el("p", "cv-banner-detail");
-    sentence.dataset.bannerDetail = "";
-    sentence.dataset.statusSentence = "";
-    sentence.textContent = facts.sentence;
-    bar.after(sentence);
+    // The frame holds one details paragraph (`data-banner-detail`) right after the bar: the sentence joins it, or is it.
+    const existing = bar.nextElementSibling;
+    if (existing?.hasAttribute("data-banner-detail") === true) {
+      existing.textContent = `${facts.sentence} ${existing.textContent ?? ""}`;
+    } else {
+      const sentence = el("p", "cv-banner-detail");
+      sentence.dataset.bannerDetail = "";
+      sentence.textContent = facts.sentence;
+      bar.after(sentence);
+    }
   }
   const toggle = el("button", "cv-status-toggle", W.more);
   toggle.setAttribute("type", "button");

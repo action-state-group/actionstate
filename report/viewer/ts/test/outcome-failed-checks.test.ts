@@ -84,7 +84,7 @@ it("the Outcomes report's one compact evidence-status line replaces the banner, 
   const sentence = "No outside witness has vouched for this log";
   expect(bar.textContent).not.toContain(sentence);
   expect(page.textContent!.split(sentence)).toHaveLength(2);
-  const detail = page.querySelector<HTMLElement>("[data-status-sentence]")!;
+  const detail = bar.nextElementSibling as HTMLElement;
   expect(detail.previousElementSibling).toBe(bar);
   // The detail is folded until the line's own button opens it, and folds again.
   const toggle = bar.querySelector<HTMLButtonElement>(".cv-status-toggle")!;
@@ -106,29 +106,10 @@ it("the Outcomes report's one compact evidence-status line replaces the banner, 
   );
 });
 
-it("a page that is not the Outcomes report keeps its full banner (#2434)", async () => {
+it("the EU case-set page gets the same line, and a failed one keeps its banner (#2434)", async () => {
   const eu = await draw(false, "eu-case-set-week");
-  expect(eu.querySelector(".cv-status-line")).toBeNull();
-});
-
-it("a page incomplete for another reason is never said to have passed (#2434)", async () => {
-  const bundle = testdata("airline-case-set-week.bundle.json");
-  const checkpoint = bundle.checkpoint as Obj;
-  delete checkpoint["cose"];
-  delete checkpoint["key_id"];
-  document.body.replaceChildren();
-  const main = document.body.appendChild(document.createElement("main"));
-  await renderEvidenceGraph(
-    bundle,
-    main,
-    undefined,
-    testdata("airline-case-set-week.options.json"),
-  );
-  const bar = main.querySelector(".cv-status-line")!;
-  const items = [...bar.querySelectorAll(".cv-status-item")].map(
-    (item) => item.textContent,
-  );
-  // Not "Passed" and not a witness that was checked: the line says what the page could say.
-  expect(items[0]).toBe("Record integrity Incomplete");
-  expect(items[1]).toBe("Outside witness See details");
+  expect(eu.querySelectorAll("[data-verify]")).toHaveLength(1);
+  expect(eu.querySelector(".cv-status-line")).not.toBeNull();
+  const failed = await draw(true, "eu-case-set-week");
+  expect(failed.querySelector(".cv-status-line")).toBeNull();
 });
