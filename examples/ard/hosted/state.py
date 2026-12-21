@@ -32,6 +32,11 @@ class Conflict(Exception):
     """The object changed since this instance read it (or exists, for a create-only write)."""
 
 
+class Throttled(Exception):
+    """The bucket asked for the write to slow down (HTTP 429 or 503): Cloud Storage takes about one write a second to one
+    object. Not a :class:`Conflict`: nothing changed, and the same write may be tried again after a wait."""
+
+
 class ObjectStore(Protocol):
     def get(self, name: str) -> tuple[bytes, int] | None: ...
     def generation(self, name: str) -> int: ...
@@ -96,7 +101,7 @@ class GcsStore:
         return (blob.download_as_bytes(timeout=GCS_TIMEOUT_S), blob.generation) if blob is not None else None
 
     def put(self, name: str, data: bytes, if_generation_match: int) -> int:
-        from google.api_core.exceptions import PreconditionFailed
+        from google.api_core.exceptions import PreconditionFailed, ServiceUnavailable, TooManyRequests
 
         blob = self.bucket.blob(name)
         try:
@@ -104,6 +109,8 @@ class GcsStore:
                                     timeout=GCS_TIMEOUT_S)
         except PreconditionFailed:
             raise Conflict(name) from None
+        except (TooManyRequests, ServiceUnavailable):
+            raise Throttled(name) from None
         return blob.generation
 
 

@@ -14,6 +14,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# The `cases` job below probes the hosted cases endpoint (evidencebook#2125) in the same hourly run.
 jobs:
   hosted-skew:
     # The repository's name before and after its rename (evidencebook#1296).
@@ -88,6 +89,56 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: "hosted ARD sellers lag the release set or cannot be checked"
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+        run: bash .github/scripts/report-failure.sh
+
+  # The hosted cases endpoint (evidencebook#2125, examples/ard/hosted/DEPLOY.md 10): one verified fetch of a case the published page
+  # leaves out, with the release set's capsulectl, as an auditor runs it. Off until the repository variable CASES_ENDPOINT is set
+  # (after the first deploy). Its failures have their own ci-red issue, and never dispatch a seller redeploy: a 429 (exit 4: the
+  # per-client limit or the day's allowance, which the reply does not tell apart) gets its own title, apart from a broken responder.
+  cases:
+    if: (github.repository == 'action-state-group/evidencebook' || github.repository == 'action-state-group/actionstate') && vars.CASES_ENDPOINT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      code: ${{ steps.probe.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install the release set's capsulectl, as the hosted image does
+        run: bash examples/ard/hosted/install_release.sh "$GITHUB_WORKSPACE" > /dev/null
+      - id: probe
+        env:
+          CASES_ENDPOINT: ${{ vars.CASES_ENDPOINT }}
+          CASES_PAGE_URL: ${{ vars.CASES_PAGE_URL }}
+          CASES_PAGE_SHA256: ${{ vars.CASES_PAGE_SHA256 }}
+          CASES_CHECKPOINT_KEY: ${{ vars.CASES_CHECKPOINT_KEY }}
+          CASES_RESPONDER_KEY: ${{ vars.CASES_RESPONDER_KEY }}
+        run: |
+          code=0
+          timeout 600 python3 examples/ard/hosted/cases.py check --endpoint "$CASES_ENDPOINT" --page-url "$CASES_PAGE_URL" \
+            --page-sha256 "$CASES_PAGE_SHA256" --checkpoint-key "$CASES_CHECKPOINT_KEY" --responder-key "$CASES_RESPONDER_KEY" \
+            --capsulectl "$HOME/.local/bin/capsulectl" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+
+  cases-report:
+    needs: [cases]
+    if: failure() && (github.event_name == 'schedule' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: open or comment on the cases endpoint's ci-red issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ needs.cases.outputs.code == '4' && 'hosted cases endpoint throttled the hourly probe (429)' || 'hosted cases endpoint does not answer' }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
         run: bash .github/scripts/report-failure.sh

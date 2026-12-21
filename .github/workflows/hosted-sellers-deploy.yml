@@ -4,7 +4,7 @@
 # (the commit and the pinned release set) is resolved and shown before it. It builds the image from the chosen ref (no
 # layer cache), pushes it to Artifact Registry, checks the image's build record against the approved one and redeploys
 # services that already exist; the first deploy, the seed jobs and the domain mappings are examples/ard/hosted/DEPLOY.md's, after
-# Steven's go. This file existing is not a go to deploy. Nothing here is a secret: the identity is keyless (Workload Identity
+# Steven's go (for the cases service, `cases`, Ethan's decision: DEPLOY.md 10). This file existing is not a go to deploy. Nothing here is a secret: the identity is keyless (Workload Identity
 # Federation) and its two settings are repository variables.
 name: hosted sellers deploy
 run-name: redeploy hosted sellers (${{ inputs.sellers }}) from ${{ inputs.ref }}${{ inputs.trigger && format(' [{0}]', inputs.trigger) || '' }}
@@ -17,11 +17,11 @@ on:
         required: true
         type: string
       sellers:
-        description: Which seller services to redeploy
+        description: Which services to redeploy (cases is the hosted cases endpoint, evidencebook#2125)
         default: both
         required: true
         type: choice
-        options: [both, alder, kestrel]
+        options: [both, alder, kestrel, cases]
       # Set only by hosted-skew.yml's automatic dispatch ("skew release-set/vN"): it names the set the dispatch answers, so a failed
       # automatic run is not retried for that set every hour but a newer pin still starts a run.
       trigger:
@@ -121,7 +121,8 @@ jobs:
           case "$INPUT_SELLERS" in
             both) echo "SELLERS=alder kestrel" >> "$GITHUB_ENV" ;;
             alder|kestrel) echo "SELLERS=$INPUT_SELLERS" >> "$GITHUB_ENV" ;;
-            *) echo "sellers is both, alder or kestrel"; exit 1 ;;
+            cases) echo "SELLERS=" >> "$GITHUB_ENV" ;;
+            *) echo "sellers is both, alder, kestrel or cases"; exit 1 ;;
           esac
           [ "$(git rev-parse HEAD)" = "$DEMO_SHA" ] || { echo "the checkout is not the approved commit"; exit 1; }
           echo "IMAGE=$REGISTRY/seller:${DEMO_SHA:0:12}" >> "$GITHUB_ENV"
@@ -163,8 +164,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Python for the signed check
+        if: inputs.sellers != 'cases'
         run: pip install cryptography "mcp==2.3.0"
       - name: Redeploy each service that exists and check it; a failure puts every deployed service back
+        if: inputs.sellers != 'cases'
         run: |
           set -euo pipefail
           declare -A PREV
@@ -241,3 +244,37 @@ jobs:
             python3 examples/ard/hosted/signed_check.py "$url"
             echo "$s ok: $url" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+      # The hosted cases endpoint (examples/ard/hosted/DEPLOY.md 10): one service, `cases`, that serves the cases book read-only
+      # (each instance restores its own copy; nothing is written back but the day's allowance), so a new revision may run beside the
+      # old one and no drain is needed. Its check is a verified fetch of one case the page leaves out, run with the built image's own
+      # capsulectl against the public URL: an HTTP status alone would pass a signed refusal.
+      - name: Redeploy the cases service and check it; a failure puts its traffic back
+        if: inputs.sellers == 'cases'
+        env:
+          CASES_PAGE_URL: ${{ vars.CASES_PAGE_URL }}
+          CASES_PAGE_SHA256: ${{ vars.CASES_PAGE_SHA256 }}
+          CASES_CHECKPOINT_KEY: ${{ vars.CASES_CHECKPOINT_KEY }}
+          CASES_RESPONDER_KEY: ${{ vars.CASES_RESPONDER_KEY }}
+        run: |
+          set -euo pipefail
+          for v in CASES_PAGE_URL CASES_PAGE_SHA256 CASES_CHECKPOINT_KEY CASES_RESPONDER_KEY; do
+            [ -n "${!v}" ] || { echo "the repository variable $v is not set (DEPLOY.md 10): nothing was deployed"; exit 1; }
+          done
+          prev=$(gcloud run services describe cases --project "$PROJECT_ID" --region "$REGION" --format json \
+            | python3 -c 'import json,sys; t=[x for x in json.load(sys.stdin)["status"]["traffic"] if x.get("percent")==100]; print(t[0]["revisionName"] if len(t)==1 else "")') \
+            && [ -n "$prev" ] \
+            || { echo "cases is not deployed, or its traffic is split: its first deploy is examples/ard/hosted/DEPLOY.md 10's"; exit 1; }
+          url=$(gcloud run services describe cases --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
+          deployed=0
+          trap 'rc=$?; if [ "$rc" -ne 0 ] && [ "$deployed" = 1 ]; then echo "rolling cases back to $prev"; gcloud run services update-traffic cases --project "$PROJECT_ID" --region "$REGION" --to-revisions "$prev=100" || echo "could not roll cases back: gcloud run services update-traffic cases --project $PROJECT_ID --region $REGION --to-revisions $prev=100"; fi' EXIT
+          deployed=1
+          gcloud run deploy cases --project "$PROJECT_ID" --region "$REGION" --image "$DIGEST" --args cases \
+            --min-instances 0 --max-instances 1 --concurrency 20 --timeout 60 --cpu 1 --memory 1Gi \
+            --service-account "$RUNTIME_SA" --labels app=ard-demo \
+            --set-env-vars "^|^ARD_HOSTED_BUCKET=$BUCKET|ARD_HOSTED_ORIGIN=$url"
+          gcloud run services update-traffic cases --project "$PROJECT_ID" --region "$REGION" --to-latest
+          curl -fsS --retry 24 --retry-delay 5 --retry-all-errors "$url/health" >/dev/null
+          curl -fsS "$url/.well-known/evidence-manifest" | python3 -c 'import json,sys; m=json.load(sys.stdin); assert "record_payload/1" in m["derivations"], m'
+          docker run --rm --entrypoint python "$DIGEST" hosted/cases.py check --endpoint "$url" --page-url "$CASES_PAGE_URL" \
+            --page-sha256 "$CASES_PAGE_SHA256" --checkpoint-key "$CASES_CHECKPOINT_KEY" --responder-key "$CASES_RESPONDER_KEY"
+          echo "cases ok: $url" | tee -a "$GITHUB_STEP_SUMMARY"

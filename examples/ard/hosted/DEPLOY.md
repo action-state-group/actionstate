@@ -229,3 +229,68 @@ since). Then run the redeploy workflow with `ref` set to the commit you noted: o
 commit, else once per seller with its own. Only that run switches a seller on again: do not set `--scaling=auto` by hand.
 Each seller's commitment must now have the SHA-256 you noted before step 1 (the checks of step 5 are for the new
 publication, not for this one).
+
+## 10. The hosted cases endpoint (evidencebook#2125): Ethan's decision, our team operates it
+
+A sealed EU report page lists every case, but carries only some of them. An auditor fetches each case the page leaves out
+with `capsulectl book report fetch`, from the holder's Evidence Request endpoint. For ASG's demo pages that endpoint is
+the Cloud Run service `cases`, built from the same image as the sellers, deployed through the same workflow and approval
+environment, and labeled `app=ard-demo`, so it counts toward the 20 USD budget. Ethan decided that his team operates it,
+with a rate limit, and that we deploy it ourselves. DESIGN.md 10 describes
+the limits and their cost.
+
+**Order.** The seed runs once, after both of these are in the pinned release set (`examples/release-set.pin`):
+
+- the page's fetch line (`--fetch-endpoint`, evidencebook#2102);
+- the judge plugins the seed's judge run calls (evidencebook#2456).
+
+Before seeding, check the built image's `capsulectl book serve --help` and `capsulectl book report build --help`: they
+must show `serve` and `--fetch-endpoint`. There is no interim deployment.
+
+**Its URL.** The page names the endpoint, so the seed needs the service's URL before the service exists. Cloud Run's
+project-number form is fixed by the name: `https://cases-1020437450833.us-central1.run.app`.
+
+**Seed (once; the book's keys are made inside GCP and never printed).**
+
+```
+gcloud run jobs create seed-cases --image $IMAGE --region us-central1 --memory 2Gi --task-timeout 1800 \
+  --service-account ard-seller-runtime@fluxxom.iam.gserviceaccount.com --labels app=ard-demo \
+  --set-env-vars "^|^ARD_HOSTED_BUCKET=fluxxom-ard-demo-state|ARD_HOSTED_ORIGIN=https://cases-1020437450833.us-central1.run.app" --args seed-cases
+gcloud run jobs execute seed-cases --region us-central1 --wait
+```
+
+The job runs examples/quickstart/RUNBOOK.md's steps 6, 7 and 9 (the first EU report) with the mock judge. It writes the
+book, create-only, to `cases/book.tar`. It also writes the page and the public keys to `cases/public/eu-report.html` and
+`cases/public/keys.json`. Its log prints the page's sha256 and both public keys.
+
+The book adopts no disclosure policy, so the store applies no unsigned-ask limit of its own, and two `fetch --all` runs in
+a row are both answered. A second run of the job is refused while `cases/book.tar` exists. Replacing the book is a
+decision for Ethan, as section 8 is for a seller: delete `cases/` and seed again, which makes new keys and a new page.
+
+**First deploy (by hand, an Editor; after the seed, so an instance finds its book).**
+
+```
+gcloud run deploy cases --image $IMAGE --region us-central1 --args cases --min-instances 0 --max-instances 1 \
+  --concurrency 20 --timeout 60 --cpu 1 --memory 1Gi --labels app=ard-demo \
+  --service-account ard-seller-runtime@fluxxom.iam.gserviceaccount.com \
+  --set-env-vars "^|^ARD_HOSTED_BUCKET=fluxxom-ard-demo-state|ARD_HOSTED_ORIGIN=https://cases-1020437450833.us-central1.run.app" \
+  --no-invoker-iam-check
+```
+
+Check that `gcloud run services describe cases --format 'value(metadata.annotations."run.googleapis.com/urls")'` lists the
+URL the seed used. If it does not, delete `cases/` and seed again with the listed URL.
+
+**Publish.**
+
+1. Copy the page to where the demo pages are published (`gcloud storage cp gs://fluxxom-ard-demo-state/cases/public/eu-report.html .`).
+2. Set the repository variables `CASES_PAGE_URL`, `CASES_PAGE_SHA256`, `CASES_CHECKPOINT_KEY` and `CASES_RESPONDER_KEY`
+   from `keys.json`. They are public values.
+3. Run **hosted sellers deploy** with `cases`. Its check is a verified fetch of one case the page leaves out, run with the
+   image's own capsulectl against the public URL after a cold start.
+4. Set `CASES_ENDPOINT` to the service URL. That turns on the hourly probe in **hosted sellers version**, which has its own
+   `ci-red` issue: "hosted cases endpoint does not answer", or "... throttled the hourly probe (429)".
+
+Publish the endpoint on a page only after step 3 passes.
+
+**Kill switch.** `gcloud run services update cases --region us-central1 --scaling=0`. A fetch then gets no answer, and
+the page says so.

@@ -242,3 +242,15 @@ def test_a_failed_status_lookup_or_an_unreadable_set_dispatches_nothing(tmp_path
     assert run.returncode != 0 and "workflow run" not in log
     run, log = _dispatch(tmp_path, [_run()], release="")
     assert run.returncode != 0 and "workflow run" not in log
+
+
+def test_the_cases_probe_is_off_until_its_endpoint_is_set_and_reports_on_its_own():
+    job, report = FLOW["jobs"]["cases"], FLOW["jobs"]["cases-report"]
+    assert job["if"].endswith("&& vars.CASES_ENDPOINT != ''")
+    assert "cases.py check" in job["steps"][-1]["run"] and "install_release.sh" in job["steps"][1]["run"]
+    assert "${{" not in job["steps"][-1]["run"]  # its values reach the shell only through env
+    assert report["needs"] == ["cases"] and "issues" in report["permissions"]
+    title = report["steps"][-1]["env"]["TITLE"]
+    assert "outputs.code == '4'" in title and "throttled" in title and "does not answer" in title
+    assert title != ENV["TITLE"]  # never the sellers' issue
+    assert "cases" not in str(FLOW["jobs"]["redeploy"]["needs"])  # a cases failure never dispatches a seller redeploy
