@@ -578,6 +578,10 @@ fn a_property_report_is_standard_only_when_every_property_is_there_and_not_faile
     assert!(is_standard(&pass));
     // A property missing, failed, unknown or not checked where it must pass.
     assert!(!is_standard(&pass[..5]));
+    // A repeated name cannot hide a failed row behind the first.
+    let mut repeated = pass.to_vec();
+    repeated.push(("as_of", "FAIL"));
+    assert!(!is_standard(&repeated));
     let mut failed = pass;
     failed[3].1 = "FAIL";
     assert!(!is_standard(&failed));

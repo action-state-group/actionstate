@@ -767,9 +767,12 @@ pub fn check_as(
 /// `PASS`.
 pub fn is_standard(properties: &[(&str, &str)]) -> bool {
     let status = |name: &str| properties.iter().find(|(k, _)| *k == name).map(|(_, s)| *s);
-    PROPERTIES
-        .iter()
-        .all(|k| matches!(status(k), Some(PASS | NOT_CHECKED)))
+    // Exactly the six, so a repeated name cannot hide a failure behind its
+    // first row.
+    properties.len() == PROPERTIES.len()
+        && PROPERTIES
+            .iter()
+            .all(|k| matches!(status(k), Some(PASS | NOT_CHECKED)))
         && ["card_form", "counts_integral", "denominator"]
             .iter()
             .all(|k| status(k) == Some(PASS))
