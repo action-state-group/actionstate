@@ -3,9 +3,7 @@
 // A real failure reads the same in every place the page says it (#2416 C): a
 // case-set bundle that does not verify is refused, so the banner is red, no
 // strip or evidence status claims a pass, and the verification section lists
-// the failed check. The page never draws "N passed" beside a failure, which
-// is why the evidence status's open-on-failure state (core-counts-exceptions)
-// has no real page that reaches it.
+// the failed check. The page never draws "N passed" beside a failure.
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -86,17 +84,51 @@ it("the Outcomes report's one compact evidence-status line replaces the banner, 
   const sentence = "No outside witness has vouched for this log";
   expect(bar.textContent).not.toContain(sentence);
   expect(page.textContent!.split(sentence)).toHaveLength(2);
-  const detail = page.querySelector("[data-status-sentence]")!;
+  const detail = page.querySelector<HTMLElement>("[data-status-sentence]")!;
   expect(detail.previousElementSibling).toBe(bar);
-  // Expanding is one click on the line's own button.
+  // The detail is folded until the line's own button opens it, and folds again.
   const toggle = bar.querySelector<HTMLButtonElement>(".cv-status-toggle")!;
-  expect(bar.hasAttribute("data-expanded")).toBe(false);
+  const folded = (): boolean[] =>
+    [
+      ...page.querySelectorAll<HTMLElement>(
+        "[data-banner-detail], [data-banner-checked]",
+      ),
+    ].map((node) => node.hidden === true);
+  expect(folded().every(Boolean)).toBe(true);
   toggle.click();
-  expect(bar.hasAttribute("data-expanded")).toBe(true);
+  expect(folded().some(Boolean)).toBe(false);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  toggle.click();
+  expect(folded().every(Boolean)).toBe(true);
+  // The evaluation is the one placeholder judge, or points to Evidence.
+  expect(items[2]).toMatch(
+    /^Evaluation (Mock judge|Stand-in judge|See Evidence)/u,
+  );
 });
 
 it("a page that is not the Outcomes report keeps its full banner (#2434)", async () => {
   const eu = await draw(false, "eu-case-set-week");
   expect(eu.querySelector(".cv-status-line")).toBeNull();
+});
+
+it("a page incomplete for another reason is never said to have passed (#2434)", async () => {
+  const bundle = testdata("airline-case-set-week.bundle.json");
+  const checkpoint = bundle.checkpoint as Obj;
+  delete checkpoint["cose"];
+  delete checkpoint["key_id"];
+  document.body.replaceChildren();
+  const main = document.body.appendChild(document.createElement("main"));
+  await renderEvidenceGraph(
+    bundle,
+    main,
+    undefined,
+    testdata("airline-case-set-week.options.json"),
+  );
+  const bar = main.querySelector(".cv-status-line")!;
+  const items = [...bar.querySelectorAll(".cv-status-item")].map(
+    (item) => item.textContent,
+  );
+  // Not "Passed" and not a witness that was checked: the line says what the page could say.
+  expect(items[0]).toBe("Record integrity Incomplete");
+  expect(items[1]).toBe("Outside witness See details");
 });

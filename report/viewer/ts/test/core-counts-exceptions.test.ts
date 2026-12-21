@@ -156,7 +156,6 @@ describe("the exceptions table", () => {
     const node = renderCoreCounts(words(PACK));
     document.body.replaceChildren(node);
     fillCoreCounts(node, { passed: 1, failed: 0, notChecked: 0 }, [], 50, {
-      witnessNotProvided: true,
       imported: true,
     });
     expect(

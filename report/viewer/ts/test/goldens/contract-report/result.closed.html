@@ -91,14 +91,8 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-region="L0-s
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-trust-glyph,body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-trust-seal{flex:none;vertical-align:middle}
-body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .evidence-status{margin:0 0 var(--rpt-gap);font-size:var(--rpt-fs-sm);}
-body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .evidence-status[data-failed] summary,body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .evidence-status[data-failed] li:first-child{color:var(--rpt-bad);}
-body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .evidence-status summary{cursor:pointer;font-weight:600;}
-body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .evidence-status ul{list-style:none;margin:6px 0 0;padding:0;}
-body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .evidence-status li{padding:2px 0;}
-body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .evidence-status li b{display:inline-block;min-width:8.5em;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome :is(.cv-shell-bar, .cv-banner-detail)::before{content: none !important; display: none !important;}
-@media print{body:has(.cv-counts[data-exceptions]){zoom: 0.8;}body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome:has(.cv-counts[data-exceptions]) :is(.cv-nav, details.conv, [data-section="rules"], [data-section="lines"], [data-core-strip], .cv-charts, details[data-drill], [data-region="L2"], [data-region="L2-core"], .vs-pick, .vs-convs, .tier-note, .sc-gaps, .aac-banner[data-case-set]){display: none !important;}body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome:has(.cv-counts[data-exceptions]) .evidence-status > ul{display: block !important;}}
+@media print{body:has(.cv-counts[data-exceptions]){zoom: 0.8;}body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome:has(.cv-counts[data-exceptions]) :is(.cv-nav, details.conv, [data-section="rules"], [data-section="lines"], [data-core-strip], .cv-charts, details[data-drill], [data-region="L2"], [data-region="L2-core"], .vs-pick, .vs-convs, .tier-note, .sc-gaps, .aac-banner[data-case-set]){display: none !important;}}
 [data-one-day] .vs-pick label:has(input[value="day"]){display: none;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-convs-fold > summary{cursor:pointer;font-weight:700;font-size:1.1em;margin:0 0 8px;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-nav{display:flex;gap:4px 16px;flex-wrap:wrap;margin:0 0 8px;font-size:var(--rpt-fs-sm);}
@@ -108,12 +102,11 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-label{border:1
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-label small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-line{padding:6px 12px;gap:2px 10px;font-size:14px;line-height:1.3;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-line :is(img,svg){max-height:22px;width:auto;}
-body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-items{display:flex;flex-wrap:wrap;gap:2px 14px;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-items{display:inline-flex;flex-wrap:wrap;gap:2px 14px;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-item[data-failed]{color:var(--rpt-bad);font-weight:600;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-item small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-toggle{font:inherit;font-size:var(--rpt-fs-xs);color:inherit;background:none;border:0;padding:2px 4px;text-decoration:underline;cursor:pointer;margin-left:auto;}
-body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-line:not([data-expanded]) ~ :is(.cv-banner-detail, .cv-witness-notice){display:none;}
-@media print{body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-toggle{display:none;}body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-line ~ :is(.cv-banner-detail, .cv-witness-notice){display:block !important;}}
+@media print{body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-toggle{display:none;}body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-status-line ~ :is(.cv-banner-detail, .cv-witness-notice)[hidden]{display:block !important;}}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-xs);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-core-id{margin: 0 0 var(--rpt-gap);}
