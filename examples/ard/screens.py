@@ -62,18 +62,40 @@ def viewer_words() -> Path:
     return Path(os.environ.get("ARD_VIEWER_WORDS") or demo / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words")
 
 
-def independence_line() -> str:
-    """The adjudicator's conflict line, in the viewer's words (``capsule-viewer-words disclosure --key shared_operator``): the
-    demo keeps no copy of it (evidencebook#1780). A command that fails shows its failure; the line is never left out."""
+_VIEWER_SAID: dict[tuple[str, ...], str] = {}  # one run of the command per distinct ask in this process (evidencebook#1783)
+
+
+def viewer_says(what: str, *args: str) -> str:
+    """What the viewer's words command prints for ``args`` (``capsule-viewer-words ARGS``), the demo keeping no copy of it
+    (evidencebook#1780, #1783). ``what`` names the line in a failure ("the card's counts"). A command that is missing or
+    fails shows its failure in the line's place; the line is never left out. Only a printed answer is kept: the same ask is
+    one run of the command per process, a failure is tried again."""
+    done_before = _VIEWER_SAID.get(args)
+    if done_before is not None:
+        return done_before
     try:
-        done = subprocess.run([str(viewer_words()), "disclosure", "--key", "shared_operator"], capture_output=True, text=True, errors="replace",
+        done = subprocess.run([str(viewer_words()), *args], capture_output=True, text=True, errors="replace",
                               timeout=30, check=False)
     except (OSError, subprocess.SubprocessError) as exc:
-        return f"The viewer's words command could not run ({exc}), so the adjudicator's independence line cannot be shown."
+        return f"The viewer's words command could not run ({exc}), so {what} cannot be shown."
     if done.returncode != 0 or not done.stdout.strip():
         why = (done.stderr or done.stdout).strip().splitlines()[:1] or [f"exit {done.returncode}"]
-        return f"The viewer's words command failed ({why[0]}), so the adjudicator's independence line cannot be shown."
-    return done.stdout.strip()
+        return f"The viewer's words command failed ({why[0]}), so {what} cannot be shown."
+    _VIEWER_SAID[args] = done.stdout.strip()
+    return _VIEWER_SAID[args]
+
+
+def independence_line() -> str:
+    """The adjudicator's conflict line, in the viewer's words (``capsule-viewer-words disclosure --key shared_operator``)."""
+    return viewer_says("the adjudicator's independence line", "disclosure", "--key", "shared_operator")
+
+
+def counts_line(o: dict, own: bool) -> str:
+    """A card's deal count and outcomes in the viewer's words (``capsule-viewer-words counts``): ``3 deals, 1 not met, 2 not
+    final yet`` for its owner, ``3 deals, 1 didn't go as agreed, 2 not final yet`` for another reader. ``o`` is the card's
+    ``outcomes`` (``of``, ``did_not_hold``, ``undecided``)."""
+    return viewer_says("the card's counts", "counts", "--reader", "owner" if own else "recipient", "--of", str(o["of"]),
+                       "--not-met", str(o["did_not_hold"]), "--open", str(o.get("undecided") or 0))
 
 
 def own_sample_note(seller: str, made: int, real: bool, counted: bool = False) -> str:
@@ -199,10 +221,6 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
             unsplit = n
         else:
             o, plus = real, " " + wording.sample_deals_not_counted(n)  # inside the count's own sentence (#814)
-    if own:
-        went = wording.own_counts(o)
-    else:
-        went = wording.third_party_counts(o)  # Steven's words (#272 item 4)
     line = wording.received_disputes(card, "you" if own else holder, unsplit=bool(unsplit))
     if unsplit:  # the dispute counts mix sample and real deals too: withheld, or nothing when none was received (u571)
         return f"{wording.outcomes_not_shown(unsplit)}." + (f" {line}" if line else "")
@@ -215,7 +233,7 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
                    for t in tallies):
             return f"{counted}{plus}, and no disputes."
     else:
-        counted = f"{plural(o['of'], 'deal')}{' · ' if own else ', '}{went}"
+        counted = counts_line(o, own).rstrip(".")  # the viewer's line, whole; the caller adds the sentence's own full stop
     return f"{counted}{plus}." + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
 
 
