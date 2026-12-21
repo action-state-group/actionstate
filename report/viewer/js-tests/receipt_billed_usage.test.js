@@ -36,7 +36,7 @@ describe("the payer's billed token count", () => {
   it.each([
     ["deal-receipt-billed-usage", ["12 prompt · 0 completion", "Provider's statement"]],
     ["deal-receipt-billed-usage-cached", ["12 prompt (4 cached) · 0 completion", "Provider's statement"]],
-    ["deal-receipt-no-bill", ["-"]],
+    ["deal-receipt-no-bill", ["Not in this receipt"]],
     ["deal-receipt-unusable-bill", ["not checked here"]],
   ])("says %s's count as its sealed records state it", async (name, said) => {
     expect(await sealed(name)).toEqual(said);
@@ -47,7 +47,7 @@ describe("the payer's billed token count", () => {
   });
 
   it("draws - where the pointer is gone, searching no record for a bill", async () => {
-    expect(await card((b) => { delete b.extensions["x-mesh-settlement-v1"]; })).toEqual(["-"]);
+    expect(await card((b) => { delete b.extensions["x-mesh-settlement-v1"]; })).toEqual(["Not in this receipt"]);
   });
 
   it.each([
