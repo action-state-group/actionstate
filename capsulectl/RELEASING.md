@@ -98,10 +98,10 @@ the release and in CI's dry run, and it is verified like a launcher: its
 ## The cut
 
 1. Merge a pull request that sets the requirement of capsule-evidence/capsulectl
-   to its published release (`$CORE`) in `capsulectl/go.mod`, `deal/go/go.mod`,
-   `report/go/go.mod`, `internal/plugin/go.mod` and `judge/go/go.mod` (the launcher
-   modules of `capsulectl-deal` and `capsulectl-book`; since evidencebook#2131 they
-   no longer live under `capsulectl/`), and the requirement of capsule-cli to its
+   to its published release (`$CORE`) in `capsulectl/go.mod`, `deal/go/go.mod` and
+   `report/go/go.mod` (the launcher modules of `capsulectl-deal` and `capsulectl-book`;
+   since evidencebook#2131 they no longer live under `capsulectl/`), and in
+   `internal/plugin/go.mod` and `judge/go/go.mod`, and the requirement of capsule-cli to its
    published release (`$CLI`) in `capsulectl/go.mod` alone (evidencebook#1917 moved
    the code of capsule-cli's deal and judge launchers into `deal/go` and `judge/go`,
    so those modules no longer require capsule-cli).
