@@ -44,6 +44,11 @@ func TestPackedPageExtractsToTheSameBundleAsTheUnpackedPage(t *testing.T) {
 // its block replaced by a marker: the deflate bytes are the compressor's, the
 // block is checked to inflate to the bundle instead).
 func TestPackedPageMatchesTheGolden(t *testing.T) {
+	// The golden does not move with the runtime's stylesheets (scripts/regen-goldens.sh
+	// rewrites the style hash list, not this file): the page is emitted over a fixed list.
+	saved := runtimeStyleHashes
+	runtimeStyleHashes = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= .fixed\n"
+	t.Cleanup(func() { runtimeStyleHashes = saved })
 	bundle := loadWeekBundle(t)
 	packed, err := EmitEvidenceGraphHTMLWithOptions(bundle, []byte("/*IIFE_MARKER*/"), Options{Pack: true})
 	require.NoError(t, err)
