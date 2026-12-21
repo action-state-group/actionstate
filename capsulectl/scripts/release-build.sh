@@ -18,8 +18,8 @@
 #
 # The launchers are built in their own modules: capsulectl-book in report/go,
 # capsulectl-deal in deal/go and capsulectl-actionstate in capsulectl (evidencebook#1293),
-# each with `go -C`. The three must resolve one capsulectl core and one capsule-cli,
-# since every launcher carries the core version read here: check-core-pins.sh holds
+# each with `go -C`. The three must resolve one capsulectl core (capsule-cli is required
+# by capsulectl/go.mod alone since evidencebook#1917), since every launcher carries the core version read here: check-core-pins.sh holds
 # it, and this script runs it before building. RELEASE_BUILD_MODFILES, when set to a
 # folder, names a replacement go.mod per module (capsulectl/go.mod, deal-go/go.mod,
 # report-go/go.mod, what examples/ard/main_viewer.sh's viewer_modfiles writes), so
