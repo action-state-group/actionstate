@@ -109,6 +109,7 @@ def test_a_malformed_fold_file_puts_one_line_in_error_and_the_whole_text_in_deta
     bad.write_text("fold_id: [unclosed\n  - x: : :\n", encoding="utf-8")
     result = tools.fold_get(loaded, CATALOG_DIR, fold=str(bad))
     assert "\n" not in result["error"] and result["requirement"] == "input"
+    assert result["detail"]["message"].startswith(result["error"]) and "\n" in result["detail"]["message"]
 
 
 @pytest.mark.parametrize("args", [{"since_days": 10**9}, {"timestamp": "not a time"}])
@@ -122,17 +123,42 @@ def test_a_budget_query_with_no_cap_does_not_need_a_valid_as_of(loaded):
     assert result.get("cap_configured") is False
 
 
-def test_the_server_returns_the_r1_object_through_the_real_mcp_dispatch(tmp_path, monkeypatch):
-    """The same dispatch a real MCP host uses (as test_mcp_session.py): the registered tool adds nothing to the object."""
+@pytest.mark.parametrize("tool, args, reason", [
+    ("ledger_query", {"until": "not a date"}, "invalid_until"),
+    # Through the real artifact store, whose UTC conversion of a bound overflows at the calendar's edge.
+    ("ledger_query", {"since": "0001-01-01T00:00:00+01:00"}, "invalid_since"),
+])
+def test_the_server_returns_the_r1_object_through_the_real_mcp_dispatch(tmp_path, monkeypatch, tool, args, reason):
+    """The same dispatch a real MCP host uses (as test_mcp_session.py), over a real store: the registered tool adds nothing
+    to the object."""
     import capsule_engine.mcp.server as srv
 
     monkeypatch.setenv("CAPSULE_STORE", str(tmp_path))
     for name in ("_config", "_ledger", "_close_ledger", "_guard"):
         monkeypatch.setattr(srv, name, None)
     try:
-        result = asyncio.run(srv.mcp.call_tool("ledger_query", {"until": "not a date"}))
-        answer = json.loads(result[0][0].text)
+        answer = json.loads(asyncio.run(srv.mcp.call_tool(tool, args))[0][0].text)
     finally:
         if srv._close_ledger is not None:
             srv._close_ledger()
-    assert_r1(answer, "input", "invalid_until")
+    assert_r1(answer, "input", reason)
+
+
+def test_a_non_utf8_fold_file_is_an_input_failure(loaded, tmp_path):
+    bad = tmp_path / "bad.yaml"
+    bad.write_bytes(b"\xff\xfe\x00")
+    assert_r1(tools.fold_get(loaded, CATALOG_DIR, fold=str(bad)), "input", "unreadable_fold")
+
+
+def test_an_unreadable_server_catalog_is_other_not_input(loaded, monkeypatch):
+    def boom(self, *a, **k):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(tools.Catalog, "get", boom)
+    assert_r1(tools.fold_get(loaded, CATALOG_DIR, fold="spend.weekly/3.0.0"), "other", "catalog_unreadable")
+    assert_r1(tools.budget_remaining(loaded, CATALOG_DIR, {"money.transfer": 100}, agent="x"), "other", "catalog_unreadable")
+
+
+def test_a_fold_that_does_not_read_as_of_still_takes_any_as_of(loaded):
+    result = tools.fold_get(loaded, CATALOG_DIR, fold="actions.count_by_developer/1.0.0", key="procurement-agent@v1", as_of="2026-12-31")
+    assert "error" not in result

@@ -153,8 +153,13 @@ def ledger_query(
         if name == "until":
             bound = parsed
     total = ledger.size()
-    records = ledger.find(Query(where={"developer": agent, "operator": counterparty, "action_type": action_type},
-                                since=since))
+    try:
+        records = ledger.find(Query(where={"developer": agent, "operator": counterparty, "action_type": action_type},
+                                    since=since))
+    except (OverflowError, ValueError):  # a since whose UTC instant is outside the calendar
+        if since is None:
+            raise
+        return _error("input", "invalid_since", f"since is out of range: {since!r}")
     if bound is not None:
         records = [r for r in records if (at := parse_instant(r.capsule.get("timestamp"))) is not None and at <= bound]
     if verdict is not None:
@@ -213,27 +218,36 @@ def fold_get(
     invent a time anchor from the wall clock -- supply one derived from real
     data (e.g. the timestamp of the record you care about).
     """
-    if (bad := _bad_as_of(as_of)) is not None:
-        return bad
     path = Path(fold)
     try:
         if path.exists():
-            definition = load_definition_file(path)
+            try:
+                definition = load_definition_file(path)
+            except (OSError, UnicodeDecodeError) as exc:  # the caller's own path: a directory, no permission, not UTF-8
+                return _error("input", "unreadable_fold", f"cannot read fold {fold!r}: {type(exc).__name__}")
         else:
-            entry = Catalog(catalog_dir).get(fold)
+            try:
+                entry = Catalog(catalog_dir).get(fold)
+            except (OSError, UnicodeDecodeError) as exc:  # the server's own catalog
+                return _error("other", "catalog_unreadable", f"cannot read the fold catalog: {type(exc).__name__}")
             if entry is None:
                 return _error("input", "not_found", f"no such fold {fold!r} in catalog {catalog_dir}")
             definition = entry.definition
     except FoldDefinitionError as exc:
         return _fold_error(exc)
-    except OSError as exc:  # a fold path the caller named that cannot be read (a directory, no permission)
-        return _error("input", "unreadable_fold", f"cannot read fold {fold!r}: {type(exc).__name__}")
+
+    # The engine reads as_of only for a rolling window; another fold takes any as_of as it always did.
+    if definition.window is not None and definition.window.mode == "rolling":
+        if (bad := _bad_as_of(as_of)) is not None:
+            return bad
 
     records = [r.capsule for r in ledger.find()]
     try:
         trace = evaluate_one(definition, records, key_value=key, as_of=as_of)
     except FoldDeterminismError as exc:
         return _fold_error(exc)
+    except OverflowError:  # an as_of so early the window start is before year 1
+        return _error("input", "invalid_as_of", f"as_of is out of range: {as_of!r}")
 
     return {"fold_id": definition.fold_id, "key": key, **trace.to_envelope()}
 
@@ -273,7 +287,10 @@ def budget_remaining(
 
     if (bad := _bad_as_of(as_of)) is not None:
         return bad
-    entry = Catalog(catalog_dir).get(DEFAULT_CAPS_FOLD_ID)
+    try:
+        entry = Catalog(catalog_dir).get(DEFAULT_CAPS_FOLD_ID)
+    except (OSError, UnicodeDecodeError) as exc:
+        return _error("other", "catalog_unreadable", f"cannot read the fold catalog: {type(exc).__name__}")
     if entry is None:
         return _error("other", "not_found", f"caps fold {DEFAULT_CAPS_FOLD_ID!r} not found in catalog {catalog_dir}")
 
@@ -283,6 +300,8 @@ def budget_remaining(
         trace = evaluate_one(entry.definition, records, key_value=agent, as_of=resolved_as_of)
     except FoldDeterminismError as exc:
         return _fold_error(exc)
+    except OverflowError:
+        return _error("input", "invalid_as_of", f"as_of is out of range: {resolved_as_of!r}")
     spent_minor = trace.result or 0
     remaining_minor = cap_minor - spent_minor
 
