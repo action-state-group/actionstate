@@ -375,16 +375,16 @@ rowstatus	type	Statement	row-status	ported	not needed
 rowstatus	type	Time	row-status	ported	not needed
 rowstatus	type	Withdrawal	row-status	ported	not needed
 rowstatus	var	ErrInvalid	row-status	not needed	not needed
-standardhistoryhost	func	CardChecker	standard-history	frozen #1624	not needed
+standardhistoryhost	func	CardChecker	standard-history	ported	not needed
 standardhistoryhost	func	CheckStandardHistoryMaterial	standard-history	frozen #648	frozen #647
 standardhistoryhost	func	CheckStaple	root-misc	ported	ported
 standardhistoryhost	func	DeriveStandardHistory	standard-history	ported	ported
-standardhistoryhost	func	DoctorStandardHistoryCompare	standard-history	frozen #1624	not needed
-standardhistoryhost	func	StandardPolicy	standard-history	frozen #1624	not needed
-standardhistoryhost	func	StapleCardChecker	standard-history	frozen #1624	ported
+standardhistoryhost	func	DoctorStandardHistoryCompare	standard-history	ported	not needed
+standardhistoryhost	func	StandardPolicy	standard-history	ported	not needed
+standardhistoryhost	func	StapleCardChecker	standard-history	ported	ported
 standardhistoryhost	type	DealMapping	standard-history	frozen #648	frozen #647
 standardhistoryhost	type	StandardHistoryCheck	standard-history	frozen #648	frozen #647
 standardhistoryhost	type	StandardHistoryMaterial	standard-history	frozen #648	frozen #647
 standardhistoryhost	type	StandardHistorySource	standard-history	ported	ported
 standardhistoryhost	var	ErrMaterialWithheld	standard-history	not needed	not needed
-standardhistoryhost	var	StandardHistoryCardTokens	standard-history	frozen #1624	not needed
+standardhistoryhost	var	StandardHistoryCardTokens	standard-history	ported	not needed
