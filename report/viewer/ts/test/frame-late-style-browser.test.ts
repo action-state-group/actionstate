@@ -214,6 +214,12 @@ describe.skipIf(executablePath === undefined)(
             const root = document.getElementById("app")!;
             await renderEvidenceGraph(bundle, root, undefined, {
               ...(extra as object),
+              // The page names the minute its checks ran; two draws compared
+              // below must not straddle a minute boundary (#2493 failed on it).
+              trust: {
+                ...((extra as { trust?: object }).trust ?? {}),
+                checkedAt: new Date("2026-01-01T00:00:00Z"),
+              },
               registry,
             });
             const opacity = (selector: string): string | null => {
