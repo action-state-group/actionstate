@@ -40,8 +40,22 @@ from opentelemetry.trace import StatusCode
 
 import records
 import telemetry
+from evidencebook.failure import failure
 
 CONFIRM = re.compile(r"\b(yes|yeah|yep|confirm(ed)?|go ahead|please (do|proceed))\b", re.IGNORECASE)
+
+
+def fail(cause: str, said: str, **kwargs) -> str:
+    """A failed tool call as the R1 object (evidencebook#2430): ``error`` keeps the sentence the agent is told to
+    read, the R1 fields say what kind of failure it is. A confirmation proposal ("Not done yet") is not a failure
+    and stays plain text."""
+    return json.dumps(failure(cause, error=said, **kwargs), sort_keys=True)
+
+
+def cause_of(err: Exception) -> str:
+    """tau2 raises ValueError for a call the agent got wrong (an unknown id, a bad argument); anything else is the
+    environment's own fault, not the agent's input."""
+    return "input" if isinstance(err, ValueError) else "other"
 
 
 def as_text(result: object) -> str:
@@ -155,14 +169,14 @@ class Airline:
                 span.set_attribute("tau2.gate", "check_" + str(check.get("verdict")))
                 self.log({"tool": name, "arguments": arguments, "kind": "write", "gate": "check", "check": check,
                           "confirmation": conf["capsule_id"]}, span)
-                return f"Not done: the policy check did not pass ({check.get('verdict')})."
+                return fail("refused", f"Not done: the policy check did not pass ({check.get('verdict')}).")
             try:
                 result = as_text(self.tools.use_tool(name, **arguments))
             except Exception as err:  # the tool refused (tau2 raises ValueError on bad input)
                 self.reload()  # a tool that failed halfway may have changed the in-memory database
                 self.log({"tool": name, "arguments": arguments, "kind": "write", "error": str(err),
                           "confirmation": conf["capsule_id"], "check": check["check_id"]}, span)
-                return f"Error: {err}"
+                return fail(cause_of(err), f"Error: {err}")
             self.db.dump(str(self.db_path))
             self.spend(conf["capsule_id"])
             (self.case_dir / "pending_action.json").unlink(missing_ok=True)
@@ -172,8 +186,9 @@ class Airline:
                 span.set_status(StatusCode.ERROR, "perform not sealed")
                 self.log({"tool": name, "arguments": arguments, "result": result, "kind": "write",
                           "confirmation": conf["capsule_id"], "check": check["check_id"], "perform_error": str(err)}, span)
-                return ("The change was made but could not be recorded. Tell the customer, make no other change, "
-                        f"and transfer to a human agent. ({err})")
+                # The write ran: running it again would run it twice, so this is not retryable (pending_ran).
+                return fail("pending_ran", "The change was made but could not be recorded. Tell the customer, make no other "
+                            f"change, and transfer to a human agent. ({err})", actions=("transfer_to_human_agents",))
             telemetry.stamp(span, act["capsule_id"], name)  # the act deal perform sealed (--act)
             span.set_attribute("tau2.gate", "passed")
             self.log({"tool": name, "arguments": arguments, "result": result, "kind": "write",
@@ -197,7 +212,7 @@ async def serve() -> None:
         try:
             text = airline.call(name, arguments or {})
         except Exception as err:  # report a failure to the agent instead of dropping the session
-            text = f"Error: {err}"
+            text = fail(cause_of(err), f"Error: {err}")
         return [types.TextContent(type="text", text=str(text))]
 
     async with mcp.server.stdio.stdio_server() as (read, write):

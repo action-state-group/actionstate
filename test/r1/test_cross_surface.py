@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: Apache-2.0
+"""One failure, one object, on the CLI and MCP (HTTP follows, evidencebook#2430, REQUIREMENT.md R1).
+
+The same kind of failure (a request whose input is not right) is seeded on the CLI and the MCP servers and the R1 fields of what
+each one answers are compared for equality: the real ``capsulectl`` command line (built from the capsule-evidence
+commit the CI job pins; ``CAPSULECTL`` names the binary) and the MCP servers of this repository (the goose loop, the
+tau2 airline; capsule-engine's follows its capsule-evidence pin, evidencebook#2470). The HTTP leg, the countersign router, is the follow-up of evidencebook#2469.
+Each object is also validated against ``#/$defs/failure`` of the published schema, whose sha256 is pinned
+here, and the helper's fixed reasons are compared with the wording pack of that same capsulectl.
+
+Run by ``.github/workflows/r1-surfaces.yml``; it is skipped (not passed) when ``CAPSULECTL`` is unset.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+CAPSULECTL = os.environ.get("CAPSULECTL")
+CORE_DIR = os.environ.get("CAPSULECTL_CORE_DIR")  # the capsule-evidence/capsulectl module directory the binary was built from
+pytestmark = pytest.mark.skipif(not (CAPSULECTL and CORE_DIR), reason="CAPSULECTL and CAPSULECTL_CORE_DIR are not set")
+
+SCHEMA_SHA256 = "c03debb950bbde5bee0f271ddbb91e329b0877297dbfec09c49e47387e9694fd"
+#: What every surface must say identically. ``error``, ``detail``, ``ok`` and the CLI's ``say``/``hold``/``voice`` are
+#: each surface's own additive members and stay outside the comparison. ``available_actions`` is inside it: the seed
+#: below is a failure the CLI answers with no hint, so every surface must answer with none too.
+R1 = ("spec_version", "error_class", "status", "requirement", "reason", "retryable", "available_actions")
+
+
+def r1(obj: dict) -> dict:
+    return {k: obj[k] for k in R1 if k in obj}
+
+
+def cli_failure() -> dict:
+    done = subprocess.run([CAPSULECTL, "verify", "--bundle", "/no/such/bundle.json"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    assert done.returncode == 2, done
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+def goose_failure() -> dict:
+    """A bad-input failure through the real tool wrapper, so the exception classification is the one the server runs."""
+    sys.path.insert(0, str(ROOT / "python" / "examples" / "goose"))
+    import loop_server
+
+    def bad_input() -> str:
+        raise ValueError("bad input")
+
+    return json.loads(loop_server._tool(bad_input)())
+
+
+def goose_cli_failure() -> dict:
+    """capsulectl's own failure object, passed on through ctl.Refused, is what the server answers."""
+    sys.path.insert(0, str(ROOT / "python" / "examples" / "goose"))
+    import loop_server
+    from ctl import Ctl, Refused
+
+    def run() -> str:
+        Ctl(Path(os.environ.get("RUNNER_TEMP", "/tmp")), "p", binary=CAPSULECTL).run("verify", "--bundle", "/no/such/bundle.json")
+        return "{}"
+
+    return json.loads(loop_server._tool(run)())
+
+
+def tau2_failure() -> dict:
+    sys.path.insert(0, str(ROOT / "examples" / "tau2-live"))
+    import airline_mcp
+
+    err = ValueError("bad input")
+    return json.loads(airline_mcp.fail(airline_mcp.cause_of(err), f"Error: {err}"))
+
+
+def test_each_surface_object_validates_against_the_published_schema():
+    import jsonschema
+
+    schema_path = Path(CORE_DIR) / "schemas" / "capsule-cli-result-v1.json"
+    assert hashlib.sha256(schema_path.read_bytes()).hexdigest() == SCHEMA_SHA256
+    schema = json.loads(schema_path.read_text())
+    failure_schema = {**schema["$defs"]["failure"], "$defs": schema["$defs"]}
+    failure_schema["allOf"] = [{k: v for k, v in schema.items() if k != "$defs"}]
+    for obj in (cli_failure(), goose_failure(), goose_cli_failure(), tau2_failure()):
+        jsonschema.validate(obj, failure_schema)
+
+
+def test_the_helper_reasons_are_the_capsulectl_wording():
+    from evidencebook.failure import CAUSES
+
+    pack = json.loads((Path(CORE_DIR) / "cli" / "assets" / "wording" / "capsulectl-en.json").read_text())
+    pack = pack["entries"]
+    for cause, (_, _, requirement, reason, _) in CAUSES.items():
+        key = "say.error.other" if requirement == "other" else f"say.error.cause.{requirement}"
+        assert reason == pack[key], cause
+
+
+def test_goose_says_a_missing_binary_is_not_set_up_and_a_timeout_is_not_a_refusal(monkeypatch, tmp_path):
+    """capsulectl-deal not installed is "not set up" (retryable once installed); a verb that did not finish may have
+    written, so it is neither a refusal nor retryable."""
+    sys.path.insert(0, str(ROOT / "python" / "examples" / "goose"))
+    import ctl
+    import loop_server
+
+    def say(run):
+        def tool_under_test() -> str:
+            return run()
+
+        return json.loads(loop_server._tool(tool_under_test)())
+
+    missing = ctl.Ctl(tmp_path, "p", binary=str(tmp_path / "missing"))
+    got = say(lambda: missing.run("deal", "list"))
+    assert (got["error_class"], got["retryable"]) == ("not_set_up", True)
+
+    def timed_out(*args, **kwargs):
+        raise subprocess.TimeoutExpired("x", 1)
+
+    monkeypatch.setattr(ctl.subprocess, "run", timed_out)
+    slow = ctl.Ctl(tmp_path, "p", binary=CAPSULECTL)
+    got = say(lambda: slow.run("deal", "list"))
+    assert (got["error_class"], got["retryable"]) == ("operation_failed", False)

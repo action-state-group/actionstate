@@ -41,7 +41,8 @@ Add to ``~/.config/goose/config.yaml``::
 The settings are arguments because a Goose provider that starts the extension itself (Claude Code ACP does) does
 not pass it the block's ``envs``.
 
-Every tool returns one JSON object. A refusal is ``{"ok": false, "error": ...}`` and seals nothing.
+Every tool returns one JSON object. A refusal is the R1 failure object (``evidencebook.failure``, evidencebook#2430) with
+``ok`` false and the ``error`` text added, and seals nothing.
 Nothing here moves money, and nothing opens a connection unless the caller sets GOOSE_CARD_SERVICE
 and calls loop_register_card: a payment reference is a value the caller observed, and the deal's
 files and requests move over the caller's own channel.
@@ -69,6 +70,7 @@ import goose_node as gn
 import mailbox_exchange as mx
 import settlement as st
 from ctl import Refused
+from evidencebook.failure import failure
 
 
 def _settings(args: list[str]) -> None:
@@ -116,8 +118,12 @@ def _out(**members: Any) -> str:
     return json.dumps(members, sort_keys=True, default=str)
 
 
-def _refuse(error: str) -> str:
-    return _out(ok=False, error=error)
+def _refuse(error: str, cause: str = "refused", r1: dict | None = None) -> str:
+    """A refusal as the R1 object. When capsulectl-deal printed its own failure object for it, that object's R1
+    fields are passed on (the same failure, the same object); otherwise ``cause`` names it."""
+    if r1:
+        return _out(**r1, ok=False, error=error)
+    return _out(**failure(cause, ok=False, error=error))
 
 
 def _tool(fn):
@@ -126,8 +132,12 @@ def _tool(fn):
     def run(*args, **kwargs) -> str:
         try:
             return fn(*args, **kwargs)
-        except (Refused, ValueError, OSError, KeyError, subprocess.SubprocessError) as exc:
-            return _refuse(str(exc))
+        except Refused as exc:
+            return _refuse(str(exc), exc.cause, exc.r1)
+        except (ValueError, KeyError) as exc:  # bad input
+            return _refuse(str(exc), "input")
+        except (OSError, subprocess.SubprocessError) as exc:  # this device could not do it
+            return _refuse(str(exc), "other")
     return server.tool()(run)
 
 

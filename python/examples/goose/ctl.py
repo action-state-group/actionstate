@@ -18,6 +18,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from evidencebook.failure import from_cli
+
 __all__ = ["Ctl", "Refused", "engine"]
 
 #: A verb that can run for a while (a witness round trip) still ends: no call waits longer than this.
@@ -25,7 +27,14 @@ TIMEOUT = 300
 
 
 class Refused(ValueError):
-    """A verb refused, or a tool call is refused: nothing was sealed."""
+    """A verb refused, or a tool call is refused: nothing was sealed. ``r1`` is the R1 fields the command itself
+    printed for the failure (``evidencebook.failure.from_cli``), when it printed them; ``cause`` names the failure
+    otherwise (a ``evidencebook.failure.CAUSES`` key): a refusal the verb itself made is ``refused``."""
+
+    def __init__(self, message: str, r1: dict | None = None, cause: str = "refused") -> None:
+        super().__init__(message)
+        self.r1 = r1
+        self.cause = cause
 
 
 class Ctl:
@@ -44,9 +53,10 @@ class Ctl:
                                   capture_output=True, timeout=TIMEOUT, check=False)
         except FileNotFoundError:
             raise Refused(f"{self.binary} is not installed: install the capsulectl-deal plugin "
-                          "(`capsulectl plugin install`) or set GOOSE_CAPSULECTL_DEAL") from None
+                          "(`capsulectl plugin install`) or set GOOSE_CAPSULECTL_DEAL", cause="not_set_up") from None
         except subprocess.TimeoutExpired:
-            raise Refused(f"capsulectl-deal {args[0]} did not finish in {TIMEOUT}s") from None
+            # The verb may have finished its write: neither a refusal nor safe to run again.
+            raise Refused(f"capsulectl-deal {args[0]} did not finish in {TIMEOUT}s", cause="other") from None
         text = done.stdout.decode("utf-8", "replace").strip()
         try:
             out = json.loads(text) if text else {}
@@ -54,7 +64,8 @@ class Ctl:
             out = {}
         if done.returncode != 0:
             why = out.get("error") if isinstance(out, dict) else None
-            raise Refused(why or done.stderr.decode("utf-8", "replace").strip() or f"capsulectl-deal {args[0]} failed")
+            raise Refused(why or done.stderr.decode("utf-8", "replace").strip() or f"capsulectl-deal {args[0]} failed",
+                          from_cli(out))
         return out
 
 
@@ -65,7 +76,7 @@ def engine(*args: str, stdin: bytes | None = None) -> dict[str, Any]:
         done = subprocess.run([binary, *args], input=stdin, capture_output=True, timeout=TIMEOUT, check=False)
     except FileNotFoundError:
         raise Refused(f"{binary} is not installed: a deal's admission decision is capsule-engine's "
-                      "(set GOOSE_CAPSULE_ENGINE)") from None
+                      "(set GOOSE_CAPSULE_ENGINE)", cause="not_set_up") from None
     if done.returncode != 0:
         raise Refused(done.stderr.decode("utf-8", "replace").strip() or "capsule-engine failed")
     return json.loads(done.stdout)

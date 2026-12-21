@@ -1,0 +1,52 @@
+# The same failure gives the same R1 object (capsule-cli-result/v1) on the CLI and the goose and tau2 MCP servers
+# (evidencebook#2430, REQUIREMENT.md R1). Builds the real capsulectl at the capsule-evidence commit below (the one
+# that prints R1, capsule-evidence#1041; bump it with the core pin) and compares what each surface answers
+# for a seeded input failure. The HTTP leg joins with evidencebook#2469.
+name: r1-surfaces
+
+on:
+  pull_request:
+    paths:
+      - "python/evidencebook/failure.py"
+      - "test/r1/**"
+      - "python/examples/goose/ctl.py"
+      - "python/examples/goose/loop_server.py"
+      - "examples/tau2-live/airline_mcp.py"
+      - ".github/workflows/r1-surfaces.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * *"
+
+permissions:
+  contents: read
+
+env:
+  CORE_COMMIT: 13b6ec8e1225
+
+jobs:
+  r1-surfaces:
+    name: R1 object identical on CLI and MCP
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Build capsulectl at the pinned capsule-evidence commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          (cd "$RUNNER_TEMP" && GOBIN="$RUNNER_TEMP/bin" go install "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl@$CORE_COMMIT")
+          dir=$(cd "$RUNNER_TEMP" && go mod download -json "github.com/action-state-group/capsule-evidence/capsulectl@$CORE_COMMIT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["Dir"])')
+          echo "CAPSULECTL=$RUNNER_TEMP/bin/capsulectl" >> "$GITHUB_ENV"
+          echo "CAPSULECTL_CORE_DIR=$dir" >> "$GITHUB_ENV"
+      - name: Install this checkout's evidencebook and the surfaces' dependencies
+        run: python -m pip install ./python "mcp==2.3.0" "websockets==17.4" cryptography jsonschema opentelemetry-sdk pytest
+      - name: Same failure, same object
+        run: python -m pytest -q test/r1/test_cross_surface.py python/tests/test_failure.py

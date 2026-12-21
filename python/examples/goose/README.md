@@ -39,7 +39,7 @@ variables):
 
 ```bash
 python -m venv .venv
-.venv/bin/pip install cryptography "mcp>=1.20" "websockets==17.4"
+.venv/bin/pip install /path/to/evidencebook/python cryptography "mcp>=1.20" "websockets==17.4"  # the first: this checkout's evidencebook, whose `evidencebook.failure` builds every refusal
 ```
 
 Add the extension to `~/.config/goose/config.yaml`:

@@ -1130,7 +1130,7 @@ jobs:
       - name: Build capsule-engine
         run: GOWORK=off go -C capsule-engine/go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine
       - name: Install the example's Python dependencies
-        run: python -m pip install pytest cryptography "mcp==2.3.0" "websockets==17.4"
+        run: python -m pip install ./python pytest cryptography "mcp==2.3.0" "websockets==17.4"
       - name: Check out the loop's commitment checker (step 03)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
