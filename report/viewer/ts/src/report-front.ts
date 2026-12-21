@@ -424,6 +424,53 @@ export function viewSwitcher(
   };
 }
 
+/** The pages whose Status filter gives way to an address, per window: one listener a window, pages held weakly. */
+const addressWatched = new WeakMap<Window, Set<WeakRef<HTMLElement>>>();
+const pickOf = new WeakMap<HTMLElement, HTMLElement>();
+
+function watchAddress(scope: HTMLElement, pick: HTMLElement): void {
+  const win = scope.ownerDocument.defaultView;
+  if (win === null) return;
+  pickOf.set(scope, pick);
+  let pages = addressWatched.get(win);
+  if (pages === undefined) {
+    const held = new Set<WeakRef<HTMLElement>>();
+    pages = held;
+    addressWatched.set(win, held);
+    win.addEventListener("hashchange", () => {
+      let id: string;
+      try {
+        id = decodeURIComponent(win.location.hash.slice(1));
+      } catch {
+        return;
+      }
+      for (const ref of held) {
+        const page = ref.deref();
+        if (page === undefined) {
+          held.delete(ref);
+          continue;
+        }
+        const filter = page.dataset.statusFilter;
+        if (filter === undefined) continue;
+        const card = page.ownerDocument
+          .getElementById(id)
+          ?.closest<HTMLElement>("[data-case-status]");
+        if (
+          card !== null &&
+          card !== undefined &&
+          page.contains(card) &&
+          card.dataset.caseStatus !== filter
+        )
+          pickOf
+            .get(page)
+            ?.querySelector<HTMLInputElement>('input[value="all"]')
+            ?.click();
+      }
+    });
+  }
+  pages.add(new WeakRef(scope));
+}
+
 /**
  * The Conversations Status filter (#2421): All / Met / Missed / Could not
  * decide, as one radio row that sets `data-status-filter` on `scope`, the
@@ -456,42 +503,7 @@ export function statusPick(w: Words, scope: HTMLElement): HTMLElement {
     row.append(input, el("span", "", label));
     pick.append(row);
   });
-  // An address that names a conversation, or a rule inside its card, shows it
-  // (#2421): a filter that would hide the target gives way to "All". The
-  // listener holds the page weakly, so a report that is dropped is not kept
-  // alive by its window.
-  const win = scope.ownerDocument.defaultView;
-  if (win !== null) {
-    const scopeRef = new WeakRef(scope);
-    const pickRef = new WeakRef(pick);
-    const reveal = (): void => {
-      const page = scopeRef.deref();
-      const row = pickRef.deref();
-      if (page === undefined || row === undefined) {
-        win.removeEventListener("hashchange", reveal);
-        return;
-      }
-      const filter = page.dataset.statusFilter;
-      if (filter === undefined) return;
-      let id: string;
-      try {
-        id = decodeURIComponent(win.location.hash.slice(1));
-      } catch {
-        return;
-      }
-      const held = page.ownerDocument
-        .getElementById(id)
-        ?.closest<HTMLElement>("[data-case-status]");
-      if (
-        held !== null &&
-        held !== undefined &&
-        page.contains(held) &&
-        held.dataset.caseStatus !== filter
-      )
-        row.querySelector<HTMLInputElement>('input[value="all"]')!.click();
-    };
-    win.addEventListener("hashchange", reveal);
-  }
+  watchAddress(scope, pick);
   return pick;
 }
 
