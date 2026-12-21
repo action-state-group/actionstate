@@ -134,3 +134,31 @@ def test_goose_says_a_missing_binary_is_not_set_up_and_a_timeout_is_not_a_refusa
     slow = ctl.Ctl(tmp_path, "p", binary=CAPSULECTL)
     got = say(lambda: slow.run("deal", "list"))
     assert (got["error_class"], got["retryable"]) == ("operation_failed", False)
+
+
+def test_goose_card_registration_passes_capsulectl_books_own_failure_on(monkeypatch, tmp_path):
+    """loop_register_card runs capsulectl-book itself: a non-zero exit that printed an R1 object keeps every field."""
+    sys.path.insert(0, str(ROOT / "python" / "examples" / "goose"))
+    import loop_server
+
+    class Node:
+        home, operator, key_id = tmp_path, "op", "a" * 64
+
+        def _run(self, *args):
+            return {"staple": {"reply": {"anchor": {"digest": "d"}}}}
+
+        def _file(self, name, text):
+            return str(tmp_path / name)
+
+    printed = {"spec_version": "capsule-cli-result/v1", "error_class": "conflict", "requirement": "conflict",
+               "reason": "It clashes with what is already recorded.", "retryable": False, "available_actions": [],
+               "error": "already registered"}
+
+    def book(*args, **kwargs):
+        return subprocess.CompletedProcess(args, 5, stdout=json.dumps(printed).encode(), stderr=b"")
+
+    monkeypatch.setenv("GOOSE_CARD_SERVICE", str(tmp_path / "service.json"))
+    monkeypatch.setattr(loop_server, "_node", Node())
+    monkeypatch.setattr(loop_server.subprocess, "run", book)
+    got = json.loads(loop_server.loop_register_card(str(tmp_path / "out.json")))
+    assert r1(got) == r1(printed) and got["ok"] is False and got["error"] == "already registered"
