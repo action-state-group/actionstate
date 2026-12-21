@@ -236,7 +236,19 @@ pub struct StatusRuling {
     pub time: StatusTime,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remedy_due: Option<String>,
+    /// The ruling's challenge_by and the times of the challenges made to it,
+    /// in the buyer's book then the seller's (SH §16.1). Times only. Version 2
+    /// and later.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub challenge_by: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub challenges: Vec<StatusTime>,
 }
+
+/// The status value's version. Version 2 adds each ruling's challenge_by and
+/// the times of its challenges (SH §16.1); a version 1 value carries neither,
+/// so a /7 card cannot be derived from it.
+pub const STATUS_VERSION: i64 = 2;
 
 /// A remedy's time.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -307,10 +319,24 @@ pub const OUTCOME_AGAINST_CLAIMANT: &str = "against_claimant";
 pub const OUTCOME_NO_FINDING: &str = "no_finding";
 pub const OUTCOME_WITHDRAWN: &str = "withdrawn";
 
+/// Reads a status value's version: 1, or 2 (`STATUS_VERSION`); any other is
+/// refused, so a value of a later version is never read as one it is not.
+fn known_version<'de, D: serde::Deserializer<'de>>(d: D) -> Result<i64, D::Error> {
+    let v = i64::deserialize(d)?;
+    if v == 1 || v == STATUS_VERSION {
+        Ok(v)
+    } else {
+        Err(serde::de::Error::custom(format!(
+            "a status value of version {v}: this reader knows versions 1 and {STATUS_VERSION}"
+        )))
+    }
+}
+
 /// The v1 deal book's status value (design §8.1).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StatusValue {
+    #[serde(deserialize_with = "known_version")]
     pub v: i64,
     pub role: String,
     pub side: String,
@@ -461,7 +487,7 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
     }
     let (ins, srcs) = row_inputs_with(&rb, &as_of)?;
     let mut v = StatusValue {
-        v: 1,
+        v: STATUS_VERSION,
         role: own.role.clone(),
         side: own.side.clone(),
         agreed_at,
@@ -581,6 +607,11 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
                 value: r.value.clone(),
                 time: time_of(src.rulings[i]),
                 remedy_due: r.remedy_due.clone(),
+                challenge_by: src.ruling_challenge_by[i].clone(),
+                challenges: src.ruling_challenges[i]
+                    .iter()
+                    .map(|c| time_of(*c))
+                    .collect(),
             });
         }
         for rf in src.remedies.iter().take(input.remedies.len()) {
@@ -1191,5 +1222,31 @@ mod returns_tests {
         assert_eq!(returns_as_of(&returns, ROLE_BUYER, held), want);
         assert_eq!(returns_as_of(&returns, ROLE_SELLER, held), want);
         assert!(returns_as_of(&[], ROLE_BUYER, held).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::*;
+
+    fn value(v: i64) -> serde_json::Value {
+        serde_json::json!({
+            "v": v, "role": "buyer", "side": "offerer", "agreed_at": "2026-11-01T10:00:00Z",
+            "counterparty_layer": true, "counterparty_kind": null, "value_band": null,
+            "witnesses": [], "adjudicator": null, "counterparty_proof_held": false,
+        })
+    }
+
+    /// A status value of a version this reader does not know is refused, never
+    /// read as one it is not (evidencebook#2189).
+    #[test]
+    fn an_unknown_status_version_is_refused() {
+        for v in [0, 3, 99, -1] {
+            let got = serde_json::from_value::<StatusValue>(value(v));
+            let err = got
+                .expect_err("a version this reader does not know")
+                .to_string();
+            assert!(err.contains(&format!("version {v}")), "{err}");
+        }
     }
 }

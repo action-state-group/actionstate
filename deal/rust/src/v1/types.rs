@@ -435,6 +435,10 @@ pub struct RulingBody {
     pub forum: String,
     pub rules_digest: String,
     pub r#final: bool,
+    /// The adjudicator's stated deadline for challenging the ruling (RFC 3339
+    /// UTC to the second with `Z`); absent states none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub challenge_by: String,
 }
 
 /// An ask record's body (§3.3).

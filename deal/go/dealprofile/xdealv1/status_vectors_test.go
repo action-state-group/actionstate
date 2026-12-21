@@ -95,6 +95,58 @@ func TestStatusVectors(t *testing.T) {
 
 	add("appendix-a", base, "2026-11-26T12:00:00Z", nil)
 
+	// Challenges (SH §16.1, status value version 2): each ruling carries its
+	// challenge_by and the times of the challenges that name it by record
+	// digest. The buyer's challenge names the first ruling (not final), a
+	// timed one and an untimed one the second; a challenge to a record that is
+	// no ruling of the row is not carried.
+	chal := base
+	chal.CaseBook = append([]StatusRecord(nil), base.CaseBook...)
+	var rulingIDs []string
+	for i, r := range chal.CaseBook {
+		if rb, ok := bodyOf[RulingBody](r.Record.Body); ok && r.Record.Block.RecordType == TypeRuling {
+			nb := *rb
+			nb.ChallengeBy = []string{"2026-11-20T10:00:00Z", "2026-11-28T10:00:00Z"}[len(rulingIDs)%2]
+			chal.CaseBook[i].Record.Body = &nb
+			rd, err := Digest(chal.CaseBook[i].Record)
+			require.NoError(t, err)
+			rulingIDs = append(rulingIDs, rd)
+		}
+	}
+	require.Len(t, rulingIDs, 2)
+	challenge := func(seq int64, at, ruling string) Record {
+		b := journalBlock(TypeDispute, at, true)
+		b.Seq = seq
+		ref := RefTo(ruling)
+		return Record{Block: b, Body: &DisputeBody{Kind: KindChallenge, Ruling: &ref, GroundsCommitment: "grounds"}}
+	}
+	chal.Own = append(append([]StatusRecord(nil), base.Own...),
+		StatusRecord{Record: challenge(int64(len(base.Own))+1, "2026-11-22T09:00:00Z", rulingIDs[1]), RecordID: label("seller challenge, untimed"), Time: NoTime},
+		StatusRecord{Record: challenge(int64(len(base.Own))+2, "2026-11-22T10:00:00Z", rulingIDs[1]), RecordID: label("seller challenge, stamped"), Time: StampTime(12)})
+	chal.Counterpart = append(append([]StatusRecord(nil), base.Counterpart...),
+		StatusRecord{Record: challenge(int64(len(base.Counterpart))+1, "2026-11-14T09:00:00Z", rulingIDs[0]), RecordID: label("buyer challenge"), Time: KnownTime("2026-11-14T09:00:00Z")},
+		StatusRecord{Record: challenge(int64(len(base.Counterpart))+2, "2026-11-15T09:00:00Z", label("no such ruling")), RecordID: label("buyer challenge of nothing"), Time: KnownTime("2026-11-15T09:00:00Z")})
+	add("challenges", chal, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z"})
+	ch := cases[len(cases)-1].Status
+	require.Equal(t, 2, StatusVersion)
+	for _, r := range ch.Rows {
+		if r.ID != "as_described" {
+			continue
+		}
+		require.Len(t, r.Input.Rulings, 2)
+		assert.Equal(t, "2026-11-20T10:00:00Z", r.Input.Rulings[0].ChallengeBy)
+		assert.Equal(t, []StatusTime{KnownTime("2026-11-14T09:00:00Z")}, r.Input.Rulings[0].Challenges)
+		assert.Equal(t, "2026-11-28T10:00:00Z", r.Input.Rulings[1].ChallengeBy)
+		assert.Equal(t, []StatusTime{NoTime, StampTime(12)}, r.Input.Rulings[1].Challenges, "the seller's book, in book order; times as the fact states them")
+	}
+	for _, c := range cases[:1] {
+		for _, r := range c.Status.Rows {
+			for _, ru := range r.Input.Rulings {
+				assert.Empty(t, ru.Challenges, "no challenge made")
+			}
+		}
+	}
+
 	// counterparty_class (AAC standard-history §7, evidencebook#1349): the
 	// buyer's payer settle record states the class; the status value's
 	// counterparty_kind is that record's value, read from the buyer's book

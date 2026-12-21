@@ -1,0 +1,4 @@
+### Changed: the x-deal-v1 status value is version 2, carrying challenge times
+
+- `xdealv1.StatusVersion` is 2: each ruling in a status value's row input carries its `challenge_by` (omitted when it has none) and `challenges`, the times of the challenges made to it (the buyer's book, then the seller's, each in book order), so a `standard_history/7` card can tell a provisional ruling from a final one (spec/standard-history-v0.md §16.1, #2189). Times only: no record digest and no grounds. A status value built before this change stays valid and reads as version 1; every new status value's commitment changes. The shared vectors (`testdata/deal-v1/status`, `case-gather`, `holder`) are regenerated, with a `challenges` case.
+- The Rust crate `evidencebook-deal` builds and reads version 2 the same way; a reader from before it refuses a version 2 value's new members.

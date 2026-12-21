@@ -236,7 +236,7 @@ func v1CardRefusal(err error) (string, bool) {
 	switch {
 	case errors.Is(err, xdealv1.ErrAgreedAfterWitnessed):
 		return evidencebook.ReasonNoSuchSubject, true
-	case errors.Is(err, errAnchorNotNewest), errors.Is(err, errNotMigratedForCard):
+	case errors.Is(err, errAnchorNotNewest), errors.Is(err, errNotMigratedForCard), errors.Is(err, errStatusVersion):
 		return evidencebook.ReasonCoverageUnsatisfiable, true
 	}
 	return "", false
@@ -331,10 +331,10 @@ func configuredWitnessSets(p cli.Profile) ([][]string, error) {
 	return sets, nil
 }
 
-// dealV1CardsSchema keeps, for the newest anchor a /5 or /6 request was
+// dealV1CardsSchema keeps, for the newest anchor a /5, /6 or /7 request was
 // answered at, the card's octets and the handover it was counted from. One
 // row per anchor and token; a newer anchor's first answer replaces the older
-// rows of its token, since a /5 or /6 card is as of the newest checkpoint
+// rows of its token, since a /5, /6 or /7 card is as of the newest checkpoint
 // only.
 const dealV1CardsSchema = `CREATE TABLE IF NOT EXISTS deal_v1_cards (
 	anchor TEXT NOT NULL,
@@ -348,10 +348,10 @@ const dealV1CardsSchema = `CREATE TABLE IF NOT EXISTS deal_v1_cards (
 )`
 
 // keptCard says whether a derivation's card is kept at its anchor once a
-// request is answered with it (deal_v1_cards): /5 and /6, the tokens a
+// request is answered with it (deal_v1_cards): /5, /6 and /7, the tokens a
 // request may name over x-deal-v1 deals.
 func keptCard(derivation string) bool {
-	return derivation == standardhistory.Derivation5 || derivation == standardhistory.Derivation6
+	return derivation == standardhistory.Derivation5 || derivation == standardhistory.Derivation6 || derivation == standardhistory.Derivation7
 }
 
 // storedV1Card is the derivation's card kept for the tick's anchor, if the

@@ -234,10 +234,17 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 		}
 		return nil
 	}
+	if err := checkStatusVersion(bookID, v.V, derivation); err != nil {
+		return standardhistory.Deal{}, false, err
+	}
+	seven := derivation == standardhistory.Derivation7
 	times := statusTimes(v)
-	if derivation == standardhistory.Derivation6 {
-		// Only /6 reads returns; /3 to /5 resolve exactly the times they did.
+	if derivation == standardhistory.Derivation6 || seven {
+		// Only /6 and /7 read returns; /3 to /5 resolve exactly the times they did.
 		times = append(times, returnTimes(v)...)
+	}
+	if seven {
+		times = append(times, challengeTimes(v)...)
 	}
 	for _, t := range times {
 		if err := resolve(t); err != nil {
@@ -275,8 +282,8 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 	if started.State != xdealv1.StateStarted {
 		return standardhistory.Deal{}, false, nil
 	}
-	six := derivation == standardhistory.Derivation6
-	rows, disputes, err := rowsAndDisputes3(v, at, stamps, six)
+	six := derivation == standardhistory.Derivation6 || seven
+	rows, disputes, err := rowsAndDisputes(v, at, stamps, six, seven)
 	if err != nil {
 		return standardhistory.Deal{}, false, fmt.Errorf("%w: book %s: %v", evidencebook.ErrCorrupt, bookID, err)
 	}
@@ -433,6 +440,12 @@ func happened3(v xdealv1.StatusValue) string {
 // resolved once with the stamps' times (xdealv1.ResolveRow), so a record
 // whose time is after at exists for neither.
 func rowsAndDisputes3(v xdealv1.StatusValue, at string, stamps map[uint64]string, six bool) ([]standardhistory.Row, []standardhistory.Dispute, error) {
+	return rowsAndDisputes(v, at, stamps, six, false)
+}
+
+// rowsAndDisputes is rowsAndDisputes3 that also fills each dispute's finality
+// when seven (a /7 card, SH §16).
+func rowsAndDisputes(v xdealv1.StatusValue, at string, stamps map[uint64]string, six, seven bool) ([]standardhistory.Row, []standardhistory.Dispute, error) {
 	rows := make([]standardhistory.Row, 0, len(v.Rows))
 	inputs := make([]rowstatus.Input, 0, len(v.Rows))
 	kinds := make(map[string]string, len(v.Rows))
@@ -461,12 +474,87 @@ func rowsAndDisputes3(v xdealv1.StatusValue, at string, stamps map[uint64]string
 		return nil, nil, err
 	}
 	out := disputes3(v.Role, disputes)
+	if seven {
+		for i, d := range disputes {
+			if out[i].Finality, err = finality7(v, inputs, d, at, stamps); err != nil {
+				return nil, nil, fmt.Errorf("row %s: %v", d.Row, err)
+			}
+		}
+	}
 	if six {
 		for i, d := range disputes {
 			out[i].RowKind = kinds[d.Row]
 		}
 	}
 	return rows, out, nil
+}
+
+// checkStatusVersion refuses a status value of a version this reader does not
+// know, for every card, and a /7 card over a version before challenge times
+// (a final is never guessed, SH §16.1).
+func checkStatusVersion(bookID string, v int, derivation string) error {
+	if !xdealv1.StatusVersionKnown(v) {
+		return fmt.Errorf("%w: book %s: a status value of version %d, which this reader does not know", evidencebook.ErrCorrupt, bookID, v)
+	}
+	if derivation == standardhistory.Derivation7 && v < xdealv1.StatusVersion {
+		return fmt.Errorf("%w: book %s", errStatusVersion, bookID)
+	}
+	return nil
+}
+
+// errStatusVersion says a /7 card was asked over a deal whose status value is
+// of a version before the one that carries challenge times.
+var errStatusVersion = errors.New("the deal's status value is of a version before challenge times (a /7 card needs version 2)")
+
+// challengeTimes are the times of the challenges a status value carries.
+func challengeTimes(v xdealv1.StatusValue) []xdealv1.StatusTime {
+	var out []xdealv1.StatusTime
+	for _, r := range v.Rows {
+		for _, ru := range r.Input.Rulings {
+			out = append(out, ru.Challenges...)
+		}
+	}
+	return out
+}
+
+// finality7 is a dispute's finality as of at (SH §16.1, §16.2): none when it
+// is open or withdrawn, and otherwise that of the ruling the host chose, the
+// row's first final ruling held as of at (rowstatus rule 1), read by
+// standardhistory.Finality. Only a challenge whose time is known and held as
+// of at is passed: an untimed one, or one not yet made, never makes a ruling
+// provisional; Finality itself leaves out one made after challenge_by. No
+// record decides a challenge (x-deal-v1 has none, evidencebook#2441), so none
+// is decided.
+func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.StatusDispute, at string, stamps map[uint64]string) (string, error) {
+	if d.Outcome == xdealv1.OutcomeOpen || d.Outcome == xdealv1.OutcomeWithdrawn {
+		return "none", nil
+	}
+	for k, row := range v.Rows {
+		if row.ID != d.Row {
+			continue
+		}
+		idx := firstHeldFinalRuling(inputs[k], at)
+		if idx < 0 || idx >= len(row.Input.Rulings) {
+			return "", fmt.Errorf("a ruled dispute has no held final ruling")
+		}
+		sr := row.Input.Rulings[idx]
+		ruling := standardhistory.Ruling{Final: true}
+		if sr.ChallengeBy != "" {
+			by := sr.ChallengeBy
+			ruling.ChallengeBy = &by
+		}
+		for _, c := range sr.Challenges {
+			if t := resolvedTime(c, stamps); t != nil && *t <= at {
+				ruling.Challenges = append(ruling.Challenges, standardhistory.Challenge{At: *t})
+			}
+		}
+		atTime, err := time.Parse(time.RFC3339, at)
+		if err != nil {
+			return "", err
+		}
+		return standardhistory.Finality(ruling, atTime)
+	}
+	return "", fmt.Errorf("a dispute names row %s, which the status value does not have", d.Row)
 }
 
 // rowKind6 is a row's /6 kind (SH §15.1): the kind its agreed row states,
@@ -700,6 +788,20 @@ func heldFinalRuling(row string, in rowstatus.Input, at string) (bool, error) {
 		first = false
 	}
 	return false, nil
+}
+
+// firstHeldFinalRuling is the index in in.Rulings of the ruling heldFinalRuling
+// reads: the row's first final ruling held as of at, or -1.
+func firstHeldFinalRuling(in rowstatus.Input, at string) int {
+	if in.ConflictingFinalRulings {
+		return -1
+	}
+	for i, r := range in.Rulings {
+		if r.Final && heldAt(r.Time, at) {
+			return i
+		}
+	}
+	return -1
 }
 
 // withdrawnAt says whether a withdrawal of d's claimant on the row exists as

@@ -69,6 +69,11 @@ const (
 type rowSources struct {
 	statements, disputes, withdrawals, rulings, remedies []recRef
 	named                                                map[string]recRef
+	// rulingChallengeBy is each ruling's challenge_by ("" for none) and
+	// rulingChallenges the challenge records that name it by record digest,
+	// both in the order of rulings (SH §16.1).
+	rulingChallengeBy []string
+	rulingChallenges  [][]recRef
 }
 
 func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
@@ -172,6 +177,13 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			}
 			in.Rulings = append(in.Rulings, ru)
 			src.rulings = append(src.rulings, recRef{bookCase, rulingAt[k]})
+			// A challenge names its ruling by the record's digest (SH §16.1).
+			rd, err := Digest(r.Record)
+			if err != nil {
+				return nil, nil, fmt.Errorf("xdealv1: row inputs: the ruling's digest: %w", err)
+			}
+			src.rulingChallengeBy = append(src.rulingChallengeBy, rb.ChallengeBy)
+			src.rulingChallenges = append(src.rulingChallenges, challengesTo(rd, books, bookOf))
 			if rb.Final && effective == nil && !in.ConflictingFinalRulings {
 				effective = rb
 			}
@@ -191,6 +203,21 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 		srcs = append(srcs, src)
 	}
 	return out, srcs, nil
+}
+
+// challengesTo is the challenge records, in the order of the buyer's book then
+// the seller's, each in book order, that name the ruling with record digest id
+// (SH §16.1; a challenge is a dispute record of a party's book).
+func challengesTo(id string, books map[string][]TimedRecord, bookOf map[string]byte) []recRef {
+	var out []recRef
+	for _, side := range []string{RoleBuyer, RoleSeller} {
+		for i, r := range books[side] {
+			if d, ok := bodyOf[DisputeBody](r.Record.Body); ok && d.Kind == KindChallenge && d.Ruling != nil && d.Ruling.Digest == id {
+				out = append(out, recRef{bookOf[side], i})
+			}
+		}
+	}
+	return out
 }
 
 func projectDate(d Date) rowstatus.Date {

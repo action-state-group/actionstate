@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::check::record_digest;
 use super::names::*;
 use super::record::{Body, Record};
 use super::types::*;
@@ -70,12 +71,37 @@ pub(crate) struct RowSources {
     pub(crate) rulings: Vec<RecRef>,
     pub(crate) remedies: Vec<RecRef>,
     pub(crate) named: BTreeMap<String, RecRef>,
+    /// Each ruling's challenge_by ("" for none) and the challenge records that
+    /// name it by record digest, in the order of `rulings` (SH §16.1).
+    pub(crate) ruling_challenge_by: Vec<String>,
+    pub(crate) ruling_challenges: Vec<Vec<RecRef>>,
 }
 
 /// Projects the two books onto one rowstatus input per agreed row, as of
 /// `at` (Go `RowInputs`).
 pub fn row_inputs(b: &RowBooks, at: &str) -> Result<Vec<Input>, Error> {
     Ok(row_inputs_with(b, at)?.0)
+}
+
+/// The challenge records, in the order of the buyer's book then the seller's,
+/// each in book order, that name the ruling with record digest `id` (SH
+/// §16.1; a challenge is a dispute record of a party's book).
+fn challenges_to<'a>(
+    id: &str,
+    book: &impl Fn(&str) -> (&'a [TimedRecord], BookKind),
+) -> Vec<RecRef> {
+    let mut out = Vec::new();
+    for side in [ROLE_BUYER, ROLE_SELLER] {
+        let (recs, kind) = book(side);
+        for (i, r) in recs.iter().enumerate() {
+            if let Body::Dispute(d) = &r.record.body {
+                if d.kind == KIND_CHALLENGE && d.ruling.as_ref().is_some_and(|f| f.digest == id) {
+                    out.push(RecRef { book: kind, i });
+                }
+            }
+        }
+    }
+    out
 }
 
 fn bad(m: String) -> Error {
@@ -277,6 +303,9 @@ pub(crate) fn row_inputs_with(
                 book: BookKind::Case,
                 i: *i,
             });
+            src.ruling_challenge_by.push(rb.challenge_by.clone());
+            src.ruling_challenges
+                .push(challenges_to(&record_digest(&r.record)?, &book));
             if rb.r#final && effective.is_none() && !input.conflicting_final_rulings {
                 effective = Some(rb);
             }

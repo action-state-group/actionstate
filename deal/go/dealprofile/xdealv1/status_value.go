@@ -106,6 +106,16 @@ type StatusBooks struct {
 	RulingsUnnamed int `json:"rulings_unnamed,omitempty"`
 }
 
+// StatusVersion is the status value's version. Version 2 adds each ruling's
+// challenge_by and the times of its challenges (SH §16.1); a version 1 value
+// carries neither, so a /7 card cannot be derived from it.
+const StatusVersion = 2
+
+// StatusVersionKnown says whether a reader knows a status value's version: 1,
+// and StatusVersion. A value of any other version is refused, never read as
+// one it is not.
+func StatusVersionKnown(v int) bool { return v == 1 || v == StatusVersion }
+
 // StatusValue is the v1 deal book's status value (design §8.1).
 type StatusValue struct {
 	V                     int             `json:"v"`
@@ -265,6 +275,11 @@ type StatusRuling struct {
 	Value     string     `json:"value"`
 	Time      StatusTime `json:"time"`
 	RemedyDue *string    `json:"remedy_due,omitempty"`
+	// ChallengeBy is the ruling's challenge_by, and Challenges the times of
+	// the challenges made to it, in the buyer's book then the seller's (SH
+	// §16.1). Times only: no digest, no grounds. Version 2 and later.
+	ChallengeBy string       `json:"challenge_by,omitempty"`
+	Challenges  []StatusTime `json:"challenges,omitempty"`
 }
 
 // StatusTimeOnly is a remedy's time.
@@ -340,7 +355,7 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 		return StatusValue{}, err
 	}
 	layer := own.CounterpartyLayer != nil && *own.CounterpartyLayer
-	v := StatusValue{V: 1, Role: own.Role, Side: own.Side, AgreedAt: agreedAt, CounterpartyLayer: layer,
+	v := StatusValue{V: StatusVersion, Role: own.Role, Side: own.Side, AgreedAt: agreedAt, CounterpartyLayer: layer,
 		ValueBand: valueBand(of.Terms), Witnesses: own.Witnesses, CounterpartyProofHeld: b.ProofHeld,
 		Rows: []StatusRow{}, Disputes: []StatusDispute{}, RulingsUnnamed: b.RulingsUnnamed}
 	if v.Witnesses == nil {
@@ -399,7 +414,11 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 			row.Input.Withdrawals = append(row.Input.Withdrawals, StatusSideTime{Side: w.Side, Time: timeOf(src.withdrawals[i])})
 		}
 		for i, r := range in.Rulings {
-			row.Input.Rulings = append(row.Input.Rulings, StatusRuling{Final: r.Final, Value: r.Value, Time: timeOf(src.rulings[i]), RemedyDue: r.RemedyDue})
+			sr := StatusRuling{Final: r.Final, Value: r.Value, Time: timeOf(src.rulings[i]), RemedyDue: r.RemedyDue, ChallengeBy: src.rulingChallengeBy[i]}
+			for _, c := range src.rulingChallenges[i] {
+				sr.Challenges = append(sr.Challenges, timeOf(c))
+			}
+			row.Input.Rulings = append(row.Input.Rulings, sr)
 		}
 		for i := range in.Remedies {
 			row.Input.Remedies = append(row.Input.Remedies, StatusTimeOnly{Time: timeOf(src.remedies[i])})

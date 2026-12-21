@@ -20,7 +20,7 @@ from .check import Record, _record_of, digest as _record_digest
 from . import golenient, gotypes
 from .gotypes import GoTypeError, NIL_RAW
 from .names import (
-    KIND_AGREEMENT, KIND_DISPUTE, KIND_WITHDRAWAL, ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_AGREE,
+    KIND_AGREEMENT, KIND_CHALLENGE, KIND_DISPUTE, KIND_WITHDRAWAL, ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_AGREE,
     TYPE_DISPUTE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_RULING, TYPE_SETTLE, TYPE_STATEMENT,
 )
 from .start import BookRecord, StartBooks, _start_input
@@ -199,12 +199,30 @@ class _Sources:
     withdrawals: list[tuple[str, int]] = field(default_factory=list)
     rulings: list[tuple[str, int]] = field(default_factory=list)
     remedies: list[tuple[str, int]] = field(default_factory=list)
+    # Each ruling's challenge_by ("" for none) and the challenge records that
+    # name it by record digest, in the order of ``rulings`` (SH 16.1).
+    ruling_challenge_by: list[str] = field(default_factory=list)
+    ruling_challenges: list[list[tuple[str, int]]] = field(default_factory=list)
 
 
 def _statement_items(r: Record) -> list[dict]:
     if r.record_type in (TYPE_PERFORM, TYPE_SETTLE, TYPE_STATEMENT):
         return r.body["statements"] or []
     return []
+
+
+def _challenges_to(record_id: str, books: dict, book_of: dict) -> list[tuple[str, int]]:
+    """The challenge records, buyer's book then seller's, each in book order,
+    that name the ruling with record digest ``record_id`` (SH 16.1)."""
+    out: list[tuple[str, int]] = []
+    for side in (ROLE_BUYER, ROLE_SELLER):
+        for i, r in enumerate(books.get(side, [])):
+            if r.record.record_type != TYPE_DISPUTE:
+                continue
+            d = r.record.body
+            if d["kind"] == KIND_CHALLENGE and d.get("ruling") is not None and d["ruling"]["digest"] == record_id:
+                out.append((book_of[side], i))
+    return out
 
 
 def _project_date(d: dict) -> dict:
@@ -316,6 +334,8 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
                 ru["remedy_due"] = rb["remedy"]["due"]
             rul.append(ru)
             src.rulings.append((_CASE, k))
+            src.ruling_challenge_by.append(rb.get("challenge_by") or "")
+            src.ruling_challenges.append(_challenges_to(_record_digest(r.record), books, book_of))
             if rb["final"] and effective is None and not conflicting:
                 effective = rb
         remedies: list[dict] = []
@@ -508,7 +528,7 @@ def build_status(books: Any) -> dict:
     layer = own["counterparty_layer"] is True
     adj = own["adjudicator"]
     v: dict[str, Any] = {
-        "v": 1, "role": own["role"], "side": own["side"], "agreed_at": agreed_at, "counterparty_layer": layer,
+        "v": STATUS_VERSION, "role": own["role"], "side": own["side"], "agreed_at": agreed_at, "counterparty_layer": layer,
         "counterparty_kind": _stated_class(b, own["role"]), "value_band": value_band(b.offer.body["terms"]),
         "witnesses": _witnesses(own["witnesses"]),
         "adjudicator": {"key_id": adj["key_id"], "rules_digest": adj["rules_digest"]} if isinstance(adj, dict)
@@ -556,6 +576,10 @@ def build_status(books: Any) -> dict:
                 ru = {"final": r["final"], "value": r["value"], "time": time_of(src.rulings[i])}
                 if "remedy_due" in r:
                     ru["remedy_due"] = r["remedy_due"]
+                if src.ruling_challenge_by[i]:
+                    ru["challenge_by"] = src.ruling_challenge_by[i]
+                if src.ruling_challenges[i]:
+                    ru["challenges"] = [time_of(c) for c in src.ruling_challenges[i]]
                 rin["rulings"].append(ru)
         if inp.get("conflicting_final_rulings"):
             rin["conflicting_final_rulings"] = True
@@ -713,6 +737,11 @@ def _named_by_other(books: dict[str, list[TimedRecord]], ref: tuple[str, int]) -
         if isinstance(s, str) and s in at and at[s] >= i:
             return r.time
     return None
+
+
+# The status value's version: 2 adds each ruling's challenge_by and the times of
+# its challenges (SH 16.1); a version 1 value carries neither.
+STATUS_VERSION = 2
 
 
 def _effective_ruling(b: _Books, row: str, conflicting: bool) -> dict | None:
