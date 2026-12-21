@@ -40,15 +40,18 @@ from opentelemetry.trace import StatusCode
 
 import records
 import telemetry
-from evidencebook.failure import failure
+from evidencebook.failure import failure, from_cli
 
 CONFIRM = re.compile(r"\b(yes|yeah|yep|confirm(ed)?|go ahead|please (do|proceed))\b", re.IGNORECASE)
 
 
-def fail(cause: str, said: str, **kwargs) -> str:
+def fail(cause: str, said: str, printed: object = None, **kwargs) -> str:
     """A failed tool call as the R1 object (evidencebook#2430): ``error`` keeps the sentence the agent is told to
     read, the R1 fields say what kind of failure it is. A confirmation proposal ("Not done yet") is not a failure
     and stays plain text."""
+    cli = from_cli(printed)  # a capsulectl command's own classification of the same failure wins over ours
+    if cli is not None:
+        return json.dumps({**cli, "error": said}, sort_keys=True)
     return json.dumps(failure(cause, error=said, **kwargs), sort_keys=True)
 
 
@@ -212,7 +215,7 @@ async def serve() -> None:
         try:
             text = airline.call(name, arguments or {})
         except Exception as err:  # report a failure to the agent instead of dropping the session
-            text = fail(cause_of(err), f"Error: {err}")
+            text = fail(cause_of(err), f"Error: {err}", getattr(err, "printed", None))
         return [types.TextContent(type="text", text=str(text))]
 
     async with mcp.server.stdio.stdio_server() as (read, write):

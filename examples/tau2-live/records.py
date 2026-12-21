@@ -41,7 +41,11 @@ INTENT = ("Handle each customer support case under the airline policy: change th
 
 
 class RecordError(RuntimeError):
-    """A capsulectl command refused or failed; the message is its own."""
+    """A capsulectl command refused or failed; the message is its own. ``printed`` is what the command printed."""
+
+    def __init__(self, message: str, printed: object = None) -> None:
+        super().__init__(message)
+        self.printed = printed
 
 
 def utc(at: datetime) -> str:
@@ -77,7 +81,7 @@ class Store:
         except json.JSONDecodeError:
             result = {}
         if proc.returncode != 0 or "error" in result:
-            raise RecordError(result.get("error") or proc.stderr.strip() or f"{cmd[1:4]} exited {proc.returncode}")
+            raise RecordError(result.get("error") or proc.stderr.strip() or f"{cmd[1:4]} exited {proc.returncode}", result)
         return result
 
     def book(self) -> str:

@@ -70,7 +70,7 @@ import goose_node as gn
 import mailbox_exchange as mx
 import settlement as st
 from ctl import Refused
-from evidencebook.failure import failure
+from evidencebook.failure import failure, from_cli
 
 
 def _settings(args: list[str]) -> None:
@@ -133,7 +133,7 @@ def _tool(fn):
         try:
             return fn(*args, **kwargs)
         except Refused as exc:
-            return _refuse(str(exc), exc.cause, exc.r1)
+            return _refuse(str(exc), exc.cause, from_cli(exc.printed))
         except (ValueError, KeyError) as exc:  # bad input
             return _refuse(str(exc), "input")
         except (OSError, subprocess.SubprocessError) as exc:  # this device could not do it
@@ -567,10 +567,11 @@ def loop_register_card(out_path: str) -> str:
     Path(card).unlink(missing_ok=True)
     if done.returncode != 0:
         try:
-            why = json.loads(done.stdout).get("error")
+            printed = json.loads(done.stdout)
+            why = printed.get("error") if isinstance(printed, dict) else None
         except ValueError:
-            why = None
-        raise Refused(why or done.stderr.decode("utf-8", "replace").strip() or "card register failed")
+            printed = why = None
+        raise Refused(why or done.stderr.decode("utf-8", "replace").strip() or "card register failed", printed)
     return _out(ok=True, anchor=staple["anchor"]["digest"], file=out_path)
 
 

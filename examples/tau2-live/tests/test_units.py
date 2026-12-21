@@ -681,3 +681,14 @@ def test_a_bad_call_is_the_agents_input_and_any_other_exception_is_not():
     assert airline_mcp.cause_of(ValueError("no such flight")) == "input"
     assert airline_mcp.cause_of(OSError("disk")) == "other"
     assert json.loads(airline_mcp.fail(airline_mcp.cause_of(KeyError("x")), "Error: x"))["error_class"] == "operation_failed"
+
+
+def test_a_failed_capsulectl_command_passes_its_own_r1_classification_on():
+    printed = {"spec_version": "capsule-cli-result/v1", "error_class": "conflict", "requirement": "conflict",
+               "reason": "It clashes with what is already recorded.", "retryable": False, "available_actions": [],
+               "error": "x"}
+    err = records.RecordError("x", printed)
+    said = json.loads(airline_mcp.fail(airline_mcp.cause_of(err), "Error: x", err.printed))
+    assert said["error_class"] == "conflict" and said["error"] == "Error: x"
+    # not a capsulectl failure object (an older capsulectl): the exception's own cause names it
+    assert json.loads(airline_mcp.fail("other", "Error: y", {"error": "y"}))["error_class"] == "operation_failed"

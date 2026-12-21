@@ -18,8 +18,6 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from evidencebook.failure import from_cli
-
 __all__ = ["Ctl", "Refused", "engine"]
 
 #: A verb that can run for a while (a witness round trip) still ends: no call waits longer than this.
@@ -27,13 +25,14 @@ TIMEOUT = 300
 
 
 class Refused(ValueError):
-    """A verb refused, or a tool call is refused: nothing was sealed. ``r1`` is the R1 fields the command itself
-    printed for the failure (``evidencebook.failure.from_cli``), when it printed them; ``cause`` names the failure
-    otherwise (a ``evidencebook.failure.CAUSES`` key): a refusal the verb itself made is ``refused``."""
+    """A verb refused, or a tool call is refused: nothing was sealed. ``printed`` is the object the command printed
+    for the failure (the MCP server reads its R1 fields from it, ``evidencebook.failure.from_cli``); ``cause`` names
+    the failure when there is none (a ``evidencebook.failure.CAUSES`` key): a refusal the verb made is ``refused``.
+    This module imports nothing from evidencebook, so the ARD demos that share it keep running without it."""
 
-    def __init__(self, message: str, r1: dict | None = None, cause: str = "refused") -> None:
+    def __init__(self, message: str, printed: Any = None, cause: str = "refused") -> None:
         super().__init__(message)
-        self.r1 = r1
+        self.printed = printed
         self.cause = cause
 
 
@@ -65,7 +64,7 @@ class Ctl:
         if done.returncode != 0:
             why = out.get("error") if isinstance(out, dict) else None
             raise Refused(why or done.stderr.decode("utf-8", "replace").strip() or f"capsulectl-deal {args[0]} failed",
-                          from_cli(out))
+                          out)
         return out
 
 

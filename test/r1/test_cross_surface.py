@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from evidencebook.failure import RESERVED
 
 ROOT = Path(__file__).resolve().parents[2]
 CAPSULECTL = os.environ.get("CAPSULECTL")
@@ -27,14 +28,12 @@ CORE_DIR = os.environ.get("CAPSULECTL_CORE_DIR")  # the capsule-evidence/capsule
 pytestmark = pytest.mark.skipif(not (CAPSULECTL and CORE_DIR), reason="CAPSULECTL and CAPSULECTL_CORE_DIR are not set")
 
 SCHEMA_SHA256 = "c03debb950bbde5bee0f271ddbb91e329b0877297dbfec09c49e47387e9694fd"
-#: What every surface must say identically. ``error``, ``detail``, ``ok`` and the CLI's ``say``/``hold``/``voice`` are
+#: What every surface must say identically is ``RESERVED``. ``error``, ``detail``, ``ok`` and the CLI's ``say``/``hold``/``voice`` are
 #: each surface's own additive members and stay outside the comparison. ``available_actions`` is inside it: the seed
 #: below is a failure the CLI answers with no hint, so every surface must answer with none too.
-R1 = ("spec_version", "error_class", "status", "requirement", "reason", "retryable", "available_actions")
-
-
 def r1(obj: dict) -> dict:
-    return {k: obj[k] for k in R1 if k in obj}
+    """The R1 fields (every name the helper reserves, so an optional ``retry_after`` or ``policy`` counts when present)."""
+    return {k: obj[k] for k in RESERVED if k in obj}
 
 
 def cli_failure() -> dict:
@@ -54,17 +53,22 @@ def goose_failure() -> dict:
     return json.loads(loop_server._tool(bad_input)())
 
 
-def goose_cli_failure() -> dict:
-    """capsulectl's own failure object, passed on through ctl.Refused, is what the server answers."""
+def goose_cli_failure() -> tuple[dict, dict]:
+    """capsulectl's own failure object, passed on through ctl.Refused, is what the server answers: returns that answer
+    and what the same command printed on its own (ctl adds ``--profile``, whose hint the seed's command has not)."""
     sys.path.insert(0, str(ROOT / "python" / "examples" / "goose"))
     import loop_server
-    from ctl import Ctl, Refused
+    from ctl import Ctl
+
+    args = ("verify", "--bundle", "/no/such/bundle.json")
 
     def run() -> str:
-        Ctl(Path(os.environ.get("RUNNER_TEMP", "/tmp")), "p", binary=CAPSULECTL).run("verify", "--bundle", "/no/such/bundle.json")
+        Ctl(Path(os.environ.get("RUNNER_TEMP", "/tmp")), "p", binary=CAPSULECTL).run(*args)
         return "{}"
 
-    return json.loads(loop_server._tool(run)())
+    own = subprocess.run([CAPSULECTL, "--profile", "p", *args], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                         env={**os.environ, "HOME": os.environ.get("RUNNER_TEMP", "/tmp"), "XDG_CONFIG_HOME": os.environ.get("RUNNER_TEMP", "/tmp") + "/.config"})
+    return json.loads(loop_server._tool(run)()), json.loads(own.stdout.strip().splitlines()[-1])
 
 
 def tau2_failure() -> dict:
@@ -75,6 +79,15 @@ def tau2_failure() -> dict:
     return json.loads(airline_mcp.fail(airline_mcp.cause_of(err), f"Error: {err}"))
 
 
+def test_the_same_failure_is_the_same_object_on_the_cli_and_every_mcp_server():
+    cli, goose, tau2 = cli_failure(), goose_failure(), tau2_failure()
+    passed_on, printed = goose_cli_failure()
+    assert cli["error_class"] == "invalid_input"  # the seed really is the input failure on the real CLI
+    assert r1(cli) == r1(goose) == r1(tau2)
+    assert r1(passed_on) == r1(printed)  # the same command's own object, passed on unchanged
+    assert cli["available_actions"] == []  # the seed is hint-less on the real CLI, or the comparison above proves less
+
+
 def test_each_surface_object_validates_against_the_published_schema():
     import jsonschema
 
@@ -83,7 +96,7 @@ def test_each_surface_object_validates_against_the_published_schema():
     schema = json.loads(schema_path.read_text())
     failure_schema = {**schema["$defs"]["failure"], "$defs": schema["$defs"]}
     failure_schema["allOf"] = [{k: v for k, v in schema.items() if k != "$defs"}]
-    for obj in (cli_failure(), goose_failure(), goose_cli_failure(), tau2_failure()):
+    for obj in (cli_failure(), goose_failure(), goose_cli_failure()[0], tau2_failure()):
         jsonschema.validate(obj, failure_schema)
 
 
