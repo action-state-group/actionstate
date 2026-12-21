@@ -23,7 +23,7 @@ import (
 // vectors.json holds the standard_history/1 cases, vectors-2.json the
 // standard_history/2 ones, vectors-3.json the standard_history/3 ones (SH §11)
 // vectors-4.json the standard_history/4 ones (SH §12), vectors-6.json the
-// standard_history/6 ones (SH §15), vectors-7.json the standard_history/7 ones
+// standard_history/6 ones (SH §15), vectors-7.json the standard_history/7 ones (SH §16), vectors-8.json the standard_history/8 ones
 // (SH §16) and vectors-5.json the standard_history/5 ones (SH §14), each naming
 // the token it is checked under.
 
@@ -76,7 +76,8 @@ func loadFile(t *testing.T, name string) corpus {
 
 func TestCorpusHeader(t *testing.T) {
 	for _, c := range []corpus{load(t), loadFile(t, "vectors-2.json"), loadFile(t, "vectors-3.json"),
-		loadFile(t, "vectors-4.json"), loadFile(t, "vectors-5.json"), loadFile(t, "vectors-6.json"), loadFile(t, "vectors-7.json")} {
+		loadFile(t, "vectors-4.json"), loadFile(t, "vectors-5.json"), loadFile(t, "vectors-6.json"), loadFile(t, "vectors-7.json"),
+		loadFile(t, "vectors-8.json")} {
 		assert.Equal(t, "spec/standard-history-v0.md", c.Spec)
 		assert.Equal(t, standardhistory.Properties, c.Properties)
 	}
@@ -86,6 +87,7 @@ func TestCorpusHeader(t *testing.T) {
 	assert.Equal(t, standardhistory.Derivation5, loadFile(t, "vectors-5.json").Derivation)
 	assert.Equal(t, standardhistory.Derivation6, loadFile(t, "vectors-6.json").Derivation)
 	assert.Equal(t, standardhistory.Derivation7, loadFile(t, "vectors-7.json").Derivation)
+	assert.Equal(t, standardhistory.Derivation8, loadFile(t, "vectors-8.json").Derivation)
 }
 
 func TestVectors(t *testing.T) {
@@ -95,6 +97,7 @@ func TestVectors(t *testing.T) {
 	all = append(all, loadFile(t, "vectors-5.json").Cases...)
 	all = append(all, loadFile(t, "vectors-6.json").Cases...)
 	all = append(all, loadFile(t, "vectors-7.json").Cases...)
+	all = append(all, loadFile(t, "vectors-8.json").Cases...)
 	for _, tc := range all {
 		t.Run(tc.ID, func(t *testing.T) {
 			got, err := standardhistory.CheckAs(tc.derivation(), tc.Inputs.Card, tc.Inputs.Policy, tc.Inputs.AsOf,
@@ -259,9 +262,9 @@ func TestUnpricedDealDecoding(t *testing.T) {
 }
 
 func TestUnknownTokenIsAnError(t *testing.T) {
-	_, err := standardhistory.CheckAs("standard_history/8", baseCase(t).Inputs.Card, nil, nil, nil)
+	_, err := standardhistory.CheckAs("standard_history/9", baseCase(t).Inputs.Card, nil, nil, nil)
 	require.Error(t, err)
-	_, err = standardhistory.DeriveAs("standard_history/8", "person", "person_declared", standardhistory.AsOf{},
+	_, err = standardhistory.DeriveAs("standard_history/9", "person", "person_declared", standardhistory.AsOf{},
 		standardhistory.Policy{}, nil)
 	require.Error(t, err)
 }
@@ -790,4 +793,51 @@ func TestV6DecodedMembers(t *testing.T) {
 			require.Error(t, err)
 		})
 	}
+}
+
+// TestV8EntryErrors: a /8 entry whose forums is missing, not the sorted
+// forum classes each once, or names a forum id, or whose dispute has no
+// boolean answered, is the caller's error, never a count (SH §17.1, §17.2);
+// /7 refuses the /8 member forums.
+func TestV8EntryErrors(t *testing.T) {
+	load8 := func(t *testing.T) vectorCase {
+		for _, c := range loadFile(t, "vectors-8.json").Cases {
+			if c.ID == "seller-tallies" {
+				return c
+			}
+		}
+		t.Fatal("no case")
+		return vectorCase{}
+	}
+	derive := func(t *testing.T, token string, deals []standardhistory.Deal) error {
+		tc := load8(t)
+		_, err := standardhistory.DeriveAs(token, "person", "person_declared", *tc.Inputs.AsOf, *tc.Inputs.Policy, deals)
+		return err
+	}
+	reread := func(t *testing.T, from, to string) []standardhistory.Deal {
+		raw := mustJSON(t, load8(t).Inputs.Deals)
+		require.Contains(t, raw, from)
+		var deals []standardhistory.Deal
+		require.NoError(t, json.Unmarshal([]byte(strings.Replace(raw, from, to, 1)), &deals))
+		return deals
+	}
+	require.NoError(t, derive(t, standardhistory.Derivation8, load8(t).Inputs.Deals))
+	for name, edit := range map[string][2]string{
+		"forums unsorted":       {`"forums":["auto","external"]`, `"forums":["external","auto"]`},
+		"forums repeated":       {`"forums":["auto","external"]`, `"forums":["auto","auto"]`},
+		"forums a forum id":     {`"forums":["rail"]`, `"forums":["forum-7f3a"]`},
+		"forums not an array":   {`"forums":["rail"]`, `"forums":"rail"`},
+		"forums null":           {`"forums":["rail"]`, `"forums":null`},
+		"forums missing":        {`,"forums":["rail"]`, ``},
+		"answered missing":      {`,"answered":true`, ``},
+		"answered not boolean":  {`"answered":true`, `"answered":"true"`},
+		"answered null":         {`"answered":true`, `"answered":null`},
+		"answered another case": {`"answered":true`, `"ANSWERED":true`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.Error(t, derive(t, standardhistory.Derivation8, reread(t, edit[0], edit[1])))
+		})
+	}
+	// /7 reads no answered, and refuses the member forums as any member its entry does not have.
+	require.Error(t, derive(t, standardhistory.Derivation7, load8(t).Inputs.Deals))
 }

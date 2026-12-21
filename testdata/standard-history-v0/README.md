@@ -1,7 +1,7 @@
 # Standard History Derivation v0: conformance vectors
 
 These vectors exercise `spec/standard-history-v0.md` (`standard_history/1`,
-`standard_history/2`, `standard_history/3`, `standard_history/4`, `standard_history/5`, `standard_history/6` and `standard_history/7`, cited as SH): the card (SH §4), the counting rules (SH §5) and the six card
+`standard_history/2`, `standard_history/3`, `standard_history/4`, `standard_history/5`, `standard_history/6`, `standard_history/7` and `standard_history/8`, cited as SH): the card (SH §4), the counting rules (SH §5) and the six card
 properties (SH §6), including `counterparty_class` (SH §7) as the input that decides whether a
 deal is counted under `/1` to `/4`. `vectors.json` holds the `/1` cases. `vectors-2.json` holds the `/2` cases: a
 deal whose agreed amount the records do not give, counted in every total and in no band.
@@ -14,6 +14,8 @@ deal in the window, shop purchases paid up front included, in a `shop_preauth` t
 `kind` and `stated_by`, each dispute's `row_kind` and each deal's `returns`.
 `vectors-7.json` holds the `/7` cases (SH §16): `/6` with each dispute's `finality`, and each ruled
 outcome counted as provisional or final.
+`vectors-8.json` holds the `/8` cases (SH §17): `/7` with each dispute's `answered` and each deal's
+`forums`, and the two seller tallies `unanswered` and `agreed_forums`.
 
 ## Derivation
 
@@ -123,6 +125,20 @@ Negative: `provisional-counted-final` and `final-loss-not-counted-lost` (`counts
 `by-outcome-not-partitioned` and `lost-above-against-final` (`denominator`); `by-outcome-with-v6-parts`, `v6-card-for-v7-request`
 and `v7-card-for-v6-request` (`card_form`). A `finality` that is missing, unknown or at odds with
 the outcome is the caller's error, not a vector: the Go and Python tests refuse it.
+
+In `vectors-8.json`, positive: `seller-tallies` (`/7`'s shelf with each dispute's `answered` and each
+deal's `forums`: of the two disputes received on the holder's sales one is unanswered as of the card's
+time, the disputes received on its purchases are in neither tally, and of its ten sales three name no
+forum and two name two classes), the same card without the deal entries
+(`seller-tallies-without-shelf`) and with nothing beside it (`seller-tallies-card-only`),
+`all-answered` and `buyer-only` (a holder that only bought: both tallies empty). Negative:
+`bought-dispute-counted`, `unanswered-counted-answered`, `bought-forum-counted` and
+`forum-classes-counted-once` (`counts_recompute`); `forum-classes-below-named`,
+`forum-class-above-named`, `agreed-forums-not-provided`, `unanswered-above-of`,
+`unanswered-above-received` and `unanswered-without-provided` (`denominator`);
+`agreed-forums-without-none`, `v7-card-for-v8-request` and `v8-card-for-v7-request` (`card_form`). A
+`forums` or `answered` that is missing or malformed is the caller's error, not a vector: the Go and
+Python tests refuse it.
 
 `finality-7.json` holds the cases of SH §16.1 (a ruling's mark, `challenge_by`, its challenges and their
 decision, and the card's time, giving `provisional` or `final`), which the Go function `Finality`

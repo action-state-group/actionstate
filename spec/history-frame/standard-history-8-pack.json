@@ -1,0 +1,31 @@
+{
+  "document": "wording_pack",
+  "frame": "history-frame/0",
+  "instance": "standard_history/8",
+  "language": "en",
+  "strings": {
+    "count.of": "{count} of {of}",
+    "counts.cover": "the counts cover every deal in the stated window",
+    "counts.not_recomputed": "the holder's statement under the holder key, not recomputed",
+    "deals.undecided": "counted deals not decided: a row not yet final, not reached, in disagreement or dispute, or without the statement it needed",
+    "deals.unpriced": "counted deals without a recorded amount, in no value band",
+    "deals.local_times": "counted deals with a row that rests on a record no witness timed, or with no witnessed time at all",
+    "deals.remedied": "of the deals that did not hold, those whose unmet rows the holder remedied",
+    "deals.not_honoured": "of the deals that did not hold, those where the holder did not honour a ruling",
+    "coverage.start": "complete from {coverage_start}; before it, the deals the holder carried into its shelf log",
+    "level.recomputed": "recounted from the holder's whole shelf",
+    "level.form_only": "checked for its form only",
+    "anchor.unwitnessed": "unwitnessed: no witness receipt for this snapshot",
+    "anchor.witnessed_only": "the witness timed this snapshot, not the records the counts rest on",
+    "deals.shop_preauth": "counted deals that were shop purchases paid up front",
+    "deals.returns": "returns in the window, by who recorded them: both sides, only the buyer or only the seller",
+    "deals.returns.used_both": "returns both sides recorded as used",
+    "deals.returns.condition_differs": "returns the two sides recorded in different conditions",
+    "deals.condition_claims": "condition claims the holder raised, and how many it lost with a final ruling",
+    "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
+    "deals.kind_not_stated": "rows of the counted deals that state no kind",
+    "deals.disputes.provisional": "disputes with a ruling not yet final: still inside its challenge window, challenged and not yet decided, or not marked final",
+    "deals.unanswered": "disputes buyers raised on the holder's sales that it has not answered",
+    "deals.agreed_forums": "deals with an agreed forum: of the holder's sales, those whose agreement names no forum, and those naming each kind of forum"
+  }
+}

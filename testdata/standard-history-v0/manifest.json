@@ -40,6 +40,11 @@
       "count": 12
     },
     {
+      "path": "vectors-8.json",
+      "sha256": "aa6d3bf7dd5c9c05f5c9e37acedc63877d6ead984f8e50350deca3fe0a278786",
+      "count": 18
+    },
+    {
       "path": "vectors.json",
       "sha256": "b1fbc5de68e69dee59f4da522f9dbe78e0d76ba57ef09e113f44aab6c9637bfc",
       "count": 30

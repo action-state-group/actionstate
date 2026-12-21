@@ -117,13 +117,23 @@ func runStandardHistoryVectors(t *testing.T, file string, read func([]byte) ([]B
 	}
 }
 
-const standardHistory7Vectors = "../../../testdata/standard-history-v0/vectors-7.json"
+const (
+	standardHistory7Vectors = "../../../testdata/standard-history-v0/vectors-7.json"
+	standardHistory8Vectors = "../../../testdata/standard-history-v0/vectors-8.json"
+)
 
 // sh7Cards returns each case of the AAC standard_history/7 vectors with its
 // card as JCS bytes and whether the case passes every property.
 func sh7Cards(t *testing.T) (ids []string, cards map[string][]byte, passes map[string]bool) {
 	t.Helper()
-	raw, err := os.ReadFile(standardHistory7Vectors)
+	return shCards(t, standardHistory7Vectors)
+}
+
+// shCards returns each case of the vectors at path with its card as JCS bytes
+// and whether the case passes every property.
+func shCards(t *testing.T, path string) (ids []string, cards map[string][]byte, passes map[string]bool) {
+	t.Helper()
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +165,7 @@ func sh7Cards(t *testing.T) (ids []string, cards map[string][]byte, passes map[s
 		cards[c.ID], passes[c.ID] = []byte(jcs), len(c.Expected.Fails) == 0
 	}
 	if len(ids) == 0 {
-		t.Fatal("no cases in " + standardHistory7Vectors)
+		t.Fatal("no cases in " + path)
 	}
 	return ids, cards, passes
 }
@@ -182,7 +192,18 @@ func sh7Card(parts map[string]int64, derivation string) []byte {
 // The valid /7 vectors read: Decided is the four _final parts and Against is
 // against_final, taken from each card's own received tally.
 func TestStandardHistory7Vectors(t *testing.T) {
-	ids, cards, passes := sh7Cards(t)
+	readFinalVectors(t, standardHistory7Vectors, StandardHistory7Counts)
+}
+
+// The valid /8 vectors read as /7's: the seller tallies /8 adds change none of
+// the counts the ladder reads.
+func TestStandardHistory8Vectors(t *testing.T) {
+	readFinalVectors(t, standardHistory8Vectors, StandardHistory8Counts)
+}
+
+func readFinalVectors(t *testing.T, path string, counts func([]byte) ([]BandCount, *Disputes, error)) {
+	t.Helper()
+	ids, cards, passes := shCards(t, path)
 	read := 0
 	for _, id := range ids {
 		if !passes[id] {
@@ -205,7 +226,7 @@ func TestStandardHistory7Vectors(t *testing.T) {
 		}
 		by := card.Disputes.Received.ByOutcome
 		wantOf := by["for_final"] + by["against_final"] + by["split_final"] + by["no_finding_final"]
-		bands, d, err := StandardHistory7Counts(cards[id])
+		bands, d, err := counts(cards[id])
 		if err != nil {
 			t.Errorf("%s: %v", id, err)
 			continue
@@ -230,7 +251,7 @@ func TestStandardHistory7Vectors(t *testing.T) {
 		}
 	}
 	if read == 0 {
-		t.Fatal("no passing /7 cards")
+		t.Fatal("no passing cards in " + path)
 	}
 }
 
@@ -281,7 +302,7 @@ func TestStandardHistory7Refusals(t *testing.T) {
 			continue
 		}
 		for name, read := range map[string]func([]byte) ([]BandCount, *Disputes, error){
-			"/1": StandardHistoryCounts, "/3": StandardHistory3Counts, "/5": StandardHistory5Counts} {
+			"/1": StandardHistoryCounts, "/3": StandardHistory3Counts, "/5": StandardHistory5Counts, "/8": StandardHistory8Counts} {
 			if _, _, err := read(cards[id]); err == nil || !strings.Contains(err.Error(), "derivation is") {
 				t.Errorf("%s: the %s reader got %v, want a derivation refusal", id, name, err)
 			}
@@ -298,5 +319,30 @@ func TestStandardHistory7Refusals(t *testing.T) {
 	}
 	if _, _, err := StandardHistory7Counts(sh7Card(map[string]int64{"open": -1}, "standard_history/7")); err == nil || !strings.Contains(err.Error(), "by_outcome.open") {
 		t.Errorf("a negative open count: got %v, want a refusal naming by_outcome.open", err)
+	}
+}
+
+// The /8 reader refuses another derivation, /7 included; the other readers
+// refuse a /8 card.
+func TestStandardHistory8Refusals(t *testing.T) {
+	ids, cards, passes := shCards(t, standardHistory8Vectors)
+	for _, id := range ids {
+		if !passes[id] {
+			continue
+		}
+		for name, read := range map[string]func([]byte) ([]BandCount, *Disputes, error){
+			"/1": StandardHistoryCounts, "/3": StandardHistory3Counts, "/5": StandardHistory5Counts, "/7": StandardHistory7Counts} {
+			if _, _, err := read(cards[id]); err == nil || !strings.Contains(err.Error(), "derivation is") {
+				t.Errorf("%s: the %s reader got %v, want a derivation refusal", id, name, err)
+			}
+		}
+	}
+	for _, other := range []string{"standard_history/1", "standard_history/5", "standard_history/6", "standard_history/7", "standard_history/9"} {
+		if _, _, err := StandardHistory8Counts(sh7Card(map[string]int64{"open": 1}, other)); err == nil || !strings.Contains(err.Error(), "derivation is") {
+			t.Errorf("%s: got %v, want a derivation refusal", other, err)
+		}
+	}
+	if _, _, err := StandardHistory8Counts(sh7Card(map[string]int64{"open": 1, "against": 2}, "standard_history/8")); err == nil || !strings.Contains(err.Error(), "for_final") {
+		t.Errorf("a /6 by_outcome: got %v, want a refusal naming for_final", err)
 	}
 }

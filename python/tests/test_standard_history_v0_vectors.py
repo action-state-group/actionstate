@@ -10,7 +10,7 @@ Every case runs from its inputs alone through ``evidencebook.standard_history``:
 
 ``vectors.json`` holds the ``standard_history/1`` cases, ``vectors-2.json`` the
 ``standard_history/2`` ones, ``vectors-3.json`` the ``standard_history/3`` ones (SH §11),
-``vectors-4.json`` the ``standard_history/4`` ones (SH §12), ``vectors-6.json`` the ``standard_history/6`` ones (SH §15), ``vectors-7.json`` the ``standard_history/7`` ones (SH §16) and ``vectors-5.json`` the
+``vectors-4.json`` the ``standard_history/4`` ones (SH §12), ``vectors-6.json`` the ``standard_history/6`` ones (SH §15), ``vectors-7.json`` the ``standard_history/7`` ones (SH §16), ``vectors-8.json`` the ``standard_history/8`` ones (SH §17) and ``vectors-5.json`` the
 ``standard_history/5`` ones (SH §14); a case's ``inputs.derivation`` names the token it is checked under,
 ``/1`` when absent.
 
@@ -45,13 +45,15 @@ DATA_5 = json.loads((VECTORS / "vectors-5.json").read_text(encoding="utf-8"))
 DATA_6 = json.loads((VECTORS / "vectors-6.json").read_text(encoding="utf-8"))
 DATA_7 = json.loads((VECTORS / "vectors-7.json").read_text(encoding="utf-8"))
 CASES_7 = DATA_7["cases"]
+DATA_8 = json.loads((VECTORS / "vectors-8.json").read_text(encoding="utf-8"))
+CASES_8 = DATA_8["cases"]
 CASES = DATA["cases"]
 CASES_2 = DATA_2["cases"]
 CASES_3 = DATA_3["cases"]
 CASES_4 = DATA_4["cases"]
 CASES_5 = DATA_5["cases"]
 CASES_6 = DATA_6["cases"]
-ALL_CASES = CASES + CASES_2 + CASES_3 + CASES_4 + CASES_5 + CASES_6 + CASES_7
+ALL_CASES = CASES + CASES_2 + CASES_3 + CASES_4 + CASES_5 + CASES_6 + CASES_7 + CASES_8
 
 
 def _check(c: dict) -> dict:
@@ -74,7 +76,7 @@ def _derive(c: dict) -> dict:
 
 
 def test_corpus_header() -> None:
-    for data in (DATA, DATA_2, DATA_3, DATA_4, DATA_5, DATA_6, DATA_7):
+    for data in (DATA, DATA_2, DATA_3, DATA_4, DATA_5, DATA_6, DATA_7, DATA_8):
         assert data["spec"] == "spec/standard-history-v0.md"
         assert tuple(data["properties"]) == sh.PROPERTIES
         assert data["count"] == len(data["cases"])
@@ -84,6 +86,7 @@ def test_corpus_header() -> None:
     assert DATA_5["derivation"] == sh.DERIVATION_5
     assert DATA_6["derivation"] == sh.DERIVATION_6
     assert DATA_7["derivation"] == sh.DERIVATION_7
+    assert DATA_8["derivation"] == sh.DERIVATION_8
     assert all(c["inputs"]["derivation"] in sh.DERIVATIONS for c in CASES_2 + CASES_3 + CASES_4 + CASES_5)
     assert not any("derivation" in c["inputs"] for c in CASES)
     spec = (ROOT / DATA["spec"]).read_text(encoding="utf-8")
@@ -352,7 +355,7 @@ def test_v2_amount_present_must_be_an_amount(amount) -> None:
 
 def test_unknown_token_raises() -> None:
     with pytest.raises(ValueError):
-        sh.check_card(CASES[0]["inputs"]["card"], derivation="standard_history/8")
+        sh.check_card(CASES[0]["inputs"]["card"], derivation="standard_history/9")
 
 
 def test_counts_integral_reads_the_value() -> None:
@@ -716,3 +719,42 @@ def test_v6_row_status_not_a_string_is_a_value_error(status) -> None:
     c["inputs"]["deals"][0]["rows"][0]["status"] = status
     with pytest.raises(ValueError):
         _derive(c)
+
+
+def _deal_8(**change) -> dict:
+    d = json.loads(json.dumps(next(x for x in CASES_8[0]["inputs"]["deals"] if x["deal"] == "deal-308")))
+    d.update(change)
+    return d
+
+
+@pytest.mark.parametrize("bad", [
+    {"forums": ["network", "auto"]},          # not sorted
+    {"forums": ["auto", "auto"]},             # a class twice
+    {"forums": ["forum-7f3a"]},               # a forum id, not a class (SH §17.2)
+    {"forums": "auto"},                       # not an array
+    {"forums": None},
+], ids=["unsorted", "repeated", "forum-id", "not-array", "null"])
+def test_v8_entry_forums_refused(bad: dict) -> None:
+    """SH §17.2: a /8 entry's forums is the sorted forum classes, each once."""
+    with pytest.raises(ValueError):
+        sh._check_entry(_deal_8(**bad), sh.DERIVATION_8)
+
+
+def test_v8_entry_without_forums_or_answered_refused() -> None:
+    """SH §17.1, §17.2: forums and each dispute's answered are required under /8, and only /8 reads them."""
+    d = _deal_8()
+    del d["forums"]
+    with pytest.raises(ValueError):
+        sh._check_entry(d, sh.DERIVATION_8)
+    for answered in (None, "true", 1):
+        d = _deal_8()
+        d["disputes"][0]["answered"] = answered
+        with pytest.raises(ValueError):
+            sh._check_entry(d, sh.DERIVATION_8)
+    d = _deal_8()
+    del d["disputes"][0]["answered"]
+    with pytest.raises(ValueError):
+        sh._check_entry(d, sh.DERIVATION_8)
+    # /7 refuses the /8 member forums, as any member its entry does not have.
+    with pytest.raises(ValueError):
+        sh._check_entry(_deal_8(), sh.DERIVATION_7)

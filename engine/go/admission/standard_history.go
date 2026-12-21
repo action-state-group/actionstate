@@ -76,6 +76,17 @@ func StandardHistory7Counts(artifact []byte) ([]BandCount, *Disputes, error) {
 	return standardHistoryCounts(artifact, "standard_history/7")
 }
 
+// StandardHistory8Counts reads a standard_history/8 card (AAC
+// spec/standard-history-v0.md §17; evidencebook#2551) as StandardHistory7Counts
+// reads a /7 one: /8 is /7 with two seller tallies added (unanswered and
+// agreed_forums), which the ladder does not read; they are the verifier's
+// card_form and denominator. A card of any other derivation, /7 included, is
+// refused by its derivation, and the other readers refuse a /8 card the same
+// way.
+func StandardHistory8Counts(artifact []byte) ([]BandCount, *Disputes, error) {
+	return standardHistoryCounts(artifact, "standard_history/8")
+}
+
 func standardHistoryCounts(artifact []byte, token string) ([]BandCount, *Disputes, error) {
 	card0 := token + " card"
 	if err := isJCS(artifact); err != nil {
@@ -146,7 +157,7 @@ func standardHistoryCounts(artifact []byte, token string) ([]BandCount, *Dispute
 	if json.Unmarshal(r["by_outcome"], &byOutcome) != nil || byOutcome == nil {
 		return nil, nil, errors.New(card0 + ": disputes.received.by_outcome must be an object")
 	}
-	if token == "standard_history/7" {
+	if token == "standard_history/7" || token == "standard_history/8" {
 		d, err := finalDisputes(card0, of, byOutcome)
 		if err != nil {
 			return nil, nil, err
@@ -168,7 +179,7 @@ func standardHistoryCounts(artifact []byte, token string) ([]BandCount, *Dispute
 	return bands, &Disputes{Open: outcome[0], Of: of, Decided: &Decided{Against: outcome[2], Of: decided}}, nil
 }
 
-// finalDisputes reads a /7 card's received by_outcome (§16.2): the decided
+// finalDisputes reads a /7 or /8 card's received by_outcome (§16.2): the decided
 // disputes are the four _final parts, the provisional ones are the four
 // _provisional parts and are never decided.
 func finalDisputes(card0 string, of int64, byOutcome map[string]json.RawMessage) (*Disputes, error) {

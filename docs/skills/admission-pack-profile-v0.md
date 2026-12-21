@@ -340,7 +340,9 @@ is `for_final + against_final + split_final + no_finding_final`. A ruling a
 challenge can still change (the `_provisional` parts) is never counted, so it
 can never lead to a NO; the Go reader keeps their total apart as
 `Disputes.Provisional`, which the JSON input of §5 does not carry, and a card
-with only provisional rulings reads 0 of 0.
+with only provisional rulings reads 0 of 0. A `standard_history/8` card (§17;
+#2551) is read as a `/7` card: the seller tallies it adds (`unanswered`,
+`agreed_forums`) are not read here.
 A `/4` or `/6` card is not read. The count and denominator are
 recorded whether the row passes or not, so the decision always shows them.
 When the card is verified but carries no dispute tally, or the input gives

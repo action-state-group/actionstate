@@ -1,14 +1,14 @@
 # Standard history card check: input handling vectors
 
 `../standard-history-v0/` states what `spec/standard-history-v0.md` (SH) says of a card: its
-six properties (SH §6) for the tokens `standard_history/1` to `/7`. These vectors pin what the
+six properties (SH §6) for the tokens `standard_history/1` to `/8`. These vectors pin what the
 reference card checks do with input SH does not describe, so a card reads the same in Python,
 Go and TypeScript. They record the reference implementations' input handling; they are not a
 requirement of SH.
 
 `vectors.json` holds the cases:
 
-- a request token that is not one of `standard_history/1` to `/7` (`/0`, `/8`, the empty
+- a request token that is not one of `standard_history/1` to `/8` (`/0`, `/9`, the empty
   string, another case, a trailing space): refused;
 - a card whose own `derivation` is unknown or missing, checked under each token, and a value
   that is not a card (`null`, an array, a string): `card_form` fails;

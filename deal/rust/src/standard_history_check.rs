@@ -18,9 +18,9 @@ use serde_json::{Map, Value};
 
 use crate::check::no_reserved_members;
 use crate::standard_history_card::{
-    counts, counts_all, currency, dispute_outcomes, is_derivation, kinded, shelf, time,
-    StandardHistoryError, Window, DELIVERY_PARTS, DERIVATION_3, DERIVATION_7, FORUMS, HAPPENED,
-    MAX_COUNT, OUTCOMES, RETURN_PARTS, ROLES, SIDES,
+    counts, counts_all, currency, dispute_outcomes, finalitied, is_derivation, kinded, shelf, time,
+    StandardHistoryError, Window, AGREED_FORUM_PARTS, DELIVERY_PARTS, DERIVATION_3, DERIVATION_8,
+    FORUMS, HAPPENED, MAX_COUNT, OUTCOMES, RETURN_PARTS, ROLES, SIDES,
 };
 
 /// The deepest a value may nest, as the store reads a card.
@@ -68,6 +68,9 @@ fn extra_members(derivation: &str) -> Vec<&'static str> {
             "deliveries",
             "kind_not_stated",
         ]);
+    }
+    if derivation == DERIVATION_8 {
+        m.extend(["unanswered", "agreed_forums"]);
     }
     m
 }
@@ -320,6 +323,12 @@ fn tallies(derivation: &str) -> Vec<(&'static str, &'static [&'static str])> {
             ("kind_not_stated", &["count"][..]),
         ]);
     }
+    if derivation == DERIVATION_8 {
+        out.extend([
+            ("unanswered", &["count"][..]),
+            ("agreed_forums", &AGREED_FORUM_PARTS[..]),
+        ]);
+    }
     out
 }
 
@@ -522,6 +531,20 @@ fn denominator(card: &Value, derivation: &str) -> Option<()> {
             )?;
         } else if name == "condition_claims" {
             need(field(tally, "lost")? <= field(tally, "of")?)?;
+        } else if name == "unanswered" {
+            need(field(tally, "count")? <= field(tally, "of")?)?;
+        } else if name == "agreed_forums" {
+            // SH §17.3: a sale names no forum or at least one class, and may
+            // name several, so the classes do not partition `of`.
+            let named = field(tally, "of")? - field(tally, "none")?;
+            need(named >= 0.0)?;
+            let mut sum = 0.0;
+            for f in FORUMS {
+                let n = field(tally, f)?;
+                need(n <= named)?;
+                sum += n;
+            }
+            need(sum >= named)?;
         } else {
             partitions(tally, parts)?;
         }
@@ -553,10 +576,22 @@ fn denominator(card: &Value, derivation: &str) -> Option<()> {
         need(of("condition_claims")? <= field(&card["disputes"]["raised"], "of")?)?;
     }
     // SH §16.3: a loss counted is a final one the raised disputes hold.
-    if derivation == DERIVATION_7 {
+    if finalitied(derivation) {
         need(
             field(&card["condition_claims"], "lost")?
                 <= field(&card["disputes"]["raised"]["by_outcome"], "against_final")?,
+        )?;
+    }
+    // SH §17.3: agreed_forums counts the deals the holder provided, and
+    // unanswered some of the disputes it received, none when it provided no
+    // deal. A received tally with no `of` fails on its own below.
+    if derivation == DERIVATION_8 {
+        let received = field(&card["disputes"]["received"], "of")?;
+        let provided = field(&card["roles"], "provided")?;
+        need(
+            of("agreed_forums")? == provided
+                && of("unanswered")? <= received
+                && (provided != 0.0 || of("unanswered")? == 0.0),
         )?;
     }
     let bands = card["bands"].as_array()?;
