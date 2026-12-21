@@ -107,7 +107,7 @@ both call on a v1 member, and the twins apply the same structural checks:
   (`deal_v1_countersign.go:37`);
 - `extensions` holds `producer-key/v1` only (`:102-107`);
 - the checkpoint carries no `witnesses` (no witness material, constraint 7);
-- `completeness.payloads_mode` is `selected` (`:133`);
+- `completeness.payloads_mode` is `selected` (`:136`);
 - each Capsule carries only `withheldCapsuleMembers` (`:53-57`), its `model_attestation` only the
   header's digest, and a `settlement` only as a payer or payee leg (`:109-131`).
 
@@ -346,7 +346,7 @@ to 4), `deal_not_of_its_log:<id>` (check 5) and `deal_book_repeated:<id>` (check
 (capsule-evidence capsulectl v0.1.18 `cli/verify_bundle.go:72-74`) and reports an extension it does
 not read as `uninterpreted` (`:368-370`). So on capsulectl v0.1.18 Muse finds the History extension
 with a status that is not `pass` and refuses every History, v0 or v1, with "reads the History as ...
-not a pass for history; nothing is attached" (`history.go:609-613`). The History check is the
+not a pass for history; nothing is attached" (`history.go:621-622`). The History check is the
 plugin's `capsulectl deal verify --bundle` (`deal_verify_reader.go:237-244`). Muse's change under
 actionstate-muse#423 is to call that verb; it is outside this repository and is handed to Muse's lane
 with this note.
