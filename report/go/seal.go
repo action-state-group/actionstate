@@ -14,9 +14,9 @@ import (
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
-	"github.com/action-state-group/evidencebook"
 )
 
 // RecordTypePageSeal is the record SealPage appends: the book's own

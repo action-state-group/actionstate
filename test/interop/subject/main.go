@@ -17,7 +17,7 @@ import (
 	"sort"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	evidencebook "github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 type request struct {

@@ -10,7 +10,7 @@ import (
 	"os"
 
 	"github.com/action-state-group/capsule-engine/go/pack"
-	"github.com/action-state-group/evidencebook/agentact"
+	"github.com/action-state-group/evidencebook/deal/go/agentact"
 	"github.com/action-state-group/evidencebook/report/go"
 )
 

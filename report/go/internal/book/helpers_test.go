@@ -17,8 +17,8 @@ import (
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
-	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/spf13/cobra"

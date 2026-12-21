@@ -21,7 +21,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	plugincurrency "github.com/action-state-group/evidencebook/internal/plugin/currency"
 	"github.com/spf13/cobra"
 )

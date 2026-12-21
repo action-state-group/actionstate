@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 func fixed() time.Time { return time.Date(2026, 10, 13, 0, 0, 0, 0, time.UTC) }

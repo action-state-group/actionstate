@@ -13,9 +13,9 @@ import (
 	"strings"
 
 	"github.com/action-state-group/agent-action-capsule/go/envelope"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
-	"github.com/action-state-group/evidencebook"
 	"golang.org/x/net/html"
 )
 

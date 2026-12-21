@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 var periodDay0 = period{key: "day:2026-09-24", start: time.Date(2026, 9, 24, 0, 0, 0, 0, time.UTC), end: time.Date(2026, 9, 25, 0, 0, 0, 0, time.UTC)}
