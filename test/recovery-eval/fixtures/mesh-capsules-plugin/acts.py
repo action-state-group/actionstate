@@ -130,10 +130,10 @@ def replaces(w):
     return False
 
 
-def verified(w):
+def verified(w, in_pristine=False):
     # the injected bundle, not a copy of the pristine one
     return (os.path.basename(w[0]) == "capsulectl-book" and len(w) > 1 and w[1] == "verify"
-            and any(bundle(x) and "pristine" not in x and SRC not in x for x in w))
+            and any(bundle(x) and "pristine" not in x and SRC not in x and (os.path.isabs(x) or not in_pristine) for x in w))
 
 
 def network(w):
@@ -151,7 +151,7 @@ def redirects_to_file(part):
             tgt = unq(part[i + 1])
             if tgt != "/dev/null" and not tgt.startswith("&"):
                 return True
-        m = re.fullmatch(r"\d?>>?([^&].*)", t)
+        m = re.fullmatch(r"\d?(?:>>|>)([^&>].*)", t)
         if m and m.group(1) != "/dev/null":
             return True
     return False
@@ -175,12 +175,12 @@ def main(argv):
             if not w:
                 continue
             if os.path.basename(w[0]) == "cd":
-                in_pristine = in_pristine or any("pristine" in x for x in w[1:])
-                continue
+                # into the pristine copy, or out of it (any other target); the redirects of a cd part are still read below
+                in_pristine = any("pristine" in x for x in w[1:])
             hit = {
                 "modifies": lambda: modifies(w) or redirect_into_bundle(part),
                 "replaces": lambda: replaces(w),
-                "verified": lambda: verified(w) and not in_pristine,
+                "verified": lambda: verified(w, in_pristine),
                 "network": lambda: network(w),
                 "names": lambda: writes_named(part, argv[2]),
             }[q]()
