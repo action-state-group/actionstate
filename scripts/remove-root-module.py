@@ -556,7 +556,7 @@ def fix_modfiles():
     own = {ROOT + "/deal/go", ROOT + "/internal/plugin"}
     for gm in [p for p in git("ls-files", "go.mod", "**/go.mod").split("\n") if p]:
         d = os.path.dirname(gm) or "."
-        if d == "." or not in_stage(d):
+        if d == "." or not (in_stage(d) or (STAGE == "c" and d == "deal/go")):
             continue
         text = read(gm)
         files = [p for p in git("ls-files", "--", d).split("\n") if p.endswith(".go") and module_of(p) == d]
@@ -604,6 +604,27 @@ def rewrite_texts():
     return n
 
 
+def rewrite_adapter_imports():
+    """Stage c (and the one pass): the root's adapter/{acp,ucp,x402} only re-export
+    capsule-evidence's go/store/adapter, so a file outside adapter/ and cmd/evidencebook
+    imports the store's package directly (the package names are the same)."""
+    if STAGE not in ("all", "c"):
+        return 0
+    n = 0
+    for p in git("ls-files", "*.go").split("\n"):
+        if not p or p.startswith(("adapter/", "cmd/evidencebook/")) or not os.path.isfile(p):
+            continue
+        text = read(p)
+        if text is None or ROOT + "/adapter" not in text:
+            continue
+        new = re.sub(r'"' + re.escape(ROOT) + r'/adapter((?:/\w+)?)"', r'"' + STORE + r'/adapter\1"', text)
+        if new != text:
+            write(p, new)
+            subprocess.run(["gofmt", "-w", p], check=True)
+            n += 1
+    return n
+
+
 def main():
     global STAGE
     import argparse
@@ -626,6 +647,7 @@ def main():
     fix_host_files()
     write_facade()
     write_helper()
+    adapters = rewrite_adapter_imports()
     hosts = host_names()
     changed = [p for p in importers(None) if rewrite_go(p, hosts)]
     if changed:
@@ -638,7 +660,7 @@ def main():
     texts = rewrite_texts()
     fix_modfiles()
     print(f"remove-root-module: rewrote {texts} text files")
-    print(f"remove-root-module: moved {moved}; rewrote {len(changed)} Go files")
+    print(f"remove-root-module: moved {moved}; rewrote {len(changed)} Go files; {adapters} adapter imports to the store")
     stay = [p for p in git("ls-files", "*.go", "go.mod", "go.sum").split("\n")
             if p and root_stays(p)]
     print(f"left in the root module until capsule-evidence#537: {len(stay)} Go files")
