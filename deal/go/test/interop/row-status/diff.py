@@ -14,7 +14,7 @@ import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "python"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "test" / "interop"))
 import parallel  # noqa: E402
 from evidencebook import row_status  # noqa: E402

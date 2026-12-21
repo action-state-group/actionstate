@@ -26,7 +26,7 @@ import (
 	artifactsqlite "github.com/action-state-group/capsule-evidence/go/artifact/sqlite"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/internal/plugin/standardhistory"
+	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 	_ "modernc.org/sqlite"
 )
 

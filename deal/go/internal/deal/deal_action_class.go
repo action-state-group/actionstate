@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/internal/plugin/standardhistory"
+	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 )
 
 // dealTaxonomyVersion is the action-class taxonomy a new deal record's
