@@ -42,9 +42,10 @@ type launcher struct {
 // pluginGroups maps the first word of a documented path to the plugin
 // launcher that owns it. Any other first word is a core capsulectl command.
 var pluginGroups = map[string]string{
-	"deal":     "capsulectl-deal",
-	"book":     "capsulectl-book",
-	"discover": "capsulectl-discover",
+	"deal":         "capsulectl-deal",
+	"book":         "capsulectl-book",
+	"discover":     "capsulectl-discover",
+	"presentation": "capsulectl-presentation",
 }
 
 func route(words []string) launcher {
@@ -57,8 +58,17 @@ func route(words []string) launcher {
 var (
 	buildOnce sync.Once
 	binDir    string
+	ownBinDir bool // binDir was made by launchers, so TestMain removes it
 	buildErr  error
 )
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if ownBinDir {
+		_ = os.RemoveAll(binDir)
+	}
+	os.Exit(code)
+}
 
 // launchers returns the directory holding the four launcher binaries.
 func launchers(t *testing.T) string {
@@ -73,13 +83,14 @@ func launchers(t *testing.T) string {
 			buildErr = err
 			return
 		}
-		binDir = dir
+		binDir, ownBinDir = dir, true
 		type build struct{ module, pkg, out string }
 		for _, b := range []build{
 			{"../..", "./cmd/capsulectl", "capsulectl"},
 			{repoRoot + "/deal/go", "./cmd/capsulectl-deal", "capsulectl-deal"},
 			{repoRoot + "/deal/go", "./cmd/capsulectl-discover", "capsulectl-discover"},
 			{repoRoot + "/report/go", "./cmd/capsulectl-book", "capsulectl-book"},
+			{repoRoot + "/internal/plugin", "./cmd/capsulectl-presentation", "capsulectl-presentation"},
 		} {
 			cmd := exec.Command("go", "build", "-o", filepath.Join(dir, b.out), b.pkg)
 			cmd.Dir = b.module
@@ -139,10 +150,12 @@ func tokens(s string) []string {
 }
 
 // commandsIn pulls the commands out of one span or fenced line. A command
-// starts at the word `capsulectl`; when assumeGroup is set a span that starts
-// with deal or book is taken as one too (skills/deal's tables write
-// `deal offer`, not `capsulectl deal offer`).
-func commandsIn(where, s string, assumeGroup bool) []docCommand {
+// starts at the word `capsulectl`; when assume reports the span's first word
+// as a command, the span is one too (skills/deal's tables write `deal offer`
+// and the report skill's `verify --bundle`, not `capsulectl deal offer`).
+// Global flags before the command (`capsulectl --profile deal deal settle`)
+// are skipped, `--profile` with its value.
+func commandsIn(where, s string, assume func(first string) bool) []docCommand {
 	toks := tokens(s)
 	var cmds []docCommand
 	for i := 0; i < len(toks); i++ {
@@ -150,10 +163,20 @@ func commandsIn(where, s string, assumeGroup bool) []docCommand {
 		switch {
 		case toks[i] == "capsulectl":
 			rest = toks[i+1:]
-		case i == 0 && assumeGroup && (toks[0] == "deal" || toks[0] == "book"):
+		case i == 0 && assume != nil && assume(toks[0]):
 			rest = toks
 		default:
 			continue
+		}
+		for len(rest) > 0 && strings.HasPrefix(rest[0], "--") {
+			n := 1
+			if rest[0] == "--profile" {
+				n = 2
+			}
+			if n > len(rest) {
+				n = len(rest)
+			}
+			rest = rest[n:]
 		}
 		c := docCommand{where: where}
 		j := 0
@@ -172,26 +195,81 @@ func commandsIn(where, s string, assumeGroup bool) []docCommand {
 	return cmds
 }
 
+// knownCommand reports whether a word is a top-level command of one of the
+// launchers: a plugin group, or a core command capsulectl's own help knows.
+func knownCommand(t *testing.T) func(string) bool {
+	return func(w string) bool {
+		if !wordRe.MatchString(w) {
+			return false
+		}
+		if _, ok := pluginGroups[w]; ok {
+			return true
+		}
+		r := help(t, "capsulectl", []string{w})
+		return r.ok && strings.Join(usagePath(r.text), " ") == w
+	}
+}
+
 // docCommands reads every command a Markdown file names in a code span or a
-// fenced block.
-func docCommands(t *testing.T, path string, assumeGroup bool) []docCommand {
+// fenced block. A span may break across the lines of a paragraph, and a
+// fenced command across the lines of a shell continuation, so both are joined
+// first. Spans in a table row, where a command is written without
+// `capsulectl`, are commands when assumeTables is set and their first word is
+// one.
+func docCommands(t *testing.T, path string, assumeTables bool) []docCommand {
 	t.Helper()
 	var cmds []docCommand
 	fenced := false
+	var para []string
+	paraAt := 0
+	flush := func() {
+		if len(para) == 0 {
+			return
+		}
+		text := strings.Join(para, " ")
+		table := strings.HasPrefix(strings.TrimSpace(para[0]), "|")
+		var assume func(string) bool
+		if assumeTables && table {
+			assume = knownCommand(t)
+		}
+		if !table || assume != nil || strings.Contains(text, "capsulectl") {
+			for _, m := range spanRe.FindAllStringSubmatch(text, -1) {
+				cmds = append(cmds, commandsIn(fmt.Sprintf("%s:%d", path, paraAt), m[1], assume)...)
+			}
+		}
+		para = nil
+	}
+	var cont string
+	contAt := 0
 	for n, line := range strings.Split(readFile(t, path), "\n") {
-		where := fmt.Sprintf("%s:%d", path, n+1)
 		if fenceRe.MatchString(line) {
+			flush()
 			fenced = !fenced
+			cont = ""
 			continue
 		}
 		if fenced {
-			cmds = append(cmds, commandsIn(where, line, false)...)
+			if cont == "" {
+				contAt = n + 1
+			}
+			if strings.HasSuffix(strings.TrimRight(line, " "), "\\") {
+				cont += strings.TrimSuffix(strings.TrimRight(line, " "), "\\") + " "
+				continue
+			}
+			cmds = append(cmds, commandsIn(fmt.Sprintf("%s:%d", path, contAt), cont+line, nil)...)
+			cont = ""
 			continue
 		}
-		for _, m := range spanRe.FindAllStringSubmatch(line, -1) {
-			cmds = append(cmds, commandsIn(where, m[1], assumeGroup)...)
+		if strings.TrimSpace(line) == "" {
+			flush()
+			continue
 		}
+		if len(para) == 0 {
+			paraAt = n + 1
+		}
+		para = append(para, line)
 	}
+	flush()
 	return cmds
 }
 
@@ -200,16 +278,9 @@ func docCommands(t *testing.T, path string, assumeGroup bool) []docCommand {
 // an unknown word after a group, so a word is known only when the usage line
 // carries it.
 func usagePath(text string) []string {
-	usage := strings.Split(between2(text, "Usage:", "\n\n"), "\n")
-	if len(usage) < 2 {
-		return nil
-	}
-	f := strings.Fields(usage[1])
-	if len(f) == 0 || f[0] != "capsulectl" {
-		return nil
-	}
+	f := usageFields(text)
 	var path []string
-	for _, w := range f[1:] {
+	for _, w := range f {
 		if !wordRe.MatchString(w) {
 			break
 		}
@@ -218,11 +289,71 @@ func usagePath(text string) []string {
 	return path
 }
 
+// usageFields are the words of a Usage block's first line after `capsulectl`.
+func usageFields(text string) []string {
+	usage := strings.Split(between2(text, "Usage:", "\n\n"), "\n")
+	if len(usage) < 2 {
+		return nil
+	}
+	f := strings.Fields(usage[1])
+	if len(f) == 0 || f[0] != "capsulectl" {
+		return nil
+	}
+	return f[1:]
+}
+
+// takesArgs reports whether the usage line of a command, past its path,
+// shows a positional argument (anything but [flags] and [command]).
+func takesArgs(text string) bool {
+	f := usageFields(text)[len(usagePath(text)):]
+	for _, w := range f {
+		if w != "[flags]" && w != "[command]" {
+			return true
+		}
+	}
+	return false
+}
+
+// declaredFlags is the set of flags a --help text declares in its Flags and
+// Global Flags sections (not the flags its prose mentions).
+func declaredFlags(text string) map[string]bool {
+	flags := map[string]bool{}
+	in := false
+	for _, line := range strings.Split(text, "\n") {
+		switch {
+		case strings.HasSuffix(line, "Flags:"):
+			in = true
+		case strings.TrimSpace(line) == "":
+			in = false
+		case in:
+			for _, m := range regexp.MustCompile(`(?:^|[\s,])(--[a-z][a-z0-9-]*)`).FindAllStringSubmatch(strings.SplitN(strings.TrimSpace(line), "  ", 2)[0], -1) {
+				flags[m[1]] = true
+			}
+		}
+	}
+	return flags
+}
+
 // checkCommand returns what is wrong with one documented command, or "".
 func checkCommand(t *testing.T, c docCommand) string {
 	t.Helper()
 	l := route(c.words)
-	group := c.words[:len(c.words)-len(l.words)] // the plugin's own word, which its launcher does not take
+	msg := checkOn(t, c, l, c.words[:len(c.words)-len(l.words)])
+	if msg != "" && l.binary == "capsulectl" {
+		// A core command a plugin extends with flags of its own (the deal
+		// plugin's `cll checkpoint cadence --wait-up-to`): the plugin's tree
+		// holds it under its group word.
+		if alt := checkOn(t, c, launcher{"capsulectl-deal", c.words}, []string{"deal"}); alt == "" {
+			return ""
+		}
+	}
+	return msg
+}
+
+// checkOn checks one documented command against one launcher. group is the
+// plugin's own word, which its launcher does not take.
+func checkOn(t *testing.T, c docCommand, l launcher, group []string) string {
+	t.Helper()
 	// The longest prefix the CLI knows. A word past it is an argument, unless
 	// the last known command is a group with no action of its own.
 	known := -1
@@ -239,12 +370,13 @@ func checkCommand(t *testing.T, c docCommand) string {
 	switch {
 	case known < 0:
 		return fmt.Sprintf("`%s`: the CLI has no command %q", strings.Join(c.words, " "), c.words[0])
-	case known < len(l.words) && groupOnly(h.text):
+	case known < len(l.words) && (groupOnly(h.text) || !takesArgs(h.text)):
 		return fmt.Sprintf("`%s`: %q is not a command of `%s` (its --help lists: %s)", strings.Join(c.words, " "), l.words[known], name, subcommands(h.text))
 	}
 	var missing []string
+	declared := declaredFlags(h.text)
 	for _, f := range c.flags {
-		if !regexp.MustCompile(`(^|[\s,])` + regexp.QuoteMeta(f) + `([\s=,\[]|$)`).MatchString(h.text) {
+		if !declared[f] {
 			missing = append(missing, f)
 		}
 	}
@@ -372,18 +504,21 @@ func TestDealSkillCommandsMatchHelp(t *testing.T) {
 func TestReportSkillCommandsMatchHelp(t *testing.T) {
 	var cmds []docCommand
 	for _, f := range []string{"SKILL.md", "AGENTS.md"} {
-		cmds = append(cmds, docCommands(t, repoRoot+"/skills/evidencebook-report/"+f, false)...)
+		cmds = append(cmds, docCommands(t, repoRoot+"/skills/evidencebook-report/"+f, true)...)
 	}
 	checkDocs(t, cmds)
 }
 
-// The check itself must fail on a skill that drifted from the CLI.
+// The check itself must fail on a skill that drifted from the CLI, and pass
+// on the same shapes written correctly.
 func TestDocsDriftCheckCatchesDrift(t *testing.T) {
 	dir := t.TempDir()
 	doc := filepath.Join(dir, "SKILL.md")
 	body := "Run `capsulectl verify --bundle FILE`, then `capsulectl verify --no-such-flag`.\n" +
-		"Then `capsulectl nosuchverb --profile x`, `capsulectl cll appnd --capsule F` and `deal nosuchdealverb`.\n\n" +
-		"```\ncapsulectl cll list --profile NAME\ncapsulectl cll list --nope\n```\n"
+		"Then `capsulectl nosuchverb --profile x`, `capsulectl cll appnd --capsule F`,\n" +
+		"and a span that breaks `capsulectl cll\nlist --nope-wrapped`.\n\n" +
+		"| Command |\n|---|\n| `deal nosuchdealverb` |\n| `deal offer cancle` |\n| `deal offer --pack X` |\n| `verify --nope-table` |\n\n" +
+		"```\ncapsulectl cll list --profile NAME\ncapsulectl --profile deal deal settle \\\n  --no-such-continued\ncapsulectl cll list --nope\n```\n"
 	require.NoError(t, os.WriteFile(doc, []byte(body), 0o600))
 	var problems []string
 	for _, c := range docCommands(t, doc, true) {
@@ -391,11 +526,26 @@ func TestDocsDriftCheckCatchesDrift(t *testing.T) {
 			problems = append(problems, p)
 		}
 	}
-	require.Len(t, problems, 5, "%v", problems)
 	joined := strings.Join(problems, "\n")
-	assert.Contains(t, joined, "--no-such-flag")
-	assert.Contains(t, joined, `"nosuchverb" is not a command of `+"`capsulectl`")
-	assert.Contains(t, joined, `"appnd" is not a command`)
-	assert.Contains(t, joined, "--nope")
-	assert.Contains(t, joined, "nosuchdealverb")
+	require.Len(t, problems, 10, "%v", problems)
+	for _, want := range []string{
+		"--no-such-flag", `"nosuchverb" is not a command`, `"appnd" is not a command`, "--nope-wrapped",
+		`"nosuchdealverb" is not a command`, `"cancle" is not a command`, "--pack", "--nope-table", "--no-such-continued",
+	} {
+		assert.Contains(t, joined, want)
+	}
+	assert.NotContains(t, joined, "does not list --profile")
+}
+
+// A document that names only commands and flags the CLI has passes.
+func TestDocsDriftCheckAcceptsCorrectDocs(t *testing.T) {
+	doc := filepath.Join(t.TempDir(), "SKILL.md")
+	body := "| Command |\n|---|\n| `deal offer --input FILE`, `deal offer cancel OFFER` |\n| `verify --bundle`, `book report build` |\n\n" +
+		"```\ncapsulectl --profile deal deal settle \\\n  --deal ID\n```\n"
+	require.NoError(t, os.WriteFile(doc, []byte(body), 0o600))
+	cmds := docCommands(t, doc, true)
+	require.Len(t, cmds, 5)
+	for _, c := range cmds {
+		assert.Empty(t, checkCommand(t, c), "%v", c)
+	}
 }
