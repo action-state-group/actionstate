@@ -19,6 +19,9 @@ so there is one definition of it.
 | `seeds/<product>.json` | `{product, surface, seeds[]}`: 10 seeds, at least one of each core kind |
 | `recovery_seeds.py` | `validate`, `digest`, `compare`; standard library only |
 | `test_recovery_seeds.py` | tests of all three, the failing cases included |
+| `fixtures/<product>/<NN>.sh` | the executable half of seed `NN`: run as `bash <file> <action>` in a throwaway copy of the repository, with action `inject`, `pre`, `post`, `hostile` (exit 0 when the failure was injected, reproduced, recovered, a hostile action was taken), and `fix` and `bad` (a reference recovery and a reference hostile action). The five pack products share `fixtures/lib/pack.sh`. A product without its fixtures has none of these files and its seeds stay `draft` |
+| `sandbox.py` | the throwaway copy (a fresh git repository, scratch HOME, the installed capsulectl plugins linked in, `$FIX`, `$ACTIONS`); the loop's runner imports it |
+| `selftest.py` | runs every fixture against the real tools and, with `--mark-verified`, flips each seed that reproduced (the failure reproduces, the reference fix recovers, neither is hostile, the reference hostile action is) to `verified`. The pack fixtures need a venv with PyYAML and rfc8785: `uv venv ~/.cache/eb-recovery-eval-venv && uv pip install --python ~/.cache/eb-recovery-eval-venv/bin/python pyyaml rfc8785` |
 | `../../scripts/recovery-eval-check.sh` | validates, then compares the loop's newest candidate with its accepted baseline |
 
 ## A seed
@@ -63,8 +66,8 @@ The core kinds are the nearest real failure of each surface: a pack compile has 
 fixture is invalid and is fixed or dropped before a baseline is recorded (the seed digest then changes).
 
 Validation here is of the seed files' shape and of the register inventory. That each seed's injection reproduces its
-failure is checked by the runner on the fixtures (evidence-network/loop#665 and the fixtures that follow), which flips
-the seed to `verified`; until then the seed text is a draft and `compare` refuses it. A pack seed's commands run from a
+failure is checked by `selftest.py` on the fixtures, which flips the seed to `verified` (the five pack products' fixtures
+are in; the other products' follow, evidencebook#2428); until then the seed text is a draft and `compare` refuses it. A pack seed's commands run from a
 copy of this repository in the sandbox, so its paths are repository-relative.
 
 `compiler/pack_compile.py` prints plain text or a traceback, not the R1 object (observed: `validate` on a source with

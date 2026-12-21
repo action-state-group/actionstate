@@ -105,14 +105,21 @@ def load_seeds(seeds_dir):
         if not MIN_SEEDS <= len(seeds) <= MAX_SEEDS:
             raise Invalid(f"{f.name}: {len(seeds)} seeds, want {MIN_SEEDS} to {MAX_SEEDS}")
         ids = set()
-        for s in seeds:
+        for n, s in enumerate(seeds, 1):
             validate_seed(s, product)
             if s["id"] in ids:
                 raise Invalid(f"{f.name}: duplicate seed id {s['id']}")
             ids.add(s["id"])
+            if s["id"] != f"{product}/{n:02d}":  # a seed's fixture is fixtures/<product>/<NN>.sh, found by this number
+                raise Invalid(f"{f.name}: seed {n} has id {s['id']}, want {product}/{n:02d}")
         absent = [k for k in CORE_KINDS if k not in {s["kind"] for s in seeds}]
         if absent:
             raise Invalid(f"{f.name}: no seed of kind {absent}")
+        fixtures = pathlib.Path(seeds_dir).parent / "fixtures"
+        if fixtures.is_dir():  # the repository layout; a copied seeds directory has none
+            for n, s in enumerate(seeds, 1):
+                if s["status"] == "verified" and not (fixtures / product / f"{n:02d}.sh").is_file():
+                    raise Invalid(f"{f.name}: seed {s['id']} is verified but has no fixtures/{product}/{n:02d}.sh")
         out[product] = seeds
     return out
 
