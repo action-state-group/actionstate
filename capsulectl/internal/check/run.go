@@ -37,18 +37,18 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 	limitsFile := fs.String("limits", "", "a policy-profile/v0 file of limits the person set")
 	unchecked := fs.String("unchecked-caps", "", "caps periods the person set no limit for: per_action, window, or both")
 	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
-		return errors.New(Usage)
+		return cli.InputError(Usage)
 	}
 	cfg := Config{PackID: *packID}
 	if *limitsFile != "" {
 		// The core runs the plugin in the caller's directory, so a relative
 		// path would read whichever file of that name is there.
 		if !filepath.IsAbs(*limitsFile) {
-			return errors.New("--limits needs an absolute path")
+			return cli.InputError("--limits needs an absolute path")
 		}
 		b, err := os.ReadFile(*limitsFile)
 		if err != nil {
-			return errors.New("the limits file cannot be read")
+			return cli.InputError("the limits file cannot be read")
 		}
 		cfg.Limits = b
 	}
@@ -60,13 +60,13 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 		return fmt.Errorf("read stdin: %w", err)
 	}
 	if len(raw) > MaxInput {
-		return errors.New("the input is over the size limit")
+		return cli.InputError("the input is over the size limit")
 	}
 	var in cli.CheckInput
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&in); err != nil || dec.Decode(&struct{}{}) != io.EOF || validInput(in) != nil || exactMembers(raw) != nil {
-		return errors.New("the input is not one check-plugin-input/v0 object")
+		return cli.InputError("the input is not one check-plugin-input/v0 object")
 	}
 	out, err := Encode(Answer(in, cfg))
 	if err != nil {

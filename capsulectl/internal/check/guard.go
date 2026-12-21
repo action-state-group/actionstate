@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/action-state-group/capsule-engine/go/guard/external"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // GuardUsage is the line a refused command line prints.
@@ -38,7 +39,7 @@ func GuardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	unchecked := fs.String("unchecked-caps", "", "caps periods the host says the person set no limit for")
 	matchedID := fs.Bool("matched-capsule-id", false, "add the matched record's capsule id to dedupe's repeat in another deal (local only)")
 	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
-		return errors.New(GuardUsage)
+		return refuseInput(errors.New(GuardUsage), GuardUsage)
 	}
 	// Unbounded, as the engine reads it: the caller is the deal check, which
 	// sends the input it built.
@@ -51,10 +52,10 @@ func GuardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 		// As the engine: the file is opened only once the input and the pack
 		// are accepted. An empty profile is refused at exactly that step.
 		if _, err := external.Check(raw, *packID, []byte{}, nil); !errors.Is(err, external.ErrLimitsProfile) {
-			return err
+			return refuseInput(err, refusedInput)
 		}
 		if limits, err = os.ReadFile(*limitsFile); err != nil {
-			return errors.New("the limits file cannot be read")
+			return refuseInput(errors.New("the limits file cannot be read"), "the limits file cannot be read")
 		}
 	}
 	var periods []string
@@ -67,7 +68,7 @@ func GuardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	res, err := external.Check(raw, *packID, limits, periods, opts...)
 	if err != nil {
-		return err
+		return refuseInput(err, refusedInput)
 	}
 	out, err := json.Marshal(res)
 	if err != nil {
@@ -75,6 +76,35 @@ func GuardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	_, err = fmt.Fprintln(stdout, string(out))
 	return err
+}
+
+// refusedInput is the failure object's text for an input, pack or limits the
+// engine's check refused. The engine's own message can carry member names the
+// input chose, so it stays on the stderr line and never reaches the object.
+const refusedInput = "the check input, pack or limits were refused; the reason is the one line on stderr"
+
+// refusal is an input refusal: Error is the original message (the stderr
+// line, unchanged), safe is the fixed local text the failure object carries.
+type refusal struct {
+	err  error
+	safe string
+}
+
+func (r *refusal) Error() string { return r.err.Error() }
+func (r *refusal) Unwrap() error { return r.err }
+
+func refuseInput(err error, safe string) error { return &refusal{err: err, safe: safe} }
+
+// FailureObject is the capsule-cli-result/v1 failure object `check` and
+// `guard check` print on stdout next to their stderr line (evidencebook#2447,
+// R1): a refusal is invalid_input with fixed local text; any other error is
+// the core's own classification, masked. The exit code stays 2.
+func FailureObject(err error) map[string]any {
+	var r *refusal
+	if errors.As(err, &r) {
+		return cli.FailureResult(cli.Hint(cli.ErrInput, r.safe))
+	}
+	return cli.FailureResult(err)
 }
 
 // OneLine is msg as capsule-engine's command writes a refusal: a line break
@@ -110,7 +140,7 @@ const CheckUsage = "usage: capsulectl-actionstate check --emit " + EmitResultV0 
 // nothing written.
 func Check(args []string, stdin io.Reader, stdout io.Writer) error {
 	if len(args) < 2 || args[0] != "--emit" || args[1] != EmitResultV0 {
-		return errors.New(CheckUsage)
+		return refuseInput(errors.New(CheckUsage), CheckUsage)
 	}
 	return GuardCheck(args[2:], stdin, stdout)
 }

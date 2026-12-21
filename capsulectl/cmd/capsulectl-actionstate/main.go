@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/signal"
@@ -18,8 +19,8 @@ import (
 
 func main() {
 	// `guard check` answers as capsule-engine's command does: a failure is one
-	// stderr line, exit 2, and nothing on stdout, so it does not go through
-	// cli.Run, which prints an error object there.
+	// stderr line and exit 2, so it does not go through cli.Run; it adds the
+	// failure object on stdout itself.
 	if len(os.Args) > 1 && os.Args[1] == "check" || len(os.Args) > 2 && os.Args[1] == "guard" && os.Args[2] == "check" {
 		run := check.Check
 		args := os.Args[2:]
@@ -27,6 +28,11 @@ func main() {
 			run, args = check.GuardCheck, os.Args[3:]
 		}
 		if err := run(args, os.Stdin, os.Stdout); err != nil {
+			// One failure object on stdout (R1, evidencebook#2447) beside the
+			// stderr line; no reader parses stdout after a non-zero exit.
+			if b, merr := json.Marshal(check.FailureObject(err)); merr == nil {
+				fmt.Fprintln(os.Stdout, string(b))
+			}
 			fmt.Fprintln(os.Stderr, "capsulectl-actionstate:", check.OneLine(err.Error()))
 			os.Exit(2)
 		}

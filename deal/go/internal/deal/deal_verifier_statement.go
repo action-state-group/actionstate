@@ -190,7 +190,9 @@ func signedDate(raw []byte) (string, error) {
 // domain tag) under the key it names, and returns the statement decoded.
 func verifyStatement(raw []byte) (map[string]interface{}, error) {
 	if err := validateStatement(raw); err != nil {
-		return nil, errors.Join(errors.New("the statement is not an x-deal-v0 verifier_statement"), err)
+		// Not the validator's message: it names the schema's local path and
+		// every member name the file chose (evidencebook#2447, R2).
+		return nil, errors.New("the statement is not an x-deal-v0 verifier_statement: it does not match the schema")
 	}
 	statement, err := cli.DecodeBundleJSON(raw)
 	if err != nil {
