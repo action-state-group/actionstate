@@ -82,12 +82,12 @@ pub use payment::{
 };
 pub use record::{decode, Body, Record};
 pub use report::{
-    build_report, report_payload, settled, Report, ReportBooks, ReportCheckpoint, ReportCopy,
-    ReportCounterpartLog, ReportFact, ReportLate, ReportLateDispute, ReportLateStatement,
-    ReportLog, ReportRestsOn, ReportRow, ReportRuling, ReportSource, CHECK_FAILED,
-    CHECK_NOT_RECOMPUTED, CHECK_NOT_RUN, CHECK_PASSED, NOT_SET, PROOF_HELD, PROOF_NOT_YET,
-    PROOF_NO_LAYER, REMEDY_NOT_COUNTED, ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD,
-    SIDE_ADJUDICATOR,
+    build_report, report_payload, settled, Report, ReportBooks, ReportCheckpoint, ReportConflict,
+    ReportCopy, ReportCounterpartLog, ReportFact, ReportLate, ReportLateDispute,
+    ReportLateStatement, ReportLog, ReportOtherAgreement, ReportRestsOn, ReportRow, ReportRuling,
+    ReportSource, CHECK_FAILED, CHECK_NOT_RECOMPUTED, CHECK_NOT_RUN, CHECK_PASSED,
+    CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED, NOT_SET, PROOF_HELD, PROOF_NOT_YET, PROOF_NO_LAYER,
+    REMEDY_NOT_COUNTED, ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR,
 };
 pub use report_bundle::{
     verify_report_bundle, Opened, OpeningTexts, ReportBook, ReportBundle, ReportOpening,
@@ -99,7 +99,8 @@ pub use sent::{
 };
 #[cfg(feature = "shelf")]
 pub use shelf_status::{
-    book_entry, name_all_rulings, name_rulings, DealStatus, NamingError, OfferPair,
+    book_entry, choose_counterparty_log, name_all_rulings, name_rulings, CounterpartyChoice,
+    DealStatus, NamingError, OfferPair,
 };
 pub use start::{
     start, start_from_books, BookRecord, FirstAct, StartBooks, StartInput, StartResult,

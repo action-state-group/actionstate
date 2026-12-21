@@ -4,6 +4,7 @@ package xdealv1
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -56,6 +57,17 @@ type FullCopy struct {
 	LogID     string
 	Received  map[string]BookRead
 	Proofs    []evidencebook.VerifiedStampProof
+	// Others are the other agreement books of the other side (received_other),
+	// verified; they are never the case's book (evidencebook#2240).
+	Others []FullOther
+}
+
+// FullOther is one supplementary book of a full adjudicator copy: its log
+// id, its records by record id and its verified stamp proofs.
+type FullOther struct {
+	LogID    string
+	Received map[string]BookRead
+	Proofs   []evidencebook.VerifiedStampProof
 }
 
 // verifyFullCopy checks a full adjudicator copy's records and received
@@ -119,57 +131,44 @@ func verifyFullCopy(x ReportBundle, r Report, first BookRead, ag AgreeBody) (Ful
 	case len(rc.Records) > 0 && ag.CounterpartyKey.V == nil:
 		return bad("received holds records, and the agreement names no counterparty key")
 	}
-	for id, pair := range rc.Records {
-		b, err := VerifyBook(pair)
-		if err != nil {
-			return FullCopy{}, err
-		}
-		switch {
-		case b.RecordID != id:
-			return bad("received %s holds the record %s", id, b.RecordID)
-		case b.Record.Block.DealID != r.DealID:
-			return bad("received %s is of deal %q, not the report's", id, b.Record.Block.DealID)
-		case b.KeyID != *ag.CounterpartyKey.V || b.LogID != rc.LogID:
-			return bad("received %s is not the counterparty's record in log %s", id, rc.LogID)
-		}
-		out.Received[id] = b
+	received, proofs, err := verifyReceivedBook(rc, r.DealID, ag, first.KeyID, other, bad)
+	if err != nil {
+		return FullCopy{}, err
 	}
-	for _, id := range slices.Sorted(maps.Keys(out.Received)) {
-		b := out.Received[id]
-		if b.Seq == 1 {
-			theirAg, ok := asAgree(b.Record.Body)
-			if !ok || theirAg.Kind != KindAgreement || theirAg.Role != other || theirAg.Offer.Digest != ag.Offer.Digest || !namesCounterparty(theirAg, first.KeyID) {
-				return bad("received %s at seq 1 is not the %s's agreement of this offer naming the holder", id, other)
-			}
-			continue
-		}
-		p, ok := out.Received[b.Prev]
-		if !ok || p.Seq != b.Seq-1 || b.Record.Block.Prev == nil || b.Record.Block.Prev.Digest != p.Digest {
-			return bad("received %s at seq %d does not cite a received record before it", id, b.Seq)
-		}
-	}
-	for i, p := range rc.Proofs {
-		v, err := evidencebook.VerifyStampProof(p)
-		if err != nil {
-			return bad("received proof %d: %v", i+1, err)
-		}
-		genesis, ok := out.Received[v.Fact.BookID]
-		if !ok || genesis.Seq != 1 || v.Fact.LogID != rc.LogID {
-			return bad("received proof %d is not of the received book", i+1)
-		}
-		theirAg, _ := asAgree(genesis.Record.Body)
-		if v.KeyID != theirAg.CheckpointKey || v.ShelfCheckpoint.LogID != theirAg.ShelfLogID {
-			return bad("received proof %d is not under the counterparty's checkpoint key and shelf log", i+1)
-		}
-		if !recomputedBySome(v, out.Received) {
-			return bad("received proof %d is not recomputed by the received records", i+1)
-		}
-		out.Proofs = append(out.Proofs, v)
-	}
+	out.Received, out.Proofs = received, proofs
 	out.LogID = rc.LogID
+	if x.Book.ReceivedOther != nil {
+		if len(x.Book.ReceivedOther) == 0 || len(rc.Records) == 0 {
+			return bad("received_other is carried only beside a non-empty received, and is not empty")
+		}
+		prev := rc.LogID
+		logs := map[string]bool{rc.LogID: true}
+		for i := range x.Book.ReceivedOther {
+			oc := &x.Book.ReceivedOther[i]
+			switch {
+			case oc.LogID == "" || len(oc.Records) == 0 || oc.Proofs == nil:
+				return bad("received_other[%d] carries a log id, records and proofs", i)
+			case logs[oc.LogID]:
+				return bad("received_other[%d] repeats log %s", i, oc.LogID)
+			case i > 0 && oc.LogID <= prev:
+				return bad("received_other is not in rising log id order")
+			}
+			logs[oc.LogID], prev = true, oc.LogID
+			recs, proofs, err := verifyReceivedBook(oc, r.DealID, ag, first.KeyID, other, bad)
+			if err != nil {
+				return FullCopy{}, err
+			}
+			out.Others = append(out.Others, FullOther{LogID: oc.LogID, Received: recs, Proofs: proofs})
+		}
+	}
 	for _, b := range own {
 		if s := b.Record.Block.Seen; s.V != nil {
-			if _, ok := out.Received[*s.V]; !ok {
+			_, ok := out.Received[*s.V]
+			for _, o := range out.Others {
+				_, inOther := o.Received[*s.V]
+				ok = ok || inOther
+			}
+			if !ok {
 				return bad("records' %s has seen %s, which received does not carry", b.RecordID, *s.V)
 			}
 		}
@@ -179,6 +178,14 @@ func verifyFullCopy(x ReportBundle, r Report, first BookRead, ag AgreeBody) (Ful
 			continue
 		}
 		if _, held := out.Received[id]; held {
+			continue
+		}
+		inOther := false
+		for _, o := range out.Others {
+			_, ok := o.Received[id]
+			inOther = inOther || ok
+		}
+		if inOther {
 			continue
 		}
 		b, err := VerifyBook(x.Book.ReliedOn[id])
@@ -271,25 +278,64 @@ func chain(pairs map[string]json.RawMessage, deal string) ([]BookRead, error) {
 // holder's own book pairs, every record held from the counterparty's log for
 // the deal that chains from seq 1, and the held proofs those records
 // recompute.
-func fullBook(rb ReportBooks, pairs map[string][]byte, in fullInputs) (map[string]json.RawMessage, *ReportReceived, error) {
+func fullBook(rb ReportBooks, pairs map[string][]byte, in fullInputs) (map[string]json.RawMessage, *ReportReceived, []ReportReceived, error) {
 	records := map[string]json.RawMessage{}
 	for _, r := range rb.Books.Own {
 		p, ok := pairs[r.RecordID]
 		if !ok {
-			return nil, nil, fmt.Errorf("xdealv1: report: no book pair read for record %s", r.RecordID)
+			return nil, nil, nil, fmt.Errorf("xdealv1: report: no book pair read for record %s", r.RecordID)
 		}
 		records[r.RecordID] = p
 	}
 	rc := &ReportReceived{Records: map[string]json.RawMessage{}, Proofs: []evidencebook.StampProof{}}
 	ag, _ := asAgree(rb.Books.Own[0].Record.Body)
 	if in.logID == "" || ag.CounterpartyKey.V == nil {
-		return records, rc, nil
+		return records, rc, nil, nil
 	}
-	rc.LogID = in.logID
+	key := *ag.CounterpartyKey.V
+	rc = receivedOf(key, in.logID, in.held, in.proofs)
+	// The other agreement books travel apart from the counted one, which
+	// stays what the case is gathered from; one that does not verify as the
+	// other side's agreement book is left out, never failing the answer.
+	var others []ReportReceived
+	holder, err := VerifyBook(pairs[rb.Books.Own[0].RecordID])
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	for _, l := range in.others {
+		oc := receivedOf(key, l, in.held, in.otherProofs[l])
+		if len(oc.Records) == 0 {
+			continue
+		}
+		if _, _, err := verifyReceivedBook(oc, rb.Books.Own[0].Record.Block.DealID, ag, holder.KeyID, otherRole(ag.Role), func(string, ...any) (FullCopy, error) { return FullCopy{}, errSupplementary }); err != nil {
+			continue
+		}
+		others = append(others, *oc)
+	}
+	return records, rc, others, nil
+}
+
+// errSupplementary marks a supplementary book that does not verify.
+var errSupplementary = errors.New("xdealv1: a supplementary book does not verify")
+
+// otherRole is the role of the other side of a deal.
+func otherRole(role string) string {
+	if role == RoleBuyer {
+		return RoleSeller
+	}
+	return RoleBuyer
+}
+
+// receivedOf is the held copy of key's book in logID: every held record that
+// chains from seq 1 (both branches of a fork), and the held stamp proofs the
+// kept records recompute. Records is empty when none is held, and the log id
+// is then "".
+func receivedOf(key, logID string, held []evidencebook.HeldRecord, proofs []evidencebook.HeldProof) *ReportReceived {
+	rc := &ReportReceived{LogID: logID, Records: map[string]json.RawMessage{}, Proofs: []evidencebook.StampProof{}}
 	reads := map[string]BookRead{}
 	raw := map[string][]byte{}
-	for _, h := range in.held {
-		if h.SenderKey != *ag.CounterpartyKey.V || h.LogID != rc.LogID {
+	for _, h := range held {
+		if h.SenderKey != key || h.LogID != logID {
 			continue
 		}
 		if b, err := VerifyBook(h.Record); err == nil && b.RecordID == h.Digest {
@@ -302,7 +348,7 @@ func fullBook(rb ReportBooks, pairs map[string][]byte, in fullInputs) (map[strin
 			rc.Records[id], kept[id] = raw[id], b
 		}
 	}
-	for _, hp := range in.proofs {
+	for _, hp := range proofs {
 		if recomputedBySome(hp.Verified, kept) {
 			rc.Proofs = append(rc.Proofs, hp.Proof)
 		}
@@ -310,5 +356,91 @@ func fullBook(rb ReportBooks, pairs map[string][]byte, in fullInputs) (map[strin
 	if len(rc.Records) == 0 {
 		rc.LogID = ""
 	}
-	return records, rc, nil
+	return rc
+}
+
+// verifyReceivedBook checks one received book of a full copy (the counted
+// book, or a supplementary one in received_other) the way a copy's records
+// are read: each record a verified pair of the report's deal, signed by the
+// agreement's counterparty key in the book's one log; a seq-1 record the
+// other role's agreement of this offer naming the holder; every later record
+// citing a received record at the seq before it; each held proof verified,
+// under the counterparty's checkpoint key and shelf log, and recomputed by
+// the received records. It returns the records by id and the verified proofs.
+func verifyReceivedBook(rc *ReportReceived, dealID string, ag AgreeBody, holderKey, other string, bad func(string, ...any) (FullCopy, error)) (map[string]BookRead, []evidencebook.VerifiedStampProof, error) {
+	received := map[string]BookRead{}
+	var proofs []evidencebook.VerifiedStampProof
+	for id, pair := range rc.Records {
+		b, err := VerifyBook(pair)
+		if err != nil {
+			return nil, nil, err
+		}
+		switch {
+		case b.RecordID != id:
+			_, err := bad("received %s holds the record %s", id, b.RecordID)
+			return nil, nil, err
+		case b.Record.Block.DealID != dealID:
+			_, err := bad("received %s is of deal %q, not the report's", id, b.Record.Block.DealID)
+			return nil, nil, err
+		case b.KeyID != *ag.CounterpartyKey.V || b.LogID != rc.LogID:
+			_, err := bad("received %s is not the counterparty's record in log %s", id, rc.LogID)
+			return nil, nil, err
+		}
+		received[id] = b
+	}
+	for _, id := range slices.Sorted(maps.Keys(received)) {
+		b := received[id]
+		if b.Seq == 1 {
+			theirAg, ok := asAgree(b.Record.Body)
+			if !ok || theirAg.Kind != KindAgreement || theirAg.Role != other || theirAg.Offer.Digest != ag.Offer.Digest || !namesCounterparty(theirAg, holderKey) {
+				_, err := bad("received %s at seq 1 is not the %s's agreement of this offer naming the holder", id, other)
+				return nil, nil, err
+			}
+			continue
+		}
+		p, ok := received[b.Prev]
+		if !ok || p.Seq != b.Seq-1 || b.Record.Block.Prev == nil || b.Record.Block.Prev.Digest != p.Digest {
+			_, err := bad("received %s at seq %d does not cite a received record before it", id, b.Seq)
+			return nil, nil, err
+		}
+	}
+	for i, p := range rc.Proofs {
+		v, err := evidencebook.VerifyStampProof(p)
+		if err != nil {
+			_, err := bad("received proof %d: %v", i+1, err)
+			return nil, nil, err
+		}
+		genesis, ok := received[v.Fact.BookID]
+		if !ok || genesis.Seq != 1 || v.Fact.LogID != rc.LogID {
+			_, err := bad("received proof %d is not of the received book", i+1)
+			return nil, nil, err
+		}
+		theirAg, _ := asAgree(genesis.Record.Body)
+		if v.KeyID != theirAg.CheckpointKey || v.ShelfCheckpoint.LogID != theirAg.ShelfLogID {
+			_, err := bad("received proof %d is not under the counterparty's checkpoint key and shelf log", i+1)
+			return nil, nil, err
+		}
+		if !recomputedBySome(v, received) {
+			_, err := bad("received proof %d is not recomputed by the received records", i+1)
+			return nil, nil, err
+		}
+		proofs = append(proofs, v)
+	}
+	return received, proofs, nil
+}
+
+// holdsReceived is whether the copy carries the record a link value names as
+// last received, at that position of that log: in the counted book (counted),
+// or, for a fact stamped while the holder read another agreement book, in
+// received_other. Only a record of the counted book names a branch of it.
+func (f FullCopy) holdsReceived(r *evidencebook.ReceivedPosition) (counted, ok bool) {
+	if b, held := f.Received[r.RecordDigest]; held && r.LogID == f.LogID && b.Seq == r.Size {
+		return true, true
+	}
+	for _, o := range f.Others {
+		if b, held := o.Received[r.RecordDigest]; held && o.LogID == r.LogID && b.Seq == r.Size {
+			return false, true
+		}
+	}
+	return false, false
 }

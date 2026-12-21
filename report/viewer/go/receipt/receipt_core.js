@@ -2021,7 +2021,7 @@
   // Every field name section 9's report has, at any level. VerifyReport refuses a member spelled otherwise (another case, or
   // U+017F long s and U+212A Kelvin sign, which case-fold to s and k): the reader reads exact names only, and declines the
   // report rather than ignore a second spelling beside, or in place of, the one it reads.
-  var V1_FIELD_NAMES = ["against", "as_of", "audience", "by", "challenge_by", "check", "claimant", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "disputes", "due", "final", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
+  var V1_FIELD_NAMES = ["against", "agreement", "as_of", "audience", "basis", "by", "challenge_by", "check", "claimant", "conflict", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "disputes", "due", "final", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "others", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "record_id", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
   function foldName(k) { return String(k).toUpperCase().toLowerCase(); }
   function refuseRespelledNames(node) {
     if (Array.isArray(node)) { node.forEach(refuseRespelledNames); return; }
@@ -2037,6 +2037,30 @@
   }
 
   function failV1(what) { throw new Unavailable("the v1 report's " + what); }
+
+  // rests_on.counterparty.conflict (evidencebook#2240): present only when the other side signed a second agreement for
+  // the offer. VerifyReport refuses a basis other than the two named; the page reads the member as given and declines a
+  // shape VerifyReport would refuse. It states a fact, nothing about why (a restored store can cause it).
+  function conflictOf(theirs) {
+    if (!own(theirs, "conflict")) return null;
+    var c = get(theirs, "conflict");
+    if (!isMap(c)) failV1("rests_on.counterparty.conflict is not an object");
+    var basis = str(get(c, "basis"));
+    if (basis !== "first_received" && basis !== "named") failV1("rests_on.counterparty.conflict.basis is neither first_received nor named");
+    var agreement = own(c, "agreement") ? str(get(c, "agreement")) : null;
+    if (own(c, "agreement") && (agreement === null || agreement === "")) failV1("rests_on.counterparty.conflict.agreement is not a record id");
+    var others = get(c, "others");
+    if (!Array.isArray(others) || others.length === 0) failV1("rests_on.counterparty.conflict.others is not a list of agreements");
+    return {
+      basis: basis,
+      agreement: agreement,
+      others: others.map(function (o) {
+        var id = isMap(o) ? str(get(o, "record_id")) : null;
+        if (id === null || id === "") failV1("a rests_on.counterparty.conflict.others entry has no record_id");
+        return id;
+      }),
+    };
+  }
 
   function dealRow(raw) {
     if (!isMap(raw)) throw new Unavailable("a row of the v1 report is not an object");
@@ -2312,7 +2336,7 @@
       withheld_legs: withheldLegs,
       rests_on: {
         own_size: int(get(map(get(rests, "own")), "size")),
-        counterparty: isMap(theirs) ? { counted: int(get(theirs, "counted")), fork_at: int(get(theirs, "fork_at")) } : null,
+        counterparty: isMap(theirs) ? { counted: int(get(theirs, "counted")), fork_at: int(get(theirs, "fork_at")), conflict: conflictOf(theirs) } : null,
         // The adjudicator's copy omits these two (section 9's audience table): absent is not zero.
         counterparty_layer: own(rests, "counterparty_layer") ? flag(rests, "counterparty_layer", "counterparty_layer") : null,
         witnesses: own(rests, "witnesses") ? (Array.isArray(rests.witnesses) ? rests.witnesses.length : failV1("witnesses is not an array")) : null,
@@ -2372,6 +2396,10 @@
         own_size: inRecord(sealed[0], "/agent_input/rests_on/own/size"),
         counted: inRecord(sealed[0], "/agent_input/rests_on/counterparty/counted"),
         fork_at: inRecord(sealed[0], "/agent_input/rests_on/counterparty/fork_at"),
+        conflict_agreement: inRecord(sealed[0], "/agent_input/rests_on/counterparty/conflict/agreement"),
+        conflict_others: isMap(theirs) && own(theirs, "conflict") && Array.isArray(get(get(theirs, "conflict"), "others"))
+          ? get(get(theirs, "conflict"), "others").map(function (_, i) { return inRecord(sealed[0], "/agent_input/rests_on/counterparty/conflict/others/" + i + "/record_id"); })
+          : [],
         witnesses: inRecord(sealed[0], "/agent_input/rests_on/witnesses"),
         rows: inRecord(sealed[0], "/agent_input/rows"),
         // The bundle's digest, which the page binds capsulectl's report to (verifier-report.ts, boundToBundle).
@@ -4285,6 +4313,17 @@
   };
   // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,
   // #556 V1), so copyNotes leaves it out there; the other modules keep it in their notes.
+  // The report's line for a second agreement of the other side (evidencebook#2240): a fact, the counted agreement's
+  // record id where one counts, and each other agreement's. It adds to the "log forks" line, never replaces it.
+  P.conflictNotes = function (conflict, sources) {
+    var self = this;
+    var notes = [this.note(w(conflict.agreement === null ? "deal.rests.conflict.none" : "deal.rests.conflict." + conflict.basis), { "data-conflict": conflict.basis })];
+    if (conflict.agreement !== null) notes.push(this.note(w("deal.rests.conflict.counted", { id: this.val(conflict.agreement, sources.conflict_agreement) }), { "data-conflict-id": "counted" }));
+    conflict.others.forEach(function (id, i) {
+      notes.push(self.note(w("deal.rests.conflict.other", { id: self.val(id, sources.conflict_others[i]) }), { "data-conflict-id": "other" }));
+    });
+    return notes;
+  };
   P.copyNotes = function (model, skipShared) {
     var parts = [];
     var aud = model.report.audience;
@@ -5438,6 +5477,7 @@
     if (r.counterparty !== null) {
       if (!(otherRow && r.counterparty.counted !== null)) notes.push(this.note(w(r.counterparty.counted === 1 ? "deal.rests.counterparty.one" : "deal.rests.counterparty", { counted: r.counterparty.counted === null ? this.dash() : this.val(r.counterparty.counted, S.counted) })));
       if (r.counterparty.fork_at) notes.push(this.note(w("deal.rests.fork", { at: this.val(r.counterparty.fork_at, S.fork_at) })));
+      if (r.counterparty.conflict !== null) notes = notes.concat(this.conflictNotes(r.counterparty.conflict, model.sources));
     }
     // On the holder's own page the "whose records" line above, where it is drawn, already says the other side keeps its own copy.
     if (r.counterparty_layer !== null && !(r.counterparty_layer && ownOnly && this.ownPage(model))) notes.push(this.note(w(r.counterparty_layer ? "deal.rests.layer" : "deal.rests.no_layer")));

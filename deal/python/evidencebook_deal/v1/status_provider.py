@@ -21,7 +21,8 @@ from evidencebook.errors import BusyError, CorruptError
 from ..names import AUDIENCE_ADJUDICATOR
 from .check import Record, StageError, digest, encode
 from .names import KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_PROPOSE, TYPE_RULING, TYPE_STATEMENT
-from .naming import counted, counted_with, counterparty_agreement_log, logs_of, name_all_rulings
+from .naming import (agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
+                     name_all_rulings)
 from .payment import PaymentInput, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
@@ -94,13 +95,13 @@ class StatusProvider:
         held = self.shelf.held_by_deal(deal)
         link: dict = {"last_received": None, "checked_over": []}
         theirs: list = []
-        their_log, prefix = "", None
+        their_log, prefix, others, basis = "", None, [], ""
         counterpart: list[dict] = []
         proof_held = False
         key = ag["counterparty_key"]
         if isinstance(key, str):
             own_seen = [o.rec["record"].block["seen"] for o in own if o.rec["record"].block.get("seen")]
-            log, _ = counterparty_agreement_log(held, key, own_seen)
+            log, others, basis = choose_counterparty_log(held, key, own_seen)
             if log:
                 their_log = log
                 theirs, prefix = counted_with(self.shelf, held, key, their_log)
@@ -135,6 +136,12 @@ class StatusProvider:
         cp = None
         if theirs:
             cp = {"log_id": their_log, "counted": len(theirs), "last": theirs[-1].record_id, "fork_at": prefix.fork_at}
+        if cp is not None and others:
+            conflict: dict = {"basis": basis, "others": [
+                {"log_id": lg, "record_id": agreement_record_id(held, key, lg)} for lg in others]}
+            if theirs:
+                conflict["agreement"] = theirs[0].record_id
+            cp["conflict"] = conflict
         pairs = {o.rec["record_id"]: o.pair for o in own}
         for h in held:
             pairs.setdefault(h.received.digest, h.record)

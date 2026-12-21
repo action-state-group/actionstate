@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -275,6 +276,16 @@ func TestVerifyFullCopyRefusals(t *testing.T) {
 		"no received": func(b *ReportBundle) { b.Book.Received = nil },
 		"received without records": func(b *ReportBundle) {
 			b.Book.Records = nil
+		},
+		"received_other without records": func(b *ReportBundle) {
+			b.Book.Records = nil
+			b.Book.ReceivedOther = []ReportReceived{*b.Book.Received}
+		},
+		"received_other repeating the counted log": func(b *ReportBundle) {
+			b.Book.ReceivedOther = []ReportReceived{*b.Book.Received}
+		},
+		"received_other with no records": func(b *ReportBundle) {
+			b.Book.ReceivedOther = []ReportReceived{{LogID: "deal/ffffffffffffffffffffffffffffffff", Records: map[string]json.RawMessage{}, Proofs: []evidencebook.StampProof{}}}
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -871,4 +882,159 @@ func TestGatherCaseCapsTheReadAtAShownFork(t *testing.T) {
 	require.Len(t, g.Seller.Book, 1, "the seller's book is read only up to the fork")
 	assert.Equal(t, g.Seller.Book[0].Read.RecordID, *g.Read.Seller.V)
 	assert.ElementsMatch(t, []string{f.s2, otherID}, recordIDs(g.Seller.Forked))
+}
+
+// A seen naming a record of another agreement book (carried in received_other)
+// is not on the counted book's branch: the branch is read from what the
+// counted book holds, and a seen naming only other books reads none.
+func TestBranchNamedIgnoresRecordsOfAnotherBook(t *testing.T) {
+	f := newFourBooks(t)
+	buyer := f.answer(t, f.h.buyer, "buyer", f.buyerLog)
+	_, full, err := VerifyFullCopy(buyer.Copy.Report, buyer.Copy.Extension)
+	require.NoError(t, err)
+	elsewhere := strings.Repeat("e", 64)
+	branch, forked, forkAt, err := branchNamed(full.Received, []string{elsewhere}, "buyer")
+	require.NoError(t, err)
+	assert.Len(t, branch, 2)
+	assert.Empty(t, forked)
+	assert.Zero(t, forkAt)
+	// Beside a named record of this book, the other book's record changes nothing.
+	want, _, _, err := branchNamed(full.Received, []string{f.s2}, "buyer")
+	require.NoError(t, err)
+	got, _, _, err := branchNamed(full.Received, []string{elsewhere, f.s2}, "buyer")
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+}
+
+// A fact whose link names a record of another agreement book is carried, so
+// the answer's facts are kept and read; one naming a record no book carries is
+// still refused.
+func TestHoldsReceivedReadsEveryCarriedBook(t *testing.T) {
+	book := func(seq uint64) BookRead { return BookRead{Seq: seq} }
+	f := FullCopy{
+		LogID:    "deal/a",
+		Received: map[string]BookRead{"r1": book(1)},
+		Others:   []FullOther{{LogID: "deal/b", Received: map[string]BookRead{"o1": book(1), "o2": book(2)}}},
+	}
+	pos := func(log, id string, size uint64) *evidencebook.ReceivedPosition {
+		return &evidencebook.ReceivedPosition{LogID: log, RecordDigest: id, Size: size}
+	}
+	for name, c := range map[string]struct {
+		r           *evidencebook.ReceivedPosition
+		counted, ok bool
+	}{
+		"counted book":        {pos("deal/a", "r1", 1), true, true},
+		"another book":        {pos("deal/b", "o2", 2), false, true},
+		"wrong size":          {pos("deal/b", "o2", 1), false, false},
+		"wrong log":           {pos("deal/a", "o1", 1), false, false},
+		"carried by no book":  {pos("deal/c", "x", 1), false, false},
+		"counted wrong place": {pos("deal/a", "r1", 2), false, false},
+	} {
+		counted, ok := f.holdsReceived(c.r)
+		assert.Equal(t, c.counted, counted, name)
+		assert.Equal(t, c.ok, ok, name)
+	}
+}
+
+// TrimBookEvidence keeps the facts whose link names a record the copy carries
+// in any book: the counted one, or one in received_other. The buyer's facts name
+// the seller's book; with that book moved to received_other, every fact is still
+// kept, and with no book carrying it the trim stops at the first such fact.
+func TestTrimBookEvidenceKeepsFactsNamingAnotherBook(t *testing.T) {
+	f := newFourBooks(t)
+	buyer := f.answer(t, f.h.buyer, "buyer", f.buyerLog)
+	_, full, err := VerifyFullCopy(buyer.Copy.Report, buyer.Copy.Extension)
+	require.NoError(t, err)
+	e, err := f.h.buyer.cadence.BookEvidence(context.Background(), full.Own[0].RecordID, 0)
+	require.NoError(t, err)
+	want := TrimBookEvidence(e, full)
+	require.Len(t, want.Facts, 3)
+
+	moved := full
+	moved.LogID, moved.Received = "deal/zzzz", map[string]BookRead{}
+	moved.Others = []FullOther{{LogID: full.LogID, Received: full.Received, Proofs: full.Proofs}}
+	assert.Equal(t, want, TrimBookEvidence(e, moved), "the facts naming the other book are kept")
+
+	none := full
+	none.Received = map[string]BookRead{}
+	assert.Less(t, len(TrimBookEvidence(e, none).Facts), len(want.Facts), "a book no one carries stops the trim")
+}
+
+// The store the advisory's second limit describes, written from records
+// directly: the seller signed two agreements for the offer (A, then B in
+// another log); the buyer's own records name only B; and the buyer's earlier
+// stamp, taken while it held only A, names A. The fixed code reads B as the
+// other side's book, carries A beside it, keeps every fact, and the
+// adjudicator gathers the case from B with no fork (evidencebook#2240).
+func TestGatherCaseFromAHolderNamingOnlyTheSecondAgreement(t *testing.T) {
+	dir, err := shelfscript.Directory()
+	require.NoError(t, err)
+	partyWitnesses = dir
+	t.Cleanup(func() { partyWitnesses = aacwitness.Directory{} })
+	adjudicator := newAdjudicator(t, "adjudicator")
+	adj := fxAdjudicator
+	adj.KeyID = adjudicator.key()
+	h := newHandshake(t, func(a *AgreeBody) {
+		a.Adjudicator, a.Witnesses = Some(adj), []Witness{gatherWitness}
+	})
+	od, err := Digest(h.offer)
+	require.NoError(t, err)
+	pairs := map[string][]byte{od: h.offerPair}
+	h.buyer.recUseStatus(pairs)
+	h.seller.recUseStatus(pairs)
+
+	// B: the seller's second agreement, in another log.
+	secondLog := "deal/00000000000000000000000000000001"
+	secondID, secondPair := h.seller.seal(secondLog, h.agreement)
+
+	buyerLog := caseBuyerLog
+	ab := fxAgreement(&Ref{Type: RecordRef, DigestAlg: DigestAlg, Digest: od}, ref('e'), ref('f'), SideOfferer, RoleBuyer, h.seller.key())
+	ab.CheckpointKey, ab.ShelfLogID = h.buyer.checkpointKey(), testCadenceLog
+	ab.Adjudicator, ab.Forums, ab.Witnesses = Some(adj), []string{fxForum}, []Witness{gatherWitness}
+	bb := journalBlock(TypeAgree, "2026-11-01T10:00:00Z", true)
+	bb.Seq, bb.Seen = 1, Some(secondID) // names only the second agreement
+	buyerAg := Record{Block: bb, Body: ab}
+	require.NoError(t, Check(buyerAg))
+	b1, _ := h.buyer.seal(buyerLog, buyerAg)
+
+	// Held A only: the first stamp names A.
+	h.buyer.receive(h.agreementPair, &h.proof)
+	witnessedStamp(t, h.buyer, gatherAt("10:00"))
+	// Then B arrives, and the buyer's records name it: the report reads B.
+	h.buyer.tick()
+	secondProof := h.seller.stamp(secondID)
+	require.True(t, h.buyer.receive(secondPair, &secondProof).Record.Stored)
+	witnessedStamp(t, h.buyer, gatherAt("12:00"))
+	ad, err := Digest(buyerAg)
+	require.NoError(t, err)
+	db := journalBlock(TypeDispute, "2026-11-01T12:15:00Z", true)
+	db.Seq, db.Seen, db.Prev, db.AgreementRef = 2, Some(secondID), ref(0), ref(0)
+	*db.Prev, *db.AgreementRef = RefTo(ad), RefTo(ad)
+	dispute := Record{Block: db, Body: &DisputeBody{Kind: KindDispute, Row: "delivered", Statements: []Ref{}, Adjudicator: adjudicator.key(), Forum: fxForum}}
+	require.NoError(t, Check(dispute))
+	require.NoError(t, CheckDispute(dispute, buyerAg))
+	_, disputePair := h.buyer.seal(buyerLog, dispute)
+	witnessedStamp(t, h.buyer, gatherAt("12:30"))
+
+	f := &fourBooks{h: h, adjudicator: adjudicator, buyerLog: buyerLog, b1: b1, dispute: disputePair, at: map[string]time.Time{}}
+	answer := f.answer(t, h.buyer, "buyer", buyerLog)
+	_, full, err := VerifyFullCopy(answer.Copy.Report, answer.Copy.Extension)
+	require.NoError(t, err)
+	assert.Equal(t, secondLog, full.LogID, "the report reads the book the buyer's records name")
+	require.Len(t, full.Others, 1)
+	assert.Equal(t, h.sellerLog, full.Others[0].LogID, "the first agreement's book travels beside it")
+	assert.Contains(t, full.Received, secondID)
+	assert.Contains(t, full.Others[0].Received, h.agreementID)
+
+	e, err := h.buyer.cadence.BookEvidence(context.Background(), full.Own[0].RecordID, 0)
+	require.NoError(t, err)
+	require.Len(t, e.Facts, 3, "stamps at 10:00 (held A only), 12:00 and 12:30")
+	assert.Len(t, TrimBookEvidence(e, full).Facts, len(e.Facts), "the fact naming A and the facts naming B are all kept")
+	assert.Len(t, answer.Evidence.Facts, len(e.Facts))
+
+	g, err := GatherCase(disputePair, nil, []CaseAnswer{answer}, adjudicator.key(), dir)
+	require.NoError(t, err)
+	assert.Zero(t, g.Seller.ForkAt, "B's book is read, with no fork")
+	assert.Zero(t, g.Buyer.ForkAt)
+	require.NotNil(t, g.Read.Seller.V)
 }

@@ -128,9 +128,11 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 	link := evidencebook.LinkValue{CheckedOver: []string{}}
 	var theirs []heldBookRecord
 	var theirLog string
+	var choice CounterpartyChoice
 	var prefix evidencebook.CountedPrefix
 	if ag.CounterpartyKey.V != nil {
-		if lg, _ := counterpartyAgreementLog(held, *ag.CounterpartyKey.V, seenOfRecords(b.Own)); lg != "" {
+		choice = ChooseCounterpartyLog(held, *ag.CounterpartyKey.V, seenOfRecords(b.Own))
+		if lg := choice.Log; lg != "" {
 			theirLog = lg
 			if theirs, prefix, err = countedWith(ctx, p.Shelf, held, *ag.CounterpartyKey.V, theirLog); err != nil {
 				return fail(err)
@@ -183,6 +185,9 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 		// Nothing read of a forked book (the holder names no branch): the
 		// fork is still shown, with nothing counted (u217).
 		cp = &ReportCounterpartLog{LogID: theirLog, ForkAt: prefix.ForkAt}
+	}
+	if cp != nil && len(choice.Others) > 0 {
+		cp.Conflict = conflictOf(held, *ag.CounterpartyKey.V, choice, theirs)
 	}
 	pairs := map[string][]byte{}
 	for _, o := range own {
@@ -341,22 +346,41 @@ func AgreementLogs(held []evidencebook.HeldRecord, sender string) []string {
 	})
 }
 
-// counterpartyAgreementLog is the log of sender's book the holder reads as
-// the other side's, among the logs of sender's records held for the deal that
-// open with an agreement, and the other such logs (a second agreement on the
-// deal). An author picks its own log id, so log id order never decides: the
-// log holding a record the holder's own records name in seen is read (seen is
-// signed history, and the holder derives it from the log it first received);
-// else the log whose held records were received earliest, as the first record
-// received fixes the holder's counterparty log. Two stamps equal to the
-// nanosecond, which one receive cannot give another, fall to the lower log id.
-func counterpartyAgreementLog(held []evidencebook.HeldRecord, sender string, ownSeen []string) (string, []string) {
+// The two bases of a counted agreement a conflict names (ReportConflict).
+const (
+	// ConflictFirstReceived: the counted agreement is the one received first.
+	ConflictFirstReceived = "first_received"
+	// ConflictNamed: the holder's own records name the counted agreement,
+	// which is not the one received first.
+	ConflictNamed = "named"
+)
+
+// CounterpartyChoice is the agreement log the holder reads as the other
+// side's (Log, "" for none), the other logs of the sender that open with an
+// agreement of the deal (Others, in log id order), and why Log was read
+// (Basis, ConflictFirstReceived or ConflictNamed; "" when Others is empty).
+type CounterpartyChoice struct {
+	Log    string
+	Others []string
+	Basis  string
+}
+
+// ChooseCounterpartyLog is the one selection every reader of the other
+// side's book uses (the status provider, the exported half, deal receive):
+// among the logs of sender's records held for the deal that open with an
+// agreement, the log holding a record the holder's own records name in seen
+// (ownSeen); else the log whose held records were received earliest. An
+// author picks its own log id, so log id order never decides; two stamps
+// equal to the nanosecond, which one receive cannot give another, fall to the
+// lower log id. seen is signed history, and the holder derives it from the
+// log it first received.
+func ChooseCounterpartyLog(held []evidencebook.HeldRecord, sender string, ownSeen []string) CounterpartyChoice {
 	logs := AgreementLogs(held, sender)
 	if len(logs) < 2 {
 		if len(logs) == 1 {
-			return logs[0], nil
+			return CounterpartyChoice{Log: logs[0]}
 		}
-		return "", nil
+		return CounterpartyChoice{}
 	}
 	first := map[string]time.Time{}
 	named := map[string]bool{}
@@ -371,8 +395,8 @@ func counterpartyAgreementLog(held []evidencebook.HeldRecord, sender string, own
 			named[h.LogID] = true
 		}
 	}
-	pick := ""
-	for _, only := range []bool{true, false} {
+	earliest := func(only bool) string {
+		pick := ""
 		for _, l := range logs { // log id order: the first of equal stamps wins
 			if only && !named[l] {
 				continue
@@ -381,17 +405,25 @@ func counterpartyAgreementLog(held []evidencebook.HeldRecord, sender string, own
 				pick = l
 			}
 		}
-		if pick != "" {
-			break
-		}
+		return pick
 	}
-	var others []string
+	c := CounterpartyChoice{Log: earliest(true), Basis: ConflictNamed}
+	byOrder := earliest(false)
+	if c.Log == "" || c.Log == byOrder {
+		c.Log, c.Basis = byOrder, ConflictFirstReceived
+	}
 	for _, l := range logs {
-		if l != pick {
-			others = append(others, l)
+		if l != c.Log {
+			c.Others = append(c.Others, l)
 		}
 	}
-	return pick, others
+	return c
+}
+
+// counterpartyAgreementLog is ChooseCounterpartyLog's log and its others.
+func counterpartyAgreementLog(held []evidencebook.HeldRecord, sender string, ownSeen []string) (string, []string) {
+	c := ChooseCounterpartyLog(held, sender, ownSeen)
+	return c.Log, c.Others
 }
 
 // seenOfRecords are the record ids the records name in seen.
@@ -779,4 +811,38 @@ func (p *StatusProvider) Status(ctx context.Context, logID string) (StatusValue,
 		last = now
 	}
 	return StatusValue{}, fmt.Errorf("%w: status: book %s kept changing while it was read", evidencebook.ErrBusy, logID)
+}
+
+// conflictOf is the report's conflict member for a second agreement: why the
+// counted agreement counts, its record id (left out while nothing of the
+// selected book counts), and the other agreements by log and record id.
+func conflictOf(held []evidencebook.HeldRecord, sender string, c CounterpartyChoice, theirs []heldBookRecord) *ReportConflict {
+	cf := &ReportConflict{Basis: c.Basis}
+	if len(theirs) > 0 {
+		cf.Agreement = theirs[0].rec.RecordID
+	}
+	for _, l := range c.Others {
+		cf.Others = append(cf.Others, ReportOtherAgreement{LogID: l, RecordID: agreementRecordID(held, sender, l)})
+	}
+	return cf
+}
+
+// agreementRecordID is the record id of the agreement that opens sender's log
+// logID as held for the deal: the lowest when a fork holds two at position 1.
+func agreementRecordID(held []evidencebook.HeldRecord, sender, logID string) string {
+	id := ""
+	for _, h := range held {
+		if h.SenderKey != sender || h.LogID != logID || h.Position != 1 {
+			continue
+		}
+		if b, err := VerifyBook(h.Record); err != nil || b.RecordID != h.Digest {
+			continue
+		} else if r, ok := asAgree(b.Record.Body); !ok || r.Kind != KindAgreement {
+			continue
+		}
+		if id == "" || h.Digest < id {
+			id = h.Digest
+		}
+	}
+	return id
 }

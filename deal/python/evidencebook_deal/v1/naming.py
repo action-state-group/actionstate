@@ -274,16 +274,19 @@ def agreement_logs(held: list, sender: str) -> list[str]:
     return logs_of(held, sender, lambda r: r.record_type == TYPE_AGREE and r.body["kind"] == KIND_AGREEMENT)
 
 
-def counterparty_agreement_log(held: list, sender: str, own_seen: list[str]) -> tuple[str, list[str]]:
-    """The log of ``sender``'s book the holder reads as the other side's, and
-    the other such logs (Go ``counterpartyAgreementLog``). A book's author
-    picks its own log id, so log id order never decides: the log holding a
-    record the holder's own records name in seen is read, else the log whose
-    held records were received earliest (the first record received fixes the
-    holder's counterparty log); two equal stamps fall to the lower log id."""
+def choose_counterparty_log(held: list, sender: str, own_seen: list[str]) -> tuple[str, list[str], str]:
+    """The log of ``sender``'s book the holder reads as the other side's, the
+    other such logs, and why this one is read: ``first_received`` or
+    ``named`` (Go ``ChooseCounterpartyLog``). A book's author picks its own log
+    id, so log id order never decides: the log holding a record the holder's
+    own records name in seen is read, else the log whose held records were
+    received earliest (the first record received fixes the holder's
+    counterparty log); two equal stamps fall to the lower log id. The basis is
+    ``named`` only when the named log is not also the first received; it is
+    "" when there is no second agreement."""
     logs = agreement_logs(held, sender)
     if len(logs) < 2:
-        return (logs[0] if logs else ""), []
+        return (logs[0] if logs else ""), [], ""
     first: dict[str, datetime] = {}
     named: set[str] = set()
     for h in held:
@@ -294,6 +297,40 @@ def counterparty_agreement_log(held: list, sender: str, own_seen: list[str]) -> 
             first[rr.log_id] = h.received_at
         if rr.digest in own_seen:
             named.add(rr.log_id)
-    pool = [lg for lg in logs if lg in named] or logs
-    pick = min(pool, key=lambda lg: (first[lg], lg))
-    return pick, [lg for lg in logs if lg != pick]
+
+    def earliest(only: bool) -> str:
+        pool = [lg for lg in logs if lg in named] if only else logs
+        return min(pool, key=lambda lg: (first[lg], lg)) if pool else ""
+
+    by_order = earliest(False)
+    pick, basis = earliest(True), "named"
+    if not pick or pick == by_order:
+        pick, basis = by_order, "first_received"
+    return pick, [lg for lg in logs if lg != pick], basis
+
+
+def counterparty_agreement_log(held: list, sender: str, own_seen: list[str]) -> tuple[str, list[str]]:
+    """:func:`choose_counterparty_log`'s log and its others (Go
+    ``counterpartyAgreementLog``)."""
+    pick, others, _ = choose_counterparty_log(held, sender, own_seen)
+    return pick, others
+
+
+def agreement_record_id(held: list, sender: str, log_id: str) -> str:
+    """The record id of the agreement that opens ``sender``'s log ``log_id`` as
+    held for the deal: the lowest when a fork holds two at position 1 (Go
+    ``agreementRecordID``)."""
+    best = ""
+    for h in held:
+        rr = h.received
+        if rr.sender_key != sender or rr.log_id != log_id or rr.position != 1:
+            continue
+        try:
+            b = verify_book(h.record)
+        except Exception:  # noqa: BLE001 - an unreadable record is no agreement
+            continue
+        if b.record_id != rr.digest or b.record.record_type != TYPE_AGREE or b.record.body["kind"] != KIND_AGREEMENT:
+            continue
+        if not best or rr.digest < best:
+            best = rr.digest
+    return best

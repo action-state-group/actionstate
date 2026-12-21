@@ -100,6 +100,9 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 	if err := reportNulls(r); err != nil {
 		return bad("the payload does not read as a report: %v", err)
 	}
+	if err := conflictCheck(r); err != nil {
+		return bad("the payload does not read as a report: %v", err)
+	}
 	if r.Type != dealprofile.ReportType || r.Profile != Profile {
 		return bad("not a deal_report of %s", Profile)
 	}
@@ -191,3 +194,46 @@ func auditWithholds(r Report) error {
 	}
 	return nil
 }
+
+// conflictCheck refuses a counterparty conflict member that BuildReport never
+// writes: it rests on a counterparty log; its basis is one of the two; its
+// others are not empty, by strictly rising log id, none the counted log, each
+// with a record id no other holds and not the counted agreement's; and the
+// counted agreement is named exactly when something of the book counts.
+func conflictCheck(r Report) error {
+	cp := r.RestsOn.Counterparty
+	if cp == nil || cp.Conflict == nil {
+		return nil
+	}
+	c := cp.Conflict
+	if c.Basis != ConflictFirstReceived && c.Basis != ConflictNamed {
+		return fmt.Errorf("conflict.basis is %q, not %q or %q", c.Basis, ConflictFirstReceived, ConflictNamed)
+	}
+	if (cp.Counted > 0) != (c.Agreement != "") {
+		return fmt.Errorf("conflict.agreement is named exactly when the counterparty book counts a record")
+	}
+	if c.Agreement != "" && !isRecordID(c.Agreement) {
+		return fmt.Errorf("conflict.agreement %q is not a record id", c.Agreement)
+	}
+	if len(c.Others) == 0 {
+		return fmt.Errorf("conflict.others is empty")
+	}
+	seen := map[string]bool{c.Agreement: c.Agreement != ""}
+	for i, o := range c.Others {
+		switch {
+		case o.LogID == "" || o.LogID == cp.LogID:
+			return fmt.Errorf("conflict.others[%d].log_id %q is empty or the counted log", i, o.LogID)
+		case i > 0 && o.LogID <= c.Others[i-1].LogID:
+			return fmt.Errorf("conflict.others is not in rising log id order")
+		case !isRecordID(o.RecordID):
+			return fmt.Errorf("conflict.others[%d].record_id %q is not a record id", i, o.RecordID)
+		case seen[o.RecordID]:
+			return fmt.Errorf("conflict.others[%d].record_id repeats another agreement", i)
+		}
+		seen[o.RecordID] = true
+	}
+	return nil
+}
+
+// isRecordID is whether s is a record id: 64 lowercase hex characters.
+func isRecordID(s string) bool { return reportNonce.MatchString(s) }

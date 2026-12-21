@@ -66,10 +66,33 @@ type ReportLog struct {
 // its log id, how many records it counted, the last one, and the position of
 // a fork the holder holds evidence of (0 for none).
 type ReportCounterpartLog struct {
-	LogID   string `json:"log_id"`
-	Counted uint64 `json:"counted"`
-	Last    string `json:"last"`
-	ForkAt  uint64 `json:"fork_at"`
+	LogID    string          `json:"log_id"`
+	Counted  uint64          `json:"counted"`
+	Last     string          `json:"last"`
+	ForkAt   uint64          `json:"fork_at"`
+	Conflict *ReportConflict `json:"conflict,omitempty"`
+}
+
+// ReportConflict says the other side signed a second agreement for the
+// deal's offer (evidencebook#2240): Basis is why the report reads the one it
+// counts (ConflictFirstReceived, or ConflictNamed when the holder's own
+// records name it and it was not received first), Agreement the record id of
+// the counted agreement (absent while nothing of the selected book counts, a
+// fork at its first record), and Others the other agreements, by log id order.
+// It is absent when there is no second agreement, so every other report is
+// byte for byte what it was. It is separate from fork_at: a fork is two
+// versions of one book, this is a second book.
+type ReportConflict struct {
+	Basis     string                 `json:"basis"`
+	Agreement string                 `json:"agreement,omitempty"`
+	Others    []ReportOtherAgreement `json:"others"`
+}
+
+// ReportOtherAgreement is an agreement of the other side the report does
+// not count: its log and the record id that opens it.
+type ReportOtherAgreement struct {
+	LogID    string `json:"log_id"`
+	RecordID string `json:"record_id"`
 }
 
 // ReportFact is the book's last status fact against the status the report
@@ -680,14 +703,27 @@ func (p *StatusProvider) ReportSnapshot(ctx context.Context, logID string, c Rep
 				}
 				// The counterparty's log, even when nothing of it is counted
 				// (a fork at its first record): the full copy carries what is held.
+				choice := ChooseCounterpartyLog(in.held, *ag.CounterpartyKey.V, seenOfRecords(rb.Books.Own))
 				if rb.Counterpart != nil {
 					in.logID = rb.Counterpart.LogID
-				} else if lg, _ := counterpartyAgreementLog(in.held, *ag.CounterpartyKey.V, seenOfRecords(rb.Books.Own)); lg != "" {
-					in.logID = lg
+				} else if choice.Log != "" {
+					in.logID = choice.Log
 				}
 				if in.logID != "" {
 					if in.proofs, err = p.Shelf.HeldProofs(ctx, *ag.CounterpartyKey.V, in.logID); err != nil {
 						return ReportSnapshot{}, err
+					}
+					// The other agreement books travel beside the counted one.
+					in.otherProofs = map[string][]evidencebook.HeldProof{}
+					for _, l := range choice.Others {
+						if l == in.logID {
+							continue
+						}
+						ps, err := p.Shelf.HeldProofs(ctx, *ag.CounterpartyKey.V, l)
+						if err != nil {
+							return ReportSnapshot{}, err
+						}
+						in.others, in.otherProofs[l] = append(in.others, l), ps
 					}
 				}
 			}

@@ -71,6 +71,35 @@ pub struct ReportCounterpartLog {
     pub counted: u64,
     pub last: String,
     pub fork_at: u64,
+    /// Present when the other side signed a second agreement for the offer
+    /// (evidencebook#2240); absent otherwise, so every report without one is
+    /// what it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conflict: Option<ReportConflict>,
+}
+
+/// The `first_received` basis: the counted agreement is the first received.
+pub const CONFLICT_FIRST_RECEIVED: &str = "first_received";
+/// The `named` basis: the holder's own records name the counted agreement.
+pub const CONFLICT_NAMED: &str = "named";
+
+/// The other side's other agreements for the offer, and why the counted one
+/// counts (Go `ReportConflict`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReportConflict {
+    pub basis: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub agreement: String,
+    pub others: Vec<ReportOtherAgreement>,
+}
+
+/// One other agreement: its log and record id (Go `ReportOtherAgreement`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReportOtherAgreement {
+    pub log_id: String,
+    pub record_id: String,
 }
 
 /// The book's last status fact against the status computed now.

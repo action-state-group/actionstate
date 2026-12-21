@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -204,6 +205,44 @@ func verifyCases(t *testing.T) []verifyCase {
 			add(c.name, seal(payloadOf(t, r)), h.agreementPair, StageReport, "does not read as a report")
 		}
 	}
+	{
+		// The conflict member (evidencebook#2240): a second agreement of the
+		// other side, as basis, the counted agreement and the others.
+		rid := func(c string) string { return strings.Repeat(c, 64) }
+		withConflict := func(mut func(cp, cf map[string]any)) []byte {
+			r := sampleReport(t, h, "appendix-a-21-nov")
+			cp := r["rests_on"].(map[string]any)["counterparty"].(map[string]any)
+			cf := map[string]any{
+				"basis":     ConflictFirstReceived,
+				"agreement": rid("a"),
+				"others":    []any{map[string]any{"log_id": "deal/6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f", "record_id": rid("b")}},
+			}
+			cp["conflict"] = cf
+			if mut != nil {
+				mut(cp, cf)
+			}
+			return seal(payloadOf(t, r))
+		}
+		add("conflict-first-received", withConflict(nil), h.agreementPair, "", "")
+		add("conflict-named", withConflict(func(_, cf map[string]any) { cf["basis"] = ConflictNamed }), h.agreementPair, "", "")
+		add("conflict-nothing-counted", withConflict(func(cp, cf map[string]any) {
+			cp["counted"], cp["last"], cp["fork_at"] = 0, "", 1
+			delete(cf, "agreement")
+		}), h.agreementPair, "", "")
+		add("conflict-basis-unknown", withConflict(func(_, cf map[string]any) { cf["basis"] = "later" }), h.agreementPair, StageReport, "conflict.basis")
+		add("conflict-agreement-missing", withConflict(func(_, cf map[string]any) { delete(cf, "agreement") }), h.agreementPair, StageReport, "conflict.agreement")
+		add("conflict-no-others", withConflict(func(_, cf map[string]any) { cf["others"] = []any{} }), h.agreementPair, StageReport, "conflict.others")
+		add("conflict-other-is-the-counted-log", withConflict(func(cp, cf map[string]any) {
+			cf["others"].([]any)[0].(map[string]any)["log_id"] = cp["log_id"]
+		}), h.agreementPair, StageReport, "counted log")
+		add("conflict-record-id-repeated", withConflict(func(_, cf map[string]any) {
+			cf["others"].([]any)[0].(map[string]any)["record_id"] = cf["agreement"]
+		}), h.agreementPair, StageReport, "repeats another agreement")
+		add("conflict-record-id-trailing-newline", withConflict(func(_, cf map[string]any) {
+			cf["others"].([]any)[0].(map[string]any)["record_id"] = rid("b") + "\n"
+		}), h.agreementPair, StageReport, "not a record id")
+		add("conflict-unknown-member", withConflict(func(_, cf map[string]any) { cf["extra"] = true }), h.agreementPair, StageReport, "does not read as a report")
+	}
 	add("signed-by-the-counterparty", sealReport(t, "buyer", withRuling(RoleSeller), ""), h.agreementPair, StageReport,
 		"signed by another key than its deal's first record")
 	{
@@ -322,4 +361,43 @@ func TestVerifyReportRulingIndependence(t *testing.T) {
 	raw, err := json.Marshal(ReportRuling{Record: "r", Value: "met"})
 	require.NoError(t, err)
 	assert.NotContains(t, string(raw), "independence")
+}
+
+// A counterparty conflict member refuses what BuildReport never writes.
+func TestConflictCheck(t *testing.T) {
+	id := func(c byte) string { return strings.Repeat(string(c), 64) }
+	good := func() Report {
+		return Report{RestsOn: ReportRestsOn{Counterparty: &ReportCounterpartLog{
+			LogID: "deal/b", Counted: 2,
+			Conflict: &ReportConflict{Basis: ConflictFirstReceived, Agreement: id('a'),
+				Others: []ReportOtherAgreement{{LogID: "deal/c", RecordID: id('b')}, {LogID: "deal/d", RecordID: id('c')}}},
+		}}}
+	}
+	require.NoError(t, conflictCheck(good()))
+	require.NoError(t, conflictCheck(Report{}), "no counterparty, no conflict")
+	r := good()
+	r.RestsOn.Counterparty.Conflict = nil
+	require.NoError(t, conflictCheck(r), "no conflict member")
+
+	for name, edit := range map[string]func(*ReportConflict, *ReportCounterpartLog){
+		"basis":                                func(c *ReportConflict, _ *ReportCounterpartLog) { c.Basis = "later" },
+		"no others":                            func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others = nil },
+		"others out of order":                  func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[0].LogID = "deal/e" },
+		"other is the counted log":             func(c *ReportConflict, cp *ReportCounterpartLog) { c.Others[0].LogID = cp.LogID },
+		"empty other log":                      func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[0].LogID = "" },
+		"bad record id":                        func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[1].RecordID = "xyz" },
+		"repeated record id":                   func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[1].RecordID = c.Others[0].RecordID },
+		"other repeats the counted agreement":  func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[0].RecordID = c.Agreement },
+		"agreement missing while counting":     func(c *ReportConflict, _ *ReportCounterpartLog) { c.Agreement = "" },
+		"agreement named with nothing counted": func(_ *ReportConflict, cp *ReportCounterpartLog) { cp.Counted = 0 },
+		"agreement not a record id":            func(c *ReportConflict, _ *ReportCounterpartLog) { c.Agreement = "nope" },
+	} {
+		r := good()
+		edit(r.RestsOn.Counterparty.Conflict, r.RestsOn.Counterparty)
+		assert.Error(t, conflictCheck(r), name)
+	}
+	// Nothing counted (a fork at the first record) names no agreement.
+	r = good()
+	r.RestsOn.Counterparty.Counted, r.RestsOn.Counterparty.Conflict.Agreement = 0, ""
+	require.NoError(t, conflictCheck(r))
 }

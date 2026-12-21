@@ -333,11 +333,13 @@ func readAnswer(full FullCopy, e evidencebook.BookEvidence, witnesses aacwitness
 			return answerRead{}, caseErr("the %s's fact %d's link value: %v", full.Role, i+1, err)
 		}
 		if r := link.LastReceived; r != nil {
-			held, ok := full.Received[r.RecordDigest]
-			if r.LogID != full.LogID || !ok || held.Seq != r.Size {
+			counted, ok := full.holdsReceived(r)
+			if !ok {
 				return answerRead{}, caseErr("the %s's fact %d names %s at %d of %s as received, which its held copy does not carry there", full.Role, i+1, r.RecordDigest, r.Size, r.LogID)
 			}
-			named = append(named, r.RecordDigest)
+			if counted {
+				named = append(named, r.RecordDigest)
+			}
 		}
 	}
 	out.branch, out.forked, out.forkAt, err = heldBranch(full, named)
@@ -370,7 +372,12 @@ func branchNamed(held map[string]BookRead, named []string, role string) ([]BookR
 	if head != "" {
 		branch = branchTo(held, head)
 		for _, id := range named {
-			b := held[id]
+			// A seen naming a record of another agreement book the copy
+			// carries (received_other) is not on this book's branch.
+			b, ok := held[id]
+			if !ok {
+				continue
+			}
 			if branch[b.Seq-1].RecordID != id {
 				return nil, nil, 0, caseErr("the %s's book names two branches of the other side's book as received", role)
 			}
@@ -680,7 +687,7 @@ func TrimBookEvidence(e evidencebook.BookEvidence, f FullCopy) evidencebook.Book
 			break
 		}
 		if r := link.LastReceived; r != nil {
-			if b, ok := f.Received[r.RecordDigest]; !ok || b.Seq != r.Size || r.LogID != f.LogID {
+			if _, ok := f.holdsReceived(r); !ok {
 				break
 			}
 		}

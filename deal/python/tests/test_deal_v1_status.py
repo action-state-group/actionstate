@@ -327,3 +327,22 @@ def test_returns_follow_the_holders_book():
     crossed = [{"buyer": a, "seller": ra}, {"buyer": b, "seller": rb}]
     assert status.returns_as_of(crossed, "seller", every) == [{"buyer": b, "seller": rb}, {"buyer": a, "seller": ra}]
     assert status.returns_as_of(crossed, "buyer", every) == [{"buyer": a, "seller": ra}, {"buyer": b, "seller": rb}]
+
+
+def test_report_carries_the_conflict_member_and_leaves_out_an_empty_agreement():
+    import copy
+
+    from evidencebook_deal.v1 import report
+
+    case = next(c for c in REPORTS if c["books"]["Counterpart"] is not None)
+    books = copy.deepcopy(case["books"])
+    other = {"log_id": "deal/ffffffffffffffffffffffffffffffff", "record_id": "b" * 64}
+    books["Counterpart"]["conflict"] = {"basis": "first_received", "agreement": "a" * 64, "others": [other]}
+    cp = report.build_report(books, case["copy"])["rests_on"]["counterparty"]
+    assert cp["conflict"] == {"basis": "first_received", "agreement": "a" * 64, "others": [other]}
+    # nothing counted: the agreement member is left out, as Go's omitempty does
+    books["Counterpart"]["conflict"]["agreement"] = ""
+    cp = report.build_report(books, case["copy"])["rests_on"]["counterparty"]
+    assert "agreement" not in cp["conflict"]
+    # no conflict: the member is not written
+    assert "conflict" not in report.build_report(case["books"], case["copy"])["rests_on"]["counterparty"]

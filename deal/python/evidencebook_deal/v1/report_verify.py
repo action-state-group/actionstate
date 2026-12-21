@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -91,6 +92,7 @@ def verify_report(report: bytes, first: bytes) -> ReportRead:
     _check_rulings(doc)
     if doc["audience"] == AUDIENCE_AUDIT:
         _audit_withholds(doc)
+    _check_conflict(doc)
     b = verify_book(first)
     r = b.record
     if r.record_type != TYPE_AGREE or r.body["kind"] != KIND_AGREEMENT or b.seq != 1:
@@ -100,6 +102,46 @@ def verify_report(report: bytes, first: bytes) -> ReportRead:
     if key_id != b.key_id:
         raise _err(STAGE_REPORT, "the report is signed by another key than its deal's first record")
     return ReportRead(doc, capsule_id, key_id)
+
+
+_RECORD_ID = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _check_conflict(doc: dict) -> None:
+    """Refuses a conflict member that contradicts the report (Go
+    ``conflictCheck``): a basis other than the two named, an agreement named
+    when nothing counts or left out when something does, an empty or unordered
+    others list, an other agreement in the counted log, a record id that is
+    not one, or one repeated."""
+    cp = doc["rests_on"].get("counterparty")
+    c = cp.get("conflict") if cp else None
+    if c is None:
+        return
+
+    def bad(m: str) -> None:
+        raise _err(STAGE_REPORT, m)
+
+    if c["basis"] not in ("first_received", "named"):
+        bad(f"conflict.basis is {c['basis']!r}, not 'first_received' or 'named'")
+    agreement = c.get("agreement", "")
+    if (cp["counted"] > 0) != (agreement != ""):
+        bad("conflict.agreement is named exactly when the counterparty book counts a record")
+    if agreement and not _RECORD_ID.fullmatch(agreement):
+        bad(f"conflict.agreement {agreement!r} is not a record id")
+    others = c["others"] or []
+    if not others:
+        bad("conflict.others is empty")
+    seen = {agreement} if agreement else set()
+    for i, o in enumerate(others):
+        if not o["log_id"] or o["log_id"] == cp["log_id"]:
+            bad(f"conflict.others[{i}].log_id {o['log_id']!r} is empty or the counted log")
+        if i > 0 and o["log_id"] <= others[i - 1]["log_id"]:
+            bad("conflict.others is not in rising log id order")
+        if not _RECORD_ID.fullmatch(o["record_id"]):
+            bad(f"conflict.others[{i}].record_id {o['record_id']!r} is not a record id")
+        if o["record_id"] in seen:
+            bad(f"conflict.others[{i}].record_id repeats another agreement")
+        seen.add(o["record_id"])
 
 
 def _check_rulings(doc: dict) -> None:
