@@ -8,7 +8,6 @@ require (
 	github.com/action-state-group/capsule-evidence/go v0.9.0
 	github.com/action-state-group/capsule-viewer/go v0.41.0
 	github.com/action-state-group/checkpointed-local-log/go v0.10.0
-	github.com/action-state-group/evidencebook v0.27.1-0.20261218122539-395cb2987e87
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/spf13/cobra v1.10.2
