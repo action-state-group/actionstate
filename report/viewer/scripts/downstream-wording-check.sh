@@ -345,12 +345,12 @@ while IFS= read -r a; do
     # An audit comment on an issue of this repository, passed to --ack, counts too: a branch has no pull request
     # before its first push, and the push needs this check to pass, so the audit goes on the wording change's issue.
     on_issue=0
-    if [ "$strict" = 1 ] && [ "${BASH_REMATCH[2]}" = issues ] && [ "$crepo" = "action-state-group/capsule-viewer" ]; then
+    if [ "$strict" = 1 ] && [ "${BASH_REMATCH[2]}" = issues ] && { [ "$crepo" = "action-state-group/capsule-viewer" ] || [ "$crepo" = "action-state-group/evidencebook" ]; }; then
       on_issue=1
     fi
     if [ "$on_issue" = 0 ]; then
       if [ -z "$pr_number" ]; then pr_number="$(gh pr view --json number -q .number 2>/dev/null || true)"; fi
-      if [ -z "$pr_number" ] || [ "$cpr" != "$pr_number" ] || [ "$crepo" != "action-state-group/capsule-viewer" ]; then
+      if [ -z "$pr_number" ] || [ "$cpr" != "$pr_number" ] || { [ "$crepo" != "action-state-group/capsule-viewer" ] && [ "$crepo" != "action-state-group/evidencebook" ]; }; then
         [ "$strict" = 0 ] && continue
         echo "downstream-wording-check: FAIL: comment $a is not on this pull request (${pr_number:-no pull request found} of action-state-group/capsule-viewer) or on an issue of it" >&2
         exit 1
