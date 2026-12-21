@@ -370,8 +370,39 @@ def test_seed_runs_the_runbook_and_publishes_create_only(tmp_path):
     assert keys["checkpoint_key"] == "checkpoint-pub" and keys["responder_key"] == "producer-pub"
     assert store.get(cases.PUBLIC_PAGE)[0] == b"<html>page</html>"
     assert "checkpoint-pub" in said[0] and ".seed" not in said[0]
-    with pytest.raises(SystemExit, match="exists"):
-        cases.seed(store, tmp_path / "home2", tmp_path / "repo", "https://cases.example", run=run, say=said.append)
+    # run again: the book stands; nothing is made again, and the public objects are what it holds
+    run2, seen2 = fake_run(tmp_path / "home2")
+    cases.seed(store, tmp_path / "home2", tmp_path / "repo", "https://cases.example", run=run2, say=said.append)
+    assert seen2 == [] and json.loads(store.get(cases.PUBLIC_KEYS)[0]) == keys
+
+
+@pytest.mark.parametrize("stop_at", [cases.PUBLIC_PAGE, cases.PUBLIC_KEYS])
+def test_a_seed_that_stopped_after_the_book_finishes_with_the_same_keys(tmp_path, stop_at):
+    class Stopping(state.LocalStore):
+        stopped = False
+
+        def put(self, name, data, if_generation_match):
+            if name == stop_at and not self.stopped:
+                self.stopped = True
+                raise OSError("the job stopped here")
+            return super().put(name, data, if_generation_match)
+    store, home = Stopping(tmp_path / "bucket"), tmp_path / "home"
+    run, _ = fake_run(home)
+    with pytest.raises(OSError):
+        cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, say=lambda s: None, now=Clock())
+    run2, seen2 = fake_run(tmp_path / "home2")
+    cases.seed(store, tmp_path / "home2", tmp_path / "repo", "https://cases.example", run=run2, say=lambda s: None)
+    assert seen2 == []  # no new book, no new keys
+    keys = json.loads(store.get(cases.PUBLIC_KEYS)[0])
+    assert keys["checkpoint_key"] == "checkpoint-pub" and store.get(cases.PUBLIC_PAGE)[0] == b"<html>page</html>"
+
+
+def test_a_public_object_that_is_not_the_books_stops_the_seed(tmp_path):
+    store, home = state.LocalStore(tmp_path / "bucket"), tmp_path / "home"
+    run, _ = fake_run(home)
+    store.put(cases.PUBLIC_PAGE, b"another page", 0)
+    with pytest.raises(SystemExit, match="is not what"):
+        cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, say=lambda s: None, now=Clock())
 
 
 def test_restore_puts_the_book_back(tmp_path):
@@ -403,7 +434,7 @@ def page_server(tmp_path):
     srv.shutdown()
 
 
-def fake_capsulectl(tmp_path, online_line, detail=""):
+def fake_capsulectl(tmp_path, online_line, detail="", page_endpoint="https://cases.example"):
     """A capsulectl whose fetch reports two cases, one carried and one left out: offline the left-out one has no answer;
     against the endpoint it gets ``online_line``."""
     f = tmp_path / "capsulectl"
@@ -415,7 +446,11 @@ cases = [{{"case": "c1", "record": "r1", "line": "carried, checked here"}},
          {{"case": "c2", "record": "r2", "line": "no answer" if offline else {online_line!r}, "detail": {detail!r}}}]
 if not offline:
     assert a[a.index("--page-case") + 1] == "r2" and a[a.index("--responder-key") + 1] == "rk", a
-print(json.dumps({{"cases": cases}}))
+    assert "--endpoint" not in a  # the page's own endpoint, as an auditor's fetch uses
+out = {{"cases": cases}}
+if not offline:
+    out["request_url"] = {page_endpoint!r} + "/evidence-request"
+print(json.dumps(out))
 sys.exit(0 if {online_line!r} == "fetched, checked" or offline else 2)
 ''')
     f.chmod(0o755)
@@ -439,3 +474,120 @@ def test_check_refuses_a_page_that_is_not_the_published_one(tmp_path, page_serve
     assert cases.check("https://cases.example", url, "0" * 64, "ck", "rk", fake_capsulectl(tmp_path, "fetched, checked"),
                        say=said.append) == cases.CHECK_FAILED
     assert "sha256" in said[0]
+
+
+def test_check_fails_a_page_that_names_another_endpoint(tmp_path, page_server):
+    url, digest = page_server
+    said = []
+    capsulectl = fake_capsulectl(tmp_path, "fetched, checked", page_endpoint="https://elsewhere.example")
+    assert cases.check("https://cases.example", url, digest, "ck", "rk", capsulectl, say=said.append) == cases.CHECK_FAILED
+    assert "elsewhere" in said[-1]
+
+
+def test_a_refund_frees_its_slot_in_a_full_table():
+    c = Clock(0.0)
+    r = hostlimits.RateLimiter(2, 60, c, max_keys=2)
+    assert r.allow("a") and r.allow("b")
+    r.release("b")  # b's only event is given back: b holds no slot
+    assert r.allow("c")
+
+
+def test_a_partial_refund_that_leaves_an_older_key_behind_a_live_one_is_swept_when_full():
+    c = Clock(0.0)
+    r = hostlimits.RateLimiter(2, 60, c, max_keys=2)
+    assert r.allow("a")
+    c.t = 30
+    assert r.allow("b") and r.allow("a")  # a moves to the end with an event at 30
+    r.release("a")  # a's last event is 0 again, but it stays behind b
+    c.t = 61  # a has expired; b (at 30) has not, and stands in front of it
+    assert r.allow("c")
+
+
+def test_a_block_taken_as_midnight_passes_is_dropped(tmp_path):
+    c = Clock(1_766_275_200.0 - 1)  # one second before midnight UTC
+
+    class Slow(state.LocalStore):
+        def put(self, name, data, if_generation_match):
+            gen = super().put(name, data, if_generation_match)
+            c.t += 2  # the write lands after midnight
+            return gen
+    store = Slow(tmp_path)
+    a = cases.Allowance(store, day_bytes=8, block=8, clock=c)
+    assert a.charge(8)  # yesterday's block was dropped; today's paid for it
+    assert not a.charge(1)
+    yesterday = state.LocalStore.get(store, cases.Allowance.name("2025-12-20"))
+    assert json.loads(yesterday[0])["taken"] == 8 and taken(store, c) == 8
+
+
+def test_a_charge_gives_up_at_its_deadline(tmp_path):
+    t = [0.0]
+    store = CountingStore(tmp_path)
+    store.fail_puts = [state.Throttled("x")] * 3
+
+    def sleep(s):
+        t[0] += s
+    a = cases.Allowance(store, clock=Clock(), sleep=sleep, monotonic=lambda: t[0])
+    t[0] = 0.0
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(cases, "TAKE_S", 1.0)
+        with pytest.raises(cases.Unavailable):
+            a.charge(1)
+    assert t[0] <= 1.0 + 1e-9  # it never waited past its deadline
+
+
+def test_the_allowance_bucket_has_no_library_retries_and_short_calls(monkeypatch):
+    import sys
+    import types
+    calls = []
+
+    class Blob:
+        generation = 7
+
+        def download_as_bytes(self, **kw):
+            calls.append(("download", kw))
+            return b"{}"
+
+        def upload_from_string(self, data, **kw):
+            calls.append(("upload", kw))
+
+    class Bucket:
+        def get_blob(self, name, **kw):
+            calls.append(("get_blob", kw))
+            return Blob()
+
+        def blob(self, name):
+            return Blob()
+    storage = types.SimpleNamespace(Client=lambda: types.SimpleNamespace(bucket=lambda b: Bucket()))
+    exc = types.SimpleNamespace(PreconditionFailed=type("P", (Exception,), {}), TooManyRequests=type("T", (Exception,), {}),
+                                ServiceUnavailable=type("S", (Exception,), {}))
+    monkeypatch.setitem(sys.modules, "google", types.ModuleType("google"))
+    monkeypatch.setitem(sys.modules, "google.cloud", types.SimpleNamespace(storage=storage))
+    monkeypatch.setitem(sys.modules, "google.cloud.storage", storage)
+    monkeypatch.setitem(sys.modules, "google.api_core", types.ModuleType("google.api_core"))
+    monkeypatch.setitem(sys.modules, "google.api_core.exceptions", exc)
+    s = cases.allowance_store("b")
+    s.get("x")
+    s.put("x", b"{}", 7)
+    assert calls and all(kw["retry"] is None and kw["timeout"] == cases.STORE_TIMEOUT_S for _, kw in calls)
+    seller = state.GcsStore("b")  # the sellers keep the library's retries
+    calls.clear()
+    seller.get("x")
+    assert all("retry" not in kw for _, kw in calls)
+
+
+def test_a_body_past_its_deadline_or_cut_off_is_not_forwarded(monkeypatch):
+    t = [0.0]
+    monkeypatch.setattr(cases.time, "monotonic", lambda: t[0])
+
+    def stream(msgs):
+        it = iter(msgs)
+
+        async def receive():
+            t[0] += 4  # each chunk arrives four seconds after the last
+            return next(it)
+        return receive
+    slow = [{"type": "http.request", "body": b"x", "more_body": True}] * 10
+    assert asyncio.run(cases._read_body(stream(slow), {"content-length": "10"})) is None
+    t[0] = 0.0
+    cut = [{"type": "http.request", "body": b"x", "more_body": True}, {"type": "http.disconnect"}]
+    assert asyncio.run(cases._read_body(stream(cut), {"content-length": "10"})) is None

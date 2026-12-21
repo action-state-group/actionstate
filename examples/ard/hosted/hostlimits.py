@@ -34,9 +34,11 @@ class RateLimiter:
     """At most ``limit`` events per ``window_s`` for each key (a sliding window), over at most ``max_keys`` keys at once.
 
     Keys are kept in the order of their last event, so the ones whose window has passed are dropped from the front as they
-    are met: each key is dropped once, and an admission does no scan. At ``max_keys`` live keys an unseen key is refused
-    until one of them expires, so a flood of distinct addresses cannot grow the table, or the time an admission takes,
-    without bound (evidencebook#2125)."""
+    are met: each key is dropped once, and an admission does no scan. A refund (:meth:`release`) can leave a key's last
+    event earlier than its place says, so when the table is full one sweep, at most once a second, drops every expired or
+    empty key before an unseen key is refused. At ``max_keys`` live keys an unseen key is refused until one of them
+    expires, so a flood of distinct addresses cannot grow the table, or the time an admission takes, without bound
+    (evidencebook#2125)."""
 
     MAX_KEYS = 50_000
 
@@ -44,6 +46,7 @@ class RateLimiter:
                  max_keys: int = MAX_KEYS):
         self.limit, self.window, self.clock, self.max_keys = limit, window_s, clock, max_keys
         self._seen: OrderedDict[str, deque] = OrderedDict()
+        self._swept = float("-inf")
         self._mu = threading.Lock()
 
     def allow(self, key: str) -> bool:
@@ -65,6 +68,8 @@ class RateLimiter:
         with self._mu:
             if self._seen.get(key):
                 self._seen[key].pop()
+                if not self._seen[key]:
+                    del self._seen[key]
 
     def _front_expiry(self) -> float:
         first = next(iter(self._seen.values()))
@@ -79,6 +84,10 @@ class RateLimiter:
             del self._seen[first_key]
         q = self._seen.get(key)
         if q is None:
+            if len(self._seen) >= self.max_keys and now - self._swept >= 1.0:
+                self._swept = now
+                for k in [k for k, v in self._seen.items() if not v or now - v[-1] >= self.window]:
+                    del self._seen[k]
             if len(self._seen) >= self.max_keys:
                 return False
             q = self._seen[key] = deque()

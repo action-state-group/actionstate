@@ -65,7 +65,8 @@ jobs:
           SET=$(sed -n 's/.*pinned release set \([0-9][0-9]*\): .*/\1/p' <<<"$out" | head -1)
           [[ "$SET" =~ ^[0-9]+$ ]] || { echo "no release set in the probe output; nothing dispatched"; exit 1; }
           url="repos/$GITHUB_REPOSITORY/actions/workflows/hosted-sellers-deploy.yml/runs?per_page=100"
-          active=$(gh api "$url" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          # A cases deploy (its own service and concurrency group) does not hold the sellers' redeploy back.
+          active=$(gh api "$url" --jq '[.workflow_runs[] | select(.status != "completed" and (.display_title | startswith("redeploy hosted sellers (cases)") | not))] | length')
           if [ "$active" != 0 ]; then echo "a deploy run is active ($active); nothing dispatched"; exit 0; fi
           export TRIGGER="skew release-set/v$SET"
           started=$(gh api "$url" --jq '[.workflow_runs[] | select(.display_title | contains("[" + env.TRIGGER + "]"))] | length')

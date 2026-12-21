@@ -30,9 +30,10 @@ on:
         required: false
         type: string
 permissions: {}
-# One deploy at a time; a started deploy is never cancelled by a later one.
+# One sellers deploy at a time, and one cases deploy at a time; a started deploy is never cancelled by a later one. The cases
+# service has its own group, so a cases run waiting for approval never holds a sellers deploy back.
 concurrency:
-  group: hosted-sellers-deploy
+  group: hosted-sellers-deploy${{ inputs.sellers == 'cases' && '-cases' || '' }}
   cancel-in-progress: false
 jobs:
   # Resolve the ref to one full commit and its release set to versions and commits BEFORE the approval gate, so the reviewer

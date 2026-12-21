@@ -41,6 +41,9 @@ BLOCK = 8 << 20
 MAX_REPLY, MAX_REQUEST = 8 << 20, 64 << 10
 MANIFEST, REQUEST = "/.well-known/evidence-manifest", "/evidence-request"
 THROTTLE_TRIES, CONFLICT_TRIES = 5, 20
+#: The most one charge waits on the bucket, retries included; each bucket call has its own :data:`STORE_TIMEOUT_S` and no
+#: retries of the client library's own (:func:`allowance_store`), so a request still ends within Cloud Run's 60 s.
+TAKE_S, STORE_TIMEOUT_S = 15.0, 5.0
 ANSWER_S = 45.0  # serve bounds one answer at 30 s (serveAnswerTimeout); the queue for its one turn comes on top
 CLIENT_LIMIT = "/problems/client-limit"
 DAILY_ALLOWANCE = "/problems/daily-allowance"
@@ -84,8 +87,10 @@ class Allowance:
     UTC day."""
 
     def __init__(self, store: state.ObjectStore, day_bytes: int = DAY_BYTES, block: int = BLOCK,
-                 clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep):
+                 clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep,
+                 monotonic: Callable[[], float] = time.monotonic):
         self.store, self.day_bytes, self.block, self.clock, self.sleep = store, day_bytes, block, clock, sleep
+        self.monotonic = monotonic
         self.day, self.held, self.spent_day = "", 0, ""
         self._mu = threading.Lock()
 
@@ -100,20 +105,27 @@ class Allowance:
     def charge(self, n: int) -> bool:
         """Charge ``n`` bytes to today's allowance; False when they do not fit. Raises :class:`Unavailable`."""
         with self._mu:
-            day = utc_day(self.clock())
-            if day != self.day:
-                self.day, self.held = day, 0  # yesterday's block is not spent today
-            while self.held < n:
+            deadline = self.monotonic() + TAKE_S
+            while True:
+                day = utc_day(self.clock())
+                if day != self.day:
+                    self.day, self.held = day, 0  # yesterday's block is not spent today
+                if self.held >= n:
+                    self.held -= n
+                    return True
                 if self.spent_day == day:
                     return False
-                self.held += self._take(day)
-            self.held -= n
-            return True
+                got = self._take(day, deadline)
+                if utc_day(self.clock()) == day:  # a block taken as midnight passed was yesterday's: it is dropped
+                    self.held += got
 
-    def _take(self, day: str) -> int:
-        """One block (or what is left of the day, if less) from the bucket; 0 and the day marked spent when none is left."""
+    def _take(self, day: str, deadline: float) -> int:
+        """One block (or what is left of the day, if less) from the bucket; 0 and the day marked spent when none is left.
+        Gives up (:class:`Unavailable`) past ``deadline``, so a slow bucket never holds a request past its own time."""
         obj, throttled, conflicts = self.name(day), 0, 0
         while True:
+            if self.monotonic() >= deadline:
+                raise Unavailable(f"{obj}: no answer within {TAKE_S:.0f} s")
             try:
                 got = self.store.get(obj)
                 taken, gen = (json.loads(got[0])["taken"], got[1]) if got is not None else (0, 0)
@@ -131,9 +143,14 @@ class Allowance:
                 throttled += 1
                 if throttled >= THROTTLE_TRIES:
                     raise Unavailable(f"{obj}: throttled {throttled} times") from None
-                self.sleep(0.5 * 2 ** (throttled - 1))  # 0.5, 1, 2, 4 s: about 10 s before the request is refused
+                self.sleep(min(0.5 * 2 ** (throttled - 1), max(0.0, deadline - self.monotonic())))  # 0.5, 1, 2, 4 s
             except Exception as exc:  # noqa: BLE001  a bucket error of any other kind: refuse, never serve uncounted
                 raise Unavailable(f"{obj}: {type(exc).__name__}") from None
+
+
+def allowance_store(bucket: str) -> state.ObjectStore:
+    """The bucket as the allowance uses it: short calls and no retries of the client library's own."""
+    return state.GcsStore(bucket, timeout=STORE_TIMEOUT_S, retries=False)
 
 
 def problem(status: int, kind: str, detail: str, retry_after: int | None = None) -> tuple[int, list, bytes]:
@@ -230,9 +247,14 @@ async def _read_body(receive, headers: dict) -> bytes | None:
         return None
     started, chunks, total = time.monotonic(), [], 0
     while True:
+        left = hostlimits.READ_S - (time.monotonic() - started)
+        if left <= 0:
+            return None
         try:
-            msg = await asyncio.wait_for(receive(), max(0.1, hostlimits.READ_S - (time.monotonic() - started)))
+            msg = await asyncio.wait_for(receive(), left)
         except asyncio.TimeoutError:
+            return None
+        if msg.get("type") == "http.disconnect":  # the client went away: nothing is forwarded
             return None
         chunk = msg.get("body", b"")
         total += len(chunk)
@@ -277,7 +299,6 @@ def seed(store: state.ObjectStore, home, repo, origin: str, capsulectl: str = "c
     keys, which an auditor needs, and the page's digest. The book adopts no disclosure policy, so the store applies no
     unsigned-ask limit of its own (capsule-evidence go/store interop_respond.go, effectivePolicy): the front's limits
     are the ones that apply, and two ``fetch --all`` runs in a row are both answered."""
-    import hashlib
     import subprocess
     import sys
     from pathlib import Path
@@ -285,8 +306,9 @@ def seed(store: state.ObjectStore, home, repo, origin: str, capsulectl: str = "c
     home, repo = Path(home), Path(repo)
     python = python or sys.executable
     run = run or (lambda cmd, **kw: subprocess.run(cmd, check=True, **kw))
-    if store.get(BOOK_OBJ) is not None:
-        raise SystemExit(f"{BOOK_OBJ} exists: replacing the cases book is a decision (DEPLOY.md 10), not a rerun")
+    if store.get(BOOK_OBJ) is not None:  # a seed that stopped after the book: finish its publication, never make a new book
+        publish_public(store, home / "published", origin, say)
+        return
     work = home / WORK
     if work.exists():
         raise SystemExit(f"{work} holds a seed that did not finish: delete it, then run the seed again")
@@ -323,12 +345,30 @@ def seed(store: state.ObjectStore, home, repo, origin: str, capsulectl: str = "c
        "--date", utc_day(t), "--generated-at", datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime(
            "%Y-%m-%dT%H:%M:%SZ"), "--holder-checkpoint-key", checkpoint, "--from", SOURCE_DAY, "--to", SOURCE_DAY,
        "--seal", "--out", "./eu-report", "--jobs", "8", "--capsulectl", c, "--fetch-endpoint", origin)
+    store.put(BOOK_OBJ, state.pack(home, book_paths()), 0)  # create-only: a second seed never replaces the book's keys
+    publish_public(store, home / "published", origin, say)
+
+
+def publish_public(store: state.ObjectStore, home, origin: str, say=print) -> None:
+    """Write the page and the public keys of the stored book to ``cases/public/``, each create-only, from the book itself,
+    so a seed that stopped after the book finishes here with the same page and keys. One that exists already must be
+    what the book holds."""
+    import hashlib
+    from pathlib import Path
+
+    restore(store, home)
+    home = Path(home)
     page = (home / PAGE).read_bytes()
+    checkpoint = json.loads((home / WORK / "checkpoint.json").read_text())["public_key"]
+    producer = json.loads((home / WORK / "producer.json").read_text())["public_key"]
     keys = json.dumps({"checkpoint_key": checkpoint, "responder_key": producer, "endpoint": origin,
                        "page_sha256": hashlib.sha256(page).hexdigest()}, sort_keys=True).encode()
-    store.put(BOOK_OBJ, state.pack(home, book_paths()), 0)  # create-only: a second seed never replaces the book's keys
-    store.put(PUBLIC_PAGE, page, 0)
-    store.put(PUBLIC_KEYS, keys, 0)
+    for obj, data in ((PUBLIC_PAGE, page), (PUBLIC_KEYS, keys)):
+        got = store.get(obj)
+        if got is None:
+            store.put(obj, data, 0)
+        elif got[0] != data:
+            raise SystemExit(f"{obj} is not what {BOOK_OBJ} holds: delete it and run the seed again to rewrite it")
     say(f"cases book published; page {PUBLIC_PAGE} sha256 {hashlib.sha256(page).hexdigest()}; "
         f"checkpoint key {checkpoint}; responder key {producer}")
 
@@ -380,9 +420,10 @@ CHECK_OK, CHECK_THROTTLED, CHECK_FAILED = 0, 4, 1
 
 def check(endpoint: str, page_url: str, page_sha256: str, checkpoint_key: str, responder_key: str,
           capsulectl: str = "capsulectl", say=print) -> int:
-    """Fetch the published page, check its digest, and fetch one case it leaves out from ``endpoint`` with
-    ``capsulectl book report fetch``, which verifies the reply and checks the case against the page. HTTP 200 alone would
-    pass a signed refusal (serve answers refusals with 200 too); only the line "fetched, checked" passes here."""
+    """Fetch the published page, check its digest, and fetch one case it leaves out with ``capsulectl book report fetch``,
+    which verifies the reply and checks the case against the page. The fetch goes to the endpoint the page's own fetch
+    line names, as an auditor's does, and that endpoint must be ``endpoint``: a page that names another passes nothing.
+    HTTP 200 alone would pass a signed refusal (serve answers refusals with 200 too); only "fetched, checked" passes."""
     import hashlib
     import subprocess
     import tempfile
@@ -415,8 +456,12 @@ def check(endpoint: str, page_url: str, page_sha256: str, checkpoint_key: str, r
             say("FAIL: the page leaves no case out, so there is nothing to fetch" if offline else "FAIL: see above")
             return CHECK_FAILED
         case = left_out[0]["record"]
-        result = fetch("--endpoint", endpoint, "--page-case", case)
+        result = fetch("--page-case", case)  # the page's own endpoint
         line = next((c for c in result.get("cases", []) if c.get("record") == case), {})
+        asked = str(result.get("request_url", ""))
+        if line.get("line") == "fetched, checked" and not asked.startswith(endpoint.rstrip("/") + "/"):
+            say(f"FAIL: the page names {asked or 'no endpoint'}, not {endpoint}")
+            return CHECK_FAILED
         if line.get("line") == "fetched, checked":
             say(f"OK: {endpoint} answered case {case} and it checked against the page")
             return CHECK_OK

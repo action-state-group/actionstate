@@ -30,6 +30,8 @@ def test_only_a_manual_trigger_and_no_default_permissions():
     assert d["jobs"]["resolve"]["permissions"] == {"contents": "read"} and "environment" not in d["jobs"]["resolve"]
     assert job["needs"] == "resolve"
     assert d["concurrency"]["cancel-in-progress"] is False
+    # the cases service queues apart from the sellers: a cases run awaiting approval never holds a sellers deploy
+    assert d["concurrency"]["group"] == "hosted-sellers-deploy${{ inputs.sellers == 'cases' && '-cases' || '' }}"
 
 
 def test_every_action_is_pinned_to_a_commit():

@@ -209,6 +209,9 @@ def test_it_dispatches_once_per_set_and_never_over_an_active_or_failed_automatic
     for status in ("queued", "waiting", "requested", "pending", "in_progress"):  # a manual run waiting for approval included
         run, log = _dispatch(tmp_path, [_run(status), _run()])
         assert run.returncode == 0 and "workflow run" not in log, status
+    # a cases deploy waiting for approval is another service: the sellers' lag is still answered
+    run, log = _dispatch(tmp_path, [_run("waiting", "redeploy hosted sellers (cases) from main"), _run()])
+    assert "-f trigger=skew release-set/v2" in log
     # already dispatched for this release, whatever became of it: a person decides the next run
     run, log = _dispatch(tmp_path, [_run(title="redeploy hosted sellers (both) from main [skew release-set/v2]")])
     assert run.returncode == 0 and "workflow run" not in log

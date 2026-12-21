@@ -295,7 +295,8 @@ def serve_cases(store: state.ObjectStore, root: Path, port: int) -> None:
     child = cases.start_serve(home, inner)
     threading.Thread(target=lambda: (child.wait(), print(f"book serve stopped (exit {child.returncode})", flush=True),
                                      os._exit(3)), daemon=True).start()
-    front = cases.CasesFront(f"127.0.0.1:{inner}", cases.Allowance(store))
+    ledger = cases.allowance_store(os.environ["ARD_HOSTED_BUCKET"]) if isinstance(store, state.GcsStore) else store
+    front = cases.CasesFront(f"127.0.0.1:{inner}", cases.Allowance(ledger))
     uvicorn.run(front, host="0.0.0.0", port=port, log_level="warning", proxy_headers=False)
 
 

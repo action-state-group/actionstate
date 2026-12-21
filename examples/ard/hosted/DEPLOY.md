@@ -264,8 +264,11 @@ book, create-only, to `cases/book.tar`. It also writes the page and the public k
 `cases/public/keys.json`. Its log prints the page's sha256 and both public keys.
 
 The book adopts no disclosure policy, so the store applies no unsigned-ask limit of its own, and two `fetch --all` runs in
-a row are both answered. A second run of the job is refused while `cases/book.tar` exists. Replacing the book is a
-decision for Ethan, as section 8 is for a seller: delete `cases/` and seed again, which makes new keys and a new page.
+a row are both answered. A second run of the job makes no new book while `cases/book.tar` exists: it only finishes the
+public objects of the one stored (a seed that stopped after the book), and stops if one differs. Replacing the book is a
+decision for Ethan, as section 8 is for a seller: delete `cases/book.tar` and `cases/public/` and seed again, which makes
+new keys and a new page. Keep `cases/allowance/`: it is the day's spending, and deleting it gives the day its gigabyte
+again.
 
 **First deploy (by hand, an Editor; after the seed, so an instance finds its book).**
 
@@ -278,15 +281,18 @@ gcloud run deploy cases --image $IMAGE --region us-central1 --args cases --min-i
 ```
 
 Check that `gcloud run services describe cases --format 'value(metadata.annotations."run.googleapis.com/urls")'` lists the
-URL the seed used. If it does not, delete `cases/` and seed again with the listed URL.
+URL the seed used. If it does not, delete `cases/book.tar` and `cases/public/` (not `cases/allowance/`) and seed again
+with the listed URL.
 
 **Publish.**
 
-1. Copy the page to where the demo pages are published (`gcloud storage cp gs://fluxxom-ard-demo-state/cases/public/eu-report.html .`).
-2. Set the repository variables `CASES_PAGE_URL`, `CASES_PAGE_SHA256`, `CASES_CHECKPOINT_KEY` and `CASES_RESPONDER_KEY`
-   from `keys.json`. They are public values.
-3. Run **hosted sellers deploy** with `cases`. Its check is a verified fetch of one case the page leaves out, run with the
-   image's own capsulectl against the public URL after a cold start.
+1. Download the page (`gcloud storage cp gs://fluxxom-ard-demo-state/cases/public/eu-report.html .`) and publish it
+   unchanged where ASG's demo report pages are published. Its public address is `CASES_PAGE_URL`.
+2. Set the repository variables `CASES_PAGE_URL` (step 1's address), and `CASES_PAGE_SHA256`, `CASES_CHECKPOINT_KEY` and
+   `CASES_RESPONDER_KEY` (`keys.json`'s `page_sha256`, `checkpoint_key` and `responder_key`). They are public values.
+3. Run **hosted sellers deploy** with `cases`. Its check downloads the page from `CASES_PAGE_URL`, checks its sha256, and
+   makes a verified fetch of one case the page leaves out, with the image's own capsulectl, at the endpoint the page names,
+   after a cold start. It fails if the page names an endpoint other than the service's.
 4. Set `CASES_ENDPOINT` to the service URL. That turns on the hourly probe in **hosted sellers version**, which has its own
    `ci-red` issue: "hosted cases endpoint does not answer", or "... throttled the hourly probe (429)".
 
