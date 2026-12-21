@@ -14,7 +14,7 @@ import (
 
 	aacsettlement "github.com/action-state-group/agent-action-capsule/go/settlement"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	dealapi "github.com/action-state-group/evidencebook/deal/go"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"

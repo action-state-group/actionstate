@@ -12,7 +12,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 // Tries is how many times a record whose place was taken is built again

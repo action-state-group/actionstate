@@ -4,12 +4,13 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"github.com/action-state-group/evidencebook/internal/plugin/standardhistoryhost"
 	"testing"
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -109,7 +110,7 @@ func TestStapleIsHistoryCard2(t *testing.T) {
 
 		doc, s := readStaple(t, out)
 		assert.Equal(t, evidencebook.DerivationHistoryCard2, doc.Derivation)
-		check, err := evidencebook.CheckStaple(s, evidencebook.KeyID(signer))
+		check, err := standardhistoryhost.CheckStaple(s, evidencebook.KeyID(signer))
 		require.NoError(t, err, "signed by the profile's own key")
 		assert.Equal(t, evidencebook.DerivationHistoryCard2, check.Derivation)
 	}
@@ -132,7 +133,7 @@ func TestStapleOnAMigratedStore(t *testing.T) {
 	require.NoError(t, err, out)
 	_, s := readStaple(t, out)
 	require.NotNil(t, s.Reply.Envelope)
-	check, err := evidencebook.CheckStaple(s, s.Reply.Envelope.Responder)
+	check, err := standardhistoryhost.CheckStaple(s, s.Reply.Envelope.Responder)
 	require.NoError(t, err)
 	assert.Equal(t, evidencebook.DerivationHistoryCard2, check.Derivation)
 }

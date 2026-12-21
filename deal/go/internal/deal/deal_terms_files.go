@@ -9,7 +9,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/action-state-group/evidencebook/internal/plugin/resultplugin"
 	"github.com/spf13/cobra"

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	evidencebook "github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"

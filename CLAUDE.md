@@ -104,8 +104,8 @@ dir=$(mktemp -d) && go run ./test/interop/shelf write "$dir/s" && rust/target/de
 # Row status (rowstatus/, rust row_status, python row_status): the shared vectors, then Go, Rust
 # and Python on the same random inputs (CI: row-status-diff in ci.yml)
 python3 testdata/row-status/generate.py testdata/row-status/vectors.json && git diff --exit-code testdata/row-status
-go build -o /tmp/rs-go ./test/interop/row-status && (cd rust && cargo build --locked -p evidencebook-interop --bin row-status) \
-  && python/.venv/bin/python test/interop/row-status/diff.py /tmp/rs-go rust/target/debug/row-status
+go -C deal/go build -o /tmp/rs-go ./test/interop/row-status && (cd rust && cargo build --locked -p evidencebook-interop --bin row-status) \
+  && python/.venv/bin/python deal/go/test/interop/row-status/diff.py /tmp/rs-go rust/target/debug/row-status
 
 # x-deal-v1 in Go, Rust and Python (deal/go/dealprofile/xdealv1, rust evidencebook_deal::v1, python evidencebook_deal.v1):
 # records mutated from the fixtures and books from the vectors, on random inputs; Python on the

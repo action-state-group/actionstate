@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/rowstatus"
+	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
 )
 
 // The v1 sealed deal report (design §9, PROFILE §10): a snapshot the holder

@@ -18,7 +18,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/inferencehistory"
 	"github.com/action-state-group/capsule-engine/go/admission"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 // The Mesh node's History, inference-service-history/0 (docs/GUIDE.md, path 4):

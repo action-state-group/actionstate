@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
 )
 
@@ -17,7 +17,7 @@ import (
 // profile's cadence checkpoints with no deal counts, at any length. It
 // replaces the history_card/1 staple and its standard_history/1 fallback
 // (evidencebook#354). The card a counterparty gets on a signed ask is
-// unchanged (`deal respond`). evidencebook.CheckStaple accepts the staple
+// unchanged (`deal respond`). standardhistoryhost.CheckStaple accepts the staple
 // unchanged. The caller decides when to staple.
 
 // stapleOutput is the verb's stdout: request and reply are the staple's JSON

@@ -943,12 +943,12 @@ jobs:
           key: ${{ steps.rust-cache.outputs.cache-primary-key }}
       - name: Build the Go and Rust sides, install the Python side
         run: |
-          go build -o "$RUNNER_TEMP/row-status-go" ./test/interop/row-status
+          go -C deal/go build -o "$RUNNER_TEMP/row-status-go" ./test/interop/row-status
           python -m pip install ./python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
       - name: Compare on random inputs
         run: |
           for seed in 1 2 3 4 5; do
-            python test/interop/row-status/diff.py "$RUNNER_TEMP/row-status-go" "$RUNNER_TEMP/row-status-rs" --n 20000 --seed "$seed"
+            python deal/go/test/interop/row-status/diff.py "$RUNNER_TEMP/row-status-go" "$RUNNER_TEMP/row-status-rs" --n 20000 --seed "$seed"
           done
 
   deal-v1-diff:

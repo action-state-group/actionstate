@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/action-state-group/evidencebook/internal/plugin/standardhistoryhost"
 	"log"
 	"net/url"
 	"os"
@@ -23,9 +24,9 @@ import (
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	artifactsqlite "github.com/action-state-group/capsule-evidence/go/artifact/sqlite"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/standardhistory"
+	"github.com/action-state-group/evidencebook/internal/plugin/standardhistory"
 	_ "modernc.org/sqlite"
 )
 
@@ -459,7 +460,7 @@ func Example_staple() {
 	deals := []standardhistory.Deal{entry}
 	policy := standardhistory.Policy{Digest: digestOf("the Goose agent's disclosure policy"), Window: standardhistory.Window{Months: 3}}
 	asOf := standardhistory.AsOf{Anchor: anchor.Anchor, AnchorTime: anchor.AnchorTime, FirstCheckpointTime: anchor.FirstCheckpointTime}
-	card, err := evidencebook.DeriveStandardHistory("person", asOf, policy, deals)
+	card, err := standardhistoryhost.DeriveStandardHistory("person", asOf, policy, deals)
 	if err != nil {
 		log.Fatal(err)
 	}

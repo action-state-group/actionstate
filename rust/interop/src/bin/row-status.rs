@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The Rust side of the row status differential check
-//! (test/interop/row-status/diff.py): one JSON input per line on stdin, one
+//! (deal/go/test/interop/row-status/diff.py): one JSON input per line on stdin, one
 //! line out for each, the result or {"error":true}.
 
 use std::io::{BufRead, Write};
