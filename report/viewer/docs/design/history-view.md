@@ -738,6 +738,24 @@ holder's own book does not carry.
   drawn, must count the same disputes). The module page (a card opened through
   the page host) draws the same line where it draws the counts and its own
   signature check passed: a card drawn without a signature says no disputes.
+
+  **The card's own tallies (#2449 H9).** Under the disputes line the card page draws
+  what the signed file already counts: how the counted deals were recorded
+  (`happened`: stamped by both sides, receipt only, no record, each of the
+  counted deals); the remedies on the deals that did not go as agreed
+  (`remedied` and `not_honoured`, each of the `did_not_hold` count, SH 11.8);
+  and the value bands, one row per currency and tenfold range (a decade's
+  range is 10^d to under 10^(d+1) units, SH 5.3), the deals with no recorded amount
+  (`unpriced`, /2 on) on a row apart and never as a band. Each count sits beside its own
+  total and carries its pointer into the file; the range and the currency are
+  marked too, and the page's parity test recomputes each from the saved JSON. A tally the card does not carry, or that does not agree
+  with the card's `outcomes` (SH 4), is not drawn; sample deals do not change
+  any of them. Where the page's own record is the source, it says so: the
+  partial-stamp steps and the Checks summary read "(from this page's own record)",
+  and a page that marks sample deals labels "Limited history" beside "Includes
+  sample data", with no new number. The card's signature, witness and
+  countersignature stamps are the compact evidence-status line's rows (#2449 H7):
+  one title, "Evidence status", and the line's classes from `core-strip.ts`.
   Steven's ruling A (Buzz
   `Buzz message 18647cbc433f378c4d75990269fd58113741677b51fa425287cb8547d2d76fce (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 1a21b06dc17be95594e8c119c37f611407f4591545b0ba8559c15fc89840a36e)`,
   action-state-ops 8719518b) on Sherlock2's PM recommendation and words: the

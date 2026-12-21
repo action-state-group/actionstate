@@ -569,7 +569,7 @@ describe("#556 H1: X1 and V9", () => {
       "10 of these 11 deals are sample data. The signed file does not mark which.",
     );
     expect(p.querySelector('[data-stamp="sample"]')?.textContent).toBe(
-      "Includes sample data",
+      "Includes sample data · Limited history",
     );
   });
 
@@ -1147,8 +1147,8 @@ describe("round 1 of the review", () => {
       "partial",
     ]);
     expect(stamps.map((s) => s.textContent)).toEqual([
-      "WitnessedWitnessed: Action State's witness · Time-stamped through step 2 of 4 · Nov 27, 2026, 03:13 UTC",
-      "CountersignedReported, not checked hereCountersigned: Ledger Notary signed this record too · Countersigned through step 2 of 4 · Nov 27, 2026, 03:14 UTC",
+      "WitnessedWitnessed: Action State's witness · Time-stamped through step 2 of 4 (from this page's own record) · Nov 27, 2026, 03:13 UTC",
+      "CountersignedReported, not checked hereCountersigned: Ledger Notary signed this record too · Countersigned through step 2 of 4 (from this page's own record) · Nov 27, 2026, 03:14 UTC",
     ]);
     // The committed golden shows the same two rings, so a regenerated page
     // cannot silently lose them.

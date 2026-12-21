@@ -33,6 +33,7 @@ import {
   stripMarks,
 } from "./history-marks.js";
 import { DEALING_WORDING } from "./dealing-wording.js";
+import { STATUS_LINE_CLASSES } from "./core-strip.js";
 import {
   amountText as amountTextOf,
   bandFloorText,
@@ -1747,6 +1748,155 @@ interface CardObject {
   readonly disputesReceived?: DisputeTally;
   /** Why the card's `disputes` is not a tally: refused only on the page that would draw it (a sent card that verified). */
   readonly disputesBad?: string;
+  /** #2449 H9: the card's own all-deal tallies of how the counted deals were recorded, remedied and sized; each is absent when the card does not carry it or it is not a tally of the counted deals. */
+  readonly happened?: HappenedTally;
+  readonly remedy?: RemedyTally;
+  readonly bands?: readonly BandTally[];
+  readonly unpriced?: OutcomeTally;
+}
+
+/** `happened` (SH 4): the counted deals by how they were recorded. */
+interface HappenedTally {
+  readonly of: number;
+  readonly both: number;
+  readonly receipt: number;
+  readonly none: number;
+}
+/** `remedied` and `not_honoured` (SH 11.8), each over the card's `did_not_hold` count. */
+interface RemedyTally {
+  readonly of: number;
+  readonly remedied: number;
+  readonly notHonoured: number;
+}
+interface OutcomeTally {
+  readonly of: number;
+  readonly held: number;
+  readonly didNotHold: number;
+  readonly undecided: number;
+}
+/** A value band (SH 5.3): one currency, one tenfold range of amounts (`decade` null is a zero amount). */
+interface BandTally extends OutcomeTally {
+  readonly currency: string;
+  readonly decade: number | null;
+}
+
+/** A value band's range in units of its currency (SH 5.3): decade d is 10^d to below 10^(d+1); null is a zero amount. */
+function bandRange(decade: number | null): string {
+  if (decade === null) return "a zero amount";
+  const edge = (e: number): string =>
+    e >= 0 && e <= 15
+      ? grouped(String(10 ** e))
+      : e < 0 && e >= -15
+        ? (10 ** e).toFixed(-e)
+        : `10^${e}`;
+  return `${edge(decade)} to under ${edge(decade + 1)} units`;
+}
+
+const BAND_CURRENCY =
+  /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
+
+/** A tally over `of`: every part a count, summing to `of`; else undefined. */
+function readOutcomeTally(v: Json): OutcomeTally | undefined {
+  if (!isObj(v)) return undefined;
+  const of = count(v["of"]);
+  const held = count(v["held"]);
+  const dnh = count(v["did_not_hold"]);
+  const und = count(v["undecided"]);
+  if (
+    of === undefined ||
+    held === undefined ||
+    dnh === undefined ||
+    und === undefined ||
+    held + dnh + und !== of
+  )
+    return undefined;
+  return { of, held, didNotHold: dnh, undecided: und };
+}
+
+/**
+ * #2449 H9: `happened`, `remedied` with `not_honoured`, `bands` and `unpriced`, each read only where it is a tally that
+ * agrees with the card's own `outcomes` (SH 4: the bands and `unpriced` sum to `outcomes.of`; `happened.of` is
+ * `outcomes.of`; `remedied.of` and `not_honoured.of` are `did_not_hold`). A part that is absent or does not agree is
+ * simply not drawn; the page makes no figure of its own to stand in for it.
+ */
+function readFileTallies(
+  card: Record<string, Json>,
+  oc: OutcomeTally,
+  derivation: string,
+): Pick<CardObject, "happened" | "remedy" | "bands" | "unpriced"> {
+  const out: {
+    happened?: HappenedTally;
+    remedy?: RemedyTally;
+    bands?: BandTally[];
+    unpriced?: OutcomeTally;
+  } = {};
+  const h = card["happened"];
+  if (isObj(h)) {
+    const of = count(h["of"]);
+    const both = count(h["stamped_by_both"]);
+    const receipt = count(h["receipt_only"]);
+    const none = count(h["no_record"]);
+    if (
+      of === oc.of &&
+      both !== undefined &&
+      receipt !== undefined &&
+      none !== undefined &&
+      both + receipt + none === of
+    )
+      out.happened = { of, both, receipt, none };
+  }
+  const rem = card["remedied"];
+  const nh = card["not_honoured"];
+  if (isObj(rem) && isObj(nh)) {
+    const remOf = count(rem["of"]);
+    const remN = count(rem["count"]);
+    const nhOf = count(nh["of"]);
+    const nhN = count(nh["count"]);
+    if (
+      remOf === oc.didNotHold &&
+      nhOf === oc.didNotHold &&
+      remN !== undefined &&
+      nhN !== undefined &&
+      remN <= remOf &&
+      nhN <= nhOf
+    )
+      out.remedy = { of: remOf, remedied: remN, notHonoured: nhN };
+  }
+  const list = card["bands"];
+  if (Array.isArray(list)) {
+    const bands: BandTally[] = [];
+    let ok = true;
+    for (const b of list) {
+      const t = readOutcomeTally(b);
+      const cur = isObj(b) ? b["currency"] : undefined;
+      const dec = isObj(b) ? b["decade"] : undefined;
+      if (
+        t === undefined ||
+        typeof cur !== "string" ||
+        !BAND_CURRENCY.test(cur) ||
+        !(
+          dec === null ||
+          (typeof dec === "number" && Number.isSafeInteger(dec))
+        )
+      ) {
+        ok = false;
+        break;
+      }
+      bands.push({ ...t, currency: cur, decade: dec });
+    }
+    // `unpriced` is /2 on; the bands and it together are the counted deals (SH 4).
+    const un =
+      derivation === "standard_history/1" || !isObj(card["unpriced"])
+        ? undefined
+        : readOutcomeTally(card["unpriced"]);
+    if (derivation !== "standard_history/1" && un === undefined) ok = false;
+    const total = bands.reduce((a, b) => a + b.of, 0) + (un?.of ?? 0);
+    if (ok && total === oc.of) {
+      out.bands = bands;
+      if (un !== undefined) out.unpriced = un;
+    }
+  }
+  return out;
 }
 
 /**
@@ -1925,6 +2075,11 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   const nc = card["not_counted"];
   const waiting = isObj(nc) ? (count(nc["no_witness_time"]) ?? 0) : 0;
   const dr = readReceivedDisputes(card);
+  const tallies = readFileTallies(
+    card,
+    { of, held, didNotHold, undecided },
+    derivation,
+  );
   const keyId = typeof root["key_id"] === "string" ? root["key_id"] : "";
   const signedAt =
     typeof root["timestamp"] === "string"
@@ -2062,6 +2217,37 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
         ]),
       ),
       "dr:of": `card:${cardP}/disputes/received/of`,
+      ...(tallies.happened === undefined
+        ? {}
+        : {
+            "hap:of": `card:${cardP}/happened/of`,
+            "hap:both": `card:${cardP}/happened/stamped_by_both`,
+            "hap:receipt": `card:${cardP}/happened/receipt_only`,
+            "hap:none": `card:${cardP}/happened/no_record`,
+          }),
+      ...(tallies.remedy === undefined
+        ? {}
+        : {
+            "rem:of": `card:${cardP}/remedied/of`,
+            "rem:n": `card:${cardP}/remedied/count`,
+            "nh:of": `card:${cardP}/not_honoured/of`,
+            "nh:n": `card:${cardP}/not_honoured/count`,
+          }),
+      ...(tallies.unpriced === undefined
+        ? {}
+        : Object.fromEntries(
+            ["of", "held", "did_not_hold", "undecided"].map((k) => [
+              `unp:${k}`,
+              `card:${cardP}/unpriced/${k}`,
+            ]),
+          )),
+      ...Object.fromEntries(
+        (tallies.bands ?? []).flatMap((_, i) =>
+          ["currency", "decade", "of", "held", "did_not_hold", "undecided"].map(
+            (k) => [`band:${i}:${k}`, `card:${cardP}/bands/${i}/${k}`],
+          ),
+        ),
+      ),
     },
     derivation,
     keyId,
@@ -2071,6 +2257,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     ...(shopPreauth === undefined ? {} : { shopPreauth }),
     ...(kinds === undefined ? {} : { kinds }),
     ...dr,
+    ...tallies,
     asOf,
     deals,
   };
@@ -3133,9 +3320,7 @@ function buildCardPage(
           : null,
         parts.hero,
         parts.tiles,
-        parts.badges !== null
-          ? el("p", { class: "cvh-backed" }, parts.backedBy)
-          : null,
+        // #2449 H7: the status line carries its own title, so no "Backed by" label sits over it.
         parts.badges,
         // H8 (#2422): the mascot is small and sits below the figures, away from the performance headline, so it cannot
         // read as the operator vouching for what the card counts.
@@ -3265,8 +3450,6 @@ interface CardParts {
   readonly disputes: HistoryElement | null;
   /** The v3 Checks card (only when the frame asks for it): the parts it holds are then not drawn on their own. */
   readonly checks: HistoryElement | null;
-  /** The "Backed by" label over the stamps (the v3 target). */
-  readonly backedBy: HistoryElement | string;
 }
 
 /**
@@ -3613,6 +3796,99 @@ function drawCardParts(f: CardFrame): CardParts {
         // how a count of deals that met their terms and a ruling against the holder can both stand.
         say("card.disputes.separate"),
     );
+  };
+
+  // #2449 H9: the card's own all-deal tallies (how the counted deals were recorded, remedied and sized), each drawn only
+  // where the card carries it as a tally, each count beside its own total and marked with its pointer into the file.
+  // They are the whole card's, so sample deals do not change them (H4: labelled, never subtracted).
+  const fileTallies = (): HistoryElement[] => {
+    const tn = (ref: string, n: number): string => {
+      const p = obj.refs?.[ref];
+      return p === undefined
+        ? grouped(String(n))
+        : markedDerived("grouped", [p], grouped(String(n)));
+    };
+    const who = owner ? "own" : "shared";
+    const out: HistoryElement[] = [];
+    const line = (
+      key: string,
+      values: Record<string, string>,
+    ): HistoryElement =>
+      el(
+        "p",
+        { class: "cvh-hero-note", "data-history": key },
+        say(`card.${key}.${who}`, values),
+      );
+    const h = obj.happened;
+    if (h !== undefined)
+      out.push(
+        line("happened", {
+          of: tn("hap:of", h.of),
+          both: tn("hap:both", h.both),
+          receipt: tn("hap:receipt", h.receipt),
+          none: tn("hap:none", h.none),
+        }),
+      );
+    const rm = obj.remedy;
+    if (rm !== undefined)
+      out.push(
+        line("remedy", {
+          of: tn("rem:of", rm.of),
+          remedied: tn("rem:n", rm.remedied),
+          not_honoured: tn("nh:n", rm.notHonoured),
+        }),
+      );
+    if (
+      obj.bands !== undefined &&
+      obj.bands.length + (obj.unpriced ? 1 : 0) > 0
+    ) {
+      const rows: HistoryElement[] = obj.bands.map((b, i) => {
+        const refP = (k: string): string | undefined =>
+          obj.refs?.[`band:${i}:${k}`];
+        const cur = refP("currency");
+        const dec = refP("decade");
+        const range = bandRange(b.decade);
+        return el(
+          "li",
+          { "data-history": "band" },
+          say(`card.band.${who}`, {
+            currency:
+              cur === undefined
+                ? b.currency
+                : markedDerived("text", [cur], b.currency),
+            range:
+              dec === undefined ? range : markedDerived("decade", [dec], range),
+            of: tn(`band:${i}:of`, b.of),
+            held: tn(`band:${i}:held`, b.held),
+            did_not_hold: tn(`band:${i}:did_not_hold`, b.didNotHold),
+            undecided: tn(`band:${i}:undecided`, b.undecided),
+          }),
+        );
+      });
+      const u = obj.unpriced;
+      if (u !== undefined)
+        rows.push(
+          el(
+            "li",
+            { "data-history": "band-unpriced" },
+            say(`card.band.unpriced.${who}`, {
+              of: tn("unp:of", u.of),
+              held: tn("unp:held", u.held),
+              did_not_hold: tn("unp:did_not_hold", u.didNotHold),
+              undecided: tn("unp:undecided", u.undecided),
+            }),
+          ),
+        );
+      out.push(
+        el(
+          "p",
+          { class: "cvh-hero-note", "data-history": "bands-head" },
+          say("card.bands.head"),
+        ),
+        el("ul", { class: "cvh-bands", "data-history": "bands" }, ...rows),
+      );
+    }
+    return out;
   };
 
   // The top line: the card's counts, as its holder reported them. A card someone was sent says them in Steven's words
@@ -4052,52 +4328,70 @@ function drawCardParts(f: CardFrame): CardParts {
     answers === undefined || m === undefined
       ? null
       : el(
-          "ul",
-          { class: "cvh-badges", "data-history": "badges" },
-          ...(["signed", "witnessed", "countersigned"] as const)
-            .map((k) => [k, badgeChecks[k]] as const)
-            .map(([k, c]) => [k, c === "absent" ? "not_checked" : c] as const)
-            .map(([k, st], i, all) =>
-              el(
-                "li",
-                {
-                  // The line between stamps is solid only while every stamp so far is reached (a card stamp is at most reported), as on the
-                  // receipt and the owner page (#713 step 3, 8a); the name and the state word are their own lines.
-                  class:
-                    "cvh-badge-item" +
-                    (i > 0 &&
-                    all.slice(0, i + 1).every(([, x]) => x === "reported")
-                      ? " cvh-badge-joined"
-                      : ""),
-                  "data-badge": k,
-                  // The witness the reader's own verifier checked wears the Checks row's tick: one fact, one mark.
-                  "data-state":
-                    f.v3 && ownRun && st === "reported" && k === "witnessed"
-                      ? "passed"
-                      : (STATE_WORD[st] ?? "not-checked"),
-                },
-                el("span", { class: "cvh-stamp-name" }, say(`card.badge.${k}`)),
-                " ",
+          "div",
+          {
+            class: `${STATUS_LINE_CLASSES.line} cvh-status-line`,
+            "data-history": "status-line",
+          },
+          el("span", { class: "cv-pill" }, say("card.status.title")),
+          el(
+            "ul",
+            {
+              class: `cvh-badges ${STATUS_LINE_CLASSES.items}`,
+              "data-history": "badges",
+            },
+            ...(["signed", "witnessed", "countersigned"] as const)
+              .map((k) => [k, badgeChecks[k]] as const)
+              .map(([k, c]) => [k, c === "absent" ? "not_checked" : c] as const)
+              .map(([k, st], i, all) =>
                 el(
-                  "span",
-                  { class: "cvh-stamp-state" },
-                  // v3 stamps carry one short state word under the name (the kestrel/maya targets); the legend and the
-                  // Checks rows keep the full words.
-                  // The reader's own witness here is said as its Checks row says it: one name (#1376, #1299).
-                  say(
-                    k === "countersigned" &&
-                      st === "not_checked" &&
-                      noCountersign
-                      ? "card.stamp.state.no_countersign"
-                      : f.v3 && ownRun && st === "reported" && k === "witnessed"
-                        ? "card.stamp.state.yours"
-                        : f.v3
-                          ? `card.stamp.state.${st}`
-                          : `card.badge.state.${st}`,
+                  "li",
+                  {
+                    // The line between stamps is solid only while every stamp so far is reached (a card stamp is at most reported), as on the
+                    // receipt and the owner page (#713 step 3, 8a); the name and the state word are their own lines.
+                    class:
+                      "cvh-badge-item" +
+                      (i > 0 &&
+                      all.slice(0, i + 1).every(([, x]) => x === "reported")
+                        ? " cvh-badge-joined"
+                        : ""),
+                    "data-badge": k,
+                    // The witness the reader's own verifier checked wears the Checks row's tick: one fact, one mark.
+                    "data-state":
+                      f.v3 && ownRun && st === "reported" && k === "witnessed"
+                        ? "passed"
+                        : (STATE_WORD[st] ?? "not-checked"),
+                  },
+                  el(
+                    "span",
+                    { class: "cvh-stamp-name" },
+                    say(`card.badge.${k}`),
+                  ),
+                  " ",
+                  el(
+                    "span",
+                    { class: "cvh-stamp-state" },
+                    // v3 stamps carry one short state word under the name (the kestrel/maya targets); the legend and the
+                    // Checks rows keep the full words.
+                    // The reader's own witness here is said as its Checks row says it: one name (#1376, #1299).
+                    say(
+                      k === "countersigned" &&
+                        st === "not_checked" &&
+                        noCountersign
+                        ? "card.stamp.state.no_countersign"
+                        : f.v3 &&
+                            ownRun &&
+                            st === "reported" &&
+                            k === "witnessed"
+                          ? "card.stamp.state.yours"
+                          : f.v3
+                            ? `card.stamp.state.${st}`
+                            : `card.badge.state.${st}`,
+                    ),
                   ),
                 ),
               ),
-            ),
+          ),
         );
 
   const hero = el(
@@ -5107,6 +5401,8 @@ function drawCardParts(f: CardFrame): CardParts {
               ],
               " · ",
             ),
+            // #2449 (Sherlock 1): these counts are this page's own verifier result, not a figure of the signed file.
+            say("card.checks.source"),
           ),
           el(
             "p",
@@ -5194,9 +5490,10 @@ function drawCardParts(f: CardFrame): CardParts {
     // H1 (#2422): a sweeping "Every deal went as agreed" is not said over a thin counted history.
     disputes: ((): HistoryElement | null => {
       const line = failed ? null : disputesLine();
-      return line === null
+      const more = failed ? [] : fileTallies();
+      return line === null && more.length === 0
         ? null
-        : el("section", { class: "cvh-disputes" }, line);
+        : el("section", { class: "cvh-disputes" }, line, ...more);
     })(),
     moodWords:
       mood !== "" && !failed
@@ -5207,7 +5504,6 @@ function drawCardParts(f: CardFrame): CardParts {
           )
         : null,
     checks,
-    backedBy: say("deals.backed"),
   };
 }
 
@@ -9379,12 +9675,20 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cv-history .cvh-trust-rows>li[data-fact=none]>.cvh-trust-sub{margin-right:calc(1rem + 10px)}
 .cvh-check-line,.cvh-check-note{margin:0;padding:0 0 12px calc(1.25rem + 10px);font-size:0.75rem;line-height:1.5;color:var(--cvh-slate)}
 @media (max-width:480px){.cvh-check-row>details>summary>.cvh-trust-sub{grid-column:2;grid-row:2;text-align:left;max-width:none}}
+/* #2449 H7: the card page's signature, witness and countersignature as the compact evidence-status line's rows (core-strip.ts), not rings. */
+.cvh-status-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:0.875rem;line-height:1.3;border-top:1px solid var(--cvh-line);padding-top:8px}
+.cvh-status-line .cv-pill{font-weight:700}
+.cvh-outcome .cvh-status-line .cvh-badges{display:flex;flex-wrap:wrap;gap:2px 14px;width:auto}
+.cvh-outcome .cvh-status-line .cvh-badge-item{display:inline-flex;gap:4px;justify-items:start;align-content:normal;text-align:left;font-size:0.875rem;position:static}
+.cvh-outcome .cvh-status-line .cvh-badge-item::before,.cvh-outcome .cvh-status-line .cvh-badge-item::after,.cvh-outcome .cvh-status-line .cvh-badge-item .cvh-stamp-name::before,.cvh-outcome .cvh-status-line .cvh-stamp-name::after{display:none;content:none}
+.cvh-status-line .cvh-stamp-name{display:inline;font-weight:400;text-transform:uppercase;letter-spacing:.04em;font-size:0.6875rem;color:var(--cvh-slate)}
+.cvh-status-line .cvh-badge-item[data-state=failed]{color:var(--cvh-bad);font-weight:600}
 .cvh-badge-item:has(>.cvh-tile-button){cursor:pointer}
 .cvh-tile-button{width:100%;padding:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:inherit}
 .cvh-tile-line{margin:0;font-size:0.8125rem;line-height:1.5;color:var(--cvh-slate);text-align:center}
 .cvh-tile-lines{display:contents}
 .cvh-stamp-legend{margin:0;font-size:0.75rem;color:var(--cvh-slate);text-align:center}
-@media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}.cvh-mascot{display:flex;justify-content:center;opacity:.9}.cvh-disputes{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px 16px;text-align:center}.cvh-disputes .cvh-hero-note{margin:0}.cv-history[data-layout=card] .cvh-mascot .cvh-seal-art{width:44px;height:44px}
+@media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}.cvh-mascot{display:flex;justify-content:center;opacity:.9}.cvh-disputes{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px 16px;text-align:center}.cvh-disputes .cvh-hero-note{margin:0}.cvh-disputes .cvh-hero-note+.cvh-hero-note{margin-top:6px}.cvh-bands{list-style:none;margin:6px 0 0;padding:0;font-size:0.8125rem;line-height:1.5;color:var(--cvh-slate)}.cvh-bands li+li{margin-top:4px}.cv-history[data-layout=card] .cvh-mascot .cvh-seal-art{width:44px;height:44px}
 @media (min-width:960px){.cv-history[data-layout=card]{grid-template-columns:minmax(0,1080px)}.cv-history[data-layout=card] .cvh-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;column-gap:16px}.cv-history[data-layout=card] .cvh-main>.cvh-outcome{grid-column:1;grid-row:1/span 2}.cv-history[data-layout=card] .cvh-main>:not(.cvh-outcome):not(.cvh-rows-block){grid-column:2}.cv-history[data-layout=card] .cvh-main>.cvh-rows-block{grid-column:1/-1;grid-row:3}}
 `;
 
