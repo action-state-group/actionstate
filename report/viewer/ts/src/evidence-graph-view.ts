@@ -1174,6 +1174,8 @@ export function withUnanchoredChecks<
     readonly intervalCoverage: { readonly findings: readonly string[] };
     readonly perRecordMembership: { readonly findings: readonly string[] };
   },
+  /** The bundle's `completeness.closure_depth`: at 0 no linked record is followed, so the closure walk passes trivially. */
+  closureDepth?: unknown,
 ): (Omit<T, "status" | "result"> & {
   readonly status: string;
   readonly result: string;
@@ -1185,6 +1187,14 @@ export function withUnanchoredChecks<
         ? verified.perRecordMembership
         : undefined;
   return checks.map((check) => {
+    // The AAC spec: a closure declaration says nothing beyond its stated depth. At depth 0 the walk follows no link, so
+    // "Graph closure: pass" is not a check that ran, and no count may say it passed (evidencebook#2502).
+    if (
+      check.name === "Graph closure" &&
+      check.status === "pass" &&
+      closureDepth === 0
+    )
+      return { ...check, status: "withheld", result: NOT_FOLLOWED_RESULT };
     const claim = claimOf(check.name);
     const result = (check as { result?: string }).result ?? "";
     // "pass" before agent-action-capsule 0.21.0; since then the library withholds both checks once their proofs hold, with the
@@ -1203,6 +1213,9 @@ export function withUnanchoredChecks<
       : { ...check, result };
   });
 }
+
+/** What the ten checks list says of the closure check at closure_depth 0. */
+const NOT_FOLLOWED_RESULT = "not run: no linked record was followed";
 
 /** The summary's lead for a bundle that failed outside every counted check. */
 export const SUMMARY_NOT_VERIFIED = "the bundle did not verify";
@@ -3169,7 +3182,11 @@ async function renderVerificationPage(
     if (typeof object(raw).capsule_id === "string")
       rawRecords.set(object(raw).capsule_id as string, raw);
   // A receipt page says its checks once, in the check lists below (#489).
-  const pageChecks = withUnanchoredChecks(model.checks, verified);
+  const pageChecks = withUnanchoredChecks(
+    model.checks,
+    verified,
+    object(object(bundle).completeness).closure_depth,
+  );
   // Technical details says UTC on a copy made for others, and on a page that
   // runs no script, which cannot know the reader's zone (R6). A report is made
   // to send, so its shared copy says named UTC too (Steven D1, evidencebook#1170).

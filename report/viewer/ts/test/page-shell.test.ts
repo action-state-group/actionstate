@@ -280,6 +280,29 @@ describe("checkedSummaryLine", () => {
     ).toEqual(["pass", "fail", "pass"]);
   });
 
+  it("reads a passing graph closure as not run at closure_depth 0, and leaves a failure or a walked depth alone (#2502)", () => {
+    const none = { findings: [] };
+    const claims = { intervalCoverage: none, perRecordMembership: none };
+    const row = (status: string) => [
+      { name: "Graph closure", status, result: "ok" },
+    ];
+    expect(
+      withUnanchoredChecks(row("pass"), claims, 0).map((c) => c.status),
+    ).toEqual(["withheld"]);
+    expect(withUnanchoredChecks(row("pass"), claims, 0)[0]!.result).toMatch(
+      /^not run/,
+    );
+    expect(
+      withUnanchoredChecks(row("pass"), claims, 1).map((c) => c.status),
+    ).toEqual(["pass"]);
+    expect(
+      withUnanchoredChecks(row("pass"), claims).map((c) => c.status),
+    ).toEqual(["pass"]);
+    expect(
+      withUnanchoredChecks(row("fail"), claims, 0).map((c) => c.status),
+    ).toEqual(["fail"]);
+  });
+
   it("moves a withheld check only when its one finding is the unverified checkpoint (agent-action-capsule 0.21.0, #1534)", () => {
     const rows = [
       { name: "Interval coverage", status: "withheld", result: "" },
