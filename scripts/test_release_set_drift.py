@@ -1317,7 +1317,7 @@ def test_the_committed_manifest_names_capsule_evidence_go_v0_10_0_and_the_core_f
 
 
 def test_the_committed_manifest_pins_a_viewer_that_reads_standard_history_6():
-    # set 6's viewer v0.41.0 reads only standard_history/1 to /5; a History card page needs 0.42.1 or later (evidencebook#2184)
+    # set 6's viewer v0.41.0 reads only standard_history/1 to /5; v0.42.0 reads /6 and the named-UTC ruling needs 0.42.1 or later (evidencebook#2184)
     c = json.loads(rsd.MANIFEST.read_text())["components"]
     ver = lambda v: tuple(int(x) for x in v.removeprefix("v").split("."))  # noqa: E731
     assert ver(c["capsule-viewer-go"]["go_version"]) >= (0, 42, 1)

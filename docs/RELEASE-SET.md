@@ -147,6 +147,11 @@ Set 6 is set 5 with two changes, both made before it is cut or published, so it 
   `checkpointed-local-log/go` at `go/v0.9.0`, the gate at `go/v0.31.0` and the engine at `0d2596332441`. Each is what
   `capsulectl/v0.1.16`'s `go.mod` requires, and `manifest --online` reads every entry live.
 
+An installer (`examples/ard/setup.sh`) takes the core from the set's `capsule-evidence-capsulectl` entry and checks its digest
+against the set; the plugins, views and engine come from the `capsulectl` entry at its own version. A set without that entry (sets
+1 to 5) still takes the core from `capsule-cli`'s release. `examples/release-set.pin` names the checker's commit
+(`tool_commit`, which must accept a set that carries the core entry) and, once set 6 is published, its number and digest.
+
 ## Set 7
 
 Set 7 is the released graph of `capsulectl/v0.1.19` (evidencebook#2184), so the viewer it pins reads `standard_history/6` cards
@@ -156,11 +161,7 @@ Set 7 is the released graph of `capsulectl/v0.1.19` (evidencebook#2184), so the 
 (the latest published), `capsule-evidence/go` at `go/v0.10.0`, `checkpointed-local-log/go` at `go/v0.10.0`, the gate at `go/v0.32.0`
 and the engine at its tag `go/v0.10.0` (set 6 named a commit on `main`). `capsule-emit/go` stays at `go/v0.7.1`, the Collector at its
 set 6 commit, and `packs` is set 6's entry unchanged. Each version is what the `go.mod` files of `capsulectl/v0.1.19` require.
-
-An installer (`examples/ard/setup.sh`) takes the core from the set's `capsule-evidence-capsulectl` entry and checks its digest
-against the set; the plugins, views and engine come from the `capsulectl` entry at its own version. A set without that entry (sets
-1 to 5) still takes the core from `capsule-cli`'s release. `examples/release-set.pin` names the checker's commit
-(`tool_commit`, which must accept a set that carries the core entry) and, once set 6 is published, its number and digest.
+`examples/release-set.pin` moves to set 7 (its number and digest) in a later pull request, once `release-set/v7` is published.
 
 ## The core pin (from set 6)
 
