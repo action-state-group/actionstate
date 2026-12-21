@@ -4,6 +4,8 @@
 # docs/RELEASE-SET.md). The manifest is read from that set's release, never from the checkout, and the checker refuses
 # it unless its digest is the pinned one. Without --artifacts it checks the pins (go.mod and install files); with it,
 # the built binaries. Needs python3, go and gh (GH_TOKEN, and GITHUB_TOKEN for the checker's own reads).
+# RECOVERY_EVAL=1 with RECOVERY_RELEASE=<release or commit> (the release workflow sets both) also runs scripts/recovery-eval-check.sh: the R4.4 agent-recovery
+# eval must not score below its accepted baseline for any register product (evidencebook#2428).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -29,4 +31,9 @@ if [ ${#files[@]} -eq 0 ]; then
 else
   python3 "$root/scripts/release_set_drift.py" artifacts "$dir/release-set.json" "${files[@]}" \
     --pins "$root/release-set-pins.json" --root "$root"
+fi
+
+if [ "${RECOVERY_EVAL:-0}" = 1 ]; then
+  [ -n "${RECOVERY_RELEASE:-}" ] || { echo "RECOVERY_EVAL=1 needs RECOVERY_RELEASE, the release or commit under check" >&2; exit 2; }
+  "$root/scripts/recovery-eval-check.sh"
 fi
