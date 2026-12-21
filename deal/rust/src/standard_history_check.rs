@@ -1,8 +1,9 @@
-//! What a reader checks of a `standard_history/1` or `/3` card it was handed
-//! (SH §6, and §11 for `/3`): `card_form`, `counts_integral` and
-//! `denominator`, the three properties that need nothing but the card. A port
-//! of those parts of Go's `standardhistory.CheckAs`
-//! (evidencebook#1624), which Go's and Python's staple checks apply.
+//! What a reader checks of a `standard_history/1` to `/7` card it was handed
+//! (SH §6, and §11 to §16 for `/3` on): [`check_card`] reports `card_form`,
+//! `counts_integral` and `denominator`, the three properties that need nothing
+//! but the card, and [`check_as`] all six of SH §6 from whatever the caller
+//! holds beside it, as Go's `standardhistory.CheckAs` does (evidencebook#1624,
+//! #2188), which Go's and Python's staple checks apply.
 //!
 //! [`check_staple`] is the crate's staple check with them, through the
 //! store's `check_staple_with`: the store's own `check_staple` reads only the
@@ -17,14 +18,15 @@ use serde_json::{Map, Value};
 
 use crate::check::no_reserved_members;
 use crate::standard_history_card::{
-    currency, DISPUTE_OUTCOMES, FORUMS, HAPPENED, MAX_COUNT, OUTCOMES, ROLES, SIDES,
+    counts, counts_all, currency, dispute_outcomes, is_derivation, kinded, shelf, time,
+    StandardHistoryError, Window, DELIVERY_PARTS, DERIVATION_3, DERIVATION_7, FORUMS, HAPPENED,
+    MAX_COUNT, OUTCOMES, RETURN_PARTS, ROLES, SIDES,
 };
 
 /// The deepest a value may nest, as the store reads a card.
 const MAX_NESTING: usize = 32;
 
 const DERIVATION_1: &str = evidencebook::staple::DERIVATION_STANDARD_HISTORY;
-const DERIVATION_3: &str = evidencebook::staple::DERIVATION_STANDARD_HISTORY_3;
 
 const HOLDERS: [(&str, &str); 2] = [("person", "person_declared"), ("node", "node_declared")];
 const CARD_MEMBERS: [&str; 14] = [
@@ -43,20 +45,44 @@ const CARD_MEMBERS: [&str; 14] = [
     "roles",
     "happened",
 ];
-/// What a `/3` card has beside [`CARD_MEMBERS`] (SH §11).
-const SHELF_MEMBERS: [&str; 6] = [
-    "unpriced",
-    "coverage_start",
-    "not_counted",
-    "remedied",
-    "not_honoured",
-    "local_times",
-];
+/// What a card of the token has beside [`CARD_MEMBERS`] (SH §4, §11.6, §12,
+/// §14, §15.3).
+fn extra_members(derivation: &str) -> Vec<&'static str> {
+    let mut m = Vec::new();
+    if derivation != DERIVATION_1 {
+        m.push("unpriced");
+    }
+    if shelf(derivation) {
+        m.extend(["coverage_start", "remedied", "not_honoured", "local_times"]);
+    }
+    if derivation == DERIVATION_3 {
+        m.push("not_counted");
+    }
+    if counts_all(derivation) {
+        m.push("shop_preauth");
+    }
+    if kinded(derivation) {
+        m.extend([
+            "returns",
+            "condition_claims",
+            "deliveries",
+            "kind_not_stated",
+        ]);
+    }
+    m
+}
 /// SH §11.6: the parts of `not_counted`.
 const NOT_COUNTED_PARTS: [&str; 2] = ["shop_preauth", "no_witness_time"];
 /// The tallies whose `count` is at most their `of`; every other tally's parts
-/// add up to it.
-const COUNTS: [&str; 4] = ["class_missing", "remedied", "not_honoured", "local_times"];
+/// add up to it, except `returns` and `condition_claims` (SH §15.3).
+const COUNTS: [&str; 6] = [
+    "class_missing",
+    "remedied",
+    "not_honoured",
+    "local_times",
+    "shop_preauth",
+    "kind_not_stated",
+];
 
 /// The three properties of SH §6 that a card shows on its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,7 +106,7 @@ impl CardProperties {
 pub use evidencebook::staple::CardCheckError;
 
 /// The company card checker for the store's `check_staple_with`: for a
-/// `standard_history/1` or `/3` card, [`check_card`]'s three properties as
+/// `standard_history/1` to `/7` card, [`check_card`]'s three properties as
 /// rows named `card_form`, `counts_integral` and `denominator` (each `PASS`,
 /// `FAIL` or `NOT_CHECKED`), accepted only when none fails. A token it does
 /// not check is not checked, never a pass.
@@ -124,7 +150,8 @@ pub fn card_checker(token: &str, card: &[u8]) -> Result<CardVerdict, CardChecker
 }
 
 /// [`evidencebook::staple::check_staple_with`] with [`card_checker`]: the
-/// staple check this crate offers a reader. A `standard_history/1` or `/3`
+/// staple check this crate offers a reader. A `standard_history/1` or `/3` (the
+/// tokens the store's `check_staple` accepts)
 /// card that fails a property is refused, and one that passes is returned
 /// with `card_form_checked` true and its property rows. Every other
 /// derivation's result is the store's, unchanged.
@@ -233,7 +260,7 @@ fn is_strict(raw: &[u8]) -> bool {
 /// them. `None` for a token this module does not check: that is no verdict,
 /// and never a pass.
 pub fn check_card(derivation: &str, card: &[u8]) -> Option<CardProperties> {
-    if derivation != DERIVATION_1 && derivation != DERIVATION_3 {
+    if !is_derivation(derivation) {
         return None;
     }
     // A reserved member name would make serde_json read an object as a
@@ -241,19 +268,22 @@ pub fn check_card(derivation: &str, card: &[u8]) -> Option<CardProperties> {
     let parsed: Option<Value> = no_reserved_members(card)
         .ok()
         .and_then(|()| serde_json::from_slice(card).ok());
-    let form = parsed
-        .as_ref()
-        .is_some_and(|v| card_form(v, derivation).is_some());
-    let integral = parsed.as_ref().is_some_and(counts_integral);
-    let denominator = match &parsed {
+    Some(card_properties(parsed.as_ref(), derivation))
+}
+
+/// The three card-only properties of `card`, `None` for a card not read.
+fn card_properties(card: Option<&Value>, derivation: &str) -> CardProperties {
+    let form = card.is_some_and(|v| card_form(v, derivation).is_some());
+    let integral = card.is_some_and(counts_integral);
+    let denominator = match card {
         Some(v) if form && integral => Some(denominator(v, derivation).is_some()),
         _ => None,
     };
-    Some(CardProperties {
+    CardProperties {
         card_form: form,
         counts_integral: integral,
         denominator,
-    })
+    }
 }
 
 /// `Some` when `ok`, for `?`.
@@ -261,7 +291,7 @@ fn need(ok: bool) -> Option<()> {
     ok.then_some(())
 }
 
-/// The token's tallies of SH §4 (§11.6 for `/3`) and their parts.
+/// The token's tallies of SH §4 (§11.6 for `/3`, §14, §15.3) and their parts.
 fn tallies(derivation: &str) -> Vec<(&'static str, &'static [&'static str])> {
     let mut out: Vec<(&str, &[&str])> = vec![
         ("in_window", &["counted", "not_counted"]),
@@ -271,11 +301,24 @@ fn tallies(derivation: &str) -> Vec<(&'static str, &'static [&'static str])> {
         ("happened", &HAPPENED),
     ];
     if derivation == DERIVATION_3 {
+        out.push(("not_counted", &NOT_COUNTED_PARTS[..]));
+    }
+    if shelf(derivation) {
         out.extend([
-            ("not_counted", &NOT_COUNTED_PARTS[..]),
             ("remedied", &["count"][..]),
             ("not_honoured", &["count"][..]),
             ("local_times", &["count"][..]),
+        ]);
+    }
+    if counts_all(derivation) {
+        out.push(("shop_preauth", &["count"][..]));
+    }
+    if kinded(derivation) {
+        out.extend([
+            ("returns", &RETURN_PARTS[..]),
+            ("condition_claims", &["lost"][..]),
+            ("deliveries", &DELIVERY_PARTS[..]),
+            ("kind_not_stated", &["count"][..]),
         ]);
     }
     out
@@ -346,14 +389,13 @@ fn window_form(v: &Value) -> bool {
 
 /// SH §6 `card_form`: `Some` when the card is of the token's form.
 fn card_form(v: &Value, derivation: &str) -> Option<()> {
-    let shelf = derivation == DERIVATION_3;
     let card = v.as_object()?;
-    let extra: &[&str] = if shelf { &SHELF_MEMBERS } else { &[] };
+    let extra = extra_members(derivation);
     need(
         card.len() == CARD_MEMBERS.len() + extra.len()
             && CARD_MEMBERS
                 .iter()
-                .chain(extra)
+                .chain(&extra)
                 .all(|k| card.contains_key(*k)),
     )?;
     need(card["derivation"] == derivation)?;
@@ -366,8 +408,10 @@ fn card_form(v: &Value, derivation: &str) -> Option<()> {
     for (name, parts) in tallies(derivation) {
         need(tally_value(card.get(name), parts))?;
     }
-    if shelf {
+    if derivation != DERIVATION_1 {
         need(tally_value(card.get("unpriced"), &OUTCOMES))?;
+    }
+    if shelf(derivation) {
         need(month(&card["coverage_start"])? >= since)?;
     }
     // Bands run by currency, then decade, a null decade first.
@@ -402,7 +446,10 @@ fn card_form(v: &Value, derivation: &str) -> Option<()> {
         let side = side.as_object()?;
         need(side.len() == 2 + usize::from(side.contains_key("of")))?;
         need(side.get("of").is_none_or(Value::is_number))?;
-        need(tally_value(side.get("by_outcome"), &DISPUTE_OUTCOMES))?;
+        need(tally_value(
+            side.get("by_outcome"),
+            dispute_outcomes(derivation),
+        ))?;
         need(tally_value(side.get("by_forum"), &FORUMS))?;
     }
     Some(())
@@ -455,15 +502,27 @@ fn partitions(t: &Value, parts: &[&str]) -> Option<()> {
     need(sum == of)
 }
 
-/// SH §4 "Denominators" (§11.6 for `/3`), on a card whose form and counts
-/// pass: `Some` when they hold.
+/// SH §4 "Denominators" (§11.6 for `/3`, §14, §15.3, §16.3), on a card whose
+/// form and counts pass: `Some` when they hold.
 fn denominator(card: &Value, derivation: &str) -> Option<()> {
-    let shelf = derivation == DERIVATION_3;
+    let shelf = shelf(derivation);
     let of = |name: &str| field(&card[name], "of");
     for (name, parts) in tallies(derivation) {
         let tally = &card[name];
+        // `of` is required of every tally.
+        field(tally, "of")?;
         if COUNTS.contains(&name) {
             need(field(tally, "count")? <= field(tally, "of")?)?;
+        } else if name == "returns" {
+            // SH §15.3: three parts partition it; used_both and
+            // condition_differs are among both.
+            partitions(tally, &RETURN_PARTS[..3])?;
+            need(
+                field(tally, "used_both")? + field(tally, "condition_differs")?
+                    <= field(tally, "both")?,
+            )?;
+        } else if name == "condition_claims" {
+            need(field(tally, "lost")? <= field(tally, "of")?)?;
         } else {
             partitions(tally, parts)?;
         }
@@ -474,14 +533,40 @@ fn denominator(card: &Value, derivation: &str) -> Option<()> {
     }
     if shelf {
         need(of("local_times")? == counted)?;
+    }
+    if derivation == DERIVATION_3 {
         need(of("not_counted")? == field(&card["in_window"], "not_counted")?)?;
+    }
+    // SH §14: every deal in the window is counted, none is not counted, and a
+    // deal of the class shop_preauth carries a class, so it is never in
+    // class_missing.
+    if counts_all(derivation) {
+        need(
+            field(&card["in_window"], "not_counted")? == 0.0
+                && of("shop_preauth")? == counted
+                && field(&card["shop_preauth"], "count")? + field(&card["class_missing"], "count")?
+                    <= counted,
+        )?;
+    }
+    // SH §15.3: a condition claim the holder raised is one of its raised
+    // disputes. A raised tally with no `of` fails on its own below.
+    if kinded(derivation) {
+        need(of("condition_claims")? <= field(&card["disputes"]["raised"], "of")?)?;
+    }
+    // SH §16.3: a loss counted is a final one the raised disputes hold.
+    if derivation == DERIVATION_7 {
+        need(
+            field(&card["condition_claims"], "lost")?
+                <= field(&card["disputes"]["raised"]["by_outcome"], "against_final")?,
+        )?;
     }
     let bands = card["bands"].as_array()?;
     for band in bands {
         partitions(band, &OUTCOMES)?;
         need(field(band, "of")? >= 1.0)?;
     }
-    // On a /3 card the bands and `unpriced` together partition the outcomes.
+    // On a /2 or later card the bands and `unpriced` together partition the
+    // outcomes.
     let unpriced = card.get("unpriced");
     if let Some(u) = unpriced {
         partitions(u, &OUTCOMES)?;
@@ -504,10 +589,184 @@ fn denominator(card: &Value, derivation: &str) -> Option<()> {
     }
     for side in card["disputes"].as_object()?.values() {
         let total = field(side, "of")?;
-        partitions(&side["by_outcome"], &DISPUTE_OUTCOMES)?;
+        partitions(&side["by_outcome"], dispute_outcomes(derivation))?;
         partitions(&side["by_forum"], &FORUMS)?;
         need(field(&side["by_outcome"], "of")? == total)?;
         need(field(&side["by_forum"], "of")? == total)?;
     }
     Some(())
+}
+
+/// A property's status, SH §6 and IP §7.1.
+pub const PASS: &str = "PASS";
+pub const FAIL: &str = "FAIL";
+pub const NOT_CHECKED: &str = "NOT_CHECKED";
+
+/// SH §6, in the order a verifier reports them.
+pub const PROPERTIES: [&str; 6] = [
+    "card_form",
+    "counts_integral",
+    "denominator",
+    "window_from_policy",
+    "as_of",
+    "counts_recompute",
+];
+
+fn status(ok: bool) -> &'static str {
+    if ok {
+        PASS
+    } else {
+        FAIL
+    }
+}
+
+/// Whether two JSON values are equal as Go compares them after decoding: a
+/// number by its value (a card travels as JCS, which writes 75.0 as 75), every
+/// other value as written.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(_), Value::Number(_)) => num(a) == num(b),
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w)))
+        }
+        (Value::Array(x), Value::Array(y)) => {
+            x.len() == y.len() && x.iter().zip(y).all(|(v, w)| same(v, w))
+        }
+        _ => a == b,
+    }
+}
+
+/// A policy's window (SH §5.1): `{"all": true}`, or a whole number of months
+/// from 1 to 2^53 - 1.
+fn policy_window(w: &Value) -> Option<Window> {
+    if !window_form(w) {
+        return None;
+    }
+    let m = w.as_object()?;
+    if m.contains_key("all") {
+        return Some(Window::All);
+    }
+    let months = num(&m["months"]);
+    (months == months.trunc() && months <= MAX_COUNT as f64)
+        .then_some(Window::Months(months as u64))
+}
+
+/// A malformed input, never a malformed card, as Go's `CheckAs` reports it.
+fn malformed<T>(what: impl Into<String>) -> Result<T, StandardHistoryError> {
+    Err(StandardHistoryError(what.into()))
+}
+
+/// The six card properties of SH §6, in the order of [`PROPERTIES`], for `card`
+/// checked under the token `derivation`, the one the request named, as Go's
+/// `CheckAs` reports them.
+///
+/// `policy` is `{"digest", "window"}` (SH §5.1); `as_of` is `{"anchor",
+/// "anchor_time", "first_checkpoint_time"}`, and under `/3` to `/7` also
+/// `"coverage_start_time"` (SH §11.7); `deals` is every deal entry the stream
+/// holds at the anchor, passed only when the verifier has shown coverage and
+/// no payload member the mapping reads is withheld (SH §6 "Handing the
+/// material"). The counts are recomputed over the card's own window, so the
+/// policy is not needed for them. Each is optional; a property that needs a
+/// missing one is `NOT_CHECKED`.
+///
+/// An unknown token, or an input that is malformed (a window that is none, a
+/// time that is not one, a malformed deal entry), is an error, never a
+/// verdict.
+pub fn check_as(
+    derivation: &str,
+    card: &Value,
+    policy: Option<&Value>,
+    as_of: Option<&Value>,
+    deals: Option<&[Value]>,
+) -> Result<Vec<(&'static str, &'static str)>, StandardHistoryError> {
+    if !is_derivation(derivation) {
+        return malformed(format!("not a standard_history token: {derivation:?}"));
+    }
+    let p = card_properties(Some(card), derivation);
+    let denominator = p.denominator.map_or(NOT_CHECKED, status);
+    let window_from_policy = match policy {
+        None => NOT_CHECKED,
+        Some(policy) => {
+            if policy.get("window").and_then(policy_window).is_none() {
+                return malformed(format!("not a policy window: {:?}", policy.get("window")));
+            }
+            status(
+                card.get("window")
+                    .is_some_and(|w| window_form(w) && same(w, &policy["window"]))
+                    && card.get("policy") == policy.get("digest"),
+            )
+        }
+    };
+    let as_of_status = match as_of {
+        None => NOT_CHECKED,
+        Some(as_of) => {
+            let first = as_of
+                .get("first_checkpoint_time")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            time(first)?;
+            let mut ok = card.get("anchor") == as_of.get("anchor")
+                && card.get("since").and_then(Value::as_str) == Some(&first[..7]);
+            if shelf(derivation) {
+                let start = as_of
+                    .get("coverage_start_time")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let anchor_time = as_of
+                    .get("anchor_time")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                time(start)?;
+                time(anchor_time)?;
+                // SH §11.1: the anchor is at or after the coverage start.
+                ok = ok
+                    && card.get("coverage_start").and_then(Value::as_str) == Some(&start[..7])
+                    && start <= anchor_time;
+            }
+            status(ok)
+        }
+    };
+    let ready = deals.is_some()
+        && as_of.is_some()
+        && p.card_form
+        && p.counts_integral
+        && p.denominator == Some(true);
+    let counts_recompute = match (ready, as_of, deals) {
+        (true, Some(as_of), Some(deals)) => {
+            let anchor = time(
+                as_of
+                    .get("anchor_time")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default(),
+            )?;
+            let window = card
+                .get("window")
+                .and_then(policy_window)
+                .ok_or_else(|| StandardHistoryError("the card's window is not one".into()))?;
+            let mut derived = Map::new();
+            counts(deals, window, &anchor, derivation, &mut derived)?;
+            status(
+                derived
+                    .iter()
+                    .all(|(k, v)| card.get(k).is_some_and(|c| same(c, v))),
+            )
+        }
+        _ => NOT_CHECKED,
+    };
+    Ok(vec![
+        ("card_form", status(p.card_form)),
+        ("counts_integral", status(p.counts_integral)),
+        ("denominator", denominator),
+        ("window_from_policy", window_from_policy),
+        ("as_of", as_of_status),
+        ("counts_recompute", counts_recompute),
+    ])
+}
+
+/// SH §6: a standard card has no `FAIL`, and its form, counts and denominators
+/// `PASS`.
+pub fn is_standard(properties: &[(&str, &str)]) -> bool {
+    let core = ["card_form", "counts_integral", "denominator"];
+    properties.iter().all(|(_, s)| *s != FAIL)
+        && core.iter().all(|k| properties.contains(&(*k, PASS)))
 }

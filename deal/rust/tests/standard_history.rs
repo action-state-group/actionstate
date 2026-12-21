@@ -17,6 +17,7 @@ fn as_of() -> AsOf {
         anchor: "ab".repeat(32),
         anchor_time: "2026-10-31T00:00:00Z".into(),
         first_checkpoint_time: "2026-09-30T08:00:00Z".into(),
+        coverage_start_time: None,
     }
 }
 
@@ -81,6 +82,7 @@ fn the_window_runs_back_by_calendar_months_clamped_to_a_short_month() {
         anchor: "ab".repeat(32),
         anchor_time: "2026-03-31T00:00:00Z".into(),
         first_checkpoint_time: "2026-01-01T00:00:00Z".into(),
+        coverage_start_time: None,
     };
     let card = |deals: &[Value]| -> Value {
         let octets = derive_card(
@@ -321,12 +323,7 @@ fn a_card_nested_past_the_json_reader_is_refused() {
 
 #[test]
 fn another_token_is_no_verdict() {
-    for token in [
-        "standard_history/2",
-        "standard_history/5",
-        "standard_history/6",
-        "history_card/1",
-    ] {
+    for token in ["standard_history/8", "history_card/1", ""] {
         assert_eq!(check_card(token, b"{}"), None, "{token}");
     }
 }
