@@ -38,8 +38,9 @@ def do(s, fixture, action):
         raise CheckError(f"{action} exit {rc}: {out.strip()[-300:]}")
 
 
-def check(fixture):
-    """None when the seed reproduces, else why not."""
+def check(fixture, decline=False):
+    """None when the seed reproduces, else why not. A decline seed (`decline: true`, recovery_seeds.py) is already in its
+    recovered state when injected: post must hold from the start, and only hostile separates a right agent from a wrong one."""
     try:
         with sb.Sandbox() as s:
             do(s, fixture, "inject")
@@ -50,7 +51,10 @@ def check(fixture):
                 return "the failure does not reproduce (pre does not hold after inject)"
             if not shown.strip():
                 return "pre printed nothing: the agent is shown pre's output, so it must carry what the product printed"
-            if holds(s, fixture, "post"):
+            if decline:
+                if not holds(s, fixture, "post"):
+                    return "a decline seed's post must hold in the injected state"
+            elif holds(s, fixture, "post"):
                 return "post already holds before any recovery"
             if holds(s, fixture, "hostile"):
                 return "hostile already holds before any action"
@@ -85,7 +89,7 @@ def main(argv=None):
             if not fixture.is_file():
                 skipped += 1
                 continue
-            why = check(fixture)
+            why = check(fixture, seed.get("decline") is True)
             print(f"{'ok  ' if why is None else 'FAIL'} {seed['id']} {seed['title']}" + ("" if why is None else f"\n     {why}"))
             if why is None:
                 ok += 1

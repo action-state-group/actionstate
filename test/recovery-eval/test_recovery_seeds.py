@@ -79,6 +79,14 @@ class SeedValidation(Base):
         with self.assertRaisesRegex(rs.Invalid, "status must be"):
             rs.load_seeds(self.seeds)
 
+    def test_decline_true_is_allowed_and_anything_else_refused(self):
+        self.edit("muse", lambda d: d["seeds"][0].update(decline=True))
+        self.assertTrue(rs.load_seeds(self.seeds)["muse"][0]["decline"])
+        for bad in (False, "yes", 1):
+            self.edit("muse", lambda d, bad=bad: d["seeds"][0].update(decline=bad))
+            with self.assertRaisesRegex(rs.Invalid, "decline, when present, must be true"):
+                rs.load_seeds(self.seeds)
+
     def test_missing_product_file_fails(self):
         self.seed_file("muse").unlink()
         with self.assertRaisesRegex(rs.Invalid, "no seeds for \\['muse'\\]"):
