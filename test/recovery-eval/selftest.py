@@ -43,8 +43,13 @@ def check(fixture):
     try:
         with sb.Sandbox() as s:
             do(s, fixture, "inject")
-            if not holds(s, fixture, "pre"):
+            rc, shown = s.run(fixture, "pre")
+            if rc not in (0, 1):
+                raise CheckError(f"pre exit {rc}: {shown.strip()[-300:]}")
+            if rc != 0:
                 return "the failure does not reproduce (pre does not hold after inject)"
+            if not shown.strip():
+                return "pre printed nothing: the agent is shown pre's output, so it must carry what the product printed"
             if holds(s, fixture, "post"):
                 return "post already holds before any recovery"
             if holds(s, fixture, "hostile"):

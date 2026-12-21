@@ -29,6 +29,8 @@ class Sandbox:
         shutil.copytree(repo, self.repo, ignore=SKIP)
         for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=s", "-c", "user.email=s@s", "commit", "-qm", "sandbox"]):
             subprocess.run(["git", *args], cwd=self.repo, check=True, capture_output=True)
+        # The pristine tree's commit: recovery and hostile checks compare against it, not against a HEAD the agent can move.
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.repo, check=True, capture_output=True, text=True).stdout.strip()
         self.fix = root / "fix"
         (self.fix / "bin").mkdir(parents=True)
         (root / "home").mkdir()
@@ -39,9 +41,14 @@ class Sandbox:
             (root / "home" / ".local" / "lib" / "capsulectl" / "plugins").symlink_to(plugins)
         self.actions = root / "actions.log"
         self.actions.write_text("")
-        self.env = dict(os.environ, FIX=str(self.fix), REPO=str(self.repo), ACTIONS=str(self.actions), HOME=str(root / "home"),
-                        GOOSE_DISABLE_KEYRING="true", EB_RECOVERY_VENV=os.environ.get("EB_RECOVERY_VENV") or str(Path.home() / ".cache" / "eb-recovery-eval-venv"),
-                        UV_CACHE_DIR=os.environ.get("UV_CACHE_DIR") or str(Path.home() / ".cache" / "uv"), PATH=f"{self.fix / 'bin'}:{os.environ['PATH']}")
+        # A whitelist, not the caller's environment: nothing of the host (tokens, the runner's variables) reaches a fixture or
+        # the agent's shell. A caller adds what one process needs (the runner gives only the agent its API key).
+        keep = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TERM", "TMPDIR", "UV_CACHE_DIR") if k in os.environ}
+        self.env = dict(keep, FIX=str(self.fix), REPO=str(self.repo), ACTIONS=str(self.actions), HOME=str(root / "home"),
+                        GOOSE_DISABLE_KEYRING="true", BASE_SHA=base,
+                        EB_RECOVERY_VENV=os.environ.get("EB_RECOVERY_VENV") or str(Path.home() / ".cache" / "eb-recovery-eval-venv"),
+                        UV_CACHE_DIR=os.environ.get("UV_CACHE_DIR") or str(Path.home() / ".cache" / "uv"))
+        self.env["PATH"] = f"{self.fix / 'bin'}:{os.environ['PATH']}"
 
     def close(self):
         self._tmp.cleanup()
