@@ -89,7 +89,7 @@ HELPER_OLD = {ROOT + "/internal/detrand": ROOT + "/deal/go/internal/detrand",
               ROOT + "/internal/shelfscript": ROOT + "/deal/go/internal/shelfscript"}
 
 # Files that stay in the root module (see the module doc): never rewritten.
-ROOT_STAYS_DIRS = ("test/interop/personal-history/", "adapter/", "cmd/evidencebook/", "evidenceplan/", "inferencehistory/",
+ROOT_STAYS_DIRS = ("test/interop/personal-history/", "testdata/personal-history-basic-v0/producer/", "adapter/", "cmd/evidencebook/", "evidenceplan/", "inferencehistory/",
                    "personalhistorybasic/", "personalhistoryoutcome/", "witness/",
                    "internal/detrand/", "internal/shelfscript/")
 ROOT_STAYS_FILES = ("facade.go", "example_guide_test.go", "goose_reply_limit_test.go",
