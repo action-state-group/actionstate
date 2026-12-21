@@ -60,10 +60,15 @@ not by moving History to another verb.
    `agent_input` (capsule-evidence `go/store/bundle.go:38`, `book.go:845-855`): the Capsule commits
    its digest, not its text.
 7. **No witness evidence in any v1 copy** (Sherlock2, 2026-11-25, recorded at
-   `deal_v1_witnessed.go:9-12`): a stamp proof shows the holder's shelf checkpoint and log position.
+   `deal_v1_witnessed.go:18-21`): a stamp proof shows the holder's shelf checkpoint and log position.
 8. **One signer.** Every record a History carries is signed by the selection record's key
-   (`deal_verify_history.go:214-222,231-233`). v1 deal-book records are sealed with the profile's signing
-   key (`deal_v1_store.go:67`), the key `deal history` seals the selection with.
+   (`deal_verify_history.go:214-222,231-233`). The selection and the v1 deal-book records are both
+   sealed by the shelf's record identity: the profile's Ed25519 signing key, or, on a shelf with an
+   ML-DSA record identity, that key (`deal_shelf.go:89-98,118-147`). An ML-DSA History verifies only
+   with that key among the candidate keys (`--trusted-cose-key` or the profile's `trusted_cose_keys`,
+   capsule-evidence capsulectl v0.1.18 `cli/verify_bundle.go:78-81`), and its page is refused
+   (`refuseMLDSAPage`, `deal_verify_reader.go:197-222`, called at `deal_history_page.go:32`); both stay
+   as they are for v1 members.
 
 ## 3. The v1 deal copy in a History
 
@@ -75,7 +80,7 @@ not by moving History to another verb.
 | B. The audit copy | `deal report --share audit` (`PROFILE.md:714-731`): the counterparty report with no witness evidence, the agreement, the records the rows rely on, and the offer when it names no `ask`. | Discloses payloads (the agreement's rows and amounts, the offer's item and price) to anyone the History is sent to, against 3 and u874's privacy blocker (ops `neutral/inbox.md`, 2026-10-12: a History is "a file a person SENDS"). Would make a v1 History show more than a v0 one. |
 | C. A new `x-deal-v1` history block | A v1 counterpart of v0's `{"audience": "history", "deal_id"}`. | Against 4: changes what PROFILE.md lets travel to anyone, a public profile text change. |
 
-**Proposed: option A.** It discloses what a v0 History copy discloses and no more (section 3.4),
+**Proposed: option A.** It discloses the kinds of member a v0 History copy discloses (section 3.4),
 it already exists and is already checked as a reader checks it, and it needs no change to
 PROFILE.md. The deal-to-book binding moves into the selection entry (section 3.3).
 
@@ -90,6 +95,14 @@ form of the holder's deal book at the book's latest checkpoint:
 - no `disclosures`, so `PayloadDisclosed` (`deal_verify_history.go:281-290`) and the readers'
   twins stay false and unchanged;
 - extensions: `producer-key/v1` only. No `x-deal-v0`, no `x-deal-v1`, no report.
+
+**Proposed: the readers check the withheld form on read.** Today only the producer checks it
+(`withheldForm`, `deal_v1_countersign.go:109-131`: the Capsule member allowlist, the
+`model_attestation` holding only the header's digest, and `settlement` only as a payer or payee leg).
+A holder could seal a member by other means, with an `effect.status` of `confirmed` that the L0 count
+would read (`recompute.py:83-89`). Step 2 moves those checks into one function both `withheldForm`
+and `deal verify --bundle` call on a v1 member, and the twins apply the same structural checks. A v1
+member that fails them fails the History with `deal_not_withheld_form:<id>`.
 
 `steps_after_checkpoint` for a v1 entry is the number of the book's records after that checkpoint
 (the book's size minus the checkpoint's entries), as for v0 it is the steps after the checkpoint
@@ -111,26 +124,42 @@ one book under two deal ids and count it twice.
 
 A v0 entry is unchanged and has neither `profile` nor `book`. Being in the selection, the members are
 sealed by the selection record and covered by `selection_sealed` like the rest. A reader checks a v1
-entry, from the file alone:
+entry from the file:
 
-1. `book.agreement_header` is a store header (capsule-evidence `go/store/record.go:180-215`) with
+1. the member covers its book from the start: its completeness states `first_seq` 1;
+2. the seq-1 record is found by its locator, the Capsule whose `action_id` is `<book.log_id>#1`
+   (capsule-evidence `go/store/close.go:235-237`, `book.go:845`), and its membership coordinates say
+   seq 1 of `book.log_id`; never by its place in `records`, whose order the bundle verifier does not
+   bind;
+3. `book.agreement_header` is a store header (capsule-evidence `go/store/record.go:180-215`) with
    `seq` 1, `book_id` equal to `book.log_id`, and `subject_ref` equal to the entry's `deal_id`;
-2. its digest is the `agent_input_digest` of the member's first record Capsule, the record at seq 1
-   (`model_attestation.compute_attestation.agent_input_digest`, which the withheld form keeps,
-   `deal_v1_countersign.go:125-130`);
-3. the member's signed checkpoint names `book.log_id` (in place of v0's `deal/<deal id>`,
+4. the lowercase hex SHA-256 of the RFC 8785 (JCS) form of the whole header, every member it holds
+   included (`retention_state` and any optional member present), equals that Capsule's
+   `model_attestation.compute_attestation.agent_input_digest` (the store commits the header so,
+   capsule-evidence `go/store/canonical.go:19-29`, `book.go:843-855`; the withheld form keeps the
+   digest, `deal_v1_countersign.go:125-130`);
+5. the member's checkpoint names `book.log_id` (in place of v0's `deal/<deal id>`,
    `deal_verify_history.go:199-204`);
-4. no two entries name the same `book.log_id`.
+6. no two entries name the same `book.log_id`.
 
 Together these tie the member to the deal id through the holder's own signed first record, so a
-substituted or repeated book fails. What stays holder-stated is unchanged: the recipient and each
-`steps_after_checkpoint`.
+substituted, reordered or repeated book fails. What stays holder-stated is unchanged: the recipient
+and each `steps_after_checkpoint`.
+
+**The trust boundary is v0's.** `capsulectl deal verify --bundle` authenticates check 5 on the signed
+checkpoint statement, as it does for v0 today. The twins read the file alone and do not verify
+signatures, checkpoints or log membership (`recompute.py:48-55`; `history-card.md:299-306`): they
+run checks 1 to 4 and 6 structurally, compare the log id they decode from the carried checkpoint
+statement with `book.log_id` without authenticating it, and keep `member_logs` and
+`member_signatures` `NOT_CHECKED` (`recompute.py:504-516`; `history_card.js:780-791`).
 
 What the header shows beyond the member: its `committed_at` (the Capsule's `timestamp` already shows
-it), `record_type` and `epistemic_type` (constants), `links` (empty at seq 1), and
-`payload_commitments`, the SHA-256 of the agreement payload. The payload names the counterparty's key
-and the deal's nonces, so the digest gives no practical way to confirm a guessed payload.
-`counterparty_ref` and `principal_ref` are not set by an x-deal-v1 book entry (`name_rulings.go:30-31`).
+it), `record_type` and `epistemic_type` (constants), `links` (empty at seq 1), `book_id` (already in
+every Capsule's `action_id`), and `payload_commitments`, the SHA-256 of the agreement payload. That
+payload cites the holder's admission record by its digest, and the admission carries a fresh 256-bit
+nonce (x-deal-v1 `PROFILE.md:189-195,396-400`), so the digest gives no practical way to confirm a
+guessed agreement, even for a one-sided deal whose `counterparty_key` is `null`. `counterparty_ref`
+and `principal_ref` are not set by an x-deal-v1 book entry (`name_rulings.go:30-31`).
 
 Rejected: disclosing the seq-1 header inside the member (its `disclosures`). It would make every
 reader's "no disclosure" rule (`PayloadDisclosed`, `recompute.py` `payload_disclosed`, and
@@ -147,15 +176,32 @@ set at `deal.go:608-611`), and the History copy keeps Capsules whole while withh
 
 **Proposed: a v1 member discloses the same kinds of member.** Its Capsules show, per record: the
 time, the record's position (`action_id`, the record locator), the signer, the time marker, and on a
-settle record the leg the holder observed (`settlement`: amount, currency, payment reference, status,
-observed time; `deal/go/payer.go:192-207`). The offer, the agreement's rows, every statement's value
-and every name stay in the withheld payloads.
+settle record the leg the holder observed (`settlement`). A payer leg carries the amount, currency,
+payment reference, status, observed time and any routing fee (`deal/go/payer.go:192-207`); a payee
+leg the amount received and its fees (`deal/go/settle.go:597-598`). A payment reference may be a
+merchant order (`deal_v1_merchant_order.go`): its `origin`, the merchant's own domain, and its order
+number travel as sealed, and the share gate reads the origin for card data only (`:194-204`). The
+offer, the agreement's rows, every statement's value and every name stay in the withheld payloads.
+
+The file and the page differ here. The sent-History page states "no items, names, addresses or
+prices in this copy" and "Items, categories, names, addresses and prices are not in this copy"
+(`report/viewer/ts/src/wording/history-selection.en.json:20,35`), and it draws each deal's earliest
+record date and a steps-recorded mark, not the legs (`history-selection-module.ts:257-285`). A paid
+deal's file carries the amount in its settle legs, for v0 as for v1, so the page's "no prices" is not
+true of the file for a paid deal today. That is a pre-existing wording defect of the page; W1 and W4
+(section 9) ask Sherlock how the file and the page should state it, and step 2 changes the wording
+only as he answers.
 
 **Proposed: the producer runs the v1 share gate for the `audit` audience on each v1 member.** It is
 the strictest gate a v1 copy has (`v1GateScrubbed`, `deal_v1_merchant_order.go:156-180`: the generic
 gate on the copy with payment references blanked, then each reference against the deal's private
 values, then the audit short-identifier check). That mirrors v0, whose member passes the gate of both
-shared audiences (`deal_history.go:358-364`). A member the gate refuses fails the whole call, and no
+shared audiences (`deal_history.go:358-364`). The private values the gate compares come from the
+deal's whole local step list, read with `s.v1StoredEvents(ctx, dealID)` (`deal_v1_events.go:92`),
+records after the copy's checkpoint included, never from the member (which holds none) and never
+through the countersign path's `v1Events`, which can append pending journal records
+(`deal_v1_countersign.go:161-173`); an unreadable local step list fails the pick. The gate's own ids
+are `v1OwnIDs` (`deal_v1_report.go:852`). A member the gate refuses fails the whole call, and no
 file is written (the History is built at `deal_history.go:82-85`, before the first write at `:98`).
 
 ### 3.5 What a v1 member does not prove
@@ -172,9 +218,11 @@ outside this step.
 
 **Proposed.**
 
-- **Picking a v1 deal.** The known set is `deal list`'s: v0 listings plus `v1Listings`
-  (`deal_v1_list.go:58`), not only the v0 step index (`deal_history.go:140-156`, today's
-  `unknown deal`). Each pick is dispatched on `isV1Deal` (`deal_v1.go:69-86`). A History may hold v0
+- **Picking a v1 deal.** A pick is known when it is in the v0 step index (today's check,
+  `deal_history.go:140-156`, which answers `unknown deal` for a v1 deal) or `isV1Deal` names it
+  (`deal_v1.go:69-86`, a read of the local version table). Only the picked v1 deals are loaded: not
+  `v1Listings` (`deal_v1_list.go:58-80`), which opens every book and computes every report, so an
+  unpicked v1 deal whose report cannot be computed would fail a History that does not hold it. A History may hold v0
   and v1 deals together. Its selection stays in deal id order (`deal_history.go:148-149`).
 - **A v1 pick is refused**, naming the deal and writing nothing, when:
   - the profile's store is in the old layout (`errNotMigrated`, `deal_v1.go:103-106`);
@@ -198,7 +246,7 @@ outside this step.
   its audience from the v1 report, and nothing asks for it: Muse writes only `history` Histories
   (`history.go:51,382`).
 - **`--html`** draws the same page from the same file (`deal_history_page.go:39`), so it follows the
-  page reader (section 6).
+  page reader (section 7).
 
 ## 5. `deal checkpoint status --deal` on a v1 deal
 
@@ -206,9 +254,14 @@ Today it refuses (`deal_checkpoint_status.go:81`). Muse reads the result by name
 `capsule-cli-result/v1`, `deal_id`, `log_entries`, `checkpoint.{id, at, entries}` and
 `witness.{state, extent, witnessed_mmr_size}` (actionstate-muse `receipt.go:96-120`).
 
-**Proposed.** For a v1 deal the command reads the holder's deal book (`d.OwnLogID`) in the same
-read-only session (`openDealSessionRead`, `deal_checkpoint_status.go:55-84`; the `runDealRead`
-refusal at `:128` is another verb's path) and prints the same shape as v0's
+**Proposed.** The command tells a v1 deal apart before it opens a deal log: it opens the store with
+`openDealStoreRead` (`deal_checkpoint_status.go:151-216`, which provisions nothing and never
+migrates), asks `isV1Deal`, and for a v1 deal reads the deal's own log id from its `deal_versions` row
+with a plain read (`deal/go/store.go:424`). It does not call `v1DealOf`, whose `dealapi.Open` creates
+tables and adds missing columns (`deal_v1_store.go:44-76`; `deal/go/store.go:146-182`). A v0 deal
+goes on to `openDealSessionRead` as today. `openDealSessionRead` and `runDealRead` keep their v1
+refusals (`:81`, `:128`), since `deal disclosures` and the other read verbs share them
+(`deal_disclosures.go:34`). The v1 path prints the same shape as v0's
 (`deal_checkpoint_status.go:221-249`):
 
 | Case | `log_id` | `log_entries` | `checkpoint` | `witness` |
@@ -217,17 +270,28 @@ refusal at `:128` is another verb's path) and prints the same shape as v0's
 | book, no checkpoint | the book's | its size | `null` | `null` |
 | book with a checkpoint | the book's | its size | the latest: `id` (SHA-256 of the statement), `at`, `mmr_size`, `entries`, `root` | as below |
 
-The witness state is the cadence's chain for that checkpoint, read as v0 reads it
-(`dealWitnessState`, `deal_cadence.go:415-465`, then `witnessStatus`, `deal_checkpoint_status.go:255-274`):
-`witnessed` with `extent` `all` or `part` and `witnessed_mmr_size`, `unverified`, `pending`,
-`scheduled` or `not_configured`. `Cadence.Chain` takes any log's checkpoint statement
-(capsule-evidence `go/store/cadence_chain.go:20-35`). Step 2 checks first that the cadence's ticks
-carry a v1 book's checkpoints as leaves, so `Chain` finds them. If they carry the book only through
-its shelf facts, which the stamp proof binds (`bestStampProof`, `deal_v1_proof.go:243-300`), the state
-is read from the newest finished stamp that covers the checkpoint and its receipts, verified under the
-profile's pinned witness. That path also reads only the local store. Either way the command seals
-nothing, cuts no checkpoint and contacts no witness, as its help says (`deal_checkpoint_status.go:29`).
-`steps_witnessed` and `steps` count the book's records.
+**The witness state comes from the cadence's stamps.** A v1 deal needs a migrated store, and on a
+migrated store every tick is a stamp (capsule-evidence `go/store/cadence.go:614-623`). A stamp's
+receipt is kept on its own tick and bypasses the index `Cadence.Chain` reads (`cadence.go:861-870`),
+so v0's path (`dealWitnessState`, `deal_cadence.go:415`) does not see it. A stamp records each book it
+covers as a leaf with the book's checkpoint digest and size (`Leaves.Deals`,
+`go/store/shelf_stamp.go:613-620`; `TickLeaf`, `go/store/cadence_tree.go:114-122`). The v1 path walks
+the finished stamps from the newest:
+
+| What the stamps hold for the book | `witness` |
+|---|---|
+| a stamp whose leaf names the latest checkpoint, with a receipt that verifies under the profile's pinned witness | `witnessed`, `extent` `all`, `witnessed_mmr_size` that checkpoint's, `tick` and `tick_at` that stamp's |
+| no such stamp, but one whose leaf names an earlier checkpoint of the book, with a receipt that verifies | `witnessed`, `extent` `part`, `witnessed_mmr_size` that leaf's, and `current` the state of the latest checkpoint by the rows below |
+| a stamp names the latest checkpoint, no receipt held yet | `pending`, with its `tick` |
+| no stamp names it yet | `scheduled` |
+| a receipt held for the stamp that names it, none verifying under the pinned witness (a changed pin, a tampered receipt) | `unverified` |
+| no witness configured | `not_configured` |
+
+This is the stamp walk `bestStampProof` does for `deal checkpoint proof` (`deal_v1_proof.go:243-289`),
+except that it does not stop at an older checkpoint, so `part` is found. The words are v0's
+(`witnessStatus`, `deal_checkpoint_status.go:255-273`), which carries no step counts. The path reads
+only the local store: it seals nothing, cuts no checkpoint and contacts no witness, as the command's
+help says (`deal_checkpoint_status.go:29`).
 
 ## 6. `deal standard-history staple`
 
@@ -251,44 +315,74 @@ Four readers check a History. Each reads a v1 member the same way and leaves v0 
 
 | Reader | Where | v0 member today | v1 member (proposed) |
 |---|---|---|---|
-| `capsulectl deal verify --bundle` (also behind `presentation build`'s verdict) | `deal_verify_history.go:85-250`, registered at `deal_verify_reader.go:151-152,237-244` | log `deal/<deal id>` (`:199-204`); audience from `x-deal-v0` (`:205-209`) | the entry's `profile` is `x-deal-v1`: checks 1 to 4 of section 3.3 in place of the log check, and the member's audience is the selection's (`history`) when it carries no extension but `producer-key/v1` and no disclosure; a v1 entry in a `keep` History fails `deal_audience_not_selected` |
-| The History check, Python | `report/viewer/src/capsule_viewer/history/recompute.py:156-165,486-495` | `sealed_or_inline_report` reads `x-deal-v0` | the same rule as verify, from the file alone; never reads `x-deal-v0` for a v1 member (#2256) |
+| `capsulectl deal verify --bundle`, the plugin's reader verb | `deal_verify_history.go:85-250`, registered at `deal_verify_reader.go:151-152,237-244` | log `deal/<deal id>` (`:199-204`); audience from `x-deal-v0` (`:205-209`) | the entry's `profile` is `x-deal-v1`: the withheld-form check (section 3.2) and checks 1 to 6 of section 3.3 in place of the log check; the member's audience is the selection's (`history`) when it passes them; a v1 entry in a `keep` History fails `deal_audience_not_selected` |
+| The History check, Python | `report/viewer/src/capsule_viewer/history/recompute.py:156-165,486-495` | `sealed_or_inline_report` reads `x-deal-v0` | the same rules, structurally and from the file alone (section 3.3, the trust boundary); never reads `x-deal-v0` for a v1 member (#2256) |
 | The History check, JS | `report/viewer/src/capsule_viewer/static/history_card.js` (`check`) | the twin of the Python | the twin of the Python, kept equal |
 | The sent-History page | `deal_history_page.go:39` loading `report/viewer/ts/src/history-selection-module.ts:228-268`, the viewer pinned at `deal/go/go.mod:10` | refuses a member with any disclosure; reads record times | passes a v1 member unchanged (no disclosure, Capsule times). Step 2 renders a v1 and a mixed History and changes the module only if that shows a gap |
 
-Every finding a reader adds names the deal, as today's do: `deal_book_header_mismatch:<id>` (check 1
-or 2), `deal_not_of_its_log:<id>` (check 3) and `deal_book_repeated:<id>` (check 4).
+Every finding a reader adds names the deal, as today's do: `deal_not_withheld_form:<id>`
+(section 3.2), `deal_book_not_from_start:<id>` (check 1), `deal_book_header_mismatch:<id>` (checks 2
+to 4), `deal_not_of_its_log:<id>` (check 5) and `deal_book_repeated:<id>` (check 6).
+
+**Muse does not reach these readers today.** Muse checks a History with the core's
+`capsulectl verify --bundle` and requires it to read the History extension
+(actionstate-muse `history.go:581-629`). The core's verb passes no extension reader
+(capsule-evidence capsulectl v0.1.18 `cli/verify_bundle.go:72-74`), so on capsulectl v0.1.18 Muse
+refuses every History, v0 or v1, as "this capsulectl has no History check". The History check is the
+plugin's `capsulectl deal verify --bundle` (`deal_verify_reader.go:237-244`). Muse's change under
+actionstate-muse#423 is to call that verb; it is outside this repository and is handed to Muse's lane
+with this note.
 
 ## 8. Step 2: files and tests
 
 **Files** (evidencebook, one PR, or one per reader if review asks):
 
-- `deal/go/internal/deal/deal_history.go`: v1 picks (section 4), the v1 member and entry (section 3).
-- `deal/go/internal/deal/deal_verify_history.go`: the v1 entry checks (section 3.3, section 7).
-- `deal/go/internal/deal/deal_checkpoint_status.go`: the v1 path (section 5), and
-  `deal_cadence.go` if the stamp path is needed.
+- `deal/go/internal/deal/deal_history.go` and `deal_history_test.go`: v1 picks (section 4), the v1
+  member and entry (section 3), the gate (section 3.4).
+- `deal/go/internal/deal/deal_v1_countersign.go`: the withheld-form check as one function the producer
+  and the reader call (section 3.2).
+- `deal/go/internal/deal/deal_verify_history.go` and its tests: the v1 entry checks (sections 3.2, 3.3, 7).
+- `deal/go/internal/deal/deal_checkpoint_status.go` and `deal_checkpoint_status_test.go`: the v1
+  dispatch and the stamp walk (section 5).
 - `deal/go/internal/deal/deal_standard_history_staple_test.go`: the v1 regression test.
+- `deal/go/internal/deal/deal_history_page_test.go`: the page over a v1 and a mixed History.
 - `report/viewer/src/capsule_viewer/history/recompute.py`, `report/viewer/src/capsule_viewer/static/history_card.js`
   and their tests (`report/viewer/tests/test_history_card_design.py`, `report/viewer/js-tests/history_card.test.js`,
-  `report/viewer/tests/testdata/history/`); `report/viewer/ts/src/history-selection-module.ts` only if
-  section 7's render shows a gap, then the viewer release the `go.mod` pin follows.
-- `capsulectl/skills/deal` references and `deal history --help` text for v1 picks; a `changelog.d/` fragment.
+  `report/viewer/tests/testdata/history/`).
+- `report/viewer/ts/src/history-selection-module.ts`, `report/viewer/ts/src/wording/history-selection.en.json`
+  and `report/viewer/ts/test/history-selection-module.test.ts`, as Sherlock answers W4 and where the
+  render shows a gap; the `go.mod` pin of the viewer follows its release.
+- `skills/deal/README.md:121` (the `deal history` row) and `deal history --help` for v1 picks; a
+  `changelog.d/` fragment.
 
 **Tests**, in four groups:
 
-1. **Produced output.** A v1-only and a mixed v0/v1 History, each `capsulectl deal verify --bundle`
-   VALID with the History claim passing and each nested verdict VALID, accepted by both twins and
-   rendered by the page. A v0-only History byte-identical to one written before the change.
-2. **Malformed files given to verify and the twins.** A v1 entry whose header has another `subject_ref`,
-   another `book_id` or another digest; two entries with one `book.log_id`; two books of one holder
-   swapped between entries; a v1 member with a disclosure; a v1 entry in a `keep` History; a tampered
-   member. Each fails with its named finding in verify and both twins.
-3. **Producer refusals, which write no file.** No agreement yet; no checkpoint; an old-layout store;
-   a member the share gate refuses (a private value typed as a payment reference); a mixed selection
-   with one refused v1 member; `--audience keep` with a v1 pick.
-4. **Standalone verbs.** `deal checkpoint status` on a v1 deal in each row of section 5's table,
-   asserting the store and the book's checkpoints are unchanged and no witness is called (the
-   witness client stubbed to fail); the staple on a v1 profile.
+1. **Produced output.** A v1-only History and a mixed v0/v1 one whose v1 book has records after its
+   checkpoint, each `capsulectl deal verify --bundle` VALID with the History claim passing and each
+   nested verdict VALID, both counts in the summary and the later records absent from the member;
+   accepted by both twins and rendered by the page. A paid v1 deal with a payer leg, a payee leg with
+   fees, and a merchant-order reference. A History written before the change, kept as a fixture,
+   verifying the same in every reader; v0 members built under a fixed clock and keys equal before and
+   after (a History file is never byte-equal across runs: its nonce, log, times and signature differ,
+   `deal_history.go:192-245`). An ML-DSA History verifying with its key among the candidates and
+   failing without it, and its page refused as today.
+2. **Malformed files given to verify and the twins.** A v1 entry whose header has another
+   `subject_ref`, another `book_id` or another digest; a member whose records are reordered; a member
+   that starts after seq 1; two entries with one `book.log_id`; two books of one holder swapped
+   between entries; a member re-sealed with an `effect`, an unlisted Capsule member, a settlement that
+   is not a payer or payee leg, or witness material; a v1 member with a disclosure; a member whose
+   shown log id disagrees with its signed checkpoint; a v1 entry in a `keep` History; a tampered
+   member. Each fails with its named finding in verify, and in both twins where section 3.3 says they
+   check it.
+3. **Producer refusals, which write no file.** No agreement yet; no checkpoint; an old-layout store; a
+   payment reference holding a private value recorded after the checkpoint; a mixed selection with one
+   refused v1 member; `--audience keep` with a v1 pick; and a pending journal record that stays pending
+   after the call. A v0-only pick beside an unpicked v1 deal whose report cannot be computed is not
+   refused.
+4. **Standalone verbs.** `deal checkpoint status` on a v1 deal in each row of section 5's two tables,
+   a changed witness pin among them, on an earlier store schema and on a read-only profile, asserting
+   the store and the book's checkpoints are unchanged and no witness is called; `deal disclosures` and
+   the other `openDealSessionRead` verbs still refusing a v1 deal; the staple on a v1 profile.
 
 ## 9. Questions for Sherlock
 
@@ -300,13 +394,20 @@ agrees:
 
 What confirmation on user-visible behavior:
 
-- **W1.** A History over v1 deals shows what one over v0 deals shows: each deal's record times and how
-  many records it holds, and on a settle record the leg the holder observed (section 3.4). It does not
-  show a v1 deal's rows, start or settlement, so the History card says nothing about whether a v1 deal
-  went as agreed (section 3.5).
+- **W1.** The file: a History over v1 deals carries what one over v0 deals carries. For each deal:
+  its record times and how many records it holds, and on a settle record the leg the holder observed,
+  with its amount, any fee, and its payment reference (a merchant order's domain and order number
+  included) (section 3.4). It does not carry a v1 deal's rows, start or settlement, so the History
+  card says nothing about whether a v1 deal went as agreed (section 3.5).
 - **W2.** The refusals of section 4, including `--audience keep` for v1 picks, and their words.
-- **W3.** `deal checkpoint status` on a v1 deal reads the deal book (section 5), and refuses before
-  the holder's agreement.
+- **W3.** `deal checkpoint status` on a v1 deal reads the deal book and its stamps (section 5), and
+  refuses before the holder's agreement.
+- **W4.** The page: it says "no items, names, addresses or prices in this copy" and "Items,
+  categories, names, addresses and prices are not in this copy" (`history-selection.en.json:20,35`),
+  but a paid deal's file, v0 or v1, carries the amount in its settle legs. Either the page's words
+  change, saying what the file carries, or a paid deal's legs must not travel in a History (which
+  would refuse every paid deal, since a Capsule cannot drop its signed `settlement`). This note
+  proposes changing the words.
 
 For Steven, through Sherlock only if Sherlock routes it: whether a History should ever show a v1
 deal's report (option B or C of section 3.1). This note does not propose it.
