@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/action-state-group/evidencebook/internal/plugin/standardhistoryhost"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,16 +22,16 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/standardhistory"
+	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 	"github.com/spf13/cobra"
 )
 
 // The History card (standard_history/1, agent-action-capsule's
 // spec/standard-history-v0.md, cited as SH) over this profile's shelf
 // (evidencebook-deal#85). The library derives the card and maps a deal's sealed
-// records to an SH §5.2 entry (evidencebook.DeriveStandardHistory,
+// records to an SH §5.2 entry (standardhistoryhost.DeriveStandardHistory,
 // dealprofile.StandardHistoryDeal, x-deal-v0 PROFILE.md §11); this file reads
 // the shelf under a cadence tick, keeps the holder's declaration and policy,
 // and writes the card's bundle.
@@ -596,7 +597,7 @@ func (s *dealSession) standardHistory(ctx context.Context, tick uint64) (standar
 	// is the same bytes whenever it is made.
 	slices.SortFunc(deals, func(a, b standardhistory.Deal) int { return strings.Compare(a.Deal, b.Deal) })
 	asOf := standardhistory.AsOf{Anchor: anchor.Anchor, AnchorTime: anchor.AnchorTime, FirstCheckpointTime: anchor.FirstCheckpointTime}
-	card, err := evidencebook.DeriveStandardHistory(settings.HolderKind, asOf, policy, deals)
+	card, err := standardhistoryhost.DeriveStandardHistory(settings.HolderKind, asOf, policy, deals)
 	if err != nil {
 		return standardHistoryCard{}, err
 	}

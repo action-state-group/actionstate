@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/rowstatus"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

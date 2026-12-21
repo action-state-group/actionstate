@@ -6,7 +6,7 @@ import (
 	"os"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	dealapi "github.com/action-state-group/evidencebook/deal/go"
 	"github.com/spf13/cobra"
 )

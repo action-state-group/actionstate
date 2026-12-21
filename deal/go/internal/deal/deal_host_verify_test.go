@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/witness"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
-	"github.com/action-state-group/evidencebook"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

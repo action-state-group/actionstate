@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
-	"github.com/action-state-group/evidencebook/rowstatus"
-	"github.com/action-state-group/evidencebook/standardhistory"
+	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
+	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

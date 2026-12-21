@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
-	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/standardhistory"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

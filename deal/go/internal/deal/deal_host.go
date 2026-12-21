@@ -14,9 +14,9 @@ import (
 
 	aacwitness "github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/checkpointed-local-log/go/witness"
-	"github.com/action-state-group/evidencebook"
 	"github.com/spf13/cobra"
 )
 

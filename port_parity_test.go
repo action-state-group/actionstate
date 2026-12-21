@@ -27,7 +27,9 @@ import (
 var portParityPackages = []string{".", "agentact", "dealprofile", "dealprofile/xdealv1", "rowstatus"}
 
 var portParitySources = map[string]string{
+	"agentact":            "deal/go/agentact",
 	"dealprofile":         "deal/go/dealprofile",
+	"rowstatus":           "deal/go/rowstatus",
 	"dealprofile/xdealv1": "deal/go/dealprofile/xdealv1",
 }
 

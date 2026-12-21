@@ -1,0 +1,1 @@
+`deal/go` no longer imports the root package for `agentact`, `rowstatus`, `standardhistory`, `detrand` and `shelfscript`: the first three have a copy under `deal/go` (the public `deal/go/standardhistory` re-exports the implementation in `internal/plugin`), and the helpers live in `deal/go/internal`. Root removal stage b of evidencebook#1294.

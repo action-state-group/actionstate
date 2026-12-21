@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/evidencebook/standardhistory"
+	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 )
 
 // The standard_history/1 deal entry (agent-action-capsule

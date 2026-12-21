@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 // StatusProvider gives a v1 deal book's profile, link value and status value

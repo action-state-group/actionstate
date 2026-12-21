@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/action-state-group/evidencebook/rowstatus"
+	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

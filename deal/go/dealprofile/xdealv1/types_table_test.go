@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/evidencebook"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/require"
 )
 
