@@ -68,6 +68,7 @@ import limits  # noqa: E402
 import pack as packs  # noqa: E402
 import party as pt  # noqa: E402
 import pay  # noqa: E402
+import r1  # noqa: E402
 import reset  # noqa: E402
 import screens  # noqa: E402
 import authorize as az  # noqa: E402
@@ -815,6 +816,7 @@ class _Job:
         self.reply = None  # the form round's answer, from the client's retry of the call
         self.unanswered: tuple | None = None  # a typed question whose time ran out (answered_late)
         self.late: tuple[str, str] | None = None  # the output before the outcome, and the outcome if answered late
+        self.failure: dict | None = None  # the R1 object of the refusal this step printed (evidencebook#2469)
 
     def _published(self) -> None:  # the caller holds the lock
         self.pub += 1
@@ -932,7 +934,10 @@ def _run_job(job: _Job, fn, args, kwargs, ctx, token) -> None:
     except (SystemExit, Exception) as exc:
         # a held order the person declined or let time out is her own answer, not a refusal: no status word first (#932);
         # nor is an offer no agreement came back for: the seller may not have refused it (#1064)
-        print(f"\n{'' if isinstance(exc, (Declined, buyer.NoAgreement)) else 'REFUSED: '}{_refusal(exc)}")
+        plain_answer = isinstance(exc, (Declined, buyer.NoAgreement))
+        if not plain_answer:
+            job.failure = r1.of(exc)
+        print(f"\n{'' if plain_answer else 'REFUSED: '}{_refusal(exc)}")
     finally:
         _call.ctx = _call.job = _call.out = _call.loop = None
         _rounds.pop(job.id, None)  # a form round the client never retried
@@ -977,6 +982,17 @@ _B_BUYER = (BUYER,) if SCENARIO == "b" else ()
 _B_SELLERS = tuple(SELLERS) if SCENARIO == "b" else ()
 
 
+def _answer(job: _Job, out, request: "Context | None", plain: bool):
+    """A tool call's result: the text as ever, and, when the step was refused, the R1 object as a second block for the
+    assistant (evidencebook#2469). A direct call (no MCP request) reads the text alone."""
+    if request is None or not job.done.is_set() or job.failure is None or not isinstance(out, str):
+        return out
+    from mcp.types import CallToolResult, TextContent
+
+    return CallToolResult(content=[TextContent(type="text", text=out), r1.block(job.failure)],
+                          structured_content=None if plain else {"result": out})
+
+
 def _tool(*roles: str, description: str | None = None, plain: bool = False):
     """Register a tool for these roles. A tool returns the text it printed; a refusal is a line starting
     ``REFUSED:`` and changes nothing. ``plain``: the result is the printed text alone, with no structured copy
@@ -992,7 +1008,7 @@ def _tool(*roles: str, description: str | None = None, plain: bool = False):
                 responses = ard_request.input_responses or {}
                 job.reply = responses.get(ROUND_KEY)
                 job.replied.set()
-                return _until_paused_or_done(job)
+                return _answer(job, _until_paused_or_done(job), ard_request, plain)
             if state is not None:  # a retry of a form round that is over (the wait ended): never run the step again
                 return f"{STALE_ROUND} Nothing was done and nothing was paid."
             job = _Job()
@@ -1002,7 +1018,7 @@ def _tool(*roles: str, description: str | None = None, plain: bool = False):
                 import anyio.lowlevel
                 token = anyio.from_thread.run_sync(anyio.lowlevel.current_token)
             threading.Thread(target=_run_job, args=(job, fn, args, kwargs, ard_request, token), daemon=True).start()
-            return _until_paused_or_done(job)
+            return _answer(job, _until_paused_or_done(job), ard_request, plain)
         sig = inspect.signature(fn)
         # mcp passes the request's Context to the parameter annotated with it and leaves it out of the tool's inputs
         request = inspect.Parameter("ard_request", inspect.Parameter.KEYWORD_ONLY, default=None, annotation=Context)
@@ -1977,6 +1993,8 @@ def ard_confirm() -> None:
                   "turn.")
             return
         out = _until_paused_or_done(job)
+        if job.done.is_set() and job.failure is not None:  # the collected step was refused: this call answers with its object
+            _call.job.failure = job.failure
         if job.done.is_set() and job.late and answered_late(job.unanswered):
             before, outcome = job.late
             out = f"{before[shown:]}\n{outcome}".strip()

@@ -13,6 +13,8 @@ import time
 from collections import OrderedDict, deque
 from typing import Callable
 
+import r1
+
 #: DESIGN.md 3, Limits table.
 IP_PER_MIN, KEY_PER_MIN = 600, 300
 NEW_BOOKS_PER_IP_DAY, NEW_BOOKS_PER_SELLER_DAY = 10, 300
@@ -139,10 +141,11 @@ class IpLimits:
         headers = {k.decode().lower(): v.decode() for k, v in scope["headers"]}
         peer = (scope.get("client") or ("",))[0]
         if not headers.get("content-length", "0").isdigit() or int(headers.get("content-length", "0")) > MAX_BODY:
-            return await _plain(send, 413, b"the request is too large")
+            return await _failed(send, 413, r1.failure("input", error="the request is too large"))
         address = client_address(headers, peer)
         if not self.limiter.allow(address):
-            return await _plain(send, 429, b"too many requests; retry later", [(b"retry-after", b"30")])
+            return await _failed(send, 429, r1.failure("refused", retryable=True, retry_after="30s", error="too many requests; retry later"),
+                                 [(b"retry-after", b"30")])
         token = ADDRESS.set(address)
         started, total, complete = time.monotonic(), 0, False
 
@@ -166,13 +169,18 @@ class IpLimits:
         try:
             await self.app(scope, bounded_receive, send)
         except BodyRefused:
-            await _plain(send, 413, b"the request body is too large or too slow")
+            await _failed(send, 413, r1.failure("input", error="the request body is too large or too slow"))
         finally:
             ADDRESS.reset(token)
 
 
-async def _plain(send, status: int, body: bytes, extra=()):
+async def _failed(send, status: int, obj: dict, extra=()):
+    """A refusal as the R1 object (evidencebook#2469)."""
+    await _plain(send, status, r1.text(obj).encode(), extra, kind=b"application/json")
+
+
+async def _plain(send, status: int, body: bytes, extra=(), kind: bytes = b"text/plain"):
     await send({"type": "http.response.start", "status": status,
-                "headers": [(b"content-type", b"text/plain"), (b"content-length", str(len(body)).encode()),
+                "headers": [(b"content-type", kind), (b"content-length", str(len(body)).encode()),
                             (b"cache-control", b"no-store"), *extra]})  # a refusal is never cached (the evidence API's too)
     await send({"type": "http.response.body", "body": body})
