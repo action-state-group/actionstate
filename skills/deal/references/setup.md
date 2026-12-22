@@ -62,8 +62,9 @@ their own machine, never yours:
    already has one, don't run them: they would replace it. Add the person's
    key to that pin's `approver_keys` and keep the rest as it is. An older pin,
    one with no `protocol`, can't hold an approver key. To keep its check, save
-   that pin as `rules-check.json` in the deal folder, with the `sha256` the
-   profile holds for it, and run only the second and third commands.
+   that pin as `rules-check.json` in the deal folder and run only the second
+   and third commands. Give it the `sha256` the profile holds, unless you
+   upgraded the program it runs: then use the new file's hash.
 
    ```sh
    P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"command":["%s/capsulectl-actionstate","check","--emit","external-check-result/v0","--pack","asg/everyday/0.3.8","--unchecked-caps","per_action,window"],"sha256":"%s"}\n' "$P" "$(shasum -a 256 "$P/capsulectl-actionstate" | cut -c1-64)" > "$D/rules-check.json"
