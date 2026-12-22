@@ -916,6 +916,43 @@ def write_outputs(values: dict[str, str]) -> None:
             out.write(lines)
 
 
+# ---------------------------------------------------------------- what release.yml's phases read
+
+def go_module(repo: Path, entry: dict) -> str:
+    for line in (entry_dir(repo, entry) / "go.mod").read_text().splitlines():
+        if line.startswith("module "):
+            return line.split()[1]
+    raise PlanError(f"no module line in the go.mod of {entry.get('path') or entry.get('was')}")
+
+
+def tag_rows(repo: Path, packages: dict, version: str, rc: int | None = None) -> list[dict]:
+    """Every company package's tag at V, in the order of company-packages.json (a crate that another one
+    depends on is listed first, a Go module last in the tree's own order): what phases 3 and 5 push and dispatch.
+    The launchers' own tag is the company tag, which the run already holds, so they are not listed."""
+    rows = []
+    for key, entry in company(packages).items():
+        if entry["kind"] == "release":
+            continue
+        row = {"key": key, "kind": entry["kind"], "tag": entry["tag_prefix"] + expected_version(entry["kind"], version, rc),
+               "workflow": entry.get("workflow", "")}
+        if entry["kind"] == "go":
+            row["module"] = go_module(repo, entry)
+        rows.append(row)
+    return rows
+
+
+def bootstrap_problems(packages: dict, regs: Registries) -> list[str]:
+    """Phase 2 (2.5): a crate that is not on crates.io at all has no trusted publisher to publish it, so its
+    owner publishes the first version by hand. One already there (any version) publishes in phase 3."""
+    problems = []
+    for key, entry in company(packages).items():
+        if entry["kind"] == "cargo" and entry.get("first_publish_by_owner") and \
+                fetch_json(f"{regs.crates}/api/v1/crates/{entry['name']}") is None:
+            problems.append(f"{key}: crate {entry['name']} is not on crates.io: its owner publishes the first version "
+                            f"from this commit (RELEASING.md, First publish), then re-run this workflow")
+    return problems
+
+
 # ---------------------------------------------------------------- command
 
 def format_states(states: list[State]) -> str:
@@ -1037,6 +1074,11 @@ def main(argv: list[str] | None = None) -> int:
     entry_cmd.add_argument("tag")
     entry_cmd.add_argument("--commit", default="HEAD")
     entry_cmd.add_argument("--main", default="origin/main")
+    tags_cmd = sub.add_parser("tags", help="print every company package's tag at V as JSON lines, for phases 3 and 5")
+    tags_cmd.add_argument("--version", required=True)
+    tags_cmd.add_argument("--rc", type=int)
+    bootstrap_cmd = sub.add_parser("bootstrap", help="phase 2: refuse while a crate awaits its owner's first publish")
+    bootstrap_cmd.add_argument("--crates-url", default=Registries.crates)
     plan = sub.add_parser("plan")
     plan.add_argument("--version")
     plan.add_argument("--package", help="one company package's state and action, for its publisher job (needs --artifacts)")
@@ -1060,6 +1102,15 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "prepare":
             print("\n".join(prepare(args.repo, load_packages(args.repo), args.version)))
             return 0
+        if args.command == "tags":
+            for row in tag_rows(args.repo, load_packages(args.repo), args.version, args.rc):
+                print(json.dumps(row))
+            return 0
+        if args.command == "bootstrap":
+            found = bootstrap_problems(load_packages(args.repo), Registries(crates=args.crates_url))
+            for problem in found:
+                print(f"refused: {problem}", file=sys.stderr)
+            return 1 if found else 0
         regs = Registries(args.crates_url, args.pypi_url, args.npm_url, args.github_url)
         return run_plan(args, regs)
     except (PlanError, ValueError, KeyError, OSError) as exc:

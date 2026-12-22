@@ -994,6 +994,34 @@ def test_the_real_tree_sibling_pins_pass(monkeypatch):
     assert rp.check_go(REPO_ROOT, rp.load_packages(REPO_ROOT), lambda t: True) == []
 
 
+def test_tags_lists_every_company_package_but_the_launchers_at_v_in_file_order(mini, capsys):
+    (mini / "go").mkdir()
+    (mini / "go/go.mod").write_text("module example.test/go\n\ngo 1.24\n")
+    path = mini / ".github/company-packages.json"
+    packages = json.loads(path.read_text())
+    packages["go"] = {"kind": "go", "path": "go", "tag_prefix": "go/v", "company": True}
+    packages["launchers"] = {"kind": "release", "tag_prefix": "actionstate/v", "workflow": "release.yml", "company": True}
+    path.write_text(json.dumps(packages))
+    assert rp.main(["--repo", str(mini), "tags", "--version", "1.2.3"]) == 0
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [(r["key"], r["tag"]) for r in rows] == [("crates/a", "crates/a-v1.2.3"), ("py", "py/v1.2.3"), ("go", "go/v1.2.3")]
+    assert rows[1]["workflow"] == "publish-python.yml" and rows[2]["module"] == "example.test/go"
+    assert rp.main(["--repo", str(mini), "tags", "--version", "1.2.3", "--rc", "2"]) == 0
+    rc = {r["key"]: r["tag"] for r in map(json.loads, capsys.readouterr().out.splitlines())}
+    assert rc["py"] == "py/v1.2.3rc2" and rc["crates/a"] == "crates/a-v1.2.3-rc.2"
+
+
+def test_bootstrap_stops_for_a_crate_not_on_crates_io_and_passes_once_it_is(mini, fake, capsys):
+    path = mini / ".github/company-packages.json"
+    packages = json.loads(path.read_text())
+    packages["crates/a"]["first_publish_by_owner"] = True
+    path.write_text(json.dumps(packages))
+    assert rp.main(["--repo", str(mini), "bootstrap", f"--crates-url={fake.url}"]) == 1
+    assert "crate a is not on crates.io" in capsys.readouterr().err
+    fake.put("/api/v1/crates/a", {"crate": {"name": "a"}})  # any version: trusted publishing takes it from here
+    assert rp.main(["--repo", str(mini), "bootstrap", f"--crates-url={fake.url}"]) == 0
+
+
 # ---------------------------------------------------------------- release_pairing.py: pairing.json (design 2.6)
 # These sit here until ci.yml's and scripts/pre-push.sh's explicit test lists can name a separate file.
 
