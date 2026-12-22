@@ -177,6 +177,7 @@ func assertRetailCard(t *testing.T, out string) {
 		"You have no deal with the shop where your records and the shop's disagree.",
 		"The order is within the limit you stated for it, in the same currency.",
 		"A shop that shows no History card can still be admitted. Its record is then not checked.",
+		"An order priced in BTC is admitted only under 10,000 sat, however it is paid.",
 	} {
 		assert.Contains(t, shown.Card, want)
 	}
@@ -201,4 +202,25 @@ func TestDealAdmitHelpNamesTheFlagValues(t *testing.T) {
 	assert.Contains(t, out, "--pack PACK")
 	assert.Contains(t, out, "--input FILE")
 	assert.NotContains(t, out, "--pack deal")
+	for _, sub := range []string{"approve", "withdraw"} {
+		out, err := invoke(t, "", "--profile", "deal", "deal", "pack", sub, "--help")
+		require.NoError(t, err)
+		assert.Contains(t, out, "--pack PACK", sub)
+	}
+}
+
+// Denying a listed shop again with a new identity seals that identity, so
+// an opening that names it alone is still denied (Codex on PR 2606).
+func TestADenyWithANewIdentityIsSealed(t *testing.T) {
+	approvedRetail(t)
+	first := dealRun(t, "pack", "deny", "--domain", "kettle.example")
+	again := dealRun(t, "pack", "deny", "--domain", "kettle.example")
+	assert.Equal(t, first["denied"], again["denied"], "nothing new: nothing sealed")
+	more := dealRun(t, "pack", "deny", "--domain", "kettle.example", "--email", "orders@kettle.example")
+	assert.NotEqual(t, first["denied"], more["denied"], "the email is new: sealed")
+	assert.NotContains(t, more, "note")
+	byEmail := packDeal(t, 4000, 5000, strings.Replace(v1Opening, `"domain": "kettle.example"`, `"domain": "kettle-outlet.example", "email": "orders@kettle.example"`, 1))
+	out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", byEmail, "--pack", retailPackPath(t))
+	require.ErrorIs(t, err, cli.ErrRefused, out)
+	assert.Contains(t, out, `"verdict":"NO"`)
 }

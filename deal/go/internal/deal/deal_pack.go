@@ -122,7 +122,7 @@ func retailPackCard(p *admission.Pack) string {
 		fmt.Fprintf(&b, "- %s\n", retailCardRows[r.ID])
 	}
 	b.WriteString("A shop that shows no History card can still be admitted. Its record is then not checked.\n")
-	b.WriteString("A refundable card payment is admitted up to the limit you stated for the purchase; a payment that cannot be reversed, or whose type is not recorded, only under $10 (10,000 sat for an order priced in BTC). You still see and confirm the final checkout before you pay.")
+	b.WriteString("A refundable card payment is admitted up to the limit you stated for the purchase. A payment that cannot be reversed, or whose type is not recorded, is admitted only under $10. An order priced in BTC is admitted only under 10,000 sat, however it is paid. You still see and confirm the final checkout before you pay.")
 	return b.String()
 }
 
@@ -380,6 +380,23 @@ func (l denyList) denies(keys []string) bool {
 	return false
 }
 
+// covers is whether every one of keys is on some entry of the list.
+func (l denyList) covers(keys []string) bool {
+	for _, k := range keys {
+		listed := false
+		for _, e := range l.entries {
+			if slices.Contains(e, k) {
+				listed = true
+				break
+			}
+		}
+		if !listed {
+			return false
+		}
+	}
+	return true
+}
+
 // matching are the ids of the entries a shop with identity keys matches.
 func (l denyList) matching(keys []string) []string {
 	var ids []string
@@ -439,7 +456,7 @@ of a pack that already has one standing prints it and seals nothing.`,
 			})
 		},
 	}
-	cmd.Flags().String("pack", "", "The compiled retail rules pack (pack-definition.json)")
+	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json)")
 	cmd.Flags().String("approval", "", "The person's signed `ANSWER` (written by capsulectl record answer --out)")
 	return cmd
 }
@@ -583,7 +600,7 @@ refuses under that approval; deals already admitted keep their record.`,
 			})
 		},
 	}
-	cmd.Flags().String("pack", "", "The compiled retail rules pack (pack-definition.json)")
+	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json)")
 	return cmd
 }
 
@@ -628,7 +645,10 @@ address) or a domain that is not a marketplace's.`,
 				}
 				list := s.readDenyList(ctx, checker, entries)
 				if !remove {
-					if ids := list.matching(keys); len(ids) > 0 {
+					// Skipped only when every identity given is listed already:
+					// a new one (an email for a listed domain) is sealed, or a
+					// later opening naming that one alone would not match.
+					if ids := list.matching(keys); len(ids) > 0 && list.covers(keys) {
 						return cli.Output(c, map[string]any{"shop": keys, "denied": ids[0], "note": "this shop is already on your deny list; nothing was sealed"})
 					}
 					record := map[string]any{"action_name": packActionDeny, "shop": keys}
