@@ -419,9 +419,10 @@ type AdmitBody struct {
 	// PackDigest is the pack's definition_digest.
 	PackDigest string `json:"pack_digest"`
 	// CardDigest is the SHA-256 of the JCS bytes of the counterparty's card
-	// document the decision read.
-	CardDigest string `json:"card_digest"`
-	Answers    []Ref  `json:"answers"`
+	// document the decision read, or null when no card was received
+	// (absent, refused or unanswered; evidencebook#1715). It is required.
+	CardDigest Null[string] `json:"card_digest"`
+	Answers    []Ref        `json:"answers"`
 	// Nonce is a fresh random 256-bit value (64 lowercase hex): an
 	// agreement cites the admit by digest, and without it the counterparty
 	// could test guesses at the outcome against that digest (PROFILE §5).

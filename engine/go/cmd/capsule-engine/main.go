@@ -26,7 +26,10 @@
 // (capsule-engine#303). The file holds what only the caller has, as JSON:
 // {"asks": [hex], "answers": [hex], "card_digest": hex}, the SHA-256 digests
 // of its own ask and answer deal records of this admission and of the JCS
-// bytes of the card document it read. The command draws the body's nonce
+// bytes of the card document it read; "card_digest" is null when no card was
+// received, which only a decision that records no card received takes
+// (evidencebook#1715). The output's "card_received" is that record, present
+// only under a pack with an on_unread no_card row. The command draws the body's nonce
 // from crypto/rand. "admit" is null for a decision without a tier (a NO),
 // which is not sealed as an admit. "admits_deal" says whether an x-deal-v1
 // agreement may cite the admit: true for GO, and for LIMIT at a tier that
@@ -282,6 +285,10 @@ type output struct {
 	// holds the deal.
 	Admit      json.RawMessage `json:"admit,omitempty"`
 	AdmitsDeal *bool           `json:"admits_deal,omitempty"`
+	// CardReceived is the decision's card_received: whether a card was
+	// received, set only under a pack with an on_unread no_card row
+	// (evidencebook#1715).
+	CardReceived *bool `json:"card_received,omitempty"`
 }
 
 type band struct {
@@ -324,6 +331,7 @@ func encode(d admission.Decision, refs *admission.AdmitRefs) ([]byte, error) {
 	if d.Tier != "" {
 		o.Tier = &d.Tier
 	}
+	o.CardReceived = d.CardReceived
 	if d.Band != nil {
 		o.Band = &band{Currency: d.Band.Currency, Decade: d.Band.Decade}
 	}
@@ -365,9 +373,11 @@ func encode(d admission.Decision, refs *admission.AdmitRefs) ([]byte, error) {
 // admitFile is the --admit file: the members of the admit body only the
 // caller holds.
 type admitFile struct {
-	Asks       []string `json:"asks"`
-	Answers    []string `json:"answers"`
-	CardDigest string   `json:"card_digest"`
+	Asks    []string `json:"asks"`
+	Answers []string `json:"answers"`
+	// CardDigest is kept raw so a null (no card received) is told from an
+	// absent member, which is refused.
+	CardDigest json.RawMessage `json:"card_digest"`
 }
 
 // readAdmitRefs reads the --admit file, refusing unknown members and a
@@ -388,12 +398,19 @@ func readAdmitRefs(path string) (*admission.AdmitRefs, error) {
 	if _, err := dec.Token(); err != io.EOF {
 		return nil, errors.New("--admit: more than one JSON value")
 	}
-	if f.Asks == nil || f.Answers == nil || f.CardDigest == "" {
+	if f.Asks == nil || f.Answers == nil || f.CardDigest == nil {
 		return nil, errors.New("--admit: asks, answers and card_digest are required")
+	}
+	refs := admission.AdmitRefs{Asks: f.Asks, Answers: f.Answers}
+	if bytes.Equal(f.CardDigest, []byte("null")) {
+		refs.NoCard = true
+	} else if err := json.Unmarshal(f.CardDigest, &refs.CardDigest); err != nil || refs.CardDigest == "" {
+		return nil, errors.New("--admit: card_digest is a digest, or null when no card was received")
 	}
 	var n [32]byte
 	if _, err := rand.Read(n[:]); err != nil {
 		return nil, err
 	}
-	return &admission.AdmitRefs{Asks: f.Asks, Answers: f.Answers, CardDigest: f.CardDigest, Nonce: hex.EncodeToString(n[:])}, nil
+	refs.Nonce = hex.EncodeToString(n[:])
+	return &refs, nil
 }

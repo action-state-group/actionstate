@@ -574,12 +574,53 @@ func TestParseAdmissionRefusesWhatAnAgreementCannotCite(t *testing.T) {
 		{"unknown member", "is not an x-deal-v1 admit body", engineOutput(t, "GO", true, func(m map[string]any) {
 			m["admit"].(map[string]any)["extra"] = 1
 		})},
+		// A null card_digest needs the decision's card_received false
+		// (evidencebook#1715): absent (an older engine, or a pack with no
+		// no_card row) or true is refused.
+		{"null card_digest, no card_received", "does not record that no card was received", engineOutput(t, "GO", true, func(m map[string]any) {
+			m["admit"].(map[string]any)["card_digest"] = nil
+		})},
+		{"null card_digest, card received", "does not record that no card was received", engineOutput(t, "GO", true, func(m map[string]any) {
+			m["admit"].(map[string]any)["card_digest"] = nil
+			m["card_received"] = true
+		})},
+		{"null card_digest, card_received in two cases", "does not record that no card was received", func() []byte {
+			raw := engineOutput(t, "GO", true, func(m map[string]any) {
+				m["admit"].(map[string]any)["card_digest"] = nil
+				m["card_received"] = true
+			})
+			return append(raw[:len(raw)-1], []byte(`,"CARD_RECEIVED":false}`)...)
+		}()},
+		{"card_digest absent", "is not an x-deal-v1 admit body", engineOutput(t, "GO", true, func(m map[string]any) {
+			delete(m["admit"].(map[string]any), "card_digest")
+			m["card_received"] = false
+		})},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := ParseAdmission(tc.raw, at)
 			assert.Contains(t, inputReason(t, err), tc.want)
 		})
 	}
+}
+
+// A decision that records no card received is sealed with a null
+// card_digest, and an agreement can cite it (evidencebook#1715).
+func TestAdmitNoCardReceived(t *testing.T) {
+	ctx := t.Context()
+	buyer, seller := newSide(t, "buyer"), newSide(t, "seller")
+	sk := seller.keyID()
+	offer, err := buyer.store.Offer(ctx, offerTo(t, &sk), "o1")
+	require.NoError(t, err)
+	seller.receiveSent(offer.Pair, nil)
+	a, err := ParseAdmission(engineOutput(t, "GO", true, func(m map[string]any) {
+		m["admit"].(map[string]any)["card_digest"] = nil
+		m["card_received"] = false
+	}), seller.now)
+	require.NoError(t, err)
+	assert.Contains(t, string(a.payload), `"card_digest":null`)
+	digest, err := seller.store.Admit(ctx, offer.DealID, a)
+	require.NoError(t, err)
+	assert.Len(t, digest, 64)
 }
 
 // One capsule-engine output is one record: a second deal's Admit of it is

@@ -1229,7 +1229,9 @@
    },
    {
     "name": "card_digest",
-    "type": "string"
+    "type": {
+     "null": "string"
+    }
    },
    {
     "name": "answers",

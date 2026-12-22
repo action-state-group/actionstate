@@ -15,8 +15,12 @@ type AdmitRefs struct {
 	// answer deal records of this admission, in the order it sealed them.
 	Asks, Answers []string
 	// CardDigest is the SHA-256 of the JCS bytes of the counterparty's card
-	// document the decision read.
+	// document the decision read. It is empty when NoCard is set.
 	CardDigest string
+	// NoCard says no card was received: card_digest is written null
+	// (evidencebook#1715). Only a decision that records no card received
+	// (Decision.CardReceived false) takes it.
+	NoCard bool
 	// Nonce is a fresh random 256-bit value, drawn for this record only.
 	// The agreement cites the admit by digest, and the nonce keeps that
 	// digest from confirming a guess at the decision (u528).
@@ -33,6 +37,12 @@ var ErrNoTier = errors.New("admission: a decision without a tier is not sealed a
 // admit cites one pack's digest, and the tier of a composed decision may
 // belong to the other.
 var ErrComposed = errors.New("admission: a decision of two composed packs is not sealed as an x-deal-v1 admit")
+
+// ErrCardReceived is Admit's answer for NoCard on a decision that does not
+// record that no card was received: one that received a card, or one under a
+// pack with no on_unread no_card row, which records nothing about it. Its
+// admit names the card's digest.
+var ErrCardReceived = errors.New("admission: card_digest may be null only for a decision that records no card received")
 
 // Admit is the decision as the body of an x-deal-v1 admit record, for the
 // caller to seal in its own journal: outcome is the verdict, tier the tier
@@ -51,14 +61,25 @@ func (d Decision) Admit(refs AdmitRefs) (canon.Value, error) {
 	if err != nil {
 		return canon.Value{}, err
 	}
-	if !digestPattern.MatchString(refs.CardDigest) {
+	card := canon.Null()
+	switch {
+	case refs.NoCard && refs.CardDigest != "":
+		return canon.Value{}, errors.New("admission: admit card_digest is given with no card")
+	case !refs.NoCard && !digestPattern.MatchString(refs.CardDigest):
 		return canon.Value{}, fmt.Errorf("admission: admit card_digest %q is not 64 lowercase hex", refs.CardDigest)
+	case !refs.NoCard:
+		card = canon.Str(refs.CardDigest)
 	}
 	if !digestPattern.MatchString(refs.Nonce) {
 		return canon.Value{}, errors.New("admission: admit nonce is not 64 lowercase hex")
 	}
 	if d.Composed != nil {
 		return canon.Value{}, ErrComposed
+	}
+	// A null card_digest that contradicts the decision is refused whatever
+	// the verdict, a NO included.
+	if refs.NoCard && (d.CardReceived == nil || *d.CardReceived) {
+		return canon.Value{}, ErrCardReceived
 	}
 	if d.Tier == "" {
 		return canon.Value{}, ErrNoTier
@@ -73,7 +94,7 @@ func (d Decision) Admit(refs AdmitRefs) (canon.Value, error) {
 		canon.M("rows", canon.Strs(rows)),
 		canon.M("asks", asks),
 		canon.M("pack_digest", canon.Str(d.Pack.Digest)),
-		canon.M("card_digest", canon.Str(refs.CardDigest)),
+		canon.M("card_digest", card),
 		canon.M("answers", answers),
 		canon.M("nonce", canon.Str(refs.Nonce)),
 	), nil

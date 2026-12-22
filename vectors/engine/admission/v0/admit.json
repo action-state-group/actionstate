@@ -78,6 +78,15 @@
    "nonce": "5bf4130ff956207cf0ed2f9a98eaec0ed0aa26f03d142a8bdd684b984f9fdc6a",
    "admit": "{\"answers\":[],\"asks\":[],\"card_digest\":\"ec8f4f295ef955f3b01cc2cc44524aee2953e8a696fd2abae60d6782e86d5133\",\"nonce\":\"5bf4130ff956207cf0ed2f9a98eaec0ed0aa26f03d142a8bdd684b984f9fdc6a\",\"outcome\":\"LIMIT\",\"pack_digest\":\"9eee5bce2771ed8f0523b628c4536bdfbfff80ddd8ef37f041cb55ed7d28ab66\",\"rows\":[\"attestation\",\"deny-list\",\"adverse\",\"halves\"],\"tier\":\"T0\"}",
    "admits_deal": false
+  },
+  {
+   "case": "retail-no-card-received-goes",
+   "asks": [],
+   "answers": [],
+   "card_digest": null,
+   "nonce": "049caa75d818e74eecd25c8019d55e97de494d31157b64d9563938a0d049d6d3",
+   "admit": "{\"answers\":[],\"asks\":[],\"card_digest\":null,\"nonce\":\"049caa75d818e74eecd25c8019d55e97de494d31157b64d9563938a0d049d6d3\",\"outcome\":\"GO\",\"pack_digest\":\"bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c\",\"rows\":[\"deny-list\",\"adverse-adjudication\",\"no-conflicting-deal\",\"buyer-limit\",\"card-verified\",\"card-fresh\",\"disputes-against\",\"refundable-card\"],\"tier\":\"T2\"}",
+   "admits_deal": true
   }
  ]
 }

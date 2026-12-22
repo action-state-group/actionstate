@@ -1729,7 +1729,14 @@
           "$ref": "#/$defs/hex64"
         },
         "card_digest": {
-          "$ref": "#/$defs/hex64"
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/hex64"
+            }
+          ]
         },
         "answers": {
           "type": "array",

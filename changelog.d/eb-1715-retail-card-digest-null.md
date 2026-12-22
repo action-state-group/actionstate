@@ -1,0 +1,3 @@
+### Changed: an x-deal-v1 admit's `card_digest` may be null when no card was received (#1715)
+
+- An x-deal-v1 admit body's `card_digest` is required and is a digest, or `null` when the admission received no card (absent, refused or unanswered), as the retail rules pack decides with no card. The schema, PROFILE.md, Go's `xdealv1.AdmitBody.CardDigest` (now `Null[string]`) and the shared vectors (`testdata/deal-v1/records/admit-no-card.json`) change together; records are closed, so a reader from before refuses an admit with `null`. `deal.ParseAdmission` takes a null `card_digest` only from capsule-engine output whose `card_received` is false.

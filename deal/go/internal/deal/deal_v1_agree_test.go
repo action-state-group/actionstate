@@ -39,7 +39,7 @@ func sealAdmit(t *testing.T, outcome string) string {
 	nonce, err := xdealv1.NewNonce()
 	require.NoError(t, err)
 	return sealAdmitBody(t, xdealv1.AdmitBody{Outcome: outcome, Tier: "standard", Rows: []string{"paid_as_agreed"}, Asks: []xdealv1.Ref{},
-		PackDigest: strings.Repeat("a", 64), CardDigest: strings.Repeat("b", 64), Answers: []xdealv1.Ref{}, Nonce: nonce})
+		PackDigest: strings.Repeat("a", 64), CardDigest: xdealv1.Some(strings.Repeat("b", 64)), Answers: []xdealv1.Ref{}, Nonce: nonce})
 }
 
 // sealAdmitBody seals an admit record with the given body in the profile's

@@ -23,13 +23,14 @@ type admitSet struct {
 }
 
 type admitCase struct {
-	Case       string   `json:"case"`
-	Asks       []string `json:"asks"`
-	Answers    []string `json:"answers"`
-	CardDigest string   `json:"card_digest"`
-	Nonce      string   `json:"nonce"`
-	Admit      *string  `json:"admit"`
-	AdmitsDeal *bool    `json:"admits_deal"`
+	Case    string   `json:"case"`
+	Asks    []string `json:"asks"`
+	Answers []string `json:"answers"`
+	// CardDigest is null when no card was received (evidencebook#1715).
+	CardDigest *string `json:"card_digest"`
+	Nonce      string  `json:"nonce"`
+	Admit      *string `json:"admit"`
+	AdmitsDeal *bool   `json:"admits_deal"`
 }
 
 func TestAdmitVectors(t *testing.T) {
@@ -75,7 +76,11 @@ func TestAdmitVectors(t *testing.T) {
 		d := Evaluate(p, decodeInput(t, c.Input))
 		verdicts[d.Verdict] = true
 		var got *string
-		body, err := d.Admit(AdmitRefs{Asks: a.Asks, Answers: a.Answers, CardDigest: a.CardDigest, Nonce: a.Nonce})
+		refs := AdmitRefs{Asks: a.Asks, Answers: a.Answers, NoCard: a.CardDigest == nil, Nonce: a.Nonce}
+		if a.CardDigest != nil {
+			refs.CardDigest = *a.CardDigest
+		}
+		body, err := d.Admit(refs)
 		switch {
 		case errors.Is(err, ErrNoTier):
 			if d.Tier != "" {
@@ -111,6 +116,54 @@ func TestAdmitVectors(t *testing.T) {
 		if err := os.WriteFile(path, append(out, '\n'), 0o644); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// card_digest is null only for a decision that records no card received
+// (evidencebook#1715): one under a pack with an on_unread no_card row whose
+// card was absent, refused or unanswered.
+func TestAdmitNoCard(t *testing.T) {
+	hex := func(c string) string { return strings.Repeat(c, 64) }
+	no, yes := false, true
+	d := Decision{Verdict: GO, Source: SourceRows, Tier: "T2", Pack: PackRef{ID: "asg/x/1.0.0", Digest: hex("a")}, CardReceived: &no}
+	body, err := d.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: true, Nonce: hex("e")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := canon.JCS(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(s, `"card_digest":null`) {
+		t.Errorf("no card: %s", s)
+	}
+	// A digest stays allowed for such a decision, as for any other.
+	if _, err := d.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, CardDigest: hex("c"), Nonce: hex("e")}); err != nil {
+		t.Errorf("a digest with no card received: %v", err)
+	}
+	// A decision that received a card, or that records nothing about it,
+	// names the card's digest.
+	for name, cr := range map[string]*bool{"a card received": &yes, "no no_card row in the pack": nil} {
+		d := d
+		d.CardReceived = cr
+		if _, err := d.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: true, Nonce: hex("e")}); !errors.Is(err, ErrCardReceived) {
+			t.Errorf("%s: %v, want ErrCardReceived", name, err)
+		}
+		// A NO too: the contradiction is refused before the missing tier.
+		d.Verdict, d.Tier = NO, ""
+		if _, err := d.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: true, Nonce: hex("e")}); !errors.Is(err, ErrCardReceived) {
+			t.Errorf("%s, a NO: %v, want ErrCardReceived", name, err)
+		}
+	}
+	// A NO with no card received is not sealed, as any NO.
+	noCardNO := d
+	noCardNO.Verdict, noCardNO.Tier = NO, ""
+	if _, err := noCardNO.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: true, Nonce: hex("e")}); !errors.Is(err, ErrNoTier) {
+		t.Errorf("a NO with no card received: %v, want ErrNoTier", err)
+	}
+	// NoCard with a digest is malformed refs, refused whatever the decision.
+	if _, err := d.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, CardDigest: hex("c"), NoCard: true, Nonce: hex("e")}); err == nil || errors.Is(err, ErrCardReceived) {
+		t.Errorf("NoCard with a digest: %v, want a refusal of the refs", err)
 	}
 }
 

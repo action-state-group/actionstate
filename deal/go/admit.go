@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -31,6 +32,10 @@ type engineDecision struct {
 	} `json:"pack"`
 	Admit      json.RawMessage `json:"admit"`
 	AdmitsDeal *bool           `json:"admits_deal"`
+	// CardReceived is the decision's record of whether a card was received,
+	// printed only under a pack with an on_unread no_card row
+	// (evidencebook#1715).
+	CardReceived *bool `json:"card_received"`
 }
 
 // Admission is capsule-engine's admission decision as an admit record that
@@ -47,7 +52,9 @@ type Admission struct {
 // false: an ASK still waiting for answers, or a LIMIT whose tier does not
 // hold the deal), and an admit body that differs from the decision it came
 // with. The refusal follows the engine's admits_deal, never the outcome word:
-// whether a LIMIT's tier holds the deal is the engine's to say.
+// whether a LIMIT's tier holds the deal is the engine's to say. An admit body
+// whose card_digest is null (no card was received) is taken only from an
+// output whose card_received is false (evidencebook#1715).
 func ParseAdmission(engineOutput []byte, at time.Time) (Admission, error) {
 	var out engineDecision
 	// The engine's object has more members than these, which are its own,
@@ -90,11 +97,35 @@ func ParseAdmission(engineOutput []byte, at time.Time) (Admission, error) {
 		out.Tier == nil || body.Tier != *out.Tier || !slices.Equal(body.Rows, rows) {
 		return Admission{}, fieldError("input", "'s admit body does not match the decision it came with (its verdict, tier, rows or pack differ): pass capsule-engine's output unchanged")
 	}
+	// A null card_digest says no card was received; the decision it came
+	// with must record exactly that. An engine that does not print
+	// card_received cannot vouch for it.
+	if body.CardDigest.V == nil && (out.CardReceived == nil || *out.CardReceived || !exactCardReceived(engineOutput)) {
+		return Admission{}, fieldError("input", "'s admit has a null card_digest, but the decision it came with does not record that no card was received: pass capsule-engine's output unchanged")
+	}
 	payload, _, err := xdealv1.Encode(doc)
 	if err != nil {
 		return Admission{}, fieldError("input", "'s admit does not pass the x-deal-v1 checks: "+err.Error())
 	}
 	return Admission{payload: payload}, nil
+}
+
+// exactCardReceived says the output names card_received in no other case:
+// the outer object is read leniently, and json.Unmarshal takes a member
+// spelled in another case for the field, the later spelling winning, so a
+// second spelling could otherwise decide a null card_digest
+// (evidencebook#1715).
+func exactCardReceived(engineOutput []byte) bool {
+	var members map[string]json.RawMessage
+	if json.Unmarshal(engineOutput, &members) != nil {
+		return false
+	}
+	for k := range members {
+		if k != "card_received" && strings.EqualFold(k, "card_received") {
+			return false
+		}
+	}
+	return true
 }
 
 // Admit seals the admission decision a for the deal dealID in the journal,
