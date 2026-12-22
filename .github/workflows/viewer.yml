@@ -12,7 +12,7 @@ name: viewer
 on:
   push:
     branches: [main]
-    paths: ["report/viewer/**", ".github/workflows/viewer.yml", ".github/scripts/paths-changed.sh"]
+    paths: ["report/viewer/**", ".github/workflows/viewer.yml", ".github/scripts/paths-changed.sh", ".github/scripts/viewer-ts-affected.sh", ".github/scripts/test_viewer_ts_affected.py"]
   # Every pull request, so `viewer result` can be a required check; the changes job
   # skips the rest when the pull request touches none of the push paths.
   pull_request:
@@ -21,10 +21,11 @@ on:
 permissions:
   contents: read
 
-# A newer push cancels a pull request's older run; a run on main is never
-# cancelled or replaced, so each one finishes and reports.
+# A newer push cancels a pull request's older run; a push to main keeps one run
+# waiting behind the running one and drops an older waiting run (the newest commit's run covers it);
+# a started run on main is never cancelled and reports.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || (github.event_name == 'push' && github.ref || github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -36,6 +37,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.changes.outputs.run }}
+      # Whether a pull request's changes can run a selection of the ts tests
+      # (.github/scripts/viewer-ts-affected.sh); anything else runs them all.
+      ts: ${{ steps.changes.outputs.ts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,6 +52,7 @@ jobs:
         run: |
           if [[ "$EVENT" != pull_request ]]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "ts=full" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # -z: git would otherwise quote a non-ASCII path, and no pattern would
@@ -60,6 +65,9 @@ jobs:
           [[ "$run" == true || "$run" == false ]]
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo ".github/workflows/viewer.yml push paths changed: $run" >> "$GITHUB_STEP_SUMMARY"
+          ts=$(bash .github/scripts/viewer-ts-affected.sh classify < "$RUNNER_TEMP/changed.txt")
+          [[ "$ts" == related || "$ts" == full ]]
+          echo "ts=$ts" >> "$GITHUB_OUTPUT"
 
 
   viewer-python:
@@ -123,6 +131,11 @@ jobs:
           python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac-main" || echo "::warning::vendored agent-action-capsule files differ from its main; re-vendor them with the next AAC pin bump"
       - name: Release helper
         run: pytest -q .github/test_release.py
+      # Which ts tests a pull request runs (viewer-ts-affected.sh); the tests
+      # read the checkout's own ts/ tests and scripts.
+      - name: Viewer ts test selection tests
+        working-directory: .
+        run: python -m pytest -q -c /dev/null --rootdir . .github/scripts/test_viewer_ts_affected.py
       # The leak lint's own tests; the lint itself runs in leak-lint.yml, where the
       # secret term list is available. pytest's testpaths do not collect .github/.
       - name: Leak lint tests
@@ -154,9 +167,54 @@ jobs:
           echo "AAC_TS_SRC=$RUNNER_TEMP/aac-ts/ts/src" >> "$GITHUB_ENV"
       - run: npm test
 
-  viewer-ts:
+  viewer-ts-select:
+    # A pull request that changes only ts sources and tests runs the tests
+    # they can reach, on fewer shards (evidencebook#2505); push to main and
+    # every other change run all five shards. Its failure fails `viewer result`.
+    name: viewer ts select
     needs: [changes]
-    if: needs.changes.outputs.run == 'true'
+    if: needs.changes.outputs.run == 'true' && needs.changes.outputs.ts == 'related'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      tests: ${{ steps.plan.outputs.tests }}
+    defaults:
+      run:
+        working-directory: report/viewer/ts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: report/viewer/ts/package-lock.json
+      - run: npm ci
+      - name: Plan
+        id: plan
+        run: |
+          git -c core.quotepath=off diff --no-renames --name-only HEAD^1 HEAD | bash ../../../.github/scripts/viewer-ts-affected.sh plan "$RUNNER_TEMP/tests.txt" > "$RUNNER_TEMP/plan.txt"
+          cat "$RUNNER_TEMP/plan.txt"
+          shards=$(sed -n 's/^shards=//p' "$RUNNER_TEMP/plan.txt")
+          [[ "$shards" =~ ^[1-5]$ ]]
+          matrix=$(seq -s, 1 "$shards")
+          {
+            echo "shards=$shards"
+            echo "matrix=[$matrix]"
+            echo "tests=$(sed -n 's/^tests=//p' "$RUNNER_TEMP/plan.txt")"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "viewer ts: $(sed -n 's/^mode=//p' "$RUNNER_TEMP/plan.txt") on $shards shards, $(wc -l < "$RUNNER_TEMP/tests.txt" | tr -d ' ') test files"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  viewer-ts:
+    needs: [changes, viewer-ts-select]
+    # always(): the select job is skipped on push and on a change it cannot
+    # select for; a select job that failed fails `viewer result`.
+    if: always() && needs.changes.outputs.run == 'true' && needs.viewer-ts-select.result != 'failure' && needs.viewer-ts-select.result != 'cancelled'
     runs-on: ubuntu-latest
     # A stalled run fails here, not at the runner's 360-minute default. Green
     # shards on main took at most 19.4 minutes after #971/#973 (#1069).
@@ -165,8 +223,8 @@ jobs:
       fail-fast: false
       matrix:
         node: ["22", "24"]
-        shard: [1, 2, 3, 4, 5]
-    name: viewer ts (${{ matrix.node }}, shard ${{ matrix.shard }}/5)
+        shard: ${{ fromJSON(needs.viewer-ts-select.outputs.matrix || '[1, 2, 3, 4, 5]') }}
+    name: viewer ts (${{ matrix.node }}, shard ${{ matrix.shard }}/${{ needs.viewer-ts-select.outputs.shards || 5 }})
     defaults:
       run:
         working-directory: report/viewer/ts
@@ -188,7 +246,11 @@ jobs:
       - run: test -x /usr/bin/google-chrome
       - if: matrix.shard == 1
         run: npm run format:check && npm run typecheck
-      - run: npx vitest run --shard=${{ matrix.shard }}/5
+      # A selection names its test files (viewer-ts-select); an empty list is
+      # the whole suite, split by test/shards.json.
+      - env:
+          TESTS: ${{ needs.viewer-ts-select.outputs.tests }}
+        run: npx vitest run --passWithNoTests --shard=${{ matrix.shard }}/${{ needs.viewer-ts-select.outputs.shards || 5 }} $TESTS
       - if: matrix.shard == 2
         run: npm run build && npm run check:package
       # scripts/regen-goldens.sh clears a rebase conflict in the generated
@@ -292,7 +354,7 @@ jobs:
     # no job failed or was cancelled (a job it skipped counts as passed).
     name: viewer result
     if: always()
-    needs: [changes, viewer-python, viewer-js, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
+    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -310,7 +372,7 @@ jobs:
     # one issue. A cancelled run is not reported.
     name: viewer red main run
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [changes, viewer-python, viewer-js, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
+    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

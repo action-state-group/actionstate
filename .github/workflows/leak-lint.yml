@@ -38,10 +38,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# A new push to a pull request cancels the run it supersedes; push and manual
-# runs each get a group of their own (evidencebook#1431).
+# A new push to a pull request cancels the run it supersedes; a push to main keeps one run
+# waiting behind the running one and drops an older waiting run (the newest commit's run covers it);
+# manual runs get a group of their own (evidencebook#1431); a started run always finishes and reports.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref || github.run_id) }}
   cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
 
 permissions:
