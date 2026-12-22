@@ -678,6 +678,8 @@ const EARLIER_LOCKED_WORDS: Readonly<Record<string, string>> = {
     "The checkpoint: {facts}; this page did not check its signature.",
   "prov.witness.about.unsigned":
     "The checkpoint: {facts}; the bundle carries no signature for it.",
+  "record.rung.6.check": "Not available in the tools yet.",
+  "record.rung.8.check": "Not available in the tools yet.",
 };
 /** Whether `text` is the words a locked line had before they changed (#1299). */
 const earlierWords = (key: string, text: string): boolean =>
@@ -901,6 +903,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "record.rung.3.unchecked",
   "record.rung.6.gap",
   "record.rung.8.gap",
+  // What rungs 6 and 8 say the page did not check (#2502): not a pack's to reword.
+  "record.rung.6.check",
+  "record.rung.8.check",
   // The bucket labels name a verdict: a pack cannot make one read as another.
   "front.agg.bucket.met",
   "front.agg.bucket.not_met",
@@ -1584,6 +1589,8 @@ const LAYOUT_DOCUMENT_KEY = /^layout\.(id|sha256)$/u;
 
 /** The rung commands no default pack carries (#532): a host's pack may supply them. */
 const OPTIONAL_COMMAND_KEY = /^record\.rung\.(5|10|11)\.check$/u;
+/** A note under a rung whose check line is locked: the default has none, and a pack may not add one beside it (#2502). */
+const LOCKED_CHECK_NOTE_KEY = /^record\.rung\.(6|8)\.check\.note$/u;
 
 /**
  * Every problem with `pack` as a replacement for `defaults`: a locked line
@@ -1633,6 +1640,10 @@ export function wordingProblems(
         `${key} carries a bidi or other invisible format character, never only stripped for a check: refused outright`,
       );
     if (!Object.hasOwn(defaults.entries, key)) {
+      if (LOCKED_CHECK_NOTE_KEY.test(key))
+        problems.push(
+          `${key}: this rung's check line states what the page did not check and takes no note`,
+        );
       // A rung command the core gives none for is still drawn as it stands.
       if (OPTIONAL_COMMAND_KEY.test(key) && placeholders(text).length > 0)
         problems.push(`${key} is a command: it takes no placeholder`);
@@ -1783,9 +1794,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "02e3fb6a3fbbd5f4178dc47153279a0c5462d4a12d7b7821db8e09d706070c8a",
-  groups: "88609b2cf9d9c2cfd5135d763ac64b7106355e247dabf733d705f6af8cca72cc",
-  generic: "7a3fa405b5e7c3005389150474781e3a939a7eeac725036fc92361d43a7b6272",
+  lines: "2d02cc70471e86f967331a643f2fed19e992e4a3f9b59aaed37b5d0d80decff2",
+  groups: "810de72064325019516658340bd7df027c4056ca17dc2050bb33d64205c136de",
+  generic: "1eb8c643016b38f27869a42cc89383fff2aaed49523999543504abd3cddf3b62",
 });
 
 export interface Words {

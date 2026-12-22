@@ -1,0 +1,1 @@
+- The record page and the History page no longer say "Not available in the tools yet." on rungs 6 and 8. Rung 6 now reads "This page did not compare this checkpoint with one the reader kept earlier." and rung 8 "This page did not check who controls this key: it reads no controller record." (#2502).

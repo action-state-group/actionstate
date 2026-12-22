@@ -5,6 +5,7 @@ import GENERIC from "../src/wording/contract-report-generic.en.json" with { type
 import OUTCOMES from "../src/wording/contract-report-outcomes.en.json" with { type: "json" };
 import EU from "../src/wording/contract-report-eu-ai-act.en.json" with { type: "json" };
 import { copyTime } from "../src/report-trust.js";
+import { wordingProblems, wordsOf } from "../src/contract-report-wording.js";
 import { sealedInstant } from "../src/evidence-graph-view.js";
 
 describe("Technical details' times (R6)", () => {
@@ -44,16 +45,57 @@ describe("rung wording", () => {
     const entries: Record<string, string> = pack.entries;
     it(`${pack.id}: no issue numbers, and rung 9 asks`, () => {
       expect(entries["record.rung.6.check"]).toBe(
-        "Not available in the tools yet.",
+        "This page did not compare this checkpoint with one the reader kept earlier.",
       );
       expect(entries["record.rung.8.check"]).toBe(
-        "Not available in the tools yet.",
+        "This page did not check who controls this key: it reads no controller record.",
       );
       expect(entries["record.rung.9.check"]).toBe(
         "Ask for the cited record and its proof material.",
       );
     });
   }
+
+  it("a pack may not add a note under the rung 6 and 8 check lines (#2502)", () => {
+    for (const pack of [GENERIC, OUTCOMES, EU])
+      for (const n of [6, 8]) {
+        const key = `record.rung.${n}.check.note`;
+        expect(
+          wordingProblems(
+            {
+              id: "test/note@1",
+              locale: "en",
+              entries: { [key]: "Controller verified." },
+            },
+            pack,
+          ),
+          key,
+        ).toEqual([
+          `test/note@1: ${key}: this rung's check line states what the page did not check and takes no note`,
+        ]);
+      }
+  });
+
+  it("a pack still carrying the earlier rung 6 and 8 text passes and renders the new default (#2502)", () => {
+    for (const pack of [GENERIC, OUTCOMES, EU]) {
+      const earlier = {
+        id: "test/earlier@1",
+        locale: "en",
+        entries: {
+          "record.rung.6.check": "Not available in the tools yet.",
+          "record.rung.8.check": "Not available in the tools yet.",
+        },
+      };
+      expect(wordingProblems(earlier, pack)).toEqual([]);
+      const words = wordsOf(pack, { pack: earlier });
+      expect(words.t("record.rung.6.check")).toBe(
+        pack.entries["record.rung.6.check"],
+      );
+      expect(words.t("record.rung.8.check")).toBe(
+        pack.entries["record.rung.8.check"],
+      );
+    }
+  });
 
   it("a bare bundle's rung 11 names no contract, Result or month", () => {
     for (const key of ["sub", "proves.own", "proves.shared"])
