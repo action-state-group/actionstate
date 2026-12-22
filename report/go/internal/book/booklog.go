@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -26,7 +27,6 @@ import (
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 	clljsonl "github.com/action-state-group/checkpointed-local-log/go/store/jsonl"
-	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 )
 
 // A book profile has one log: its evidence book. `publish` seals the

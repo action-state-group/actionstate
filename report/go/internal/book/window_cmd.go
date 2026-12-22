@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
-	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 	"github.com/spf13/cobra"
 )
 

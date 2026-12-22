@@ -99,7 +99,7 @@ esac''',
 if [ "$1 $2" = "version -m" ]; then
   [ -f "$3" ] || exit 1
   case "$(cat "$3")" in
-    v*) echo "	mod	github.com/action-state-group/capsule-engine/go	$(cat "$3")	h1:stub=" ;;  # go install pkg@version
+    v*) echo "	mod	github.com/action-state-group/actionstate/engine/go	$(cat "$3")	h1:stub=" ;;  # go install pkg@version
     *) echo "	build	vcs.revision=$(cat "$3")"; echo "	build	vcs.modified=false" ;;
   esac
 fi
@@ -985,7 +985,7 @@ def _digest(evidencebook_sha: str) -> str:
 
 
 def _release_build_stub(mac) -> None:
-    """evidencebook's capsulectl/scripts/release-build.sh as a stand-in: it writes the launchers and the two view
+    """evidencebook's plugin/go/scripts/release-build.sh as a stand-in: it writes the launchers and the two view
     archives at VERSION, stamped with COMMIT, as the real one does; $STUB_DIR/fail-build-evidencebook makes it fail."""
     d = mac.demo / "evidencebook" / "capsulectl" / "scripts"
     d.mkdir(parents=True, exist_ok=True)

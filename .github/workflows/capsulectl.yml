@@ -9,9 +9,9 @@ name: capsulectl
 # capsule-cli (capsule-cli#326); capsulectl-deal, with its history, from
 # evidencebook-deal (evidencebook#610). Each requires this repository's library
 # at a version, never the working tree, so each runs on its own, and
-# capsulectl/scripts/check-core-pins.sh holds that the three resolve one
+# plugin/go/scripts/check-core-pins.sh holds that the three resolve one
 # capsule-evidence core and one capsule-cli. Their tests read fixtures from the
-# working tree outside their modules (capsulectl/testdata/presentation,
+# working tree outside their modules (plugin/go/testdata/presentation,
 # testdata/card-registration-v0, testdata/live16-ask, skills/deal), which is
 # why those paths are in the filters.
 #
@@ -27,7 +27,7 @@ name: capsulectl
 on:
   push:
     branches: [main]
-    paths: ["capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "judge/go/**", "skills/deal/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", "testdata/history-card-2/**", "testdata/card-registration/**", "testdata/standard-history-v0/**", "testdata/staple/**", "testdata/time-marker/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
+    paths: ["plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "judge/go/**", "skills/deal/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", "testdata/history-card-2/**", "testdata/card-registration/**", "testdata/standard-history-v0/**", "testdata/staple/**", "testdata/time-marker/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
   # Every pull request, so `capsulectl result` can be a required check; the plan
   # job skips the rest when the pull request touches none of the push paths.
   pull_request:
@@ -47,7 +47,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: capsulectl
+    working-directory: plugin/go
 
 jobs:
   quality:
@@ -60,9 +60,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache-dependency-path: |
-            capsulectl/go.sum
+            plugin/go/go.sum
             deal/go/go.sum
             report/go/go.sum
             internal/plugin/go.sum
@@ -72,7 +72,7 @@ jobs:
         # credentials live in a host's environment, never in this repository.
         working-directory: ${{ github.workspace }}
         run: |
-          bad="$(git ls-files capsulectl deal report internal/plugin judge/go | grep -E '(^|/)\.env($|\.)' | grep -vE '\.example$' || true)"
+          bad="$(git ls-files plugin/go deal/go report/go internal/plugin judge/go | grep -E '(^|/)\.env($|\.)' | grep -vE '\.example$' || true)"
           if [ -n "$bad" ]; then
             printf '::error::env file(s) committed; remove them from the repository and rotate any secret they held:\n%s\n' "$bad"
             exit 1
@@ -81,7 +81,7 @@ jobs:
         # report/go is also checked by report.yml; its book plugin is built here.
         working-directory: ${{ github.workspace }}
         run: |
-          for m in capsulectl deal/go report/go internal/plugin judge/go; do
+          for m in plugin/go deal/go report/go internal/plugin judge/go; do
             (cd "$m" && test -z "$(gofmt -l .)" && go mod tidy && git diff --exit-code -- go.mod go.sum) || { echo "::error::$m: gofmt or go mod tidy changes something"; exit 1; }
           done
       - name: Its modules are required at versions, never replaced
@@ -89,7 +89,7 @@ jobs:
         # (capsule-cli#326, design note section 4.2).
         working-directory: ${{ github.workspace }}
         run: |
-          for m in capsulectl deal/go report/go internal/plugin judge/go; do
+          for m in plugin/go deal/go report/go internal/plugin judge/go; do
             if grep -n '^replace\|=> ' "$m/go.mod"; then
               echo "::error::$m/go.mod replaces a module; require it at a version instead"
               exit 1
@@ -104,7 +104,7 @@ jobs:
       - name: Vet
         working-directory: ${{ github.workspace }}
         run: |
-          for m in capsulectl deal/go report/go internal/plugin judge/go; do
+          for m in plugin/go deal/go report/go internal/plugin judge/go; do
             (cd "$m" && go vet ./...) || exit 1
           done
       - name: The confusables table matches its generator
@@ -156,7 +156,7 @@ jobs:
             files+=("$RUNNER_TEMP/dist/capsulectl-$core"-{linux-amd64,linux-arm64,darwin-arm64})
             files+=("$RUNNER_TEMP/dist"/{capsulectl-result,capsulectl-presentation}-"$cli"-{linux-amd64,linux-arm64,darwin-arm64})
           fi
-          ../scripts/check-release-set.sh --artifacts "${files[@]}"
+          ../../scripts/check-release-set.sh --artifacts "${files[@]}"
 
   plan:
     # Whether this run concerns the three launcher modules, and which test jobs
@@ -180,9 +180,9 @@ jobs:
           fetch-depth: 2
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache-dependency-path: |
-            capsulectl/go.sum
+            plugin/go/go.sum
             deal/go/go.sum
             internal/plugin/go.sum
             judge/go/go.sum
@@ -195,7 +195,7 @@ jobs:
           # A part: {module, pass, shard, pkgs}. module is the folder the tests run in.
           # report/go's root package is report.yml's; its launcher packages are here.
           rest='./internal/... ./cmd/... ./scripts/...'
-          others=$(jq -cn --arg r "$rest" '[{module:"capsulectl",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."},{module:"judge/go",pass:"all",shard:"1/1",pkgs:"./..."},{module:"report/go",pass:"all",shard:"1/1",pkgs:$r}]')
+          others=$(jq -cn --arg r "$rest" '[{module:"plugin/go",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."},{module:"judge/go",pass:"all",shard:"1/1",pkgs:"./..."},{module:"report/go",pass:"all",shard:"1/1",pkgs:$r}]')
           if [[ "$EVENT" == pull_request ]]; then
             # -z: git would otherwise quote a non-ASCII path, and no pattern would
             # match it. The matchers read one path per line.
@@ -209,7 +209,7 @@ jobs:
             if [[ "$run" == false ]]; then
               echo "run=false" >> "$GITHUB_OUTPUT"
               # The tests job is skipped; its matrix still has to parse.
-              echo 'matrix=[{"module":"capsulectl","pass":"plain","shard":"1/1","pkgs":"./..."}]' >> "$GITHUB_OUTPUT"
+              echo 'matrix=[{"module":"plugin/go","pass":"plain","shard":"1/1","pkgs":"./..."}]' >> "$GITHUB_OUTPUT"
               echo "No capsulectl input changed." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
@@ -222,7 +222,7 @@ jobs:
             # a pin bump alone changes what internal/deal builds against, and
             # a bump merged unraced turned main red (evidencebook#1614).
             touched=$(RACE_PACKAGES_TOUCHED=1 bash .github/scripts/race-packages.sh deal-go < "$RUNNER_TEMP/changed.txt")
-            machinery='^(\.github/workflows/capsulectl\.yml|\.github/scripts/(go-test-queue|race-packages|paths-changed)\.sh|capsulectl/scripts/test\.sh|deal/go/go\.(mod|sum))$'
+            machinery='^(\.github/workflows/capsulectl\.yml|\.github/scripts/(go-test-queue|race-packages|paths-changed)\.sh|plugin/go/scripts/test\.sh|deal/go/go\.(mod|sum))$'
             deal='[]'
             if grep -qx ./internal/deal <<<"$touched" || grep -qE "$machinery" "$RUNNER_TEMP/changed.txt"; then
               deal=$(jq -cn '[range(1;9) | {module:"deal/go",pass:"race",shard:"\(.)/8",pkgs:"./internal/deal"}]')
@@ -242,7 +242,7 @@ jobs:
             rmodule=$(cd report/go && go list -m)
             rall=$(cd report/go && go list ./internal/... ./cmd/... ./scripts/... | sed "s#^$rmodule/#./#" | sort)
             rrest=$(comm -23 <(printf '%s\n' "$rall") <(printf '%s\n' $rpkgs | sort) | paste -sd ' ' -)
-            capsulectl_only=$(jq -cn '[{module:"capsulectl",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."},{module:"judge/go",pass:"all",shard:"1/1",pkgs:"./..."}]')
+            capsulectl_only=$(jq -cn '[{module:"plugin/go",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."},{module:"judge/go",pass:"all",shard:"1/1",pkgs:"./..."}]')
             matrix=$(jq -cn --arg p "$pkgs" --arg rp "$rpkgs" --arg rr "$rrest" --argjson deal "$deal" --argjson plain "$plain" --argjson others "$capsulectl_only" \
               '(if $p == "" then [] else [{module:"deal/go",pass:"race",shard:"1/1",pkgs:$p}] end)
                + (if $rp == "" then [] else [{module:"report/go",pass:"race",shard:"1/1",pkgs:$rp}] end)
@@ -293,9 +293,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache-dependency-path: |
-            capsulectl/go.sum
+            plugin/go/go.sum
             deal/go/go.sum
             internal/plugin/go.sum
             judge/go/go.sum
@@ -340,8 +340,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsulectl/go.mod
-          cache-dependency-path: capsulectl/go.sum
+          go-version-file: plugin/go/go.mod
+          cache-dependency-path: plugin/go/go.sum
       - name: The skill text matches the plugin
         working-directory: ${{ github.workspace }}
         run: skills/deal/scripts/check-book-verbs.sh
@@ -353,7 +353,7 @@ jobs:
     # A deal receipt's page in headless Chrome (deal/go/scripts/check-deal-pages.sh),
     # then the presentation goldens re-emitted and measured at 390px, 1280px
     # and in print in the pinned Chrome and fonts (deal/go/internal/deal/
-    # presentation_golden_test.go, capsulectl/testdata/presentation/known-overflow.json).
+    # presentation_golden_test.go, plugin/go/testdata/presentation/known-overflow.json).
     name: deal pages render and check themselves
     needs: [plan]
     if: needs.plan.outputs.run == 'true'
@@ -363,8 +363,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsulectl/go.mod
-          cache-dependency-path: capsulectl/go.sum
+          go-version-file: plugin/go/go.mod
+          cache-dependency-path: plugin/go/go.sum
       - name: A deal receipt's page
         working-directory: deal/go
         env:
@@ -409,7 +409,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends fonts-dejavu-core fontconfig
-          FONTCONFIG_FILE="$GITHUB_WORKSPACE/capsulectl/testdata/presentation/fonts.conf" fc-list : family | sort -u
+          FONTCONFIG_FILE="$GITHUB_WORKSPACE/plugin/go/testdata/presentation/fonts.conf" fc-list : family | sort -u
       - name: Presentation goldens
         # Pixel-exact in the pinned Linux fonts; scripts/ci-local.sh (act on a Mac) skips it.
         if: env.ACT != 'true'
@@ -418,7 +418,7 @@ jobs:
           CAPSULECTL_CHROME: ${{ steps.chrome.outputs.chrome-path }}
           CAPSULECTL_PRESENTATION_PINNED: "1"
           CAPSULECTL_PRESENTATION_RENDERS: ${{ runner.temp }}/presentation-renders
-          FONTCONFIG_FILE: ${{ github.workspace }}/capsulectl/testdata/presentation/fonts.conf
+          FONTCONFIG_FILE: ${{ github.workspace }}/plugin/go/testdata/presentation/fonts.conf
         run: go test -count=1 -v -run 'TestPresentation|TestOverflowBaselineCheck' -skip '^TestPresentationPass' ./internal/deal
       - name: Keep the presentation renders
         if: always()
@@ -440,8 +440,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsulectl/go.mod
-          cache-dependency-path: capsulectl/go.sum
+          go-version-file: plugin/go/go.mod
+          cache-dependency-path: plugin/go/go.sum
       - name: Deal, share, export, delete the session, verify offline
         working-directory: deal/go
         env:
@@ -462,8 +462,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsulectl/go.mod
-          cache-dependency-path: capsulectl/go.sum
+          go-version-file: plugin/go/go.mod
+          cache-dependency-path: plugin/go/go.sum
       - name: Set up the pinned Chrome
         id: chrome
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
@@ -483,7 +483,7 @@ jobs:
         env:
           CAPSULECTL_CHROME: ${{ steps.chrome.outputs.chrome-path }}
           CAPSULECTL_PRESENTATION_PINNED: "1"
-          FONTCONFIG_FILE: ${{ github.workspace }}/capsulectl/testdata/presentation/fonts.conf
+          FONTCONFIG_FILE: ${{ github.workspace }}/plugin/go/testdata/presentation/fonts.conf
         run: go test -count=1 -p 1 -v -timeout 10m -run '^TestPresentationPass' ./internal/deal
 
   report-failure:

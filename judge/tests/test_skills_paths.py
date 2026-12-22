@@ -20,7 +20,7 @@ READ_BY_JOBS = [
     "scripts/skills-check.sh",
     "scripts/skills-requirements.txt",
     "engine/python/pyproject.toml",
-    "capsulectl/go.mod",
+    "plugin/go/go.mod",
     "deal/go/go.mod",  # the deal plugin the demo builds (evidencebook#1293)
     "report/go/go.mod",  # the book plugin the guide builds
 ]

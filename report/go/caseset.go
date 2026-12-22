@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/internal/plugin/resultplugin"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
@@ -22,7 +23,6 @@ import (
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
-	"github.com/action-state-group/evidencebook/internal/plugin/resultplugin"
 )
 
 // A report over a set of case books (evidencebook#1210,

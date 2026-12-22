@@ -76,7 +76,14 @@ grep -q '"capsulectl", "scripts"' deal/go/join_note.go || fail "--only rewrote a
 git reset -q --hard
 git checkout -q -- . && git clean -fdq
 
+# an install of a released tag keeps the path that tag declared (it is not this tree's module)
+printf '(cd "$root" && go install %s/evidencebook/capsulectl/cmd/capsulectl-deal@v0.1.4)\n' "$org" > deal/go/old-install.sh
+printf '(cd "$root" && go build %s/evidencebook/deal/go/cmd/x)\n' "$org" > deal/go/new-build.sh
+git add deal/go/old-install.sh deal/go/new-build.sh >/dev/null
+
 python3 scripts/rename-module-paths.py
+grep -q "$org/evidencebook/capsulectl/cmd/capsulectl-deal@v0.1.4" deal/go/old-install.sh || fail "a released-tag install was renamed"
+grep -q "$org/actionstate/deal/go/cmd/x" deal/go/new-build.sh || fail "a build line was not renamed"
 git add . >/dev/null
 
 [ -f plugin/go/go.mod ] || fail "launcher folder not moved to plugin/go"

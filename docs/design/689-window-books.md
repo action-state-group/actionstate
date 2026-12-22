@@ -9,7 +9,7 @@ out until 2026-11-28); Sherlock2's what answer is in §8. Written 2026-11-23 CST
 A contract report (#606) proves the holder's rows with inclusion proofs into the holder's log
 at one signed checkpoint (`DerivedInputs`, `derived_report.go:37-56`; the holder builds the
 answer in `Book.Respond`, `interop_respond.go:593-623`). capsulectl-book keeps one log per
-profile (`capsulectl/internal/book/book.go:183`, `OpenCLL(..., p.LogID, ...)`), so a one-month
+profile (`plugin/go/internal/book/book.go:183`, `OpenCLL(..., p.LogID, ...)`), so a one-month
 report out of a five-year book carries proofs and a checkpoint over all five years. `book close`
 seals a period inside that one book (`close.go:104-140`); it does not bound the log.
 

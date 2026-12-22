@@ -6,8 +6,8 @@ Each path names the functions it uses and the runnable Go `Example` that shows
 it. The API reference is the package documentation on pkg.go.dev:
 
 - [`github.com/action-state-group/capsule-evidence/go/store`](https://pkg.go.dev/github.com/action-state-group/capsule-evidence/go/store), the store core (the former root package of this repository, capsule-evidence#537)
-- [`github.com/action-state-group/evidencebook/report/go`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go)
-- [`github.com/action-state-group/evidencebook/deal/go/agentact`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal/go/agentact), the `deal/go` module's package that records your agent's acts and evaluates a capsule-engine rules pack over them; the examples that run capsule-engine live there, so the root package imports no engine
+- [`github.com/action-state-group/actionstate/report/go`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go)
+- [`github.com/action-state-group/actionstate/deal/go/agentact`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentact), the `deal/go` module's package that records your agent's acts and evaluates a capsule-engine rules pack over them; the examples that run capsule-engine live there, so the root package imports no engine
 
 Every Example below renders there with its output, from v0.9.0 for the root
 module and `report/v0.3.0` for the report module. Path 4's Example renders
@@ -44,7 +44,7 @@ The report builder is its own module, so the store module does not depend on
 capsule-cli or the viewer. Add it only for path 2:
 
 ```bash
-go get github.com/action-state-group/evidencebook/report/go@latest
+go get github.com/action-state-group/actionstate/report/go@latest
 ```
 
 ## Start here: three calls
@@ -54,7 +54,7 @@ deal. This section only points to them; each is described where it lives.
 
 `agentact.RecordAct` and `agentact.EvaluatePack` are on `main` and ship in the first release
 after v0.26.0; the v0.26.0 module does not have them. Until that release,
-`go get github.com/action-state-group/evidencebook/deal/go@main` gets them.
+`go get github.com/action-state-group/actionstate/deal/go@main` gets them.
 
 | Call | What it does | Where |
 |---|---|---|
@@ -83,7 +83,7 @@ Example: [a deal from offer to status](https://pkg.go.dev/github.com/action-stat
 approves and performs a delivery, and reads the deal's status, importing
 only this module.
 
-Example: [`EvaluatePack`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal/go/agentact#example-EvaluatePack)
+Example: [`EvaluatePack`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentact#example-EvaluatePack)
 (`deal/go/agentact/example_frontdoor_test.go`). It records three purchases and evaluates them
 under capsule-engine's Everyday Rules 0.3.8 (`pack.LoadEveryday038()`). Its
 acts are written in the Example, not read from `testdata/`.
@@ -143,7 +143,7 @@ Everything else is outside this module:
 
 - **Packs and evaluation:** [capsule-engine](https://github.com/action-state-group/capsule-engine)
   implements them. Its public Go module is
-  `github.com/action-state-group/capsule-engine/go` ([go/README.md](https://github.com/action-state-group/capsule-engine/blob/main/go/README.md)).
+  `github.com/action-state-group/actionstate/engine/go` ([go/README.md](https://github.com/action-state-group/capsule-engine/blob/main/go/README.md)).
   Its package `pack` loads a pack and its definitions at their digests, and
   its package `guard` runs a pack's checks and writes the per-rule report.
 - **Judges:** [`judge/judges/`](../judge/judges/) in this repository holds the judge
@@ -181,14 +181,14 @@ gets no permalink.
 
 Examples, in package `report` (`report/example_test.go`):
 
-- [`Build`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go#example-Build)
+- [`Build`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go#example-Build)
   renders the monthly-outcome presentation fixture and writes exactly the
   committed page.
-- [`Build (Wording)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go#example-Build-Wording)
+- [`Build (Wording)`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go#example-Build-Wording)
   renders the same fixture as the contract report, worded by a layer.
-- [`Build (Incomplete)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go#example-Build-Incomplete)
+- [`Build (Incomplete)`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go#example-Build-Incomplete)
   gets no page for an `INCOMPLETE` bundle, and reports what is unmet.
-- [`SealPage`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go#example-SealPage)
+- [`SealPage`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go#example-SealPage)
   seals a page and checks it, untouched and changed.
 
 On the command line these are `capsulectl book report build --seal` and
@@ -252,7 +252,7 @@ joining them on the deal id. Design note
 | each party's half | `Book.Bundle` gives an Evidence Bundle rooted at the party's record of the deal |
 | the staple | agent-action-capsule's `bundle.ComposedDigest` and `bundle.VerifyComposed` build and verify a `composed/v1` block (Evidence Bundle -02, "The composed/v1 Extension") whose members are the parties' Bundles |
 
-Example: [`Example (Staple)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal/go/agentactexample#example-package-Staple)
+Example: [`Example (Staple)`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentactexample#example-package-Staple)
 (`deal/go/agentactexample/example_staple_test.go`). A Goose agent buys inference from a Mesh node.
 
 - **The Goose agent** keeps a book for the deal, a node book and the
@@ -323,7 +323,7 @@ The same reference in other languages:
 A relying party decides whether to deal with a counterparty from the
 counterparty's History, under a policy it holds: an admission pack. The
 evaluator is capsule-engine's `admission` package
-([`go/v0.3.0`](https://pkg.go.dev/github.com/action-state-group/capsule-engine/go/admission));
+([`go/v0.3.0`](https://pkg.go.dev/github.com/action-state-group/actionstate/engine/go/admission));
 this SDK supplies the verified card going in and the book that keeps the
 decision coming out. The result is a verdict (GO, ASK, LIMIT or NO) and the
 rows behind it, each row one property of the record checked, not a
@@ -348,7 +348,7 @@ and denominator, and the asks. The evaluator reads nothing but its inputs: it fe
 nothing, so a card that was not verified is passed as `unverifiable`, never
 guessed.
 
-Example: [`Example (AdmitAPeer)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal/go/agentact#example-package-AdmitAPeer) (`deal/go/agentact/example_admit_test.go`). It runs
+Example: [`Example (AdmitAPeer)`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentact#example-package-AdmitAPeer) (`deal/go/agentact/example_admit_test.go`). It runs
 `admission-baseline@1`'s fixtures (`testdata/admission-baseline/`, from
 capsule-engine) for a deal of 20,000 sat:
 

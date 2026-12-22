@@ -56,7 +56,7 @@ func TestReleaseAddsTheCoreAfterThePluginsAttestation(t *testing.T) {
 	subjects := regexp.MustCompile(`(?s)subject-path: \|\n(.*)$`).FindStringSubmatch(workflow[attest:bundle])
 	require.NotNil(t, subjects, "the attestation step names its subjects")
 	for _, line := range strings.Split(strings.TrimSpace(subjects[1]), "\n") {
-		glob := strings.TrimPrefix(strings.TrimSpace(line), "capsulectl/dist/")
+		glob := strings.TrimPrefix(strings.TrimSpace(line), "plugin/go/dist/")
 		for _, core := range []string{"capsulectl-v0.1.0-rc55-linux-amd64", "capsulectl-v0.1.0-rc55.sigstore.json"} {
 			matched, err := filepath.Match(glob, core)
 			require.NoError(t, err)

@@ -1,7 +1,7 @@
 # The Goose loop reference
 
 A [Goose](https://github.com/block/goose) extension that runs the loop's deal steps on a
-[capsulectl](../../../capsulectl/README.md) deal profile. Copy it to build an agent whose History
+[capsulectl](../../../plugin/go/README.md) deal profile. Copy it to build an agent whose History
 cards a relying party can check and staple to its counterparty's.
 
 The extension is a thin MCP layer. Each tool is one or two verbs of the `capsulectl-deal` plugin, run
@@ -31,7 +31,7 @@ You need Python 3.10 or later, `mcp`, `cryptography`, and two programs on `PATH`
 variables):
 
 - `capsulectl-deal`, the plugin `capsulectl plugin install` installs from a
-  [capsulectl release](../../../capsulectl/README.md) (`GOOSE_CAPSULECTL_DEAL` names another binary);
+  [capsulectl release](../../../plugin/go/README.md) (`GOOSE_CAPSULECTL_DEAL` names another binary);
   `loop_settlement_disclosure` needs one whose `deal list --json` carries `own_legs` (evidencebook#920, the first
   capsulectl release after it) and refuses with an older one;
 - `capsule-engine`, [capsule-engine](https://github.com/action-state-group/capsule-engine)'s command (go/v0.6.0

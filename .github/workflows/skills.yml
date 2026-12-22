@@ -15,7 +15,7 @@ name: skills
 on:
   push:
     branches: [main]
-    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
+    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -103,7 +103,7 @@ jobs:
       # as report-grades does: the verb under test is the one the run carries.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache: false
       - name: build capsulectl and the capsulectl-book plugin the pack check runs through
         run: |
@@ -270,7 +270,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -339,7 +339,7 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         id: go
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache: false
       # The guide's set-up builds with this job's Go caches, so they are restored for it (#817); the sibling mains are
       # still resolved and printed by the set-up itself. restore-keys: when a sibling's go.sum moves, the last cache
@@ -350,7 +350,7 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: guide-go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('capsulectl/go.sum', 'report/go/go.sum', 'report/viewer/go/go.sum') }}
+          key: guide-go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('plugin/go/go.sum', 'report/go/go.sum', 'report/viewer/go/go.sum') }}
           restore-keys: guide-go-${{ runner.os }}-
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -440,7 +440,7 @@ jobs:
         run: bash .github/scripts/use-node-headers.sh
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -575,7 +575,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
@@ -605,7 +605,7 @@ jobs:
           git diff --exit-code -- deal/go/go.mod deal/go/go.sum
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
           # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from this commit
-          (cd capsulectl && go build -o "$RUNNER_TEMP/bin/capsulectl-actionstate" ./cmd/capsulectl-actionstate)
+          (cd plugin/go && go build -o "$RUNNER_TEMP/bin/capsulectl-actionstate" ./cmd/capsulectl-actionstate)
           # capsulectl has no built-in Standard History card check since capsule-evidence#963: `verify --history` accepts a card only
           # through the history-check of a plugin that declares its token, loaded from the built-in trusted roots, never from
           # CAPSULECTL_PLUGIN_ROOTS (evidencebook#2088). capsulectl-book declares it; the runner user's own root is trusted.
@@ -794,7 +794,7 @@ jobs:
       # a runner's cached Go is not on PATH, and the main_viewer.sh test skips without go
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache: false
       - name: install the pinned shellcheck
         run: bash .github/scripts/use-shellcheck.sh

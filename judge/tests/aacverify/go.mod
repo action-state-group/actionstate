@@ -1,4 +1,4 @@
-module github.com/action-state-group/evidencebook-skills/tests/aacverify
+module github.com/action-state-group/actionstate/judge/tests/aacverify
 
 go 1.27.0
 

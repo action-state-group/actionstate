@@ -212,7 +212,7 @@ coverage`, which prints each deal's coverage line and the report's limit).
 - Owner: evidencebook: the root package (policy member, version 6, `Place`, `JournalView`,
   `WindowEnded`, journal facts by kind, `window_close/v2`, and under §4 (b) deal-book routing in
   `Shelf.Respond` and the deal answers in `ReportFromWindows` and `VerifyReportCoverage`), `dealprofile/xdealv1` (readers on the
-  view), `capsulectl/internal/deal` (verbs) and `dealprofile/x-deal-v1/PROFILE.md` (§3 placement,
+  view), `plugin/go/internal/deal` (verbs) and `dealprofile/x-deal-v1/PROFILE.md` (§3 placement,
   §8 one sentence). No AAC wire change; capsule-cli unchanged.
 - Doors, engineering's unless Sherlock2 says otherwise: shelf version 6 and its column; record type
   `window_place` (`window_place/v1`); `window_close/v2`. User-visible what for Sherlock2: what a

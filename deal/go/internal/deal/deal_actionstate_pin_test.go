@@ -40,7 +40,7 @@ func checkerPins(t *testing.T) (engine, launcher string) {
 			return
 		}
 		actionstatePath = filepath.Join(dir, "capsulectl-actionstate")
-		out, err := testtmp.Exec("go", "-C", filepath.Join("..", "..", "..", "..", "capsulectl"), "build", "-o", actionstatePath, "./cmd/capsulectl-actionstate")
+		out, err := testtmp.Exec("go", "-C", filepath.Join("..", "..", "..", "..", "plugin", "go"), "build", "-o", actionstatePath, "./cmd/capsulectl-actionstate")
 		if err != nil {
 			actionstateErr = fmt.Errorf("go build capsulectl-actionstate: %v: %s", err, out)
 		}

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/report/go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

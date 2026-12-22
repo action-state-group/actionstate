@@ -60,7 +60,7 @@ commitment "MUST NOT be placed inside a discovery object: the manifest" (§1).
 | capsule-cli `commitment publish` | `stranger_safe`, optional `share_deal_half` | `cli/commitment_publish.go:292-296` |
 | evidencebook Goose example (also the ARD demo's, evidencebook-skills#299) | `stranger_safe`, `share_deal_file` | `python/examples/goose/commitment.py:53` |
 | loop `join.sh` | the node's `SharePolicy` JSON as is | `join.sh:253-266` |
-| evidencebook `DisclosurePolicy` | `name`, `holder`, `round`, Muse's eight settings, `never` | `disclosure_policy.go:86-114`; its doc comment calls it the file's `policy` member (`:18-22`), but nothing on main signs it into a file: `capsulectl book policy` seals it as `disclosure_policy` records (`capsulectl/internal/book/policy.go`) |
+| evidencebook `DisclosurePolicy` | `name`, `holder`, `round`, Muse's eight settings, `never` | `disclosure_policy.go:86-114`; its doc comment calls it the file's `policy` member (`:18-22`), but nothing on main signs it into a file: `capsulectl book policy` seals it as `disclosure_policy` records (`plugin/go/internal/book/policy.go`) |
 
 **What the responder enforces.** evidencebook's gate reads `SharePolicy`
 (`interop_respond.go:135-144`): `record_at_completion`, `history_segments`, `adjudications`,
@@ -204,7 +204,7 @@ legs, and shows no `declared_count` payload unless that countersign also carries
 opt-in.
 
 This is how u640 and "amounts are private" agree: the countersigner is not an asker of any tier.
-The holder sends its own withheld bundle to a countersigner it chose (`capsulectl/internal/deal/deal_v1_countersign.go`,
+The holder sends its own withheld bundle to a countersigner it chose (`plugin/go/internal/deal/deal_v1_countersign.go`,
 evidencebook#998), and the profile names that act as an entitlement. A stranger, an identified
 requester or a counterparty asking about another deal never reaches a private class through it.
 

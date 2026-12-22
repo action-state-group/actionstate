@@ -40,7 +40,7 @@ import (
 // presentationDir is this plugin's own copy of the presentation fixtures and
 // goldens, taken from capsule-cli's cli/testdata/presentation at the import
 // (capsule-cli#326); the update modes rewrite it here.
-const presentationDir = "../../../../capsulectl/testdata/presentation"
+const presentationDir = "../../../../plugin/go/testdata/presentation"
 
 type presentationMeta struct {
 	Kind     string `json:"kind"`

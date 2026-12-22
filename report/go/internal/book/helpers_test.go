@@ -16,10 +16,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
-	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
@@ -163,11 +163,11 @@ func installedCapsulectl(t *testing.T) string {
 		// go test's cache does not see its sources; run these tests with -count=1.
 		for _, b := range []struct{ dir, path, pkg string }{
 			{".", filepath.Join(installed.dir, "capsulectl"), "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl"},
-			{".", filepath.Join(plugins, "capsulectl-book"), "github.com/action-state-group/evidencebook/report/go/cmd/capsulectl-book"},
+			{".", filepath.Join(plugins, "capsulectl-book"), "github.com/action-state-group/actionstate/report/go/cmd/capsulectl-book"},
 			// --receipts checks each receipt with the deal plugin's verify.
 			{"../../../../deal/go", filepath.Join(plugins, "capsulectl-deal"), "./cmd/capsulectl-deal"},
 			// presentation build is a plugin since capsule-cli#719.
-			{".", filepath.Join(plugins, "capsulectl-presentation"), "github.com/action-state-group/evidencebook/internal/plugin/cmd/capsulectl-presentation"},
+			{".", filepath.Join(plugins, "capsulectl-presentation"), "github.com/action-state-group/actionstate/internal/plugin/cmd/capsulectl-presentation"},
 		} {
 			out, err := testtmp.Exec("go", "-C", b.dir, "build", "-o", b.path, b.pkg)
 			if err != nil {

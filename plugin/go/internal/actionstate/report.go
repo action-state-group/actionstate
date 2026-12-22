@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package actionstate
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/action-state-group/actionstate/engine/go/guard"
+	"github.com/action-state-group/actionstate/engine/go/pack"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
+)
+
+// capsulectlBinary is the core that handed this plugin its command line
+// (CAPSULECTL_BIN), else the one on PATH. report calls it for the steps the
+// core owns: the disclosed bundle and the pages built with the modules the
+// installed plugins offer.
+func capsulectlBinary() (string, error) {
+	if b := os.Getenv("CAPSULECTL_BIN"); b != "" {
+		return b, nil
+	}
+	b, err := exec.LookPath("capsulectl")
+	if err != nil {
+		return "", cli.InputError("report calls capsulectl, which is not on PATH")
+	}
+	return b, nil
+}
+
+func runCore(ctx context.Context, bin, profile string, args ...string) error {
+	cmd := exec.CommandContext(ctx, bin, append([]string{"--profile", profile}, args...)...)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return cli.InputError(fmt.Sprintf("capsulectl %s failed: %s", strings.Join(args, " "), strings.TrimSpace(string(out))))
+	}
+	return nil
+}
+
+// numbered is the suffix a run's files take: "" for the first run, else -N
+// for the first N from 2 for which none of the files (each "name.ext") exists
+// in dir with -N before its extension.
+func numbered(dir string, files ...string) string {
+	for n := 1; ; n++ {
+		suffix := ""
+		if n > 1 {
+			suffix = fmt.Sprintf("-%d", n)
+		}
+		free := true
+		for _, f := range files {
+			ext := filepath.Ext(f)
+			if _, err := os.Lstat(filepath.Join(dir, strings.TrimSuffix(f, ext)+suffix+ext)); err == nil {
+				free = false
+			}
+		}
+		if free {
+			return suffix
+		}
+	}
+}
+
+// ruleLists names each rule from its id under what Action State does with it.
+// A rule the pack declares but does not measure, one whose check a purchase
+// cannot fail, and one this plugin does not run are in none of the three
+// lists: nothing enforces them on a purchase. The table still shows them.
+func ruleLists(cmp comparison, p pack.Pack) (can, ask, never []string) {
+	skip := guard.NotCheckedOnPurchases(p)
+	for id := range guard.NotYetRunRules(p) {
+		skip[id] = true
+	}
+	for i, row := range cmp.Rows {
+		if p.Rules[i].Declared || skip[row.RuleID] || row.ActionState.Assurance != "ENFORCED" {
+			continue
+		}
+		name := RuleName(row.RuleID)
+		switch row.ActionState.Disposition {
+		case "DO":
+			can = append(can, name)
+		case "ASK":
+			ask = append(ask, name)
+		case "NEVER":
+			never = append(never, name)
+		}
+	}
+	return can, ask, never
+}
+
+// readyMessage is the closing message: the spending limits, then what it can
+// do, asks first and will not do.
+func readyMessage(cmp comparison, p pack.Pack, limits string, receipts bool) string {
+	can, ask, never := ruleLists(cmp, p)
+	var b strings.Builder
+	b.WriteString("Action State is ready.\n\n")
+	b.WriteString(limits + "\n")
+	for _, list := range []struct {
+		title string
+		items []string
+	}{{"Can do", can}, {"Asks you first", ask}, {"Will not do it", never}} {
+		if len(list.items) == 0 {
+			continue
+		}
+		fmt.Fprintf(&b, "\n%s:\n", list.title)
+		for _, it := range list.items {
+			fmt.Fprintf(&b, "- %s\n", it)
+		}
+	}
+	if receipts {
+		b.WriteString("\nFrom now on, each purchase, booking, signature, cancellation or sharing of your details gets a receipt showing what you asked for, what was proposed, what you approved and what happened.\n")
+	}
+	b.WriteString("\n- **See my rules:** ask for them, and the full table is shown here.\n- **See the report:** ask for it, and you are given its file to open in a browser. This page checks that nothing in it was changed. A full check of every signature takes one more step, and I can run it for you.\n")
+	return b.String()
+}
+
+func reportCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "report",
+		Short: "Write the rules report: the record bundle, its page and the closing message",
+		Args:  cli.NoArgs,
+		RunE:  runReport,
+	}
+	cmd.Flags().String("from", "", "The folder `rules compare` wrote")
+	cmd.Flags().String("out-dir", "", "The folder for report.json, report.html and ready.md")
+	cmd.Flags().Bool("receipts", false, "The purchase-receipt side is installed: the closing message says receipts follow")
+	cmd.Flags().String("served-root", "", "\"\" writes only the next closing message (ready-N.md) and builds nothing. This plugin attaches no page, so any other value changes nothing")
+	cmd.Flags().Bool("json", false, "Print the result as one JSON object")
+	return cmd
+}
+
+// checkRulesMatch is checkComparison's pack part, for a report: the same pack,
+// and each row the pack's own rule with its disposition and mechanism.
+func checkRulesMatch(cmp comparison, p pack.Pack) error {
+	if cmp.Pack.PackID != p.ID || cmp.Pack.DefinitionDigest != p.DefinitionDigest {
+		return fmt.Errorf("it names the pack %s %s, not %s %s", cmp.Pack.PackID, cmp.Pack.DefinitionDigest, p.ID, p.DefinitionDigest)
+	}
+	if len(cmp.Rows) != len(p.Rules) {
+		return fmt.Errorf("it has %d rows, the pack has %d", len(cmp.Rows), len(p.Rules))
+	}
+	for i, row := range cmp.Rows {
+		rule := p.Rules[i]
+		if row.RuleID != rule.ID || row.ActionState.Disposition != rule.DefaultDisposition || row.ActionState.Assurance != string(rule.Implementation()) {
+			return fmt.Errorf("row %d is not the pack's rule %s", i+1, rule.ID)
+		}
+	}
+	return nil
+}
+
+func runReport(c *cobra.Command, _ []string) error {
+	from, _ := c.Flags().GetString("from")
+	outDir, _ := c.Flags().GetString("out-dir")
+	receipts, _ := c.Flags().GetBool("receipts")
+	root, _ := c.Flags().GetString("served-root")
+	if from == "" || outDir == "" {
+		return cli.InputError("report needs --from and --out-dir")
+	}
+	prof, err := cli.Selected(c)
+	if err != nil {
+		return err
+	}
+	var sealed sealedRecord
+	if raw, err := os.ReadFile(filepath.Join(from, sealedFile)); err != nil {
+		return cli.InputError(from + " holds no " + sealedFile + ": run `rules compare` first")
+	} else if err = strictDecode(raw, &sealed); err != nil {
+		return cli.InputError(filepath.Join(from, sealedFile) + " is not what `rules compare` writes")
+	}
+	if held, lerr := holdsLimits(c.Context(), prof); lerr != nil {
+		return lerr
+	} else if held {
+		return cli.InputError("the " + prof.Name + " record holds spending limits you set; this plugin cannot read them yet, so it makes no report that would state the starting limits instead")
+	}
+	if sealed.Profile != prof.Name {
+		return cli.InputError("the comparison was sealed in profile " + sealed.Profile + ", not " + prof.Name)
+	}
+	cmpRaw, err := os.ReadFile(filepath.Join(from, "comparison.json"))
+	if err != nil {
+		return cli.InputError(from + " holds no comparison.json")
+	}
+	var cmp comparison
+	if err = strictDecode(cmpRaw, &cmp); err != nil || sha256Hex(cmpRaw) != sealed.ComparisonSHA256 {
+		return cli.InputError("the comparison in " + from + " is not the one that was sealed")
+	}
+	packs, err := LoadPacks()
+	if err != nil {
+		return err
+	}
+	if err = checkRulesMatch(cmp, packs.Buyer); err != nil {
+		return cli.InputError("the comparison in " + from + " does not match the installed rules: " + err.Error())
+	}
+	if ok, rerr := recordHolds(c.Context(), prof, sealed.CapsuleID, cmpRaw); rerr != nil {
+		return rerr
+	} else if !ok {
+		return cli.InputError("the record " + sealed.CapsuleID + " in " + prof.Name + " is not this comparison's")
+	}
+	limits, err := spendingLimitsLine(packs.Buyer)
+	if err != nil {
+		return cli.InputError("the installed rules set no spending limit to state: " + err.Error())
+	}
+	if err = os.MkdirAll(outDir, 0o755); err != nil {
+		return err
+	}
+	abs, err := filepath.Abs(outDir)
+	if err != nil {
+		return err
+	}
+	res := map[string]any{"voice": "report"}
+
+	// With --served-root "", nothing is sealed or built: only the next closing
+	// message, written for a message with no attachment.
+	if c.Flags().Changed("served-root") && root == "" {
+		suffix := numbered(abs, "ready.md")
+		return writeReady(c, res, abs, suffix, readyMessage(cmp, packs.Buyer, limits, receipts))
+	}
+
+	bin, err := capsulectlBinary()
+	if err != nil {
+		return err
+	}
+	suffix := numbered(abs, "report.json", "report.html", "ready.md")
+	bundle := filepath.Join(abs, "report"+suffix+".json")
+	page := filepath.Join(abs, "report"+suffix+".html")
+	ctx := c.Context()
+	// The bundle proves the records through a checkpoint, so one is cut first.
+	if err = runCore(ctx, bin, prof.Name, "cll", "checkpoint", "create"); err != nil {
+		return err
+	}
+	if err = runCore(ctx, bin, prof.Name, "disclose", "--root", sealed.CapsuleID, "--out", bundle); err != nil {
+		return err
+	}
+	if err = runCore(ctx, bin, prof.Name, "presentation", "build", "--bundle", bundle, "--out", page); err != nil {
+		return err
+	}
+	res["report_json"], res["report_html"] = bundle, page
+	return writeReady(c, res, abs, suffix, readyMessage(cmp, packs.Buyer, limits, receipts))
+}
+
+// writeReady writes ready[-N].md and prints the result: the lines the install
+// page reads (Closing message:) or, with
+// --json, the same as members with the closing message as `say`.
+func writeReady(c *cobra.Command, res map[string]any, dir, suffix, message string) error {
+	path := filepath.Join(dir, "ready"+suffix+".md")
+	if err := writeNew(path, []byte(message), 0o644); err != nil {
+		return err
+	}
+	res["ready_md"], res["say"] = path, strings.TrimRight(message, "\n")
+	if asJSON, _ := c.Flags().GetBool("json"); asJSON {
+		return cli.Output(c, res)
+	}
+	out := c.OutOrStdout()
+	var lines []string
+	if p, ok := res["report_html"].(string); ok {
+		lines = append(lines, "Report: "+p)
+	}
+	lines = append(lines, "Closing message: "+path)
+	_, err := fmt.Fprintln(out, strings.Join(lines, "\n"))
+	return err
+}

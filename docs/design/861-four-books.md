@@ -44,7 +44,7 @@ received, and none of them says where to request it.
 1. **`seen`, in every deal-book record.** PROFILE.md:68 and §6 (PROFILE.md:312-319): "the record
    id of the last record its author held from the other side, or `null`". Go type:
    `dealprofile/xdealv1/types.go:48` (`Seen Null[string]`). Producer:
-   `capsulectl/internal/deal/deal_v1_book.go:239-258` sets it from
+   `plugin/go/internal/deal/deal_v1_book.go:239-258` sets it from
    `Shelf.CountedPrefix(counterpartyKey, counterpartyLogID).Last` when the record is sealed.
    Payload: one record id (the Capsule id of the counterparty's record). No log id, no size, no
    address. It is signed by the party, inside its own book.
@@ -107,7 +107,7 @@ rows withheld and no counterparty prefix. The full answer holds:
    copy, which keeps the max only (Steven, 2026-10-20, capsule-cli#286; ops `company-oss/inbox.md:795`); and the claims a
    seller's agent made without authority go on an adjudicator copy only by the seller's explicit
    opt-in, default off, reading "not shared" when absent (Steven, 2026-11-19, evidencebook-deal#207, `company-oss/inbox.md:944`;
-   `--include-agent-claims`, `capsulectl/internal/deal/commands.go:76-84`). Full disclosure here
+   `--include-agent-claims`, `plugin/go/internal/deal/commands.go:76-84`). Full disclosure here
    means the whole deal book and the held copy, not those.
 2. **The held copy**: every record of the other side's book the party holds for the deal that
    chains from seq 1, both branches of a fork it holds included (records stored past a gap are

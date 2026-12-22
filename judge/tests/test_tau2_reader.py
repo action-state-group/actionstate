@@ -264,7 +264,7 @@ class Backfilled(unittest.TestCase):
 class CaseBooks(unittest.TestCase):
     """Every conversation is a case book: one `case` line per conversation (its book id and its person) before the rows,
     and `case` on every row, in the format `capsulectl book backfill run --case-books` reads
-    (evidencebook capsulectl/BACKFILL.md, One book per source case)."""
+    (evidencebook plugin/go/BACKFILL.md, One book per source case)."""
 
     def _lines(self, results, *extra):
         d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))

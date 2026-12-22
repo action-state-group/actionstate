@@ -67,6 +67,7 @@ class FakeRemote(rsd.Remote):
         self.catalog = catalog_bytes(d)
         self.go_mod = cli_go_mod(d)
         self.ctl_go_mod = ctl_go_mod(d)
+        self.old_layout = False  # a commit from before the launcher module moved to plugin/go has it in capsulectl/
         self.launcher_go_mod = {"deal/go/go.mod": ctl_go_mod(d), "report/go/go.mod": ctl_go_mod(d)}
         for c in list(d["components"].values()) + [d["packs"]]:
             if "tag" in c:
@@ -97,7 +98,10 @@ class FakeRemote(rsd.Remote):
     def file(self, repo, commit, path):
         if path in self.launcher_go_mod and self.launcher_go_mod[path] is None:
             raise rsd.Cannot(f"https://raw.githubusercontent.com/{repo}/{commit}/{path}: HTTP 404")
-        return {"go.mod": self.go_mod, "capsulectl/go.mod": self.ctl_go_mod, **self.launcher_go_mod}.get(path, self.catalog)
+        if path == "plugin/go/go.mod" and self.old_layout:
+            raise rsd.Cannot(f"https://raw.githubusercontent.com/{repo}/{commit}/{path}: HTTP 404")
+        return {"go.mod": self.go_mod, "capsulectl/go.mod": self.ctl_go_mod, "plugin/go/go.mod": self.ctl_go_mod,
+                **self.launcher_go_mod}.get(path, self.catalog)
 
     def npm(self, package, version, paths):
         return self.npms[(package, version)]
@@ -1187,6 +1191,18 @@ def test_a_cut_whose_capsulectl_go_mod_differs_from_the_set_fails(name, version)
     remote.ctl_go_mod = ctl_go_mod(d, **{name: version})
     errs = rsd.verify_online(d, remote)
     assert len(errs) == 1 and errs[0].startswith(f"{name.replace('_', '-')}: capsulectl ")
+
+
+@pytest.mark.parametrize("old_layout", [False, True])
+def test_a_cut_reads_capsulectls_go_mod_where_the_commit_keeps_it(old_layout):
+    # evidencebook#1294: plugin/go/go.mod, or capsulectl/go.mod at a commit from before the folder moved
+    d = doc()
+    remote = FakeRemote(d)
+    remote.old_layout = old_layout
+    assert rsd.verify_online(d, remote) == []
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_viewer_go="v0.34.0")
+    errs = rsd.verify_online(d, remote)
+    assert len(errs) == 1 and errs[0].startswith("capsule-viewer-go: capsulectl ")
 
 
 def test_the_repository_that_builds_capsulectl_may_run_ahead_and_not_behind(tmp_path):

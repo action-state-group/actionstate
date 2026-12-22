@@ -62,7 +62,7 @@ What still ties the plugins to this repository:
 
 | What | Goes to | Why |
 |---|---|---|
-| `book` plugin, and the book half of the `capsulectl` skill | `evidencebook`, as a nested Go module `github.com/action-state-group/evidencebook/capsulectl` | It is the command-line face of the evidencebook library. Its code is evidencebook calls plus core verbs. |
+| `book` plugin, and the book half of the `capsulectl` skill | `evidencebook`, as a nested Go module `github.com/action-state-group/actionstate/plugin/go` | It is the command-line face of the evidencebook library. Its code is evidencebook calls plus core verbs. |
 | `deal` plugin, `skills/deal/` (the whole tree), the deal-only scripts | a new company-OSS repository, proposed name `evidencebook-deal` (section 8) | It is an application on books. Its dependencies (capsule-viewer, the AAC presentation contract), its skill, profile, demos and confusables data, and its release pace don't belong in a developer library. |
 
 **Checked against the code before accepting it.** `book` and `deal` share
@@ -646,7 +646,7 @@ deal`. Users see no rename.
 | Door | Why it is one-way |
 |---|---|
 | The repository name `evidencebook-deal` | It appears in release URLs, attestation signer identities and pins |
-| The Go import paths `github.com/action-state-group/capsule-cli/cli` and `.../settlement`, `github.com/action-state-group/evidencebook-deal`, and `github.com/action-state-group/evidencebook/capsulectl` | Public import paths. The capsule-cli ones change once more at the neutral home, which is already known |
+| The Go import paths `github.com/action-state-group/capsule-cli/cli` and `.../settlement`, `github.com/action-state-group/evidencebook-deal`, and `github.com/action-state-group/actionstate/plugin/go` | Public import paths. The capsule-cli ones change once more at the neutral home, which is already known |
 | The `capsulectl/v` tag prefix in evidencebook | The Go module proxy keeps a tag permanently |
 | The new exported evidencebook functions | Public library API |
 | Asset names and URLs in the new releases, `actionstate-install-release/2`, and the install summary entries | Install folders, the repin and Muse pins freeze them |

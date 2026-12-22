@@ -14,7 +14,7 @@
 #     replace, put in before that resolution so a module the caller has a checkout of is not fetched.
 #   viewer_modfiles EVIDENCEBOOK_CHECKOUT VIEWER_CHECKOUT OUT_DIR
 #     viewer_modfile for each of evidencebook's launcher modules (deal/go, report/go; capsulectl's own is copied), the
-#     folder capsulectl/scripts/release-build.sh reads as RELEASE_BUILD_MODFILES.
+#     folder plugin/go/scripts/release-build.sh reads as RELEASE_BUILD_MODFILES.
 #   viewer_history_bundle VIEWER_CHECKOUT OUT_DIR
 #     builds the History view's script from the checkout (ts/, the repository's own build), checks it against the
 #     sha256 file the build writes beside it, and puts both in OUT_DIR, which pages.py reads (ARD_VIEWER_MAIN).
@@ -38,12 +38,13 @@ viewer_modfile() {  # built beside OUT_DIR, checked, and moved in whole: a stop 
 
 # The three launcher modules' replacement manifests for one release build (evidencebook#1293): capsulectl's own
 # (it never links capsule-viewer), and deal/go's and report/go's with the viewer replaced, in OUT_DIR/capsulectl,
-# OUT_DIR/deal-go and OUT_DIR/report-go, the layout capsulectl/scripts/release-build.sh reads through
+# OUT_DIR/deal-go and OUT_DIR/report-go, the layout plugin/go/scripts/release-build.sh reads through
 # RELEASE_BUILD_MODFILES. All three are in or none: a stop midway leaves OUT_DIR absent.
 viewer_modfiles() {  # EVIDENCEBOOK_CHECKOUT VIEWER_CHECKOUT OUT_DIR
-  local eb=$1 viewer=$2 out=$3 stage="$3.partial.$$"
+  local eb=$1 viewer=$2 out=$3 stage="$3.partial.$$" ctl="$1/plugin/go"
+  [ -f "$ctl/go.mod" ] || ctl="$1/capsulectl"  # a main from before the launcher module moved to plugin/go (transitional: drop once no such main is built)
   rm -rf "$stage" && mkdir -p "$stage/capsulectl" \
-    && cp "$eb/capsulectl/go.mod" "$eb/capsulectl/go.sum" "$stage/capsulectl/" \
+    && cp "$ctl/go.mod" "$ctl/go.sum" "$stage/capsulectl/" \
     && viewer_modfile "$eb/deal/go" "$viewer" "$stage/deal-go" \
     && viewer_modfile "$eb/report/go" "$viewer" "$stage/report-go" \
     && rm -rf "$out" && mv "$stage" "$out"

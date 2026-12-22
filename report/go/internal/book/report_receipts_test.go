@@ -26,7 +26,7 @@ import (
 // by the caller's file, as a node's settlement-report.sh pairs them.
 const (
 	settlementDir = "../../testdata/settlement-receipts"
-	dealReceipt   = "../../../../capsulectl/testdata/presentation/2-unilateral-receipt/bundle.json"
+	dealReceipt   = "../../../../plugin/go/testdata/presentation/2-unilateral-receipt/bundle.json"
 )
 
 // settlementExchange is the capsule the settlement Result's claims cite.

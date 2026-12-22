@@ -23,7 +23,7 @@ What publishes today, each on its own version:
 | Package | Release path today | Version today |
 |---|---|---|
 | Go modules (`deal/go`, `report/go`, `engine/go`, `report/viewer/go`, the launcher module) | a pushed tag by hand; no workflow (`RELEASING.md` "Go"; `engine/RELEASING.md` "The Go module"); the viewer's `report/viewer/.github/workflows/release-go.yml` is inactive until #1628 | no tag cut for the new paths (module-paths.md §6.2: no new `deal/go`, `report/go` or `plugin/go` tag before the renames) |
-| The launchers (`capsulectl-book`, `-deal`, `-actionstate`) with the core's and capsule-cli's binaries | `release.yml` on a pushed `capsulectl/v*` tag, approved in environment `capsulectl-release` | `capsulectl/v0.1.x`, its own number, one `core_version` pin (`capsulectl/RELEASING.md` "One release, its own version, one core pin") |
+| The launchers (`capsulectl-book`, `-deal`, `-actionstate`) with the core's and capsule-cli's binaries | `release.yml` on a pushed `capsulectl/v*` tag, approved in environment `capsulectl-release` | `capsulectl/v0.1.x`, its own number, one `core_version` pin (`plugin/go/RELEASING.md` "One release, its own version, one core pin") |
 | PyPI `capsule-evidencebook` | `releases.json` + `prepare-release.yml` + `tag-release.yml` + `publish-python.yml` | `python/pyproject.toml` |
 | crates.io `evidencebook` | the same chain, `publish-rust.yml` | `rust/evidencebook/Cargo.toml` |
 | PyPI `capsule-engine` | its old repository's `publish-python.yml`; nothing here (`engine/RELEASING.md` still names the old repository) | 0.4.1 on PyPI, `engine/python` says 0.4.0 (module-paths.md §1) |
@@ -173,7 +173,7 @@ The source check is per registry, and uses what the registry records and what a 
 - **GitHub release `actionstate/vV`.** A draft is finished (`release.yml:215-221`). A final
   release is accepted only if the sha256 of every reproducible asset (the launchers, the
   archives, the engine) equals the rebuild's (`release-build.sh` is built for that comparison,
-  `capsulectl/RELEASING.md`), and each attestation is verified for signer, tag and commit; the
+  `plugin/go/RELEASING.md`), and each attestation is verified for signer, tag and commit; the
   attestation bundles themselves are not compared, since a re-run signs a new one. Otherwise
   refused.
 - **Go tags.** Exists at this commit: skip; at another: refuse.
@@ -263,13 +263,13 @@ that ships with the release itself, and the signer identity in it.
   when the verify identity they hold is not `signer`.
 - **Signer identity.** After the rename, new artifacts are attested as
   `action-state-group/actionstate` with `.github/workflows/release.yml` (the file name is kept for
-  this reason). The install text and `capsulectl/README.md:82-111` carry both identities: the core
+  this reason). The install text and `plugin/go/README.md:82-111` carry both identities: the core
   and capsule-cli keep their own (`capsule-evidence` `capsulectl-release.yml`, `capsule-cli`
   `release.yml`), and an old pinned release keeps `action-state-group/evidencebook`. The manifest's
   `signer` is how a resolver picks, per release, so neither is guessed.
 - **Verification, shown twice.** Before the first release the check runs on what exists: one old
   pinned `capsulectl/v0.1.x` release, verified with its own old identity by the documented
-  commands (`capsulectl/README.md:107-111` for the launchers and archives) after the rename, which shows the old attestations
+  commands (`plugin/go/README.md:107-111` for the launchers and archives) after the rename, which shows the old attestations
   still verify; there is no new-format release to download yet. In phase 4 the new artifacts are
   verified with the new identity before the release is published, and phase 6 repeats both
   checks on the exact tags: the new `actionstate/vV` and the previous release (an old one, by its
@@ -280,16 +280,16 @@ that ships with the release itself, and the signer identity in it.
 ### 2.7 One RELEASING.md
 
 The root `RELEASING.md` becomes the one file. Five files carry release text today
-(`git ls-files '*RELEASING.md'`). `engine/RELEASING.md` and `capsulectl/RELEASING.md` fold in as
+(`git ls-files '*RELEASING.md'`). `engine/RELEASING.md` and `plugin/go/RELEASING.md` fold in as
 sections (the core pin and cut steps, the Go checks, the engine's verify step) and are deleted.
 `report/viewer/RELEASING.md` describes the viewer's old two-step flow and its inactive workflows:
 its still-true parts fold in and it is deleted with the workflows it describes.
 `capsule-cli/docs/RELEASING.md` is in the tree by the capsule-cli import (module-paths.md §1:
 "mid-import by #1917") and describes capsule-cli's own releases, so it stays until that import
 and capsule-cli's retirement land; this note does not change it. The references
-to the deleted files are updated: `CLAUDE.md` Releases, `capsulectl/scripts`,
+to the deleted files are updated: `CLAUDE.md` Releases, `plugin/go/scripts`,
 `docs/RELEASE-SET.md` and the release workflows' comments. The per-package safeguards stay in it
-(who may push which tag, the rulesets of `capsulectl/scripts/release-settings.sh`, extended to
+(who may push which tag, the rulesets of `plugin/go/scripts/release-settings.sh`, extended to
 `actionstate/v*` and the module prefixes).
 
 ### 2.8 Deprecating final releases of the old names
@@ -342,9 +342,9 @@ newest `actionstate/v*` release, or keeps its pin to an old tag:
 | devcon-workshop | not found: `build/fetch.sh` on its main downloads other components and has no `capsulectl/` lookup (read 2026-12-22), so the #1290 consumers table's citation of it is stale; code search there returned nothing | step 5 re-reads its `Dockerfile` and `build/` before it finishes; a pinned old download keeps working |
 | `examples/ard/setup.sh:351,447`, `examples/ard/hosted/install_release.sh:49` | download `releases/download/capsulectl/$V` after resolving the release set | the set's entry for the company release gives the tag and assets |
 | `examples/latest_release.sh:10` (`resolve_latest_capsulectl_release`) and its caller `examples/quickstart/install_capsulectl.sh:190` | take the newest `capsulectl/vX.Y.Z` | the newest `actionstate/vX.Y.Z` |
-| `capsulectl/examples/canary-watch.yml:43`, `capsulectl/examples/deal-harness-watch.yml:56`, `deal/go/internal/deal/canary.go:279` | the two examples download the `capsulectl/<version>` release; `canary.go:279` is the help text of `--expect-version`, compared with the binary's version at `canary.go:109` | the download URLs and the help text name the company release version |
+| `plugin/go/examples/canary-watch.yml:43`, `plugin/go/examples/deal-harness-watch.yml:56`, `deal/go/internal/deal/canary.go:279` | the two examples download the `capsulectl/<version>` release; `canary.go:279` is the help text of `--expect-version`, compared with the binary's version at `canary.go:109` | the download URLs and the help text name the company release version |
 | `scripts/check-release-set.sh`, `scripts/release_set_drift.py`, `release-set/` | the set's `capsulectl` component names the `capsulectl/vX.Y.Z` tag | the set names `actionstate/vV` for the company release; sets already cut keep their old tags |
-| `capsulectl/README.md` install block, `examples/tau2-live`, `examples/terms-pack-report` | tell a person which tag to download | updated with the install text (2.6); `docs/GUIDE.md:123,196` only says which release first had a feature, history that stays |
+| `plugin/go/README.md` install block, `examples/tau2-live`, `examples/terms-pack-report` | tell a person which tag to download | updated with the install text (2.6); `docs/GUIDE.md:123,196` only says which release first had a feature, history that stays |
 
 Step 5 of section 4 searches again for `capsulectl/v`, `releases/download/capsulectl` and
 `releases/latest` in these repositories and the organization's others before it finishes, and adds
@@ -364,7 +364,7 @@ it.
 | The #1290 release section holds, shown by a dry run | no dry run; packages release on separate versions through separate triggers | 2.1 to 2.3 |
 | A rehearsed mid-release failure resumes from the same commit and skips packages already published, after checking their source | a re-run after a partial dispatch is forbidden (`RELEASING.md` "If a publish fails"); PyPI skips unchecked (`publish-python.yml:63`), crates.io and npm refuse a present version | 2.4 |
 | First publish of the engine and deal crates by an owner; trusted publishers moved | both crates `publish = false`; npm and PyPI publishers name old repositories | 2.5 |
-| A new and an old pinned artifact verify with the documented commands | the install text names `evidencebook` as signer (`capsulectl/README.md`) | 2.6 |
+| A new and an old pinned artifact verify with the documented commands | the install text names `evidencebook` as signer (`plugin/go/README.md`) | 2.6 |
 | The install text and pairing manifest carry the new signer; install page lists both | no pairing manifest that ships with the release | 2.6 |
 | One RELEASING.md | five files carry release text | 2.7 |
 

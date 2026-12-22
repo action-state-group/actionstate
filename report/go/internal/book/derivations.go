@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/action-state-group/actionstate/internal/plugin/packfile"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/internal/plugin/packfile"
 )
 
 // derivationsDirName is where a book profile keeps the Terms Packs its holder

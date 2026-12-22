@@ -12,10 +12,10 @@ each bundle cites and that each bundle and page verifies to its `meta.json` verd
 core alone, and the `presentation build` and `list` tests read them.
 
 **The rendering checks below run where the pages are built** (capsule-cli#326):
-evidencebook's `TestPresentationGoldens` (`capsulectl/internal/deal/presentation_golden_test.go`), on
+evidencebook's `TestPresentationGoldens` (`deal/go/internal/deal/presentation_golden_test.go`), on
 its own copy of these fixtures, and, for the two pages `book report build` writes
 (`4-monthly-outcome`, `5-monthly-compliance`), evidencebook's `TestReportBuildGoldens`
-(`capsulectl/internal/book/presentation_golden_test.go`). They hold every later viewer to them:
+(`report/go/internal/book/presentation_golden_test.go`). They hold every later viewer to them:
 
 - **Without Chrome:** each page is re-emitted from its `bundle.json` the way capsulectl
   does, and the page gate's decision checked. While the page runtime is unchanged,
@@ -37,7 +37,7 @@ its own copy of these fixtures, and, for the two pages `book report build` write
   are logged, not compared. Both files are evidencebook's.
 
 Every fixture is synthetic: example operators, example cases, example criteria,
-generated keys. evidencebook's `capsulectl/scripts/presentation-goldens/build-fixtures.sh`
+generated keys. evidencebook's `plugin/go/scripts/presentation-goldens/build-fixtures.sh`
 rebuilds them through the real CLI and plugins; a fixture changed there on purpose is
 copied here, where the core's tests read it.
 
@@ -88,7 +88,7 @@ The goldens are the archived pages of the earlier pin. Since capsule-viewer v0.3
   2267px wide at 1280px and 2091px in print, because its members table holds unbroken
   64-hex ids (capsule-viewer#57); it fits at 390px. It was 2091px at 1280px too until
   capsule-viewer's page shell gave every page a 60rem frame (capsule-viewer#60).
-  evidencebook's `capsulectl/testdata/presentation/known-overflow.json` lists those two views. No other page overflows. Four did when the fixtures were taken: the
+  evidencebook's `plugin/go/testdata/presentation/known-overflow.json` lists those two views. No other page overflows. Four did when the fixtures were taken: the
   compliance page (793px), the fallback page (686px, fixtures 6 and 6-unknown-extension),
   the rules comparison (682px) and the outcome report (421px, fixed in
   agent-action-capsule#323; capsule-cli#150).
@@ -99,7 +99,7 @@ The goldens are the archived pages of the earlier pin. Since capsule-viewer v0.3
 ## The presentation pass
 
 `TestPresentationPass` and its siblings (evidencebook's
-`capsulectl/internal/deal/presentation_pass_test.go`, CI job `presentation-pass`) drive the same bundles through `presentation list` and `presentation build`,
+`deal/go/internal/deal/presentation_pass_test.go`, CI job `presentation-pass`) drive the same bundles through `presentation list` and `presentation build`,
 the one registry, shell and builder capsulectl has, with no plugin installed:
 
 - **One page per (bundle, audience), for audiences `*` and `counterparty`.** The html page is

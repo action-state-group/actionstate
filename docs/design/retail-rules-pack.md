@@ -74,13 +74,13 @@ People who have not approved the retail pack keep the stop-and-tell text of
   engine/go/admission/admit.go:49-51). An admission that read no card cannot be sealed today.
 - **A person's approval.** `deal note --kind approval` seals a person's answer to a check's card
   with their own words; with no words it is sealed `agent_card`, never `user`
-  (capsulectl/internal/deal/deal.go:1534-1552). Where the agent could otherwise approve its own
+  (plugin/go/internal/deal/deal.go:1534-1552). Where the agent could otherwise approve its own
   act, x-deal-v1 requires the person's signature from their own key over the record's digest,
   carried beside the record (dealprofile/x-deal-v1/PROFILE.md:548-575). The final review's own
   approval already needs it: the record's Capsule is signed by the agent's key, "which never
   stands for the person's" (PROFILE.md:550-552). That signature cannot travel yet: where it goes is
   being defined in agent-action-capsule#627, and the plugin only lists the digests to sign
-  (capsulectl/internal/deal/deal_v1_perform.go:283-296). A held payment resumes today only with a
+  (plugin/go/internal/deal/deal_v1_perform.go:283-296). A held payment resumes today only with a
   person's signed answer from an approver key the profile's pin lists (`capsulectl record answer`,
   capsulectl/skills/deal/SKILL.md:444).
 - **Money.** An offer's currency is three upper-case letters (x-deal-v0 `terms`,
@@ -90,7 +90,7 @@ People who have not approved the retail pack keep the stop-and-tell text of
   sat band and a USD band are never compared (profile §3).
 - **The opening is the plugin's.** The opening (its `who` and `recourse`) is a local event the
   plugin seals in its own log; it makes no journal record, and the x-deal-v1 intent record does not
-  carry the recourse (capsulectl/internal/deal/deal_v1_events.go:161-190).
+  carry the recourse (plugin/go/internal/deal/deal_v1_events.go:161-190).
 - **Who may decide NO.** NO comes only from platform facts, the person's own adjudicated history
   or the operator's config; the lint refuses it on any other row (profile §1, "What the lint
   refuses", Steven's u126 and u137).
@@ -288,13 +288,13 @@ closed (profile §6).
 
 ## 5. The evaluation is bound to the deal
 
-Owner: `capsulectl/internal/deal`, the layer that holds every fact the pack reads about the deal.
+Owner: `plugin/go/internal/deal`, the layer that holds every fact the pack reads about the deal.
 
 A pack that admits on "refundable card" and "within the limit" would admit whatever the agent
 typed, as the evaluator's input is the agent's today (section 2). The facts the pack reads about
 the deal are already sealed in the deal: the offer's `terms.price_minor` and `terms.currency` (a
 journal record), the opening's `who` and `recourse` (a local event of the plugin's, which is sealed
-in its own log but makes no journal record, capsulectl/internal/deal/deal_v1_events.go:161-190),
+in its own log but makes no journal record, plugin/go/internal/deal/deal_v1_events.go:161-190),
 and the opening intent's `max_total_minor`. The agent writes those too, from the person's words
 and the checkout: sealing fixes them so admission and the final review read the same values, it
 does not make them true. That is why the final review shows them to the person (section 8). The
@@ -308,7 +308,7 @@ lives in the plugin.
   - the amount from `price_minor` at `dealprofile.AssetScale(currency)` (a currency with no scale
     is a missing input), `Payment` from the opening's `recourse`, `BuyerLimit` from the intent's
     `max_total_minor` in the currency the existing resolver gives the person's bounds (the asked
-    currency, else the opening's, `boundCurrency`, capsulectl/internal/deal/deal_rules.go:593-599)
+    currency, else the opening's, `boundCurrency`, plugin/go/internal/deal/deal_rules.go:593-599)
     at that currency's own scale, so a EUR limit is never read as dollars and a JPY limit is never
     read at two decimals;
   - the person's own book with the shop from the plugin's own deals with the same party (the
@@ -330,7 +330,7 @@ lives in the plugin.
     the policy and the deal entries, and `as_of` needs the stream's first checkpoint time and, for
     `/3` and `/5`, its coverage start (standardhistory/standardhistory.go:252-260, 1559-1576), while
     a served answer carries only the signed envelope with its anchor and the card
-    (capsulectl/internal/deal/deal_standard_history_respond.go:205-221). Freshness does not rest on
+    (plugin/go/internal/deal/deal_standard_history_respond.go:205-221). Freshness does not rest on
     `as_of`: `card-fresh` reads the time of the anchor checkpoint the plugin verified; the counts are then the shop's own statement, as the Muse pack
     reads them. Any property that reads `fail` is a failed card, and a malformed card is a failed
     card even when `CheckAs` returns no error. It requires the card's subject to be the shop the
@@ -348,11 +348,11 @@ lives in the plugin.
     counterparty resolver, by a per-party identifier or a non-marketplace domain (section 8). A
     deal whose shop cannot be matched to any earlier one carries nothing over (Sherlock2, round 2,
     [round 2](https://github.com/action-state-group/evidencebook/pull/2010#issuecomment-7775818533)).
-  It runs `admission.Evaluate` in process (capsulectl/go.mod:8 already requires `capsule-engine/go`).
+  It runs `admission.Evaluate` in process (plugin/go/go.mod:8 already requires `capsule-engine/go`).
   It refuses an offer whose `price_minor` is absent or 0 first.
 - **What it cannot see.** The plugin cannot tell that the shop showed a card the agent did not
   pass: no discovery of a retail shop's card exists in the plugin today (none found in
-  capsulectl/internal/deal or capsulectl/internal/book). The skill tells the agent to pass any
+  plugin/go/internal/deal or plugin/go/internal/book). The skill tells the agent to pass any
   card the shop shows, and the person sees the point 6 sentence, "This shop showed no History
   card", in the final review and the record, where they can see the same checkout.
 - **The same gate as today.** It seals an admit only when the decision admits the deal
@@ -379,16 +379,16 @@ lives in the plugin.
 already requires the person's own signature where the agent could otherwise approve for itself
 (dealprofile/x-deal-v1/PROFILE.md:548-575), but that signature cannot travel yet: where it goes is
 still being defined in agent-action-capsule#627, and the plugin today only lists the digests to
-sign (capsulectl/internal/deal/deal_v1_perform.go:283-296). The mechanism that works today is
+sign (plugin/go/internal/deal/deal_v1_perform.go:283-296). The mechanism that works today is
 capsule-cli's: a person's signed answer, from a key the profile's pin lists as an approver,
 checked by `cli.Checker` and usable once (`capsulectl record answer`; capsulectl/skills/deal/
-SKILL.md:444; capsulectl/internal/deal/check_plugin.go:33-40). The approval uses it.
+SKILL.md:444; plugin/go/internal/deal/check_plugin.go:33-40). The approval uses it.
 
 - **What it is.** A `pack_approval` local event in the person's journal log: `pack_id`,
   `pack_digest` (the compiled definition's digest), the plain-words card the person was shown,
   generated by the plugin from the compiled pack and never written by the agent, and the person's
   signed answer over the digest of the request that carries all three.
-- **The steps,** reusing the held payment's handoff (capsulectl/internal/deal/check_plugin.go:
+- **The steps,** reusing the held payment's handoff (plugin/go/internal/deal/check_plugin.go:
   576-610):
   1. `deal pack approve --pack PACK` takes the action digest of the request (it commits to the
      pack's id and digest and the card's text), seals an `ask_human` check answer for it on the
@@ -425,7 +425,7 @@ SKILL.md:444; capsulectl/internal/deal/check_plugin.go:33-40). The approval uses
   this.
 - The sentence, verbatim: **"Admitted under your retail rules. This shop showed no History card,
   so its record was not checked."** It is a wording asset of capsulectl-deal
-  (`capsulectl/internal/deal/assets/wording/capsulectl-deal-en.json`), shown by `deal admit`'s
+  (`plugin/go/internal/deal/assets/wording/capsulectl-deal-en.json`), shown by `deal admit`'s
   output and by `deal report` on the deal when the `admission` event shows a pack the plugin embeds
   as a retail pack, an approval, a decision that admits the deal, and no card received. It is
   derived from the event, never stored as text, so it cannot disagree with it, and a later
@@ -449,24 +449,24 @@ the retail pack the pay check also tells the person the payment type, whether it
 the limit the admission used and, when no card was received, the point 6 sentence (Sherlock2, same
 message), since the agent wrote those (section 5). A check that passes today has an empty card and
 silent narration, and its `approval_text` reaches the person only when the button is theirs to
-press (capsulectl/internal/deal/deal.go:2575-2588; purchase.md:145-151). Under the retail pack a
+press (plugin/go/internal/deal/deal.go:2575-2588; purchase.md:145-151). Under the retail pack a
 passing check's `say` carries these lines and is not silent, and the skill has the agent show
 them before it presses the button, whoever presses it. This adds no approval: the check still
 passes without one.
 
 **A checkout that changes.** Before the pay check's
-verdict is sealed (the plugin computes it before `SealJournal`, capsulectl/internal/deal/deal.go:
+verdict is sealed (the plugin computes it before `SealJournal`, plugin/go/internal/deal/deal.go:
 2571-2600), the plugin evaluates the same pack again with the check's facts in place of the
 offer's and the opening's: the total with tax and shipping, its currency and the rail and
 refundability the checkout shows, with the `admission` event's counterparty inputs. When the payee
 is not the shop the admission read, or that evaluation does not admit the deal, the check holds
 the payment with the reason `admission_not_covering`. The payee is compared as the shop's identity,
 not the name of a payment processor the checkout shows, through the plugin's existing
-counterparty resolver (capsulectl/internal/deal/deal_counterparty.go:57-60): it is the same shop
+counterparty resolver (plugin/go/internal/deal/deal_counterparty.go:57-60): it is the same shop
 only when a per-party identifier (`profile_id`, email, phone or relay address) matches, or the
 domain matches and is not a marketplace domain the resolver excludes. Two sellers on one
 marketplace share a domain and are never the same by it, and conflicting `profile_id`s hold. All
-identifiers are optional (capsulectl/internal/deal/deal_rules.go:53-61), so when no identifier can
+identifiers are optional (plugin/go/internal/deal/deal_rules.go:53-61), so when no identifier can
 be matched the shop cannot be shown to be the same and the check holds. So a $40 card order that becomes $41 with shipping, within a $50 limit, stays
 covered; the same order switched to Lightning, or above the buyer's limit, or charged in another
 currency, does not. The person cannot approve past the hold at the final review; the agent starts
@@ -516,7 +516,7 @@ names carry no product meaning beyond the ruling.
 ## 10. Tests
 
 Pack fixtures (`packs/admission-retail/fixtures/cases.json`) and the Go and Rust vectors for the
-decisions; `capsulectl/internal/deal` tests for the binding, the approval and the record, through
+decisions; `plugin/go/internal/deal` tests for the binding, the approval and the record, through
 real offer, opening and intent records:
 
 | Case | Expected |
@@ -589,7 +589,7 @@ real offer, opening and intent records:
 | Pack | packs/admission-retail/{pack-source.yaml, compiled/, fixtures/cases.json}, packs/catalog.json | packs |
 | Record profile | dealprofile/x-deal-v1 (PROFILE.md, schema: `card_digest` null), dealprofile/xdealv1 | dealprofile |
 | Library | deal/ (`ParseAdmission` and `Store.Admit` taking a null `card_digest`) | deal |
-| Plugin | capsulectl/internal/deal: `deal admit --pack` (with the card check and the deny list), `deal pack deny`, the `admission` event, the `deal admit --input` and `deal agree` refusals, `deal pack approve` and `withdraw`, the pay check's coverage, the wording asset, `deal report`; capsulectl/go.mod's evidencebook pin | capsulectl |
+| Plugin | plugin/go/internal/deal: `deal admit --pack` (with the card check and the deny list), `deal pack deny`, the `admission` event, the `deal admit --input` and `deal agree` refusals, `deal pack approve` and `withdraw`, the pay check's coverage, the wording asset, `deal report`; plugin/go/go.mod's evidencebook pin | capsulectl |
 | Skill | capsulectl/skills/deal: the approve-once step, approver-key setup in references/setup.md, purchase.md steps 4 and 5 swapped, passing any card the shop shows, the wallet rule, #2005's stop text kept for people with no approved pack, before the offer | capsulectl |
 | Changelog | changelog.d fragments | each PR |
 

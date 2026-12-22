@@ -121,15 +121,15 @@ as Python.
 
 Because a component may run ahead of a set, the cut holds it: `manifest --online` fails unless the `go.mod` at the set's
 `capsule-cli` commit requires each Go module it builds with (viewer, emit, checkpointed-local-log, the gate) at the set's
-version, and `capsulectl/go.mod` at the set's `capsulectl` commit requires the set's capsule-cli, capsule-engine, viewer, emit,
-checkpointed-local-log and gate modules at their versions (the Collector's module is not one capsulectl builds with). In a set that carries `capsule-evidence-capsulectl` (below), `capsule-emit-go` is compared only where a builder's `go.mod` still names it, since both builders moved to `capsule-evidence/go`; the cut also requires `capsulectl/go.mod` to name the core.
+version, and `plugin/go/go.mod` at the set's `capsulectl` commit requires the set's capsule-cli, capsule-engine, viewer, emit,
+checkpointed-local-log and gate modules at their versions (the Collector's module is not one capsulectl builds with). In a set that carries `capsule-evidence-capsulectl` (below), `capsule-emit-go` is compared only where a builder's `go.mod` still names it, since both builders moved to `capsule-evidence/go`; the cut also requires `plugin/go/go.mod` to name the core.
 
 ### This repository's own pins
 
-[`release-set.pin`](../release-set.pin) and [`release-set-pins.json`](../release-set-pins.json) hold `capsulectl/go.mod` and
+[`release-set.pin`](../release-set.pin) and [`release-set-pins.json`](../release-set-pins.json) hold `plugin/go/go.mod` and
 `report/go.mod` against the set. [`scripts/check-release-set.sh`](../scripts/check-release-set.sh) reads the manifest from the
 pinned set's release and runs `pins`, or with `--artifacts FILE...` runs `artifacts`: the Release set workflow runs the pins on every pull request,
-and the capsulectl release dry run and the release run both, over the built binaries and the core copied from the release `capsulectl/go.mod` requires (capsule-evidence's core from set 6; capsule-cli's before).
+and the capsulectl release dry run and the release run both, over the built binaries and the core copied from the release `plugin/go/go.mod` requires (capsule-evidence's core from set 6; capsule-cli's before).
 
 ## Set 6
 

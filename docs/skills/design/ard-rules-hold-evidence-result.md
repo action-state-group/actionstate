@@ -232,7 +232,7 @@ and any replayer call (section 7, item 1). It is not copied. The replay and the 
 `evaluateActs`, and reuse `packContractRef`. That keeps one place where the engine's packs meet a book (the `agentact`
 package comment, evidencebook#1282). They do not call `EvaluatePack`, which reruns the engine over a book's `agent_act`
 records and seals its own Result. The deal plugin keeps the input record, the verb and its admission. It already
-requires evidencebook (`capsulectl/go.mod:11`).
+requires evidencebook (`plugin/go/go.mod:11`).
 
 Two capsule-engine precedents exist and are not reused, because neither takes a deal's pre-action input:
 

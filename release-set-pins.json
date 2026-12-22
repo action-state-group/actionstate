@@ -8,38 +8,38 @@
   "pins": [
     {
       "component": "capsule-cli",
-      "file": "capsulectl/go.mod",
+      "file": "plugin/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/capsule-cli"
     },
     {
       "component": "capsule-engine",
-      "file": "capsulectl/go.mod",
+      "file": "plugin/go/go.mod",
       "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-engine/go"
+      "module": "github.com/action-state-group/actionstate/engine/go"
     },
     {
       "component": "capsule-evidence-go",
-      "file": "capsulectl/go.mod",
+      "file": "plugin/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/capsule-evidence/go"
     },
     {
       "component": "capsule-evidence-capsulectl",
-      "file": "capsulectl/go.mod",
+      "file": "plugin/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/capsule-evidence/capsulectl",
       "optional": true
     },
     {
       "component": "checkpointed-local-log-go",
-      "file": "capsulectl/go.mod",
+      "file": "plugin/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/checkpointed-local-log/go"
     },
     {
       "component": "gate",
-      "file": "capsulectl/go.mod",
+      "file": "plugin/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/agent-action-capsule/go"
     },
@@ -47,7 +47,7 @@
       "component": "capsule-engine",
       "file": "report/go/go.mod",
       "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-engine/go"
+      "module": "github.com/action-state-group/actionstate/engine/go"
     },
     {
       "component": "capsule-viewer-go",
@@ -164,7 +164,7 @@
   ],
   "install_globs": [
     ".github/workflows/release.yml",
-    "capsulectl/scripts/*.sh",
+    "plugin/go/scripts/*.sh",
     "deal/go/scripts/*.sh"
   ],
   "component_names": [
@@ -179,55 +179,55 @@
   "ignore": [
     {
       "path": ".github/workflows/release.yml",
-      "reason": "takes every component version from capsulectl/go.mod, which the go.mod pins read"
+      "reason": "takes every component version from plugin/go/go.mod, which the go.mod pins read"
     },
     {
-      "path": "capsulectl/scripts/check-failure-objects.sh",
+      "path": "plugin/go/scripts/check-failure-objects.sh",
       "reason": "runs the launchers this repository builds and validates their failure output against the published capsule-cli-result schema; installs no component and reads no pin"
     },
     {
-      "path": "capsulectl/scripts/check-core-pins.sh",
+      "path": "plugin/go/scripts/check-core-pins.sh",
       "reason": "reads the core pins of capsulectl, deal/go and report/go and compares them; installs no component"
     },
     {
-      "path": "capsulectl/scripts/check-engine-assets.sh",
-      "reason": "takes every component version from capsulectl/go.mod, which the go.mod pins read"
+      "path": "plugin/go/scripts/check-engine-assets.sh",
+      "reason": "takes every component version from plugin/go/go.mod, which the go.mod pins read"
     },
     {
-      "path": "capsulectl/scripts/presentation-goldens/build-fixtures.sh",
-      "reason": "a test fixture generator, not an install: it builds capsulectl-book from BOOK_REF (main by default) and capsulectl-deal v0.1.4 for its old deals; the core and presentation plugin come from capsulectl/go.mod"
+      "path": "plugin/go/scripts/presentation-goldens/build-fixtures.sh",
+      "reason": "a test fixture generator, not an install: it builds capsulectl-book from BOOK_REF (main by default) and capsulectl-deal v0.1.4 for its old deals; the core and presentation plugin come from plugin/go/go.mod"
     },
     {
-      "path": "capsulectl/scripts/release-build.sh",
-      "reason": "takes every component version from capsulectl/go.mod, which the go.mod pins read"
+      "path": "plugin/go/scripts/release-build.sh",
+      "reason": "takes every component version from plugin/go/go.mod, which the go.mod pins read"
     },
     {
-      "path": "capsulectl/scripts/release-core-assets.sh",
-      "reason": "takes every component version from capsulectl/go.mod, which the go.mod pins read"
+      "path": "plugin/go/scripts/release-core-assets.sh",
+      "reason": "takes every component version from plugin/go/go.mod, which the go.mod pins read"
     },
     {
-      "path": "capsulectl/scripts/release-settings.sh",
+      "path": "plugin/go/scripts/release-settings.sh",
       "reason": "repository settings; names capsule-cli's script only"
     },
     {
-      "path": "capsulectl/scripts/test-check-core-pins.sh",
+      "path": "plugin/go/scripts/test-check-core-pins.sh",
       "reason": "a test of check-core-pins.sh on made-up go.mod files"
     },
     {
-      "path": "capsulectl/scripts/test-check-engine-assets.sh",
-      "reason": "takes every component version from capsulectl/go.mod, which the go.mod pins read"
+      "path": "plugin/go/scripts/test-check-engine-assets.sh",
+      "reason": "takes every component version from plugin/go/go.mod, which the go.mod pins read"
     },
     {
-      "path": "capsulectl/scripts/test-release-core-assets.sh",
+      "path": "plugin/go/scripts/test-release-core-assets.sh",
       "reason": "a test with a stubbed download and made-up versions"
     },
     {
       "path": "deal/go/scripts/check-deal-pages.sh",
-      "reason": "installs capsulectl-deal v0.1.4, the last release that opens the deals its fixtures need; every other version comes from capsulectl/go.mod"
+      "reason": "installs capsulectl-deal v0.1.4, the last release that opens the deals its fixtures need; every other version comes from plugin/go/go.mod"
     },
     {
       "path": "deal/go/scripts/check-portability.sh",
-      "reason": "installs capsulectl-deal v0.1.4, the last release that opens the deals its fixtures need; every other version comes from capsulectl/go.mod"
+      "reason": "installs capsulectl-deal v0.1.4, the last release that opens the deals its fixtures need; every other version comes from plugin/go/go.mod"
     },
     {
       "path": "deal/go/scripts/studio-replay-v1.sh",

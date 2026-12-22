@@ -58,7 +58,7 @@ DEVELOPER = "tau2@backfill-v1"
 # a colon or quotes in a few tasks).
 USER_ID = re.compile(r"\buser id is:?\s+'?([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+)")
 NO_PERSON = "no person named"
-# capsulectl's case id: lowercase letters, digits and `. _ : -` (capsulectl/BACKFILL.md, One book per source case).
+# capsulectl's case id: lowercase letters, digits and `. _ : -` (plugin/go/BACKFILL.md, One book per source case).
 CASE_ID = re.compile(r"^[a-z0-9][a-z0-9._:-]*$")
 
 HANDOFF_TOOLS = {"transfer_to_human_agents"}
