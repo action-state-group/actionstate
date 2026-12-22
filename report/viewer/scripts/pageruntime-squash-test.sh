@@ -45,7 +45,11 @@ fi
 m2="$(git -C "$root" commit-tree "$(git -C "$root" rev-parse "HEAD^{tree}")" -p "$m1" -m "main after later changes")"
 git -C "$root" worktree add --detach --quiet "$work/tree" "$m2"
 if [ "$(git -C "$work/tree" rev-parse "HEAD:./${prefix}ts" 2>/dev/null || true)" = "$tree" ]; then
-  # ts/ is still the recorded tree at HEAD: change it, as main does after a release.
+  # ts/ is still the recorded tree at HEAD, and Commit is gone (a squash): the plain check
+  # and the release check both pass before ts/ changes.
+  (cd "$work/tree/$prefix" && scripts/pageruntime.sh) >"$work/out" 2>&1 || { cat "$work/out" >&2; echo "pageruntime-squash-test: the check failed on a squash of a good tree" >&2; exit 1; }
+  (cd "$work/tree/$prefix" && scripts/pageruntime.sh --release) >"$work/out" 2>&1 || { cat "$work/out" >&2; echo "pageruntime-squash-test: --release failed on a squash of a good tree" >&2; exit 1; }
+  # Now change it, as main does after a release.
   echo "// changed" >> "$work/tree/${prefix}ts/src/browser.ts"
   git -C "$work/tree" commit -q --no-gpg-sign -am "change ts"
 fi

@@ -62,7 +62,8 @@ The prefix is only on the Git tag. The registry version stays plain (`0.1.0`).
    its manifest version and that the commit is on `main`, runs `npm run check`,
    then uploads through OIDC trusted publishing from its environment. Confirm
    the run and the new version on the registry.
-5. **Ship the runtime in Go.** On a clean checkout of the new
+5. **Ship the runtime in Go.** (Replaced by the company release flow, #1628: the release pull request runs
+   `CAPSULE_VIEWER_RELEASE=<version> scripts/pageruntime.sh --write` once, and the tag is on its merge commit.) On a clean checkout of the new
    `ts/v<version>` tag, run `scripts/pageruntime.sh --write`, commit the
    refreshed `go/pageruntime` and `go/emitter/runtime-style-hashes.txt` on a branch cut from the tag, and merge it as a
    pull request with a merge commit (see [Go](#go)). If the refresh ships a
@@ -121,11 +122,10 @@ An admin pushes `go/v<version>` on a `main` commit whose CI passed, after
 [`scripts/go-release-check.sh`](scripts/go-release-check.sh) `<version>` passes
 on it. The version is fetchable as soon as the tag exists, so a bad release can
 only be withdrawn with a `retract` directive in a later version. The check
-refuses the commit unless it is on `origin/main`, `ts/v<version>` exists, the
-runtime was built at the `ts/v<version>` commit (`pageruntime.Commit`) and
-states `viewerVersion` `<version>`, `go/` differs from that commit only by the
-refresh (the runtime, its `.sha256`, `pageruntime.Commit` and `pageruntime.TsTree`),
-`scripts/pageruntime.sh` rebuilds it there
+(content, not a tag: no `ts/v<version>` tag is read) refuses the commit unless it is on
+`origin/main` (`--dry-run` skips this on a prepared branch), `pageruntime.TsTree` is
+HEAD's `ts/` tree, `pageruntime.Release` and the runtime's `viewerVersion` are
+`<version>`, `scripts/pageruntime.sh --release` rebuilds the runtime from HEAD's `ts/`
 byte for byte, and the module's vet and tests pass.
 
 The tag starts [`release-go.yml`](.github/workflows/release-go.yml)

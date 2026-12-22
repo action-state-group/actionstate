@@ -44,11 +44,15 @@ done
 head_tree="$(git rev-parse HEAD:./ts)"
 if [ -n "$print_pin" ]; then
   [ -z "$version$dry_run" ] || { echo "go-release-check: --print-pin takes no version and no --dry-run" >&2; exit 2; }
-  if [ "$(recorded TsTree)" != "$head_tree" ]; then
-    echo "go-release-check: the runtime's TsTree $(recorded TsTree) is not HEAD's ts/ tree $head_tree; refresh it with scripts/pageruntime.sh --write" >&2
+  head_record="$(git show "HEAD:./$source_go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p')"
+  if [ "$head_record" != "$head_tree" ]; then
+    echo "go-release-check: the runtime's TsTree $head_record is not HEAD's ts/ tree $head_tree; refresh it with scripts/pageruntime.sh --write" >&2
     exit 1
   fi
-  recorded Commit
+  pin="$(git show "HEAD:./$source_go" | sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p')"
+  [ "$(printf '%s\n' "$pin" | grep -c .)" = 1 ] \
+    || { echo "go-release-check: HEAD's $source_go has no single 'const Commit = \"<40 hex>\"' line" >&2; exit 1; }
+  printf '%s\n' "$pin"
   exit 0
 fi
 

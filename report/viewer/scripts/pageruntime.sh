@@ -261,7 +261,13 @@ git -C "$root" worktree add --detach --quiet "$work/tree" "$build_ref"
 # The page's "released" statement is a build input: --write takes it from the
 # release flow, every check from the record.
 if [ "$mode" = write ]; then release="$release_env"; else release="$(recorded_release)"; fi
-if [ -n "$release" ]; then export CAPSULE_VIEWER_RELEASE="$release"; fi
+if [ -n "$release" ]; then
+  # A ts/ whose builder ignores the variable would build the page as unreleased
+  # whatever the record says, so the record could state a release the bytes do not.
+  grep -q CAPSULE_VIEWER_RELEASE "$work/tree/${prefix}ts/scripts/build-iife.mjs" \
+    || { echo "pageruntime: the ts/ built here cannot state a release (its build-iife.mjs does not read CAPSULE_VIEWER_RELEASE), but Release is $release" >&2; exit 1; }
+  export CAPSULE_VIEWER_RELEASE="$release"
+fi
 (
   cd "$work/tree/${prefix}ts"
   npm ci --no-audit --no-fund --loglevel=error >/dev/null
