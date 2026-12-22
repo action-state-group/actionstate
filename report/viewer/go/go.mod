@@ -3,13 +3,13 @@ module github.com/action-state-group/capsule-viewer/go
 go 1.27.0
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.28.0
+	github.com/action-state-group/agent-action-capsule/go v0.32.0
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/net v0.65.0
 )
 
 require (
-	github.com/action-state-group/checkpointed-local-log/go v0.6.0 // indirect
+	github.com/action-state-group/checkpointed-local-log/go v0.10.0 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect
