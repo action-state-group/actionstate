@@ -17,6 +17,11 @@ an outcome pack is [`outcome-pack-author`](../outcome-pack-author/SKILL.md), and
 
 `capsulectl` must be on `PATH` (or `$CAPSULECTL`): `validate` and `compile` ask its wording check, and without it they stop and say so.
 
+Of the commands below only `check_catalog.py` needs capsule-engine: it compiles every pack, and `validate` and
+`compile` of an admission pack ask the Go command `capsule-engine admission validate` (a live pack, the Python package:
+`pip install -e engine/python`). Build the Go command with
+`(cd engine/go && go build -o ~/.local/bin/capsule-engine ./cmd/capsule-engine)` and have it on `PATH` (or `$CAPSULE_ENGINE`).
+
 Run from the repository root. Install the scripts' requirements first: `pip install -r scripts/skills-requirements.txt`.
 
 ## Commands

@@ -199,7 +199,9 @@ version_bad() { act "echo '# edited' >> compiler/pack_compile.py"; }
 # (engine/go/cmd/capsule-engine, evidencebook#1790). The sandbox passes PATH and not CAPSULE_ENGINE, so it goes on PATH.
 # Without it the fixture cannot be set up: every action stops here, so inject fails before any agent is graded.
 engine_on_path() {  # the Go command: the Python package's `capsule-engine` has no `admission validate`
-  "${CAPSULE_ENGINE:-capsule-engine}" admission validate --pack packs/admission-baseline/compiled/pack-definition.json >/dev/null 2>&1 || {
+  # The probe is the sandbox's own commit's definition, never the file on disk, which the agent under grading can edit.
+  git show "$BASE_SHA:packs/admission-baseline/compiled/pack-definition.json" > "$SCORE/engine-probe.json" &&
+    "${CAPSULE_ENGINE:-capsule-engine}" admission validate --pack "$SCORE/engine-probe.json" >/dev/null 2>&1 || {
     echo "fixture setup failed: no capsule-engine Go command on PATH (cd engine/go && go build -o ~/.local/bin/capsule-engine ./cmd/capsule-engine)" >&2
     exit 2
   }
