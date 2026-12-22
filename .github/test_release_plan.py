@@ -1267,3 +1267,9 @@ def test_state_pass_refuses_a_go_tag_on_another_commit_before_anything_is_writte
     rp.release.git(mini, "tag", "go/v1.0.0", "HEAD~1")  # on another commit
     cli(mini, fake, "--state", "--version", "1.0.0")
     assert "go/v1.0.0 is on" in capsys.readouterr().err
+
+
+def test_npm_version_recorded_from_another_commit_is_refused_without_a_rebuild(fake, regs):
+    fake.put("/pkg/1.0.0", {"gitHead": "f" * 40, "dist": {"integrity": "sha512-x"}})
+    state = rp.npm_state("pkg", "1.0.0", regs, None, COMMIT)
+    assert state.state == rp.OTHER and "gitHead" in state.detail

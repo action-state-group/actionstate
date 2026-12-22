@@ -676,6 +676,8 @@ def npm_state(name: str, version: str, regs: Registries, artifacts: Path | None,
     meta = fetch_json(f"{regs.npm}/{urllib.parse.quote(name, safe='@')}/{version}")
     if meta is None:
         return State(name, ABSENT)
+    if meta.get("gitHead") not in (None, "", commit):  # recorded from another commit: known without a rebuild
+        return State(name, OTHER, f"gitHead {meta.get('gitHead')!r} is not {commit}")
     tarballs = [] if artifacts is None else sorted(artifacts.glob("*.tgz"))
     if not tarballs:
         return State(name, UNVERIFIED, "no rebuilt tarball to compare")

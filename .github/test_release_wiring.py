@@ -229,3 +229,9 @@ def test_release_compares_the_complete_set_and_waits_for_its_own_publisher_run()
     assert "return_run_details=true" in jobs["registries"] and "headSha" in jobs["registries"]
     assert "shell: bash" in (GITHUB / "workflows" / "release.yml").read_text().split("\njobs:\n")[0]  # pipefail for every step
     assert "--source-ref" in jobs["publish"] and "--source-digest" in jobs["publish"]
+
+
+def test_release_refuses_a_package_tag_on_another_commit_before_the_first_publish() -> None:
+    registries = release_jobs()["registries"]
+    first_check = registries.index("already exists on another commit")
+    assert first_check < registries.index("/dispatches") and first_check < registries.index("git push")
