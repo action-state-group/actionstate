@@ -28,7 +28,7 @@
     "a3b2cb290725bf09ada6a8d1d2aaa97834ad9a24745a7c096d62ba7242c62ef6",
     "b9fe9c2c55817b165602542d25a17fd3a498868a9d81b07adac297835d7013f1",
     "dc195aaac9aabda686682bfb6d4f2a84c1544e48698721ede16d25d88c51d9e8",
-    "f02cda550610d1bd8e14719ee220ffb0f49817cf02bc1afe966c70832ef6ecbc"
+    "e5a137317e013dd8b75c695ac9f9ba603e23bcea6fa2c7d201b1c82cce65057f"
   ],
   "text": [
     "Incomplete",
@@ -378,7 +378,7 @@
     "6 of 6 records",
     "this page does not run it: a bundle carries no earlier head to compare against",
     "The book only grew between the head the reader kept and this one; nothing was replaced. Not: anything if the reader kept no head (first contact).",
-    "Not available in the tools yet.",
+    "This page did not compare this checkpoint with one the reader kept earlier.",
     "7",
     "Witness receipt · registration",
     "SCITT Signed Statement + Receipt",
@@ -395,7 +395,7 @@
     "6 of 6 records",
     "this page does not run it yet: it reads no controller binding record",
     "The controller declared that this key acts for it, in a record of its own, witnessed. Not: that the controller is who they say (that is the reader's trust root or a registry).",
-    "Not available in the tools yet.",
+    "This page did not check who controls this key: it reads no controller record.",
     "9",
     "References · the other side",
     "cited records",
@@ -490,7 +490,7 @@
     "Witness",
     "This page did not check whether a witness vouched for this log",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.43.0 at 2a8c4153f554, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.43.0 plus unreleased changes at a7ee557ced98, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -499,7 +499,7 @@
     "This page's words: wording pack",
     "capsuleviewer.receipt.wording.en/v1",
     ", sha256",
-    "f02cda550610d1bd8e14719ee220ffb0f49817cf02bc1afe966c70832ef6ecbc",
+    "e5a137317e013dd8b75c695ac9f9ba603e23bcea6fa2c7d201b1c82cce65057f",
     "."
   ]
 }
