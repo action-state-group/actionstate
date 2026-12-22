@@ -95,7 +95,10 @@ def test_the_tool_list_has_the_ucp_tools_only_for_a_ucp_seller(tmp_path):
     off = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False, ucp=None).start()
     try:
         assert _tools(on) == deal | {"search_catalog", "lookup_catalog", "get_product", "create_checkout", "get_checkout",
-                                    "update_checkout", "complete_checkout", "cancel_checkout", "get_order"}
+                                    "update_checkout", "complete_checkout", "cancel_checkout", "get_order",
+                                    # the ACP session tools sit beside them (evidencebook#2053)
+                                    "acp_create_checkout_session", "acp_get_checkout_session", "acp_update_checkout_session",
+                                    "acp_complete_checkout_session", "acp_cancel_checkout_session"}
         assert _tools(off) == deal  # the deal tools are exactly what they were
     finally:
         on.close()

@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentactioncapsule.org/ucp/2026-12-16/schemas/evidence_link.json",
+  "name": "org.agentactioncapsule.shopping.evidence_link",
+  "version": "2026-12-16",
+  "title": "Evidence Link Extension",
+  "description": "Links a UCP checkout and its order to the evidence records each side keeps about the purchase: a deal id, the sealed terms, the deal record and one record per order event, each record optionally with a proof file of witness stamps and countersignatures; and, in the business profile, the merchant's own History card and Evidence Request endpoint. Records are Agent Action Capsules referenced by digest, with protocol-neutral effect types (commerce.terms, commerce.deal, commerce.order_entry). Non-normative; see https://github.com/action-state-group/agent-action-capsule/blob/main/docs/interop/ucp-extension.md.",
+  "requires": {
+    "protocol": {
+      "min": "2026-08-25"
+    }
+  },
+  "$defs": {
+    "capsule_ref": {
+      "title": "Capsule Reference",
+      "description": "An AAC typed digest reference to a capsule: digest is the capsule_id, the lowercase hex SHA-256 over the capsule's JCS form without capsule_id, signature and key_id. uri is where the capsule is served as JSON; it is a locator, not part of the reference's identity. proofs, when present, is where the record's proof file (record-proofs/1) is served; it is a locator with no digest, and adding to the file changes neither the order nor the record.",
+      "type": "object",
+      "required": [
+        "type",
+        "digest_alg",
+        "digest",
+        "uri"
+      ],
+      "properties": {
+        "type": {
+          "const": "agent-action-capsule"
+        },
+        "digest_alg": {
+          "const": "SHA-256"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "proofs": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      },
+      "additionalProperties": false
+    },
+    "terms_ref": {
+      "title": "Terms Reference",
+      "description": "The capsule that seals a terms file, and document_uri, where the terms file itself is served as JSON. The terms capsule's effect.response_digest is the JSON digest of that file.",
+      "type": "object",
+      "required": [
+        "type",
+        "digest_alg",
+        "digest",
+        "uri",
+        "document_uri"
+      ],
+      "properties": {
+        "type": {
+          "const": "agent-action-capsule"
+        },
+        "digest_alg": {
+          "const": "SHA-256"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "document_uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      },
+      "additionalProperties": false
+    },
+    "deal_id": {
+      "title": "Deal Id",
+      "description": "Identifier the business assigns to this deal, unique within its business profile. Opaque: compared, never parsed.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "buyer_card": {
+      "title": "Buyer Card Pointer",
+      "description": "Points to the buyer's history card, offered by the buyer. Never required to complete a checkout. form is one of the business's card_forms; digest is the SHA-256 of the RFC 8785 form of the card; expected_pin is the anchor the business puts in its Evidence Request's coverage; uri is the buyer's Evidence Request endpoint. A card the business cannot fetch, verify or bind to the buyer counts as no card.",
+      "type": "object",
+      "required": [
+        "form",
+        "digest_alg",
+        "digest",
+        "expected_pin",
+        "uri"
+      ],
+      "properties": {
+        "form": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest_alg": {
+          "const": "SHA-256"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "expected_pin": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      },
+      "additionalProperties": false
+    },
+    "record_entry": {
+      "title": "Order Entry Record",
+      "description": "The record for one order entry in its state in this snapshot. target names a fulfillment.events[] entry or an adjustments[] entry by its id.",
+      "type": "object",
+      "required": [
+        "target",
+        "record"
+      ],
+      "properties": {
+        "target": {
+          "type": "object",
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "fulfillment_event",
+                "adjustment"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "record": {
+          "$ref": "#/$defs/capsule_ref"
+        }
+      },
+      "additionalProperties": false
+    },
+    "business_config": {
+      "title": "Business Configuration",
+      "description": "The config of this extension's entry in a business profile.",
+      "type": "object",
+      "required": [
+        "record_kids",
+        "sealed_terms"
+      ],
+      "properties": {
+        "record_kids": {
+          "description": "kids of entries in the profile's keys[] whose keys sign the business's capsules: OKP Ed25519 keys, or ML-DSA keys as RFC 9964 public JWKs (kty AKP, alg ML-DSA-65 or ML-DSA-87). An old key stays listed after a routine rotation; removing a key revokes it.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "card_forms": {
+          "description": "Answer forms the business's terms read, for example standard_history/5 (company copy of standard-history-v0.md).",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "sealed_terms": {
+          "$ref": "#/$defs/terms_ref"
+        },
+        "history_card": {
+          "description": "The merchant's own History card: form is its answer form, uri serves its signed answer (interop-profile-v2 section 6.2 response, signed by a key record_kids names).",
+          "type": "object",
+          "required": [
+            "form",
+            "uri"
+          ],
+          "properties": {
+            "form": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uri": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          },
+          "additionalProperties": false
+        },
+        "evidence_requests": {
+          "description": "The merchant's Evidence Request endpoint, where a buyer asks for more than the card.",
+          "type": "object",
+          "required": [
+            "uri"
+          ],
+          "properties": {
+            "uri": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "checkout_member": {
+      "title": "Checkout Evidence Link",
+      "description": "The extension's checkout member. The request carries an optional buyer card pointer. The response carries the deal id and the terms reference once assigned, unchanged once the checkout is ready for completion, and echoes the buyer card pointer when the business read it. With AP2 negotiated, merchant_authorization signs the response member and the checkout mandate embeds it.",
+      "type": "object",
+      "properties": {
+        "buyer_card": {
+          "$ref": "#/$defs/buyer_card"
+        },
+        "deal_id": {
+          "$ref": "#/$defs/deal_id",
+          "ucp_request": "omit"
+        },
+        "terms": {
+          "$ref": "#/$defs/terms_ref",
+          "ucp_request": "omit"
+        }
+      },
+      "dependentRequired": {
+        "deal_id": [
+          "terms"
+        ],
+        "terms": [
+          "deal_id"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "order_member": {
+      "title": "Order Evidence Link",
+      "description": "The extension's order member: the checkout's deal id, the deal capsule once it exists, and one record per fulfillment event or adjustment the business sealed a record for. At most one entry names a given (kind, id).",
+      "type": "object",
+      "required": [
+        "deal_id"
+      ],
+      "properties": {
+        "deal_id": {
+          "$ref": "#/$defs/deal_id"
+        },
+        "deal": {
+          "$ref": "#/$defs/capsule_ref"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/record_entry"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "dev.ucp.shopping.checkout": {
+      "title": "Checkout with Evidence Link",
+      "description": "Checkout extended with the evidence link member.",
+      "allOf": [
+        {
+          "$ref": "https://ucp.dev/2026-08-25/schemas/shopping/checkout.json"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "org.agentactioncapsule.shopping.evidence_link": {
+              "$ref": "#/$defs/checkout_member",
+              "ucp_request": {
+                "create": "optional",
+                "update": "optional",
+                "complete": "omit"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "dev.ucp.shopping.order": {
+      "title": "Order with Evidence Link",
+      "description": "Order extended with the evidence link member.",
+      "allOf": [
+        {
+          "$ref": "https://ucp.dev/2026-08-25/schemas/shopping/order.json"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "org.agentactioncapsule.shopping.evidence_link": {
+              "$ref": "#/$defs/order_member"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
