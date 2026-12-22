@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# install_capsulectl.sh -- capsulectl and its capsulectl-book plugin from evidencebook's latest capsulectl release, and
-# capsule-cli's plugins (judge, calibration, ...) from the newest capsule-cli release built for that release's core
-# (examples/latest_release.sh), into ~/.local/bin. Needs gh signed in, curl, jq, shasum.
+# install_capsulectl.sh -- capsulectl and its plugins, from the latest release (examples/latest_release.sh), into
+# ~/.local/bin. From a company release actionstate/vX.Y.Z everything comes from that one release, as its pairing.json
+# lists it: needs curl, jq, shasum; gh, when signed in, also checks the signature. Until a company release exists:
+# capsulectl-book from evidencebook's latest capsulectl release and capsule-cli's plugins (judge, calibration, ...) from
+# the newest capsule-cli release built for that release's core; needs gh signed in too.
 # Stops, and installs nothing, if GitHub cannot say which release or a checksum fails; installs nothing when that release
-# is already installed. Run it with bash (examples/quickstart/setup.sh runs it for the runbook).
+# is already installed. Run again after a new release, it replaces the binaries in place and touches nothing else. Run it with bash (examples/quickstart/setup.sh runs it for the runbook).
 #
 #   bash examples/quickstart/install_capsulectl.sh && export PATH=~/.local/bin:$PATH
 #
@@ -200,6 +202,91 @@ install_main() {
   refused_note
   echo "capsulectl $CORE_V and the capsulectl-book plugin $V: built from main and installed in ~/.local/bin; evidencebook's own plugins (judge, contract, result, ...) built with it and installed in ~/.local/lib/capsulectl/plugins"
 }
+# ---- A company release ----------------------------------------------------------------------------------------------
+# Who signs a company release. Written here, never read from pairing.json, which cannot say whom to trust.
+SIGNER_REPO=action-state-group/actionstate
+SIGNER_WORKFLOW=.github/workflows/release.yml
+COMPANY_PLUGINS=(judge calibration contract discover map result settlement presentation)
+
+sha_of() { local out; out=$(shasum -a 256 "$1") || return 1; printf '%s\n' "${out%% *}"; }
+# pairing_sha <name> <origin>: the sha256 pairing.json lists for that one asset; exactly one entry, or it stops
+pairing_sha() {
+  jq -er --arg n "$1" --arg o "$2" '[.assets[] | select(.name == $n and .origin == $o)] | if length == 1 then .[0].sha256 else empty end' "$D/pairing.json" \
+    || die "release $CAPSULECTL_TAG's pairing.json does not list $1 (from $2) exactly once"
+}
+# fetch_asset <name> <origin>: download it into $D/dl and hold it to pairing.json's digest
+fetch_asset() {
+  local want got
+  want=$(pairing_sha "$1" "$2") || exit 1
+  curl -fsSL -o "$D/dl/$1" "$BASE/$1" || die "could not download $1 from $CAPSULECTL_TAG"
+  got=$(sha_of "$D/dl/$1") || die "could not hash $1"
+  [ "$got" = "$want" ] || die "$1: sha256 $got, but pairing.json lists $want; nothing is installed"
+}
+check_signature() {
+  local cmd="gh attestation verify pairing.json --bundle pairing.json.sigstore.json --repo $SIGNER_REPO --signer-workflow $SIGNER_REPO/$SIGNER_WORKFLOW --source-ref refs/tags/$CAPSULECTL_TAG --source-digest $EVIDENCEBOOK_COMMIT"
+  if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    (cd "$D" && $cmd >/dev/null) || die "pairing.json is not signed by $SIGNER_REPO's release workflow at $CAPSULECTL_TAG; nothing is installed"
+    echo "signature checked: pairing.json was signed by $SIGNER_REPO/$SIGNER_WORKFLOW"
+  else
+    echo "signature not checked: gh is not installed or not signed in. To check it yourself:"
+    echo "  curl -fsSLO $BASE/pairing.json && curl -fsSLO $BASE/pairing.json.sigstore.json && $cmd"
+  fi
+}
+# company_installed: this release is already installed, by the digests pairing.json lists
+company_installed() {
+  local n want got
+  got=$(sha_of "$HOME/.local/bin/capsulectl" 2>/dev/null) || return 1
+  want=$(pairing_sha "capsulectl-$CORE_V-$P" core) || exit 1
+  [ "$got" = "$want" ] || return 1
+  for n in book "${COMPANY_PLUGINS[@]}"; do
+    got=$(sha_of "$HOME/.local/lib/capsulectl/plugins/capsulectl-$n" 2>/dev/null) || return 1
+    want=$(pairing_sha "capsulectl-$n-$V-$P" company) || exit 1
+    [ "$got" = "$want" ] || return 1
+  done
+  [ -d "$HOME/.local/lib/capsulectl/plugins/standard-history-module" ] || return 1
+  cli_plugins_listed "${COMPANY_PLUGINS[@]}" && book_ok
+}
+install_company() {
+  local n f seen
+  BASE="$ORG/actionstate/releases/download/$CAPSULECTL_TAG"
+  mkdir "$D/dl"
+  curl -fsSL -o "$D/pairing.json" "$BASE/pairing.json" || die "could not download pairing.json from $CAPSULECTL_TAG"
+  curl -fsSL -o "$D/pairing.json.sigstore.json" "$BASE/pairing.json.sigstore.json" || die "could not download pairing.json's signature from $CAPSULECTL_TAG"
+  check_signature
+  jq -e --arg tag "$CAPSULECTL_TAG" --arg v "${V#v}" --arg r "$SIGNER_REPO" --arg w "$SIGNER_WORKFLOW" '
+    .schema == "actionstate-pairing/1" and .tag == $tag and .company_version == $v
+    and .signer == {repository: $r, workflow: $w}
+    and (.core.version | test("^v[0-9]+[.][0-9]+[.][0-9]+$"))
+    and all(.assets[]; (.name | test("^[A-Za-z0-9._-]+$")) and (.sha256 | test("^[0-9a-f]{64}$")))' "$D/pairing.json" >/dev/null \
+    || die "release $CAPSULECTL_TAG's pairing.json is not one this installer accepts (schema, tag, version, signer or an asset entry); nothing is installed"
+  CORE_V=$(jq -r .core.version "$D/pairing.json")
+  CLI_PLUGIN_V=$V
+  if company_installed; then
+    refused_note
+    echo "capsulectl $CORE_V and the $V plugins: already installed in ~/.local/bin"
+    return 0
+  fi
+  fetch_asset "capsulectl-$CORE_V-$P" core
+  for n in book "${COMPANY_PLUGINS[@]}"; do
+    fetch_asset "capsulectl-$n-$V-$P" company
+  done
+  fetch_asset "standard-history-$V.tar.gz" company
+  for n in book "${COMPANY_PLUGINS[@]}"; do
+    f="$D/bin/capsulectl-$n"
+    install -m 755 "$D/dl/capsulectl-$n-$V-$P" "$f"
+    seen=$("$f" cli-plugin-metadata | jq -r '.core_version // empty')
+    [ "$seen" = "$CORE_V" ] || die "capsulectl-$n was built for capsulectl ${seen:-no core}, not $CORE_V; nothing is installed"
+  done
+  mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/capsulectl/plugins"
+  tar -xzf "$D/dl/standard-history-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins"
+  install -m 755 "$D/dl/capsulectl-$CORE_V-$P" "$HOME/.local/bin/capsulectl"
+  "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | version_check_line
+  cli_plugins_install || die "capsulectl does not load release $CAPSULECTL_TAG's plugins just installed (capsulectl plugin ls says why)"
+  book_ok || die "capsulectl does not load the book plugin just installed at $V, or refuses its view (capsulectl plugin ls says why)"
+  refused_note
+  echo "capsulectl $CORE_V and the $V plugins from release $CAPSULECTL_TAG: installed in ~/.local/bin"
+}
+
 if [ "${1:-}" = --main ]; then
   install_main "${2:?--main needs the folder that holds the checkouts}"
   exit 0
@@ -217,6 +304,7 @@ case "$(uname -s)-$(uname -m)" in
   *) echo "no released capsulectl for this machine" >&2; exit 1 ;;
 esac
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; mkdir "$D/book" "$D/bin"
+case $CAPSULECTL_TAG in actionstate/*) install_company; exit 0 ;; esac
 # The release's own list names its core (capsulectl-<core version>-<platform>, the one file of that shape).
 gh release download "capsulectl/$V" -R action-state-group/evidencebook -D "$D/book" -p SHA256SUMS
 CORE_V=$(awk -v suf="-$P" '
