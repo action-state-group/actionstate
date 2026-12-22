@@ -207,11 +207,11 @@ capsulectl. Follow them; never make up your own narration of a step.
   a digest, a rule id or UTC.
 - **`voice` says how:**
   - `silent`: the step is on the record; say nothing about it. A passing
-    `deal check` is silent (under the retail rules a passing pay check
-    speaks a `line` instead: say it before the button is pressed), but when the act is the user's own (the final
+    `deal check` is silent, but when the act is the user's own (the final
     button is theirs to press), your request to them is the check's
     `approval_text`, as the Rules say: `silent` drops your narration, never
-    that text.
+    that text. Under the retail rules a passing pay check speaks a `line`
+    instead: say it before the button is pressed.
   - `line`: say `say`, one short message.
   - `ask`: the card. Show `say` (or draw `ask` as a card where your host
     can) and offer `options` as buttons, as the Rules below say. When
