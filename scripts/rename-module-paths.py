@@ -203,7 +203,9 @@ def main():
                     help="rename one module only (for example engine/go): its folder's files and its own path; "
                          "its importers elsewhere keep the old path until their own stage")
     args = ap.parse_args()
-    if args.only:
+    if args.only is not None:
+        if args.only in ("", "plugin/go"):
+            sys.exit("--only takes a module folder other than plugin/go; the launcher module renames with its folder move in the full run")
         global MODULE_PATHS
         MODULE_PATHS = [(o, n) for o, n in MODULE_PATHS if n.endswith("/actionstate/" + args.only)]
         if not MODULE_PATHS:
@@ -214,12 +216,12 @@ def main():
     own_new = {new for _, new in MODULE_PATHS}
     if not os.path.isdir(".git") and not os.path.isfile(".git"):
         sys.exit("run from the repository root")
-    moved = False if args.only else move_launcher()
+    moved = False if args.only is not None else move_launcher()
     changed = 0
     for p in tracked_text_files():
-        if args.only and not p.startswith(args.only.split("/")[0] + "/"):
+        if args.only is not None and not p.startswith(args.only.split("/")[0] + "/"):
             continue
-        if p.startswith("capsulectl/") and not args.only:
+        if p.startswith("capsulectl/") and args.only is None:
             continue  # moved above; a leftover tracked file here is reported by the check
         text = read(p)
         if text is None:
@@ -233,8 +235,9 @@ def main():
             new = "\n".join(l for l in new.split("\n") if l.split(" ")[0] not in old_paths)
         for old, repl in MODULE_PATHS:
             new = new.replace(old, repl)
-        new = DIR_REF.sub(r"plugin/go/\1", new)
-        new = JOIN_REF.sub(r'\1"plugin", "go"', new)
+        if args.only is None:  # the folder references follow the launcher's move, which --only never does
+            new = DIR_REF.sub(r"plugin/go/\1", new)
+            new = JOIN_REF.sub(r'\1"plugin", "go"', new)
         for old_t, new_t in FILE_REPLACEMENTS.get(p, []):
             if old_t in new_t and new_t in new:
                 continue  # already applied: the new text contains the old, so a rerun must not add to it
@@ -250,7 +253,7 @@ def main():
             with open(p, "w", encoding="utf-8") as f:
                 f.write(new)
             changed += 1
-    if not args.only:
+    if args.only is None:
         add_missing_requires(own_modules())
     print(f"rename-module-paths: moved launcher folder: {moved}; files rewritten: {changed}")
 

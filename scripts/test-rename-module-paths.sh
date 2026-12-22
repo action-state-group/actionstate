@@ -43,6 +43,14 @@ head -1 engine/go/go.mod | grep -q "module $org/actionstate/engine/go\$" || fail
 grep -q "$org/capsule-engine/go v0.9.1" capsulectl/go.mod || fail "--only rewrote an importer's requirement"
 grep -q "$org/evidencebook/deal/go" capsulectl/go.mod || fail "--only rewrote another module's path"
 if python3 scripts/rename-module-paths.py --only nosuch/go >/dev/null 2>&1; then fail "--only accepted a folder with no module"; fi
+for bad in "" plugin/go; do
+  if python3 scripts/rename-module-paths.py --only "$bad" >/dev/null 2>&1; then fail "--only accepted '$bad'"; fi
+done
+printf 'build dir capsulectl/scripts stays\n' > deal/go/pin_note.txt
+git add deal/go/pin_note.txt >/dev/null
+python3 scripts/rename-module-paths.py --only engine/go
+grep -q "capsulectl/scripts" deal/go/pin_note.txt || fail "--only rewrote a folder reference to the launcher that did not move"
+git reset -q --hard
 git checkout -q -- . && git clean -fdq
 
 python3 scripts/rename-module-paths.py
