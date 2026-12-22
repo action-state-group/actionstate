@@ -281,8 +281,9 @@ def test_reopen_refuses_once_the_local_witness_is_gone(tmp_path, monkeypatch):
     monkeypatch.setenv("ARD_TESTBED", str(tmp_path))
     testbed.write_env(testbed.witness_env_file(), {"ARD_WITNESS": "local", "ARD_WITNESS_URL": "https://localhost:1",
                                                    "ARD_WITNESS_KEY": "ab" * 32})
-    with pytest.raises(testbed.Stop, match="no longer running"):
+    with pytest.raises(testbed.Stop, match="no longer running") as stopped:
         testbed.reopen(testbed.config())
+    assert stopped.value.cause == "not_set_up"
 
 
 def test_the_witness_env_file_round_trips(tmp_path):

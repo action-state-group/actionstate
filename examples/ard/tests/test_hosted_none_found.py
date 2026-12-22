@@ -8,6 +8,7 @@ import pytest
 
 import demo
 import dnsaid
+import r1
 
 pt = demo.pt
 REAL_DISCOVER = dnsaid.discover
@@ -36,6 +37,7 @@ def stage_closed(tmp_path, monkeypatch):
 
 REFUSAL = ("--hosted, but no hosted sellers were found: {}. Nothing was searched on this computer; "
            "open the windows without --hosted for the run on your own Mac.\n")
+REFUSED_OBJECT = r1.text(r1.failure("refused")) + "\n"  # the R1 object after the line (evidencebook#2591)
 
 
 @pytest.mark.parametrize("answer, why", [
@@ -59,7 +61,7 @@ def test_run_hosted_with_no_hosted_sellers_says_only_that_before_the_stage_start
     assert demo.main(["run", "--hosted"]) == 2
 
     said = capsys.readouterr()
-    assert (said.out, said.err) == (REFUSAL.format(why), "")
+    assert (said.out, said.err) == (REFUSAL.format(why) + REFUSED_OBJECT, "")
     assert len(lookups) == 1  # at most one timeout to wait for
 
 
@@ -93,7 +95,7 @@ def test_ctrl_c_during_the_lookup_starts_nothing(stage_closed, monkeypatch, caps
 
     assert demo.main(["run", "--hosted"]) == 130
 
-    assert capsys.readouterr().out == "\ninterrupted: nothing was started\n"
+    assert capsys.readouterr().out == f"\ninterrupted: nothing was started\n{r1.text(r1.failure('other'))}\n"
 
 
 def test_hosted_sellers_chosen_by_the_environment_are_still_refused_by_discovery(stage_closed, monkeypatch, capsys):
@@ -106,7 +108,7 @@ def test_hosted_sellers_chosen_by_the_environment_are_still_refused_by_discovery
 
     assert demo.main(["run"]) == 2
 
-    assert capsys.readouterr().out.endswith(REFUSAL.format("no records"))
+    assert capsys.readouterr().out.endswith(REFUSAL.format("no records") + REFUSED_OBJECT)
     assert stage_closed == [True]
 
 

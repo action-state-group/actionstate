@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import _paths  # noqa: E402
 import envhelp  # noqa: E402
+import r1  # noqa: E402
 
 DEFAULT_HOME = "~/.config/ard-commerce-demo"
 
@@ -64,6 +65,7 @@ if __name__ == "__main__":
     _args.rail = resolve_rail(_args)
     os.environ["ARD_RAIL"] = _args.rail
     if _gap := envhelp.message(_args.command, _args.rail):
+        r1.say("not_set_up")
         sys.exit(_gap + "\n(demo.py --help lists every variable.)")
     if _args.command == "reset":
         import reset  # noqa: E402
@@ -302,6 +304,7 @@ def cmd_seed(args) -> int:
         os.environ["ARD_SELLERS"] = "hosted"  # as cmd_run: the build check looks the hosted sellers up (dnsaid.sellers)
         if problem := finder.hosted_build_problem():  # before anything is made: a payment would be refused (#566)
             print(problem)
+            r1.say("refused")
             return 2
     (seeding.seed_hosted if args.hosted else seeding.seed)(home)
     return 0
@@ -315,14 +318,18 @@ def cmd_run(args) -> int:
     seed = "demo.py seed --hosted" if args.hosted else "demo.py seed" + ("" if args.rail == "ucp" else f" --rail {args.rail}")  # the hosted path's seed makes Maya's profile only (#566)
     if not pt.profile_exists(home, BUYER):  # makes nothing: a refused run leaves no folder behind
         print(f"no {'profile for Maya' if args.hosted else 'sample history'} yet: run `python {seed}` first")
+        r1.say("not_set_up")
         return 2
     real = args.rail in ("lightning", "local")
     if args.auto and real:
         print("--auto answers every question yes, so it is refused on a rail that moves real money")
+        r1.say("input")
         return 2
+    stopped = False  # by Ctrl-C
     wait = True  # whether closing the stage waits for and takes rulings
     if args.hosted and args.rail != "fake":
         print(wording.HOSTED_FAKE_RAIL_ONLY)
+        r1.say("input")
         return 2
     dns = None
     if args.hosted:
@@ -332,15 +339,18 @@ def cmd_run(args) -> int:
             # then, before the stage starts too, a build whose payment the sellers would refuse (#566)
             if problem := finder.no_hosted_sellers(dns) or finder.hosted_build_problem(dns):
                 print(problem)
+                r1.say("refused")
                 return 2
         except KeyboardInterrupt:
             print("\ninterrupted: nothing was started")
+            r1.say("other")
             return 130
     try:
         s = Script(home, pay.from_env(args.rail), args.auto, real, hosted=args.hosted, dns=dns)
     except (RuntimeError, OSError) as exc:  # a port the stage needs is taken (another demo on this Mac), not a bug to read a traceback for
         print(f"The demo's local stage could not start ({exc}). Another demo may be using its ports on this Mac: close it "
               "(or run `demo.py reset`), then run this again.")
+        r1.say("conflict")
         return 2
     try:
         s.discover()
@@ -348,6 +358,7 @@ def cmd_run(args) -> int:
         made = s.assess("Deal 1: History cards and assessment")
         if not made:  # every listing or History card was refused, or none was found: there is no seller to pick (#975)
             print("\nno seller could be assessed: no deal opens and nothing is paid")
+            r1.say("refused")
             return 2
         s.pause("Enter: Maya picks the cheaper seller")
         cheaper = min(made, key=lambda k: made[k].price_msat)
@@ -375,16 +386,21 @@ def cmd_run(args) -> int:
     except finder.NoHostedSellers as exc:  # nothing was searched or bought (#980)
         print(exc)
         wait = False  # take no earlier deal's ruling now: one that is refused would end in a traceback
+        r1.say("refused")
         return 2
     except Stopped:
         wait = False  # as above: no ruling wait after a refusal
+        r1.say("refused")
         return 2
     except KeyboardInterrupt:
         wait = False
         print(f"\ninterrupted: the deals so far are kept; run `demo.py reset` and `{seed}` to start over")
+        stopped = True
         return 130
     finally:
         s.close(wait=wait)
+        if stopped:  # after close: its own lines, a ruling's stamp's among them, come first
+            r1.say("other")
 
 
 def main(argv: list[str] | None = None) -> int:

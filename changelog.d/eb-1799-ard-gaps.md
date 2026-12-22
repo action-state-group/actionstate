@@ -5,3 +5,5 @@
   now carries the R1 failure object (`capsule-cli-result/v1`, #2469). MCP results keep their `REFUSED:` text first and
   add the object as a second block for the assistant; HTTP failure bodies are the object, with the same status codes.
   A buyer reads only whether to retry from a seller's object.
+- ARD demo operator commands (`demo.py`, `setup.sh`, `countersigner.py`, `testbed.py`, `open-windows.py`): a failure
+  now ends with the R1 failure object as the last line of stdout (#2591). Messages and exit codes are unchanged.

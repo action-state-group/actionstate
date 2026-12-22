@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,13 @@ def of(exc: BaseException) -> dict[str, Any]:
 
 def text(obj: dict[str, Any]) -> str:
     return json.dumps(obj, sort_keys=True)
+
+
+def say(cause: str) -> None:
+    """An operator command's failure (evidencebook#2591): the object as the last line of stdout, after the text a person
+    reads. The text and the exit code stay as they were."""
+    sys.stdout.flush()
+    print(text(failure(cause)), flush=True)
 
 
 def block(obj: dict[str, Any]):

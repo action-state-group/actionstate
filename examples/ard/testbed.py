@@ -42,6 +42,8 @@ from pathlib import Path
 
 import yaml
 
+import r1
+
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / "testbed.yaml"
 AGENTS = ("alder", "kestrel", "adjudicator", "maya")
@@ -63,7 +65,11 @@ CAPSULE_ANCHOR_REPO = "https://github.com/action-state-group/capsule-anchor"
 
 
 class Stop(SystemExit):
-    """The testbed stopped: the message says why and what to do."""
+    """The testbed stopped: the message says why and what to do. ``cause`` names its R1 object (evidencebook#2591)."""
+
+    def __init__(self, message: str, cause: str = "refused") -> None:
+        super().__init__(message)
+        self.cause = cause
 
 
 def config(path: Path = CONFIG) -> dict:
@@ -547,7 +553,7 @@ def reopen(c: dict) -> int:
             pid = 0
         if not (pid and _is_our_witness(pid)):
             raise Stop("the testbed's local witness is no longer running, and the records already made name it: run "
-                       "testbed.py up again (it resets and seeds)")
+                       "testbed.py up again (it resets and seeds)", "not_set_up")
     if c.get("agents") == "cli":
         return open_agents_cli(run_env(witness), c["rail"], refresh=False)
     return open_windows(run_env(witness), c["rail"])
@@ -590,6 +596,7 @@ def main(argv: list[str] | None = None) -> int:
                 "down": lambda: down(cli=c["agents"] == "cli")}[args.command]()
     except Stop as e:
         print(f"testbed: {e}", file=sys.stderr)
+        r1.say(e.cause)
         return 2
 
 

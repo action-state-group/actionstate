@@ -36,6 +36,7 @@ sys.path.insert(0, str(HERE.parent))
 import cast  # noqa: E402
 import dnsaid  # noqa: E402
 import envhelp  # noqa: E402
+import r1  # noqa: E402
 import reset  # noqa: E402
 import wording  # noqa: E402
 
@@ -875,6 +876,12 @@ def rail_problem(home: Path, rail: str) -> str:
             "(RUNBOOK steps 3, 4 and 6).")
 
 
+def _failed(cause: str, code: int = 2) -> int:
+    """The R1 object after the line that said why (evidencebook#2591), then the exit code."""
+    r1.say(cause)
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="open-windows.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=envhelp.help_text({"windows": "open-windows.py"}))
@@ -908,27 +915,27 @@ def main(argv: list[str] | None = None) -> int:
     if root.resolve() == home.resolve() or home.resolve() in root.resolve().parents:
         print(f"ARD_GOOSE_ROOT {root} is inside the demo home {home}, which reset deletes: choose a folder outside it",
               file=sys.stderr)
-        return 2
+        return _failed("input")
     if args.goose_only:  # only starts Goose: it needs none of the demo's variables
         if reset.goose_running():
             print(RUNNING.format(root=root), file=sys.stderr)
-            return 2
+            return _failed("conflict")
         failed = launch_goose(root, setup=True)
         print(failed or f"started the demo's own Goose on {root}", file=sys.stderr if failed else sys.stdout)
-        return 1 if failed else 0
+        return _failed("other", 1) if failed else 0
     # --print opens nothing and pays nothing, so it needs no wallet: it checks the rest and writes placeholders.
     if gap := envhelp.message("open-windows.py", "fake" if args.show else args.rail, as_command="windows"):
         print(gap + "\n(open-windows.py --help lists every variable.)", file=sys.stderr)
-        return 2
+        return _failed("not_set_up")
     if not args.hosted and not args.show and (problem := rail_problem(home, args.rail)):  # before Goose starts: nothing is opened
         print(problem, file=sys.stderr)
-        return 2
+        return _failed("not_set_up")
     if args.hosted and not args.show and (problem := hosted_problem(home)):  # before Goose starts: nothing is opened (#566)
         print(problem, file=sys.stderr)
-        return 2
+        return _failed("refused")
     if not args.show and reset.goose_running():
         print(RUNNING.format(root=root), file=sys.stderr)
-        return 2
+        return _failed("conflict")
     if args.hosted:  # once nothing stops it: never "Opening" and then a refusal
         print("Opening Maya's window for the hosted sellers: she finds Alder Print Co. and Kestrel Print through DNS-AID "
               f"({dnsaid.domain()}) and buys on the simulated rail (no money moves). Each seller takes "
@@ -943,13 +950,13 @@ def main(argv: list[str] | None = None) -> int:
             reset.note_trust(recipes, root)
         except ValueError as e:  # a recipe reset could not clear again: open nothing rather than leave trust behind
             print(f"open-windows.py: {e}; nothing was opened (evidencebook-skills#277)", file=sys.stderr)
-            return 2
+            return _failed("refused")
         if trusted := already_trusted(recipes):
             print(TRUSTED.format(titles="; ".join(trusted)), file=sys.stderr)
         # Goose starts on the first window's link, so it opens no window of its own for the tile to count (#322)
         if failed := launch_goose(root, first=to_link(recipes[0])):
             print(failed, file=sys.stderr)
-            return 1
+            return _failed("other", 1)
         for r in recipes[1:]:
             subprocess.run(["open", to_link(r)], check=True)
             time.sleep(3)
