@@ -67,16 +67,20 @@ their own machine, never yours:
    upgraded the program it runs: then use the new file's hash.
 
    ```sh
-   P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"command":["%s/capsulectl-actionstate","check","--emit","external-check-result/v0","--pack","asg/everyday/0.3.8","--unchecked-caps","per_action,window"],"sha256":"%s"}\n' "$P" "$(shasum -a 256 "$P/capsulectl-actionstate" | cut -c1-64)" > "$D/rules-check.json"
-   P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"protocol":"check-plugin/v0","command":["%s/capsulectl-deal","check-adapter","--inner-pin","%s/rules-check.json","--inner-pin-sha256","%s"],"send_payload":true,"approver_keys":["%s"]}\n' "$P" "$D" "$(shasum -a 256 "$D/rules-check.json" | cut -c1-64)" PERSON_PUBLIC_KEY > "$D/check-pin.json"
+   P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"command":["%s/capsulectl-actionstate","check","--emit","external-check-result/v0","--pack","asg/everyday/0.3.8","--unchecked-caps","per_action,window"],"sha256":"%s"}\n' "$P" "$( (sha256sum "$P/capsulectl-actionstate" 2>/dev/null || shasum -a 256 "$P/capsulectl-actionstate") | cut -c1-64)" > "$D/rules-check.json"
+   P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"protocol":"check-plugin/v0","command":["%s/capsulectl-deal","check-adapter","--inner-pin","%s/rules-check.json","--inner-pin-sha256","%s"],"send_payload":true,"approver_keys":["%s"]}\n' "$P" "$D" "$( (sha256sum "$D/rules-check.json" 2>/dev/null || shasum -a 256 "$D/rules-check.json") | cut -c1-64)" PERSON_PUBLIC_KEY > "$D/check-pin.json"
    D=~/.local/share/capsule-deal; capsulectl --profile deal profile update --rules-checker "$D/check-pin.json"
    ```
 
-   They need the `actionstate` plugin (`capsulectl plugin ls` lists it), and
-   its folder and the deal folder in the places used here: if either is
-   elsewhere, change `P` or `D` in each command. `approver_keys` holds the person's key only,
-   never the agent's. Keep both files where they are; the pin reads the first
-   one at every payment.
+   This check compares no spending cap. The limit you state for each order is
+   checked separately: when the order is admitted, and again before each
+   payment.
+
+   The commands need the `actionstate` plugin (`capsulectl plugin ls` lists
+   it), and its folder and the deal folder in the places used here: if either is
+   elsewhere, change `P` or `D` in each command. `approver_keys` holds the
+   person's key only, never the agent's. Keep both files where they are; the
+   pin reads the first one at every payment.
 
 **After an upgrade.** The pin holds the hash of each plugin, so a new version
 of either no longer matches it, and payments are refused until the person
