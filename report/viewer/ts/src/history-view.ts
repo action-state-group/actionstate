@@ -6067,7 +6067,7 @@ export function headlineParts(
     return [{ key: windowed ? "card.counts.none.v5" : "card.counts.none" }];
   const owner = reader === "owner";
   // No deal is final yet: say that, never "0 of 2 ... met, 0 not met, 2 not final yet" (Sherlock 52c08255).
-  if (c.undecided === c.of)
+  if (c.undecided === c.of && c.didNotHold === 0)
     return [
       {
         key: `card.headline.nofinal${windowed ? ".v5" : ""}.${c.of === 1 ? "one" : "other"}`,
@@ -6118,7 +6118,7 @@ function countsParts(
     n: c.of,
   };
   // No deal is final yet: say that, never "0 not met, 2 not final yet" (Sherlock 60e18188).
-  if (c.undecided === c.of)
+  if (c.undecided === c.of && c.didNotHold === 0)
     return [
       head,
       { key: c.of === 1 ? "card.counts.nofinal.one" : "card.counts.nofinal" },

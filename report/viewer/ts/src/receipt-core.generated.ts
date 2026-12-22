@@ -618,7 +618,7 @@ const root = {};
     var ownMark = named !== null && got.own_witness === true;
     // The domain the host's directory gives that witness (own_witness_domain, a plain host name), said beside the name
     // and only with the mark; none given, none said (capsule-viewer#782).
-    var ownName = ownMark && typeof got.witness_name === "string" && got.witness_name !== "" && got.witness_name.length <= 80 && !/[\u0000-\u001f\u007f<>]/.test(got.witness_name) ? got.witness_name : null;
+    var ownName = ownMark && typeof got.witness_name === "string" && got.witness_name.trim() !== "" && got.witness_name.length <= 80 && !/[\u0000-\u001f\u007f<>]/.test(got.witness_name) ? got.witness_name : null;
     var ownDomain = ownMark && typeof got.own_witness_domain === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(got.own_witness_domain) ? got.own_witness_domain : null;
     // The x-deal-v1 entry's own words about the answer, strings only (capsulectl deal_v1_witnessed.go): why a check was
     // withheld (reason), and for a time-stamp that went through the host's log, how (via), what fork check there was
@@ -5807,7 +5807,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // The buyer's page only: a seller's copy keeps its own words for a payment that is not received (Sherlock spoke of the buyer's deal).
     if (model.role === "seller") return false;
     var legs = ownLegs(model);
-    return legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
+    // No payment of the copy at all (the other side's legs included) is recorded as settled: a seller's record of the same
+    // payment as settled would make "no completed payment is recorded" false.
+    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled"; });
+    return !anySettled && legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
   }
   // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
   function failedTerms(model) {
@@ -5858,6 +5861,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       if (money === null || !isMap(money)) return;
       // The payment's legs may state its amount in different scales (a payer's msat, a payee's sat): each is one reading of it.
       var key = leg.payment_ref !== null ? leg.payment_ref.type + ":" + leg.payment_ref.value : "record:" + s.record;
+      // Failed attempts are read together, whatever reference or scale each retry carries: a row any of them fits is the term
+      // the payment was for (a retry has its own reference, and the payer's and payee's records state the amount in their scales).
+      if (wanted === "failed") key = "failed";
       if (!own(payments, key)) payments[key] = { readings: [], steps: [] };
       payments[key].steps.push(s);
       payments[key].readings.push({ value: String(get(money, "value")), unit: str(get(money, "assetCode")), scale: int(get(money, "assetScale")) });
@@ -8745,7 +8751,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8c099e6a13037415296573869f1baab7860348b2c88cd7ff69d30027faaaf843",
+      "script_sha256": "789dff3c164786b137c49e6b8b2fee887b9d201fe6b5d2e7e0d2ac9ea92f7a7a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8792,7 +8798,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "fd0976f47461709e024e1046105a079e99978a8f73bf1ab2e7c305f856a194fb",
+      "script_sha256": "e9bbcb2a01314827ffd7c4b33d0750db992179b22e176f5ae9269235f7c2be85",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8838,7 +8844,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "bc0e32388b9c35dc3ad0df62df5563a328498dcbcebf837d97781c96ad61bb74",
+      "script_sha256": "ae6c8129568704d2c2079fe3612b5c2d88c09c27d1c4250afeb67634f62cb0d9",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8886,7 +8892,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "dac06be101a0ceed2ed39d9df560bfdf4d6492c511831900b7637d3759a09702",
+      "script_sha256": "965b446eba072d98b2d3e5dd5736ebbf7b97bfc7411e3fee4fd9f8bf7d49e718",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8928,7 +8934,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0bd7b748dfcc5b681776c358fec5eb8e217dd63449eba3f22e67fd82f0faac0c",
+      "script_sha256": "2d8b53a5c3db30707bd79e4c8146ccc924e6a222ec2231ab6bf95adaab695f09",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

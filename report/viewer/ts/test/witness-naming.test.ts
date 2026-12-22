@@ -144,6 +144,10 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
     // No name given: the reported name, as before; a name without the mark is ignored.
     const noName = await alone(report(stamped(HOST, { own_witness: true })));
     expect(fullMention(noName).textContent).toBe(HOST);
+    const blank = await alone(
+      report(stamped(HOST, { own_witness: true, witness_name: "   " })),
+    );
+    expect(fullMention(blank).textContent).toBe(HOST);
     const unmarked = await alone(
       report(stamped(HOST, { witness_name: "Action State's witness" })),
     );

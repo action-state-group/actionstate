@@ -372,6 +372,49 @@ describe("the headline follows who has spoken", () => {
     expect(headline(bothFailed)).toBe(FAILED);
   });
 
+  it("the other side's record of the same payment as settled: no 'no completed payment' line (Codex P1)", async () => {
+    const root = await edited("kestrel-paid-short", (m) => {
+      const step = m.sealed_steps.find((s: Obj) => s.leg !== null);
+      step.leg = {
+        ...step.leg,
+        value: { ...step.leg.value, status: "failed" },
+      };
+      m.sealed_steps.push({
+        ...step,
+        leg: {
+          ...step.leg,
+          value: { ...step.leg.value, leg: "payee", status: "settled" },
+        },
+      });
+      for (const s of m.sealed_steps) s.statements = null;
+      m.rows = m.rows.map((r: Obj) => ({ ...r, status: "not_due" }));
+    });
+    expect(headline(root)).not.toBe(FAILED);
+  });
+
+  it("two failed attempts with their own payment references: the term still reads failed, no Due tile (Codex P1)", async () => {
+    const root = await edited("kestrel-paid-short", (m) => {
+      const step = m.sealed_steps.find((s: Obj) => s.leg !== null);
+      const failed = (ref: string) => ({
+        ...step.leg,
+        value: {
+          ...step.leg.value,
+          status: "failed",
+          payment_ref: { type: "ln.payment_hash", value: ref.repeat(32) },
+        },
+      });
+      step.leg = failed("00");
+      m.sealed_steps.push({ ...step, leg: failed("11") });
+      for (const s of m.sealed_steps) s.statements = null;
+      m.rows = m.rows
+        .filter((r: Obj) => r.owed_by === "buyer")
+        .map((r: Obj) => ({ ...r, status: "not_due" }));
+    });
+    expect(headline(root)).toBe(FAILED);
+    expect(rowWords(root)).not.toContain("Not due");
+    expect(tiles(root).some((t) => /^Due/u.test(t))).toBe(false);
+  });
+
   it("every term agreed so far and met: 'Going as agreed so far', who said what under it, no tally", async () => {
     const root = await edited("alder-clean", (m) => {
       m.rows = m.rows.map((r: Obj) => ({

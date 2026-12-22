@@ -762,7 +762,7 @@ export function bookWitnessOf(
       ? {
           own: true,
           ...(typeof nameOf === "string" &&
-          nameOf !== "" &&
+          nameOf.trim() !== "" &&
           nameOf.length <= 80 &&
           // eslint-disable-next-line no-control-regex
           !/[\u0000-\u001f\u007f<>]/u.test(nameOf)

@@ -48,6 +48,10 @@ describe("historyCountsLine", () => {
     expect(historyCountsLine(c(3, 0, 2), "owner")).toBe(
       "3 deals, 0 not met, 2 not final yet",
     );
+    // A deal that did not hold is final: the line keeps it (Codex P2).
+    expect(historyCountsLine(c(2, 1, 2), "owner")).toBe(
+      "2 deals, 1 not met, 2 not final yet",
+    );
   });
   it("no deals, and a window", () => {
     expect(historyCountsLine(c(0, 0, 0), "owner")).toBe("No deals yet.");

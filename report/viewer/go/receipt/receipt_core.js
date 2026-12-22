@@ -615,7 +615,7 @@
     var ownMark = named !== null && got.own_witness === true;
     // The domain the host's directory gives that witness (own_witness_domain, a plain host name), said beside the name
     // and only with the mark; none given, none said (capsule-viewer#782).
-    var ownName = ownMark && typeof got.witness_name === "string" && got.witness_name !== "" && got.witness_name.length <= 80 && !/[\u0000-\u001f\u007f<>]/.test(got.witness_name) ? got.witness_name : null;
+    var ownName = ownMark && typeof got.witness_name === "string" && got.witness_name.trim() !== "" && got.witness_name.length <= 80 && !/[\u0000-\u001f\u007f<>]/.test(got.witness_name) ? got.witness_name : null;
     var ownDomain = ownMark && typeof got.own_witness_domain === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(got.own_witness_domain) ? got.own_witness_domain : null;
     // The x-deal-v1 entry's own words about the answer, strings only (capsulectl deal_v1_witnessed.go): why a check was
     // withheld (reason), and for a time-stamp that went through the host's log, how (via), what fork check there was
@@ -5762,7 +5762,10 @@
     // The buyer's page only: a seller's copy keeps its own words for a payment that is not received (Sherlock spoke of the buyer's deal).
     if (model.role === "seller") return false;
     var legs = ownLegs(model);
-    return legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
+    // No payment of the copy at all (the other side's legs included) is recorded as settled: a seller's record of the same
+    // payment as settled would make "no completed payment is recorded" false.
+    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled"; });
+    return !anySettled && legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
   }
   // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
   function failedTerms(model) {
@@ -5813,6 +5816,9 @@
       if (money === null || !isMap(money)) return;
       // The payment's legs may state its amount in different scales (a payer's msat, a payee's sat): each is one reading of it.
       var key = leg.payment_ref !== null ? leg.payment_ref.type + ":" + leg.payment_ref.value : "record:" + s.record;
+      // Failed attempts are read together, whatever reference or scale each retry carries: a row any of them fits is the term
+      // the payment was for (a retry has its own reference, and the payer's and payee's records state the amount in their scales).
+      if (wanted === "failed") key = "failed";
       if (!own(payments, key)) payments[key] = { readings: [], steps: [] };
       payments[key].steps.push(s);
       payments[key].readings.push({ value: String(get(money, "value")), unit: str(get(money, "assetCode")), scale: int(get(money, "assetScale")) });
