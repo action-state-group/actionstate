@@ -1177,7 +1177,7 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		t.Helper()
 		_, _, err := history(t, append([]string{"--deal", id}, args...)...)
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "deal "+id+" records a payment: a History carries each payment's amount and payment reference; no file is written. Pass --with-payments")
+		assert.Contains(t, err.Error(), "deal "+id+" records a payment: a History carries each payment's amount and payment reference; no file is written. Tell the holder what the file would carry, and pass --with-payments only after they say yes.")
 		path, summary, err := history(t, append([]string{"--deal", id, "--with-payments"}, args...)...)
 		require.NoError(t, err)
 		assert.Equal(t, true, summary["deals"].([]any)[0].(map[string]any)["payments"])
@@ -1754,8 +1754,8 @@ func TestDealHistoryHelpNamesV1Picks(t *testing.T) {
 	for _, want := range []string{
 		"An x-deal-v1 deal is carried as its deal book's withheld form",
 		"A paid deal's copy, x-deal-v0 or x-deal-v1, also carries each payment's amount and payment reference",
-		"unless you pass --with-payments",
-		"a deal whose payment reference names a shop (a merchant order: the shop's domain and order number) is refused",
+		"unless you pass --with-payments. Tell the holder what the file would carry, and pass --with-payments only after they say yes.",
+		"A deal whose payment reference names a shop (a merchant order: the shop's domain and order number) is refused",
 		"--audience keep is your own copy and carries the payments",
 		"--audience keep takes no x-deal-v1 deal",
 		"`capsulectl deal verify --bundle FILE`",

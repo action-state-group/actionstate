@@ -24,7 +24,7 @@ import (
 )
 
 func dealHistoryCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld, checked by `deal verify --bundle`; seals the pick on your history log and never writes to a deal", Long: "Write one file, a History, holding the deals you pick for someone who was in none of them. An x-deal-v0 deal is carried as its history copy, every record's payload withheld. An x-deal-v1 deal is carried as its deal book's withheld form at the book's latest checkpoint: each record's time and its header's digest, never a payload; its selection entry names the book and the header of your agreement, which a checker ties to the deal. A paid deal's copy, x-deal-v0 or x-deal-v1, also carries each payment's amount and payment reference: in a History for someone else (--audience history), a deal whose copy carries a payment is refused, and no file is written, unless you pass --with-payments, and a deal whose payment reference names a shop (a merchant order: the shop's domain and order number) is refused. --audience keep is your own copy and carries the payments. --audience keep takes no x-deal-v1 deal: your own copy of one is `deal report --deal ID --bundle FILE`. Check a History with `capsulectl deal verify --bundle FILE`.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
+	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld, checked by `deal verify --bundle`; seals the pick on your history log and never writes to a deal", Long: "Write one file, a History, holding the deals you pick for someone who was in none of them. An x-deal-v0 deal is carried as its history copy, every record's payload withheld. An x-deal-v1 deal is carried as its deal book's withheld form at the book's latest checkpoint: each record's time and its header's digest, never a payload; its selection entry names the book and the header of your agreement, which a checker ties to the deal. A paid deal's copy, x-deal-v0 or x-deal-v1, also carries each payment's amount and payment reference: in a History for someone else (--audience history), a deal whose copy carries a payment is refused, and no file is written, unless you pass --with-payments. Tell the holder what the file would carry, and pass --with-payments only after they say yes. A deal whose payment reference names a shop (a merchant order: the shop's domain and order number) is refused. --audience keep is your own copy and carries the payments. --audience keep takes no x-deal-v1 deal: your own copy of one is `deal report --deal ID --bundle FILE`. Check a History with `capsulectl deal verify --bundle FILE`.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
 		ids, _ := c.Flags().GetStringArray("deal")
 		out, _ := c.Flags().GetString("out")
 		html, _ := c.Flags().GetString("html")
@@ -129,7 +129,7 @@ func dealHistoryCommand() *cobra.Command {
 	cmd.Flags().String("html", "", "Also write the page of the History (drawn by capsule-viewer's History module) to this new file; its \"For checkers\" names the command that checks the page")
 	cmd.Flags().String("audience", DealAudienceHistory, "Which copy of each deal: history (default: every record's payload withheld, for anyone) or keep (your own copy, never one to send)")
 	cmd.Flags().String("to", "", "Who the History is for, as sealed in its selection record (required, except with --audience keep)")
-	cmd.Flags().Bool("with-payments", false, "Write a History for someone else although a picked deal's copy carries a payment: the file then carries each payment's amount and payment reference")
+	cmd.Flags().Bool("with-payments", false, "Write a History for someone else although a picked deal's copy carries a payment: the file then carries each payment's amount and payment reference. Tell the holder what the file would carry, and pass --with-payments only after they say yes.")
 	return cmd
 }
 
@@ -199,7 +199,7 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 			case shop:
 				return nil, nil, cli.InputError("deal " + id + "'s payment reference names a shop (a merchant order: the shop's domain and order number): a History for someone else does not carry it; no file is written")
 			case paid && !withPayments:
-				return nil, nil, cli.InputError("deal " + id + " records a payment: a History carries each payment's amount and payment reference; no file is written. Pass --with-payments to write it with them")
+				return nil, nil, cli.InputError("deal " + id + " records a payment: a History carries each payment's amount and payment reference; no file is written. Tell the holder what the file would carry, and pass --with-payments only after they say yes.")
 			}
 		}
 		deals[id] = value
