@@ -10,8 +10,8 @@ version = "0.1.0.dev0"
 description = "The x-deal-v0 and x-deal-v1 deal record profiles over capsule-evidence's store package, byte for byte with the Go packages dealprofile and dealprofile/xdealv1."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
+license = "Apache-2.0 AND BSD-3-Clause"
+license-files = ["LICENSE", "LICENSE-BSD-3-Clause"]
 authors = [{ name = "Action State Group" }]
 keywords = ["evidence", "deal", "agent-action-capsule"]
 classifiers = [

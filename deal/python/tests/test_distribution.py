@@ -12,3 +12,11 @@ def test_the_distribution_requires_no_direct_reference() -> None:
 def test_the_distribution_does_not_require_capsule_evidencebook() -> None:
     required = importlib.metadata.requires("actionstate-deal") or []
     assert not [r for r in required if r.lower().startswith("capsule-evidencebook")]
+
+
+def test_the_distribution_carries_both_license_texts() -> None:
+    # standard_history_card.py and publicsuffix.py are BSD-3-Clause; the rest is Apache-2.0.
+    dist = importlib.metadata.distribution("actionstate-deal")
+    assert dist.metadata["License-Expression"] == "Apache-2.0 AND BSD-3-Clause"
+    shipped = {p.name for p in (dist.files or []) if p.name.startswith("LICENSE")}
+    assert {"LICENSE", "LICENSE-BSD-3-Clause"} <= shipped
