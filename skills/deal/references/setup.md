@@ -69,18 +69,19 @@ their own machine, never yours:
    ```sh
    P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"command":["%s/capsulectl-actionstate","check","--emit","external-check-result/v0","--pack","asg/everyday/0.3.8","--unchecked-caps","per_action,window"],"sha256":"%s"}\n' "$P" "$(shasum -a 256 "$P/capsulectl-actionstate" | cut -c1-64)" > "$D/rules-check.json"
    P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"protocol":"check-plugin/v0","command":["%s/capsulectl-deal","check-adapter","--inner-pin","%s/rules-check.json","--inner-pin-sha256","%s"],"send_payload":true,"approver_keys":["%s"]}\n' "$P" "$D" "$(shasum -a 256 "$D/rules-check.json" | cut -c1-64)" PERSON_PUBLIC_KEY > "$D/check-pin.json"
-   capsulectl --profile deal profile update --rules-checker ~/.local/share/capsule-deal/check-pin.json
+   D=~/.local/share/capsule-deal; capsulectl --profile deal profile update --rules-checker "$D/check-pin.json"
    ```
 
    They need the `actionstate` plugin (`capsulectl plugin ls` lists it), and
    its folder and the deal folder in the places used here: if either is
-   elsewhere, change `P` or `D`. `approver_keys` holds the person's key only,
+   elsewhere, change `P` or `D` in each command. `approver_keys` holds the person's key only,
    never the agent's. Keep both files where they are; the pin reads the first
    one at every payment.
 
 **After an upgrade.** The pin holds the hash of each plugin, so a new version
 of either no longer matches it, and payments are refused until the person
-sets the pin again. If they set it with the three commands of step 3, they
+sets the pin again, except one they approved with their own key before the
+upgrade. If they set it with the three commands of step 3, they
 run those again with the same key; with a different key, their earlier
 approval no longer counts. Their approval of the rules stays, unless the
 rules or the words they approved changed. Then orders are refused until they
