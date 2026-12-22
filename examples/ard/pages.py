@@ -834,9 +834,11 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     # A deal made seconds ago can be in the party's book and not yet on the card cut now (evidencebook#1782 hand run: Becket paid
     # Tallbrook and opened the page at once: "7 deals: all met", the new deal missing, drawn as if the card were complete). The
     # card is cut again, a few times and only for such a deal, before the page draws what it has.
-    for _ in range(CARD_RECUTS):
-        if not isinstance(ext.get("deals"), list) or not _uncovered(p.deals(), ext["deals"], ext["as_of"].get("anchor_time", "")):
+    for n in range(1, CARD_RECUTS + 1):
+        missing = _uncovered(p.deals(), ext["deals"], ext["as_of"].get("anchor_time", "")) if isinstance(ext.get("deals"), list) else []
+        if not missing:
             break
+        p.log(f"re-cut {n}: deal {', '.join(missing)} not yet counted")  # the tester reads this in <party>/agent.log: a miss with no such line is not this path
         time.sleep(CARD_RECUT_S)
         try:
             p.wait_checkpoint(pt.STAMP_WAIT_S)
@@ -886,9 +888,9 @@ CARD_RECUT_S = 4
 _JUST_NOW_S = 120
 
 
-def _uncovered(listing: list[dict], entries: list[dict], anchor_time: str, now: float | None = None) -> bool:
-    """Whether the party's book holds a deal made just now that the card (its ``entries``, cut as of ``anchor_time``) does not
-    count: a listed deal whose log was last written after the card's anchor and within :data:`_JUST_NOW_S`, that no entry
+def _uncovered(listing: list[dict], entries: list[dict], anchor_time: str, now: float | None = None) -> list[str]:
+    """The ids of the deals the party's book holds, made just now, that the card (its ``entries``, cut as of ``anchor_time``) does
+    not count: a listed deal whose log was last written after the card's anchor and within :data:`_JUST_NOW_S`, that no entry
     joins (:func:`_joined`). An older listed deal that no entry joins (an offer never agreed) holds nothing back."""
     now = time.time() if now is None else now
     joined = {x["deal_id"] for x in _joined(entries, listing).values()}
@@ -896,9 +898,9 @@ def _uncovered(listing: list[dict], entries: list[dict], anchor_time: str, now: 
         anchor = _when(anchor_time).timestamp() if anchor_time else 0.0
     except ValueError:
         anchor = 0.0
-    return any(x.get("kind") == "deal" and x.get("deal_id") not in joined and x.get("last_record_at")
-               and anchor < _when(x["last_record_at"]).timestamp() and now - _when(x["last_record_at"]).timestamp() <= _JUST_NOW_S
-               for x in listing)
+    return [x["deal_id"] for x in listing
+            if x.get("kind") == "deal" and x.get("deal_id") not in joined and x.get("last_record_at")
+            and anchor < _when(x["last_record_at"]).timestamp() and now - _when(x["last_record_at"]).timestamp() <= _JUST_NOW_S]
 
 
 #: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
