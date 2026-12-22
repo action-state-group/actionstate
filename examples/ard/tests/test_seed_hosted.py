@@ -241,5 +241,5 @@ def test_a_sellers_published_offer_line_names_no_key_fingerprint(monkeypatch, tm
     monkeypatch.setattr(flow.ard, "commitment_octets", lambda doc: b"{}")
     agent.advertise()
     line = agent.log[-1].split("  ", 1)[1]
-    assert line == "your shop published its offer at 1,000 msat, signed with your shop's key"
+    assert line == "your shop published its offer at 1 sat, signed with your shop's key"
     assert "4b2c1fee" not in line and "commitment" not in line
