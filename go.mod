@@ -1,3 +1,4 @@
+// Deprecated: moved to github.com/action-state-group/actionstate/deal/go (agentact, rowstatus, standardhistory); the store is github.com/action-state-group/capsule-evidence/go.
 module github.com/action-state-group/evidencebook
 
 go 1.27.0
