@@ -446,7 +446,7 @@
       });
     }
     // `not_yet` carries the count and the bundle's record total so a two-sided receipt sums the same records the sentence names (#1551).
-    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, records_total: seq(get(map(map(context).bundle), "records")).length, ...(notYet ? { not_yet_checkpointed: true, not_yet: { unbound: unboundCount, total: seq(get(map(map(context).bundle), "records")).length } } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
+    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, records_total: seq(get(map(map(context).bundle), "records")).length, ...(notYet ? { not_yet_checkpointed: true, not_yet: { unbound: unboundCount, total: seq(get(map(map(context).bundle), "records")).length } } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") }, strict_fail: { signatures: strictClaim("signatures", "fail") } };
     // A failed signature changes the label only: the page still draws, with the failed check on it.
     if (signatureFailed && bundleDrawable(v)) out.drawn = true;
     // The checkpoint signature did not pass here (failed, or not checked): no record's place in the log is verified.
@@ -2489,6 +2489,23 @@
     if (chars.length > 120) one = chars.slice(0, 120).join("") + "\u2026";
     return '"' + one + '"';
   }
+  // A delivery date the shop's side wrote, as drawn (Sherlock, Buzz 99cd758c): a full valid time stamp (date, time with seconds,
+  // and a zone, or none) is its calendar date as written, without quotation marks: "Jan 5, 2027" for an offset or no zone,
+  // "Jan 6, 2027 (UTC)" for one ending in Z; the stamp itself stays in the record. Anything else, a bare date included, is
+  // plain text: quoted, on one line, unchanged apart from that (quotedText).
+  function shopDelivery(t) {
+    if (typeof t !== "string") return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d+)?([Zz]|[+-]\d{2}:\d{2})?$/.exec(t);
+    if (m !== null) {
+      var y = +m[1], mo = +m[2], day = +m[3], c = new Date(Date.UTC(y, mo - 1, day));
+      var offset = m[8] !== undefined && !/^[Zz]$/.test(m[8]) ? /^[+-](\d{2}):(\d{2})$/.exec(m[8]) : null;
+      if (mo >= 1 && mo <= 12 && c.getUTCFullYear() === y && c.getUTCMonth() === mo - 1 && c.getUTCDate() === day && +m[4] <= 23 && +m[5] <= 59 && (+m[6] <= 59 || (+m[6] === 60 && +m[4] === 23 && +m[5] === 59 && m[8] !== undefined && /^[Zz]$/.test(m[8]))) && (offset === null || (+offset[1] <= 23 && +offset[2] <= 59))) {
+        var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return months[mo - 1] + " " + day + ", " + y + (m[8] !== undefined && /^[Zz]$/.test(m[8]) ? " (UTC)" : "");
+      }
+    }
+    return quotedText(t);
+  }
   // A shop's link as drawn: http or https, parseable, no userinfo (a name before an @ could pose as another host), 200 at most.
   // An RFC 3339 date and time names a day that exists (Date.parse alone rolls 30 February over to March).
   function realDate(t) {
@@ -2549,7 +2566,7 @@
     return {
       shop_unsigned: unsigned,
       delivery_by: unsigned && by !== null && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(by) && realDate(by) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
-      delivery_text: unsigned && from === "shop" && quotedText(str(get(cond, "delivery_date_shop_text"))) !== null ? sourced(quotedText(str(get(cond, "delivery_date_shop_text"))), bodySrc("/terms/conditions/delivery_date_shop_text")) : null,
+      delivery_text: unsigned && from === "shop" && shopDelivery(or(str(get(cond, "delivery_date_shop_text")), by)) !== null ? sourced(shopDelivery(or(str(get(cond, "delivery_date_shop_text")), by)), bodySrc(str(get(cond, "delivery_date_shop_text")) !== null ? "/terms/conditions/delivery_date_shop_text" : "/terms/conditions/delivery_by")) : null,
       delivery_from: unsigned && (from === "shop" || from === "agent") ? from : null,
       refund_url: unsigned && safeUrl(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
@@ -5455,7 +5472,7 @@
     if (!model.shop_unsigned) return [];
     var own_ = this.ownPage(model), sfx = own_ ? "" : ".other", out = [];
     if (own_) out.push(this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" }));
-    if (model.delivery_by !== null && model.delivery_from !== null) {
+    if (model.delivery_from !== null && (model.delivery_from === "shop" ? model.delivery_text !== null || model.delivery_by !== null : model.delivery_by !== null)) {
       // The shop's own date text when the offer carries it (quoted, plain), else the date as this page formats it.
       var date = model.delivery_from === "shop" && model.delivery_text !== null ? this.val(model.delivery_text.value, model.delivery_text.src, "text") : this.dateText(model.delivery_by.value, model.delivery_by.src);
       out.push(this.p(this.say(model, "deal.unsigned.delivery." + model.delivery_from + sfx, { date: date }), { class: "cv-rcpt-mood", "data-shop-delivery": model.delivery_from }));
@@ -5622,7 +5639,7 @@
       });
       out.push(d.el("details", { class: "td-term", "data-td-term": row.id }, [
         d.el("summary", {}, [d.el("span", { class: "td-t" }, [self.termName(row.id, at(row.src, "/id"))]), d.el("span", {}, [self.sideWord(row.owed_by, at(row.src, "/owed_by"))]),
-          d.el("span", { "data-row-status": row.status, "data-row-shown": shownStatus(model, row), "data-row-term": row.id }, [self.statusLabel(model, row)])]),
+          d.el("span", { "data-row-status": row.status, "data-row-shown": shownStatus(model, row), "data-row-term": row.id }, model.shop_unsigned && shownStatus(model, row) === "waiting" ? [] : [self.statusLabel(model, row)])]),
         d.el("div", { class: "td-rb" }, [self.fields(facts)].concat(paid, [d.el("p", { class: "cv-rcpt-sub" }, [w("deal.section.basis")]), basis.length ? d.el("ul", { class: "cv-rcpt-list" }, basis) : self.note(w("deal.basis.none"))])),
       ]));
     });
@@ -5656,7 +5673,8 @@
     if (failedPage) notes.push(d.el("p", { "data-else": "problems" }, [w("deal.else.problems"), w("deal.sep.list"), this.problemText(model)]));
     // "Only your side's records are here" only where the table lists none of the other side's.
     var ownOnly = !model.counterparty_half_record && !model.sealed_steps.some(function (s) { return vof(s.book) === "other"; });
-    if (ownOnly) notes.push(d.el("p", { "data-else": "whose" }, [this.say(model, "deal.else.whose.text")]));
+    // "The seller keeps its own copy, signed by them" is false where the shop signed nothing: the line is left out.
+    if (ownOnly && !model.shop_unsigned) notes.push(d.el("p", { "data-else": "whose" }, [this.say(model, "deal.else.whose.text")]));
     notes.push(this.dealHeadline(model));
     notes = notes.concat(this.copyNotes(model, false));
     if (model.pack_digest) notes.push(this.note(w("deal.pack_digest"), { "data-pack": "true" }), d.el("p", { class: "cv-mono" }, [this.val(model.pack_digest, S.pack_digest)]));
@@ -6032,6 +6050,14 @@
     if (verdict.line === "failed") return this.failedTopLine(model, verdict);
     var d = this.d, self = this;
     var key = "deal.top." + verdict.line;
+    // Where the shop signed nothing it is not "waiting for the seller to say": the payment is all the line says (Sherlock a6a31c3c).
+    var unsignedTop = null;
+    if (model.shop_unsigned) {
+      // Words of Sherlock's reply (Buzz 093ddb09): nothing is waited for from a shop that keeps no signed records.
+      var sfxU = this.ownPage(model) ? "" : ".other";
+      if (verdict.line === "paid_waiting") key = "deal.top.paid_only";
+      else if (verdict.line === "holder_said" || verdict.line === "paid_holder_said" || verdict.line === "paid_none_said") unsignedTop = "deal.top.unsigned." + verdict.line + sfxU;
+    }
     var values = {};
     var row = verdict.term ? rowOf(model, verdict.term) : null;
     if (verdict.line === "ruled_not_met" && row !== null && rowProvisional(model, row)) key += ".provisional";
@@ -6051,7 +6077,7 @@
         values.count = theirs.count;
       }
     }
-    var text = this.say(model, key + form, values);
+    var text = unsignedTop !== null ? w(unsignedTop) : this.say(model, key + form, values);
     var tone = verdict.mood === "done" ? "done" : verdict.mood === "not_as_agreed" ? "against" : "plain";
     var headlineAttrs = { class: "cv-rcpt-headline cv-rcpt-headline--" + tone, "data-top-line": verdict.line, "data-headline": "" };
     // The outcome the headline states, as the issue words it (V7): only where the copy's own facts give one.
@@ -6258,7 +6284,8 @@
   P.stepTitle = function (model, step) {
     if (!step.shown) return w("deal.step.withheld");
     var kind = vof(step.kind), leg = vof(step.leg), self = this;
-    if (kind === "agree") return w("deal.step.agree");
+    // A shop that signed nothing agreed to nothing (Sherlock, Buzz 093ddb09); nor has a shop whose half this copy does not carry.
+    if (kind === "agree") return w(model.shop_unsigned || this.bothSides(model).state !== "filled" ? "deal.step.agree.recorded" : "deal.step.agree");
     if (kind === "settle" && leg !== null) {
       var payee = leg.leg.indexOf("payee") === 0;
       var money = this.rawMoney(step, payee ? "received" : "amount");
@@ -6408,7 +6435,7 @@
     // One plain line saying what kind of record this is, true of every record of its kind.
     var book = vof(step.book);
     // "Each side sealed" only where the verifier answered that the other half matches; one record shows its own side.
-    var explain = kind === "agree" ? (model.counterparty_half === "verified" ? "deal.drawer.explain.agree" : "deal.drawer.explain.agree.one") : leg !== null ? "deal.drawer.explain.settle" : dispute !== null ? "deal.drawer.explain.dispute"
+    var explain = kind === "agree" ? (model.counterparty_half === "verified" ? "deal.drawer.explain.agree" : model.shop_unsigned ? "deal.drawer.explain.agree.unsigned" + (this.ownPage(model) ? "" : ".other") : "deal.drawer.explain.agree.one") : leg !== null ? "deal.drawer.explain.settle" : dispute !== null ? "deal.drawer.explain.dispute"
       : ruling !== null ? "deal.drawer.explain.ruling" : names !== null ? "deal.drawer.explain.names"
       : (vof(step.statements) || []).length ? (book === "holder" ? (this.ownPage(model) ? "deal.drawer.explain.statement.holder" : "deal.drawer.explain.statement.holder.shared") : "deal.drawer.explain.statement.other") : null;
     if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [w(explain)]));
@@ -6871,6 +6898,25 @@
     var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
     var out = [];
     out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.counterparty_half_page === "checkpoint_not_checked" && this.halfState(model) === "not_checked" ? w("deal.row.counterparty_half.checkpoint_not_checked") : model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
+    // A shop that signed nothing (the record says it keeps no signed records): the row is "Signed by your agent only" (Sherlock a6a31c3c).
+    // It is checked only when this page's own check of the agent's signatures passed, "not checked here" when it did not run, and
+    // the row below stays "Both sides signed" and failed where the half or the signatures failed. It has no badge: it is never counted
+    // as "both sides signed" in the circles, the lede or the totals.
+    var halfRow = out[out.length - 1];
+    var ownSigns = model.verification && isMap(model.verification.strict_pass) ? model.verification.strict_pass.signatures : undefined;
+    var ownFailed = (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") || (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true);
+    if (model.shop_unsigned && halfRow.state !== "failed" && !ownFailed && model.counterparty_half_page !== "fail" && model.counterparty_half !== "failed") {
+      halfRow.state = ownSigns === true ? "passed" : "not_checked";
+      halfRow.by = ownSigns === true ? "page" : "capsulectl";
+      halfRow.pageRan = ownSigns === true;
+      halfRow.stamp = "agent_only";
+      halfRow.detail = "agent_only";
+      halfRow.badge = null;
+      halfRow.text = w(this.ownPage(model) ? "deal.row.agent_only" : "deal.row.agent_only.other");
+      halfRow.note = w("deal.row.agent_only.note");
+      halfRow.stated = false;
+      halfRow.quiet = false;
+    }
     var stamp = this.timeStamp(model);
     // Independence is not a check state: a witness whose directory entry does not list it as independent of the parties is still
     // a passed answer, and the row says so in the pack's own sentence (u650), as the stamp's words do.
@@ -6989,6 +7035,8 @@
       if (c.state === "not_checked" && (PROOF_ROWS.indexOf(c.key) >= 0 || c.key === "counterparty_half")) x = { detail: null, more: ["deal.row.proof.none.more"], cmd: null, always: true };
       // The row's own title says why (#1407): nothing to open it to.
       if (c.key === "counterparty_half" && model.counterparty_half_page === "checkpoint_not_checked" && c.state === "not_checked") x = null;
+      // "Signed by your agent only" has no other half to compare: the line about each half is left out (checked: nothing to open).
+      if (c.key === "counterparty_half" && c.detail === "agent_only" && c.state === "passed") x = null;
       if (x === null || (c.state !== "passed" && c.state !== "reported" && !(c.state === "not_checked" && x.always === true) && !(c.key === "witnesses" && c.state === "not_checked"))) return;
       // A line that says "all" is not drawn beside a row whose note says it covers only some (a partial checkpoint).
       // A line that states what the check found, under a ◐ row, says it is the verifier's report (hand re-check of 5a63efde2).
@@ -7226,7 +7274,10 @@
     if (money !== null) {
       var status = failed ? w("deal.card.payment.failed") : leg.status === "settled" ? w(model.role === "seller" ? "deal.card.payment.received" : "deal.card.payment.settled") : w("deal.card.payment.status", { status: this.val(leg.status, at(leg.src, "/status")) });
       var testNote = !failed && testMoneyV1(model) ? w("deal.tile.test_money") : null;
-      tiles.push({ key: "amount", label: w(amountLabel), value: this.val(money.value, money.src, "amount"), sub: testNote !== null ? this.joined([status, testNote], "dot") : status });
+      // A settled test payment says so in one sentence (Sherlock a6a31c3c): "Payment recorded. Test payment. No real money moved."; the
+      // settled line is replaced only there, a real payment keeps its own. The record carries no word "card" the page can read, so one line serves every simulated payment.
+      var testSettled = testNote !== null && leg.status === "settled" && model.role !== "seller";
+      tiles.push({ key: "amount", label: w(amountLabel), value: this.val(money.value, money.src, "amount"), sub: testSettled ? w("deal.tile.test_payment") : testNote !== null ? this.joined([status, testNote], "dot") : status });
     } else if (ownLegs(model).length > 1) {
       var several = ownLegs(model);
       tiles.push({ key: "amount", label: w(amountLabel), value: w("deal.card.payment.several", { count: derivedNode(d, "count", several.length, several.map(function (s) { return s.leg.src; })) }), sub: null });
@@ -7504,6 +7555,8 @@
       else if (records.some(function (c) { return c.state === "reported" || c.state === "passed"; })) key = "deal.closing.reported." + tail;
       else key = "deal.closing.unchecked";
     }
+    // A shop that signed nothing has no copy of its own to ask about: the footer leaves that clause out.
+    if (model.shop_unsigned && own(WORDS, key + ".unsigned")) key += ".unsigned";
     return key;
   };
   P.closing = function (model, list, verdict) {

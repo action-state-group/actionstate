@@ -150,7 +150,7 @@ describe("the adjudicator and the money are disclosed only from a sealed marker 
   it("the run's own copy carries no marker: no test money, no adjudicator line, no About row", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     expect(text(root)).not.toMatch(
-      /test money|isn't independent|simulated payment rail/iu,
+      /test money|Test payment|isn't independent|simulated payment rail/iu,
     );
     expect(root.querySelector('[data-surface="about"]')).toBeNull();
     // The forum names the demo, and that is not a marker.
@@ -166,7 +166,7 @@ describe("the adjudicator and the money are disclosed only from a sealed marker 
   it("with the rail on the settle record and the verifier's finding on the ruling, both lines show", async () => {
     const root = await edited("kestrel-ruled", mark);
     expect(text(root.querySelector('[data-tile="amount"]'))).toContain(
-      "test money",
+      "Test payment. No real money moved.",
     );
     expect(text(root.querySelector('[data-disclosure="adjudicator"]'))).toBe(
       "The adjudicator isn't independent: the operator that runs it also runs a side of this deal.",
@@ -186,7 +186,7 @@ describe("the adjudicator and the money are disclosed only from a sealed marker 
       for (const s of m.sealed_steps) if (s.leg !== null) s.rail = "simulated";
     });
     expect(text(rail.querySelector('[data-tile="amount"]'))).toContain(
-      "test money",
+      "Test payment. No real money moved.",
     );
     expect(rail.querySelector('[data-disclosure="adjudicator"]')).toBeNull();
     expect(text(rail.querySelector('[data-surface="about"]'))).not.toContain(
@@ -197,7 +197,7 @@ describe("the adjudicator and the money are disclosed only from a sealed marker 
         if (r.ruling !== null) r.ruling.independence = "shared_operator";
     });
     expect(text(finding.querySelector('[data-tile="amount"]'))).not.toContain(
-      "test money",
+      "Test payment. No real money moved.",
     );
     expect(
       finding.querySelector('[data-disclosure="adjudicator"]'),
@@ -208,7 +208,7 @@ describe("the adjudicator and the money are disclosed only from a sealed marker 
     const other = await edited("kestrel-ruled", (m) => {
       for (const s of m.sealed_steps) if (s.leg !== null) s.rail = "lightning";
     });
-    expect(text(other)).not.toMatch(/test money/u);
+    expect(text(other)).not.toMatch(/Test payment/u);
   });
 
   it("a copy that failed draws neither line", async () => {
@@ -218,7 +218,7 @@ describe("the adjudicator and the money are disclosed only from a sealed marker 
     });
     expect(root.querySelector('[data-disclosure="adjudicator"]')).toBeNull();
     expect(root.querySelector('[data-surface="about"]')).toBeNull();
-    expect(text(root)).not.toMatch(/test money/u);
+    expect(text(root)).not.toMatch(/Test payment/u);
   });
 });
 

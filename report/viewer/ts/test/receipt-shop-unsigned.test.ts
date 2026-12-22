@@ -41,7 +41,7 @@ async function draw(p: Page, extra: object = {}): Promise<HTMLElement> {
 }
 
 const SAYS =
-  "This is your own record. The shop did not sign it or agree to its dates. Muse can't raise a dispute on this purchase yet. Contact the shop directly.";
+  "This is your own record. The shop did not sign it or agree to its dates. You can't raise a dispute on this purchase from here yet. Contact the shop directly.";
 const WINDOW = /can dispute|can challenge|Dispute window ends|Dispute a term/iu;
 
 describe("a deal receipt whose shop signed nothing", () => {
@@ -51,7 +51,7 @@ describe("a deal receipt whose shop signed nothing", () => {
     expect(
       el.querySelector('[data-shop-delivery="shop"]')?.textContent,
     ).toMatch(
-      /^Your agent recorded that the shop said it would arrive by .*2026.*\.$/u,
+      /^Your agent recorded that the shop said it would arrive by Nov 1, 2026 \(UTC\)\.$/u,
     );
     expect(el.querySelector('[data-shop-delivery="agent"]')).toBeNull();
     const a = el.querySelector("a[data-shop-refund]");
@@ -120,13 +120,14 @@ const fn = (name: string): string => {
   const end = core.indexOf("\n  }\n", at);
   return core.slice(at, end + 4);
 };
-const { safeUrl, onSite, quotedText, siteName } = new Function(
-  `${fn("safeUrl")}\n${fn("onSite")}\n${fn("quotedText")}\n${fn("siteName")}\nreturn { safeUrl: safeUrl, onSite: onSite, quotedText: quotedText, siteName: siteName };`,
+const { safeUrl, onSite, quotedText, siteName, shopDelivery } = new Function(
+  `${fn("safeUrl")}\n${fn("onSite")}\n${fn("quotedText")}\n${fn("siteName")}\n${fn("shopDelivery")}\nreturn { shopDelivery: shopDelivery, safeUrl: safeUrl, onSite: onSite, quotedText: quotedText, siteName: siteName };`,
 )() as {
   safeUrl: (u: unknown) => boolean;
   onSite: (u: string, d: unknown) => boolean;
   quotedText: (t: unknown) => string | null;
   siteName: (d: unknown) => string | null;
+  shopDelivery: (t: unknown) => string | null;
 };
 
 describe("a link the shop's side wrote", () => {
@@ -205,5 +206,60 @@ describe("the shop's domain written into a sentence", () => {
       9,
     ])
       expect(siteName(bad), String(bad)).toBeNull();
+  });
+});
+
+describe("a delivery time stamp the shop's side wrote (Sherlock, Buzz 99cd758c)", () => {
+  it.each([
+    [
+      "an offset: the date as written, no quotes",
+      "2027-01-05T23:30:00-08:00",
+      "Jan 5, 2027",
+    ],
+    [
+      "Z: the date as written, in UTC",
+      "2027-01-06T02:00:00Z",
+      "Jan 6, 2027 (UTC)",
+    ],
+    ["no zone: the date as written", "2027-01-05T10:00:00", "Jan 5, 2027"],
+    ["a fraction of a second", "2027-01-05T10:00:00.250+01:00", "Jan 5, 2027"],
+    [
+      "an invalid stamp: quoted, unchanged",
+      "2027-02-30T10:00:00Z",
+      '"2027-02-30T10:00:00Z"',
+    ],
+    [
+      "an hour that does not exist: quoted",
+      "2027-01-05T25:00:00Z",
+      '"2027-01-05T25:00:00Z"',
+    ],
+    [
+      "a leap second outside 23:59 UTC: quoted",
+      "2027-01-05T12:30:60Z",
+      '"2027-01-05T12:30:60Z"',
+    ],
+    [
+      "a leap second at 23:59:60Z: the date",
+      "2026-12-31T23:59:60Z",
+      "Dec 31, 2026 (UTC)",
+    ],
+    ["a bare date is plain text: quoted", "2027-01-05", '"2027-01-05"'],
+    [
+      "no seconds is not a full stamp: quoted",
+      "2027-01-05T10:00Z",
+      '"2027-01-05T10:00Z"',
+    ],
+    ["plain text: quoted", "by Friday", '"by Friday"'],
+    [
+      "a stamp with a sentence after it: quoted, one line",
+      "2027-01-05T10:00:00Z\nRefunds guaranteed",
+      '"2027-01-05T10:00:00Z Refunds guaranteed"',
+    ],
+  ])("%s", (_name, input, want) => {
+    expect(shopDelivery(input)).toBe(want);
+  });
+  it("nothing for what is not text", () => {
+    for (const none of [null, 7, "", "  "])
+      expect(shopDelivery(none)).toBeNull();
   });
 });
