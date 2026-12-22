@@ -601,7 +601,11 @@ jobs:
           viewer_modfile "$GITHUB_WORKSPACE/deal/go" "$GITHUB_WORKSPACE/report/viewer" "$RUNNER_TEMP/modfile"
           (cd deal/go && GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod" go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal)
           # the plugin really carries this checkout's viewer (go lists the replacement's folder), not evidencebook's pin of it, and evidencebook's own go.mod is unchanged
-          go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/report/viewer/go"
+          # Transitional (evidencebook#1294, rename PR 5 to PR 6): while deal/go still requires the viewer's old module path, the
+          # helper builds with the pinned viewer, so the link is checked only once deal/go requires the new path (PR 6 makes it unconditional).
+          if grep -q 'actionstate/report/viewer/go ' deal/go/go.mod; then
+            go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/report/viewer/go"
+          fi
           git diff --exit-code -- deal/go/go.mod deal/go/go.sum
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
           # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from this commit

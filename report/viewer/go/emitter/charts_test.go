@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/report/viewer/go/chartspec"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/capsule-viewer/go/chartspec"
 	"github.com/stretchr/testify/require"
 )
 

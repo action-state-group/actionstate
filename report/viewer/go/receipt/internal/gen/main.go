@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/action-state-group/capsule-viewer/go/receipt/internal/writer"
+	"github.com/action-state-group/actionstate/report/viewer/go/receipt/internal/writer"
 )
 
 func main() {

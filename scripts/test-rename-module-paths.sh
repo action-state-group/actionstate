@@ -58,6 +58,28 @@ head -1 engine/go/go.mod | grep -q "module $org/actionstate/engine/go\$" || fail
 grep -q "$org/capsule-engine/go v0.9.1" capsulectl/go.mod || fail "--only rewrote an importer's requirement"
 grep -q "$org/evidencebook/deal/go" capsulectl/go.mod || fail "--only rewrote another module's path"
 if python3 scripts/rename-module-paths.py --only nosuch/go >/dev/null 2>&1; then fail "--only accepted a folder with no module"; fi
+git reset -q --hard
+# the viewer's module sits inside report/viewer/, whose text the other renames leave alone: --only takes just its own folder
+mkdir -p report/viewer/go/receipt report/viewer/docs/design report/go
+printf 'module %s/capsule-viewer/go\n\ngo 1.27.0\n' "$org" > report/viewer/go/go.mod
+printf 'package receipt\n\nimport _ "%s/capsule-viewer/go/emitter"\n' "$org" > report/viewer/go/receipt/receipt.go
+printf 'old %s/capsule-viewer/go stays in the design history\n' "$org" > report/viewer/docs/design/note.md
+printf 'module x\n\nrequire %s/capsule-viewer/go v0.33.0\n' "$org" > report/go/go.mod
+mkdir -p examples/ard/tests
+printf 'VIEWER_GO_MODULE=%s/capsule-viewer/go\nVIEWER_GO_MODULE_NEW=%s/actionstate/report/viewer/go\n' "$org" "$org" > examples/ard/main_viewer.sh
+git add examples >/dev/null
+git add report >/dev/null
+python3 scripts/rename-module-paths.py --only report/viewer/go
+head -1 report/viewer/go/go.mod | grep -q "module $org/actionstate/report/viewer/go\$" || fail "--only: viewer module path not renamed"
+grep -q "$org/actionstate/report/viewer/go/emitter" report/viewer/go/receipt/receipt.go || fail "--only: the viewer's own import not renamed"
+grep -q "$org/capsule-viewer/go stays" report/viewer/docs/design/note.md || fail "--only rewrote a viewer design note"
+grep -q "$org/capsule-viewer/go v0.33.0" report/go/go.mod || fail "--only rewrote an importer's requirement"
+grep -q "VIEWER_GO_MODULE=$org/capsule-viewer/go\$" examples/ard/main_viewer.sh || fail "--only rewrote the helper's old viewer path"
+# a full run (no --only) must not touch the files that hold the viewer's old and new path side by side
+python3 -c 'import importlib.util as u; s = u.spec_from_file_location("r", "scripts/rename-module-paths.py"); m = u.module_from_spec(s); s.loader.exec_module(m); \
+  assert {"examples/ard/main_viewer.sh", "examples/ard/tests/test_viewer_modfile.py"} <= set(m.EXCLUDE_FILES)' || fail "the helper and its test are not excluded from the rename"
+git reset -q --hard
+git clean -fdq
 before=$(git status --short; git diff | shasum)
 if python3 scripts/rename-module-paths.py --also engine/go >/dev/null 2>&1; then fail "--also without --only was accepted"; fi
 [ -f capsulectl/go.mod ] || fail "--also without --only moved the launcher folder"

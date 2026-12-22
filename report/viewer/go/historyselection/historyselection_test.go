@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/capsule-viewer/go/emitter"
-	"github.com/action-state-group/capsule-viewer/go/pageruntime"
-	"github.com/action-state-group/capsule-viewer/go/presentation"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
+	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
 )
 
 const registration = "EvidenceGraph.registerPresentation(EvidenceGraph.historySelectionModule);"

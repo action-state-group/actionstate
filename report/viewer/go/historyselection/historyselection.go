@@ -25,7 +25,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/action-state-group/capsule-viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 )
 
 var (
