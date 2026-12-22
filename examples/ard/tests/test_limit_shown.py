@@ -20,26 +20,26 @@ import screens
 
 def test_a_set_limit_is_shown_as_the_person_set_it():
     assert screens.limit_line(limits.Limits(2000, 3000), [10, 1000]) == (
-        "Your spending limits: 2,000 msat for any one order; 3,000 msat in total over 7 days. Each payment is checked "
+        "Your spending limits: 2 sat for any one order; 3 sat in total over 7 days. Each payment is checked "
         "against them.")
     # the two limits are separate amounts, and one not set says so (#562)
     assert screens.limit_line(limits.Limits(per_order=2000), [10, 1000]) == (
-        "Your spending limit: 2,000 msat for any one order. You haven't set a 7-day limit, so your total over 7 days isn't "
+        "Your spending limit: 2 sat for any one order. You haven't set a 7-day limit, so your total over 7 days isn't "
         "checked.")
     assert screens.limit_line(limits.Limits(weekly=3000), [10, 1000]) == (
-        "Your spending limit: 3,000 msat in total over 7 days. You haven't set a per-order limit, so a single order isn't "
+        "Your spending limit: 3 sat in total over 7 days. You haven't set a per-order limit, so a single order isn't "
         "checked against a limit of yours.")
 
 
 def test_no_limit_names_every_limit_of_the_pack_from_the_pack():
     assert screens.limit_line(limits.Limits(), [10000, 10, 1000]) == ("No spending limit is set yet, so only this pack's limits apply: "
-                                                          "deals under 10 msat, 1,000 msat or 10,000 msat, depending on the "
+                                                          "deals under 10 msat, 1 sat or 10 sat, depending on the "
                                                           "seller's history.")
 
 
 @pytest.mark.parametrize("price,want", [
-    (2999, " Within your limit of 3,000 msat for one order; your 7-day total is checked at payment."),
-    (3000, " Within your limit of 3,000 msat for one order; your 7-day total is checked at payment."),  # over fails only
+    (2999, " Within your limit of 3 sat for one order; your 7-day total is checked at payment."),
+    (3000, " Within your limit of 3 sat for one order; your 7-day total is checked at payment."),  # over fails only
 ])
 def test_each_price_is_read_against_the_limit_for_one_order(price, want):
     assert screens.within_limit(price, limits.Limits(3000, 5000)) == want
@@ -48,8 +48,8 @@ def test_each_price_is_read_against_the_limit_for_one_order(price, want):
 
 @pytest.mark.parametrize("set_,price,want", [
     # Sherlock2's lines by which limits are set (#562): the line claims nothing the checker does not do
-    (limits.Limits(2000, 3000), 1000, " Within your limit of 2,000 msat for one order; your 7-day total is checked at payment."),
-    (limits.Limits(per_order=2000), 1000, " Within your limit of 2,000 msat for one order; your total over 7 days isn't checked."),
+    (limits.Limits(2000, 3000), 1000, " Within your limit of 2 sat for one order; your 7-day total is checked at payment."),
+    (limits.Limits(per_order=2000), 1000, " Within your limit of 2 sat for one order; your total over 7 days isn't checked."),
     (limits.Limits(weekly=3000), 1000, " No per-order limit of yours; your 7-day total is checked at payment."),
     (limits.Limits(weekly=3000), 9000, " No per-order limit of yours; your 7-day total is checked at payment."),
     (limits.Limits(), 1000, ""),
@@ -238,8 +238,8 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
     assert "Alder Print Co. has" not in out and "Third Seller has" not in out
 
 
-@pytest.mark.parametrize("limit,want", [(limits.Limits(2000, 4500), "Your spending limits: 2,000 msat for any one order; 4,500 msat in total over 7 days"),
-                                        (limits.Limits(per_order=2000), "Your spending limit: 2,000 msat for any one order. You haven't set a 7-day limit"),
+@pytest.mark.parametrize("limit,want", [(limits.Limits(2000, 4500), "Your spending limits: 2 sat for any one order; 4,500 msat in total over 7 days"),
+                                        (limits.Limits(per_order=2000), "Your spending limit: 2 sat for any one order. You haven't set a 7-day limit"),
                                         (limits.Limits(), "No spending limit is set yet, so only this pack's limits apply")])
 def test_the_limit_tool_says_her_limit_and_opens_no_page(monkeypatch, limit, want):
     """The buyer's first turn (#1011): the limit alone, from the sealed record, for a buyer outside the demo cast."""
@@ -391,7 +391,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     # no line of its result is an instruction for the agent that it would repeat to the person (#642)
     assert "Never add up" not in assessed and "yourself" not in assessed
     assert "Never add up prices or payments against the limit yourself" in ds.ard_assess.__doc__
-    assert assessed.splitlines()[-1].endswith("Needs your OK: this seller's history supports the order, but 5,000 msat is over "
+    assert assessed.splitlines()[-1].endswith("Needs your OK: this seller's history supports the order, but 5 sat is over "
                                               "your limit of 4,500 msat for one order, so the order would wait for your OK at "
                                               "payment.")  # not "Good to buy" for an order the payment step holds (action-state-group/evidencebook#1843)
 
@@ -626,7 +626,7 @@ def test_a_second_limit_that_cannot_be_saved_still_says_what_stands(monkeypatch)
     monkeypatch.setattr(limits, "seal", seal)
     out = ds.ard_set_limit(2000, 3000)
     assert out.startswith("REFUSED: your answer for the 7-day limit could not be saved, so it was not set. Your spending "
-                          "limit: 2,000 msat for any one order.")
+                          "limit: 2 sat for any one order.")
     assert limits.sealed(rin) == limits.Limits(per_order=2000)  # the first yes stands, and the line says so
 
 

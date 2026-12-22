@@ -1801,7 +1801,7 @@ def test_the_skills_say_a_limit_as_the_tool_gives_it_and_the_registry_and_card_a
     for name in ("SKILL.md", "AGENTS.md"):
         buy = (root / "buy-with-evidence" / name).read_text()
         sell = (root / "sell-with-evidence" / name).read_text()
-        assert ("Tell the person this seller's limit exactly as the tool gives it (for example \"deals under 10,000 msat\"), "
+        assert ("Tell the person this seller's limit exactly as the tool gives it (for example \"deals under 10 sat\"), "
                 "and offer a smaller order within it or another seller.") in buy
         assert "the most it admits" not in buy
         assert ("The registry is a local stand-in, run by the operator, and the sellers' domains are local stand-ins; "
