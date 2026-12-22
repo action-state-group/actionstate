@@ -700,6 +700,7 @@
     "deal.top.paid_other_said.seller": "Payment recorded as received. The buyer has said how it went; waiting for you to say.",
     "deal.top.paid_other_said.report": "Payment recorded. The other side has said how it went; waiting for the holder to say.",
     "deal.top.paid_none_said": "Payment recorded. Neither side has said yet whether the other terms were met.",
+    "deal.top.payment_failed": "The payment failed. Nothing has been paid.",
     "deal.top.paid_only": "Payment recorded",
     "deal.top.paid_only.seller": "Payment recorded as received",
     "deal.top.other_not_met": "The seller said {term} was not met. You can dispute it until {until}.",

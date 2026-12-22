@@ -319,6 +319,20 @@ describe("the headline follows who has spoken", () => {
     expect(tiles(root).join("|")).not.toMatch(/Payment recorded/u);
   });
 
+  it("a payment recorded as failed: no 'Nothing is due yet' and no Due time; the page says the payment failed and nothing is paid", async () => {
+    const root = await edited("kestrel-paid-short", (m) => {
+      for (const s of m.sealed_steps)
+        if (s.leg !== null)
+          s.leg = { ...s.leg, value: { ...s.leg.value, status: "failed" } };
+      // Nobody has said anything yet: the case that read 'Nothing is due yet'.
+      for (const s of m.sealed_steps) s.statements = null;
+      m.rows = m.rows.map((r: Obj) => ({ ...r, status: "not_due" }));
+    });
+    expect(headline(root)).toBe("The payment failed. Nothing has been paid.");
+    expect(tiles(root).some((t) => /^Due/u.test(t))).toBe(false);
+    expect(tiles(root).join("|")).toMatch(/Recorded as failed/u);
+  });
+
   it("every term agreed so far and met: 'Going as agreed so far', who said what under it, no tally", async () => {
     const root = await edited("alder-clean", (m) => {
       m.rows = m.rows.map((r: Obj) => ({

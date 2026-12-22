@@ -5944,6 +5944,9 @@
     }
     // An adjudicator's copy withholds the terms' statuses: say so, never "Terms:" with nothing after it.
     if (model.rows_state === "withheld") return { mood: null, line: "withheld" };
+    // A payment the copy records as failed: no "Nothing is due yet" over it; the line says what the record shows.
+    var failedLeg = ownLeg(model);
+    if (failedLeg !== null && failedLeg.status === "failed") return { mood: null, line: "payment_failed" };
     // One status every term shares, said in plain words; mixed statuses are counted (termsTally).
     var only = rows.length && rows.every(function (r) { return r.status === rows[0].status; }) ? rows[0].status : null;
     if (only !== null && own(WORDS, "deal.top.all." + only)) return { mood: null, line: "all." + only };
@@ -7368,6 +7371,8 @@
     // Due is the earliest term still to come due: never a term the copy records as settled (the payment, once paid), and
     // never one a side has already said (#680): its row says where it stands.
     var due = null;
+    var failedPay = ownLeg(model);
+    if (failedPay !== null && failedPay.status === "failed") return null; // a failed payment: no time to pay by is shown beside it
     var settledIds = settledTerms(model), said = spoken(model);
     rows.forEach(function (r) {
       if (settledIds.indexOf(r.id) >= 0 || own(said.holder, r.id) || own(said.other, r.id)) return;
