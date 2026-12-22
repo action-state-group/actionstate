@@ -15,9 +15,9 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	xdealv1files "github.com/action-state-group/actionstate/deal/go/dealprofile/x-deal-v1"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	xdealv1files "github.com/action-state-group/evidencebook/deal/go/dealprofile/x-deal-v1"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"

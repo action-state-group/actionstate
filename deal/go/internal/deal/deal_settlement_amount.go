@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"math/big"
 
-	"github.com/action-state-group/evidencebook/deal/go/settlement"
+	"github.com/action-state-group/actionstate/deal/go/settlement"
 )
 
 // settlementAmount is an amount of a settlement leg (received, receive_fee):

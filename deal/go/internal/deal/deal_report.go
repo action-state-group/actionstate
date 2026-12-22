@@ -15,12 +15,12 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
 	"github.com/action-state-group/capsule-viewer/go/receipt"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // dealSellerExtension is the bundle extension kind every copy of a deal the

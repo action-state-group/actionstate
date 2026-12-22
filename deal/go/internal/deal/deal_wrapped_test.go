@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	aacsettlement "github.com/action-state-group/agent-action-capsule/go/settlement"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/store/adapter"
 	"github.com/action-state-group/capsule-evidence/go/store/adapter/acp"
 	"github.com/action-state-group/capsule-evidence/go/store/adapter/ucp"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

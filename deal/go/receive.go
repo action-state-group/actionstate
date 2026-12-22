@@ -7,7 +7,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 )
 
 // Received is a record from the other side that the caller verified on its

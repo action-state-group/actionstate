@@ -1,7 +1,7 @@
 package deal
 
 import (
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 )
 
 // The authority line is what a buyer's agent renders back before a typed deal

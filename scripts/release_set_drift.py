@@ -58,6 +58,24 @@ GO_MODULES = {"capsule-cli": f"{OWNER}/capsule-cli", "capsule-engine": f"{OWNER}
               "capsule-evidence-go": f"{OWNER}/capsule-evidence/go",
               "capsule-evidence-capsulectl": f"{OWNER}/capsule-evidence/capsulectl",
               "checkpointed-local-log-go": f"{OWNER}/checkpointed-local-log/go", "gate": f"{OWNER}/agent-action-capsule/go"}
+# A module of this repository that moved to its actionstate path (evidencebook#1294, docs/design/module-paths.md 6.3): a published
+# set records what was published, the old path, and release-set/ is never rewritten; a go.mod that requires the module under
+# either path, and a pin file that names either, is the same component.
+RENAMED_MODULES = {f"{OWNER}/capsule-engine/go": f"{OWNER}/actionstate/engine/go"}
+# Where a renamed module's history now lives. Its new path starts at v0.0.0 (the old repository's tags are another module's), so
+# a pin at the new path is held to the commit being on that repository's main, not to a version above the set's.
+RENAMED_HOME = {f"{OWNER}/actionstate/engine/go": "action-state-group/actionstate"}
+
+
+def module_names(module: str) -> set[str]:
+    """The paths one module is known by: its own, and its old or new path when it was renamed."""
+    names = {module}
+    for old, new in RENAMED_MODULES.items():
+        if module in (old, new):
+            names |= {old, new}
+    return names
+
+
 # capsule-evidence/go is the module capsule-emit/go moved to (evidencebook#1940). A set may carry it beside capsule-emit-go while
 # the released builders still link the old path, so no builder is required to require it; one that does must require the set's version.
 # capsule-evidence/capsulectl is the capsulectl core, which capsulectl's release carries from capsule-evidence's own release instead of
@@ -607,7 +625,7 @@ def gomod_version(text: str, module: str) -> str | None:
         if verb not in ("require", "replace"):
             continue  # `exclude` and `retract` name versions that are not the pin
         t = re.match(r'^("(?:[^"\\]|\\.)*"|[^\s=]+)(?:\s+(\S+))?', rest)
-        if not t or _go_token(t.group(1)) != module:
+        if not t or _go_token(t.group(1)) not in module_names(module):
             continue
         if verb == "replace":
             return "(replaced by a replace directive)"
@@ -649,7 +667,7 @@ def check_component(doc: dict, cfg: dict) -> str | None:
         if pin["kind"] != "gomod" or (pin.get("optional") and pin["component"] not in doc["components"]):
             continue
         entry = doc["components"].get(pin["component"], {})
-        if "field" in pin or entry.get("go_module") != pin["module"]:
+        if "field" in pin or pin["module"] not in module_names(entry.get("go_module", "")):
             raise Cannot(f"{pin['component']}: a component's go.mod pin names that entry's go_module and no field")
     return name
 
@@ -657,12 +675,15 @@ def check_component(doc: dict, cfg: dict) -> str | None:
 def ahead_error(doc: dict, pin: dict, got: str, want: str, remote: Remote, lister) -> str | None:
     """Why a component's go.mod version that differs from the set is drift, or None when it is a newer released tag or a
     newer commit on the module's main."""
-    have, base = semver_key(got), semver_key(want)
-    if have is None or base is None:
-        return f"is {got}, and the set's is {want}: not both versions"
-    if have <= base:
-        return f"is {got}, older than the set's {want}"
-    repo, module = doc["components"][pin["component"]]["repo"], pin["module"]
+    module = pin["module"]
+    repo = RENAMED_HOME.get(module)
+    if repo is None:
+        have, base = semver_key(got), semver_key(want)
+        if have is None or base is None:
+            return f"is {got}, and the set's is {want}: not both versions"
+        if have <= base:
+            return f"is {got}, older than the set's {want}"
+        repo = doc["components"][pin["component"]]["repo"]
     try:
         url, commit = lister(module, got)
     except Drift as exc:
@@ -820,7 +841,7 @@ def check_artifacts(doc: dict, files: list[Path], info=build_info, component: st
     for n, c in doc["components"].items():
         for a, d in _listed_files(c):
             assets[a] = (n, d)
-    mods = {c["go_module"]: (n, c) for n, c in doc["components"].items() if "go_module" in c}
+    mods = {m: (n, c) for n, c in doc["components"].items() if "go_module" in c for m in module_names(c["go_module"])}
     ahead: dict[tuple[str, str], str | None] = {}  # (module, version) -> ahead_error's answer, read once for all files
     for f in files:
         if f.name in assets:

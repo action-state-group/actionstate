@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strconv"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // dealPageOpenings checks, before a deal page is written, the words the page

@@ -9,9 +9,9 @@ import (
 	"errors"
 	"strconv"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/agent-action-capsule/go/settlement"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // A payer leg is sealed in two calls (xdealv1-write-path §13; Sherlock2,

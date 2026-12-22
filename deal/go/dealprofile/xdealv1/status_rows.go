@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 )
 
 // TimedRecord is a record of a deal book or case book as the holder holds

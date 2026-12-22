@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
+	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 )
 
 // TestMain runs the tests as capsulectl-deal runs: the deal hooks installed

@@ -27,10 +27,10 @@ import (
 	"os"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	emit "github.com/action-state-group/capsule-evidence/go"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 type request struct {

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 )
 
 // The user's own copy opens who the deal was with and what the buyer wrote

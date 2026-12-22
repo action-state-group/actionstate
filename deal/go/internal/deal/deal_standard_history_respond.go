@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
-	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 	"github.com/spf13/cobra"
 )
 

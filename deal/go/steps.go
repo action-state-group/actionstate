@@ -11,9 +11,9 @@ import (
 	"errors"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // Step is one step of a deal's local step list (deal_v1_events): its place

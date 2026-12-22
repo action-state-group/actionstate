@@ -10,7 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"github.com/action-state-group/evidencebook/internal/plugin/standardhistoryhost"
+	"github.com/action-state-group/actionstate/internal/plugin/standardhistoryhost"
 	"log"
 	"net/url"
 	"os"
@@ -18,6 +18,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
@@ -25,8 +27,6 @@ import (
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	artifactsqlite "github.com/action-state-group/capsule-evidence/go/artifact/sqlite"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 	_ "modernc.org/sqlite"
 )
 

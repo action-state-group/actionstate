@@ -81,7 +81,7 @@ func goTypeName(t reflect.Type) string {
 	// The names stay what they were when these packages were the root module's
 	// (dealprofile/xdealv1.Block): the Python reader keys on them, and the
 	// move into deal/go (evidencebook#1293) does not rename a type.
-	path = strings.TrimPrefix(path, "github.com/action-state-group/evidencebook/deal/go/")
+	path = strings.TrimPrefix(path, "github.com/action-state-group/actionstate/deal/go/")
 	return strings.TrimPrefix(path, "github.com/action-state-group/evidencebook/") + "." + t.Name()
 }
 

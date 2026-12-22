@@ -25,10 +25,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/engine/go/guard"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
-	"github.com/action-state-group/capsule-engine/go/guard"
-	"github.com/action-state-group/capsule-engine/go/pack"
 
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )

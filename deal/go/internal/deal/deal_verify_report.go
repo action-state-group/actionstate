@@ -15,11 +15,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/envelope"
 	emit "github.com/action-state-group/capsule-evidence/go"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // dealReportActionID is the action_id of the capsule a deal report seals its

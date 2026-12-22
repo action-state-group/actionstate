@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	aacwitness "github.com/action-state-group/agent-action-capsule/go/witness"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // The entry check (evidencebook#773; Ethan, 2026-11-23: option one): what a

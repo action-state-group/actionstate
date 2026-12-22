@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/action-state-group/actionstate/internal/plugin/packfile"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/internal/plugin/packfile"
 	"github.com/spf13/cobra"
 )
 

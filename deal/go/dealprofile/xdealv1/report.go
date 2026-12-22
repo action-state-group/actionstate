@@ -12,10 +12,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
 )
 
 // The v1 sealed deal report (design §9, PROFILE §10): a snapshot the holder

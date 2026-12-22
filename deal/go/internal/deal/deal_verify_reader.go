@@ -10,10 +10,10 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 	"github.com/spf13/cobra"
 	"github.com/veraison/go-cose"
 )

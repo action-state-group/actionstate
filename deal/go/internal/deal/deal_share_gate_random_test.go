@@ -3,7 +3,7 @@ package deal
 import (
 	"encoding/base64"
 	"encoding/hex"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"math/rand/v2"
 	"strconv"
 	"strings"

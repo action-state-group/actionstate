@@ -3,7 +3,7 @@
 package xdealv1
 
 import (
-	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 )
 
 // carriedStatements are the indexes, in order, of the statements of one row

@@ -17,7 +17,7 @@ import (
 // words and in a pack's card line, keeping what it looked through; the finding
 // itself keeps the checker's words (evidencebook#1447).
 func TestThePerDealReasonSaysSeller(t *testing.T) {
-	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-engine/go").Output()
+	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/actionstate/engine/go").Output()
 	require.NoError(t, err)
 	in, err := os.ReadFile(filepath.Join(string(bytes.TrimSpace(out)), "guard", "testdata", "emit", "pay-history-empty-complete.json"))
 	require.NoError(t, err)

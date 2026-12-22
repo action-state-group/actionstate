@@ -13,10 +13,10 @@ import (
 	"slices"
 	"strings"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
-	dealapi "github.com/action-state-group/evidencebook/deal/go"
 	"github.com/spf13/cobra"
 )
 

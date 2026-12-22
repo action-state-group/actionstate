@@ -580,6 +580,59 @@ def _run(tmp_path, cfg, remote, lister, d=SET):
     return rsd.check_pins(d, cfg, tmp_path, rsd.manifest_digest(SET), remote, lister)
 
 
+ENGINE_OLD = "github.com/action-state-group/capsule-engine/go"
+ENGINE_NEW = "github.com/action-state-group/actionstate/engine/go"
+
+
+@pytest.mark.parametrize("required,asked", [(ENGINE_NEW, ENGINE_OLD), (ENGINE_OLD, ENGINE_NEW), (ENGINE_NEW, ENGINE_NEW)])
+def test_a_renamed_module_is_found_under_either_path(required, asked):
+    # evidencebook#1294: a published set records the old path; a go.mod that moved to the new one is the same component
+    assert rsd.gomod_version(f"module x\nrequire {required} v0.10.0\n", asked) == "v0.10.0"
+
+
+def test_an_unrelated_module_is_not_confused_with_a_renamed_one():
+    assert rsd.gomod_version(f"module x\nrequire {VIEWER_MOD} v0.10.0\n", ENGINE_NEW) is None
+
+
+@pytest.mark.parametrize("required", [ENGINE_NEW, ENGINE_OLD])
+def test_a_pin_on_the_renamed_path_is_held_to_the_sets_version_under_either_requirement(tmp_path, required):
+    want = SET["components"]["capsule-engine"]["go_version"]
+    assert SET["components"]["capsule-engine"]["go_module"] == ENGINE_OLD  # the published manifest keeps what was published
+    cfg, remote, lister = _component(tmp_path)
+    cfg["pins"] = [{"component": "capsule-engine", "file": "go.mod", "kind": "gomod", "module": ENGINE_NEW}]
+    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {required} {want}\n")
+    assert _run(tmp_path, cfg, remote, lister) == []
+    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {required} v0.0.1\n")
+    errs = _run(tmp_path, cfg, remote, lister)
+    assert errs and "capsule-engine" in errs[0]
+
+
+HOME = "action-state-group/actionstate"
+
+
+def _renamed(tmp_path, version, commit=NEW, url=None, on_main=True):
+    cfg, remote, _ = _component(tmp_path, commit=commit, on_main=on_main)
+    cfg["pins"] = [{"component": "capsule-engine", "file": "go.mod", "kind": "gomod", "module": ENGINE_NEW}]
+    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {ENGINE_NEW} {version}\n")
+    remote.ancestors |= {(HOME, commit)} if on_main else set()
+    return cfg, remote, lambda module, v: (url or f"https://github.com/{HOME}", commit)
+
+
+def test_a_renamed_module_may_run_ahead_with_a_pseudo_version_below_the_sets_old_history(tmp_path):
+    # the new path starts at v0.0.0, which sorts below the set's v0.10.0, so only the commit on the new repository's main counts
+    assert _run(tmp_path, *_renamed(tmp_path, "v0.0.0-20261222031641-de99ebfa76c8")) == []
+
+
+def test_a_renamed_module_whose_commit_is_not_on_the_new_repositorys_main_fails(tmp_path):
+    errs = _run(tmp_path, *_renamed(tmp_path, "v0.0.0-20261222031641-de99ebfa76c8", on_main=False))
+    assert len(errs) == 1 and "is not on action-state-group/actionstate main" in errs[0]
+
+
+def test_a_renamed_module_that_comes_from_another_repository_fails(tmp_path):
+    errs = _run(tmp_path, *_renamed(tmp_path, "v0.0.0-20261222031641-de99ebfa76c8", url="https://github.com/someone/else"))
+    assert len(errs) == 1 and "comes from https://github.com/someone/else" in errs[0]
+
+
 def test_a_component_equal_to_the_set_passes_without_asking_anything(tmp_path):
     def never(module, version):
         raise AssertionError("an equal pin is not looked up")

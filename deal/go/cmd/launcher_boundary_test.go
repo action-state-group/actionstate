@@ -13,7 +13,7 @@ import (
 // (evidencebook#610; the two are separate modules, evidencebook#1293). See
 // report/go/cmd/launcher_boundary_test.go for the other direction.
 func TestDealLauncherLinksNoBookPackage(t *testing.T) {
-	const module = "github.com/action-state-group/evidencebook/deal/go/"
+	const module = "github.com/action-state-group/actionstate/deal/go/"
 	out, err := exec.Command("go", "list", "-deps", module+"cmd/capsulectl-deal").CombinedOutput()
 	require.NoError(t, err, string(out))
 	deps := string(out)

@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"os"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	dealapi "github.com/action-state-group/evidencebook/deal/go"
 	"github.com/spf13/cobra"
 )
 

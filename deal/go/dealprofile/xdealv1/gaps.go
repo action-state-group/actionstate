@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 )
 
 // GapState says why a step of a deal's journal is not among the records a

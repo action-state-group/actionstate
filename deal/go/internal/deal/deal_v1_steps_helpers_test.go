@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 	"time"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	dealapi "github.com/action-state-group/evidencebook/deal/go"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // preparedV1 is a step built and encoded as package deal's writer would

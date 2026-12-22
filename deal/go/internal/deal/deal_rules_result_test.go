@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/agentact"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/agentact"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

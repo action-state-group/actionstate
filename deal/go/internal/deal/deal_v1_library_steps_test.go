@@ -5,7 +5,7 @@ package deal
 import (
 	"testing"
 
-	dealapi "github.com/action-state-group/evidencebook/deal/go"
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

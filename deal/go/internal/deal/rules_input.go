@@ -19,8 +19,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/agentact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/agentact"
 )
 
 // rulesFileMax is the most bytes of a named file that are kept.

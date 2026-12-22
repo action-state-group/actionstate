@@ -6,13 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	plugincurrency "github.com/action-state-group/evidencebook/internal/plugin/currency"
+	plugincurrency "github.com/action-state-group/actionstate/internal/plugin/currency"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 )
 
 // The standard_history/1 deal entry (agent-action-capsule

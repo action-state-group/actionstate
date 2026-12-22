@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/settlement"
 	aacsettlement "github.com/action-state-group/agent-action-capsule/go/settlement"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/settlement"
 )
 
 // A Lightning payment the payee received, read from the payee's own wallet:

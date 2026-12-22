@@ -59,7 +59,7 @@ mkdir -p "$session/home" "$session/config"
 mkdir -m 0700 "$session/plugins"
 (cd "$root" && go build -o "$session/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
 # presentation build is a plugin since capsule-cli#719.
-(cd "$root" && go build -o "$session/plugins/capsulectl-presentation" github.com/action-state-group/evidencebook/internal/plugin/cmd/capsulectl-presentation)
+(cd "$root" && go build -o "$session/plugins/capsulectl-presentation" github.com/action-state-group/actionstate/internal/plugin/cmd/capsulectl-presentation)
 # This build opens no x-deal-v0 deal (evidencebook#1279): v0.1.4, in a plugin
 # root of its own, makes the store and opens the deal, as a deal made before
 # the removal was.

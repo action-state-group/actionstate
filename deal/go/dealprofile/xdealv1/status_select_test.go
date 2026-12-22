@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 	"github.com/stretchr/testify/require"
 )
 
