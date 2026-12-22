@@ -5759,8 +5759,6 @@
   // True where the copy records a payment of its own as failed and none of its own payments as settled: the one case
   // where it can say that nothing has been paid. A deal with another leg recorded as paid says nothing of the kind.
   function paymentFailed(model) {
-    // The buyer's page only: a seller's copy keeps its own words for a payment that is not received (Sherlock spoke of the buyer's deal).
-    if (model.role === "seller") return false;
     var legs = ownLegs(model);
     // No payment of the copy at all (the other side's legs included) is recorded as settled: a seller's record of the same
     // payment as settled would make "no completed payment is recorded" false.

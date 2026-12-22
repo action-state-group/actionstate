@@ -1351,8 +1351,11 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       expect(q(host.L0, '[data-tile="amount"]').textContent).toContain(
         `Recorded as ${status}`,
       );
+      // A payment recorded as failed: the buyer's payment is said to have failed (Sherlock 92a86c11); pending and reversed stay open.
       expect(q(host.L0, "[data-top-line]").textContent).toBe(
-        "Still open: each step is below",
+        status === "failed"
+          ? "The buyer's payment is recorded as failed. No completed payment is recorded."
+          : "Still open: each step is below",
       );
     }
     const settled = await draw(bundleOf(SELLER, asKeep, withStatus("pending")));
