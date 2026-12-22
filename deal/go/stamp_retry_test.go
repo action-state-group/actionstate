@@ -91,3 +91,20 @@ func TestStampRetryingNeverRetriesAStampThatDidNotTickOrFailed(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, calls)
 }
+
+// A retry that fails (the shelf call is cancelled after the wait) leaves the committed stamp as the result.
+func TestStampRetryingKeepsTheCommittedStampWhenARetryFails(t *testing.T) {
+	retryFixture(t, 3)
+	calls := 0
+	res, retries, err := StampRetrying(t.Context(), time.Now, nil, func(time.Time) (evidencebook.TickResult, error) {
+		calls++
+		if calls > 1 {
+			return evidencebook.TickResult{}, context.Canceled
+		}
+		return evidencebook.TickResult{Ticked: true, Unstated: map[string]string{"log-a": "busy"}}, nil
+	})
+	require.NoError(t, err)
+	assert.True(t, res.Ticked)
+	assert.Equal(t, map[string]string{"log-a": "busy"}, res.Unstated)
+	assert.Equal(t, 1, retries)
+}

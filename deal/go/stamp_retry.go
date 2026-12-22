@@ -19,8 +19,8 @@ var (
 
 // StampRetrying calls stamp at now() and again, up to StampRetries more times, while the stamp ticked, left a book unstated and
 // the verb's own need is not met (done, nil for none: a verb that needs one book's fact says when it has it, so another
-// book that stays busy costs it nothing). A cancelled wait returns the stamp already taken with no error: it committed, and
-// the caller still records what it left unstated. It returns the last result and how many times it retried.
+// book that stays busy costs it nothing). A cancelled wait, or a retry that fails, returns the stamp already taken with no
+// error: it committed, and the caller still records what it left unstated. It returns the last result and how many times it retried.
 func StampRetrying(ctx context.Context, now func() time.Time, done func() bool, stamp func(time.Time) (evidencebook.TickResult, error)) (evidencebook.TickResult, int, error) {
 	left := func(res evidencebook.TickResult) bool {
 		return res.Ticked && len(res.Unstated) > 0 && (done == nil || !done())
@@ -34,7 +34,11 @@ func StampRetrying(ctx context.Context, now func() time.Time, done func() bool, 
 		case <-time.After(StampRetryWait):
 		}
 		retries++
-		res, err = stamp(now())
+		next, nerr := stamp(now())
+		if nerr != nil { // the retry is best effort: the stamp already taken stands, and the caller records what it left unstated
+			return res, retries, nil
+		}
+		res = next
 	}
 	return res, retries, err
 }
