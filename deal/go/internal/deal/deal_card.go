@@ -48,6 +48,8 @@ type cardReason struct {
 // cardFacts are the values the reasons are said with.
 type cardFacts struct {
 	floor, picked string
+	// seller is whether the signer sells in this deal: the card names the other side a buyer.
+	seller bool
 	// limit is the per-order limit that binds when the deal has one.
 	limit limitSaid
 	// withinCap is the amount the person gave for this purchase ("$50") when the total is within it and a
@@ -228,7 +230,16 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 					key = "card.why.first_payment"
 				}
 			}
-			text = w.Line(key, v)
+			if f.seller {
+				// The side that sells deals with a buyer: "this seller" would name the signer.
+				if seller := w.Line(key+".seller", v); seller != "" {
+					text = seller
+				} else {
+					text = w.Line(key, v)
+				}
+			} else {
+				text = w.Line(key, v)
+			}
 		}
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
@@ -772,7 +783,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r)
@@ -1333,6 +1344,11 @@ func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state de
 				key += ".anyway"
 			}
 			label = w.Line(key, cli.V{"amount": amount})
+			if state.open.Intent.PartyRole == dealRoleSeller {
+				if seller := w.Line(key+".seller", cli.V{"amount": amount}); seller != "" {
+					label = seller
+				}
+			}
 		}
 		if label == "" {
 			label = o.ID
