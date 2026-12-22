@@ -2410,6 +2410,10 @@
       countersigned: Array.isArray(v.assurance.countersigned) ? v.assurance.countersigned : null,
       countersigned_copy: v.assurance.countersigned_copy || null,
       // What the holder's own offer says (section 2: item, quantity, price), each with its source.
+      shop_unsigned: offer !== null && offer.shop_unsigned,
+      delivery_by: offer === null ? null : offer.delivery_by,
+      delivery_from: offer === null ? null : offer.delivery_from,
+      refund_url: offer === null ? null : offer.refund_url,
       item: offer === null ? null : offer.item,
       quantity: offer === null ? null : offer.quantity,
       price: offer === null ? null : offer.price,
@@ -2476,9 +2480,10 @@
     function terms(payload) {
       if (!isMap(payload) || cited === null || recordDigest(payload) !== cited) return null;
       if (str(get(map(get(payload, EXTENSION_V1)), "record_type")) !== "propose") return null;
-      return map(get(map(get(payload, "body")), "terms"));
+      body = map(get(payload, "body"));
+      return map(get(body, "terms"));
     }
-    var t = null, src = null;
+    var body = null, t = null, src = null, bodySrc = null;
     if (book.offer !== null) {
       var record = get(book.offer, "record"), input = get(book.offer, "agent_input");
       var id = str(get(record, "capsule_id"));
@@ -2487,14 +2492,26 @@
       t = sent ? terms(input) : null;
       if (t === null) throw new Unavailable("the x-deal-v1 extension's offer is not the sent offer the copy's agreement cites");
       src = function (path) { return inRecord(id, "/agent_input/body/terms" + path); };
+      bodySrc = function (path) { return inRecord(id, "/agent_input/body" + path); };
     } else if (isMap(given)) {
       t = terms(given);
       src = function (path) { return { report: "deal_offer", path: "/body/terms" + path }; };
+      bodySrc = function (path) { return { report: "deal_offer", path: "/body" + path }; };
     }
     if (t === null) return null;
+    // What the offer says about the shop (Sherlock's ruling, Buzz 4009dd0a), read from the offer itself, never from a flag:
+    // it is to no key (`to` is null), so the shop signed nothing and agreed to none of its dates. The delivery date and where
+    // it came from ("shop": the checkout's latest stated date; "agent": the agent's own), and the shop's refund policy link.
+    var cond = map(get(t, "conditions"));
+    var by = str(get(cond, "delivery_by")), from = str(get(cond, "delivery_date_from")), refund = str(get(cond, "refund_policy_url"));
+    var unsigned = own(body, "to") && get(body, "to") === null;
     var item = str(get(t, "item"));
     var minor = int(get(t, "price_minor")), currency = str(get(t, "currency"));
     return {
+      shop_unsigned: unsigned,
+      delivery_by: unsigned && validUtcTime(by) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
+      delivery_from: unsigned && (from === "shop" || from === "agent") ? from : null,
+      refund_url: unsigned && refund !== null && refund.length <= 200 && /^https?:\/\/[^\s]+$/.test(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
       quantity: sourced(int(get(t, "quantity")), src("/quantity")),
       price: sourced(minor !== null && currency !== null ? { minor: minor, currency: currency } : null, src("")),
@@ -5391,6 +5408,20 @@
   // date-only value is shown as stored, since converting it would move the day.
   // A deadline also says its UTC time beside the local one, since a short
   // zone name is ambiguous (Sherlock2, #423).
+  // A deal whose shop signed nothing (the offer is to no key): the page says so once, on the holder's own page only, in
+  // place of any dispute window, and never shows a row's window_end as a deadline (Sherlock's ruling, Buzz 4009dd0a).
+  P.shopUnsignedLines = function (model) {
+    if (!model.shop_unsigned || !this.ownPage(model)) return [];
+    var out = [this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" })];
+    if (model.delivery_by !== null && model.delivery_from !== null) {
+      var date = this.dateText(model.delivery_by.value, model.delivery_by.src);
+      out.push(this.p(this.say(model, "deal.unsigned.delivery." + model.delivery_from, { date: date }), { class: "cv-rcpt-mood", "data-shop-delivery": model.delivery_from }));
+    }
+    if (model.refund_url !== null) {
+      out.push(this.p(this.d.el("a", { href: model.refund_url.value, rel: "noopener noreferrer", target: "_blank", "data-shop-refund": "" }, [w("deal.unsigned.refund")]), { class: "cv-rcpt-mood" }));
+    }
+    return out;
+  };
   P.dateText = function (value, src) {
     if (value === "not_set") return w("deal.date.not_set");
     if (!validUtcTime(value)) return this.val(value, src);
@@ -5958,7 +5989,7 @@
     // A window's end said once, from the sealed terms' own window (never computed): "You can dispute until {until}".
     var untilRow = verdict.untilRow ? rowOf(model, verdict.untilRow) : row;
     // With no dispute taken there is no window to name, so the sentence stops before it.
-    var untilNode = !this.guestRun && verdict.until && validUtcTime(verdict.until) && untilRow ? this.dateText(verdict.until, at(untilRow.src, "/window_end")) : null;
+    var untilNode = !this.guestRun && !model.shop_unsigned && verdict.until && validUtcTime(verdict.until) && untilRow ? this.dateText(verdict.until, at(untilRow.src, "/window_end")) : null;
     if (untilNode !== null) values.until = untilNode;
     // Without a window end in the sealed terms the sentence stops before it (".nodate"), never an empty "until".
     var form = this.guestRun && own(WORDS, key + ".nodispute") ? ".nodispute" : untilNode === null && own(WORDS, key + ".nodate") ? ".nodate" : "";
@@ -5995,6 +6026,7 @@
       line.push(this.p(this.say(model, goingKey, { terms: this.sentenceList(said), until: untilNode }), { class: "cv-rcpt-mood", "data-going": "" }));
     }
     if (this.guestRun) line.push(this.p(w("deal.nodispute"), { class: "cv-rcpt-mood", "data-no-dispute": "" }));
+    this.shopUnsignedLines(model).forEach(function (n) { line.push(n); });
     (warnings || []).forEach(function (wr) { line.push(self.p(w("trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question })); });
     var parts = [];
     if (verdict.mood !== null) parts.push(this.seal(verdict.mood));
@@ -7170,7 +7202,7 @@
     // challenge deadline, only where the ruling states one (#1586).
     var ruledRows = rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null; });
     var ruledDeal = rows.some(function (r) { return r.status === "ruled"; });
-    if (closing !== null && !failed && !this.guestRun && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
+    if (closing !== null && !failed && !this.guestRun && !model.shop_unsigned && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
     if (ruledRows.length && !failed && !this.guestRun) {
       var offered = offeredRuling(ruledRows, statusMs);
       var deadlineRow = offered !== undefined && offered.challenge_by !== null ? offered : null;
@@ -7321,7 +7353,7 @@
       }
     }
     var model_ok = this.mode(model) === "keep" && model.deal_id;
-    if (model_ok && !this.guestRun && challengeRow !== undefined) {
+    if (model_ok && !this.guestRun && !model.shop_unsigned && challengeRow !== undefined) {
       var until = challengeRow.challenge_by !== null
         ? w("deal.challenge.until", { when: this.timeEl(challengeRow.challenge_by, at(challengeRow.src, "/ruling/challenge_by")) })
         : w("deal.challenge.deadline");
@@ -7334,7 +7366,7 @@
     // A provisional ruling holds back only its own term: another term still open can be disputed beside it, and the term it
     // rules on is challenged, not disputed again.
     var finalRuled = rulings.some(function (r) { return r.status === "ruled"; });
-    if (model_ok && !this.guestRun && !finalRuled && model.rows_state === "listed") {
+    if (model_ok && !this.guestRun && !model.shop_unsigned && !finalRuled && model.rows_state === "listed") {
       var settledIds = settledTerms(model);
       var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && r.ruling === null && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
       // The term the other side called not met first (the headline points at it), else the first still open.
