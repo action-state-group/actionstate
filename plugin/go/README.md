@@ -90,7 +90,9 @@ In the commands below, set
 use `$V` wherever a file name has `$L`, and verify every file except the core with
 `--repo action-state-group/actionstate` and
 `--signer-workflow action-state-group/actionstate/.github/workflows/release.yml`,
-with its own bundle `capsulectl-<name>-$V.sigstore.json`.
+with the bundle `capsulectl-book-$V.sigstore.json` (one bundle covers them all).
+There is no `capsulectl-plugins-$L.sigstore.json`: skip its download and the two
+capsule-cli `gh attestation verify` commands.
 
 Download the files, check them, then install:
 
