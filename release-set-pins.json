@@ -53,7 +53,7 @@
       "component": "capsule-viewer-go",
       "file": "report/go/go.mod",
       "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-viewer/go"
+      "module": "github.com/action-state-group/actionstate/report/viewer/go"
     },
     {
       "component": "capsule-evidence-go",
@@ -83,7 +83,7 @@
       "component": "capsule-viewer-go",
       "file": "deal/go/go.mod",
       "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-viewer/go"
+      "module": "github.com/action-state-group/actionstate/report/viewer/go"
     },
     {
       "component": "capsule-evidence-go",
