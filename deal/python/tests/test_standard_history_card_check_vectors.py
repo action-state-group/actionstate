@@ -1,15 +1,15 @@
 """The card checks a staple check runs with nothing but the card (card_form, counts_integral and
 denominator, /1 and /3) give Go's results on every card of
 testdata/staple/card-check.json, which Go writes (standardhistory/card_check_vectors_test.go) and
-the Rust crate evidencebook-deal reads too (evidencebook#1624)."""
+the Rust crate actionstate-deal reads too (evidencebook#1624)."""
 
 import json
 from pathlib import Path
 
-from evidencebook import standard_history as sh
-from evidencebook.request import strict_json
+from actionstate_deal import standard_history_card as sh
+from capsule_evidence_store.request import strict_json
 
-VECTORS = Path(__file__).resolve().parents[2] / "testdata" / "staple" / "card-check.json"
+VECTORS = Path(__file__).resolve().parents[3] / "testdata" / "staple" / "card-check.json"
 CHECKS = ("card_form", "counts_integral", "denominator")
 
 

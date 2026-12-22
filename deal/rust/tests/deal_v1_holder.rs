@@ -10,16 +10,16 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use actionstate_deal::v1::{self, ActGate, ActGateInput, CanActInput, Record};
 use capsule_evidence_artifact::sqlite::SqliteStore as ArtifactSqlite;
 use capsule_evidence_artifact::Store as _;
-use ed25519_dalek::SigningKey;
-use evidencebook::canonical::jcs;
-use evidencebook::record::{EpistemicType, Link, LinkType};
-use evidencebook::shelf::{
+use capsule_evidence_store::canonical::jcs;
+use capsule_evidence_store::record::{EpistemicType, Link, LinkType};
+use capsule_evidence_store::shelf::{
     BookEntry, Cadence, CadenceConfig, Indexes, ReceiveConfig, ReceiveResult, SeededStream, Shelf,
     ShelfConfig, ShelfError, StampProof, Time,
 };
-use evidencebook_deal::v1::{self, ActGate, ActGateInput, CanActInput, Record};
+use ed25519_dalek::SigningKey;
 use rusqlite::Connection;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -348,7 +348,7 @@ fn open(
             witnesses: None,
             pad_bucket: 1,
             ended: Arc::new(|_| Ok(false)),
-            status: status.map(|s| s.clone() as Arc<dyn evidencebook::shelf::BookStatus>),
+            status: status.map(|s| s.clone() as Arc<dyn capsule_evidence_store::shelf::BookStatus>),
         })
         .unwrap();
     (shelf, cadence)
@@ -416,7 +416,7 @@ fn case_log_of(h: &Handshake, adjudicator: &Party) -> String {
 
 /// The sender a stamp proof under `ck` for `log` is related to, at `p`.
 fn sender(p: &Party, ck: &str, log: &str) -> Option<String> {
-    use evidencebook::shelf::ReceiveProfile as _;
+    use capsule_evidence_store::shelf::ReceiveProfile as _;
     p.profile.proof_sender(ck, log).unwrap()
 }
 
@@ -561,7 +561,7 @@ fn proof_sender_both_sides() {
 
 #[test]
 fn answered() {
-    use evidencebook::shelf::ReceiveProfile as _;
+    use capsule_evidence_store::shelf::ReceiveProfile as _;
     let h = handshake(|_| {});
     let held = h
         .seller
@@ -807,7 +807,7 @@ fn proof_the_records_do_not_recompute() {
     assert!(
         kinds
             .iter()
-            .any(|k| k == evidencebook::shelf::EVIDENCE_CHECKPOINT_RECORDS),
+            .any(|k| k == capsule_evidence_store::shelf::EVIDENCE_CHECKPOINT_RECORDS),
         "{kinds:?}"
     );
     assert!(!h.buyer.can_act(CanActInput {
@@ -1113,7 +1113,7 @@ fn ruling_case(buyer: Party, seller: Party) -> (Handshake, Party, Value, String)
 }
 
 /// The x-deal-v1 record at `seq` of `book`, as a verified book pair.
-fn read_back(book: &evidencebook::shelf::ShelfBook, seq: u64) -> v1::BookRead {
+fn read_back(book: &capsule_evidence_store::shelf::ShelfBook, seq: u64) -> v1::BookRead {
     let r = book.record_by_seq(seq).unwrap();
     let digest = r.header["payload_commitments"][0]
         .as_str()
@@ -1246,7 +1246,7 @@ fn name_rulings_block() {
 }
 
 /// Marks a record of `book` withheld with a lifecycle record.
-fn withhold(book: &evidencebook::shelf::ShelfBook, record_id: &str) {
+fn withhold(book: &capsule_evidence_store::shelf::ShelfBook, record_id: &str) {
     let mut lifecycle = BookEntry::new("lifecycle", EpistemicType::ProducerClaim);
     lifecycle.links = vec![Link {
         link_type: LinkType::Cites,
@@ -1567,13 +1567,13 @@ fn deal_status_report_with_book() {
     // TestReportWithBook does for all three.
     let seal = |r: &v1::Report| -> Vec<u8> {
         let payload = v1::report_payload(r).unwrap();
-        let producer = evidencebook::seal::Producer {
+        let producer = capsule_evidence_store::seal::Producer {
             operator: "buyer",
             developer: "xdealv1-test",
             signer: &h.buyer.signer,
         };
-        let sealed = evidencebook::seal::seal_payload(
-            evidencebook_deal::REPORT_ACTION_ID,
+        let sealed = capsule_evidence_store::seal::seal_payload(
+            actionstate_deal::REPORT_ACTION_ID,
             "2026-11-21T12:00:00Z",
             &payload,
             &Default::default(),
@@ -1825,7 +1825,7 @@ fn adjudicator_takes_the_parties_books_after_its_ruling() {
 
 /// The book pair of the record at `seq` of `book`, as it is sent (Go
 /// `bookPairAt`).
-fn book_pair_at(book: &evidencebook::shelf::ShelfBook, seq: u64) -> Vec<u8> {
+fn book_pair_at(book: &capsule_evidence_store::shelf::ShelfBook, seq: u64) -> Vec<u8> {
     let r = book.record_by_seq(seq).unwrap();
     let digest = r.header["payload_commitments"][0].as_str().unwrap();
     let payload = book.resolve_payload(&r.record_id, digest).unwrap();

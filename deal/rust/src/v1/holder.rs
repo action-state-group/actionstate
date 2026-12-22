@@ -2,7 +2,7 @@
 
 //! The holder's side of x-deal-v1 on a shelf (design §7.2, §8.3; Go
 //! `receive.go`'s `ReceiveProfile` and `CanAct`, and `gate.go`'s
-//! `GateAct`): the shelf's [`evidencebook::shelf::ReceiveProfile`] for x-deal-v1,
+//! `GateAct`): the shelf's [`capsule_evidence_store::shelf::ReceiveProfile`] for x-deal-v1,
 //! which reads a received book pair or sent pair, holds EBL's push rule,
 //! says whether the holder answered an offer and relates a stamp proof to
 //! its sender; and the first-act gate.
@@ -19,7 +19,7 @@ use super::names::*;
 use super::record::{decode, Body, Record};
 use super::sent::verify_sent;
 use super::types::*;
-use evidencebook::shelf::{
+use capsule_evidence_store::shelf::{
     ReceiveProfile as ShelfReceiveProfile, ReceivedRecord, Shelf, ShelfBook, ShelfError, WeakShelf,
 };
 
@@ -183,7 +183,7 @@ fn is_v1(raw: &[u8]) -> bool {
 /// `v1Payload`).
 pub(super) fn v1_payload(
     book: &ShelfBook,
-    r: &evidencebook::shelf::BookRecord,
+    r: &capsule_evidence_store::shelf::BookRecord,
 ) -> Result<Payload, ShelfError> {
     let commitments = r
         .header
@@ -230,7 +230,7 @@ struct State {
     cache: Cache,
 }
 
-/// x-deal-v1's [`evidencebook::shelf::ReceiveProfile`] (design §8.3; Go
+/// x-deal-v1's [`capsule_evidence_store::shelf::ReceiveProfile`] (design §8.3; Go
 /// `ReceiveProfile`). Give it the holder's shelf with
 /// [`ReceiveProfile::set_shelf`] once the shelf is open: the profile reads
 /// the holder's journal and deal books, and the store, through it. It keeps
@@ -857,8 +857,8 @@ impl ShelfReceiveProfile for ReceiveProfile {
     /// earlier call failed (PROFILE §5; evidencebook#527).
     fn after_receive(
         &self,
-        result: &evidencebook::shelf::ReceiveResult,
-        at: evidencebook::shelf::Time,
+        result: &capsule_evidence_store::shelf::ReceiveResult,
+        at: capsule_evidence_store::shelf::Time,
     ) -> Result<(), String> {
         let mut deals = result.changes.grew.clone();
         if let Some(r) = &result.record {

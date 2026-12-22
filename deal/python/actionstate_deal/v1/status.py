@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import standard_history
-from evidencebook import row_status
+from .. import row_status
 from .check import Record, _record_of, digest as _record_digest
 from . import golenient, gotypes
 from .gotypes import GoTypeError, NIL_RAW

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from evidencebook.row_status import Invalid, compute, parse_input
+from actionstate_deal.row_status import Invalid, compute, parse_input
 
-VECTORS = json.loads((Path(__file__).resolve().parents[2] / "testdata" / "row-status" / "vectors.json").read_text())
+VECTORS = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "row-status" / "vectors.json").read_text())
 
 
 @pytest.mark.parametrize("case", VECTORS["cases"], ids=lambda c: c["name"])

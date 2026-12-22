@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The x-deal-v0 profile in Python (``evidencebook_deal``) against what Go's
+"""The x-deal-v0 profile in Python (``actionstate_deal``) against what Go's
 ``dealprofile`` is checked against, byte for byte: the profile's own fixtures
 (``dealprofile/x-deal-v0/fixtures``), the deal plugin's frozen baseline
 (``dealprofile/testdata/baseline-vectors.json``), and Go's answers for inputs
@@ -15,8 +15,8 @@ from pathlib import Path
 import pytest
 from agent_action_capsule.canonical import jcs
 
-import evidencebook_deal as deal
-from evidencebook_deal.keys import fold
+import actionstate_deal as deal
+from actionstate_deal.keys import fold
 
 REPO = Path(__file__).resolve().parents[3]
 PROFILE = REPO / "deal" / "go" / "dealprofile" / "x-deal-v0"
@@ -59,7 +59,7 @@ def test_public_suffix_tables_are_the_rust_crates():
 
 
 def test_effective_tld_plus_one_as_x_net():
-    from evidencebook_deal.publicsuffix import effective_tld_plus_one as e
+    from actionstate_deal.publicsuffix import effective_tld_plus_one as e
     # Cases from x/net v0.59.0 publicsuffix/list_test.go.
     for domain, want in [
         ("com", None), ("example.com", "example.com"), ("b.example.com", "example.com"), ("uk.com", None),
@@ -580,7 +580,7 @@ def test_parity_minor_units():
 @pytest.mark.parametrize("c", PARITY["cards"], ids=[c["name"] for c in PARITY["cards"]])
 def test_parity_standard_history_cards(c):
     """The card agent-action-capsule derives from these entries is the one Go's derives, byte for byte."""
-    from evidencebook.standard_history import derive_card
+    from actionstate_deal.standard_history_card import derive_card
     card = derive_card(holder_kind="person", controller_class="holder", anchor=c["as_of"]["anchor"],
                        anchor_time=c["as_of"]["anchor_time"],
                        first_checkpoint_time=c["as_of"]["first_checkpoint_time"], policy=c["policy"],
@@ -590,7 +590,7 @@ def test_parity_standard_history_cards(c):
 
 def test_cards_over_python_entries_are_go_cards():
     """The entries Python makes (not the ones Go wrote) derive the same card."""
-    from evidencebook.standard_history import derive_card
+    from actionstate_deal.standard_history_card import derive_card
     entries = [e for h in PARITY["history"] if not h.get("error") and (e := deal.standard_history_deal(history_input(h)))]
     c = next(c for c in PARITY["cards"] if c["name"] == "every entry, all time")
     card = derive_card(holder_kind="person", controller_class="holder", anchor=c["as_of"]["anchor"],
@@ -612,7 +612,7 @@ def _with_steps(h: dict, *sources: str) -> deal.HistoryInput:
 
 
 def test_disputes_are_counted_as_go_counts_them():
-    """The cases of evidencebook-deal's TestDisputesOfReadsTheRecordsUnderTheAnchor, per role."""
+    """The cases of actionstate-deal's TestDisputesOfReadsTheRecordsUnderTheAnchor, per role."""
     by_role = {}
     for h in PARITY["history"]:
         if h.get("error") or not h["entry"]:
@@ -644,7 +644,7 @@ def test_disputes_are_counted_as_go_counts_them():
 
 
 def test_the_card_counts_a_ruling_against_the_seller():
-    from evidencebook.standard_history import derive_card
+    from actionstate_deal.standard_history_card import derive_card
     h = next(h for h in PARITY["history"] if not h.get("error") and h["entry"] and h["entry"]["role"] == "provided")
     c = next(c for c in PARITY["cards"] if c["name"] == "every entry, all time")
     entry = deal.standard_history_deal(_with_steps(h, "ruling_for_buyer"))

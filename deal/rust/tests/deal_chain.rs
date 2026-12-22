@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use evidencebook::canonical::json_digest;
-use evidencebook_deal::{check_chain_values, Error, STAGE_CHAIN};
+use actionstate_deal::{check_chain_values, Error, STAGE_CHAIN};
+use capsule_evidence_store::canonical::json_digest;
 use serde_json::Value;
 
 fn root() -> PathBuf {
@@ -144,7 +144,7 @@ fn chain_vectors() {
 
 #[test]
 fn unreadable_record() {
-    let got = evidencebook_deal::check_chain(&[b"[]"]);
+    let got = actionstate_deal::check_chain(&[b"[]"]);
     let Err(Error::Stage(se)) = got else {
         panic!("not refused")
     };

@@ -5,13 +5,13 @@ requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "capsule-evidencebook-deal"
+name = "actionstate-deal"
 version = "0.1.0.dev0"
-description = "The x-deal-v0 and x-deal-v1 deal record profiles over capsule-evidencebook, byte for byte with the Go packages dealprofile and dealprofile/xdealv1."
+description = "The x-deal-v0 and x-deal-v1 deal record profiles over capsule-evidence's store package, byte for byte with the Go packages dealprofile and dealprofile/xdealv1."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
+license = "Apache-2.0 AND BSD-3-Clause"
+license-files = ["LICENSE", "LICENSE-BSD-3-Clause"]
 authors = [{ name = "Action State Group" }]
 keywords = ["evidence", "deal", "agent-action-capsule"]
 classifiers = [
@@ -19,7 +19,11 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
 ]
 dependencies = [
-    "capsule-evidencebook==0.1.0",
+    # The store (capsule-evidence) and the Capsule libraries the profiles read; the same
+    # ranges python/pyproject.toml gave capsule-evidencebook, which this package no longer needs.
+    "capsule-evidence-store>=0.0.7,<0.1",
+    "agent-action-capsule>=0.25,<0.26",
+    "capsule-evidence>=0.25,<0.26",
     # jsonschema's wording is the reference checker's, which the profile's
     # negative fixtures quote, and idna's UTS 46 tables are what Go's
     # idna.Lookup maps a domain with.
@@ -34,11 +38,11 @@ test = ["pytest>=8"]
 Homepage = "https://github.com/action-state-group/evidencebook"
 
 [tool.setuptools]
-packages = ["evidencebook_deal", "evidencebook_deal.v1"]
+packages = ["actionstate_deal", "actionstate_deal.v1"]
 
 # The profile's schemas and the public suffix tables ship with the package.
 [tool.setuptools.package-data]
-"evidencebook_deal" = ["_data/*.json", "_data/schemas/*.json", "_data/schemas/records/*.json", "_data/publicsuffix/*"]
+"actionstate_deal" = ["_data/*.json", "_data/schemas/*.json", "_data/schemas/records/*.json", "_data/publicsuffix/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

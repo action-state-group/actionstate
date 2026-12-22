@@ -27,7 +27,7 @@ use serde_json::json;
 use sha2::Sha256;
 
 use super::publicsuffix::effective_tld_plus_one;
-use evidencebook::canonical::json_digest;
+use capsule_evidence_store::canonical::json_digest;
 
 /// An identifier that cannot be normalized. Such a value is not
 /// fingerprinted and not recorded.

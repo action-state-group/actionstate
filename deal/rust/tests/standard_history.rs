@@ -4,7 +4,7 @@
 //! octets Go's `store.DeriveStandardHistory` writes for the same inputs, the
 //! window and counting rules, and the inputs that make no card.
 
-use evidencebook_deal::standard_history_card::{
+use actionstate_deal::standard_history_card::{
     controller_class, derive_card, AsOf, Policy, Window,
 };
 use serde_json::{json, Value};
@@ -224,12 +224,12 @@ fn a_holder_kind_is_person_or_node() {
 // The card checks (`standard_history_check`): Go's verdicts on the shared
 // cards, and the staple entry point.
 
-use ed25519_dalek::SigningKey;
-use evidence_request::envelope::{parse_reply, sign, Binding, EnvelopeParts, Reply};
-use evidencebook::staple::{check_staple_with, CardState, CardVerdict, StapleCheck};
-use evidencebook_deal::standard_history_check::{
+use actionstate_deal::standard_history_check::{
     card_checker, check_card, check_staple, CardCheckError,
 };
+use capsule_evidence_store::staple::{check_staple_with, CardState, CardVerdict, StapleCheck};
+use ed25519_dalek::SigningKey;
+use evidence_request::envelope::{parse_reply, sign, Binding, EnvelopeParts, Reply};
 
 /// The first property row a refusal reports as failed.
 fn refused(result: &Result<StapleCheck, CardCheckError>) -> Option<&str> {
@@ -344,7 +344,7 @@ fn the_entry_point_agrees_with_the_store_on_the_signed_vectors() {
             let (request, reply, holder) =
                 (request.as_bytes(), reply.as_bytes(), text(&v, "holder"));
             let ours = check_staple(request, reply, holder);
-            let store = evidencebook::staple::check_staple(request, reply, holder);
+            let store = capsule_evidence_store::staple::check_staple(request, reply, holder);
             let name = format!("{file}: {}", v["name"]);
             if v["members_only"] == true {
                 // The value is malformed; the store, with no checker, passes

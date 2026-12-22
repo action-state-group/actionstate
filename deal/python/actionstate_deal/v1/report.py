@@ -15,7 +15,7 @@ from typing import Any
 
 from agent_action_capsule.canonical import jcs
 
-from evidencebook import row_status, standard_history
+from .. import row_status, standard_history_card
 from ..names import AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP, REPORT_TYPE
 from ..report import normalize_referee
 from .check import digest, utc_second
@@ -294,7 +294,7 @@ def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tu
                 # The producer's finality (evidencebook#2593), as Go gives it: the
                 # mark, challenge_by and the time each challenge held as of as_of
                 # was made (a challenge with no time is left out).
-                "finality": standard_history.finality(
+                "finality": standard_history_card.finality(
                     final=final, challenge_by=src.ruling_challenge_by[k] or None, at=as_of,
                     challenges=[{"at": t, "decided_at": None} for t in
                                 (rec(c)[0].time for c in src.ruling_challenges[k]) if t is not None and t <= as_of])}

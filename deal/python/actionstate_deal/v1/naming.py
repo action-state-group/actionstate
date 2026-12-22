@@ -18,8 +18,8 @@ from typing import Any, Callable
 
 from agent_action_capsule.canonical import jcs
 
-from evidencebook.errors import BusyError
-from evidencebook.record import CITES, PRODUCER_CLAIM, Entry, Link
+from capsule_evidence_store.errors import BusyError
+from capsule_evidence_store.record import CITES, PRODUCER_CLAIM, Entry, Link
 from ..names import STEP_RECORD_TYPE
 from .check import Record, check, decode, digest, encode, ref_to
 from .names import CANONICALIZATION, KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_RULING, TYPE_STATEMENT

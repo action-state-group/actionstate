@@ -13,7 +13,7 @@
 // company spec defines them. The code stays here because company consumers import it.
 //
 // It is at parity with the Python reference,
-// python/evidencebook/standard_history.py. The company-held
+// deal/python/actionstate_deal/standard_history_card.py. The company-held
 // standard-history-v0 vectors are the package's tests.
 package standardhistory
 

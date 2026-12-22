@@ -18,7 +18,7 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any
 
-from evidencebook.errors import DeletedError, NotFoundError, UnavailableError
+from capsule_evidence_store.errors import DeletedError, NotFoundError, UnavailableError
 from .check import Record, decode, digest
 from .names import (
     KIND_AGREEMENT, KIND_CANCELLATION, KIND_DECLINE, LEG_PAYER, PROFILE, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE,
@@ -277,7 +277,7 @@ class ReceiveProfile:
     def read(self, record: bytes):
         """Reads a received pair (Go ``Read``): a book pair is held under its
         book's log, a sent pair under ``x-deal-v1/sent/<digest>``."""
-        from evidencebook.shelf_receive import ReceivedRecord
+        from capsule_evidence_store.shelf_receive import ReceivedRecord
 
         rd = _read_pair(bytes(record))
         with self._mu:

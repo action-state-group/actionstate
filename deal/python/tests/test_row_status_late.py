@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from evidencebook import row_status
+from actionstate_deal import row_status
 
-LATE = json.loads((Path(__file__).resolve().parents[2] / "testdata" / "row-status" / "late.json").read_text())
+LATE = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "row-status" / "late.json").read_text())
 
 
 @pytest.mark.parametrize("case", LATE["cases"], ids=[c["name"] for c in LATE["cases"]])

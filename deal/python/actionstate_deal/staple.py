@@ -5,9 +5,9 @@ standard-history-home.md §4.2).
 The store (:mod:`capsule_evidence_store.staple`) keeps the staple itself: the
 holder, the signed envelope, the request and the cap. The card's own check is
 the host's: :func:`check_staple` here passes it :func:`card_checker`, which is
-:mod:`evidencebook.standard_history`, so a stapled ``standard_history/1`` or
+:mod:`actionstate_deal.standard_history_card`, so a stapled ``standard_history/1`` or
 ``/3`` card with a ``FAIL`` property is refused as it always was. This module
-re-exports the store's other names so ``evidencebook.staple`` stays one place."""
+re-exports the store's other names so ``actionstate_deal.staple`` stays one place."""
 from __future__ import annotations
 
 import importlib
@@ -18,8 +18,8 @@ from capsule_evidence_store.staple import (  # noqa: F401  (the store's names, u
     CardChecker, CardCheckFailedError, CardNotCheckedError, CardRefusedError, CardVerdict, PropertyRow, Staple,
     StapleCheck, staple)
 
-from . import standard_history as sh
-from .request import strict_json
+from . import standard_history_card as sh
+from capsule_evidence_store.request import strict_json
 
 __all__ = [*_store.__all__, "card_checker", "CARD_TOKENS"]
 
@@ -47,7 +47,7 @@ def card_checker(token: str, card: bytes) -> CardVerdict:
 def check_staple(s: Staple, holder: str, checker: CardChecker | None = card_checker) -> StapleCheck:
     """The store's :func:`~capsule_evidence_store.staple.check_staple` with this
     package's card check. Every failure of the staple itself is
-    :class:`~evidencebook.errors.InvalidError`; a card the checker refuses is
+    :class:`~capsule_evidence_store.errors.InvalidError`; a card the checker refuses is
     :class:`CardRefusedError` (an ``InvalidError``), one it does not check
     :class:`CardNotCheckedError`, and ``checker=None`` (no checker) never
     succeeds."""

@@ -4,7 +4,7 @@
 // two sides' statements on it and the dates (evidencebook#461, acceptance 6).
 // No record holds a status and nobody declares it: whoever holds the inputs
 // computes it, as of any time, and gets the same answer. The Rust crate
-// evidencebook-deal (row_status) and the Python package (evidencebook.row_status) compute the
+// actionstate-deal (row_status) and the Python package (actionstate_deal.row_status) compute the
 // same results from the same inputs; testdata/row-status holds the shared
 // vectors.
 //

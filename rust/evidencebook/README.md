@@ -14,8 +14,8 @@ store, so existing code can keep using it; for new code, use
 [`capsule-evidence-store`](https://crates.io/crates/capsule-evidence-store) for
 the store and shelf, and
 [`capsule-evidence`](https://crates.io/crates/capsule-evidence) for sealing,
-signing and the local ledger. `row_status` moved to the crate `evidencebook-deal`
-(`evidencebook_deal::row_status`) and is no longer in this crate. Upgrading from 0.0.26 also drops items listed in
+signing and the local ledger. `row_status` moved to the crate `actionstate-deal`
+(`actionstate_deal::row_status`) and is no longer in this crate. Upgrading from 0.0.26 also drops items listed in
 [CHANGELOG.md](CHANGELOG.md), so read it first.
 
 The crate carries no deployment vocabulary. Record kinds, correlation key

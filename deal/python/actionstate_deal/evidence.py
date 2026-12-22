@@ -18,14 +18,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable, Mapping
 
-from evidencebook import standard_history as sh
+from . import standard_history_card as sh
 from agent_action_capsule.evidence_request import (REASON_CAPACITY_EXCEEDED, REASON_REQUEST_UNAUTHENTICATED)
 
-from .book import (OBSERVED_EVENT, OUTCOME_ARTIFACT, OUTCOME_ARTIFACT_FAILED, OUTCOME_REFUSAL,
+from capsule_evidence_store.book import (OBSERVED_EVENT, OUTCOME_ARTIFACT, OUTCOME_ARTIFACT_FAILED, OUTCOME_REFUSAL,
                    OUTCOME_REFUSAL_NONCONFORMING, Book, ResponderKeys)
-from .errors import InvalidError
-from .record import Entry, Record
-from .request import EvidenceRequest, Message, parse_reply, strict_json
+from capsule_evidence_store.errors import InvalidError
+from capsule_evidence_store.record import Entry, Record
+from capsule_evidence_store.request import EvidenceRequest, Message, parse_reply, strict_json
 from .staple import DERIVATION_STANDARD_HISTORY, Staple, check_staple
 
 __all__ = ["seal", "serve", "find", "ask", "history", "evaluate", "Outcome", "History", "Decision", "EvaluateError", "NotYetAvailable",
@@ -238,7 +238,7 @@ def history(instance: Staple, holder: str) -> History:
     """Read a stapled history presented by ``holder`` (lowercase hex
     Ed25519). Wraps :func:`check_staple` (the holder, the signed envelope and
     the card's form; :class:`InvalidError` on any failure) and, for a
-    ``standard_history/1`` card, ``evidencebook.standard_history.check_card``.
+    ``standard_history/1`` card, ``actionstate_deal.standard_history_card.check_card``.
     The anchor's checkpoint and the nonce's freshness remain the reader's."""
     checked = check_staple(instance, holder)  # refuses any derivation but the two, and a card that FAILs
     properties = None

@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from evidencebook_deal.check import StageError
-from evidencebook_deal.v1 import rawjson
-from evidencebook_deal.v1.sent import _marshal_members, _raw_message
+from actionstate_deal.check import StageError
+from actionstate_deal.v1 import rawjson
+from actionstate_deal.v1.sent import _marshal_members, _raw_message
 
 VECTORS = Path(__file__).resolve().parents[3] / "testdata" / "deal-v1" / "rawjson" / "vectors.json"
 CASES = json.loads(VECTORS.read_text())["cases"]
@@ -32,7 +32,7 @@ def ident(case: dict) -> str:
 
 def go_str(v):
     """A raw text as Go's vector writer gives it: invalid bytes as U+FFFD."""
-    from evidencebook_deal.v1.goscan import go_utf8
+    from actionstate_deal.v1.goscan import go_utf8
 
     return None if v is None else go_utf8(v.encode("utf-8", "surrogateescape"))
 
@@ -91,7 +91,7 @@ def test_raw_json_is_read_and_written_as_go_does(case):
 
 def test_a_pair_builder_keeps_a_capsule_member_s_raw_bytes():
     # Go's BookPair keeps a RawMessage's bytes, invalid UTF-8 included (#552 review).
-    from evidencebook_deal.v1 import sent
+    from actionstate_deal.v1 import sent
 
     pc = json.loads((VECTORS.parent.parent / "payment" / "vectors.json").read_text())["pair"][0]
     h = bytes.fromhex

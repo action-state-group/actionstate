@@ -20,16 +20,16 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use actionstate_deal::v1::{self, ActGateInput, CanActInput, Record};
 use capsule_evidence_artifact::sqlite::SqliteStore as ArtifactSqlite;
 use capsule_evidence_artifact::Store as _;
-use ed25519_dalek::SigningKey;
-use evidencebook::canonical::jcs;
-use evidencebook::record::{EpistemicType, Link, LinkType};
-use evidencebook::shelf::{
+use capsule_evidence_store::canonical::jcs;
+use capsule_evidence_store::record::{EpistemicType, Link, LinkType};
+use capsule_evidence_store::shelf::{
     BookEntry, Cadence, CadenceConfig, Indexes, RandomSource, ReceiveConfig, ReceiveProfile as _,
     SeededStream, Shelf, ShelfConfig, StampProof, Time,
 };
-use evidencebook_deal::v1::{self, ActGateInput, CanActInput, Record};
+use ed25519_dalek::SigningKey;
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
@@ -234,7 +234,7 @@ fn open(
             witnesses: None,
             pad_bucket: 0,
             ended: Arc::new(|_| Ok(false)),
-            status: status.map(|s| s.clone() as Arc<dyn evidencebook::shelf::BookStatus>),
+            status: status.map(|s| s.clone() as Arc<dyn capsule_evidence_store::shelf::BookStatus>),
         })
         .unwrap();
     (shelf, cadence)
@@ -261,7 +261,7 @@ fn nulls(v: &Value) -> Value {
     }
 }
 
-fn outcome(res: &evidencebook::shelf::ReceiveResult, error: bool) -> Value {
+fn outcome(res: &capsule_evidence_store::shelf::ReceiveResult, error: bool) -> Value {
     let mut out = Map::new();
     out.insert("error".into(), json!(error));
     if let Some(r) = &res.record {
@@ -311,11 +311,11 @@ impl Drop for BlockAppends {
 }
 
 /// The sealed record's pair (Go's `recBook` and `seal` outputs).
-fn pair_of(r: &evidencebook::shelf::BookRecord, payload: &[u8]) -> Vec<u8> {
+fn pair_of(r: &capsule_evidence_store::shelf::BookRecord, payload: &[u8]) -> Vec<u8> {
     v1::book_pair(&r.header_bytes, &r.capsule, &r.envelope, payload).unwrap()
 }
 
-fn book_dump(book: &evidencebook::shelf::ShelfBook) -> Value {
+fn book_dump(book: &capsule_evidence_store::shelf::ShelfBook) -> Value {
     let mut out = Vec::new();
     for r in book.records() {
         let mut entry = Map::new();

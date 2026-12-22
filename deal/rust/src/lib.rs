@@ -1,6 +1,6 @@
-//! The x-deal-v0 deal record profile: an opt-in reference profile over the
-//! `evidencebook` crate. The feature `shelf` adds the x-deal-v1 holder over
-//! the core crate's shelf.
+//! The x-deal-v0 deal record profile: an opt-in reference profile over
+//! capsule-evidence's store crate (`capsule_evidence_store`). The feature `shelf` adds the x-deal-v1 holder over
+//! the store's shelf.
 //!
 //! This module is the Rust counterpart of the Go package `dealprofile` in
 //! this repository, and produces the same bytes: the profile's names, the

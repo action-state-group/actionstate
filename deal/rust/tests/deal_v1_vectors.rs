@@ -1,11 +1,11 @@
 //! The x-deal-v1 vectors under `testdata/deal-v1/` through
-//! `evidencebook_deal::v1`, each read from the file alone, as Go's
+//! `actionstate_deal::v1`, each read from the file alone, as Go's
 //! `xdealv1` writes them.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use evidencebook_deal::v1;
+use actionstate_deal::v1;
 use serde_json::Value;
 
 fn vectors(rel: &str) -> Vec<Value> {
@@ -76,7 +76,7 @@ fn status_vectors() {
         };
         for row in &got.rows {
             let input = v1::resolve_row(row, at, &stamps).unwrap_or_else(|e| panic!("{name}: {e}"));
-            let res = evidencebook_deal::row_status::compute(&input)
+            let res = actionstate_deal::row_status::compute(&input)
                 .unwrap_or_else(|e| panic!("{name}: {e}"));
             assert_eq!(
                 Some(res.status.as_str()),
@@ -113,7 +113,7 @@ fn report_vectors() {
         let payload = v1::report_payload(&got).unwrap();
         assert_eq!(
             payload,
-            evidencebook::canonical::jcs(&c["report"]).unwrap(),
+            capsule_evidence_store::canonical::jcs(&c["report"]).unwrap(),
             "{name}: payload"
         );
     }
@@ -416,7 +416,7 @@ fn pair_round_trips_through_verify_sent() {
     let envelope = hex::decode(record.remove("signature").unwrap().as_str().unwrap()).unwrap();
     record.remove("key_id");
     let capsule = serde_json::to_vec(&Value::Object(record)).unwrap();
-    let payload = evidencebook::canonical::jcs(&c["pair"]["agent_input"]).unwrap();
+    let payload = capsule_evidence_store::canonical::jcs(&c["pair"]["agent_input"]).unwrap();
     let pair = v1::pair(&capsule, &envelope, &payload).unwrap();
     let got: Value = serde_json::from_slice(&pair).unwrap();
     assert_eq!(got, c["pair"], "the same pair, read back");
@@ -602,7 +602,7 @@ fn a_schema_white_space_class_is_re2s() {
         assert!(v1::check(&record(p)).is_ok(), "{p:?} passes, as in Go");
     }
     match v1::check(&record("a\tb.example")) {
-        Err(evidencebook_deal::Error::Stage(e)) => assert_eq!(e.stage, "schema"),
+        Err(actionstate_deal::Error::Stage(e)) => assert_eq!(e.stage, "schema"),
         other => panic!("a tab is RE2 white space: {other:?}"),
     }
 }

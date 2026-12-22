@@ -5,9 +5,9 @@
 //! `deal/go/dealprofile/testdata/parity-vectors.json` (derived by Go's
 //! `TestParityVectors`, and by the Python package) are derived here, byte
 //! for byte. The card's other cases are in
-//! `evidencebook-deal`'s `tests/standard_history.rs`.
+//! `actionstate-deal`'s `tests/standard_history.rs`.
 
-use evidencebook_deal::standard_history_card::{derive_card, AsOf, Policy, Window};
+use actionstate_deal::standard_history_card::{derive_card, AsOf, Policy, Window};
 use serde_json::{json, Value};
 
 fn vectors() -> Value {

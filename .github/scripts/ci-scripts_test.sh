@@ -143,7 +143,7 @@ touched "touched: a change in another module is no package here" "" capsulectl d
 touched "touched: capsulectl's cmd" ./cmd capsulectl plugin/go/cmd/cmd.go
 touched "touched: the interop module's go.mod is no package (it has none at its root)" "" root test/interop/go.mod
 touched "touched: an interop program change is that program alone" ./verify root test/interop/verify/main.go
-touched "touched: rust and python run their own tests, not the interop module's" "" root rust/Cargo.toml deal/python/evidencebook_deal/_data/x-deal-v1-types.json deal/rust/src/lib.rs
+touched "touched: rust and python run their own tests, not the interop module's" "" root rust/Cargo.toml deal/python/actionstate_deal/_data/x-deal-v1-types.json deal/rust/src/lib.rs
 touched "touched: the local check's own file selects no package" "" root .asg-local-check
 
 # ci.yml's Unit tests job leaves the packages the Race tests job runs to it on a
@@ -316,10 +316,12 @@ prepush_plan "pre-push: a report change" \
 prepush_plan "pre-push: a rust change runs no Go step" "$rs" deal/rust/src/lib.rs
 check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p actionstate-deal" deal/rust/src/lib.rs
 check_plan "pre-push: a rust workspace file tests the workspace" "cargo test --locked --all-features --workspace" rust/Cargo.lock
-prepush_plan "pre-push: a core Python change runs the Python tests" "python tests" python/evidencebook/evidence.py
-check_plan "pre-push: a core Python change tests both distributions" "pytest -q python/tests --ignore-glob=\"*_vectors.py\" && cd deal/python" python/evidencebook/evidence.py
-prepush_plan "pre-push: a deal Python change runs the Python tests" "python tests" deal/python/evidencebook_deal/x.py
-check_plan "pre-push: a deal Python change tests the deal distribution alone" "&& cd deal/python" deal/python/evidencebook_deal/x.py
+prepush_plan "pre-push: a core Python change runs the Python tests" "python tests" python/evidencebook/__init__.py
+check_plan "pre-push: a core Python change tests the core distribution" "pytest -q python/tests --ignore-glob=\"*_vectors.py\"" python/evidencebook/__init__.py
+prepush_plan "pre-push: a deal Python change runs the Python tests" "python tests" deal/python/actionstate_deal/x.py
+check_plan "pre-push: a deal Python change tests the deal distribution alone" "&& cd deal/python" deal/python/actionstate_deal/x.py
+check_plan "pre-push: a standard history vector generator change runs the deal tests that regenerate it" "&& cd deal/python" python/scripts/generate_standard_history_v0_vectors.py
+check_plan "pre-push: a reader vector generator change runs the deal tests that regenerate it" "&& cd deal/python" python/scripts/generate_standard_history_reader_vectors.py
 prepush_plan "pre-push: the Goose loop is CI's goose job's" "" python/examples/goose/loop.py
 prepush_plan "pre-push: a doc change has no local step" "" docs/GUIDE.md
 prepush_plan "pre-push: a CI script change runs these tests" "CI scripts tests" scripts/ci-local.sh

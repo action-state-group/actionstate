@@ -3,7 +3,7 @@
 
 Computed from the two sides' statements on the row and the dates; no record
 holds it and nobody declares it. This is Go's ``rowstatus`` package and the
-Rust crate ``evidencebook-deal``'s ``row_status`` module, result for result, over the shared
+Rust crate ``actionstate-deal``'s ``row_status`` module, result for result, over the shared
 vectors in ``testdata/row-status``; the Go package comment states the rule.
 """
 

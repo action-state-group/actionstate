@@ -6,8 +6,8 @@
 
 use std::io::{self, BufRead, BufWriter, Write};
 
+use actionstate_deal::v1;
 use evidencebook::canonical::jcs;
-use evidencebook_deal::v1;
 use serde_json::Value;
 
 const REFUSED: &str = "{\"error\":true}";
@@ -156,7 +156,7 @@ fn verify_report(payload: &Value, first: &str) -> Result<String, String> {
         signer: &key,
     };
     let sealed = evidencebook::seal::seal_payload(
-        evidencebook_deal::REPORT_ACTION_ID,
+        actionstate_deal::REPORT_ACTION_ID,
         "2026-11-21T12:00:00Z",
         &payload,
         &Default::default(),

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from evidencebook_deal.v1 import StageError
-from evidencebook_deal.v1.authorization import STAGE_AUTHORIZATION, check_authorizations
+from actionstate_deal.v1 import StageError
+from actionstate_deal.v1.authorization import STAGE_AUTHORIZATION, check_authorizations
 
 VECTORS = Path(__file__).resolve().parents[3] / "testdata" / "deal-v1" / "authorization" / "approval-migration.json"
 CASES = json.loads(VECTORS.read_text())["cases"]
@@ -76,7 +76,7 @@ TIMES = json.loads((VECTORS.parent.parent / "time" / "vectors.json").read_text()
 
 @pytest.mark.parametrize("case", TIMES, ids=[repr(c["in"]) for c in TIMES])
 def test_go_time_parse(case):
-    from evidencebook_deal.v1 import gotime
+    from actionstate_deal.v1 import gotime
 
     if case["ok"]:
         sec, ns = gotime.parse(case["in"])

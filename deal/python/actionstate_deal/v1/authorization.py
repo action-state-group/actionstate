@@ -7,7 +7,7 @@ that citation in place of v0's authorized_by. The journal is read in order:
 the limits in force change only by an intent that narrows them and by a
 confirmed proposal, and each approval is judged at its own position.
 
-A refusal is a :class:`~evidencebook_deal.check.StageError` at stage
+A refusal is a :class:`~actionstate_deal.check.StageError` at stage
 ``authorization``.
 """
 from __future__ import annotations

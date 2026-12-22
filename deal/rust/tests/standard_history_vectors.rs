@@ -7,11 +7,11 @@
 //! `standardhistory/vectors_test.go` and Python's
 //! `test_standard_history_v0_vectors.py` run the same cases.
 
-use evidencebook_deal::standard_history_card::{
+use actionstate_deal::standard_history_card::{
     derive_card_as, finality, is_derivation, outcome, AsOf, Challenge, Policy, Window, DERIVATIONS,
     DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7, DERIVATION_8,
 };
-use evidencebook_deal::standard_history_check::{check_as, is_standard, PROPERTIES};
+use actionstate_deal::standard_history_check::{check_as, is_standard, PROPERTIES};
 use serde_json::{json, Value};
 
 const FILES: [&str; 9] = [

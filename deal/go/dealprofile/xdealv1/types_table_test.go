@@ -19,7 +19,7 @@ import (
 // an x-deal-v1 record in field order, with each member's JSON name, Go kind
 // and omitzero tag. The Python package reads a record as encoding/json
 // reads it into these types.
-const typesTable = "../../../python/evidencebook_deal/_data/x-deal-v1-types.json"
+const typesTable = "../../../python/actionstate_deal/_data/x-deal-v1-types.json"
 
 // TestTypesTable checks the vendored types table is this package's types;
 // EB_WRITE_TYPES_TABLE=1 rewrites it.

@@ -1,7 +1,7 @@
 //! The typed intent body reads and writes the item's place and commitment back
 //! unchanged (evidencebook#1573), and says the item is named.
 
-use evidencebook_deal::IntentBody;
+use actionstate_deal::IntentBody;
 use serde_json::{json, Value};
 
 const HEX: &str = "aa00000000000000000000000000000000000000000000000000000000000001";

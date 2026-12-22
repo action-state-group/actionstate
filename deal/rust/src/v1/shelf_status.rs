@@ -29,9 +29,9 @@ use super::sent::{payment_rows, verify_sent};
 use super::status_value::{build_status, PaymentResult, StatusBooks, StatusRecord, StatusTime};
 use super::types::*;
 use crate::Error;
-use evidencebook::canonical::jcs;
-use evidencebook::record::{EpistemicType, Link, LinkType};
-use evidencebook::shelf::{
+use capsule_evidence_store::canonical::jcs;
+use capsule_evidence_store::record::{EpistemicType, Link, LinkType};
+use capsule_evidence_store::shelf::{
     BookEntry, BookStatus, CountedPrefix, HeldRecord, Shelf, ShelfBook, ShelfError, StatusInput,
     StatusValues, Time, WeakShelf,
 };
@@ -1251,10 +1251,10 @@ mod tests {
     //! adjudicator's key and held as a receive would hold them.
 
     use super::*;
+    use capsule_evidence_store::retention::RetentionState;
+    use capsule_evidence_store::seal::{header, seal_record, Producer, DEFAULT_DEVELOPER};
+    use capsule_evidence_store::shelf::ReceivedRecord;
     use ed25519_dalek::SigningKey;
-    use evidencebook::retention::RetentionState;
-    use evidencebook::seal::{header, seal_record, Producer, DEFAULT_DEVELOPER};
-    use evidencebook::shelf::ReceivedRecord;
     use sha2::{Digest as _, Sha256};
 
     const LOG: &str = "case/0123456789abcdef0123456789abcdef";
@@ -1282,7 +1282,7 @@ mod tests {
     ) -> (String, Vec<u8>) {
         let payload = jcs(record).unwrap();
         check(&payload).unwrap_or_else(|e| panic!("{e}: {record}"));
-        let entry = evidencebook::ask::Entry {
+        let entry = capsule_evidence_store::ask::Entry {
             record_type: crate::STEP_RECORD_TYPE.into(),
             epistemic_type: EpistemicType::ProducerClaim,
             links: if prev.is_empty() {

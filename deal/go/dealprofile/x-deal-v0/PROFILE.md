@@ -468,7 +468,7 @@ different fingerprints.
 | `profile_id` | Trim, NFC. Case is preserved (exact match). |
 
 **Reference behavior.** The table's "lowercase", "casefold" and "IDNA" are what the Go package
-`dealprofile` does, and the Python package (`evidencebook_deal`) matches it: lowercase is the
+`dealprofile` does, and the Python package (`actionstate_deal`) matches it: lowercase is the
 simple one-to-one mapping per character (U+0130 → `i`, not `i` + U+0307); trim and token splitting
 use the White_Space property; casefold is `golang.org/x/text/cases.Fold`, except that the Cherokee
 small forms (U+AB70..U+ABBF, U+13F8..U+13FD) are mapped to the capitals (U+13A0..U+13F5), as

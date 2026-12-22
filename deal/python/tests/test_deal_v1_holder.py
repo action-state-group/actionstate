@@ -17,18 +17,18 @@ import pytest
 from agent_action_capsule.canonical import jcs
 from capsule_evidence.artifact.sqlite import SqliteArtifactStore
 
-from evidencebook.cadence import CadenceConfig
-from evidencebook_deal.v1 import holder, naming as v1_name_rulings, sent
-from evidencebook_deal import v1
-from evidencebook_deal.v1.check import decode
-from evidencebook_deal.v1.status_provider import StatusProvider
-from evidencebook.record import CITES, OBSERVED_EVENT, Entry, Link
-from evidencebook.shelf import Shelf
-from evidencebook.shelf_receive import ReceiveConfig
-from evidencebook.shelf_stamp_proof import StampProof
-from evidencebook.signer import Ed25519Signer
-from evidencebook._gojson import Ordered
-from evidencebook._random import deterministic_stream
+from capsule_evidence_store.cadence import CadenceConfig
+from actionstate_deal.v1 import holder, naming as v1_name_rulings, sent
+from actionstate_deal import v1
+from actionstate_deal.v1.check import decode
+from actionstate_deal.v1.status_provider import StatusProvider
+from capsule_evidence_store.record import CITES, OBSERVED_EVENT, Entry, Link
+from capsule_evidence_store.shelf import Shelf
+from capsule_evidence_store.shelf_receive import ReceiveConfig
+from capsule_evidence_store.shelf_stamp_proof import StampProof
+from capsule_evidence_store.signer import Ed25519Signer
+from capsule_evidence_store._gojson import Ordered
+from capsule_evidence_store._random import deterministic_stream
 
 from shelf_support import script
 
@@ -454,7 +454,7 @@ def test_naming_returns_a_statement_the_last_try_commits(tmp_path, monkeypatch):
     from cll.log import ContentionError
 
     from capsule_evidence_store.book import Book
-    from evidencebook.errors import BusyError
+    from capsule_evidence_store.errors import BusyError
 
     parties, pair, _ = _seller_before_the_ruling(tmp_path)
     seller = parties["seller"]
@@ -515,7 +515,7 @@ def test_naming_does_not_claim_a_statement_another_writer_has_pending(tmp_path, 
     from cll.log import ContentionError
 
     from capsule_evidence_store.book import Book
-    from evidencebook.errors import BusyError
+    from capsule_evidence_store.errors import BusyError
 
     parties, pair, _ = _seller_before_the_ruling(tmp_path)
     seller = parties["seller"]
@@ -560,7 +560,7 @@ def test_naming_does_not_claim_a_statement_another_writer_has_pending(tmp_path, 
 def test_naming_gives_up_after_four_tries(tmp_path):
     # The book moving at every append: read again three times, then the
     # naming's error is BusyError, and nothing is sealed.
-    from evidencebook.errors import BusyError
+    from capsule_evidence_store.errors import BusyError
 
     parties, pair, _ = _seller_before_the_ruling(tmp_path)
     seller = parties["seller"]
@@ -642,7 +642,7 @@ def test_naming_keeps_what_it_sealed_before_an_error(monkeypatch):
 def test_earlier_naming():
     # Go's TestRulingNamedByTheCounterparty, its earlier table: a known time
     # before a stamp, else the earlier known time or the lower stamp.
-    from evidencebook_deal.v1.status_provider import _earlier
+    from actionstate_deal.v1.status_provider import _earlier
 
     assert _earlier("2026-11-20T00:00:00Z", {"stamp": 1})
     assert _earlier("2026-11-19T00:00:00Z", "2026-11-20T00:00:00Z")
@@ -654,7 +654,7 @@ def test_entry_members_seal_into_the_capsule(tmp_path):
     # Go's Entry.Members: further top-level members of the record's Capsule,
     # covered by its id and signature; the header's own member name and a
     # base-profile name are refused.
-    from evidencebook.errors import InvalidError
+    from capsule_evidence_store.errors import InvalidError
 
     p = Party("buyer", tmp_path)
     book = p.shelf.open("deal/" + "ab" * 16)
@@ -673,7 +673,7 @@ def test_forked_finals_vector(case):
     # Go's TestForkedFinals, through testdata/deal-v1/forked-finals.
     from types import SimpleNamespace
 
-    from evidencebook_deal.v1.status_provider import _forked_finals
+    from actionstate_deal.v1.status_provider import _forked_finals
 
     held = [SimpleNamespace(received=SimpleNamespace(digest=h["digest"], sender_key=h["sender"], log_id=h["log_id"],
                                                      position=h["position"], prev=h["prev"]),
@@ -690,7 +690,7 @@ def test_forked_finals_vector(case):
     (-62198755201, "-0002-12-31T23:59:59Z"), (-100000000000, "-1199-02-15T14:13:20Z"),
 ])
 def test_a_witness_time_formats_as_go_does(unix, want):
-    from evidencebook_deal.v1.status_provider import _known
+    from actionstate_deal.v1.status_provider import _known
 
     assert _known(unix) == want
 
@@ -700,7 +700,7 @@ def test_times_take_a_witness_first_then_a_stamp(monkeypatch):
     # stamp covering the record, else this stamp (null for none).
     from types import SimpleNamespace
 
-    from evidencebook_deal.v1.status_provider import StatusProvider
+    from actionstate_deal.v1.status_provider import StatusProvider
 
     class Shelf:
         def __init__(self, t, n):
@@ -770,7 +770,7 @@ def test_report_reads_again_when_the_book_moves(tmp_path, monkeypatch):
 
 def test_report_gives_up_on_a_book_that_keeps_moving(tmp_path, monkeypatch):
     # Three reads, each seeing the book move, end in BusyError.
-    from evidencebook.errors import BusyError
+    from capsule_evidence_store.errors import BusyError
 
     buyer, log, cp = _report_scenario(tmp_path)
     sp = buyer.status

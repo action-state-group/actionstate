@@ -51,16 +51,16 @@ from capsule_evidence.artifact.sqlite import SqliteArtifactStore
 from cll.checkpoint.cose_wire import verify_checkpoint_cose_offline
 from cll.log import AppendInput
 
-from evidencebook import CITES, Correlation, Entry, Link, OBSERVED_EVENT
-from evidencebook._gojson import go_json_indent
-from evidencebook._random import deterministic_stream
-from evidencebook.cadence import (CadenceConfig, CadenceTick, LegacyCadence, TickLeaves, WitnessReceipt,
+from capsule_evidence_store import CITES, Correlation, Entry, Link, OBSERVED_EVENT
+from capsule_evidence_store._gojson import go_json_indent
+from capsule_evidence_store._random import deterministic_stream
+from capsule_evidence_store.cadence import (CadenceConfig, CadenceTick, LegacyCadence, TickLeaves, WitnessReceipt,
                                   WITNESS_VERIFIED)
-from evidencebook.errors import InvalidError, NotFoundError
-from evidencebook.shelf import JOURNAL_LOG_ID, SHELF_VERSION_FACTS, Shelf
-from evidencebook.shelf_handover import Handover, verify_handover
-from evidencebook.signer import Ed25519Signer
-from evidencebook.subject import SubjectRootStatement
+from capsule_evidence_store.errors import InvalidError, NotFoundError
+from capsule_evidence_store.shelf import JOURNAL_LOG_ID, SHELF_VERSION_FACTS, Shelf
+from capsule_evidence_store.shelf_handover import Handover, verify_handover
+from capsule_evidence_store.signer import Ed25519Signer
+from capsule_evidence_store.subject import SubjectRootStatement
 
 SCRIPT = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "shelf" / "script.json").read_text())
 RECORD_TIME = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "shelf" / "record-time.json").read_text())

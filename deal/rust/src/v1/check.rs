@@ -21,7 +21,7 @@ use super::names::*;
 use super::record::{decode_value, Body, Record};
 use super::types::*;
 use crate::{Error, Ref, StageError, STAGE_CANONICALIZATION, STAGE_SCHEMA};
-use evidencebook::canonical::{jcs, json_digest, JcsError, MAX_SAFE_INTEGER};
+use capsule_evidence_store::canonical::{jcs, json_digest, JcsError, MAX_SAFE_INTEGER};
 
 /// The record checks of design §3: where a record is sealed, deal_id
 /// presence, and the rules within one record the schema does not state.

@@ -16,8 +16,8 @@ from capsule_evidence import produce
 from capsule_evidence.artifact import NEVER_RETAINED, PAYLOAD_DIGEST, PRESENT, Artifact
 from capsule_evidence.artifact.memory import MemoryArtifactStore
 
-import evidencebook as eb
-import evidencebook_deal as deal
+import capsule_evidence_store as eb
+import actionstate_deal as deal
 
 START = datetime(2026, 10, 1, tzinfo=timezone.utc)
 SEED = hashlib.sha256(b"deal signer").digest()
@@ -261,7 +261,7 @@ def test_a_capsule_failing_class_1_is_refused_though_its_id_recomputes(originals
         capsule["capsule_id"] = compute_capsule_id(capsule)
         # produce.sign refuses such a capsule, so its envelope is signed directly.
         from agent_action_capsule.media_types import CAPSULE_ID_MEDIA_TYPE
-        from evidencebook.signer import sign1
+        from capsule_evidence_store.signer import sign1
 
         envelope = sign1(SIGNER, {3: CAPSULE_ID_MEDIA_TYPE, 4: SIGNER.public_key(), 1: -8},
                          bytes.fromhex(capsule["capsule_id"]))

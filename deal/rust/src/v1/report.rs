@@ -25,7 +25,7 @@ use crate::standard_history_card::{finality as card_finality, Challenge};
 use crate::{
     Error, AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP, REPORT_TYPE,
 };
-use evidencebook::canonical::jcs;
+use capsule_evidence_store::canonical::jcs;
 
 // The report's closed words (design §9).
 pub const ROWS_LISTED: &str = "listed";

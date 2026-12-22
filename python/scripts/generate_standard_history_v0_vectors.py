@@ -13,8 +13,8 @@ ones (SH §17), each naming the token it is checked under in
 ``inputs.derivation``.
 
 Every card and every expected property is stated here by hand from SH §4 to §6. The script
-imports no implementation: ``python/tests/test_standard_history_v0_vectors.py`` runs the Python
-reference (``agent_action_capsule.standard_history``) and ``go/standardhistory`` runs the Go one
+imports no implementation: ``deal/python/tests/test_standard_history_v0_vectors.py`` runs the Python
+reference (``actionstate_deal.standard_history_card``) and ``go/standardhistory`` runs the Go one
 against these files.
 
 Output: ``vectors/standard-history-v0/`` (or ``--out DIR``). Deterministic: no clock, no

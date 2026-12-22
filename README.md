@@ -249,14 +249,15 @@ says BSD-3-Clause, which are under that license
 - `test/interop/personal-history/main.go`
 - `python/scripts/generate_*_vectors.py`, `python/tests/test_*_vectors.py`
 - `deal/rust/tests/card_registration_vectors.rs`
+- `deal/python/actionstate_deal/standard_history_card.py`
 - `schemas/_judge_types.py`, `schemas/check_evidence_dataset_examples.py`,
   `schemas/check_judge_record_examples.py`, `schemas/check_judgment_extension_examples.py`,
   `schemas/generate_dataset_examples.py`, `schemas/generate_judge_examples.py`
 - `spec/check-verification-display-terms.py`
 
-The `capsule-evidencebook` source distribution ships some of them, so it is
+The `capsule-evidencebook` source distribution and the `actionstate-deal` distribution ship some of them, so each is
 `Apache-2.0 AND BSD-3-Clause` and carries both texts.
 
 Third-party data keeps its own license, beside it:
 [`deal/rust/vendor/x-net-publicsuffix/LICENSE`](deal/rust/vendor/x-net-publicsuffix/LICENSE),
-[`deal/python/evidencebook_deal/_data/publicsuffix/LICENSE`](deal/python/evidencebook_deal/_data/publicsuffix/LICENSE).
+[`deal/python/actionstate_deal/_data/publicsuffix/LICENSE`](deal/python/actionstate_deal/_data/publicsuffix/LICENSE).

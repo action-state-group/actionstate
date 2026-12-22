@@ -14,7 +14,7 @@ use super::check::{check, check_text, digest, placement_of, stage_err, Placement
 use super::record::{decode, Record};
 use super::sent::{go_marshal, verify_capsule};
 use crate::Error;
-use evidencebook::canonical::jcs;
+use capsule_evidence_store::canonical::jcs;
 
 /// The stage a book pair is read at on its own ([`verify_book`]).
 pub const STAGE_BOOK: &str = "book";

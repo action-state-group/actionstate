@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The host's side of the store's Standard History seam (docs/design/
 standard-history-home.md §4.1): the card a book serves is derived here, by
-:mod:`evidencebook.standard_history`, and registered with the store as a
+:mod:`actionstate_deal.standard_history_card`, and registered with the store as a
 :class:`~capsule_evidence_store.book.CardDerivation`. The store keeps the gate,
 the anchor, the reply envelope and the seal."""
 from __future__ import annotations
@@ -15,7 +15,7 @@ from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.book import CardDerivation, DeriveInput
 from capsule_evidence_store.errors import InvalidError
 
-from . import standard_history as sh
+from . import standard_history_card as sh
 
 __all__ = ["StandardHistorySource", "derive_standard_history", "CardDerivation", "DeriveInput"]
 
@@ -53,7 +53,7 @@ class StandardHistorySource:
     on its arguments only, so the card does not depend on who asks.
 
     ``Book(..., card_derivations=source.card_derivations())`` registers the
-    derivation made here, by :mod:`evidencebook.standard_history`: the store
+    derivation made here, by :mod:`actionstate_deal.standard_history_card`: the store
     calls it after the book's lock is released, so it must not call back into
     the book. ``derive_input`` is the store's :class:`DeriveInput` (its
     ``anchor`` digest, ``anchor_time`` and ``first_checkpoint_time``) and

@@ -17,7 +17,7 @@ from typing import Any, Callable
 
 from agent_action_capsule.canonical import jcs
 
-from evidencebook.errors import BusyError, CorruptError
+from capsule_evidence_store.errors import BusyError, CorruptError
 from ..names import AUDIENCE_ADJUDICATOR
 from .check import Record, StageError, digest, encode
 from .names import KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_PROPOSE, TYPE_RULING, TYPE_STATEMENT
@@ -285,7 +285,7 @@ class StatusProvider:
         """One snapshot of what a report rests on, as Go's ``ReportBooks``
         writes it with the book pair of each record read, by record id;
         ``None`` when the book moved during the read (Go ``reportBooks``)."""
-        from evidencebook.shelf_stamp import StatusInput
+        from capsule_evidence_store.shelf_stamp import StatusInput
 
         cps = book.checkpoints()
         size = book.size()
