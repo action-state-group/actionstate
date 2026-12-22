@@ -58,6 +58,28 @@
         }
       }
     },
+    "offer": {
+      "type": "object",
+      "description": "Optional, on an x-deal-v1 deal, on the check of a seller's commit: the offer this deal was opened on, as sealed. record is the whole sealed x-deal-v1 propose record, exactly as sealed, and digest is its record digest; a checker recomputes digest before reading record.body.terms, and reads them only when it matches. The offer is the one the holder's own agreement cites, else the deal's own offer. Absent on an x-deal-v0 deal, on any other check, and when the offer is not held, so a rule that needs it reads not_evaluable.",
+      "required": [
+        "digest",
+        "record"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "record": {
+          "type": "object",
+          "required": [
+            "x-deal-v1",
+            "body"
+          ]
+        }
+      }
+    },
     "history": {
       "description": "The profile's earlier sealed acts with an amount, newest first. It can hold acts of the deal being checked. An act the agent took after a check carries the act in agent_input.body (action, amount_minor, currency, direction out or in, rail); one taken without a check is sealed as an unchecked action and carries it in agent_input.body.unchecked. Both count as spending.",
       "type": "array",

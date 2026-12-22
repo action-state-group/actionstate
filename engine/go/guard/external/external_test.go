@@ -91,6 +91,20 @@ func TestCheckRefusals(t *testing.T) {
 			}
 		})
 	}
+	// The offer a seller's commit check carries (the profile's own copy of this schema has it) is
+	// accepted and changes nothing the check reads: before, every seller commit on an x-deal-v1
+	// deal was refused here and read as "could not be checked".
+	delete(env, "not_in_the_schema")
+	env["offer"] = json.RawMessage(`{"digest":"` + strings.Repeat("ab", 32) + `","record":{"x-deal-v1":{},"body":{}}}`)
+	withOffer, err := json.Marshal(env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res, err := Check(withOffer, "", nil, nil); err != nil {
+		t.Fatalf("an input carrying the offer was refused: %v", err)
+	} else if want, _ := Check(good, "", nil, nil); !reflect.DeepEqual(res, want) {
+		t.Fatalf("the offer changed the result: %+v vs %+v", res, want)
+	}
 	// An empty list leaves nothing unchecked, as nil does.
 	a, errA := Check(good, "", nil, nil)
 	b, errB := Check(good, "", nil, []string{})

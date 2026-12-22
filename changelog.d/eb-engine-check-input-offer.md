@@ -1,0 +1,1 @@
+The external check input schema the engine embeds accepts `offer`, as the deal profile's copy does. A seller's commit check on an x-deal-v1 deal carries it, and the engine refused every such check ("does not validate: additionalProperties"), so the selling rules could not be checked.

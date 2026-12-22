@@ -154,3 +154,14 @@ func TestExternalCheckInputOffer(t *testing.T) {
 		assert.Error(t, s.Validate(doc), name)
 	}
 }
+
+// The engine embeds its own copy of this schema and its check plugin validates every deal check
+// against it: a member the profile's copy has and the engine's lacks makes the plugin refuse the
+// record, so the two stay byte for byte the same (the offer was once only in this one).
+func TestTheEnginesCopyOfTheCheckInputSchemaIsThisOne(t *testing.T) {
+	ours, err := os.ReadFile(filepath.Join("x-deal-v0", "external-check-input-v0.schema.json"))
+	require.NoError(t, err)
+	theirs, err := os.ReadFile(filepath.Join("..", "..", "..", "engine", "go", "guard", "external", "schemas", "external-check-input-v0.schema.json"))
+	require.NoError(t, err)
+	assert.True(t, bytes.Equal(ours, theirs), "engine/go/guard/external/schemas/external-check-input-v0.schema.json differs from this file: copy it over")
+}
