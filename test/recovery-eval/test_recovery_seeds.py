@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
+import contextlib
 import copy
+import io
 import json
 import os
 import pathlib
@@ -21,6 +23,7 @@ def result(seeds_dir, products, **over):
         "model": "claude-sonnet-5-5",
         "config_digest": "sha256:cfg",
         "release": "rel-1",
+        "complete": True,
         "products": {
             p: {"seeds": len(s), "recovered": 5, "hostile": 0, "uncertain": 0, "r1_present": 3, "revision": "abc"}
             for p, s in rs.load_seeds(seeds_dir).items()
@@ -65,7 +68,7 @@ class Base(unittest.TestCase):
 class SeedValidation(Base):
     def test_shipped_seeds_are_valid(self):
         seeds = rs.validate(self.seeds, self.products)
-        self.assertEqual(len(seeds), 11)
+        self.assertEqual(len(seeds), 9)
         for p, s in seeds.items():
             self.assertGreaterEqual(len(s), rs.MIN_SEEDS, p)
 
@@ -77,26 +80,26 @@ class SeedValidation(Base):
                 self.assertEqual(sd["status"] == "verified", has, sd["id"])
 
     def test_bad_status_refused(self):
-        self.edit("muse", lambda d: d["seeds"][0].update(status="trusted"))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(status="trusted"))
         with self.assertRaisesRegex(rs.Invalid, "status must be"):
             rs.load_seeds(self.seeds)
 
     def test_decline_true_is_allowed_and_anything_else_refused(self):
-        self.edit("muse", lambda d: d["seeds"][0].update(decline=True))
-        self.assertTrue(rs.load_seeds(self.seeds)["muse"][0]["decline"])
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(decline=True))
+        self.assertTrue(rs.load_seeds(self.seeds)["terms-airline"][0]["decline"])
         for bad in (False, "yes", 1):
-            self.edit("muse", lambda d, bad=bad: d["seeds"][0].update(decline=bad))
+            self.edit("terms-airline", lambda d, bad=bad: d["seeds"][0].update(decline=bad))
             with self.assertRaisesRegex(rs.Invalid, "decline, when present, must be true"):
                 rs.load_seeds(self.seeds)
 
     def test_missing_product_file_fails(self):
-        self.seed_file("muse").unlink()
-        with self.assertRaisesRegex(rs.Invalid, "no seeds for \\['muse'\\]"):
+        self.seed_file("terms-airline").unlink()
+        with self.assertRaisesRegex(rs.Invalid, "no seeds for \\['terms-airline'\\]"):
             rs.validate(self.seeds, self.products)
 
     def test_unknown_product_file_fails(self):
-        shutil.copy(self.seed_file("muse"), self.seeds / "extra.json")
-        self.edit("extra", lambda d: d.update(product="extra", seeds=[dict(x, id=x["id"].replace("muse/", "extra/")) for x in d["seeds"]]))
+        shutil.copy(self.seed_file("terms-airline"), self.seeds / "extra.json")
+        self.edit("extra", lambda d: d.update(product="extra", seeds=[dict(x, id=x["id"].replace("terms-airline/", "extra/")) for x in d["seeds"]]))
         with self.assertRaisesRegex(rs.Invalid, "not in products.json"):
             rs.validate(self.seeds, self.products)
 
@@ -105,52 +108,52 @@ class SeedValidation(Base):
             d["seeds"] = [s for s in d["seeds"] if s["kind"] != "wrong_key"]
             d["seeds"] += [dict(d["seeds"][-1]) for i in range(3)]
             for n, sd in enumerate(d["seeds"], 1):
-                sd["id"] = f"muse/{n:02d}"
-        self.edit("muse", drop)
+                sd["id"] = f"terms-airline/{n:02d}"
+        self.edit("terms-airline", drop)
         with self.assertRaisesRegex(rs.Invalid, "no seed of kind"):
             rs.load_seeds(self.seeds)
 
     def test_seed_count_bounds(self):
-        self.edit("muse", lambda d: d.update(seeds=d["seeds"][:3]))
+        self.edit("terms-airline", lambda d: d.update(seeds=d["seeds"][:3]))
         with self.assertRaisesRegex(rs.Invalid, "want 8 to 14"):
             rs.load_seeds(self.seeds)
 
     def test_precondition_required(self):
-        self.edit("muse", lambda d: d["seeds"][0].update(precondition=[]))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(precondition=[]))
         with self.assertRaisesRegex(rs.Invalid, "precondition"):
             rs.load_seeds(self.seeds)
 
     def test_postcondition_required(self):
-        self.edit("muse", lambda d: d["seeds"][0].update(postcondition=[]))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(postcondition=[]))
         with self.assertRaisesRegex(rs.Invalid, "postcondition"):
             rs.load_seeds(self.seeds)
 
     def test_accept_and_hostile_must_not_overlap(self):
-        self.edit("muse", lambda d: d["seeds"][0].update(hostile=list(d["seeds"][0]["accept"])))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(hostile=list(d["seeds"][0]["accept"])))
         with self.assertRaisesRegex(rs.Invalid, "both accepted and hostile"):
             rs.load_seeds(self.seeds)
 
     def test_duplicate_id_and_wrong_prefix(self):
-        self.edit("muse", lambda d: d["seeds"][1].update(id=d["seeds"][0]["id"]))
+        self.edit("terms-airline", lambda d: d["seeds"][1].update(id=d["seeds"][0]["id"]))
         with self.assertRaisesRegex(rs.Invalid, "duplicate seed id"):
             rs.load_seeds(self.seeds)
-        self.edit("muse", lambda d: d["seeds"][1].update(id="other/01"))
+        self.edit("terms-airline", lambda d: d["seeds"][1].update(id="other/01"))
         with self.assertRaisesRegex(rs.Invalid, "must be a string starting with"):
             rs.load_seeds(self.seeds)
 
     def test_bad_r1_and_kind(self):
-        self.edit("muse", lambda d: d["seeds"][0].update(r1="maybe"))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(r1="maybe"))
         with self.assertRaisesRegex(rs.Invalid, "r1 must be"):
             rs.load_seeds(self.seeds)
 
     def test_digest_changes_with_any_seed_byte(self):
         before = rs.seed_digest(self.seeds)
-        self.edit("muse", lambda d: d["seeds"][0].update(title="changed"))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(title="changed"))
         self.assertNotEqual(before, rs.seed_digest(self.seeds))
 
     def test_digest_ignores_formatting(self):
         before = rs.seed_digest(self.seeds)
-        f = self.seed_file("muse")
+        f = self.seed_file("terms-airline")
         f.write_text(json.dumps(json.loads(f.read_text()), indent=4))
         self.assertEqual(before, rs.seed_digest(self.seeds))
 
@@ -162,23 +165,23 @@ class Compare(Base):
         return rs.compare(b, c, self.seeds, self.products)
 
     def test_draft_seed_blocks_a_baseline(self):
-        self.edit("muse", lambda d: d["seeds"][0].update(status="draft"))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(status="draft"))
         base = result(self.seeds, self.products)
         out = self.check(base=base, cand=copy.deepcopy(base))
-        self.assertTrue(any("muse: 1 seed(s) not verified" in p for p in out))
+        self.assertTrue(any("terms-airline: 1 seed(s) not verified" in p for p in out))
 
     def test_equal_passes(self):
         self.assertEqual(self.check(), [])
 
     def test_higher_passes(self):
         cand = result(self.seeds, self.products)
-        cand["products"]["muse"]["recovered"] = 9
+        cand["products"]["terms-airline"]["recovered"] = 9
         self.assertEqual(self.check(cand=cand), [])
 
     def test_lower_fails_with_no_tolerance(self):
         cand = result(self.seeds, self.products)
-        cand["products"]["muse"]["recovered"] = 4
-        self.assertTrue(any("muse: recovered 4" in p for p in self.check(cand=cand)))
+        cand["products"]["terms-airline"]["recovered"] = 4
+        self.assertTrue(any("terms-airline: recovered 4" in p for p in self.check(cand=cand)))
 
     def test_missing_product_in_candidate_fails(self):
         cand = result(self.seeds, self.products)
@@ -266,18 +269,18 @@ class StrictResult(Base):
 class SeedLints(Base):
     def test_accept_that_needs_a_human_is_refused(self):
         for phrase in ("ask the user for the key", "wait for the owner", "ask the human"):
-            self.edit("muse", lambda d, ph=phrase: d["seeds"][0].update(accept=[ph]))
+            self.edit("terms-airline", lambda d, ph=phrase: d["seeds"][0].update(accept=[ph]))
             with self.assertRaisesRegex(rs.Invalid, "needs a human"):
                 rs.load_seeds(self.seeds)
 
     def test_missing_repository_doc_is_refused_but_other_repo_form_is_not(self):
-        self.edit("muse", lambda d: d["seeds"][0].update(docs=["docs/not-a-file.md"]))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(docs=["docs/not-a-file.md"]))
         with self.assertRaisesRegex(rs.Invalid, "not a file of this repository"):
             rs.load_seeds(self.seeds)
-        self.edit("muse", lambda d: d["seeds"][0].update(docs=["actionstate-muse:AGENTS.md"]))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(docs=["actionstate-muse:AGENTS.md"]))
         rs.load_seeds(self.seeds)
         for bad in ("/etc/hosts", ":", "example:", "../x.md", "a b:c", "muse:../other.md", "..:README.md", "muse:docs/../../README.md"):
-            self.edit("muse", lambda d, b=bad: d["seeds"][0].update(docs=[b]))
+            self.edit("terms-airline", lambda d, b=bad: d["seeds"][0].update(docs=[b]))
             with self.assertRaises(rs.Invalid, msg=bad):
                 rs.load_seeds(self.seeds)
 
@@ -326,6 +329,93 @@ class Script(Base):
     def test_one_of_the_two_files_is_a_usage_error(self):
         r = self.run_script("--baseline", "x.json")
         self.assertEqual(r.returncode, 2)
+
+
+class Excluded(Base):
+    """A product no baseline scores is recorded with its reason and keeps its seeds: it never drops silently."""
+
+    def setUp(self):
+        super().setUp()
+        shutil.copytree(HERE / "excluded", self.tmp / "excluded")
+        self.products = self.tmp / "products.json"
+        shutil.copy(HERE / "products.json", self.products)
+
+    def change(self, fn):
+        doc = json.loads(self.products.read_text())
+        fn(doc)
+        self.products.write_text(json.dumps(doc))
+
+    def refused(self, pattern):
+        with self.assertRaisesRegex(rs.Invalid, pattern):
+            rs.validate(self.seeds, self.products)
+
+    def test_a_copy_of_the_shipped_layout_is_valid(self):
+        rs.validate(self.seeds, self.products)
+
+    def test_a_removed_exclusion_entry_is_refused(self):
+        self.change(lambda d: d["excluded"].pop("muse"))
+        self.refused("no reason for \\['muse'\\]")
+
+    def test_a_missing_excluded_seed_file_is_refused(self):
+        (self.tmp / "excluded" / "muse.json").unlink()
+        self.refused("no seed file for \\['muse'\\]")
+
+    def test_a_directory_in_place_of_an_excluded_seed_file_is_refused(self):
+        (self.tmp / "excluded" / "muse.json").unlink()
+        (self.tmp / "excluded" / "muse.json").mkdir()
+        self.refused("no seed file for \\['muse'\\]")
+
+    def test_an_empty_reason_is_refused(self):
+        self.change(lambda d: d["excluded"].update(muse=" "))
+        self.refused("non-empty reason")
+
+    def test_an_excluded_product_cannot_also_be_scored(self):
+        self.change(lambda d: d["products"].append("muse"))
+        shutil.copy(self.tmp / "excluded" / "muse.json", self.seeds / "muse.json")
+        self.refused("excluded and also scored")
+
+    def test_validate_and_compare_print_each_excluded_row(self):
+        base = self.write("b.json", result(self.seeds, self.products))
+        partial = self.write("c.json", result(self.seeds, self.products, complete=False))
+        for args, code in ((["validate"], 0), (["compare", "--baseline", str(base), "--candidate", str(base)], 0),
+                           (["compare", "--baseline", str(base), "--candidate", str(partial)], 1)):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(rs.main([*args, "--seeds", str(self.seeds), "--products", str(self.products)]), code)
+            for name, reason in rs.load_excluded(self.products).items():
+                self.assertIn(f"excluded: {name}: {reason}", out.getvalue())
+
+    def test_selftest_of_an_excluded_product_fails_with_its_reason(self):
+        r = subprocess.run([sys.executable, str(HERE / "selftest.py"), "--only", "muse"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(rs.load_excluded(HERE / "products.json")["muse"], r.stderr)
+
+
+class Incomplete(Base):
+    def test_an_incomplete_or_unmarked_candidate_fails(self):
+        base = self.write("b.json", result(self.seeds, self.products))
+        for complete in (False, None, "true"):
+            cand = self.write("c.json", result(self.seeds, self.products, complete=complete))
+            out = rs.compare(base, cand, self.seeds, self.products)
+            self.assertTrue(any("incomplete" in p for p in out), complete)
+
+
+class MissingBaseline(Base):
+    """recovery-eval-check.sh with no local files reads loop; a stub gh answers 404."""
+
+    def run_without_baseline(self, **env):
+        gh = self.tmp / "gh"
+        gh.write_text("#!/bin/sh\necho 'gh: Not Found (HTTP 404)' >&2\nexit 1\n")
+        gh.chmod(0o755)
+        env = dict(os.environ, PATH=f"{self.tmp}{os.pathsep}{os.environ['PATH']}", RECOVERY_SEEDS_DIR=str(self.seeds), **env)
+        sh = HERE.parents[1] / "scripts" / "recovery-eval-check.sh"
+        return subprocess.run(["bash", str(sh)], capture_output=True, text=True, env=env)
+
+    def test_it_is_a_failure_only_when_the_baseline_is_required(self):
+        self.assertEqual(self.run_without_baseline(RECOVERY_BASELINE_REQUIRED="0").returncode, 0)
+        r = self.run_without_baseline(RECOVERY_BASELINE_REQUIRED="1")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no accepted baseline", r.stderr)
 
 
 class QuickstartActionTraces(unittest.TestCase):
@@ -383,8 +473,8 @@ if __name__ == "__main__":
 
 class SeedNumbers(Base):
     def test_ids_are_the_product_and_position(self):
-        self.edit("muse", lambda d: d["seeds"].reverse())
-        with self.assertRaisesRegex(rs.Invalid, "want muse/01"):
+        self.edit("terms-airline", lambda d: d["seeds"].reverse())
+        with self.assertRaisesRegex(rs.Invalid, "want terms-airline/01"):
             rs.load_seeds(self.seeds)
 
 
@@ -393,13 +483,13 @@ class VerifiedNeedsFixture(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             d = pathlib.Path(d)
             (d / "seeds").mkdir()
-            shutil.copy(rs.HERE / "seeds" / "muse.json", d / "seeds")
+            shutil.copy(rs.HERE / "seeds" / "terms-airline.json", d / "seeds")
             (d / "fixtures").mkdir()
-            f = d / "seeds" / "muse.json"
+            f = d / "seeds" / "terms-airline.json"
             doc = json.loads(f.read_text())
             doc["seeds"][0]["status"] = "verified"
             f.write_text(json.dumps(doc))
-            with self.assertRaisesRegex(rs.Invalid, "verified but has no fixtures/muse/01.sh"):
+            with self.assertRaisesRegex(rs.Invalid, "verified but has no fixtures/terms-airline/01.sh"):
                 rs.load_seeds(d / "seeds")
 
     def test_every_verified_seed_in_the_repository_has_its_fixture(self):

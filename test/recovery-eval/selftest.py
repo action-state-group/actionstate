@@ -78,6 +78,10 @@ def main(argv=None):
     ap.add_argument("--only")
     ap.add_argument("--mark-verified", action="store_true")
     a = ap.parse_args(argv)
+    excluded = rs.load_excluded(HERE / "products.json")
+    if a.only in excluded:
+        print(f"selftest: {a.only} is excluded: {excluded[a.only]}", file=sys.stderr)
+        return 1
     seeds = rs.load_seeds(HERE / "seeds")
     bad = ok = skipped = 0
     for product, ss in seeds.items():
