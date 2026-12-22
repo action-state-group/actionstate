@@ -17,6 +17,7 @@ import {
 import { receiptModules, renderReceipt } from "../src/receipt.js";
 import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
 import {
+  drawApprovalNotes,
   drawYouChose,
   WITNESS_NOT_CHECKED_LINE,
 } from "../src/evidence-graph-view.js";
@@ -1066,5 +1067,51 @@ describe("a step the payer's report cites that this receipt does not carry (#146
     expect(text(root)).toContain("This bundle did not verify");
     expect(root.querySelector("[data-by-design]")).toBeNull();
     expect(text(root)).not.toContain("not carried in this receipt (by design)");
+  });
+});
+
+describe("approvalNotes: the producer's notes under the heading (#2706)", () => {
+  const NOTES = [
+    "Admitted under your retail rules.",
+    "You approved these rules in chat <b>yes</b>.",
+  ];
+  const draw = (
+    receipt: unknown,
+    notes: unknown,
+    topLine = "settled",
+  ): { root: HTMLElement; texts: (string | null)[] } => {
+    const root = document.createElement("main");
+    const headline = document.createElement("h2");
+    headline.dataset["headline"] = "";
+    headline.dataset["topLine"] = topLine;
+    root.append(headline);
+    drawApprovalNotes(root, receipt as never, notes);
+    return {
+      root,
+      texts: [...root.querySelectorAll("[data-approval-note]")].map(
+        (e) => e.textContent,
+      ),
+    };
+  };
+  it("draws each string in order as text, on own and shared copies", () => {
+    for (const shared of [false, true]) {
+      const { root, texts } = draw({ dealV1: true, shared }, NOTES);
+      expect(texts).toEqual(NOTES);
+      expect(root.querySelector("b")).toBeNull();
+      expect(root.querySelector("[data-headline]")?.nextElementSibling).toBe(
+        root.querySelector("[data-approval-notes]"),
+      );
+    }
+  });
+  it("draws nothing without notes, for blank or non-string entries, a failed first screen or another page", () => {
+    const own = { dealV1: true };
+    for (const notes of [undefined, [], ["", "  ", 3, null], "a note"]) {
+      expect(
+        draw(own, notes).root.querySelector("[data-approval-notes]"),
+      ).toBeNull();
+    }
+    expect(draw(own, NOTES, "failed").texts).toEqual([]);
+    expect(draw({ dealV1: false }, NOTES).texts).toEqual([]);
+    expect(draw(undefined, NOTES).texts).toEqual([]);
   });
 });
