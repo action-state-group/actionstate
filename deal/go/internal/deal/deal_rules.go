@@ -1976,6 +1976,11 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleRepresentationMissing }) {
 		return
 	}
+	// A checkout the retail admission does not cover cannot be approved
+	// past: the agent starts a new offer (design section 8).
+	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleAdmissionNotCovering }) {
+		return
+	}
 	// Calling back is for a payee or contact that changed since first
 	// contact (a STOP card), on the number from first contact.
 	if s.legFirst.Phone != "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "payee_or_contact_changed" }) {

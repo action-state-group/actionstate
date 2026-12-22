@@ -2568,13 +2568,19 @@ func dealCheckCommand() *cobra.Command {
 			}
 			result.Rules = &rules
 			result.Differences = append(result.Differences, rulesDifferences(&rules)...)
+			words, _ := cli.ActiveWording(s.p)
+			// A deal admitted under a retail pack: the checkout is evaluated
+			// again, and one the admission does not cover is held.
+			coverage := admissionCoverage(words, events, snap, open.Channel)
+			if d := coverage.notCovering(words); d != nil {
+				result.Differences = append(result.Differences, *d)
+			}
 			settleCheck(&result, state)
 			result.Snapshot = snapped.CapsuleID
 			// The card, in the profile's words (capsule-cli#344): one tag,
 			// one question, the facts, at most two reasons and the buttons.
 			// On a pause or a deny its text is the card the answer is sealed
 			// against. A passing check has no card.
-			words, _ := cli.ActiveWording(s.p)
 			labelOptions(words, &result, snap, state)
 			card := checkCard(words, state, snap, result, events)
 			if result.Verdict == "pass" {
@@ -2663,9 +2669,14 @@ func dealCheckCommand() *cobra.Command {
 			out["stale_after_minutes"] = int(staleAfter / time.Minute)
 			out["approval_text"] = approvalText
 			// A pause or a deny asks the user with the card; a pass goes
-			// ahead and says nothing.
+			// ahead and says nothing, except on a retail deal, where the
+			// agent shows what the admission covered before it pays
+			// (design section 8).
 			cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
 				if result.Verdict == "pass" {
+					if lines := coverage.payLines(w); len(lines) > 0 {
+						return line(lines...)
+					}
 					return silent(w)
 				}
 				return cli.Narration{Voice: cli.VoiceAsk, Say: approvalText, Ask: &card}

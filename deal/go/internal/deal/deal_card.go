@@ -118,6 +118,7 @@ var cardReasons = []cardReason{
 	}},
 	{key: "card.why.under_floor", rules: []string{"under_floor"}},
 	{key: "card.why.representation_missing", rules: []string{ruleRepresentationMissing}},
+	{key: "card.why.admission_not_covering", rules: []string{ruleAdmissionNotCovering}},
 	{key: "card.why.attributed_claim", rules: []string{ruleAttributedClaim}},
 	{key: "card.why.representation_outside", rules: []string{ruleRepresentationOutside}},
 	// To someone dealt with before, only what is new to them.
@@ -713,6 +714,9 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
 		ask.Next = w.Line("card.next.pay", nil)
+	}
+	if hasRule(r, ruleAdmissionNotCovering) {
+		ask.Next = w.Line("card.next.admission_not_covering", nil)
 	}
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})

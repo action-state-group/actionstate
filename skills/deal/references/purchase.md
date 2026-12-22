@@ -19,7 +19,7 @@ A retail checkout is almost always the second shape.
 1. **Find what they asked for.** Search and show options. Nothing is sealed
    yet: the deal starts with the offer.
    **Before the offer: the user's admission rules pack.** The offer needs the
-   digest of an admission rules pack the user chose, and step 4 needs a
+   digest of an admission rules pack the user chose, and step 5 needs a
    decision from it. Check now that the user has one: they gave you its path or digest in this conversation, or your instructions name it. This check runs no command and uses no tool: look only at what the user has said and at your instructions. If they say they have a rules pack, ask for its path or digest. If they have none,
    stop here: write no offer, seal nothing, and type none of the user's
    details into the checkout. Say, in plain words and without an invented pack
@@ -33,11 +33,36 @@ A retail checkout is almost always the second shape.
    rules pack you already use." This holds for a known shop at a fixed price too: the final review has no exception for who the
    seller is. Never name a pack to fetch, and never write, edit or pick a pack
    yourself, least of all one that admits this shop. If the user has a pack
-   and step 4's output does not admit the deal (`"admits_deal": false`), say
+   and step 5's output does not admit the deal (`"admits_deal": false`), say
    what stopped it, from that output only: the row that decided it, what the
    pack needed to know and didn't get, or that the amount is above what it allows; never invent
    a rule. Say too that nothing was ordered or paid (for a booking or a signature:
    nothing was booked, signed or paid).
+
+   **A retail order: the retail rules.** For an order from a shop that keeps
+   no signed records of its own, the user's rules pack can be the published
+   retail rules pack, `asg/admission_retail/1.0.0`
+   (`packs/admission-retail/compiled/pack-definition.json`, as released with
+   capsulectl-deal: the plugin refuses any other copy). The person approves
+   it once, with their own key, and it covers every later retail order until
+   they withdraw it. If they have not approved it, and they want to use it:
+
+   ```sh
+   capsulectl --profile deal deal pack approve --pack PACK
+   ```
+
+   It prints the card the person approves (show it to them exactly as
+   printed, alone) and `check_answer`. Save `check_answer` to a file and
+   give it to the person: they answer on their own profile, with their own
+   key (`capsulectl record answer --profile PERSON --check FILE --allow
+   --reason TEXT --out APPROVAL`, or `--refuse`), never you. Then run
+   `deal pack approve --pack PACK --approval APPROVAL`. If it says no
+   approver key is pinned, give the stop text above and say that the person
+   can set up their approver key as [Setup](setup.md) says. The person may
+   withdraw the approval at any time (`deal pack withdraw --pack PACK`), and
+   keep a list of shops never to buy from (`deal pack deny --domain DOMAIN`,
+   or `--email`, `--phone`, `--profile-id`, `--relay-address`; taking one off
+   the list needs their own answer, `--remove`).
 2. **The offer.** Write the offer's members to a file (the role, the other
    side's key in `to`, the terms, the admission pack's digest, `agree_by`,
    the rows each side owes, who referees a dispute and where) and run:
@@ -58,20 +83,7 @@ A retail checkout is almost always the second shape.
    offer.sent.json` (no layer on the other side: skip this step). Every file the other side sends later (its agreement,
    statements, payment legs, a dispute) is kept the same way, with `deal
    receive FILE`: what you have not received does not count for you.
-4. **Admission, on each side.** Each side runs its admission pack on the
-   other and seals the decision:
-
-   ```sh
-   capsule-engine admission evaluate --pack PACK --input INPUT --admit ADMIT > admission.json
-   capsulectl --profile deal deal admit --deal ID --input admission.json
-   ```
-
-   Only output with `"admits_deal": true` goes on: a GO, or a LIMIT whose
-   tier holds the deal. An ASK waits for its answers in capsule-engine; a NO
-   stops the deal. Pass the engine's output for this counterparty and this
-   amount: `deal admit` cannot tell which run it came from. `deal agree`
-   refuses a side with no admission decision of its own.
-5. **What the user asked, sealed before agreeing.** The deal's first note is
+4. **What the user asked, sealed before admission.** The deal's first note is
    the user's intent with the opening (the deal's type, who and the way
    back). An intent that gives `party_role` must give your side:
 
@@ -95,6 +107,42 @@ A retail checkout is almost always the second shape.
    (see "The user picked from options"), and the intent for the user's pick.
    The first intent's output prints `intent`, its journal digest: `deal agree`
    cites it by default, and on the buyer's side it names the seller.
+
+   **A wallet** (Apple Pay, Google Pay, a shop's stored wallet) is the
+   `card` rail when the checkout shows that a refundable card pays through
+   it; otherwise record the wallet's own rail. Record it the same way in the
+   opening and in the pay check (step 7).
+5. **Admission, on each side.** Each side runs its admission pack on the
+   other and seals the decision:
+
+   ```sh
+   capsule-engine admission evaluate --pack PACK --input INPUT --admit ADMIT > admission.json
+   capsulectl --profile deal deal admit --deal ID --input admission.json
+   ```
+
+   Only output with `"admits_deal": true` goes on: a GO, or a LIMIT whose
+   tier holds the deal. An ASK waits for its answers in capsule-engine; a NO
+   stops the deal. Pass the engine's output for this counterparty and this
+   amount: `deal admit` cannot tell which run it came from. `deal agree`
+   refuses a side with no admission decision of its own.
+
+   **Under the retail rules** (step 1), the plugin decides, from what step
+   4 sealed and from the person's own records, and takes no decision from
+   you:
+
+   ```sh
+   capsulectl --profile deal deal admit --deal ID --pack PACK
+   ```
+
+   It seals the admit only when the rules admit the order, and says what
+   to tell the person. A shop that shows no History card can still be
+   admitted, and the output then says that its record was not checked.
+   `deal admit` cannot check a shop's History card yet: **if the shop
+   shows one, stop and tell the person. Do not admit without it.** A
+   refusal (`"verdict"` NO or LIMIT, a deny-listed shop, an approval that
+   was withdrawn) stops the deal: say what it says, and that nothing was
+   ordered or paid.
+
 6. **The agreement exchange.** The side the offer was sent to agrees first:
    1. the seller runs `deal agree OFFER --out seller-agreement.json`, and the
       user sends the file;
@@ -110,7 +158,9 @@ A retail checkout is almost always the second shape.
    never seals a second agreement.
 
    **No layer on the other side:** run `deal agree OFFER --out
-   agreement.json` on your own offer right after steps 4 and 5. It seals at
+   agreement.json` on your own offer right after steps 4 and 5. Under the
+   retail rules, leave `--intent` out: the agreement cites the intent whose
+   limit the rules read. It seals at
    once, with no file from the other side; the file is your own copy. Your
    first act then goes ahead without the other side's checkpoint proof, and
    its output marks it (`first_act_gate`: `counterparty_no_layer`). The
@@ -138,6 +188,17 @@ A retail checkout is almost always the second shape.
    # pay.json: {"action":"pay","amount_minor":6000,"authorized_max_minor":6000,
    #            "terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"},"payment_ref":"..."}
    ```
+
+   **Under the retail rules**, the check evaluates the checkout again. A
+   check that passes prints `say`: the payment type, whether it is
+   refundable, the limit the rules used and, when the shop showed no card,
+   that its record was not checked. Show those lines to the person before
+   the button is pressed, whoever presses it. A checkout the admission does
+   not cover (a different payee, total, currency or payment, one above the
+   limit, or one that names no payee) pauses with
+   `admission_not_covering` and only a hold: it cannot be approved past.
+   Show the card, pay nothing, and start a new offer if the person wants to
+   go on (after they raise their limit, if that is what changed).
 
 8. **The user's answer.** On a `pause`, show the card as the Rules say (alone, first,
    once; after an early answer, the Rules' one lead-in line comes before it:
@@ -289,7 +350,7 @@ with its offer, so:
 
 1. **Before the offer, nothing is sealed.** Search and show options; the
    first note is the intent sealed right after the offer is made or
-   received (Purchase, step 5).
+   received (Purchase, step 4).
 2. **A switch to another merchant is a new offer.** The deal's counterparty
    is the key its offer names. When the user moves to another merchant, that
    is a new deal with that merchant's offer; withdraw your own open offer

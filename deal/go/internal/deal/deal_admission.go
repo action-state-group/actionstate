@@ -46,6 +46,10 @@ type dealAdmission struct {
 	AdmitDigest string `json:"admit_digest,omitempty"`
 	PackID      string `json:"pack_id"`
 	PackDigest  string `json:"pack_digest"`
+	// Pack is the compiled pack as evaluated, kept so the pay check
+	// evaluates the same pack again on the checkout (retailPackOf checks it
+	// against PackDigest).
+	Pack json.RawMessage `json:"pack"`
 	// Approval is the check-log record of the person's approval the
 	// evaluation ran under.
 	Approval string `json:"approval"`
@@ -58,12 +62,6 @@ type dealAdmission struct {
 	Shop []string `json:"shop"`
 }
 
-// retailAdmitDisabled is 3a's refusal in `deal agree`: no retail admit is
-// cited until the pay check re-evaluates the checkout (the
-// admission_not_covering hold), so none can reach a payment.
-const retailAdmitDisabled = "this deal's admission decision is under the retail rules pack, and an agreement on a retail admission is not enabled yet: " +
-	"it needs the pay check that holds a checkout the admission does not cover, which ships in a later capsulectl-deal. Stop and tell the person"
-
 // cardNotSupported is the refusal of --card until served cards are verified.
 const cardNotSupported = "--card is not supported yet: this capsulectl-deal cannot verify a shop's History card. If the shop showed a card, stop and tell the person. Do not admit without it"
 
@@ -74,7 +72,7 @@ var readPackEntries = (*dealSession).packEntries
 // admit is sealed; a seam for tests, which stop a run there.
 var admissionStored = func() error { return nil }
 
-func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID string, p *admission.Pack) error {
+func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID string, p *admission.Pack, packBytes []byte) error {
 	if _, err := s.requireMigrated(ctx); err != nil {
 		return err
 	}
@@ -147,7 +145,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return fmt.Errorf("the admission inputs this deal gives cannot be read: %w", err)
 	}
 	dec := admission.Evaluate(p, in)
-	ev := dealAdmission{Inputs: inputs, PackID: p.ID, PackDigest: p.Digest, Approval: approval, Intent: facts.intent, Shop: facts.shop}
+	ev := dealAdmission{Inputs: inputs, PackID: p.ID, PackDigest: p.Digest, Pack: packBytes, Approval: approval, Intent: facts.intent, Shop: facts.shop}
 	if dec.CardReceived != nil {
 		ev.CardReceived = *dec.CardReceived
 	}
@@ -214,7 +212,13 @@ func (s *dealSession) sealAdmission(ctx context.Context, c *cobra.Command, dealI
 		Verdict string `json:"verdict"`
 	}
 	_ = json.Unmarshal(ev.Output, &out) // the output was parsed above
-	return cli.Output(c, admissionResult(dealID, ev, out.Verdict, digest))
+	result := admissionResult(dealID, ev, out.Verdict, digest)
+	// The point 6 sentence: said when a retail admission with no card
+	// admits the deal (design section 7).
+	if w, _ := cli.ActiveWording(s.p); admittedNoCard(w, &ev) != "" {
+		result = cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(admittedNoCard(w, &ev)) })
+	}
+	return cli.Output(c, result)
 }
 
 func admissionResult(dealID string, ev dealAdmission, verdict, admit string) map[string]any {
@@ -562,4 +566,168 @@ func reliedOnRecord(b xdealv1.ReportBook, id string) (xdealv1.BookRead, error) {
 		return xdealv1.BookRead{}, fmt.Errorf("ruling %s: %w", id, err)
 	}
 	return read, nil
+}
+
+// ruleAdmissionNotCovering is the pay check's hold on a retail deal whose
+// checkout the admission does not cover (design section 8): the person
+// cannot approve past it, and the agent starts a new offer.
+const ruleAdmissionNotCovering = "admission_not_covering"
+
+// retailCoverage is what a pay check on a deal admitted under a retail pack
+// reads: the admission, the checkout's payment and the limit the admission
+// used, and what the checkout changed that the rules do not admit (empty
+// when the checkout is covered).
+type retailCoverage struct {
+	ev         *dealAdmission
+	rail       string
+	refundable *bool
+	limit      *retailLimit
+	changes    []string
+}
+
+// admissionCoverage evaluates the deal's retail pack again on a pay check's
+// facts in place of the offer's and the opening's: the total and its
+// currency, and the rail and refundability the checkout shows, with the
+// admission's own counterparty inputs (the limit, the person's records and
+// the deny list as read then). The payee must be the shop the admission
+// read, by the stricter reading of a payee (sameParty), and a checkout that
+// names none is not shown to be that shop. nil when the deal has no admit
+// sealed under a retail pack, or the check is not a pay check.
+func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, channel string) *retailCoverage {
+	ev := admittingEvent(events)
+	if ev == nil || !isRetailDigest(ev.PackDigest) || snap.Action != "pay" {
+		return nil
+	}
+	var in retailWire
+	if err := json.Unmarshal(ev.Inputs, &in); err != nil {
+		return &retailCoverage{ev: ev, changes: []string{w.Line("retail.change.unreadable", nil)}}
+	}
+	admitted := in
+	cov := &retailCoverage{ev: ev, limit: in.BuyerLimit}
+	p, err := retailPackOf(ev.Pack)
+	if err != nil || p.Digest != ev.PackDigest {
+		cov.changes = append(cov.changes, w.Line("retail.change.unreadable", nil))
+		return cov
+	}
+	var keys []string
+	if snap.Who != nil {
+		keys = counterpartyKeys(*snap.Who, channel)
+	}
+	if len(keys) == 0 || !sameParty(keys, ev.Shop) {
+		cov.changes = append(cov.changes, w.Line("retail.change.payee", nil))
+	}
+	cur := ""
+	if snap.Terms != nil {
+		cur = strings.ToUpper(snap.Terms.Currency)
+	}
+	scale, known := dealprofile.AssetScale(cur)
+	if snap.AmountMinor == nil || !known {
+		cov.changes = append(cov.changes, w.Line("retail.change.no_total", nil))
+	} else {
+		in.Amount, in.Currency = minorDecimal(*snap.AmountMinor, scale), cur
+	}
+	in.Payment = retailPayment{}
+	if r := snap.Recourse; r != nil {
+		if r.Rail != "" {
+			rail := r.Rail
+			in.Payment.Rail = &rail
+			cov.rail = rail
+		}
+		in.Payment.Refundable = r.Refundable
+		cov.refundable = r.Refundable
+	}
+	if len(cov.changes) > 0 {
+		return cov
+	}
+	in.Now = cli.Clock().UTC().Truncate(time.Second).Format(time.RFC3339)
+	raw, err := json.Marshal(in)
+	if err != nil {
+		cov.changes = append(cov.changes, w.Line("retail.change.unreadable", nil))
+		return cov
+	}
+	decoded, err := admission.DecodeInputs(raw)
+	if err != nil {
+		cov.changes = append(cov.changes, w.Line("retail.change.unreadable", nil))
+		return cov
+	}
+	if dec := admission.Evaluate(p, decoded); !dec.AdmitsDeal {
+		cov.changes = checkoutChanges(w, admitted, in)
+	}
+	return cov
+}
+
+// checkoutChanges says what a checkout the rules do not admit changed from
+// what they admitted, in the person's words.
+func checkoutChanges(w cli.Wording, admitted, checkout retailWire) []string {
+	var out []string
+	if checkout.Currency != admitted.Currency {
+		out = append(out, w.Line("retail.change.currency", map[string]string{"currency": checkout.Currency, "admitted": admitted.Currency}))
+	}
+	if checkout.Amount != admitted.Amount || checkout.Currency != admitted.Currency {
+		out = append(out, w.Line("retail.change.total", map[string]string{"amount": checkout.Amount + " " + checkout.Currency}))
+	}
+	rail := func(p retailPayment) string {
+		if p.Rail == nil {
+			return ""
+		}
+		return *p.Rail
+	}
+	if rail(checkout.Payment) != rail(admitted.Payment) {
+		out = append(out, w.Line("retail.change.rail", map[string]string{"rail": railWords(w, rail(checkout.Payment))}))
+	}
+	if (checkout.Payment.Refundable == nil || !*checkout.Payment.Refundable) && admitted.Payment.Refundable != nil && *admitted.Payment.Refundable {
+		out = append(out, w.Line("retail.change.not_refundable", nil))
+	}
+	if len(out) == 0 {
+		out = append(out, w.Line("retail.change.rules", nil))
+	}
+	return out
+}
+
+// railWords is a rail as the person reads it.
+func railWords(w cli.Wording, rail string) string {
+	if rail == "" {
+		return w.Line("retail.rail.unrecorded", nil)
+	}
+	return rail
+}
+
+// notCovering is the pay check's difference for a checkout the admission
+// does not cover, nil when it covers it.
+func (cov *retailCoverage) notCovering(w cli.Wording) *dealDifference {
+	if cov == nil || len(cov.changes) == 0 {
+		return nil
+	}
+	return &dealDifference{Question: "asked", Rule: ruleAdmissionNotCovering, Text: w.Line("retail.hold", map[string]string{"changes": strings.Join(cov.changes, "; ")})}
+}
+
+// payLines are what a passing pay check on a retail deal tells the person
+// before they pay: the payment type and whether it is refundable, the limit
+// the admission used and, when no card was received, the point 6 sentence.
+func (cov *retailCoverage) payLines(w cli.Wording) []string {
+	if cov == nil || len(cov.changes) > 0 {
+		return nil
+	}
+	refundable := w.Line("retail.pay.not_refundable", nil)
+	if cov.refundable != nil && *cov.refundable {
+		refundable = w.Line("retail.pay.refundable", nil)
+	}
+	lines := []string{w.Line("retail.pay.payment", map[string]string{"rail": railWords(w, cov.rail), "refundable": refundable})}
+	if cov.limit != nil {
+		lines = append(lines, w.Line("retail.pay.limit", map[string]string{"limit": cov.limit.Amount + " " + cov.limit.Currency}))
+	}
+	if line := admittedNoCard(w, cov.ev); line != "" {
+		lines = append(lines, line)
+	}
+	return lines
+}
+
+// admittedNoCard is the point 6 sentence for an admission (design section
+// 7), "" when it does not apply: derived from the event, never stored, so a
+// later withdrawal changes nothing it shows.
+func admittedNoCard(w cli.Wording, ev *dealAdmission) string {
+	if ev == nil || ev.AdmitDigest == "" || ev.Approval == "" || ev.CardReceived || !isRetailDigest(ev.PackDigest) {
+		return ""
+	}
+	return w.Line("retail.admitted.no_card", nil)
 }

@@ -32,11 +32,31 @@ x-deal-v1 --migrate` (a backup is kept beside the store). That is the user's
 step: show them the message and never run it yourself.
 
 **Admission.** Before agreeing, each side seals capsule-engine's admission
-decision on the other ([references/purchase.md](purchase.md#purchase), Purchase, step 4). capsule-engine is its own program:
+decision on the other ([references/purchase.md](purchase.md#purchase), Purchase, step 5). capsule-engine is its own program:
 if `capsule-engine` is not installed, stop at that step and tell the user.
 The user also needs an admission rules pack of their own: with none, a purchase
 stops before the offer ([Purchase](purchase.md#purchase), step 1), and you never
 write or pick one for them.
+
+**The retail rules: the person's approver key.** Under the retail rules pack
+([Purchase](purchase.md#purchase), step 1), the person approves the pack with
+their own key, which the agent never holds. These are the person's steps, on
+their own machine, never yours:
+
+1. Make the key: `capsulectl key generate -o person.key`. It prints the
+   public key.
+2. Make their own profile, which trusts the deal profile's key (the
+   `public_key` `deal init` printed) and their own:
+   `capsulectl profile create --name person --type jsonl --jsonl-path ./pstore
+   --signing-key-file person.key --operator me --namespace person --log cll
+   --log-id person --trusted-key DEAL_PUBLIC_KEY --trusted-key
+   PERSON_PUBLIC_KEY`, then `capsulectl store init --profile person`.
+3. List the public key as an approver in the deal profile's check-plugin
+   pin: add it to the pin's `approver_keys` and run `capsulectl --profile
+   deal profile update --rules-checker PIN`, keeping the pin's other members
+   as they are. A profile with no check-plugin pin sets one up as
+   capsule-evidence's `docs/CHECK-PLUGIN.md` says. The agent's own key is
+   never an approver.
 
 Which of your own picks (a size, a delivery option the user never named)
 pause a check is set by a materiality predicate the profile pins:

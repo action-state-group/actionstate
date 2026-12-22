@@ -66,12 +66,12 @@ func dealAdmitCommand() *cobra.Command {
 				if path != "" {
 					return cli.InputError("--pack and --input are two ways to decide: give one. Under the retail rules pack, --pack decides and takes no capsule-engine output")
 				}
-				p, err := loadRetailPack(packPath)
+				p, raw, err := loadRetailPackBytes(packPath)
 				if err != nil {
 					return err
 				}
 				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
-					return s.admitPack(ctx, c, dealID, p)
+					return s.admitPack(ctx, c, dealID, p, raw)
 				})
 			}
 			if path == "" {

@@ -65,13 +65,30 @@ var packPlugin = cli.CheckPluginID{Name: "capsulectl-deal", Version: "v1"}
 // loadRetailPack reads a compiled retail pack: its id must be one this plugin
 // embeds and its bytes must hash to the digest embedded for it.
 func loadRetailPack(path string) (*admission.Pack, error) {
+	p, _, err := loadRetailPackBytes(path)
+	return p, err
+}
+
+// loadRetailPackBytes is loadRetailPack with the pack's bytes, which an
+// admission keeps so the pay check evaluates the same pack again.
+func loadRetailPackBytes(path string) (*admission.Pack, []byte, error) {
 	if path == "" {
-		return nil, cli.InputError("--pack is required: the compiled retail rules pack (packs/admission-retail/compiled/pack-definition.json)")
+		return nil, nil, cli.InputError("--pack is required: the compiled retail rules pack (packs/admission-retail/compiled/pack-definition.json)")
 	}
 	raw, err := cli.ReadInput(path)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	p, err := retailPackOf(raw)
+	if err != nil {
+		return nil, nil, err
+	}
+	return p, raw, nil
+}
+
+// retailPackOf loads a compiled retail pack from its bytes and checks it is
+// one this plugin carries, at its published digest.
+func retailPackOf(raw []byte) (*admission.Pack, error) {
 	p, err := admission.Load(raw)
 	if err != nil {
 		return nil, cli.InputError("--pack is not an admission pack: " + err.Error())
