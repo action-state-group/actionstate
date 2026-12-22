@@ -15,19 +15,19 @@
       "twin_only": [],
       "why": "The edited certificate fails the copy's own verification, which the twins do not run."
     },
-    "member-witness-receipt": {
-      "go_only": [
-        "deal_invalid"
-      ],
-      "twin_only": [],
-      "why": "The added receipt fails the copy's own verification, which the twins do not run."
-    },
     "keep-history": {
       "go_only": [],
       "twin_only": [
         "history_audience_keep"
       ],
       "why": "The twins name a keep History as never one to send, as they do for x-deal-v0."
+    },
+    "member-another-leg": {
+      "go_only": [],
+      "twin_only": [
+        "deal_record_id_mismatch"
+      ],
+      "why": "The edited record no longer recomputes to its id: the twins name it, and both report deal_invalid."
     },
     "member-effect": {
       "go_only": [],
@@ -36,12 +36,22 @@
       ],
       "why": "The edited record no longer recomputes to its id: the twins name it, and both report deal_invalid."
     },
-    "member-another-leg": {
-      "go_only": [],
-      "twin_only": [
-        "deal_record_id_mismatch"
+    "member-shown-log-edited": {
+      "go_only": [
+        "deal_log_unbound",
+        "deal_invalid"
       ],
-      "why": "The edited record no longer recomputes to its id: the twins name it, and both report deal_invalid."
+      "twin_only": [
+        "deal_not_of_its_log"
+      ],
+      "why": "The log id the member shows is edited, its signed checkpoint is not: deal verify finds the shown claim unbound to the signed statement and the copy INVALID; the twins, which read no signed statement, compare the shown log id with the book's and name it."
+    },
+    "member-witness-receipt": {
+      "go_only": [
+        "deal_invalid"
+      ],
+      "twin_only": [],
+      "why": "The added receipt fails the copy's own verification, which the twins do not run."
     },
     "no-record-at-seq-1": {
       "go_only": [],

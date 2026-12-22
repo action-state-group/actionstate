@@ -1266,6 +1266,11 @@ func TestAV1HistoryMemberIsChecked(t *testing.T) {
 		"member-another-leg": {withMember(func(m map[string]any) {
 			m["records"].([]any)[0].(map[string]any)["settlement"] = map[string]any{"leg": "other"}
 		}), "deal_not_withheld_form"},
+		// The log id the member shows, not the one its checkpoint signs:
+		// deal verify reads the signed one, the twins compare the shown one.
+		"member-shown-log-edited": {withMember(func(m map[string]any) {
+			m["checkpoint"].(map[string]any)["log_id"] = "deal/00000000000000000000000000000000"
+		}), "deal_invalid"},
 		"member-payloads-all": {withMember(func(m map[string]any) {
 			m["completeness"].(map[string]any)["payloads_mode"] = "all"
 		}), "deal_not_withheld_form"},
@@ -1443,5 +1448,158 @@ func TestAMixedHistory(t *testing.T) {
 		e := raw.(map[string]any)
 		_, hasBook := e["book"]
 		assert.Equal(t, e["deal_id"] == h.dealID, hasBook, "only the v1 entry names a book")
+	}
+	// The v0 member is the copy a v0-only History carries of the same store.
+	alone := filepath.Join(t.TempDir(), "v0.json")
+	dealRun(t, "history", "--deal", v0, "--to", "buyer B", "--out", alone)
+	member := func(path string) string {
+		return JCSDigest(historyExt(readHistory(t, path))["deals"].(map[string]any)[v0])
+	}
+	assert.Equal(t, member(alone), member(path), "a v1 pick beside it changes no v0 member")
+}
+
+// An x-deal-v1 History whose records an ML-DSA key signs verifies with that
+// key among the candidates (the profile's, or --trusted-cose-key) and fails
+// without it; its page is refused as an ML-DSA report's page is
+// (docs/design/2568-v1-history.md section 8, test group 1).
+func TestAnMLDSAV1History(t *testing.T) {
+	h := agreedMLDSA(t, true)
+	h.buyer.act(t)
+	clockAt(t, cli.Clock().Add(72*time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	path := filepath.Join(t.TempDir(), "history.json")
+	dealRun(t, "history", "--deal", h.dealID, "--to", "buyer B", "--out", path)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	require.Len(t, p.TrustedCOSEKeys, 1)
+	verdictOf := func(args ...string) (string, []string) {
+		t.Helper()
+		out, _ := invoke(t, "", append(args, "verify", "--bundle", path)...)
+		var r struct {
+			Verdict    string `json:"verdict"`
+			Extensions []struct {
+				Kind     string   `json:"kind"`
+				Findings []string `json:"findings"`
+			} `json:"extensions"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(out), &r), out)
+		for _, e := range r.Extensions {
+			if e.Kind == HistorySelectionExtension {
+				return r.Verdict, e.Findings
+			}
+		}
+		return r.Verdict, nil
+	}
+	for name, args := range map[string][]string{
+		"the profile's key": {"--profile", "deal"},
+		"the key given":     {"--trusted-cose-key", p.TrustedCOSEKeys[0]},
+	} {
+		verdict, findings := verdictOf(args...)
+		assert.Equal(t, "VALID", verdict, name)
+		assert.Empty(t, findings, name)
+	}
+	verdict, findings := verdictOf()
+	assert.Equal(t, "INVALID", verdict, "without the key")
+	assert.Contains(t, findings, "selection_record_unsigned")
+
+	page := filepath.Join(t.TempDir(), "history.html")
+	_, err = invoke(t, "", "--profile", "deal", "deal", "history", "--deal", h.dealID, "--to", "buyer B",
+		"--out", filepath.Join(t.TempDir(), "again.json"), "--html", page)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no page can be made yet for records signed with ML-DSA")
+	_, err = os.Lstat(page)
+	assert.ErrorIs(t, err, os.ErrNotExist)
+}
+
+// `deal history` reads a v1 pick's steps as stored: a step whose journal
+// record a dead run left pending stays pending (v1Events, which the
+// countersign path uses, would append it; docs/design/2568-v1-history.md
+// section 3.4).
+func TestAV1HistoryLeavesAPendingRecordPending(t *testing.T) {
+	h := auditDeal(t)
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1StoredEvents(t.Context(), h.dealID)
+		require.NoError(t, err)
+		ev := dealEvent{Kind: "message", Message: &dealMessage{From: "counterparty", Channel: "web", Text: "It ships Monday."}}
+		p, err := s.prepareV1(h.dealID, events, ev, false)
+		require.NoError(t, err)
+		_, err = s.db.ExecContext(t.Context(), `INSERT INTO deal_v1_events (deal_id, n, kind, local, record_digest, payload) VALUES (?, ?, ?, ?, ?, ?)`,
+			h.dealID, p.se.Event.N, p.se.Event.Kind, string(p.local), p.se.Digest, p.payload)
+		require.NoError(t, err)
+	})
+	pending := func() int {
+		var n int
+		withSession(t, func(s *dealSession) {
+			require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT count(*) FROM deal_v1_events WHERE deal_id=? AND length(payload) > 0`, h.dealID).Scan(&n))
+		})
+		return n
+	}
+	require.Equal(t, 1, pending(), "a dead run left one record pending")
+	path := filepath.Join(t.TempDir(), "history.json")
+	dealRun(t, "history", "--deal", h.dealID, "--to", "buyer B", "--out", path)
+	assert.Equal(t, 1, pending(), "the History appended nothing")
+	verdict, _, findings, err := verifyHistory(t, path)
+	require.NoError(t, err, "%v", findings)
+	assert.Equal(t, "VALID", verdict)
+}
+
+// Each pick is checked alone: a v1 deal the History cannot carry refuses a
+// selection that names it, writing nothing, and never a selection that does
+// not (docs/design/2568-v1-history.md section 8, test group 3).
+func TestAV1HistoryPickIsOnlyItsOwn(t *testing.T) {
+	seller := newV1Side(t)
+	offerFile := filepath.Join(t.TempDir(), "offer.json")
+	unagreed := dealRun(t, "offer", "--input", writeJSON(t, oneForum(seller.party.signer)), "--out", offerFile)["deal_id"].(string)
+	newV1Side(t)
+	dealRun(t, "receive", offerFile)
+	legacyV0(t)
+	v0 := retailDeal(t)
+
+	out := filepath.Join(t.TempDir(), "mixed.json")
+	msg := v1Err(t, "history", "--out", out, "--deal", v0, "--deal", unagreed, "--to", "buyer B")
+	assert.Contains(t, msg, "has no deal book of yours yet")
+	_, err := os.Lstat(out)
+	assert.ErrorIs(t, err, os.ErrNotExist, "nothing written")
+
+	path := filepath.Join(t.TempDir(), "v0.json")
+	dealRun(t, "history", "--deal", v0, "--to", "buyer B", "--out", path)
+	verdict, _, findings, err := verifyHistory(t, path)
+	require.NoError(t, err, "%v", findings)
+	assert.Equal(t, "VALID", verdict, "the unpicked v1 deal is not read")
+}
+
+// The Histories written before x-deal-v1 picks (report/viewer/tests/
+// testdata/history, cut by capsulectl from capsule-cli 88503f96) verify as
+// they did when cut: the verdict and the History's findings that
+// verify/<name>.json recorded (docs/design/2568-v1-history.md section 8,
+// test group 1). The twins re-read the same files in their own tests.
+func TestHistoriesWrittenBeforeV1VerifyTheSame(t *testing.T) {
+	dir := filepath.Join(v1HistoryVectors, "..")
+	recorded, err := filepath.Glob(filepath.Join(dir, "verify", "*.json"))
+	require.NoError(t, err)
+	require.NotEmpty(t, recorded)
+	for _, file := range recorded {
+		name := strings.TrimSuffix(filepath.Base(file), ".json")
+		t.Run(name, func(t *testing.T) {
+			raw, err := os.ReadFile(file)
+			require.NoError(t, err)
+			var then struct {
+				Verdict    string `json:"verdict"`
+				Extensions []struct {
+					Kind     string   `json:"kind"`
+					Findings []string `json:"findings"`
+				} `json:"extensions"`
+			}
+			require.NoError(t, json.Unmarshal(raw, &then))
+			var want []string
+			for _, e := range then.Extensions {
+				if e.Kind == HistorySelectionExtension {
+					want = e.Findings
+				}
+			}
+			verdict, _, findings, _ := verifyHistory(t, filepath.Join(dir, name+".bundle.json"))
+			assert.Equal(t, then.Verdict, verdict)
+			assert.Equal(t, append([]string{}, want...), append([]string{}, findings...))
+		})
 	}
 }
