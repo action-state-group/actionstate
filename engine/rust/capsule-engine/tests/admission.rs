@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 
 use capsule_engine::admission::{
     compose, evaluate, inference_service_history_counts_for, standard_history_3_counts, standard_history_5_counts,
-    standard_history_counts, AdjudicationVerdict, AdmitError, AdmitRefs, BandCount, Card, CardCheckpoint,
+    standard_history_counts, AdjudicationVerdict, AdmitError, AdmitRefs, BandCount, BuyerLimit, Card, CardCheckpoint,
     CardCheckpoints, Checkpoint, Claims, ContradictedPeriod, CoverageAsk, Decided, Decision, Disputes, Inputs,
-    Judgement, Operator, OwnHistory, Pack, PackRef, Pin, Platform, RailPin, Receipts, Selection, Served, ServedPeriod,
-    Stake, Streams, Timestamp, Verdict, Vouch, INFERENCE_SERVICE_HISTORY_PROPERTIES,
+    Judgement, Operator, OwnHistory, Pack, PackRef, Payment, Pin, Platform, RailPin, Receipts, Selection, Served,
+    ServedPeriod, Stake, Streams, Timestamp, Verdict, Vouch, INFERENCE_SERVICE_HISTORY_PROPERTIES,
 };
 use capsule_engine::canon;
 use serde_json::{Map, Value};
@@ -175,6 +175,8 @@ fn decode_input(raw: &Value) -> Inputs {
             "asks_made",
             "pin",
             "streams",
+            "payment",
+            "buyer_limit",
         ],
         "input",
     );
@@ -266,6 +268,17 @@ fn decode_input(raw: &Value) -> Inputs {
             })
             .unwrap_or_default(),
     };
+    // The deal source (evidencebook#1715): how it is paid, each member absent
+    // when not recorded, and the buyer's limit, null when none was stated.
+    let payment = object(v.get("payment").unwrap_or(&empty), &["rail", "refundable"], "payment");
+    input.payment = Payment {
+        rail: null_or(payment, "rail").map(|r| r.as_str().unwrap().to_string()),
+        refundable: opt_bool(payment, "refundable"),
+    };
+    input.buyer_limit = null_or(v, "buyer_limit").map(|l| {
+        let l = object(l, &["amount", "currency"], "buyer_limit");
+        BuyerLimit { amount: text(l, "amount"), currency: text(l, "currency") }
+    });
     input.pin = null_or(v, "pin").map(|p| {
         let p = object(p, &["log_size", "digest"], "pin");
         Pin { log_size: int(p, "log_size"), digest: text(p, "digest") }
@@ -578,6 +591,67 @@ fn packs_1_2_0_fixtures() {
     check_pack_fixtures("admission-muse-buyer-1.2.0");
 }
 
+/// retail_test.go TestRetailFixtures: admission-retail@1 (evidencebook#1715),
+/// the decision cases of docs/design/retail-rules-pack.md section 10.
+#[test]
+fn retail_fixtures() {
+    check_pack_fixtures("admission-retail-1.0.0");
+}
+
+/// retail_test.go TestRetailCardReceived: under a pack with an on_unread
+/// no_card row the decision records whether a card was received, and a
+/// card row recorded for no card lowers no tier; under any other pack the
+/// block carries no card_received.
+#[test]
+fn retail_card_received() {
+    let dir = vector_dir().join("admission-retail-1.0.0");
+    let p = Pack::load(&std::fs::read(dir.join("pack-definition.json")).unwrap()).unwrap();
+    let set: Value = serde_json::from_slice(&std::fs::read(dir.join("cases.json")).unwrap()).unwrap();
+    let case = |name: &str| {
+        let c = set["cases"].as_array().unwrap().iter().find(|c| c["case"] == name).unwrap();
+        evaluate(&p, &decode_input(&c["input"]))
+    };
+    for (name, received) in [
+        ("card-40-within-limit-no-card-goes", false),
+        ("card-refused-goes", false),
+        ("card-unanswered-goes", false),
+        ("card-verifies-goes", true),
+        ("card-fails-verification-40-is-not-admitted", true),
+        ("free-deal-goes-at-t0", true),
+    ] {
+        let d = case(name);
+        assert_eq!(d.card_received, Some(received), "{name}");
+        let block = canon::jcs(&d.block()).unwrap();
+        assert!(block.contains(&format!("\"card_received\":{received}")), "{name}: {block}");
+    }
+    // A card state the evaluator does not know counts as received: the card
+    // rows limit, never recorded as no card.
+    let c = set["cases"].as_array().unwrap().iter().find(|c| c["case"] == "card-40-within-limit-no-card-goes").unwrap();
+    let mut unknown = decode_input(&c["input"]);
+    unknown.card.state = "invalid".into();
+    let d = evaluate(&p, &unknown);
+    assert_eq!((d.verdict.as_str(), d.tier.as_deref(), d.card_received), ("LIMIT", Some("T0"), Some(true)));
+    // Under the retail pack only GO admits a priced deal: no LIMIT tier there
+    // holds one (above_tier included); a free deal sits in T0, where a LIMIT
+    // also admits it. retail_test.go TestRetailAdmitsDeal.
+    for c in set["cases"].as_array().unwrap().iter().filter(|c| c["input"]["amount"] != "0") {
+        let d = evaluate(&p, &decode_input(&c["input"]));
+        assert_eq!(d.admits_deal, c["expected"]["verdict"] == "GO", "{}", c["case"]);
+    }
+    let d = case("card-40-within-limit-no-card-goes");
+    for row in ["card-verified", "card-fresh", "disputes-against"] {
+        let r = d.rows.iter().find(|r| r.row == row).unwrap();
+        assert_eq!((r.result.as_str(), r.effect.as_str()), ("not_read", "none"), "{row}");
+    }
+    let base = Pack::load(&ladder_source()).unwrap();
+    let mut input = Inputs::at(Timestamp::parse_rfc3339("2026-10-30T12:00:00Z").unwrap());
+    input.amount = "500".into();
+    input.currency = "sat".into();
+    let d = evaluate(&base, &input);
+    assert_eq!(d.card_received, None);
+    assert!(!canon::jcs(&d.block()).unwrap().contains("card_received"));
+}
+
 fn check_pack_fixtures(name: &str) {
     let dir = vector_dir().join(name);
     let prov: Value = serde_json::from_slice(&std::fs::read(dir.join("PROVENANCE.json")).unwrap()).unwrap();
@@ -849,6 +923,7 @@ fn admit_refuses_a_member_that_is_not_hex() {
         pack: PackRef { id: "asg/x/1.0.0".into(), digest: "a".repeat(64) },
         coverage: None,
         composed: None,
+        card_received: None,
     };
     let ok = AdmitRefs { card_digest: "c".repeat(64), nonce: "e".repeat(64), ..Default::default() };
     // No refs are written as empty arrays, as the profile requires.

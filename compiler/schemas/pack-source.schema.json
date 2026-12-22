@@ -434,7 +434,8 @@
                   "operator",
                   "vouch",
                   "stake",
-                  "judged"
+                  "judged",
+                  "deal"
                 ]
               },
               "check": {
@@ -471,6 +472,8 @@
                   "card.verdicts_corroborated",
                   "card.verdicts_contradicted",
                   "card.witness_receipts",
+                  "deal.within_buyer_limit",
+                  "deal.refundable_card",
                   "judged"
                 ]
               },
@@ -513,7 +516,8 @@
               },
               "on_unread": {
                 "enum": [
-                  "record"
+                  "record",
+                  "no_card"
                 ]
               },
               "ask": {

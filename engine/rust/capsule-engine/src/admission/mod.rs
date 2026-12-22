@@ -177,6 +177,34 @@ pub struct Inputs {
     /// The commitment's streams set against the asker's pins; None when the
     /// card did not come with a commitment.
     pub streams: Option<Streams>,
+    /// How the deal is paid, as the holder recorded it (evaluate.go Payment;
+    /// evidencebook#1715).
+    pub payment: Payment,
+    /// The limit the buyer stated for this purchase; None when the buyer
+    /// stated none (evaluate.go BuyerLimit; evidencebook#1715).
+    pub buyer_limit: Option<BuyerLimit>,
+}
+
+/// How a deal is paid, as the holder recorded it (evaluate.go Payment): the
+/// rail token and whether the payment is refundable, each None when not
+/// recorded. Only the rail `card` recorded refundable is a refundable card
+/// payment; a rail token is never read as a refund promise by itself.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Payment {
+    pub rail: Option<String>,
+    pub refundable: Option<bool>,
+}
+
+/// The rail token of a card payment (evaluate.go RailCard).
+pub const RAIL_CARD: &str = "card";
+
+/// The limit a buyer stated for a purchase (evaluate.go BuyerLimit): a plain
+/// decimal in its currency, the form of the deal's amount. It is never
+/// converted: a limit in another currency than the deal's is not met.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BuyerLimit {
+    pub amount: String,
+    pub currency: String,
 }
 
 /// A first-use pin: the checkpoint's log size and digest (evaluate.go Pin).
@@ -224,6 +252,8 @@ impl Inputs {
             asks_made: 0,
             pin: None,
             streams: None,
+            payment: Payment::default(),
+            buyer_limit: None,
         }
     }
 }
@@ -242,6 +272,16 @@ pub const CARD_VERIFIED: &str = "verified";
 pub const CARD_UNVERIFIABLE: &str = "unverifiable";
 pub const CARD_REFUSED: &str = "refused";
 pub const CARD_UNANSWERED: &str = "unanswered";
+
+impl Card {
+    /// Whether a card was received (evaluate.go Card.Received). Only an
+    /// absent (""), refused or unanswered card was not (admission pack
+    /// profile v0 section 2); any other state, an unknown one included,
+    /// counts as received, so an on_unread no_card row still limits on it.
+    pub fn received(&self) -> bool {
+        !self.state.is_empty() && self.state != CARD_REFUSED && self.state != CARD_UNANSWERED
+    }
+}
 
 /// The counterparty's history_card/1, standard_history/1, /3 or /5, or
 /// inference-service-history/0 answer as the caller verified it

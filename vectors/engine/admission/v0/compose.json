@@ -623,6 +623,159 @@
     "asks": 0,
     "block_sha256": "7fc551a0829dafdfaacb93475ae9c5be609fa17bac993c1955effa89988e01e7"
    }
+  },
+  {
+   "case": "an-empty-tier-is-below-any-ceiling-over-the-buyers-limit",
+   "packs": [
+    "packs/ladder.json",
+    "admission-retail-1.0.0/pack-definition.json"
+   ],
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "refused"
+    },
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {
+     "history_card/1": "refused"
+    },
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "30",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/admission_retail/1.0.0",
+    "asks": 0,
+    "block_sha256": "3635ccb4e60a37840add90365a7b16005a6f850d18279c3a3404b4bec65fbdcc"
+   }
+  },
+  {
+   "case": "an-empty-tier-is-below-any-ceiling-over-the-buyers-limit-reversed",
+   "packs": [
+    "admission-retail-1.0.0/pack-definition.json",
+    "packs/ladder.json"
+   ],
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "refused"
+    },
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {
+     "history_card/1": "refused"
+    },
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "30",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/admission_retail/1.0.0",
+    "asks": 0,
+    "block_sha256": "6b31dcdc10e8b6f6a2c92e902018873d96e397f2ea85531817d52b6258a87209"
+   }
+  },
+  {
+   "case": "card-received-comes-from-the-pack-with-a-no-card-row",
+   "packs": [
+    "admission-retail-1.0.0/pack-definition.json",
+    "packs/ladder.json"
+   ],
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "refused"
+    },
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {
+     "history_card/1": "refused"
+    },
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/admission_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "39faf0045ec54a7813de2a9189b1564262eeff6abc404584901634c3cd9d285d"
+   }
   }
  ],
  "refusals": [
@@ -650,6 +803,22 @@
     "packs/compose-base.json"
    ],
    "error": "at most two"
+  },
+  {
+   "case": "a-shared-row-no-in-one-pack-and-a-deal-row-in-the-other-is-refused",
+   "packs": [
+    "packs/compose-retail-bad.json",
+    "admission-retail-1.0.0/pack-definition.json"
+   ],
+   "error": "buyer-limit"
+  },
+  {
+   "case": "the-deal-pair-reversed-is-refused",
+   "packs": [
+    "admission-retail-1.0.0/pack-definition.json",
+    "packs/compose-retail-bad.json"
+   ],
+   "error": "buyer-limit"
   }
  ]
 }

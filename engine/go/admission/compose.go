@@ -3,6 +3,7 @@ package admission
 import (
 	"errors"
 	"fmt"
+	"math"
 
 	"github.com/action-state-group/actionstate/engine/go/canon"
 )
@@ -114,6 +115,9 @@ func Compose(packs []*Pack, in Inputs) (Decision, error) {
 	if out.Coverage == nil {
 		out.Coverage = ds[1-pick].Coverage
 	}
+	if out.CardReceived == nil {
+		out.CardReceived = ds[1-pick].CardReceived
+	}
 	pair := canon.Arr([]canon.Value{refValue(c.Packs[0]), refValue(c.Packs[1])})
 	dig, err := canon.Digest(canon.Obj(canon.M("packs", pair)))
 	if err != nil {
@@ -138,10 +142,10 @@ func hasRow(p *Pack, id string) bool {
 }
 
 // cannotDecideNO are the sources whose rows may not decide NO (a card, a
-// judge, a vouch, a stake or a bound failing limits, never bans).
+// judge, a vouch, a stake, a bound or a deal fact failing limits, never bans).
 func cannotDecideNO(source string) bool {
 	switch source {
-	case SourceCard, SourceJudged, SourceVouch, SourceStake, SourceBound:
+	case SourceCard, SourceJudged, SourceVouch, SourceStake, SourceBound, SourceDeal:
 		return true
 	}
 	return false
@@ -149,7 +153,7 @@ func cannotDecideNO(source string) bool {
 
 // Composable refuses a set of packs Compose would refuse, from the packs
 // alone: none, more than two, or a pair with a shared row id that is NO in
-// one pack and a card, judged, vouch, stake or bound row in the other (a
+// one pack and a card, judged, vouch, stake, bound or deal row in the other (a
 // failure there would ban on a source that may only limit). The error names
 // the row and both packs. A caller can check before it reads a deal.
 func Composable(packs []*Pack) error {
@@ -166,7 +170,7 @@ func Composable(packs []*Pack) error {
 
 // composable refuses a pair where one copy of a shared row id is NO and the
 // other copy's source may not decide NO: a failure of that other copy would
-// ban on a card, judge, vouch, stake or bound.
+// ban on a card, judge, vouch, stake, bound or deal fact.
 func composable(a, b *Pack) error {
 	for _, ra := range a.Rows {
 		for _, rb := range b.Rows {
@@ -210,8 +214,18 @@ func ceilingOf(p *Pack, d Decision, currency string) (int, bool) {
 		return 0, false
 	}
 	c, ok := p.Tiers[i].MaxDecade[d.Band.Currency]
-	return c - u.Scale, ok
+	if !ok {
+		// A tier that does not name the band holds no amount in it (§3),
+		// so it is below any ceiling another pack names (an empty tier,
+		// evidencebook#1715).
+		return noCeiling, true
+	}
+	return c - u.Scale, true
 }
+
+// noCeiling is the ceiling of a tier that holds no amount of the deal's
+// band: below every decade a tier can name.
+const noCeiling = math.MinInt32
 
 func tierIndex(p *Pack, id string) int {
 	for i, t := range p.Tiers {

@@ -30,13 +30,20 @@ pub(crate) const SOURCE_STAKE: &str = "stake";
 /// nonce: a selection with inclusion proofs (design §3).
 pub(crate) const SOURCE_BOUND: &str = "bound";
 pub(crate) const SOURCE_JUDGED: &str = "judged";
+/// Facts about the deal itself that the holder states from its own records:
+/// how it is paid and the buyer's limit (evidencebook#1715).
+pub(crate) const SOURCE_DEAL: &str = "deal";
+
+/// pack.go NoCard: a card row's on_unread when a card that was not received
+/// (absent, refused or unanswered) is recorded and lowers no tier.
+const NO_CARD: &str = "no_card";
 
 /// pack.go mayDecideNO: the sources whose failure may be NO.
 const MAY_DECIDE_NO: [&str; 3] = [SOURCE_PLATFORM, SOURCE_OWN_HISTORY, SOURCE_OPERATOR];
 
 /// evaluate.go predicates: each admission check, the source it reads and
 /// the params it takes. The list is closed and versioned with the evaluator.
-pub(crate) const PREDICATES: [(&str, &str, &[&str]); 33] = [
+pub(crate) const PREDICATES: [(&str, &str, &[&str]); 35] = [
     ("platform.attestation_not_invalid", SOURCE_PLATFORM, &[]),
     ("platform.owner_signed", SOURCE_PLATFORM, &[]),
     ("card.verified", SOURCE_CARD, &[]),
@@ -69,6 +76,8 @@ pub(crate) const PREDICATES: [(&str, &str, &[&str]); 33] = [
     ("card.verdicts_contradicted", SOURCE_CARD, &["window"]),
     ("card.witness_receipts", SOURCE_CARD, &["min"]),
     ("card.not_stapled", SOURCE_CARD, &[]),
+    ("deal.within_buyer_limit", SOURCE_DEAL, &[]),
+    ("deal.refundable_card", SOURCE_DEAL, &[]),
     ("judged", SOURCE_JUDGED, &[]),
 ];
 
@@ -187,6 +196,10 @@ pub(crate) struct Row {
     /// is record, a verified card with no dispute tally is recorded and
     /// lowers no tier (evidencebook-skills#280, until #281).
     pub(crate) record_unread: bool,
+    /// pack.go NoCardUnread: on a card row whose on_unread is no_card, a card
+    /// that was not received is recorded and lowers no tier; a received card
+    /// whose row reads not_read still limits (evidencebook#1715).
+    pub(crate) no_card_unread: bool,
     /// The own-settled lift this row carries (profile section 4.1).
     pub(crate) lift: Option<Lift>,
 }
@@ -833,13 +846,18 @@ fn validate(src: &[u8], f: SourceFile, raw_rows: Vec<RawRow<'_>>) -> Result<Pack
             }
         }
         if let Some(u) = &r.on_unread {
-            // Allowed on the lost-disputes row only, and never with an ask
-            // (pack.go; evidencebook-skills#280).
-            if r.check != "card.disputes_against" {
-                bad(format!("{at}: only a card.disputes_against row may carry on_unread"));
-            }
-            if u != RECORD {
-                bad(format!("{at}: on_unread must be record, got {u:?}"));
+            // record on the lost-disputes row only (evidencebook-skills#280);
+            // no_card on any card row (evidencebook#1715); never with an ask
+            // (pack.go).
+            match u.as_str() {
+                RECORD if r.check != "card.disputes_against" => {
+                    bad(format!("{at}: only a card.disputes_against row may carry on_unread record"));
+                }
+                NO_CARD if r.source != SOURCE_CARD => {
+                    bad(format!("{at}: only a card row may carry on_unread no_card"));
+                }
+                RECORD | NO_CARD => {}
+                _ => bad(format!("{at}: on_unread must be record or no_card, got {u:?}")),
             }
             if on_fail != OnFail::Limit {
                 bad(format!("{at}: only a LIMIT row may carry on_unread"));
@@ -878,7 +896,8 @@ fn validate(src: &[u8], f: SourceFile, raw_rows: Vec<RawRow<'_>>) -> Result<Pack
             from: from.unwrap_or(0),
             on_fail,
             ask: r.ask.clone().filter(|d| !d.is_empty()),
-            record_unread: r.on_unread.is_some(),
+            record_unread: r.on_unread.as_deref() == Some(RECORD),
+            no_card_unread: r.on_unread.as_deref() == Some(NO_CARD),
             lift,
         });
     }

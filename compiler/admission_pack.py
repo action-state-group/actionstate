@@ -31,7 +31,9 @@ SCOPE_KIND = "admission"
 OUTCOMES = ("GO", "ASK", "LIMIT", "NO")
 MISSING_DEFAULTS = ("LIMIT", "NO")
 ON_FAIL = ("NO", "LIMIT", "record")
-SOURCES = ("platform", "card", "bound", "own_history", "operator", "vouch", "stake", "judged")
+# deal: facts about the deal itself that the holder states from its own records
+# (how it is paid, the buyer's limit; evidencebook#1715).
+SOURCES = ("platform", "card", "bound", "own_history", "operator", "vouch", "stake", "judged", "deal")
 MAY_DECIDE_NO = ("platform", "own_history", "operator")
 
 # The evaluator's predicates: the source each reads and the params it takes.
@@ -69,6 +71,8 @@ PREDICATES = {
     "card.verdicts_corroborated": ("card", ("window",)),
     "card.verdicts_contradicted": ("card", ("window",)),
     "card.witness_receipts": ("card", ("min",)),
+    "deal.within_buyer_limit": ("deal", ()),
+    "deal.refundable_card": ("deal", ()),
     "judged": ("judged", ()),
 }
 
@@ -79,8 +83,12 @@ TRUST_ROOT_KEYS = ("controllers", "witnesses", "judges", "adjudicators")
 # (AAC#406), rather than naming it.
 RAIL_KEYS = {"id", "digest"}
 DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
-# The checks a row may carry on_unread on (#280, until #281 ends the interim).
+# The checks a row may carry on_unread "record" on (#280, until #281 ends the
+# interim). on_unread "no_card" may be carried by any card row
+# (evidencebook#1715): when no card was received, the row is recorded and
+# lowers no tier; a card that was received still acts.
 ON_UNREAD_CHECKS = ("card.disputes_against",)
+ON_UNREAD = ("record", "no_card")
 ROW_KEYS = {"id", "statement", "source", "check", "params", "from", "on_fail", "on_unread", "ask", "lift"}
 LIFT_KEYS = {"tier", "unless_fail"}
 
@@ -351,15 +359,20 @@ def validate_admission(source):
                 issues.append(f"{where}.on_fail {on_fail} is not in outcomes")
         on_unread = r.get("on_unread")
         if on_unread is not None:
-            # Sherlock2's interim for #280 (until #281): on the lost-disputes
-            # row, a verified card that carries no dispute tally is recorded
-            # instead of limiting (profile section 4, step 4). An unverified
-            # card still limits. It is allowed on that one check only, and
-            # never asks.
-            if check not in ON_UNREAD_CHECKS:
-                issues.append(f"{where}: only a {' or '.join(ON_UNREAD_CHECKS)} row may carry on_unread")
-            if on_unread != "record":
-                issues.append(f"{where}.on_unread must be \"record\"")
+            # "record", Sherlock2's interim for #280 (until #281): on the
+            # lost-disputes row, a verified card that carries no dispute tally
+            # is recorded instead of limiting (profile section 4, step 4); an
+            # unverified card still limits. "no_card" (evidencebook#1715): on a
+            # card row, a card that was not received (absent, refused or
+            # unanswered) is recorded instead of limiting; a received card
+            # whose row reads not_read for any other reason still limits.
+            # Neither ever asks.
+            if on_unread not in ON_UNREAD:
+                issues.append(f"{where}.on_unread must be \"record\" or \"no_card\"")
+            elif on_unread == "record" and check not in ON_UNREAD_CHECKS:
+                issues.append(f"{where}: only a {' or '.join(ON_UNREAD_CHECKS)} row may carry on_unread \"record\"")
+            elif on_unread == "no_card" and src != "card":
+                issues.append(f"{where}: only a card row may carry on_unread \"no_card\"")
             if on_fail != "LIMIT":
                 issues.append(f"{where}: only a LIMIT row may carry on_unread")
             if r.get("ask") is not None:
@@ -504,6 +517,8 @@ def _evidence_rule(r):
         rule += f"; a failure gives {on_fail}"
     if r.get("on_unread") == "record":
         rule += "; when the card verified but carries no dispute tally, recorded, deciding nothing"
+    if r.get("on_unread") == "no_card":
+        rule += "; when no card was received, recorded, deciding nothing"
     if r.get("lift"):
         lift = r["lift"]
         rule += (f"; when it passes and none of {', '.join(lift['unless_fail'])} fails, a counterparty that served "

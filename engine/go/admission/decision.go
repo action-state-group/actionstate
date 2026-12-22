@@ -81,6 +81,11 @@ func (d Decision) Block() canon.Value {
 		ms = append(ms, canon.M("coverage", canon.Obj(canon.M("kind", canon.Str(d.Coverage.Kind)),
 			canon.M("population", canon.Str(d.Coverage.Population)))))
 	}
+	// card_received is written only under a pack with a no_card row, so a
+	// decision under any other pack keeps its bytes.
+	if d.CardReceived != nil {
+		ms = append(ms, canon.M("card_received", canon.Bool(*d.CardReceived)))
+	}
 	// A composed decision names the pair and the pack its tier belongs to;
 	// a one-pack decision keeps its bytes.
 	if c := d.Composed; c != nil {

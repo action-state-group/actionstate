@@ -1,0 +1,463 @@
+# admission-retail@1.0 -- the retail rules pack a person approves once
+# (evidencebook#1715), in admission pack profile v0
+# (docs/skills/admission-pack-profile-v0.md). Its design is
+# docs/design/retail-rules-pack.md.
+#
+# Steven's ruling of 2026-12-16 (u857): with this pack approved, a person's
+# agent may place a first order with a shop that shows no History card.
+#
+#   - A refundable card payment has no cap of the pack's own: the limit the
+#     buyer stated for the purchase applies (buyer-limit). A purchase with no
+#     stated limit is not admitted (Sherlock2's reading).
+#   - A payment that cannot be reversed (Lightning, stablecoin, bank transfer)
+#     is admitted only under $10 (T1). A payment whose rail or refundability
+#     is not recorded is treated as irreversible (Sherlock2's reading).
+#   - The pack names no shop. It refuses one on the person's deny list or with
+#     a ruling against it in the person's own records in the last 180 days.
+#   - A History card that is shown and fails verification, is stale or shows a
+#     dispute decided against the shop still limits (Steven's 2026-11-17
+#     ruling, as in admission-muse-buyer). A shop that shows no card is
+#     recorded as such (on_unread "no_card") and is not limited for it.
+#
+# The plugin (capsulectl-deal `deal admit --pack`) builds every input from the
+# deal's sealed records and the person's journal, never from the agent.
+#
+# Outcomes are quoted: YAML 1.1 reads a plain NO as false.
+pack_id: asg/admission_retail/1.0.0
+pack_version: 1.0.0
+scope:
+  kind: admission
+source: "evidencebook#1715; Steven's ruling 2026-12-16 (u857); docs/design/retail-rules-pack.md"
+
+outcomes: ["GO", "LIMIT", "NO"]
+# A missing input limits to T0, which holds no priced order.
+missing: "LIMIT"
+
+# Every ISO 4217 code with minor units (internal/plugin/currency, the table
+# dealprofile.AssetScale reads), each its own band in major units, and BTC
+# counted in sat. No conversion across units: an order in EUR is never read
+# as dollars. compiler/tests/test_admission_retail.py holds this list to that
+# table.
+accept:
+  BTC: {band: sat, scale: 8}
+  AED: {band: AED, scale: 0}
+  AFN: {band: AFN, scale: 0}
+  ALL: {band: ALL, scale: 0}
+  AMD: {band: AMD, scale: 0}
+  ANG: {band: ANG, scale: 0}
+  AOA: {band: AOA, scale: 0}
+  ARS: {band: ARS, scale: 0}
+  AUD: {band: AUD, scale: 0}
+  AWG: {band: AWG, scale: 0}
+  AZN: {band: AZN, scale: 0}
+  BAM: {band: BAM, scale: 0}
+  BBD: {band: BBD, scale: 0}
+  BDT: {band: BDT, scale: 0}
+  BGN: {band: BGN, scale: 0}
+  BHD: {band: BHD, scale: 0}
+  BIF: {band: BIF, scale: 0}
+  BMD: {band: BMD, scale: 0}
+  BND: {band: BND, scale: 0}
+  BOB: {band: BOB, scale: 0}
+  BOV: {band: BOV, scale: 0}
+  BRL: {band: BRL, scale: 0}
+  BSD: {band: BSD, scale: 0}
+  BTN: {band: BTN, scale: 0}
+  BWP: {band: BWP, scale: 0}
+  BYN: {band: BYN, scale: 0}
+  BZD: {band: BZD, scale: 0}
+  CAD: {band: CAD, scale: 0}
+  CDF: {band: CDF, scale: 0}
+  CHE: {band: CHE, scale: 0}
+  CHF: {band: CHF, scale: 0}
+  CHW: {band: CHW, scale: 0}
+  CLF: {band: CLF, scale: 0}
+  CLP: {band: CLP, scale: 0}
+  CNY: {band: CNY, scale: 0}
+  COP: {band: COP, scale: 0}
+  COU: {band: COU, scale: 0}
+  CRC: {band: CRC, scale: 0}
+  CUP: {band: CUP, scale: 0}
+  CVE: {band: CVE, scale: 0}
+  CZK: {band: CZK, scale: 0}
+  DJF: {band: DJF, scale: 0}
+  DKK: {band: DKK, scale: 0}
+  DOP: {band: DOP, scale: 0}
+  DZD: {band: DZD, scale: 0}
+  EGP: {band: EGP, scale: 0}
+  ERN: {band: ERN, scale: 0}
+  ETB: {band: ETB, scale: 0}
+  EUR: {band: EUR, scale: 0}
+  FJD: {band: FJD, scale: 0}
+  FKP: {band: FKP, scale: 0}
+  GBP: {band: GBP, scale: 0}
+  GEL: {band: GEL, scale: 0}
+  GHS: {band: GHS, scale: 0}
+  GIP: {band: GIP, scale: 0}
+  GMD: {band: GMD, scale: 0}
+  GNF: {band: GNF, scale: 0}
+  GTQ: {band: GTQ, scale: 0}
+  GYD: {band: GYD, scale: 0}
+  HKD: {band: HKD, scale: 0}
+  HNL: {band: HNL, scale: 0}
+  HTG: {band: HTG, scale: 0}
+  HUF: {band: HUF, scale: 0}
+  IDR: {band: IDR, scale: 0}
+  ILS: {band: ILS, scale: 0}
+  INR: {band: INR, scale: 0}
+  IQD: {band: IQD, scale: 0}
+  IRR: {band: IRR, scale: 0}
+  ISK: {band: ISK, scale: 0}
+  JMD: {band: JMD, scale: 0}
+  JOD: {band: JOD, scale: 0}
+  JPY: {band: JPY, scale: 0}
+  KES: {band: KES, scale: 0}
+  KGS: {band: KGS, scale: 0}
+  KHR: {band: KHR, scale: 0}
+  KMF: {band: KMF, scale: 0}
+  KPW: {band: KPW, scale: 0}
+  KRW: {band: KRW, scale: 0}
+  KWD: {band: KWD, scale: 0}
+  KYD: {band: KYD, scale: 0}
+  KZT: {band: KZT, scale: 0}
+  LAK: {band: LAK, scale: 0}
+  LBP: {band: LBP, scale: 0}
+  LKR: {band: LKR, scale: 0}
+  LRD: {band: LRD, scale: 0}
+  LSL: {band: LSL, scale: 0}
+  LYD: {band: LYD, scale: 0}
+  MAD: {band: MAD, scale: 0}
+  MDL: {band: MDL, scale: 0}
+  MGA: {band: MGA, scale: 0}
+  MKD: {band: MKD, scale: 0}
+  MMK: {band: MMK, scale: 0}
+  MNT: {band: MNT, scale: 0}
+  MOP: {band: MOP, scale: 0}
+  MRU: {band: MRU, scale: 0}
+  MUR: {band: MUR, scale: 0}
+  MVR: {band: MVR, scale: 0}
+  MWK: {band: MWK, scale: 0}
+  MXN: {band: MXN, scale: 0}
+  MXV: {band: MXV, scale: 0}
+  MYR: {band: MYR, scale: 0}
+  MZN: {band: MZN, scale: 0}
+  NAD: {band: NAD, scale: 0}
+  NGN: {band: NGN, scale: 0}
+  NIO: {band: NIO, scale: 0}
+  NOK: {band: NOK, scale: 0}
+  NPR: {band: NPR, scale: 0}
+  NZD: {band: NZD, scale: 0}
+  OMR: {band: OMR, scale: 0}
+  PAB: {band: PAB, scale: 0}
+  PEN: {band: PEN, scale: 0}
+  PGK: {band: PGK, scale: 0}
+  PHP: {band: PHP, scale: 0}
+  PKR: {band: PKR, scale: 0}
+  PLN: {band: PLN, scale: 0}
+  PYG: {band: PYG, scale: 0}
+  QAR: {band: QAR, scale: 0}
+  RON: {band: RON, scale: 0}
+  RSD: {band: RSD, scale: 0}
+  RUB: {band: RUB, scale: 0}
+  RWF: {band: RWF, scale: 0}
+  SAR: {band: SAR, scale: 0}
+  SBD: {band: SBD, scale: 0}
+  SCR: {band: SCR, scale: 0}
+  SDG: {band: SDG, scale: 0}
+  SEK: {band: SEK, scale: 0}
+  SGD: {band: SGD, scale: 0}
+  SHP: {band: SHP, scale: 0}
+  SLE: {band: SLE, scale: 0}
+  SOS: {band: SOS, scale: 0}
+  SRD: {band: SRD, scale: 0}
+  SSP: {band: SSP, scale: 0}
+  STN: {band: STN, scale: 0}
+  SVC: {band: SVC, scale: 0}
+  SYP: {band: SYP, scale: 0}
+  SZL: {band: SZL, scale: 0}
+  THB: {band: THB, scale: 0}
+  TJS: {band: TJS, scale: 0}
+  TMT: {band: TMT, scale: 0}
+  TND: {band: TND, scale: 0}
+  TOP: {band: TOP, scale: 0}
+  TRY: {band: TRY, scale: 0}
+  TTD: {band: TTD, scale: 0}
+  TWD: {band: TWD, scale: 0}
+  TZS: {band: TZS, scale: 0}
+  UAH: {band: UAH, scale: 0}
+  UGX: {band: UGX, scale: 0}
+  USD: {band: USD, scale: 0}
+  USN: {band: USN, scale: 0}
+  UYI: {band: UYI, scale: 0}
+  UYU: {band: UYU, scale: 0}
+  UYW: {band: UYW, scale: 0}
+  UZS: {band: UZS, scale: 0}
+  VED: {band: VED, scale: 0}
+  VES: {band: VES, scale: 0}
+  VND: {band: VND, scale: 0}
+  VUV: {band: VUV, scale: 0}
+  WST: {band: WST, scale: 0}
+  XAF: {band: XAF, scale: 0}
+  XCD: {band: XCD, scale: 0}
+  XCG: {band: XCG, scale: 0}
+  XOF: {band: XOF, scale: 0}
+  XPF: {band: XPF, scale: 0}
+  YER: {band: YER, scale: 0}
+  ZAR: {band: ZAR, scale: 0}
+  ZMW: {band: ZMW, scale: 0}
+  ZWG: {band: ZWG, scale: 0}
+
+# T0 names no band: it holds only a free deal, so a row that lowers a priced
+# order below T1 admits nothing. T1 is the most an irreversible payment may
+# be: under $10 (decade 0), or under 10,000 sat for an order priced in BTC
+# (about $10 in the Muse pack's terms; stricter while BTC is under $100,000).
+# T2 holds every band at the profile's highest decade: a refundable card
+# payment has no cap of the pack's own, and no price_minor reaches it.
+tiers:
+  - id: T0
+    max_decade: {}
+  - id: T1
+    max_decade: {sat: 3, USD: 0}
+  - id: T2
+    max_decade:
+      AED: 60
+      AFN: 60
+      ALL: 60
+      AMD: 60
+      ANG: 60
+      AOA: 60
+      ARS: 60
+      AUD: 60
+      AWG: 60
+      AZN: 60
+      BAM: 60
+      BBD: 60
+      BDT: 60
+      BGN: 60
+      BHD: 60
+      BIF: 60
+      BMD: 60
+      BND: 60
+      BOB: 60
+      BOV: 60
+      BRL: 60
+      BSD: 60
+      BTN: 60
+      BWP: 60
+      BYN: 60
+      BZD: 60
+      CAD: 60
+      CDF: 60
+      CHE: 60
+      CHF: 60
+      CHW: 60
+      CLF: 60
+      CLP: 60
+      CNY: 60
+      COP: 60
+      COU: 60
+      CRC: 60
+      CUP: 60
+      CVE: 60
+      CZK: 60
+      DJF: 60
+      DKK: 60
+      DOP: 60
+      DZD: 60
+      EGP: 60
+      ERN: 60
+      ETB: 60
+      EUR: 60
+      FJD: 60
+      FKP: 60
+      GBP: 60
+      GEL: 60
+      GHS: 60
+      GIP: 60
+      GMD: 60
+      GNF: 60
+      GTQ: 60
+      GYD: 60
+      HKD: 60
+      HNL: 60
+      HTG: 60
+      HUF: 60
+      IDR: 60
+      ILS: 60
+      INR: 60
+      IQD: 60
+      IRR: 60
+      ISK: 60
+      JMD: 60
+      JOD: 60
+      JPY: 60
+      KES: 60
+      KGS: 60
+      KHR: 60
+      KMF: 60
+      KPW: 60
+      KRW: 60
+      KWD: 60
+      KYD: 60
+      KZT: 60
+      LAK: 60
+      LBP: 60
+      LKR: 60
+      LRD: 60
+      LSL: 60
+      LYD: 60
+      MAD: 60
+      MDL: 60
+      MGA: 60
+      MKD: 60
+      MMK: 60
+      MNT: 60
+      MOP: 60
+      MRU: 60
+      MUR: 60
+      MVR: 60
+      MWK: 60
+      MXN: 60
+      MXV: 60
+      MYR: 60
+      MZN: 60
+      NAD: 60
+      NGN: 60
+      NIO: 60
+      NOK: 60
+      NPR: 60
+      NZD: 60
+      OMR: 60
+      PAB: 60
+      PEN: 60
+      PGK: 60
+      PHP: 60
+      PKR: 60
+      PLN: 60
+      PYG: 60
+      QAR: 60
+      RON: 60
+      RSD: 60
+      RUB: 60
+      RWF: 60
+      SAR: 60
+      SBD: 60
+      SCR: 60
+      SDG: 60
+      SEK: 60
+      SGD: 60
+      SHP: 60
+      SLE: 60
+      SOS: 60
+      SRD: 60
+      SSP: 60
+      STN: 60
+      SVC: 60
+      SYP: 60
+      SZL: 60
+      THB: 60
+      TJS: 60
+      TMT: 60
+      TND: 60
+      TOP: 60
+      TRY: 60
+      TTD: 60
+      TWD: 60
+      TZS: 60
+      UAH: 60
+      UGX: 60
+      USD: 60
+      USN: 60
+      UYI: 60
+      UYU: 60
+      UYW: 60
+      UZS: 60
+      VED: 60
+      VES: 60
+      VND: 60
+      VUV: 60
+      WST: 60
+      XAF: 60
+      XCD: 60
+      XCG: 60
+      XOF: 60
+      XPF: 60
+      YER: 60
+      ZAR: 60
+      ZMW: 60
+      ZWG: 60
+
+budget:
+  max_asks: 0                   # the pack asks for nothing
+  deadline_s: 86400
+
+# Whose word counts: placeholders until the operator names its own.
+trust_roots:
+  controllers: [placeholder-controller]
+  witnesses: [placeholder-witness]
+  judges: [placeholder-judge]
+
+rows:
+  # T0: the person's deny list and their own adjudicated history, the only
+  # rows that decide NO.
+  - id: deny-list
+    statement: The shop is not on the person's deny list.
+    source: operator
+    check: operator.not_deny_listed
+    from: T0
+    on_fail: "NO"
+  - id: adverse-adjudication
+    statement: No ruling in the person's own records went against the shop in the last 180 days.
+    source: own_history
+    check: own.no_adverse_adjudication
+    params: {window_days: 180}
+    from: T0
+    on_fail: "NO"
+
+  # T1: kept from Steven's 2026-11-17 ruling without its three settled deals.
+  - id: no-conflicting-deal
+    statement: No deal with the shop is CONFLICTING in the person's own records.
+    source: own_history
+    check: own.no_conflicting
+    from: T1
+    on_fail: "LIMIT"
+  - id: buyer-limit
+    statement: The order is within the limit the buyer stated for it, in the same currency.
+    source: deal
+    check: deal.within_buyer_limit
+    from: T1
+    on_fail: "LIMIT"
+
+  # A card the shop showed must verify, be fresh and show no dispute decided
+  # against the shop; a shop that showed none is recorded, not limited.
+  - id: card-verified
+    statement: A History card the shop showed verifies.
+    source: card
+    check: card.verified
+    from: T1
+    on_fail: "LIMIT"
+    on_unread: "no_card"
+  - id: card-fresh
+    statement: The card's latest checkpoint is at most 7 days old.
+    source: card
+    check: card.fresh
+    params: {max_age_s: 604800}   # the Muse pack's placeholder
+    from: T1
+    on_fail: "LIMIT"
+    on_unread: "no_card"
+  - id: disputes-against
+    statement: The card shows no dispute about the shop decided against it.
+    source: card
+    check: card.disputes_against
+    params: {max: 0}              # LIMIT on any loss (Steven, 2026-11-25)
+    from: T1
+    on_fail: "LIMIT"
+    on_unread: "no_card"
+
+  # T2: only a refundable card payment is admitted at $10 or more.
+  - id: refundable-card
+    statement: The order is paid by a card payment recorded as refundable.
+    source: deal
+    check: deal.refundable_card
+    from: T2
+    on_fail: "LIMIT"

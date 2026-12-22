@@ -9,7 +9,7 @@ use super::decision::{AskOut, Coverage, Decision, Effect, NotCounted, PackRef, R
 use super::pack::{OnFail, Pack, Row, SOURCE_JUDGED};
 use super::{
     Card, Checkpoint, Inputs, Pin, Served, ServedPeriod, Timestamp, Verdict, CARD_UNVERIFIABLE, CARD_VERIFIED,
-    INFERENCE_SERVICE_HISTORY_PROPERTIES, LABEL_UNKNOWN_WITNESS, LABEL_UNWITNESSED, LABEL_WITNESSED,
+    INFERENCE_SERVICE_HISTORY_PROPERTIES, LABEL_UNKNOWN_WITNESS, LABEL_UNWITNESSED, LABEL_WITNESSED, RAIL_CARD,
     REASON_NO_DISPUTE_TALLY, SUPPRESSED_BELOW_FLOOR, SUPPRESSED_COMPLEMENTARY,
 };
 use crate::canon;
@@ -64,6 +64,7 @@ pub(super) fn evaluate_forced(p: &Pack, input: &Inputs, failed: &BTreeSet<String
             .as_ref()
             .map(|_| Coverage { kind: "stream_interval".into(), population: "NOT_CHECKED".into() }),
         composed: None,
+        card_received: p.rows.iter().any(|r| r.no_card_unread).then(|| input.card.received()),
     };
     // The loader refuses a pack with no tier.
     let mut top = p.tiers.len() as i64 - 1;
@@ -138,6 +139,10 @@ pub(super) fn evaluate_forced(p: &Pack, input: &Inputs, failed: &BTreeSet<String
             // tally is recorded, lowering no tier; it does not pass either.
             OnFail::Limit
                 if r.record_unread && res.result == RowStatus::NotRead && res.reason == REASON_NO_DISPUTE_TALLY => {}
+            // evaluate.go: on_unread no_card, a card row with no card
+            // received is recorded, lowering no tier; it does not pass either.
+            // A received card whose row reads not_read still limits.
+            OnFail::Limit if r.no_card_unread && res.result == RowStatus::NotRead && !input.card.received() => {}
             OnFail::Limit => {
                 if res.result != RowStatus::Pass && !lifted.contains(r.id.as_str()) {
                     res.effect = Effect::Limit;
@@ -291,6 +296,36 @@ fn stake_covers(input: &Inputs, p: &Pack) -> Option<bool> {
     let stake = input.stake.as_ref().filter(|s| p.trust_roots.rails.contains(&s.rail))?;
     match (quantity(&stake.amount, &stake.currency, &p.accept), quantity(&input.amount, &input.currency, &p.accept)) {
         (Ok(s), Ok(deal)) if s.unit == deal.unit => Some(s.at_least(&deal)),
+        _ => None,
+    }
+}
+
+/// evaluate.go withinBuyerLimit (evidencebook#1715): whether the deal's
+/// amount is at most the buyer's limit. None (not_read) when the buyer stated
+/// no limit or an amount cannot be read; false when the limit is in another
+/// currency than the deal's, which is never converted.
+fn within_buyer_limit(input: &Inputs, p: &Pack) -> Option<bool> {
+    let limit = input.buyer_limit.as_ref()?;
+    if limit.currency != input.currency {
+        return Some(false);
+    }
+    match (quantity(&limit.amount, &limit.currency, &p.accept), quantity(&input.amount, &input.currency, &p.accept)) {
+        (Ok(l), Ok(deal)) => Some(l.at_least(&deal)),
+        _ => None,
+    }
+}
+
+/// evaluate.go refundableCard (evidencebook#1715): whether the deal is paid
+/// by a card payment recorded as refundable. false when either the rail or
+/// refundability is recorded and they cannot make one (another rail, or not
+/// refundable); None (not_read) when what is recorded could still be one.
+fn refundable_card(input: &Inputs) -> Option<bool> {
+    let pay = &input.payment;
+    if pay.rail.as_deref().is_some_and(|r| r != RAIL_CARD) || pay.refundable == Some(false) {
+        return Some(false);
+    }
+    match (pay.rail.as_deref(), pay.refundable) {
+        (Some(RAIL_CARD), Some(true)) => Some(true),
         _ => None,
     }
 }
@@ -675,6 +710,8 @@ fn read_row(r: &Row, input: &Inputs, p: &Pack) -> RowResult {
             counted(of(n >= param(r, "min")), n, input.vouches.len() as i64)
         }
         "stake.covers_deal" => stake_covers(input, p).map_or_else(not_read, |c| result(of(c))),
+        "deal.within_buyer_limit" => within_buyer_limit(input, p).map_or_else(not_read, |c| result(of(c))),
+        "deal.refundable_card" => refundable_card(input).map_or_else(not_read, |c| result(of(c))),
         "card.band_history_or_stake" => ladder(r, input, p),
         // Open disputes stand beside the ladder, never inside its adverse
         // share (evidencebook-skills#87).
@@ -752,6 +789,7 @@ mod verdict_row_tests {
             on_fail: OnFail::Record,
             ask: None,
             record_unread: false,
+            no_card_unread: false,
             lift: None,
         }
     }
