@@ -26,10 +26,10 @@ func TestTheCardSaysADeliveryDatePickInItsOwnWords(t *testing.T) {
 		want         []string
 		notWant      []string
 	}{
-		"the agent set it": {"agent", "", []string{"The shop gave no delivery date. I set Jan 21, 2027 as the date to check by."},
+		"the agent set it": {"agent", "", []string{"I found no delivery date from the shop. I set Jan 21, 2027 as the date to check by."},
 			[]string{"I picked delivery", "refund policy:"}},
-		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{"The shop gave no delivery date. I set Jan 21, 2027 as the date to check by.", "The shop's refund policy: https://kettle.example/refunds"},
-			[]string{"I picked delivery", "The shop said it would arrive"}},
+		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{"I noted that the shop said it would arrive by 2027-01-21T18:45:13Z.", "The refund policy link I found: https://kettle.example/refunds"},
+			[]string{"I picked delivery", "I set", "no delivery date"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			id := pickerDeal(t, pickerOpen)
@@ -63,4 +63,15 @@ func TestADeliverySourceWithNoDateStaysInTheCardsWords(t *testing.T) {
 	card := out["card"].(string)
 	assert.Contains(t, card, "delivery date from shop")
 	assert.NotContains(t, card, "I set")
+}
+
+// The shop's own text of the date is shown as it was kept, not converted.
+func TestTheShopsOwnDateTextIsShownAsKept(t *testing.T) {
+	id := pickerDeal(t, pickerOpen)
+	pay := strings.Replace(provenancePay("shop", ""), `"delivery_date_from":"shop"`, `"delivery_date_from":"shop","delivery_date_shop_text":"2027-01-21T12:45:13-06:00"`, 1)
+	out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, pay))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	card := out["card"].(string)
+	assert.Contains(t, card, "I noted that the shop said it would arrive by 2027-01-21T12:45:13-06:00.")
+	assert.NotContains(t, card, "I picked delivery")
 }

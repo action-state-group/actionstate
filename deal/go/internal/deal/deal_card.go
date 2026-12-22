@@ -929,6 +929,7 @@ func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute, prov
 const (
 	fieldDeliveryBy       = "conditions.delivery_by"
 	fieldDeliveryDateFrom = "conditions.delivery_date_from"
+	fieldDeliveryShopText = "conditions.delivery_date_shop_text"
 	fieldRefundPolicy     = "conditions.refund_policy_url"
 )
 
@@ -942,7 +943,7 @@ func provenanceSaid(picks []dealcheck.MaterialityAttribute, field string) bool {
 	switch field {
 	case fieldDeliveryBy, fieldRefundPolicy:
 		return true
-	case fieldDeliveryDateFrom:
+	case fieldDeliveryDateFrom, fieldDeliveryShopText:
 		return has(fieldDeliveryBy)
 	}
 	return false
@@ -959,26 +960,34 @@ func readableDate(v string) string {
 }
 
 // pickNoteLines say, from picks, the delivery date and the refund policy that paused the check (or
-// that it names beside another pause): "The shop gave no delivery date. I set <date> as the date
-// to check by." and "The shop's refund policy: <link>". The plugin cannot see who set
-// delivery_date_from, so a date the agent calls the shop's is said as the agent's until a record proves
-// otherwise (Sherlock, Muse 3f003bb5: "The shop said ..." only for a date from the shop's own checkout).
+// that it names beside another pause), in words that claim nothing about the shop the plugin cannot
+// see (the shop signs nothing, so who set delivery_date_from is the agent's word): "I noted that the
+// shop said it would arrive by <the shop's text>." when the agent says the date is the shop's, "I
+// found no delivery date from the shop. I set <date> as the date to check by." otherwise, and
+// "The refund policy link I found: <link>" (Sherlock, Muse 3f003bb5, until they give final words).
 func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute) string {
-	var by, policy string
+	var by, from, shopText, policy string
 	var paused, policyPaused bool
 	for _, a := range picks {
 		switch a.Field {
 		case fieldDeliveryBy:
 			by, paused = a.Value, paused || pickPausedOn(r, a.Field)
 		case fieldDeliveryDateFrom:
-			paused = paused || pickPausedOn(r, a.Field)
+			from, paused = strings.ToLower(strings.TrimSpace(a.Value)), paused || pickPausedOn(r, a.Field)
+		case fieldDeliveryShopText:
+			shopText, paused = strings.TrimSpace(a.Value), paused || pickPausedOn(r, a.Field)
 		case fieldRefundPolicy:
 			policy, policyPaused = a.Value, pickPausedOn(r, a.Field)
 		}
 	}
 	var lines []string
 	if by != "" && paused {
-		lines = append(lines, w.Line("card.pick.delivery_agent", cli.V{"date": readableDate(by)}))
+		if from == "shop" {
+			// As the shop wrote it: its own text when the record keeps it, else the value as given.
+			lines = append(lines, w.Line("card.pick.delivery_shop", cli.V{"date": cli.FirstNonEmpty(shopText, by)}))
+		} else {
+			lines = append(lines, w.Line("card.pick.delivery_agent", cli.V{"date": readableDate(by)}))
+		}
 	}
 	if policy != "" && policyPaused {
 		lines = append(lines, w.Line("card.pick.refund_policy", cli.V{"link": policy}))
