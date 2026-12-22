@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/action-state-group/capsule-viewer/go/pageruntime"
-	"github.com/action-state-group/capsule-viewer/go/receipt"
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
+	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

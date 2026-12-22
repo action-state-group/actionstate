@@ -1,0 +1,1 @@
+- `report/go` (`capsulectl-book`) and `deal/go` (`capsulectl-deal`) now import the viewer from `github.com/action-state-group/actionstate/report/viewer/go` and pin `internal/plugin` at the commit that does the same, so both launchers carry the viewer of this repository's `report/viewer/` instead of the old `capsule-viewer/go v0.43.0` tag (evidencebook#1629, #2621).

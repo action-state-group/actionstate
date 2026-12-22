@@ -14,9 +14,9 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/capsule-viewer/go/emitter"
-	"github.com/action-state-group/capsule-viewer/go/receipt"
 )
 
 // receiptEntry is one entry of the --receipts file: the exchange capsule a

@@ -15,10 +15,10 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	store "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/spf13/cobra"
 )
 

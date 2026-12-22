@@ -16,12 +16,12 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/internal/plugin/resultplugin"
+	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 )
 

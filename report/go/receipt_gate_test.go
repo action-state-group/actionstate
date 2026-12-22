@@ -14,14 +14,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
+	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/envelope"
 	aacverify "github.com/action-state-group/agent-action-capsule/go/verify"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/capsule-viewer/go/emitter"
-	"github.com/action-state-group/capsule-viewer/go/presentation"
-	"github.com/action-state-group/capsule-viewer/go/receipt"
 	"github.com/fxamacker/cbor/v2"
 )
 

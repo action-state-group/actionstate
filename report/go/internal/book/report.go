@@ -12,9 +12,9 @@ import (
 	"strings"
 
 	"github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/spf13/cobra"
 )
 
@@ -89,7 +89,7 @@ type reportCheckWordingResult struct {
 // wordingChecker is the viewer module this binary was built with, as the
 // build records it.
 func wordingChecker() string {
-	const module = "github.com/action-state-group/capsule-viewer/go"
+	const module = "github.com/action-state-group/actionstate/report/viewer/go"
 	version := "unknown"
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, dep := range info.Deps {

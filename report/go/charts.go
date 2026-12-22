@@ -7,7 +7,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/action-state-group/capsule-viewer/go/chartspec"
+	"github.com/action-state-group/actionstate/report/viewer/go/chartspec"
 )
 
 // runRecordType is the record type of a daily run, which dates a day as run

@@ -32,5 +32,5 @@ func TestBookLauncherLinksNoDealPackage(t *testing.T) {
 	}
 	assert.True(t, has(module+"internal/book"), "the book launcher links the book commands")
 	assert.NotContains(t, deps, "github.com/action-state-group/actionstate/deal/go", "the book launcher must not link the deal module")
-	assert.True(t, has("github.com/action-state-group/capsule-viewer/go/receipt"), "the book launcher carries receipts with capsule-viewer's receipt modules")
+	assert.True(t, has("github.com/action-state-group/actionstate/report/viewer/go/receipt"), "the book launcher carries receipts with capsule-viewer's receipt modules")
 }
