@@ -50,7 +50,6 @@ jobs:
     name: visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
       - run: ci/visual/run.sh
         working-directory: report/viewer
       - if: failure()
@@ -60,7 +59,10 @@ jobs:
           path: report/viewer/ts/test/visual/out/
           if-no-files-found: ignore
 
-  publish:
+  # Install, build, test and compare with npm run here, without the OIDC token: a dependency's install script
+  # (esbuild's, for one) never runs while the job can publish. The upload job below checks out the same commit,
+  # takes the built `dist` from this job and runs no install.
+  build:
     needs: [visual]
     if: >-
       (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'report/viewer/ts/v')) ||
@@ -69,10 +71,8 @@ jobs:
     # The same `npm run check` as ts-full.yml, which has taken up to 29 minutes
     # (#1069). A timeout here leaves a tag that never reaches npm.
     timeout-minutes: 60
-    environment: npm
     permissions:
       contents: read
-      id-token: write
     defaults:
       run:
         working-directory: report/viewer/ts
@@ -84,6 +84,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       # The tag is the entry's prefix plus package.json's version and the commit is on main.
       - name: Validate TypeScript release identity and source
         working-directory: .
@@ -102,26 +103,6 @@ jobs:
       # The browser tests skip without a Chrome; its absence is a failure here.
       - run: test -x /usr/bin/google-chrome
       - run: npm run check
-      - name: Choose the dist-tag
-        # npm refuses a prerelease without an explicit dist-tag, and `latest`
-        # must never move backward: a stable version older than npm's current
-        # `latest` (a backport, or a release that finished out of order)
-        # publishes under `backport` instead.
-        run: |
-          version=$(node -p "require('./package.json').version")
-          # Only a clean answer or an explicit "not found" counts: treating a
-          # registry or network error as "no latest" could move latest backward.
-          if ! latest=$(npm view "$(node -p "require('./package.json').name")" dist-tags.latest 2>"$RUNNER_TEMP/latest-error.txt"); then
-            grep -q E404 "$RUNNER_TEMP/latest-error.txt" || { cat "$RUNNER_TEMP/latest-error.txt" >&2; exit 1; }
-            latest=""
-          fi
-          dist_tag=$(node -e '
-            const [version, latest] = process.argv.slice(1);
-            const core = (v) => v.split("-")[0].split(".").map(Number);
-            const older = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
-            console.log(version.includes("-") ? "next" : latest && older(core(version), core(latest)) ? "backport" : "latest");
-          ' "$version" "$latest")
-          echo "DIST_TAG=$dist_tag" >> "$GITHUB_ENV"
       - name: Confirm the built bundle names this release's commit
         # The "Verified by" line is only as good as this check: a bundle
         # that doesn't name the tagged commit would ship reading "commit
@@ -142,6 +123,59 @@ jobs:
           (cd report/viewer/ts && npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/pack" > /dev/null)
           python3 .github/release_plan.py plan --package report/viewer/ts --version "$(node -p "require('./report/viewer/ts/package.json').version")" \
             --artifacts "$RUNNER_TEMP/pack" --commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ts-dist
+          path: report/viewer/ts/dist/
+          if-no-files-found: error
+
+  publish:
+    needs: [build]
+    # A version npm already holds from the same tarball and commit has nothing to upload; any other source failed
+    # in the build job.
+    if: needs.build.outputs.action == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: report/viewer/ts
+    steps:
+      # The same commit, with its git checkout: npm records `gitHead` from it, which the 2.4 comparison reads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ts-dist
+          path: report/viewer/ts/dist/
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Choose the dist-tag
+        # npm refuses a prerelease without an explicit dist-tag, and `latest`
+        # must never move backward: a stable version older than npm's current
+        # `latest` (a backport, or a release that finished out of order)
+        # publishes under `backport` instead.
+        run: |
+          version=$(node -p "require('./package.json').version")
+          # Only a clean answer or an explicit "not found" counts: treating a
+          # registry or network error as "no latest" could move latest backward.
+          if ! latest=$(npm view "$(node -p "require('./package.json').name")" dist-tags.latest 2>"$RUNNER_TEMP/latest-error.txt"); then
+            grep -q E404 "$RUNNER_TEMP/latest-error.txt" || { cat "$RUNNER_TEMP/latest-error.txt" >&2; exit 1; }
+            latest=""
+          fi
+          dist_tag=$(node -e '
+            const [version, latest] = process.argv.slice(1);
+            const core = (v) => v.split("-")[0].split(".").map(Number);
+            const older = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+            console.log(version.includes("-") ? "next" : latest && older(core(version), core(latest)) ? "backport" : "latest");
+          ' "$version" "$latest")
+          echo "DIST_TAG=$dist_tag" >> "$GITHUB_ENV"
       - name: Publish
-        if: steps.state.outputs.action == 'publish'
         run: npm publish --ignore-scripts --tag "$DIST_TAG"

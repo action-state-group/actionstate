@@ -49,7 +49,7 @@ def test_python_publisher_checks_the_tag_and_package() -> None:
     assert "path: ${{ steps.route.outputs.dir }}/dist/" in text  # the build step writes here and the artifact carries it
     # A company package is compared with PyPI before the upload; skip-existing only completes a partial upload.
     assert 'release_plan.py plan --package "$PACKAGE_KEY"' in text
-    assert "group: publish-python-${{ github.event.release.tag_name || github.ref }}" in text  # one run per tag: no race with itself
+    assert "group: publish-python-${{ github.ref }}" in text  # one run per tag: no race with itself
     assert "if: needs.build.outputs.action != 'skip'" in text
     assert "skip-existing: ${{ needs.build.outputs.action == 'upload-missing' || needs.build.outputs.action == 'legacy' }}" in text
     assert "skip-existing: true" not in text
@@ -92,7 +92,10 @@ def test_ts_publisher_is_a_root_workflow_on_the_company_tag() -> None:
     assert 'release_plan.py entry "$RELEASE_TAG"' in text
     assert 'release_plan.py plan --package report/viewer/ts' in text
     assert "ref:" not in text  # a short tag name could resolve to a branch of the same name; the event's own SHA is checked out
-    assert "if: steps.state.outputs.action == 'publish'" in text  # a version npm already holds is never re-published
+    assert "if: needs.build.outputs.action == 'publish'" in text  # a version npm already holds is never re-published
+    build, publish = text.split("  build:")[1].split("  publish:")
+    assert "npm ci" in build and "npm ci" not in publish  # no install script runs while the job can publish
+    assert "run: npm publish --ignore-scripts" in publish and "npm publish" not in build
     assert "working-directory: report/viewer/ts" in text and "working-directory: report/viewer\n" in text  # the visual job
     publish = text.split("  publish:")[1]
     assert "id-token: write" in publish and "id-token: write" not in text.split("  publish:")[0]  # only publish holds OIDC
