@@ -53,12 +53,28 @@ their own machine, never yours:
    --signing-key-file person.key --operator me --namespace person --log cll
    --log-id person --trusted-key DEAL_PUBLIC_KEY --trusted-key
    PERSON_PUBLIC_KEY`, then `capsulectl store init --profile person`.
-3. List the public key as an approver in the deal profile's check-plugin
-   pin: add it to the pin's `approver_keys` and run `capsulectl --profile
-   deal profile update --rules-checker PIN`, keeping the pin's other members
-   as they are. A profile with no check-plugin pin sets one up as
-   capsule-evidence's `docs/CHECK-PLUGIN.md` says. The agent's own key is
-   never an approver.
+3. Pin the check that runs before each payment, with their key as its
+   approver. These three commands do it, with the key from step 1 in place of
+   PERSON_PUBLIC_KEY. The first two write the pin's files and compute the
+   hashes in them; the third sets the pin:
+
+   ```sh
+   P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"command":["%s/capsulectl-actionstate","check","--emit","external-check-result/v0","--pack","asg/everyday/0.3.8","--unchecked-caps","per_action,window"],"sha256":"%s"}\n' "$P" "$(shasum -a 256 "$P/capsulectl-actionstate" | cut -c1-64)" > "$D/rules-check.json"
+   P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"protocol":"check-plugin/v0","command":["%s/capsulectl-deal","check-adapter","--inner-pin","%s/rules-check.json","--inner-pin-sha256","%s"],"send_payload":true,"approver_keys":["%s"]}\n' "$P" "$D" "$(shasum -a 256 "$D/rules-check.json" | cut -c1-64)" PERSON_PUBLIC_KEY > "$D/check-pin.json"
+   capsulectl --profile deal profile update --rules-checker ~/.local/share/capsule-deal/check-pin.json
+   ```
+
+   They need the `actionstate` plugin (`capsulectl plugin ls` lists it), and
+   its folder and the deal folder in the places used here: if either is
+   elsewhere, change `P` or `D`. `approver_keys` holds the person's key only,
+   never the agent's. Keep both files where they are; the pin reads the first
+   one at every payment.
+
+**After an upgrade.** The pin holds the hash of each plugin, so a new version
+of either no longer matches it, and payments are refused until the person
+runs the three commands of step 3 again, with the same key. Their approval of
+the rules stays, unless the rules or the words they approved changed: then
+`deal pack approve` asks for it again.
 
 Which of your own picks (a size, a delivery option the user never named)
 pause a check is set by a materiality predicate the profile pins:
