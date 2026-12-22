@@ -2454,7 +2454,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       // The shop signed nothing: the offer is to no key AND the report itself finds no counterparty layer (rests_on
       // names no counterparty and counterparty_layer is false). An open offer (to no key) that the other side then
       // accepted and signed has that layer, so it keeps its dispute line; the offer alone could not tell.
-      shop_unsigned: offer !== null && offer.shop_unsigned && !isMap(theirs) && own(rests, "counterparty_layer") && get(rests, "counterparty_layer") === false,
+      shop_unsigned: offer !== null && offer.shop_unsigned && !own(rests, "counterparty") && own(rests, "counterparty_layer") && get(rests, "counterparty_layer") === false,
       delivery_by: offer === null ? null : offer.delivery_by,
       delivery_from: offer === null ? null : offer.delivery_from,
       refund_url: offer === null ? null : offer.refund_url,
@@ -2518,6 +2518,11 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // The carried offer is the offer's sent pair {record, agent_input} (#498; evidencebook xdealv1.Pair, the form every
   // holder of an offer has): the record is the standalone Capsule whose agent_input_digest is the record's digest.
   // capsulectl checks its signature and signer (xdealv1.VerifySent); the page checks only that chain.
+  // A shop's link as drawn: http or https, parseable, no userinfo (a name before an @ could pose as another host), 200 at most.
+  function safeUrl(u) {
+    if (typeof u !== "string" || u.length > 200 || !/^https?:\/\/[^\s]+$/.test(u)) return false;
+    try { var parsed = new URL(u); return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.username === "" && parsed.password === "" && parsed.hostname !== ""; } catch (e) { return false; }
+  }
   function holderOffer(steps, book, given) {
     var agree = steps.find(function (s) { return vof(s.kind) === "agree" && s.offer_ref !== null; });
     var cited = agree ? agree.offer_ref : null;
@@ -2553,9 +2558,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var minor = int(get(t, "price_minor")), currency = str(get(t, "currency"));
     return {
       shop_unsigned: unsigned,
-      delivery_by: unsigned && validUtcTime(by) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
+      delivery_by: unsigned && by !== null && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(by) && !isNaN(Date.parse(by)) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
       delivery_from: unsigned && (from === "shop" || from === "agent") ? from : null,
-      refund_url: unsigned && refund !== null && refund.length <= 200 && /^https?:\/\/[^\s]+$/.test(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
+      refund_url: unsigned && safeUrl(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
       quantity: sourced(int(get(t, "quantity")), src("/quantity")),
       price: sourced(minor !== null && currency !== null ? { minor: minor, currency: currency } : null, src("")),
@@ -5454,6 +5459,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // zone name is ambiguous (Sherlock2, #423).
   // A deal whose shop signed nothing (the offer is to no key): the page says so once, on the holder's own page only, in
   // place of any dispute window, and never shows a row's window_end as a deadline (Sherlock's ruling, Buzz 4009dd0a).
+  P.noDispute = function (model) { return this.guestRun || model.shop_unsigned === true; };
   P.shopUnsignedLines = function (model) {
     if (!model.shop_unsigned || !this.ownPage(model)) return [];
     var out = [this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" })];
@@ -5593,6 +5599,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       var facts = [[w("deal.col.due"), settledTerms(model).indexOf(row.id) >= 0 ? self.dash() : self.dateText(row.due, at(row.src, "/due"))],
         [w("deal.col.window_end"), self.dateText(row.window_end, at(row.src, "/window_end"))],
         [w("deal.col.detail"), self.rowDetail(row, model)]];
+      // Where the shop signed nothing the row's window end is no deadline anyone can dispute by (Sherlock, Buzz 4009dd0a).
+      if (model.shop_unsigned) facts.splice(1, 1);
       // What the term owes, as the report states it: the only place an unpaid price held in the terms alone is printed
       // (#1387). Said as owed, never as paid or as the deal's total.
       if (row.owed.amount_minor !== null && row.owed.currency !== null) facts.unshift([w("deal.col.owed"), self.val(row.owed, at(row.src, "/owed"), "owed")]);
@@ -6033,10 +6041,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // A window's end said once, from the sealed terms' own window (never computed): "You can dispute until {until}".
     var untilRow = verdict.untilRow ? rowOf(model, verdict.untilRow) : row;
     // With no dispute taken there is no window to name, so the sentence stops before it.
-    var untilNode = !this.guestRun && !model.shop_unsigned && verdict.until && validUtcTime(verdict.until) && untilRow ? this.dateText(verdict.until, at(untilRow.src, "/window_end")) : null;
+    var untilNode = !this.noDispute(model) && verdict.until && validUtcTime(verdict.until) && untilRow ? this.dateText(verdict.until, at(untilRow.src, "/window_end")) : null;
     if (untilNode !== null) values.until = untilNode;
     // Without a window end in the sealed terms the sentence stops before it (".nodate"), never an empty "until".
-    var form = this.guestRun && own(WORDS, key + ".nodispute") ? ".nodispute" : untilNode === null && own(WORDS, key + ".nodate") ? ".nodate" : "";
+    var form = this.noDispute(model) && own(WORDS, key + ".nodispute") ? ".nodispute" : untilNode === null && own(WORDS, key + ".nodate") ? ".nodate" : "";
     // A guest run's buyer reads the count the chat gave (#1111), only on their own copy, never one made to send.
     if (this.guestRun && verdict.line === "other_not_met" && model.role === "buyer" && this.mode(model) === "keep" && !drawShared) {
       var theirs = this.theirNotMet(model, verdict.term);
@@ -6066,7 +6074,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         var r = rowOf(model, id), short = "deal.term.short." + id;
         return lowerNode(self.token(word(short) !== null ? "deal.term.short" : "deal.term", id, at(r.src, "/id")));
       });
-      var goingKey = "deal.top.going.sub" + (said.length === 1 ? ".one" : "") + (this.guestRun ? ".nodispute" : untilNode === null ? ".nodate" : "");
+      var goingKey = "deal.top.going.sub" + (said.length === 1 ? ".one" : "") + (this.noDispute(model) ? ".nodispute" : untilNode === null ? ".nodate" : "");
       line.push(this.p(this.say(model, goingKey, { terms: this.sentenceList(said), until: untilNode }), { class: "cv-rcpt-mood", "data-going": "" }));
     }
     if (this.guestRun) line.push(this.p(w("deal.nodispute"), { class: "cv-rcpt-mood", "data-no-dispute": "" }));
@@ -7246,8 +7254,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // challenge deadline, only where the ruling states one (#1586).
     var ruledRows = rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null; });
     var ruledDeal = rows.some(function (r) { return r.status === "ruled"; });
-    if (closing !== null && !failed && !this.guestRun && !model.shop_unsigned && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
-    if (ruledRows.length && !failed && !this.guestRun) {
+    if (closing !== null && !failed && !this.noDispute(model) && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
+    if (ruledRows.length && !failed && !this.noDispute(model)) {
       var offered = offeredRuling(ruledRows, statusMs);
       var deadlineRow = offered !== undefined && offered.challenge_by !== null ? offered : null;
       // Every deadline passed: the last one is said as past. A ruling that states none keeps the page from saying so.
@@ -7397,7 +7405,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       }
     }
     var model_ok = this.mode(model) === "keep" && model.deal_id;
-    if (model_ok && !this.guestRun && !model.shop_unsigned && challengeRow !== undefined) {
+    if (model_ok && !this.noDispute(model) && challengeRow !== undefined) {
       var until = challengeRow.challenge_by !== null
         ? w("deal.challenge.until", { when: this.timeEl(challengeRow.challenge_by, at(challengeRow.src, "/ruling/challenge_by")) })
         : w("deal.challenge.deadline");
@@ -7410,7 +7418,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // A provisional ruling holds back only its own term: another term still open can be disputed beside it, and the term it
     // rules on is challenged, not disputed again.
     var finalRuled = rulings.some(function (r) { return r.status === "ruled"; });
-    if (model_ok && !this.guestRun && !model.shop_unsigned && !finalRuled && model.rows_state === "listed") {
+    if (model_ok && !this.noDispute(model) && !finalRuled && model.rows_state === "listed") {
       var settledIds = settledTerms(model);
       var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && r.ruling === null && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
       // The term the other side called not met first (the headline points at it), else the first still open.
@@ -7450,7 +7458,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var d = this.d;
     var mode = this.mode(model);
     var sub = mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
-    if (this.guestRun && own(WORDS, sub + ".nodispute")) sub += ".nodispute";
+    if (this.noDispute(model) && own(WORDS, sub + ".nodispute")) sub += ".nodispute";
     return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary", "deal.surface.save"), this.note(w(sub))]);
   };
 
