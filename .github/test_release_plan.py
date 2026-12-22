@@ -1157,3 +1157,37 @@ def test_the_real_company_packages_file_names_the_attested_prefixes():
     assert "capsulectl-book-" in rpair.attested_prefixes(rpair.PACKAGES)
     with pytest.raises(rpair.PairingError, match="no launchers.attested_prefixes"):
         rpair.attested_prefixes(Path("/nonexistent/company-packages.json"))
+
+
+# ---------------------------------------------------------------- a version below the registry's latest
+
+def test_version_key_orders_prereleases_below_the_release():
+    k = rp.version_key
+    assert k("0.4.1") < k("0.5.0-rc1") < k("0.5.0") < k("0.10.0")
+    assert k("0.5.0a1") < k("0.5.0b1") < k("0.5.0rc1") < k("0.5.0")
+    assert k("not a version") is None
+
+
+def test_a_version_below_the_registrys_latest_is_refused_for_every_registry(fake, regs):
+    fake.put("/pypi/demo/json", {"releases": {"0.4.0": [{"x": 1}], "0.4.1": [{"x": 1}], "0.3.0": []}})
+    assert rp.below_registry_latest("p", "python", "demo", "0.4.0rc1", regs).state == rp.OTHER
+    assert "0.4.1" in rp.below_registry_latest("p", "python", "demo", "0.4.0rc1", regs).detail
+    assert rp.below_registry_latest("p", "python", "demo", "0.4.2", regs) is None
+    fake.put("/api/v1/crates/demo", {"versions": [{"num": "0.1.0"}, {"num": "0.3.0"}]})
+    assert rp.below_registry_latest("c", "cargo", "demo", "0.2.0", regs).state == rp.OTHER
+    assert rp.below_registry_latest("c", "cargo", "demo", "0.3.1", regs) is None
+    fake.put("/@org%2Fdemo", {"versions": {"1.2.0": {}, "1.10.0": {}}})
+    assert rp.below_registry_latest("n", "npm", "@org/demo", "1.9.0", regs).state == rp.OTHER
+    assert rp.below_registry_latest("n", "npm", "@org/demo", "1.11.0", regs) is None
+    # A package the registry does not list yet has no latest.
+    assert rp.below_registry_latest("n", "npm", "@org/other", "0.0.1", regs) is None
+
+
+def test_package_states_refuse_a_version_below_what_the_registry_holds(fake, regs, tmp_path):
+    packages = {
+        "engine/python": {"kind": "python", "name": "demo", "manifest": "x", "tag_prefix": "demo/v", "workflow": "publish-python.yml", "company": True},
+    }
+    fake.put("/pypi/demo/json", {"releases": {"0.4.1": [{"x": 1}]}})
+    refused = rp.package_states(tmp_path, packages, "0.4.0", COMMIT, regs, None)
+    assert [s.action for s in refused] == ["refuse"] and "0.4.1" in refused[0].detail
+    assert [s.action for s in rp.package_states(tmp_path, packages, "0.5.0", COMMIT, regs, None)] == ["publish"]

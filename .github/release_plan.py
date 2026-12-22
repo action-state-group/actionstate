@@ -745,6 +745,49 @@ def go_tag_state(name: str, repo: Path, tag: str, commit: str) -> State:
     return State(name, SAME) if found.stdout.strip() == commit else State(name, OTHER, f"{tag} is on {found.stdout.strip()}")
 
 
+_PRE_RANK = {"dev": 0, "a": 1, "alpha": 1, "b": 2, "beta": 2, "rc": 3}
+
+
+def version_key(version: str) -> tuple | None:
+    """Orders X.Y.Z with an optional pre-release (-rc1, rc1, a1, b2, dev3, alpha.1) below its release; None for a
+    version this does not read (it is never a reason to refuse)."""
+    m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:[-.]?(dev|alpha|beta|a|b|rc)\.?(\d*))?", version)
+    if not m:
+        return None
+    pre = (_PRE_RANK[m.group(4)], int(m.group(5) or 0)) if m.group(4) else (9, 0)
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), *pre)
+
+
+def registry_versions(kind: str, name: str, regs: Registries) -> list[str]:
+    """Every version the registry lists for a package ([] when it has none)."""
+    if kind == "cargo":
+        meta = fetch_json(f"{regs.crates}/api/v1/crates/{name}")
+        return [v["num"] for v in meta.get("versions", []) if isinstance(v, dict) and "num" in v] if isinstance(meta, dict) else []
+    if kind == "python":
+        meta = fetch_json(f"{regs.pypi}/pypi/{name}/json")
+        releases = meta.get("releases", {}) if isinstance(meta, dict) else {}
+        return [v for v, files in releases.items() if files]
+    if kind == "npm":
+        meta = fetch_json(f"{regs.npm}/{urllib.parse.quote(name, safe='@')}")
+        return list(meta.get("versions", {})) if isinstance(meta, dict) else []
+    return []
+
+
+def below_registry_latest(name: str, kind: str, registry_name: str, version: str, regs: Registries) -> State | None:
+    """A version that is not on the registry must be above the registry's newest, or the release would publish
+    an older number after a newer one (capsule-engine's PyPI 0.4.1 against the repository's 0.4.0)."""
+    mine = version_key(version)
+    if mine is None:
+        return None
+    keyed = [(k, v) for v in registry_versions(kind, registry_name, regs) if (k := version_key(v)) is not None]
+    if not keyed:
+        return None
+    newest_key, newest = max(keyed)
+    if mine < newest_key:
+        return State(name, OTHER, f"{version} is not above the registry's latest {newest}; release a higher version")
+    return None
+
+
 def package_states(repo: Path, packages: dict, version: str, commit: str, regs: Registries, artifacts: Path | None,
                    names: list[str] | None = None, rc: int | None = None,
                    attested: PyPIAttested | None = None, release_attested: ReleaseAttested | None = None,
@@ -779,6 +822,14 @@ def package_states(repo: Path, packages: dict, version: str, commit: str, regs: 
                                                     entry["repo"], f".github/workflows/{entry['workflow']}",
                                                     tuple(entry.get("attested_prefixes", ())),
                                                     upstream=tuple(entry.get("upstream_patterns", ()))), commit))
+    # A version the registry does not have yet must be above its latest.
+    for i, name in enumerate(selected):
+        entry = company(packages)[name]
+        if states[i].state == ABSENT and entry["kind"] in ("cargo", "python", "npm"):
+            v = expected_version(entry["kind"], version, rc)
+            refused = below_registry_latest(name, entry["kind"], entry["name"], v, regs)
+            if refused is not None:
+                states[i] = refused
     # Label by package key: the crate and the PyPI project of one name are different packages.
     return [dataclasses.replace(s, package=name) for s, name in zip(states, selected, strict=True)]
 
