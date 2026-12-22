@@ -759,16 +759,16 @@ func TestARetailCheckoutTheAdmissionDoesNotCoverIsHeld(t *testing.T) {
 		input string
 		says  string
 	}{
-		"lightning":        {retailPay(4000, "USD", "lightning", false, kettleWho), "it is paid by lightning"},
-		"over the limit":   {retailPay(5100, "USD", "card", true, kettleWho), "the total is 51.00 USD"},
-		"another currency": {retailPay(4000, "EUR", "card", true, kettleWho), "it is charged in EUR, not USD"},
-		"another payee":    {retailPay(4000, "USD", "card", true, `{"name":"Lamp Shop","domain":"lamp.example"}`), "the payee is not shown to be the shop"},
-		"no payee":         {retailPay(4000, "USD", "card", true, ""), "the payee is not shown to be the shop"},
-		"not refundable":   {retailPay(4000, "USD", "card", false, kettleWho), "the checkout does not show the payment as refundable"},
+		"lightning":        {retailPay(4000, "USD", "lightning", false, kettleWho), "orders of $10 or more need a refundable card payment"},
+		"over the limit":   {retailPay(5100, "USD", "card", true, kettleWho), "the total is 51.00 USD, above your 50.00 USD limit"},
+		"another currency": {retailPay(4000, "EUR", "card", true, kettleWho), "it is charged in EUR, and your limit is in USD"},
+		"another payee":    {retailPay(4000, "USD", "card", true, `{"name":"Lamp Shop","domain":"lamp.example"}`), "I can't confirm this is the shop your rules admitted"},
+		"no payee":         {retailPay(4000, "USD", "card", true, ""), "I can't confirm this is the shop your rules admitted"},
+		"not refundable":   {retailPay(4000, "USD", "card", false, kettleWho), "orders of $10 or more need a refundable card payment"},
 		// The opening's payment is not the checkout's: one that does not
 		// show it is evaluated as not showing it.
-		"no recourse": {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true},`, "", 1), "it is paid by a payment type the checkout does not show"},
-		"rail only":   {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true}`, `"recourse":{"rail":"card"}`, 1), "the checkout does not show the payment as refundable"},
+		"no recourse": {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true},`, "", 1), "orders of $10 or more need a refundable card payment"},
+		"rail only":   {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true}`, `"recourse":{"rail":"card"}`, 1), "orders of $10 or more need a refundable card payment"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID := retailAgreed(t, 4000, 5000)
@@ -815,7 +815,7 @@ func TestARetailCheckoutHoldsOnTheAuthorizedMaximumAndConflictingProfiles(t *tes
 	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, over))
 	require.Equal(t, "pause", out["verdict"], "%v", out)
 	assert.Equal(t, []any{map[string]any{"id": "hold", "label": "Hold"}}, out["options"])
-	assert.Contains(t, out["card"], "What changed: the payment may be authorized for up to 60.00 USD.", "the card says what changed")
+	assert.Contains(t, out["card"], "What changed: the payment may be authorized for up to 60.00 USD, above your 50.00 USD limit.", "the card says what changed")
 
 	approvedRetail(t)
 	shop := `{"name":"Kettle Shop","email":"sales@kettle.example","profile_id":"seller-1.kettle.example"}`
@@ -825,7 +825,7 @@ func TestARetailCheckoutHoldsOnTheAuthorizedMaximumAndConflictingProfiles(t *tes
 	other := `{"name":"Kettle Shop","email":"sales@kettle.example","profile_id":"seller-2.kettle.example"}`
 	out = dealRun(t, "check", "--deal", deal2, "--input", writeJSON(t, retailPay(4000, "USD", "card", true, other)))
 	require.Equal(t, "pause", out["verdict"], "%v", out)
-	assert.Contains(t, out["card"], "the payee is not shown to be the shop")
+	assert.Contains(t, out["card"], "I can't confirm this is the shop your rules admitted")
 	same := dealRun(t, "check", "--deal", deal2, "--input", writeJSON(t, retailPay(4000, "USD", "card", true, shop)))
 	assert.Equal(t, "pass", same["verdict"], "the same profile id is the shop: %v", same)
 }
@@ -944,4 +944,67 @@ func TestALibraryStepDoesNotStopANonRetailAdmit(t *testing.T) {
 		assert.Nil(t, ev)
 	})
 	assert.NotEmpty(t, dealRun(t, "admit", "--deal", h.dealID, "--input", engineOutput(t, "GO", true, nil))["admit"])
+}
+
+// The hold's advice fits its cause (Sherlock2, 2622): only a total above the
+// limit suggests raising it; the $10 rule suggests a refundable card; a
+// payee that cannot be confirmed suggests checking with the shop.
+func TestARetailHoldAdvisesForItsCause(t *testing.T) {
+	for name, tc := range map[string]struct {
+		price, limit int64
+		input        string
+		says, next   string
+	}{
+		"$9 by Lightning becomes $11": {900, 5000, retailPay(1100, "USD", "lightning", false, kettleWho),
+			"orders of $10 or more need a refundable card payment", "start a new offer paid by a refundable card"},
+		"over the limit": {4000, 5000, retailPay(5100, "USD", "card", true, kettleWho),
+			"the total is 51.00 USD, above your 50.00 USD limit", "raise your limit and start a new offer"},
+		"another payee": {4000, 5000, retailPay(4000, "USD", "card", true, `{"name":"Lamp Shop","domain":"lamp.example"}`),
+			"I can't confirm this is the shop your rules admitted", "Check with the shop first"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			approvedRetail(t)
+			opening := v1Opening
+			if tc.price < 1000 {
+				opening = `{"type":"purchase","who":` + kettleWho + `,"recourse":{"rail":"lightning","refundable":false}}`
+			}
+			dealID := packDeal(t, tc.price, tc.limit, opening)
+			dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
+			dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+			out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, tc.input))
+			require.Equal(t, "pause", out["verdict"], "%v", out)
+			card := out["card"].(string)
+			assert.Contains(t, card, tc.says)
+			assert.Contains(t, card, tc.next)
+			if name != "over the limit" {
+				assert.NotContains(t, card, "raise your limit")
+			}
+		})
+	}
+}
+
+// A shop the person denies after the agreement is not paid: the pay check
+// and the send read the deny list as it is then (Sherlock2, 2622).
+func TestAShopDeniedAfterTheAgreementIsNotPaid(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	passed := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPayRef(4000, "card", kettleWho)))
+	require.Equal(t, "pass", passed["verdict"], "%v", passed)
+
+	// Denied between the check and the send: the send is refused.
+	dealRun(t, "pack", "deny", "--domain", "kettle.example")
+	err := dealRunErr(t, "settle", "--deal", dealID, "--check", passed["check_id"].(string), "--sent",
+		"--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "you put this shop on your deny list")
+	assert.Contains(t, err.Error(), "Nothing was sent")
+
+	// Denied before the check: the check holds.
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPay(4000, "USD", "card", true, kettleWho)))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	assert.Equal(t, []any{map[string]any{"id": "hold", "label": "Hold"}}, out["options"])
+	assert.Contains(t, out["card"], "you put this shop on your deny list")
+	assert.Contains(t, out["card"], "Don't buy from this shop while it is on your deny list.")
 }
