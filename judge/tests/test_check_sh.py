@@ -491,6 +491,9 @@ exit 0
         smoke.parent.mkdir(parents=True)
         smoke.write_text("#!/bin/sh\necho \"SMOKE OK: $1 $2 on port $SMOKE_PORT\"\n")
         smoke.chmod(0o755)
+        ports = self.repo / "examples" / "ard" / "tests" / "_ports.py"  # stage_port runs it for SMOKE_PORT (#2533)
+        ports.parent.mkdir(parents=True)
+        shutil.copy(pathlib.Path(__file__).resolve().parents[2] / "examples" / "ard" / "tests" / "_ports.py", ports)
 
     def run_check(self, **env):
         return subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo, env={**self.env, **env},
