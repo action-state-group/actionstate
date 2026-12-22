@@ -26,6 +26,7 @@ holds that layout.
 | 11 | `everyday-rules` | [`everyday-rules/SKILL.md`](everyday-rules/SKILL.md) | pack-author skill: validate, recompile and run `packs/everyday-rules` (`compiler/pack_compile.py`, `judge/judge_bundle.py`) |
 | 12 | `airline-support` | [`airline-support/SKILL.md`](airline-support/SKILL.md) | pack-author skill: the airline support outcomes pack and its demo-only admission pack |
 | 13 | `tau2-live` | [`tau2-live/SKILL.md`](tau2-live/SKILL.md) | pack-author skill: run and check `examples/tau2-live`, the live airline support demo |
+| 14 | `ard-operator` | [`ard-operator/SKILL.md`](ard-operator/SKILL.md) | operator skill: set up, seed, open and reset the ARD demo (`examples/ard/setup.sh`, `demo.py`, `countersigner.py`, `goose/open-windows.py`, `testbed.sh`), with each command's failure |
 | 4 | `capsulectl` (thin verb skill) | **not here** | ships with `capsule-cli` at `skills/capsulectl/`, generated from `spec.yaml` |
 
 ## Two kinds of skill: agent skills and pack-author skills
@@ -43,7 +44,7 @@ capsule-emit's library calls in an app that already uses OpenTelemetry.
 **Pack-author skills** are for whoever writes and runs a Terms Pack, and keep their authoring commands:
 `outcome-pack-author`, `daily-judge-and-close`, `weekly-blind-expert`,
 `terms-pack-author` and the product skills for the example packs and demo they name (`everyday-rules`,
-`airline-support`, `tau2-live`). No agent buying, selling or adjudicating loads them; `evidencebook-report` runs
+`airline-support`, `tau2-live`, `ard-operator`). No agent buying, selling or adjudicating loads them; `evidencebook-report` runs
 `daily-judge-and-close`'s judge step only to judge a pack's cases for a sealed report.
 
 In commerce there is one card, `standard_history` (the History card), with `history_card/2` as its continuity
