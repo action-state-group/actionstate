@@ -413,4 +413,4 @@ def test_becket_agrees_a_deal_then_opens_his_own_history_page_headed_with_becket
     assert "History · Maya" not in html.unescape(written["text"])
     data = json.loads(html.unescape(re.search(r'id="history-input"[^>]*>(.*?)</script>', written["text"], re.S).group(1)))
     assert data["holder"] == {"name": "Becket"}
-    assert [r["amount"] for r in data["rows"]] == [{"value": "1500", "assetCode": "BTC", "assetScale": 11}]
+    assert [m["amount"] for m in data["deals"].values() if "amount" in m] == [{"value": "1500", "assetCode": "BTC", "assetScale": 11}]

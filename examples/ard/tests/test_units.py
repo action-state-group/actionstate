@@ -174,16 +174,25 @@ def test_the_delivery_record_in_words():
         "partial:badges_150_of_200"
 
 
-def test_a_history_row_says_capsulectls_statuses_and_derives_no_outcome():
-    deal = {"deal": "ab" * 32, "agreed_at": "2026-11-25T09:00:00Z", "role": "provided",
-            "amount": {"value": "1", "assetCode": "BTC", "assetScale": 8}, "happened": "stamped_by_both",
-            "rows": [{"owed_by": "counterparty", "status": "agreed", "value": "met"},
-                     {"owed_by": "holder", "status": "ruled", "value": "not_met"}]}
-    view = pages.history_input([deal], name="Kestrel Print", built_at="2026-11-25T10:00:00Z", witnessed=None)
-    row = view["rows"][0]
-    assert row["asked"] == "Sold" and row["amount_is_floor"] is True and row["amount"]["assetCode"] == "BTC" and "money" not in row
-    assert row["outcome"] == "Delivery ruled not met" and row["result"] == "ruled_not_met"
-    assert "held" not in row["outcome"] and row["witness"] == {"state": "none"}
+def test_a_history_input_carries_the_signed_card_and_no_words_of_the_demos_own():
+    import hashlib
+    import json
+    entry = {"deal": "ab" * 32, "agreed_at": "2026-11-25T09:00:00Z", "role": "provided",
+             "amount": {"value": "1", "assetCode": "BTC", "assetScale": 8}, "happened": "stamped_by_both",
+             "rows": [{"owed_by": "counterparty", "status": "agreed", "value": "met"},
+                      {"owed_by": "holder", "status": "ruled", "value": "not_met"}]}
+    doc = {"records": [{"capsule_id": "c1"}], "disclosures": {"c1": {"agent_input": {}}},
+           "extensions": {"x-standard-history/v0": {"as_of": {"anchor_time": "2026-11-25T10:00:00Z"}, "deals": [entry]}}}
+    out = {"verdict": "VALID", "bundle_digest": hashlib.sha256(pages._canonical(doc).encode()).hexdigest()}
+    view = pages.owner_card_input(doc, out, name="Kestrel Print", built_at="2026-11-25T10:00:00Z", witnessed=None)
+    # the viewer words the status, the ruling and the term from the signed card itself: the input holds the card and no row
+    assert view["reader"] == "owner" and view["page"] == "deals" and view["rows"] == [] and view["checks"] == []
+    assert json.loads(view["machine"]["text"]) == doc and view["machine"]["verify"]["verdict"] == "VALID"
+    member = view["deals"][entry["deal"]]
+    # the only members are raw facts of the party's own book: no outcome, result or amount of the demo's own wording
+    assert member == {"time_stamped": {"state": "none"}, "countersigned": {"state": "none"},
+                      "other_side": {"side": "buyer", "result": "met", "record": entry["deal"][:16]}}
+    assert not {"outcome", "result", "asked", "amount_is_floor", "money"} & set(view)
 
 
 @pytest.mark.skipif(not os.environ.get("CAPSULE_ENGINE"), reason="CAPSULE_ENGINE names the evaluator")
@@ -1091,7 +1100,10 @@ def test_the_history_page_is_written(monkeypatch, tmp_path):
             return path
 
         def verify(self, bundle, report_on_fail=False):
-            return {"verdict": "VALID", "witnesses": {"status": "withheld"}, "reader_witnesses": {"status": "pass"}}
+            import hashlib
+            digest = hashlib.sha256(pages._canonical(doc).encode()).hexdigest()
+            return {"verdict": "VALID", "witnesses": {"status": "withheld"}, "reader_witnesses": {"status": "pass"},
+                    "bundle_digest": digest}
     page = pages.card_page(P(), "Alder Print Co.", rail="simulated", seller=True)
     assert page.parent == tmp_path / "pages" and page.name.startswith("alder-history-")
     assert "History · Alder Print Co." in page.read_text()

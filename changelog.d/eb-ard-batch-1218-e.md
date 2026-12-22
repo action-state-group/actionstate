@@ -1,0 +1,1 @@
+The ARD demo's owner History page now hands the viewer the owner's signed-card input (`reader: owner`, `page: deals`, per-deal `deals[<entry id>]` members) instead of building its own rows, and the demo's row-wording code is deleted, so the page says what the viewer says (evidencebook#1782).
