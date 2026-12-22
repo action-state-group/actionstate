@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import contextlib
 import copy
+import datetime
 import io
 import json
 import os
@@ -16,6 +17,10 @@ import recovery_seeds as rs
 HERE = pathlib.Path(__file__).resolve().parent
 
 
+def stamp(days_ago=0):
+    return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def result(seeds_dir, products, **over):
     doc = {
         "format": rs.RESULT_FORMAT,
@@ -23,6 +28,8 @@ def result(seeds_dir, products, **over):
         "model": "claude-sonnet-5-5",
         "config_digest": "sha256:cfg",
         "release": "rel-1",
+        "date": stamp(),
+        "evidencebook_sha": "0" * 40,
         "complete": True,
         "products": {
             p: {"seeds": len(s), "recovered": 5, "hostile": 0, "uncertain": 0, "r1_present": 3, "revision": "abc"}
@@ -307,25 +314,6 @@ class Script(Base):
         env = dict(os.environ, RECOVERY_SEEDS_DIR=str(self.seeds))
         return subprocess.run(["bash", str(sh), *args], capture_output=True, text=True, env=env)
 
-    def test_pass_and_regression(self):
-        base = self.write("b.json", result(self.seeds, self.products))
-        ok = self.run_script("--baseline", str(base), "--candidate", str(base))
-        self.assertEqual(ok.returncode, 0, ok.stderr)
-        worse = result(self.seeds, self.products)
-        worse["products"]["otel"]["recovered"] = 1
-        bad = self.run_script("--baseline", str(base), "--candidate", str(self.write("w.json", worse)))
-        self.assertEqual(bad.returncode, 1)
-        self.assertIn("otel: recovered 1", bad.stderr)
-
-    def test_release_flag_is_passed_on(self):
-        import os, subprocess
-        base = self.write("b.json", result(self.seeds, self.products))
-        sh = HERE.parents[1] / "scripts" / "recovery-eval-check.sh"
-        env = dict(os.environ, RECOVERY_RELEASE="other", RECOVERY_SEEDS_DIR=str(self.seeds))
-        r = subprocess.run(["bash", str(sh), "--baseline", str(base), "--candidate", str(base)], capture_output=True, text=True, env=env)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("scored release rel-1", r.stderr)
-
     def test_one_of_the_two_files_is_a_usage_error(self):
         r = self.run_script("--baseline", "x.json")
         self.assertEqual(r.returncode, 2)
@@ -416,6 +404,123 @@ class MissingBaseline(Base):
         r = self.run_without_baseline(RECOVERY_BASELINE_REQUIRED="1")
         self.assertEqual(r.returncode, 1)
         self.assertIn("no accepted baseline", r.stderr)
+
+
+class AgentSees(unittest.TestCase):
+    def test_every_products_paths_exist(self):
+        for name, paths in rs.agent_sees(HERE / "seeds", HERE / "products.json").items():
+            self.assertEqual([p for p in paths if not (HERE.parents[1] / p).exists()], [], name)
+
+
+class Freshness(Base):
+    """A release rests, per product, on the newest complete run that scored it: recent, not regressed, and still
+    speaking for the release."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo, self.loop = self.tmp / "repo", self.tmp / "loop"
+        for r in (self.repo, self.loop):
+            r.mkdir()
+            self.git(r, "init", "-q")
+        self.run_sha = self.commit(self.repo, "test/recovery-eval/sandbox.py", "1")
+        for path in rs.RUNNER_PATHS:
+            self.commit(self.loop, path + "/x" if path == "recovery-eval" else path, "1")
+        self.runner = {p: self.git(self.loop, "rev-parse", f"HEAD:{p}") for p in rs.RUNNER_PATHS}
+        self.n = 0
+
+    def git(self, repo, *args):
+        return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, repo, path, text):
+        (repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (repo / path).write_text(text)
+        self.git(repo, "add", "-A")
+        self.git(repo, "commit", "-qm", path)
+        return self.git(repo, "rev-parse", "HEAD")
+
+    def run_file(self, only=None, **over):
+        self.n += 1
+        doc = result(self.seeds, self.products, evidencebook_sha=self.run_sha, runner=self.runner, **over)
+        if only:
+            doc["products"] = {only: doc["products"][only]}
+        return self.write(f"run{self.n}.json", doc)
+
+    def check(self, *runs, release=None, **env):
+        base = self.write("b.json", result(self.seeds, self.products))
+        env = dict(os.environ, RECOVERY_SEEDS_DIR=str(self.seeds), RECOVERY_REPO_DIR=str(self.repo),
+                   RECOVERY_LOOP_DIR=str(self.loop), RECOVERY_RELEASE=release or self.run_sha, **env)
+        sh = HERE.parents[1] / "scripts" / "recovery-eval-check.sh"
+        args = [a for r in (runs or (self.run_file(),)) for a in ("--candidate", str(r))]
+        return subprocess.run(["bash", str(sh), "--baseline", str(base), *args], capture_output=True, text=True, env=env)
+
+    def test_a_recent_run_passes_a_later_release_and_prints_each_product(self):
+        later = self.commit(self.repo, "unrelated.txt", "x")
+        date = stamp(13)
+        r = self.check(self.run_file(date=date), release=later)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for name in rs.load_products(self.products):
+            self.assertIn(f"recovery-eval {name}: date {date}, commit {self.run_sha}, recovered 5 of 10, hostile 0: PASS", r.stdout)
+
+    def test_an_old_future_or_malformed_run_fails(self):
+        for over, why in (({"date": stamp(15)}, "not within"), ({"date": stamp(-2)}, "not within"),
+                          ({"date": "2026-12-1T00:00:00Z"}, "date must be"), ({"date": "yesterday"}, "date must be"), ({"complete": "yes"}, "complete must be")):
+            r = self.check(self.run_file(**over))
+            self.assertNotEqual(r.returncode, 0, over)
+            self.assertIn(why, r.stderr)
+
+    def test_the_newest_run_by_date_decides_whatever_the_order_and_a_partial_run_is_skipped(self):
+        bad = result(self.seeds, self.products, evidencebook_sha=self.run_sha, runner=self.runner, date=stamp(1))
+        bad["products"]["ard"]["recovered"] = 0
+        newer, older = self.write("new.json", bad), self.run_file(date=stamp(2))
+        for runs in ((newer, older), (older, newer)):
+            r = self.check(*runs)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("ard: recovered 0", r.stderr)
+        self.assertEqual(self.check(older, self.run_file(complete=False, date=stamp(0))).returncode, 0)
+
+    def test_a_run_of_one_product_replaces_that_product_only(self):
+        changed = self.commit(self.repo, "skills/otel-capsules/SKILL.md", "new words")
+        r = self.check(self.run_file(), release=changed)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("otel: what the agent sees changed", r.stderr)
+        self.assertNotIn("ard: what", r.stderr)
+        again = self.run_file(only="otel")
+        doc = json.loads(again.read_text())
+        doc["evidencebook_sha"] = changed
+        again.write_text(json.dumps(doc))
+        r = self.check(self.run_file(date=stamp(3)), again, release=changed)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_a_change_to_the_agents_file_alone_reruns_the_products_that_use_the_skill(self):
+        r = self.check(release=self.commit(self.repo, "skills/deal/AGENTS.md", "new words"))
+        self.assertEqual(r.returncode, 1)
+        for name in ("ard", "mesh-capsules-plugin"):
+            self.assertIn(f"{name}: what the agent sees changed", r.stderr)
+        self.assertNotIn("otel: what", r.stderr)
+
+    def test_a_change_under_python_reruns_ard(self):
+        r = self.check(release=self.commit(self.repo, "python/examples/goose/ctl.py", "x = 1"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ard: what the agent sees changed", r.stderr)
+
+    def test_a_changed_eval_path_needs_a_new_run(self):
+        for path in ("test/recovery-eval/sandbox.py", "test/recovery-eval/fixtures/x.sh"):
+            r = self.check(release=self.commit(self.repo, path, "2"))
+            self.assertEqual(r.returncode, 1, path)
+            self.assertIn(path, r.stderr)
+
+    def test_a_changed_runner_needs_a_new_run_the_workflow_included(self):
+        run = self.run_file()
+        self.commit(self.loop, ".github/workflows/recovery-eval-run.yml", "2")
+        r = self.check(run)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("recovery-eval-run.yml", r.stderr)
+
+    def test_the_first_company_release_needs_a_run_of_its_own_commit(self):
+        later = self.commit(self.repo, "unrelated.txt", "x")
+        self.assertEqual(self.check(release=later, RECOVERY_FIRST_RELEASE="1").returncode, 1)
+        self.assertEqual(self.check(RECOVERY_FIRST_RELEASE="1").returncode, 0)
 
 
 class QuickstartActionTraces(unittest.TestCase):

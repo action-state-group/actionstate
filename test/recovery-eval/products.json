@@ -14,5 +14,62 @@
   "excluded": {
     "buzz-agent-plugin": "not built (evidencebook#2161)",
     "muse": "not run: private source (actionstate-muse) and no read credential"
+  },
+  "agent_sees": {
+    "ard": [
+      "skills/deal",
+      "plugin/go",
+      "deal/go",
+      "internal/plugin",
+      "engine/go",
+      "examples/ard",
+      "packs/ard-demo-seller",
+      "python",
+      "deal/python"
+    ],
+    "terms-airline": [
+      "compiler",
+      "packs/airline-support-outcomes",
+      "packs/catalog.json"
+    ],
+    "mesh-capsules-plugin": [
+      "skills/deal",
+      "plugin/go",
+      "report/go",
+      "internal/plugin"
+    ],
+    "everyday-rules": [
+      "compiler",
+      "packs/everyday-rules",
+      "packs/catalog.json"
+    ],
+    "terms-eu-ai-act": [
+      "compiler",
+      "packs/eu-ai-act-obligations",
+      "packs/catalog.json"
+    ],
+    "fca-obligations": [
+      "compiler",
+      "packs/inference-deals",
+      "packs/catalog.json"
+    ],
+    "otel": [
+      "skills/otel-capsules"
+    ],
+    "outcome-pack-quickstart": [
+      "examples/quickstart",
+      "examples/airline-data",
+      "judge",
+      "compiler",
+      "plugin/go",
+      "report/go",
+      "packs/airline-support-outcomes",
+      "packs/catalog.json"
+    ],
+    "buzz-moderation-rules": [
+      "compiler",
+      "packs/buzz-moderation-rules",
+      "packs/catalog.json"
+    ]
   }
 }
