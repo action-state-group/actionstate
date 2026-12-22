@@ -1145,7 +1145,7 @@ def test_a_missing_words_command_shows_in_place_of_a_time_and_an_amount(monkeypa
     monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
     monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
     assert "so the time cannot be shown" in screens.local_time("2026-11-25T18:16:32Z")
-    assert "so the amount cannot be shown" in screens.msat(1000)
+    assert "so the amount of 1,000 msat cannot be shown" in screens.msat(1000)
 
 
 def test_the_tool_timeout_covers_the_longest_call():

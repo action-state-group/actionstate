@@ -53,7 +53,7 @@ def becket(world, monkeypatch):  # noqa: F811
 def test_ask_then_a_counter_the_seller_declines_keeps_the_offer_that_stands(becket):
     s, sellers = becket
     out = ds.ard_ask_offer("Tallbrook")
-    assert "Tallbrook offers:" in out and "price (msat) 1,500" in out and "sealed terms file" in out
+    assert "Tallbrook offers:" in out and "price 1,500 msat" in out and "sealed terms file" in out
     out = ds.ard_counter("Tallbrook", delivery_days=2)
     assert "Tallbrook declined your counter, signed. Its offer still stands:" in out
 
@@ -98,7 +98,7 @@ def test_the_owners_no_declines_and_nothing_else_waits(becket, monkeypatch):
 def test_accept_agrees_at_the_offer_as_it_stands(becket):
     ds.ard_ask_offer("Tallbrook")
     out = ds.ard_accept("Tallbrook")
-    assert "Tallbrook agreed:" in out and "price (msat) 1,500" in out
+    assert "Tallbrook agreed:" in out and "price 1,500 msat" in out
     assert "already agreed" in ds.ard_accept("Tallbrook")
 
 
@@ -118,9 +118,9 @@ def test_the_owners_counter_dialog_says_sherlock2s_words(counter):
                                              "battery_min_pct": 88 if counter else 90}}
     title, text = ds._owner_dialog(q)
     allows, yes = (("That is more than your terms file allows.", "your shop sends becket a signed counter at the most "
-                    "your file allows: price (msat) 8,490; warranty (days) 90; battery at least (%) 88.") if counter else
+                    "your file allows: price 8,490 msat; warranty (days) 90; battery at least (%) 88.") if counter else
                    ("Your terms file allows this.", "your shop signs an agreement with becket on these terms: price "
-                    "(msat) 8,490; warranty (days) 120; battery at least (%) 90."))
+                    "8,490 msat; warranty (days) 120; battery at least (%) 90."))
     assert text == ("becket asks to change your offer: warranty (days) 30 → 120; battery at least (%) 85 → 90. "
                     f"{allows} Your shop has no History card from becket that it could check, so it treats becket as "
                     f"having no record. If you say yes, {yes} If you say no, or don't answer, your shop signs a decline "

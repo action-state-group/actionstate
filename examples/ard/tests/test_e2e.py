@@ -468,7 +468,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         "badges shipped). ")
     # a reopened Kestrel window shows this deal's events again, from the lines it kept (#457, re-entry; #1194)
     earlier = "\n".join(w["agents"]["kestrel"].kept())
-    for line in ("deal agreed: ", "paid: the buyer says it paid 1,000 msat",
+    for line in ("deal agreed: ", "paid: the buyer says it paid 1 sat",
                  "shipped to the buyer: 150 of 200 badges (your delivery record says so, and says the "
                  "delivery was not met)", f"dispute received: the buyer disputed the delivery of deal {deal.deal_id[5:13]}",
                  f"the adjudicator asked for your books of deal {deal.deal_id[5:13]}: sent in full"):
