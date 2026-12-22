@@ -197,3 +197,17 @@ func TestIntentAskSaysBothLimitsInOneUnit(t *testing.T) {
 	assert.Contains(t, ask(3000, 4000), "from 3 sat to 4 sat")
 	assert.NotContains(t, ask(3000, 3500), moneyMarkOpen)
 }
+
+// A journey step's values are said in one unit for the CLI while the facts
+// sealed into the report keep msat.
+func TestJourneyValuesShowOneUnitAndSealMsat(t *testing.T) {
+	m := func(minor int64) string { return markedMoney(minor, "BTC") }
+	vals := cli.V{"amount": m(3000), "limit": m(3500) + " per-order limit", "item": "tea\nbox"}
+	shown := resolveValues(vals)
+	assert.Equal(t, "3,000 msat", shown["amount"])
+	assert.Equal(t, "3,500 msat per-order limit", shown["limit"])
+	assert.Equal(t, "tea\nbox", shown["item"])
+	assert.Equal(t, "3 sat", resolveValues(cli.V{"amount": m(3000), "limit": m(4000)})["amount"])
+	assert.Equal(t, "3,000 msat", sealedFromMarks(vals["amount"]))
+	assert.Equal(t, "3,500 msat per-order limit", sealedFromMarks(vals["limit"]))
+}

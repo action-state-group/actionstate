@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"math/big"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -158,12 +159,45 @@ func pairMoney(a, b int64, currency string) (string, string) {
 	return spokenMoney(a, currency), spokenMoney(b, currency)
 }
 
-// sealedSpokenMoney is spokenMoney as it was before the viewer's words: a
-// Lightning amount in msat. The journey's facts are sealed into the report,
-// so their text keeps this form.
-func sealedSpokenMoney(minor int64, currency string) string {
-	if strings.EqualFold(currency, msatCurrency) {
-		return bitcoinWordsInMsat(big.NewInt(minor))
+// sealedFromMarks is a value with its marked amounts in msat: the form the
+// report seals. Anything else is returned as it is.
+func sealedFromMarks(v string) string {
+	return moneyMark.ReplaceAllStringFunc(v, func(m string) string {
+		n, _ := new(big.Int).SetString(moneyMark.FindStringSubmatch(m)[1], 10)
+		return bitcoinWordsInMsat(n)
+	})
+}
+
+// resolveValues says the marked amounts across a step's values in one unit.
+// Only a value holding a mark takes part; the others are returned as they are.
+func resolveValues(vals cli.V) cli.V {
+	if vals == nil {
+		return nil
 	}
-	return spokenMoney(minor, currency)
+	out := cli.V{}
+	var keys []string
+	for k, v := range vals {
+		out[k] = v
+		if moneyMark.MatchString(v) {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	parts := make([]string, len(keys))
+	for i, k := range keys {
+		parts[i] = vals[k]
+	}
+	// One unit across the values: resolve them as one line, then split it back.
+	const sep = "\x00"
+	said := strings.Split(resolveBitcoin(strings.Join(parts, sep)), sep)
+	if len(said) == len(keys) {
+		for i, k := range keys {
+			out[k] = said[i]
+		}
+		return out
+	}
+	for _, k := range keys {
+		out[k] = resolveBitcoin(vals[k])
+	}
+	return out
 }

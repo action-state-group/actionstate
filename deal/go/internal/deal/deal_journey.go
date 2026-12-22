@@ -528,11 +528,14 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 		if key == "" {
 			key = "journey." + by + "." + move
 		}
+		// A Lightning amount arrives marked: the facts sealed into the report
+		// keep it in msat, and what the CLI shows says the step's amounts in
+		// one unit (Sherlock on #2665).
 		facts := map[string]interface{}{}
 		for k, v := range vals {
-			facts[k] = v
+			facts[k] = sealedFromMarks(v)
 		}
-		out = append(out, dealJourneyStep{By: by, Move: move, Key: key, Label: w.Line(key, vals), Values: vals, Step: se.CapsuleID, facts: facts})
+		out = append(out, dealJourneyStep{By: by, Move: move, Key: key, Label: resolveBitcoin(w.Line(key, vals)), Values: resolveValues(vals), Step: se.CapsuleID, facts: facts})
 	}
 	currency := ""
 	if len(events) > 0 && events[0].Event.Open != nil {
@@ -644,7 +647,7 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 				if err != nil {
 					continue
 				}
-				add("user", move, "journey.user."+move+"."+action, se, cli.V{"amount": sealedSpokenMoney(*snap.AmountMinor, checkCurrency(state, *snap))})
+				add("user", move, "journey.user."+move+"."+action, se, cli.V{"amount": markedMoney(*snap.AmountMinor, checkCurrency(state, *snap))})
 			case action == "share_contact" && snap != nil && len(snap.Disclosing) > 0:
 				add("user", move, "journey.user."+move+".share_contact", se, cli.V{"classes": disclosureWords(w, snap.Disclosing)})
 				out[len(out)-1].facts["classes"] = spokenClasses(snap.Disclosing)
@@ -687,13 +690,13 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 				if cur == "" {
 					cur = currency
 				}
-				vals := cli.V{"amount": sealedSpokenMoney(*a.AmountMinor, cur)}
+				vals := cli.V{"amount": markedMoney(*a.AmountMinor, cur)}
 				key := "journey.agent.act.pay"
 				if state, err := foldDeal(events[:i]); err == nil && state.intent.MaxTotalMinor != nil &&
 					strings.EqualFold(cur, state.boundCurrency()) && *a.AmountMinor <= *state.intent.MaxTotalMinor {
 					// The value stops before "limit": the sentence says it, here
 					// and on capsule-viewer's page (evidencebook#1288).
-					key, vals["limit"] = "journey.agent.act.pay.within", sealedSpokenMoney(*state.intent.MaxTotalMinor, cur)+" "+perOrderKind
+					key, vals["limit"] = "journey.agent.act.pay.within", markedMoney(*state.intent.MaxTotalMinor, cur)+" "+perOrderKind
 				}
 				add("agent", move, key, se, vals)
 				continue
