@@ -59,3 +59,29 @@ def test_ruling_challenge_by_is_a_utc_time_to_the_second():
     for bad in ("2026-11-20 10:00:00", "2026-11-20T10:00:00+00:00", "2026-11-20T10:00:00.5Z", "2026-02-30T10:00:00Z", "", 5):
         with pytest.raises(StageError):
             _check_rulings({"rows": [{"id": "r", "ruling": {"against": None, "challenge_by": bad}}]})
+
+
+def test_ruling_finality_is_the_producers_finding_refused_only_where_impossible():
+    """evidencebook#2593: ruling.finality, when present, is "final" or
+    "provisional"; "final" only on a ruling marked final and, with a
+    challenge_by, only after it. The port accepts it and, as it never writes
+    challenge_by, writes final or provisional from the ruling's final mark."""
+    from evidencebook_deal.v1.report_verify import _check_rulings
+
+    def doc(ruling, as_of="2026-11-21T12:00:00Z"):
+        status = "ruled" if ruling.get("final") else "in_dispute"
+        return {"as_of": as_of, "rows": [{"id": "r", "status": status, "ruling": ruling}]}
+
+    _check_rulings(doc({"against": None}))
+    _check_rulings(doc({"against": None, "final": False, "digest": "a" * 64, "finality": "provisional"}))
+    _check_rulings(doc({"against": None, "final": True, "finality": "final"}))
+    _check_rulings(doc({"against": None, "final": True, "finality": "provisional", "challenge_by": "2026-11-22T00:00:00Z"}))
+    _check_rulings(doc({"against": None, "final": True, "finality": "final", "challenge_by": "2026-11-20T10:00:00Z"}))
+    for bad in ("Final", "", "open", 5, True, None):
+        with pytest.raises(StageError):
+            _check_rulings(doc({"against": None, "final": True, "finality": bad}))
+    with pytest.raises(StageError):  # final on a ruling not marked final
+        _check_rulings(doc({"against": None, "final": False, "digest": "a" * 64, "finality": "final"}))
+    for by in ("2026-11-21T12:00:00Z", "2026-11-22T00:00:00Z"):  # at or before the deadline
+        with pytest.raises(StageError):
+            _check_rulings(doc({"against": None, "final": True, "finality": "final", "challenge_by": by}))

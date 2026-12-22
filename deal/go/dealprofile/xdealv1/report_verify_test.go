@@ -230,6 +230,17 @@ func verifyCases(t *testing.T) []verifyCase {
 		}
 	}
 	{
+		// ruling.finality (evidencebook#2593): the producer's finding, accepted
+		// as "provisional" and refused as another word, in every port.
+		withFinality := func(v any) []byte {
+			r := sampleReport(t, h, "appendix-a-21-nov")
+			rulingRow(t, r)["finality"] = v
+			return seal(payloadOf(t, r))
+		}
+		add("ruling-finality-provisional", withFinality("provisional"), h.agreementPair, "", "")
+		add("ruling-finality-unknown-word", withFinality("open"), h.agreementPair, StageReport, "ruling.finality")
+	}
+	{
 		// The conflict member (evidencebook#2240): a second agreement of the
 		// other side, as basis, the counted agreement and the others.
 		rid := func(c string) string { return strings.Repeat(c, 64) }

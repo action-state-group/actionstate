@@ -290,7 +290,10 @@ def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tu
         against = r.record.body["against"]
         return {"record": r.record_id, "digest": digest(r.record), "value": rulings[k]["value"],
                 "against": against if isinstance(against, str) else None, "final": final,
-                "remedy_due": rulings[k].get("remedy_due")}
+                "remedy_due": rulings[k].get("remedy_due"),
+                # The producer's finality (evidencebook#2593); this port never
+                # writes challenge_by, so the ruling's mark decides, as in Go.
+                "finality": "final" if final else "provisional"}
 
     if res.status == "ruled":
         for k, ru in enumerate(rulings):

@@ -14,6 +14,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
@@ -238,6 +239,43 @@ type ReportRuling struct {
 	// ChallengeBy is the effective ruling's challenge_by, copied as the
 	// ruling carries it and absent when it has none (evidencebook#2006).
 	ChallengeBy string `json:"challenge_by,omitempty"`
+	// Finality is the producer's finding of the ruling's finality as of the
+	// report's as_of, "final" or "provisional", as the History card counts it
+	// (standard-history-v0 16.1): the challenge times are the witnessed or
+	// first-stamp ones the status value holds, not the times the challenges
+	// state of themselves (evidencebook#2593). A reader cannot recompute it
+	// from the report alone; it checks only that the value is possible.
+	// Every ruling of a report built from evidencebook#2593 on carries it;
+	// absent only from an older report.
+	Finality string `json:"finality,omitempty"`
+}
+
+// The two values of ReportRuling.Finality.
+const (
+	FinalityFinal       = "final"
+	FinalityProvisional = "provisional"
+)
+
+// RulingFinality is a ruling's finality as of asOf (standard-history-v0 16.1),
+// read by standardhistory.Finality: final marks the ruling final, challengeBy
+// is its challenge_by ("" for none) and challengeTimes the witnessed or
+// first-stamp times of the challenges made to it that are held as of asOf (a
+// challenge with no known time is left out, as the card leaves it out). The
+// History card and the report both state it through this one function.
+func RulingFinality(final bool, challengeBy string, challengeTimes []string, asOf string) (string, error) {
+	ruling := standardhistory.Ruling{Final: final}
+	if challengeBy != "" {
+		by := challengeBy
+		ruling.ChallengeBy = &by
+	}
+	for _, t := range challengeTimes {
+		ruling.Challenges = append(ruling.Challenges, standardhistory.Challenge{At: t})
+	}
+	at, err := time.Parse(time.RFC3339, asOf)
+	if err != nil {
+		return "", err
+	}
+	return standardhistory.Finality(ruling, at)
 }
 
 // IndependenceSharedOperator is the one value of ReportRuling.Independence.
@@ -350,7 +388,7 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 	}
 	rows := []ReportRow{}
 	for i, in := range ins {
-		row, err := reportRow(rb, of.TermsRows.Rows[i], in, srcs[i], legs[of.TermsRows.Rows[i].ID])
+		row, err := reportRow(rb, of.TermsRows.Rows[i], in, srcs[i], legs[of.TermsRows.Rows[i].ID], c.AsOf)
 		if err != nil {
 			return Report{}, nil, err
 		}
@@ -476,7 +514,7 @@ func paymentLegs(b StatusBooks, rb RowBooks) (map[string][]recRef, error) {
 	return out, nil
 }
 
-func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs []recRef) (ReportRow, error) {
+func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs []recRef, asOf string) (ReportRow, error) {
 	res, err := rowstatus.Compute(in)
 	if err != nil {
 		return ReportRow{}, err
@@ -531,7 +569,17 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 			return nil, nil, fmt.Errorf("xdealv1: report: row %s's ruling digest: %w", agreed.ID, err)
 		}
 		ru := in.Rulings[k]
-		return &ReportRuling{Record: r.RecordID, Digest: d, Value: ru.Value, Against: body.Against.V, Final: final, RemedyDue: ru.RemedyDue, ChallengeBy: body.ChallengeBy}, body, nil
+		var made []string
+		for _, ref := range src.rulingChallenges[k] {
+			if cr, _ := rec(ref); cr.Time != nil && *cr.Time <= asOf {
+				made = append(made, *cr.Time)
+			}
+		}
+		fin, err := RulingFinality(final, body.ChallengeBy, made, asOf)
+		if err != nil {
+			return nil, nil, fmt.Errorf("xdealv1: report: row %s's ruling finality: %w", agreed.ID, err)
+		}
+		return &ReportRuling{Record: r.RecordID, Digest: d, Value: ru.Value, Against: body.Against.V, Final: final, RemedyDue: ru.RemedyDue, ChallengeBy: body.ChallengeBy, Finality: fin}, body, nil
 	}
 	if res.Status == rowstatus.Ruled {
 		for k, ru := range in.Rulings {

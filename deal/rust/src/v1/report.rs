@@ -246,6 +246,13 @@ pub struct ReportRuling {
     pub against: Option<String>,
     pub r#final: bool,
     pub remedy_due: Option<String>,
+    /// The producer's finding of the ruling's finality as of the report's
+    /// `as_of`, `final` or `provisional` (evidencebook#2593). This port never
+    /// writes or reads a `challenge_by`, so it states `final` for a final
+    /// ruling and `provisional` otherwise, as Go does for the same books.
+    /// Absent from a report built before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finality: Option<String>,
 }
 
 /// A record a row's inputs came from.
@@ -569,6 +576,7 @@ fn report_row(
             against: body.against.value().cloned(),
             r#final: fin,
             remedy_due: ru.remedy_due.clone(),
+            finality: Some(if fin { "final" } else { "provisional" }.to_string()),
         }))
     };
     if res.status == "ruled" {

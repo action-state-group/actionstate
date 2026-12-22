@@ -626,21 +626,13 @@ func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.Status
 			return "", fmt.Errorf("a ruled dispute has no held final ruling")
 		}
 		sr := row.Input.Rulings[idx]
-		ruling := standardhistory.Ruling{Final: true}
-		if sr.ChallengeBy != "" {
-			by := sr.ChallengeBy
-			ruling.ChallengeBy = &by
-		}
+		var made []string
 		for _, c := range sr.Challenges {
 			if t := resolvedTime(c, stamps); t != nil && *t <= at {
-				ruling.Challenges = append(ruling.Challenges, standardhistory.Challenge{At: *t})
+				made = append(made, *t)
 			}
 		}
-		atTime, err := time.Parse(time.RFC3339, at)
-		if err != nil {
-			return "", err
-		}
-		return standardhistory.Finality(ruling, atTime)
+		return xdealv1.RulingFinality(true, sr.ChallengeBy, made, at)
 	}
 	return "", fmt.Errorf("a dispute names row %s, which the status value does not have", d.Row)
 }

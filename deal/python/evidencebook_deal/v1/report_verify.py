@@ -151,7 +151,9 @@ def _check_rulings(doc: dict) -> None:
     independence that is only "shared_operator" (the producer's finding,
     evidencebook#1186; this port does not compute it), and an optional
     challenge_by that is RFC 3339 UTC to the second with Z (evidencebook#2006;
-    the port does not write it)."""
+    the port does not write it), and an optional finality, the producer's
+    finding as of as_of that a reader cannot recompute (evidencebook#2593): it
+    is refused only where impossible."""
     for row in doc["rows"]:
         ruling = row["ruling"] or {}
         if row["ruling"] is not None:
@@ -177,6 +179,15 @@ def _check_rulings(doc: dict) -> None:
         challenge_by = ruling.get("challenge_by")
         if challenge_by is not None and not (isinstance(challenge_by, str) and utc_second(challenge_by)):
             raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.challenge_by {challenge_by!r} must be a UTC time to the second ending in Z, like 2026-12-17T09:38:10Z")
+        if "finality" in ruling:
+            finality = ruling["finality"]
+            if finality not in ("final", "provisional") or not isinstance(finality, str):
+                raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.finality is {finality!r}, not 'final', 'provisional' or absent")
+            if finality == "final":
+                if ruling.get("final") is not True:
+                    raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.finality is 'final' on a ruling that is not final")
+                if challenge_by is not None and doc["as_of"] <= challenge_by:
+                    raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.finality is 'final' at as_of {doc['as_of']}, not after challenge_by {challenge_by}")
 
 
 class _NotAReport(ValueError):

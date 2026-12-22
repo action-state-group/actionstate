@@ -800,6 +800,23 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   it from evidencebook#2006 on; the frozen Rust port (evidencebook#782) refuses a report that
   carries it, so a report whose ruling, final or (from evidencebook#2550) provisional, states a
   deadline verifies in Go and Python only.
+- **The ruling's finality (`ruling.finality`).** A row's `ruling`, final or provisional, carries
+  `finality` (`final` or `provisional`): the producer's finding of that ruling's finality as of the
+  report's `as_of`, as the History card counts it (standard-history-v0 section 16.1). It is read from
+  the ruling's `final` mark and `challenge_by` and from the time each challenge made to it was
+  witnessed or first stamped, which the status value holds and a page is not given; it is not
+  recomputed from the challenge's own stated time. It is the finding of whoever made the report,
+  as of `as_of`: a reader cannot recompute it from the report alone, so a page shows it and never
+  derives it. A ruling not marked final states `provisional`. Every ruling of a report built from
+  evidencebook#2593 on carries it, so an absent member means an older report, whose page may keep
+  its own derivation (an adjudicator's copy lists no rows, so it has no member to read).
+  `VerifyReport` refuses a value other than `final` or `provisional`, `final` on a ruling not
+  marked final, and `final` when the ruling has a `challenge_by` and `as_of` is not after it; it
+  checks nothing else, as it cannot. A verifier from before the member refuses a report that
+  carries it, since a report is read strictly; the member ships in the release that carries the
+  ruling digest (evidencebook#2556), so older readers break once. Go and Python verify it, and the
+  Go, Rust and Python producers state it (the Rust and Python ports never write `challenge_by`, so
+  they state `final` for a final ruling and `provisional` otherwise, as Go does for the same books).
 - **No close.** The payload has no `lifecycle` and no rules verdict. A page's deal-level line is
   `start.state` and, for a started deal, `settled`.
 - **The bundle extension.** A bundle that carries a v1 report carries the extension `x-deal-v1`:
