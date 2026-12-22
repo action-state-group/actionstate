@@ -9,7 +9,7 @@ use std::fmt;
 
 use super::decision::{Composition, Decision, Effect, PackRef};
 use super::evaluate::{evaluate, evaluate_forced};
-use super::pack::{OnFail, Pack, SOURCE_BOUND, SOURCE_CARD, SOURCE_JUDGED, SOURCE_STAKE, SOURCE_VOUCH};
+use super::pack::{OnFail, Pack, SOURCE_BOUND, SOURCE_CARD, SOURCE_DEAL, SOURCE_JUDGED, SOURCE_STAKE, SOURCE_VOUCH};
 use super::{Inputs, Verdict};
 use crate::canon;
 use crate::canon::Value;
@@ -131,14 +131,14 @@ fn ref_value(p: &PackRef) -> Value {
 }
 
 /// Whether a row of this source may not decide NO: a card, judged, vouch,
-/// stake or bound row failing limits, never bans.
+/// stake, bound or deal row failing limits, never bans.
 fn cannot_decide_no(source: &str) -> bool {
-    [SOURCE_CARD, SOURCE_JUDGED, SOURCE_VOUCH, SOURCE_STAKE, SOURCE_BOUND].contains(&source)
+    [SOURCE_CARD, SOURCE_JUDGED, SOURCE_VOUCH, SOURCE_STAKE, SOURCE_BOUND, SOURCE_DEAL].contains(&source)
 }
 
 /// Refuses a set of packs [`compose`] would refuse, from the packs alone:
 /// none, more than two, or a pair with a shared row id that is NO in one pack
-/// and a card, judged, vouch, stake or bound row in the other (a failure there
+/// and a card, judged, vouch, stake, bound or deal row in the other (a failure there
 /// would ban on a source that may only limit). The error names the row and
 /// both packs. A caller can check before it reads a deal.
 pub fn composable(packs: &[&Pack]) -> Result<(), ComposeError> {
@@ -186,8 +186,15 @@ fn ceiling(p: &Pack, d: &Decision, currency: &str) -> Option<i64> {
     let band = d.band.as_ref()?;
     let i = usize::try_from(tier_index(p, d)).ok()?;
     let unit = p.accept.get(currency)?;
-    Some(p.tiers[i].max_decade.get(&band.currency).copied()? - unit.scale)
+    // A tier that does not name the band holds no amount in it (profile §3),
+    // so it is below any ceiling another pack names (an empty tier,
+    // evidencebook#1715).
+    Some(p.tiers[i].max_decade.get(&band.currency).map_or(NO_CEILING, |c| c - unit.scale))
 }
+
+/// The ceiling of a tier that holds no amount of the deal's band: below
+/// every decade a tier can name (compose.go noCeiling).
+const NO_CEILING: i64 = i32::MIN as i64;
 
 fn tier_index(p: &Pack, d: &Decision) -> i64 {
     d.tier.as_deref().and_then(|id| p.tiers.iter().position(|t| t.id == id)).map_or(-1, |i| i as i64)

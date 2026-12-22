@@ -106,7 +106,7 @@ source compiles to.
 | `params` | the predicate's thresholds, as integers |
 | `from` | the lowest tier the row applies to |
 | `on_fail` | `"NO"`, `"LIMIT"` or `"record"`. A judged row's is `{cap: <tier>}` |
-| `on_unread` | optional, on a `LIMIT` row with no `ask` only. `"record"`, on a `card.disputes_against` row only: when the card verified but carries no dispute tally, the row is recorded and does not limit (§4, step 4); an unverified card and a failing row still limit; it is an interim (§3.3). `"no_card"`, on a `card` row only: when no card was received (absent, refused or unanswered, §2), the row is recorded and does not limit (§4, step 4); a card that was received (verified or unverifiable) and reads `not_read` still limits, and so does a failing row (#1715) |
+| `on_unread` | optional, on a `LIMIT` row with no `ask` only. `"record"`, on a `card.disputes_against` row only: when the card verified but carries no dispute tally, the row is recorded and does not limit (§4, step 4); an unverified card and a failing row still limit; it is an interim (§3.3). `"no_card"`, on a `card` row only: when no card was received (absent, refused or unanswered, §2), the row is recorded and does not limit (§4, step 4); a card that was received (any state but absent, refused or unanswered, an unknown one included) and reads `not_read` still limits, and so does a failing row (#1715) |
 | `ask` | optional `{derivation}`, on a `LIMIT` row only: the Evidence Request it makes when it does not pass |
 | `lift` | optional `{tier, unless_fail}`, on an `own.settled` row that is `record` only: the lift of §4.1 |
 
@@ -620,8 +620,8 @@ The new members are additive:
   card carries no dispute tally, or the input gives its received disputes
   without `decided` (§3.3), `reason`: `no_dispute_tally`;
 - `card_received`, true or false, only under a pack with an
-  `on_unread: "no_card"` row: whether a card was received (verified or
-  unverifiable), so a reader can tell a card that was not shown from one
+  `on_unread: "no_card"` row: whether a card was received (any state but
+  absent, refused or unanswered), so a reader can tell a card that was not shown from one
   shown that no card row applied to (#1715); a decision under any other
   pack keeps its bytes. A composed decision takes it from either pack;
 - `coverage`, only when the card carries served periods:
@@ -650,15 +650,15 @@ pack's row.
   the other copy limits to the tier below its own, as a failing row does; the
   history that row's own check found does not hold the deal up. A copy that failed on its own keeps what its own history earned.
 - **Refused when the packs are combined** (never from a deal's inputs): a
-  shared row id that is `NO` in one pack and a card, judged, vouch, stake or
-  bound row in the other, since a failure there would ban on a source that may
+  shared row id that is `NO` in one pack and a card, judged, vouch, stake,
+  bound or deal row in the other, since a failure there would ban on a source that may
   only limit. The error names the row and both packs; `Composable` (Go) and `composable` (Rust) check it from the packs alone, before a deal is read, and the command does. A composed decision is not sealed as an x-deal-v1 admit (`ErrComposed`), since an admit cites one pack's digest and the tier may belong to the other.
 - **The outcome.** Either pack's `NO` is `NO`. Otherwise a `LIMIT` that does not
   admit the deal is `LIMIT`, and no ask is sent, since the answer could not
   change it. Otherwise either pack's `ASK` is `ASK`, with the asks of both,
   one per derivation. Otherwise `LIMIT` if either says it (an admitting
   `LIMIT`), else `GO`. When both give the same outcome class with a `LIMIT`,
-  the lower ceiling applies, compared in the deal's own currency (a tier's ceiling in its pack's band unit less the scale that pack gives the deal's currency, since two packs may name their bands differently), and the block's
+  the lower ceiling applies, compared in the deal's own currency (a tier's ceiling in its pack's band unit less the scale that pack gives the deal's currency, since two packs may name their bands differently; a tier that does not name the deal's band holds none of it and is lower than any ceiling), and the block's
   `tier_pack` names the pack the tier belongs to; tier names are not compared
   across packs.
 - **The block.** A composed decision's `reads` holds one policy entry per pack,

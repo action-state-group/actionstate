@@ -76,6 +76,13 @@ func TestRetailCardReceived(t *testing.T) {
 		}
 	}
 	p, in := retailCase(t, "card-40-within-limit-no-card-goes")
+	// A card state the evaluator does not know counts as received: the card
+	// rows limit, never recorded as no card.
+	in.Card.State = "invalid"
+	if d := Evaluate(p, in); d.Verdict != LIMIT || d.Tier != "T0" || d.CardReceived == nil || !*d.CardReceived {
+		t.Errorf("an unknown card state: %s at %s, card_received %v; want LIMIT at T0, true", d.Verdict, d.Tier, d.CardReceived)
+	}
+	in.Card.State = ""
 	d := Evaluate(p, in)
 	for _, r := range d.Rows {
 		if r.Row == "card-verified" || r.Row == "card-fresh" || r.Row == "disputes-against" {
@@ -92,6 +99,28 @@ func TestRetailCardReceived(t *testing.T) {
 	}
 	if block, _ := canon.JCS(d.Block()); strings.Contains(block, "card_received") {
 		t.Errorf("a pack with no no_card row writes card_received: %s", block)
+	}
+}
+
+// Under the retail pack only GO admits the deal: no LIMIT tier there holds a
+// priced deal (above_tier included), so an x-deal-v1 agreement cites only a
+// GO's admit.
+func TestRetailAdmitsDeal(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(vectorDir, "admission-retail-1.0.0", "cases.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var set struct {
+		Cases []vectorCase `json:"cases"`
+	}
+	if err := json.Unmarshal(raw, &set); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range set.Cases {
+		p, in := retailCase(t, c.Case)
+		if d := Evaluate(p, in); d.AdmitsDeal != (c.Expected.Verdict == GO) {
+			t.Errorf("%s: %s admits %v", c.Case, d.Verdict, d.AdmitsDeal)
+		}
 	}
 }
 

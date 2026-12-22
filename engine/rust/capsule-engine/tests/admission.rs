@@ -624,6 +624,19 @@ fn retail_card_received() {
         let block = canon::jcs(&d.block()).unwrap();
         assert!(block.contains(&format!("\"card_received\":{received}")), "{name}: {block}");
     }
+    // A card state the evaluator does not know counts as received: the card
+    // rows limit, never recorded as no card.
+    let c = set["cases"].as_array().unwrap().iter().find(|c| c["case"] == "card-40-within-limit-no-card-goes").unwrap();
+    let mut unknown = decode_input(&c["input"]);
+    unknown.card.state = "invalid".into();
+    let d = evaluate(&p, &unknown);
+    assert_eq!((d.verdict.as_str(), d.tier.as_deref(), d.card_received), ("LIMIT", Some("T0"), Some(true)));
+    // Under the retail pack only GO admits the deal: no LIMIT tier there
+    // holds a priced deal (above_tier included). retail_test.go TestRetailAdmitsDeal.
+    for c in set["cases"].as_array().unwrap() {
+        let d = evaluate(&p, &decode_input(&c["input"]));
+        assert_eq!(d.admits_deal, c["expected"]["verdict"] == "GO", "{}", c["case"]);
+    }
     let d = case("card-40-within-limit-no-card-goes");
     for row in ["card-verified", "card-fresh", "disputes-against"] {
         let r = d.rows.iter().find(|r| r.row == row).unwrap();

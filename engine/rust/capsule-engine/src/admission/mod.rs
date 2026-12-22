@@ -274,11 +274,12 @@ pub const CARD_REFUSED: &str = "refused";
 pub const CARD_UNANSWERED: &str = "unanswered";
 
 impl Card {
-    /// Whether a card was received (evaluate.go Card.Received): one that
-    /// verified or one that did not. An absent, refused or unanswered card
-    /// was not (admission pack profile v0 section 2).
+    /// Whether a card was received (evaluate.go Card.Received). Only an
+    /// absent (""), refused or unanswered card was not (admission pack
+    /// profile v0 section 2); any other state, an unknown one included,
+    /// counts as received, so an on_unread no_card row still limits on it.
     pub fn received(&self) -> bool {
-        self.state == CARD_VERIFIED || self.state == CARD_UNVERIFIABLE
+        !self.state.is_empty() && self.state != CARD_REFUSED && self.state != CARD_UNANSWERED
     }
 }
 

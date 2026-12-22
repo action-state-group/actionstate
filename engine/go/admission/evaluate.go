@@ -109,10 +109,13 @@ const (
 	CardUnanswered   = "unanswered"
 )
 
-// Received reports whether a card was received: one that verified or one
-// that did not. An absent, refused or unanswered card was not (admission
-// pack profile v0 section 2).
-func (c Card) Received() bool { return c.State == CardVerified || c.State == CardUnverifiable }
+// Received reports whether a card was received. Only an absent (""),
+// refused or unanswered card was not (admission pack profile v0 section 2);
+// any other state, an unknown one included, counts as received, so an
+// on_unread no_card row still limits on it.
+func (c Card) Received() bool {
+	return c.State != "" && c.State != CardRefused && c.State != CardUnanswered
+}
 
 // Card is the counterparty's history_card/1, standard_history/1, /3 or /5, or
 // inference-service-history/0 answer as the caller verified it. A zero Card
