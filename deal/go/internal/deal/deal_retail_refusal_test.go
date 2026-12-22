@@ -68,7 +68,7 @@ func TestAnOrderTheRulesRefuseSaysWhichRule(t *testing.T) {
 		"over the limit": {6000, 5000, v1Opening,
 			"This costs $60.00, more than the $50.00 you set, so I did not order it. Nothing was ordered or paid. If you want it at this price, tell me your new limit."},
 		"no limit": {4000, 0, v1Opening,
-			"You set no limit for this order, so your rules don't let me place it. Nothing was ordered or paid. If you want it, tell me the most you want to spend."},
+			"I can't place this order until you tell me the most you want to pay. Nothing was ordered or paid."},
 		"payment type": {4000, 5000, notRefundable,
 			cardRule + " Nothing was ordered or paid. You can place the order yourself."},
 		"both, and no advice that clears only one": {6000, 5000, notRefundable,
@@ -110,7 +110,7 @@ func TestEveryRetailRowHasItsWords(t *testing.T) {
 		"History card, two rows, said once": {[]string{"card-verified", cardFreshRow}, limited("USD"), &servedCard{State: servedCardFailed, Reason: "its signature does not check"},
 			"This shop showed a History card that did not pass your rules: its signature does not check." + end},
 		"untied History card": {[]string{"card-verified"}, limited("USD"), &servedCard{State: servedCardUntied, Reason: cardNotTied + ": its site did not answer"},
-			"I couldn't check the History card this shop showed: " + cardNotTied + ": its site did not answer." + end},
+			"I couldn't check the History card this shop showed: " + cardNotTied + ": its site did not answer, so I can't place this order." + end},
 		"a row with no words": {[]string{"new-row"}, limited("USD"), nil, "Your rules don't let me place this order." + end},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -146,7 +146,7 @@ func TestARetailRefusalBeforeEvaluationSaysWhy(t *testing.T) {
 
 	refused, err := approveRetail(t, keys, "refuse")
 	require.ErrorIs(t, err, evidencecli.ErrRefused)
-	assert.Contains(t, refused, "You said no to the shopping rules, so I can't place orders under them.")
+	assert.Contains(t, refused, "You said no to the shopping rules, so I can't place orders under them. If you change your mind, ask me to show them again.")
 }
 
 // With no profile the refusal of an engine output under the pack stays one.
@@ -187,8 +187,8 @@ func TestARefusalAfterTheAgreementDoesNotSayNothingWasOrdered(t *testing.T) {
 	dealID := retailAgreed(t, 4000, 5000)
 	pack := retailPackPath(t)
 	dealRun(t, "pack", "withdraw", "--pack", pack)
-	refusedWhole(t, "The approval this order was decided under is no longer in force, so I can't go on with this order.", "admit", "--deal", dealID, "--pack", pack)
-	refusedWhole(t, "Your approval of the shopping rules is no longer in force, so I can't place this order. Nothing was ordered or paid.", "admit", "--deal", packDeal(t, 4000, 5000, v1Opening), "--pack", pack)
+	refusedWhole(t, "The approval this order was decided under is no longer in force, so I can't go on with this order. Nothing was paid.", "admit", "--deal", dealID, "--pack", pack)
+	refusedWhole(t, "Your approval of the shopping rules is no longer in force, so I can't place this order. To use these rules again, approve them again. Nothing was ordered or paid.", "admit", "--deal", packDeal(t, 4000, 5000, v1Opening), "--pack", pack)
 }
 
 func TestThePersonsNoKeepsTheShopOnTheListAndSaysSo(t *testing.T) {
@@ -211,7 +211,8 @@ func TestPackApproveWithNoApproverKeySaysSo(t *testing.T) {
 	stub := homeStub(t, "no-approver-stub", "echo '{}'")
 	trustRoots(t, filepath.Dir(stub))
 	pinChecker(t, map[string]any{"command": []string{stub}, "protocol": evidencecli.CheckProtocol})
-	refusedWhole(t, "You can't approve the shopping rules here yet, because this setup has no key for your own answers. Until it does, I can't place orders under them.",
+	// The sentence may change with how a person approves, so only the pack holds it.
+	refusedWhole(t, evidencecli.BuiltinWording().Entries["retail.refused.no_approver"],
 		"pack", "approve", "--pack", retailPackPath(t))
 }
 
@@ -224,5 +225,29 @@ func TestASendTheRulesStopSaysWhy(t *testing.T) {
 	out, code := runWhole(t, "settle", "--deal", dealID, "--sent", "--check", check["check_id"].(string), "--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
 	assert.Equal(t, 8, code, "%v", out)
 	assert.Contains(t, out["reason"], "you put this shop on your deny list")
+	assert.Contains(t, out["reason"], "I stopped before paying.")
 	assert.NotContains(t, out["say"], "Something went wrong")
+}
+
+// Once a payment was sent the person is not told that nothing was paid.
+func TestNothingWasPaidIsSaidOnlyWhileNoPaymentWasSent(t *testing.T) {
+	pay := sealedEvent{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay"}}}
+	assert.False(t, paymentSent([]sealedEvent{{Event: dealEvent{Kind: "open"}}, {Event: dealEvent{Kind: "act", Act: &dealAct{Action: "deliver"}}}}))
+	assert.True(t, paymentSent([]sealedEvent{{Event: dealEvent{Kind: "open"}}, pay}))
+
+	h, check := buyerChecked(t, v1LnHash)
+	refused := func() string {
+		var reason string
+		withSession(t, func(s *dealSession) {
+			d, err := s.v1DealOf(t.Context(), h.dealID)
+			require.NoError(t, err)
+			var r *rulesRefusal
+			require.ErrorAs(t, s.refusedOrder(t.Context(), d, "retail.refused.approval_ended", "x"), &r)
+			reason = r.reason
+		})
+		return reason
+	}
+	assert.Contains(t, refused(), "Nothing was paid.")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	assert.NotContains(t, refused(), "Nothing was")
 }

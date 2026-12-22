@@ -96,7 +96,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	entries, err := readPackEntries(s, ctx, checker)
 	if err != nil {
-		return s.refusedOrder(d, "retail.refused.record_unreadable", "no retail order is admitted: "+err.Error())
+		return s.refusedOrder(ctx, d, "retail.refused.record_unreadable", "no retail order is admitted: "+err.Error())
 	}
 	approval, err := s.standingApproval(ctx, checker, entries, p)
 	if err != nil {
@@ -114,12 +114,12 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return cli.InputError("deal " + dealID + " was already admitted under " + ev.PackID + " at digest " + ev.PackDigest + ": a deal has one admission decision")
 		}
 		if approval == "" || approval != ev.Approval {
-			return s.refusedOrder(d, "retail.refused.approval_changed", "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
+			return s.refusedOrder(ctx, d, "retail.refused.approval_changed", "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
 		}
 		// A shop denied since the evaluation is refused too: the person's
 		// latest word on the shop holds until the admit is sealed.
 		if list := s.readDenyList(ctx, checker, entries); !list.held || list.denies(ev.Shop) {
-			return s.refusedOrder(d, "retail.refused.denied_since", "the shop was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
+			return s.refusedOrder(ctx, d, "retail.refused.denied_since", "the shop was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
 		}
 		return s.sealAdmission(ctx, c, dealID, *ev)
 	}
@@ -132,7 +132,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		}) {
 			key = "retail.refused.approval_ended"
 		}
-		return s.refusedOrder(d, key, "the person has not approved "+p.ID+" (or withdrew it): run `deal pack approve --pack PACK` and have them answer it, then admit again")
+		return s.refusedOrder(ctx, d, key, "the person has not approved "+p.ID+" (or withdrew it): run `deal pack approve --pack PACK` and have them answer it, then admit again")
 	}
 	// A deal agreed, or holding an admit sealed otherwise, has its one
 	// admission decision: nothing is evaluated or kept for it here, so no
@@ -152,7 +152,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	list := s.readDenyList(ctx, checker, entries)
 	if !list.held {
-		return s.refusedOrder(d, "retail.refused.deny_unreadable", "the person's deny list cannot be read (none is held), so no retail order is admitted: run `deal pack approve --pack PACK` again")
+		return s.refusedOrder(ctx, d, "retail.refused.deny_unreadable", "the person's deny list cannot be read (none is held), so no retail order is admitted: run `deal pack approve --pack PACK` again")
 	}
 	facts, err := s.retailFacts(ctx, d, events)
 	if err != nil {
@@ -1053,7 +1053,9 @@ func (s *dealSession) retailAtSend(ctx context.Context, events []sealedEvent, ch
 	}
 	if len(cov.changes) > 0 {
 		text := capitalized(w.Line("card.why.admission_not_covering", nil)) + ". " + cov.holdText(w) + " Nothing was sent."
-		return &rulesRefusal{cli.Hint(cli.ErrRefused, text), text}
+		// The person's sentence is said only here, before the payment is
+		// handed over: a later step of it can't say that it was not paid.
+		return &rulesRefusal{cli.Hint(cli.ErrRefused, text), cov.holdText(w) + " " + w.Line("retail.refused.stopped", nil)}
 	}
 	// A card check is sent only as a card payment: under a reference type
 	// a card checkout takes (an order number), never another rail's.

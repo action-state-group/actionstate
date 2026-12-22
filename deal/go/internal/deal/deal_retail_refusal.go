@@ -1,7 +1,9 @@
 package deal
 
 import (
+	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -32,17 +34,27 @@ func (s *dealSession) refusedByRules(key, msg string) error {
 	return &rulesRefusal{cli.Hint(cli.ErrRefused, msg), w.Line(key, nil)}
 }
 
-// refusedOrder is refusedByRules for an order: it adds that nothing was ordered
-// or paid only when the deal is not agreed yet, since a deal that was can be
-// asked about again.
-func (s *dealSession) refusedOrder(d *v1Deal, key, msg string) error {
-	err := s.refusedByRules(key, msg)
-	var r *rulesRefusal
-	if errors.As(err, &r) && d.OwnAgreementID == "" {
-		w, _ := cli.ActiveWording(s.p)
-		r.reason += " " + w.Line("retail.refused.nothing", nil)
+// refusedOrder is refusedByRules for an order, with what the person needs to
+// know about their money: nothing was ordered or paid before the deal is
+// agreed, and nothing was paid after it while no payment was sent. Once one
+// was, or when that cannot be read, it says neither.
+func (s *dealSession) refusedOrder(ctx context.Context, d *v1Deal, key, msg string) error {
+	w, _ := cli.ActiveWording(s.p)
+	reason := w.Line(key, nil)
+	if d.OwnAgreementID == "" {
+		reason += " " + w.Line("retail.refused.nothing", nil)
+	} else if events, err := s.v1Events(ctx, d.DealID); err == nil && !paymentSent(events) {
+		reason += " " + w.Line("retail.refused.nothing_paid", nil)
 	}
-	return err
+	return &rulesRefusal{cli.Hint(cli.ErrRefused, msg), reason}
+}
+
+// paymentSent is whether the deal's steps hold a payment, counted from
+// `deal settle --sent` on.
+func paymentSent(events []sealedEvent) bool {
+	return slices.ContainsFunc(events, func(e sealedEvent) bool {
+		return e.Event.Kind == "act" && e.Event.Act != nil && e.Event.Act.Action == "pay"
+	})
 }
 
 // sayRulesRefusal prints the result object of a rules refusal, which printed
@@ -92,7 +104,7 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 		case "buyer-limit":
 			switch l := order.BuyerLimit; {
 			case l == nil:
-				add("retail.refused.no_limit", "retail.refused.next.no_limit", nil)
+				add("retail.refused.no_limit", "", nil)
 			case l.Currency != order.Currency:
 				add("retail.refused.currency", "retail.refused.next.currency", map[string]string{"currency": order.Currency, "limit": l.Currency})
 			default:
