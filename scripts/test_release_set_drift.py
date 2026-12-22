@@ -1241,6 +1241,24 @@ def test_a_built_binary_whose_newer_module_cannot_be_looked_up_never_passes(tmp_
         _built_errors(*_built(tmp_path, viewer="v0.34.0"), lister=offline)
 
 
+def test_a_built_binary_linking_the_renamed_path_is_held_to_the_new_repository_not_to_the_sets_version(tmp_path):
+    want = SET["components"]["capsule-engine"]["go_version"]
+    p = tmp_path / "capsule-engine-v0.0.0-ci-linux-amd64"
+    p.write_bytes(b"built here")
+
+    def refuses(module, version):
+        raise rsd.Drift(f"{module}@{version}: unknown revision")
+
+    errs = rsd.check_artifacts(SET, [p], info=lambda _: {ENGINE_NEW: want}, component="capsulectl", remote=FakeRemote(SET), lister=refuses)
+    assert len(errs) == 1 and "which Go refuses" in errs[0]
+    ok = tmp_path / "engine-ok"
+    ok.write_bytes(b"built here too")
+    remote = FakeRemote(SET)
+    remote.ancestors.add((HOME, NEW))
+    assert rsd.check_artifacts(SET, [ok], info=lambda _: {ENGINE_NEW: "v0.0.0-20261222031641-" + NEW[:12]}, component="capsulectl",
+                               remote=remote, lister=lambda m, v: (f"https://github.com/{HOME}", NEW)) == []
+
+
 def test_without_a_component_a_newer_linked_module_is_still_drift(tmp_path):
     assert len(_built_errors(*_built(tmp_path, viewer="v0.34.0"), component=None)) == 1
 

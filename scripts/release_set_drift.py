@@ -862,6 +862,8 @@ def check_artifacts(doc: dict, files: list[Path], info=build_info, component: st
             n, c = mods[module]
             want = c.get("go_version")
             ok = have[module] == want if want else is_pseudo(have[module], c["commit"])
+            if module in RENAMED_HOME:
+                ok = False  # the new path has its own history: the set's version is the old path's
             if not ok and component:
                 key = (module, have[module])
                 if key not in ahead:
