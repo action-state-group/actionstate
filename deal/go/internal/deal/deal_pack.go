@@ -484,7 +484,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		return err
 	}
 	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
-		return cli.Hint(cli.ErrRefused, noApproverStop)
+		return s.refusedByRules("retail.refused.no_approver", noApproverStop)
 	}
 	entries, err := s.packEntries(ctx, checker)
 	if err != nil {
@@ -526,7 +526,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		if _, _, err := checker.SealActionRecord(ctx, actionDigest, record); err != nil {
 			return err
 		}
-		return cli.Hint(cli.ErrRefused, "the person refused the retail rules: no approval was sealed, and no retail order can be admitted")
+		return s.refusedByRules("retail.refused.answered_no", "the person refused the retail rules: no approval was sealed, and no retail order can be admitted")
 	}
 	// Checked before anything is sealed as run, so a stale answer leaves no
 	// record of an approval.
@@ -534,7 +534,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		return err
 	}
 	if askedBeforeWithdrawal(entries, appr.AnswerID, p.Digest) {
-		return cli.Hint(cli.ErrRefused, "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
+		return s.refusedByRules("retail.refused.old_answer", "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
 	}
 	record["decision"], record["ran"] = "allow_by_human", true
 	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
@@ -695,7 +695,7 @@ func (s *dealSession) packUndeny(ctx context.Context, c *cobra.Command, checker 
 		return cli.InputError("this shop is not on your deny list: nothing to remove")
 	}
 	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
-		return cli.Hint(cli.ErrRefused, "this profile has no approver key pinned for its check plugin, so the person cannot take a shop off the deny list")
+		return s.refusedByRules("retail.refused.no_approver_undeny", "this profile has no approver key pinned for its check plugin, so the person cannot take a shop off the deny list")
 	}
 	request := map[string]any{"remove_from_deny_list": ids, "shop": keys}
 	actionDigest, _, err := packActionDigest(packActionUndeny, request)
@@ -728,7 +728,7 @@ func (s *dealSession) packUndeny(ctx context.Context, c *cobra.Command, checker 
 		if _, _, err := checker.SealActionRecord(ctx, actionDigest, record); err != nil {
 			return err
 		}
-		return cli.Hint(cli.ErrRefused, "the person refused: the shop stays on the deny list")
+		return s.refusedByRules("retail.refused.still_denied", "the person refused: the shop stays on the deny list")
 	}
 	record["decision"], record["ran"] = "allow_by_human", true
 	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
