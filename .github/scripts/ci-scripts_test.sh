@@ -246,6 +246,32 @@ dc='deal gofmt|deal go mod tidy|deal go vet'
 bc='report gofmt|report go mod tidy|report go vet'
 ic='internal/plugin gofmt|internal/plugin go mod tidy|internal/plugin go vet'
 rs='rust vocabulary|rust fmt|rust clippy|rust tests'
+# A run stops at the first failed step and names the failing tests last; --keep-going runs the rest. The step whose
+# own files changed (the fragment) runs after the script one only because both are a step's own.
+ff=$(mktemp -d)
+mkdir -p "$ff/scripts" "$ff/.github/scripts" "$ff/changelog.d"
+cp "$here/../../scripts/pre-push.sh" "$ff/scripts/"
+printf 'true\n' > "$ff/.github/scripts/race-packages.sh"
+printf 'echo "not ok stub-test"; exit 1\n' > "$ff/.github/scripts/ci-scripts_test.sh"
+printf 'print("fragments ran")\n' > "$ff/.github/changelog_fragments.py"
+(cd "$ff" && git init -q && git config gc.auto 0 && git config maintenance.auto false && git add scripts .github &&
+  git -c user.name=t -c user.email=t@t commit -qm base && git update-ref refs/remotes/origin/main HEAD &&
+  echo x > changelog.d/x.md && echo >> scripts/pre-push.sh && git add scripts changelog.d &&
+  git -c user.name=t -c user.email=t@t commit -qm change)
+prepush_stop() { # description, fragment step runs (0 or 1), pre-push.sh arguments...
+  local what=$1 want=$2 st=0 out
+  shift 2
+  out=$(cd "$ff" && env -u ASG_CHECK_BASE -u PRE_PUSH_CHANGED bash scripts/pre-push.sh "$@" 2>&1) || st=$?
+  if [[ $st == 1 && $(tail -n 1 <<< "$out") == 'not ok stub-test' && $(grep -cx 'fragments ran' <<< "$out") == "$want" ]]; then
+    printf 'ok   %s\n' "$what"
+  else
+    printf 'FAIL %s: exit %s\n%s\n' "$what" "$st" "$out"
+    fails=$((fails + 1))
+  fi
+}
+prepush_stop "pre-push: a failed step stops the run and its tests are named last" 0
+prepush_stop "pre-push: --keep-going runs the steps after a failed one" 1 --keep-going
+rm -rf "$ff"
 prepush_plan "pre-push: a deal change runs the module checks, internal/deal and its browser tests" \
   "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
@@ -495,7 +521,7 @@ chmod +x "$pp/chromego/go"
 pp_run() { # env...: runs the fixture's check; output in $pp/out, test log in $pp/ran
   : > "$pp/ran"
   rm -f "$pp/ran.env" "$pp/ran.selector" "$pp/ran.chrome"
-  (cd "$pp/repo" && env -u GITHUB_ACTIONS -u GOFLAGS -u GOGC -u CAPSULE_TEST_BATCHES -u ASG_CHECK_BASE CAPSULECTL_CHROME="$pp/chrome" PATH="$pp/chromego:$PATH" RAN="$pp/ran" ASG_GATE_CPUS=2 PRE_PUSH_DEAL_SHARDS=2 "$@" bash scripts/pre-push.sh) > "$pp/out" 2>&1
+  (cd "$pp/repo" && env -u GITHUB_ACTIONS -u GOFLAGS -u GOGC -u CAPSULE_TEST_BATCHES -u ASG_CHECK_BASE CAPSULECTL_CHROME="$pp/chrome" PATH="$pp/chromego:$PATH" RAN="$pp/ran" ASG_GATE_CPUS=2 PRE_PUSH_DEAL_SHARDS=2 "$@" bash scripts/pre-push.sh ${PP_ARGS:-}) > "$pp/out" 2>&1  # PP_ARGS: its arguments, when a check needs some
 }
 every_once() { # Deal or Book, and its cmd's prefix: each of its four tests ran once per pass, and the cmd's once, plain (evidencebook#1677)
   local want
@@ -527,14 +553,14 @@ pp_check "pre-push run: a deal change runs the browser tests with the caller's C
 pp_check "pre-push run: a caller's pin and update variables are dropped" pp_run CAPSULECTL_PRESENTATION_PINNED=1 CAPSULECTL_UPDATE_PRESENTATION_SNAPSHOTS=1 CAPSULECTL_UPDATE_PRESENTATION_PAGES=1 CAPSULECTL_UPDATE_PRESENTATION_PASS=1
 pp_check "pre-push run: ... the browser step saw none of them" grep -qxF "browser CHROME=$pp/chrome PINNED= UPDATE=" "$pp/ran.chrome"
 pp_check "pre-push run: ... nor did the other go test steps, which did run" bash -c 'grep -q "^other " "$1/ran.chrome" && ! grep -E "PINNED=1|UPDATE=1" "$1/ran.chrome"' _ "$pp"
-pp_check "pre-push run: no Chrome found fails the browser step and says how to get one" failed_with 'no Chrome for Testing found' CAPSULECTL_CHROME= EB_CI_CACHE="$pp/nocache"
+PP_ARGS=--keep-going pp_check "pre-push run: no Chrome found fails the browser step and says how to get one" failed_with 'no Chrome for Testing found' CAPSULECTL_CHROME= EB_CI_CACHE="$pp/nocache"
 pp_check "pre-push run: ... the summary names the step" grep -qE '^deal browser tests +FAIL' "$pp/out"
 pp_check "pre-push run: ... the other steps still ran" grep -q '^TestDealA ' "$pp/ran"
 pp_check "pre-push run: internal/deal runs with its GOGC and batch count, deal/go/cmd without them" pp_env $'GOGC= BATCHES=\nGOGC=400 BATCHES=12'
 pp_check "pre-push run: the default single shard passes" pp_run PRE_PUSH_DEAL_SHARDS= GITHUB_ACTIONS=true
 pp_check "pre-push run: ... and under GitHub Actions lists each test's result" grep -qx 'PASS: TestDealA' "$pp/out"
 pp_check "pre-push run: ... and runs every internal/deal test once, without race" every_once_plain Deal Dcmd
-pp_check "pre-push run: a failed test fails the check and prints why" failed_with 'the injected reason' FAIL_TEST=TestDealA
+PP_ARGS=--keep-going pp_check "pre-push run: a failed test fails the check and prints why" failed_with 'the injected reason' FAIL_TEST=TestDealA
 pp_check "pre-push run: the other shard still runs after a failed one" grep -q '^TestDealB ' "$pp/ran"
 pp_check "pre-push run: the summary names the failed shard" grep -qE '^internal/deal 1/2 +FAIL' "$pp/out"
 pp_commit report/go/internal/book/book.go 'package book\n\n// changed\n'
@@ -552,7 +578,7 @@ pp_check "pre-push run: ... runs cmd once per pass, not a second plain pass" bas
 pp_check "pre-push run: a cmd and a book change together pass" pp_run
 pp_check "pre-push run: ... run cmd once per pass and book once per pass" bash -c 'want=$(for n in A B C D; do printf "TestRcmd%s plain\nTestRcmd%s race\nTestBook%s plain\nTestBook%s race\n" $n $n $n $n; done | sort); [[ "$(sort "$1/ran")" == "$want" ]]' _ "$pp"
 pp_commit report/go/internal/book/book.go 'package book\n\nfunc  F() {}\n'
-pp_check "pre-push run: unformatted code fails gofmt" failed_with '^report gofmt +FAIL'
+PP_ARGS=--keep-going pp_check "pre-push run: unformatted code fails gofmt" failed_with '^report gofmt +FAIL'
 pp_check "pre-push run: the steps after a failed one still run" every_once Book Rcmd
 pp_commit report/go/internal/book/book.go 'package book\n\nfunc {\n'
 pp_check "pre-push run: code gofmt cannot parse fails gofmt" failed_with '^report gofmt +FAIL'

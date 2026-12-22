@@ -65,12 +65,15 @@ fi
 shopt -s inherit_errexit
 
 full=0 plan=0 light=0
-usage="usage: scripts/skills-check.sh [--full|--light] [--plan]"
+usage="usage: scripts/skills-check.sh [--full|--light] [--plan] [--keep-going]"
+# --light stops every job at the first that fails, unless --keep-going; a full run finishes them all.
+keep_going=0
 for arg in "$@"; do
   case "$arg" in
     --full) full=1 ;;
     --light) light=1 ;;
     --plan) plan=1 ;;
+    --keep-going) keep_going=1 ;;
     *) echo "$usage" >&2; exit 2 ;;
   esac
 done
@@ -1124,6 +1127,14 @@ while ((${#pid_of[@]})); do
     cat "$tmp/$job.log"
     printf '=== %s: %s\n' "$job" "${result[$job]}"
   done
+  if ((light && !keep_going && ${#failed[@]} && ${#pid_of[@]})); then
+    stop_jobs
+    for job in "${!pid_of[@]}"; do
+      wait "${pid_of[$job]}" 2>/dev/null || true
+      result[$job]="stopped (${failed[0]} failed; --keep-going runs them all)"
+    done
+    pid_of=()
+  fi
 done
 prune_cache
 printf '\n'
@@ -1134,6 +1145,11 @@ if [[ -n "$left" ]]; then
   failed+=("(outside the jobs)")
 fi
 if ((${#failed[@]})); then
+  # the failing tests last, where the reader looks
+  for job in "${failed[@]}"; do
+    [[ -f "$tmp/$job.log" ]] || continue
+    grep -E '^(--- FAIL|FAIL|FAILED|ERROR)|^not ok|\.py::[^ ]+ FAILED' "$tmp/$job.log" | tail -n 40 | sed "s/^/$job: /" >&2 || true
+  done
   printf 'check.sh: FAILED: %s\n' "${failed[*]}" >&2
   exit 1
 fi

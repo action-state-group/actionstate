@@ -4,7 +4,7 @@
 # of what the change touches. The full suite is the pull request's CI, whose
 # required checks hold the merge, and the push-to-main and nightly runs.
 #
-#   scripts/pre-push.sh [--plan]
+#   scripts/pre-push.sh [--plan] [--keep-going]
 #
 # The steps follow the paths HEAD changes since its merge base with
 # origin/main, or since ASG_CHECK_BASE when that is set:
@@ -61,8 +61,10 @@
 #
 # --plan prints the steps and runs nothing; only with it, PRE_PUSH_CHANGED=<file>
 # reads the changed paths from that file instead of git (the CI scripts tests).
-# A run does every step even after a failure, prints each step's time and exits
-# nonzero if any failed.
+# Steps whose own files changed run first. A run stops at the first step that
+# fails (the skills check at its first failed job), prints each step's time, then
+# the failing tests last, and exits nonzero. --keep-going runs every step even
+# after a failure, for the full list of what fails.
 set -uo pipefail
 
 # The selection needs bash 4 (associative arrays), and a macOS login shell can
@@ -90,11 +92,12 @@ for v in $(compgen -e | grep -E '^CAPSULECTL_(PRESENTATION_PINNED$|UPDATE_)' || 
 
 root=$(git rev-parse --show-toplevel) || exit 2
 cd "$root" || exit 2
-plan=0
+plan=0 keep_going=0
 for arg in "$@"; do
   case "$arg" in
     --plan) plan=1 ;;
-    *) echo "usage: scripts/pre-push.sh [--plan]" >&2; exit 2 ;;
+    --keep-going) keep_going=1 ;;
+    *) echo "usage: scripts/pre-push.sh [--plan] [--keep-going]" >&2; exit 2 ;;
   esac
 done
 if [[ -n "${PRE_PUSH_CHANGED:-}" ]] && ((!plan)); then
@@ -295,7 +298,7 @@ if touches '^(engine|vectors/engine|compiler)/'; then
 fi
 # The skills tree's own light check, which reads the changed paths itself against the same base.
 if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills)/|^scripts/skills-'; then
-  step "skills check" "CHECK_BASE=${base:-origin/main} bash scripts/skills-check.sh --light"
+  step "skills check" "CHECK_BASE=${base:-origin/main} bash scripts/skills-check.sh --light$( ((keep_going)) && echo ' --keep-going')"
 fi
 # The viewer (report/viewer, evidencebook#1629): its own light check, which reads the changed paths itself against the same base
 # (ASG_CHECK_BASE, as asg-local-check sets it; none means the merge base with origin/main).
@@ -350,25 +353,66 @@ if touches '^(\.github/(scripts|workflows|act)/|scripts/|plugin/go/scripts/[^/]*
 fi
 touches '^changelog\.d/' && step "changelog fragments" "python3 .github/changelog_fragments.py check"
 
+# The files that are a step's own: a step one of them changed runs before the
+# steps a change only reaches (a shared helper, a vector, a workflow).
+area() {
+  case $1 in
+    capsulectl*) echo '^plugin/go/' ;;
+    deal* | internal/deal*) echo '^deal/go/' ;;
+    report*) echo '^report/go/' ;;
+    internal/plugin*) echo '^internal/plugin/' ;;
+    judge/go*) echo '^judge/go/' ;;
+    interop*) echo '^test/interop/' ;;
+    rust*) echo '^(rust|deal/rust)/' ;;
+    python*) echo '^(python|deal/python)/' ;;
+    engine*) echo '^(engine|vectors/engine)/' ;;
+    'skills check') echo '^(compiler|judge|packs|skills|examples)/|^scripts/skills-' ;;
+    viewer*) echo '^report/viewer/' ;;
+  esac
+}
+first_names=() first_cmds=() later_names=() later_cmds=()
+for ((i = 0; i < ${#names[@]}; i++)); do
+  own=$(area "${names[i]}")
+  if [[ -n "$own" ]] && touches "$own"; then
+    first_names+=("${names[i]}") first_cmds+=("${cmds[i]}")
+  else
+    later_names+=("${names[i]}") later_cmds+=("${cmds[i]}")
+  fi
+done
+names=(${first_names[@]+"${first_names[@]}"} ${later_names[@]+"${later_names[@]}"})
+cmds=(${first_cmds[@]+"${first_cmds[@]}"} ${later_cmds[@]+"${later_cmds[@]}"})
+
 if ((plan)); then
   for ((i = 0; i < ${#names[@]}; i++)); do printf '%s: %s\n' "${names[i]}" "${cmds[i]}"; done
   exit 0
 fi
 
-results=() status=0 start_all=$SECONDS
+results=() failing=() status=0 start_all=$SECONDS
 for ((i = 0; i < ${#names[@]}; i++)); do
   printf '\n== %s ==\n' "${names[i]}"
   start=$SECONDS st=0
   set -m
-  bash -e -o pipefail -c "${cmds[i]}" < /dev/null &
+  bash -o pipefail -c 'bash -e -o pipefail -c "$1" 2>&1 | tee "$2"' _ "${cmds[i]}" "$tmp/step.log" < /dev/null &
   pid=$!
   set +m
   wait "$pid" || st=$?
   pid=""
   results+=("$(printf '%-24s %-4s %5ss' "${names[i]}" "$([[ $st == 0 ]] && echo ok || echo FAIL)" $((SECONDS - start)))")
-  ((st == 0)) || status=1
+  if ((st != 0)); then
+    status=1
+    failing+=("-- ${names[i]}:")
+    while IFS= read -r line; do failing+=("$line"); done < <(grep -E '^(--- FAIL|FAIL|FAILED|ERROR)|^not ok|: FAILED|\.py::[^ ]+ FAILED' "$tmp/step.log" | tail -n 40)
+    if ((!keep_going)); then
+      ((i + 1 == ${#names[@]})) || results+=("not run after it: ${names[*]:i+1}  (--keep-going runs them)")
+      break
+    fi
+  fi
 done
 printf '\n== summary ==\n'
 if ((${#results[@]})); then printf '%s\n' "${results[@]}"; else echo "no local step for these changes; the pull request's CI checks them"; fi
 printf '%-24s %9ss\n' total $((SECONDS - start_all))
+if ((${#failing[@]})); then
+  printf '\n== failing ==\n'
+  printf '%s\n' "${failing[@]}"
+fi
 exit "$status"
