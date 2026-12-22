@@ -35,6 +35,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       root: ${{ steps.changes.outputs.root }}
+      helpers: ${{ steps.changes.outputs.helpers }}
       race: ${{ steps.changes.outputs.race }}
       goose: ${{ steps.changes.outputs.goose }}
       aac: ${{ steps.changes.outputs.aac }}
@@ -55,7 +56,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           if [[ "$EVENT" != pull_request ]]; then
-            printf 'root=true\nrace=./...\ngoose=true\naac=true\n' >> "$GITHUB_OUTPUT"
+            printf 'root=true\nhelpers=true\nrace=./...\ngoose=true\naac=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # -z: git would otherwise quote a non-ASCII path, and no pattern would
@@ -79,6 +80,9 @@ jobs:
           if matched -E '^(report/|engine/|vectors/|judge/|scripts/check_aac_result_vectors\.py$|report/go/internal/book/|deal/go/internal/deal/|plugin/go/go\.(mod|sum)$)'; then
             aac=true
           fi
+          # `helpers`: what the .github helper tests read, which `root` leaves out when only a company
+          # module's go.mod or company-packages.json moves (evidencebook#2614).
+          helpers=$(bash .github/scripts/helper-tests-changed.sh < "$RUNNER_TEMP/changed.txt")
           goose=false
           if matched -E '^(python/examples/goose/|test/interop/(goose-capsule/|go\.(mod|sum)$)|\.github/workflows/ci\.yml$)'; then
             goose=true
@@ -86,7 +90,7 @@ jobs:
           # A checked assignment, not a pipeline: a script error fails this job.
           race=$(bash .github/scripts/race-packages.sh root < "$RUNNER_TEMP/changed.txt")
           race=${race//$'\n'/ }
-          printf 'root=%s\nrace=%s\ngoose=%s\naac=%s\n' "$root" "$race" "$goose" "$aac" >> "$GITHUB_OUTPUT"
+          printf 'root=%s\nhelpers=%s\nrace=%s\ngoose=%s\naac=%s\n' "$root" "$helpers" "$race" "$goose" "$aac" >> "$GITHUB_OUTPUT"
           printf 'root jobs: %s; race over: %s; Goose loop: %s\n' "$root" "${race:-nothing}" "$goose" >> "$GITHUB_STEP_SUMMARY"
 
   ci-scripts:
@@ -244,7 +248,7 @@ jobs:
     # here, which receives none; evidencebook#1192).
     name: Release helper and leak-lint tests
     needs: [changes]
-    if: needs.changes.outputs.root == 'true'
+    if: needs.changes.outputs.root == 'true' || needs.changes.outputs.helpers == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

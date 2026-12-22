@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # Adapted from agent-action-capsule publish-rust.yml at 9c10641.
-# Publish the evidencebook crate to crates.io for its release tag,
-# crates/evidencebook-v<version>: tag-release.yml dispatches this on the tag it
-# creates when a version bump merges (see RELEASING.md), and an admin-pushed
-# tag also triggers it. The tag must point at a commit on main, <version> must
-# equal the crate's Cargo.toml version, and that version must not be on
-# crates.io yet. The Go module's v* tags are a separate route.
+# Publish a crate to crates.io for its release tag, crates/<crate>-v<version>:
+# evidencebook (tag-release.yml dispatches this on the tag it creates when a version bump merges, see
+# RELEASING.md) and, in a company release, capsule-engine and actionstate-deal (docs/design/one-release.md
+# 2.3 to 2.5; `release_plan.py entry` names the crate and its workspace from the tag). An admin-pushed
+# tag also triggers it. The tag must point at a commit on main and <version> must equal the crate's
+# Cargo.toml version. evidencebook's version must not be on crates.io yet; a company crate's version is
+# compared with crates.io by `release_plan.py plan --package` (skipped when its unpacked files match the
+# packaged crate, refused when they do not), so a re-run after the owner's first publish skips what is
+# already there. The Go module's v* tags are a separate route.
 #
 # Authentication is crates.io Trusted Publishing (OIDC): the publish job
 # exchanges GitHub's short-lived identity token for a crates.io token scoped
@@ -32,7 +35,6 @@ concurrency:
 defaults:
   run:
     shell: bash
-    working-directory: rust
 
 env:
   RUST_TOOLCHAIN: "1.97.1"
@@ -46,8 +48,10 @@ jobs:
     permissions:
       contents: read
     outputs:
-      crate: ${{ steps.tag.outputs.crate }}
+      crate: ${{ steps.tag.outputs.name }}
       version: ${{ steps.tag.outputs.version }}
+      workspace: ${{ steps.tag.outputs.workspace }}
+      action: ${{ steps.state.outputs.action || 'legacy' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,31 +62,25 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
 
-      # The tag is read from the environment, never interpolated into the
-      # script. Only the crates listed here can be published.
-      - name: The tag names a crate of this workspace, on main
+      # The tag is read from the environment, never interpolated into the script. Only a crate of
+      # company-packages.json or releases.json can be published; the step checks the tag is its prefix
+      # plus its manifest version and the commit is on main.
+      - name: The tag names a crate of this repository, on main
         id: tag
         run: |
           set -euo pipefail
-          if [[ ! "$GITHUB_REF_NAME" =~ ^crates/([a-z0-9_-]+)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          if [[ ! "$GITHUB_REF_NAME" =~ ^crates/[a-z0-9_-]+-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::tag $GITHUB_REF_NAME is not crates/<crate>-v<major.minor.patch>"; exit 1
           fi
-          crate="${BASH_REMATCH[1]}"; version="${BASH_REMATCH[2]}"
-          case "$crate" in
-            evidencebook) ;;
-            *) echo "::error::$crate is not a crate this workflow publishes"; exit 1 ;;
-          esac
           git fetch --no-tags origin main
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::$GITHUB_REF_NAME points at $GITHUB_SHA, which is not on main"; exit 1
-          fi
-          echo "crate=$crate" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          python3 .github/release_plan.py entry "$GITHUB_REF_NAME"
 
-      - name: The tag version is the Cargo.toml version, and not yet on crates.io
+      - name: The tag version is the Cargo.toml version
         env:
-          CRATE: ${{ steps.tag.outputs.crate }}
+          CRATE: ${{ steps.tag.outputs.name }}
           VERSION: ${{ steps.tag.outputs.version }}
+          WORKSPACE: ${{ steps.tag.outputs.workspace }}
+        working-directory: ${{ steps.tag.outputs.workspace }}
         run: |
           set -euo pipefail
           manifest=$(cargo metadata --no-deps --format-version 1 --locked \
@@ -90,6 +88,14 @@ jobs:
           if [ "$manifest" != "$VERSION" ]; then
             echo "::error::tag says $CRATE $VERSION, Cargo.toml says ${manifest:-nothing}"; exit 1
           fi
+
+      # evidencebook, the deprecated crate's final release, still refuses an existing version outright.
+      - name: Not yet on crates.io (evidencebook)
+        if: steps.tag.outputs.legacy == 'true'
+        env:
+          CRATE: ${{ steps.tag.outputs.name }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
           if curl -fsS -A "publish-crates (github.com/${GITHUB_REPOSITORY})" \
               "https://crates.io/api/v1/crates/$CRATE/$VERSION" > /dev/null 2>&1; then
             echo "::error::$CRATE $VERSION is already on crates.io"; exit 1
@@ -99,22 +105,39 @@ jobs:
       # repository at upload; `cargo publish --dry-run` does not.
       - name: Crate metadata meets crates.io's publish rules
         env:
-          CRATE: ${{ steps.tag.outputs.crate }}
-        run: python3 ../.github/scripts/check_crate_metadata.py "$CRATE/Cargo.toml"
+          MANIFEST_DIR: ${{ steps.tag.outputs.dir }}
+        run: python3 .github/scripts/check_crate_metadata.py "$MANIFEST_DIR/Cargo.toml"
 
       - name: Package contents
         env:
-          CRATE: ${{ steps.tag.outputs.crate }}
+          CRATE: ${{ steps.tag.outputs.name }}
+        working-directory: ${{ steps.tag.outputs.workspace }}
         run: cargo package --locked --list -p "$CRATE"
 
       - name: Publish dry run (no upload)
         env:
-          CRATE: ${{ steps.tag.outputs.crate }}
+          CRATE: ${{ steps.tag.outputs.name }}
+        working-directory: ${{ steps.tag.outputs.workspace }}
         run: cargo publish --locked --dry-run -p "$CRATE"
+
+      # A company crate's version is compared with crates.io before anything is uploaded (2.4): the packaged
+      # crate against the published one, by checksum and then file by file.
+      - name: Compare with crates.io (company crates)
+        id: state
+        if: steps.tag.outputs.legacy == 'false'
+        env:
+          CRATE_KEY: ${{ steps.tag.outputs.key }}
+          CRATE_VERSION: ${{ steps.tag.outputs.version }}
+          WORKSPACE: ${{ steps.tag.outputs.workspace }}
+        run: |
+          python3 .github/release_plan.py plan --package "$CRATE_KEY" --version "$CRATE_VERSION" \
+            --artifacts "$WORKSPACE/target/package" --commit "$GITHUB_SHA"
 
   publish:
     name: publish to crates.io
     needs: check
+    # A crate whose published files match the rebuild has nothing to upload.
+    if: needs.check.outputs.action != 'skip'
     runs-on: ubuntu-24.04
     environment: crates-io
     permissions:
@@ -137,4 +160,7 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
           CRATE: ${{ needs.check.outputs.crate }}
-        run: cargo publish --locked -p "$CRATE"
+        working-directory: ${{ needs.check.outputs.workspace }}
+        # --no-verify: the check job ran the same verification (`cargo publish --dry-run`) on this commit without
+        # the credential; this job builds nothing else while it holds one.
+        run: cargo publish --locked --no-verify -p "$CRATE"

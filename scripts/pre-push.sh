@@ -331,7 +331,7 @@ fi
 if [[ "$(uname)" == Darwin ]] && touches '^test/interop/(test_)?parallel\.py$'; then
   step "interop pipe pressure" "python3 test/interop/test_parallel.py -v UnderPipeMemoryPressure"
 fi
-if touches '^\.github/[^/]*\.py$'; then
+if touches '^\.github/[^/]*\.py$|^\.github/company-packages\.json$|(^|/)go\.mod$'; then
   step ".github helper tests" "uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider .github/test_release.py .github/test_release_wiring.py .github/test_release_plan.py .github/scripts/test_check_crate_names.py .github/test_leak_lint.py .github/test_changelog_fragments.py"
 fi
 

@@ -1,0 +1,1 @@
+The `.github` helper tests (the release plan's sibling-pin test among them) now also run, locally in `scripts/pre-push.sh` and in CI's "Release helper and leak-lint tests" job, when a change touches only a module's `go.mod` or `.github/company-packages.json` (#2614).

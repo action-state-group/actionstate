@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
-# Adapted from capsule-emit publish-ts.yml at 8e8f541.
-# Publish @action-state-group/capsule-viewer to npm for a ts/v<version> tag:
-# tag-release.yml dispatches this on the tag it creates when a version bump
-# merges (see RELEASING.md), and publishing a GitHub Release for such a tag
-# also runs it. The npm trusted publisher names this repository, publish-ts.yml
-# and the npm environment.
+# Adapted from capsule-emit publish-ts.yml at 8e8f541; moved here from
+# report/viewer/.github/workflows/ (docs/design/one-release.md 2.3, #1628).
+# Publish @action-state-group/capsule-viewer to npm for a report/viewer/ts/v<version> tag
+# (a company release's per-package tag, or a viewer release's own). The npm trusted
+# publisher names this repository, publish-ts.yml and the npm environment.
 #
-# An already-published version is refused rather than skipped: every release
-# from this workflow is a new version built from the tagged commit.
+# The version is compared with npm before the upload (`release_plan.py plan --package`,
+# design 2.4): a version already published from the same tarball and commit is skipped,
+# and one with a different tarball or commit is refused.
 name: Release · Publish TypeScript
 
 on:
   release:
     types: [published]
-  # tag-release.yml dispatches this on the ts/v<version> tag it creates.
+  # Dispatched on a report/viewer/ts/v<version> tag.
   # Dispatched on a branch, it does nothing.
   workflow_dispatch: {}
 
@@ -37,8 +37,8 @@ jobs:
   # npm environment and without id-token, and publish needs it.
   visual:
     if: >-
-      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'ts/v')) ||
-      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/ts/v'))
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'report/viewer/ts/v')) ||
+      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/report/viewer/ts/v'))
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     strategy:
@@ -50,54 +50,50 @@ jobs:
     name: visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.release.tag_name || github.ref_name }}
       - run: ci/visual/run.sh
+        working-directory: report/viewer
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: visual-goldens-publish-node${{ matrix.node }}-shard${{ matrix.shard }}
-          path: ts/test/visual/out/
+          path: report/viewer/ts/test/visual/out/
           if-no-files-found: ignore
 
-  publish:
+  # Install, build, test and compare with npm run here, without the OIDC token: a dependency's install script
+  # (esbuild's, for one) never runs while the job can publish. The upload job below checks out the same commit,
+  # takes the built `dist` from this job and runs no install.
+  build:
     needs: [visual]
     if: >-
-      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'ts/v')) ||
-      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/ts/v'))
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'report/viewer/ts/v')) ||
+      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/report/viewer/ts/v'))
     runs-on: ubuntu-latest
     # The same `npm run check` as ts-full.yml, which has taken up to 29 minutes
     # (#1069). A timeout here leaves a tag that never reaches npm.
     timeout-minutes: 60
-    environment: npm
     permissions:
       contents: read
-      id-token: write
     defaults:
       run:
-        working-directory: ts
+        working-directory: report/viewer/ts
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+    outputs:
+      action: ${{ steps.state.outputs.action }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.release.tag_name || github.ref_name }}
           fetch-depth: 0
+          persist-credentials: false
+      # The tag is the entry's prefix plus package.json's version and the commit is on main.
       - name: Validate TypeScript release identity and source
-        run: python3 ../.github/release.py --repo .. check ts "$RELEASE_TAG"
+        working-directory: .
+        run: python3 .github/release_plan.py entry "$RELEASE_TAG"
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Refuse a version that is already published
-        run: |
-          spec="$(node -p "const p = require('./package.json'); p.name + '@' + p.version")"
-          if npm view "$spec" version >"$RUNNER_TEMP/published.txt" 2>"$RUNNER_TEMP/view-error.txt"; then
-            echo "::error::$spec is already published; release a new version" >&2
-            exit 1
-          fi
-          grep -q E404 "$RUNNER_TEMP/view-error.txt" || { cat "$RUNNER_TEMP/view-error.txt" >&2; exit 1; }
       - run: npm ci
       # The tag's committed go/pageruntime runtime lags ts/ until its refresh
       # merges (#623), so the tests that read it get one built from this
@@ -107,6 +103,60 @@ jobs:
       # The browser tests skip without a Chrome; its absence is a failure here.
       - run: test -x /usr/bin/google-chrome
       - run: npm run check
+      - name: Confirm the built bundle names this release's commit
+        # The "Verified by" line is only as good as this check: a bundle
+        # that doesn't name the tagged commit would ship reading "commit
+        # not stated" instead, silently.
+        run: |
+          commit=$(git rev-parse HEAD | cut -c1-12)
+          grep -q "$commit" dist/evidence-graph.iife.js || {
+            echo "::error::dist/evidence-graph.iife.js does not name commit $commit" >&2
+            exit 1
+          }
+      # The rebuilt tarball against npm's (2.4): absent publishes, the same tarball and commit skips, anything
+      # else fails here, before the upload.
+      - name: Compare with npm
+        id: state
+        working-directory: .
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack"
+          (cd report/viewer/ts && npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/pack" > /dev/null)
+          python3 .github/release_plan.py plan --package report/viewer/ts --version "$(node -p "require('./report/viewer/ts/package.json').version")" \
+            --artifacts "$RUNNER_TEMP/pack" --commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ts-dist
+          path: report/viewer/ts/dist/
+          if-no-files-found: error
+
+  publish:
+    needs: [build]
+    # A version npm already holds from the same tarball and commit has nothing to upload; any other source failed
+    # in the build job.
+    if: needs.build.outputs.action == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: report/viewer/ts
+    steps:
+      # The same commit, with its git checkout: npm records `gitHead` from it, which the 2.4 comparison reads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ts-dist
+          path: report/viewer/ts/dist/
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - name: Choose the dist-tag
         # npm refuses a prerelease without an explicit dist-tag, and `latest`
         # must never move backward: a stable version older than npm's current
@@ -127,15 +177,5 @@ jobs:
             console.log(version.includes("-") ? "next" : latest && older(core(version), core(latest)) ? "backport" : "latest");
           ' "$version" "$latest")
           echo "DIST_TAG=$dist_tag" >> "$GITHUB_ENV"
-      - name: Confirm the built bundle names this release's commit
-        # The "Verified by" line is only as good as this check: a bundle
-        # that doesn't name the tagged commit would ship reading "commit
-        # not stated" instead, silently.
-        run: |
-          commit=$(git rev-parse HEAD | cut -c1-12)
-          grep -q "$commit" dist/evidence-graph.iife.js || {
-            echo "::error::dist/evidence-graph.iife.js does not name commit $commit" >&2
-            exit 1
-          }
       - name: Publish
         run: npm publish --ignore-scripts --tag "$DIST_TAG"

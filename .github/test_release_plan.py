@@ -832,6 +832,100 @@ def test_cli_two_passes_with_an_interruption_after_each_package(mini, fake, tmp_
     assert cli(mini, fake, "--version", "1.0.0", "--verify", "--artifacts", str(artifacts)) == 1
 
 
+# ---------------------------------------------------------------- the publisher workflows' view of a tag
+
+def commit_all(repo: Path, message: str) -> None:
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", message], cwd=repo, check=True)
+
+
+@pytest.fixture
+def routed(mini):
+    """`mini` plus a legacy releases.json entry, and the version 1.0.0 in every manifest."""
+    (mini / ".github/releases.json").write_text(json.dumps(
+        {"legacy": {"kind": "python", "manifest": "py2/pyproject.toml", "tag_prefix": "python/v", "workflow": "publish-python.yml"}}))
+    (mini / "py2").mkdir()
+    (mini / "py2/pyproject.toml").write_text('[project]\nname = "old"\nversion = "1.0.0"\n')
+    commit_all(mini, "legacy")
+    return mini
+
+
+def test_route_names_the_package_directory_and_workspace_of_a_tag(routed):
+    assert rp.route(routed, "py/v1.0.0", "HEAD", "main") == {
+        "key": "py", "kind": "python", "name": "b", "version": "1.0.0", "legacy": "false", "dir": "py", "workspace": ""}
+    crate = rp.route(routed, "crates/a-v1.0.0", "HEAD", "main")
+    assert crate["name"] == "a" and crate["workspace"] == "rust" and crate["dir"] == "rust/a" and crate["legacy"] == "false"
+    old = rp.route(routed, "python/v1.0.0", "HEAD", "main")  # the deprecated package's final release keeps its route
+    assert old["legacy"] == "true" and old["dir"] == "py2"
+
+
+def test_route_refuses_a_wrong_tag(routed):
+    for tag, message in (("py/v1.0.1", "does not match"), ("nothing/v1.0.0", "matches 0"), ("py/vx", "not a")):
+        with pytest.raises(rp.PlanError, match=message):
+            rp.route(routed, tag, "HEAD", "main")
+    with pytest.raises(rp.PlanError):  # a commit that is not on main
+        rp.route(routed, "py/v1.0.0", "HEAD", "no-such-ref")
+
+
+def test_entry_command_writes_the_step_outputs(routed, tmp_path, monkeypatch, capsys):
+    out = tmp_path / "github-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    assert rp.main(["--repo", str(routed), "entry", "crates/a-v1.0.0", "--main", "main"]) == 0
+    assert "workspace=rust" in out.read_text() and "name=a" in out.read_text()
+    assert rp.main(["--repo", str(routed), "entry", "py/v9.9.9", "--main", "main"]) == 1  # a refusal fails the step
+    assert "refused:" in capsys.readouterr().err
+
+
+def package_cli(repo, fake, key, version, artifacts, out, monkeypatch):
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    return cli(repo, fake, "--package", key, "--version", version, "--artifacts", str(artifacts))
+
+
+def test_package_command_decides_publish_skip_upload_missing_and_refuse(mini, fake, tmp_path, monkeypatch):
+    """What a publisher job does with the answer: publish when absent, skip when the same, upload only the
+    missing file of a partial upload, and fail (exit 1) when PyPI holds another source."""
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    digests = write_files(dist, {"b-1.0.0.tar.gz": b"s", "b-1.0.0-py3-none-any.whl": b"w"})
+    out = tmp_path / "out"
+    assert package_cli(mini, fake, "py", "1.0.0", dist, out, monkeypatch) == 0 and "action=publish" in out.read_text()
+    fake.put("/pypi/b/1.0.0/json", pypi_meta(digests))
+    out.write_text("")
+    assert package_cli(mini, fake, "py", "1.0.0", dist, out, monkeypatch) == 0 and "action=skip" in out.read_text()
+    fake.put("/pypi/b/1.0.0/json", pypi_meta({"b-1.0.0-py3-none-any.whl": digests["b-1.0.0-py3-none-any.whl"]}))
+    out.write_text("")
+    assert package_cli(mini, fake, "py", "1.0.0", dist, out, monkeypatch) == 0 and "action=upload-missing" in out.read_text()
+    fake.put("/pypi/b/1.0.0/json", pypi_meta({**digests, "b-1.0.0.tar.gz": "0" * 64}))  # another source, no attestation
+    out.write_text("")
+    assert package_cli(mini, fake, "py", "1.0.0", dist, out, monkeypatch) == 1 and "action=refuse" in out.read_text()
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    out.write_text("")
+    assert package_cli(mini, fake, "py", "1.0.0", empty, out, monkeypatch) == 1  # exists but nothing to compare: unverified
+
+
+def test_package_command_for_a_crate_compares_the_packaged_crate(mini, fake, tmp_path, monkeypatch):
+    crate = crate_bytes({"src/lib.rs": b"a"})
+    target = tmp_path / "package"
+    target.mkdir()
+    (target / "a-1.0.0.crate").write_bytes(crate)
+    out = tmp_path / "out"
+    assert package_cli(mini, fake, "crates/a", "1.0.0", target, out, monkeypatch) == 0 and "action=publish" in out.read_text()
+    fake.put("/api/v1/crates/a/1.0.0", {"version": {"checksum": hashlib.sha256(crate).hexdigest()}})
+    out.write_text("")
+    assert package_cli(mini, fake, "crates/a", "1.0.0", target, out, monkeypatch) == 0 and "action=skip" in out.read_text()
+    fake.put("/api/v1/crates/a/1.0.0", {"version": {"checksum": "0" * 64}})
+    fake.put("/api/v1/crates/a/1.0.0/download", crate_bytes({"src/lib.rs": b"different"}))
+    out.write_text("")
+    assert package_cli(mini, fake, "crates/a", "1.0.0", target, out, monkeypatch) == 1
+
+
+def test_package_command_refuses_bad_arguments(mini, fake, tmp_path):
+    assert cli(mini, fake, "--package", "py", "--version", "1.0.0") == 1  # no --artifacts
+    assert cli(mini, fake, "--package", "nope", "--version", "1.0.0", "--artifacts", str(tmp_path)) == 1  # not a company package
+    assert cli(mini, fake, "--package", "py", "--candidate", "--artifacts", str(tmp_path)) == 1  # modes are exclusive
+
+
 # ---------------------------------------------------------------- the real tree
 
 def test_the_real_package_list_covers_every_manifest():
