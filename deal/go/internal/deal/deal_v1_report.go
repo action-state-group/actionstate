@@ -300,6 +300,13 @@ func runV1Report(c *cobra.Command) (err error) {
 		if youChose = v1YouChose(events); len(youChose) > 0 {
 			result["you_chose"] = youChose
 		}
+		// The point 6 sentence of a retail admission with no card
+		// (retail-rules-pack.md section 7), derived from the admission
+		// event, beside the report and never in the sealed payload.
+		w, _ := cli.ActiveWording(p)
+		if line := admittedNoCard(w, admittingEvent(events)); line != "" {
+			result["admitted_note"] = line
+		}
 	}
 	// The payment rows' notes sit beside the report, keyed by row id, so the
 	// printed report stays the payload that is sealed (evidencebook#771).

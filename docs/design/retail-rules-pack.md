@@ -458,7 +458,11 @@ passes without one.
 verdict is sealed (the plugin computes it before `SealJournal`, plugin/go/internal/deal/deal.go:
 2571-2600), the plugin evaluates the same pack again with the check's facts in place of the
 offer's and the opening's: the total with tax and shipping, its currency and the rail and
-refundability the checkout shows, with the `admission` event's counterparty inputs. When the payee
+refundability the checkout itself shows (never the opening's), with the `admission` event's limit
+and own-records inputs and the person's deny list as it is at the check, not as admission read it:
+a shop denied after the agreement, or a deny list that cannot be read, holds. `deal settle --sent`
+runs the same evaluation, with the deny list as it is at the send, so a denial between the check
+and the send stops the payment too (Sherlock2, PR 2622). When the payee
 is not the shop the admission read, or that evaluation does not admit the deal, the check holds
 the payment with the reason `admission_not_covering`. The payee is compared as the shop's identity,
 not the name of a payment processor the checkout shows, through the plugin's existing
@@ -470,8 +474,11 @@ identifiers are optional (plugin/go/internal/deal/deal_rules.go:53-61), so when 
 be matched the shop cannot be shown to be the same and the check holds. So a $40 card order that becomes $41 with shipping, within a $50 limit, stays
 covered; the same order switched to Lightning, or above the buyer's limit, or charged in another
 currency, does not. The person cannot approve past the hold at the final review; the agent starts
-a new offer (Sherlock2, confirmed). The hold tells the person what changed and what they can do,
-such as raise their limit and start a new offer.
+a new offer (Sherlock2, confirmed). The hold tells the person what changed and gives the advice
+that fits its cause (Sherlock2, PR 2622): a total above the limit, raise the limit and start a new
+offer; the $10 rule (10,000 sat for BTC), pay by a refundable card on a new offer; a payee that
+cannot be confirmed, check with the shop first; a denied shop, do not buy from it. Only the first
+suggests raising the limit.
 
 **A wallet.** A wallet payment is the `card` rail when the checkout shows that a refundable card is
 paying through it; otherwise it is the wallet's own rail and held under $10 (Sherlock2,
@@ -575,7 +582,8 @@ real offer, opening and intent records:
 | A non-admitting LIMIT under the retail pack | no admit sealed; `deal agree` refuses |
 | Checkout $41 within the limit, card | covered |
 | Opening `recourse.rail` other than `card` (a reverse-DNS rail) with `refundable: true`, at $40 | LIMIT at T1, and the same rail at checkout holds |
-| Checkout switched to Lightning at $10 or more, over the limit, other currency, or other payee | `admission_not_covering` hold |
+| Checkout switched to Lightning at $10 or more, over the limit, other currency, or other payee | `admission_not_covering` hold, with the advice for its cause |
+| Shop denied after the agreement, before the check or between the check and the send | held at the check; the send refused |
 | `deal report` after the store is reopened, and after a withdrawal | the same sentence as at admission |
 | `card_digest: null` with a card received | engine and `deal admit` refuse |
 

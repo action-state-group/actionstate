@@ -78,13 +78,14 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 				if err := s.ensureV1Tables(ctx); err != nil {
 					return err
 				}
-				if intent == "" {
+				given := intent
+				if intent, err = s.retailAgreement(ctx, offerDigest, admit, intent); err != nil {
+					return err
+				}
+				if intent == "" && given == "" {
 					if intent, err = s.openingIntent(ctx, offerDigest); err != nil {
 						return err
 					}
-				}
-				if err := s.refuseRetailAdmit(ctx, offerDigest, admit); err != nil {
-					return err
 				}
 				ag, err := s.store.Agree(ctx, cad, offerDigest, dealapi.AgreeOptions{Admit: admit, Intent: intent})
 				if err != nil {
@@ -105,41 +106,103 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 // default, which names the seller on a buyer's deal (evidencebook#1031). An
 // opening sealed after the agreement is not cited, since an agreement is
 // sealed once.
-// refuseRetailAdmit refuses an agreement that would cite an admit under a
-// retail rules pack (3a): the journal admit --admit names, else the deal's
-// own. The pay check that holds a checkout the admission does not cover
-// ships later, and until then no retail admission reaches a payment.
-func (s *dealSession) refuseRetailAdmit(ctx context.Context, offerDigest, admit string) error {
+// retailAgreement checks an agreement that cites an admit under a retail
+// rules pack, and returns the intent it cites. The admit cited (the journal
+// admit --admit names, else the deal's own) must be the one this deal's own
+// admission event sealed, so the pay check finds the evaluation it re-runs;
+// and the intent must be the one whose limit that evaluation read (the
+// opening's when it read the opening's), cited by default. intent is the
+// --intent given, "" for none; for an admit under no retail pack it is
+// returned as given.
+func (s *dealSession) retailAgreement(ctx context.Context, offerDigest, admit, intent string) (string, error) {
+	offer, err := s.offerByDigest(ctx, offerDigest)
+	if err != nil || offer == nil {
+		return intent, err // Agree says what is wrong with the offer
+	}
+	dealID := offer.Record.Block.DealID
+	// An agreement already sealed is written again as it was (Store.Agree),
+	// whatever the approval is now: a withdrawal stops deals not yet agreed.
+	// Repair first finds one a stopped run appended but did not record.
+	if d, err := s.store.Repair(ctx, dealID); err != nil {
+		return intent, libErr(err)
+	} else if d != nil && d.OwnAgreementID != "" {
+		return intent, nil
+	}
 	var payload []byte
+	cited := admit
 	if admit != "" {
 		// Whatever sealed it: an admit can be sealed in the journal other
 		// than by deal admit, and Agree cites it as named.
-		p, err := s.journalPayload(ctx, admit)
-		if err != nil {
-			return err
+		if payload, err = s.journalPayload(ctx, admit); err != nil {
+			return intent, err
 		}
-		payload = p
 	} else {
-		offer, err := s.offerByDigest(ctx, offerDigest)
-		if err != nil || offer == nil {
-			return err // Agree says what is wrong with the offer
-		}
-		err = s.db.QueryRowContext(ctx, `SELECT payload FROM deal_v1_admits WHERE deal_id=?`, offer.Record.Block.DealID).Scan(&payload)
+		err = s.db.QueryRowContext(ctx, `SELECT admit_digest, payload FROM deal_v1_admits WHERE deal_id=?`, dealID).Scan(&cited, &payload)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return err
+			return intent, err
 		}
 	}
 	if payload == nil {
-		return nil // Agree says there is no such admit
+		return intent, nil // Agree says there is no such admit
 	}
 	rec, err := xdealv1.Decode(payload)
 	if err != nil {
-		return nil // not an admit: Agree refuses it
+		return intent, nil // not an admit: Agree refuses it
 	}
-	if body, ok := rec.Body.(*xdealv1.AdmitBody); ok && isRetailDigest(body.PackDigest) {
-		return cli.Hint(cli.ErrRefused, retailAdmitDisabled)
+	body, ok := rec.Body.(*xdealv1.AdmitBody)
+	if !ok {
+		return intent, nil // not an admit: Agree refuses it
 	}
-	return nil
+	if !isRetailDigest(body.PackDigest) {
+		// A retail admission under way names the admit this deal is agreed
+		// on: another decision cited in its place is refused, so the pay
+		// check never holds the deal to rules it was not agreed under.
+		if ev, err := s.retailAdmissionUnderWay(ctx, dealID); err != nil {
+			return intent, err
+		} else if ev != nil {
+			return intent, cli.Hint(cli.ErrRefused, "deal "+dealID+" was admitted under the retail rules ("+ev.AdmitDigest+"), and the admit "+cited+" is another decision: a deal has one admission decision. Run `deal admit --deal "+dealID+" --pack PACK` to finish sealing it, then agree")
+		}
+		return intent, nil
+	}
+	events, err := s.v1Events(ctx, dealID)
+	if err != nil {
+		return intent, err
+	}
+	ev := admittingEvent(events)
+	if ev == nil || ev.AdmitDigest != cited {
+		return intent, cli.Hint(cli.ErrRefused, "the admit "+cited+" is under the retail rules pack but is not the one `deal admit --pack` sealed for deal "+dealID+
+			": a retail admit is cited only on the deal it was evaluated for, so the pay check can evaluate the checkout again")
+	}
+	// The approval the evaluation ran under must still stand: a withdrawal
+	// stops a deal not yet agreed (design section 6).
+	p, err := retailPackOf(ev.Pack)
+	if err != nil {
+		return intent, cli.Hint(cli.ErrRefused, "deal "+dealID+"'s retail admission cannot be read again: "+err.Error())
+	}
+	checker, err := s.packChecker(ctx)
+	if err != nil {
+		return intent, err
+	}
+	entries, err := readPackEntries(s, ctx, checker)
+	if err != nil {
+		return intent, cli.Hint(cli.ErrRefused, "no retail agreement is sealed: "+err.Error())
+	}
+	if standing, err := s.standingApproval(ctx, checker, entries, p); err != nil {
+		return intent, err
+	} else if standing == "" || standing != ev.Approval {
+		return intent, cli.Hint(cli.ErrRefused, "the person withdrew the retail rules this deal was admitted under, so it is not agreed: stop and tell the person")
+	}
+	evaluated := ev.Intent
+	if evaluated == "" {
+		if evaluated, err = s.openingIntent(ctx, offerDigest); err != nil {
+			return intent, err
+		}
+	}
+	if intent != "" && intent != evaluated {
+		return intent, cli.Hint(cli.ErrRefused, "--intent "+intent+" is not the intent whose limit the retail rules read for this deal ("+evaluated+
+			"): leave --intent out, and the agreement cites that one")
+	}
+	return evaluated, nil
 }
 
 // journalPayload is the payload the journal holds under digest, nil when it

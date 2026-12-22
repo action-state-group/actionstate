@@ -66,12 +66,12 @@ func dealAdmitCommand() *cobra.Command {
 				if path != "" {
 					return cli.InputError("--pack and --input are two ways to decide: give one. Under the retail rules pack, --pack decides and takes no capsule-engine output")
 				}
-				p, err := loadRetailPack(packPath)
+				p, raw, err := loadRetailPackBytes(packPath)
 				if err != nil {
 					return err
 				}
 				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
-					return s.admitPack(ctx, c, dealID, p)
+					return s.admitPack(ctx, c, dealID, p, raw)
 				})
 			}
 			if path == "" {
@@ -101,6 +101,13 @@ func dealAdmitCommand() *cobra.Command {
 				}
 				if err := s.ensureV1Tables(ctx); err != nil {
 					return err
+				}
+				// A retail admission under way names the admit to seal: no
+				// other decision takes its place (deal admit --pack finishes it).
+				if ev, err := s.retailAdmissionUnderWay(ctx, dealID); err != nil {
+					return err
+				} else if ev != nil {
+					return cli.InputError("deal " + dealID + " was admitted under the retail rules (" + ev.AdmitDigest + "): a deal has one admission decision. Run `deal admit --deal " + dealID + " --pack PACK` to finish sealing it")
 				}
 				digest, err := s.store.Admit(ctx, dealID, admission)
 				if err != nil {
