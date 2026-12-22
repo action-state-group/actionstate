@@ -877,6 +877,14 @@ class BlankNames(unittest.TestCase):
         source["accept"][""] = {"band": "USD", "scale": 0}
         self.assertIn("accept has a blank key; it must be a non-empty string", pack_compile.validate_source(source))
 
+    def test_an_alias_into_itself_is_an_issue(self):
+        source = load(baseline_text())
+        cycle = []
+        cycle.append(cycle)
+        source["rows"][0]["statement"] = cycle
+        issues = pack_compile.validate_source(source)
+        self.assertTrue(any("refers back to itself" in i for i in issues), issues)
+
 
 class LoaderMissing(unittest.TestCase):
     """The loader's checks are the engine's (#1790): with no engine the pack is not accepted."""

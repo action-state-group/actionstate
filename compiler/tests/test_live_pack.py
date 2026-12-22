@@ -564,8 +564,15 @@ class SourceOnly(unittest.TestCase):
 
     def test_a_bootstrap_that_cannot_be_laid_out_is_an_issue(self):
         name = "engine-fields-0.1.0"
-        issues = self.issues(name, lambda s: s.update(bootstrap="folds/refunds.yaml/README.md"))
-        self.assertTrue(len(issues) == 1 and issues[0].startswith("cannot lay the pack out"), issues)
+        for path in ("folds/refunds.yaml/README.md", "a\0b"):
+            issues = self.issues(name, lambda s: s.update(bootstrap=path))
+            self.assertTrue(len(issues) == 1 and issues[0].startswith("cannot lay the pack out"), issues)
+
+    def test_an_alias_into_itself_is_an_issue(self):
+        cycle = []
+        cycle.append(cycle)
+        issues = self.issues("engine-fields-0.1.0", lambda s: s.update(profiles=cycle))
+        self.assertTrue(any("refers back to itself" in i for i in issues), issues)
 
 
 class LoaderMissing(unittest.TestCase):

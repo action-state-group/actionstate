@@ -213,10 +213,13 @@ def _rows(v):
 FREE_TEXT = {"config", "value", "default", "paragraph", "jurisdiction", "source_url", "cure", "grace"}
 
 
-def blank_issues(where, v, issues, free=frozenset()):
+def blank_issues(where, v, issues, free=frozenset(), above=()):
     """A blank string, as a value or a key, anywhere under `v`: the loaders take
-    some, and none of them names or says anything."""
-    if isinstance(v, str):
+    some, and none of them names or says anything. A YAML alias that leads back
+    into itself (`above`: the containers holding `v`) is refused too."""
+    if id(v) in above:
+        issues.append(f"{where} refers back to itself (a YAML alias inside its own anchor)")
+    elif isinstance(v, str):
         if not v.strip():
             issues.append(f"{where} must be a non-empty string")
     elif isinstance(v, dict):
@@ -224,10 +227,10 @@ def blank_issues(where, v, issues, free=frozenset()):
             if isinstance(k, str) and not k.strip():
                 issues.append(f"{where} has a blank key; it must be a non-empty string")
             elif k not in free:
-                blank_issues(f"{where}.{k}", x, issues, free)
+                blank_issues(f"{where}.{k}", x, issues, free, (*above, id(v)))
     elif isinstance(v, list):
         for i, x in enumerate(v):
-            blank_issues(f"{where}[{i}]", x, issues, free)
+            blank_issues(f"{where}[{i}]", x, issues, free, (*above, id(v)))
 
 
 def _values_the_loader_takes(where, row, issues, absent=()):
@@ -392,7 +395,7 @@ def loader_issues(source, base_dir=None, engine=None):
                 (pack / boot).parent.mkdir(parents=True, exist_ok=True)
                 (pack / boot).touch(exist_ok=True)
             (pack / "pack-source.yaml").write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True))
-        except (OSError, yaml.YAMLError) as e:
+        except (OSError, ValueError, yaml.YAMLError) as e:  # ValueError: a NUL in a named path
             return [f"cannot lay the pack out for the loader: {e}"]
         try:
             proc = subprocess.run([*command, "packs", "validate", "--pack", str(pack)], stdin=subprocess.DEVNULL,
