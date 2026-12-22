@@ -81,7 +81,7 @@ grep -q "states release '', not $version" "$work/err" || { cat "$work/err" >&2; 
 git -C "$repo" revert --no-edit --no-gpg-sign HEAD >/dev/null
 
 # A stale runtime paired with a hand-edited TsTree: ts/ changed in code the build keeps.
-echo 'globalThis.__goReleaseCheckTest = 1;' >> "$repo/ts/src/browser.ts"
+echo 'export const goReleaseCheckTest = 1;' >> "$repo/ts/src/browser.ts"
 commit_all "change ts"
 sed -i.bak "s/^const TsTree = \"[0-9a-f]*\"\$/const TsTree = \"$(git -C "$repo" rev-parse HEAD:./ts)\"/" "$repo/go/pageruntime/pageruntime.go"; rm -f "$repo/go/pageruntime/pageruntime.go.bak"
 commit_all "edit TsTree only"
