@@ -161,7 +161,8 @@ class OwnCard:
         return []  # `deal list --json`: no listed deal, so no real times to join
 
     def card_bundle(self, shared):
-        card = {"outcomes": {"of": 1, "held": 1, "did_not_hold": 0, "undecided": 0}}
+        # the viewer refuses a card with no `derivation` (history-view.ts), so the fixture carries one as a real card does
+        card = {"derivation": "standard_history/3", "outcomes": {"of": 1, "held": 1, "did_not_hold": 0, "undecided": 0}}
         doc = {"records": [{"capsule_id": "c1"}], "disclosures": {"c1": {"agent_input": card}},
                "extensions": {"x-standard-history/v0": {"as_of": {"anchor_time": "2026-11-25T18:00:00Z"}}}}
         if self.entries is not ABSENT:
