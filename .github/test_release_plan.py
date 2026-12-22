@@ -24,6 +24,15 @@ COMMIT = "a" * 40
 OTHER = "b" * 40
 
 
+@pytest.fixture(autouse=True)
+def unsigned_git(monkeypatch):
+    """The test repositories' tags and commits are unsigned whatever the user's git config says (tag.gpgsign)."""
+    for i, (key, value) in enumerate((("tag.gpgsign", "false"), ("commit.gpgsign", "false"))):
+        monkeypatch.setenv(f"GIT_CONFIG_KEY_{i}", key)
+        monkeypatch.setenv(f"GIT_CONFIG_VALUE_{i}", value)
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "2")
+
+
 class FakeRegistry:
     """Serves a path -> (status, body) table on a local port, as every registry's read API."""
 
