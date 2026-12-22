@@ -241,18 +241,47 @@ func namedCounter(dir witness.Directory, named []string) receiptCounter {
 // else the newest one with any receipt, else the newest ("named" is what count
 // ranks). nil when no stamp covers it yet.
 func bestStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, vb evidencebook.VerifiedBundle, count receiptCounter) (*stampCandidate, error) {
-	last, ok, err := cad.Last(ctx)
-	if err != nil {
-		return nil, err
-	}
 	// Every finished stamp after the copy's checkpoint covers it while the
 	// book is unchanged; the proof is the newest of them that count ranks (a
 	// named witness's receipt, or a timed one on the page), else the newest one with any receipt, else the newest.
 	var best *stampCandidate
+	err := eachStampProof(ctx, cad, agreementID, func(_ evidencebook.CadenceTick, p evidencebook.StampProof, v evidencebook.VerifiedStampProof) (bool, error) {
+		if v.BookCheckpoint.TreeSize < vb.Anchor.MMRSize {
+			return true, nil // older stamps cover only older checkpoints of the book
+		}
+		if v.BookCheckpoint.Root != vb.Anchor.Root || v.BookCheckpoint.TreeSize != vb.Anchor.MMRSize {
+			return false, nil
+		}
+		receipts, err := cad.Receipts(ctx, p.ShelfCheckpoint)
+		if err != nil {
+			return true, err
+		}
+		got := stampCandidate{proof: p, receipts: receipts, named: count(p.ShelfCheckpoint, receipts)}
+		if best == nil || (best.named == 0 && got.named > 0) || (best.named == 0 && len(best.receipts) == 0 && len(got.receipts) > 0) {
+			best = &got
+		}
+		return got.named > 0, nil
+	})
+	return best, err
+}
+
+// eachStampProof walks the cadence's finished stamps from the newest and
+// gives fn each one's verified stamp proof of the book whose agreement record
+// is agreementID: the book's latest fact at or before that stamp, so a stamp
+// that holds no fact of an unchanged book still covers it
+// (evidencebook.Cadence.StampProof). It stops when fn says so, and once the
+// book has no fact at a stamp, since it has none at any older one either.
+// bestStampProof and the x-deal-v1 checkpoint status read the stamps
+// through it.
+func eachStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, fn func(tick evidencebook.CadenceTick, p evidencebook.StampProof, v evidencebook.VerifiedStampProof) (stop bool, err error)) error {
+	last, ok, err := cad.Last(ctx)
+	if err != nil {
+		return err
+	}
 	for n := last.N; ok && n >= 1; n-- {
 		tick, err := cad.Get(ctx, n)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if tick.CheckpointSize == 0 || tick.Leaves.Stamp == nil {
 			continue // not a finished stamp: an interrupted tick, or one from before the shelf's stamps
@@ -261,32 +290,18 @@ func bestStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID 
 		// status opening (OpeningsFor).
 		p, err := cad.StampProof(ctx, agreementID, n, evidencebook.AudienceAdjudicator)
 		if errors.Is(err, evidencebook.ErrNotFound) {
-			break // the book has no fact at this stamp, nor at any older one
+			return nil // the book has no fact at this stamp, nor at any older one
 		}
 		if err != nil {
-			return nil, err
+			return err
 		}
 		v, err := evidencebook.VerifyStampProof(p)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		if v.BookCheckpoint.TreeSize < vb.Anchor.MMRSize {
-			break // older stamps cover only older checkpoints of the book
-		}
-		if v.BookCheckpoint.Root != vb.Anchor.Root || v.BookCheckpoint.TreeSize != vb.Anchor.MMRSize {
-			continue
-		}
-		receipts, err := cad.Receipts(ctx, p.ShelfCheckpoint)
-		if err != nil {
-			return nil, err
-		}
-		got := stampCandidate{proof: p, receipts: receipts, named: count(p.ShelfCheckpoint, receipts)}
-		if best == nil || (best.named == 0 && got.named > 0) || (best.named == 0 && len(best.receipts) == 0 && len(got.receipts) > 0) {
-			best = &got
-		}
-		if got.named > 0 {
-			break
+		if stop, err := fn(tick, p, v); err != nil || stop {
+			return err
 		}
 	}
-	return best, nil
+	return nil
 }
