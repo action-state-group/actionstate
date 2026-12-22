@@ -141,7 +141,7 @@ func TestARetailRefusalBeforeEvaluationSaysWhy(t *testing.T) {
 		out["pack"] = map[string]any{"id": "asg/admission_retail/1.0.0", "digest": retailPacks["asg/admission_retail/1.0.0"]}
 		out["admit"].(map[string]any)["pack_digest"] = retailPacks["asg/admission_retail/1.0.0"]
 	})
-	refusedWhole(t, "This order has to be checked against your shopping rules first, and it wasn't.",
+	refusedWhole(t, "I tried to check this order against your shopping rules in the wrong way, so this try decided nothing.",
 		"admit", "--deal", dealID, "--input", underRetail)
 
 	refused, err := approveRetail(t, keys, "refuse")
@@ -158,7 +158,7 @@ func TestAWrongCommandUnderRetailIsRefusedWithNoProfile(t *testing.T) {
 	})
 	out, err := invokeRaw(t, "", "deal", "admit", "--deal", "deal-0123456789abcdef", "--input", underRetail)
 	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
-	assert.Contains(t, out, "checked against your shopping rules first")
+	assert.Contains(t, out, "so this try decided nothing")
 }
 
 // The evaluator marks only the first failed row that decides NO; the person
@@ -187,9 +187,8 @@ func TestARefusalAfterTheAgreementDoesNotSayNothingWasOrdered(t *testing.T) {
 	dealID := retailAgreed(t, 4000, 5000)
 	pack := retailPackPath(t)
 	dealRun(t, "pack", "withdraw", "--pack", pack)
-	const withdrawn = "Your approval of the shopping rules was withdrawn, so I can't place this order."
-	refusedWhole(t, withdrawn, "admit", "--deal", dealID, "--pack", pack)
-	refusedWhole(t, withdrawn+" Nothing was ordered or paid.", "admit", "--deal", packDeal(t, 4000, 5000, v1Opening), "--pack", pack)
+	refusedWhole(t, "The approval this order was decided under is no longer in force, so I can't go on with this order.", "admit", "--deal", dealID, "--pack", pack)
+	refusedWhole(t, "Your approval of the shopping rules is no longer in force, so I can't place this order. Nothing was ordered or paid.", "admit", "--deal", packDeal(t, 4000, 5000, v1Opening), "--pack", pack)
 }
 
 func TestThePersonsNoKeepsTheShopOnTheListAndSaysSo(t *testing.T) {

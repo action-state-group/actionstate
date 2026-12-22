@@ -114,7 +114,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return cli.InputError("deal " + dealID + " was already admitted under " + ev.PackID + " at digest " + ev.PackDigest + ": a deal has one admission decision")
 		}
 		if approval == "" || approval != ev.Approval {
-			return s.refusedOrder(d, "retail.refused.withdrawn", "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
+			return s.refusedOrder(d, "retail.refused.approval_changed", "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
 		}
 		// A shop denied since the evaluation is refused too: the person's
 		// latest word on the shop holds until the admit is sealed.
@@ -125,10 +125,12 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	if approval == "" {
 		key := "retail.refused.not_approved"
+		// One given before no longer stands: withdrawn, or no longer checked
+		// as the person's (a changed approver key). It does not say which.
 		if slices.ContainsFunc(entries, func(e packEntry) bool {
-			return e.str("action_name") == packActionWithdraw && e.str("pack_digest") == p.Digest
+			return e.str("action_name") == packActionApprove && e.str("decision") == "allow_by_human" && e.str("pack_digest") == p.Digest
 		}) {
-			key = "retail.refused.withdrawn"
+			key = "retail.refused.approval_ended"
 		}
 		return s.refusedOrder(d, key, "the person has not approved "+p.ID+" (or withdrew it): run `deal pack approve --pack PACK` and have them answer it, then admit again")
 	}
