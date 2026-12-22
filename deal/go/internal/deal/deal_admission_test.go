@@ -1215,6 +1215,8 @@ func TestARetailShopsServedCardIsVerified(t *testing.T) {
 			require.ErrorIs(t, err, evidencecli.ErrRefused)
 			assert.Equal(t, "LIMIT", stale["verdict"])
 			assert.Equal(t, servedCardVerified, cardStateOf(stale))
+			assert.Contains(t, stale["card"].(map[string]any)["reason"], "not within the 7 days")
+			assert.Contains(t, err.Error(), "not within the 7 days")
 		})
 	}
 }
@@ -1297,7 +1299,7 @@ func TestARetailCardThatFailsIsRemembered(t *testing.T) {
 	other := packDeal(t, 900, 5000, strings.Replace(v1Opening, "kettle.example", "teapot.example", 1))
 	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", other, "--pack", retailPackPath(t))["verdict"], "another shop")
 
-	*c.now = c.now.Add(time.Minute)
+	*c.now = c.now.Add(time.Millisecond) // the next card, in the same second
 	res, err = admitWithCard(t, second, "--card", c.answer, "--card-anchor", c.anchor)
 	require.NoError(t, err, "%v", res)
 	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", packDeal(t, 900, 5000, v1Opening), "--pack", retailPackPath(t))["verdict"], "a later order needs no card again")
@@ -1373,4 +1375,37 @@ func TestAShopsRefusalIsNoRetailCard(t *testing.T) {
 		_, err = readServedCard(t.Context(), reply.Octets, nil, "kettle.example", nil)
 		assert.ErrorContains(t, err, "not a History card")
 	})
+}
+
+// What a refusal says of a card that verified and did not pass the rules.
+func TestARetailCardsFailedRowsAreSaid(t *testing.T) {
+	row := func(id, result string) admission.RowResult { return admission.RowResult{Row: id, Result: result} }
+	c := servedCard{State: servedCardVerified, disputes: &admission.Disputes{Decided: &admission.Decided{Against: 2, Of: 3}}}
+	assert.Empty(t, c.failedRows([]admission.RowResult{row("card-fresh", "pass"), row("disputes-against", "pass")}))
+	assert.Equal(t, "it shows 2 dispute(s) decided against the shop", c.failedRows([]admission.RowResult{row("disputes-against", "fail")}))
+	c.disputes.Decided = nil
+	assert.Contains(t, c.failedRows([]admission.RowResult{row("disputes-against", "fail")}), "does not say how the disputes")
+}
+
+// A shop is told when its card goes out with no receipt, and a second file
+// that cannot be written leaves nothing answered.
+func TestRespondSaysWhetherAReceiptGoesWithTheCard(t *testing.T) {
+	h := bothAgreed(t)
+	h.seller.act(t)
+	now := clockAt(t, time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC))
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	*now = now.Add(time.Hour)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	request := request5(t, fullHistory, "")
+	answer := filepath.Join(t.TempDir(), "answer.json")
+	args := []string{"respond", "--request", request, "--requester", "a buyer", "--output", answer}
+
+	require.NoError(t, os.WriteFile(answer+cardAnchorSuffix, []byte("{}"), 0o600))
+	assert.Contains(t, v1Err(t, args...), "nothing was answered")
+	assert.NoFileExists(t, answer)
+	require.NoError(t, os.Remove(answer+cardAnchorSuffix))
+
+	res := dealRun(t, args...)
+	assert.Contains(t, res["note"], "no witness receipt is held")
+	assert.FileExists(t, answer+cardAnchorSuffix)
 }

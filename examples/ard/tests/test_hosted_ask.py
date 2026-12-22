@@ -667,6 +667,21 @@ def test_the_reserve_keeps_one_stamps_room_beside_each_pending_request():
     assert eh._reserved(2, stamps=False) == 2 * eh.PENDING_RESERVE  # the commit that completes a hold: the stamps already took their room
 
 
+def test_an_answer_leaves_no_file_in_the_sellers_snapshot(tmp_path):
+    class Party:
+        def run_by(self, _until, *args):
+            out = Path(args[args.index("--output") + 1])
+            out.write_bytes(b"answer")
+            Path(f"{out}.anchor.json").write_bytes(b"{}")  # `deal respond` writes it beside a History card
+            return {}
+
+    api = eh.EvidenceHttp.__new__(eh.EvidenceHttp)
+    api.seller, api._party = SELLER, lambda _home: Party()
+    for _ in range(2):
+        assert api._respond(tmp_path, b"{}", "r1") == ({}, b"answer")
+    assert [f for f in tmp_path.rglob("*") if f.is_file()] == []
+
+
 def test_two_holds_and_two_restarts_still_leave_each_decline_its_room(seller, tmp_path, monkeypatch):
     """Each restart's stamp is committed under the whole limit and eats the stamp room; completing a hold must not need that room back,
     or the first decline of two would be refused and the hold stuck."""

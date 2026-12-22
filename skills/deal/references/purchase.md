@@ -148,10 +148,15 @@ A retail checkout is almost always the second shape.
    The plugin checks the card against the keys on the shop's own website,
    which it reads itself, and takes the card's age only from a witness's
    receipt. When the card does not pass, the order is not admitted and the
-   output's `card` says why. Tell the person that reason in those words:
-   "could not be tied to the shop" is never "the shop showed no card" or
-   "the card is false". A shop whose card did not pass is not admitted
-   without one until it shows one that does. A refusal (rules that do not admit the order, a deny-listed shop, an
+   output's `card.reason` says why: tell the person that reason. By
+   `card.state`:
+   - `failed`, or `verified` with a `reason`: the shop's card did not pass,
+     and the shop is not admitted without one until it shows one that does.
+   - `untied`: the card could not be checked. This order is not admitted,
+     and nothing is held against the shop. Never say that it showed no card
+     or a false one.
+
+   A refusal (rules that do not admit the order, a deny-listed shop, an
    approval that was withdrawn) stops the deal: say what it says, and that nothing was
    ordered or paid.
 

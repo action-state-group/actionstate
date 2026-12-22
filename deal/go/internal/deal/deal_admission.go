@@ -172,6 +172,9 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return fmt.Errorf("the admission inputs this deal gives cannot be read: %w", err)
 	}
 	dec := admission.Evaluate(p, in)
+	if card != nil && card.Reason == "" {
+		card.Reason = card.failedRows(dec.Rows)
+	}
 	ev := dealAdmission{Inputs: inputs, PackID: p.ID, PackDigest: p.Digest, Pack: packBytes, Approval: approval, Intent: facts.intent, Shop: facts.shop, Card: card}
 	if dec.CardReceived != nil {
 		ev.CardReceived = *dec.CardReceived
@@ -415,6 +418,28 @@ func (c servedCard) wire() *retailCard {
 	return w
 }
 
+// failedRows says, for a card that verified, which card rows it did not pass
+// and why; "" when it passed them all.
+func (c servedCard) failedRows(rows []admission.RowResult) string {
+	var why []string
+	for _, r := range rows {
+		if r.Result == admission.Pass {
+			continue
+		}
+		switch r.Row {
+		case "card-fresh":
+			why = append(why, "it was last witnessed at "+c.witnessedTime.Format(time.RFC3339)+", not within the 7 days before this order")
+		case "disputes-against":
+			if c.disputes == nil || c.disputes.Decided == nil {
+				why = append(why, "it does not say how the disputes about the shop were decided")
+			} else {
+				why = append(why, fmt.Sprintf("it shows %d dispute(s) decided against the shop", c.disputes.Decided.Against))
+			}
+		}
+	}
+	return strings.Join(why, ", and ")
+}
+
 // shownCardWhy is what a refusal adds about the card the shop showed, "" when
 // there is nothing to say of it.
 func shownCardWhy(c *servedCard) string {
@@ -453,6 +478,7 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, show
 	if err != nil {
 		return nil, err
 	}
+	card.ReadAt = cli.Clock().UTC()
 	return &card, nil
 }
 
@@ -464,41 +490,39 @@ func (s *dealSession) failedCardHeld(ctx context.Context, shop []string) (bool, 
 	if err != nil {
 		return false, err
 	}
-	latest, failed := "", false
+	var latest time.Time
+	failed := false
 	for _, id := range ids {
 		events, err := s.v1StoredEvents(ctx, id)
 		if err != nil {
 			return false, fmt.Errorf("the cards this shop showed before cannot be read (deal %s): %w", id, err)
 		}
 		// The latest within the deal is its last; across deals, by the time
-		// evaluated. Of two in one second the failure stands.
-		at, bad := "", false
+		// the card was read. Of two at one instant the failure stands.
+		var at time.Time
+		bad := false
 		for _, e := range events {
 			ev := e.Event.Admission
 			if e.Event.Kind != "admission" || ev == nil || ev.Card == nil || ev.Card.State == servedCardUntied || !shopMatches(ev.Shop, shop) {
 				continue
 			}
-			if at, bad, err = cardRowsFailed(ev); err != nil {
+			at = ev.Card.ReadAt
+			if bad, err = cardRowsFailed(ev); err != nil {
 				return false, fmt.Errorf("the card this shop showed on deal %s cannot be read: %w", id, err)
 			}
 		}
-		if at > latest || (at == latest && bad) {
+		if at.After(latest) || (at.Equal(latest) && bad) {
 			latest, failed = at, bad
 		}
 	}
 	return failed, nil
 }
 
-// cardRowsFailed is when an admission was evaluated and whether a card row of
-// its pack did not pass.
-func cardRowsFailed(ev *dealAdmission) (string, bool, error) {
-	var in retailWire
-	if err := json.Unmarshal(ev.Inputs, &in); err != nil {
-		return "", false, err
-	}
+// cardRowsFailed is whether a card row of an admission's pack did not pass.
+func cardRowsFailed(ev *dealAdmission) (bool, error) {
 	p, err := admission.Load(ev.Pack)
 	if err != nil {
-		return "", false, err
+		return false, err
 	}
 	var out struct {
 		Rows []struct {
@@ -507,7 +531,7 @@ func cardRowsFailed(ev *dealAdmission) (string, bool, error) {
 		} `json:"rows"`
 	}
 	if err := json.Unmarshal(ev.Output, &out); err != nil {
-		return "", false, err
+		return false, err
 	}
 	for _, r := range p.Rows {
 		if r.Source != admission.SourceCard {
@@ -515,11 +539,11 @@ func cardRowsFailed(ev *dealAdmission) (string, bool, error) {
 		}
 		for _, o := range out.Rows {
 			if o.Row == r.ID && o.Result != admission.Pass {
-				return in.Now, true, nil
+				return true, nil
 			}
 		}
 	}
-	return in.Now, false, nil
+	return false, nil
 }
 
 type retailDealFacts struct {

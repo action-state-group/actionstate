@@ -151,13 +151,17 @@ const cardAnchorSuffix = ".anchor.json"
 
 // cardAnchorFile is the checkpoint a served card is as of and its receipt, in
 // the two blocks a card bundle carries them in: the as_of of
-// x-standard-history/v0 and x-standard-history-anchor-witness/v0.
-func cardAnchorFile(h standardHistoryCard, directory witness.Directory) ([]byte, error) {
-	out := map[string]interface{}{shExtension: map[string]interface{}{"as_of": shAsOfBlock(h)}}
+// x-standard-history/v0 and x-standard-history-anchor-witness/v0. The second
+// result is whether a receipt is in it.
+func cardAnchorFile(h standardHistoryCard, directory witness.Directory) ([]byte, bool, error) {
+	asOf := shAsOfBlock(h)
+	_, receipt := asOf["receipts"]
+	out := map[string]interface{}{shExtension: map[string]interface{}{"as_of": asOf}}
 	if block, _ := shAnchorWitness(h, directory); block != nil {
-		out[shAnchorWitnessExtension] = block
+		out[shAnchorWitnessExtension], receipt = block, true
 	}
-	return json.Marshal(out)
+	raw, err := json.Marshal(out)
+	return raw, receipt, err
 }
 
 // The states of a card a shop showed.
@@ -174,13 +178,15 @@ const (
 // servedCard is what a buyer read of a card a shop showed.
 type servedCard struct {
 	State string `json:"state"`
-	// Reason says why the card is not verified, or why a verified card has no
-	// witnessed time; "" otherwise.
+	// Reason says why the card is not verified, or which card rows a verified
+	// one did not pass; "" otherwise.
 	Reason string `json:"reason,omitempty"`
 	// Digest is the SHA-256 of the card's octets.
 	Digest string `json:"digest,omitempty"`
 	// Responder is the key that signed the answer.
 	Responder string `json:"responder,omitempty"`
+	// ReadAt orders the cards a shop showed across deals (failedCardHeld).
+	ReadAt time.Time `json:"read_at"`
 
 	disputes      *admission.Disputes
 	witness       string

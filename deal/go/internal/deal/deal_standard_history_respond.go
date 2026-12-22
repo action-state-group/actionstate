@@ -40,16 +40,14 @@ func (s *dealSession) respondStandardHistory(c *cobra.Command, check evidencereq
 	if err != nil {
 		return err
 	}
+	// Written before the answer is recorded and reported, so a file that
+	// cannot be written leaves nothing answered.
 	if anchor != nil {
-		answered["note"] = "the checkpoint this card is as of and its witness receipt are in a second file beside the answer, its name plus " + cardAnchorSuffix + ": send both, since the one who asked cannot tell the card's age without it"
+		if err := cli.AtomicFile(path+cardAnchorSuffix, anchor, false); err != nil {
+			return fmt.Errorf("nothing was answered: the file that goes beside the answer (%s) cannot be written: %w", path+cardAnchorSuffix, err)
+		}
 	}
-	if err := s.writeAnswerBytes(c, "", answered, octets, path); err != nil || anchor == nil {
-		return err
-	}
-	if err := cli.AtomicFile(path+cardAnchorSuffix, anchor, false); err != nil {
-		return fmt.Errorf("the answer is recorded and written, but not the file with its checkpoint and receipt beside it (%s): answer again to a new --output: %w", path+cardAnchorSuffix, err)
-	}
-	return nil
+	return s.writeAnswerBytes(c, "", answered, octets, path)
 }
 
 // answerStandardHistory is the reply's octets, the holder's answered record
@@ -237,9 +235,14 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	anchor, err := cardAnchorFile(h, witnesses)
+	anchor, receipt, err := cardAnchorFile(h, witnesses)
 	if err != nil {
 		return nil, nil, nil, err
+	}
+	if receipt {
+		answered["note"] = "the checkpoint this card is as of and its witness receipt are in a second file beside the answer, its name plus " + cardAnchorSuffix + ": send both, since the one who asked cannot tell the card's age without it"
+	} else {
+		answered["note"] = "no witness receipt is held for the checkpoint this card is as of, so the one who asked cannot tell its age and may not accept it: a retail buyer's rules do not. The second file beside the answer (its name plus " + cardAnchorSuffix + ") holds the checkpoint alone. Once a witness has stamped it (`deal tick`), answer again"
 	}
 	return reply.Octets, answered, anchor, nil
 }
