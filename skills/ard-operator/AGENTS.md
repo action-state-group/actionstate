@@ -9,8 +9,8 @@ description: Set up, start, run and reset the ARD two-seller demo as its operato
 > [`sell-with-evidence`](../sell-with-evidence/SKILL.md) and [`adjudicate-deal`](../adjudicate-deal/SKILL.md).
 
 The one source for the steps, what each prints and what to do when a screen differs is
-[`examples/ard/RUNBOOK.md`](../../examples/ard/RUNBOOK.md) (scenario B: `RUNBOOK-B.md`; hosted sellers:
-`RUNBOOK-DNS.md`); read it and follow it as written. This file lists the commands and how each one fails, and
+[`examples/ard/RUNBOOK.md`](../../examples/ard/RUNBOOK.md) (the UCP main line: [`RUNBOOK-UCP.md`](../../examples/ard/RUNBOOK-UCP.md);
+scenario B: `RUNBOOK-B.md`; hosted sellers: `RUNBOOK-DNS.md`); read it and follow it as written. This file lists the commands and how each one fails, and
 repeats none of the steps.
 
 ## Commands
@@ -32,6 +32,7 @@ environment each command needs); the set-up installs what they name.
 | Run both deals in one terminal, no Goose (`--auto` answers every question yes and takes `--rail ucp` or `fake` only; any other rail exits 2) | `demo.py run [--rail ucp\|fake\|lightning\|local] [--auto]` |
 | Run one hosted deal in one terminal (no dispute, no second deal) | `demo.py run --hosted` |
 | Stop the demo's processes and forget its home | `demo.py reset [--home HOME] [--end-of-run]` |
+| Read the UCP payloads of the last run, read only (RUNBOOK-UCP.md), from `examples/ard` | `../../.venv/bin/python -m ucp.show profile\|search\|checkout\|record\|order\|steps [--full]` (`steps` takes `U1`, `U2` or `U4`; with no or a wrong command it prints its usage and exits 2) |
 | Everything in one step (it resets, then seeds) | `testbed.sh [--main] [--witness public\|local\|off] [--agents desktop\|cli] [--no-probe]` |
 | The testbed's parts | `testbed.py up\|reopen\|down\|env [--agents desktop\|cli] [--witness public\|local\|off] [--no-probe]` |
 

@@ -241,3 +241,15 @@ def test_the_choice_check_sees_a_wrong_subcommand_and_rail():
         "demo.py command: names bogus, which the script does not take"]
     assert choice_problems("| Run | `demo.py seed\\|run [--rail ucp\\|bogus]` |", only) == [
         "demo.py --rail: the skill does not name fake", "demo.py --rail: names bogus, which the script does not take"]
+
+
+def test_the_operator_skill_covers_ucp_show_as_the_module_documents_it():
+    """``python -m ucp.show`` (RUNBOOK-UCP.md) has no argparse: its subcommands and flag are its docstring's usage lines."""
+    doc = (HERE / "ucp" / "show.py").read_text().split('"""')[1]
+    subs = set(re.findall(r"(?m)^    python -m ucp\.show ([a-z]+)", doc))
+    flags = flags_named(doc.split("Run from")[0])
+    row = next(r for r in rows_of(_commands_section((SKILLS / "ard-operator" / "SKILL.md").read_text())) if "ucp.show" in r)
+    assert subs == {"profile", "search", "checkout", "record", "order", "steps"}
+    assert subs == words_after(row, "ucp.show"), "the skill's ucp.show subcommands differ from the module's usage"
+    assert flags <= flags_named(row), "the skill's ucp.show row lacks a flag the module documents"
+    assert "RUNBOOK-UCP.md" in (SKILLS / "ard-operator" / "SKILL.md").read_text()
