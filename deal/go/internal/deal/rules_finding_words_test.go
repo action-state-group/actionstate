@@ -26,7 +26,7 @@ func TestEachFindingIsSaidInTheCardsWords(t *testing.T) {
 		finding  string
 		words    string
 	}{
-		{"a 7-day cap", "", "BTC", `{"id":"r05-spending-limits#7d","check":"caps/5.1.0","verdict":"fail","reason":"over the limit you set","limit":3000,"value":3500}`, "over your 3,000 msat 7-day limit: 3,500 msat in 7 days with this order"},
+		{"a 7-day cap", "", "BTC", `{"id":"r05-spending-limits#7d","check":"caps/5.1.0","verdict":"fail","reason":"over the limit you set","limit":3000,"value":3500}`, "over your 3 sat 7-day limit: 3,500 msat in 7 days with this order"},
 		{"a 1-day cap", "", "USD", `{"id":"r05#1d","check":"caps/5.1.0","verdict":"fail","reason":"over the limit you set","limit":5000,"value":6200}`, "over your $50 1-day limit: $62 in 1 day with this order"},
 		{"a per-order cap", "", "USD", `{"id":"r05-spending-limits#per_purchase","check":"caps/5.1.0","verdict":"fail","reason":"over the limit you set","limit":2500,"value":3200}`, "over your $25 per-order limit"},
 		{"a pack's default cap", "", "USD", `{"id":"r05-spending-limits#per_purchase","check":"caps/5.1.0","verdict":"fail","reason":"the amount is over the per-purchase limit","limit":2500,"value":3200}`, "over the default $25 per-order limit"},
