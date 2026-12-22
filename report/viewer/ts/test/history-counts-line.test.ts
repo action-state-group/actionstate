@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The card's counts line as text for a host (capsule-viewer#845): one choice of words by the reader, the card page's own.
 import { describe, expect, it } from "vitest";
-import { historyCountsLine } from "../src/history-view.js";
+import { headlineParts, historyCountsLine } from "../src/history-view.js";
 
 const c = (of: number, didNotHold: number, undecided: number) => ({
   of,
@@ -58,5 +58,49 @@ describe("historyCountsLine", () => {
       "12 deals in the window, every one was met.",
     );
     expect(historyCountsLine(c(1234, 0, 0), "owner")).toContain("1,234 deals");
+  });
+
+  it("the card page's headline says the same where no deal is final yet, (Sherlock 52c08255)", () => {
+    const say = (parts: ReturnType<typeof headlineParts>) =>
+      parts.map((p) => p.key + (p.n === undefined ? "" : `:${p.n}`));
+    for (const reader of ["owner", "recipient"] as const) {
+      expect(
+        say(
+          headlineParts(
+            { of: 2, held: 0, didNotHold: 0, undecided: 2 },
+            reader,
+            false,
+          ),
+        ),
+      ).toEqual(["card.headline.nofinal.other:2", "card.headline.limited"]);
+      expect(
+        say(
+          headlineParts(
+            { of: 1, held: 0, didNotHold: 0, undecided: 1 },
+            reader,
+            false,
+          ),
+        ),
+      ).toEqual(["card.headline.nofinal.one:1", "card.headline.limited"]);
+      expect(
+        say(
+          headlineParts(
+            { of: 12, held: 0, didNotHold: 0, undecided: 12 },
+            reader,
+            true,
+          ),
+        ),
+      ).toEqual(["card.headline.nofinal.v5.other:12", "card.counts.end"]);
+      // A final deal among them: the headline stays.
+      expect(
+        say(
+          headlineParts(
+            { of: 3, held: 1, didNotHold: 0, undecided: 2 },
+            reader,
+            false,
+          ),
+        )[0],
+      ).toBe("card.headline.other:3");
+    }
   });
 });

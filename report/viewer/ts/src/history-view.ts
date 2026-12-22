@@ -6053,7 +6053,7 @@ const THIN_HISTORY = 10;
  * deals that did not hold and the ones not final yet, and "Limited history" where the counted history is thin. Never a
  * sweeping line over a few deals. The text a host prints (historyCountsLine) keeps countsParts.
  */
-function headlineParts(
+export function headlineParts(
   c: {
     readonly of: number;
     readonly held: number;
@@ -6066,6 +6066,17 @@ function headlineParts(
   if (c.of === 0)
     return [{ key: windowed ? "card.counts.none.v5" : "card.counts.none" }];
   const owner = reader === "owner";
+  // No deal is final yet: say that, never "0 of 2 ... met, 0 not met, 2 not final yet" (Sherlock 52c08255).
+  if (c.undecided === c.of)
+    return [
+      {
+        key: `card.headline.nofinal${windowed ? ".v5" : ""}.${c.of === 1 ? "one" : "other"}`,
+        n: c.of,
+      },
+      {
+        key: c.of < THIN_HISTORY ? "card.headline.limited" : "card.counts.end",
+      },
+    ];
   return [
     {
       key: `card.headline${windowed ? ".v5" : ""}.${c.of === 1 ? "one" : "other"}`,
