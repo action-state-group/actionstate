@@ -185,7 +185,7 @@ if [ "$mode" = write ]; then
   build_ref="$commit"
 else
   if [ -n "$need_fresh" ] && [ "$(recorded_tree)" != "$(git -C "$root" rev-parse HEAD:./ts)" ]; then
-    echo "pageruntime: the runtime is stale: its TsTree $(recorded_tree) is not HEAD's ts/ tree; a refresh pull request is due: run scripts/pageruntime-refresh.sh, or scripts/pageruntime.sh --write on a clean main, and merge the pull request" >&2
+    echo "pageruntime: the runtime is stale: its TsTree $(recorded_tree) is not HEAD's ts/ tree; a refresh is due: the release flow runs scripts/pageruntime.sh --write once per release" >&2
     exit 1
   fi
   commit="$(sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p' "$source_go")"
@@ -201,11 +201,26 @@ else
       echo "pageruntime: Commit $commit is not an ancestor of HEAD and $source_go has no 'const TsTree = \"<40 hex>\"' line; run scripts/pageruntime.sh --write" >&2
       exit 1
     fi
-    if [ "$(git -C "$root" rev-parse HEAD:./ts)" != "$tree" ]; then
-      echo "pageruntime: Commit $commit is not an ancestor of HEAD and ts/ is no longer tree $tree; rebase, then run scripts/pageruntime.sh --write" >&2
-      exit 1
+    if [ "$(git -C "$root" rev-parse HEAD:./ts)" = "$tree" ]; then
+      build_ref=HEAD
+    else
+      # ts/ changed after the record, which is the normal state between two
+      # refreshes (the runtime is refreshed once per release, not after every
+      # merge): rebuild at the newest commit of HEAD's history whose ts/ is the
+      # recorded tree (the squash that dropped Commit kept it), so the shipped
+      # bytes are still checked against a build of the ts/ they were made from.
+      build_ref=""
+      for candidate in $(git -C "$root" rev-list HEAD -- ts); do
+        if [ "$(git -C "$root" rev-parse "$candidate:./ts" 2>/dev/null)" = "$tree" ]; then
+          build_ref="$candidate"
+          break
+        fi
+      done
+      if [ -z "$build_ref" ]; then
+        echo "pageruntime: Commit $commit is not an ancestor of HEAD and no commit of HEAD's history has ts/ tree $tree; fetch the full history (fetch-depth 0), or run scripts/pageruntime.sh --write" >&2
+        exit 1
+      fi
     fi
-    build_ref=HEAD
     export CAPSULE_VIEWER_PIN_COMMIT="$commit"
   fi
 fi
