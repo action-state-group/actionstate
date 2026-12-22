@@ -49,6 +49,9 @@ type cardFacts struct {
 	floor, picked string
 	// limit is the per-order limit that binds when the deal has one.
 	limit limitSaid
+	// withinCap is the amount the person gave for this purchase ("$50") when the total is within it and a
+	// lower per-order limit is the one over (withinCap function); "" otherwise.
+	withinCap string
 	// notAsked says what the user asked for beside what this is, or "" when
 	// the check found no such difference.
 	notAsked string
@@ -184,7 +187,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// whose reason the pick takes the place of (evidencebook#953).
 		// The deal's own cap (over_limit) is a limit said too when the rules' first-payee finding failed:
 		// the ARD demo's per-order limit is that cap (evidencebook#1857).
-		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, w.Line("card.why.limit_failed", limitValues(f.brokenLimit))) && !(capSaid && firstPayeeFailed(r)) {
+		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, limitFailedLine(w, f)) && !(capSaid && firstPayeeFailed(r)) {
 			continue
 		}
 		what := f.picked
@@ -203,6 +206,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			v := limitValues(limitsOf(row.key, f))
 			v["floor"], v["what"], v["days"], v["payee"] = f.floor, what, strconv.Itoa(cli.RulesHistoryDays), f.payee
 			key := row.key
+			if key == "card.why.limit_failed" {
+				key, v = limitFailedKey(f)
+			}
 			// Said from the rules' finding alone, for a seller the deal memory knows, it claims no more than the
 			// finding proves (#1857, Sherlock2's words): a profile-wide finding found no payment in the history
 			// window; a per-deal one (r02 and r06 keyed by deal) cannot tell whether an earlier deal was paid.
@@ -421,6 +427,38 @@ func checkerLine(text string, max int) string {
 		line = string(rs[:max-1]) + "…"
 	}
 	return line
+}
+
+// withinCap is the amount the person gave for this purchase (max_total_minor) when the total is within it
+// and the one limit that is over is a lower per-order limit (Sherlock's ruling a27e33ba): the card says
+// both, whoever set that limit. "" when no amount was given, the total is over it, the check found the
+// amount itself over (over_limit), or the limit over is of another kind or one of several.
+func withinCap(state dealState, snap dealSnapshot, r dealCheckResult, sameCur bool, broken []limitSaid, limitMoney func(int64) string) string {
+	m := state.intent.MaxTotalMinor
+	if m == nil || snap.AmountMinor == nil || !sameCur || hasRule(r, "over_limit") || len(broken) != 1 || !strings.Contains(broken[0].phrase, perOrderKind) || *snap.AmountMinor > *m {
+		return ""
+	}
+	return limitMoney(*m)
+}
+
+// limitFailedKey is the wording key and values of the reason a failed limit is said with: with the
+// person's own amount first when the total is within it (withinCap).
+func limitFailedKey(f cardFacts) (string, cli.V) {
+	v := limitValues(f.brokenLimit)
+	if f.withinCap == "" {
+		return "card.why.limit_failed", v
+	}
+	v["cap"] = f.withinCap
+	if len(f.brokenLimit) == 1 && f.brokenLimit[0].mine {
+		return "card.why.limit_failed_within_mine", v
+	}
+	return "card.why.limit_failed_within", v
+}
+
+// limitFailedLine is that reason, said.
+func limitFailedLine(w cli.Wording, f cardFacts) string {
+	key, v := limitFailedKey(f)
+	return w.Line(key, v)
 }
 
 // limitsOf are the limits the reason of row key names.
@@ -673,7 +711,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	limit := limitSaid{mine: true}
 	// The deal's own cap is the per-order limit; when the check found it over
 	// and a rules finding of the per-order limit is lower, that lower one is
-	// the one that binds and the only one said (never two per-order limits).
+	// the one that binds and the only one said (never two per-order limits). When the total is within
+	// the cap and only a lower per-order limit is over, the card says both (withinCap).
 	overCap := hasRule(r, "over_limit") && state.intent.MaxTotalMinor != nil
 	if overCap {
 		bound, mine := lowerPerOrder(r.Rules, *state.intent.MaxTotalMinor)
@@ -722,7 +761,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r)

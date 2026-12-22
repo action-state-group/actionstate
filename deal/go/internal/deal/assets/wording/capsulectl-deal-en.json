@@ -137,6 +137,8 @@
     "card.why.first_payment.unknown": "I can't tell whether you've paid this seller before",
     "card.why.label_stopped": "Why I stopped: {why}.",
     "card.why.limit_failed": "it's over {whose} {limit}",
+    "card.why.limit_failed_within": "this is within the {cap} you gave me for this purchase, but over the default {limit}, so I'm asking first",
+    "card.why.limit_failed_within_mine": "this is within the {cap} you gave me for this purchase, but over the {limit} you set, so I'm asking first",
     "card.why.materiality_changed": "the rule for which of my picks need your OK changed",
     "card.why.new_site": "the site is very new",
     "card.why.no_protection": "money paid this way can't be pulled back",
