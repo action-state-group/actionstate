@@ -228,17 +228,19 @@ func historyEntry(value map[string]interface{}, result aacbundle.VerificationRes
 		} else if signed, err := cli.SignedCheckpoint(statement); err != nil || signed["log_id"] != wantLog {
 			failed = append(failed, "deal_not_of_its_log:"+id)
 		}
-		copyFor, _ := sealedOrInlineReport(tb)["audience"].(string)
+		var copyFor string
 		if v1 {
-			// An x-deal-v1 member carries no report: it is a History copy
-			// when it is the withheld form and bound to its deal.
-			copyFor = ""
+			// An x-deal-v1 member carries no report, and its x-deal-v0 block
+			// is never read (#2256): it is a History copy when it is the
+			// withheld form and bound to its deal.
 			if err := checkWithheldMember(tb); err != nil {
 				failed = append(failed, "deal_not_withheld_form:"+id)
 			} else {
 				copyFor = DealAudienceHistory
 			}
 			failed = append(failed, v1BookFindings(id, book, tb)...)
+		} else {
+			copyFor, _ = sealedOrInlineReport(tb)["audience"].(string)
 		}
 		member["audience"] = copyFor
 		if copyFor != audience {

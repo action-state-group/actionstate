@@ -1,0 +1,150 @@
+{
+  "another-profile": {
+    "verdict": "INVALID",
+    "findings": [
+      "selection_entry_malformed:deal-20bc3910b8a43725",
+      "deal_not_in_selection:deal-20bc3910b8a43725"
+    ]
+  },
+  "book-another-log": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_not_of_its_log:deal-20bc3910b8a43725",
+      "deal_book_not_from_start:deal-20bc3910b8a43725"
+    ]
+  },
+  "books-swapped": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_not_of_its_log:deal-20bc3910b8a43725",
+      "deal_book_not_from_start:deal-20bc3910b8a43725",
+      "deal_not_of_its_log:deal-e88bcaba95440880",
+      "deal_book_not_from_start:deal-e88bcaba95440880"
+    ]
+  },
+  "entry-without-book": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_not_of_its_log:deal-20bc3910b8a43725",
+      "deal_audience_not_selected:deal-20bc3910b8a43725"
+    ]
+  },
+  "first-seq-2": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_book_not_from_start:deal-20bc3910b8a43725",
+      "deal_invalid:deal-20bc3910b8a43725"
+    ]
+  },
+  "header-book-id": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_book_header_mismatch:deal-20bc3910b8a43725"
+    ]
+  },
+  "header-committed-at": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_book_header_mismatch:deal-20bc3910b8a43725"
+    ]
+  },
+  "header-seq": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_book_header_mismatch:deal-20bc3910b8a43725"
+    ]
+  },
+  "header-subject-ref": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_book_header_mismatch:deal-20bc3910b8a43725"
+    ]
+  },
+  "keep-history": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_audience_not_selected:deal-20bc3910b8a43725"
+    ]
+  },
+  "member-another-extension": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_not_withheld_form:deal-20bc3910b8a43725",
+      "deal_audience_not_selected:deal-20bc3910b8a43725"
+    ]
+  },
+  "member-another-leg": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_not_withheld_form:deal-20bc3910b8a43725",
+      "deal_audience_not_selected:deal-20bc3910b8a43725",
+      "deal_invalid:deal-20bc3910b8a43725"
+    ]
+  },
+  "member-disclosures": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_not_withheld_form:deal-20bc3910b8a43725",
+      "deal_audience_not_selected:deal-20bc3910b8a43725"
+    ]
+  },
+  "member-effect": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_not_withheld_form:deal-20bc3910b8a43725",
+      "deal_audience_not_selected:deal-20bc3910b8a43725",
+      "deal_invalid:deal-20bc3910b8a43725"
+    ]
+  },
+  "member-payloads-all": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_not_withheld_form:deal-20bc3910b8a43725",
+      "deal_audience_not_selected:deal-20bc3910b8a43725"
+    ]
+  },
+  "member-witness-receipt": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_not_withheld_form:deal-20bc3910b8a43725",
+      "deal_audience_not_selected:deal-20bc3910b8a43725",
+      "deal_invalid:deal-20bc3910b8a43725"
+    ]
+  },
+  "mixed": {
+    "verdict": "VALID",
+    "findings": []
+  },
+  "no-record-at-seq-1": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_book_not_from_start:deal-20bc3910b8a43725",
+      "deal_invalid:deal-20bc3910b8a43725"
+    ]
+  },
+  "one-book-two-deals": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_book_repeated:deal-ffffffffffffffff",
+      "deal_book_header_mismatch:deal-ffffffffffffffff"
+    ]
+  },
+  "records-reordered-resealed": {
+    "verdict": "VALID",
+    "findings": []
+  },
+  "records-reordered-unsealed": {
+    "verdict": "INVALID",
+    "findings": [
+      "deal_bundle_not_the_selected_one:deal-20bc3910b8a43725"
+    ]
+  },
+  "resealed-unchanged": {
+    "verdict": "VALID",
+    "findings": []
+  },
+  "v1": {
+    "verdict": "VALID",
+    "findings": []
+  }
+}

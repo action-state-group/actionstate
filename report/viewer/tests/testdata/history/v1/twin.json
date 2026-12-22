@@ -1,0 +1,54 @@
+{
+  "about": "Where the History check's twins (recompute.py, history_card.js) differ from deal verify on the files of cases.json: the finding names (before ':<deal id>') only deal verify reports (go_only) or only the twins report (twin_only), and why. Every other case: the same findings.",
+  "differs": {
+    "entry-without-book": {
+      "go_only": [
+        "deal_not_of_its_log"
+      ],
+      "twin_only": [],
+      "why": "An entry without its book is read as x-deal-v0. deal verify authenticates a v0 copy's log on its signed checkpoint; the twins check no v0 copy's log (member_logs NOT_CHECKED)."
+    },
+    "first-seq-2": {
+      "go_only": [
+        "deal_invalid"
+      ],
+      "twin_only": [],
+      "why": "The edited certificate fails the copy's own verification, which the twins do not run."
+    },
+    "member-witness-receipt": {
+      "go_only": [
+        "deal_invalid"
+      ],
+      "twin_only": [],
+      "why": "The added receipt fails the copy's own verification, which the twins do not run."
+    },
+    "keep-history": {
+      "go_only": [],
+      "twin_only": [
+        "history_audience_keep"
+      ],
+      "why": "The twins name a keep History as never one to send, as they do for x-deal-v0."
+    },
+    "member-effect": {
+      "go_only": [],
+      "twin_only": [
+        "deal_record_id_mismatch"
+      ],
+      "why": "The edited record no longer recomputes to its id: the twins name it, and both report deal_invalid."
+    },
+    "member-another-leg": {
+      "go_only": [],
+      "twin_only": [
+        "deal_record_id_mismatch"
+      ],
+      "why": "The edited record no longer recomputes to its id: the twins name it, and both report deal_invalid."
+    },
+    "no-record-at-seq-1": {
+      "go_only": [],
+      "twin_only": [
+        "deal_record_id_mismatch"
+      ],
+      "why": "The renamed record no longer recomputes to its id: the twins name it, and both report deal_invalid."
+    }
+  }
+}

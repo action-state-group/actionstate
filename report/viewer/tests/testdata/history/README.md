@@ -133,3 +133,13 @@ writes and what `capsule_viewer/history/recompute.py` and
 after shows one added path, `deals/<id>/records[]/deal_id` (a string). The
 page reads a record's Capsule ID over every member but `capsule_id`,
 `signature` and `key_id`, so the new member needs no change here.
+
+**x-deal-v1 deals (`v1/`).** capsulectl-deal's `TestAV1HistoryMemberIsChecked`
+(`deal/go/internal/deal/deal_history_test.go`) wrote these with
+`EB_WRITE_V1_HISTORY_VECTORS=1`: a History of one x-deal-v1 deal, a mixed one
+of an x-deal-v0 and an x-deal-v1 deal, and edits of the first, each re-sealed
+by the holder's key (docs/design/2568-v1-history.md sections 3 and 7).
+`cases.json` holds what `capsulectl deal verify --bundle` reports for each
+file, and that test re-verifies every file against it on every run. `twin.json`
+lists where the History check's twins differ from deal verify, and why. Both
+twins' tests read the files explicitly; the inventory above is unchanged.
