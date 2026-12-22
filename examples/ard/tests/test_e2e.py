@@ -667,9 +667,10 @@ def test_a_deal_both_signed_counts_once_on_the_sellers_card_while_the_witness_is
 
     def card() -> tuple[int, dict]:
         """The seller's shared card: its count of deals, and its deal entries by deal."""
-        doc = json.loads(Path(seller.card_bundle(shared=True)).read_text())
-        outcomes, _, _ = flow.read_card(Path(seller.card_bundle(shared=True)))
-        return outcomes["outcomes"]["of"], {d["deal"]: d for d in doc["extensions"]["x-standard-history/v0"].get("deals") or []}
+        bundle = Path(seller.card_bundle(shared=True))
+        doc = json.loads(bundle.read_text())
+        counted = flow.read_card(bundle)[0]["outcomes"]["of"]
+        return counted, {d["deal"]: d for d in doc["extensions"]["x-standard-history/v0"].get("deals") or []}
 
     def every_deal():
         seller.wait_checkpoint(adj.LATER_S)
