@@ -211,3 +211,51 @@ func unpinChecker(t *testing.T) {
 	}
 	require.NoError(t, err, out)
 }
+
+// chatYesRecord is a chat yes' own record, as the log holds it, for the two places that take a signed
+// answer by file: it is the agent-signed record of an approval, never the person's answer.
+func chatYesRecord(t *testing.T) string {
+	t.Helper()
+	var path string
+	withSession(t, func(s *dealSession) {
+		c, err := s.packChecker(t.Context())
+		require.NoError(t, err)
+		_, _, err = c.SealActionRecord(t.Context(), strings.Repeat("cd", 32), map[string]any{
+			"action_name": packActionApprove, "decision": decisionChatYes, "ran": true, "check": "chat_yes",
+			"chat_yes": map[string]any{"words": chatWords, "recorded_by": "agent", "signed_by_person": false}})
+		require.NoError(t, err)
+	})
+	caps := checkLogCapsules(t)
+	path = answerFile(t, caps[len(caps)-1].Record)
+	return path
+}
+
+// A chat yes's record handed to the two places that take the person's signed answer by file (taking a
+// shop off the deny list, releasing a held payment) is refused: the agent's own key is never an approver.
+func TestAChatYesRecordIsRefusedWhereASignedAnswerIsTaken(t *testing.T) {
+	t.Run("taking a shop off the deny list", func(t *testing.T) {
+		newV1Side(t)
+		dealRun(t, "pack", "deny", "--domain", "kettle.example")
+		chatApprove(t)
+		file := chatYesRecord(t)
+		pinApprover(t)
+		_, err := invoke(t, "", "--profile", "deal", "deal", "pack", "deny", "--domain", "kettle.example", "--remove", "--approval", file)
+		require.Error(t, err)
+		t.Log("undeny refusal:", err)
+		withSession(t, func(s *dealSession) {
+			c, err := s.packChecker(t.Context())
+			require.NoError(t, err)
+			entries, err := s.packEntries(t.Context(), c)
+			require.NoError(t, err)
+			assert.True(t, s.readDenyList(t.Context(), c, entries).denies([]string{"domain:kettle.example"}), "the shop is still on the list")
+		})
+	})
+	t.Run("releasing a held payment", func(t *testing.T) {
+		h, check, _, _ := askHuman(t)
+		file := chatYesRecord(t)
+		_, err := invoke(t, "", sentArgs(h, check, "--approval", file)...)
+		require.Error(t, err)
+		t.Log("release refusal:", err)
+		noSideEffect(t, h, check)
+	})
+}
