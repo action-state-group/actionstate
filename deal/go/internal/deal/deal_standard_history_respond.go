@@ -52,10 +52,16 @@ func (s *dealSession) respondStandardHistory(c *cobra.Command, check evidencereq
 	if err := cli.AtomicFile(path+cardAnchorSuffix, anchor, false); err != nil {
 		return fmt.Errorf("nothing was answered: the file that goes beside the answer (%s) cannot be written: %w", path+cardAnchorSuffix, err)
 	}
-	if err := s.writeAnswerBytes(c, "", answered, octets, path); err != nil {
-		return errors.Join(err, os.Remove(path+cardAnchorSuffix))
+	err = s.writeAnswerBytes(c, "", answered, octets, path)
+	if err == nil {
+		return nil
 	}
-	return nil
+	// The path was free, so an answer there now is this one, whose report
+	// alone failed: it keeps its second file.
+	if _, missing := os.Lstat(path); missing != nil {
+		err = errors.Join(err, os.Remove(path+cardAnchorSuffix))
+	}
+	return err
 }
 
 // answerStandardHistory is the reply's octets, the holder's answered record

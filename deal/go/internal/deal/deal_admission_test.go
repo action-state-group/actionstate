@@ -33,6 +33,7 @@ import (
 	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -1414,6 +1415,22 @@ func TestRespondSaysWhetherAReceiptGoesWithTheCard(t *testing.T) {
 	assert.Contains(t, res["note"], "no witness receipt is held")
 	assert.FileExists(t, answer+cardAnchorSuffix)
 
+	// An answer written, whose report alone failed, keeps its second file.
+	withSession(t, func(s *dealSession) {
+		raw, err := os.ReadFile(request)
+		require.NoError(t, err)
+		signer, err := evidencebook.NewEd25519Signer(s.key)
+		require.NoError(t, err)
+		c := &cobra.Command{}
+		c.SetContext(t.Context())
+		c.SetOut(noOutput{})
+		check := evidencerequest.ParseRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+		written := filepath.Join(t.TempDir(), "written.json")
+		require.Error(t, s.respondStandardHistory(c, check, raw, "a buyer", written, signer))
+		assert.FileExists(t, written)
+		assert.FileExists(t, written+cardAnchorSuffix)
+	})
+
 	// A receipt that is held and does not verify is not said to be absent.
 	_, note, err := cardAnchorFile(standardHistoryCard{Tick: evidencebook.CadenceTick{Witnessed: true, Checkpoint: []byte("x"),
 		Receipt: &evidencebook.WitnessReceipt{TSURL: "https://witness.example", Receipt: []byte("not a receipt")}}}, witness.Directory{})
@@ -1421,3 +1438,8 @@ func TestRespondSaysWhetherAReceiptGoesWithTheCard(t *testing.T) {
 	assert.Contains(t, note, "does not verify against the witness")
 	assert.NotContains(t, note, "deal tick")
 }
+
+// noOutput is a standard output that cannot be written.
+type noOutput struct{}
+
+func (noOutput) Write([]byte) (int, error) { return 0, errors.New("closed") }
