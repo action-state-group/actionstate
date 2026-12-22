@@ -115,3 +115,32 @@ func limitCardsDenied(t *testing.T, fs ...dealRulesFinding) (cli.Ask, dealCheckR
 	labelOptions(w, &r, snap, state)
 	return checkCard(w, state, snap, r, nil), r
 }
+
+// A delivery date added from the offer (the check input names none) keeps the offer's source and words
+// beside it: the shop's date is not said as one the agent set.
+func TestAnOffersDateKeepsItsSourceAndWordsWhenTheCheckNamesNone(t *testing.T) {
+	card, out := offerCheckCard(t, map[string]string{"refund_policy_url": "", "delivery_date_shop_text": "by Friday"}, nil)
+	require.NotEmpty(t, card, "%v", out)
+	assert.Contains(t, card, "I noted that the shop said it would arrive by \"\u2068by Friday\u2069\"")
+	assert.NotContains(t, card, "I found no delivery date from the shop")
+}
+
+// With --picker-unknown a refund link the check input itself carries is said once, with its off-site note.
+func TestAnUnknownPickerWithTheLinkInTheCheckInputSaysItOnce(t *testing.T) {
+	card, out := offerCheckCard(t, map[string]string{"refund_policy_url": "https://elsewhere.example/refunds"},
+		map[string]string{"refund_policy_url": "https://elsewhere.example/refunds"}, "--picker-unknown")
+	require.NotEmpty(t, card, "%v", out)
+	assert.Equal(t, 1, strings.Count(card, "https://elsewhere.example/refunds"), card)
+	assert.Contains(t, card, "https://elsewhere.example/refunds\nThis link is not on kettle.example.", card)
+}
+
+// withOfferValues adds the offer's date together with its source and words when the picks carry none of
+// them (the date it added is not one the check named).
+func TestWithOfferValuesAddsAnOffersDateWithItsSourceAndWords(t *testing.T) {
+	state := dealState{offerConditions: map[string]string{"delivery_by": "2027-01-06T07:30:00Z", "delivery_date_from": "shop", "delivery_date_shop_text": "by Friday"}}
+	var fields []string
+	for _, a := range withOfferValues(nil, state) {
+		fields = append(fields, a.Field)
+	}
+	assert.ElementsMatch(t, []string{fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText}, fields)
+}

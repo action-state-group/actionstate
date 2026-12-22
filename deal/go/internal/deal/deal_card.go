@@ -1140,6 +1140,7 @@ func withOfferValues(picks []dealcheck.MaterialityAttribute, state dealState) []
 			})
 		}
 	}
+	checkNamesDate := slices.ContainsFunc(picks, func(a dealcheck.MaterialityAttribute) bool { return a.Field == fieldDeliveryBy })
 	for _, f := range []string{fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText, fieldRefundPolicy} {
 		if slices.ContainsFunc(out, func(a dealcheck.MaterialityAttribute) bool { return a.Field == f }) {
 			continue
@@ -1147,7 +1148,7 @@ func withOfferValues(picks []dealcheck.MaterialityAttribute, state dealState) []
 		key := strings.TrimPrefix(f, "conditions.")
 		// The date and the shop's words for it come from one source: a date in the check input is
 		// newer than the offer's, so the offer's words and source for an older date are not said.
-		if (f == fieldDeliveryDateFrom || f == fieldDeliveryShopText) && slices.ContainsFunc(out, func(a dealcheck.MaterialityAttribute) bool { return a.Field == fieldDeliveryBy }) {
+		if (f == fieldDeliveryDateFrom || f == fieldDeliveryShopText) && checkNamesDate {
 			continue
 		}
 		if f == fieldDeliveryBy && state.terms.Conditions["delivery_date_from"] == "" && state.offerConditions["delivery_date_from"] == "" {
