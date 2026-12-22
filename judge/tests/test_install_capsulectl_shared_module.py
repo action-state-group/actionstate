@@ -55,8 +55,16 @@ class SharedReplace(unittest.TestCase):
         rc, out, d = self.run_it(OLD, f"module x\n\nrequire {OLD} v0.0.0-20261222044145-4101ee563b91\n")
         self.assertEqual((rc, out), (0, f"{OLD}={d}/shared"))
 
-    def test_a_folder_with_no_go_mod_fails(self):
+    def test_a_folder_with_no_go_mod_gets_no_replace(self):
         with tempfile.TemporaryDirectory() as d:
+            script = function_text("shared_replace") + f'\nshared_replace "{d}/go.mod" "{d}/none"\n'
+            r = subprocess.run([BASH, "-c", script], capture_output=True, text=True)
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, ""))
+
+    def test_a_go_mod_that_declares_no_module_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "none").mkdir()
+            (pathlib.Path(d) / "none" / "go.mod").write_text("go 1.27.0\n")
             script = function_text("shared_replace") + f'\nshared_replace "{d}/go.mod" "{d}/none"\n'
             r = subprocess.run([BASH, "-c", script], capture_output=True, text=True)
             self.assertNotEqual(r.returncode, 0)

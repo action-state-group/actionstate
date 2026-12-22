@@ -70,6 +70,7 @@ linked() {  # the fields are tab-separated, and a folder's name may hold spaces
 # the pinned version instead. Once report/go requires the declared path the replace returns with no edit here.
 shared_replace() {
   local declared
+  [ -f "$2/go.mod" ] || return 0  # no module there, nothing to replace
   declared=$(awk '$1 == "module" { print $2; exit }' "$2/go.mod") || return 1
   [ -n "$declared" ] || return 1
   if grep -Eq "^[[:space:]]*(require[[:space:]]+)?${declared//./\\.}[[:space:]]+v" "$1"; then printf '%s=%s\n' "$declared" "$2"; fi
