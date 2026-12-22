@@ -14,7 +14,7 @@ below), and from #1628 and #1290 as they stand.
 
 Steven's install-shape ruling (Q14 and Q17a, asg-agent-team-ethan#800): "a neutral 4-verb
 `capsulectl` plus one company release that pins it. One install page lists both."
-([ruling thread](buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=f4638737985495ab474c8a53da496dc50b0a831afc5d13d2b4289dc5d85b0fad)).
+(recorded on [asg-agent-team-ethan#800](https://github.com/action-state-group/asg-agent-team-ethan/issues/800#issuecomment-7458522090)).
 Here `capsulectl` is the neutral core, capsule-evidence's `capsulectl/vC` release (its version
 `C`); the company release has its own version `V` and never shares `C`.
 
