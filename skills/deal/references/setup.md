@@ -56,7 +56,14 @@ their own machine, never yours:
 3. Pin the check that runs before each payment, with their key as its
    approver. These three commands do it, with the key from step 1 in place of
    PERSON_PUBLIC_KEY. The first two write the pin's files and compute the
-   hashes in them; the third sets the pin:
+   hashes in them; the third sets the pin.
+
+   These commands are for a deal profile with no check pinned yet. If it
+   already has one, don't run them: they would replace it. Add the person's
+   key to that pin's `approver_keys` and keep the rest as it is. An older pin,
+   one with no `protocol`, can't hold an approver key. To keep its check, save
+   that pin as `rules-check.json` in the deal folder, with the `sha256` the
+   profile holds for it, and run only the second and third commands.
 
    ```sh
    P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"command":["%s/capsulectl-actionstate","check","--emit","external-check-result/v0","--pack","asg/everyday/0.3.8","--unchecked-caps","per_action,window"],"sha256":"%s"}\n' "$P" "$(shasum -a 256 "$P/capsulectl-actionstate" | cut -c1-64)" > "$D/rules-check.json"
@@ -72,9 +79,11 @@ their own machine, never yours:
 
 **After an upgrade.** The pin holds the hash of each plugin, so a new version
 of either no longer matches it, and payments are refused until the person
-runs the three commands of step 3 again, with the same key. Their approval of
-the rules stays, unless the rules or the words they approved changed: then
-`deal pack approve` asks for it again.
+sets the pin again. If they set it with the three commands of step 3, they
+run those again with the same key; with a different key, their earlier
+approval no longer counts. Their approval of the rules stays, unless the
+rules or the words they approved changed. Then orders are refused until they
+approve again with `deal pack approve`.
 
 Which of your own picks (a size, a delivery option the user never named)
 pause a check is set by a materiality predicate the profile pins:

@@ -120,6 +120,10 @@ A retail checkout is almost always the second shape.
    capsulectl --profile deal deal admit --deal ID --input admission.json
    ```
 
+   `ADMIT` is a file you write first: `{"asks":[],"answers":[],"card_digest":DIGEST}`,
+   with the digests of the admission's own ask and answer records, if there
+   are any, and the SHA-256 of the other side's card (`null` when it showed
+   none).
    Only output with `"admits_deal": true` goes on: a GO, or a LIMIT whose
    tier holds the deal. An ASK waits for its answers in capsule-engine; a NO
    stops the deal. Pass the engine's output for this counterparty and this
