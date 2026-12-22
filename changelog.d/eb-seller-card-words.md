@@ -1,0 +1,1 @@
+- capsulectl-deal: a seller's card for a commit or a cancel reads from the seller's side ("Accept the order from <buyer> (<site>): <item>?", "I won't accept this order from <buyer>."), chosen by the signer's role in the deal, not by profile name; before, a seller's sale card read "Confirm your order with <buyer>".

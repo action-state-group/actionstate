@@ -738,7 +738,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	ask := cli.Ask{Tag: cardTag(w, r, state.open.Demo)}
 	vals := cli.V{"amount": amount, "payee": payee, "where": where, "item": item,
 		"what": disclosureWords(w, snap.Disclosing), "description": snap.Description}
-	ask.Question = cardQuestion(w, snap, vals)
+	seller := state.open.Intent.PartyRole == dealRoleSeller
+	ask.Question = cardQuestion(w, snap, vals, seller)
 	// A seller's cancel on a sale's thread with a live acceptance records
 	// that the buyer backed out: the user confirms that, not a cancellation
 	// with a merchant.
@@ -753,7 +754,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	if r.Verdict == "deny" {
 		// A deny takes no yes: it says what will not happen, and why it
 		// stopped (u245: "will not do it and will not ask").
-		ask.Question, ask.WhyKey = cardDenial(w, snap, vals), "card.why.label_stopped"
+		ask.Question, ask.WhyKey = cardDenial(w, snap, vals, seller), "card.why.label_stopped"
 	}
 	broken, _ := brokenLimit(r.Rules, money, overCap)
 	ask.Facts = cardFactsLine(w, state, snap, r, terms, money, limitMoney, sameCur, limit.mine, broken)
@@ -851,8 +852,23 @@ func paid(events []sealedEvent) bool {
 	})
 }
 
-// cardQuestion is the headline as a question: verb, what, to whom, why.
-func cardQuestion(w cli.Wording, snap dealSnapshot, v cli.V) string {
+// sellerVariants puts, ahead of each key, its seller's wording ("<key>.seller"): the same action
+// reads differently from the side that sells ("Accept the order from X", not "Confirm your order
+// with X"). The side is the signer's role in the deal (the opening's party_role), never the profile.
+func sellerVariants(keys []string, seller bool) []string {
+	if !seller {
+		return keys
+	}
+	out := make([]string, 0, 2*len(keys))
+	for _, k := range keys {
+		out = append(out, k+".seller")
+	}
+	return append(out, keys...)
+}
+
+// cardQuestion is the headline as a question: verb, what, to whom, why. seller is whether the
+// signer sells in this deal.
+func cardQuestion(w cli.Wording, snap dealSnapshot, v cli.V, seller bool) string {
 	if rp := snap.Representing; snap.Action == representAction && rp != nil {
 		key := "card.question.represent"
 		if rp.AttributedTo == attributedToUser {
@@ -871,7 +887,7 @@ func cardQuestion(w cli.Wording, snap dealSnapshot, v cli.V) string {
 	if v["item"] == "" {
 		keys = append(keys, base+".no_item")
 	}
-	for _, key := range append(keys, base) {
+	for _, key := range sellerVariants(append(keys, base), seller) {
 		if _, ok := w.Entries[key]; ok {
 			return w.Line(key, v)
 		}
@@ -1418,7 +1434,7 @@ func hasRule(r dealCheckResult, rule string) bool {
 }
 
 // cardDenial is what a deny says will not happen.
-func cardDenial(w cli.Wording, snap dealSnapshot, v cli.V) string {
+func cardDenial(w cli.Wording, snap dealSnapshot, v cli.V, seller bool) string {
 	if rp := snap.Representing; snap.Action == representAction && rp != nil {
 		return w.Line("card.deny.represent", cli.V{"buyer": strings.TrimSpace(v["payee"])})
 	}
@@ -1430,7 +1446,7 @@ func cardDenial(w cli.Wording, snap dealSnapshot, v cli.V) string {
 	case snap.Action == "share_contact" && v["what"] == "":
 		keys = append(keys, base+".details")
 	}
-	for _, key := range append(keys, base) {
+	for _, key := range sellerVariants(append(keys, base), seller) {
 		if _, ok := w.Entries[key]; ok {
 			return w.Line(key, v)
 		}
