@@ -35,7 +35,7 @@ The baseline pack is [`packs/admission-baseline/`](../../packs/admission-baselin
 | `outcomes` | the outcomes this pack yields. It must include GO |
 | `missing` | what a missing input gives: `LIMIT` (at the lowest tier) or `NO`, and never GO. It must be in `outcomes` |
 | `accept` | the mapping table. Each accepted currency maps to its band unit and scale, `{band, scale}`: an amount in that currency times `10^scale` is the amount in the band unit, so `msat: {band: sat, scale: -3}`. Nothing converts across units |
-| `tiers` | the ladder, lowest first, each `{id, max_decade: {<band unit>: <decade>}}`. Every key must be a band unit in `accept`. A unit's ceiling rises above that of the last lower tier naming it |
+| `tiers` | the ladder, lowest first, each `{id, max_decade: {<band unit>: <decade>}}`. Every key must be a band unit in `accept`. A unit's ceiling rises above that of the last lower tier naming it. A tier may name no unit (`max_decade: {}`): it holds only a free deal (§3) |
 | `budget` | `{max_asks, deadline_s}` (0 to 1,000 asks; 1 second to a century): how many asks a counterparty may get in the caller's budget window, and how long an ask waits before an unanswered one is recorded as absence (design §8) |
 | `trust_roots` | optional `{controllers, witnesses, judges, adjudicators, rails}`. The first four are lists of names, saying whose word this pack counts (`adjudicators` are key ids: see `own.no_adverse_adjudication`). `rails` is a list of `{id, digest}` pins, each naming a rail by its adapter declaration: the declaration's id and the SHA-256 of its bytes (AAC#406). An empty or absent list trusts none, except `adjudicators`: absent counts every final ruling held (see `own.no_adverse_adjudication`) |
 | `rows` | the rows, below |
@@ -101,12 +101,12 @@ source compiles to.
 |---|---|
 | `id` | lowercase letters, digits, `-` or `_`; unique |
 | `statement` | what the row checks, in words |
-| `source` | where its input comes from (design §3): `platform`, `card` (the counterparty's own card, as of its checkpoint), `bound` (an artifact returned to our own ask, over our nonce), `own_history`, `operator`, `vouch`, `stake` or `judged` |
+| `source` | where its input comes from (design §3): `platform`, `card` (the counterparty's own card, as of its checkpoint), `bound` (an artifact returned to our own ask, over our nonce), `own_history`, `operator`, `vouch`, `stake`, `judged` or `deal` (facts the holder states about the deal itself from its own records: how it is paid and the buyer's limit; #1715) |
 | `check` | the evaluator predicate, from the list in §2 |
 | `params` | the predicate's thresholds, as integers |
 | `from` | the lowest tier the row applies to |
 | `on_fail` | `"NO"`, `"LIMIT"` or `"record"`. A judged row's is `{cap: <tier>}` |
-| `on_unread` | optional `"record"`, on a `card.disputes_against` row that is `LIMIT` and has no `ask` only: when the card verified but carries no dispute tally, the row is recorded and does not limit (§4, step 4). An unverified card and a failing row still limit. It is an interim (§3.3) |
+| `on_unread` | optional, on a `LIMIT` row with no `ask` only. `"record"`, on a `card.disputes_against` row only: when the card verified but carries no dispute tally, the row is recorded and does not limit (§4, step 4); an unverified card and a failing row still limit; it is an interim (§3.3). `"no_card"`, on a `card` row only: when no card was received (absent, refused or unanswered, §2), the row is recorded and does not limit (§4, step 4); a card that was received (verified or unverifiable) and reads `not_read` still limits, and so does a failing row (#1715) |
 | `ask` | optional `{derivation}`, on a `LIMIT` row only: the Evidence Request it makes when it does not pass |
 | `lift` | optional `{tier, unless_fail}`, on an `own.settled` row that is `record` only: the lift of §4.1 |
 
@@ -114,7 +114,7 @@ source compiles to.
 
 ### What the lint refuses
 
-- An `on_fail: "NO"` on a `card`, `bound`, `vouch`, `stake` or `judged` row. NO
+- An `on_fail: "NO"` on a `card`, `bound`, `vouch`, `stake`, `judged` or `deal` row. NO
   comes only from platform facts, the party's own adjudicated history, or the
   operator's own config (Steven, 10-29: u126 and u137).
 - A judged row whose `on_fail` is anything but `{cap}`, or whose cap is not a
@@ -124,8 +124,9 @@ source compiles to.
 - `on_fail: "LIMIT"` on a row from the lowest tier. The lowest tier is the floor,
   with nothing below it to limit to.
 - An `ask` on any row but a `LIMIT` row.
-- An `on_unread` other than `"record"`, or one on a row that is not a
-  `card.disputes_against` row, is not `LIMIT` or carries an `ask`.
+- An `on_unread` other than `"record"` or `"no_card"`; one on a row that is
+  not `LIMIT` or carries an `ask`; `"record"` on a row that is not a
+  `card.disputes_against` row; `"no_card"` on a row that is not a `card` row.
 - An `on_fail` or `ask` whose outcome the pack does not yield.
 - An unknown predicate, a predicate under the wrong source, or a missing or
   unknown param.
@@ -188,6 +189,8 @@ records its count, and its denominator where one exists.
 | `card.verdicts_corroborated` | card | `window` | a corroborated referee verdict total is published in at least one of the last `window` closed weeks (§3.5); never a fail; the counts are the peer's own statement | card not verified, the period policy is not a week with floor 5, or no corroborated total is published | periods with a total / `window` |
 | `card.verdicts_contradicted` | card | `window` | fails when a contradicted total above zero is published in the last `window` closed weeks; otherwise passes when another verdict class has a published total in the window and every listed week's contradicted cell is suppressed `below_floor` (fewer than 5 in the week, not none; a published zero reads as below the floor) (§3.5); the counts are the peer's own statement | card not verified, the period policy is not a week with floor 5, or, when no contradicted total is published, a contradicted cell is `complementary` or absent, or no other class has a published total | weeks with a contradicted total, or with another class, / `window` |
 | `card.witness_receipts` | card | `min` | witness receipts the verifier counted on the card's checkpoints ≥ `min` (§3.5) | card not verified, or the verifier counted none | receipts / checkpoints |
+| `deal.within_buyer_limit` | deal | | the deal's amount is at most the buyer's limit for the purchase, in the same currency, compared exactly (§3); a limit in another currency fails, never converted | no limit stated, or the limit's or the deal's amount does not read | |
+| `deal.refundable_card` | deal | | the rail is `card` and the payment is recorded as refundable; fails when the rail is recorded as another (the token is compared exactly) or the payment as not refundable | the rail or the refundability is not recorded, and what is recorded could still be a refundable card payment | |
 | `judged` | judged | | the judge met the row | not judged, or judged by a judge outside `trust_roots.judges` (reported, not counted) | |
 
 **A missing input versus nothing to read.** `not_read` has two causes. The
@@ -215,7 +218,8 @@ never through a float. 5 sat is decade 0, 1,000,000 msat is 1,000 sat or decade
 
 - An amount must be a plain decimal (`0`, `12.50`): no sign, no exponent, no
   redundant leading zero.
-- A zero amount is free and has no band. It sits in the lowest tier.
+- A zero amount is free and has no band. It sits in the lowest tier. A tier
+  that names no unit (`max_decade: {}`) holds only a free deal.
 - The deal's tier is the first tier whose `max_decade` for the band unit holds
   the decade.
 - A band above the highest tier that names its unit is `above_tier`. The deal is
@@ -498,7 +502,9 @@ In order:
    pass lowers it to the tier below that row's `from`, and a ladder row lowers
    it only to the tier its earned history holds (§3.1). A `LIMIT` row with
    `on_unread: "record"` that reads `not_read` with `reason: no_dispute_tally`
-   is recorded and lowers nothing; it does not pass either. A failing judged row lowers it to its `cap`.
+   is recorded and lowers nothing; it does not pass either. So is a `LIMIT`
+   row with `on_unread: "no_card"` that reads `not_read` when no card was
+   received (#1715). A failing judged row lowers it to its `cap`.
 5. **Above the top tier.** If the deal is `above_tier` and no row lowered the
    tier admitted, the decision is LIMIT at that top tier with source
    `above_tier`. If a row did lower it, the deal goes on to steps 6 to 8 like
@@ -571,6 +577,11 @@ The evaluator's input is the deal and what was received:
   - verified vouches (by controller) and the counterparty's own controller;
   - any stake posted on the deal, with its rail's pin `{id, digest}`;
   - judged rows' results, each with its judge.
+- **The deal source** (#1715): `payment`, `{rail, refundable}`, each absent
+  when the holder recorded none (`rail` a token such as `card` or
+  `lightning`, `refundable` true or false); and `buyer_limit`,
+  `{amount, currency}` in the deal's amount form, absent or null when the
+  buyer stated none.
 - **Asks:** the asks already made (by derivation, with their state) and the
   number made in the budget window.
 
@@ -608,6 +619,11 @@ The new members are additive:
 - on a `card.disputes_against` row that reads `not_read` because a verified
   card carries no dispute tally, or the input gives its received disputes
   without `decided` (§3.3), `reason`: `no_dispute_tally`;
+- `card_received`, true or false, only under a pack with an
+  `on_unread: "no_card"` row: whether a card was received (verified or
+  unverifiable), so a reader can tell a card that was not shown from one
+  shown that no card row applied to (#1715); a decision under any other
+  pack keeps its bytes. A composed decision takes it from either pack;
 - `coverage`, only when the card carries served periods:
   `{kind: "stream_interval", population: "NOT_CHECKED"}`. The counts were not
   checked against records, so completeness is not established (ISH §4.2).
@@ -679,6 +695,11 @@ Added after the first v0 compile (#79, #87, capsule-engine#273):
 - **The own-settled lift** (§4.1), the row field `lift` (evidencebook-skills#154).
 - **Disputes decided against the counterparty** (§3.3), `card.disputes_against`,
   and the row field `on_unread` (§4, step 4) (#280).
+- **The deal source** (§2), `deal.within_buyer_limit` and
+  `deal.refundable_card` with the inputs `payment` and `buyer_limit`;
+  `on_unread: "no_card"` on card rows and the decision's `card_received`
+  (§4, step 4; §5); and a tier that names no unit (§3). The retail pack
+  `asg/admission_retail/1.0.0` uses them (#1715).
 
 All are additive within `admission-pack/v0`. An evaluator from before them
 refuses a pack that uses them, as an unknown predicate or field, so it fails

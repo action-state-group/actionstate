@@ -21,6 +21,7 @@ import evidence_contract as ec  # noqa: E402
 import pack_compile  # noqa: E402
 
 RETAIL = REPO_ROOT / "packs/admission-retail"
+VECTOR = REPO_ROOT / "vectors/engine/admission/v0/admission-retail-1.0.0"
 CURRENCY_GO = REPO_ROOT / "internal/plugin/currency/currency.go"
 # The evaluator input's members (admission pack profile v0 section 5), with the deal
 # source's payment and buyer_limit.
@@ -60,6 +61,14 @@ class RetailPack(unittest.TestCase):
     def test_the_committed_artifact_is_the_compiled_source(self):
         self.assertEqual((RETAIL / "compiled/pack-definition.json").read_bytes(), admission_pack.compiled_bytes(self.pack))
         self.assertEqual((RETAIL / "compiled/contract.json").read_bytes(), ec.to_bytes(admission_pack.from_admission(self.pack)))
+
+    def test_the_vector_copy_is_the_pack(self):
+        # The Go and Rust evaluators decide the copy; it must be these bytes.
+        prov = json.loads((VECTOR / "PROVENANCE.json").read_text())
+        for name, src in (("pack-definition.json", RETAIL / "compiled/pack-definition.json"),
+                          ("cases.json", RETAIL / "fixtures/cases.json")):
+            self.assertEqual((VECTOR / name).read_bytes(), src.read_bytes(), name)
+            self.assertEqual(prov["files"][name], hashlib.sha256(src.read_bytes()).hexdigest(), name)
 
     def test_the_catalog_lists_it(self):
         catalog = json.loads((REPO_ROOT / "packs/catalog.json").read_text())

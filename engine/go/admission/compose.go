@@ -114,6 +114,9 @@ func Compose(packs []*Pack, in Inputs) (Decision, error) {
 	if out.Coverage == nil {
 		out.Coverage = ds[1-pick].Coverage
 	}
+	if out.CardReceived == nil {
+		out.CardReceived = ds[1-pick].CardReceived
+	}
 	pair := canon.Arr([]canon.Value{refValue(c.Packs[0]), refValue(c.Packs[1])})
 	dig, err := canon.Digest(canon.Obj(canon.M("packs", pair)))
 	if err != nil {

@@ -1240,6 +1240,36 @@
     }
    ],
    "want": "a deal row may not decide NO"
+  },
+  {
+   "case": "a deal check on a card row",
+   "base": "packs/disputes-against.json",
+   "ops": [
+    {
+     "set": [
+      "rows",
+      2,
+      "check"
+     ],
+     "value": "deal.within_buyer_limit"
+    },
+    {
+     "set": [
+      "rows",
+      2,
+      "params"
+     ],
+     "value": {}
+    },
+    {
+     "delete": [
+      "rows",
+      2,
+      "on_unread"
+     ]
+    }
+   ],
+   "want": "check deal.within_buyer_limit reads deal, not card"
   }
  ],
  "raw": [

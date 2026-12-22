@@ -591,6 +591,53 @@ fn packs_1_2_0_fixtures() {
     check_pack_fixtures("admission-muse-buyer-1.2.0");
 }
 
+/// retail_test.go TestRetailFixtures: admission-retail@1 (evidencebook#1715),
+/// the decision cases of docs/design/retail-rules-pack.md section 10.
+#[test]
+fn retail_fixtures() {
+    check_pack_fixtures("admission-retail-1.0.0");
+}
+
+/// retail_test.go TestRetailCardReceived: under a pack with an on_unread
+/// no_card row the decision records whether a card was received, and a
+/// card row recorded for no card lowers no tier; under any other pack the
+/// block carries no card_received.
+#[test]
+fn retail_card_received() {
+    let dir = vector_dir().join("admission-retail-1.0.0");
+    let p = Pack::load(&std::fs::read(dir.join("pack-definition.json")).unwrap()).unwrap();
+    let set: Value = serde_json::from_slice(&std::fs::read(dir.join("cases.json")).unwrap()).unwrap();
+    let case = |name: &str| {
+        let c = set["cases"].as_array().unwrap().iter().find(|c| c["case"] == name).unwrap();
+        evaluate(&p, &decode_input(&c["input"]))
+    };
+    for (name, received) in [
+        ("card-40-within-limit-no-card-goes", false),
+        ("card-refused-goes", false),
+        ("card-unanswered-goes", false),
+        ("card-verifies-goes", true),
+        ("card-fails-verification-40-is-not-admitted", true),
+        ("free-deal-goes-at-t0", true),
+    ] {
+        let d = case(name);
+        assert_eq!(d.card_received, Some(received), "{name}");
+        let block = canon::jcs(&d.block()).unwrap();
+        assert!(block.contains(&format!("\"card_received\":{received}")), "{name}: {block}");
+    }
+    let d = case("card-40-within-limit-no-card-goes");
+    for row in ["card-verified", "card-fresh", "disputes-against"] {
+        let r = d.rows.iter().find(|r| r.row == row).unwrap();
+        assert_eq!((r.result.as_str(), r.effect.as_str()), ("not_read", "none"), "{row}");
+    }
+    let base = Pack::load(&ladder_source()).unwrap();
+    let mut input = Inputs::at(Timestamp::parse_rfc3339("2026-10-30T12:00:00Z").unwrap());
+    input.amount = "500".into();
+    input.currency = "sat".into();
+    let d = evaluate(&base, &input);
+    assert_eq!(d.card_received, None);
+    assert!(!canon::jcs(&d.block()).unwrap().contains("card_received"));
+}
+
 fn check_pack_fixtures(name: &str) {
     let dir = vector_dir().join(name);
     let prov: Value = serde_json::from_slice(&std::fs::read(dir.join("PROVENANCE.json")).unwrap()).unwrap();

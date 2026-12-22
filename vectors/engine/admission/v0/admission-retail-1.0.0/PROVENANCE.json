@@ -1,0 +1,9 @@
+{
+ "source": "packs/admission-retail in this repository: compiled/pack-definition.json and fixtures/cases.json (evidencebook#1715, docs/design/retail-rules-pack.md)",
+ "commit": "this repository; compiler/tests/test_admission_retail.py holds the copy byte for byte to packs/admission-retail",
+ "files": {
+  "pack-definition.json": "bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c",
+  "cases.json": "cb01d0eb63e0a85bbc0ce2a5bc8a4211681e14a84354eace91eedbf98edcdafb"
+ },
+ "note": "Copied byte for byte from packs/admission-retail; refreshed by copying both files again and updating this file. The Go and Rust evaluators decide every case (verdict, source, tier)."
+}

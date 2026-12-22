@@ -122,6 +122,17 @@ type wireInputs struct {
 		Pinned  int64 `json:"pinned"`
 		Dropped int64 `json:"dropped"`
 	} `json:"streams"`
+	// Payment and BuyerLimit are the deal source's facts
+	// (evidencebook#1715): each payment member absent when not recorded, and
+	// no buyer_limit, or null, when the buyer stated none.
+	Payment struct {
+		Rail       *string `json:"rail"`
+		Refundable *bool   `json:"refundable"`
+	} `json:"payment"`
+	BuyerLimit *struct {
+		Amount   string `json:"amount"`
+		Currency string `json:"currency"`
+	} `json:"buyer_limit"`
 }
 
 // DecodeInputs reads Inputs from their JSON form. Unknown members and
@@ -168,6 +179,10 @@ func DecodeInputs(raw []byte) (Inputs, error) {
 	}
 	if v.Streams != nil {
 		in.Streams = &Streams{Pinned: v.Streams.Pinned, Dropped: v.Streams.Dropped}
+	}
+	in.Payment = Payment{Rail: v.Payment.Rail, Refundable: v.Payment.Refundable}
+	if v.BuyerLimit != nil {
+		in.BuyerLimit = &BuyerLimit{Amount: v.BuyerLimit.Amount, Currency: v.BuyerLimit.Currency}
 	}
 	if v.Card.Claims != nil {
 		in.Card.Claims = &Claims{Held: v.Card.Claims.Held, Total: v.Card.Claims.Total}

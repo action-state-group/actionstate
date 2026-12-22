@@ -45,6 +45,31 @@ type Inputs struct {
 	// Streams are the commitment's streams set against the asker's pins;
 	// nil when the card did not come with a commitment.
 	Streams *Streams
+	// Payment is how the deal is paid, as the holder recorded it
+	// (evidencebook#1715).
+	Payment Payment
+	// BuyerLimit is the limit the buyer stated for this purchase; nil when
+	// the buyer stated none (evidencebook#1715).
+	BuyerLimit *BuyerLimit
+}
+
+// Payment is how a deal is paid, as the holder recorded it: the rail token
+// and whether the payment is refundable, each nil when not recorded. Only
+// the rail RailCard recorded refundable is a refundable card payment; a rail
+// token is never read as a refund promise by itself.
+type Payment struct {
+	Rail       *string
+	Refundable *bool
+}
+
+// RailCard is the rail token of a card payment.
+const RailCard = "card"
+
+// BuyerLimit is the limit a buyer stated for a purchase: a plain decimal in
+// its currency, the form of the deal's Amount. It is never converted: a
+// limit in another currency than the deal's is not met.
+type BuyerLimit struct {
+	Amount, Currency string
 }
 
 // Pin is a first-use pin: the checkpoint's log size and digest.
@@ -83,6 +108,11 @@ const (
 	CardRefused      = "refused"
 	CardUnanswered   = "unanswered"
 )
+
+// Received reports whether a card was received: one that verified or one
+// that did not. An absent, refused or unanswered card was not (admission
+// pack profile v0 section 2).
+func (c Card) Received() bool { return c.State == CardVerified || c.State == CardUnverifiable }
 
 // Card is the counterparty's history_card/1, standard_history/1, /3 or /5, or
 // inference-service-history/0 answer as the caller verified it. A zero Card
@@ -368,6 +398,11 @@ type Decision struct {
 	// Composed is set on a decision of Compose over two packs; Pack then
 	// names the first (baseline) pack only and Composed names both.
 	Composed *Composition
+	// CardReceived is whether a card was received, set only when the pack
+	// has an on_unread no_card row, so a holder can tell "no card shown"
+	// from "a card shown but no card row applied" (evidencebook#1715). nil
+	// otherwise, and the block keeps its bytes.
+	CardReceived *bool
 }
 
 // Composition is what a decision of two composed packs adds to the block:
@@ -439,6 +474,10 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 	d := Decision{Pack: PackRef{ID: p.ID, Digest: p.Digest}}
 	if in.Card.Served != nil {
 		d.Coverage = &Coverage{Kind: "stream_interval", Population: "NOT_CHECKED"}
+	}
+	if slices.ContainsFunc(p.Rows, func(r Row) bool { return r.NoCardUnread }) {
+		received := in.Card.Received()
+		d.CardReceived = &received
 	}
 	top := len(p.Tiers) - 1
 
@@ -516,6 +555,10 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 			// on_unread record: a verified card with no dispute tally is
 			// recorded, lowering no tier (profile section 4, step 4); it does
 			// not pass either.
+		case r.OnFail == LIMIT && r.NoCardUnread && res.Result == NotRead && !in.Card.Received():
+			// on_unread no_card: a card row with no card received is
+			// recorded, lowering no tier; it does not pass either. A received
+			// card whose row reads not_read still limits (evidencebook#1715).
 		case r.OnFail == LIMIT:
 			if res.Result != Pass && !lifted[r.ID] {
 				res.Effect = LIMIT
@@ -719,6 +762,8 @@ var predicates = map[string]predicate{
 	"card.verdicts_contradicted":        {SourceCard, []string{"window"}},
 	"card.witness_receipts":             {SourceCard, []string{"min"}},
 	"card.not_stapled":                  {SourceCard, nil},
+	"deal.within_buyer_limit":           {SourceDeal, nil},
+	"deal.refundable_card":              {SourceDeal, nil},
 	"judged":                            {SourceJudged, nil},
 }
 
@@ -737,6 +782,39 @@ func stakeCovers(in Inputs, accept map[string]Unit, roots TrustRoots) (covers, r
 		return false, false
 	}
 	return stake.atLeast(deal), true
+}
+
+// withinBuyerLimit reports whether the deal's amount is at most the buyer's
+// limit (evidencebook#1715). It is not read (read false) when the buyer
+// stated no limit or an amount cannot be read; a limit in another currency
+// than the deal's is never converted, and is not met.
+func withinBuyerLimit(in Inputs, accept map[string]Unit) (within, read bool) {
+	if in.BuyerLimit == nil {
+		return false, false
+	}
+	if in.BuyerLimit.Currency != in.Currency {
+		return false, true
+	}
+	limit, err1 := quantity(in.BuyerLimit.Amount, in.BuyerLimit.Currency, accept)
+	deal, err2 := quantity(in.Amount, in.Currency, accept)
+	if err1 != nil || err2 != nil {
+		return false, false
+	}
+	return limit.atLeast(deal), true
+}
+
+// refundableCard reports whether the deal is paid by a card payment recorded
+// as refundable (evidencebook#1715): false when the rail or refundability is
+// recorded and they cannot make one (another rail, or not refundable); not
+// read when what is recorded could still be one.
+func refundableCard(p Payment) (card, read bool) {
+	if (p.Rail != nil && *p.Rail != RailCard) || (p.Refundable != nil && !*p.Refundable) {
+		return false, true
+	}
+	if p.Rail != nil && p.Refundable != nil {
+		return true, true
+	}
+	return false, false
 }
 
 // bandDecadeMax bounds a card band's decade; a band outside it is not
@@ -1149,6 +1227,18 @@ func readRow(r Row, in Inputs, accept map[string]Unit, roots TrustRoots) RowResu
 				return RowResult{Result: NotRead}
 			}
 			return RowResult{Result: of(covers)}
+		case "deal.within_buyer_limit":
+			within, read := withinBuyerLimit(in, accept)
+			if !read {
+				return RowResult{Result: NotRead}
+			}
+			return RowResult{Result: of(within)}
+		case "deal.refundable_card":
+			card, read := refundableCard(in.Payment)
+			if !read {
+				return RowResult{Result: NotRead}
+			}
+			return RowResult{Result: of(card)}
 		case "card.band_history_or_stake":
 			return ladder(r, in, accept, roots)
 		case "card.open_disputes":

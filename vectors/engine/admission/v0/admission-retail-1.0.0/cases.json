@@ -1,0 +1,1427 @@
+{
+ "pack": "asg/admission_retail/1.0.0",
+ "source": "evidencebook#1715: admission-retail@1's fixtures, the decision cases of docs/design/retail-rules-pack.md section 10. Each case is an evaluator input (admission pack profile v0 section 5, with the deal source's payment and buyer_limit) and the decision expected, written by hand; the Go and Rust evaluators decide each the same (vectors/engine/admission/v0/admission-retail-1.0.0).",
+ "cases": [
+  {
+   "case": "card-40-within-limit-no-card-goes",
+   "why": "Point 1 and point 8: a $40 refundable card order within a $50 limit, from a shop that showed no card, is admitted.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2"
+   }
+  },
+  {
+   "case": "lightning-40-is-not-admitted",
+   "why": "Point 2 and point 8: the same order paid by Lightning, which cannot be reversed, is $10 or more, so it is lowered to T1, which does not hold it.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "lightning",
+     "refundable": false
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "card-40-over-limit-30-is-not-admitted",
+   "why": "Point 1 and point 8: an order over the buyer's own limit fails buyer-limit and is lowered to T0.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "30",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "card-40-at-limit-40-goes",
+   "why": "The limit is the most the buyer pays: an order equal to it is within it.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "40",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2"
+   }
+  },
+  {
+   "case": "no-limit-stated-is-not-admitted",
+   "why": "Sherlock2's reading of point 1: a purchase with no stated limit is not admitted on an assumed one.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": null
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "rail-not-recorded-is-not-admitted",
+   "why": "Sherlock2's reading of point 2: a payment whose rail is not recorded is treated as irreversible.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {},
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "refundability-not-recorded-is-not-admitted",
+   "why": "A card payment whose refundability is not recorded is treated as irreversible.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card"
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "lightning-recorded-refundable-is-not-admitted",
+   "why": "A refund flag on a rail that cannot be reversed does not make it a card payment.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "lightning",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "card-recorded-not-refundable-is-not-admitted",
+   "why": "A card payment recorded as not refundable is not a refundable card payment.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": false
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "reverse-dns-rail-refundable-is-not-admitted",
+   "why": "Only the card rail counts as a card payment; another rail recorded as refundable does not.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "com.example.wallet",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "usd-irreversible-9.99-goes",
+   "why": "Point 2: an irreversible payment under $10 sits in T1, where refundable-card is not read.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "9.99",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "lightning",
+     "refundable": false
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "usd-irreversible-10.00-is-not-admitted",
+   "why": "Point 2: the $10 line is exact; $10.00 is in T2.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "10.00",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "lightning",
+     "refundable": false
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "btc-9999-sat-goes",
+   "why": "An order priced in BTC under 10,000 sat sits in T1, by any rail.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "0.00009999",
+    "currency": "BTC",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "lightning",
+     "refundable": false
+    },
+    "buyer_limit": {
+     "amount": "0.001",
+     "currency": "BTC"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "btc-10000-sat-is-not-admitted",
+   "why": "An order priced in BTC at 10,000 sat or more is above every tier that names sat, whatever the rail.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "0.0001",
+    "currency": "BTC",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "0.001",
+     "currency": "BTC"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "above_tier",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "currency-outside-accept-is-not-admitted",
+   "why": "A price in a currency the pack does not accept is a missing input.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "5",
+    "currency": "XAU",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "XAU"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "missing",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "card-50000-limit-60000-goes",
+   "why": "No fixed cap: a refundable card order within the buyer's limit is admitted at any amount.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "50000",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "60000",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2"
+   }
+  },
+  {
+   "case": "deny-listed-shop-is-no",
+   "why": "Point 3: a shop on the person's deny list is refused.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": true
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "NO",
+    "source": "deny-list",
+    "tier": null
+   }
+  },
+  {
+   "case": "adverse-ruling-100-days-ago-is-no",
+   "why": "Point 3: a ruling against the shop in the person's own records in the last 180 days refuses it.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 1,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": [
+      {
+       "at": "2026-09-12T12:00:00Z",
+       "adverse": true,
+       "final": true,
+       "adjudicator": "judge-1"
+      }
+     ]
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "NO",
+    "source": "adverse-adjudication",
+    "tier": null
+   }
+  },
+  {
+   "case": "adverse-ruling-200-days-ago-goes",
+   "why": "A ruling older than 180 days does not refuse the shop.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 1,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": [
+      {
+       "at": "2026-06-04T12:00:00Z",
+       "adverse": true,
+       "final": true,
+       "adjudicator": "judge-1"
+      }
+     ]
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2"
+   }
+  },
+  {
+   "case": "own-book-not-read-is-not-admitted",
+   "why": "A missing own book gives the missing default at T0, which holds no priced order.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": null,
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "adverse-adjudication",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "card-fails-verification-6-is-not-admitted",
+   "why": "Point 7: a card that is shown and fails verification limits, under $10 too.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "6",
+    "currency": "USD",
+    "platform": {},
+    "card": {
+     "state": "unverifiable"
+    },
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "card-fails-verification-40-is-not-admitted",
+   "why": "Point 7: a card that is shown and fails verification limits.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {
+     "state": "unverifiable"
+    },
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "card-refused-goes",
+   "why": "A card the shop refused to serve is no card received: recorded, not limited.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {
+     "state": "refused"
+    },
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2"
+   }
+  },
+  {
+   "case": "card-unanswered-goes",
+   "why": "A card ask left unanswered is no card received: recorded, not limited.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {
+     "state": "unanswered"
+    },
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2"
+   }
+  },
+  {
+   "case": "card-verifies-goes",
+   "why": "A card that is shown and verifies, fresh and with no dispute lost, does not limit.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-12-20T12:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      }
+     }
+    },
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2"
+   }
+  },
+  {
+   "case": "conflicting-deal-6-is-not-admitted",
+   "why": "A deal with the shop CONFLICTING in the person's own records limits (Steven's 2026-11-17 ruling).",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "6",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 1,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 1,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "card-8-days-old-is-not-admitted",
+   "why": "A card whose latest checkpoint is over 7 days old limits.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-12-13T12:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      }
+     }
+    },
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "card-dispute-lost-is-not-admitted",
+   "why": "A card that shows a dispute decided against the shop limits.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-12-20T12:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 1,
+      "decided": {
+       "against": 1,
+       "of": 1
+      }
+     }
+    },
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "card-without-dispute-tally-is-not-admitted",
+   "why": "A verified card with no dispute tally limits: it was received, so its unread row acts.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-12-20T12:00:00Z"
+    },
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "eur-card-40-within-limit-goes",
+   "why": "Another currency is admitted for a refundable card within a limit in the same currency.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "EUR",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "EUR"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2"
+   }
+  },
+  {
+   "case": "eur-lightning-5-is-not-admitted",
+   "why": "An order in another currency paid irreversibly is lowered to T1, which names no band for it.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "5",
+    "currency": "EUR",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "lightning",
+     "refundable": false
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "EUR"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T1"
+   }
+  },
+  {
+   "case": "limit-in-eur-order-in-usd-is-not-admitted",
+   "why": "A limit in another currency is never converted: the order is not within it.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "EUR"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "limit-in-jpy-order-in-usd-is-not-admitted",
+   "why": "A JPY limit is never read as dollars.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "5000",
+     "currency": "JPY"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0"
+   }
+  },
+  {
+   "case": "free-deal-goes-at-t0",
+   "why": "A free deal sits in T0, where only the deny list and the person's rulings are read.",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "0",
+    "currency": "USD",
+    "platform": {},
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-12-20T12:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      }
+     }
+    },
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T0"
+   }
+  }
+ ]
+}
