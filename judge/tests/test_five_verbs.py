@@ -16,7 +16,8 @@ SKILLS = ROOT / "skills"
 AGENT_SKILLS = ("buy-with-evidence", "sell-with-evidence", "adjudicate-deal", "evidencebook-report",
                 "otel-capsules")
 PACK_AUTHOR_SKILLS = ("outcome-pack-author", "daily-judge-and-close",
-                      "weekly-blind-expert", "terms-pack-author", "everyday-rules", "airline-support", "tau2-live")
+                      "weekly-blind-expert", "terms-pack-author", "everyday-rules", "airline-support", "tau2-live",
+                      "ard-operator")
 VERBS = {"check", "record", "ask", "verify", "show"}
 
 # The taught paths that became expert commands under that ruling: setup and operations, pack authoring, and the
