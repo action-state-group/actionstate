@@ -542,6 +542,17 @@ plugins() {
   printf '%s\n' "$d"
 }
 
+# engine_venv NAME PIP_ARGS...: venv's environment with this checkout's engine/python over the capsule-engine the
+# requirements pin, as skills.yml's unit job installs it second: one resolve refuses the two as conflicting URLs. Its own
+# environment, so the other jobs keep the pin.
+engine_venv() {
+  local name=$1 py
+  shift
+  py=$(venv "$name-engine-${root//\//_}" "$@")
+  uv pip install -q --python "$py/bin/python" -e "$root/engine/python" >&2
+  printf '%s\n' "$py"
+}
+
 job_unit() {
   local aac py req ctl roots cli all=$((!$#))
   req=$(req_venv)
@@ -554,10 +565,10 @@ job_unit() {
   export CAPSULE_ENGINE
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
   if ((all)); then # the whole suite on four processes, as skills.yml's unit job runs it (#1072)
-    py=$(venv "$req-engine" -r scripts/skills-requirements.txt pytest pytest-xdist -e "$root/engine/python")
+    py=$(engine_venv "$req" -r scripts/skills-requirements.txt pytest pytest-xdist)
     AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n "$workers" --dist loadscope compiler/tests judge/tests
   else
-    py=$(venv "$req-engine" -r scripts/skills-requirements.txt -e "$root/engine/python")
+    py=$(engine_venv "$req" -r scripts/skills-requirements.txt)
     AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" python -m unittest "$@"
   fi
   # The full run also takes the backfill demo's tests, as skills.yml's unit job does; --light has backfill-unit for them.
