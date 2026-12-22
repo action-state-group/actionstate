@@ -106,6 +106,7 @@ func TestBitcoinWordsAreAmountsToTheChecks(t *testing.T) {
 	// a whole amount is kept, not its digits alone
 	for _, a := range []string{"1500 sats", "1500.5 sat", "1,500 sat", "1 sat", "40000 msat"} {
 		assert.Equal(t, a, shareKept.FindString("pay "+a+" now"))
+		assert.Equal(t, a, gateKept.FindString("pay "+a+" now"), "the gate keeps what the share keeps")
 	}
 }
 
