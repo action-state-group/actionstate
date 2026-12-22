@@ -501,7 +501,7 @@ func shCardCommand() *cobra.Command {
 		}
 		result := map[string]any{"out": out, "shared": shared, "derivation": derivation}
 		if len(s.cardNotStated) > 0 { // never in the card: a page says "not up to date" rather than "all met" (#2597)
-			result["deals_not_in_card"] = s.cardNotStated
+			result["deals_not_stated"] = s.cardNotStated
 		}
 		if note != "" {
 			result["note"] = note

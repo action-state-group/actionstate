@@ -471,7 +471,7 @@ func (s *Store) agreement(ctx context.Context, cad *evidencebook.Cadence, d *Dea
 	}
 	proof, err := cad.StampProof(ctx, d.OwnAgreementID, 0, evidencebook.AudienceCounterparty)
 	if err != nil {
-		if _, _, err := StampRetrying(ctx, s.cfg.Now, func(at time.Time) (evidencebook.TickResult, error) { return cad.Stamp(ctx, at) }); err != nil {
+		if _, _, err := StampRetrying(ctx, s.cfg.Now, d.OwnLogID, func(at time.Time) (evidencebook.TickResult, error) { return cad.Stamp(ctx, at) }); err != nil {
 			return Agreement{}, err
 		}
 		if proof, err = cad.StampProof(ctx, d.OwnAgreementID, 0, evidencebook.AudienceCounterparty); err != nil {

@@ -123,7 +123,7 @@ func TestTickNowTakesTheTickAgainWhileTheDealBookWasChanging(t *testing.T) {
 	assert.EqualValues(t, 1, out["status_retries"])
 	assert.NotContains(t, out, "books_with_stale_status")
 	assert.Equal(t, 1, cardDealsAtNewestTick(t, standardhistory.Derivation6), "the retried stamp states the book: the deal is on the card")
-	assert.NotContains(t, cardVerb(t), "deals_not_in_card")
+	assert.NotContains(t, cardVerb(t), "deals_not_stated")
 	_ = h
 }
 
@@ -143,14 +143,14 @@ func TestADealBookThatStaysBusyIsRetriedBoundedlyAndTheCardVerbNamesWhatItLeftOu
 	assert.EqualValues(t, 1, out["books_with_stale_status"])
 	assert.Equal(t, 0, cardDealsAtNewestTick(t, standardhistory.Derivation6), "the deal's fact is the old one: not started")
 	verb := cardVerb(t)
-	require.Contains(t, verb, "deals_not_in_card")
-	assert.Equal(t, []any{h.dealID}, verb["deals_not_in_card"])
+	require.Contains(t, verb, "deals_not_stated")
+	assert.Equal(t, []any{h.dealID}, verb["deals_not_stated"])
 
 	failStatus(t, 0, 3) // the book is readable again at the next stamp
 	*now = now.Add(time.Hour)
 	assert.NotContains(t, dealRun(t, "tick", "--now"), "books_with_stale_status")
 	assert.Equal(t, 1, cardDealsAtNewestTick(t, standardhistory.Derivation6))
-	assert.NotContains(t, cardVerb(t), "deals_not_in_card")
+	assert.NotContains(t, cardVerb(t), "deals_not_stated")
 }
 
 // With nothing missing the card verb says nothing about it.
@@ -160,5 +160,20 @@ func TestTheCardVerbSaysNothingOfMissingDealsWhenTheTickStatesEveryDeal(t *testi
 	*now = now.Add(time.Hour)
 	dealRun(t, "tick", "--now")
 	assert.Equal(t, 1, cardDealsAtNewestTick(t, standardhistory.Derivation6))
-	assert.NotContains(t, cardVerb(t), "deals_not_in_card")
+	assert.NotContains(t, cardVerb(t), "deals_not_stated")
+}
+
+// A deal the card already counts is named too when the newest stamp kept its book without a new fact: the card then shows it as
+// of an older moment, which is not what the holder's own records say.
+func TestADealTheCardCountsIsNamedWhenTheNewestStampKeptItsOldFact(t *testing.T) {
+	h, buyerAgree, now := sellerAwaitingTheBuyersAgreement(t)
+	dealRun(t, "receive", buyerAgree)
+	*now = now.Add(time.Hour)
+	dealRun(t, "tick", "--now")
+	require.Equal(t, 1, cardDealsAtNewestTick(t, standardhistory.Derivation6))
+	failStatus(t, 100, 1)
+	*now = now.Add(time.Hour)
+	dealRun(t, "tick", "--now")
+	assert.Equal(t, 1, cardDealsAtNewestTick(t, standardhistory.Derivation6), "the card still counts the deal, from its old fact")
+	assert.Equal(t, []any{h.dealID}, cardVerb(t)["deals_not_stated"])
 }

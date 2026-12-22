@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -93,7 +94,8 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 		if kept, ok, err := s.storedV1Card(ctx, anchor.Tick, derivation); err != nil {
 			return standardHistoryCard{}, err
 		} else if ok {
-			return kept, nil
+			kept.NotStated, err = s.dealsNotStated(ctx, kept.Handover, anchor.Tick.N)
+			return kept, err
 		}
 	}
 	handover, err := cadence.Handover(ctx, anchor.Tick.N)
@@ -151,7 +153,7 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 			return standardHistoryCard{}, fmt.Errorf("%w: standard history: the card fails %s against its own inputs", evidencebook.ErrInvalid, property)
 		}
 	}
-	notStated, err := s.dealsNotStated(ctx, replay.Latest, anchor.Tick.N)
+	notStated, err := s.dealsNotStated(ctx, handover, anchor.Tick.N)
 	if err != nil {
 		return standardHistoryCard{}, err
 	}
@@ -159,18 +161,21 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 }
 
 // dealsNotStated is the holder's x-deal-v1 deals the tick the card is as of does not state: a deal whose own book has no
-// fact among the handover's latest facts, or whose book the tick (the newest, whose cut was recorded) kept without a new one.
-// Either is a stamp that kept a book without a fact because its status could not
-// be built (capsule-evidence TickResult.Unstated): the card then counts the deal as of an older moment, or not at all.
-// Ids in order; none for a card that states every deal.
-func (s *dealSession) dealsNotStated(ctx context.Context, latest []evidencebook.HandoverLatest, tickN uint64) ([]string, error) {
+// fact in the handover, or whose book the tick (the newest, whose cut was recorded) kept without a new one. Either is a stamp
+// that kept a book without a fact because its status could not be built (capsule-evidence TickResult.Unstated): the card
+// then counts the deal as of an older moment, or not at all. Ids in order; none for a card that states every deal.
+func (s *dealSession) dealsNotStated(ctx context.Context, h evidencebook.Handover, tickN uint64) ([]string, error) {
 	stated := map[string]bool{}
-	unstated := unstatedOf(s.p, tickN)
-	for _, l := range latest {
-		if l.Fact.Kind == evidencebook.FactKindBook {
-			stated[l.Fact.LogID] = true
+	for _, d := range h.Documents {
+		var f struct {
+			Kind  string `json:"kind"`
+			LogID string `json:"log_id"`
+		}
+		if json.Unmarshal(d.Doc, &f) == nil && f.Kind == "book_fact" && f.LogID != "" {
+			stated[f.LogID] = true
 		}
 	}
+	unstated := unstatedOf(s.p, tickN)
 	ids, err := s.v1DealIDs(ctx)
 	if err != nil {
 		return nil, err
