@@ -119,27 +119,31 @@ var retailCardRows = map[string]string{
 	"deny-list":            "The shop is not on your deny list.",
 	"adverse-adjudication": "No ruling in your own records went against the shop in the last 180 days.",
 	"no-conflicting-deal":  "You have no deal with the shop where your records and the shop's disagree.",
-	"buyer-limit":          "The order is within the limit you stated for it, in the same currency.",
-	"card-verified":        "If the shop shows a History card, it verifies,",
-	"card-fresh":           "its latest checkpoint is at most 7 days old,",
-	"disputes-against":     "and it shows no dispute about the shop decided against it.",
+	"buyer-limit":          "The order is within the limit you stated for it, in the same currency. If you stated no limit, the order is not allowed.",
+	"card-verified":        "If the shop shows a History card, the card verifies.",
+	"card-fresh":           "If the shop shows a History card, a witness you trust time-stamped the shop's records behind it at most 7 days ago.",
+	"disputes-against":     "If the shop shows a History card, it reports the shop's disputes, and none was decided against the shop.",
 	"refundable-card":      "At $10 or more, the order is paid by a card payment recorded as refundable.",
 }
 
 // retailPackCard is the plain-words card the person is shown before they
-// approve: written by the plugin for the published pack, never by the agent.
-// The person's signature covers it: a change to its words changes the
-// request every approval answered, so it ships only with a new pack
-// version. loadRetailPack refuses a pack with a row it has no words for.
+// approve: written by the plugin for the published pack, never by the agent
+// (Sherlock's words, d69f126f and dfa73808). The person's signature covers it: a change to
+// its words changes the request every approval answered. This change needs no new pack version,
+// because the card was never released: no tag up to capsulectl/v0.1.19 carries it, so no approval of
+// it exists outside tests; from v0.1.20 a word changed means a new pack version. The pack's digest is
+// not in the words (a person cannot read it); it stays in the request (approvalRequest), so the signed
+// answer still binds this exact pack. loadRetailPack refuses a pack with a row it has no words for.
 func retailPackCard(p *admission.Pack) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Approve the retail rules %s (digest %s)?\n", p.ID, p.Digest)
+	fmt.Fprintf(&b, "Approve the shopping rules %s?\n", p.ID)
 	b.WriteString("Once approved, your agent may place an order with a shop under these rules, until you withdraw them:\n")
 	for _, r := range p.Rows {
 		fmt.Fprintf(&b, "- %s\n", retailCardRows[r.ID])
 	}
-	b.WriteString("A shop that shows no History card can still be admitted. Its record is then not checked.\n")
-	b.WriteString("A refundable card payment is admitted up to the limit you stated for the purchase. A payment that cannot be reversed, or whose type is not recorded, is admitted only under $10. An order priced in BTC is admitted only under 10,000 sat, however it is paid. You still see and confirm the final checkout before you pay.")
+	b.WriteString("A shop that shows no History card can still be allowed. Its record is then not checked.\n")
+	b.WriteString("An order priced in dollars and paid by a refundable card is allowed up to the limit you stated. Any other payment, or one not recorded as refundable, is allowed only under $10. An order priced in bitcoin is allowed only under 0.0001 BTC (10,000 sat), however it is paid. An order in any other currency always needs a refundable card.\n")
+	b.WriteString("Before each payment, your agent is told to show you how it pays, whether that is refundable, and the limit it checked. If the order is within these rules and your other limits, it may then pay without asking you again.")
 	return b.String()
 }
 

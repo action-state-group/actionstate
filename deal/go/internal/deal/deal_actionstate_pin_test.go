@@ -198,7 +198,7 @@ func TestAnActionstatePinReplaysAndReportsAsTheEnginePinDoes(t *testing.T) {
 		claims, report := run(t, true)
 		assert.Equal(t, engineClaims, claims)
 		assert.Equal(t, engineReport, report)
-		assert.Contains(t, report[0], "you chose Pay $60 anyway")
+		assert.NotContains(t, report[0], "you chose", "no label the host showed: nothing is said of the choice")
 	})
 }
 

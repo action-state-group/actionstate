@@ -2834,11 +2834,11 @@ func buildDealReport(events []sealedEvent, pin cli.ProfileRulesChecker) dealRepo
 					}
 					r.Did[i].Text += "; the card was answered " + answered
 				} else {
-					label := e.Approval.ShownOptions[e.Approval.Choice]
-					if label == "" {
-						label = optionLabel(events, e.Approval.Check, e.Approval.Choice)
+					// Said only for a label the host showed (ShownOptions): a label read from the check's own
+					// options may never have been on the person's screen.
+					if label := e.Approval.ShownOptions[e.Approval.Choice]; label != "" {
+						r.Did[i].Text += "; you chose " + label
 					}
-					r.Did[i].Text += "; you chose " + label
 				}
 			}
 		case "acceptance":
@@ -2964,27 +2964,6 @@ func pauseCauseKind(rule string) (side, kind string) {
 		return "agent", rule
 	}
 	return "counterparty", rule
-}
-
-// optionLabel is the label the user saw for a choice on a check's card
-// ("Pay anyway" over a finding, "Pay" over none, "Hold"); the choice's id
-// otherwise. Only hold and proceed: another option's label can carry a
-// contact detail ("Call the number I found (…)").
-func optionLabel(events []sealedEvent, check, choice string) string {
-	if choice != "hold" && choice != "proceed" {
-		return choice
-	}
-	for _, se := range events {
-		if se.CapsuleID != check || se.Event.Check == nil {
-			continue
-		}
-		for _, o := range se.Event.Check.Options {
-			if o.ID == choice && o.Label != "" {
-				return o.Label
-			}
-		}
-	}
-	return choice
 }
 
 // appendNew appends the steps not already in list, keeping order.

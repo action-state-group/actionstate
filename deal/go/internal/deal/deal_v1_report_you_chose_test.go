@@ -29,17 +29,18 @@ func TestTheV1ReportSaysWhatThePersonChose(t *testing.T) {
 	assert.NotContains(t, shared, "you_chose", "no shared copy says what you chose")
 }
 
-// With no labels from the host, the line says the check's own option label.
-func TestTheV1ReportYouChoseFallsBackToTheChecksLabel(t *testing.T) {
+// With no labels from the host, the report says nothing of what was chosen: the check's own option
+// label may never have been on the person's screen. (Sherlock, a Muse rehearsal: a missing
+// shown_options does not prove that no button was shown, so the line is left out, not reworded.)
+func TestTheV1ReportSaysNothingOfAChoiceWithNoShownLabel(t *testing.T) {
 	pay := `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"payment_ref":"` + strings.Repeat("ab", 32) + `"}`
 	dealID := noLayerAgreed(t)
 	check, card := pausedV1Check(t, dealID, pay)
 	_, err := answer(t, dealID, check, "yes", card)
 	require.NoError(t, err)
 	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
-	got := dealRun(t, "report", "--deal", dealID)["you_chose"].([]any)
-	require.Len(t, got, 1)
-	assert.Equal(t, "you chose Pay $60 anyway", got[0])
+	got, _ := dealRun(t, "report", "--deal", dealID)["you_chose"].([]any)
+	assert.Empty(t, got, "no label the host showed: no 'you chose' line")
 }
 
 // The --bundle help says what an adjudicator's copy carries (evidencebook#1591,

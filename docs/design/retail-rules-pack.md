@@ -344,6 +344,11 @@ lives in the plugin.
        or one the person's profile pins, over the checkpoint the card is as of; never the
        checkpoint's own time, and never a witness the shop or the agent names. Without one the card
        has no time and `card-fresh` fails.
+       What this proves is only that a trusted witness registered the checkpoint the card is as of
+       within the 7 days: an old checkpoint stamped recently passes, and the code sees only the
+       receipts the shop sends, so the row does not show that the card includes the shop's newest
+       records. The approval card says so in those words ("a witness you trust time-stamped the
+       shop's records behind it at most 7 days ago").
 
     What is read is one of three (Sherlock2, #1715). *Verified*: the card rows decide. *Failed*
     (a signature, digest or property that does not check, or a key the shop does not publish): the

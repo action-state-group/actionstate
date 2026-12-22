@@ -91,11 +91,22 @@ func TestTheReceiptNamesTheChoiceAsShown(t *testing.T) {
 	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, payCheck("card", 454, 954)))
 	require.Equal(t, "pause", check["verdict"], check["card"])
 	require.Contains(t, optionLabels(check), "Pay $4.54 anyway")
-	dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes, pay it")
+	// Said only for the label the host showed (--shown-options); a label read from the check's own options
+	// may never have been on the person's screen, so with none the receipt says nothing of the choice.
+	dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes, pay it",
+		"--shown-options", `{"hold":"Hold","proceed":"Pay $4.54 anyway"}`)
 	report := dealRun(t, "report", "--deal", id)
 	raw, err := json.Marshal(report["did"])
 	require.NoError(t, err)
 	assert.Contains(t, string(raw), "; you chose Pay $4.54 anyway")
+
+	other := stickerDeal(t, "card", false)
+	check = dealRun(t, "check", "--deal", other, "--input", writeJSON(t, payCheck("card", 454, 954)))
+	dealRun(t, "note", "--deal", other, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes, pay it")
+	raw, err = json.Marshal(dealRun(t, "report", "--deal", other)["did"])
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), "you chose", "no label the host showed: nothing is said of the choice")
+	assert.Contains(t, string(raw), "flagged", "the receipt still shows why the check paused")
 }
 
 // The trap: "receipt" is consumer wording only. No deal schema, typed record
