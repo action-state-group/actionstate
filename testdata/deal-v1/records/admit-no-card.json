@@ -1,0 +1,140 @@
+{
+  "cases": [
+    {
+      "name": "a card digest",
+      "record": {
+        "body": {
+          "answers": [],
+          "asks": [],
+          "card_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "nonce": "8888888888888888888888888888888888888888888888888888888888888888",
+          "outcome": "GO",
+          "pack_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rows": [],
+          "tier": "t1"
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T10:00:00Z",
+          "canonicalization": "jcs",
+          "profile": "x-deal-v1",
+          "record_type": "admit"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "null: no card was received",
+      "record": {
+        "body": {
+          "answers": [],
+          "asks": [],
+          "card_digest": null,
+          "nonce": "8888888888888888888888888888888888888888888888888888888888888888",
+          "outcome": "GO",
+          "pack_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rows": [],
+          "tier": "t1"
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T10:00:00Z",
+          "canonicalization": "jcs",
+          "profile": "x-deal-v1",
+          "record_type": "admit"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "absent",
+      "record": {
+        "body": {
+          "answers": [],
+          "asks": [],
+          "nonce": "8888888888888888888888888888888888888888888888888888888888888888",
+          "outcome": "GO",
+          "pack_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rows": [],
+          "tier": "t1"
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T10:00:00Z",
+          "canonicalization": "jcs",
+          "profile": "x-deal-v1",
+          "record_type": "admit"
+        }
+      },
+      "valid": false,
+      "stage": "schema"
+    },
+    {
+      "name": "empty",
+      "record": {
+        "body": {
+          "answers": [],
+          "asks": [],
+          "card_digest": "",
+          "nonce": "8888888888888888888888888888888888888888888888888888888888888888",
+          "outcome": "GO",
+          "pack_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rows": [],
+          "tier": "t1"
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T10:00:00Z",
+          "canonicalization": "jcs",
+          "profile": "x-deal-v1",
+          "record_type": "admit"
+        }
+      },
+      "valid": false,
+      "stage": "schema"
+    },
+    {
+      "name": "not 64 lowercase hex",
+      "record": {
+        "body": {
+          "answers": [],
+          "asks": [],
+          "card_digest": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+          "nonce": "8888888888888888888888888888888888888888888888888888888888888888",
+          "outcome": "GO",
+          "pack_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rows": [],
+          "tier": "t1"
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T10:00:00Z",
+          "canonicalization": "jcs",
+          "profile": "x-deal-v1",
+          "record_type": "admit"
+        }
+      },
+      "valid": false,
+      "stage": "schema"
+    },
+    {
+      "name": "not a string",
+      "record": {
+        "body": {
+          "answers": [],
+          "asks": [],
+          "card_digest": 0,
+          "nonce": "8888888888888888888888888888888888888888888888888888888888888888",
+          "outcome": "GO",
+          "pack_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "rows": [],
+          "tier": "t1"
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T10:00:00Z",
+          "canonicalization": "jcs",
+          "profile": "x-deal-v1",
+          "record_type": "admit"
+        }
+      },
+      "valid": false,
+      "stage": "schema"
+    }
+  ],
+  "description": "admit-no-card (evidencebook#1715): an admit's card_digest is required, a digest or null when no card was received; absent, empty and malformed digests are refused; each record passes or is refused at the stage given (Check). Written by dealprofile/xdealv1's TestAdmitNoCardVectors (EB_WRITE_DEAL_V1_VECTORS=1)."
+}

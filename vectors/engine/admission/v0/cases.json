@@ -7359,6 +7359,47 @@
     "tier": "T0",
     "block_sha256": "8de1344a4635f309cbc126b72692534c0803d7a84fa06de66b4cecb8fc1d2583"
    }
+  },
+  {
+   "case": "retail-no-card-received-goes",
+   "pack": "admission-retail-1.0.0/pack-definition.json",
+   "input": {
+    "now": "2026-12-21T12:00:00Z",
+    "amount": "40",
+    "currency": "USD",
+    "platform": {},
+    "card": {},
+    "selection": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0,
+    "payment": {
+     "rail": "card",
+     "refundable": true
+    },
+    "buyer_limit": {
+     "amount": "50",
+     "currency": "USD"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2",
+    "block_sha256": "2ce0ee416707e827e997a1c742eed89a642eaeca8f8dc430cdcda85bc86a886d"
+   }
   }
  ]
 }

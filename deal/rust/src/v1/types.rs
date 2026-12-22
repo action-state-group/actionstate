@@ -468,7 +468,10 @@ pub struct AdmitBody {
     pub rows: Vec<String>,
     pub asks: Vec<Ref>,
     pub pack_digest: String,
-    pub card_digest: String,
+    /// The SHA-256 of the JCS bytes of the counterparty's card document the
+    /// decision read, or null when no card was received (absent, refused or
+    /// unanswered; evidencebook#1715). Required.
+    pub card_digest: Null<String>,
     pub answers: Vec<Ref>,
     pub nonce: String,
 }

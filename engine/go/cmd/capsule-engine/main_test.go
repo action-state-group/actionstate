@@ -152,7 +152,7 @@ func TestAdmit(t *testing.T) {
 			Case       string   `json:"case"`
 			Asks       []string `json:"asks"`
 			Answers    []string `json:"answers"`
-			CardDigest string   `json:"card_digest"`
+			CardDigest *string  `json:"card_digest"`
 			Admit      *string  `json:"admit"`
 			AdmitsDeal bool     `json:"admits_deal"`
 		} `json:"cases"`
@@ -181,11 +181,17 @@ func TestAdmit(t *testing.T) {
 			t.Fatalf("%s: exit %d: %s", a.Case, code, errb.String())
 		}
 		var o struct {
-			Admit      json.RawMessage `json:"admit"`
-			AdmitsDeal *bool           `json:"admits_deal"`
+			Admit        json.RawMessage `json:"admit"`
+			AdmitsDeal   *bool           `json:"admits_deal"`
+			CardReceived *bool           `json:"card_received"`
 		}
 		if err := json.Unmarshal(out.Bytes(), &o); err != nil {
 			t.Fatal(err)
+		}
+		// card_received is printed only under a pack with a no_card row; a
+		// null card_digest goes with it being false (evidencebook#1715).
+		if a.CardDigest == nil && (o.CardReceived == nil || *o.CardReceived) {
+			t.Errorf("%s: card_digest null with card_received %v", a.Case, o.CardReceived)
 		}
 		if o.AdmitsDeal == nil || *o.AdmitsDeal != a.AdmitsDeal {
 			t.Errorf("%s: admits_deal %v, want %v", a.Case, o.AdmitsDeal, a.AdmitsDeal)
@@ -224,6 +230,8 @@ func TestAdmit(t *testing.T) {
 	for name, body := range map[string]string{
 		"an unknown member":      `{"asks":[],"answers":[],"card_digest":"` + strings.Repeat("c", 64) + `","nonce":"` + strings.Repeat("e", 64) + `"}`,
 		"no card_digest":         `{"asks":[],"answers":[]}`,
+		"an empty card_digest":   `{"asks":[],"answers":[],"card_digest":""}`,
+		"a card_digest number":   `{"asks":[],"answers":[],"card_digest":0}`,
 		"no asks":                `{"answers":[],"card_digest":"` + strings.Repeat("c", 64) + `"}`,
 		"an ask that is not hex": `{"asks":["x"],"answers":[],"card_digest":"` + strings.Repeat("c", 64) + `"}`,
 		"two JSON values":        `{"asks":[],"answers":[],"card_digest":"` + strings.Repeat("c", 64) + `"} {}`,
@@ -244,6 +252,20 @@ func TestAdmit(t *testing.T) {
 				t.Errorf("%s, %s: exit %d, stdout %q", name, in, code, out.String())
 			}
 		}
+	}
+	// A null card_digest under a pack that records nothing about the card
+	// is refused, with nothing on stdout; the baseline has no no_card row,
+	// and its output has no card_received.
+	nullRefs := filepath.Join(dir, "null.json")
+	if err := os.WriteFile(nullRefs, []byte(`{"asks":[],"answers":[],"card_digest":null}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var outN, errN bytes.Buffer
+	if code := run([]string{"admission", "evaluate", "--pack", pack, "--admit", nullRefs}, strings.NewReader(`{"now":"2026-01-01T00:00:00Z","amount":"1","currency":"USD"}`), &outN, &errN); code == 0 || outN.Len() != 0 || !strings.Contains(errN.String(), "null only for a decision that records no card received") {
+		t.Errorf("null card_digest under the baseline: exit %d, stdout %q, stderr %q", code, outN.String(), errN.String())
+	}
+	if strings.Contains(out.String(), `"card_received"`) {
+		t.Errorf("the baseline prints card_received: %s", out.String())
 	}
 	var out2, errb2 bytes.Buffer
 	if code := run([]string{"admission", "evaluate", "--pack", pack, "--admit", filepath.Join(dir, "absent.json")}, strings.NewReader(`{}`), &out2, &errb2); code != exitUnusable {

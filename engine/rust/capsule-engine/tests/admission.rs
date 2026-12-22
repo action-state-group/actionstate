@@ -894,7 +894,9 @@ fn admit_vectors() {
         let refs = AdmitRefs {
             asks: strings(&a["asks"]),
             answers: strings(&a["answers"]),
-            card_digest: a["card_digest"].as_str().unwrap().into(),
+            // null: no card was received (evidencebook#1715).
+            card_digest: a["card_digest"].as_str().unwrap_or_default().into(),
+            no_card: a["card_digest"].is_null(),
             nonce: a["nonce"].as_str().unwrap().into(),
         };
         let got = match d.admit(&refs) {
@@ -943,6 +945,40 @@ fn admit_refuses_a_member_that_is_not_hex() {
     assert_eq!(d.admit(&ok), Err(AdmitError::NoTier));
     // Malformed refs are refused whatever the verdict, a NO included.
     assert_eq!(d.admit(&AdmitRefs::default()), Err(AdmitError::NotHex("card_digest".into())));
+}
+
+/// admit_test.go TestAdmitNoCard: card_digest is null only for a decision
+/// that records no card received (evidencebook#1715).
+#[test]
+fn admit_no_card() {
+    let mut d = Decision {
+        verdict: Verdict::Go,
+        source: "rows".into(),
+        tier: Some("T2".into()),
+        admits_deal: true,
+        band: None,
+        rows: Vec::new(),
+        asks: Vec::new(),
+        pack: PackRef { id: "asg/x/1.0.0".into(), digest: "a".repeat(64) },
+        coverage: None,
+        composed: None,
+        card_received: Some(false),
+    };
+    let no_card = AdmitRefs { no_card: true, nonce: "e".repeat(64), ..Default::default() };
+    let body = canon::jcs(&d.admit(&no_card).unwrap()).unwrap();
+    assert!(body.contains(r#""card_digest":null"#), "{body}");
+    // A digest stays allowed for such a decision, as for any other.
+    let digest = AdmitRefs { card_digest: "c".repeat(64), nonce: "e".repeat(64), ..Default::default() };
+    assert!(d.admit(&digest).is_ok());
+    // no_card with a digest is malformed refs, refused whatever the decision.
+    let both = AdmitRefs { card_digest: "c".repeat(64), ..no_card.clone() };
+    assert_eq!(d.admit(&both), Err(AdmitError::DigestWithNoCard));
+    // A decision that received a card, or that records nothing about it,
+    // names the card's digest.
+    for received in [Some(true), None] {
+        d.card_received = received;
+        assert_eq!(d.admit(&no_card), Err(AdmitError::CardReceived), "{received:?}");
+    }
 }
 
 /// A composed decision is not sealed as an admit, and `composable` refuses a

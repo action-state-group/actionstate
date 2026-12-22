@@ -142,6 +142,22 @@ def test_admit_rows(case):
         assert exc.value.stage == case["stage"]
 
 
+ADMIT_NO_CARD = json.loads((VECTORS / "records" / "admit-no-card.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", ADMIT_NO_CARD, ids=[c["name"] for c in ADMIT_NO_CARD])
+def test_admit_no_card(case):
+    # An admit's card_digest is required, a digest or null when no card was
+    # received (evidencebook#1715).
+    raw = text(case["record"])
+    if case["valid"]:
+        check(raw)
+    else:
+        with pytest.raises(StageError) as exc:
+            check(raw)
+        assert exc.value.stage == case["stage"]
+
+
 SETTLE_RAIL = json.loads((VECTORS / "records" / "settle-rail.json").read_text())["cases"]
 
 

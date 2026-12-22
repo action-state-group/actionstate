@@ -357,7 +357,11 @@ made in time keeps its ruling provisional; the status value carries no decision 
 admitted at. `rows` are the ids of the pack's rows the decision read, as the pack names them: an
 admission pack row id is `^[a-z][a-z0-9_-]*$`, so a row such as `owner-signed` keeps its hyphen.
 `pack_digest` is the pack's `definition_digest`. `card_digest` is the SHA-256 of the JCS bytes of
-the counterparty's card document the decision read. `asks` and `answers` cite the holder's own
+the counterparty's card document the decision read, or `null` when no card was received (absent,
+refused or unanswered: the admission decision's `card_received` is false). A holder seals `null`
+only for such a decision, and a digest whenever a card was received, verified or not
+(evidencebook#1715). A reader from before `null` was allowed refuses such an admit, since the
+record is closed. `asks` and `answers` cite the holder's own
 `ask` and `answer` records of the admission. A holder does not seal a decision without a tier
 (a NO) as an `admit`: no agreement cites it, and the holder's local admission decision keeps it.
 `outcome` keeps `NO` in its enum for compatibility. An agreement cites an `admit` that admitted

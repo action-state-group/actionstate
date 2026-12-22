@@ -282,8 +282,12 @@ pub struct AdmitRefs {
     /// The same for its answer records.
     pub answers: Vec<String>,
     /// The SHA-256 of the JCS bytes of the counterparty's card document the
-    /// decision read.
+    /// decision read. Empty when `no_card` is set.
     pub card_digest: String,
+    /// No card was received: card_digest is written null (admit.go NoCard;
+    /// evidencebook#1715). Only a decision that records no card received
+    /// (`card_received` false) takes it.
+    pub no_card: bool,
     /// A fresh random 256-bit value, drawn for this record only (u528).
     pub nonce: String,
 }
@@ -300,6 +304,11 @@ pub enum AdmitError {
     /// and the tier of a composed decision may belong to the other
     /// (admit.go ErrComposed).
     Composed,
+    /// `no_card` with a card digest: malformed refs.
+    DigestWithNoCard,
+    /// `no_card` on a decision that does not record that no card was
+    /// received (admit.go ErrCardReceived).
+    CardReceived,
 }
 
 impl std::fmt::Display for AdmitError {
@@ -312,6 +321,10 @@ impl std::fmt::Display for AdmitError {
                 f.write_str("admission: a decision of two composed packs is not sealed as an x-deal-v1 admit")
             }
             AdmitError::NotHex(what) => write!(f, "admission: admit {what} is not 64 lowercase hex"),
+            AdmitError::DigestWithNoCard => f.write_str("admission: admit card_digest is given with no card"),
+            AdmitError::CardReceived => {
+                f.write_str("admission: card_digest may be null only for a decision that records no card received")
+            }
         }
     }
 }
@@ -353,9 +366,16 @@ impl Decision {
         // whatever the verdict (admit.go).
         let asks = digest_refs("asks", &refs.asks)?;
         let answers = digest_refs("answers", &refs.answers)?;
-        if !is_hex64(&refs.card_digest) {
+        let card = if refs.no_card {
+            if !refs.card_digest.is_empty() {
+                return Err(AdmitError::DigestWithNoCard);
+            }
+            Value::Null
+        } else if is_hex64(&refs.card_digest) {
+            canon::s(&refs.card_digest)
+        } else {
             return Err(AdmitError::NotHex("card_digest".into()));
-        }
+        };
         if !is_hex64(&refs.nonce) {
             return Err(AdmitError::NotHex("nonce".into()));
         }
@@ -363,6 +383,9 @@ impl Decision {
             return Err(AdmitError::Composed);
         }
         let tier = self.tier.as_deref().ok_or(AdmitError::NoTier)?;
+        if refs.no_card && self.card_received != Some(false) {
+            return Err(AdmitError::CardReceived);
+        }
         let rows: Vec<&str> = self.rows.iter().map(|r| r.row.as_str()).collect();
         Ok(canon::obj([
             ("outcome", canon::s(self.verdict.as_str())),
@@ -370,7 +393,7 @@ impl Decision {
             ("rows", canon::strs(&rows)),
             ("asks", asks),
             ("pack_digest", canon::s(&self.pack.digest)),
-            ("card_digest", canon::s(&refs.card_digest)),
+            ("card_digest", card),
             ("answers", answers),
             ("nonce", canon::s(&refs.nonce)),
         ]))

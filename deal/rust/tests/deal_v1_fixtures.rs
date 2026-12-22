@@ -202,6 +202,43 @@ fn admit_row_vectors() {
     }
 }
 
+/// admit-no-card (`testdata/deal-v1/records/`): an admit's card_digest is
+/// required, a digest or null when no card was received (evidencebook#1715);
+/// each record passes or is refused at its stage. A record that passes reads
+/// into the typed body and writes back as it came.
+#[test]
+fn admit_no_card_vectors() {
+    let v = read(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/deal-v1/records/admit-no-card.json"),
+    );
+    let cases = v["cases"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let name = c["name"].as_str().unwrap();
+        let text = serde_json::to_vec(&c["record"]).unwrap();
+        let got = v1::check(&text);
+        if c["valid"].as_bool().unwrap() {
+            got.unwrap_or_else(|e| panic!("{name}: {e}"));
+            let body = &c["record"]["body"];
+            let typed: v1::AdmitBody = serde_json::from_value(body.clone()).unwrap();
+            assert_eq!(
+                typed.card_digest.is_null(),
+                body["card_digest"].is_null(),
+                "{name}"
+            );
+            assert_eq!(&serde_json::to_value(&typed).unwrap(), body, "{name}");
+        } else {
+            let err = got.expect_err(name);
+            assert_eq!(
+                err.stage().map(|s| s.stage),
+                c["stage"].as_str(),
+                "{name}: {err}"
+            );
+        }
+    }
+}
+
 /// settle-rail (`testdata/deal-v1/records/`): a settle record's optional rail
 /// is a token, absent when the producer did not know it; each record passes
 /// or is refused at its stage (evidencebook#1185). A record that passes also
