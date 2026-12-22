@@ -1637,7 +1637,8 @@ func TestDealHistoryHelpNamesV1Picks(t *testing.T) {
 	require.NoError(t, err)
 	for _, want := range []string{
 		"An x-deal-v1 deal is carried as its deal book's withheld form",
-		"an x-deal-v1 deal that records one is refused",
+		"an x-deal-v1 deal that records a payment is refused",
+		"a paid x-deal-v0 deal's copy also carries its payment amount and reference",
 		"--audience keep takes no x-deal-v1 deal",
 		"`capsulectl deal verify --bundle FILE`",
 	} {
