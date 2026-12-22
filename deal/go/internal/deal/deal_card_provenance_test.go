@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -26,9 +27,9 @@ func TestTheCardSaysADeliveryDatePickInItsOwnWords(t *testing.T) {
 		notWant      []string
 	}{
 		"the agent set it": {"agent", "", []string{"The shop gave no delivery date. I set Jan 21, 2027 as the date to check by."},
-			[]string{"I picked delivery", "I picked Fawn Sticker, which you didn't name. The shop said", "refund policy:"}},
-		"the shop said it": {"shop", "https://kettle.example/refunds", []string{"The shop said it would arrive by Jan 21, 2027.", "The shop's refund policy: https://kettle.example/refunds"},
-			[]string{"I picked delivery", "I set"}},
+			[]string{"I picked delivery", "refund policy:"}},
+		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{"The shop gave no delivery date. I set Jan 21, 2027 as the date to check by.", "The shop's refund policy: https://kettle.example/refunds"},
+			[]string{"I picked delivery", "The shop said it would arrive"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			id := pickerDeal(t, pickerOpen)
@@ -51,4 +52,15 @@ func TestTheCardSaysADeliveryDatePickInItsOwnWords(t *testing.T) {
 			assert.Contains(t, fields, "conditions.delivery_date_from")
 		})
 	}
+}
+
+// A source with no date is not dropped: it stays in the generic words, since no sentence says it.
+func TestADeliverySourceWithNoDateStaysInTheCardsWords(t *testing.T) {
+	id := pickerDeal(t, pickerOpen)
+	pay := strings.Replace(provenancePay("shop", ""), `"delivery_by":"2027-01-21T18:45:13Z",`, "", 1)
+	out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, pay))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	card := out["card"].(string)
+	assert.Contains(t, card, "delivery date from shop")
+	assert.NotContains(t, card, "I set")
 }

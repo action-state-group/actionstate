@@ -907,7 +907,7 @@ func pickPausedOn(r dealCheckResult, field string) bool {
 func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute, provenance bool) string {
 	var said, defaults []string
 	for _, a := range picks {
-		if !pickPausedOn(r, a.Field) || (provenance && provenanceField(a.Field)) {
+		if !pickPausedOn(r, a.Field) || (provenance && provenanceSaid(picks, a.Field)) {
 			continue
 		}
 		if isDefaultPick(a) {
@@ -932,8 +932,20 @@ const (
 	fieldRefundPolicy     = "conditions.refund_policy_url"
 )
 
-func provenanceField(field string) bool {
-	return field == fieldDeliveryBy || field == fieldDeliveryDateFrom || field == fieldRefundPolicy
+// provenanceSaid is whether pickNoteLines says the pick of field in its own sentence, so that the
+// generic "I picked ..." leaves it out: the source of a delivery date is said only beside the date,
+// and a source without a date stays in the generic words.
+func provenanceSaid(picks []dealcheck.MaterialityAttribute, field string) bool {
+	has := func(f string) bool {
+		return slices.ContainsFunc(picks, func(a dealcheck.MaterialityAttribute) bool { return a.Field == f })
+	}
+	switch field {
+	case fieldDeliveryBy, fieldRefundPolicy:
+		return true
+	case fieldDeliveryDateFrom:
+		return has(fieldDeliveryBy)
+	}
+	return false
 }
 
 // readableDate says a delivery date for a person: month first, in UTC; a value that is not a time is
@@ -948,32 +960,27 @@ func readableDate(v string) string {
 
 // pickNoteLines say, from picks, the delivery date and the refund policy that paused the check (or
 // that it names beside another pause): "The shop gave no delivery date. I set <date> as the date
-// to check by." when the agent set it, "The shop said it would arrive by <date>." when it says the
-// shop did (a claim, said as the shop's), and "The shop's refund policy: <link>".
+// to check by." and "The shop's refund policy: <link>". The plugin cannot see who set
+// delivery_date_from, so a date the agent calls the shop's is said as the agent's until a record proves
+// otherwise (Sherlock, Muse 3f003bb5: "The shop said ..." only for a date from the shop's own checkout).
 func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute) string {
-	var by, from, policy string
-	var paused bool
+	var by, policy string
+	var paused, policyPaused bool
 	for _, a := range picks {
 		switch a.Field {
 		case fieldDeliveryBy:
 			by, paused = a.Value, paused || pickPausedOn(r, a.Field)
 		case fieldDeliveryDateFrom:
-			from, paused = strings.ToLower(strings.TrimSpace(a.Value)), paused || pickPausedOn(r, a.Field)
+			paused = paused || pickPausedOn(r, a.Field)
 		case fieldRefundPolicy:
-			policy = a.Value
+			policy, policyPaused = a.Value, pickPausedOn(r, a.Field)
 		}
 	}
 	var lines []string
 	if by != "" && paused {
-		key := "card.pick.delivery_agent"
-		if from == "shop" {
-			key = "card.pick.delivery_shop"
-		}
-		lines = append(lines, w.Line(key, cli.V{"date": readableDate(by)}))
+		lines = append(lines, w.Line("card.pick.delivery_agent", cli.V{"date": readableDate(by)}))
 	}
-	if policy != "" && slices.ContainsFunc(picks, func(a dealcheck.MaterialityAttribute) bool {
-		return a.Field == fieldRefundPolicy && pickPausedOn(r, a.Field)
-	}) {
+	if policy != "" && policyPaused {
 		lines = append(lines, w.Line("card.pick.refund_policy", cli.V{"link": policy}))
 	}
 	return strings.Join(slices.DeleteFunc(lines, func(s string) bool { return s == "" }), " ")
