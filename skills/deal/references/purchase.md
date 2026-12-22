@@ -164,6 +164,12 @@ A retail checkout is almost always the second shape.
    `reason`, which names every rule that stopped the order and says that nothing was
    ordered or paid.
 
+   An order that has to wait (an earlier order from this shop has records
+   that are not in a checkpoint yet) is not a refusal: tell the person the
+   output's `say`, and run the same `deal admit` again after the time it
+   gives. When it says that the record schedule doesn't seem to be running,
+   check the checkpoint cadence first ([Setup](setup.md)).
+
 6. **The agreement exchange.** The side the offer was sent to agrees first:
    1. the seller runs `deal agree OFFER --out seller-agreement.json`, and the
       user sends the file;

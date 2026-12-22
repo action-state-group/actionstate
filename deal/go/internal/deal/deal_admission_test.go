@@ -414,6 +414,112 @@ func TestAnUnreadableOwnBookAdmitsNothing(t *testing.T) {
 	assert.Empty(t, admissionEvents(t, dealID))
 }
 
+// A second order from a shop right after the first, before the first one's
+// book is checkpointed, waits: the person is told when to ask again, nothing is
+// sealed, and the same command decides the order once the checkpoint is there.
+func TestASecondOrderBeforeTheFirstsCheckpointSaysToWait(t *testing.T) {
+	approvedRetail(t)
+	earlier := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", earlier, "--input", engineOutput(t, "GO", true, nil))
+	dealRun(t, "agree", offerOf(t, earlier), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	orig := v1ListSnapshot
+	t.Cleanup(func() { v1ListSnapshot = orig })
+	v1ListSnapshot = func(_ context.Context, _ *xdealv1.StatusProvider, log string, _ xdealv1.ReportCopy) (xdealv1.ReportSnapshot, error) {
+		return xdealv1.ReportSnapshot{}, errors.New("xdealv1: report: book " + log + " has no checkpoint at its size 2; a stamp checkpoints it")
+	}
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "tick", "--now")
+	var due time.Time
+	withSession(t, func(s *dealSession) {
+		last, ok, err := s.newestTick(t.Context())
+		require.NoError(t, err)
+		require.True(t, ok)
+		due = last.DueNext
+	})
+	at := due.Add(-150 * time.Second)
+	old := evidencecli.Clock
+	t.Cleanup(func() { evidencecli.Clock = old })
+	evidencecli.Clock = func() time.Time { return at }
+	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrInput, out)
+	assert.Contains(t, err.Error(), earlier)
+	assert.Contains(t, err.Error(), "the next cadence tick, due "+due.UTC().Format(time.RFC3339))
+	assert.Contains(t, out, "The next checkpoint is due in about 3 minutes; ask me again after it.")
+	assert.Contains(t, out, "Nothing was ordered or paid this time.")
+	assert.NotContains(t, out, "Something went wrong")
+	assert.NotContains(t, out, "Something in the request")
+	assert.Empty(t, admissionEvents(t, dealID))
+
+	// A whole minute left is said as it is, not rounded up.
+	at = due.Add(-time.Minute)
+	out, err = invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrInput, out)
+	assert.Contains(t, out, "due in about 1 minute; ask me again after it.")
+
+	// A schedule that cannot be read is not said to have stopped.
+	withSession(t, func(s *dealSession) {
+		gone, cancel := context.WithCancel(t.Context())
+		cancel()
+		err := s.waitingOrder(gone, &v1Deal{DealID: dealID}, errors.New("no checkpoint"))
+		var r *rulesRefusal
+		require.ErrorAs(t, err, &r)
+		assert.Contains(t, r.reason, "due within about 5 minutes; ask me again after it.")
+		assert.NotContains(t, r.reason, "running")
+		assert.NotContains(t, err.Error(), "setup.md")
+
+		// The money sentence follows refusedOrder's rule: after the agreement
+		// only that nothing was paid, and neither when the steps cannot be read.
+		require.ErrorAs(t, s.waitingOrder(t.Context(), &v1Deal{DealID: earlier, OwnAgreementID: "x"}, errors.New("no checkpoint")), &r)
+		assert.Contains(t, r.reason, " Nothing was paid this time.")
+		assert.NotContains(t, r.reason, "ordered")
+		require.ErrorAs(t, s.waitingOrder(gone, &v1Deal{DealID: earlier, OwnAgreementID: "x"}, errors.New("no checkpoint")), &r)
+		assert.NotContains(t, r.reason, "Nothing was")
+	})
+
+	// The due time has passed and the schedule is only late: due now.
+	at = due.Add(time.Second)
+	out, err = invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrInput, out)
+	assert.Contains(t, out, "The next checkpoint is due now; ask me again after it.")
+
+	// No tick in two intervals: waiting does not help, and the setup step is named.
+	at = due.Add(time.Hour)
+	out, err = invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrInput, out)
+	assert.Contains(t, out, "doesn't seem to be running. Ask me to check it, then try this order again after the next checkpoint. Nothing was ordered or paid this time.")
+	assert.NotContains(t, out, "ask me again after it")
+	assert.Contains(t, err.Error(), "capsulectl --profile deal cll checkpoint cadence --wait-up-to 5m")
+	assert.Contains(t, err.Error(), "setup.md")
+	assert.Empty(t, admissionEvents(t, dealID))
+	at = due.Add(-150 * time.Second)
+
+	v1ListSnapshot = func(context.Context, *xdealv1.StatusProvider, string, xdealv1.ReportCopy) (xdealv1.ReportSnapshot, error) {
+		return xdealv1.ReportSnapshot{}, nil
+	}
+	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+}
+
+// A denied shop is refused as denied at once, whatever the records with it say.
+func TestADeniedShopIsNotToldToWaitForACheckpoint(t *testing.T) {
+	approvedRetail(t)
+	earlier := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", earlier, "--input", engineOutput(t, "GO", true, nil))
+	dealRun(t, "agree", offerOf(t, earlier), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	orig := v1ListSnapshot
+	t.Cleanup(func() { v1ListSnapshot = orig })
+	dealRun(t, "pack", "deny", "--domain", "kettle.example")
+	for _, why := range []string{"xdealv1: report: book x has no checkpoint at its size 2; a stamp checkpoints it", "corrupt book"} {
+		v1ListSnapshot = func(context.Context, *xdealv1.StatusProvider, string, xdealv1.ReportCopy) (xdealv1.ReportSnapshot, error) {
+			return xdealv1.ReportSnapshot{}, errors.New(why)
+		}
+		dealID := packDeal(t, 4000, 5000, v1Opening)
+		out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+		require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+		assert.Contains(t, out, "list of shops not to buy from")
+		assert.NotContains(t, out, "ask me again")
+	}
+}
+
 // strangerLog is a check log whose one record another key signed: what a
 // damaged or foreign log holds.
 type strangerLog struct {
