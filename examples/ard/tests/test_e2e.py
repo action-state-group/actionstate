@@ -427,7 +427,9 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # "Ruled: <span data-src=...>Delivery</span> not met"), so the line is not one string in the markup
     import html
     text = " ".join(html.unescape(re.sub(r"<[^>]*>", "", re.sub(r"(?s)<(script|style)\b.*?</\1>", "", shown))).split())
-    assert "Didn't go as agreed" in text and "Ruled: Delivery not met" in text
+    # the ruling is inside its 7-day challenge window (adjudicator.py), so the headline says "Provisionally ruled" (capsule-viewer
+    # receipt finality, evidencebook#2557)
+    assert "Didn't go as agreed" in text and "Provisionally ruled: Delivery not met" in text
     # #479 (Steven's u655): the page's witness line names the run's witness and draws no "not listed as independent"
     # sentence (capsule-viewer#513's two witness sentences; the ladder's static rung text says "independent" too), since
     # the directory marks it as the reader's own. The text above leaves out the page's script, which carries every
