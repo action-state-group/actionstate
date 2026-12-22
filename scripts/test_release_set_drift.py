@@ -643,6 +643,22 @@ def test_a_renamed_module_that_comes_from_another_repository_fails(tmp_path):
     assert len(errs) == 1 and "comes from https://github.com/someone/else" in errs[0]
 
 
+VIEWER_NEW = "github.com/action-state-group/actionstate/report/viewer/go"
+
+
+def test_the_viewer_on_its_renamed_path_is_held_to_a_commit_on_actionstates_main(tmp_path):
+    # evidencebook#1294 rename PR 6: capsule-viewer/go moved to report/viewer/go; its new path starts at v0.0.0
+    version = "v0.0.0-20261222152154-d3861d3b5562"
+    cfg, remote, _ = _component(tmp_path, commit=NEW)
+    cfg["pins"] = [{"component": "capsule-viewer-go", "file": "go.mod", "kind": "gomod", "module": VIEWER_NEW}]
+    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {VIEWER_NEW} {version}\n")
+    remote.ancestors |= {(HOME, NEW)}
+    assert _run(tmp_path, cfg, remote, lambda m, v: (f"https://github.com/{HOME}", NEW)) == []
+    remote.ancestors -= {(HOME, NEW)}
+    errs = _run(tmp_path, cfg, remote, lambda m, v: (f"https://github.com/{HOME}", NEW))
+    assert len(errs) == 1 and "is not on action-state-group/actionstate main" in errs[0]
+
+
 def test_a_component_equal_to_the_set_passes_without_asking_anything(tmp_path):
     def never(module, version):
         raise AssertionError("an equal pin is not looked up")

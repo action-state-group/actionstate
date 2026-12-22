@@ -22,7 +22,7 @@
       "component": "capsule-viewer-go",
       "kind": "gomod",
       "file": "go.mod",
-      "module": "github.com/action-state-group/capsule-viewer/go"
+      "module": "github.com/action-state-group/actionstate/report/viewer/go"
     },
     {
       "component": "checkpointed-local-log-go",
@@ -42,6 +42,7 @@
     "capsule-emit",
     "capsule-evidence",
     "capsule-viewer",
+    "actionstate/report/viewer/go",
     "checkpointed-local-log"
   ],
   "ignore": [

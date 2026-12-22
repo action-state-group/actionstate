@@ -12,7 +12,7 @@ neutral=(
   github.com/action-state-group/capsule-cli
   github.com/action-state-group/capsule-evidence/go
   github.com/action-state-group/capsule-evidence/capsulectl
-  github.com/action-state-group/capsule-viewer/go
+  github.com/action-state-group/actionstate/report/viewer/go
   github.com/action-state-group/checkpointed-local-log/go
 )
 
@@ -47,7 +47,7 @@ if ! cli_deps=$(go list -deps "$core"); then
   echo "::error::go list failed; the core cli package's dependencies could not be read"
   exit 1
 fi
-if printf '%s\n' "$cli_deps" | grep -q '^github.com/action-state-group/capsule-viewer/'; then
+if printf '%s\n' "$cli_deps" | grep -qE '^github.com/action-state-group/(capsule-viewer|actionstate/report/viewer)/'; then
   echo "::error::the core cli package depends on capsule-viewer: the page renderer belongs in presentationplugin"
   bad=1
 fi

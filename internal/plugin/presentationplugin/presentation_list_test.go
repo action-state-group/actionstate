@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-viewer/go/pageruntime"
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
 
-	aacpresentation "github.com/action-state-group/capsule-viewer/go/presentation"
+	aacpresentation "github.com/action-state-group/actionstate/report/viewer/go/presentation"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -61,10 +61,12 @@ GO_MODULES = {"capsule-cli": f"{OWNER}/capsule-cli", "capsule-engine": f"{OWNER}
 # A module of this repository that moved to its actionstate path (evidencebook#1294, docs/design/module-paths.md 6.3): a published
 # set records what was published, the old path, and release-set/ is never rewritten; a go.mod that requires the module under
 # either path, and a pin file that names either, is the same component.
-RENAMED_MODULES = {f"{OWNER}/capsule-engine/go": f"{OWNER}/actionstate/engine/go"}
+RENAMED_MODULES = {f"{OWNER}/capsule-engine/go": f"{OWNER}/actionstate/engine/go",
+                   f"{OWNER}/capsule-viewer/go": f"{OWNER}/actionstate/report/viewer/go"}
 # Where a renamed module's history now lives. Its new path starts at v0.0.0 (the old repository's tags are another module's), so
 # a pin at the new path is held to the commit being on that repository's main, not to a version above the set's.
-RENAMED_HOME = {f"{OWNER}/actionstate/engine/go": "action-state-group/actionstate"}
+RENAMED_HOME = {f"{OWNER}/actionstate/engine/go": "action-state-group/actionstate",
+                f"{OWNER}/actionstate/report/viewer/go": "action-state-group/actionstate"}
 
 
 def module_names(module: str) -> set[str]:
