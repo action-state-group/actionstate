@@ -493,9 +493,9 @@ def test_the_rail_screen_says_who_paid_whom_in_plain_words(tmp_path):
     events = [json.loads(x) for x in feeds.path(tmp_path, "rail").read_text().splitlines()]
     assert all(len(e["reference"]) == 12 for e in events)  # never a whole hash
     said = [feeds.words("rail", e, label) for e in events]
-    assert "Kestrel Print made an invoice for 1,000 msat to Maya (simulated: no money moves)" in said[0]
-    assert "Maya paid Kestrel Print 1,000 msat (simulated: no money moves)" in said[1]
-    assert "Maya's payment of 2,000 msat to Alder Print Co. did not go through; no money moved" in said[2]
+    assert "Kestrel Print made an invoice for 1 sat to Maya (simulated: no money moves)" in said[0]
+    assert "Maya paid Kestrel Print 1 sat (simulated: no money moves)" in said[1]
+    assert "Maya's payment of 2 sat to Alder Print Co. did not go through; no money moved" in said[2]
     assert "simulated" not in said[2]
 
 
@@ -521,7 +521,7 @@ def test_watch_once_prints_what_the_role_saw(tmp_path):
     run = subprocess.run([sys.executable, str(HERE / "watch.py"), "rail", "--once", "--home", str(tmp_path)],
                          capture_output=True, text=True, env={k: v for k, v in os.environ.items() if k != "ARD_HOME"})
     assert run.returncode == 0, run.stderr
-    assert "The payment rail" in run.stdout and "Maya paid Alder Print Co. 2,000 msat" in run.stdout
+    assert "The payment rail" in run.stdout and "Maya paid Alder Print Co. 2 sat" in run.stdout
 
 
 def test_reset_counts_an_open_screen_among_the_demos_own(tmp_path):
@@ -606,7 +606,7 @@ def test_the_catalog_screen_lists_what_the_catalog_holds(tmp_path):
                          capture_output=True, text=True, env={k: v for k, v in os.environ.items() if k != "ARD_HOME"})
     assert run.returncode == 0, run.stderr
     assert "not a real store" in run.stdout
-    assert "Kestrel Print: product badges-200, 200 conference badges, delivered by Friday, 1,000 msat" in run.stdout
+    assert "Kestrel Print: product badges-200, 200 conference badges, delivered by Friday, 1 sat" in run.stdout
 
 
 def test_a_countersigner_that_does_not_start_stops_the_run(world):
