@@ -82,9 +82,7 @@ def witness_key() -> str:
 
 
 def witness_first_mention() -> str:
-    """The witness as an output names it first: the hosted one with its host."""
-    if WITNESS_NAME != "Action State's witness":
-        return WITNESS_NAME
+    """The witness as an output names it first: with its host, which is what capsulectl calls any witness not ours."""
     return f"{WITNESS_NAME} ({urlsplit(witness_url()).netloc})"
 
 
