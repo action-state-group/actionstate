@@ -739,6 +739,39 @@ func (s *dealSession) retailAtSend(events []sealedEvent, check, refType string) 
 	return nil
 }
 
+// retailAdmissionUnderWay is the deal's admitting retail admission event,
+// nil when it has none. It reads only the admission steps, so a step a
+// library wrote in its own local form (one this command line cannot fold)
+// does not stop a deal that was never admitted under the retail rules.
+func (s *dealSession) retailAdmissionUnderWay(ctx context.Context, dealID string) (*dealAdmission, error) {
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return nil, err
+	}
+	steps, err := st.StoredSteps(ctx, dealID)
+	if err != nil {
+		return nil, libErr(err)
+	}
+	for _, step := range steps {
+		var kind struct {
+			Kind string `json:"kind"`
+		}
+		if json.Unmarshal(step.Local, &kind) != nil || kind.Kind != "admission" {
+			continue
+		}
+		var ev struct {
+			Admission *dealAdmission `json:"admission"`
+		}
+		if err := json.Unmarshal(step.Local, &ev); err != nil {
+			return nil, fmt.Errorf("deal %s's admission step cannot be read: %w", dealID, err)
+		}
+		if a := ev.Admission; a != nil && a.AdmitDigest != "" && isRetailDigest(a.PackDigest) {
+			return a, nil
+		}
+	}
+	return nil, nil
+}
+
 // cardRefTypes are the reference types a card checkout is paid under: the
 // merchant's order number and the agentic checkouts' order ids.
 var cardRefTypes = map[string]bool{merchantOrderType: true, "acp.order_id": true, "ucp.order_id": true}

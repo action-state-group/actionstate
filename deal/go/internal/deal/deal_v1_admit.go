@@ -104,11 +104,9 @@ func dealAdmitCommand() *cobra.Command {
 				}
 				// A retail admission under way names the admit to seal: no
 				// other decision takes its place (deal admit --pack finishes it).
-				events, err := s.v1StoredEventsReadable(ctx, dealID)
-				if err != nil {
+				if ev, err := s.retailAdmissionUnderWay(ctx, dealID); err != nil {
 					return err
-				}
-				if ev := admittingEvent(events); ev != nil && isRetailDigest(ev.PackDigest) {
+				} else if ev != nil {
 					return cli.InputError("deal " + dealID + " was admitted under the retail rules (" + ev.AdmitDigest + "): a deal has one admission decision. Run `deal admit --deal " + dealID + " --pack PACK` to finish sealing it")
 				}
 				digest, err := s.store.Admit(ctx, dealID, admission)

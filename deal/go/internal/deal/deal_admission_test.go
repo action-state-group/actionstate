@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -925,4 +926,22 @@ func TestTheRetailRulesDoNotAdmitADealAlreadyAdmitted(t *testing.T) {
 		require.NoError(t, err)
 		assert.Nil(t, admittingEvent(events))
 	})
+}
+
+// A step a library wrote in its own local form does not stop a deal that
+// was never admitted under the retail rules: only admission steps are read.
+func TestALibraryStepDoesNotStopANonRetailAdmit(t *testing.T) {
+	h := receivedOffer(t)
+	withSession(t, func(s *dealSession) {
+		st, err := s.dealStore(t.Context())
+		require.NoError(t, err)
+		_, err = st.SealJournal(t.Context(), h.dealID, dealapi.JournalStep{Kind: "open", Build: func(dealapi.StepFacts) (dealapi.StepParts, error) {
+			return dealapi.StepParts{Local: json.RawMessage(`{"open":true}`)}, nil
+		}})
+		require.NoError(t, err)
+		ev, err := s.retailAdmissionUnderWay(t.Context(), h.dealID)
+		require.NoError(t, err)
+		assert.Nil(t, ev)
+	})
+	assert.NotEmpty(t, dealRun(t, "admit", "--deal", h.dealID, "--input", engineOutput(t, "GO", true, nil))["admit"])
 }

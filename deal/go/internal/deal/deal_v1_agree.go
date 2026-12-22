@@ -157,11 +157,9 @@ func (s *dealSession) retailAgreement(ctx context.Context, offerDigest, admit, i
 		// A retail admission under way names the admit this deal is agreed
 		// on: another decision cited in its place is refused, so the pay
 		// check never holds the deal to rules it was not agreed under.
-		events, err := s.v1StoredEventsReadable(ctx, dealID)
-		if err != nil {
+		if ev, err := s.retailAdmissionUnderWay(ctx, dealID); err != nil {
 			return intent, err
-		}
-		if ev := admittingEvent(events); ev != nil && isRetailDigest(ev.PackDigest) {
+		} else if ev != nil {
 			return intent, cli.Hint(cli.ErrRefused, "deal "+dealID+" was admitted under the retail rules ("+ev.AdmitDigest+"), and the admit "+cited+" is another decision: a deal has one admission decision. Run `deal admit --deal "+dealID+" --pack PACK` to finish sealing it, then agree")
 		}
 		return intent, nil
