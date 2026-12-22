@@ -6106,6 +6106,12 @@ function countsParts(
     key: `${windowed ? "card.counts.v5" : "card.counts"}.${c.of === 1 ? "one" : "other"}`,
     n: c.of,
   };
+  // No deal is final yet: say that, never "0 not met, 2 not final yet" (Sherlock 60e18188).
+  if (c.undecided === c.of)
+    return [
+      head,
+      { key: c.of === 1 ? "card.counts.nofinal.one" : "card.counts.nofinal" },
+    ];
   if (c.didNotHold === 0 && c.undecided === 0)
     return [
       head,

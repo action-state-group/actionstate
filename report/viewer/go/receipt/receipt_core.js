@@ -5423,6 +5423,7 @@
   // more (a payment recorded as settled, a side that has already said), the pack's word for that, with no source claim.
   P.statusLabel = function (model, row) {
     var shown = shownStatus(model, row);
+    if (shown === "payment_failed") return this.d.el("span", {}, validUtcTime(row.due) ? [w("deal.status.payment_failed"), " ", w("deal.status.payment_failed.due", { due: this.dateText(row.due, at(row.src, "/due")) })] : [w("deal.status.payment_failed")]);
     return shown === row.status ? this.token("deal.status", row.status, at(row.src, "/status")) : w("deal.status." + shown);
   };
   // "Terms: Both say the same so far (2 of 2)": each status the rows give, in the rows' order, with its count.
@@ -5755,6 +5756,16 @@
   function operatorRunV1(model) {
     return model.rows_state === "listed" && model.rows.some(function (r) { return r.ruling !== null && r.ruling.independence === "shared_operator"; });
   }
+  // True where the copy records a payment of its own as failed and none of its own payments as settled: the one case
+  // where it can say that nothing has been paid. A deal with another leg recorded as paid says nothing of the kind.
+  function paymentFailed(model) {
+    var legs = ownLegs(model);
+    return legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
+  }
+  // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
+  function failedTerms(model) {
+    return paymentFailed(model) ? settledByTerm(model, "failed").map(function (t) { return t.id; }) : [];
+  }
   function paidLeg(model) {
     var leg = ownLeg(model);
     return leg !== null && leg.status === "settled" ? leg : null;
@@ -5788,14 +5799,14 @@
     return (row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && spoken(model).other[row.id] === "not_met";
   }
   // Each such term with the records of the one payment it is settled by.
-  function settledByTerm(model) {
+  function settledByTerm(model, wanted) {
     var rows = model.rows_state === "listed" ? model.rows : [];
     // Each payment the copy records as settled, once: the payer's and the payee's legs of one payment share a payment reference
     // (else the record), and each says its amount and unit.
     var payments = {};
     model.sealed_steps.forEach(function (s) {
       var leg = s.leg !== null && !s.refund ? vof(s.leg) : null;
-      if (leg === null || leg.status !== "settled") return;
+      if (leg === null || leg.status !== (wanted || "settled")) return;
       var money = own(s.money, "amount") ? s.money.amount.value : own(s.money, "received") ? s.money.received.value : null;
       if (money === null || !isMap(money)) return;
       // The payment's legs may state its amount in different scales (a payer's msat, a payee's sat): each is one reading of it.
@@ -5837,6 +5848,8 @@
     // Both sides agree the term was not met: "agreed" alone reads as both agreeing all is fine (#1525).
     if (row.value === "not_met" && (row.status === "agreed" || row.status === "agreed_so_far")) return row.status === "agreed" ? "agreed_not_met" : "agreed_so_far_not_met";
     if ((row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && settledTerms(model).indexOf(row.id) >= 0) return "payment_recorded";
+    // The term a recorded failed payment was for (display only; the report's own status stays): Sherlock e86c9a96.
+    if ((row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && failedTerms(model).indexOf(row.id) >= 0) return "payment_failed";
     if (row.status === "waiting") {
       var said = spoken(model);
       if (own(said.other, row.id) && !own(said.holder, row.id)) return ownRows ? "waiting_for_you" : "waiting_for_holder";
@@ -5945,8 +5958,7 @@
     // An adjudicator's copy withholds the terms' statuses: say so, never "Terms:" with nothing after it.
     if (model.rows_state === "withheld") return { mood: null, line: "withheld" };
     // A payment the copy records as failed: no "Nothing is due yet" over it; the line says what the record shows.
-    var failedLeg = ownLeg(model);
-    if (failedLeg !== null && failedLeg.status === "failed") return { mood: null, line: "payment_failed" };
+    if (paymentFailed(model)) return { mood: null, line: "payment_failed" };
     // One status every term shares, said in plain words; mixed statuses are counted (termsTally).
     var only = rows.length && rows.every(function (r) { return r.status === rows[0].status; }) ? rows[0].status : null;
     if (only !== null && own(WORDS, "deal.top.all." + only)) return { mood: null, line: "all." + only };
@@ -7371,11 +7383,10 @@
     // Due is the earliest term still to come due: never a term the copy records as settled (the payment, once paid), and
     // never one a side has already said (#680): its row says where it stands.
     var due = null;
-    var failedPay = ownLeg(model);
-    if (failedPay !== null && failedPay.status === "failed") return null; // a failed payment: no time to pay by is shown beside it
+    var failedIds = failedTerms(model); // the failed payment's term shows no Due time; a delivery still due keeps its tile
     var settledIds = settledTerms(model), said = spoken(model);
     rows.forEach(function (r) {
-      if (settledIds.indexOf(r.id) >= 0 || own(said.holder, r.id) || own(said.other, r.id)) return;
+      if (settledIds.indexOf(r.id) >= 0 || failedIds.indexOf(r.id) >= 0 || own(said.holder, r.id) || own(said.other, r.id)) return;
       if (validUtcTime(r.due) && r.status !== "agreed" && (due === null || Date.parse(r.due) < Date.parse(due.at))) due = { at: r.due, src: at(r.src, "/due"), row: r.id };
     });
     return due !== null ? { key: "state", label: w("deal.tile.due"), value: this.timeEl(due.at, due.src), sub: null, row: due.row } : null;

@@ -27,6 +27,8 @@ const run = (name: string) => {
   if (f === undefined) throw new Error(`no fixture ${name}`);
   return f;
 };
+const FAILED =
+  "The payment is recorded as failed. No completed payment is recorded.";
 const text = (e: Element | null): string =>
   (e?.textContent ?? "").replace(/\s+/gu, " ").trim();
 const headline = (root: ParentNode): string =>
@@ -326,11 +328,48 @@ describe("the headline follows who has spoken", () => {
           s.leg = { ...s.leg, value: { ...s.leg.value, status: "failed" } };
       // Nobody has said anything yet: the case that read 'Nothing is due yet'.
       for (const s of m.sealed_steps) s.statements = null;
-      m.rows = m.rows.map((r: Obj) => ({ ...r, status: "not_due" }));
+      m.rows = m.rows
+        .filter((r: Obj) => r.owed_by === "buyer")
+        .map((r: Obj) => ({ ...r, status: "not_due" }));
     });
-    expect(headline(root)).toBe("The payment failed. Nothing has been paid.");
+    expect(headline(root)).toBe(FAILED);
     expect(tiles(root).some((t) => /^Due/u.test(t))).toBe(false);
     expect(tiles(root).join("|")).toMatch(/Recorded as failed/u);
+    // The payment's term says so in its own words, never 'Not due'; the report's status itself is not touched.
+    expect(
+      rowWords(root).some((w) => /^Payment recorded as failed\./u.test(w)),
+    ).toBe(true);
+    expect(rowWords(root)).not.toContain("Not due");
+    expect(root.textContent ?? "").not.toMatch(/Nothing is due yet/u);
+  });
+
+  it("two payment legs: the failed-payment line only when none is recorded as paid", async () => {
+    const twoLegs = (second: string) =>
+      edited("kestrel-paid-short", (m) => {
+        const step = m.sealed_steps.find((s: Obj) => s.leg !== null);
+        step.leg = {
+          ...step.leg,
+          value: { ...step.leg.value, status: "failed" },
+        };
+        m.sealed_steps.push({
+          ...step,
+
+          leg: { ...step.leg, value: { ...step.leg.value, status: second } },
+        });
+        for (const s of m.sealed_steps) s.statements = null;
+        m.rows = m.rows.map((r: Obj) => ({ ...r, status: "not_due" }));
+      });
+    const paid = await twoLegs("settled");
+    expect(headline(paid)).not.toBe(FAILED);
+    expect(headline(paid)).not.toBe(FAILED);
+    expect(
+      rowWords(paid).some((w) => /^Payment recorded as failed/u.test(w)),
+    ).toBe(false);
+    // A later attempt not yet known: not this line either (every attempt must have failed).
+    const pending = await twoLegs("pending");
+    expect(headline(pending)).not.toBe(FAILED);
+    const bothFailed = await twoLegs("failed");
+    expect(headline(bothFailed)).toBe(FAILED);
   });
 
   it("every term agreed so far and met: 'Going as agreed so far', who said what under it, no tally", async () => {

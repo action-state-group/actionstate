@@ -233,6 +233,8 @@
     "card.counts.didnt": ", {k} not met",
     "card.counts.didnt.theirs": ", {k} didn't go as agreed",
     "card.counts.open": ", {u} not final yet",
+    "card.counts.nofinal.one": ", not final yet",
+    "card.counts.nofinal": ", none final yet",
     "card.disputes.received": "Disputes received from other parties, across all counted deals: {n} (",
     "card.disputes.against": "{n} ruled against {name}",
     "card.disputes.against.unnamed": "{n} ruled against them",

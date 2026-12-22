@@ -33,6 +33,22 @@ describe("historyCountsLine", () => {
       "1 deal, and it went as agreed.",
     );
   });
+  it("no deal final yet: said once, either reader; with a final deal the line stays (Sherlock 60e18188)", () => {
+    for (const reader of ["owner", "recipient"] as const) {
+      expect(historyCountsLine(c(2, 0, 2), reader)).toBe(
+        "2 deals, none final yet",
+      );
+      expect(historyCountsLine(c(1, 0, 1), reader)).toBe(
+        "1 deal, not final yet",
+      );
+      expect(historyCountsLine(c(12, 0, 12), reader, true)).toBe(
+        "12 deals in the window, none final yet",
+      );
+    }
+    expect(historyCountsLine(c(3, 0, 2), "owner")).toBe(
+      "3 deals, 0 not met, 2 not final yet",
+    );
+  });
   it("no deals, and a window", () => {
     expect(historyCountsLine(c(0, 0, 0), "owner")).toBe("No deals yet.");
     expect(historyCountsLine(c(0, 0, 0), "owner", true)).toBe(
