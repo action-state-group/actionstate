@@ -1268,6 +1268,16 @@ def test_the_viewer_modfile_is_checked_with_real_go_in_a_folder_with_spaces(tmp_
     assert not list(out.parent.glob("*.partial*"))
 
 
+def test_a_viewer_the_caller_staged_is_not_staged_again(tmp_path):
+    """install_capsulectl.sh --main stages its own work tree and then checks the binary links that folder."""
+    viewer = tmp_path / "viewer"
+    (viewer / "scripts").mkdir(parents=True)
+    _exe(viewer / "scripts" / "pageruntime.sh", "exit 1")
+    run = subprocess.run(["/bin/bash", "-c", f'. "{HERE / "main_viewer.sh"}" && VIEWER_ALREADY_STAGED=1 viewer_staged "{viewer}" "{tmp_path / "t"}"'],
+                         capture_output=True, text=True)
+    assert run.returncode == 0 and run.stdout.strip() == str(viewer), run.stderr
+
+
 @pytest.mark.parametrize("fault", ["corrupted script", "checksum gone"])
 def test_a_history_script_that_no_longer_matches_its_checksum_is_built_again(mainmac, fault):
     """The recovery pages.py names (setup.sh --main --update) must really rebuild, not trust the stamp alone."""

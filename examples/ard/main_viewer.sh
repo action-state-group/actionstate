@@ -13,7 +13,7 @@
 #     resolved there, never by a bump of evidencebook's manifest (evidencebook-skills#1120). Each MODULE=FOLDER is a further
 #     replace, put in before that resolution so a module the caller has a checkout of is not fetched.
 #     The page runtime the viewer's Go code embeds is refreshed only per release (asg-agent-team-ethan#1553), so a viewer
-#     with scripts/pageruntime.sh is replaced by a work tree of its checkout's HEAD in OUT_DIR.viewer (or VIEWER_TREE),
+#     with scripts/pageruntime.sh is replaced by a work tree of its checkout's HEAD in OUT_DIR.viewer (or VIEWER_STAGE_DIR),
 #     with the runtime built from that commit's own ts/. The checkout's files are never written.
 #   viewer_modfiles EVIDENCEBOOK_CHECKOUT VIEWER_CHECKOUT OUT_DIR
 #     viewer_modfile for each of evidencebook's launcher modules (deal/go, report/go; capsulectl's own is copied), the
@@ -27,7 +27,8 @@ VIEWER_GO_MODULE_NEW=github.com/action-state-group/actionstate/report/viewer/go
 
 viewer_staged() {  # VIEWER TREE: prints the viewer folder to build from. TREE.commit stamps a finished tree
   local viewer=$1 tree=$2 top prefix commit
-  if [ ! -x "$viewer/scripts/pageruntime.sh" ]; then echo "$viewer"; return 0; fi
+  # VIEWER_ALREADY_STAGED: the caller passes a tree it staged itself (install_capsulectl.sh --main)
+  if [ -n "${VIEWER_ALREADY_STAGED-}" ] || [ ! -x "$viewer/scripts/pageruntime.sh" ]; then echo "$viewer"; return 0; fi
   top=$(git -C "$viewer" rev-parse --show-toplevel) && prefix=$(git -C "$viewer" rev-parse --show-prefix) \
     && commit=$(git -C "$viewer" rev-parse HEAD) || return 1
   if [ "$(cat "$tree.commit" 2>/dev/null)" != "$commit" ] || [ ! -f "$tree/${prefix}go/go.mod" ]; then
@@ -57,7 +58,7 @@ viewer_modfile() {  # built beside OUT_DIR, checked, and moved in whole: a stop 
     pinned=1
   fi
   if [ -z "$pinned" ]; then
-    viewer=$(viewer_staged "$viewer" "${VIEWER_TREE:-$out.viewer}") || return 1
+    viewer=$(viewer_staged "$viewer" "${VIEWER_STAGE_DIR:-$out.viewer}") || return 1
     extra+=(-replace "$mod=$viewer/go")
   fi
   for m in "$@"; do extra+=(-replace "$m"); done  # expanded guarded below: a bare empty array fails under set -u on bash 3.2 (macOS)
@@ -78,7 +79,7 @@ viewer_modfile() {  # built beside OUT_DIR, checked, and moved in whole: a stop 
 # RELEASE_BUILD_MODFILES. All three are in or none: a stop midway leaves OUT_DIR absent.
 viewer_modfiles() {  # EVIDENCEBOOK_CHECKOUT VIEWER_CHECKOUT OUT_DIR
   local eb=$1 viewer=$2 out=$3 stage="$3.partial.$$" ctl="$1/plugin/go"
-  local VIEWER_TREE="$3.viewer"  # one staged viewer for both modules, outside the folder that is moved in
+  local VIEWER_STAGE_DIR="$3.viewer"  # one staged viewer for both modules, outside the folder that is moved in
   [ -f "$ctl/go.mod" ] || ctl="$1/capsulectl"  # a main from before the launcher module moved to plugin/go (transitional: drop once no such main is built)
   rm -rf "$stage" && mkdir -p "$stage/capsulectl" \
     && cp "$ctl/go.mod" "$ctl/go.sum" "$stage/capsulectl/" \
