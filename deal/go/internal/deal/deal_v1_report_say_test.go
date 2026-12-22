@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -48,7 +49,7 @@ func TestTheRowNotesSayTheWindowEndInWords(t *testing.T) {
 	assert.Equal(t, "Nov 5, 2026, 04:59 UTC", readInstant("2026-11-04T23:59:59-05:00"))
 	assert.Equal(t, xdealv1.NotSet, readInstant(xdealv1.NotSet))
 	rows := []xdealv1.ReportRow{{ID: "p", Status: rowstatus.Waiting, Check: xdealv1.CheckPassed, WindowEnd: "2026-11-04T23:59:59Z"}}
-	v1RowStateNotes(nil, rows, nil, nil)
+	v1RowStateNotes(nil, rows, true, nil, nil)
 	assert.Equal(t, "2026-11-04T23:59:59Z", rows[0].WindowEnd)
 }
 
@@ -78,7 +79,7 @@ func TestTheReportExplainsAWaitingAndAnUncheckedRow(t *testing.T) {
 		{ID: "keys", Status: rowstatus.NotDue, Check: xdealv1.CheckNotRun},
 		{ID: "ok", Status: rowstatus.Agreed, Check: xdealv1.CheckPassed},
 	}
-	notes := v1RowStateNotes(map[string][]string{"paid": {"first"}}, rows,
+	notes := v1RowStateNotes(map[string][]string{"paid": {"first"}}, rows, true,
 		map[string]xdealv1.PaymentResult{"paid": {Reason: xdealv1.ReasonNotAgreed}},
 		map[string]string{"keys": xdealv1.NotRunNoAcceptorKey})
 	assert.Equal(t, []string{"first",
@@ -90,18 +91,76 @@ func TestTheReportExplainsAWaitingAndAnUncheckedRow(t *testing.T) {
 		xdealv1.ReasonSeveralPayments: "more than one payment row",
 		xdealv1.ReasonUnjoined:        "cannot be matched",
 	} {
-		got := v1RowStateNotes(nil, []xdealv1.ReportRow{{ID: "p", Check: xdealv1.CheckNotRun}}, map[string]xdealv1.PaymentResult{"p": {Reason: reason}}, nil)["p"]
+		got := v1RowStateNotes(nil, []xdealv1.ReportRow{{ID: "p", Check: xdealv1.CheckNotRun}}, true, map[string]xdealv1.PaymentResult{"p": {Reason: reason}}, nil)["p"]
 		require.Len(t, got, 1, reason)
 		assert.Contains(t, got[0], want)
 	}
 	assert.Equal(t, []string{"agreed by both sides so far; the dispute window ends Nov 4, 2026, 23:59 UTC"},
-		v1RowStateNotes(nil, []xdealv1.ReportRow{{ID: "p", Status: rowstatus.AgreedSoFar, Check: xdealv1.CheckPassed, WindowEnd: "2026-11-04T23:59:59Z"}}, nil, nil)["p"])
+		v1RowStateNotes(nil, []xdealv1.ReportRow{{ID: "p", Status: rowstatus.AgreedSoFar, Check: xdealv1.CheckPassed, WindowEnd: "2026-11-04T23:59:59Z"}}, true, nil, nil)["p"])
 	assert.Equal(t, []string{"the payment check did not run: the payment is still recorded as pending"},
-		v1RowStateNotes(nil, []xdealv1.ReportRow{{ID: "p", Check: xdealv1.CheckNotRun}}, map[string]xdealv1.PaymentResult{"p": {Reason: xdealv1.ReasonPending}}, nil)["p"])
+		v1RowStateNotes(nil, []xdealv1.ReportRow{{ID: "p", Check: xdealv1.CheckNotRun}}, true, map[string]xdealv1.PaymentResult{"p": {Reason: xdealv1.ReasonPending}}, nil)["p"])
 }
 
 func TestTheIntervalIsSaidInWords(t *testing.T) {
 	for d, want := range map[time.Duration]string{time.Minute: "1 minute", 5 * time.Minute: "5 minutes", 90 * time.Second: ShortDuration(90 * time.Second)} {
 		assert.Equal(t, want, spokenInterval(d), d)
 	}
+}
+
+// Where the shop signed nothing, the notes never present the window's end as a dispute
+// deadline: the row is the person's own record (Sherlock, Muse 4009dd0a).
+func TestAShopThatSignedNothingHasNoDisputeDeadlineInTheNotes(t *testing.T) {
+	rows := []xdealv1.ReportRow{
+		{ID: "w", Status: rowstatus.Waiting, Check: xdealv1.CheckPassed, WindowEnd: "2026-11-04T23:59:59Z"},
+		{ID: "a", Status: rowstatus.AgreedSoFar, Check: xdealv1.CheckPassed, WindowEnd: "2026-11-04T23:59:59Z"},
+	}
+	notes := v1RowStateNotes(nil, rows, false, nil, nil)
+	for _, id := range []string{"w", "a"} {
+		require.Equal(t, []string{shopSignedNothingNote}, notes[id], id)
+		assert.NotContains(t, notes[id][0], "Nov 4")
+		assert.NotContains(t, notes[id][0], "window")
+	}
+}
+
+// Sherlock's case, on the real command: a purchase whose shop signs nothing (the deal
+// starts at the buyer's first act), the buyer records "not delivered" ten days after
+// delivery was due. The row shows not_met and its notes give no dispute deadline; before
+// any statement the notes give none either.
+func TestAShopThatSignedNothingNeverGetsADisputeDeadlineInTheReport(t *testing.T) {
+	dealID := noLayerAgreedWith(t, func(o string) string {
+		return strings.Replace(o, `"window_end": {"at": "2026-11-04T23:59:59Z"}}
+    ],`, `"window_end": {"at": "2026-11-04T23:59:59Z"}},
+      {"id": "item_delivered", "owed_by": "seller", "owed": {"item": "lamp"}, "due": {"at": "2026-11-01T23:59:59Z"}, "window_end": {"at": "2026-12-01T23:59:59Z"}}
+    ],`, 1)
+	})
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`)))
+	id := check["check_id"].(string)
+	dealRun(t, "settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", "ln.payment_hash")
+	dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+	rowOf := func() (map[string]any, string) {
+		t.Helper()
+		clockAt(t, cli.Clock().Add(10*time.Minute))
+		dealRun(t, "tick")
+		out := dealRun(t, "report", "--deal", dealID)
+		raw, err := json.Marshal(out["row_notes"])
+		require.NoError(t, err)
+		for _, r := range out["report"].(map[string]any)["rows"].([]any) {
+			if m := r.(map[string]any); m["id"] == "item_delivered" {
+				return m, string(raw)
+			}
+		}
+		require.Fail(t, "no item_delivered row", "%v", out)
+		return nil, ""
+	}
+	for _, notes := range func() []string { _, n := rowOf(); return []string{n} }() {
+		assert.NotContains(t, notes, "uncontested if")
+		assert.NotContains(t, notes, "dispute window ends")
+	}
+	clockAt(t, time.Date(2026, 11, 11, 12, 0, 0, 0, time.UTC)) // ten days after delivery was due
+	dealRun(t, "statement", "--deal", dealID, "--statement", "item_delivered=not_met", "--out", filepath.Join(t.TempDir(), "s.json"))
+	row, notes := rowOf()
+	assert.Equal(t, "not_met", row["value"], "%v", row)
+	assert.Contains(t, notes, shopSignedNothingNote)
+	assert.NotContains(t, notes, "uncontested if")
+	assert.NotContains(t, notes, "dispute window ends")
 }

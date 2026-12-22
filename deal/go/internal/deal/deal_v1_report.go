@@ -320,7 +320,7 @@ func runV1Report(c *cobra.Command) (err error) {
 	if err != nil {
 		return err
 	}
-	if notes = v1RowStateNotes(notes, snap.Report.Rows, snap.Payments, snap.PaymentsNotRun); len(notes) > 0 {
+	if notes = v1RowStateNotes(notes, snap.Report.Rows, snap.Report.RestsOn.Counterparty != nil, snap.Payments, snap.PaymentsNotRun); len(notes) > 0 {
 		result["row_notes"] = notes
 	}
 	if withheld, _ := c.Flags().GetBool("withheld"); withheld {
@@ -495,19 +495,28 @@ func v1YouChose(events []sealedEvent) []string {
 // until its format exists. evidencebook#729 replaces it with the check per act.
 const personSignatureNote = "No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \"Settled\" here is computed from the agent's records, which the person has not signed."
 
+// shopSignedNothingNote is what a row says where the shop keeps no signed records (Sherlock,
+// Muse 3adf6971): it is the person's own record, never a claim the shop left uncontested.
+const shopSignedNothingNote = "Only you have said how this went. The shop keeps no signed records, so no answer from it will appear here."
+
 // v1RowStateNotes adds to notes, for each row the report leaves open or
 // unchecked, why: a waiting row (evidencebook#1491) and a payment check that
 // did not run. The notes sit beside the report, whose values do not change.
-func v1RowStateNotes(notes map[string][]string, rows []xdealv1.ReportRow, payments map[string]xdealv1.PaymentResult, notRun map[string]string) map[string][]string {
+// shopSigned is whether the report rests on a book of the other side. Where the shop
+// signed nothing the row is the person's own record, and its window end is no
+// dispute deadline: no one is there to dispute it (Sherlock, Muse 4009dd0a).
+func v1RowStateNotes(notes map[string][]string, rows []xdealv1.ReportRow, shopSigned bool, payments map[string]xdealv1.PaymentResult, notRun map[string]string) map[string][]string {
 	if notes == nil {
 		notes = map[string][]string{}
 	}
 	for _, r := range rows {
 		var add []string
-		if r.Status == rowstatus.AgreedSoFar {
+		if !shopSigned && (r.Status == rowstatus.AgreedSoFar || r.Status == rowstatus.Waiting) {
+			add = append(add, shopSignedNothingNote)
+		} else if r.Status == rowstatus.AgreedSoFar {
 			add = append(add, "agreed by both sides so far; the dispute window ends "+readInstant(r.WindowEnd))
 		}
-		if r.Status == rowstatus.Waiting {
+		if shopSigned && r.Status == rowstatus.Waiting {
 			add = append(add, "waiting: only one side has said how this went; it counts as uncontested if the other side says nothing by "+readInstant(r.WindowEnd))
 		}
 		if r.Check == xdealv1.CheckNotRun {
