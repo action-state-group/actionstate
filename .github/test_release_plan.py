@@ -1,0 +1,613 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Tests for release_plan.py: the tree checks of each mode and the registry states of
+docs/design/one-release.md 2.4, against fake registries (local HTTP servers)."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import http.server
+import io
+import json
+import subprocess
+import sys
+import tarfile
+import threading
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent))
+import release_plan as rp
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+COMMIT = "a" * 40
+OTHER = "b" * 40
+
+
+class FakeRegistry:
+    """Serves a path -> (status, body) table on a local port, as every registry's read API."""
+
+    def __init__(self) -> None:
+        self.routes: dict[str, bytes] = {}
+        registry = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                body = registry.routes.get(self.path)
+                self.send_response(404 if body is None else 200)
+                self.end_headers()
+                if body is not None:
+                    self.wfile.write(body)
+
+            def log_message(self, *args: object) -> None:
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def put(self, path: str, value: object) -> None:
+        self.routes[path] = value if isinstance(value, bytes) else json.dumps(value).encode()
+
+    def close(self) -> None:
+        self.server.shutdown()
+
+
+@pytest.fixture
+def fake():
+    registry = FakeRegistry()
+    yield registry
+    registry.close()
+
+
+@pytest.fixture
+def regs(fake):
+    return rp.Registries(crates=fake.url, pypi=fake.url, npm=fake.url, github=fake.url)
+
+
+def crate_bytes(files: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+        for path, data in files.items():
+            info = tarfile.TarInfo(f"demo-1.0.0/{path}")
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    return buffer.getvalue()
+
+
+# ---------------------------------------------------------------- crates.io
+
+def test_crate_absent_same_other_unverified(fake, regs, tmp_path):
+    assert rp.crate_state("demo", "1.0.0", regs, None).state == rp.ABSENT
+    built = crate_bytes({"src/lib.rs": b"a", ".cargo_vcs_info.json": COMMIT.encode()})
+    (tmp_path / "demo-1.0.0.crate").write_bytes(built)
+    fake.put("/api/v1/crates/demo/1.0.0", {"version": {"checksum": hashlib.sha256(built).hexdigest()}})
+    assert rp.crate_state("demo", "1.0.0", regs, tmp_path).state == rp.SAME
+    assert rp.crate_state("demo", "1.0.0", regs, None).state == rp.UNVERIFIED  # exists, nothing to compare
+    # A different checksum but identical unpacked files is the same source (packaging is not byte-stable).
+    repacked = crate_bytes({".cargo_vcs_info.json": COMMIT.encode(), "src/lib.rs": b"a"})
+    fake.put("/api/v1/crates/demo/1.0.0", {"version": {"checksum": "0" * 64}})
+    fake.put("/api/v1/crates/demo/1.0.0/download", repacked)
+    assert rp.crate_state("demo", "1.0.0", regs, tmp_path).state == rp.SAME
+    # A matching vcs file list or commit is not enough: one differing file refuses.
+    changed = crate_bytes({"src/lib.rs": b"CHANGED", ".cargo_vcs_info.json": COMMIT.encode()})
+    fake.put("/api/v1/crates/demo/1.0.0/download", changed)
+    assert rp.crate_state("demo", "1.0.0", regs, tmp_path).state == rp.OTHER
+
+
+# ---------------------------------------------------------------- PyPI
+
+def pypi_meta(files: dict[str, str]) -> dict:
+    return {"urls": [{"filename": f, "digests": {"sha256": d}} for f, d in files.items()]}
+
+
+def write_files(tmp_path: Path, files: dict[str, bytes]) -> dict[str, str]:
+    for name, data in files.items():
+        (tmp_path / name).write_bytes(data)
+    return {n: hashlib.sha256(d).hexdigest() for n, d in files.items()}
+
+
+def test_pypi_states(fake, regs, tmp_path):
+    files = {"demo-1.0.0.tar.gz": b"sdist", "demo-1.0.0-py3-none-any.whl": b"wheel"}
+    digests = write_files(tmp_path, files)
+    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.ABSENT
+    fake.put("/pypi/demo/1.0.0/json", pypi_meta(digests))
+    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.SAME
+    assert rp.pypi_state("demo", "1.0.0", regs, None, COMMIT).state == rp.UNVERIFIED
+    # A partial upload: the wheel is there, the sdist is not.
+    fake.put("/pypi/demo/1.0.0/json", pypi_meta({"demo-1.0.0-py3-none-any.whl": digests["demo-1.0.0-py3-none-any.whl"]}))
+    partial = rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT)
+    assert partial.state == rp.PARTIAL and partial.action == "upload-missing" and "tar.gz" in partial.detail
+    # A file that differs is refused unless a verified attestation names this commit.
+    fake.put("/pypi/demo/1.0.0/json", pypi_meta({**digests, "demo-1.0.0.tar.gz": "0" * 64}))
+    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.OTHER
+    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT, attested=lambda f, c: c == COMMIT).state == rp.SAME
+    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, OTHER, attested=lambda f, c: c == COMMIT).state == rp.OTHER
+    # A file PyPI holds that the rebuild lacks is not ours.
+    fake.put("/pypi/demo/1.0.0/json", pypi_meta({**digests, "extra.whl": "1" * 64}))
+    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.OTHER
+
+
+# ---------------------------------------------------------------- npm
+
+def test_npm_states(fake, regs, tmp_path):
+    assert rp.npm_state("@org/demo", "1.0.0", regs, None, COMMIT).state == rp.ABSENT
+    tgz = b"tarball"
+    (tmp_path / "demo-1.0.0.tgz").write_bytes(tgz)
+    integrity = "sha512-" + base64.b64encode(hashlib.sha512(tgz).digest()).decode()
+    fake.put("/@org%2Fdemo/1.0.0", {"dist": {"integrity": integrity}, "gitHead": COMMIT})
+    assert rp.npm_state("@org/demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.SAME
+    assert rp.npm_state("@org/demo", "1.0.0", regs, None, COMMIT).state == rp.UNVERIFIED
+    # gitHead alone never stands for the tarball: an integrity difference is refused whatever gitHead says.
+    fake.put("/@org%2Fdemo/1.0.0", {"dist": {"integrity": "sha512-xx"}, "gitHead": COMMIT})
+    assert rp.npm_state("@org/demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.OTHER
+    fake.put("/@org%2Fdemo/1.0.0", {"dist": {"integrity": integrity}, "gitHead": OTHER})
+    assert rp.npm_state("@org/demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.OTHER
+
+
+# ---------------------------------------------------------------- GitHub release and Go tag
+
+def put_releases(fake, releases: list[dict]) -> None:
+    """The list route, drafts included, with the page after the last empty."""
+    fake.put("/repos/o/r/releases?per_page=100&page=1", releases)
+    fake.put("/repos/o/r/releases?per_page=100&page=2", [])
+
+
+def test_github_release_states(fake, regs, tmp_path):
+    tag = "actionstate/v1.0.0"
+    with pytest.raises(rp.PlanError):  # an unreadable list is never "no such release"
+        rp.github_release_state("rel", "o/r", tag, regs, tmp_path)
+    put_releases(fake, [])
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path).state == rp.ABSENT
+    put_releases(fake, [{"tag_name": "other", "draft": False}, {"tag_name": tag, "draft": True, "assets": []}])
+    draft = rp.github_release_state("rel", "o/r", tag, regs, tmp_path)  # a draft is found by the list, never by tag
+    assert draft.state == rp.DRAFT and draft.action == "finish"
+    (tmp_path / "SHA256SUMS").write_text(f"{'1' * 64}  tool\n{'2' * 64}  tool.sigstore.json\n")
+    final = {"tag_name": tag, "draft": False, "assets": [{"name": "tool", "digest": "sha256:" + "1" * 64},
+                                                        {"name": "tool.sigstore.json", "digest": "sha256:" + "9" * 64}]}
+    put_releases(fake, [final])
+    ok = lambda t, c: t == tag and c == COMMIT
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.SAME  # bundles are not compared
+    # Matching bytes are not enough: the attestations must be verified (the default verifier is none).
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path).state == rp.UNVERIFIED
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, OTHER).state == rp.UNVERIFIED
+    assert rp.github_release_state("rel", "o/r", tag, regs, None).state == rp.UNVERIFIED
+    (tmp_path / "SHA256SUMS").write_text("")  # an empty list compares nothing
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.UNVERIFIED
+    (tmp_path / "SHA256SUMS").write_text(f"{'1' * 64}  tool\n")
+    extra = {**final, "assets": [*final["assets"], {"name": "engine", "digest": "sha256:" + "7" * 64}]}
+    put_releases(fake, [{**final, "assets": [*final["assets"], {"name": "pairing.json", "digest": "sha256:" + "8" * 64}]}])
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.SAME  # generated in phase 4
+    put_releases(fake, [extra])  # an incomplete rebuild list: the release holds an asset the rebuild lacks
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.OTHER
+    put_releases(fake, [{**final, "assets": [{"name": "tool", "digest": "sha256:" + "5" * 64}]}])
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.OTHER
+
+
+def git_repo(tmp_path: Path) -> tuple[Path, str]:
+    run = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    run("init", "-q", "-b", "main")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one")
+    first = run("rev-parse", "HEAD")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "two")
+    return tmp_path, first
+
+
+def test_go_tag_states(tmp_path):
+    repo, first = git_repo(tmp_path)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=False).stdout.strip()
+    assert rp.go_tag_state("m", repo, "m/go/v1.0.0", head).state == rp.ABSENT
+    subprocess.run(["git", "tag", "m/go/v1.0.0", head], cwd=repo, check=True)
+    assert rp.go_tag_state("m", repo, "m/go/v1.0.0", head).state == rp.SAME
+    other = rp.go_tag_state("m", repo, "m/go/v1.0.0", first)  # the tag is on another commit: refuse, never move
+    assert other.state == rp.OTHER and other.action == "refuse"
+
+
+def test_actions():
+    assert {s: rp.ACTION[s] for s in rp.ACTION} == {
+        rp.ABSENT: "publish", rp.SAME: "skip", rp.DRAFT: "finish", rp.PARTIAL: "upload-missing",
+        rp.OTHER: "refuse", rp.UNVERIFIED: "refuse"}
+
+
+def test_a_registry_outage_is_not_absent(regs):
+    with pytest.raises(rp.PlanError):
+        rp.fetch("http://127.0.0.1:9/never")  # connection refused must not read as 404
+
+
+# ---------------------------------------------------------------- interruption and resume (2.4)
+
+def test_interruption_after_each_package_then_rerun_from_the_same_commit(fake, regs, tmp_path):
+    """A release stopped after package k is re-run: the packages up to k are skipped, the rest publish;
+    one published from another commit refuses; with no rebuilt artifacts nothing existing is skipped."""
+    packages = {
+        "crates/a": {"kind": "cargo", "name": "a", "manifest": "x", "tag_prefix": "crates/a-v", "company": True},
+        "engine/python": {"kind": "python", "name": "b", "manifest": "x", "tag_prefix": "b/v", "company": True},
+        "ts": {"kind": "npm", "name": "c", "manifest": "x", "tag_prefix": "c/v", "company": True},
+    }
+    crate = crate_bytes({"src/lib.rs": b"a"})
+    (tmp_path / "crates_a").mkdir()
+    (tmp_path / "crates_a" / "a-1.0.0.crate").write_bytes(crate)
+    (tmp_path / "engine_python").mkdir()
+    digests = write_files(tmp_path / "engine_python", {"b-1.0.0.tar.gz": b"s", "b-1.0.0-py3-none-any.whl": b"w"})
+    (tmp_path / "ts").mkdir()
+    (tmp_path / "ts" / "c-1.0.0.tgz").write_bytes(b"t")
+    integrity = "sha512-" + base64.b64encode(hashlib.sha512(b"t").digest()).decode()
+    publish = [
+        lambda: fake.put("/api/v1/crates/a/1.0.0", {"version": {"checksum": hashlib.sha256(crate).hexdigest()}}),
+        lambda: fake.put("/pypi/b/1.0.0/json", pypi_meta(digests)),
+        lambda: fake.put("/c/1.0.0", {"dist": {"integrity": integrity}, "gitHead": COMMIT}),
+    ]
+    names = list(packages)
+    for k in range(len(names) + 1):
+        fake.routes.clear()
+        for fn in publish[:k]:
+            fn()
+        states = rp.package_states(tmp_path, packages, "1.0.0", COMMIT, regs, tmp_path)
+        assert [s.action for s in states] == ["skip"] * k + ["publish"] * (len(names) - k)
+        # The same run with no rebuilt artifacts: nothing that exists is skipped on trust.
+        blind = rp.package_states(tmp_path, packages, "1.0.0", COMMIT, regs, None)
+        assert [s.action for s in blind] == ["refuse"] * k + ["publish"] * (len(names) - k)
+    # One package published from another commit refuses the whole run's plan for that package.
+    fake.routes.clear()
+    publish[0]()
+    fake.put("/pypi/b/1.0.0/json", pypi_meta({**digests, "b-1.0.0.tar.gz": "0" * 64}))
+    states = rp.package_states(tmp_path, packages, "1.0.0", COMMIT, regs, tmp_path)
+    assert [s.action for s in states] == ["skip", "refuse", "publish"]
+
+
+def test_pypi_invalid_metadata_and_incomplete_rebuild(fake, regs, tmp_path):
+    fake.put("/pypi/demo/1.0.0/json", {"info": {}})  # 200 without a file list is not "absent"
+    with pytest.raises(rp.PlanError):
+        rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT)
+    fake.put("/pypi/demo/1.0.0/json", pypi_meta({"demo-1.0.0-py3-none-any.whl": "1" * 64}))
+    (tmp_path / "demo-1.0.0-py3-none-any.whl").write_bytes(b"x")  # a rebuild with only the wheel
+    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.UNVERIFIED
+
+
+def test_go_requires_reads_tabs_and_single_line_requires():
+    text = "module m\nrequire\tgithub.com/a/b v1.0.0\nrequire (\n\tgithub.com/c/d v2.0.0 // indirect\n)\n"
+    assert rp.go_requires(text) == [("github.com/a/b", "v1.0.0"), ("github.com/c/d", "v2.0.0")]
+
+
+# ---------------------------------------------------------------- tree checks
+
+GOMOD_PLUGIN = """module github.com/action-state-group/actionstate/plugin/go
+
+go 1.27
+
+require (
+\tgithub.com/action-state-group/capsule-evidence/capsulectl v0.1.21
+\tgithub.com/action-state-group/capsule-cli v0.1.20
+\tgithub.com/action-state-group/actionstate/deal/go v0.3.0
+\tgithub.com/action-state-group/actionstate/internal/plugin v0.0.0-20261221030213-2f1866c76af9
+)
+"""
+
+
+@pytest.fixture
+def tree(tmp_path):
+    (tmp_path / "plugin/go").mkdir(parents=True)
+    (tmp_path / "plugin/go/go.mod").write_text(GOMOD_PLUGIN)
+    (tmp_path / "deal/go").mkdir(parents=True)
+    (tmp_path / "deal/go/go.mod").write_text("module github.com/action-state-group/actionstate/deal/go\n")
+    (tmp_path / "internal/plugin").mkdir(parents=True)
+    (tmp_path / "internal/plugin/go.mod").write_text("module github.com/action-state-group/actionstate/internal/plugin\n")
+    (tmp_path / "eng").mkdir()
+    (tmp_path / "eng/pyproject.toml").write_text('[project]\nname = "e"\nversion = "0.5.0"\n')
+    (tmp_path / "ts").mkdir()
+    (tmp_path / "ts/package.json").write_text('{"name": "t", "version": "0.5.0"}\n')
+    (tmp_path / "old").mkdir()
+    (tmp_path / "old/pyproject.toml").write_text('[project]\nname = "o"\nversion = "0.1.0"\n')
+    packages = {
+        "plugin/go": {"kind": "go", "path": "plugin/go", "tag_prefix": "plugin/go/v", "company": True, "core_pin": True},
+        "deal/go": {"kind": "go", "path": "deal/go", "tag_prefix": "deal/go/v", "company": True},
+        "internal/plugin": {"kind": "go", "path": "internal/plugin", "unpublished": True,
+                            "allowed_pins": ["2f1866c76af9"]},
+        "eng": {"kind": "python", "name": "e", "manifest": "eng/pyproject.toml", "tag_prefix": "eng/v", "company": True},
+        "ts": {"kind": "npm", "name": "t", "manifest": "ts/package.json", "tag_prefix": "ts/v", "company": True},
+        "old": {"kind": "python", "name": "o", "manifest": "old/pyproject.toml", "tag_prefix": "old/v", "deprecate": True},
+    }
+    (tmp_path / ".github").mkdir()
+    (tmp_path / ".github/company-packages.json").write_text(json.dumps(packages))
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"], cwd=tmp_path, check=True)
+    return tmp_path
+
+
+def test_candidate_is_the_next_minor_and_refuses_a_manifest_at_or_above(tree):
+    packages = rp.load_packages(tree)
+    assert rp.candidate_version(tree, packages) == "0.6.0"
+    assert rp.check_candidate(tree, packages, "0.6.0") == []
+    assert rp.check_candidate(tree, packages, "0.5.0")  # a company manifest is already at 0.5.0
+
+
+def test_versions_every_company_manifest_equals_v(tree):
+    packages = rp.load_packages(tree)
+    assert rp.check_versions(tree, packages, "0.5.0", None, None) == []
+    problems = rp.check_versions(tree, packages, "0.6.0", None, None)
+    assert len(problems) == 2 and any("eng" in p for p in problems)
+
+
+def test_rehearsal_checks_only_the_named_packages_in_their_own_prerelease_form(tree):
+    packages = rp.load_packages(tree)
+    (tree / "eng/pyproject.toml").write_text('[project]\nname = "e"\nversion = "0.6.0rc1"\n')
+    assert rp.check_versions(tree, packages, "0.6.0", ["eng"], 1) == []
+    assert rp.expected_version("npm", "0.6.0", 1) == "0.6.0-rc.1"
+    assert rp.check_versions(tree, packages, "0.6.0", ["ts"], 1)  # the npm manifest is not at its rc form
+
+
+def test_v_must_not_equal_the_core(tree):
+    packages = rp.load_packages(tree)
+    assert rp.check_not_core(tree, packages, "0.1.21")
+    assert rp.check_not_core(tree, packages, "0.5.0") == []
+
+
+def test_go_replace_and_sibling_pins(tree, monkeypatch):
+    monkeypatch.setattr(rp, "check_pseudo", lambda *a: [])
+    packages = rp.load_packages(tree)
+    published = {"deal/go/v0.3.0"}
+    assert rp.check_go(tree, packages, lambda t: t in published) == []
+    assert any("not a published tag" in p for p in rp.check_go(tree, packages, lambda t: False))
+    (tree / "plugin/go/go.mod").write_text(GOMOD_PLUGIN + "\nreplace github.com/x/y => ../y\n")
+    assert any("replace" in p for p in rp.check_go(tree, packages, lambda t: t in published))
+    (tree / "plugin/go/go.mod").write_text(GOMOD_PLUGIN.replace("2f1866c76af9", "deadbeef0000"))
+    assert any("allowed_pins" in p for p in rp.check_go(tree, packages, lambda t: t in published))
+
+
+def test_core_and_cli_pins_must_be_published_releases(tree, fake, regs):
+    packages = rp.load_packages(tree)
+    assert len(rp.check_pins_published(tree, packages, regs)) == 2
+    fake.put("/repos/action-state-group/capsule-evidence/releases/tags/capsulectl%2Fv0.1.21", {"draft": False})
+    fake.put("/repos/action-state-group/capsule-cli/releases/tags/v0.1.20", {"draft": True})  # a draft is not published
+    problems = rp.check_pins_published(tree, packages, regs)
+    assert len(problems) == 1 and "capsule-cli" in problems[0]
+    fake.put("/repos/action-state-group/capsule-cli/releases/tags/v0.1.20", {"draft": False})
+    assert rp.check_pins_published(tree, packages, regs) == []
+
+
+def test_unpublished_and_deprecate_entries_must_not_change(tree):
+    packages = rp.load_packages(tree)
+    assert rp.check_untouched(tree, packages, "HEAD") == []
+    (tree / "old/pyproject.toml").write_text('[project]\nname = "o"\nversion = "0.2.0"\n')
+    assert any("old" in p for p in rp.check_untouched(tree, packages, "HEAD"))
+
+
+def test_completeness_every_manifest_is_listed(tree):
+    packages = rp.load_packages(tree)
+    assert rp.check_complete(tree, packages) == []
+    (tree / "stray").mkdir()
+    (tree / "stray/go.mod").write_text("module stray\n")
+    subprocess.run(["git", "add", "stray/go.mod"], cwd=tree, check=True)
+    assert any("stray/go.mod" in p for p in rp.check_complete(tree, packages))
+
+
+def test_a_module_not_yet_renamed_is_found_at_its_old_directory(tmp_path):
+    (tmp_path / "capsulectl").mkdir()
+    (tmp_path / "capsulectl/go.mod").write_text("module m\n")
+    entry = {"kind": "go", "path": "plugin/go", "was": "capsulectl"}
+    assert rp.entry_dir(tmp_path, entry) == tmp_path / "capsulectl"
+    with pytest.raises(rp.PlanError):
+        rp.entry_dir(tmp_path, {"kind": "go", "path": "nowhere"})
+
+
+def test_main_ancestry_only_in_release_mode(tree):
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tree, capture_output=True, text=True, check=False).stdout.strip()
+    assert rp.check_main(tree, head, "main") == []
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "y"], cwd=tree, check=True)
+    assert rp.check_main(tree, "HEAD", "HEAD~1")  # not an ancestor of the older commit
+
+
+def test_pseudo_pins_match_an_allowed_commit_exactly(tree):
+    packages = rp.load_packages(tree)
+    published = {"deal/go/v0.3.0"}
+    # An allowed commit shorter than 12 characters, or empty, matches nothing.
+    for allowed in ([], [""], ["2f1866"]):
+        packages["internal/plugin"]["allowed_pins"] = allowed
+        assert any("allowed_pins" in p for p in rp.check_go(tree, packages, lambda t: t in published))
+
+
+def test_pseudo_pins_must_be_on_main_with_the_commit_s_own_time(tree):
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tree, capture_output=True, text=True, check=True).stdout.strip()
+    stamp = rp.commit_time(tree, head)
+    assert stamp and len(stamp) == 14
+    good = f"v0.0.0-{stamp}-{head[:12]}"
+    assert rp.check_pseudo(tree, "n", "m", good, stamp, head[:12], "main") == []
+    wrong_time = f"v0.0.0-20200101000000-{head[:12]}"
+    assert any("timestamp" in p for p in rp.check_pseudo(tree, "n", "m", wrong_time, "20200101000000", head[:12], "main"))
+    assert any("no main ref" in p for p in rp.check_pseudo(tree, "n", "m", good, stamp, head[:12], None))  # never skipped
+    assert any("not on" in p for p in rp.check_pseudo(tree, "n", "m", good.replace(head[:12], "0" * 12), stamp, "0" * 12, "main"))
+
+
+def test_a_removed_core_or_cli_pin_fails(tree, fake, regs):
+    packages = rp.load_packages(tree)
+    (tree / "plugin/go/go.mod").write_text(GOMOD_PLUGIN.replace("\tgithub.com/action-state-group/capsule-cli v0.1.20\n", ""))
+    assert any("capsule-cli" in p for p in rp.check_pins_published(tree, packages, regs))
+
+
+def test_a_half_renamed_module_is_refused(tmp_path):
+    for d in ("capsulectl", "plugin/go"):
+        (tmp_path / d).mkdir(parents=True)
+        (tmp_path / d / "go.mod").write_text("module m\n")
+    with pytest.raises(rp.PlanError):
+        rp.entry_dir(tmp_path, {"kind": "go", "path": "plugin/go", "was": "capsulectl"})
+
+
+def test_an_invalid_base_is_not_a_new_file(tree):
+    packages = rp.load_packages(tree)
+    assert rp.check_untouched(tree, packages, "no-such-ref") == ["base 'no-such-ref' is not a commit"]
+
+
+# ---------------------------------------------------------------- the CLI
+
+@pytest.fixture
+def mini(tmp_path):
+    """A repository with two company packages and no Go module, for the command-line runs."""
+    (tmp_path / "rust/a").mkdir(parents=True)
+    (tmp_path / "rust/a/Cargo.toml").write_text('[package]\nname = "a"\nversion = "1.0.0"\n')
+    (tmp_path / "py").mkdir()
+    (tmp_path / "py/pyproject.toml").write_text('[project]\nname = "b"\nversion = "1.0.0"\n')
+    packages = {
+        "crates/a": {"kind": "cargo", "name": "a", "manifest": "rust/a/Cargo.toml", "tag_prefix": "crates/a-v", "company": True},
+        "py": {"kind": "python", "name": "b", "manifest": "py/pyproject.toml", "tag_prefix": "py/v", "company": True,
+               "rehearsable": True},
+    }
+    (tmp_path / ".github").mkdir()
+    (tmp_path / ".github/company-packages.json").write_text(json.dumps(packages))
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"], cwd=tmp_path, check=True)
+    return tmp_path
+
+
+def cli(repo: Path, fake: FakeRegistry, *args: str) -> int:
+    urls = [f"--{r}-url={fake.url}" for r in ("crates", "pypi", "npm", "github")]
+    return rp.main(["--repo", str(repo), "plan", *urls, *args])
+
+
+def test_cli_rejects_mixed_and_malformed_arguments(mini, fake, capsys):
+    assert cli(mini, fake, "--candidate", "--release", "--version", "1.0.0") == 1  # modes are exclusive
+    assert cli(mini, fake, "--candidate", "--state") == 1
+    assert cli(mini, fake, "--version", "1.0.0", "--state", "--verify") == 1
+    assert cli(mini, fake, "--version", "1.0.0", "--verify") == 1  # no --artifacts
+    assert cli(mini, fake, "--version", "v1.0.0") == 1
+    assert cli(mini, fake, "--version", "1.0.0", "--rehearsal", "typo") == 1  # a typo is not silently skipped
+    assert cli(mini, fake, "--version", "1.0.0", "--rehearsal", " ") == 1
+    err = capsys.readouterr().err
+    assert "exclusive" in err and "not company packages: typo" in err
+
+
+def test_cli_refuses_a_rehearsal_of_an_unrehearsable_package_and_a_bad_commit(mini, fake, capsys):
+    assert cli(mini, fake, "--version", "1.0.0", "--rehearsal", "crates/a") == 1  # a crate is not marked rehearsable
+    assert cli(mini, fake, "--candidate", "--commit", "no-such-commit") == 1  # candidate checks the commit too
+    err = capsys.readouterr().err
+    assert "cannot be rehearsed" in err and "is not a commit" in err
+
+
+def test_the_baseline_is_never_the_release_s_own_tag(mini):
+    for tag in ("actionstate/v0.9.0", "actionstate/v1.0.0"):
+        subprocess.run(["git", "tag", tag], cwd=mini, check=True)
+    assert rp.last_company_tag(mini, "1.0.0") == "actionstate/v0.9.0"
+    assert rp.last_company_tag(mini, "0.9.0") == "actionstate/v1.0.0"
+
+
+def test_pseudo_version_forms():
+    for v in ("v0.0.0-20261222031641-de99ebfa76c8", "v1.2.4-0.20261222031641-de99ebfa76c8", "v1.2.4-pre.0.20261222031641-de99ebfa76c8"):
+        assert rp.PSEUDO.fullmatch(v) and rp.PSEUDO.fullmatch(v)[1] == "20261222031641" and rp.PSEUDO.fullmatch(v)[2] == "de99ebfa76c8"
+
+
+def test_a_redirect_is_followed_only_without_a_credential():
+    class Redirect(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/to":
+                self.send_response(302)
+                self.send_header("Location", "/ok")
+                self.end_headers()
+            else:
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"cdn")
+
+        def log_message(self, *a):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Redirect)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        assert rp.fetch(f"{base}/to", follow=True) == b"cdn"  # a credential-free download may redirect
+        with pytest.raises(rp.PlanError):
+            rp.fetch(f"{base}/to")  # by default a 3xx is an error
+    finally:
+        server.shutdown()
+
+
+def test_a_redirect_is_not_followed(fake, tmp_path, monkeypatch):
+    class Redirect(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(302)
+            self.send_header("Location", "http://127.0.0.1:1/x")
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Redirect)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(rp.PlanError):
+            rp.fetch(f"http://127.0.0.1:{server.server_address[1]}/")
+    finally:
+        server.shutdown()
+
+
+def test_cli_modes(mini, fake, capsys):
+    assert cli(mini, fake, "--candidate") == 0 and capsys.readouterr().out.strip() == "1.1.0"
+    assert cli(mini, fake, "--candidate", "--version", "1.0.0") == 1  # a manifest is already at it
+    assert cli(mini, fake, "--version", "1.0.0") == 0  # the default (dry run) checks every manifest
+    assert cli(mini, fake, "--version", "1.1.0") == 1  # the manifests are not at it
+    assert cli(mini, fake, "--version", "1.0.0", "--release", "--main", "main") == 0  # HEAD is on main
+    assert cli(mini, fake, "--version", "1.0.0", "--release", "--main", "no-such") == 1
+    # A rehearsal checks only the named package, at its registry's pre-release form.
+    (mini / "py/pyproject.toml").write_text('[project]\nname = "b"\nversion = "1.1.0rc1"\n')
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "rc"], cwd=mini, check=True)
+    assert cli(mini, fake, "--version", "1.1.0", "--rehearsal", "py") == 0
+    assert cli(mini, fake, "--version", "1.1.0", "--rehearsal", "crates/a") == 1
+    (mini / "py/pyproject.toml").write_text('[project]\nname = "b"\nversion = "1.1.0rc1"\n# edited\n')  # the working tree is not the commit planned
+    assert cli(mini, fake, "--version", "1.1.0", "--rehearsal", "py") == 1
+    assert "uncommitted" in capsys.readouterr().err
+
+
+def test_cli_two_passes_with_an_interruption_after_each_package(mini, fake, tmp_path_factory, capsys):
+    """Pass 1 reads state, pass 2 compares the rebuild; a release stopped after package k and re-run from the
+    same commit passes with the first k skipped, and with no rebuild nothing that exists is skipped."""
+    artifacts = tmp_path_factory.mktemp("artifacts")
+    crate = crate_bytes({"src/lib.rs": b"a"})
+    (artifacts / "crates_a").mkdir()
+    (artifacts / "crates_a" / "a-1.0.0.crate").write_bytes(crate)
+    (artifacts / "py").mkdir()
+    digests = write_files(artifacts / "py", {"b-1.0.0.tar.gz": b"s", "b-1.0.0-py3-none-any.whl": b"w"})
+    publish = [
+        lambda: fake.put("/api/v1/crates/a/1.0.0", {"version": {"checksum": hashlib.sha256(crate).hexdigest()}}),
+        lambda: fake.put("/pypi/b/1.0.0/json", pypi_meta(digests)),
+    ]
+    empty = tmp_path_factory.mktemp("empty")
+    for k in range(3):
+        fake.routes.clear()
+        for fn in publish[:k]:
+            fn()
+        assert cli(mini, fake, "--version", "1.0.0", "--state") == 0
+        capsys.readouterr()
+        assert cli(mini, fake, "--version", "1.0.0", "--verify", "--artifacts", str(artifacts)) == 0
+        out = capsys.readouterr().out
+        assert out.count("skip") == k and out.count("publish") == 2 - k
+        # With no rebuilt files to compare, what exists is refused, never skipped on trust.
+        assert cli(mini, fake, "--version", "1.0.0", "--verify", "--artifacts", str(empty)) == (1 if k else 0)
+    fake.put("/pypi/b/1.0.0/json", pypi_meta({**digests, "b-1.0.0.tar.gz": "0" * 64}))  # another commit's file
+    assert cli(mini, fake, "--version", "1.0.0", "--verify", "--artifacts", str(artifacts)) == 1
+
+
+# ---------------------------------------------------------------- the real tree
+
+def test_the_real_package_list_covers_every_manifest():
+    packages = rp.load_packages(REPO_ROOT)
+    assert rp.check_complete(REPO_ROOT, packages) == []
+
+
+def test_every_company_package_has_what_its_kind_needs():
+    for name, entry in rp.company(rp.load_packages(REPO_ROOT)).items():
+        assert entry.get("tag_prefix", "").endswith("v"), name
+        if entry["kind"] in ("python", "npm", "cargo"):
+            assert entry["name"] and entry["manifest"] and entry["workflow"], name
+
+
+def test_cli_candidate_on_the_real_tree(capsys):
+    assert rp.main(["--repo", str(REPO_ROOT), "plan", "--candidate"]) == 0
+    assert capsys.readouterr().out.strip().count(".") == 2
+
+
+def test_the_real_tree_sibling_pins_pass(monkeypatch):
+    """Every sibling pin of the real go.mod files is a published tag or an allowed pseudo-version
+    (ancestry on main is checked by the plan itself, which needs full history)."""
+    monkeypatch.setattr(rp, "check_pseudo", lambda *a: [])
+    assert rp.check_go(REPO_ROOT, rp.load_packages(REPO_ROOT), lambda t: True) == []

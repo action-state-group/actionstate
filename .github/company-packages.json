@@ -1,0 +1,33 @@
+{
+  "_comment": "Every package this repository releases or deliberately does not, for release_plan.py (docs/design/one-release.md 2.1, 2.3). Paths are the post-rename ones (evidencebook#1294); `was` names the directory a module has until its rename PR lands. `company` entries release at one version V; `unpublished` and `deprecate` entries must not change in a company release. `release.py` and `releases.json` are separate and unchanged.",
+  "engine/go": {"kind": "go", "path": "engine/go", "tag_prefix": "engine/go/v", "company": true, "allowed_pins": ["de99ebfa76c8fccd7c93cdb43062c6759e4fcde8"]},
+  "deal/go": {"kind": "go", "path": "deal/go", "tag_prefix": "deal/go/v", "company": true, "allowed_pins": ["c92a2d3f517d530e76bc43ef3e1a8d25adbce249"]},
+  "report/go": {"kind": "go", "path": "report/go", "tag_prefix": "report/go/v", "company": true},
+  "report/viewer/go": {"kind": "go", "path": "report/viewer/go", "tag_prefix": "report/viewer/go/v", "company": true},
+  "plugin/go": {"kind": "go", "path": "plugin/go", "was": "capsulectl", "tag_prefix": "plugin/go/v", "company": true, "core_pin": true},
+  "engine/python": {"kind": "python", "name": "capsule-engine", "manifest": "engine/python/pyproject.toml", "tag_prefix": "engine/python/v", "workflow": "publish-python.yml", "company": true, "rehearsable": true},
+  "deal/python": {"kind": "python", "name": "actionstate-deal", "manifest": "deal/python/pyproject.toml", "tag_prefix": "deal/python/v", "workflow": "publish-python.yml", "company": true},
+  "crates/capsule-engine": {"kind": "cargo", "name": "capsule-engine", "manifest": "engine/rust/capsule-engine/Cargo.toml", "workspace": "engine/rust", "lockfile": "engine/rust/Cargo.lock", "tag_prefix": "crates/capsule-engine-v", "workflow": "publish-rust.yml", "company": true, "first_publish_by_owner": true},
+  "crates/actionstate-deal": {"kind": "cargo", "name": "actionstate-deal", "manifest": "deal/rust/Cargo.toml", "workspace": "deal/rust", "tag_prefix": "crates/actionstate-deal-v", "workflow": "publish-rust.yml", "company": true, "first_publish_by_owner": true},
+  "report/viewer/ts": {"kind": "npm", "name": "@action-state-group/capsule-viewer", "manifest": "report/viewer/ts/package.json", "tag_prefix": "report/viewer/ts/v", "workflow": "publish-ts.yml", "company": true, "rehearsable": true},
+  "launchers": {"kind": "release", "repo": "action-state-group/actionstate", "tag_prefix": "actionstate/v", "workflow": "release.yml", "company": true},
+
+  "python": {"kind": "python", "name": "capsule-evidencebook", "manifest": "python/pyproject.toml", "tag_prefix": "python/v", "workflow": "publish-python.yml", "deprecate": true},
+  "crates/evidencebook": {"kind": "cargo", "name": "evidencebook", "manifest": "rust/evidencebook/Cargo.toml", "workspace": "rust", "lockfile": "rust/Cargo.lock", "tag_prefix": "crates/evidencebook-v", "workflow": "publish-rust.yml", "deprecate": true},
+
+  "internal/plugin": {"kind": "go", "path": "internal/plugin", "unpublished": true, "allowed_pins": ["0e1737ab319ef21ef9245d939e27846a943889b1", "2f1866c76af9c3c1e2f181daa57df575f0b91ebd"]},
+  "judge/go": {"kind": "go", "path": "judge/go", "unpublished": true},
+  "capsule-cli": {"kind": "go", "path": "capsule-cli", "unpublished": true, "reason": "mid-import by #1917; capsule-cli keeps releasing it"},
+  "judge/tests/aacverify": {"kind": "go", "path": "judge/tests/aacverify", "unpublished": true},
+  "test/interop": {"kind": "go", "path": "test/interop", "unpublished": true},
+  "python/countersign": {"kind": "python", "manifest": "python/countersign/pyproject.toml", "unpublished": true, "reason": "waits for capsule-anchor on PyPI (module-paths.md section 1)"},
+  "examples/tau2-live": {"kind": "python", "manifest": "examples/tau2-live/pyproject.toml", "unpublished": true},
+  "report/viewer/pyproject": {"kind": "python", "manifest": "report/viewer/pyproject.toml", "unpublished": true},
+  "report/viewer/package": {"kind": "npm", "manifest": "report/viewer/package.json", "unpublished": true},
+  "rust/interop": {"kind": "cargo", "manifest": "rust/interop/Cargo.toml", "unpublished": true},
+
+  "ignore": {
+    "rust/Cargo.toml": "workspace root of the crates listed above",
+    "engine/rust/Cargo.toml": "workspace root of the engine crate"
+  }
+}
