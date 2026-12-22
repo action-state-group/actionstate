@@ -84,6 +84,11 @@ on:
 
 permissions: {}
 
+# `shell: bash` is `bash -e -o pipefail`; an unset shell is `bash -e`, where a failed plan piped to tee would pass.
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -135,6 +140,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           VERSION: ${{ steps.version.outputs.version }}
+          INPUT_VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           # On the tag: every manifest is V, the commit is on main, and each registry's state is read.
@@ -142,7 +148,13 @@ jobs:
           # the machinery on a branch whose manifests are below V, so it checks that consistency only.
           case "$EVENT" in
             push) python3 .github/release_plan.py plan --release --state --version "$VERSION" | tee "$RUNNER_TEMP/plan.txt" ;;
-            workflow_dispatch) python3 .github/release_plan.py plan --state --version "$VERSION" | tee "$RUNNER_TEMP/plan.txt" ;;
+            workflow_dispatch)
+              # With a version: a prepared branch (every manifest at V), the same checks as the tag without its main check.
+              if [ -n "$INPUT_VERSION" ]; then
+                python3 .github/release_plan.py plan --state --version "$VERSION" | tee "$RUNNER_TEMP/plan.txt"
+              else
+                python3 .github/release_plan.py plan --candidate --version "$VERSION" | tee "$RUNNER_TEMP/plan.txt"
+              fi ;;
             *) python3 .github/release_plan.py plan --candidate --version "$VERSION" | tee "$RUNNER_TEMP/plan.txt" ;;
           esac
           { echo "### Phase 0: plan for company version $VERSION"; echo; echo '```'; cat "$RUNNER_TEMP/plan.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -159,6 +171,7 @@ jobs:
       cli_version: ${{ steps.pins.outputs.cli }}
     defaults:
       run:
+        shell: bash
         working-directory: plugin/go
     env:
       TAG: ${{ needs.plan.outputs.tag }}
@@ -238,6 +251,7 @@ jobs:
             test "$(jq -r .core_version <<<"$meta")" = "$CORE_VERSION" || { echo "unexpected core_version: $meta"; exit 1; }
           done
       - name: Keep the built assets for phase 4
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: launchers-dist
@@ -309,15 +323,18 @@ jobs:
               git push --quiet origin "refs/tags/$tag"
             fi
             started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-            # The full ref, so a branch named like the tag cannot take the run.
-            gh workflow run "$workflow" --ref "refs/tags/$tag"
-            run=""
-            for _ in $(seq 1 24); do
-              sleep 5
-              run=$(gh run list --workflow "$workflow" --event workflow_dispatch --branch "$tag" --limit 10 \
-                --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$started\")] | sort_by(.createdAt) | last | .databaseId // empty")
-              [ -z "$run" ] || break
-            done
+            # The dispatch API answers with the run it started, so a concurrent run of the same workflow on the same
+            # tag is never taken for ours. The full ref, so a branch named like the tag cannot take the run.
+            run=$(gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/dispatches" \
+              -f ref="refs/tags/$tag" -F return_run_details=true --jq '.workflow_run_id // empty' < /dev/null || true)
+            if [ -z "$run" ]; then # an API that returns no run id: the run created after the dispatch, on this commit
+              for _ in $(seq 1 24); do
+                sleep 5
+                run=$(gh run list --workflow "$workflow" --event workflow_dispatch --branch "$tag" --limit 10 \
+                  --json databaseId,createdAt,headSha --jq "[.[] | select(.createdAt >= \"$started\" and .headSha == \"$GITHUB_SHA\")] | sort_by(.createdAt) | first | .databaseId // empty" < /dev/null)
+                [ -z "$run" ] || break
+              done
+            fi
             [ -n "$run" ] || { echo "::error::no run of $workflow started on $tag"; exit 1; }
             echo "$tag: $workflow run $run"
             # A failed publisher stops the phases after it: nothing later is tagged or published.
@@ -333,6 +350,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
+        shell: bash
         working-directory: plugin/go
     env:
       TAG: ${{ needs.plan.outputs.tag }}
@@ -363,15 +381,7 @@ jobs:
           path: plugin/go/dist
       - name: The built assets are executable again
         run: chmod +x dist/capsulectl-* dist/capsule-engine-*
-      - name: The GitHub release's state against the rebuild
-        id: state
-        # A published release whose reproducible assets equal the rebuild has nothing to do; one that differs is
-        # refused (2.4). A draft left by a run that died mid-upload is finished below.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 ../../.github/release_plan.py --repo ../.. plan --package launchers --version "${VERSION#v}" --artifacts dist
       - name: Attest build provenance of the assets
-        if: steps.state.outputs.action != 'skip'
         id: attest
         uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
         with:
@@ -384,7 +394,6 @@ jobs:
             plugin/go/dist/deal-view-*
             plugin/go/dist/deal-skill-*
       - name: Attach the attestation bundle
-        if: steps.state.outputs.action != 'skip'
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
@@ -393,7 +402,6 @@ jobs:
           cp "$BUNDLE" "dist/capsulectl-actionstate-$VERSION.sigstore.json"
           (cd dist && sha256sum "capsulectl-book-$VERSION.sigstore.json" "capsulectl-deal-$VERSION.sigstore.json" "capsulectl-actionstate-$VERSION.sigstore.json" >> SHA256SUMS)
       - name: Add the core's published binaries
-        if: steps.state.outputs.action != 'skip'
         # After the attestation above, whose subjects are only the plugins'
         # assets: the core keeps capsule-cli's own attestation. The script
         # checks the core against its SHA256SUMS and its attestation (tag and
@@ -403,17 +411,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: scripts/release-core-assets.sh "$VERSION" dist
       - name: The built and copied binaries are not behind the release set
-        if: steps.state.outputs.action != 'skip'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
         run: ../../scripts/check-release-set.sh --artifacts dist/{capsulectl-book,capsulectl-deal,capsulectl-actionstate,capsule-engine}-"$VERSION"-{linux-amd64,linux-arm64,darwin-arm64} dist/capsulectl-"$CORE_VERSION"-{linux-amd64,linux-arm64,darwin-arm64} dist/{capsulectl-result,capsulectl-presentation}-"$CLI_VERSION"-{linux-amd64,linux-arm64,darwin-arm64}
       - name: Check SHA256SUMS lists every asset
-        if: steps.state.outputs.action != 'skip'
         run: |
           (cd dist && sha256sum -c SHA256SUMS)
           test "$(cd dist && ls | grep -vx SHA256SUMS | sort)" = "$(awk '{print $2}' dist/SHA256SUMS | sort)" \
             || { echo "SHA256SUMS does not list exactly the release's files"; exit 1; }
+      - name: The GitHub release's state against the rebuild
+        id: state
+        # Compared with the complete set, the core's and capsule-cli's binaries included. A published release whose
+        # reproducible assets equal the rebuild has nothing to do; one that differs is refused (2.4). A draft left by a
+        # run that died mid-upload is replaced below.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ../../.github/release_plan.py --repo ../.. plan --package launchers --version "${VERSION#v}" --artifacts dist
       - name: Write pairing.json
         if: steps.state.outputs.action != 'skip'
         # The release's own machine-readable pairing with the capsulectl core it carries (design 2.6): built
@@ -475,11 +489,11 @@ jobs:
               echo "release $TAG is already published and final, and it differs from the rebuild: refused"
               exit 1
             fi
-            gh release upload "$TAG" dist/* --repo "$REPO" --clobber
-          else
-            gh release create "$TAG" dist/* --repo "$REPO" --verify-tag --draft "${flags[@]}" \
-              --title "$title" --notes "$notes"
+            # A leftover draft may hold files this build does not (an upload over it would keep them): it is replaced and the tag kept.
+            gh release delete "$TAG" --repo "$REPO" --yes
           fi
+          gh release create "$TAG" dist/* --repo "$REPO" --verify-tag --draft "${flags[@]}" \
+            --title "$title" --notes "$notes"
 
   # Phase 5. The Go module tags, after every registry publish: the proxy keeps a tag for good.
   go-tags:
@@ -556,14 +570,36 @@ jobs:
             test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" || { echo "::error::$tag is not on $GITHUB_SHA"; exit 1; }
           done
           test "$(git rev-list -n 1 "$TAG")" = "$GITHUB_SHA" || { echo "::error::$TAG is not on $GITHUB_SHA"; exit 1; }
-      - name: Verify the new release's attestations again, from the draft, with the new identity
+      - name: The draft holds exactly the built files, and every attested one verifies with the new identity
+        # What is published is what phase 4 built and verified: the draft's file set and digests equal SHA256SUMS
+        # (nothing extra, nothing missing), and each file this repository attests verifies against its bundle for
+        # this tag and this commit. The core's and capsule-cli's files keep their own attestations (checked in phase 4).
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/new"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/new" \
-            -p "capsulectl-book-$TAG_VERSION-linux-amd64" -p "capsulectl-book-$TAG_VERSION.sigstore.json" -p pairing.json -p pairing.json.sigstore.json
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/new"
+          cd "$RUNNER_TEMP/new"
+          (sha256sum -c SHA256SUMS)
+          test "$(ls | grep -vx SHA256SUMS | sort)" = "$(awk '{print $2}' SHA256SUMS | sort)" || { echo "the release holds other files than SHA256SUMS lists"; exit 1; }
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort > remote.txt
+          { ls | grep -vx remote.txt; } | sort | diff - remote.txt || { echo "the release's assets differ from the downloaded set"; exit 1; }
           signer="$GITHUB_REPOSITORY/.github/workflows/release.yml"
-          gh attestation verify "$RUNNER_TEMP/new/capsulectl-book-$TAG_VERSION-linux-amd64" --bundle "$RUNNER_TEMP/new/capsulectl-book-$TAG_VERSION.sigstore.json" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer"
-          gh attestation verify "$RUNNER_TEMP/new/pairing.json" --bundle "$RUNNER_TEMP/new/pairing.json.sigstore.json" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer"
+          bundle="capsulectl-book-$TAG_VERSION.sigstore.json"
+          python3 - "$GITHUB_WORKSPACE/.github/company-packages.json" > attested.txt <<'PY'
+          import json, sys
+          prefixes = tuple(json.load(open(sys.argv[1]))["launchers"]["attested_prefixes"])
+          import os
+          for name in sorted(os.listdir(".")):
+              if name.startswith(prefixes) and not name.endswith(".sigstore.json"):
+                  print(name)
+          PY
+          test -s attested.txt || { echo "no attested file in the release"; exit 1; }
+          while read -r file <&3; do
+            gh attestation verify "$file" --bundle "$bundle" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer" \
+              --source-ref "refs/tags/$TAG" --source-digest "$GITHUB_SHA" < /dev/null
+          done 3< attested.txt
+          gh attestation verify pairing.json --bundle pairing.json.sigstore.json --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer" \
+            --source-ref "refs/tags/$TAG" --source-digest "$GITHUB_SHA"
       - name: Verify the previous release, an old one, with its own recorded identity
         # Its attestations name the repository's old name (design 2.6), and must still verify after the rename.
         run: |

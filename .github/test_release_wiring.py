@@ -198,15 +198,15 @@ def test_release_phases_run_in_order_and_nothing_writes_before_the_approval() ->
     for name in ("plan", "build", "registries", "launchers", "go-tags", "publish"):
         assert "environment:" not in jobs[name], name  # one approval, before the first write
     for name in ("plan", "build"):
-        assert "git push" not in jobs[name] and not re.search(r"gh release (create|upload|edit)", jobs[name]) and "gh workflow run" not in jobs[name], name
+        assert "git push" not in jobs[name] and not re.search(r"gh release (create|upload|edit)", jobs[name]) and "/dispatches" not in jobs[name], name
 
 
 def test_release_registries_stop_for_the_owner_then_dispatch_and_wait() -> None:
     registries = release_jobs()["registries"]
-    assert registries.index("release_plan.py bootstrap") < registries.index("gh workflow run")
+    assert registries.index("release_plan.py bootstrap") < registries.index("/dispatches")
     assert 'gh run watch "$run" --interval 30 --exit-status' in registries  # a failed publisher stops the phases after it
     assert "already exists on another commit" in registries
-    assert '--ref "refs/tags/$tag"' in registries
+    assert 'ref="refs/tags/$tag"' in registries  # the full ref, so a branch named like the tag cannot take the run
 
 
 def test_release_publish_verifies_old_and_new_identities_before_the_draft_is_published() -> None:
@@ -217,3 +217,15 @@ def test_release_publish_verifies_old_and_new_identities_before_the_draft_is_pub
     launchers = release_jobs()["launchers"]
     assert "--draft" in launchers and "--draft=false" not in launchers  # the release stays a draft until phase 6
     assert launchers.index("release_pairing.py") < launchers.index("Attest pairing.json") < launchers.index("Upload the draft GitHub release")
+
+
+def test_release_compares_the_complete_set_and_waits_for_its_own_publisher_run() -> None:
+    jobs = release_jobs()
+    launchers = jobs["launchers"]
+    # The published release holds the core's and capsule-cli's binaries, so the state check reads the set after they are in dist.
+    assert launchers.index("scripts/release-core-assets.sh") < launchers.index("release_plan.py --repo ../.. plan --package launchers") < launchers.index("Write pairing.json")
+    assert "gh release delete" in launchers  # a leftover draft is replaced, never patched with --clobber
+    assert "--clobber" not in launchers
+    assert "return_run_details=true" in jobs["registries"] and "headSha" in jobs["registries"]
+    assert "shell: bash" in (GITHUB / "workflows" / "release.yml").read_text().split("\njobs:\n")[0]  # pipefail for every step
+    assert "--source-ref" in jobs["publish"] and "--source-digest" in jobs["publish"]
