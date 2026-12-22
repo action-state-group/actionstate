@@ -81,7 +81,7 @@ resolve_latest_capsulectl_release() {
     repo=evidencebook prefix=capsulectl/
     v=$(newest_published "$prefix" "$repo") || exit 1
   fi
-  [ -n "$v" ] || latest_fail "found no published capsulectl release. Check the network, then run this again."
+  [ -n "$v" ] || latest_fail "found no capsulectl release that evidencebook has published. Check the network, then run this again."
   CAPSULECTL_VERSION=$v CAPSULECTL_TAG=$prefix$v
   EVIDENCEBOOK_COMMIT=$(tag_commit "$repo" "$prefix$v") || latest_fail "$repo has no tag $prefix$v."
 }

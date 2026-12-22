@@ -514,7 +514,7 @@ class CompanyRelease(unittest.TestCase):
             f"{EB_SHA} refs/tags/actionstate/{COMPANY}\n{EB_SHA} refs/tags/actionstate/{COMPANY}-rc1\n")
         run = self.run_install()
         # no company release: the old path, which here has no published capsulectl release either
-        self.assertIn("found no published capsulectl release", run.stderr, run.stdout + run.stderr)
+        self.assertIn("found no capsulectl release that evidencebook has published", run.stderr, run.stdout + run.stderr)
 
     def test_a_failed_lookup_stops_and_never_takes_the_old_path(self):
         (self.stub / "offline").write_text("")

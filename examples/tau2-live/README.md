@@ -59,7 +59,7 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   opens under). The commands below download capsulectl and both plugins from evidencebook's latest capsulectl release,
   check each against that release's `SHA256SUMS`, and only then install them in this directory's
   `.tools`, so nothing outside it changes; the `export` line is needed in every shell you run
-  the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds evidencebook's newest capsulectl release (the core inside it has its own version, read from its
+  the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds the newest published release (the core inside it has its own version, read from its
   `SHA256SUMS`) and installs capsule-engine at its newest `go/` tag (go checks the
   module against the public checksum database, and the version the binary reports must be that tag); a failed lookup,
   download or check, such as no network, stops everything after it. The last command prints `"book"` and `"deal"`
@@ -71,21 +71,26 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   ```sh
   cd examples/tau2-live
   (
-    V=$(for t in $(git ls-remote --tags https://github.com/action-state-group/evidencebook 'refs/tags/capsulectl/v*' \
-          | sed -n 's#.*refs/tags/capsulectl/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r); do
-        a=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$t/SHA256SUMS) || exit 1
-        [ "$a" = 404 ] && continue; [ "$a" = 200 ] || exit 1
-        echo "$t"; break
+    REL=$(for r in actionstate/actionstate/ evidencebook/capsulectl/; do
+        repo=${r%%/*} prefix=${r#*/}
+        for t in $(git ls-remote --tags https://github.com/action-state-group/$repo "refs/tags/${prefix}v*" \
+              | sed -n "s#.*refs/tags/${prefix}\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sort -V -r); do
+          a=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/$repo/releases/download/$prefix$t/SHA256SUMS) || exit 1
+          [ "$a" = 404 ] && continue; [ "$a" = 200 ] || exit 1
+          echo "$repo $prefix$t"; exit 0
+        done
       done)
-    [ -n "$V" ] || { echo "no capsulectl release that evidencebook has published was found"; exit 1; }
+    [ -n "$REL" ] || { echo "no capsulectl release that evidencebook has published was found"; exit 1; }
+    REPO=${REL%% *} TAG=${REL#* }
+    V=${TAG##*/}
     P=darwin-arm64
-    EB=https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$V
+    EB=https://github.com/action-state-group/$REPO/releases/download/$TAG
     mkdir -p .tools/bin .tools/plugins .tools/dl/eb || exit 1
     (cd .tools/dl/eb && curl -fsSLO $EB/SHA256SUMS) || exit 1
     CORE_V=$(awk -v suf="-$P" 'NF == 2 && substr($2, 1, 12) == "capsulectl-v" && substr($2, length($2) - length(suf) + 1) == suf {
         v = substr($2, 12, length($2) - 11 - length(suf)); if (v ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/) print v }' .tools/dl/eb/SHA256SUMS)
     [ -n "$CORE_V" ] && [ "$(printf '%s\n' "$CORE_V" | wc -l)" -eq 1 ] \
-      || { echo "capsulectl/$V lists no single capsulectl core for $P"; exit 1; }
+      || { echo "$TAG lists no single capsulectl core for $P"; exit 1; }
     (cd .tools/dl/eb && curl -fsSLO $EB/capsulectl-$CORE_V-$P && curl -fsSLO $EB/capsulectl-deal-$V-$P \
       && curl -fsSLO $EB/capsulectl-book-$V-$P \
       && grep " capsulectl-$CORE_V-$P\$" SHA256SUMS | shasum -a 256 -c - \

@@ -169,7 +169,7 @@ def block_answer(stub, path, shell=BASH):
     version = m.group(1) if m else ""
     if not version:
         for line in side:
-            m = re.search(r"/releases/download/capsulectl/(v\d+\.\d+\.\d+)/SHA256SUMS", line)
+            m = re.search(r"/releases/download/(?:capsulectl|actionstate)/(v\d+\.\d+\.\d+)/SHA256SUMS", line)
             if line.startswith("curl-download ") and m:
                 version = m.group(1)
                 break
@@ -214,6 +214,32 @@ class Resolution(unittest.TestCase):
         answers, h = self.both()
         self.assertEqual(set(answers.values()), {"v0.1.10"}, answers)
         self.assertEqual(h.stdout.split(), ["v0.1.10", c(8)])
+
+    def test_a_company_release_wins_and_a_candidate_or_a_bare_tag_does_not(self):
+        s = self.stub
+        s.release("v0.1.16")
+        s.tag("actionstate", "actionstate/v0.2.0-rc1", c(7))       # a rehearsal
+        s.tag("actionstate", "actionstate/v0.2.1", c(8), published=False)  # a tag with no release
+        s.sums("v0.1.18", v="v0.1.16")
+        answers, _ = self.both()
+        self.assertEqual(set(answers.values()), {"v0.1.16"}, answers)
+        s.tag("actionstate", "actionstate/v0.2.0", c(9))
+        answers, h = self.both()
+        self.assertEqual(set(answers.values()), {"v0.2.0"}, answers)
+        self.assertEqual(h.stdout.split(), ["v0.2.0", c(9)])
+        for key, side in self.went_on.items():
+            self.assertNotIn("capsulectl/v0.1.16", "\n".join(side), key)
+            self.assertIn("actionstate/v0.2.0", "\n".join(side), key)
+
+    def test_a_failed_company_lookup_never_takes_the_old_path(self):
+        s = self.stub
+        s.release("v0.1.16")
+        s.tag("actionstate", "actionstate/v0.2.0", c(9))
+        (s.dir / "curl-fail").write_text("releases/download/actionstate/v0.2.0/")
+        answers, h = self.both()
+        self.assertEqual(set(answers.values()), {None}, answers)
+        self.assertIn("could not ask GitHub whether actionstate actionstate/v0.2.0 is published", h.stderr)
+        self.assert_nothing_went_on()
 
     def test_capsule_cli_having_published_the_version_or_not_changes_nothing(self):
         s = self.stub
