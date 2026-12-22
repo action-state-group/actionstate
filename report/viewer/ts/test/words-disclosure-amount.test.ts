@@ -78,6 +78,14 @@ describe("amount", () => {
       "9,007,199,254,740,992 msat",
     );
   });
+  it("prints compared amounts one a line, all in one unit", async () => {
+    expect(await run(["amount", "--msat", "3000", "--msat", "3500"])).toBe(
+      "3,000 msat\n3,500 msat",
+    );
+    expect(await run(["amount", "--msat", "3000", "--msat", "4000"])).toBe(
+      "3 sat\n4 sat",
+    );
+  });
   it("refuses anything but whole digits", async () => {
     for (const bad of ["", "-1", "1.5", "0001", "1e3", " 1", "abc"])
       await expect(run(["amount", "--msat", bad]), bad).rejects.toThrow(
@@ -85,7 +93,7 @@ describe("amount", () => {
       );
     await expect(
       run(["amount", "--msat", "01", "--msat", "1000"]),
-    ).rejects.toThrow(/twice/);
+    ).rejects.toThrow(/whole number/);
     await expect(run(["amount"])).rejects.toThrow(/--msat is required/);
     await expect(run(["amount", "--sat", "1"])).rejects.toThrow(/unknown/);
     await expect(run(["amount", "1"])).rejects.toThrow();

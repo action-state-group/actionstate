@@ -12,12 +12,12 @@
 //   capsule-viewer-words disclosure --key shared_operator
 //       prints the page's sentence for a report's ruling.independence token (deal.disclosure.adjudicator);
 //       no token, an empty one or an unknown one is an error (exit 2), never silence: a host with no token does not call it
-//   capsule-viewer-words amount --msat N
+//   capsule-viewer-words amount --msat N [--msat N ...]
 //       prints an amount of bitcoin the way the page does ("1,500 sat" for a whole sat, else "1,500 msat")
 
 import { readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { amountText } from "./amount-format.generated.js";
+import { comparedAmountTexts } from "./amount-format.generated.js";
 import { historyCountsLine } from "./history-view.js";
 import { plainTime } from "./plain-time.js";
 import { receiptModel } from "./receipt.js";
@@ -28,7 +28,7 @@ const USAGE =
   "       capsule-viewer-words counts --reader owner|recipient --of N --not-met N --open N [--window]\n" +
   "       capsule-viewer-words time --zone ZONE (--ms EPOCH_MS | --iso RFC3339)\n" +
   "       capsule-viewer-words disclosure --key shared_operator\n" +
-  "       capsule-viewer-words amount --msat N";
+  "       capsule-viewer-words amount --msat N [--msat N ...]";
 
 function flags(args: readonly string[]): {
   positional: string[];
@@ -178,12 +178,14 @@ export async function run(argv: readonly string[]): Promise<string> {
     return text;
   }
   if (command === "amount") {
-    only(command, positional, named, repeated, ["msat"]);
-    const msat = need(named, "msat");
+    // --msat may be given more than once: the amounts one line compares, printed one a line, all in one unit.
+    only(command, positional, named, new Set(), ["msat"]);
+    const msats = rest.filter((_, i) => rest[i - 1] === "--msat");
+    need(named, "msat");
     // The page's own check of integer digits: no sign, no leading zero, no limit (a string, never a Number).
-    if (!/^(?:0|[1-9][0-9]*)$/.test(msat))
+    if (!msats.every((m) => /^(?:0|[1-9][0-9]*)$/.test(m)))
       throw new Error("--msat is not a whole number of millisatoshi");
-    return amountText(msat, "BTC", 11);
+    return comparedAmountTexts(msats).join("\n");
   }
   throw new Error(USAGE);
 }

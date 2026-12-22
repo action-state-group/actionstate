@@ -33,6 +33,12 @@ function amountText(value /*: string */, code /*: string */, scale /*: number */
   return grouped(padded.slice(0, padded.length - scale)) + "." + padded.slice(padded.length - scale) + " " + code;
 }
 
+/** The amounts, in msat, that one line compares, all in one unit (Sherlock's rule): whole sats only if every one is a whole sat. */
+function comparedAmountTexts(msats /*: string[] */) /*: string[] */ {
+  var whole = msats.every(function (m /*: string */) { return m === "0" || m.slice(-3) === "000"; });
+  return msats.map(function (m /*: string */) { return whole ? amountText(m, "BTC", 11) : grouped(m) + " msat"; });
+}
+
 /** A value band's floor in words: bitcoin as sat or msat, USD with its symbol, any other asset as its decimal and code. */
 function bandFloorText(currency /*: string */, decade /*: number */) /*: string */ {
   if (decade > 30 || decade < -30) return (currency === "USD" ? "$" : "") + "1e" + decade + (currency === "USD" ? "" : " " + currency);
