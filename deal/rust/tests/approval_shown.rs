@@ -1,7 +1,7 @@
 //! The typed approval body reads and writes the labels the host showed back
 //! unchanged (evidencebook#1569).
 
-use evidencebook_deal::ApprovalBody;
+use actionstate_deal::ApprovalBody;
 use serde_json::json;
 
 const HEX: &str = "aa00000000000000000000000000000000000000000000000000000000000001";

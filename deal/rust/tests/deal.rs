@@ -1,4 +1,4 @@
-//! The x-deal-v0 profile (`evidencebook_deal`) against
+//! The x-deal-v0 profile (`actionstate_deal`) against
 //! what Go's `dealprofile` is checked against: the profile's own fixtures
 //! (`dealprofile/x-deal-v0/fixtures`) and the deal plugin's frozen baseline
 //! (`dealprofile/testdata/baseline-vectors.json`), byte for byte.
@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use evidencebook::canonical::{jcs, json_digest};
-use evidencebook_deal::{self as deal, Capsule, Chain, Decide, Disposition, Report, StepInput};
+use actionstate_deal::{self as deal, Capsule, Chain, Decide, Disposition, Report, StepInput};
+use capsule_evidence_store::canonical::{jcs, json_digest};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use serde_json::{json, Map, Value};

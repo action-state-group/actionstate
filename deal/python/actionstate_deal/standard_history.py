@@ -39,7 +39,7 @@ never guessed:
   ``disputesOf`` counts them (:func:`_disputes`): the profile seals no IP §11.2
   disputes statement, so the dispute and ruling steps stand in.
 
-The entry is the dict ``evidencebook.standard_history.derive_card``
+The entry is the dict ``actionstate_deal.standard_history_card.derive_card``
 takes in ``deals``. Records are read with ``json``: a member name is matched
 exactly, where Go's ``encoding/json`` also matches it in another case.
 """

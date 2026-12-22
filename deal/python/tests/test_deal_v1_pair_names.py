@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from evidencebook_deal import v1
-from evidencebook_deal.check import StageError
+from actionstate_deal import v1
+from actionstate_deal.check import StageError
 
 VECTORS = Path(__file__).resolve().parents[3] / "testdata" / "deal-v1" / "pair-names" / "vectors.json"
 CASES = json.loads(VECTORS.read_text())["cases"]

@@ -55,7 +55,7 @@ for m in plugin/go deal/go report/go internal/plugin; do
 done
 (cd report/go && go test -race .)   # the report package, report.yml
 
-# Rust (rust/, a workspace: the crates evidencebook and evidencebook-deal and the
+# Rust (rust/, a workspace: the crates evidencebook and actionstate-deal and the
 # unpublished interop programs evidencebook-interop; CI: .github/workflows/rust.yml)
 (cd rust && evidencebook/scripts/check-vocabulary.sh)   # the crate carries no deployment vocabulary
 (cd rust && cargo fmt --all -- --check)
@@ -78,8 +78,8 @@ python3 .github/test_neutrality_scan_skills.py   # the neutrality scanner's test
 # Python (python/, the package capsule-evidencebook, imported as evidencebook;
 # CI: the python job in ci.yml)
 (cd python && python -m venv .venv && .venv/bin/pip install -e ".[test]" && .venv/bin/python -m pytest -q)
-# The deal record profiles (deal/python/, the distribution capsule-evidencebook-deal, imported as
-# evidencebook_deal; evidencebook#1282), in the same venv
+# The deal record profiles (deal/python/, the distribution actionstate-deal, imported as
+# actionstate_deal; evidencebook#1282), in the same venv
 (cd python && .venv/bin/pip install -e "../deal/python[test]") && (cd deal/python && ../../python/.venv/bin/python -m pytest -q)
 
 # Third-party verifier guide: every command and value of docs/THIRD-PARTY-VERIFIER.md
@@ -111,7 +111,7 @@ python3 testdata/row-status/generate.py testdata/row-status/vectors.json && git 
 go -C deal/go build -o /tmp/rs-go ./test/interop/row-status && (cd rust && cargo build --locked -p evidencebook-interop --bin row-status) \
   && python/.venv/bin/python deal/go/test/interop/row-status/diff.py /tmp/rs-go rust/target/debug/row-status
 
-# x-deal-v1 in Go, Rust and Python (deal/go/dealprofile/xdealv1, rust evidencebook_deal::v1, python evidencebook_deal.v1):
+# x-deal-v1 in Go, Rust and Python (deal/go/dealprofile/xdealv1, rust actionstate_deal::v1, python actionstate_deal.v1):
 # records mutated from the fixtures and books from the vectors, on random inputs; Python on the
 # kinds it implements (CI: deal-v1-diff in ci.yml)
 go -C deal/go build -o /tmp/dv1-go ./test/interop/deal-v1 && (cd rust && cargo build --locked -p evidencebook-interop --bin deal-v1) \
@@ -195,10 +195,10 @@ text.
 | `internal/plugin/` | the private module of the helpers the three launcher modules share (evidencebook#1293); not tagged, required at a pseudo-version |
 | `capsulectl/` | the nested module `github.com/action-state-group/actionstate/plugin/go`: the `capsulectl-actionstate` launcher and `internal/check`, the release scripts (`scripts/release-build.sh` builds all three launchers) and `testdata/presentation`, which deal/go and report/go also read; `skills/deal` (at the repository root) is the one agent skill for both launchers (evidencebook#995); one `capsulectl/v*` release carries capsulectl, capsulectl-book and capsulectl-deal, and the three modules resolve the same core |
 | `capsulectl/` | the nested module `github.com/action-state-group/actionstate/plugin/go`: two capsulectl plugins, the launchers `capsulectl-book` (`cmd/capsulectl-book`, `internal/book`, over books) and `capsulectl-deal` (`cmd/capsulectl-deal`, `internal/deal`, over deals; moved from evidencebook-deal with its history, evidencebook#610); neither links the other's package; `skills/deal` is the one agent skill for both (evidencebook#995); its own CI workflow and one `capsulectl/v*` release for both |
-| `rust/evidencebook/` | crate `evidencebook`: a re-export of capsule-evidence's Rust store (`rust/capsule-emit-store`, package `capsule-evidence-store`), where store changes are made (deprecated; `row_status` moved to `evidencebook-deal`, evidencebook#2061); move the pin in the three `Cargo.toml` files together (capsule-evidence-artifact comes from the same commit) |
-| `deal/rust/` | crate `evidencebook-deal` (lib `evidencebook_deal`): the x-deal-v0 and x-deal-v1 deal record profiles over the core crate, feature `shelf` for the holder (evidencebook#1282); `row_status` (Go's `rowstatus`, moved here from `evidencebook`, evidencebook#2061); the `standard_history/1` derivation and the `/1` and `/3` card checks (evidencebook#1624), whose shared verdicts are `testdata/staple/card-check.json` (`EB_WRITE_CARD_CHECK_VECTORS=1 go -C internal/plugin test -run TestCardCheckVectors ./standardhistory` rewrites it) |
+| `rust/evidencebook/` | crate `evidencebook`: a re-export of capsule-evidence's Rust store (`rust/capsule-emit-store`, package `capsule-evidence-store`), where store changes are made (deprecated; `row_status` moved to `actionstate-deal`, evidencebook#2061); move the pin in the three `Cargo.toml` files together (capsule-evidence-artifact comes from the same commit) |
+| `deal/rust/` | crate `actionstate-deal` (lib `actionstate_deal`): the x-deal-v0 and x-deal-v1 deal record profiles over capsule-evidence's store crate, feature `shelf` for the holder (evidencebook#1282); `row_status` (Go's `rowstatus`, moved here from `evidencebook`, evidencebook#2061); the `standard_history/1` derivation and the `/1` and `/3` card checks (evidencebook#1624), whose shared verdicts are `testdata/staple/card-check.json` (`EB_WRITE_CARD_CHECK_VECTORS=1 go -C internal/plugin test -run TestCardCheckVectors ./standardhistory` rewrites it) |
 | `rust/interop/` | `evidencebook-interop` (not published): the crate's Personal-Agent History and interop-profile runs, which the Rust CI `interop` job checks against the vectors and the Go runs, and the Rust side of the shelf storage interlock (bin `shelf`, `shelf-interlock` in ci.yml) |
-| `python/` | the Python package `capsule-evidencebook` (import `evidencebook`): a re-export of capsule-evidence's Python store (`python-store`, pinned in `python/pyproject.toml`), where store changes are made, plus `evidence` and `row_status`; `deal/python/` is the distribution `capsule-evidencebook-deal` (import `evidencebook_deal`): the x-deal-v0 and x-deal-v1 profiles; `python/countersign/` is the distribution `capsule-countersign` (import `capsule_countersign`): the countersign extension mounted on capsule-anchor through its `capsule_anchor.extensions` hook (moved from capsule-anchor, evidencebook#1885); the core package is on PyPI, `capsule-evidencebook-deal` and `capsule-countersign` are not published |
+| `python/` | the Python package `capsule-evidencebook` (import `evidencebook`): a re-export of capsule-evidence's Python store (`python-store`, pinned in `python/pyproject.toml`), where store changes are made, plus `failure`; `deal/python/` is the distribution `actionstate-deal` (import `actionstate_deal`): the x-deal-v0 and x-deal-v1 profiles, `row_status`, the Standard History derivation and the `evidence` facade (moved from `python/`, evidencebook#2611); `python/countersign/` is the distribution `capsule-countersign` (import `capsule_countersign`): the countersign extension mounted on capsule-anchor through its `capsule_anchor.extensions` hook (moved from capsule-anchor, evidencebook#1885); the core package is on PyPI, `actionstate-deal` and `capsule-countersign` are not published |
 | `test/interop/` | cross-implementation programs and checks that CI runs |
 | `testdata/` | vectors and fixtures the Go, Rust and Python tests read |
 | `schemas/`, `docs/` | the record header schema and vendored schemas; design notes, the interop PRD and the adapter and verifier guides |

@@ -13,7 +13,9 @@
 //! anchor or deals are taken, so `window_from_policy`, `as_of` and
 //! `counts_recompute` are never checked.
 
-use evidencebook::staple::{CardCheckerError, CardState, CardVerdict, PropertyRow, StapleCheck};
+use capsule_evidence_store::staple::{
+    CardCheckerError, CardState, CardVerdict, PropertyRow, StapleCheck,
+};
 use serde_json::{Map, Value};
 
 use crate::check::no_reserved_members;
@@ -26,7 +28,7 @@ use crate::standard_history_card::{
 /// The deepest a value may nest, as the store reads a card.
 const MAX_NESTING: usize = 32;
 
-const DERIVATION_1: &str = evidencebook::staple::DERIVATION_STANDARD_HISTORY;
+const DERIVATION_1: &str = capsule_evidence_store::staple::DERIVATION_STANDARD_HISTORY;
 
 const HOLDERS: [(&str, &str); 2] = [("person", "person_declared"), ("node", "node_declared")];
 const CARD_MEMBERS: [&str; 14] = [
@@ -106,7 +108,7 @@ impl CardProperties {
 /// Why [`check_staple`] does not pass a staple: the store's own error type,
 /// where a card that fails a property is [`CardCheckError::CardRefused`] with
 /// the property rows [`card_checker`] reported.
-pub use evidencebook::staple::CardCheckError;
+pub use capsule_evidence_store::staple::CardCheckError;
 
 /// The company card checker for the store's `check_staple_with`: for a
 /// `standard_history/1` to `/7` card, [`check_card`]'s three properties as
@@ -152,7 +154,7 @@ pub fn card_checker(token: &str, card: &[u8]) -> Result<CardVerdict, CardChecker
     })
 }
 
-/// [`evidencebook::staple::check_staple_with`] with [`card_checker`]: the
+/// [`capsule_evidence_store::staple::check_staple_with`] with [`card_checker`]: the
 /// staple check this crate offers a reader. A `standard_history/1` or `/3`
 /// card (the tokens the store hands its checker) that fails a property is refused, and one that passes is returned
 /// with its property rows. Every other
@@ -162,7 +164,7 @@ pub fn check_staple(
     reply: &[u8],
     holder: &str,
 ) -> Result<StapleCheck, CardCheckError> {
-    evidencebook::staple::check_staple_with(request, reply, holder, Some(&card_checker))
+    capsule_evidence_store::staple::check_staple_with(request, reply, holder, Some(&card_checker))
 }
 
 /// Whether `raw` is JSON whose objects have no duplicate member and whose

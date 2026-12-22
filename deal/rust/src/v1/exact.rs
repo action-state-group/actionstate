@@ -13,7 +13,7 @@
 
 use serde_json::Value;
 
-use evidencebook::record::CORRELATION_NAMES;
+use capsule_evidence_store::record::CORRELATION_NAMES;
 
 /// A type as the rule reads it: a value read as it is, an object of named
 /// members, or a list of a type.
@@ -113,7 +113,7 @@ pub(crate) const SETTLEMENT: Spec = Spec::Obj(&[
 ]);
 
 /// Go's `evidencebook.Header` and the structs in it, as the types table
-/// (`deal/python/evidencebook_deal/_data`) lists them; a test holds this to it.
+/// (`deal/python/actionstate_deal/_data`) lists them; a test holds this to it.
 pub(crate) const HEADER: Spec = Spec::Obj(&[
     ("v", Spec::Leaf),
     ("book_id", Spec::Leaf),
@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn header_is_the_go_headers() {
         let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../deal/python/evidencebook_deal/_data/x-deal-v1-types.json");
+            .join("../../deal/python/actionstate_deal/_data/x-deal-v1-types.json");
         let t: Value = serde_json::from_slice(&std::fs::read(&p).unwrap()).unwrap();
         let go = |s: &str| -> Vec<String> {
             t["structs"][format!("github.com/action-state-group/evidencebook.{s}")]

@@ -1,4 +1,4 @@
-//! The x-deal-v0 record types (`evidencebook_deal::{Record, Body}` and
+//! The x-deal-v0 record types (`actionstate_deal::{Record, Body}` and
 //! the typed record types) against every record the profile's fixtures and
 //! the deal plugin's frozen baseline hold, as Go's `dealprofile` is checked
 //! (`record_test.go`): each decodes with no member left over and encodes to
@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use evidencebook::canonical::jcs;
-use evidencebook_deal::{self as deal, Block, Body, CloseBody, OutcomeBody, Record, SaleCloseBody};
+use actionstate_deal::{self as deal, Block, Body, CloseBody, OutcomeBody, Record, SaleCloseBody};
+use capsule_evidence_store::canonical::jcs;
 use serde_json::Value;
 
 fn repo() -> PathBuf {

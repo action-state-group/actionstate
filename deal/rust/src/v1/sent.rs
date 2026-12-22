@@ -14,7 +14,7 @@ use super::names::*;
 use super::record::{decode, Record};
 use super::types::*;
 use crate::Error;
-use evidencebook::canonical::jcs;
+use capsule_evidence_store::canonical::jcs;
 
 /// Ends a sent record's action_id: `<deal_id>/sent`.
 pub const SENT_SUFFIX: &str = "/sent";
@@ -224,9 +224,9 @@ pub(crate) fn verify_capsule(
     let capsule = Value::Object(rest);
     let capsule_bytes = jcs(&capsule).map_err(|e| stage_err(stage, format!("the Capsule: {e}")))?;
     let format_ok = capsule.get("format_version").and_then(Value::as_str)
-        == Some(evidencebook::seal::FORMAT_VERSION)
+        == Some(capsule_evidence_store::seal::FORMAT_VERSION)
         && capsule.get("canonicalization_id").and_then(Value::as_str)
-            == Some(evidencebook::canonical::CANONICALIZATION_JCS);
+            == Some(capsule_evidence_store::canonical::CANONICALIZATION_JCS);
     let strict = agent_action_capsule::verify::decode_capsule_json(&capsule_bytes);
     let result = strict
         .as_ref()

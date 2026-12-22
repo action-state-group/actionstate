@@ -27,10 +27,10 @@ from capsule_evidence import produce
 from capsule_evidence.artifact import PAYLOAD_DIGEST, PRESENT, Artifact
 from capsule_evidence.artifact.sqlite import SqliteArtifactStore
 
-from evidencebook import CITES, RECORD_HEADER_MEMBER, Entry, Link
-import evidencebook_deal as deal
-from evidencebook.shelf import Shelf
-from evidencebook.signer import Ed25519Signer
+from capsule_evidence_store import CITES, RECORD_HEADER_MEMBER, Entry, Link
+import actionstate_deal as deal
+from capsule_evidence_store.shelf import Shelf
+from capsule_evidence_store.signer import Ed25519Signer
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = json.loads((ROOT / "testdata" / "shelf" / "script.json").read_text())

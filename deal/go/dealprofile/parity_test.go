@@ -24,7 +24,7 @@ import (
 )
 
 // testdata/parity-vectors.json is what the Python implementation
-// (deal/python/evidencebook_deal) is checked against, beside the profile's own
+// (deal/python/actionstate_deal) is checked against, beside the profile's own
 // fixtures and testdata/baseline-vectors.json, which it passes too: Go's
 // answers to identifier normalization, the record-level stages and the
 // standard_history/1 deal entry for inputs the fixtures do not reach

@@ -15,7 +15,7 @@ from typing import Any
 
 from agent_action_capsule.canonical import jcs
 
-from evidencebook.errors import BusyError
+from capsule_evidence_store.errors import BusyError
 from ..check import StageError
 from ..names import AUDIENCE_ADJUDICATOR
 from . import gotypes

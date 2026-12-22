@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from evidencebook_deal.v1 import StageError
-from evidencebook_deal.v1 import sent as v1sent
+from actionstate_deal.v1 import StageError
+from actionstate_deal.v1 import sent as v1sent
 
 TESTDATA = Path(__file__).resolve().parents[3] / "testdata" / "deal-v1"
 DECLINE = json.loads((TESTDATA / "decline" / "vectors.json").read_text())["cases"]
@@ -81,7 +81,7 @@ def test_book_pair_vectors(case):
 def test_payment_vectors(case):
     from agent_action_capsule.canonical import jcs
 
-    from evidencebook_deal.v1 import payment
+    from actionstate_deal.v1 import payment
 
     i = case["input"]
     inp = payment.PaymentInput(text(i["offer"]), i.get("offer_digest") or "", i.get("acceptor_key") or "",
@@ -115,7 +115,7 @@ def test_terms_leg_and_payment_rows():
 
 
 def test_a_settle_member_read_as_go_reads_it():
-    from evidencebook_deal.v1.payment import _settlement_member
+    from actionstate_deal.v1.payment import _settlement_member
 
     assert _settlement_member(None) is None
     assert _settlement_member("5") is None
@@ -175,7 +175,7 @@ def test_a_book_pair_with_trailing_data_is_refused_at_book():
 def test_payment_check_refuses_an_offer_pair_member_in_another_case():
     # Go's PaymentCheck reads the offer with VerifySent, which takes a
     # pair's members by their exact names (evidencebook#559).
-    from evidencebook_deal.v1 import payment
+    from actionstate_deal.v1 import payment
 
     inp = payment.PaymentInput(OFFER.replace('"record"', '"Record"', 1).encode(), BASE["offer_digest"],
                                BASE["acceptor_key"], BASE["row"],
@@ -239,7 +239,7 @@ def test_a_pair_past_go_s_scanner_depth_is_a_text_refusal():
 def test_payment_result_positional_construction_keeps_settlement():
     """not_checked is the last field, so a PaymentResult built by position
     keeps its settlement (evidencebook#757 review)."""
-    from evidencebook_deal.v1.payment import PaymentResult
+    from actionstate_deal.v1.payment import PaymentResult
 
     s = {"terms": "t"}
     r = PaymentResult("pass", "", ["offer"], [], s)

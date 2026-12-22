@@ -14,10 +14,10 @@ import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "python"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "deal" / "python"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "test" / "interop"))
 import parallel  # noqa: E402
-from evidencebook import row_status  # noqa: E402
+from actionstate_deal import row_status  # noqa: E402
 
 PARTIES = ["buyer", "seller"]
 VALUES = ["met", "not_met", "cannot_tell"]

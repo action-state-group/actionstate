@@ -11,8 +11,8 @@
 //! afterwards (SH §6, `CheckAs`); what a reader checks of a card it was
 //! handed is [`standard_history_check`](crate::standard_history_check).
 
-use evidencebook::canonical::jcs;
-use evidencebook::respond::{CardDerivation, DeriveInput};
+use capsule_evidence_store::canonical::jcs;
+use capsule_evidence_store::respond::{CardDerivation, DeriveInput};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::fmt;

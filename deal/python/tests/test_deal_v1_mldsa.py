@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-import evidencebook_deal.v1 as v1
+import actionstate_deal.v1 as v1
 
 VECTORS = Path(__file__).resolve().parents[3] / "testdata" / "x-deal-v1-mldsa" / "vectors.json"
 CASES = json.loads(VECTORS.read_text())["cases"]
@@ -41,7 +41,7 @@ def test_mldsa_payment_check():
     """testdata/x-deal-v1-mldsa/payment.json: the payment check over ML-DSA-65
     parties passes, and a leg of a key that is neither party's is refused
     (evidencebook#1552)."""
-    from evidencebook_deal.v1 import payment
+    from actionstate_deal.v1 import payment
 
     v = json.loads(VECTORS.with_name("payment.json").read_text())
     legs = [_bytes(leg) for leg in v["legs"]]

@@ -9,8 +9,8 @@
 use std::fs;
 use std::path::Path;
 
-use evidencebook::canonical::jcs;
-use evidencebook_deal::{self as deal, HistoryInput, HistoryRecord, HistoryResult};
+use actionstate_deal::{self as deal, HistoryInput, HistoryRecord, HistoryResult};
+use capsule_evidence_store::canonical::jcs;
 use serde_json::Value;
 
 fn vectors() -> Value {

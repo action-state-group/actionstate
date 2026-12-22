@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from agent_action_capsule.canonical import jcs
 
-from evidencebook import row_status
-from evidencebook_deal.v1 import status
+from actionstate_deal import row_status
+from actionstate_deal.v1 import status
 
 VECTORS = Path(__file__).resolve().parents[3] / "testdata" / "deal-v1" / "status" / "vectors.json"
 CASES = json.loads(VECTORS.read_text())["cases"]
@@ -30,7 +30,7 @@ REPORTS = json.loads((VECTORS.parent.parent / "report" / "vectors.json").read_te
 
 @pytest.mark.parametrize("case", REPORTS, ids=[c["name"] for c in REPORTS])
 def test_report_vectors(case):
-    from evidencebook_deal.v1 import report
+    from actionstate_deal.v1 import report
 
     got = report.build_report(case["books"], case["copy"])
     assert jcs(got) == jcs(case["report"])
@@ -40,7 +40,7 @@ def test_report_vectors(case):
 
 import copy as _copy
 
-from evidencebook_deal import v1
+from actionstate_deal import v1
 
 BASE = CASES[0]["books"]
 REPORT = REPORTS[0]
@@ -332,7 +332,7 @@ def test_returns_follow_the_holders_book():
 def test_report_carries_the_conflict_member_and_leaves_out_an_empty_agreement():
     import copy
 
-    from evidencebook_deal.v1 import report
+    from actionstate_deal.v1 import report
 
     case = next(c for c in REPORTS if c["books"]["Counterpart"] is not None)
     books = copy.deepcopy(case["books"])

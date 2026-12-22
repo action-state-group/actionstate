@@ -1,5 +1,5 @@
 //! The x-deal-v1 fixtures (`dealprofile/x-deal-v1/fixtures`) through
-//! `evidencebook_deal::v1`, as Go's `TestFixtures` runs them: each positive
+//! `actionstate_deal::v1`, as Go's `TestFixtures` runs them: each positive
 //! decodes, encodes to the same bytes, has its expected digest and
 //! placement and passes the record checks (and, for a journal record with a
 //! seal context, the seal-time deal_id rule); each negative is refused by
@@ -8,8 +8,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use evidencebook::canonical::jcs;
-use evidencebook_deal::v1;
+use actionstate_deal::v1;
+use capsule_evidence_store::canonical::jcs;
 use serde_json::Value;
 
 fn fixtures() -> PathBuf {

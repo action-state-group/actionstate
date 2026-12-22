@@ -259,4 +259,4 @@ The `capsule-evidencebook` source distribution ships some of them, so it is
 
 Third-party data keeps its own license, beside it:
 [`deal/rust/vendor/x-net-publicsuffix/LICENSE`](deal/rust/vendor/x-net-publicsuffix/LICENSE),
-[`deal/python/evidencebook_deal/_data/publicsuffix/LICENSE`](deal/python/evidencebook_deal/_data/publicsuffix/LICENSE).
+[`deal/python/actionstate_deal/_data/publicsuffix/LICENSE`](deal/python/actionstate_deal/_data/publicsuffix/LICENSE).

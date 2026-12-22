@@ -11,15 +11,15 @@ from datetime import datetime, timezone
 import pytest
 from agent_action_capsule.canonical import jcs
 
-from evidencebook._capsule import seal_payload
-from evidencebook_deal.v1 import (
+from capsule_evidence_store._capsule import seal_payload
+from actionstate_deal.v1 import (
     RulingConflictError, check_case, check_case_record, seal_ruling, verify_book,
 )
-from evidencebook_deal import v1
-from evidencebook_deal.check import StageError
-from evidencebook_deal.v1 import report_pair
-from evidencebook_deal.names import REPORT_ACTION_ID
-from evidencebook_deal.v1.check import decode, digest
+from actionstate_deal import v1
+from actionstate_deal.check import StageError
+from actionstate_deal.v1 import report_pair
+from actionstate_deal.names import REPORT_ACTION_ID
+from actionstate_deal.v1.check import decode, digest
 
 import test_deal_v1_holder as th
 
@@ -124,7 +124,7 @@ def test_a_dispute_signed_by_neither_party_is_refused(tmp_path, monkeypatch):
 
 
 def test_names_counterparty():
-    from evidencebook_deal.v1.case import _names_counterparty as names
+    from actionstate_deal.v1.case import _names_counterparty as names
 
     named = {"counterparty_layer": True, "counterparty_key": "seller-key"}
     assert names(named, "seller-key")
@@ -238,7 +238,7 @@ def test_check_case_two_copies(tmp_path, monkeypatch):
     other terms or forums are refused."""
     import copy as cp
 
-    from evidencebook_deal.v1 import case as case_mod
+    from actionstate_deal.v1 import case as case_mod
 
     parties, dispute, seller_copy, adj_key, one = _case(tmp_path, monkeypatch)
     real = case_mod._read_case_copy

@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from evidencebook_deal.check import StageError
-from evidencebook_deal import v1
+from actionstate_deal.check import StageError
+from actionstate_deal import v1
 
 VECTORS = Path(__file__).resolve().parents[3] / "testdata" / "deal-v1" / "report-verify" / "vectors.json"
 CASES = json.loads(VECTORS.read_text())["cases"]
@@ -35,7 +35,7 @@ def test_report_verify_vector(case):
 def test_ruling_independence_is_absent_or_shared_operator():
     """evidencebook#1186: ruling.independence is the producer's finding; no
     other value, such as a positive "independent", passes."""
-    from evidencebook_deal.v1.report_verify import _check_rulings
+    from actionstate_deal.v1.report_verify import _check_rulings
 
     def doc(ruling):
         return {"rows": [{"id": "paid_as_agreed", "ruling": ruling}]}
@@ -51,7 +51,7 @@ def test_ruling_independence_is_absent_or_shared_operator():
 def test_ruling_challenge_by_is_a_utc_time_to_the_second():
     """evidencebook#2006: ruling.challenge_by, when present, is RFC 3339 UTC to
     the second with Z; the frozen port accepts it and never writes it."""
-    from evidencebook_deal.v1.report_verify import _check_rulings
+    from actionstate_deal.v1.report_verify import _check_rulings
 
     # Year 0 is a time Go's calendar holds, so the report check reads it as Go does.
     for ok in ("2026-11-20T10:00:00Z", "0000-02-29T00:00:00Z"):
@@ -66,7 +66,7 @@ def test_ruling_finality_is_the_producers_finding_refused_only_where_impossible(
     "provisional"; "final" only on a ruling marked final and, with a
     challenge_by, only after it. The port accepts it and, as it never writes
     challenge_by, writes final or provisional from the ruling's final mark."""
-    from evidencebook_deal.v1.report_verify import _check_rulings
+    from actionstate_deal.v1.report_verify import _check_rulings
 
     def doc(ruling, as_of="2026-11-21T12:00:00Z"):
         status = "ruled" if ruling.get("final") else "in_dispute"
@@ -93,7 +93,7 @@ def test_the_producer_states_the_finality_the_card_would():
     mark alone."""
     import copy
 
-    from evidencebook_deal.v1 import report
+    from actionstate_deal.v1 import report
 
     path = VECTORS.parents[2] / "deal-v1" / "report" / "vectors.json"
     case = next(c for c in json.loads(path.read_text())["cases"] if c["name"] == "appendix-a-21-nov")
@@ -119,8 +119,8 @@ def test_the_producer_counts_a_challenge_by_the_time_it_was_held():
     held after it, or with no time, it does not."""
     import copy
 
-    from evidencebook_deal.v1 import report
-    from evidencebook_deal.v1.check import digest
+    from actionstate_deal.v1 import report
+    from actionstate_deal.v1.check import digest
 
     path = VECTORS.parents[2] / "deal-v1" / "report" / "vectors.json"
     case = next(c for c in json.loads(path.read_text())["cases"] if c["name"] == "appendix-a-21-nov")

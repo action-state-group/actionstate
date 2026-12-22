@@ -42,7 +42,7 @@ Homepage = "https://github.com/action-state-group/evidencebook"
 
 [tool.setuptools]
 # The deal record profiles (x-deal-v0, x-deal-v1) are their own distribution,
-# capsule-evidencebook-deal, in deal/ (evidencebook#1282).
+# actionstate-deal (import actionstate_deal), in deal/python (evidencebook#1282).
 packages = ["evidencebook"]
 
 [tool.pytest.ini_options]

@@ -854,7 +854,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   An adjudicator's records have no log bound, and an adjudicator's copy, which names no
   counterparty prefix, binds the counterparty's records to one log only; in a copy that lists no
   rows, nothing ties the pairs to rows. Rust has `deal::v1::verify_report_bundle` and Python
-  `evidencebook_deal.v1.verify_report_bundle` (evidencebook#598). The vectors
+  `actionstate_deal.v1.verify_report_bundle` (evidencebook#598). The vectors
   are in `testdata/deal-v1/report-bundle/`.
 - **The counterparty's half** (evidencebook#850; Sherlock2's ruling on evidencebook-skills#242,
   confirmed for this object in

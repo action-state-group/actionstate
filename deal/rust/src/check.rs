@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 use super::keys::{fold, go_lower};
 use super::names::{CANONICALIZATION, PROFILE};
 use super::schema::validate;
-use evidencebook::canonical::{jcs, json_digest, JcsError, MAX_SAFE_INTEGER};
+use capsule_evidence_store::canonical::{jcs, json_digest, JcsError, MAX_SAFE_INTEGER};
 
 pub const STAGE_CANONICALIZATION: &str = "canonicalization";
 pub const STAGE_PERSONAL_DATA: &str = "personal_data";

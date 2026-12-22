@@ -10,7 +10,7 @@ use serde_json::{json, Map, Value};
 
 use super::check::{decode, is_typed, Error, StageError};
 use super::names::*;
-use evidencebook::canonical::json_digest;
+use capsule_evidence_store::canonical::json_digest;
 
 /// The stage the chain rules refuse at.
 pub const STAGE_CHAIN: &str = "chain";

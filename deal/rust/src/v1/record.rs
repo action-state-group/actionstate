@@ -17,7 +17,7 @@ use crate::{
     EvidenceBody, MessageBody, RulesVerdictBody, SaleBody, SaleUnpostBody, ThreadBody,
     ThreadOpenedBody, STAGE_CANONICALIZATION,
 };
-use evidencebook::canonical::jcs;
+use capsule_evidence_store::canonical::jcs;
 
 /// A v1 record's body, one variant per record type (§3.2): this module's
 /// body types, and v0's for the journey overlay and rules_verdict.

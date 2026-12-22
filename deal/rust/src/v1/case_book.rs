@@ -13,7 +13,7 @@ use super::{
     names::TYPE_RULING,
 };
 #[cfg(feature = "shelf")]
-use evidencebook::shelf::{Shelf, ShelfError};
+use capsule_evidence_store::shelf::{Shelf, ShelfError};
 
 /// Begins the log id of an adjudicator's case book (Go `CaseLogPrefix`).
 pub const CASE_LOG_PREFIX: &str = "case/";

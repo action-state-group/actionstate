@@ -12,10 +12,10 @@ from datetime import timedelta
 import pytest
 from agent_action_capsule.evidence_request import sign_refusal
 
-import evidencebook as eb
-from evidencebook import evidence
+import capsule_evidence_store as eb
+from actionstate_deal import evidence
 
-from evidencebook.signer import EvidenceSigner
+from capsule_evidence_store.signer import EvidenceSigner
 from book_support import Clock, PEERS, book, key, keys_of, resign
 
 
@@ -154,7 +154,7 @@ def test_history_reads_a_staple(responder: eb.Book) -> None:
 
 
 def test_history_reads_a_standard_card_from_the_vectors() -> None:
-    vectors = json.loads((Path(__file__).resolve().parents[2] / "testdata" / "staple" / "staples.json").read_text())
+    vectors = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "staple" / "staples.json").read_text())
     v = next(v for v in vectors if v["name"] == "standard_history/1")
     h = evidence.history(eb.Staple(eb.Message(v["request"].encode()), eb.Reply(eb.Message(v["reply"].encode()))), v["holder"])
     assert h.derivation == eb.DERIVATION_STANDARD_HISTORY and h.properties["card_form"] == "PASS"
@@ -241,3 +241,20 @@ def test_evaluate_unserializable_input_raises_evaluate_error(fake_engine) -> Non
     with pytest.raises(evidence.EvaluateError, match="unusable"):
         evidence.evaluate({}, {"now": object()}, engine=fake_engine)
     assert evidence.evaluate({}, bytearray(b"{}"), engine=fake_engine).verdict == "GO"
+
+
+def _many() -> eb.Book:
+    b = book(Clock(), "responder")
+    for _ in range(3):
+        b.append(eb.Entry("observation", eb.OBSERVED_EVENT))
+        b.checkpoint()
+    return b
+
+
+def test_a_checkpoint_range_this_package_asks_for_is_answered() -> None:
+    responder, requester = _many(), book(Clock(), "requester")
+    request = eb.EvidenceRequest(eb.checkpoint_range_subject(1, 2),
+                                 eb.Coverage(expected_pin=responder.checkpoints()[-1].anchor_digest))
+    out = evidence.ask(requester, request, "r", keys_of(responder),
+                       lambda m: responder.respond(m, PEERS)[0].message)
+    assert out.state == evidence.ARTIFACT and out.artifact, out.reason

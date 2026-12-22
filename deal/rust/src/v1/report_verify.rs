@@ -11,7 +11,7 @@ use super::report::{Report, CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED};
 use super::sent::{pair, verify_capsule};
 use crate::names::{AUDIENCE_AUDIT, REPORT_ACTION_ID, REPORT_TYPE};
 use crate::Error;
-use evidencebook::canonical::jcs;
+use capsule_evidence_store::canonical::jcs;
 
 /// A sealed report read against its deal's first record (Go `StageReport`).
 pub const STAGE_REPORT: &str = "report";

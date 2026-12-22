@@ -1,7 +1,7 @@
 //! The `standard_history/1` deal entry (agent-action-capsule
 //! `spec/standard-history-v0.md` §5.2, SH-2) as the profile fills it from a
 //! deal's sealed records: a port of Go's `dealprofile/standard_history.go`,
-//! as the Python package's `evidencebook_deal.standard_history`. The mapping
+//! as the Python package's `actionstate_deal.standard_history`. The mapping
 //! is here, with the profile, so every producer that counts x-deal-v0 deals
 //! counts them the same way. A member with no sealed record behind it is
 //! never guessed:

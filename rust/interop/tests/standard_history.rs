@@ -5,6 +5,10 @@
 //! (keys, clock, records) gives the same reply octets for each case, and a
 //! staple built from the book is one the staple checker accepts.
 
+use actionstate_deal::standard_history_card::{
+    card_derivation, InputsFn, Policy, StandardHistoryError, Window,
+};
+use actionstate_deal::standard_history_check::check_staple;
 use ed25519_dalek::SigningKey;
 use evidence_request::envelope::{parse_reply, Binding, Reply};
 use evidencebook::answer::anchor_digest;
@@ -14,10 +18,6 @@ use evidencebook::record::EpistemicType;
 use evidencebook::respond::CardDerivation;
 use evidencebook::respond::{respond, RespondOptions, Responder, ResponderPolicy, SharePolicy};
 use evidencebook::staple::staple_standard_history;
-use evidencebook_deal::standard_history_card::{
-    card_derivation, InputsFn, Policy, StandardHistoryError, Window,
-};
-use evidencebook_deal::standard_history_check::check_staple;
 use evidencebook_interop::{epoch, Clock, MemBook};
 use serde_json::{json, Value};
 

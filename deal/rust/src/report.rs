@@ -13,7 +13,7 @@ use serde_json::{json, Map, Value};
 use super::capsule::{rfc3339_seconds, Capsule, ACTION_TYPE_FYI};
 use super::check::Error;
 use super::names::*;
-use evidencebook::canonical::jcs;
+use capsule_evidence_store::canonical::jcs;
 
 /// The deal checkpoint a standalone report binds.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -127,7 +127,7 @@ fn exact_safe_integer(lit: &str) -> Option<i64> {
     } else {
         whole.parse().ok()?
     };
-    if n > evidencebook::canonical::MAX_SAFE_INTEGER {
+    if n > capsule_evidence_store::canonical::MAX_SAFE_INTEGER {
         return None;
     }
     Some(if neg { -n } else { n })

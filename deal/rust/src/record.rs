@@ -12,7 +12,7 @@ use serde_json::Value;
 use super::check::Error;
 use super::names::*;
 use super::types::*;
-use evidencebook::canonical::jcs;
+use capsule_evidence_store::canonical::jcs;
 
 /// A step record's body, one variant per record type (PROFILE.md §3).
 #[derive(Clone, Debug, PartialEq)]

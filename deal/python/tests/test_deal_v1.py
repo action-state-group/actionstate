@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from evidencebook_deal.v1 import (
+from actionstate_deal.v1 import (
     ABSENT, PLACEMENT_JOURNAL, STAGE_AGREEMENT, STAGE_CANONICALIZATION, STAGE_RECORD, STAGE_SCHEMA, BookRecord,
     FirstAct, GoTypeError, SealContext, StageError, StartBooks, StartInput, StartResult, check, check_agreement,
     check_dispute, check_ruling, check_sealed, decode, digest, encode, placement_of, profile_schema, ref_to,
     rows_digest, start, start_from_books,
 )
-from evidencebook_deal.v1 import gotypes
+from actionstate_deal.v1 import gotypes
 
 REPO = Path(__file__).resolve().parents[3]
 FIXTURES = REPO / "deal" / "go" / "dealprofile" / "x-deal-v1" / "fixtures"
@@ -46,7 +46,7 @@ def test_the_vendored_schema_is_the_profiles():
 
 
 def test_the_types_table_names_every_record_type():
-    from evidencebook_deal.v1.names import record_types
+    from actionstate_deal.v1.names import record_types
 
     assert sorted(gotypes.table()["bodies"]) == sorted(record_types())
 
@@ -488,7 +488,7 @@ def _held(log_id, digest, at, position=1, sender="s"):
 
 @pytest.mark.parametrize("first,second", [("deal/ff", "deal/00"), ("deal/00", "deal/ff")])
 def test_the_counterparty_log_is_the_first_received_not_the_lowest_id(monkeypatch, first, second):
-    from evidencebook_deal.v1 import naming
+    from actionstate_deal.v1 import naming
 
     monkeypatch.setattr(naming, "agreement_logs", lambda held, sender: sorted({h.received.log_id for h in held}))
     held = [_held(first, "d1", 1), _held(second, "d2", 2)]
@@ -507,7 +507,7 @@ def test_the_counterparty_log_is_the_first_received_not_the_lowest_id(monkeypatc
 
 
 def test_the_counterparty_log_of_one_agreement_has_no_others(monkeypatch):
-    from evidencebook_deal.v1 import naming
+    from actionstate_deal.v1 import naming
 
     monkeypatch.setattr(naming, "agreement_logs", lambda held, sender: sorted({h.received.log_id for h in held}))
     assert naming.counterparty_agreement_log([], "s", []) == ("", [])

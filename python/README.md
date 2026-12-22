@@ -12,8 +12,8 @@ pip install capsule-evidencebook
 The store is the package `capsule_emit_store` (distribution `capsule-emit-store`) in
 [capsule-evidence](https://github.com/action-state-group/capsule-evidence/tree/main/python-store),
 which `evidencebook` re-exports, each module under `evidencebook.<module>`; store
-changes are made there. This package adds `evidencebook.evidence` and
-`evidencebook.row_status`.
+changes are made there. This package adds `evidencebook.failure`; `row_status`, the Standard History
+derivation and the evidence facade are in `actionstate-deal` (`actionstate_deal`).
 
 It implements the same semantics as the Go module in this repository: for
 the same calls it seals the same records, issues the same checkpoints and
@@ -46,16 +46,9 @@ reply, answered = book.respond(eb.Message(request_octets, eb.MEDIA_TYPE_JSON),
                                eb.RespondOptions(authenticated_requester=peer))
 ```
 
-A book answers `standard_history/1` (the standard card over `full_history`) to any
-authenticated requester when it is opened with
-`card_derivations=eb.StandardHistorySource("person", inputs).card_derivations()`, where
-`inputs(anchor, records)` gets the anchor (a `DeriveInput`: its `anchor` digest, `anchor_time` and
-`first_checkpoint_time`) and the book's servable records, and returns the policy in force at the anchor
-(`{"digest", "window"}`) and one deal entry per deal in them; the card is derived and
-checked by `evidencebook.standard_history`, and `eb.staple(book, eb.DERIVATION_STANDARD_HISTORY)`
-then staples it. `eb.check_staple` (and `evidence.history`) check a stapled `/1` or `/3`
-card with the same module: a `FAIL` property is refused with its rows, and a card that is
-not checked is never accepted. Without a registration the derivation is
+A book answers `standard_history/1` through `actionstate_deal.standard_history_host` and its card is
+derived and checked by `actionstate_deal.standard_history_card`; see
+[`deal/python`](../deal/python/README.md). Without a registration the derivation is
 `derivation_unsupported`.
 
 The records it seals:
@@ -148,6 +141,6 @@ the shelf, `shelf-interlock`).
 ## Deal record profiles
 
 The x-deal-v0 and x-deal-v1 deal record profiles are a separate distribution,
-`capsule-evidencebook-deal` (import `evidencebook_deal`, not on PyPI yet), in
+`actionstate-deal` (import `actionstate_deal`, not on PyPI yet), in
 [`deal/`](https://github.com/action-state-group/evidencebook/tree/main/deal/python).
 This package neither imports nor ships them, and needs neither `jsonschema` nor `idna`.
