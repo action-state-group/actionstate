@@ -778,15 +778,15 @@ var scaledAmount = `\b\d+(?:,\d{3})*(?:\.\d{3,4})? (?:` + strings.Join(nonTwoDec
 // ("09/27/2026", "October 3, 2026", "18:00", "$1,200.00"). Only the generic
 // code detector spares them; a known private value is withheld wherever it
 // stands, a date-shaped one included.
-var shareKept = regexp.MustCompile(`(?i)` + scaledAmount + `|\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[T ]\d{1,2}:\d{2}(?::\d{2})?Z?)?\b` +
+// A Lightning amount comes first, so its unit is kept with its digits:
+// formatMoney of currency BTC ("40000 msat") and bitcoinWords ("1 sat",
+// "1,500 sat", "1,500 msat").
+var shareKept = regexp.MustCompile(`(?i)` + scaledAmount + `|\b\d+(?:,\d{3})*(?:\.\d+)? ?m?sats?\b` + `|\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[T ]\d{1,2}:\d{2}(?::\d{2})?Z?)?\b` +
 	`|\b\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})\b` +
 	`|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b` +
 	`|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}\b` +
 	`|\b\d{1,2}:\d{2}(?::\d{2})?\b` +
-	`|[$€£¥]\s?\d[\d,]*(?:\.\d{2})?|\b\d{1,3}(?:,\d{3})+(?:\.\d{2})?\b` +
-	// A Lightning amount (formatMoney of currency BTC): "40000 msat"; and as
-	// a person reads it (bitcoinWords): "1 sat", "1,500 sat", "1,500 msat".
-	`|\b\d+(?:,\d{3})* m?sat\b`)
+	`|[$€£¥]\s?\d[\d,]*(?:\.\d{2})?|\b\d{1,3}(?:,\d{3})+(?:\.\d{2})?\b`)
 
 func isDigits(s string) bool {
 	for _, c := range s {

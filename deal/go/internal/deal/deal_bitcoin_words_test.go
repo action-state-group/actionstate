@@ -69,13 +69,15 @@ func TestBitcoinWordsAreAmountsToTheChecks(t *testing.T) {
 		want []int64
 		not  []int64
 	}{
-		{"I will pay 1 sat", []int64{1000}, []int64{1}},
-		{"1 sats", []int64{1000}, []int64{1}},
-		{"1.5 sat", []int64{1500}, []int64{15, 1}},
+		{"I will pay 1 sat", []int64{1000}, nil},
+		{"1 sats", []int64{1000}, nil},
+		{"I will pay 1sat", []int64{1000}, nil},
+		{"about 1.5sats", []int64{1500}, nil},
+		{"1.5 sat", []int64{1500}, []int64{15}},
 		{"0.5 sat", []int64{500}, nil},
 		{"lowest is 1,500 sat", []int64{1_500_000, 1500}, nil},
 		{"lowest is 1.500 sat", []int64{1_500_000, 1500}, nil},
-		{"limit 1,500 msat or 2 sat", []int64{1500, 2000}, []int64{2}},
+		{"limit 1,500 msat or 2 sat", []int64{1500, 2000}, nil},
 		{"1 sat 5 msat", []int64{1000, 5}, []int64{1005}},
 		{"1k sat", []int64{1_000_000}, nil},
 		{"send 1,500 msat", []int64{1500}, []int64{1_500_000}},
@@ -88,6 +90,9 @@ func TestBitcoinWordsAreAmountsToTheChecks(t *testing.T) {
 			assert.NotContains(t, got, n, "%q", c.text)
 		}
 	}
+	// The plain reading stays beside the sat one: "Sat" after a number of a
+	// currency without decimals is a weekday, and its limit is still read.
+	assert.Contains(t, moneyAmounts("I can pay JPY 1700 Sat morning", 0), int64(1700))
 	// "sat" is a unit after a number only; before one it is a verb.
 	assert.Empty(t, moneyAmounts("she sat 1700 people", 0))
 	// Another currency's deal reads no sat as 1,000 of its minor units.
@@ -98,6 +103,10 @@ func TestBitcoinWordsAreAmountsToTheChecks(t *testing.T) {
 	assert.True(t, shareKept.MatchString("pay 1 sat now"))
 	assert.True(t, shareKept.MatchString("pay 1,500 msat now"))
 	assert.Empty(t, shareKept.FindString("they sat down"))
+	// a whole amount is kept, not its digits alone
+	for _, a := range []string{"1500 sats", "1500.5 sat", "1,500 sat", "1 sat", "40000 msat"} {
+		assert.Equal(t, a, shareKept.FindString("pay "+a+" now"))
+	}
 }
 
 // A list line is read by a person: bitcoin in the viewer's words, every

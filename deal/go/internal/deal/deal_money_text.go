@@ -72,7 +72,7 @@ func moneyAmounts(text string, decimals int) []int64 {
 		// date or a time) is not an amount; a currency code or word written
 		// against it ("usd1,700", "1700usd"), or a k, is.
 		gluedBefore := start > 0 && isMoneyGlue(low[start-1]) && !codeBefore(low, start)
-		gluedAfter := end < len(low) && isMoneyGlue(low[end]) && !strings.HasPrefix(low[end:], "k") && !codeAfter(low, end)
+		gluedAfter := end < len(low) && isMoneyGlue(low[end]) && !strings.HasPrefix(low[end:], "k") && !codeAfter(low, end) && !satFollows(low[end:])
 		if gluedBefore || gluedAfter {
 			continue
 		}
@@ -89,13 +89,14 @@ func moneyAmounts(text string, decimals int) []int64 {
 		if thousands {
 			exp = 3
 		}
-		if decimals == 0 && satFollows(low[after:]) {
-			// whole sat, in msat: three decimals, so "1.5 sat" is 1,500 msat
-			// and a number that can be grouped or decimal has both readings
-			out = append(out, moneyReadings(num, 3, exp)...)
-			continue
-		}
 		out = append(out, moneyReadings(num, decimals, exp)...)
+		if decimals == 0 && satFollows(low[after:]) {
+			// Also read it as whole sat, in msat: three decimals, so "1.5 sat"
+			// is 1,500 msat and a number that can be grouped or decimal has
+			// both readings. The plain reading stays (a 0-decimal currency's
+			// "Sat" is a weekday): a leak check only gains readings.
+			out = append(out, moneyReadings(num, 3, exp)...)
+		}
 	}
 	return out
 }
