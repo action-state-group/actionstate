@@ -460,8 +460,8 @@ type cardFiles struct{ answer, anchor []byte }
 func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, events []sealedEvent, shown cardFiles) (*servedCard, error) {
 	if shown.answer == nil {
 		// One shown on this order, whatever was read of it, is never then
-		// said to be no card.
-		for _, e := range events {
+		// said to be no card. The reason given is the latest card's.
+		for _, e := range slices.Backward(events) {
 			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil {
 				return nil, cli.Hint(cli.ErrRefused, "the shop showed a History card for this order, so it is not decided as if there were none: pass the shop's card with --card"+shownCardWhy(ev.Card))
 			}
