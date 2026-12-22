@@ -171,19 +171,79 @@ func assertRetailCard(t *testing.T, out string) {
 		Card string `json:"card"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(out), &shown), out)
-	for _, want := range []string{
-		"The shop is not on your deny list.",
-		"No ruling in your own records went against the shop in the last 180 days.",
-		"You have no deal with the shop where your records and the shop's disagree.",
-		"The order is within the limit you stated for it, in the same currency.",
-		"A shop that shows no History card can still be admitted. Its record is then not checked.",
-		"An order priced in BTC is admitted only under 10,000 sat, however it is paid.",
-		"At $10 or more, the order is paid by a card payment recorded as refundable.",
-	} {
-		assert.Contains(t, shown.Card, want)
-	}
-	for _, not := range []string{"the person", "buyer", "CONFLICTING"} {
+	// Sherlock's card, word for word (d69f126f, dfa73808); the pack's digest is in the request, not in the words.
+	assert.Equal(t, `Approve the shopping rules asg/admission_retail/1.0.0?
+Once approved, your agent may place an order with a shop under these rules, until you withdraw them:
+- The shop is not on your deny list.
+- No ruling in your own records went against the shop in the last 180 days.
+- You have no deal with the shop where your records and the shop's disagree.
+- The order is within the limit you stated for it, in the same currency. If you stated no limit, the order is not allowed.
+- If the shop shows a History card, the card verifies.
+- If the shop shows a History card, it was last updated at most 7 days ago.
+- If the shop shows a History card, it reports the shop's disputes, and none was decided against the shop.
+- At $10 or more, the order is paid by a card payment recorded as refundable.
+A shop that shows no History card can still be allowed. Its record is then not checked.
+An order priced in dollars and paid by a refundable card is allowed up to the limit you stated. Any other payment, or one not recorded as refundable, is allowed only under $10. An order priced in bitcoin is allowed only under 0.0001 BTC (10,000 sat), however it is paid. An order in any other currency always needs a refundable card.
+Before each payment, your agent is told to show you how it pays, whether that is refundable, and the limit it checked. If the order is within these rules and your other limits, it may then pay without asking you again.`, shown.Card)
+	for _, not := range []string{"the person", "buyer", "CONFLICTING", "digest", "checkpoint"} {
 		assert.NotContains(t, shown.Card, not)
+	}
+}
+
+// Each line of the card is tied to its row of the pack and the figure it states, so a pack change cannot
+// leave a false line: the 180 days, the 7 days, the tiers' $10 and 10,000 sat, and the dispute and
+// limit rows the card names.
+func TestEachRetailCardLineIsTiedToItsPackRow(t *testing.T) {
+	raw, err := os.ReadFile(retailPackPath(t))
+	require.NoError(t, err)
+	var def struct {
+		Rows []struct {
+			ID     string         `json:"id"`
+			Check  string         `json:"check"`
+			From   string         `json:"from"`
+			OnFail any            `json:"on_fail"`
+			Params map[string]any `json:"params"`
+		} `json:"rows"`
+		Tiers []struct {
+			ID        string         `json:"id"`
+			MaxDecade map[string]int `json:"max_decade"`
+		} `json:"tiers"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &def))
+	row := map[string]int{}
+	for i, r := range def.Rows {
+		row[r.ID] = i
+	}
+	p, err := loadRetailPack(retailPackPath(t))
+	require.NoError(t, err)
+	card := retailPackCard(p)
+	for id, line := range retailCardRows {
+		require.Contains(t, row, id, "a card line for a row the pack no longer has")
+		assert.Contains(t, card, line)
+	}
+	require.Len(t, retailCardRows, len(def.Rows), "every row has its line, and only those")
+	checks := map[string]string{"deny-list": "operator.not_deny_listed", "adverse-adjudication": "own.no_adverse_adjudication",
+		"no-conflicting-deal": "own.no_conflicting", "buyer-limit": "deal.within_buyer_limit", "card-verified": "card.verified",
+		"card-fresh": "card.fresh", "disputes-against": "card.disputes_against", "refundable-card": "deal.refundable_card"}
+	for id, check := range checks {
+		assert.Equal(t, check, def.Rows[row[id]].Check, id)
+	}
+	assert.EqualValues(t, 180, def.Rows[row["adverse-adjudication"]].Params["window_days"], "the card says 180 days")
+	assert.EqualValues(t, 7*24*3600, def.Rows[row["card-fresh"]].Params["max_age_s"], "the card says 7 days")
+	assert.EqualValues(t, 0, def.Rows[row["disputes-against"]].Params["max"], "the card says none decided against the shop")
+	assert.Equal(t, "T2", def.Rows[row["refundable-card"]].From, "the card ties the refundable card to the larger orders")
+	assert.Equal(t, "LIMIT", def.Rows[row["buyer-limit"]].OnFail, "an order beyond the stated limit is held")
+	for _, tier := range def.Tiers {
+		switch tier.ID {
+		case "T1":
+			assert.Equal(t, map[string]int{"USD": 0, "sat": 3}, tier.MaxDecade, "under $10 and under 10,000 sat, and no other currency")
+		case "T2":
+			assert.Contains(t, tier.MaxDecade, "USD")
+			assert.NotContains(t, tier.MaxDecade, "sat", "bitcoin never passes 10,000 sat, however it is paid")
+		}
+	}
+	for _, want := range []string{"under $10", "0.0001 BTC (10,000 sat)", "within the limit you stated", "180 days", "7 days"} {
+		assert.Contains(t, card, want)
 	}
 }
 

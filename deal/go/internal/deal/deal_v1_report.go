@@ -467,22 +467,9 @@ func v1YouChose(events []sealedEvent) []string {
 			continue
 		}
 		label := a.ShownOptions[a.Choice]
-		for _, c := range events {
-			if label != "" {
-				break
-			}
-			if c.CapsuleID != a.Check || c.Event.Check == nil {
-				continue
-			}
-			for _, o := range c.Event.Check.Options {
-				if o.ID == a.Choice {
-					label = o.Label
-				}
-			}
-		}
 		if label == "" {
-			// No label the person saw can be named (an answer to something
-			// that is not a check's card): the line would show an internal id.
+			// No label the host showed: nothing is said (a label read from the check's own options may
+			// never have been on the person's screen, and an id is nothing a person saw).
 			continue
 		}
 		lines = append(lines, "you chose "+label)
