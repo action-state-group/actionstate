@@ -2587,7 +2587,9 @@ func dealCheckCommand() *cobra.Command {
 			// On a pause or a deny its text is the card the answer is sealed
 			// against. A passing check has no card.
 			labelOptions(words, &result, snap, state)
-			card := checkCard(words, state, snap, result, events)
+			cardState := state
+			cardState.offerConditions = s.offerConditions(ctx, dealID)
+			card := checkCard(words, cardState, snap, result, events)
 			if result.Verdict == "pass" {
 				// A pass asks nothing: its text is the question and the facts.
 				// Nor does it agree to any term: nothing it carries is adopted.

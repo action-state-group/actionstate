@@ -48,7 +48,11 @@ func TestAFailedPerPurchaseLimitIsNamedAndTheButtonSaysAnyway(t *testing.T) {
 		card, _ := limitCard(t, f, withCap)
 		assert.Contains(t, card.Facts, "over your $25 per-order limit")
 		assert.NotContains(t, card.Facts, "within")
-		assert.Equal(t, []string{"it's over your $25 per-order limit", "first time dealing with this seller"}, card.Why)
+		if withCap { // $32 is within their $35: both are said (Sherlock a27e33ba)
+			assert.Equal(t, []string{"this is within the $35 you gave me for this purchase, but over the $25 per-order limit you set, so I'm asking first", "first time dealing with this seller"}, card.Why)
+		} else {
+			assert.Equal(t, []string{"it's over your $25 per-order limit", "first time dealing with this seller"}, card.Why)
+		}
 		assert.Equal(t, "Pay $32 anyway", card.Options[1].Label)
 		assert.Equal(t, "Hold", card.Options[0].Label)
 	}
@@ -261,6 +265,54 @@ func TestAFirstPaymentFindingIsSaidBesideAFailedLimitForAKnownSeller(t *testing.
 				Rules:     &dealRules{Status: "evaluated", Verdict: "escalate", Findings: tc.findings}}
 			labelOptions(w, &r, snap, state)
 			assert.Equal(t, tc.want, checkCard(w, state, snap, r, nil).Why)
+		})
+	}
+}
+
+// A total within the amount the person gave for this purchase but over a lower per-order limit says
+// both (Sherlock's ruling a27e33ba), for a default and for a limit they set. With no amount of theirs,
+// or a total over it, the card says what it said before.
+func TestATotalWithinTheirAmountButOverALowerPerOrderLimitSaysBoth(t *testing.T) {
+	finding := func(reason string) dealRulesFinding {
+		return dealRulesFinding{ID: "r05-spending-limits#per_purchase", Check: "caps/5.1.0", Verdict: "fail", Reason: reason, Limit: json.RawMessage("2500"), Value: json.RawMessage("3200")}
+	}
+	deflt, mine := finding("the amount is over the per-purchase limit"), finding("over the limit you set")
+	card, _ := limitCard(t, deflt, true)
+	assert.Equal(t, "this is within the $35 you gave me for this purchase, but over the default $25 per-order limit, so I'm asking first", card.Why[0])
+	card, _ = limitCard(t, mine, true)
+	assert.Equal(t, "this is within the $35 you gave me for this purchase, but over the $25 per-order limit you set, so I'm asking first", card.Why[0])
+	card, _ = limitCard(t, deflt, false)
+	assert.Equal(t, "it's over the default $25 per-order limit", card.Why[0], "no amount given: the first half is left out")
+	card, _ = limitCard(t, mine, false)
+	assert.Equal(t, "it's over your $25 per-order limit", card.Why[0])
+	card, _ = limitCards(t, true, true, deflt)
+	assert.NotContains(t, card.Why[0], "you gave me", "the total is over their amount too")
+}
+
+// The three cards, field by field (Sherlock's ruling a27e33ba): a default limit under the person's amount,
+// a limit they set under it, and no amount given.
+func TestTheCardsOfAWithinAmountButOverALowerLimit(t *testing.T) {
+	finding := func(reason string) dealRulesFinding {
+		return dealRulesFinding{ID: "r05-spending-limits#per_purchase", Check: "caps/5.1.0", Verdict: "fail", Reason: reason, Limit: json.RawMessage("2500"), Value: json.RawMessage("3200")}
+	}
+	for name, tc := range map[string]struct {
+		f       dealRulesFinding
+		cap     bool
+		facts   string
+		whyLine string
+	}{
+		"default": {finding("the amount is over the per-purchase limit"), true, "$32 · over the default $25 per-order limit",
+			"this is within the $35 you gave me for this purchase, but over the default $25 per-order limit, so I'm asking first"},
+		"set by the person": {finding("over the limit you set"), true, "$32 · over your $25 per-order limit",
+			"this is within the $35 you gave me for this purchase, but over the $25 per-order limit you set, so I'm asking first"},
+		"no amount given": {finding("the amount is over the per-purchase limit"), false, "$32 · over the default $25 per-order limit",
+			"it's over the default $25 per-order limit"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			card, _ := limitCard(t, tc.f, tc.cap)
+			assert.Equal(t, "Pay $32 to Harbor Cases (harborcases.example)?", card.Question)
+			assert.Equal(t, tc.facts, card.Facts)
+			assert.Equal(t, []string{tc.whyLine, "first time dealing with this seller"}, card.Why)
 		})
 	}
 }

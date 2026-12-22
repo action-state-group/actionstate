@@ -3,6 +3,8 @@ package deal
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -48,6 +50,9 @@ type cardFacts struct {
 	floor, picked string
 	// limit is the per-order limit that binds when the deal has one.
 	limit limitSaid
+	// withinCap is the amount the person gave for this purchase ("$50") when the total is within it and a
+	// lower per-order limit is the one over (withinCap function); "" otherwise.
+	withinCap string
 	// notAsked says what the user asked for beside what this is, or "" when
 	// the check found no such difference.
 	notAsked string
@@ -183,7 +188,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// whose reason the pick takes the place of (evidencebook#953).
 		// The deal's own cap (over_limit) is a limit said too when the rules' first-payee finding failed:
 		// the ARD demo's per-order limit is that cap (evidencebook#1857).
-		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, w.Line("card.why.limit_failed", limitValues(f.brokenLimit))) && !(capSaid && firstPayeeFailed(r)) {
+		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, limitFailedLine(w, f)) && !(capSaid && firstPayeeFailed(r)) {
 			continue
 		}
 		what := f.picked
@@ -202,6 +207,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			v := limitValues(limitsOf(row.key, f))
 			v["floor"], v["what"], v["days"], v["payee"] = f.floor, what, strconv.Itoa(cli.RulesHistoryDays), f.payee
 			key := row.key
+			if key == "card.why.limit_failed" {
+				key, v = limitFailedKey(f)
+			}
 			// Said from the rules' finding alone, for a seller the deal memory knows, it claims no more than the
 			// finding proves (#1857, Sherlock2's words): a profile-wide finding found no payment in the history
 			// window; a per-deal one (r02 and r06 keyed by deal) cannot tell whether an earlier deal was paid.
@@ -215,6 +223,11 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		}
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
+		}
+		if row.key == "card.why.agent_picked" && f.picked == "" && len(packRuleWords(r.Rules, packWordsVerdict[row.key])) == 0 {
+			// Every pick was said under good to know (the shop's date or link): nothing is left to
+			// say here, and the sentence would read "I picked , which you didn't name."
+			continue
 		}
 		// The two kinds of pick are one reason, assembled whole before the
 		// cap is counted: neither takes the other reasons' place.
@@ -417,6 +430,38 @@ func checkerLine(text string, max int) string {
 	return line
 }
 
+// withinCap is the amount the person gave for this purchase (max_total_minor) when the total is within it
+// and the one limit that is over is a lower per-order limit (Sherlock's ruling a27e33ba): the card says
+// both, whoever set that limit. "" when no amount was given, the total is over it, the check found the
+// amount itself over (over_limit), or the limit over is of another kind or one of several.
+func withinCap(state dealState, snap dealSnapshot, r dealCheckResult, sameCur bool, broken []limitSaid, limitMoney func(int64) string) string {
+	m := state.intent.MaxTotalMinor
+	if m == nil || snap.AmountMinor == nil || !sameCur || r.Verdict != "pause" || hasRule(r, "over_limit") || len(broken) != 1 || !strings.Contains(broken[0].phrase, perOrderKind) || *snap.AmountMinor > *m {
+		return ""
+	}
+	return limitMoney(*m)
+}
+
+// limitFailedKey is the wording key and values of the reason a failed limit is said with: with the
+// person's own amount first when the total is within it (withinCap).
+func limitFailedKey(f cardFacts) (string, cli.V) {
+	v := limitValues(f.brokenLimit)
+	if f.withinCap == "" {
+		return "card.why.limit_failed", v
+	}
+	v["cap"] = f.withinCap
+	if len(f.brokenLimit) == 1 && f.brokenLimit[0].mine {
+		return "card.why.limit_failed_within_mine", v
+	}
+	return "card.why.limit_failed_within", v
+}
+
+// limitFailedLine is that reason, said.
+func limitFailedLine(w cli.Wording, f cardFacts) string {
+	key, v := limitFailedKey(f)
+	return w.Line(key, v)
+}
+
 // limitsOf are the limits the reason of row key names.
 func limitsOf(key string, f cardFacts) []limitSaid {
 	switch {
@@ -601,6 +646,14 @@ func cardTag(w cli.Wording, r dealCheckResult, demo bool) string {
 	return tag
 }
 
+// shopDomain is the payee's own domain on a check: the one the check names, else the deal's.
+func shopDomain(state dealState, snap dealSnapshot) string {
+	if snap.Who != nil && snap.Who.Domain != "" {
+		return snap.Who.Domain
+	}
+	return state.who.Domain
+}
+
 // cardWho is who the action goes to: the payee (or name) the check saw,
 // and the site in brackets.
 func cardWho(state dealState, snap dealSnapshot) (payee, where string) {
@@ -659,7 +712,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	limit := limitSaid{mine: true}
 	// The deal's own cap is the per-order limit; when the check found it over
 	// and a rules finding of the per-order limit is lower, that lower one is
-	// the one that binds and the only one said (never two per-order limits).
+	// the one that binds and the only one said (never two per-order limits). When the total is within
+	// the cap and only a lower per-order limit is over, the card says both (withinCap).
 	overCap := hasRule(r, "over_limit") && state.intent.MaxTotalMinor != nil
 	if overCap {
 		bound, mine := lowerPerOrder(r.Rules, *state.intent.MaxTotalMinor)
@@ -708,8 +762,20 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked), unnamed: pickedWords(r, r.Unattributed), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
+	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r)
+	// Said once, under good to know, never in the reasons. A line that ends in a link is followed by a
+	// line break, not a period (a period would read as part of the link).
+	extra := pickNoteList(w, r, withOfferValues(r.Picked, state), shopDomain(state, snap), false)
+	if len(extra) > 0 {
+		sep := " "
+		if last := extra[len(extra)-1]; strings.HasPrefix(last, w.Line("card.pick.refund_policy", cli.V{"link": ""})) && !strings.Contains(last, "\n") {
+			sep = "\n"
+		}
+		ask.GoodToKnow = strings.TrimSpace(strings.Join(extra, " ") + sep + ask.GoodToKnow)
+	}
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
@@ -894,10 +960,10 @@ func pickPausedOn(r dealCheckResult, field string) bool {
 // pickedWords are the agent's paused picks, as one phrase.
 // A default (quantity 1, free shipping) is named only when it is the one
 // pick the check paused on.
-func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute) string {
+func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute, provenance bool) string {
 	var said, defaults []string
 	for _, a := range picks {
-		if !pickPausedOn(r, a.Field) {
+		if !pickPausedOn(r, a.Field) || (provenance && provenanceSaid(picks, a.Field)) {
 			continue
 		}
 		if isDefaultPick(a) {
@@ -912,13 +978,271 @@ func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute) stri
 	return listWords(said, "and")
 }
 
+// The picks about a delivery date's source and the shop's refund policy are said in their own
+// sentences, never as "I picked ..., which you didn't name": attributeProvenance still lists
+// them (the plugin cannot check who set them, so no key is exempt by name), and whether they
+// pause is the materiality predicate's, unchanged.
+const (
+	fieldDeliveryBy       = "conditions.delivery_by"
+	fieldDeliveryDateFrom = "conditions.delivery_date_from"
+	fieldDeliveryShopText = "conditions.delivery_date_shop_text"
+	fieldRefundPolicy     = "conditions.refund_policy_url"
+)
+
+// provenanceSaid is whether pickNoteLines says the pick of field in its own sentence, so that the
+// generic "I picked ..." leaves it out: the source of a delivery date is said only beside the date,
+// and a source without a date stays in the generic words.
+func provenanceSaid(picks []dealcheck.MaterialityAttribute, field string) bool {
+	has := func(f string) bool {
+		return slices.ContainsFunc(picks, func(a dealcheck.MaterialityAttribute) bool { return a.Field == f })
+	}
+	switch field {
+	case fieldDeliveryBy, fieldRefundPolicy:
+		return true
+	case fieldDeliveryDateFrom, fieldDeliveryShopText:
+		return has(fieldDeliveryBy)
+	}
+	return false
+}
+
+// shopTextMax is the most a text from outside (a shop's words for a date) can say on a card.
+const shopTextMax = 120
+
+// quotedShopText makes text that came from outside (a shop's or an agent's own words) safe to quote
+// on a card: plain text on one line, with no control, format or bidi character, no newline, no
+// quotation mark or markdown character of its own, at most shopTextMax characters including the
+// ellipsis that marks a cut, set apart as an isolate so its direction cannot reorder the words around
+// it. It is returned in quotation marks; "" when nothing is left.
+func quotedShopText(raw string) string {
+	var out []rune
+	space := false
+	for _, r := range raw {
+		switch {
+		case unicode.IsSpace(r):
+			space = len(out) > 0
+			continue
+		case unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || unicode.Is(unicode.Zl, r) || unicode.Is(unicode.Zp, r):
+			continue
+		case strings.ContainsRune("\"\u201c\u201d\u201e\u201f\u2033\u00ab\u00bb\u2039\u203a", r):
+			r = '\''
+		case strings.ContainsRune("`*_[]<>\\|~#", r):
+			continue
+		}
+		if space {
+			out = append(out, ' ')
+			space = false
+		}
+		out = append(out, r)
+	}
+	if len(out) > shopTextMax {
+		out = append(out[:shopTextMax-1], '…')
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	return "\"\u2068" + string(out) + "\u2069\""
+}
+
+// readableDate says a delivery date for a person: month first, in UTC; a value that is not a time is
+// quoted as plain text (quotedShopText).
+// shopSaidDate is the shop's date or words as the card says them (Sherlock's ruling, 99cd758c): a full
+// valid time stamp is its date as the stamp wrote it, without quotation marks and without conversion
+// ("Jan 5, 2027" for an offset or no zone, "Jan 6, 2027 (UTC)" for a stamp ending in Z); the raw stamp
+// stays in the record. Anything that is not a full time stamp is quoted as written.
+func shopSaidDate(v string) string {
+	v = strings.TrimSpace(v)
+	if m := stampPattern.FindStringSubmatch(v); m != nil {
+		layout := "2006-01-02T15:04:05"
+		if m[1] != "" { // a zone: Z, or an offset of at most 23:59
+			layout = time.RFC3339
+			if m[2] != "Z" && m[2] != "z" {
+				if h, _ := strconv.Atoi(m[2][1:3]); h > 23 {
+					return quotedShopText(v)
+				}
+				if mi, _ := strconv.Atoi(m[2][4:6]); mi > 59 {
+					return quotedShopText(v)
+				}
+			}
+		}
+		if t, err := time.Parse(layout, v); err == nil {
+			if m[2] == "Z" {
+				return t.Format("Jan 2, 2006") + " (UTC)"
+			}
+			return t.Format("Jan 2, 2006")
+		}
+	}
+	return quotedShopText(v)
+}
+
+// stampPattern is a full time stamp as RFC 3339 writes it (two-digit fields, a capital T), with a zone
+// or without one; the parser then checks the values. Go's own parser also takes one-digit hours and
+// an offset of +24:00, which are no valid stamp.
+var stampPattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?((Z|[+-]\d{2}:\d{2}))?$`)
+
+func readableDate(v string) string {
+	t, err := time.Parse(time.RFC3339, strings.TrimSpace(v))
+	if err != nil {
+		return quotedShopText(v)
+	}
+	return t.UTC().Format("Jan 2, 2006")
+}
+
+// refundLink is a shop's refund policy link as the card shows it, and ok false when it is left out.
+// Only an https address with a host, no user name, a valid port and plain ASCII, at most 200
+// characters and no space, control or format character, is shown, in full and never as a label.
+// offSite is whether its host is not the shop's own site (the payee's domain or one under it).
+func refundLink(raw, shopSite string) (link string, offSite, ok bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || len(raw) > 200 {
+		return "", false, false
+	}
+	for _, r := range raw {
+		if r > unicode.MaxASCII || unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || strings.ContainsRune("\"<>`\\", r) {
+			return "", false, false
+		}
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Opaque != "" {
+		return "", false, false
+	}
+	if p := u.Port(); p != "" {
+		if n, err := strconv.Atoi(p); err != nil || n < 1 || n > 65535 {
+			return "", false, false
+		}
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	return raw, !onShopSite(host, shopSite), true
+}
+
+// onShopSite is whether host is the shop's own site: its domain, or a host under it (case
+// insensitive, a trailing dot ignored); the page uses the same rule.
+func onShopSite(host, shopSite string) bool {
+	site := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(shopSite)), ".")
+	if site == "" {
+		return false
+	}
+	return host == site || strings.HasSuffix(host, "."+site)
+}
+
+// withOfferValues adds, to picks, the shop's delivery date, its words for it and its refund policy link
+// from the deal's own offer terms, when the check's picks do not carry them: the card shows them at
+// display time from this device's values, and the check input need not (and a link naming the shop's
+// own domain may not) carry them, because the record scan refuses a counterparty identifier.
+func withOfferValues(picks []dealcheck.MaterialityAttribute, state dealState) []dealcheck.MaterialityAttribute {
+	out := slices.Clone(picks)
+	// The checker merges the offer's terms into the picks: when the check input names a different
+	// delivery date than the offer, the offer's words for its own, older date are not the shop's words
+	// for this one and are dropped.
+	if offerBy := state.offerConditions["delivery_by"]; offerBy != "" {
+		if i := slices.IndexFunc(out, func(a dealcheck.MaterialityAttribute) bool { return a.Field == fieldDeliveryBy }); i >= 0 && out[i].Value != offerBy {
+			out = slices.DeleteFunc(out, func(a dealcheck.MaterialityAttribute) bool {
+				return a.Field == fieldDeliveryShopText && a.Value == state.offerConditions["delivery_date_shop_text"]
+			})
+		}
+	}
+	checkNamesDate := slices.ContainsFunc(picks, func(a dealcheck.MaterialityAttribute) bool { return a.Field == fieldDeliveryBy })
+	for _, f := range []string{fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText, fieldRefundPolicy} {
+		if slices.ContainsFunc(out, func(a dealcheck.MaterialityAttribute) bool { return a.Field == f }) {
+			continue
+		}
+		key := strings.TrimPrefix(f, "conditions.")
+		// The date and the shop's words for it come from one source: a date in the check input is
+		// newer than the offer's, so the offer's words and source for an older date are not said.
+		if (f == fieldDeliveryDateFrom || f == fieldDeliveryShopText) && checkNamesDate {
+			continue
+		}
+		if f == fieldDeliveryBy && state.terms.Conditions["delivery_date_from"] == "" && state.offerConditions["delivery_date_from"] == "" {
+			continue // an offer's date with no stated source is not said
+		}
+		v := state.terms.Conditions[key]
+		if v == "" {
+			v = state.offerConditions[key]
+		}
+		if v != "" {
+			out = append(out, dealcheck.MaterialityAttribute{Field: f, Label: strings.ReplaceAll(key, "_", " "), Value: v})
+		}
+	}
+	return out
+}
+
+// pickNoteLines say, from picks, the delivery date and the refund policy that paused the check (or
+// that it names beside another pause), in words that claim nothing about the shop the plugin cannot
+// see (the shop signs nothing, so who set delivery_date_from is the agent's word): "I noted that the
+// shop said it would arrive by <the shop's text>." when the agent says the date is the shop's, "I
+// found no delivery date from the shop. I set <date> as the date to check by." otherwise, and
+// "The refund policy link I found: <link>" (Sherlock, Muse 3f003bb5, until they give final words).
+func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute, shopSite string, onlyPaused bool) string {
+	return strings.Join(pickNoteList(w, r, picks, shopSite, onlyPaused), " ")
+}
+
+// pickNoteList is pickNoteLines one note to an element.
+func pickNoteList(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute, shopSite string, onlyPaused bool) []string {
+	var by, from, shopText, policy string
+	var paused, policyPaused bool
+	for _, a := range picks {
+		switch a.Field {
+		case fieldDeliveryBy:
+			by, paused = a.Value, paused || pickPausedOn(r, a.Field)
+		case fieldDeliveryDateFrom:
+			from, paused = strings.ToLower(strings.TrimSpace(a.Value)), paused || pickPausedOn(r, a.Field)
+		case fieldDeliveryShopText:
+			shopText, paused = strings.TrimSpace(a.Value), paused || pickPausedOn(r, a.Field)
+		case fieldRefundPolicy:
+			policy, policyPaused = a.Value, pickPausedOn(r, a.Field)
+		}
+	}
+	if !onlyPaused { // said beside the card whatever paused it: the person should read what the shop gave
+		paused, policyPaused = true, true
+	}
+	var lines []string
+	if by != "" && paused {
+		if from == "shop" {
+			// As the shop wrote it: its own text when the record keeps it, else the value as given.
+			if said := cli.FirstNonEmpty(shopSaidDate(shopText), shopSaidDate(by)); said != "" {
+				lines = append(lines, w.Line("card.pick.delivery_shop", cli.V{"date": said}))
+			}
+		} else if date := readableDate(by); date != "" {
+			lines = append(lines, w.Line("card.pick.delivery_agent", cli.V{"date": date}))
+		}
+	}
+	if link, off, ok := refundLink(policy, shopSite); ok && policyPaused {
+		line := w.Line("card.pick.refund_policy", cli.V{"link": link})
+		switch {
+		case off && strings.TrimSpace(shopSite) != "":
+			line += "\n" + w.Line("card.pick.link_off_site", cli.V{"site": strings.TrimSpace(shopSite)})
+		case off:
+			line += "\n" + w.Line("card.pick.site_unknown", nil)
+		}
+		lines = append(lines, line)
+	}
+	return slices.DeleteFunc(lines, func(s string) bool { return s == "" })
+}
+
 // pickPhrase names a pick for a person: its value, with the label that gives
 // it meaning ("size small"), but never the generic "item" (evidencebook#953).
 func pickPhrase(a dealcheck.MaterialityAttribute) string {
 	if a.Field == "item" {
 		return a.Value
 	}
-	return a.Label + " " + a.Value
+	return a.Label + " " + outsideValue(a)
+}
+
+// outsideValue is a pick's value for a sentence: a delivery text or a link comes from outside, so it is
+// shown as plain quoted text, and a link that would not be shown on its own is left out.
+func outsideValue(a dealcheck.MaterialityAttribute) string {
+	switch a.Field {
+	case fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText:
+		if v := quotedShopText(a.Value); v != "" {
+			return v
+		}
+		return "(not shown)"
+	case fieldRefundPolicy:
+		if link, _, ok := refundLink(a.Value, ""); ok {
+			return link
+		}
+		return "(not shown)"
+	}
+	return a.Value
 }
 
 // cardGoodToKnow is at most one line: a choice the agent made that did not
@@ -928,7 +1252,7 @@ func cardGoodToKnow(w cli.Wording, r dealCheckResult) string {
 	for i, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		key := []string{"card.good_to_know.picked", "card.good_to_know.unattributed"}[i]
 		for _, a := range picks {
-			if isDefaultPick(a) || pickPausedOn(r, a.Field) {
+			if isDefaultPick(a) || pickPausedOn(r, a.Field) || (i == 0 && provenanceSaid(picks, a.Field)) {
 				continue
 			}
 			return w.Line(key, cli.V{"what": pickPhrase(a)})

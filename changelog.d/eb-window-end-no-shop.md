@@ -1,0 +1,1 @@
+- `deal report`'s row notes, for a deal whose shop keeps no signed records, no longer present a row's window end as a date by which the row counts as uncontested or as a dispute deadline; they say "Only you have said how this went. The shop keeps no signed records, so no answer from it will appear here." Deals whose shop signed keep their notes.
