@@ -2,6 +2,7 @@ package deal
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -187,4 +188,42 @@ func TestOutsideValuesArePlainInEveryPickSentence(t *testing.T) {
 		assert.NotContains(t, phrase, "javascript")
 	}
 	assert.Equal(t, "refund policy url https://kettle.example/r", pickPhrase(dealcheck.MaterialityAttribute{Field: fieldRefundPolicy, Label: "refund policy url", Value: "https://kettle.example/r"}))
+}
+
+// On an x-deal-v1 deal the refund link and the shop's delivery words come from the held offer's terms
+// at display time: the check input carries none of them, so a link on the shop's own domain, or words
+// naming it, never meet the record scan. Same host, other host, no link, and words naming the domain.
+func TestTheCardTakesTheShopsLinkAndWordsFromTheHeldOffer(t *testing.T) {
+	for name, tc := range map[string]struct {
+		cond  string
+		has   []string
+		lacks []string
+	}{
+		"same host": {`{"refund_policy_url":"https://kettle.example/refunds"}`,
+			[]string{"The refund policy link I found: https://kettle.example/refunds"}, []string{"This link is not on"}},
+		"other host": {`{"refund_policy_url":"https://evil.example/refunds"}`,
+			[]string{"The refund policy link I found: https://evil.example/refunds This link is not on kettle.example."}, nil},
+		"no link": {`{"delivery_by":"2027-01-21T18:45:13Z","delivery_date_from":"shop"}`,
+			[]string{"I noted that the shop said it would arrive by"}, []string{"refund policy link"}},
+		"words naming its own domain": {`{"delivery_by":"2027-01-21","delivery_date_from":"shop","delivery_date_shop_text":"ships from kettle.example in 3 days"}`,
+			[]string{"ships from kettle.example in 3 days"}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			id := noLayerAgreedWith(t, func(offer string) string {
+				return strings.Replace(offer, `"terms": {"item": "lamp", "currency": "USD"}`, `"terms": {"item": "lamp", "currency": "USD", "conditions": `+tc.cond+`}`, 1)
+			})
+			ref := strings.Repeat("ab", 32)
+			// The item differs from the intent's words, so the check pauses and has a card.
+			pay := strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"`+ref+`"`), `"item":"lamp"`, `"item":"reading lamp"`, -1)
+			out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, pay))
+			card, _ := out["card"].(string)
+			require.NotEmpty(t, card, "%v", out)
+			for _, h := range tc.has {
+				assert.Contains(t, card, h)
+			}
+			for _, l := range tc.lacks {
+				assert.NotContains(t, card, l)
+			}
+		})
+	}
 }

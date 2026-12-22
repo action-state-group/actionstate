@@ -1172,10 +1172,13 @@ type dealState struct {
 	open        dealOpen
 	intent      dealIntent // the latest: the baseline's, or a later intent step
 	agreed      dealTerms
-	who         dealWho
-	whoSource   map[string]string
-	terms       dealTerms
-	recourse    dealRecourse
+	// offerConditions are the conditions of the x-deal-v1 offer this deal rests on, read from this
+	// device's held offer when a card is drawn; display only, never sealed from here.
+	offerConditions map[string]string
+	who             dealWho
+	whoSource       map[string]string
+	terms           dealTerms
+	recourse        dealRecourse
 	// agreedRecourse is the way back as agreed: the baseline's, updated only
 	// by an approved check.
 	agreedRecourse dealRecourse

@@ -727,8 +727,13 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), pickNotes: pickNoteLines(w, r, r.Picked, shopDomain(state, snap)), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), pickNotes: pickNoteLines(w, r, r.Picked, shopDomain(state, snap), true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
+	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r)
+	if notes := pickNoteLines(w, r, withOfferValues(r.Picked, state), shopDomain(state, snap), false); notes != "" && !slices.ContainsFunc(ask.Why, func(why string) bool { return strings.Contains(why, notes) }) {
+		ask.GoodToKnow = strings.TrimSpace(notes + " " + ask.GoodToKnow)
+	}
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
@@ -1043,13 +1048,38 @@ func onShopSite(host, shopSite string) bool {
 	return host == site || strings.HasSuffix(host, "."+site)
 }
 
+// withOfferValues adds, to picks, the shop's delivery date, its words for it and its refund policy link
+// from the deal's own offer terms, when the check's picks do not carry them: the card shows them at
+// display time from this device's values, and the check input need not (and a link naming the shop's
+// own domain may not) carry them, because the record scan refuses a counterparty identifier.
+func withOfferValues(picks []dealcheck.MaterialityAttribute, state dealState) []dealcheck.MaterialityAttribute {
+	out := slices.Clone(picks)
+	for _, f := range []string{fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText, fieldRefundPolicy} {
+		if slices.ContainsFunc(out, func(a dealcheck.MaterialityAttribute) bool { return a.Field == f }) {
+			continue
+		}
+		key := strings.TrimPrefix(f, "conditions.")
+		if f == fieldDeliveryBy && state.terms.Conditions["delivery_date_from"] == "" && state.offerConditions["delivery_date_from"] == "" {
+			continue // an offer's date with no stated source is not said
+		}
+		v := state.terms.Conditions[key]
+		if v == "" {
+			v = state.offerConditions[key]
+		}
+		if v != "" {
+			out = append(out, dealcheck.MaterialityAttribute{Field: f, Label: strings.ReplaceAll(key, "_", " "), Value: v})
+		}
+	}
+	return out
+}
+
 // pickNoteLines say, from picks, the delivery date and the refund policy that paused the check (or
 // that it names beside another pause), in words that claim nothing about the shop the plugin cannot
 // see (the shop signs nothing, so who set delivery_date_from is the agent's word): "I noted that the
 // shop said it would arrive by <the shop's text>." when the agent says the date is the shop's, "I
 // found no delivery date from the shop. I set <date> as the date to check by." otherwise, and
 // "The refund policy link I found: <link>" (Sherlock, Muse 3f003bb5, until they give final words).
-func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute, shopSite string) string {
+func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute, shopSite string, onlyPaused bool) string {
 	var by, from, shopText, policy string
 	var paused, policyPaused bool
 	for _, a := range picks {
@@ -1063,6 +1093,9 @@ func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.Materiali
 		case fieldRefundPolicy:
 			policy, policyPaused = a.Value, pickPausedOn(r, a.Field)
 		}
+	}
+	if !onlyPaused { // said beside the card whatever paused it: the person should read what the shop gave
+		paused, policyPaused = true, true
 	}
 	var lines []string
 	if by != "" && paused {
@@ -1122,7 +1155,7 @@ func cardGoodToKnow(w cli.Wording, r dealCheckResult) string {
 	for i, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		key := []string{"card.good_to_know.picked", "card.good_to_know.unattributed"}[i]
 		for _, a := range picks {
-			if isDefaultPick(a) || pickPausedOn(r, a.Field) {
+			if isDefaultPick(a) || pickPausedOn(r, a.Field) || (i == 0 && provenanceSaid(picks, a.Field)) {
 				continue
 			}
 			return w.Line(key, cli.V{"what": pickPhrase(a)})

@@ -217,3 +217,25 @@ func agreeOf(r xdealv1.Record) (*xdealv1.AgreeBody, bool) {
 	}
 	return nil, false
 }
+
+// offerConditions are the conditions of the x-deal-v1 offer the deal rests on, from the offer this
+// device holds; nil on a v0 deal or when the offer is not held. The card reads the shop's refund link
+// and delivery words from here at display time: the check input carries none of them, and a link
+// naming the shop's own domain would meet the record scan (a counterparty identifier).
+func (s *dealSession) offerConditions(ctx context.Context, dealID string) map[string]string {
+	if !s.v1 {
+		return nil
+	}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil || d.OfferDigest == "" {
+		return nil
+	}
+	held, err := s.offerByDigest(ctx, d.OfferDigest)
+	if err != nil || held == nil {
+		return nil
+	}
+	if p, ok := proposeOf(held.Record); ok {
+		return p.Terms.Conditions
+	}
+	return nil
+}
