@@ -39,7 +39,7 @@ REL=$(
       echo "$repo $prefix$t"; exit 0
     done
   done
-  echo "no capsulectl release that evidencebook has published was found" >&2
+  echo "no published capsulectl release was found" >&2
 )
 REPO=${REL%% *} TAG=${REL#* }
 V=${TAG##*/}
@@ -68,7 +68,8 @@ V=${TAG##*/}
 
 For an `actionstate/` release the block also holds the files to the release's `pairing.json` (needs `jq`). It does not check
 that file's signature; to check it, run in `book-dl`: `gh attestation verify pairing.json --repo action-state-group/actionstate
---signer-workflow action-state-group/actionstate/.github/workflows/release.yml`.
+--signer-workflow action-state-group/actionstate/.github/workflows/release.yml --source-ref refs/tags/actionstate/vX.Y.Z`,
+with the release's tag.
 
 If GitHub cannot be asked, or there is no published release, the block says which and prints "Stop:" and downloads nothing; stop there instead of picking a version yourself. If any line after the version is printed shows `FAILED` or an error, stop there too and use nothing that was downloaded.
 

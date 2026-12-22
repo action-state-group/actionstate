@@ -353,14 +353,14 @@ class Resolution(unittest.TestCase):
         answers, h = self.both()
         self.assertEqual(set(answers.values()), {None}, answers)
         self.assertNotEqual(h.returncode, 0)
-        self.assertIn("found no capsulectl release that evidencebook has published", h.stderr)
+        self.assertIn("no published capsulectl release was found", h.stderr)
         self.assert_nothing_went_on()
 
     def test_a_caller_can_own_the_failure(self):
         """examples/ard/setup.sh defines latest_fail first, so its own stop wording applies."""
         run = run_bash(self.stub, f'latest_fail() {{ echo "CALLER: $*"; exit 7; }}; . "{HELPER}"; resolve_latest_capsulectl_release')
         self.assertEqual(run.returncode, 7)
-        self.assertIn("CALLER: found no capsulectl release", run.stdout)
+        self.assertIn("CALLER: no published capsulectl release was found", run.stdout)
 
 
 class PerComponent(unittest.TestCase):
@@ -387,7 +387,7 @@ class PerComponent(unittest.TestCase):
         self.stub.tag("evidencebook", "capsulectl/v0.1.4", c(4), published=False)
         run = run_bash(self.stub, f'. "{HELPER}"; resolve_latest_capsulectl_release')
         self.assertNotEqual(run.returncode, 0)
-        self.assertIn("found no capsulectl release that evidencebook has published", run.stderr)
+        self.assertIn("no published capsulectl release was found", run.stderr)
 
     def test_capsule_cli_releases_come_newest_first_and_published_only(self):
         s = self.stub

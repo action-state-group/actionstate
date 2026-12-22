@@ -56,7 +56,7 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   run with the `claude-acp` provider (`goose configure`). The `goose` command must be on
   `PATH`, or Goose Desktop must be installed at `/Applications/Goose.app`.
 - capsulectl, its deal and book plugins, and capsule-engine (the admission decision a deal
-  opens under). The commands below download capsulectl and both plugins from evidencebook's latest capsulectl release,
+  opens under). The commands below download capsulectl and both plugins from the newest published capsulectl release,
   check each against that release's `SHA256SUMS`, and only then install them in this directory's
   `.tools`, so nothing outside it changes; the `export` line is needed in every shell you run
   the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds the newest published release (the core inside it has its own version, read from its
@@ -66,10 +66,12 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   when both plugins are found. For an `actionstate/` release the engine is that release's own `capsule-engine-$V-$P`, and every file is also
   held to the release's `pairing.json` (needs `jq`; its signature is not checked here: run
   `gh attestation verify pairing.json --repo action-state-group/actionstate --signer-workflow
-  action-state-group/actionstate/.github/workflows/release.yml` in `.tools/dl/eb` to check it). The commands print the capsulectl and capsule-engine
+  action-state-group/actionstate/.github/workflows/release.yml --source-ref refs/tags/actionstate/vX.Y.Z` in
+  `.tools/dl/eb`, with the release's tag, to check it). The commands print the capsulectl and capsule-engine
   versions they installed and keep them in `.tools/resolved.txt`. The last recorded engine for this demo is capsule-engine
   v0.6.0, the version this README installed before it followed the latest tag (evidencebook-skills#513); if a screen or
-  a result differs from this guide, compare those two versions first.
+  a result differs from this guide, compare those two versions first. For an `actionstate/` release this is the
+  release's version, not the engine's own, so don't compare it with v0.6.0.
 
   ```sh
   cd examples/tau2-live
@@ -83,7 +85,7 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
           echo "$repo $prefix$t"; exit 0
         done
       done)
-    [ -n "$REL" ] || { echo "no capsulectl release that evidencebook has published was found"; exit 1; }
+    [ -n "$REL" ] || { echo "no published capsulectl release was found"; exit 1; }
     REPO=${REL%% *} TAG=${REL#* }
     V=${TAG##*/}
     P=darwin-arm64

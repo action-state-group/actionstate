@@ -180,7 +180,7 @@ The next set is written from that file, once its signature is verified:
 
 ```bash
 gh attestation verify pairing.json --bundle pairing.json.sigstore.json --repo action-state-group/actionstate \
-  --signer-workflow action-state-group/actionstate/.github/workflows/release.yml
+  --signer-workflow action-state-group/actionstate/.github/workflows/release.yml --source-ref refs/tags/actionstate/vX.Y.Z
 python3 scripts/release_set_cut.py pairing.json release-set/release-set.json --out next.json
 python3 scripts/release_set_drift.py manifest next.json --online
 ```

@@ -429,8 +429,9 @@ class CompanyRelease(unittest.TestCase):
             edit(doc)
         (self.dl / "pairing.json").write_text(json.dumps(doc))
 
-    def run_install(self):
-        env = {"PATH": f"{self.stub / 'bin'}:/usr/bin:/bin:{pathlib.Path(JQ).parent}:{pathlib.Path(SHASUM).parent}",
+    def run_install(self, tools=None):
+        tools = tools or f"{pathlib.Path(JQ).parent}:{pathlib.Path(SHASUM).parent}"
+        env = {"PATH": f"{self.stub / 'bin'}:/usr/bin:/bin:{tools}",
                "STUB": str(self.stub), "HOME": str(self.home)}
         return subprocess.run([BASH, str(INSTALL)], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                               timeout=60)
@@ -480,9 +481,19 @@ class CompanyRelease(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertNotIn("already installed", run.stdout)
 
-    def test_without_a_signed_in_gh_it_says_not_checked_and_prints_the_command(self):
+    def test_a_signed_out_gh_still_checks_the_bundle(self):
         (self.stub / "gh-signed-out").write_text("")
         run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("signature checked", run.stdout)
+
+    def test_without_gh_it_says_not_checked_and_prints_the_command(self):
+        (self.stub / "bin/gh").unlink()
+        tools = self.stub / "tools"  # jq and shasum alone: their own folder may hold a real gh
+        tools.mkdir()
+        for t in (JQ, SHASUM):
+            (tools / pathlib.Path(t).name).symlink_to(t)
+        run = self.run_install(tools=str(tools))
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("signature not checked", run.stdout)
         self.assertIn("gh attestation verify pairing.json", run.stdout)
@@ -491,7 +502,7 @@ class CompanyRelease(unittest.TestCase):
     def test_a_bad_signature_stops_with_nothing_installed_and_never_falls_back(self):
         (self.stub / "bad-signature").write_text("")
         (self.stub / "tags-evidencebook").write_text(f"{EB_SHA} refs/tags/capsulectl/{EB}\n")
-        self.refused("is not signed by")
+        self.refused("could not confirm that pairing.json was signed by")
         self.assertNotIn("capsulectl/", (self.stub / "log").read_text())
 
     def test_pairing_json_cannot_name_another_signer(self):
@@ -530,7 +541,7 @@ class CompanyRelease(unittest.TestCase):
 
     def test_an_asset_that_differs_from_its_digest_is_refused(self):
         (self.dl / f"capsulectl-judge-{COMPANY}-{P}").write_text("tampered\n")
-        self.refused("nothing is installed")
+        self.refused("nothing was installed")
 
     def test_a_plugin_built_for_another_core_is_refused(self):
         self.release(core_version_of={"judge": OLD_CORE})
@@ -542,7 +553,7 @@ class CompanyRelease(unittest.TestCase):
             f"{EB_SHA} refs/tags/actionstate/{COMPANY}\n{EB_SHA} refs/tags/actionstate/{COMPANY}-rc1\n")
         run = self.run_install()
         # no company release: the old path, which here has no published capsulectl release either
-        self.assertIn("found no capsulectl release that evidencebook has published", run.stderr, run.stdout + run.stderr)
+        self.assertIn("no published capsulectl release was found", run.stderr, run.stdout + run.stderr)
 
     def test_a_failed_lookup_stops_and_never_takes_the_old_path(self):
         (self.stub / "offline").write_text("")
