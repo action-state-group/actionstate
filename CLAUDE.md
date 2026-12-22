@@ -193,8 +193,8 @@ text.
 | `report/viewer/` | the capsule-viewer, imported with its history (evidencebook#1629, `docs/design/viewer-import.md`): its Python package (`src/`, `tests/`), JavaScript tests (`js-tests/`), the npm package `@action-state-group/capsule-viewer` (`ts/`), the Go module `github.com/action-state-group/actionstate/report/viewer/go` (`go/`, renamed by #1294) and the page runtime it ships (`go/pageruntime`, refreshed once per release by the release flow, `scripts/pageruntime.sh --write`); its checks are `.github/workflows/viewer.yml` (`viewer result`) and `viewer-nightly.yml`; run its own scripts from `report/viewer/`; its release workflows under `report/viewer/.github/workflows/` are inactive until #1628 |
 | `report/go/` | the nested module `github.com/action-state-group/actionstate/report/go`: package `report`, which renders a verified Result-rooted bundle into an offline page and seals the page's digest (what `capsulectl book report` runs), and the launcher `capsulectl-book` (`cmd/capsulectl-book`, `internal/book`, over books, with `scripts/bookdemo`); its own module so the root's graph gains no CLI |
 | `internal/plugin/` | the private module of the helpers the three launcher modules share (evidencebook#1293); not tagged, required at a pseudo-version |
-| `capsulectl/` | the nested module `github.com/action-state-group/actionstate/plugin/go`: the `capsulectl-actionstate` launcher and `internal/check`, the release scripts (`scripts/release-build.sh` builds all three launchers) and `testdata/presentation`, which deal/go and report/go also read; `skills/deal` (at the repository root) is the one agent skill for both launchers (evidencebook#995); one `capsulectl/v*` release carries capsulectl, capsulectl-book and capsulectl-deal, and the three modules resolve the same core |
-| `capsulectl/` | the nested module `github.com/action-state-group/actionstate/plugin/go`: two capsulectl plugins, the launchers `capsulectl-book` (`cmd/capsulectl-book`, `internal/book`, over books) and `capsulectl-deal` (`cmd/capsulectl-deal`, `internal/deal`, over deals; moved from evidencebook-deal with its history, evidencebook#610); neither links the other's package; `skills/deal` is the one agent skill for both (evidencebook#995); its own CI workflow and one `capsulectl/v*` release for both |
+| `capsulectl/` | the nested module `github.com/action-state-group/actionstate/plugin/go`: the `capsulectl-actionstate` launcher and `internal/check`, the release scripts (`scripts/release-build.sh` builds all three launchers) and `testdata/presentation`, which deal/go and report/go also read; `skills/deal` (at the repository root) is the one agent skill for both launchers (evidencebook#995); one company release `actionstate/v*` carries capsulectl-book, capsulectl-deal and capsulectl-actionstate, and the three modules resolve the same core |
+| `capsulectl/` | the nested module `github.com/action-state-group/actionstate/plugin/go`: two capsulectl plugins, the launchers `capsulectl-book` (`cmd/capsulectl-book`, `internal/book`, over books) and `capsulectl-deal` (`cmd/capsulectl-deal`, `internal/deal`, over deals; moved from evidencebook-deal with its history, evidencebook#610); neither links the other's package; `skills/deal` is the one agent skill for both (evidencebook#995); its own CI workflow and one company release `actionstate/v*` for both |
 | `rust/evidencebook/` | crate `evidencebook`: a re-export of capsule-evidence's Rust store (`rust/capsule-emit-store`, package `capsule-evidence-store`), where store changes are made (deprecated; `row_status` moved to `actionstate-deal`, evidencebook#2061); move the pin in the three `Cargo.toml` files together (capsule-evidence-artifact comes from the same commit) |
 | `deal/rust/` | crate `actionstate-deal` (lib `actionstate_deal`): the x-deal-v0 and x-deal-v1 deal record profiles over capsule-evidence's store crate, feature `shelf` for the holder (evidencebook#1282); `row_status` (Go's `rowstatus`, moved here from `evidencebook`, evidencebook#2061); the `standard_history/1` derivation and the `/1` and `/3` card checks (evidencebook#1624), whose shared verdicts are `testdata/staple/card-check.json` (`EB_WRITE_CARD_CHECK_VECTORS=1 go -C internal/plugin test -run TestCardCheckVectors ./standardhistory` rewrites it) |
 | `rust/interop/` | `evidencebook-interop` (not published): the crate's Personal-Agent History and interop-profile runs, which the Rust CI `interop` job checks against the vectors and the Go runs, and the Rust side of the shelf storage interlock (bin `shelf`, `shelf-interlock` in ci.yml) |
@@ -225,14 +225,14 @@ Use their canonicalization and verification rather than reimplementing them.
 
 ## Releases
 
-Follow [RELEASING.md](RELEASING.md). In short: for the crate, run **Release ·
-Prepare**, merge its pull request, and the Release · Tag workflow tags and
-publishes. For the Go module, merge the CHANGELOG pull request and an admin
-pushes `v<version>`. For capsulectl-book and capsulectl-deal (one release), a maintainer pushes
-`capsulectl/v<version>` ([plugin/go/RELEASING.md](plugin/go/RELEASING.md)).
-Never create release tags by hand, except `v*`, which an admin pushes, and
-`capsulectl/v*` and `report/v*`, which a maintainer pushes. Do not rename `publish-rust.yml`: crates.io's trusted publisher
-names it, so publishing breaks until crates.io is updated first.
+Follow [RELEASING.md](RELEASING.md). In short: one company release, `actionstate/v<V>`, publishes every company
+package (`.github/company-packages.json`) and pairs with a released capsulectl core without sharing its version.
+Run **Release · Prepare** with `company`, merge its pull request, and a maintainer pushes `actionstate/v<V>` at
+the merge commit; `release.yml` runs the phases, and an environment reviewer approves it. The final pointer releases of the old names are cut from protected
+`deprecate/<name>` branches (RELEASING.md, Final releases of the old names). Never create release tags by hand: `actionstate/v*` and
+`report/v*` are pushed by a maintainer, the per-package and Go module tags by `release.yml`. Do not rename `publish-rust.yml`,
+`publish-python.yml`, `publish-ts.yml` or `release.yml`: a trusted publisher or the attestation identity names each,
+so publishing breaks until the registry is updated first.
 `.github/release.py` and `.github/test_release.py` are copies shared with the other
 action-state-group repositories (capsule-evidence's copy also handles `dependents`);
 change them in all of them together.

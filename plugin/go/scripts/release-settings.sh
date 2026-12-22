@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# The repository settings capsulectl-book's releases depend on (plugin/go/RELEASING.md),
-# capsule-cli's release settings (its scripts/release-settings.sh) scoped to
-# this module's capsulectl/v* tags. A repository admin runs this; nothing
-# else applies these settings, and the publish workflow cannot.
+# The repository settings the company release depends on (RELEASING.md): capsule-cli's
+# release settings (its scripts/release-settings.sh) scoped to this repository's company tag
+# actionstate/v*, and the same protection for every package and module tag prefix. A repository
+# admin runs this; nothing else applies these settings, and the publish workflow cannot.
 #
 #   plugin/go/scripts/release-settings.sh            print what would be applied
 #   plugin/go/scripts/release-settings.sh --apply    apply it, then print what GitHub holds
@@ -10,18 +10,33 @@
 #
 # It sets:
 #   1. Two deployment environments, each approved by one of REVIEWERS:
-#      `capsulectl-release` for full releases, accepting only capsulectl/v*
+#      `capsulectl-release` for full releases, accepting only actionstate/v*
 #      tags (whoever pushed the tag may approve the run, evidencebook#1049); and
 #      `capsulectl-release-candidate` for pre-releases, accepting only
-#      capsulectl/v*-* tags. Admins cannot bypass either.
-#   2. Two tag rulesets on refs/tags/capsulectl/v*: only the maintain and
-#      admin roles may create one, and nobody may move, update or delete one.
+#      actionstate/v*-* tags. Admins cannot bypass either. (The names are the
+#      launchers' original ones, which the release workflow still names.)
+#   2. Two tag rulesets. Creation: only the maintain and admin roles may create an
+#      actionstate/v* tag (the release workflow pushes the per-package tags itself, so
+#      those are not in the creation rule). Immutability: nobody may move, update or
+#      delete an actionstate/v* tag, a per-package or Go module tag (each tag_prefix in
+#      .github/company-packages.json and .github/releases.json) or an old capsulectl/v* tag.
 #   3. Immutable releases, repository-wide: a published release's assets
 #      cannot be replaced or removed.
 set -euo pipefail
 
-REPO="${REPO:-action-state-group/evidencebook}"
-TAGS="capsulectl/v*"
+REPO="${REPO:-action-state-group/actionstate}"
+COMPANY_TAGS="actionstate/v*"
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../../.." && pwd)"
+# Every tag the repository's releases make: the company tag, the old capsulectl tags (immutable for good),
+# and each package's own prefix, read from the two package files so a new package is covered by adding it there.
+immutable_tags_json() {
+  jq -n --arg company "$COMPANY_TAGS" \
+    --slurpfile company_packages "$root/.github/company-packages.json" \
+    --slurpfile releases "$root/.github/releases.json" '
+    ([$company_packages[0], $releases[0]] | map(to_entries[] | select(.value | type == "object") | .value.tag_prefix // empty) ) as $prefixes
+    | ([$company, "capsulectl/v*"] + ($prefixes | map(. + "*")) ) | unique'
+}
 REVIEWERS="${REVIEWERS:-ethanyzhang StevenMih}"
 mode="${1:-}"
 case "$mode" in
@@ -110,14 +125,14 @@ check_environment() {
   fi
 }
 
-# ruleset NAME RULES_JSON BYPASS_JSON
+# ruleset NAME RULES_JSON BYPASS_JSON TAGS_JSON
 ruleset() {
   local body id
-  body="$(jq -n --arg name "$1" --arg tags "$TAGS" --argjson rules "$2" --argjson bypass "$3" '{
+  body="$(jq -n --arg name "$1" --argjson tags "$4" --argjson rules "$2" --argjson bypass "$3" '{
     name: $name,
     target: "tag",
     enforcement: "active",
-    conditions: {ref_name: {include: ["refs/tags/" + $tags], exclude: []}},
+    conditions: {ref_name: {include: ($tags | map("refs/tags/" + .)), exclude: []}},
     rules: $rules,
     bypass_actors: $bypass
   }')"
@@ -133,15 +148,16 @@ ruleset() {
   fi
 }
 
-environment capsulectl-release false 'capsulectl/v*'
-environment capsulectl-release-candidate false 'capsulectl/v*-*'
+environment capsulectl-release false 'actionstate/v*'
+environment capsulectl-release-candidate false 'actionstate/v*-*'
 
 # Repository role ids: 2 is maintain, 5 is admin.
-ruleset "capsulectl release tags: maintainers create" '[{"type": "creation"}]' \
+ruleset "company release tags: maintainers create" '[{"type": "creation"}]' \
   '[{"actor_id": 2, "actor_type": "RepositoryRole", "bypass_mode": "always"},
-    {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]'
-ruleset "capsulectl release tags: immutable" \
-  '[{"type": "update"}, {"type": "deletion"}, {"type": "non_fast_forward"}]' '[]'
+    {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]' \
+  "$(jq -cn --arg t "$COMPANY_TAGS" '[$t]')"
+ruleset "release tags: immutable" \
+  '[{"type": "update"}, {"type": "deletion"}, {"type": "non_fast_forward"}]' '[]' "$(immutable_tags_json)"
 
 if [ "$mode" = --apply ]; then
   gh api -X PUT "repos/$REPO/immutable-releases" >/dev/null
@@ -151,8 +167,8 @@ fi
 
 if [ "$mode" = --apply ]; then
   show
-  check_environment capsulectl-release false 'capsulectl/v*'
-  check_environment capsulectl-release-candidate false 'capsulectl/v*-*'
+  check_environment capsulectl-release false 'actionstate/v*'
+  check_environment capsulectl-release-candidate false 'actionstate/v*-*'
   if [ "$(gh api "repos/$REPO/immutable-releases" --jq .enabled)" != true ]; then
     echo "immutable releases are not enabled (see --show)" >&2
     exit 1
