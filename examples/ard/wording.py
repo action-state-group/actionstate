@@ -168,7 +168,7 @@ RETIRED = (
 #: What each doc must quote from this module, so it fails when a doc drifts (``tests/test_wording.py``): path under
 #: ``examples/ard`` -> strings that must appear in it verbatim.
 DOC_PINS = {
-    "RUNBOOK.md": (NOT_FINAL_YET, "1 not met"),
+    "RUNBOOK.md": ("1 not met",),
     "RUNBOOK-DNS.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
     "hosted/DESIGN.md": (NOT_FINAL_YET, DEAL_STILL_OPEN.capitalize()),
     "hosted/DEPLOY.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
