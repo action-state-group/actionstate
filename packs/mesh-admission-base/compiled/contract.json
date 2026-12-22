@@ -1,0 +1,96 @@
+{
+  "id": "asg/mesh_admission_base/1.0.0",
+  "version": "1.0.0",
+  "requirements": [
+    {
+      "id": "deny_list",
+      "profile": "outcome",
+      "statement": "The peer is not on the operator's deny list.",
+      "tier": "must_have",
+      "evidence_rule": "admission check operator.not_deny_listed, from tier T0; a failure gives NO",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "allow_list",
+      "profile": "outcome",
+      "statement": "When the operator admits only listed peers, the peer is on the allow list.",
+      "tier": "must_have",
+      "evidence_rule": "admission check operator.allow_listed, from tier T0; a failure gives NO",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "identity",
+      "profile": "outcome",
+      "statement": "The peer's history card verifies under the record key it announces now.",
+      "tier": "must_have",
+      "evidence_rule": "admission check card.verified, from tier T0; recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "key_age",
+      "profile": "outcome",
+      "statement": "The card's first checkpoint is at least 7 days old.",
+      "tier": "must_have",
+      "evidence_rule": "admission check card.key_age (min_days 7), from tier T0; recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "performed_and_settled",
+      "profile": "outcome",
+      "statement": "This node's own book holds at least 1 exchange with the peer that reads settled.",
+      "tier": "must_have",
+      "evidence_rule": "admission check own.settled (min 1), from tier T0; recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "disputes",
+      "profile": "outcome",
+      "statement": "No adjudication this node holds about the peer went against it in the last 30 days.",
+      "tier": "must_have",
+      "evidence_rule": "admission check own.no_adverse_adjudication (window_days 30), from tier T0; recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "corroboration",
+      "profile": "outcome",
+      "statement": "This node holds the peer's pushed half of at least 1 exchange.",
+      "tier": "must_have",
+      "evidence_rule": "admission check own.held_halves (min 1), from tier T0; recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "witnessed_card",
+      "profile": "outcome",
+      "statement": "The peer's history card carries a witness receipt this node verified on its latest checkpoint.",
+      "tier": "must_have",
+      "evidence_rule": "admission check card.witness_label, from tier T0; recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "verdicts_corroborated",
+      "profile": "outcome",
+      "statement": "The peer published a corroborated verdict total in the last 4 closed weeks.",
+      "tier": "must_have",
+      "evidence_rule": "admission check card.verdicts_corroborated (window 4), from tier T0; recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "verdicts_contradicted",
+      "profile": "outcome",
+      "statement": "The peer's own published verdict counts show fewer than 5 contradicted verdicts in each of the last 4 closed weeks, not none (the counts are the peer's own statement).",
+      "tier": "must_have",
+      "evidence_rule": "admission check card.verdicts_contradicted (window 4), from tier T0; recorded, deciding nothing",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    }
+  ]
+}

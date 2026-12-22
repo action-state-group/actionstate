@@ -172,6 +172,16 @@
       "label": "supported"
     },
     {
+      "path": "packs/mesh-admission-base",
+      "id": "asg/mesh_admission_base/1.0.0",
+      "version": "1.0.0",
+      "scope": "admission",
+      "definition_digest": "37c67c3c2a973f81b6ac270502fbd85ebb7a689d5cf066329068beab512d84b3",
+      "source": "packs/mesh-admission-base/pack-source.yaml",
+      "compiled": "packs/mesh-admission-base/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/sticker-sale",
       "id": "sticker-sale",
       "version": "0.1.2",
