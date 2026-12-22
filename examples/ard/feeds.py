@@ -133,8 +133,8 @@ def money(minor: int) -> str:
 
 
 def amounts(*minors: int) -> list[str]:
-    """Amounts one line compares, each as a person reads it. On the Lightning run they are all in one unit, the viewer's
-    rule (``capsule-viewer-words amount --msat A --msat B``)."""
+    """Bitcoin amounts one line compares, each as a person reads it, all in one unit: the viewer's rule
+    (``capsule-viewer-words amount --msat A --msat B``). On the dollar run each is :func:`money`'s."""
     if _dollar_run():
         return [money(m) for m in minors]
     what = "the amounts of " + " and ".join(f"{m:,} msat" for m in minors)
