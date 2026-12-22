@@ -1,0 +1,137 @@
+package deal
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const chatWords = "yes, approve the retail rules, Maya's own words 7f3a"
+
+func chatApprove(t *testing.T) map[string]any {
+	t.Helper()
+	return dealRun(t, "pack", "approve", "--pack", retailPackPath(t), "--chat-yes", chatWords)
+}
+
+// A yes in chat approves the retail rules where the person pinned no key of
+// their own; it is recorded as the agent's record (not the person's signed
+// answer), the receipt says so, and the person's words stay in the profile's own
+// check log: no admission event or admit repeats them.
+func TestAChatYesApprovesTheRetailRulesAndItsWordsStayOnTheOwnCopy(t *testing.T) {
+	newV1Side(t)
+	res := chatApprove(t)
+	id, _ := res["approval"].(string)
+	require.NotEmpty(t, id)
+	note := res["note"].(string)
+	assert.Contains(t, note, "Your agent recorded that you approved these rules in chat on ")
+	assert.Contains(t, note, "You did not sign this approval.")
+	assert.NotContains(t, note, chatWords)
+
+	// The record carries the decision and the words; it says no person signed.
+	var own string
+	for _, c := range checkLogCapsules(t) {
+		raw, _ := json.Marshal(c.Payload)
+		if strings.Contains(string(raw), chatWords) {
+			own = string(raw)
+			assert.Contains(t, string(raw), decisionChatYes)
+			assert.NotContains(t, string(raw), `"allow_by_human"`)
+			assert.NotContains(t, string(raw), "human_answer")
+		}
+	}
+	require.NotEmpty(t, own, "the person's words are kept on the profile's own check log")
+
+	// Standing: the same approval again seals nothing new.
+	again := chatApprove(t)
+	assert.Equal(t, id, again["approval"])
+
+	// An admission under it names the record's id only, and nothing a copy of the
+	// deal or its admit carries holds the words.
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	adm := dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
+	assert.Equal(t, "GO", adm["verdict"])
+	evs := admissionEvents(t, dealID)
+	require.Len(t, evs, 1)
+	assert.Equal(t, id, evs[0].Approval)
+	shared, err := json.Marshal([]any{evs, admitOf(t, adm["admit"].(string))})
+	require.NoError(t, err)
+	assert.NotContains(t, string(shared), chatWords)
+	assert.NotContains(t, string(shared), "Maya")
+}
+
+func TestAChatYesIsWithdrawnWithNoKeyAndThenApprovesNothing(t *testing.T) {
+	newV1Side(t)
+	id := chatApprove(t)["approval"]
+	w := dealRun(t, "pack", "withdraw", "--pack", retailPackPath(t))
+	assert.Equal(t, id, w["withdrawn"])
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)), "has not approved")
+}
+
+// Where the person's own approver key is pinned, the chat way is refused and the
+// message names the signed way.
+func TestAChatYesIsRefusedWhereAnApproverKeyIsPinned(t *testing.T) {
+	newV1Side(t)
+	pinApprover(t)
+	msg := v1Err(t, "pack", "approve", "--pack", retailPackPath(t), "--chat-yes", chatWords)
+	assert.Contains(t, msg, "signed answer")
+	assert.Contains(t, msg, "--approval")
+	assert.Contains(t, v1Err(t, "pack", "approve", "--pack", retailPackPath(t), "--chat-yes", "yes", "--approval", "x"), "give one")
+}
+
+// A chat approval ends once the person pins their own approver key: the signed
+// approval is asked for again.
+func TestAChatYesEndsWhenThePersonPinsTheirOwnKey(t *testing.T) {
+	newV1Side(t)
+	chatApprove(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
+	keys := pinApprover(t)
+	other := packDeal(t, 4000, 5000, v1Opening)
+	assert.Contains(t, v1Err(t, "admit", "--deal", other, "--pack", retailPackPath(t)), "has not approved")
+	out, err := approveRetail(t, keys, "allow")
+	require.NoError(t, err, out)
+	dealRun(t, "admit", "--deal", other, "--pack", retailPackPath(t))
+}
+
+// A chat yes never takes a shop off the deny list: it creates the list at most,
+// and an undeny record that rests on it removes nothing.
+func TestAChatYesTakesNoShopOffTheDenyList(t *testing.T) {
+	newV1Side(t)
+	dealRun(t, "pack", "deny", "--domain", "shop.kettle.example")
+	chatApprove(t)
+	withSession(t, func(s *dealSession) {
+		c, err := s.packChecker(t.Context())
+		require.NoError(t, err)
+		entries, err := s.packEntries(t.Context(), c)
+		require.NoError(t, err)
+		list := s.readDenyList(t.Context(), c, entries)
+		require.True(t, list.denies([]string{"domain:kettle.example"}))
+		ids := list.matching([]string{"domain:kettle.example"})
+		// An undeny entry that claims a chat yes, with the digest its own removal makes.
+		d, _, err := packActionDigest(packActionUndeny, map[string]any{"remove_from_deny_list": ids, "shop": []string{"domain:kettle.example"}})
+		require.NoError(t, err)
+		forged := packEntry{id: "x", pos: len(entries), payload: map[string]any{"action_name": packActionUndeny, "decision": decisionChatYes,
+			"action_digest": d, "removes": toAny(ids), "shop": []any{"domain:kettle.example"}}}
+		assert.True(t, s.readDenyList(t.Context(), c, append(entries, forged)).denies([]string{"domain:kettle.example"}))
+	})
+	// And the removal still asks for the person's signed answer.
+	assert.Contains(t, v1Err(t, "pack", "deny", "--domain", "kettle.example", "--remove"), "approver key")
+}
+
+func toAny(in []string) []any {
+	out := make([]any, len(in))
+	for i, s := range in {
+		out[i] = s
+	}
+	return out
+}
+
+func TestTheChatYesReceiptNeverSaysThePersonSigned(t *testing.T) {
+	own := chatYesReceipt(true, "2026-12-22")
+	other := chatYesReceipt(false, "2026-12-22")
+	assert.Equal(t, "Your agent recorded that you approved these rules in chat on 2026-12-22. You did not sign this approval.", own)
+	assert.Equal(t, "The buyer's agent recorded that the buyer approved these rules in chat on 2026-12-22. The buyer did not sign this approval.", other)
+}
