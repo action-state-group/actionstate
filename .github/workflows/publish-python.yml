@@ -23,6 +23,13 @@ on:
 permissions:
   contents: read
 
+# One run per tag at a time: PyPI accepts uploads only from this workflow (trusted publisher), so a run
+# that compares and then uploads only races another run of itself, and `skip-existing` after a partial
+# upload never accepts a file this workflow did not compare.
+concurrency:
+  group: publish-python-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     if: >-

@@ -161,4 +161,6 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
           CRATE: ${{ needs.check.outputs.crate }}
         working-directory: ${{ needs.check.outputs.workspace }}
-        run: cargo publish --locked -p "$CRATE"
+        # --no-verify: the check job ran the same verification (`cargo publish --dry-run`) on this commit without
+        # the credential; this job builds nothing else while it holds one.
+        run: cargo publish --locked --no-verify -p "$CRATE"

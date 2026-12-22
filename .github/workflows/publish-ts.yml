@@ -51,7 +51,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.release.tag_name || github.ref_name }}
       - run: ci/visual/run.sh
         working-directory: report/viewer
       - if: failure()
@@ -84,7 +83,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.release.tag_name || github.ref_name }}
           fetch-depth: 0
       # The tag is the entry's prefix plus package.json's version and the commit is on main.
       - name: Validate TypeScript release identity and source

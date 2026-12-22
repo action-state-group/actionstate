@@ -49,6 +49,7 @@ def test_python_publisher_checks_the_tag_and_package() -> None:
     assert "path: ${{ steps.route.outputs.dir }}/dist/" in text  # the build step writes here and the artifact carries it
     # A company package is compared with PyPI before the upload; skip-existing only completes a partial upload.
     assert 'release_plan.py plan --package "$PACKAGE_KEY"' in text
+    assert "group: publish-python-${{ github.event.release.tag_name || github.ref }}" in text  # one run per tag: no race with itself
     assert "if: needs.build.outputs.action != 'skip'" in text
     assert "skip-existing: ${{ needs.build.outputs.action == 'upload-missing' || needs.build.outputs.action == 'legacy' }}" in text
     assert "skip-existing: true" not in text
@@ -74,6 +75,7 @@ def test_rust_publisher_routes_by_the_tag_and_compares_company_crates() -> None:
     assert 'release_plan.py plan --package "$CRATE_KEY"' in text
     assert "if: needs.check.outputs.action != 'skip'" in text
     assert "working-directory: rust" not in text  # the workspace is the entry's, not fixed
+    assert 'cargo publish --locked --no-verify -p "$CRATE"' in text  # the credential job rebuilds nothing; the check job verified
     assert text.count("working-directory: ${{ steps.tag.outputs.workspace }}") >= 3
     assert "working-directory: ${{ needs.check.outputs.workspace }}" in text  # the upload job publishes from the same workspace
     jobs = text.split("  publish:")
@@ -89,6 +91,7 @@ def test_ts_publisher_is_a_root_workflow_on_the_company_tag() -> None:
     assert "'refs/tags/ts/v'" not in text and "ts/v')" not in text.replace("report/viewer/ts/v')", "")
     assert 'release_plan.py entry "$RELEASE_TAG"' in text
     assert 'release_plan.py plan --package report/viewer/ts' in text
+    assert "ref:" not in text  # a short tag name could resolve to a branch of the same name; the event's own SHA is checked out
     assert "if: steps.state.outputs.action == 'publish'" in text  # a version npm already holds is never re-published
     assert "working-directory: report/viewer/ts" in text and "working-directory: report/viewer\n" in text  # the visual job
     publish = text.split("  publish:")[1]
