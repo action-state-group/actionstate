@@ -1,0 +1,29 @@
+# Throwaway (actionstate#1290): runs the Seal PR Capsule action from its new home once. Never merged.
+name: eb1290 action new-home test
+on:
+  pull_request:
+    types: [opened]
+    paths: [.github/workflows/eb1290-action-newhome-test.yml]
+permissions:
+  contents: read
+jobs:
+  seal-pr-capsule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: action-state-group/actionstate/capsule-cli@6cb95c95bc0bb23c990435e9f642056c79d87341
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repo: ${{ github.repository }}
+          pr-number: ${{ github.event.pull_request.number }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
+          base-sha: ${{ github.event.pull_request.base.sha }}
+          pr-author: ${{ github.event.pull_request.user.login }}
+          pr-body: ${{ github.event.pull_request.body }}
+          ci-jobs-json: '{}'
