@@ -246,6 +246,55 @@ def check_not_core(repo: Path, packages: dict, version: str) -> list[str]:
     return [f"V {version} equals the core's version {core}"] if core == version else []
 
 
+def set_version(repo: Path, entry: dict, version: str, lockfiles: set[str]) -> None:
+    """Raise one company manifest (and its package-lock or Cargo.lock entries) to V, keeping the rest verbatim.
+    `lockfiles` are every workspace lock a crate of ours appears in (the crate's own, and another workspace's
+    that depends on it by path), as release.py's `bump` does for one package."""
+    kind, manifest = entry["kind"], repo / entry["manifest"]
+    current = release.read_version(kind, manifest.read_text())
+    if kind == "npm":
+        data = json.loads(manifest.read_text())
+        data["version"] = version
+        release.write_json(manifest, data)
+        lock_path = manifest.with_name("package-lock.json")
+        if lock_path.exists():
+            lock = json.loads(lock_path.read_text())
+            lock["version"] = version
+            lock["packages"][""]["version"] = version
+            release.write_json(lock_path, lock)
+        return
+    manifest.write_text(release.replace_toml_version(manifest.read_text(), release.TABLE[kind], current, version))
+    if kind == "cargo":
+        name = release.tomllib.loads(manifest.read_text())["package"]["name"]
+        own = entry.get("lockfile")
+        if own and not release.replace_lock_version(repo / own, name, current, version):
+            raise PlanError(f"{own} has no {name} {current} entry")
+        for lockfile in sorted(lockfiles - {own}):
+            release.replace_lock_version(repo / lockfile, name, current, version)
+
+
+def prepare(repo: Path, packages: dict, version: str) -> list[str]:
+    """`prepare V`: raise every company manifest to V. The candidate checks run first (every manifest below V,
+    V is not the core's), and every manifest is read back after, so a package the edit missed fails here and
+    not at the release's phase 0. A failure part way leaves edits behind: the caller's checkout is discarded."""
+    if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version):
+        raise PlanError(f"{version!r} is not major.minor.patch")
+    problems = check_candidate(repo, packages, version) + check_not_core(repo, packages, version)
+    if problems:
+        raise PlanError("; ".join(problems))
+    lockfiles = {e["lockfile"] for e in entries(packages).values() if e.get("kind") == "cargo" and e.get("lockfile")}
+    changes = []
+    for name, entry in company(packages).items():
+        if "manifest" not in entry:
+            continue
+        changes.append(f"{name}: {manifest_version(repo, entry)} -> {version}")
+        set_version(repo, entry, version, lockfiles)
+    problems = check_versions(repo, packages, version, None, None)
+    if problems:
+        raise PlanError("after the edit: " + "; ".join(problems))
+    return changes
+
+
 def check_candidate(repo: Path, packages: dict, version: str) -> list[str]:
     target = parse_version(version)
     return [f"{n}: manifest {manifest_version(repo, e)} is already at or above {version}"
@@ -885,6 +934,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo", type=Path, default=Path("."))
     sub = parser.add_subparsers(dest="command", required=True)
+    prepare_cmd = sub.add_parser("prepare", help="raise every company manifest to V (the release PR's edit)")
+    prepare_cmd.add_argument("--version", required=True)
     entry_cmd = sub.add_parser("entry", help="the package a release tag publishes, after the tag and main checks")
     entry_cmd.add_argument("tag")
     entry_cmd.add_argument("--commit", default="HEAD")
@@ -908,6 +959,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "entry":
             write_outputs(route(args.repo, args.tag, args.commit, args.main))
+            return 0
+        if args.command == "prepare":
+            print("\n".join(prepare(args.repo, load_packages(args.repo), args.version)))
             return 0
         regs = Registries(args.crates_url, args.pypi_url, args.npm_url, args.github_url)
         return run_plan(args, regs)

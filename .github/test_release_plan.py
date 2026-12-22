@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
+import release_pairing as rpair
 import release_plan as rp
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -681,6 +682,47 @@ def test_cli_refuses_a_rehearsal_of_an_unrehearsable_package_and_a_bad_commit(mi
     assert "cannot be rehearsed" in err and "is not a commit" in err
 
 
+def test_prepare_raises_every_company_manifest_lockfiles_and_the_npm_lock_to_v(mini, capsys):
+    (mini / "rust/Cargo.lock").write_text('[[package]]\nname = "a"\nversion = "1.0.0"\n\n[[package]]\nname = "serde"\nversion = "1.0.0"\n')
+    (mini / "web").mkdir()
+    (mini / "web/package.json").write_text(json.dumps({"name": "w", "version": "1.0.0"}))
+    (mini / "web/package-lock.json").write_text(json.dumps({"version": "1.0.0", "packages": {"": {"version": "1.0.0"}}}))
+    path = mini / ".github/company-packages.json"
+    packages = json.loads(path.read_text())
+    packages["crates/a"]["lockfile"] = "rust/Cargo.lock"
+    packages["web"] = {"kind": "npm", "name": "w", "manifest": "web/package.json", "tag_prefix": "web/v", "company": True}
+    path.write_text(json.dumps(packages))
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.1.0"]) == 0
+    assert "crates/a: 1.0.0 -> 1.1.0" in capsys.readouterr().out
+    assert 'version = "1.1.0"' in (mini / "rust/a/Cargo.toml").read_text()
+    assert 'version = "1.1.0"' in (mini / "py/pyproject.toml").read_text()
+    lock = (mini / "rust/Cargo.lock").read_text()
+    assert 'name = "a"\nversion = "1.1.0"' in lock and 'name = "serde"\nversion = "1.0.0"' in lock  # only our crate moves
+    assert json.loads((mini / "web/package.json").read_text())["version"] == "1.1.0"
+    npm_lock = json.loads((mini / "web/package-lock.json").read_text())
+    assert npm_lock["version"] == "1.1.0" and npm_lock["packages"][""]["version"] == "1.1.0"
+    assert rp.check_versions(mini, rp.load_packages(mini), "1.1.0", None, None) == []  # what phase 0 would read
+
+
+def test_prepare_refuses_a_version_not_above_every_manifest_and_a_bad_one(mini, capsys):
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.0.0"]) == 1  # at, not above, the manifests
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "v1.1.0"]) == 1
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.1"]) == 1
+    err = capsys.readouterr().err
+    assert "already at or above" in err and "is not major.minor.patch" in err
+    assert 'version = "1.0.0"' in (mini / "py/pyproject.toml").read_text()  # nothing was edited
+
+
+def test_prepare_fails_when_a_lockfile_lacks_the_crate(mini, capsys):
+    (mini / "rust/Cargo.lock").write_text('[[package]]\nname = "other"\nversion = "1.0.0"\n')
+    path = mini / ".github/company-packages.json"
+    packages = json.loads(path.read_text())
+    packages["crates/a"]["lockfile"] = "rust/Cargo.lock"
+    path.write_text(json.dumps(packages))
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.1.0"]) == 1
+    assert "has no a 1.0.0 entry" in capsys.readouterr().err
+
+
 def test_the_baseline_is_never_the_release_s_own_tag(mini):
     for tag in ("actionstate/v0.9.0", "actionstate/v1.0.0"):
         subprocess.run(["git", "tag", tag], cwd=mini, check=True)
@@ -950,3 +992,168 @@ def test_the_real_tree_sibling_pins_pass(monkeypatch):
     (ancestry on main is checked by the plan itself, which needs full history)."""
     monkeypatch.setattr(rp, "check_pseudo", lambda *a: [])
     assert rp.check_go(REPO_ROOT, rp.load_packages(REPO_ROOT), lambda t: True) == []
+
+
+# ---------------------------------------------------------------- release_pairing.py: pairing.json (design 2.6)
+# These sit here until ci.yml's and scripts/pre-push.sh's explicit test lists can name a separate file.
+
+PAIR_COMMIT = "a" * 40
+TARGET = "linux-amd64"
+
+
+def make_dist(tmp_path: Path, files: dict[str, bytes]) -> Path:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    lines = []
+    for name, data in files.items():
+        (dist / name).write_bytes(data)
+        lines.append(f"{hashlib.sha256(data).hexdigest()}  {name}")
+    (dist / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+    return dist
+
+
+PREFIXES = ["capsulectl-book-", "capsulectl-deal-"]
+COMPANY = {f"capsulectl-book-v0.2.0-{TARGET}": b"book", f"capsulectl-deal-v0.2.0-{TARGET}": b"deal",
+           "capsulectl-book-v0.2.0.sigstore.json": b"bundle"}
+CORE = {f"capsulectl-v0.1.5-{TARGET}": b"core", "capsulectl-v0.1.5.sigstore.json": b"corebundle"}
+CLI = {f"capsulectl-result-v0.1.19-{TARGET}": b"result", "capsulectl-plugins-v0.1.19.sigstore.json": b"clibundle"}
+
+
+def test_a_release_with_the_core_only_writes_the_field_list_and_no_capsule_cli(tmp_path):
+    dist = make_dist(tmp_path, {**COMPANY, **CORE})
+    doc = rpair.build(dist, "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", prefixes=PREFIXES)
+    assert doc["schema"] == "actionstate-pairing/1" and doc["company_version"] == "0.2.0" and doc["tag"] == "actionstate/v0.2.0"
+    assert doc["signer"] == {"repository": "action-state-group/actionstate", "workflow": ".github/workflows/release.yml"}
+    assert doc["core"] == {"version": "v0.1.5", "release_tag": "capsulectl/v0.1.5", "repository": "action-state-group/capsule-evidence",
+                           "signer": {"repository": "action-state-group/capsule-evidence", "workflow": ".github/workflows/capsulectl-release.yml"},
+                           "bundle": "capsulectl-v0.1.5.sigstore.json"}
+    assert "capsule_cli" not in doc  # optional: absent when the release carries none of capsule-cli's binaries
+    origins = {a["name"]: a["origin"] for a in doc["assets"]}
+    assert origins[f"capsulectl-v0.1.5-{TARGET}"] == "core" and origins["capsulectl-v0.1.5.sigstore.json"] == "core"
+    assert origins[f"capsulectl-book-v0.2.0-{TARGET}"] == "company" and origins["capsulectl-book-v0.2.0.sigstore.json"] == "company"
+    assert rpair.validate(doc) == []
+    assert [a["name"] for a in doc["assets"]] == list(rpair.sums(dist))  # SHA256SUMS order, not alphabetical
+    assert [a["name"] for a in doc["assets"]] != sorted(a["name"] for a in doc["assets"])  # the core's files come last in the input
+    assert doc["assets"][0]["sha256"] == hashlib.sha256(dist.joinpath(doc["assets"][0]["name"]).read_bytes()).hexdigest()
+
+
+def test_capsule_cli_assets_get_their_origin_and_signer_when_it_is_carried(tmp_path):
+    dist = make_dist(tmp_path, {**COMPANY, **CORE, **CLI})
+    doc = rpair.build(dist, "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", "v0.1.19", ["capsulectl-result"], prefixes=PREFIXES)
+    assert doc["capsule_cli"]["signer"]["repository"] == "action-state-group/capsule-cli"
+    assert doc["capsule_cli"]["bundle"] == "capsulectl-plugins-v0.1.19.sigstore.json"
+    origins = {a["name"]: a["origin"] for a in doc["assets"]}
+    assert origins[f"capsulectl-result-v0.1.19-{TARGET}"] == "capsule_cli" and origins["capsulectl-plugins-v0.1.19.sigstore.json"] == "capsule_cli"
+    assert rpair.validate(doc) == []
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    ({"tag": "actionstate/0.2.0"}, "is not actionstate/v<version>"),
+    ({"tag": "capsulectl/v0.2.0"}, "is not actionstate/v<version>"),
+    ({"commit": "abc"}, "40-hex"),
+    ({"core_version": "0.1.5"}, "v-prefixed"),
+    ({"tag": "actionstate/v0.1.5"}, "equals the core's"),
+    ({"cli_version": "v0.1.19"}, "go together"),
+    ({"cli_launchers": ["capsulectl-result"]}, "go together"),
+])
+def test_values_it_cannot_trust_are_refused(tmp_path, change, message):
+    dist = make_dist(tmp_path, {**COMPANY, **CORE})
+    args = {"tag": "actionstate/v0.2.0", "commit": PAIR_COMMIT, "core_version": "v0.1.5", "cli_version": None, "cli_launchers": None}
+    args.update(change)
+    with pytest.raises(rpair.PairingError, match=message):
+        rpair.build(dist, args["tag"], args["commit"], args["core_version"], args["cli_version"], args["cli_launchers"], prefixes=PREFIXES)
+
+
+def test_sums_and_files_must_agree(tmp_path):
+    dist = make_dist(tmp_path, {**COMPANY, **CORE})
+    (dist / "stray").write_bytes(b"x")
+    with pytest.raises(rpair.PairingError, match="unlisted"):
+        rpair.build(dist, "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", prefixes=PREFIXES)
+    (dist / "stray").unlink()
+    (dist / f"capsulectl-book-v0.2.0-{TARGET}").write_bytes(b"changed")
+    with pytest.raises(rpair.PairingError, match="the file is"):
+        rpair.build(dist, "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", prefixes=PREFIXES)
+    (dist / "SHA256SUMS").unlink()
+    with pytest.raises(rpair.PairingError, match="does not exist"):
+        rpair.build(dist, "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", prefixes=PREFIXES)
+
+
+def test_a_malformed_or_duplicate_sums_line_is_refused(tmp_path):
+    dist = make_dist(tmp_path, COMPANY | CORE)
+    first = (dist / "SHA256SUMS").read_text().splitlines()[0]
+    (dist / "SHA256SUMS").write_text(first + "\n" + first + "\n")
+    with pytest.raises(rpair.PairingError, match="twice"):
+        rpair.sums(dist)
+    (dist / "SHA256SUMS").write_text("nonsense\n")
+    with pytest.raises(rpair.PairingError, match="not `sha256"):
+        rpair.sums(dist)
+
+
+def test_validate_rejects_what_a_resolver_must_not_trust(tmp_path):
+    good = rpair.build(make_dist(tmp_path, {**COMPANY, **CORE}), "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", prefixes=PREFIXES)
+    assert rpair.validate(good) == []
+    bad_schema = {**good, "schema": "actionstate-pairing/2"}
+    assert "unknown schema" in rpair.validate(bad_schema)[0]
+    no_bundle = json.loads(json.dumps(good))
+    no_bundle["core"]["bundle"] = "gone.sigstore.json"
+    assert any("not among the assets" in p for p in rpair.validate(no_bundle))
+    odd_origin = json.loads(json.dumps(good))
+    odd_origin["assets"][0]["origin"] = "capsule_cli"  # this release carries none
+    assert any("not one this release carries" in p for p in rpair.validate(odd_origin))
+    dup = json.loads(json.dumps(good))
+    dup["assets"].append(dup["assets"][0])
+    assert any("twice" in p for p in rpair.validate(dup))
+    assert rpair.validate([]) == ["not an object"]
+    wrong_tag = {**good, "tag": "actionstate/v9.9.9"}
+    assert any("tag is not" in p for p in rpair.validate(wrong_tag))
+
+
+def test_the_command_writes_pairing_json_and_a_rerun_overwrites_it_without_listing_it(tmp_path, capsys):
+    dist = make_dist(tmp_path, {**COMPANY, **CORE})
+    argv = ["--dist", str(dist), "--tag", "actionstate/v0.2.0", "--commit", PAIR_COMMIT, "--core-version", "v0.1.5"]
+    assert rpair.main(argv) == 0
+    written = json.loads((dist / "pairing.json").read_text())
+    assert "pairing.json" not in {a["name"] for a in written["assets"]}  # it is attested on its own, not listed in itself
+    assert rpair.main(argv) == 0  # the second run ignores its own output
+    assert json.loads((dist / "pairing.json").read_text()) == written
+    assert rpair.main([*argv[:-1], "0.1.5"]) == 1
+    assert "refused:" in capsys.readouterr().err
+
+
+def test_a_file_that_is_nobody_s_is_refused_not_labelled_company(tmp_path):
+    # capsule-cli's launcher and bundle are in dist but the caller named no capsule-cli: they are not ours to label.
+    dist = make_dist(tmp_path, {**COMPANY, **CORE, **CLI})
+    with pytest.raises(rpair.PairingError, match="capsulectl-plugins-v0.1.19.sigstore.json: not the core's|capsulectl-result-v0.1.19"):
+        rpair.build(dist, "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", prefixes=PREFIXES)
+    # a named launcher at another version than --cli-version is refused too
+    (tmp_path / "two").mkdir()
+    dist2 = make_dist(tmp_path / "two", {**COMPANY, **CORE, **CLI, f"capsulectl-map-v0.1.18-{TARGET}": b"map"})
+    with pytest.raises(rpair.PairingError, match="capsulectl-map-v0.1.18"):
+        rpair.build(dist2, "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", "v0.1.19", ["capsulectl-result"], prefixes=PREFIXES)
+
+
+def test_validate_checks_the_signer_identities_and_the_tag_fields_against_the_version(tmp_path):
+    good = rpair.build(make_dist(tmp_path, {**COMPANY, **CORE, **CLI}), "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", "v0.1.19", ["capsulectl-result"], prefixes=PREFIXES)
+    assert rpair.validate(good) == []
+    for path, value in ((("signer", "repository"), "unrelated/repo"), (("core", "signer", "repository"), "unrelated/repo"),
+                        (("capsule_cli", "signer", "workflow"), ".github/workflows/other.yml"), (("core", "version"), "v9.9.9"),
+                        (("core", "repository"), "unrelated/repo"), (("capsule_cli", "release_tag"), "v0.0.1")):
+        bad = json.loads(json.dumps(good))
+        node = bad
+        for key in path[:-1]:
+            node = node[key]
+        node[path[-1]] = value
+        assert rpair.validate(bad), path
+
+
+def test_a_capsule_cli_file_at_the_company_version_is_still_refused_when_not_named(tmp_path):
+    same = {f"capsulectl-result-v0.2.0-{TARGET}": b"r", "capsulectl-plugins-v0.2.0.sigstore.json": b"p"}
+    dist = make_dist(tmp_path, {**COMPANY, **CORE, **same})
+    with pytest.raises(rpair.PairingError, match="capsulectl-result-v0.2.0|capsulectl-plugins-v0.2.0"):
+        rpair.build(dist, "actionstate/v0.2.0", PAIR_COMMIT, "v0.1.5", prefixes=PREFIXES)
+
+
+def test_the_real_company_packages_file_names_the_attested_prefixes():
+    assert "capsulectl-book-" in rpair.attested_prefixes(rpair.PACKAGES)
+    with pytest.raises(rpair.PairingError, match="no launchers.attested_prefixes"):
+        rpair.attested_prefixes(Path("/nonexistent/company-packages.json"))

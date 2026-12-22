@@ -7,6 +7,12 @@
 # request in the run summary. Open that pull request yourself: a pull request
 # opened with GITHUB_TOKEN would not start CI. Merging it is the release
 # approval; tag-release.yml then tags the merge and starts the publisher.
+# Choosing `company` raises every company package (.github/company-packages.json) to
+# one version V in one pull request (docs/design/one-release.md 2.2): V is the
+# `version` input, or `release_plan.py plan --candidate`'s when blank. Merging it
+# releases nothing: tag-release.yml reads releases.json only, and the company
+# release starts when a maintainer pushes actionstate/vV and release.yml's
+# reviewers approve the run.
 # See RELEASING.md.
 name: Release · Prepare
 
@@ -17,12 +23,16 @@ on:
         description: Package to release (.github/releases.json)
         required: true
         type: choice
-        options: [crates/evidencebook, python]
+        options: [company, crates/evidencebook, python]
       bump:
-        description: Version part to raise
+        description: Version part to raise (not used by company)
         required: true
         type: choice
         options: [patch, minor, major]
+      version:
+        description: The company version V, major.minor.patch (company only; blank takes plan --candidate's)
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -43,7 +53,39 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
+      - name: Raise every company package to one version and push a release branch
+        if: inputs.package == 'company'
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="${VERSION_INPUT:-$(python .github/release_plan.py plan --candidate | head -n 1)}"
+          python .github/release_plan.py plan --candidate --version "$version" > /dev/null
+          python .github/release_plan.py prepare --version "$version"
+          python .github/changelog_fragments.py fold
+          tag="actionstate/v$version"
+          branch="release/company-v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::error::$tag already exists" >&2; exit 1
+          fi
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            echo "::error::$branch already exists; merge or delete it first" >&2; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          # The files the two edits above touched (modified or removed fragments), by path.
+          git ls-files -z --modified --deleted | xargs -0 git add --
+          git commit -s -m "chore(release): company release $version"
+          git push origin "$branch"
+          {
+            echo "### company release $version"
+            echo
+            echo "Pushed \`$branch\`. Open the release pull request from it (a pull request opened with GITHUB_TOKEN would not start CI)."
+            echo "Merging it releases nothing: a maintainer then pushes \`$tag\`, and release.yml's reviewers approve the run."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Bump the version and push a release branch
+        if: inputs.package != 'company'
         env:
           PACKAGE: ${{ inputs.package }}
           BUMP: ${{ inputs.bump }}

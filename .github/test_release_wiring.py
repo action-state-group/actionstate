@@ -37,7 +37,8 @@ def test_prepare_offers_exactly_the_listed_packages() -> None:
     text = (GITHUB / "workflows" / "prepare-release.yml").read_text()
     first = re.search(r"options: \[([^\]]*)\]", text)  # the package input comes before the bump input
     assert first is not None
-    assert sorted(o.strip() for o in first.group(1).split(",")) == sorted(CONFIG)
+    # `company` is not a releases.json entry: it raises every company package (company-packages.json) at once.
+    assert sorted(o.strip() for o in first.group(1).split(",")) == sorted([*CONFIG, "company"])
 
 
 def test_python_publisher_checks_the_tag_and_package() -> None:
@@ -101,6 +102,20 @@ def test_ts_publisher_is_a_root_workflow_on_the_company_tag() -> None:
     assert "id-token: write" in publish and "id-token: write" not in text.split("  publish:")[0]  # only publish holds OIDC
     pkg = json.loads((GITHUB.parent / "report/viewer/ts/package.json").read_text())["repository"]
     assert pkg["url"].endswith("/action-state-group/actionstate.git") and pkg["directory"] == "report/viewer/ts"  # npm's trusted publisher checks it
+
+
+def test_prepare_release_has_a_company_choice_that_releases_nothing_by_itself() -> None:
+    text = (GITHUB / "workflows" / "prepare-release.yml").read_text()
+    assert "options: [company, crates/evidencebook, python]" in text
+    assert "release_plan.py plan --candidate" in text and "release_plan.py prepare --version" in text
+    assert "changelog_fragments.py fold" in text
+    assert 'tag="actionstate/v$version"' in text and 'branch="release/company-v$version"' in text
+    assert "if: inputs.package == 'company'" in text and "if: inputs.package != 'company'" in text  # one path per choice
+    assert "git add -A" not in text and "git add ." not in text  # the commit stages the touched paths only
+    # tag-release.yml reads releases.json only, so merging the company PR tags nothing: no company entry is in it.
+    releases = json.loads((GITHUB / "releases.json").read_text())
+    company = json.loads((GITHUB / "company-packages.json").read_text())
+    assert not [k for k, e in company.items() if isinstance(e, dict) and e.get("company") and k in releases]
 
 
 def test_release_notes_name_each_packages_own_changelog() -> None:
