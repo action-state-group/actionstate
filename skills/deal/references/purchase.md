@@ -160,7 +160,8 @@ A retail checkout is almost always the second shape.
      or a false one.
 
    A refusal (rules that do not admit the order, a deny-listed shop, an
-   approval that was withdrawn) stops the deal: say what it says, and that nothing was
+   approval that was withdrawn) stops the deal: tell the person the output's
+   `reason`, which names every rule that stopped the order and says that nothing was
    ordered or paid.
 
 6. **The agreement exchange.** The side the offer was sent to agrees first:

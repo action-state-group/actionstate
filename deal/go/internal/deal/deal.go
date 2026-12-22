@@ -1054,6 +1054,8 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 	if err != nil {
 		return err
 	}
+	// Said last, once the session is closed.
+	defer func() { err = sayRulesRefusal(c, p, err) }()
 	defer func() { err = errors.Join(err, s.close()) }()
 	var events []sealedEvent
 	if needDeal {

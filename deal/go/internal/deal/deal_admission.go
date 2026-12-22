@@ -96,7 +96,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	entries, err := readPackEntries(s, ctx, checker)
 	if err != nil {
-		return cli.Hint(cli.ErrRefused, "no retail order is admitted: "+err.Error())
+		return s.refusedByRules("retail.refused.record_unreadable", "no retail order is admitted: "+err.Error())
 	}
 	approval, err := s.standingApproval(ctx, checker, entries, p)
 	if err != nil {
@@ -114,17 +114,17 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return cli.InputError("deal " + dealID + " was already admitted under " + ev.PackID + " at digest " + ev.PackDigest + ": a deal has one admission decision")
 		}
 		if approval == "" || approval != ev.Approval {
-			return cli.Hint(cli.ErrRefused, "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
+			return s.refusedByRules("retail.refused.withdrawn", "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
 		}
 		// A shop denied since the evaluation is refused too: the person's
 		// latest word on the shop holds until the admit is sealed.
 		if list := s.readDenyList(ctx, checker, entries); !list.held || list.denies(ev.Shop) {
-			return cli.Hint(cli.ErrRefused, "the shop was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
+			return s.refusedByRules("retail.refused.denied_since", "the shop was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
 		}
 		return s.sealAdmission(ctx, c, dealID, *ev)
 	}
 	if approval == "" {
-		return cli.Hint(cli.ErrRefused, "the person has not approved "+p.ID+" (or withdrew it): run `deal pack approve --pack PACK` and have them answer it, then admit again")
+		return s.refusedByRules("retail.refused.not_approved", "the person has not approved "+p.ID+" (or withdrew it): run `deal pack approve --pack PACK` and have them answer it, then admit again")
 	}
 	// A deal agreed, or holding an admit sealed otherwise, has its one
 	// admission decision: nothing is evaluated or kept for it here, so no
@@ -144,7 +144,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	list := s.readDenyList(ctx, checker, entries)
 	if !list.held {
-		return cli.Hint(cli.ErrRefused, "the person's deny list cannot be read (none is held), so no retail order is admitted: run `deal pack approve --pack PACK` again")
+		return s.refusedByRules("retail.refused.deny_unreadable", "the person's deny list cannot be read (none is held), so no retail order is admitted: run `deal pack approve --pack PACK` again")
 	}
 	facts, err := s.retailFacts(ctx, d, events)
 	if err != nil {
@@ -215,7 +215,10 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return err
 	}
 	if !dec.AdmitsDeal {
-		if err := cli.Output(c, admissionResult(dealID, ev, dec.Verdict, "")); err != nil {
+		result := admissionResult(dealID, ev, dec.Verdict, "")
+		w, _ := cli.ActiveWording(s.p)
+		result["requirement"], result["reason"] = retailRequirement, refusedOrderReason(w, dec, facts.wire, card)
+		if err := cli.Output(c, result); err != nil {
 			return err
 		}
 		return cli.Hint(cli.ErrRefused, "the retail rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
@@ -474,7 +477,7 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 		// said to be no card. The reason given is the latest card's.
 		for _, e := range slices.Backward(events) {
 			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil {
-				return nil, cli.Hint(cli.ErrRefused, "the shop showed a History card for this order, so it is not decided as if there were none: pass the shop's card with --card"+shownCardWhy(ev.Card))
+				return nil, s.refusedByRules("retail.refused.card_missing", "the shop showed a History card for this order, so it is not decided as if there were none: pass the shop's card with --card"+shownCardWhy(ev.Card))
 			}
 		}
 		failed, err := s.failedCardHeld(ctx, facts.shop)
@@ -482,7 +485,7 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 			return nil, err
 		}
 		if failed {
-			return nil, cli.Hint(cli.ErrRefused, "this shop showed a History card before that did not pass your retail rules, so it is not admitted as a shop that shows none: ask it for its current card and pass it with --card")
+			return nil, s.refusedByRules("retail.refused.card_before", "this shop showed a History card before that did not pass your retail rules, so it is not admitted as a shop that shows none: ask it for its current card and pass it with --card")
 		}
 		return nil, nil
 	}
@@ -1038,15 +1041,16 @@ func (s *dealSession) retailAtSend(ctx context.Context, events []sealedEvent, ch
 	// A check made before the retail admission was never evaluated under
 	// it, and the person never heard what it covers (its say lines).
 	if a := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Event.Admission == cov.ev }); a > i {
-		return cli.Hint(cli.ErrRefused, "check "+check+" was made before this deal was admitted under the retail rules. Nothing was sent: run deal check again, and tell the person what it says")
+		return s.refusedByRules("retail.refused.check_before", "check "+check+" was made before this deal was admitted under the retail rules. Nothing was sent: run deal check again, and tell the person what it says")
 	}
 	if len(cov.changes) > 0 {
-		return cli.Hint(cli.ErrRefused, capitalized(w.Line("card.why.admission_not_covering", nil))+". "+cov.holdText(w)+" Nothing was sent.")
+		text := capitalized(w.Line("card.why.admission_not_covering", nil)) + ". " + cov.holdText(w) + " Nothing was sent."
+		return &rulesRefusal{cli.Hint(cli.ErrRefused, text), text}
 	}
 	// A card check is sent only as a card payment: under a reference type
 	// a card checkout takes (an order number), never another rail's.
 	if normRail(cov.rail) == "card" && !cardRefTypes[refType] {
-		return cli.Hint(cli.ErrRefused, "check "+check+" was admitted for a card payment, and a "+refType+" reference is not one. Nothing was sent: run deal check again with the rail the payment will run on")
+		return s.refusedByRules("retail.refused.check_other_payment", "check "+check+" was admitted for a card payment, and a "+refType+" reference is not one. Nothing was sent: run deal check again with the rail the payment will run on")
 	}
 	return nil
 }
