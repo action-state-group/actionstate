@@ -1,0 +1,1 @@
+- The one-release design note says when the six capsule-cli plugins join the company release (after their import merges) and lists every place that looks up the old `capsulectl/v*` tags, with the clean-machine install required before the first release is announced (#1628). No workflow changes.
