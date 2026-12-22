@@ -20,8 +20,6 @@ github.com/action-state-group/capsule-viewer/go v0.43.0 h1:p826jJeq8OJoWO8Fa8feK
 github.com/action-state-group/capsule-viewer/go v0.43.0/go.mod h1:NxYN9vUL7GhYM0JgebeECbT2d0gufjzvKMRkEswIyTw=
 github.com/action-state-group/checkpointed-local-log/go v0.10.0 h1:umsNo2pFJeFy0nSJiU3Iu+kIckTeq1eOXwSHUtx7gq8=
 github.com/action-state-group/checkpointed-local-log/go v0.10.0/go.mod h1:EyxKl2HTyBBFyXiwypVlgbeAZXJlyvTXxmSQbmqtbZk=
-github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261221030213-2f1866c76af9 h1:0MieU1ck595jJnT+MVg/S/nTvquuffUuickdL3K6XZg=
-github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261221030213-2f1866c76af9/go.mod h1:Jb9OGXwtf9rEEs/FA9/yt7AWe6Ca7oftxITm83Ep3JU=
 github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261222044145-4101ee563b91 h1:gVgf2OfDCKX8PhInVVi4Wgs1fr2982PkzUMDhmhskCQ=
 github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261222044145-4101ee563b91/go.mod h1:yus5EQ+zesCDWCjl6wEeqNTAndCAl0+dY7cj0YEiOgY=
 github.com/btcsuite/btcd/btcec/v2 v2.5.1 h1:zDnj4h0PTlFz69xIhoGGXYkkkYxPgTv/AfjBxQQLlnE=

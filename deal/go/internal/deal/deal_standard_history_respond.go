@@ -236,7 +236,7 @@ func v1CardRefusal(err error) (string, bool) {
 	switch {
 	case errors.Is(err, xdealv1.ErrAgreedAfterWitnessed):
 		return evidencebook.ReasonNoSuchSubject, true
-	case errors.Is(err, errAnchorNotNewest), errors.Is(err, errNotMigratedForCard), errors.Is(err, errStatusVersion):
+	case errors.Is(err, errAnchorNotNewest), errors.Is(err, errNotMigratedForCard), errors.Is(err, errStatusVersion), errors.Is(err, errStatusVersionAnswers):
 		return evidencebook.ReasonCoverageUnsatisfiable, true
 	}
 	return "", false

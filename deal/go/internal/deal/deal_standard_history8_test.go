@@ -5,6 +5,7 @@ package deal
 import (
 	"testing"
 
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 	"github.com/stretchr/testify/assert"
@@ -138,4 +139,22 @@ func TestAnswerTimesAreEveryDisputesAnswers(t *testing.T) {
 	v := f8Deal(xdealv1.OutcomeOpen, []xdealv1.StatusTime{xdealv1.StampTime(2), xdealv1.NoTime})
 	assert.Equal(t, []xdealv1.StatusTime{xdealv1.StampTime(2), xdealv1.NoTime}, answerTimes(v))
 	assert.Empty(t, answerTimes(otDeal(xdealv1.StatusRowInput{}, nil)))
+}
+
+// The window's end can fall in a later year than the dispute's: it is
+// compared as an instant, never as text (9999-12-30 plus 72 hours is year
+// 10000).
+func TestTheV8CardMeasuresTheWindowAcrossTheYearTextRange(t *testing.T) {
+	v := f8Deal(xdealv1.OutcomeOpen, nil)
+	v.Rows[0].Input.Disputes[0].Time = xdealv1.KnownTime("9999-12-30T00:00:00Z")
+	assert.Equal(t, "waiting", f8At(t, v, "9999-12-30T12:00:00Z", nil).Answer)
+}
+
+// A /8 request over a deal sealed before version 3 is a coverage the holder
+// cannot satisfy, answered with a signed refusal, never a command error.
+func TestAV8RequestOverAnOlderStatusValueIsRefusedSigned(t *testing.T) {
+	err := checkStatusVersion("book", 2, standardhistory.Derivation8)
+	reason, ok := v1CardRefusal(err)
+	require.True(t, ok)
+	assert.Equal(t, evidencebook.ReasonCoverageUnsatisfiable, reason)
 }

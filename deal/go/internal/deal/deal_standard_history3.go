@@ -569,16 +569,22 @@ func answer8(row xdealv1.StatusRow, in rowstatus.Input, j int, outcome, at strin
 	if err != nil {
 		return "unanswered"
 	}
-	end := start.Add(responseWindow).UTC().Format(time.RFC3339)
+	end := start.Add(responseWindow)
+	// The window's end can cross into a later year than the string form of a
+	// time holds, so its comparisons are on instants, not strings.
+	notAfterEnd := func(t string) bool {
+		when, err := time.Parse(time.RFC3339, t)
+		return err == nil && !when.After(end)
+	}
 	if outcome == xdealv1.OutcomeWithdrawn {
 		for _, w := range in.Withdrawals {
-			if w.Side == d.Side && w.Time != nil && heldAt(w.Time, at) && *w.Time >= *d.Time && *w.Time <= end {
+			if w.Side == d.Side && w.Time != nil && heldAt(w.Time, at) && *w.Time >= *d.Time && notAfterEnd(*w.Time) {
 				return "withdrawn"
 			}
 		}
 		return "unanswered"
 	}
-	if at >= end {
+	if now, err := time.Parse(time.RFC3339, at); err != nil || !now.Before(end) {
 		return "unanswered"
 	}
 	return "waiting"
