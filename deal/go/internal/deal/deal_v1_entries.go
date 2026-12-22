@@ -54,9 +54,14 @@ func readerTime(at string) string {
 	return t.Local().Format("2006-01-02 15:04:05 MST")
 }
 
-// pinnedWitnessNameOf is the name of the pinned witness holding key, or the
-// key itself when no pin holds it.
+// pinnedWitnessNameOf is what an entry's words call the witness holding key:
+// our hosted witness by its own name, decided by the key alone, never by the
+// endpoint or a name a record gives; any other pinned witness by its host; a
+// key no pin holds as itself.
 func pinnedWitnessNameOf(pins [][2]string, key string) string {
+	if strings.EqualFold(key, DealDefaultWitnessKey) {
+		return "Action State's witness"
+	}
 	for _, pin := range pins {
 		if strings.EqualFold(pin[1], key) {
 			return pinnedWitnessName(witness.EndpointOf(pin[0]))
