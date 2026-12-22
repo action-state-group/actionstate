@@ -39,8 +39,8 @@ func TestACheckoutOnAnotherSiteNeverShowsTheStoredShopBesideIt(t *testing.T) {
 		{"another name and payee", dealWho{Name: "Other Lamps", Payee: "Other Lamps", Domain: "other.example"}, "Pay $43.20 to Other Lamps (other.example): desk lamp?", movedOther},
 		{"the same name", dealWho{Name: "Lamp Shop", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
 		{"the same name, case and spaces", dealWho{Name: "  LAMP   shop ", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
-		{"the same payee", dealWho{Payee: "lamp shop ltd", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
-		{"a new name and the old payee", dealWho{Name: "Other Lamps", Payee: "Lamp Shop Ltd", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
+		{"the deal's own payee alone (a check that names the payee copies it)", dealWho{Payee: "lamp shop ltd", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedNone},
+		{"a new name and the deal's own payee copied beside it", dealWho{Name: "Other Lamps", Payee: "Lamp Shop Ltd", Domain: "other.example"}, "Pay $43.20 to Other Lamps (other.example): desk lamp?", movedOther},
 		{"the old name and a new payee", dealWho{Name: "Lamp Shop", Payee: "Other Lamps", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
 	} {
 		snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &c.snapWho}
@@ -90,4 +90,18 @@ func TestAMovedWebsiteFromAnEarlierStepAndANamelessOrderAreSaidToo(t *testing.T)
 	card = checkCard(cli.BuiltinWording(), nameless, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Domain: "other.example"}}, r, nil)
 	require.NotEmpty(t, card.Why)
 	assert.Equal(t, "Your order was with the shop at stickers.example. This checkout is at other.example and names no shop, so I can't tell whether it's the same shop.", card.Why[0])
+}
+
+// A check that names the payee copies the deal's own payee onto the snapshot; with the checkout's own
+// name the card says "other", and with none it says the checkout names no shop (found by hand).
+func TestTheDealsOwnPayeeCopiedOntoTheCheckIsNotTheCheckoutsClaim(t *testing.T) {
+	amount := int64(4320)
+	opened := dealWho{Name: "rug Shop", Domain: "rug.example"}
+	state := dealState{open: dealOpen{Who: opened}, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}}}
+	card := checkCard(cli.BuiltinWording(), state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: "Other Lamps", Domain: "new.example", Payee: "rug Shop"}}, r, nil)
+	assert.Equal(t, "Pay $43.20 to Other Lamps (new.example): desk lamp?", card.Question)
+	assert.Equal(t, "Your order was with rug Shop at rug.example. This checkout is at new.example and says it's Other Lamps. I haven't confirmed that.", card.Why[0])
+	card = checkCard(cli.BuiltinWording(), state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Domain: "new.example", Payee: "rug Shop"}}, r, nil)
+	assert.Equal(t, "Your order was with rug Shop at rug.example. This checkout is at new.example and names no shop, so I can't tell whether it's the same shop.", card.Why[0])
 }

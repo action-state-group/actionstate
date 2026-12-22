@@ -714,7 +714,9 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		if snap.Who.Name != "" {
 			given.Name = snap.Who.Name
 		}
-		if snap.Who.Payee != "" {
+		// A check that names the payee has the deal's own payee filled in beside it (the call copies
+		// it onto the snapshot), so a payee equal to the opening's says nothing the checkout said.
+		if snap.Who.Payee != "" && foldedName(snap.Who.Payee) != foldedName(held.Payee) && foldedName(snap.Who.Payee) != foldedName(held.Name) {
 			given.Payee = snap.Who.Payee
 		}
 	}
@@ -741,7 +743,7 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		m.name = cli.FirstNonEmpty(given.Payee, given.Name)
 		moved = m
 	}
-	if snap.Who != nil {
+	if snap.Who != nil && moved == nil {
 		if snap.Who.Name != "" {
 			who.Name = snap.Who.Name
 		}
