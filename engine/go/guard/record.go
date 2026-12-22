@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // recordHeaderMembers are the capsule header members a deal record supplies

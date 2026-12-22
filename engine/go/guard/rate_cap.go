@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // rate_cap is capsule-engine guards/checks/rate_cap.py (rate_cap/1.0.0,

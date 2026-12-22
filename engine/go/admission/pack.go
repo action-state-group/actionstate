@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // The admission pack profile v0 (evidencebook-skills#51): a pack-source.yaml

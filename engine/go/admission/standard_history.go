@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // StandardHistoryCounts reads the ladder's inputs from a standard_history/1

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 // sourceEdited is the vendored asg/everyday/0.3.8 pack-source.yaml with one

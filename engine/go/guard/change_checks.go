@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // The checks that read a producer's change scalars (capsule-engine 365eb92

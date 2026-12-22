@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/guard"
+	"github.com/action-state-group/actionstate/engine/go/guard"
 )
 
 // matchedIDs is each finding's matched_capsule_id, by finding id.

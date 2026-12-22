@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // s2Corpus is one of testdata/seller-s2-vectors' corpora: steps run in

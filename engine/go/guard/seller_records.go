@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // typedNoAct are the typed records (capsule-cli action_records.go) that

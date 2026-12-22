@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"unicode/utf16"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // priceFloorConfig is price_floor/2.0.1's config: the classes it applies to.

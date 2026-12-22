@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/guard/external"
+	"github.com/action-state-group/actionstate/engine/go/guard/external"
 )
 
 func writeLimits(t *testing.T, body string) string {

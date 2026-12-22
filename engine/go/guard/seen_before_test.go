@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // seenBeforeEngine is the shipped engine: asg/everyday/0.3.8 cites

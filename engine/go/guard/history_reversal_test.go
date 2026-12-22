@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // The edge cases of historyFreed (capsule-engine#234) the shared vectors do

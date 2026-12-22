@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 func vendoredPackYAML(t *testing.T) []byte {

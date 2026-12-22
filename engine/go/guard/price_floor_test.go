@@ -3,7 +3,7 @@ package guard
 import (
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // pythonJSON digests a document as agent_action_capsule's json_digest

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // Compose decides admission under one or two packs on one node, the

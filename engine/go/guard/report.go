@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // Verdicts in the machine output. A rule whose scope excludes the action is

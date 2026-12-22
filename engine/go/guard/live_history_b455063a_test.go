@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // atB455063a is capsule-engine's live vectors at b455063a (#141, #144):

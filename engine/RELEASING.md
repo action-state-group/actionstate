@@ -45,7 +45,7 @@ If a publish fails after the tag exists:
 
 ## The Go module
 
-`go/` is the module `github.com/action-state-group/capsule-engine/go`. A Go release is the
+`go/` is the module `github.com/action-state-group/actionstate/engine/go`. A Go release is the
 pushed tag itself, with no workflow in between:
 
 1. Every check is green on the commit on `main`, including `conformance`, which holds the Go
@@ -61,7 +61,7 @@ pushed tag itself, with no workflow in between:
    with every setting that would skip it or sum.golang.org cleared:
 
    ```bash
-   cd "$(mktemp -d)" && GOENV=off GOFLAGS= GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org GOPRIVATE= GONOPROXY= GONOSUMDB= GOMODCACHE="$PWD/mod" go mod download -json github.com/action-state-group/capsule-engine/go@vX.Y.Z
+   cd "$(mktemp -d)" && GOENV=off GOFLAGS= GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org GOPRIVATE= GONOPROXY= GONOSUMDB= GOMODCACHE="$PWD/mod" go mod download -json github.com/action-state-group/actionstate/engine/go@vX.Y.Z
    ```
 
    It must succeed, which verifies the module against sum.golang.org, and its `Origin.Hash`

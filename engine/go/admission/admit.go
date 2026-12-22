@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // AdmitRefs are the members of an x-deal-v1 admit body that only the caller

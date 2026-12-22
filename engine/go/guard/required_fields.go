@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // required_fields is capsule-engine guards/checks/required_fields.py

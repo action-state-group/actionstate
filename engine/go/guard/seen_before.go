@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // counterparty_seen_before/1.0.0, /2.0.0, /3.0.0 and /4.0.0 (capsule-engine

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // The shared composition vectors (vectors/engine/admission/v0/compose.json,

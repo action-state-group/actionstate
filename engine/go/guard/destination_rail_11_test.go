@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // destinationRail11Vectors are seller.destination_rail/1.1.0's differential

@@ -36,6 +36,15 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 
 if scripts/check-module-paths.sh >/dev/null 2>&1; then fail "the check passed before the rename"; fi
 
+# --only renames one module: its own path and folder, nothing else, no launcher move
+python3 scripts/rename-module-paths.py --only engine/go
+head -1 engine/go/go.mod | grep -q "module $org/actionstate/engine/go\$" || fail "--only: engine module path not renamed"
+[ -f capsulectl/go.mod ] || fail "--only moved the launcher folder"
+grep -q "$org/capsule-engine/go v0.9.1" capsulectl/go.mod || fail "--only rewrote an importer's requirement"
+grep -q "$org/evidencebook/deal/go" capsulectl/go.mod || fail "--only rewrote another module's path"
+if python3 scripts/rename-module-paths.py --only nosuch/go >/dev/null 2>&1; then fail "--only accepted a folder with no module"; fi
+git checkout -q -- . && git clean -fdq
+
 python3 scripts/rename-module-paths.py
 git add . >/dev/null
 

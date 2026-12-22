@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 // asg/seller/0.1.3 is vendored from capsule-engine 08cd96d (the merge of

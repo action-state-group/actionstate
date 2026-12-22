@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // The task_authority check and the plan it reads, ported from capsule-engine

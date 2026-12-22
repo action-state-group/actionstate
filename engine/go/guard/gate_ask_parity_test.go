@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 // GATE RULES DECLARED ASK (capsule-engine #104, c29e738) and TAXONOMY 4

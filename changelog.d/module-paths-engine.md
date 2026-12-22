@@ -1,0 +1,1 @@
+- The engine Go module is now `github.com/action-state-group/actionstate/engine/go` (it was `github.com/action-state-group/capsule-engine/go`), the first module renamed in evidencebook#1294. The importing modules keep requiring the old path at their pinned versions until their own rename; `scripts/rename-module-paths.py --only engine/go` renames one module at a time.

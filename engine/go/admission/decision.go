@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/action-state-group/capsule-engine/go/canon"
+import "github.com/action-state-group/actionstate/engine/go/canon"
 
 // Block is the decision as the admission_decision block a caller seals
 // (Mesh-LLM/capsules-plugin's admission.rs BLOCK). It keeps that block's

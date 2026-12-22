@@ -28,7 +28,7 @@ All three use the same setup, and `.github/release.py` is a byte-identical copy 
 
 ## What capsule-engine publishes
 
-- **The Go module** `github.com/action-state-group/capsule-engine/go`: a pushed `go/v*` tag, as
+- **The Go module** `github.com/action-state-group/actionstate/engine/go`: a pushed `go/v*` tag, as
   in the siblings. This is what `go/v0.1.0` releases.
 - **The Python package** `capsule-engine`, from `python/`, on PyPI under `python/v*` tags.
   Ethan decided on 2026-10-22 to publish it (company OSS, Apache-2.0). The PyPI trusted

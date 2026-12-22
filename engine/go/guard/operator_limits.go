@@ -5,7 +5,7 @@ import (
 	"maps"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // Where a caps limit's value came from (capsule-engine guards/checks/caps.py

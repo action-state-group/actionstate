@@ -1,6 +1,6 @@
 # capsule-engine Go guard
 
-`github.com/action-state-group/capsule-engine/go` is the Go implementation of
+`github.com/action-state-group/actionstate/engine/go` is the Go implementation of
 this repository's guard. The Python package (`../python/capsule_engine`) is the
 reference; these packages decide the same actions the same way, and
 capsulectl plugins compile them in.
@@ -46,7 +46,7 @@ run the generator in the same change.
 `cmd/capsule-engine` runs the admission evaluator for a caller that is not Go:
 
 ```bash
-go install github.com/action-state-group/capsule-engine/go/cmd/capsule-engine@vX.Y.Z
+go install github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine@vX.Y.Z
 capsule-engine admission evaluate --pack pack-definition.json [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE] < input.json
 ```
 

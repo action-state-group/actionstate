@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // capsV5Engine is the engine over the frozen asg/everyday/0.3.5, which

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // THE PAYEE KEYED PER PROFILE (AMENDMENT 3; capsule-engine #115 at 4ac9fb0).

@@ -199,16 +199,27 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--pin", action="append", default=[], metavar="MODULE=VERSION",
                     help="require this renamed module at a merged commit's pseudo-version")
-    for pin in ap.parse_args().pin:
+    ap.add_argument("--only", metavar="DIR",
+                    help="rename one module only (for example engine/go): its folder's files and its own path; "
+                         "its importers elsewhere keep the old path until their own stage")
+    args = ap.parse_args()
+    if args.only:
+        global MODULE_PATHS
+        MODULE_PATHS = [(o, n) for o, n in MODULE_PATHS if n.endswith("/actionstate/" + args.only)]
+        if not MODULE_PATHS:
+            sys.exit(f"--only {args.only}: no module of that folder in the table")
+    for pin in args.pin:
         mod, _, ver = pin.partition("=")
         PINS[mod if mod.startswith(ORG) else ORG + mod] = ver
     own_new = {new for _, new in MODULE_PATHS}
     if not os.path.isdir(".git") and not os.path.isfile(".git"):
         sys.exit("run from the repository root")
-    moved = move_launcher()
+    moved = False if args.only else move_launcher()
     changed = 0
     for p in tracked_text_files():
-        if p.startswith("capsulectl/"):
+        if args.only and not p.startswith(args.only.split("/")[0] + "/"):
+            continue
+        if p.startswith("capsulectl/") and not args.only:
             continue  # moved above; a leftover tracked file here is reported by the check
         text = read(p)
         if text is None:
@@ -239,7 +250,8 @@ def main():
             with open(p, "w", encoding="utf-8") as f:
                 f.write(new)
             changed += 1
-    add_missing_requires(own_modules())
+    if not args.only:
+        add_missing_requires(own_modules())
     print(f"rename-module-paths: moved launcher folder: {moved}; files rewritten: {changed}")
 
 

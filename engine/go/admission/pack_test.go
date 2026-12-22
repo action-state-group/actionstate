@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/internal/refusalvec"
+	"github.com/action-state-group/actionstate/engine/go/internal/refusalvec"
 )
 
 func ladderSource(t *testing.T) []byte {

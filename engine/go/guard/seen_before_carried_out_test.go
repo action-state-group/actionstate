@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // COUNTERPARTY.SEEN_BEFORE/3.0.0 (capsule-engine #121, 97a2aff): the fold

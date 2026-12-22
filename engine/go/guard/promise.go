@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // The statement checks asg/seller/0.1.0 cites, ported from capsule-engine

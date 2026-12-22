@@ -10,8 +10,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 // The checks refuse to run on any definition digest other than the ported one.

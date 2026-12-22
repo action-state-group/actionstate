@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // releaseConfig is seller.release_on_acceptance/1.0.0's config: the closed
