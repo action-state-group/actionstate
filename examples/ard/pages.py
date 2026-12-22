@@ -627,7 +627,7 @@ def _machine(doc: dict, verify_out: dict, file: str) -> tuple[dict, dict]:
     if hashlib.sha256(text.encode()).hexdigest() != digest or verify_out.get("verdict") not in ("VALID", "INVALID"):
         raise pt.Refused("This History card is not the file capsulectl verified, so no page is drawn for it.")
     if not _readable_records(doc):
-        raise pt.Refused("This History card is not the file capsulectl verified, so no page is drawn for it.")
+        raise pt.Refused("This History card's records can't be read, so no page is drawn for it.")
     checks = {k: verify_out[k]["status"] for k in _PROOF if (verify_out.get(k) or {}).get("status") in ("pass", "fail", "withheld")}
     reader = (verify_out.get("reader_witnesses") or {}).get("status", "")
     verify = {"verdict": verify_out["verdict"], "bundle_digest": digest, "checks": checks}

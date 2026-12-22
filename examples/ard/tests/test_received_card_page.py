@@ -499,7 +499,7 @@ def test_a_card_with_a_malformed_records_list_is_refused_and_never_a_traceback(t
     doc = {**BUNDLE, "records": records}
     f = tmp_path / "card.json"
     f.write_text(json.dumps(doc))
-    with pytest.raises(pages.pt.Refused, match="not the file capsulectl verified"):
+    with pytest.raises(pages.pt.Refused, match="records can't be read"):
         pages.received_card_input(f, verified(doc, verdict=verdict), seller="alder", deals=deals(), built_at="2026-11-30T19:00:00Z")
 
 
