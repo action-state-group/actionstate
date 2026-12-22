@@ -483,7 +483,12 @@ def test_the_chat_counts_a_one_deal_card_in_the_pages_words(monkeypatch, tmp_pat
     card = doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"]
     card["outcomes"].update(outcomes)
     real = pages.real_counts(card, doc["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"], 10, HELD_BEFORE)
-    assert got["counts"].rstrip(".") == words
+    # the viewer owns its words: the pinned one (set 6) counts in one line, v0.43.0 (set 7, capsule-viewer#2422) says "1 deal"
+    # with the outcome in a tile of its own; the chat's line below keeps the count either way
+    page = got["counts"].rstrip(".")
+    # v0.43.0's outcome tiles carry the counts ("1Met0Not met" in the page text; the label is always there): check the numbers, not the label
+    tiles = "0Met1Not met" if "didn't" in words else "1Met0Not met"  # the page text joins a tile's number and label
+    assert page == words or (page == "1 deal" and words.startswith("1 deal") and re.search(rf"(?<!\d){tiles}", got["text"])), (page, got["text"])
     assert screens.card_line(card, samples=(10, real)).startswith(f"{words} (plus the operator's 10 sample deals")
 
 
