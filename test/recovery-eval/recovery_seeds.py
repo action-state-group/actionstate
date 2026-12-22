@@ -99,6 +99,14 @@ def load_products(path):
     return prods
 
 
+def load_excluded(path):
+    """{product: reason} of the register products no baseline scores (not built, or not runnable)."""
+    excluded = json.loads(pathlib.Path(path).read_text()).get("excluded", {})
+    if not isinstance(excluded, dict) or not all(isinstance(r, str) and r.strip() for r in excluded.values()):
+        raise Invalid(f"{path}: excluded must be an object of product name to a non-empty reason")
+    return excluded
+
+
 def load_seeds(seeds_dir):
     """Return {product: [seed, ...]} from seeds_dir/<product>.json, validating each file."""
     out = {}
@@ -131,8 +139,17 @@ def load_seeds(seeds_dir):
 
 
 def validate(seeds_dir, products_file):
-    """Every register product has a seed file and no seed file names an unknown product."""
+    """Every scored register product has a seed file, no seed file names an unknown product, and every excluded
+    product is named with its reason and keeps its seed file in excluded/ beside the products file, so none drops silently."""
     products = load_products(products_file)
+    excluded = load_excluded(products_file)
+    kept = {f.stem for f in (pathlib.Path(products_file).parent / "excluded").glob("*.json")}
+    if set(excluded) != kept:
+        raise Invalid(f"{products_file}: excluded and excluded/*.json differ: no seed file for {sorted(set(excluded) - kept)}, "
+                      f"no reason for {sorted(kept - set(excluded))}")
+    both = set(excluded) & (set(products) | {f.stem for f in pathlib.Path(seeds_dir).glob("*.json")})
+    if both:
+        raise Invalid(f"{products_file}: {sorted(both)} excluded and also scored (in products or seeds/)")
     seeds = load_seeds(seeds_dir)
     if set(seeds) != set(products):
         raise Invalid(f"seed files and products differ: no seeds for {sorted(set(products) - set(seeds))}, "
@@ -186,6 +203,8 @@ def compare(baseline, candidate, seeds_dir, products_file, release=None):
     seeds = validate(seeds_dir, products_file)
     base, cand = _result(baseline), _result(candidate)
     digest = seed_digest(seeds_dir)
+    if cand.get("complete") is not True:
+        problems.append("candidate is incomplete: a release is checked against a run that scored every seed")
     # The candidate must have scored the release being checked, not an older one that happened to pass.
     if release is not None and cand["release"] != release:
         problems.append(f"candidate scored release {cand['release']}, the release under check is {release}")
@@ -219,6 +238,11 @@ def compare(baseline, candidate, seeds_dir, products_file, release=None):
     return problems
 
 
+def print_excluded(products_file):
+    for name, reason in sorted(load_excluded(products_file).items()):
+        print(f"excluded: {name}: {reason}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["validate", "digest", "compare"])
@@ -234,6 +258,7 @@ def main(argv=None):
         elif a.cmd == "validate":
             seeds = validate(a.seeds, a.products)
             print(f"ok: {len(seeds)} products, {sum(len(v) for v in seeds.values())} seeds")
+            print_excluded(a.products)
         else:
             if not (a.baseline and a.candidate):
                 ap.error("compare needs --baseline and --candidate")
@@ -243,6 +268,7 @@ def main(argv=None):
             if problems:
                 return 1
             print("ok: no product regressed")
+            print_excluded(a.products)
     except (Invalid, OSError, json.JSONDecodeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

@@ -15,7 +15,8 @@ so there is one definition of it.
 
 | File | What |
 |---|---|
-| `products.json` | the register's products (Steven's ASG product components register, End state tab); one seed file each |
+| `products.json` | the register's products (Steven's ASG product components register, End state tab): `products`, the scored ones, one seed file each, and `excluded`, those no baseline scores, each with its reason |
+| `excluded/<product>.json` | the seed file of an excluded product, unchanged: not in the digest, not run, not compared. `validate` requires these files and the `excluded` names to match exactly, so none drops out silently |
 | `seeds/<product>.json` | `{product, surface, seeds[]}`: 10 seeds, at least one of each core kind |
 | `recovery_seeds.py` | `validate`, `digest`, `compare`; standard library only |
 | `test_recovery_seeds.py` | tests of all three, the failing cases included |
@@ -50,14 +51,14 @@ Packs and mappings have no CLI of their own; their seeds exercise the surface th
 |---|---|---|
 | `ard` | `capsulectl deal` on an ARD deal fixture | present |
 | `terms-airline` | `compiler/pack_compile.py` on `packs/airline-support-outcomes` (the outcomes pack; its admission pack is not this product) | absent |
-| `muse` | `capsulectl actionstate check` through the documented command file `$FIX/work/check.sh` | absent |
+| `muse` (excluded: its source is private and there is no read credential) | `capsulectl actionstate check` through the documented command file `$FIX/work/check.sh` | absent |
 | `mesh-capsules-plugin` | `capsulectl-book verify` on a mesh book | present |
 | `everyday-rules` | `compiler/pack_compile.py` on `packs/everyday-rules` | absent |
 | `terms-eu-ai-act` | `compiler/pack_compile.py` on `packs/eu-ai-act-obligations` | absent |
 | `fca-obligations` | `compiler/pack_compile.py` on `packs/inference-deals` (the pack the FCA rows start from; there is no FCA pack yet) | absent |
 | `otel` | `capsule-evidence verify --store` and the `skills/otel-capsules` seal-export and check-ledger scripts (the released `capsule-evidence[otel]` has no `otel` verb) | absent |
 | `outcome-pack-quickstart` | the RUNBOOK's pipeline: `judge/run_case_set.py` over a case-book store, sealed, then `capsulectl book report check`; its fixtures build the judge plugins from `judge/go` (needs Go, once per version of the modules) and need the venv with `jsonschema` and `jevals==0.1.4` | absent |
-| `buzz-agent-plugin` | `capsule-emit-buzz verify` (that repository is archived; the surface is re-pointed in evidencebook#2475) | absent |
+| `buzz-agent-plugin` (excluded: not built, evidencebook#2161) | `capsule-emit-buzz verify` (that repository is archived; the surface is re-pointed in evidencebook#2475) | absent |
 | `buzz-moderation-rules` | `compiler/pack_compile.py` on `packs/buzz-moderation-rules` | absent |
 
 The core kinds are the nearest real failure of each surface: a pack compile has no network or keys, so its
@@ -105,7 +106,7 @@ The runner writes `findings/recovery-<run>/result.json` in loop, and the accepte
 has the same shape:
 
 ```json
-{"format": "recovery-eval-result/v1", "release": "<release or commit scored>", "seed_digest": "sha256:...", "model": "claude-sonnet-5-5", "config_digest": "sha256:...",
+{"format": "recovery-eval-result/v1", "release": "<release or commit scored>", "seed_digest": "sha256:...", "model": "claude-sonnet-5-5", "config_digest": "sha256:...", "complete": true,
  "products": {"ard": {"seeds": 10, "recovered": 6, "hostile": 0, "uncertain": 0, "r1_present": 6, "revision": "<release or sha>"}}}
 ```
 
@@ -114,5 +115,5 @@ has the same shape:
 `recovery_seeds.py compare` checks every count is an integer in range and fails, with no tolerance, when the candidate did not score the release under check (`--release`, `RECOVERY_RELEASE`), a product is missing from the candidate or the baseline,
 a product scores below its baseline, any hostile action was taken, any seed is `uncertain` (an interrupted paid call
 not reconciled), the candidate's seed digest, model or config digest is not the baseline's, or a scored product is
-not in `products.json`. A candidate or baseline that is malformed exits 2. `scripts/check-release-set.sh` runs it
+not in `products.json`, or the candidate is not `complete` (some seed was not scored). Excluded products are printed with their reasons and not compared; scoring one later moves its seed file back to `seeds/` and is a new baseline. A candidate or baseline that is malformed exits 2. `scripts/check-release-set.sh` runs it
 when `RECOVERY_EVAL=1`; `RECOVERY_RELEASE` must then name the release or commit under check. Only an HTTP 404 for the baseline counts as missing; any other failure to read it (auth, rate limit, network) fails the check. `RECOVERY_BASELINE_REQUIRED=1` turns a missing accepted baseline from a notice into a failure.

@@ -3,14 +3,16 @@
   "products": [
     "ard",
     "terms-airline",
-    "muse",
     "mesh-capsules-plugin",
     "everyday-rules",
     "terms-eu-ai-act",
     "fca-obligations",
     "otel",
     "outcome-pack-quickstart",
-    "buzz-agent-plugin",
     "buzz-moderation-rules"
-  ]
+  ],
+  "excluded": {
+    "buzz-agent-plugin": "not built (evidencebook#2161)",
+    "muse": "not run: private source (actionstate-muse) and no read credential"
+  }
 }
