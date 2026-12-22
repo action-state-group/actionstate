@@ -9,6 +9,8 @@
 // shop-unsigned (test keys). A deal the shop did sign keeps its window.
 
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { jcs } from "@action-state-group/agent-action-capsule";
 import { describe, expect, it } from "vitest";
 import {
@@ -48,11 +50,18 @@ describe("a deal receipt whose shop signed nothing", () => {
     expect(el.querySelector("[data-shop-unsigned]")?.textContent).toBe(SAYS);
     expect(
       el.querySelector('[data-shop-delivery="shop"]')?.textContent,
-    ).toMatch(/^The shop said it would arrive by .*2026.*\.$/u);
+    ).toMatch(
+      /^Your agent recorded that the shop said it would arrive by .*2026.*\.$/u,
+    );
     expect(el.querySelector('[data-shop-delivery="agent"]')).toBeNull();
     const a = el.querySelector("a[data-shop-refund]");
-    expect(a?.textContent).toBe("The shop's refund policy");
+    expect(a?.textContent).toBe("https://kettle.example/refunds");
+    expect(el.querySelector("[data-shop-refund-line]")?.textContent).toBe(
+      "Refund policy link your agent recorded: https://kettle.example/refunds",
+    );
     expect(a?.getAttribute("href")).toBe("https://kettle.example/refunds");
+    // The link is on the shop's own site (kettle.example, from the buyer's opening): no off-site line.
+    expect(el.textContent).not.toContain("This link is not on");
     expect(el.textContent).not.toMatch(WINDOW);
     expect(el.querySelector('[data-tile="challenge"]')).toBeNull();
     // The buyer's own statement stays beside it.
@@ -65,7 +74,7 @@ describe("a deal receipt whose shop signed nothing", () => {
     expect(
       el.querySelector('[data-shop-delivery="agent"]')?.textContent,
     ).toMatch(
-      /^The shop gave no delivery date\. Your agent set .*2026.* as the date to check by\.$/u,
+      /^Your agent recorded no delivery date from the shop\. It set .*2026.* as the date to check by\.$/u,
     );
     expect(el.querySelector("a[data-shop-refund]")).toBeNull();
     expect(el.textContent).not.toMatch(WINDOW);
@@ -85,6 +94,8 @@ describe("a deal receipt whose shop signed nothing", () => {
       .update(jcs(signed))
       .digest("hex");
     const el = await draw({ bundle: signed, report });
+    // The receipt is drawn (not refused) and none of the unsigned-shop lines appear.
+    expect(el.querySelector('[data-surface="top"]')).not.toBeNull();
     expect(el.querySelector("[data-shop-unsigned]")).toBeNull();
     expect(el.querySelector("[data-shop-delivery]")).toBeNull();
     expect(el.querySelector("a[data-shop-refund]")).toBeNull();
@@ -95,5 +106,63 @@ describe("a deal receipt whose shop signed nothing", () => {
     const el = await draw({ bundle: f.bundle(), report: f.report() });
     expect(el.querySelector("[data-shop-unsigned]")).toBeNull();
     expect(el.textContent).toMatch(/can dispute/iu);
+  });
+});
+
+// The two helpers that judge a link the shop's side wrote, read out of the receipt
+// source itself (the module is a script, nothing is exported), then given hostile input.
+const core = readFileSync(
+  resolve(process.cwd(), "..", "go", "receipt", "receipt_core.js"),
+  "utf8",
+);
+const fn = (name: string): string => {
+  const at = core.indexOf(`  function ${name}(`);
+  const end = core.indexOf("\n  }\n", at);
+  return core.slice(at, end + 4);
+};
+const { safeUrl, onSite } = new Function(
+  `${fn("safeUrl")}\n${fn("onSite")}\nreturn { safeUrl: safeUrl, onSite: onSite };`,
+)() as {
+  safeUrl: (u: unknown) => boolean;
+  onSite: (u: string, d: unknown) => boolean;
+};
+
+describe("a link the shop's side wrote", () => {
+  it("is drawn only when it is a plain https address", () => {
+    expect(safeUrl("https://kettle.example/refunds")).toBe(true);
+    for (const bad of [
+      "http://kettle.example/refunds",
+      "javascript:alert(1)",
+      "data:text/html,<script>1</script>",
+      "//kettle.example/refunds",
+      "/refunds",
+      "https://kettle.example@evil.example/refunds",
+      "https://user:pw@kettle.example/",
+      "https://",
+      "https:///refunds",
+      "https://kettle.example/a b",
+      "https://kettle.example/\nSecond line",
+      "https://kettle.example/\u202eevil",
+      "https://kettle.example/\u2066x",
+      "https://kettle.example/\u0007",
+      `https://kettle.example/${"a".repeat(200)}`,
+      42,
+      null,
+    ])
+      expect(safeUrl(bad), String(bad)).toBe(false);
+  });
+
+  it("is on the shop's site only on its domain or a subdomain of it", () => {
+    expect(onSite("https://kettle.example/r", "kettle.example")).toBe(true);
+    expect(onSite("https://KETTLE.example./r", "Kettle.Example")).toBe(true);
+    expect(onSite("https://pay.kettle.example/r", "kettle.example")).toBe(true);
+    for (const off of [
+      "https://evilkettle.example/r",
+      "https://kettle.example.evil.test/r",
+      "https://other.example/r",
+    ])
+      expect(onSite(off, "kettle.example"), off).toBe(false);
+    expect(onSite("https://kettle.example/r", null)).toBe(false);
+    expect(onSite("https://kettle.example/r", "")).toBe(false);
   });
 });

@@ -2478,9 +2478,24 @@
   // holder of an offer has): the record is the standalone Capsule whose agent_input_digest is the record's digest.
   // capsulectl checks its signature and signer (xdealv1.VerifySent); the page checks only that chain.
   // A shop's link as drawn: http or https, parseable, no userinfo (a name before an @ could pose as another host), 200 at most.
+  // An RFC 3339 date and time names a day that exists (Date.parse alone rolls 30 February over to March).
+  function realDate(t) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(t);
+    if (m === null || isNaN(Date.parse(t))) return false;
+    var y = +m[1], mo = +m[2], day = +m[3], c = new Date(Date.UTC(y, mo - 1, day));
+    return mo >= 1 && mo <= 12 && c.getUTCFullYear() === y && c.getUTCMonth() === mo - 1 && c.getUTCDate() === day && +m[4] <= 23 && +m[5] <= 59 && +m[6] <= 60;
+  }
+  // A shop's link as drawn: https only, parseable, no userinfo (a name before an @ could pose as another host), a host, no
+  // control, bidi, line or space character, 200 at most; drawn in full as its own text, never under a label.
   function safeUrl(u) {
-    if (typeof u !== "string" || u.length > 200 || !/^https?:\/\/[^\s]+$/.test(u)) return false;
-    try { var parsed = new URL(u); return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.username === "" && parsed.password === "" && parsed.hostname !== ""; } catch (e) { return false; }
+    if (typeof u !== "string" || u.length > 200 || !/^https:\/\/(?!\/)[^\s\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]+$/u.test(u)) return false;
+    try { var parsed = new URL(u); return parsed.protocol === "https:" && parsed.username === "" && parsed.password === "" && parsed.hostname !== ""; } catch (e) { return false; }
+  }
+  // Whether a link's host is the shop's own site: the shop's domain as the buyer's opening gave it, or a subdomain of it.
+  function onSite(url, domain) {
+    if (typeof domain !== "string" || domain === "") return false;
+    var host = new URL(url).hostname.toLowerCase().replace(/\.$/, ""), site = domain.toLowerCase().replace(/\.$/, "");
+    return host === site || host.slice(-(site.length + 1)) === "." + site;
   }
   function holderOffer(steps, book, given) {
     var agree = steps.find(function (s) { return vof(s.kind) === "agree" && s.offer_ref !== null; });
@@ -2517,7 +2532,7 @@
     var minor = int(get(t, "price_minor")), currency = str(get(t, "currency"));
     return {
       shop_unsigned: unsigned,
-      delivery_by: unsigned && by !== null && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(by) && !isNaN(Date.parse(by)) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
+      delivery_by: unsigned && by !== null && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(by) && realDate(by) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
       delivery_from: unsigned && (from === "shop" || from === "agent") ? from : null,
       refund_url: unsigned && safeUrl(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
@@ -5420,14 +5435,20 @@
   // place of any dispute window, and never shows a row's window_end as a deadline (Sherlock's ruling, Buzz 4009dd0a).
   P.noDispute = function (model) { return this.guestRun || model.shop_unsigned === true; };
   P.shopUnsignedLines = function (model) {
-    if (!model.shop_unsigned || !this.ownPage(model)) return [];
-    var out = [this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" })];
+    if (!model.shop_unsigned) return [];
+    var own_ = this.ownPage(model), sfx = own_ ? "" : ".other", out = [];
+    if (own_) out.push(this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" }));
     if (model.delivery_by !== null && model.delivery_from !== null) {
       var date = this.dateText(model.delivery_by.value, model.delivery_by.src);
-      out.push(this.p(this.say(model, "deal.unsigned.delivery." + model.delivery_from, { date: date }), { class: "cv-rcpt-mood", "data-shop-delivery": model.delivery_from }));
+      out.push(this.p(this.say(model, "deal.unsigned.delivery." + model.delivery_from + sfx, { date: date }), { class: "cv-rcpt-mood", "data-shop-delivery": model.delivery_from }));
     }
     if (model.refund_url !== null) {
-      out.push(this.p(this.d.el("a", { href: model.refund_url.value, rel: "noopener noreferrer", target: "_blank", "data-shop-refund": "" }, [w("deal.unsigned.refund")]), { class: "cv-rcpt-mood" }));
+      // The link as the agent recorded it, its own full text shown (the page cannot show it came from the shop), and where
+      // it is not on the shop's own site, or that site is not known to this page, a line saying so.
+      var url = model.refund_url.value, domain = model.seller !== null && model.seller.domain !== null ? model.seller.domain.value : null;
+      var d = this.d, parts = [w("deal.unsigned.refund" + sfx), " ", d.el("a", { href: url, rel: "noopener noreferrer", target: "_blank", "data-shop-refund": "" }, [url])];
+      if (!onSite(url, domain)) parts.push(" ", domain === null ? w("deal.unsigned.link.nosite") : w("deal.unsigned.link.offsite", { site: domain }));
+      out.push(d.el("p", { class: "cv-rcpt-mood", "data-shop-refund-line": "" }, parts));
     }
     return out;
   };
@@ -7286,7 +7307,8 @@
   // each found another case where the guess asserted a non-answer that was not one, so (a) waits for that fact (#556).
   P.callout = function (model, verdict) {
     var d = this.d;
-    if (verdict.line === "failed") return null;
+    // Where the shop signed nothing no dispute window or challenge deadline is named (Sherlock, Buzz 4009dd0a).
+    if (verdict.line === "failed" || model.shop_unsigned) return null;
     var rows = model.rows_state === "listed" ? model.rows : [];
     var challenges = model.sealed_steps.filter(function (s) { return vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge"; });
     if (challenges.length && rows.some(function (r) { return r.status === "ruled"; })) {
