@@ -131,6 +131,7 @@
     "card.terms.refundable": "refunds allowed",
     "card.terms.was": "(was {value})",
     "card.terms.when": "the timing \"{value}\"",
+    "card.who.name_unconfirmed": "The checkout named no shop at {domain}, so I can't say whose shop it is.",
     "card.why.acceptance_called_off": "the buyer's acceptance was called off",
     "card.why.acceptance_too_old": "the buyer's acceptance is older than {days} days; ask them to accept again",
     "card.why.admission_not_covering": "this checkout is not what your retail rules admitted",

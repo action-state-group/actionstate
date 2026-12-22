@@ -675,9 +675,18 @@ func shopDomain(state dealState, snap dealSnapshot) string {
 }
 
 // cardWho is who the action goes to: the payee (or name) the check saw,
-// and the site in brackets.
-func cardWho(state dealState, snap dealSnapshot) (payee, where string) {
+// and the site in brackets. moved is true when the check's site is not the one the deal holds and the
+// check names no shop or payee for it: the stored name belongs to the old site, so the card names
+// the new site alone, and says nothing of the old shop beside it (#2690).
+func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved bool) {
 	who := state.who
+	if snap.Who != nil && snap.Who.Domain != "" && who.Domain != "" && !strings.EqualFold(strings.TrimSpace(snap.Who.Domain), strings.TrimSpace(who.Domain)) {
+		// Another site: what the deal stored about the shop is not said of it.
+		who = dealWho{Domain: snap.Who.Domain, Name: snap.Who.Name, Payee: snap.Who.Payee}
+		if who.Name == "" && who.Payee == "" {
+			return who.Domain, "", true
+		}
+	}
 	if snap.Who != nil {
 		if snap.Who.Name != "" {
 			who.Name = snap.Who.Name
@@ -702,7 +711,7 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string) {
 	if who.Domain != "" {
 		where = " (" + who.Domain + ")"
 	}
-	return payee, where
+	return payee, where, false
 }
 
 // checkCard builds the card a paused or denied check shows.
@@ -722,7 +731,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	limitCur := cli.FirstNonEmpty(state.intent.Asked.Currency, state.open.Terms.Currency, currency)
 	limitMoney := func(v int64) string { return markedMoney(v, limitCur) }
 	sameCur := strings.EqualFold(limitCur, currency)
-	payee, where := cardWho(state, snap)
+	payee, where, siteMoved := cardWho(state, snap)
 	item := shortTitle(terms.Item)
 	amount := ""
 	if snap.AmountMinor != nil {
@@ -796,6 +805,9 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 			sep = "\n"
 		}
 		ask.GoodToKnow = strings.TrimSpace(strings.Join(extra, " ") + sep + ask.GoodToKnow)
+	}
+	if siteMoved {
+		ask.GoodToKnow = strings.TrimSpace(w.Line("card.who.name_unconfirmed", cli.V{"domain": payee}) + " " + ask.GoodToKnow)
 	}
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.

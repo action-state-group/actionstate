@@ -1,0 +1,1 @@
+- capsulectl-deal: when a checkout names another website than the deal holds and gives no shop name or payee, the pay card names the new website alone and says the shop's name isn't confirmed; before, it showed the old shop's name beside the new website.
