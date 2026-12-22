@@ -6051,7 +6051,13 @@
     var d = this.d, self = this;
     var key = "deal.top." + verdict.line;
     // Where the shop signed nothing it is not "waiting for the seller to say": the payment is all the line says (Sherlock a6a31c3c).
-    if (model.shop_unsigned && (verdict.line === "paid_holder_said" || verdict.line === "paid_waiting")) key = "deal.top.paid_only";
+    var unsignedTop = null;
+    if (model.shop_unsigned) {
+      // Words of Sherlock's reply (Buzz 093ddb09): nothing is waited for from a shop that keeps no signed records.
+      var sfxU = this.ownPage(model) ? "" : ".other";
+      if (verdict.line === "paid_waiting") key = "deal.top.paid_only";
+      else if (verdict.line === "holder_said" || verdict.line === "paid_holder_said" || verdict.line === "paid_none_said") unsignedTop = "deal.top.unsigned." + verdict.line + sfxU;
+    }
     var values = {};
     var row = verdict.term ? rowOf(model, verdict.term) : null;
     if (verdict.line === "ruled_not_met" && row !== null && rowProvisional(model, row)) key += ".provisional";
@@ -6071,7 +6077,7 @@
         values.count = theirs.count;
       }
     }
-    var text = this.say(model, key + form, values);
+    var text = unsignedTop !== null ? w(unsignedTop) : this.say(model, key + form, values);
     var tone = verdict.mood === "done" ? "done" : verdict.mood === "not_as_agreed" ? "against" : "plain";
     var headlineAttrs = { class: "cv-rcpt-headline cv-rcpt-headline--" + tone, "data-top-line": verdict.line, "data-headline": "" };
     // The outcome the headline states, as the issue words it (V7): only where the copy's own facts give one.
@@ -6278,7 +6284,8 @@
   P.stepTitle = function (model, step) {
     if (!step.shown) return w("deal.step.withheld");
     var kind = vof(step.kind), leg = vof(step.leg), self = this;
-    if (kind === "agree") return w("deal.step.agree");
+    // A shop that signed nothing agreed to nothing (Sherlock, Buzz 093ddb09); nor has a shop whose half this copy does not carry.
+    if (kind === "agree") return w(model.shop_unsigned || this.bothSides(model).state === "open" ? "deal.step.agree.recorded" : "deal.step.agree");
     if (kind === "settle" && leg !== null) {
       var payee = leg.leg.indexOf("payee") === 0;
       var money = this.rawMoney(step, payee ? "received" : "amount");
@@ -6428,7 +6435,7 @@
     // One plain line saying what kind of record this is, true of every record of its kind.
     var book = vof(step.book);
     // "Each side sealed" only where the verifier answered that the other half matches; one record shows its own side.
-    var explain = kind === "agree" ? (model.counterparty_half === "verified" ? "deal.drawer.explain.agree" : "deal.drawer.explain.agree.one") : leg !== null ? "deal.drawer.explain.settle" : dispute !== null ? "deal.drawer.explain.dispute"
+    var explain = kind === "agree" ? (model.counterparty_half === "verified" ? "deal.drawer.explain.agree" : model.shop_unsigned ? "deal.drawer.explain.agree.unsigned" + (this.ownPage(model) ? "" : ".other") : "deal.drawer.explain.agree.one") : leg !== null ? "deal.drawer.explain.settle" : dispute !== null ? "deal.drawer.explain.dispute"
       : ruling !== null ? "deal.drawer.explain.ruling" : names !== null ? "deal.drawer.explain.names"
       : (vof(step.statements) || []).length ? (book === "holder" ? (this.ownPage(model) ? "deal.drawer.explain.statement.holder" : "deal.drawer.explain.statement.holder.shared") : "deal.drawer.explain.statement.other") : null;
     if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [w(explain)]));

@@ -47,6 +47,9 @@ const MUST_NOT_APPEAR: readonly RegExp[] = [
   /Each half is checked against the other/iu,
   /keeps its own copy, signed by them/iu,
   /Waiting for the other side/iu,
+  /Deal agreed/u,
+  /Neither side has said yet/iu,
+  /Waiting for the seller to say/iu,
   /Either side can dispute/iu,
   /Dispute window ends/iu,
 ];
@@ -128,5 +131,51 @@ describe("a deal receipt whose shop signed nothing", () => {
     const el = await draw({ bundle: f.bundle(), report: f.report() });
     expect(rowOf(el)!.getAttribute("data-stamp")).toBe("both_sides");
     expect(el.textContent).not.toContain("Signed by your agent only");
+  });
+
+  it("the first step is the agent's own record; the top says nothing is waited for", async () => {
+    const el = await draw(unsigned("ucp"));
+    const t = el.textContent ?? "";
+    expect(t).toContain("Order terms recorded");
+    expect(t).toContain(
+      "Your agent's own record of what you're buying, made before you pay. The shop did not sign it.",
+    );
+    expect(t).toContain(
+      "Payment recorded. You haven't said yet whether the other terms were met.",
+    );
+    const shop = (await draw(unsigned("shop"))).textContent ?? "";
+    expect(shop).toContain(
+      "You've said how it went. The shop keeps no signed records, so no answer from it will appear here.",
+    );
+  });
+
+  it("where the shop could still sign, the waiting lines stay but the first step is not 'Deal agreed'", async () => {
+    const p = unsigned("shop");
+    const open = JSON.parse(
+      JSON.stringify(p.bundle)
+        .split('"counterparty_layer":false')
+        .join('"counterparty_layer":true'),
+    ) as Obj;
+    const report = { ...p.report } as Obj;
+    report.bundle_digest = createHash("sha256").update(jcs(open)).digest("hex");
+    const el = await draw({ bundle: open, report });
+    expect(el.textContent).not.toContain("Deal agreed");
+    expect(el.textContent).toContain("Order terms recorded");
+    expect(el.textContent).not.toContain("keeps no signed records");
+  });
+
+  it("every fixture says 'Deal agreed' exactly when the other side's signed agreement is in the copy", async () => {
+    let signed = 0;
+    for (const f of FIXTURES) {
+      const el = await draw({ bundle: f.bundle(), report: f.report() });
+      const t = el.textContent ?? "";
+      if (!/Deal agreed|Order terms recorded/u.test(t)) continue;
+      const row = rowOf(el);
+      const both =
+        row !== null && row.getAttribute("data-stamp-state") === "filled";
+      if (both) signed++;
+      expect(t.includes("Deal agreed"), f.name).toBe(both);
+    }
+    expect(signed).toBeGreaterThan(0);
   });
 });
