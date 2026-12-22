@@ -2534,6 +2534,23 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (chars.length > 120) one = chars.slice(0, 120).join("") + "\u2026";
     return '"' + one + '"';
   }
+  // A delivery date the shop's side wrote, as drawn (Sherlock, Buzz 99cd758c): a full valid time stamp (date, time with seconds,
+  // and a zone, or none) is its calendar date as written, without quotation marks: "Jan 5, 2027" for an offset or no zone,
+  // "Jan 6, 2027 (UTC)" for one ending in Z; the stamp itself stays in the record. Anything else, a bare date included, is
+  // plain text: quoted, on one line, unchanged apart from that (quotedText).
+  function shopDelivery(t) {
+    if (typeof t !== "string") return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d+)?([Zz]|[+-]\d{2}:\d{2})?$/.exec(t);
+    if (m !== null) {
+      var y = +m[1], mo = +m[2], day = +m[3], c = new Date(Date.UTC(y, mo - 1, day));
+      var offset = m[8] !== undefined && !/^[Zz]$/.test(m[8]) ? /^[+-](\d{2}):(\d{2})$/.exec(m[8]) : null;
+      if (mo >= 1 && mo <= 12 && c.getUTCFullYear() === y && c.getUTCMonth() === mo - 1 && c.getUTCDate() === day && +m[4] <= 23 && +m[5] <= 59 && +m[6] <= 60 && (offset === null || (+offset[1] <= 23 && +offset[2] <= 59))) {
+        var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return months[mo - 1] + " " + day + ", " + y + (m[8] !== undefined && /^[Zz]$/.test(m[8]) ? " (UTC)" : "");
+      }
+    }
+    return quotedText(t);
+  }
   // A shop's link as drawn: http or https, parseable, no userinfo (a name before an @ could pose as another host), 200 at most.
   // An RFC 3339 date and time names a day that exists (Date.parse alone rolls 30 February over to March).
   function realDate(t) {
@@ -2594,7 +2611,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return {
       shop_unsigned: unsigned,
       delivery_by: unsigned && by !== null && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(by) && realDate(by) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
-      delivery_text: unsigned && from === "shop" && quotedText(str(get(cond, "delivery_date_shop_text"))) !== null ? sourced(quotedText(str(get(cond, "delivery_date_shop_text"))), bodySrc("/terms/conditions/delivery_date_shop_text")) : null,
+      delivery_text: unsigned && from === "shop" && shopDelivery(or(str(get(cond, "delivery_date_shop_text")), by)) !== null ? sourced(shopDelivery(or(str(get(cond, "delivery_date_shop_text")), by)), bodySrc(str(get(cond, "delivery_date_shop_text")) !== null ? "/terms/conditions/delivery_date_shop_text" : "/terms/conditions/delivery_by")) : null,
       delivery_from: unsigned && (from === "shop" || from === "agent") ? from : null,
       refund_url: unsigned && safeUrl(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
@@ -5500,7 +5517,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (!model.shop_unsigned) return [];
     var own_ = this.ownPage(model), sfx = own_ ? "" : ".other", out = [];
     if (own_) out.push(this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" }));
-    if (model.delivery_by !== null && model.delivery_from !== null) {
+    if (model.delivery_from !== null && (model.delivery_from === "shop" ? model.delivery_text !== null || model.delivery_by !== null : model.delivery_by !== null)) {
       // The shop's own date text when the offer carries it (quoted, plain), else the date as this page formats it.
       var date = model.delivery_from === "shop" && model.delivery_text !== null ? this.val(model.delivery_text.value, model.delivery_text.src, "text") : this.dateText(model.delivery_by.value, model.delivery_by.src);
       out.push(this.p(this.say(model, "deal.unsigned.delivery." + model.delivery_from + sfx, { date: date }), { class: "cv-rcpt-mood", "data-shop-delivery": model.delivery_from }));
@@ -8666,7 +8683,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "46620b09a6ea145ea69dcaf3a0f114f8e988132fcbcccd47e3113e39074bf146",
+      "script_sha256": "b0b6c3e9e33285ed68fb0f01c997e147dfe7f0a8c2c7673d779542165566c8af",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8713,7 +8730,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "585e973cda33722cb110e52471d96bb0bc86d41d0a6319fbb719b169f8ce963f",
+      "script_sha256": "99a91cf88df2499a6d8b75efecaffaf27265ca41a81c02f8d6157bcfdbe3e2fe",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8759,7 +8776,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "cb32e083ed6b883b8b336e471bd85b71e4ed6c97785c7d241f6630f42e947252",
+      "script_sha256": "356e327fdf02a0a84849f2553ad545f30e1916baa0eb2e9b3bd0de3058b42f24",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8807,7 +8824,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c394f5588bbc2abb9cb796fb79b0831e2c11073bd3dff2cc14b5e1167b02a724",
+      "script_sha256": "73b8e478557aae592a4ff1489c117031b679160f2bd9716d7c8abb23fbff87f1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8849,7 +8866,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9ea9da1abeaa123b0d6d5ad269fdc65042d78e0ed4de206cc6efb47ca59a41af",
+      "script_sha256": "d8a4a8602b1e50bc636aac7fad47b8861ecd3da987c601ccaba3dd8b735694c7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

@@ -2530,6 +2530,23 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (chars.length > 120) one = chars.slice(0, 120).join("") + "\u2026";
     return '"' + one + '"';
   }
+  // A delivery date the shop's side wrote, as drawn (Sherlock, Buzz 99cd758c): a full valid time stamp (date, time with seconds,
+  // and a zone, or none) is its calendar date as written, without quotation marks: "Jan 5, 2027" for an offset or no zone,
+  // "Jan 6, 2027 (UTC)" for one ending in Z; the stamp itself stays in the record. Anything else, a bare date included, is
+  // plain text: quoted, on one line, unchanged apart from that (quotedText).
+  function shopDelivery(t) {
+    if (typeof t !== "string") return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d+)?([Zz]|[+-]\d{2}:\d{2})?$/.exec(t);
+    if (m !== null) {
+      var y = +m[1], mo = +m[2], day = +m[3], c = new Date(Date.UTC(y, mo - 1, day));
+      var offset = m[8] !== undefined && !/^[Zz]$/.test(m[8]) ? /^[+-](\d{2}):(\d{2})$/.exec(m[8]) : null;
+      if (mo >= 1 && mo <= 12 && c.getUTCFullYear() === y && c.getUTCMonth() === mo - 1 && c.getUTCDate() === day && +m[4] <= 23 && +m[5] <= 59 && +m[6] <= 60 && (offset === null || (+offset[1] <= 23 && +offset[2] <= 59))) {
+        var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return months[mo - 1] + " " + day + ", " + y + (m[8] !== undefined && /^[Zz]$/.test(m[8]) ? " (UTC)" : "");
+      }
+    }
+    return quotedText(t);
+  }
   // A shop's link as drawn: http or https, parseable, no userinfo (a name before an @ could pose as another host), 200 at most.
   // An RFC 3339 date and time names a day that exists (Date.parse alone rolls 30 February over to March).
   function realDate(t) {
@@ -2590,7 +2607,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return {
       shop_unsigned: unsigned,
       delivery_by: unsigned && by !== null && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(by) && realDate(by) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
-      delivery_text: unsigned && from === "shop" && quotedText(str(get(cond, "delivery_date_shop_text"))) !== null ? sourced(quotedText(str(get(cond, "delivery_date_shop_text"))), bodySrc("/terms/conditions/delivery_date_shop_text")) : null,
+      delivery_text: unsigned && from === "shop" && shopDelivery(or(str(get(cond, "delivery_date_shop_text")), by)) !== null ? sourced(shopDelivery(or(str(get(cond, "delivery_date_shop_text")), by)), bodySrc(str(get(cond, "delivery_date_shop_text")) !== null ? "/terms/conditions/delivery_date_shop_text" : "/terms/conditions/delivery_by")) : null,
       delivery_from: unsigned && (from === "shop" || from === "agent") ? from : null,
       refund_url: unsigned && safeUrl(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
@@ -5496,7 +5513,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (!model.shop_unsigned) return [];
     var own_ = this.ownPage(model), sfx = own_ ? "" : ".other", out = [];
     if (own_) out.push(this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" }));
-    if (model.delivery_by !== null && model.delivery_from !== null) {
+    if (model.delivery_from !== null && (model.delivery_from === "shop" ? model.delivery_text !== null || model.delivery_by !== null : model.delivery_by !== null)) {
       // The shop's own date text when the offer carries it (quoted, plain), else the date as this page formats it.
       var date = model.delivery_from === "shop" && model.delivery_text !== null ? this.val(model.delivery_text.value, model.delivery_text.src, "text") : this.dateText(model.delivery_by.value, model.delivery_by.src);
       out.push(this.p(this.say(model, "deal.unsigned.delivery." + model.delivery_from + sfx, { date: date }), { class: "cv-rcpt-mood", "data-shop-delivery": model.delivery_from }));
