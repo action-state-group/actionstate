@@ -2374,6 +2374,13 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     });
     // A shared copy carries no record time and no named-witness column (u219, u238, u239): not in the model either.
     if (!keep) rows.forEach(function (row) { row.relied_on.forEach(function (e) { e.time = null; e.named_witness = null; }); });
+    // As VerifyReport: a ruling the report says is final, with a challenge_by, is final only when the report's as_of is a UTC time after it.
+    var reportAsOf = str(get(content, "as_of"));
+    rows.forEach(function (row) {
+      if (row.ruling !== null && row.ruling.finality === "final" && row.challenge_by !== null &&
+          !(reportAsOf !== null && validUtcTime(reportAsOf) && Date.parse(reportAsOf) > Date.parse(row.challenge_by)))
+        throw new Unavailable("the v1 report's ruling finality is final at or before its challenge_by");
+    });
     var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)));
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
@@ -8576,7 +8583,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "358b5963933d615cd6dbc2141d48aeb44825d626fb4f7a152790eaecb4b142df",
+      "script_sha256": "113147f1d22b1f8db67a395e303aea4be30befff90a89cc3f068c1bbe256d953",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8623,7 +8630,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f9f8cffa29caf490d17d6ce1b86e366a71884aadce76b7dd532b797793e2106d",
+      "script_sha256": "626cad908862c717084b99196c700c0d777776d81f362dca59c8f104c0bda20a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8669,7 +8676,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "43be59ddf41248fda0775345dd04f34c5cacf1f4985725d1b01ad1bc42afc070",
+      "script_sha256": "830ce61717352309f7089104641fcbc4df61f94f24bc1e9fc83fc5bc02359c8a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8717,7 +8724,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a2c49e73c785d3a444d29e9c86b6e168f502acdddbee4fbf52806ba477622e3e",
+      "script_sha256": "11cc5ace4a7fdc07de866809e173ed315f0fa39029c8a8e3e92b91af0a06ca00",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8759,7 +8766,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "34f91a09494fa99d7afa01d860ada3de442dfe63361dec663444a796b8878ce5",
+      "script_sha256": "a5cc4e952ad8acb287add605122ac9a79d4b37377565b9b24c235e85223cf071",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

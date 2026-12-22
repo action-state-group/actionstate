@@ -811,12 +811,11 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   evidencebook#2593 on carries it, so an absent member means an older report, whose page may keep
   its own derivation (an adjudicator's copy lists no rows, so it has no member to read).
   `VerifyReport` refuses a value other than `final` or `provisional`, `final` on a ruling not
-  marked final, and `final` when the ruling has a `challenge_by` and `as_of` is not after it; it
+  marked final, and `final` when the ruling has a `challenge_by` and `as_of` is not a UTC time after it; it
   checks nothing else, as it cannot. A verifier from before the member refuses a report that
   carries it, since a report is read strictly; the member ships in the release that carries the
-  ruling digest (evidencebook#2556), so older readers break once. Go and Python verify it, and the
-  Go, Rust and Python producers state it (the Rust and Python ports never write `challenge_by`, so
-  they state `final` for a final ruling and `provisional` otherwise, as Go does for the same books).
+  ruling digest (evidencebook#2556), so older readers break once. Go and Python verify it (Rust checks the word and the mark), and the
+  Go, Rust and Python producers state it, each from the ruling's mark, challenge_by and the held time of each challenge.
 - **No close.** The payload has no `lifecycle` and no rules verdict. A page's deal-level line is
   `start.state` and, for a started deal, `settled`.
 - **The bundle extension.** A bundle that carries a v1 report carries the extension `x-deal-v1`:

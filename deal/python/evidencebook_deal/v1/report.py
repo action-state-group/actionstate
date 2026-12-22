@@ -15,7 +15,7 @@ from typing import Any
 
 from agent_action_capsule.canonical import jcs
 
-from evidencebook import row_status
+from evidencebook import row_status, standard_history
 from ..names import AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP, REPORT_TYPE
 from ..report import normalize_referee
 from .check import digest, utc_second
@@ -159,7 +159,7 @@ def build_report_rows(books: dict, copy: dict) -> tuple[dict, list[dict]]:
     if referee:
         r["referee"] = referee
     legs = _payment_legs(rb)
-    rows = [_report_row(rb, agreed, inp, src, legs.get(agreed["id"], []))
+    rows = [_report_row(rb, agreed, inp, src, legs.get(agreed["id"], []), as_of)
             for agreed, inp, src in zip(sb.offer.body["terms_rows"]["rows"] or [], ins, srcs)]
     r["settled"] = settled(r["start"], rows)
     if audience == AUDIENCE_ADJUDICATOR:
@@ -251,7 +251,7 @@ def _payment_legs(b: _Books) -> dict[str, list[tuple[str, int]]]:
     return out
 
 
-def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tuple[str, int]]) -> dict:
+def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tuple[str, int]], as_of: str) -> dict:
     res = _compute(inp)
     try:
         late = row_status.compute_late(inp)
@@ -291,9 +291,13 @@ def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tu
         return {"record": r.record_id, "digest": digest(r.record), "value": rulings[k]["value"],
                 "against": against if isinstance(against, str) else None, "final": final,
                 "remedy_due": rulings[k].get("remedy_due"),
-                # The producer's finality (evidencebook#2593); this port never
-                # writes challenge_by, so the ruling's mark decides, as in Go.
-                "finality": "final" if final else "provisional"}
+                # The producer's finality (evidencebook#2593), as Go gives it: the
+                # mark, challenge_by and the time each challenge held as of as_of
+                # was made (a challenge with no time is left out).
+                "finality": standard_history.finality(
+                    final=final, challenge_by=src.ruling_challenge_by[k] or None, at=as_of,
+                    challenges=[{"at": t, "decided_at": None} for t in
+                                (rec(c)[0].time for c in src.ruling_challenges[k]) if t is not None and t <= as_of])}
 
     if res.status == "ruled":
         for k, ru in enumerate(rulings):

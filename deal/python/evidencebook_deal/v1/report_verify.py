@@ -186,7 +186,7 @@ def _check_rulings(doc: dict) -> None:
             if finality == "final":
                 if ruling.get("final") is not True:
                     raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.finality is 'final' on a ruling that is not final")
-                if challenge_by is not None and doc["as_of"] <= challenge_by:
+                if challenge_by is not None and not (utc_second(doc["as_of"]) and utc_second(challenge_by) and doc["as_of"] > challenge_by):
                     raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.finality is 'final' at as_of {doc['as_of']}, not after challenge_by {challenge_by}")
 
 

@@ -85,3 +85,29 @@ def test_ruling_finality_is_the_producers_finding_refused_only_where_impossible(
     for by in ("2026-11-21T12:00:00Z", "2026-11-22T00:00:00Z"):  # at or before the deadline
         with pytest.raises(StageError):
             _check_rulings(doc({"against": None, "final": True, "finality": "final", "challenge_by": by}))
+
+
+def test_the_producer_states_the_finality_the_card_would():
+    """evidencebook#2593: the port gives Go's finality for the same books: the
+    ruling's mark, its challenge_by and the held time of each challenge, never the
+    mark alone."""
+    import copy
+
+    from evidencebook_deal.v1 import report
+
+    path = VECTORS.parents[2] / "deal-v1" / "report" / "vectors.json"
+    case = next(c for c in json.loads(path.read_text())["cases"] if c["name"] == "appendix-a-21-nov")
+
+    def finality(by):
+        books = copy.deepcopy(case["books"])
+        ruling = next(r["record"]["body"] for r in books["Books"]["case_book"]
+                      if r["record"]["body"].get("final") is True)
+        if by is not None:
+            ruling["challenge_by"] = by
+        built = report.build_report(books, case["copy"])
+        return next(row["ruling"] for row in built["rows"] if row["ruling"])["finality"]
+
+    assert finality(None) == "final"
+    assert finality("2026-11-20T10:00:00Z") == "final"  # window passed at as_of 2026-11-21T12:00:00Z
+    assert finality("2026-11-22T00:00:00Z") == "provisional"  # window still open
+    assert finality("2026-11-21T12:00:00Z") == "provisional"  # at the deadline itself

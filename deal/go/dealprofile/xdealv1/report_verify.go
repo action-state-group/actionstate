@@ -140,7 +140,7 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 				return bad("row %q: ruling.finality is %q, not %q, %q or absent", row.ID, f, FinalityFinal, FinalityProvisional)
 			case !row.Ruling.Final:
 				return bad("row %q: ruling.finality is %q on a ruling that is not final", row.ID, f)
-			case row.Ruling.ChallengeBy != "" && r.AsOf <= row.Ruling.ChallengeBy:
+			case row.Ruling.ChallengeBy != "" && !utcAfter(r.AsOf, row.Ruling.ChallengeBy):
 				return bad("row %q: ruling.finality is %q at as_of %s, not after challenge_by %s", row.ID, f, r.AsOf, row.Ruling.ChallengeBy)
 			}
 			if d := row.Ruling.Digest; d != "" && (len(d) != 64 || strings.Trim(d, "0123456789abcdef") != "") {
@@ -269,3 +269,18 @@ func conflictCheck(r Report) error {
 
 // isRecordID is whether s is a record id: 64 lowercase hex characters.
 func isRecordID(s string) bool { return reportNonce.MatchString(s) }
+
+// utcAfter says whether a is later than b, both RFC 3339 UTC to the second with
+// Z; a value that is not one is not after anything, so a malformed as_of cannot
+// pass a deadline check by sorting after it as text.
+func utcAfter(a, b string) bool {
+	ta, err := time.Parse(time.RFC3339, a)
+	if err != nil || ta.UTC().Format(time.RFC3339) != a {
+		return false
+	}
+	tb, err := time.Parse(time.RFC3339, b)
+	if err != nil || tb.UTC().Format(time.RFC3339) != b {
+		return false
+	}
+	return ta.After(tb)
+}

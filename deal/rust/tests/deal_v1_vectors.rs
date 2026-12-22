@@ -156,6 +156,48 @@ fn report_refuses_payment_legs_not_held() {
     }
 }
 
+/// The finality the report states is the card's (evidencebook#2593), as Go
+/// gives it for the same books: the mark, the ruling's challenge_by and the
+/// held time of each challenge, never the mark alone.
+#[test]
+fn report_states_the_finality_the_card_would() {
+    let c = vectors("report/vectors.json")
+        .into_iter()
+        .find(|c| c["name"] == "appendix-a-21-nov")
+        .expect("the case");
+    let copy = v1::ReportCopy {
+        audience: "keep".into(),
+        nonce: c["copy"]["nonce"].as_str().unwrap().into(),
+        referee: String::new(),
+        as_of: c["copy"]["as_of"].as_str().unwrap().into(),
+        text: None,
+    };
+    let finality = |by: Option<&str>| -> String {
+        let mut books = c["books"].clone();
+        for r in books["Books"]["case_book"].as_array_mut().unwrap() {
+            let body = &mut r["record"]["body"];
+            if body["final"] == Value::Bool(true) {
+                if let Some(by) = by {
+                    body["challenge_by"] = Value::from(by);
+                }
+                break;
+            }
+        }
+        let books: v1::ReportBooks = serde_json::from_value(books).unwrap();
+        let built = v1::build_report(&books, &copy).unwrap();
+        built
+            .rows
+            .iter()
+            .find_map(|row| row.ruling.as_ref())
+            .and_then(|ru| ru.finality.clone())
+            .expect("a ruling states its finality")
+    };
+    assert_eq!(finality(None), "final");
+    assert_eq!(finality(Some("2026-11-20T10:00:00Z")), "final");
+    assert_eq!(finality(Some("2026-11-22T00:00:00Z")), "provisional");
+    assert_eq!(finality(Some("2026-11-21T12:00:00Z")), "provisional");
+}
+
 /// settled/vectors.json: each case's rows settle as given.
 #[test]
 fn settled_vectors() {

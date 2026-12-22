@@ -236,8 +236,12 @@ describe("the receipt reads the finality the report states (#2593)", () => {
       row.ruling.finality = finality;
     };
 
-  it("a report that says final is final, though the window the page holds is still open", async () => {
-    const text = await drawn(stated("final", BY, BEFORE));
+  it("a report that says final is final, though the challenge the page holds, made in time by its own stated time, would keep it provisional", async () => {
+    // The challenge's own time is early but the card counted it witnessed late: the report's statement is the card's.
+    const text = await drawn((m, step, row) => {
+      stated("final", BY, AFTER)(m, step, row);
+      m["sealed_steps"].push(challenge(m, row, BEFORE));
+    });
     expect(text).toMatch(FINAL_LINE);
     expect(text).not.toMatch(PROVISIONAL_LINE);
     expect(text).toMatch(/Ruled: Delivery not met/u);

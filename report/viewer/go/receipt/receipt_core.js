@@ -2329,6 +2329,13 @@
     });
     // A shared copy carries no record time and no named-witness column (u219, u238, u239): not in the model either.
     if (!keep) rows.forEach(function (row) { row.relied_on.forEach(function (e) { e.time = null; e.named_witness = null; }); });
+    // As VerifyReport: a ruling the report says is final, with a challenge_by, is final only when the report's as_of is a UTC time after it.
+    var reportAsOf = str(get(content, "as_of"));
+    rows.forEach(function (row) {
+      if (row.ruling !== null && row.ruling.finality === "final" && row.challenge_by !== null &&
+          !(reportAsOf !== null && validUtcTime(reportAsOf) && Date.parse(reportAsOf) > Date.parse(row.challenge_by)))
+        throw new Unavailable("the v1 report's ruling finality is final at or before its challenge_by");
+    });
     var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)));
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);

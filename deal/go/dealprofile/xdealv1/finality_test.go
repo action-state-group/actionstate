@@ -138,4 +138,11 @@ func TestVerifyReportRulingFinality(t *testing.T) {
 	assert.Error(t, verify(func(m map[string]any) { m["challenge_by"] = "2026-11-21T12:00:00Z"; m["finality"] = "final" }), "final at challenge_by")
 	assert.Error(t, verify(func(m map[string]any) { m["challenge_by"] = "2026-11-22T00:00:00Z"; m["finality"] = "final" }), "final before challenge_by")
 	assert.Error(t, verify(func(m map[string]any) { m["final"] = false; m["finality"] = "final" }), "final on a ruling not marked final")
+	// An as_of that is no UTC time cannot pass the deadline by sorting after it as text.
+	r := sampleReport(t, h, "appendix-a-21-nov")
+	ruling := rulingRow(t, r)
+	ruling["challenge_by"], ruling["finality"] = "2026-11-20T10:00:00Z", "final"
+	r["as_of"] = "zzz"
+	_, err := VerifyReport(sealReport(t, "seller", payloadOf(t, r), ""), h.agreementPair)
+	assert.ErrorContains(t, err, "ruling.finality", "final past a deadline with a malformed as_of")
 }
