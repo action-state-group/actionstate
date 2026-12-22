@@ -3,7 +3,7 @@
 //! (evidencebook#328), against the vectors Go writes
 //! (`testdata/standard-history-respond/vectors.json`): the same recipe
 //! (keys, clock, records) gives the same reply octets for each case, and a
-//! staple built from the book is one the staple checker accepts.
+//! request with its reply is a staple the staple checker accepts.
 
 use actionstate_deal::standard_history_card::{
     card_derivation, InputsFn, Policy, StandardHistoryError, Window,
@@ -17,7 +17,6 @@ use evidencebook::derivation::Derivations;
 use evidencebook::record::EpistemicType;
 use evidencebook::respond::CardDerivation;
 use evidencebook::respond::{respond, RespondOptions, Responder, ResponderPolicy, SharePolicy};
-use evidencebook::staple::staple_standard_history;
 use evidencebook_interop::{epoch, Clock, MemBook};
 use serde_json::{json, Value};
 
@@ -251,7 +250,7 @@ fn a_registration_needs_a_holder_kind() {
 }
 
 #[test]
-fn a_staple_of_the_standard_card_passes_the_checker() {
+fn a_request_and_its_reply_pass_the_staple_checker() {
     let v = vectors();
     let mut b = book(&v);
     let signer = b.signer().clone();
@@ -267,19 +266,15 @@ fn a_staple_of_the_standard_card_passes_the_checker() {
         policy: &policy,
         card_derivation: Some(&*host),
     };
-    let staple = staple_standard_history(&mut b, &responder).unwrap();
+    let pin = anchor_digest(&b.cut().unwrap());
+    let request = format!(
+        r#"{{"coverage":{{"expected_pin":"{pin}"}},"derivation":"standard_history/1","nonce":"308a6a3de2841d8f0808924215da1111","profile":"evidence-interop/0","subject":{{"full_history":null}}}}"#
+    );
+    let reply = ask(&mut b, &responder, &request, Some("carol"));
     let holder = hex::encode(signer.verifying_key().to_bytes());
-    let checked = check_staple(&staple.request, &staple.reply, &holder).unwrap();
+    let checked = check_staple(request.as_bytes(), &reply, &holder).unwrap();
     assert_eq!(checked.derivation, "standard_history/1");
     let card: Value = serde_json::from_slice(&checked.artifact).unwrap();
     assert_eq!(card["holder_kind"], "node");
     assert_eq!(card["controller_class"], "node_declared");
-
-    // A responder with no source refuses its own request.
-    let bare = Responder {
-        card_derivation: None,
-        ..responder
-    };
-    let err = staple_standard_history(&mut b, &bare).unwrap_err();
-    assert!(err.to_string().contains("refused its own"), "{err}");
 }
