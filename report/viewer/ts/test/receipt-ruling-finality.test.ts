@@ -273,3 +273,64 @@ describe("the receipt reads the finality the report states (#2593)", () => {
     expect(await drawn(adjudicator(AFTER))).toMatch(FINAL_LINE);
   });
 });
+
+describe("the receipt declines a report whose finality is impossible (#2593)", () => {
+  /** The ruled run's report with its ruling's member and the report's as_of edited before the model is built. */
+  async function built(
+    edit: (report: Obj, ruling: Obj) => void,
+  ): Promise<Obj> {
+    const f = ARD_RUN.find((x) => x.name === "ard-run/kestrel-ruled");
+    if (f === undefined) throw new Error("no fixture kestrel-ruled");
+    const bundle = f.bundle() as Obj;
+    const report = bundle["extensions"]["x-deal-report/v0"]["agent_input"];
+    const ruling = report["rows"].find((r: Obj) => r.ruling !== null).ruling;
+    edit(report, ruling);
+    const mod = core.createModule("deal", {
+      verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+      assurance: () => ({
+        bundle_digest: "ab".repeat(32),
+        witnesses: "withheld",
+        countersignatures: [],
+        report_checked: "pass",
+      }),
+    });
+    return mod.buildModel({
+      bundle,
+      records: (bundle["records"] as Obj[]).map((r) => r["capsule_id"]),
+      resolvedDisclosures: new Map(),
+      root: null,
+      completeness: { memberships: {} },
+    });
+  }
+  const say =
+    (finality: string, by: string | null, asOf: string) =>
+    (report: Obj, ruling: Obj) => {
+      report["as_of"] = asOf;
+      ruling["finality"] = finality;
+      if (by === null) delete ruling["challenge_by"];
+      else ruling["challenge_by"] = by;
+    };
+
+  it("final after its challenge_by is read as stated", async () => {
+    const m = await built(say("final", BY, AFTER));
+    expect(m["rows"].find((r: Obj) => r.ruling !== null).ruling.finality).toBe(
+      "final",
+    );
+  });
+
+  it("final at or before challenge_by, or with an as_of that is no UTC time, is declined", async () => {
+    await expect(built(say("final", BY, BEFORE))).rejects.toThrow(/challenge_by/u);
+    await expect(built(say("final", BY, BY))).rejects.toThrow(/challenge_by/u);
+    await expect(built(say("final", BY, "zzz"))).rejects.toThrow(/challenge_by/u);
+  });
+
+  it("another word, or final on a ruling not marked final, is declined", async () => {
+    await expect(built(say("open", null, AFTER))).rejects.toThrow(/finality/u);
+    await expect(
+      built((report, ruling) => {
+        say("final", null, AFTER)(report, ruling);
+        ruling["final"] = false;
+      }),
+    ).rejects.toThrow();
+  });
+});

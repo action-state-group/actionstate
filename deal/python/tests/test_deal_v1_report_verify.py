@@ -111,3 +111,38 @@ def test_the_producer_states_the_finality_the_card_would():
     assert finality("2026-11-20T10:00:00Z") == "final"  # window passed at as_of 2026-11-21T12:00:00Z
     assert finality("2026-11-22T00:00:00Z") == "provisional"  # window still open
     assert finality("2026-11-21T12:00:00Z") == "provisional"  # at the deadline itself
+
+
+def test_the_producer_counts_a_challenge_by_the_time_it_was_held():
+    """evidencebook#2593: a challenge counts by its held time (never a stated
+    one): made in time before challenge_by it keeps the ruling provisional,
+    held after it, or with no time, it does not."""
+    import copy
+
+    from evidencebook_deal.v1 import report
+    from evidencebook_deal.v1.check import digest
+
+    path = VECTORS.parents[2] / "deal-v1" / "report" / "vectors.json"
+    case = next(c for c in json.loads(path.read_text())["cases"] if c["name"] == "appendix-a-21-nov")
+    by = "2026-11-20T10:00:00Z"
+
+    def finality(held):
+        books = copy.deepcopy(case["books"])
+        ruling = next(r for r in books["Books"]["case_book"] if r["record"]["body"].get("final") is True)
+        ruling["record"]["body"]["challenge_by"] = by
+        base = books["Books"]["own"][-1]
+        rec = copy.deepcopy(base)
+        blk = rec["record"]["x-deal-v1"]
+        blk["seq"] = base["record"]["x-deal-v1"]["seq"] + 1
+        blk["prev"] = {"type": "deal-record", "digest_alg": "SHA-256", "digest": digest(base["record"])}
+        blk["record_type"] = "dispute"
+        rec["record"]["body"] = {"kind": "challenge", "ruling": {"type": "deal-record", "digest_alg": "SHA-256", "digest": digest(ruling["record"])}}
+        rec["record_id"] = "c" * 64
+        rec["time"] = held
+        books["Books"]["own"].append(rec)
+        built = report.build_report(books, case["copy"])
+        return next(row["ruling"] for row in built["rows"] if row["ruling"])["finality"]
+
+    assert finality("2026-11-19T00:00:00Z") == "provisional"  # held before the deadline
+    assert finality("2026-11-20T11:00:00Z") == "final"  # held after it
+    assert finality(None) == "final"  # no held time: left out

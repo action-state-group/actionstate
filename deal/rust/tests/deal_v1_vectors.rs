@@ -198,6 +198,61 @@ fn report_states_the_finality_the_card_would() {
     assert_eq!(finality(Some("2026-11-21T12:00:00Z")), "provisional");
 }
 
+/// A challenge counts by the time it was held (never a stated one): held
+/// before challenge_by it keeps the ruling provisional; held after it, or with
+/// no time, it does not (evidencebook#2593).
+#[test]
+fn report_counts_a_challenge_by_the_time_it_was_held() {
+    let c = vectors("report/vectors.json")
+        .into_iter()
+        .find(|c| c["name"] == "appendix-a-21-nov")
+        .expect("the case");
+    let copy = v1::ReportCopy {
+        audience: "keep".into(),
+        nonce: c["copy"]["nonce"].as_str().unwrap().into(),
+        referee: String::new(),
+        as_of: c["copy"]["as_of"].as_str().unwrap().into(),
+        text: None,
+    };
+    let dig = |record: &Value| v1::digest(&serde_json::to_vec(record).unwrap()).unwrap();
+    let reference = |d: String| serde_json::json!({"type": "deal-record", "digest_alg": "SHA-256", "digest": d});
+    let finality = |held: Option<&str>| -> String {
+        let mut books = c["books"].clone();
+        let at = books["Books"]["case_book"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|r| r["record"]["body"]["final"] == Value::Bool(true))
+            .unwrap();
+        books["Books"]["case_book"][at]["record"]["body"]["challenge_by"] =
+            Value::from("2026-11-20T10:00:00Z");
+        let ruling = dig(&books["Books"]["case_book"][at]["record"]);
+        let own = books["Books"]["own"].as_array_mut().unwrap();
+        let base = own.last().unwrap().clone();
+        let mut rec = base.clone();
+        let blk = &mut rec["record"]["x-deal-v1"];
+        blk["seq"] = Value::from(base["record"]["x-deal-v1"]["seq"].as_u64().unwrap() + 1);
+        blk["prev"] = reference(dig(&base["record"]));
+        blk["record_type"] = Value::from("dispute");
+        rec["record"]["body"] =
+            serde_json::json!({"kind": "challenge", "ruling": reference(ruling)});
+        rec["record_id"] = Value::from("c".repeat(64));
+        rec["time"] = held.map_or(Value::Null, Value::from);
+        own.push(rec);
+        let books: v1::ReportBooks = serde_json::from_value(books).unwrap();
+        let built = v1::build_report(&books, &copy).unwrap();
+        built
+            .rows
+            .iter()
+            .find_map(|row| row.ruling.as_ref())
+            .and_then(|ru| ru.finality.clone())
+            .expect("a ruling states its finality")
+    };
+    assert_eq!(finality(Some("2026-11-19T00:00:00Z")), "provisional");
+    assert_eq!(finality(Some("2026-11-20T11:00:00Z")), "final");
+    assert_eq!(finality(None), "final");
+}
+
 /// settled/vectors.json: each case's rows settle as given.
 #[test]
 fn settled_vectors() {
