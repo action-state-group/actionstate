@@ -92,6 +92,28 @@ approval no longer counts. Their approval of the rules stays, unless the
 rules or the words they approved changed. Then orders are refused until they
 approve again with `deal pack approve`.
 
+   **A pin that can never pay.** Only a pin that runs `capsulectl-deal
+   check-adapter` and has `"send_payload": true` lets a payment pass. A pin
+   that runs `capsulectl-actionstate check-plugin`, or lacks `"send_payload":
+   true`, refuses every payment after the person has said yes (`deal pack
+   approve` and `deal admit` stop at it and say so). For such a profile do not
+   just add the key: replace the pin, and keep the old rules checker as the
+   adapter's inner pin:
+
+   1. Put the rules checker the profile pinned before (its `command`, its
+      `sha256`, and its `definition_digest` or `definition_digests`, `timeout`
+      and `roles` if it had them) in a file, `inner-pin.json`, at an absolute
+      path.
+   2. Write the new pin, `PIN`, with the absolute path of `capsulectl-deal`
+      and the SHA-256 of `inner-pin.json` (`shasum -a 256 inner-pin.json`):
+      `{"protocol": "check-plugin/v0", "command": ["/abs/capsulectl-deal",
+      "check-adapter", "--inner-pin", "/abs/inner-pin.json",
+      "--inner-pin-sha256", "SHA256_OF_INNER_PIN"], "send_payload": true,
+      "approver_keys": ["PERSON_PUBLIC_KEY"]}`.
+   3. Run `capsulectl --profile deal profile update --rules-checker PIN`. The
+      approval already given stands when the approver key is unchanged;
+      otherwise run `deal pack approve` again.
+
 Which of your own picks (a size, a delivery option the user never named)
 pause a check is set by a materiality predicate the profile pins:
 `deal init --materiality builtin:neutral` (the predicate built into

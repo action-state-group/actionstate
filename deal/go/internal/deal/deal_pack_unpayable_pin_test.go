@@ -85,3 +85,32 @@ func TestAdmitSaysAPinThatCanNeverPayInTheSameWords(t *testing.T) {
 	assert.Contains(t, again["note"], "already approved")
 	assert.Empty(t, admissionEvents(t, dealID), "nothing was admitted")
 }
+
+// The fix setup.md gives (the check-adapter pin with send_payload: true and the old rules checker as
+// its inner pin) lets the payment pass from a pin that refused it (#2682): from the adapter without
+// send_payload the send refuses with payload_required, and after the person replaces the pin as the
+// page says, the same payment is sent.
+func TestReplacingAFaultyPinAsSetupSaysLetsThePaymentPass(t *testing.T) {
+	good := checkerPrints("allow", passFinding)
+	h, check, _ := contractChecked(t, good, good, func(pin map[string]any) { delete(pin, "send_payload") })
+	assert.NotEmpty(t, payablePinFault(sessionPinOf(t)), "the profile's pin is the faulty one")
+	_, err := invoke(t, "", sentArgs(h, check)...)
+	require.ErrorIs(t, err, cli.ErrRefused, "the faulty pin refuses the payment")
+
+	pinAdapter(t, good, good, nil) // the pin setup.md writes: check-adapter, send_payload true, the inner pin kept
+	assert.Empty(t, payablePinFault(sessionPinOf(t)))
+	out, err := invoke(t, "", sentArgs(h, check)...)
+	require.NoError(t, err, out)
+	require.NotNil(t, sendRow(t, h.dealID, check), "the payment was sent")
+}
+
+// sessionPinOf is the profile's check plugin pin as the session reads it.
+func sessionPinOf(t *testing.T) cli.ProfileRulesChecker {
+	t.Helper()
+	var pin cli.ProfileRulesChecker
+	withSession(t, func(s *dealSession) {
+		require.NotNil(t, s.contract)
+		pin = s.contract.pin
+	})
+	return pin
+}
