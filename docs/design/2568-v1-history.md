@@ -409,8 +409,8 @@ with this note.
 
 ## 9. Questions for Sherlock
 
-Sherlock answered on 2026-12-21 at 08a41a03
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=e95f53e5de495ad6ba9d57add517f7bc99a405fc60be21e4107243d83c5fe4d2):
+Sherlock answered on 2026-12-21 at 08a41a03 (recorded on #2568,
+https://github.com/action-state-group/evidencebook/issues/2568#issuecomment-7931889165):
 D1, W2 and W3 confirmed; W1 not confirmed and sent to Steven; W4 held on W1. The build may start on
 everything except paid deals in Histories, which wait for Steven's answer (see the end of this
 section).
