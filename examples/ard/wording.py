@@ -102,33 +102,6 @@ def received_disputes(card: dict, name: str | None, *, unsplit: bool = False) ->
     return f"Disputes received from other parties, across all counted deals: {total:,} (" + ", ".join(parts) + ")."
 
 
-def own_counts(o: dict) -> str:
-    """The owner's own card, in words, after the deal count: ``none decided yet · 2 can still be disputed``.
-
-    ``o`` is the card's ``outcomes``: ``of`` (deals counted), ``did_not_hold`` and ``undecided``. AAC SH §11.3 counts
-    whether the holder came through, so the third-party "not final yet" never appears here (#455, #462, #715 item 3).
-    The shortfall says what it counts over beside an open deal (#703), and never "none of the 1 decided" (#704)."""
-    short = o["did_not_hold"] or "none"
-    undecided = o.get("undecided")
-    decided_deals = o["of"] - (undecided or 0)
-    if undecided and decided_deals <= 0:  # #1084: no deal decided, so no shortfall count to give
-        went = NONE_DECIDED_YET
-    elif undecided and decided_deals == 1:
-        went = "you " + ("fell short on" if o["did_not_hold"] else "did not fall short on") + " the 1 decided deal"
-    else:
-        over = f" of the {decided_deals} decided" if undecided and decided_deals > 0 else ""
-        went = f"you fell short on {short}{over}"
-    return went + (f" · {undecided} {CAN_STILL_BE_DISPUTED}" if undecided else "")
-
-
-def third_party_counts(o: dict) -> str:
-    """A card read about another party, in words after the deal count (Steven's #272 item 4: never "failed" or "did not hold")."""
-    if not o["did_not_hold"] and not o.get("undecided"):
-        return AND_IT_WENT_AS_AGREED if o["of"] == 1 else EVERY_ONE_WENT_AS_AGREED
-    still = f", {o['undecided']} {NOT_FINAL_YET}" if o.get("undecided") else ""
-    return f"{o['did_not_hold']} {DIDNT_GO_AS_AGREED}{still}"
-
-
 #: What the guest run cannot do, in ``open-windows.py --hosted``'s start line (the after-deal message says it after its
 #: 7-day window, in a sentence of its own: Sherlock2, buzz ff7a8207). A feature, not a count: a hosted card can count deals that didn't go as agreed with no dispute at all (evidencebook-skills#979).
 HOSTED_CANNOT_DISPUTE = "You cannot dispute a deal in the guest run."
