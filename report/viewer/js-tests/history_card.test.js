@@ -949,3 +949,52 @@ var host = { L0: q("L0"), L1: q("L1"), L2: q("L2"), depth: "L0" }; ${run} })();<
     });
   }
 });
+
+// ---- x-deal-v1 deals in a History (docs/design/2568-v1-history.md sections 3 and 7) ----
+// tests/testdata/history/v1 is what capsulectl-deal's TestAV1HistoryMemberIsChecked wrote and
+// re-verifies on every run: cases.json holds each file's deal verify verdict and findings,
+// twin.json where the twins differ and why (tests/test_history_card_design.py reads the same).
+const V1 = join(DATA, "v1");
+const V1_CASES = JSON.parse(readFileSync(join(V1, "cases.json"), "utf8"));
+const V1_TWIN = JSON.parse(readFileSync(join(V1, "twin.json"), "utf8")).differs;
+const readV1 = (name) => JSON.parse(readFileSync(join(V1, `${name}.bundle.json`), "utf8"));
+const findingNames = (findings) => [...new Set(findings.map((f) => f.split(":")[0]))].sort();
+
+describe("x-deal-v1 Histories: deal verify's vectors, in the module and the Python check", () => {
+  let dir;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "cv-history-v1-"));
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  for (const [name, want] of Object.entries(V1_CASES)) {
+    it(`${name}: as deal verify reads it, and as the Python check does`, () => {
+      const b = readV1(name);
+      const js = load().H.check(b);
+      const differs = V1_TWIN[name] || { go_only: [], twin_only: [] };
+      const expected = [...new Set([...findingNames(want.findings).filter((f) => !differs.go_only.includes(f)), ...differs.twin_only])].sort();
+      expect(findingNames(js.findings)).toEqual(expected);
+      for (const f of js.findings) if (!differs.twin_only.includes(f.split(":")[0])) expect(want.findings).toContain(f);
+      expect(js.state === "card").toBe(want.verdict === "VALID");
+      const py = python(b, dir, `v1-${name}`);
+      expect(js.state).toBe(py.state);
+      expect(js.properties).toEqual(py.properties);
+      expect(js.findings).toEqual(py.findings);
+      expect(js.deals).toEqual(py.deals);
+    });
+  }
+
+  for (const name of ["v1", "mixed"]) {
+    it(`${name}: renders the card, and calls no signature or log checked`, () => {
+      const { model, host } = present(readV1(name));
+      expect(model.result.state).toBe("card");
+      expect(host.L0.querySelector('[data-history="card"]')).not.toBeNull();
+      expect(model.result.properties.member_signatures).toBe("NOT_CHECKED");
+      expect(model.result.properties.member_logs).toBe("NOT_CHECKED");
+      for (const level of [host.L0, host.L1, host.L2]) {
+        expect(signatureClaims(blocks(level))).toEqual([]);
+        expect(signatureClaims(htmlText(level.innerHTML))).toEqual([]);
+      }
+    });
+  }
+});

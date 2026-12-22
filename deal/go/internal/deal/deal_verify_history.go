@@ -145,8 +145,10 @@ func historyEntry(value map[string]interface{}, result aacbundle.VerificationRes
 	if len(listed) == 0 {
 		failed = append(failed, "selection_missing")
 	}
-	picked := map[string]string{} // deal id -> bundle digest
-	later := map[string]int64{}   // deal id -> steps after its checkpoint, as the holder sealed it
+	picked := map[string]string{}                // deal id -> bundle digest
+	later := map[string]int64{}                  // deal id -> steps after its checkpoint, as the holder sealed it
+	books := map[string]map[string]interface{}{} // x-deal-v1 deal id -> its entry's book member
+	bookOf := map[string]string{}                // book log id -> the first deal id naming it
 	var order []string
 	for _, raw := range listed {
 		e, _ := raw.(map[string]interface{})
@@ -157,6 +159,25 @@ func historyEntry(value map[string]interface{}, result aacbundle.VerificationRes
 		if _, dup := picked[id]; dup || !ok || !dealIDPattern.MatchString(id) || !hexDigestPattern.MatchString(digest) {
 			failed = append(failed, "selection_entry_malformed:"+id)
 			continue
+		}
+		// An x-deal-v1 entry names its book (docs/design/2568-v1-history.md
+		// section 3.3); a v0 entry has neither member.
+		profile, hasProfile := e["profile"]
+		rawBook, hasBook := e["book"]
+		if hasProfile || hasBook {
+			book, _ := rawBook.(map[string]interface{})
+			logID, _ := book["log_id"].(string)
+			header, _ := book["agreement_header"].(map[string]interface{})
+			if profile != historyProfileV1 || !v1BookLogPattern.MatchString(logID) || header == nil || len(book) != 2 {
+				failed = append(failed, "selection_entry_malformed:"+id)
+				continue
+			}
+			if _, dup := bookOf[logID]; dup {
+				failed = append(failed, "deal_book_repeated:"+id)
+			} else {
+				bookOf[logID] = id
+			}
+			books[id] = book
 		}
 		picked[id], later[id] = digest, count
 		order = append(order, id)
@@ -197,12 +218,30 @@ func historyEntry(value map[string]interface{}, result aacbundle.VerificationRes
 		if JCSDigest(tb) != picked[id] {
 			failed = append(failed, "deal_bundle_not_the_selected_one:"+id)
 		}
+		wantLog := dealLogID(id)
+		book, v1 := books[id]
+		if v1 {
+			wantLog, _ = book["log_id"].(string)
+		}
 		if _, statement := cli.CheckpointClaim(tb); statement == nil {
 			failed = append(failed, "deal_log_unbound:"+id)
-		} else if signed, err := cli.SignedCheckpoint(statement); err != nil || signed["log_id"] != dealLogID(id) {
+		} else if signed, err := cli.SignedCheckpoint(statement); err != nil || signed["log_id"] != wantLog {
 			failed = append(failed, "deal_not_of_its_log:"+id)
 		}
-		copyFor, _ := sealedOrInlineReport(tb)["audience"].(string)
+		var copyFor string
+		if v1 {
+			// An x-deal-v1 member carries no report, and its x-deal-v0 block
+			// is never read (#2256): it is a History copy when it is the
+			// withheld form and bound to its deal.
+			if err := checkWithheldMember(tb); err != nil {
+				failed = append(failed, "deal_not_withheld_form:"+id)
+			} else {
+				copyFor = DealAudienceHistory
+			}
+			failed = append(failed, v1BookFindings(id, book, tb)...)
+		} else {
+			copyFor, _ = sealedOrInlineReport(tb)["audience"].(string)
+		}
 		member["audience"] = copyFor
 		if copyFor != audience {
 			failed = append(failed, "deal_audience_not_selected:"+id)
@@ -245,6 +284,76 @@ func historyEntry(value map[string]interface{}, result aacbundle.VerificationRes
 	}
 	entry["status"], entry["findings"] = status, all
 	return entry, claim
+}
+
+// v1BookLogPattern is an x-deal-v1 deal book's log id: deal/ and 32 random
+// hex digits (deal/go store.go), never derived from the deal id.
+var v1BookLogPattern = regexp.MustCompile(`^deal/[0-9a-f]{32}$`)
+
+// v1BookFindings ties an x-deal-v1 member to its selection entry's deal id
+// through the holder's own first record (docs/design/2568-v1-history.md
+// section 3.3): the member covers its book from seq 1; its seq-1 record is
+// found by its locator, <log id>#1, and is the first body its completeness
+// certificate commits to (never by its place in records, whose order the
+// bundle does not bind); the entry's agreement_header is that record's store
+// header (seq 1, book_id the log id, subject_ref the deal id); and the header's
+// digest, SHA-256 of its RFC 8785 form, is the digest that record's Capsule
+// commits to. The member's checkpoint naming the log id is checked beside the
+// v0 log check, and a repeated log id where the selection is read.
+func v1BookFindings(id string, book, tb map[string]interface{}) []string {
+	logID, _ := book["log_id"].(string)
+	header, _ := book["agreement_header"].(map[string]interface{})
+	cert, _ := tb["completeness_certificate"].(map[string]interface{})
+	first, _ := cert["first_seq"].(json.Number)
+	bodies, _ := cert["body_digests"].([]interface{})
+	if first.String() != "1" || len(bodies) == 0 || cert["log_id"] != logID {
+		return []string{"deal_book_not_from_start:" + id}
+	}
+	var capsule map[string]interface{}
+	records, _ := tb["records"].([]interface{})
+	for _, raw := range records {
+		r, _ := raw.(map[string]interface{})
+		if r["action_id"] == logID+"#1" {
+			if capsule != nil {
+				return []string{"deal_book_header_mismatch:" + id}
+			}
+			capsule = r
+		}
+	}
+	capsuleID, _ := capsule["capsule_id"].(string)
+	firstBody, _ := bodies[0].(string)
+	if capsuleID == "" || capsuleID != firstBody {
+		return []string{"deal_book_not_from_start:" + id}
+	}
+	ma, _ := capsule["model_attestation"].(map[string]interface{})
+	ca, _ := ma["compute_attestation"].(map[string]interface{})
+	committed, _ := ca["agent_input_digest"].(string)
+	digest := JCSDigest(header)
+	if !isStoreHeader(header) || header["book_id"] != logID || header["subject_ref"] != id || digest == "" || digest != committed {
+		return []string{"deal_book_header_mismatch:" + id}
+	}
+	return nil
+}
+
+// isStoreHeader is whether a selection entry's agreement_header has the
+// shape of the first record's store header (capsule-evidence go/store
+// record.go, Header): version 1, sequence 1, and the members every header
+// carries (book_id, record_type, epistemic_type and committed_at as
+// non-empty text, links a list). Its other members stay as written, inside
+// the digest the record commits.
+func isStoreHeader(h map[string]interface{}) bool {
+	v, _ := h["v"].(json.Number)
+	seq, _ := h["seq"].(json.Number)
+	if v.String() != "1" || seq.String() != "1" {
+		return false
+	}
+	for _, member := range []string{"book_id", "record_type", "epistemic_type", "committed_at"} {
+		if text, _ := h[member].(string); text == "" {
+			return false
+		}
+	}
+	_, ok := h["links"].([]interface{})
+	return ok
 }
 
 // stepCount reads a sealed steps_after_checkpoint, and whether it is a

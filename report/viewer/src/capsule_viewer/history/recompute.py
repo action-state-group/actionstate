@@ -70,6 +70,28 @@ HOLDER_STATED = ("recipient", "steps_after_checkpoint")
 MAX_SAFE_INTEGER = 2**53 - 1
 SELECTION_ACTION_ID = "capsulectl-deal-history"
 DEAL_PROFILE = "x-deal-v0"
+# An x-deal-v1 deal's selection entry (docs/design/2568-v1-history.md section
+# 3.3): {"profile": "x-deal-v1", "book": {"log_id", "agreement_header"}}
+# beside the v0 members; its copy is the book's withheld form (section 3.2),
+# which carries no x-deal-v0 block and is never read for one (#2256).
+V1_PROFILE = "x-deal-v1"
+V1_BOOK_LOG = re.compile(r"^deal/[0-9a-f]{32}$")
+# The withheld form, as capsulectl-deal's checkWithheldMember checks it
+# (deal_v1_countersign.go): these bundle members and the producer key
+# extension alone, no witness receipt, payloads_mode selected, and these
+# Capsule members, a settlement only as a payer or payee leg observed by the book's key,
+# and a model_attestation holding the header's digest alone.
+WITHHELD_BUNDLE_MEMBERS = frozenset({
+    "bundle_version", "bundle_kind", "root", "records", "checkpoint", "completeness",
+    "completeness_certificate", "verification", "extensions",
+})
+WITHHELD_CAPSULE_MEMBERS = frozenset({
+    "action_id", "action_type", "assurance", "canonicalization_id", "capsule_id", "developer",
+    "evidence_time_marker", "format_version", "key_id", "model_attestation", "operator",
+    "references", "settlement", "signature", "spec_version", "timestamp",
+})
+WITHHELD_LEGS = ("payer_observed", "payee_observed")
+PRODUCER_KEY_EXTENSION = "producer-key/v1"
 REPORT_POINTER = "sealed_report"
 # "history" is the one shareable audience (neutral u888). A keep History (a
 # copy to keep, with every payload) verifies but is never one to send. Any other sealed
@@ -187,7 +209,7 @@ def selected_records(bundle: Mapping) -> list[dict]:
         for r in records if isinstance(records, list) else []:
             if not isinstance(r, Mapping):
                 continue
-            agent_input = _obj(disclosures.get(r.get("capsule_id"))).get("agent_input")
+            agent_input = _obj(_disclosure(disclosures, r.get("capsule_id"))).get("agent_input")
             out.append({"deal": deal, "record": r, "agent_input": agent_input if isinstance(agent_input, Mapping) else None})
     return out
 
@@ -309,6 +331,80 @@ def _signed(record: Mapping) -> bool:
     return bool(record.get("key_id")) and bool(record.get("signature"))
 
 
+def withheld_form(member: Mapping) -> bool:
+    """Whether a v1 member is a deal book's withheld form (capsulectl-deal
+    ``checkWithheldMember``): what a History may carry of an x-deal-v1 deal."""
+    if set(member) != WITHHELD_BUNDLE_MEMBERS:
+        return False
+    extensions = member.get("extensions")
+    if not isinstance(extensions, Mapping) or set(extensions) != {PRODUCER_KEY_EXTENSION}:
+        return False
+    if "witnesses" in _obj(member.get("checkpoint")):
+        return False
+    if _obj(member.get("completeness")).get("payloads_mode") != "selected":
+        return False
+    records = member.get("records")
+    for r in records if isinstance(records, list) else []:
+        r = _obj(r)
+        if not set(r) <= WITHHELD_CAPSULE_MEMBERS:
+            return False
+        if "settlement" in r and _obj(r.get("settlement")).get("leg") not in WITHHELD_LEGS:
+            return False
+        attestation = _obj(r.get("model_attestation"))
+        compute = _obj(attestation.get("compute_attestation"))
+        if set(attestation) != {"compute_attestation"} or set(compute) != {"agent_input_digest"}:
+            return False
+    return True
+
+
+def _is_one(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value == 1
+
+
+def _disclosure(disclosures: Mapping, capsule_id):
+    """A record's disclosure, by its capsule id; none for an id that is not
+    text, which no disclosure is keyed by (and a dict cannot key a lookup)."""
+    return disclosures.get(capsule_id) if isinstance(capsule_id, str) else None
+
+
+def _store_header(header: Mapping) -> bool:
+    """Whether an agreement header has a store header's shape (capsulectl-deal
+    ``isStoreHeader``): version 1, sequence 1, book_id, record_type,
+    epistemic_type and committed_at as non-empty text, links a list."""
+    if not _is_one(header.get("v")) or not _is_one(header.get("seq")) or not isinstance(header.get("links"), list):
+        return False
+    return all(isinstance(header.get(k), str) and header.get(k) for k in ("book_id", "record_type", "epistemic_type", "committed_at"))
+
+
+def v1_book_findings(deal: str, book: Mapping, member: Mapping) -> list[str]:
+    """Checks 1 to 4 of section 3.3, from the file alone: the member covers
+    its book from seq 1; the Capsule whose action_id is ``<log_id>#1`` is the
+    first of the certificate; the entry's agreement header is that record's
+    (a store header of seq 1, its book, its deal), its JCS digest the Capsule
+    commits."""
+    log_id = book.get("log_id")
+    header = _obj(book.get("agreement_header"))
+    certificate = _obj(member.get("completeness_certificate"))
+    bodies = certificate.get("body_digests")
+    if not _is_one(certificate.get("first_seq")) or not isinstance(bodies, list) or not bodies or certificate.get("log_id") != log_id:
+        return [f"deal_book_not_from_start:{deal}"]
+    records = member.get("records")
+    firsts = [_obj(r) for r in (records if isinstance(records, list) else []) if _obj(r).get("action_id") == f"{log_id}#1"]
+    if len(firsts) > 1:
+        return [f"deal_book_header_mismatch:{deal}"]
+    capsule_id = firsts[0].get("capsule_id") if firsts else None
+    if not isinstance(capsule_id, str) or not capsule_id or capsule_id != bodies[0]:
+        return [f"deal_book_not_from_start:{deal}"]
+    committed = _obj(_obj(firsts[0].get("model_attestation")).get("compute_attestation")).get("agent_input_digest")
+    digest = _digest(header)
+    if (
+        not _store_header(header) or header.get("book_id") != log_id or header.get("subject_ref") != deal
+        or not digest or digest != committed
+    ):
+        return [f"deal_book_header_mismatch:{deal}"]
+    return []
+
+
 def _record_findings(deal: str, member: Mapping) -> list[str]:
     """Record ids and disclosure digests of one member, recomputed."""
     out: list[str] = []
@@ -319,7 +415,7 @@ def _record_findings(deal: str, member: Mapping) -> list[str]:
         if r.get("capsule_id") != _digest({k: v for k, v in r.items() if k not in CAPSULE_ID_EXCLUDED}):
             out.append(f"deal_record_id_mismatch:{deal}")
             continue
-        disclosed = _obj(disclosures.get(r.get("capsule_id"))).get("agent_input")
+        disclosed = _obj(_disclosure(disclosures, r.get("capsule_id"))).get("agent_input")
         bound = _obj(_obj(r.get("model_attestation")).get("compute_attestation")).get("agent_input_digest")
         if disclosed is not None and _digest(disclosed) != bound:
             out.append(f"deal_disclosure_mismatch:{deal}")
@@ -429,6 +525,8 @@ def check(bundle: Mapping) -> dict:
         fail("membership", "selection_missing")
     picked: dict[str, str] = {}
     later: dict[str, int] = {}
+    books: dict[str, Mapping] = {}
+    book_of: dict[str, str] = {}
     for raw in listed:
         e = _obj(raw)
         deal, digest = e.get("deal_id"), e.get("bundle_digest")
@@ -441,6 +539,20 @@ def check(bundle: Mapping) -> dict:
                 status["holder_stated"] = FAIL
             fail("membership", f"selection_entry_malformed:{deal if isinstance(deal, str) else ''}")
             continue
+        if "profile" in e or "book" in e:
+            book = e.get("book")
+            log_id = _obj(book).get("log_id")
+            if (
+                e.get("profile") != V1_PROFILE or not isinstance(book, Mapping) or set(book) != {"log_id", "agreement_header"}
+                or not isinstance(log_id, str) or not V1_BOOK_LOG.match(log_id) or not isinstance(book.get("agreement_header"), Mapping)
+            ):
+                fail("membership", f"selection_entry_malformed:{deal}")
+                continue
+            if log_id in book_of:
+                fail("membership", f"deal_book_repeated:{deal}")
+            else:
+                book_of[log_id] = deal
+            books[deal] = book
         picked[deal], later[deal] = digest, steps
 
     # capsulectl verify: the sealed audience is history, or keep (VALID, never one to send).
@@ -486,7 +598,20 @@ def check(bundle: Mapping) -> dict:
         else:
             entry["digest"] = "mismatch"
             fail("member_digests", f"deal_bundle_not_the_selected_one:{deal}")
-        copy_for = sealed_or_inline_report(member).get("audience")
+        book = books.get(deal)
+        if book is not None:
+            # A v1 member: a History copy when it is the withheld form and
+            # bound to its deal; its log id compared, not authenticated.
+            copy_for = HISTORY_AUDIENCE if withheld_form(member) else ""
+            if not copy_for:
+                fail("audience", f"deal_not_withheld_form:{deal}")
+            # The book binding: this copy is the one its entry names.
+            for finding in v1_book_findings(deal, book, member):
+                fail("member_digests", finding)
+            if _obj(member.get("checkpoint")).get("log_id") != book.get("log_id"):
+                fail("member_digests", f"deal_not_of_its_log:{deal}")
+        else:
+            copy_for = sealed_or_inline_report(member).get("audience")
         entry["audience"] = copy_for if isinstance(copy_for, str) else ""
         if copy_for != audience:
             fail("audience", f"deal_audience_not_selected:{deal}")

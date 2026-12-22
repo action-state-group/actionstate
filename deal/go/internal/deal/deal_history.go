@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -16,12 +17,14 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 	"github.com/spf13/cobra"
 )
 
 func dealHistoryCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld (only its time and an act's effect status show), checked by `verify --bundle`; seals the pick on your history log and never writes to a deal", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
+	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld, checked by `deal verify --bundle`; seals the pick on your history log and never writes to a deal", Long: "Write one file, a History, holding the deals you pick for someone who was in none of them. An x-deal-v0 deal is carried as its history copy, every record's payload withheld; a paid x-deal-v0 deal's copy also carries its payment amount and reference. An x-deal-v1 deal is carried as its deal book's withheld form at the book's latest checkpoint: each record's time and its header's digest, never a payload; its selection entry names the book and the header of your agreement, which a checker ties to the deal. A History for someone else does not carry a paid x-deal-v1 deal, so an x-deal-v1 deal that records a payment is refused. --audience keep takes no x-deal-v1 deal: your own copy of one is `deal report --deal ID --bundle FILE`. Check a History with `capsulectl deal verify --bundle FILE`.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
 		ids, _ := c.Flags().GetStringArray("deal")
 		out, _ := c.Flags().GetString("out")
 		html, _ := c.Flags().GetString("html")
@@ -120,7 +123,7 @@ func dealHistoryCommand() *cobra.Command {
 			return cli.Narration{Voice: cli.VoiceReport, Say: w.Line("say.history.other", cli.V{"count": fmt.Sprint(len(ids))})}
 		}))
 	}}
-	cmd.Flags().StringArray("deal", nil, "A picked deal id from `deal list` (repeat for each deal)")
+	cmd.Flags().StringArray("deal", nil, "A picked deal id from `deal list` (repeat for each deal); an x-deal-v0 or an x-deal-v1 deal of yours past your agreement, and an x-deal-v1 deal only while it records no payment")
 	cmd.Flags().String("out", "", "New file for the History")
 	cmd.Flags().String("html", "", "Also write the page of the History (drawn by capsule-viewer's History module) to this new file; its \"For checkers\" names the command that checks the page")
 	cmd.Flags().String("audience", DealAudienceHistory, "Which copy of each deal: history (default: every record's payload withheld, for anyone) or keep (your own copy, never one to send)")
@@ -151,10 +154,25 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 	deals := map[string]interface{}{}
 	summary := make([]map[string]any, 0, len(picked))
 	for _, id := range picked {
-		if !known[id] {
+		// An x-deal-v1 deal is not in the v0 listings: the local version
+		// table names it (docs/design/2568-v1-history.md section 4).
+		v1, err := s.isV1Deal(ctx, id)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !known[id] && !v1 {
 			return nil, nil, cli.InputError("unknown deal: " + id + " (pick from `deal list`)")
 		}
-		b, shown, after, err := s.dealHistoryMember(ctx, id, audience, verify)
+		var (
+			b            map[string]interface{}
+			book         map[string]interface{}
+			shown, after int
+		)
+		if v1 {
+			b, book, shown, after, err = s.dealHistoryV1Member(ctx, id, audience)
+		} else {
+			b, shown, after, err = s.dealHistoryMember(ctx, id, audience, verify)
+		}
 		if err != nil {
 			return nil, nil, err
 		}
@@ -172,7 +190,14 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 			return nil, nil, err
 		}
 		deals[id] = value
-		selection = append(selection, map[string]interface{}{"deal_id": id, "bundle_digest": JCSDigest(value), "steps_after_checkpoint": after})
+		entry := map[string]interface{}{"deal_id": id, "bundle_digest": JCSDigest(value), "steps_after_checkpoint": after}
+		if v1 {
+			// The entry names the deal's book and its first record's header,
+			// which a reader ties to the member's first record Capsule
+			// (section 3.3).
+			entry["profile"], entry["book"] = historyProfileV1, book
+		}
+		selection = append(selection, entry)
 		summary = append(summary, map[string]any{"deal_id": id, "steps_shown": shown, "steps_after_checkpoint": after})
 	}
 	b, recordID, err := s.historyBundle(ctx, audience, recipient, selection)
@@ -183,6 +208,107 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 		"selection_record": recordID, "selection": selection, "deals": deals,
 	}}
 	return b, summary, nil
+}
+
+// historyProfileV1 is the selection entry's profile member for an x-deal-v1
+// deal; a v0 entry has none.
+const historyProfileV1 = "x-deal-v1"
+
+// dealHistoryV1Member is an x-deal-v1 deal's History copy: the deal book's
+// withheld form at its latest checkpoint (v1WithheldBundle, the copy a
+// countersigner sees), passed through the share gate for the audit audience
+// over the deal's whole local step list, records after the checkpoint
+// included. book is the selection entry's book member: the book's log id
+// and the header of its first record, the holder's agreement. shown counts
+// the records the copy holds, after the records past its checkpoint, which a
+// cadence tick covers later and which the copy does not show.
+//
+// Until Steven answers W1 (docs/design/2568-v1-history.md section 9), a deal
+// whose book holds a settle record is refused: its settlement leg carries the
+// amount and the payment reference, which a History for someone else does not
+// carry yet. An x-deal-v1 deal has no keep History: its own copy is
+// `deal report`.
+func (s *dealSession) dealHistoryV1Member(ctx context.Context, dealID, audience string) (_, book map[string]interface{}, shown, after int, err error) {
+	if audience != DealAudienceHistory {
+		return nil, nil, 0, 0, cli.InputError("deal " + dealID + " is an x-deal-v1 deal: your own copy of it is `deal report --deal " + dealID + " --bundle FILE`, not a keep History")
+	}
+	if _, err = s.requireMigrated(ctx); err != nil {
+		return nil, nil, 0, 0, err
+	}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	if d == nil {
+		return nil, nil, 0, 0, cli.InputError("unknown deal: " + dealID + " (pick from `deal list`)")
+	}
+	if d.OwnAgreementID == "" {
+		return nil, nil, 0, 0, cli.InputError("deal " + dealID + " has no deal book of yours yet: it opens at your agreement (`deal agree`)")
+	}
+	shelfBook, err := s.shelf.Open(ctx, d.OwnLogID)
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	records, err := shelfBook.Query(ctx, evidencebook.Filter{FromSeq: 1})
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	// The store header names every deal-book record a deal_step; the
+	// record's own block says it is a settle record.
+	own, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	for _, r := range own {
+		if r.Block.RecordType == xdealv1.TypeSettle {
+			return nil, nil, 0, 0, cli.InputError("deal " + dealID + " records a payment: a History for someone else does not carry paid deals, because the file would show the payment amount and reference")
+		}
+	}
+	cps, err := shelfBook.Checkpoints(ctx)
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	var latest *evidencebook.Checkpoint
+	for i := range cps {
+		if cps[i].LogID == d.OwnLogID && (latest == nil || cps[i].Entries > latest.Entries) {
+			latest = &cps[i]
+		}
+	}
+	// Sealing the agreement checkpoints the book, so this guards a book
+	// written outside this plugin.
+	if latest == nil || len(records) == 0 || records[0].Seq != 1 {
+		return nil, nil, 0, 0, cli.InputError("deal " + dealID + " has no checkpoint yet, so no copy can prove its records; the next cadence tick covers it (`deal tick`)")
+	}
+	raw, err := s.v1WithheldBundle(ctx, s.p, d.OwnLogID, dealprofile.Checkpoint{LogID: d.OwnLogID, Root: latest.Root})
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	events, err := s.v1StoredEvents(ctx, dealID)
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	// The deal id and the book's log id are random hex every copy carries.
+	if err = v1GateScrubbed(raw, events, dealprofile.AudienceAudit, dealID, d.OwnLogID); err != nil {
+		return nil, nil, 0, 0, err
+	}
+	b, err := cli.DecodeBundleJSON(raw)
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	encoded, err := json.Marshal(records[0].Header)
+	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	// Numbers stay as written (UseNumber): the header's digest is what the
+	// first record commits.
+	var header map[string]interface{}
+	dec := json.NewDecoder(bytes.NewReader(encoded))
+	dec.UseNumber()
+	if err = dec.Decode(&header); err != nil {
+		return nil, nil, 0, 0, err
+	}
+	book = map[string]interface{}{"log_id": d.OwnLogID, "agreement_header": header}
+	return b, book, int(latest.Entries), len(records) - int(latest.Entries), nil
 }
 
 // historyBundle opens the History's own log, named by a fresh 256-bit nonce

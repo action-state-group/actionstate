@@ -138,6 +138,31 @@ func TestStapleOnAMigratedStore(t *testing.T) {
 	assert.Equal(t, evidencebook.DerivationHistoryCard2, check.Derivation)
 }
 
+// A profile whose one deal is an x-deal-v1 deal staples the same card: the
+// staple reads the cadence, never a deal (docs/design/2568-v1-history.md
+// section 6), and it seals nothing on the deal's book.
+func TestStapleOnAV1Profile(t *testing.T) {
+	h := agreedBoth(t, oneForum)
+	h.buyer.act(t)
+	clockAt(t, cli.Clock().Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	before := checkpointStatusOf(t, h.dealID)
+	out, err := stapleRun(t)
+	require.NoError(t, err, out)
+	doc, s := readStaple(t, out)
+	assert.Equal(t, evidencebook.DerivationHistoryCard2, doc.Derivation)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	key, err := cli.PrivateKey(p.Signing)
+	require.NoError(t, err)
+	signer, err := evidencebook.NewEd25519Signer(key)
+	require.NoError(t, err)
+	check, err := standardhistoryhost.CheckStaple(s, evidencebook.KeyID(signer))
+	require.NoError(t, err, "signed by the profile's own key")
+	assert.Equal(t, evidencebook.DerivationHistoryCard2, check.Derivation)
+	assert.Equal(t, before, checkpointStatusOf(t, h.dealID), "the deal's book is as it was")
+}
+
 // rawKeys is a JSON object's member names.
 func rawKeys(m map[string]json.RawMessage) []string {
 	keys := make([]string, 0, len(m))

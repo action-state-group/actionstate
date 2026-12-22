@@ -646,3 +646,57 @@ def test_each_viewer_module_forbids_the_selection_extension_and_needs_to():
         "receipt_slot/manifest-unilateral",
         "rules",
     ]
+
+
+# ---- x-deal-v1 deals in a History (docs/design/2568-v1-history.md sections 3 and 7) ----
+# testdata/history/v1 is what capsulectl-deal's TestAV1HistoryMemberIsChecked wrote
+# (EB_WRITE_V1_HISTORY_VECTORS=1) and re-verifies on every run: cases.json holds each
+# file's deal verify verdict and findings, twin.json where the twins differ and why.
+V1 = DATA / "v1"
+V1_CASES = json.loads((V1 / "cases.json").read_text(encoding="utf-8"))
+V1_TWIN = json.loads((V1 / "twin.json").read_text(encoding="utf-8"))["differs"]
+
+
+def _names(findings) -> set[str]:
+    return {f.split(":")[0] for f in findings}
+
+
+def test_the_v1_vectors_and_their_differences_are_one_list():
+    assert sorted(V1.glob("*.bundle.json")) == sorted(V1 / f"{name}.bundle.json" for name in V1_CASES)
+    assert set(V1_TWIN) <= set(V1_CASES)
+
+
+@pytest.mark.parametrize("name", sorted(V1_CASES))
+def test_a_v1_history_reads_as_deal_verify_reads_it(name):
+    got = check(json.loads((V1 / f"{name}.bundle.json").read_text(encoding="utf-8")))
+    want = V1_CASES[name]
+    differs = V1_TWIN.get(name, {"go_only": [], "twin_only": []})
+    assert _names(got["findings"]) == (_names(want["findings"]) - set(differs["go_only"])) | set(differs["twin_only"])
+    # Every finding names its deal as deal verify names it.
+    assert {f for f in got["findings"] if f.split(":")[0] not in differs["twin_only"]} <= set(want["findings"])
+    assert (got["state"] == "card") == (want["verdict"] == "VALID")
+
+
+@pytest.mark.parametrize("name", ["v1", "mixed", "records-reordered-resealed"])
+def test_a_v1_member_is_a_history_copy_and_its_signatures_and_logs_are_not_checked_here(name):
+    got = check(json.loads((V1 / f"{name}.bundle.json").read_text(encoding="utf-8")))
+    assert got["state"] == "card"
+    assert all(d["audience"] == "history" and d["digest"] == "match" for d in got["deals"])
+    assert got["properties"]["member_signatures"] == "NOT_CHECKED"
+    assert got["properties"]["member_logs"] == "NOT_CHECKED"
+
+
+def test_a_v1_member_is_never_read_for_an_x_deal_v0_report():
+    # A v1 copy carrying an x-deal-v0 block saying "history" is still not a History
+    # copy: the block is never read for it (#2256).
+    got = check(json.loads((V1 / "member-another-extension.bundle.json").read_text(encoding="utf-8")))
+    (deal,) = got["deals"]
+    assert deal["audience"] == ""
+    assert any(f.startswith("deal_not_withheld_form:") for f in got["findings"])
+
+
+def test_a_mixed_history_names_the_book_only_for_its_v1_entry():
+    b = json.loads((V1 / "mixed.bundle.json").read_text(encoding="utf-8"))
+    entries = _ext(b)["selection"]
+    assert sorted("book" in e for e in entries) == [False, True]
+    assert all(("profile" in e) == ("book" in e) for e in entries)

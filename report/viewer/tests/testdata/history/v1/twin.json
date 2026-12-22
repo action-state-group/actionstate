@@ -1,0 +1,85 @@
+{
+  "about": "Where the History check's twins (recompute.py, history_card.js) differ from deal verify on the files of cases.json: the finding names (before ':<deal id>') only deal verify reports (go_only) or only the twins report (twin_only), and why. Every other case: the same findings.",
+  "differs": {
+    "capsule-id-not-text": {
+      "go_only": [],
+      "twin_only": [
+        "deal_record_id_mismatch"
+      ],
+      "why": "The record's id is no longer text, so it no longer recomputes: the twins name it, and both report deal_invalid."
+    },
+    "entry-without-book": {
+      "go_only": [
+        "deal_not_of_its_log"
+      ],
+      "twin_only": [],
+      "why": "An entry without its book is read as x-deal-v0. deal verify authenticates a v0 copy's log on its signed checkpoint; the twins check no v0 copy's log (member_logs NOT_CHECKED)."
+    },
+    "first-seq-2": {
+      "go_only": [
+        "deal_invalid"
+      ],
+      "twin_only": [],
+      "why": "The edited certificate fails the copy's own verification, which the twins do not run."
+    },
+    "header-incomplete-rebound": {
+      "go_only": [],
+      "twin_only": [
+        "deal_record_id_mismatch"
+      ],
+      "why": "The first record now commits another header digest, so it no longer recomputes to its id: the twins name it, and both report deal_invalid."
+    },
+    "keep-history": {
+      "go_only": [],
+      "twin_only": [
+        "history_audience_keep"
+      ],
+      "why": "The twins name a keep History as never one to send, as they do for x-deal-v0."
+    },
+    "member-another-leg": {
+      "go_only": [],
+      "twin_only": [
+        "deal_record_id_mismatch"
+      ],
+      "why": "The edited record no longer recomputes to its id: the twins name it, and both report deal_invalid."
+    },
+    "member-effect": {
+      "go_only": [],
+      "twin_only": [
+        "deal_record_id_mismatch"
+      ],
+      "why": "The edited record no longer recomputes to its id: the twins name it, and both report deal_invalid."
+    },
+    "member-no-root": {
+      "go_only": [
+        "deal_invalid"
+      ],
+      "twin_only": [],
+      "why": "Without its root the copy fails its own verification, which the twins do not run."
+    },
+    "member-shown-log-edited": {
+      "go_only": [
+        "deal_log_unbound",
+        "deal_invalid"
+      ],
+      "twin_only": [
+        "deal_not_of_its_log"
+      ],
+      "why": "The log id the member shows is edited, its signed checkpoint is not: deal verify finds the shown claim unbound to the signed statement and the copy INVALID; the twins, which read no signed statement, compare the shown log id with the book's and name it."
+    },
+    "member-witness-receipt": {
+      "go_only": [
+        "deal_invalid"
+      ],
+      "twin_only": [],
+      "why": "The added receipt fails the copy's own verification, which the twins do not run."
+    },
+    "no-record-at-seq-1": {
+      "go_only": [],
+      "twin_only": [
+        "deal_record_id_mismatch"
+      ],
+      "why": "The renamed record no longer recomputes to its id: the twins name it, and both report deal_invalid."
+    }
+  }
+}

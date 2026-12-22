@@ -78,6 +78,18 @@
   var HOLDER_STATED = ["recipient", "steps_after_checkpoint"];
   var SELECTION_ACTION_ID = "capsulectl-deal-history";
   var DEAL_PROFILE = "x-deal-v0";
+  // An x-deal-v1 deal's selection entry and copy (docs/design/2568-v1-history.md
+  // sections 3.2 and 3.3), the twin of recompute.py: the entry names its book;
+  // the copy is the book's withheld form and is never read for x-deal-v0 (#2256).
+  var V1_PROFILE = "x-deal-v1";
+  var V1_BOOK_LOG = /^deal\/[0-9a-f]{32}$/;
+  var WITHHELD_BUNDLE_MEMBERS = ["bundle_version", "bundle_kind", "root", "records", "checkpoint", "completeness",
+    "completeness_certificate", "verification", "extensions"];
+  var WITHHELD_CAPSULE_MEMBERS = ["action_id", "action_type", "assurance", "canonicalization_id", "capsule_id", "developer",
+    "evidence_time_marker", "format_version", "key_id", "model_attestation", "operator",
+    "references", "settlement", "signature", "spec_version", "timestamp"];
+  var WITHHELD_LEGS = ["payer_observed", "payee_observed"];
+  var PRODUCER_KEY_EXTENSION = "producer-key/v1";
   var REPORT_POINTER = "sealed_report";
   // "history" is the one shareable audience (neutral u888). A keep History
   // (a copy to keep, with every payload) verifies but is never one to send. Any other
@@ -227,6 +239,11 @@
       deal_record_id_mismatch: "a record of this deal does not recompute to its id",
       deal_disclosure_mismatch: "a disclosure of this deal does not match its digest",
       deal_checkpoint_missing: "this deal's copy carries no checkpoint",
+      deal_not_withheld_form: "this deal's copy is not its deal book's withheld form, the one copy of an x-deal-v1 deal a History carries",
+      deal_book_not_from_start: "this deal's copy does not cover its deal book from the book's first record",
+      deal_book_header_mismatch: "the agreement header the selection names is not this deal's first record (its deal, its book or its digest differ)",
+      deal_not_of_its_log: "this deal's copy is not of the deal book its selection entry names",
+      deal_book_repeated: "another selected deal names the same deal book",
       selection_not_sealed: "the selection the file carries is not the sealed one",
       selection_missing: "the sealed selection names no deal",
       selection_entry_malformed: "a selection entry is malformed (its deal id, digest or count of later steps)",
@@ -526,6 +543,59 @@
     return out;
   }
 
+  function onlyOf(o, allowed) {
+    return Object.keys(o).every(function (k) { return allowed.indexOf(k) >= 0; });
+  }
+
+  // Whether a v1 copy is a deal book's withheld form (capsulectl-deal
+  // checkWithheldMember; recompute.py withheld_form).
+  function withheldForm(member) {
+    if (!onlyOf(member, WITHHELD_BUNDLE_MEMBERS)) return false;
+    if (!WITHHELD_BUNDLE_MEMBERS.every(function (k) { return has(member, k); })) return false;
+    var extensions = member.extensions;
+    if (!isObj(extensions) || Object.keys(extensions).length !== 1 || !has(extensions, PRODUCER_KEY_EXTENSION)) return false;
+    if (has(obj(member.checkpoint), "witnesses")) return false;
+    if (obj(member.completeness).payloads_mode !== "selected") return false;
+    var records = Array.isArray(member.records) ? member.records : [];
+    for (var i = 0; i < records.length; i++) {
+      var r = obj(records[i]);
+      if (!onlyOf(r, WITHHELD_CAPSULE_MEMBERS)) return false;
+      if (has(r, "settlement") && WITHHELD_LEGS.indexOf(obj(r.settlement).leg) < 0) return false;
+      var attestation = obj(r.model_attestation), compute = obj(attestation.compute_attestation);
+      var ak = Object.keys(attestation), ck = Object.keys(compute);
+      if (ak.length !== 1 || ak[0] !== "compute_attestation" || ck.length !== 1 || ck[0] !== "agent_input_digest") return false;
+    }
+    return true;
+  }
+
+  // Checks 1 to 4 of section 3.3, from the file alone (recompute.py v1_book_findings).
+  function v1BookFindings(deal, book, member) {
+    var logID = book.log_id, header = obj(book.agreement_header);
+    var certificate = obj(member.completeness_certificate), bodies = certificate.body_digests;
+    if (certificate.first_seq !== 1 || !Array.isArray(bodies) || !bodies.length || certificate.log_id !== logID) {
+      return ["deal_book_not_from_start:" + deal];
+    }
+    var firsts = (Array.isArray(member.records) ? member.records : []).map(obj).filter(function (r) { return r.action_id === logID + "#1"; });
+    if (firsts.length > 1) return ["deal_book_header_mismatch:" + deal];
+    var capsuleID = firsts.length ? firsts[0].capsule_id : undefined;
+    if (typeof capsuleID !== "string" || !capsuleID || capsuleID !== bodies[0]) return ["deal_book_not_from_start:" + deal];
+    var committed = obj(obj(firsts[0].model_attestation).compute_attestation).agent_input_digest;
+    var dg = safeDigest(header);
+    if (!storeHeader(header) || header.book_id !== logID || header.subject_ref !== deal || !dg || dg !== committed) {
+      return ["deal_book_header_mismatch:" + deal];
+    }
+    return [];
+  }
+
+  // Whether an agreement header has a store header's shape (capsulectl-deal
+  // isStoreHeader; recompute.py _store_header).
+  function storeHeader(h) {
+    if (h.v !== 1 || h.seq !== 1 || !Array.isArray(h.links)) return false;
+    return ["book_id", "record_type", "epistemic_type", "committed_at"].every(function (k) {
+      return typeof h[k] === "string" && h[k] !== "";
+    });
+  }
+
   function recordFindings(deal, member) {
     var out = [];
     var disclosures = obj(member.disclosures);
@@ -710,13 +780,24 @@
 
     var listed = Array.isArray(sealed.selection) ? sealed.selection : [];
     if (!listed.length) fail("membership", "selection_missing");
-    var picked = {}, later = {}, order = [];
+    var picked = {}, later = {}, order = [], books = {}, bookOf = {};
     listed.forEach(function (raw) {
       var e = obj(raw), deal = e.deal_id, dg = e.bundle_digest, steps = stepCount(e.steps_after_checkpoint);
       if (has(picked, deal) || typeof deal !== "string" || !DEAL_ID.test(deal) || typeof dg !== "string" || !HEX_DIGEST.test(dg) || steps === null) {
         if (steps === null) status.holder_stated = "FAIL";
         fail("membership", "selection_entry_malformed:" + (typeof deal === "string" ? deal : ""));
         return;
+      }
+      if (has(e, "profile") || has(e, "book")) {
+        var book = e.book, keys = Object.keys(obj(book)).sort(), logID = obj(book).log_id;
+        if (e.profile !== V1_PROFILE || !isObj(book) || keys.length !== 2 || keys[0] !== "agreement_header" || keys[1] !== "log_id" ||
+            typeof logID !== "string" || !V1_BOOK_LOG.test(logID) || !isObj(book.agreement_header)) {
+          fail("membership", "selection_entry_malformed:" + deal);
+          return;
+        }
+        if (has(bookOf, logID)) fail("membership", "deal_book_repeated:" + deal);
+        else bookOf[logID] = deal;
+        books[deal] = book;
       }
       picked[deal] = dg;
       later[deal] = steps;
@@ -766,7 +847,19 @@
         entry.digest = "mismatch";
         fail("member_digests", "deal_bundle_not_the_selected_one:" + deal);
       }
-      var copyFor = sealedOrInlineReport(member).audience;
+      var copyFor;
+      if (has(books, deal)) {
+        // A v1 copy: a History copy when it is the withheld form and bound to
+        // its deal; its log id compared, not authenticated.
+        var book = books[deal];
+        copyFor = withheldForm(member) ? HISTORY_AUDIENCE : "";
+        if (!copyFor) fail("audience", "deal_not_withheld_form:" + deal);
+        // The book binding: this copy is the one its entry names.
+        v1BookFindings(deal, book, member).forEach(function (f) { fail("member_digests", f); });
+        if (obj(member.checkpoint).log_id !== book.log_id) fail("member_digests", "deal_not_of_its_log:" + deal);
+      } else {
+        copyFor = sealedOrInlineReport(member).audience;
+      }
       entry.audience = typeof copyFor === "string" ? copyFor : "";
       if (copyFor !== audience) fail("audience", "deal_audience_not_selected:" + deal);
       if (copyFor === KEEP_AUDIENCE) fail("audience", "deal_audience_keep:" + deal);
