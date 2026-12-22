@@ -143,7 +143,7 @@ def validate(seeds_dir, products_file):
     product is named with its reason and keeps its seed file in excluded/ beside the products file, so none drops silently."""
     products = load_products(products_file)
     excluded = load_excluded(products_file)
-    kept = {f.stem for f in (pathlib.Path(products_file).parent / "excluded").glob("*.json")}
+    kept = {f.stem for f in (pathlib.Path(products_file).parent / "excluded").glob("*.json") if f.is_file()}
     if set(excluded) != kept:
         raise Invalid(f"{products_file}: excluded and excluded/*.json differ: no seed file for {sorted(set(excluded) - kept)}, "
                       f"no reason for {sorted(kept - set(excluded))}")
@@ -265,10 +265,10 @@ def main(argv=None):
             problems = compare(a.baseline, a.candidate, a.seeds, a.products, a.release)
             for p in problems:
                 print("FAIL:", p, file=sys.stderr)
+            print_excluded(a.products)
             if problems:
                 return 1
             print("ok: no product regressed")
-            print_excluded(a.products)
     except (Invalid, OSError, json.JSONDecodeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

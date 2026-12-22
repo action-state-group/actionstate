@@ -67,8 +67,8 @@ The core kinds are the nearest real failure of each surface: a pack compile has 
 fixture is invalid and is fixed or dropped before a baseline is recorded (the seed digest then changes).
 
 Validation here is of the seed files' shape and of the register inventory. That each seed's injection reproduces its
-failure is checked by `selftest.py` on the fixtures, which flips the seed to `verified` (the fixtures of the five pack products and of ard
-are in; the other products' follow, evidencebook#2428); until then the seed text is a draft and `compare` refuses it. A pack seed's commands run from a
+failure is checked by `selftest.py --mark-verified` on the fixtures, which flips each seed that reproduced to `verified`; until then
+the seed text is a draft and `compare` refuses it. A pack seed's commands run from a
 copy of this repository in the sandbox, so its paths are repository-relative.
 
 `compiler/pack_compile.py` prints plain text or a traceback, not the R1 object (observed: `validate` on a source with

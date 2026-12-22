@@ -360,6 +360,11 @@ class Excluded(Base):
         (self.tmp / "excluded" / "muse.json").unlink()
         self.refused("no seed file for \\['muse'\\]")
 
+    def test_a_directory_in_place_of_an_excluded_seed_file_is_refused(self):
+        (self.tmp / "excluded" / "muse.json").unlink()
+        (self.tmp / "excluded" / "muse.json").mkdir()
+        self.refused("no seed file for \\['muse'\\]")
+
     def test_an_empty_reason_is_refused(self):
         self.change(lambda d: d["excluded"].update(muse=" "))
         self.refused("non-empty reason")
@@ -371,10 +376,12 @@ class Excluded(Base):
 
     def test_validate_and_compare_print_each_excluded_row(self):
         base = self.write("b.json", result(self.seeds, self.products))
-        for args in (["validate"], ["compare", "--baseline", str(base), "--candidate", str(base)]):
+        partial = self.write("c.json", result(self.seeds, self.products, complete=False))
+        for args, code in ((["validate"], 0), (["compare", "--baseline", str(base), "--candidate", str(base)], 0),
+                           (["compare", "--baseline", str(base), "--candidate", str(partial)], 1)):
             out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                self.assertEqual(rs.main([*args, "--seeds", str(self.seeds), "--products", str(self.products)]), 0)
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(rs.main([*args, "--seeds", str(self.seeds), "--products", str(self.products)]), code)
             for name, reason in rs.load_excluded(self.products).items():
                 self.assertIn(f"excluded: {name}: {reason}", out.getvalue())
 
