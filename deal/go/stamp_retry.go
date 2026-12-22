@@ -17,26 +17,20 @@ var (
 	StampRetryWait = 300 * time.Millisecond
 )
 
-// StampRetrying calls stamp at now() and again, up to StampRetries more times, while the stamp ticked and left a book
-// unstated: the log `only` when it is not empty (a verb that needs that one book's fact), else any book. It returns the last
-// result and how many times it retried.
-func StampRetrying(ctx context.Context, now func() time.Time, only string, stamp func(time.Time) (evidencebook.TickResult, error)) (evidencebook.TickResult, int, error) {
+// StampRetrying calls stamp at now() and again, up to StampRetries more times, while the stamp ticked, left a book unstated and
+// the verb's own need is not met (done, nil for none: a verb that needs one book's fact says when it has it, so another
+// book that stays busy costs it nothing). A cancelled wait returns the stamp already taken with no error: it committed, and
+// the caller still records what it left unstated. It returns the last result and how many times it retried.
+func StampRetrying(ctx context.Context, now func() time.Time, done func() bool, stamp func(time.Time) (evidencebook.TickResult, error)) (evidencebook.TickResult, int, error) {
 	left := func(res evidencebook.TickResult) bool {
-		if !res.Ticked {
-			return false
-		}
-		if only == "" {
-			return len(res.Unstated) > 0
-		}
-		_, ok := res.Unstated[only]
-		return ok
+		return res.Ticked && len(res.Unstated) > 0 && (done == nil || !done())
 	}
 	res, err := stamp(now())
 	retries := 0
 	for err == nil && left(res) && retries < StampRetries {
 		select {
 		case <-ctx.Done():
-			return res, retries, ctx.Err()
+			return res, retries, nil
 		case <-time.After(StampRetryWait):
 		}
 		retries++

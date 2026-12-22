@@ -505,7 +505,10 @@ func (s *dealSession) caseProof(ctx context.Context, cad *evidencebook.Cadence, 
 	if err == nil && covers(proof) {
 		return proof, nil
 	}
-	res, _, err := dealapi.StampRetrying(ctx, cli.Clock, "", func(at time.Time) (evidencebook.TickResult, error) { return cad.Stamp(ctx, at) })
+	res, _, err := dealapi.StampRetrying(ctx, cli.Clock, func() bool {
+		p, err := cad.StampProof(ctx, sealed.BookID, 0, evidencebook.AudienceCounterparty)
+		return err == nil && covers(p)
+	}, func(at time.Time) (evidencebook.TickResult, error) { return cad.Stamp(ctx, at) })
 	if err != nil {
 		return evidencebook.StampProof{}, err
 	}

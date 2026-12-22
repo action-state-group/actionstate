@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -21,7 +22,7 @@ func retryFixture(t *testing.T, retries int) {
 func TestStampRetryingStopsWhenNothingIsLeftAndNeverPastTheBound(t *testing.T) {
 	retryFixture(t, 3)
 	calls := 0
-	res, retries, err := StampRetrying(t.Context(), time.Now, "", func(time.Time) (evidencebook.TickResult, error) {
+	res, retries, err := StampRetrying(t.Context(), time.Now, nil, func(time.Time) (evidencebook.TickResult, error) {
 		calls++
 		r := evidencebook.TickResult{Ticked: true}
 		if calls < 3 {
@@ -35,7 +36,7 @@ func TestStampRetryingStopsWhenNothingIsLeftAndNeverPastTheBound(t *testing.T) {
 	assert.Empty(t, res.Unstated)
 
 	calls = 0
-	_, retries, err = StampRetrying(t.Context(), time.Now, "", func(time.Time) (evidencebook.TickResult, error) {
+	_, retries, err = StampRetrying(t.Context(), time.Now, nil, func(time.Time) (evidencebook.TickResult, error) {
 		calls++
 		return evidencebook.TickResult{Ticked: true, Unstated: map[string]string{"log-a": "busy"}}, nil
 	})
@@ -44,16 +45,31 @@ func TestStampRetryingStopsWhenNothingIsLeftAndNeverPastTheBound(t *testing.T) {
 	assert.Equal(t, 3, retries)
 }
 
-// With a log named, only that book's missing fact is retried: another book that stays busy costs the verb nothing.
-func TestStampRetryingOnlyRetriesTheBookItNeeds(t *testing.T) {
+// A verb that needs one book's fact says when it has it, and another book that stays busy then costs it no retry.
+func TestStampRetryingStopsWhenTheVerbHasWhatItNeeds(t *testing.T) {
 	retryFixture(t, 3)
-	calls := 0
-	_, retries, err := StampRetrying(t.Context(), time.Now, "log-mine", func(time.Time) (evidencebook.TickResult, error) {
+	calls, have := 0, false
+	_, retries, err := StampRetrying(t.Context(), time.Now, func() bool { return have }, func(time.Time) (evidencebook.TickResult, error) {
 		calls++
+		have = calls >= 2
 		return evidencebook.TickResult{Ticked: true, Unstated: map[string]string{"log-other": "busy"}}, nil
 	})
 	require.NoError(t, err)
-	assert.Equal(t, 1, calls)
+	assert.Equal(t, 2, calls, "one retry, then the verb has its fact although another book stays busy")
+	assert.Equal(t, 1, retries)
+}
+
+// A cancelled wait returns the committed stamp, so the caller records what it left unstated.
+func TestStampRetryingReturnsTheCommittedStampWhenTheWaitIsCancelled(t *testing.T) {
+	retryFixture(t, 3)
+	StampRetryWait = time.Hour
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	res, retries, err := StampRetrying(ctx, time.Now, nil, func(time.Time) (evidencebook.TickResult, error) {
+		return evidencebook.TickResult{Ticked: true, Unstated: map[string]string{"log-a": "busy"}}, nil
+	})
+	require.NoError(t, err)
+	assert.True(t, res.Ticked)
 	assert.Zero(t, retries)
 }
 
@@ -61,14 +77,14 @@ func TestStampRetryingOnlyRetriesTheBookItNeeds(t *testing.T) {
 func TestStampRetryingNeverRetriesAStampThatDidNotTickOrFailed(t *testing.T) {
 	retryFixture(t, 3)
 	calls := 0
-	_, _, err := StampRetrying(t.Context(), time.Now, "", func(time.Time) (evidencebook.TickResult, error) {
+	_, _, err := StampRetrying(t.Context(), time.Now, nil, func(time.Time) (evidencebook.TickResult, error) {
 		calls++
 		return evidencebook.TickResult{}, errors.New("boom")
 	})
 	require.Error(t, err)
 	assert.Equal(t, 1, calls)
 	calls = 0
-	_, _, err = StampRetrying(t.Context(), time.Now, "", func(time.Time) (evidencebook.TickResult, error) {
+	_, _, err = StampRetrying(t.Context(), time.Now, nil, func(time.Time) (evidencebook.TickResult, error) {
 		calls++
 		return evidencebook.TickResult{Unstated: map[string]string{"x": "busy"}}, nil
 	})

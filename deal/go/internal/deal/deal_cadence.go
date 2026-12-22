@@ -117,7 +117,7 @@ func (s *dealSession) tick(ctx context.Context, stampNow, asked bool, budget tim
 	attempts := func(at time.Time) (evidencebook.TickResult, error) { now = at; return tick(ctx, at) }
 	result, retries, err := evidencebook.TickResult{}, 0, error(nil)
 	if stampNow && onDemand {
-		result, retries, err = dealapi.StampRetrying(ctx, cli.Clock, "", attempts)
+		result, retries, err = dealapi.StampRetrying(ctx, cli.Clock, nil, attempts)
 	} else {
 		result, err = attempts(cli.Clock())
 	}
