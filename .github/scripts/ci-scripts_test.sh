@@ -929,7 +929,8 @@ lp=$(mktemp -d)
 trap 'rm -rf "$fake" "$lp"' EXIT
 mkdir -p "$lp/repo" "$lp/tmp"
 (cd "$here/../.." && git ls-files -z | tar --null -T - -cf -) | tar -xf - -C "$lp/repo"
-(cd "$lp/repo" && git init -q && git ls-files -z --others | xargs -0 git add -- &&
+(cd "$lp/repo" && git init -q && git config gc.auto 0 && git config maintenance.auto false &&  # as for $pp above
+  git ls-files -z --others | xargs -0 git add -- &&
   git -c user.name=t -c user.email=t@t commit -qm base && git tag base)
 step() { # workflow, step id: the step's run block
   awk -v id="$2" '$0 == "        id: " id {f=1} f && /^        run: \|$/ {r=1; next}
