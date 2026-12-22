@@ -254,11 +254,12 @@ prepush_plan "pre-push: a change that only reaches internal/deal does not run it
   "$dc|deal tests" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
   "$ic|internal/plugin tests" internal/plugin/packfile/packfile.go
-prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc" plugin/go/go.mod
+prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests" plugin/go/go.mod
 prepush_plan "pre-push: deal/go's go.mod runs the module checks, its root package and the deal browser tests (the viewer pin)" \
-  "$dc|deal tests|deal browser tests" deal/go/go.mod
+  "$dc|deal tests|deal browser tests|.github helper tests" deal/go/go.mod
 prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|deal browser tests" deal/go/go.sum
-prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|AAC Result vectors" report/go/go.mod
+prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|AAC Result vectors|.github helper tests" report/go/go.mod
+prepush_plan "pre-push: company-packages.json alone runs the .github helper tests (evidencebook#2614)" ".github helper tests" .github/company-packages.json
 prepush_plan "pre-push: the book's own Result vector test runs the Result vectors" "$bc|report tests|report cmd tests|AAC Result vectors" report/go/internal/book/aac_result_vectors_test.go
 prepush_plan "pre-push: a change to deal/go/cmd alone runs it once, with no extra plain step (evidencebook#1677)" \
   "$dc|deal tests" deal/go/cmd/help_groups_test.go
@@ -424,7 +425,7 @@ pp=$(mktemp -d)
   mkdir -p "$r/test/interop/verify" "$r/scripts" "$r/.github/scripts" "$r/plugin/go/scripts" "$r/plugin/go/cmd" "$r/deal/go/internal/deal" "$r/deal/go/cmd" "$r/report/go/internal/book" "$r/report/go/cmd"
   cp "$here/../../scripts/pre-push.sh" "$r/scripts/"
   cp "$here/../../scripts/find-chrome.sh" "$r/scripts/"
-  cp "$here/race-packages.sh" "$here/go-test-queue.sh" "$r/.github/scripts/"
+  cp "$here/race-packages.sh" "$here/go-test-queue.sh" "$here/helper-tests-changed.sh" "$r/.github/scripts/"
   cp "$here/../../plugin/go/scripts/test.sh" "$r/plugin/go/scripts/"
   gov=$(awk '$1 == "go" { print $2 }' "$here/../../test/interop/go.mod")
   printf 'module example.test/root/test/interop\n\ngo %s\n' "$gov" > "$r/test/interop/go.mod"
@@ -834,6 +835,25 @@ fi
 if grep -qF '".github/scripts/skills-result.sh"' "$file"; then printf 'ok   skills.yml: its push paths name skills-result.sh\n'; else
   printf 'FAIL skills.yml: its push paths do not name skills-result.sh\n'; fails=$((fails + 1))
 fi
+
+# helper-tests-changed.sh (evidencebook#2614): a company go.mod or company-packages.json alone runs the .github helper tests
+helpers() { # description, want, paths...
+  local what=$1 want=$2 got
+  shift 2
+  got=$(printf '%s\n' "$@" | bash "$here/helper-tests-changed.sh")
+  if [[ "$got" == "$want" ]]; then printf 'ok   %s\n' "$what"; else
+    printf 'FAIL %s: want %s, got %s\n' "$what" "$want" "$got"
+    fails=$((fails + 1))
+  fi
+}
+helpers "helpers: a company module's go.mod alone runs them" true deal/go/go.mod
+helpers "helpers: a nested module's go.mod runs them" true report/viewer/go/go.mod
+helpers "helpers: company-packages.json alone runs them" true .github/company-packages.json
+helpers "helpers: a helper's Python file runs them" true .github/release_plan.py
+helpers "helpers: go.sum alone and Go sources do not" false deal/go/go.sum deal/go/agentact/agentact.go
+helpers "helpers: a file named like go.mod does not" false deal/go/ago.mod
+grep -q 'helper-tests-changed.sh' "$here/../workflows/ci.yml" && grep -q "outputs.helpers == 'true'" "$here/../workflows/ci.yml" \
+  && printf 'ok   helpers: ci.yml gives the helper job the helpers trigger\n' || { printf 'FAIL helpers: ci.yml does not use helper-tests-changed.sh\n'; fails=$((fails + 1)); }
 
 # paths-changed.sh
 paths() { # description, want, workflow, paths...
