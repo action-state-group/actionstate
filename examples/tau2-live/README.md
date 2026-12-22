@@ -63,7 +63,10 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   `SHA256SUMS`) and installs capsule-engine at its newest `go/` tag (go checks the
   module against the public checksum database, and the version the binary reports must be that tag); a failed lookup,
   download or check, such as no network, stops everything after it. The last command prints `"book"` and `"deal"`
-  when both plugins are found. The commands print the capsulectl and capsule-engine
+  when both plugins are found. For an `actionstate/` release the engine is that release's own `capsule-engine-$V-$P`, and every file is also
+  held to the release's `pairing.json` (needs `jq`; its signature is not checked here: run
+  `gh attestation verify pairing.json --repo action-state-group/actionstate --signer-workflow
+  action-state-group/actionstate/.github/workflows/release.yml` in `.tools/dl/eb` to check it). The commands print the capsulectl and capsule-engine
   versions they installed and keep them in `.tools/resolved.txt`. The last recorded engine for this demo is capsule-engine
   v0.6.0, the version this README installed before it followed the latest tag (evidencebook-skills#513); if a screen or
   a result differs from this guide, compare those two versions first.
@@ -73,8 +76,8 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   (
     REL=$(for r in actionstate/actionstate/ evidencebook/capsulectl/; do
         repo=${r%%/*} prefix=${r#*/}
-        for t in $(git ls-remote --tags https://github.com/action-state-group/$repo "refs/tags/${prefix}v*" \
-              | sed -n "s#.*refs/tags/${prefix}\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sort -V -r); do
+        tags=$(git ls-remote --tags https://github.com/action-state-group/$repo "refs/tags/${prefix}v*") || exit 1
+        for t in $(printf '%s\n' "$tags" | sed -n "s#.*refs/tags/${prefix}\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sort -V -r); do
           a=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/$repo/releases/download/$prefix$t/SHA256SUMS) || exit 1
           [ "$a" = 404 ] && continue; [ "$a" = 200 ] || exit 1
           echo "$repo $prefix$t"; exit 0
@@ -101,6 +104,15 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
     && install -m 755 .tools/dl/eb/capsulectl-book-$V-$P .tools/plugins/capsulectl-book \
     || exit 1
     chmod 755 .tools/plugins || exit 1
+    if [ "$REPO" = actionstate ]; then
+      (cd .tools/dl/eb && curl -fsSLO $EB/pairing.json && curl -fsSLO $EB/capsule-engine-$V-$P \
+        && [ "$(jq -r .core.version pairing.json)" = "$CORE_V" ] \
+        && for f in capsulectl-$CORE_V-$P capsulectl-deal-$V-$P capsulectl-book-$V-$P capsule-engine-$V-$P; do
+             [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" = "$(jq -r --arg n "$f" '.assets[] | select(.name == $n) | .sha256' pairing.json)" ] || exit 1
+           done) || { echo "the downloads do not match $TAG's pairing.json"; exit 1; }
+      install -m 755 .tools/dl/eb/capsule-engine-$V-$P .tools/bin/capsule-engine || exit 1
+      printf 'capsulectl %s\ncapsule-engine %s\n' "$CORE_V" "$V" | tee .tools/resolved.txt; exit
+    fi
     E=$(git ls-remote --tags https://github.com/action-state-group/capsule-engine 'refs/tags/go/v*' \
           | sed -n 's#.*refs/tags/go/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r | head -1)
     [ -n "$E" ] || { echo "capsule-engine has no go/vX.Y.Z tag"; exit 1; }

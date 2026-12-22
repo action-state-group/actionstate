@@ -33,8 +33,8 @@ viewer_staged() {  # VIEWER TREE: prints the viewer folder to build from. TREE.c
     && commit=$(git -C "$viewer" rev-parse HEAD) || return 1
   if [ "$(cat "$tree.commit" 2>/dev/null)" != "$commit" ] || [ ! -f "$tree/${prefix}go/go.mod" ]; then
     git -C "$top" worktree remove --force "$tree" >/dev/null 2>&1
-    rm -rf "$tree" "$tree.commit" && git -C "$top" worktree prune \
-      && git -C "$top" worktree add -q --detach "$tree" "$commit" >&2 \
+    rm -rf "$tree" "$tree.commit" \
+      && git -C "$top" worktree add -q --force --detach "$tree" "$commit" >&2 \
       && (cd "$tree/${prefix}" && scripts/pageruntime.sh --stage >&2) \
       && printf '%s\n' "$commit" >"$tree.commit" || return 1
   fi

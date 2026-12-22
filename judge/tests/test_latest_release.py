@@ -7,6 +7,8 @@ the helper, so a block that drifts from the rule fails.
 
     python3 -m unittest tests.test_latest_release
 """
+import hashlib
+import json
 import pathlib
 import re
 import shutil
@@ -406,6 +408,28 @@ class PerComponent(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0)
         self.assertEqual(run.stdout, "")
         self.assertIn("could not ask GitHub whether capsule-cli v0.1.3 is published", run.stderr)
+
+
+class CompanyPairingCheck(unittest.TestCase):
+    """The guides' own check of an actionstate/ release's files against its pairing.json."""
+
+    def check(self, path, listed):
+        """The guide's `for f in ...; do ... done` loop, run on two downloaded files and a pairing.json listing ``listed``."""
+        loop = re.search(r"for f in [^\n]*capsulectl-book-\$V-\$P[^\n]*; do\n(.*?)\n\s*done", path.read_text(), re.S)
+        body = loop.group(1)
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("a", "b"):
+                (pathlib.Path(d) / name).write_text(name)
+            assets = [{"name": n, "sha256": hashlib.sha256(t.encode()).hexdigest()} for n, t in listed]
+            (pathlib.Path(d) / "pairing.json").write_text(json.dumps({"assets": assets}))
+            return subprocess.run([BASH, "-c", f"for f in a b; do\n{body}\ndone"], cwd=d, capture_output=True).returncode
+
+    def test_each_guide_stops_on_a_file_that_differs_is_missing_or_is_listed_twice(self):
+        for path in DOCS:
+            with self.subTest(path.parent.name):
+                self.assertEqual(self.check(path, [("a", "a"), ("b", "b")]), 0)
+                for listed in ([("a", "a"), ("b", "x")], [("a", "a")], [("a", "a"), ("b", "b"), ("b", "x")]):
+                    self.assertNotEqual(self.check(path, listed), 0, listed)
 
 
 class NothingIsPinned(unittest.TestCase):

@@ -53,8 +53,19 @@ V=${TAG##*/}
   && echo "capsulectl $CORE_V (release $V)" \
   && gh release download "$TAG" --repo "action-state-group/$REPO" -p "capsulectl-$CORE_V-$P" -p "capsulectl-book-$V-$P" -D book-dl \
   && (cd book-dl && grep " capsulectl-$CORE_V-$P\$" SHA256SUMS | shasum -a 256 -c) \
-  && (cd book-dl && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c)
+  && (cd book-dl && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c) \
+  && { [ "$REPO" != actionstate ] \
+       || { gh release download "$TAG" --repo "action-state-group/$REPO" -p pairing.json -D book-dl \
+            && (cd book-dl && [ "$(jq -r .core.version pairing.json)" = "$CORE_V" ] \
+                && for f in "capsulectl-$CORE_V-$P" "capsulectl-book-$V-$P"; do
+                     [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" = "$(jq -r --arg n "$f" '.assets[] | select(.name == $n) | .sha256' pairing.json)" ] || exit 1
+                   done) \
+            || { echo "Stop: the downloads do not match $TAG's pairing.json" >&2; false; }; }; }
 ```
+
+For an `actionstate/` release the block also holds the files to the release's `pairing.json` (needs `jq`). It does not check
+that file's signature; to check it, run in `book-dl`: `gh attestation verify pairing.json --repo action-state-group/actionstate
+--signer-workflow action-state-group/actionstate/.github/workflows/release.yml`.
 
 If GitHub cannot be asked, or there is no published release, the block says which and prints "Stop:" and downloads nothing; stop there instead of picking a version yourself. If any line after the version is printed shows `FAILED` or an error, stop there too and use nothing that was downloaded.
 

@@ -287,6 +287,8 @@ def check_set(doc, committed: bool = False) -> list[str]:
             binaries = (binaries or REQUIRED_ASSETS[name]) + ((LAUNCHER,) if name == "capsulectl" and ships_launcher(ver) else ())
             if company and name == "capsulectl":
                 binaries = COMPANY_BINARIES
+                errs += [f"{at}: must list asset {a}" for a in (f"standard-history-{ver}.tar.gz", f"deal-view-{ver}.tar.gz")
+                         if a not in c.get("assets", {})]
             want = [f"{b}-{ver}-{pl}" for b in binaries for pl in PLATFORMS]
             errs += [f"{at}: must list asset {a}" for a in want if a not in c.get("assets", {})]
         if name == "capsule-viewer-ts" and not from_main and PAGE_SCRIPT not in c.get("npm", {}).get("files", {}):
@@ -433,11 +435,18 @@ def pairing_errs(doc: dict, pairing: dict) -> list[str]:
     any value that differs is drift."""
     try:
         ctl, core = doc["components"]["capsulectl"], doc["components"][CORE]
+        names = [a["name"] for a in pairing["assets"]]
+        twice = sorted({n for n in names if names.count(n) > 1})
+        if twice:
+            return [f"pairing.json: lists {', '.join(twice)} more than once"]
         assets = {o: {a["name"]: a["sha256"] for a in pairing["assets"] if a["origin"] == o} for o in ("company", "core")}
         pairs = [("schema", PAIRING_SCHEMA, pairing["schema"]), ("tag", ctl.get("tag"), pairing["tag"]),
                  ("commit", ctl["commit"], pairing["commit"]),
                  ("core release tag", core.get("tag"), pairing["core"]["release_tag"]),
-                 ("core version", core.get("go_version"), pairing["core"]["version"])]
+                 ("core version", core.get("go_version"), pairing["core"]["version"]),
+                 ("core repository", core.get("repo"), pairing["core"]["repository"]),
+                 ("company_version", ctl.get("tag", "").rsplit("/v", 1)[-1], pairing["company_version"]),
+                 ("signer", {"repository": COMPANY_REPO, "workflow": ".github/workflows/release.yml"}, pairing["signer"])]
     except (KeyError, TypeError) as exc:
         return [f"pairing.json: cannot be compared with the set: missing {exc}"]
     errs = [f"pairing.json: {what} is {theirs}, the set says {ours}" for what, ours, theirs in pairs if ours != theirs]

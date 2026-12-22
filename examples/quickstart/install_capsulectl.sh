@@ -186,7 +186,7 @@ install_main() {
     || die "capsulectl-book did not build from evidencebook main ($eb) with its viewer and capsule-evidence main ($CAPSULE_CLI_COMMIT); the lines above say which"
   info=$(go version -m "$D/bin/capsulectl-book")
   main_module "$info" "$main_mod" \
-    && { ! grep -q 'actionstate/report/viewer/go ' "$ctl/go.mod" || linked "$info" "$VIEWER_GO_MODULE_NEW" "$VIEWER_BUILD/go"; } \
+    && linked "$info" "$VIEWER_GO_MODULE_NEW" "$VIEWER_BUILD/go" \
     && { [ -z "$shared_rep" ] || linked "$info" "${shared_rep%%=*}" "$shared_dir"; } \
     || die "capsulectl-book was not built from the checkouts (go version -m does not show report/go as its main module and the two replaces)"
   # the History view's module, the files the plugin's handshake names, as evidencebook's release build packs them
@@ -253,12 +253,14 @@ install_company() {
   curl -fsSL -o "$D/pairing.json" "$BASE/pairing.json" || die "could not download pairing.json from $CAPSULECTL_TAG"
   curl -fsSL -o "$D/pairing.json.sigstore.json" "$BASE/pairing.json.sigstore.json" || die "could not download pairing.json's signature from $CAPSULECTL_TAG"
   check_signature
-  jq -e --arg tag "$CAPSULECTL_TAG" --arg v "${V#v}" --arg r "$SIGNER_REPO" --arg w "$SIGNER_WORKFLOW" '
-    .schema == "actionstate-pairing/1" and .tag == $tag and .company_version == $v
+  jq -e --arg tag "$CAPSULECTL_TAG" --arg v "${V#v}" --arg c "$EVIDENCEBOOK_COMMIT" --arg r "$SIGNER_REPO" --arg w "$SIGNER_WORKFLOW" '
+    .schema == "actionstate-pairing/1" and .tag == $tag and .company_version == $v and .commit == $c
     and .signer == {repository: $r, workflow: $w}
     and (.core.version | test("^v[0-9]+[.][0-9]+[.][0-9]+$"))
+    and .core.release_tag == "capsulectl/" + .core.version and .core.repository == "action-state-group/capsule-evidence"
+    and .core.signer == {repository: "action-state-group/capsule-evidence", workflow: ".github/workflows/capsulectl-release.yml"}
     and all(.assets[]; (.name | test("^[A-Za-z0-9._-]+$")) and (.sha256 | test("^[0-9a-f]{64}$")))' "$D/pairing.json" >/dev/null \
-    || die "release $CAPSULECTL_TAG's pairing.json is not one this installer accepts (schema, tag, version, signer or an asset entry); nothing is installed"
+    || die "release $CAPSULECTL_TAG's pairing.json is not one this installer accepts (schema, tag, commit, version, signer, core or an asset entry); nothing is installed"
   CORE_V=$(jq -r .core.version "$D/pairing.json")
   CLI_PLUGIN_V=$V
   if company_installed; then
@@ -271,6 +273,9 @@ install_company() {
     fetch_asset "capsulectl-$n-$V-$P" company
   done
   fetch_asset "standard-history-$V.tar.gz" company
+  install -m 755 "$D/dl/capsulectl-$CORE_V-$P" "$D/bin/capsulectl"
+  seen=$("$D/bin/capsulectl" --version) || die "the core in $CAPSULECTL_TAG does not run; nothing is installed"
+  case $seen in "capsulectl $CORE_V "*) ;; *) die "the core in $CAPSULECTL_TAG reports \"$seen\", not $CORE_V; nothing is installed" ;; esac
   for n in book "${COMPANY_PLUGINS[@]}"; do
     f="$D/bin/capsulectl-$n"
     install -m 755 "$D/dl/capsulectl-$n-$V-$P" "$f"
@@ -305,6 +310,8 @@ case "$(uname -s)-$(uname -m)" in
 esac
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; mkdir "$D/book" "$D/bin"
 case $CAPSULECTL_TAG in actionstate/*) install_company; exit 0 ;; esac
+# Releases before the company one are downloaded with gh.
+gh auth status >/dev/null 2>&1 || { echo "Stopped: gh is not signed in to GitHub. Run: gh auth login, then run this again." >&2; exit 1; }
 # The release's own list names its core (capsulectl-<core version>-<platform>, the one file of that shape).
 gh release download "capsulectl/$V" -R action-state-group/evidencebook -D "$D/book" -p SHA256SUMS
 CORE_V=$(awk -v suf="-$P" '

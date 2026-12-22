@@ -186,6 +186,13 @@ class ReleasePathPlugins(unittest.TestCase):
         return subprocess.run([BASH, str(INSTALL)], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                               timeout=60)
 
+    def test_a_release_before_the_company_one_needs_a_signed_in_gh(self):
+        write_exe(self.stub / "bin" / "gh", "#!/bin/bash\nexit 1\n")
+        run = self.run_install()
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("gh is not signed in to GitHub", run.stderr)
+        self.assertEqual(self.plugin_names(), [])
+
     def detail(self, run):
         """The run's output and both sides of the plugin check: every SHA256SUMS and asset listing the stand-in gh served."""
         out = [run.stdout, run.stderr, "assets-capsule-cli: " + (self.stub / "assets-capsule-cli").read_text()]
@@ -412,7 +419,9 @@ class CompanyRelease(unittest.TestCase):
         doc = {"schema": "actionstate-pairing/1", "company_version": COMPANY[1:], "tag": f"actionstate/{COMPANY}",
                "commit": EB_SHA, "signer": {"repository": "action-state-group/actionstate",
                                             "workflow": ".github/workflows/release.yml"},
-               "core": {"version": CORE},
+               "core": {"version": CORE, "release_tag": f"capsulectl/{CORE}", "repository": "action-state-group/capsule-evidence",
+                        "signer": {"repository": "action-state-group/capsule-evidence",
+                                   "workflow": ".github/workflows/capsulectl-release.yml"}},
                "assets": [{"name": n, "origin": o,
                            "sha256": hashlib.sha256((self.dl / n).read_bytes()).hexdigest()}
                           for n, (o, _) in files.items()]}
@@ -488,6 +497,25 @@ class CompanyRelease(unittest.TestCase):
     def test_pairing_json_cannot_name_another_signer(self):
         self.release(lambda d: d["signer"].update(repository="someone/else"))
         self.refused("is not one this installer accepts")
+
+    def test_another_commit_or_core_identity_is_refused(self):
+        for name, edit in (("commit", lambda d: d.update(commit="0" * 40)),
+                           ("repository", lambda d: d["core"].update(repository="someone/else")),
+                           ("signer", lambda d: d["core"].update(signer={})),
+                           ("tag", lambda d: d["core"].update(release_tag="capsulectl/v9.9.9"))):
+            with self.subTest(name):
+                self.release(edit=edit)
+                self.refused("is not one this installer accepts")
+
+    def test_a_core_that_reports_another_version_replaces_nothing(self):
+        core = self.dl / f"capsulectl-{CORE}-{P}"
+
+        def other(doc):
+            core.write_text("#!/bin/bash\necho 'capsulectl v0.0.1 (commit x)'\n")
+            next(a for a in doc["assets"] if a["name"] == core.name)["sha256"] = hashlib.sha256(core.read_bytes()).hexdigest()
+
+        self.release(edit=other)
+        self.refused("not " + CORE)
 
     def test_an_unknown_schema_is_refused(self):
         self.release(lambda d: d.update(schema="actionstate-pairing/2"))

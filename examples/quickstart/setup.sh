@@ -52,7 +52,7 @@ stop() {
 
 # ---- What you need -------------------------------------------------------------------------------------------------
 prerequisites() {
-  local t tools=(git curl jq gh python3 shasum tar)
+  local t tools=(git curl jq python3 shasum tar)
   [ "$MAIN_MODE" = 0 ] || tools+=(go node npm)
   for t in "${tools[@]}"; do
     command -v "$t" >/dev/null 2>&1 || stop "$t is not installed. Install it, then run this again."
@@ -62,7 +62,6 @@ prerequisites() {
     || stop "python3 is older than 3.10, which the runbook's packages need. Install a newer Python 3 and put its folder first on PATH, then run this again. On a Mac with Homebrew: brew install python@3.12, then run: PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\" $RETRY_ENV/bin/bash $RETRY"
   python3 -c 'import venv, ensurepip' >/dev/null 2>&1 \
     || stop "python3 cannot make a virtual environment (its venv module is missing). Install it, then run this again."
-  gh auth status >/dev/null 2>&1 || stop "gh is not signed in to GitHub. Run: gh auth login, then run this again."
 }
 
 # ---- The checkout --------------------------------------------------------------------------------------------------

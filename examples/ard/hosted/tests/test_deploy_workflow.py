@@ -143,13 +143,13 @@ RECORD = "\n".join(["evidencebook-skills: " + "a" * 40, "release-set: 7 " + SET_
                     "capsule-engine: capsule-engine-v1.2.3-linux-amd64 " + ENGINE_DIGEST])
 
 
-def stand_in_set(root, assets, core="capsule-cli"):
+def stand_in_set(root, assets, core="capsule-cli", ctl_tag="capsulectl/v1.2.3"):
     """A repository root whose pinned set is a stand-in: the helper's calls the resolve step makes. ``core`` names the
     component the set carries the capsulectl core under: capsule-cli (sets 1 to 5) or capsule-evidence-capsulectl (from set 6)."""
     (root / "examples" / "ard").mkdir(parents=True)
     (root / "set.json").write_text(json.dumps({"components": {
         core: {"commit": "b" * 40, "tag": "capsulectl/v0.9.9" if core != "capsule-cli" else "v1.2.3"},
-        "capsulectl": {"commit": "c" * 40, "tag": "capsulectl/v1.2.3", "assets": assets}}}))
+        "capsulectl": {"commit": "c" * 40, "tag": ctl_tag, "assets": assets}}}))
     (root / "examples" / "ard" / "release_set.sh").write_text(
         'rs_pin() { if [ "$1" = release_set ]; then echo 7; else echo ' + SET_DIGEST + '; fi; }\n'
         'rs_pinned() { cp set.json "$1"; }\n'
@@ -189,10 +189,20 @@ def test_a_set_that_carries_the_core_from_capsule_evidence_records_that_componen
     assert "capsule-cli:" not in out.read_text()
 
 
+def test_a_company_set_resolves_the_engine_by_the_tags_last_segment(tmp_path):
+    stand_in_set(tmp_path, {"capsule-engine-v1.2.3-linux-amd64": ENGINE_DIGEST}, core="capsule-evidence-capsulectl",
+                 ctl_tag="actionstate/v1.2.3")
+    out = tmp_path / "out"
+    run = bash(run_of("resolve", "release"), tmp_path, {}, SHA="a" * 40, GITHUB_OUTPUT=str(out),
+               GITHUB_STEP_SUMMARY=str(tmp_path / "summary"), RUNNER_TEMP=str(tmp_path))
+    assert run.returncode == 0, run.stderr
+    assert f"capsule-engine: capsule-engine-v1.2.3-linux-amd64 {ENGINE_DIGEST}" in out.read_text()
+
+
 INSTALL = WF.parents[2] / "examples" / "ard" / "hosted" / "install_release.sh"
 
 
-def run_install(tmp_path, core, digest_of_core=None):
+def run_install(tmp_path, core, digest_of_core=None, company=False):
     """install_release.sh against a stand-in set and stand-in GitHub: a fake curl that serves files by URL (and logs each URL),
     a fake git, and the core the set names. ``core`` is capsule-cli (sets 1 to 5) or capsule-evidence-capsulectl (from set 6).
     Returns the run, the URLs fetched and the record the image would hold."""
@@ -204,7 +214,8 @@ def run_install(tmp_path, core, digest_of_core=None):
     core_url = (f"{host}/capsule-evidence/releases/download/capsulectl/{cv}" if core != "capsule-cli"
                 else f"{host}/capsule-cli/releases/download/{v}")
     files = {f"{core_url}/capsulectl-{cv}-linux-amd64": "#!/bin/bash\necho core\n"}
-    ctl = f"{host}/evidencebook/releases/download/capsulectl/{v}"
+    ctl_tag = f"actionstate/{v}" if company else f"capsulectl/{v}"
+    ctl = f"{host}/{'actionstate' if company else 'evidencebook'}/releases/download/{ctl_tag}"
     for name in (f"capsulectl-book-{v}-linux-amd64", f"capsulectl-deal-{v}-linux-amd64", f"capsule-engine-{v}-linux-amd64"):
         files[f"{ctl}/{name}"] = "#!/bin/bash\necho x\n"
     for name in (f"standard-history-{v}.tar.gz", f"deal-view-{v}.tar.gz"):
@@ -212,7 +223,7 @@ def run_install(tmp_path, core, digest_of_core=None):
     sha = lambda text: hashlib.sha256(text.encode()).hexdigest()  # noqa: E731
     assets = {u.rsplit("/", 1)[1]: sha(t) for u, t in files.items() if u.startswith(ctl)}
     core_name = f"capsulectl-{cv}-linux-amd64"
-    comps = {"capsulectl": {"commit": "c" * 40, "tag": f"capsulectl/{v}", "assets": assets},
+    comps = {"capsulectl": {"commit": "c" * 40, "tag": ctl_tag, "assets": assets},
              core: {"commit": "b" * 40, "tag": f"capsulectl/{cv}" if core != "capsule-cli" else v,
                     "assets": {core_name: digest_of_core or sha(files[f"{core_url}/{core_name}"])}}}
     (root / "set.json").write_text(json.dumps({"components": comps}))
@@ -409,3 +420,11 @@ def test_a_failed_cases_check_puts_the_old_revision_back(tmp_path):
 def test_the_cases_deploy_needs_the_page_and_keys_first(tmp_path):
     run, calls = cases_deploy(tmp_path, CASES_RESPONDER_KEY="")
     assert run.returncode != 0 and "CASES_RESPONDER_KEY" in run.stdout and calls == []
+
+
+def test_the_install_downloads_a_company_set_from_the_actionstate_release(tmp_path):
+    run, urls, record, _ = run_install(tmp_path, "capsule-evidence-capsulectl", company=True)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert any(u.endswith("action-state-group/actionstate/releases/download/actionstate/v1.2.3/capsule-engine-v1.2.3-linux-amd64") for u in urls)
+    assert not any("evidencebook/releases/download/" in u for u in urls)
+    assert "capsulectl: v1.2.3" in record.splitlines()
