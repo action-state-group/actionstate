@@ -738,6 +738,54 @@ def test_a_redirect_is_not_followed(fake, tmp_path, monkeypatch):
         server.shutdown()
 
 
+class FakeRegistryDown:
+    url = "http://127.0.0.1:9"
+
+
+def test_the_plan_runs_the_crate_name_check(mini, fake, capsys):
+    path = mini / ".github/company-packages.json"
+    packages = json.loads(path.read_text())
+    packages["crates/a"]["first_publish_by_owner"] = True
+    path.write_text(json.dumps(packages))
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "owner"], cwd=mini, check=True)
+    assert cli(mini, fake, "--version", "1.0.0") == 1  # no owner listed: refused even though the name is free
+    assert "no `owners`" in capsys.readouterr().err
+    # The owner's crates.io login is in the release commit before the owner publishes, so every run below
+    # is the same commit and only the registry's answers change.
+    packages["crates/a"]["owners"] = ["company-owner"]
+    path.write_text(json.dumps(packages))
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "owners"], cwd=mini, check=True)
+    assert cli(mini, fake, "--version", "1.0.0") == 0
+    assert "crate name a: free on crates.io" in capsys.readouterr().out
+    fake.put("/api/v1/crates/a", {"crate": {}})  # taken by someone else
+    fake.put("/api/v1/crates/a/owners", {"users": [{"login": "squatter"}]})
+    assert cli(mini, fake, "--version", "1.0.0") == 1
+    assert "taken on crates.io" in capsys.readouterr().err
+    fake.put("/api/v1/crates/a/owners", {"users": [{"login": "company-owner"}]})  # after the owner's first publish
+    assert cli(mini, fake, "--version", "1.0.0") == 0
+    assert "already ours" in capsys.readouterr().out
+    assert cli(mini, FakeRegistryDown(), "--version", "1.0.0") == 1  # the default mode needs crates.io
+    packages["py"]["rehearsable"] = True
+    path.write_text(json.dumps(packages))
+    (mini / "py/pyproject.toml").write_text('[project]\nname = "b"\nversion = "1.0.0rc1"\n')
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "rc"], cwd=mini, check=True)
+    assert cli(mini, FakeRegistryDown(), "--version", "1.0.0", "--rehearsal", "py") == 0  # a rehearsal reaches no crate
+
+
+def test_a_blocked_company_entry_stops_the_plan_until_the_reason_is_removed(mini, fake, capsys):
+    path = mini / ".github/company-packages.json"
+    packages = json.loads(path.read_text())
+    packages["crates/a"]["blocked"] = "the library rename is not done"
+    path.write_text(json.dumps(packages))
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "blocked"], cwd=mini, check=True)
+    assert cli(mini, fake, "--version", "1.0.0") == 1
+    assert "crates/a: blocked: the library rename is not done" in capsys.readouterr().err
+    del packages["crates/a"]["blocked"]
+    path.write_text(json.dumps(packages))
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "unblocked"], cwd=mini, check=True)
+    assert cli(mini, fake, "--version", "1.0.0") == 0
+
+
 def test_cli_modes(mini, fake, capsys):
     assert cli(mini, fake, "--candidate") == 0 and capsys.readouterr().out.strip() == "1.1.0"
     assert cli(mini, fake, "--candidate", "--version", "1.0.0") == 1  # a manifest is already at it

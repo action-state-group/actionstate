@@ -104,7 +104,7 @@ jobs:
           cargo test --locked -p evidencebook
 
       - name: The deal crate without the shelf
-        run: cargo test --locked -p evidencebook-deal
+        run: cargo test --locked -p actionstate-deal
 
       - name: Rustdoc (warnings are errors)
         env:
@@ -160,7 +160,7 @@ jobs:
           if grep -E '^(tests|examples|scripts|target)/|vectors|\.(pem|key|env)$' "$RUNNER_TEMP/evidencebook.list"; then
             echo "::error::evidencebook packages a file it must not ship"; exit 1
           fi
-          # The deal record profiles are the crate evidencebook-deal (evidencebook#1282).
+          # The deal record profiles are the crate actionstate-deal (evidencebook#1282).
           if grep -E 'deal|publicsuffix' "$RUNNER_TEMP/evidencebook.list"; then
             echo "::error::evidencebook packages a deal profile source or schema"; exit 1
           fi

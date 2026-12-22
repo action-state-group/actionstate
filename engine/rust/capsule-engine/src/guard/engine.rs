@@ -468,8 +468,7 @@ mod tests {
     /// the current inference pack.
     #[test]
     fn ported_definitions_are_the_engine_s() {
-        let doc: serde_json::Value =
-            serde_json::from_str(include_str!("../../../../go/guard/testdata/engine-definitions.json")).unwrap();
+        let doc: serde_json::Value = serde_json::from_str(include_str!("../../packs/engine-definitions.json")).unwrap();
         for (id, digest) in PORTED_DEFINITIONS {
             let kind = if id.starts_with("spend.") { "folds" } else { "wickets" };
             assert_eq!(doc[kind][id].as_str(), Some(digest), "{id}");

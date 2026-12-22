@@ -1,5 +1,5 @@
 [package]
-name = "evidencebook-deal"
+name = "actionstate-deal"
 # The workspace is rust/ (evidencebook#1293 moved this crate out of it).
 workspace = "../../rust"
 version = "0.0.1"
@@ -7,12 +7,14 @@ edition = "2021"
 rust-version = "1.88"
 license = "Apache-2.0"
 description = "The x-deal-v0 and x-deal-v1 deal record profiles over the evidencebook crate, byte for byte with the Go packages dealprofile and dealprofile/xdealv1."
-repository = "https://github.com/action-state-group/evidencebook"
+repository = "https://github.com/action-state-group/actionstate"
 keywords = ["evidence", "deal", "profile"]
 categories = ["cryptography"]
 readme = "README.md"
-documentation = "https://docs.rs/evidencebook-deal"
-# Not published: publishing is a release decision (evidencebook#2061 moved row_status here).
+documentation = "https://docs.rs/actionstate-deal"
+# Not published until docs/design/module-paths.md's `evidencebook-deal` row is done: the library is renamed to
+# `actionstate_deal` and the dependency on the old `evidencebook` crate (`=0.0.27`) is replaced by the
+# capsule-evidence crate. The package name is already `actionstate-deal`.
 publish = false
 # The library and the vendored schemas and tables it embeds; the tests, their
 # vectors and the fixtures stay in the repository.

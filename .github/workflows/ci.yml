@@ -257,7 +257,7 @@ jobs:
       - name: Install pytest
         run: python -m pip install pytest
       - name: Test .github/release.py
-        run: python -m pytest -q .github/test_release.py .github/test_release_wiring.py .github/test_release_plan.py
+        run: python -m pytest -q .github/test_release.py .github/test_release_wiring.py .github/test_release_plan.py .github/scripts/test_check_crate_names.py
       - name: Test .github/leak_lint.py
         run: python -m pytest -q .github/test_leak_lint.py
 
@@ -309,7 +309,7 @@ jobs:
       - name: Run check_profile.py over every chain the Rust crate's deal module builds, and match them to Go's
         run: |
           mkdir -p "$RUNNER_TEMP/built-chains-rust"
-          (cd rust && EVIDENCEBOOK_DEAL_BUILT_CHAINS="$RUNNER_TEMP/built-chains-rust" cargo test --locked -p evidencebook-deal --test deal baseline_steps)
+          (cd rust && EVIDENCEBOOK_DEAL_BUILT_CHAINS="$RUNNER_TEMP/built-chains-rust" cargo test --locked -p actionstate-deal --test deal baseline_steps)
           test "$(ls "$RUNNER_TEMP/built-chains-rust" | wc -l)" -ge 10
           (cd deal/go/dealprofile/x-deal-v0 && python check_profile.py "$RUNNER_TEMP"/built-chains-rust/*.json) | tee "$RUNNER_TEMP/built-rust.out"
           tail -n 1 "$RUNNER_TEMP/built-rust.out" | grep -qx "ALL OK"
