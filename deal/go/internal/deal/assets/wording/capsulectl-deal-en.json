@@ -259,7 +259,7 @@
     "retail.refused.approval_changed": "The approval this order was decided under is no longer in force, so I can't go on with this order.",
     "retail.refused.approval_ended": "Your approval of the shopping rules is no longer in force, so I can't place this order.",
     "retail.refused.card": "This shop showed a History card that did not pass your rules: {why}.",
-    "retail.refused.card_before": "This shop showed a History card before that did not pass your rules, and it showed none this time. Nothing was ordered or paid.",
+    "retail.refused.card_before": "This shop showed a History card before that did not pass your rules, and I don't have a new one from it. Nothing was ordered or paid.",
     "retail.refused.card_missing": "This shop showed a History card for this order, and the card was not checked this time. Nothing was ordered or paid.",
     "retail.refused.card_unchecked": "I couldn't check the History card this shop showed: {why}.",
     "retail.refused.check_before": "This payment was checked before your rules admitted the order, so I did not send it. I need to check it again first.",

@@ -1303,8 +1303,12 @@ func TestARetailCardThatFailsIsRemembered(t *testing.T) {
 	again := v1Err(t, "admit", "--deal", first, "--pack", retailPackPath(t))
 	assert.Contains(t, again, "showed a History card for this order", "the same deal, with no card")
 	assert.Contains(t, again, "does not verify under the key it names", "the latest card's reason, not the first's")
+	refusedWhole(t, "This shop showed a History card for this order, and the card was not checked this time. Nothing was ordered or paid.",
+		"admit", "--deal", first, "--pack", retailPackPath(t))
 	second := packDeal(t, 900, 5000, v1Opening)
 	assert.Contains(t, v1Err(t, "admit", "--deal", second, "--pack", retailPackPath(t)), "did not pass your retail rules", "a later deal")
+	refusedWhole(t, "This shop showed a History card before that did not pass your rules, and I don't have a new one from it. Nothing was ordered or paid.",
+		"admit", "--deal", second, "--pack", retailPackPath(t))
 	other := packDeal(t, 900, 5000, strings.Replace(v1Opening, "kettle.example", "teapot.example", 1))
 	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", other, "--pack", retailPackPath(t))["verdict"], "another shop")
 
