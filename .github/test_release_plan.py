@@ -130,8 +130,8 @@ def test_pypi_states(fake, regs, tmp_path):
     # A file that differs is refused unless a verified attestation names this commit.
     fake.put("/pypi/demo/1.0.0/json", pypi_meta({**digests, "demo-1.0.0.tar.gz": "0" * 64}))
     assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.OTHER
-    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT, attested=lambda f, c: c == COMMIT).state == rp.SAME
-    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, OTHER, attested=lambda f, c: c == COMMIT).state == rp.OTHER
+    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT, attested=lambda n, v, f, d, c: c == COMMIT).state == rp.SAME
+    assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, OTHER, attested=lambda n, v, f, d, c: c == COMMIT).state == rp.OTHER
     # A file PyPI holds that the rebuild lacks is not ours.
     fake.put("/pypi/demo/1.0.0/json", pypi_meta({**digests, "extra.whl": "1" * 64}))
     assert rp.pypi_state("demo", "1.0.0", regs, tmp_path, COMMIT).state == rp.OTHER
@@ -171,11 +171,13 @@ def test_github_release_states(fake, regs, tmp_path):
     put_releases(fake, [{"tag_name": "other", "draft": False}, {"tag_name": tag, "draft": True, "assets": []}])
     draft = rp.github_release_state("rel", "o/r", tag, regs, tmp_path)  # a draft is found by the list, never by tag
     assert draft.state == rp.DRAFT and draft.action == "finish"
-    (tmp_path / "SHA256SUMS").write_text(f"{'1' * 64}  tool\n{'2' * 64}  tool.sigstore.json\n")
-    final = {"tag_name": tag, "draft": False, "assets": [{"name": "tool", "digest": "sha256:" + "1" * 64},
+    (tmp_path / "tool").write_bytes(b"tool")
+    tool = hashlib.sha256(b"tool").hexdigest()
+    (tmp_path / "SHA256SUMS").write_text(f"{tool}  tool\n{'2' * 64}  tool.sigstore.json\n")
+    final = {"tag_name": tag, "draft": False, "assets": [{"name": "tool", "digest": "sha256:" + tool},
                                                         {"name": "tool.sigstore.json", "digest": "sha256:" + "9" * 64}]}
     put_releases(fake, [final])
-    ok = lambda t, c: t == tag and c == COMMIT
+    ok = lambda t, c, files: t == tag and c == COMMIT and bool(files)
     assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.SAME  # bundles are not compared
     # Matching bytes are not enough: the attestations must be verified (the default verifier is none).
     assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path).state == rp.UNVERIFIED
@@ -183,7 +185,7 @@ def test_github_release_states(fake, regs, tmp_path):
     assert rp.github_release_state("rel", "o/r", tag, regs, None).state == rp.UNVERIFIED
     (tmp_path / "SHA256SUMS").write_text("")  # an empty list compares nothing
     assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.UNVERIFIED
-    (tmp_path / "SHA256SUMS").write_text(f"{'1' * 64}  tool\n")
+    (tmp_path / "SHA256SUMS").write_text(f"{tool}  tool\n")
     extra = {**final, "assets": [*final["assets"], {"name": "engine", "digest": "sha256:" + "7" * 64}]}
     put_releases(fake, [{**final, "assets": [*final["assets"], {"name": "pairing.json", "digest": "sha256:" + "8" * 64}]}])
     assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.SAME  # generated in phase 4
@@ -191,6 +193,12 @@ def test_github_release_states(fake, regs, tmp_path):
     assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.OTHER
     put_releases(fake, [{**final, "assets": [{"name": "tool", "digest": "sha256:" + "5" * 64}]}])
     assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.OTHER
+    # The file the attestation is checked on must be the one SHA256SUMS and the release name.
+    put_releases(fake, [final])
+    (tmp_path / "tool").write_bytes(b"swapped")
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.UNVERIFIED
+    (tmp_path / "tool").unlink()
+    assert rp.github_release_state("rel", "o/r", tag, regs, tmp_path, ok, COMMIT).state == rp.UNVERIFIED
 
 
 def git_repo(tmp_path: Path) -> tuple[Path, str]:
@@ -230,7 +238,7 @@ def test_interruption_after_each_package_then_rerun_from_the_same_commit(fake, r
     one published from another commit refuses; with no rebuilt artifacts nothing existing is skipped."""
     packages = {
         "crates/a": {"kind": "cargo", "name": "a", "manifest": "x", "tag_prefix": "crates/a-v", "company": True},
-        "engine/python": {"kind": "python", "name": "b", "manifest": "x", "tag_prefix": "b/v", "company": True},
+        "engine/python": {"kind": "python", "name": "b", "manifest": "x", "tag_prefix": "b/v", "workflow": "publish-python.yml", "company": True},
         "ts": {"kind": "npm", "name": "c", "manifest": "x", "tag_prefix": "c/v", "company": True},
     }
     crate = crate_bytes({"src/lib.rs": b"a"})
@@ -276,6 +284,186 @@ def test_pypi_invalid_metadata_and_incomplete_rebuild(fake, regs, tmp_path):
 def test_go_requires_reads_tabs_and_single_line_requires():
     text = "module m\nrequire\tgithub.com/a/b v1.0.0\nrequire (\n\tgithub.com/c/d v2.0.0 // indirect\n)\n"
     assert rp.go_requires(text) == [("github.com/a/b", "v1.0.0"), ("github.com/c/d", "v2.0.0")]
+
+
+# ---------------------------------------------------------------- the real attestation verifiers
+
+REPO = "action-state-group/actionstate"
+FILE = "demo-1.0.0.tar.gz"
+DIGEST = "d" * 64
+
+
+def der(tag: int, body: bytes) -> bytes:
+    n = len(body)
+    length = bytes([n]) if n < 0x80 else bytes([0x81, n]) if n < 0x100 else bytes([0x82, n >> 8, n & 0xFF])
+    return bytes([tag]) + length + body
+
+
+def certificate_with(commit: str, critical: bool = False) -> bytes:
+    """A DER blob holding Fulcio's source-digest extension the way a certificate does (the rest is filler)."""
+    ext = rp.SOURCE_DIGEST_OID + (b"\x01\x01\xff" if critical else b"") + der(0x04, der(0x0C, commit.encode()))
+    return der(0x30, b"\x30\x03\x02\x01\x01" + der(0x30, ext))
+
+
+def provenance(file=FILE, digest=DIGEST, commit=COMMIT, repository=REPO, workflow="publish-python.yml", critical=False) -> dict:
+    statement = {"_type": "https://in-toto.io/Statement/v1", "subject": [{"name": file, "digest": {"sha256": digest}}]}
+    return {"version": 1, "attestation_bundles": [{
+        "publisher": {"kind": "GitHub", "repository": repository, "workflow": workflow},
+        "attestations": [{"version": 1,
+                          "verification_material": {"certificate": base64.b64encode(certificate_with(commit, critical)).decode()},
+                          "envelope": {"statement": base64.b64encode(json.dumps(statement).encode()).decode()}}]}]}
+
+
+def encode_oid(dotted: str) -> bytes:
+    arcs = [int(a) for a in dotted.split(".")]
+    body = bytes([arcs[0] * 40 + arcs[1]])
+    for arc in arcs[2:]:
+        parts = [arc & 0x7F]
+        arc >>= 7
+        while arc:
+            parts.append(0x80 | (arc & 0x7F))
+            arc >>= 7
+        body += bytes(reversed(parts))
+    return der(0x06, body)
+
+
+def test_the_source_digest_oid_is_fulcio_s_1_3_6_1_4_1_57264_1_13():
+    assert rp.SOURCE_DIGEST_OID == encode_oid("1.3.6.1.4.1.57264.1.13")
+
+
+def test_certificate_source_digest_is_read_with_and_without_a_critical_flag():
+    assert rp.certificate_source_digest(certificate_with(COMMIT)) == COMMIT
+    assert rp.certificate_source_digest(certificate_with(COMMIT, critical=True)) == COMMIT
+    assert rp.certificate_source_digest(b"\x30\x00") is None
+    assert rp.certificate_source_digest(rp.SOURCE_DIGEST_OID) is None  # truncated
+
+
+def match(**kw) -> bool:
+    commit = kw.pop("expect_commit", COMMIT)
+    return rp.pypi_provenance_matches(provenance(**kw), FILE, DIGEST, commit, REPO, "publish-python.yml")
+
+
+def test_pypi_provenance_matches_only_the_file_repository_workflow_and_commit():
+    assert match()
+    assert not match(file="other.tar.gz")  # wrong subject name
+    assert not match(digest="e" * 64)  # wrong digest
+    assert not match(repository="someone/else")  # other repository
+    assert not match(workflow="evil.yml")  # other workflow
+    assert not match(expect_commit=OTHER)  # other commit
+    assert not rp.pypi_provenance_matches({}, FILE, DIGEST, COMMIT, REPO, "publish-python.yml")  # no bundles
+    bad = provenance()
+    bad["attestation_bundles"][0]["attestations"][0]["envelope"]["statement"] = "!!"
+    assert not rp.pypi_provenance_matches(bad, FILE, DIGEST, COMMIT, REPO, "publish-python.yml")
+
+
+def test_malformed_provenance_is_a_refusal_not_a_crash():
+    for bad in ([], {"attestation_bundles": [None]}, {"attestation_bundles": [{"publisher": []}]},
+                {"attestation_bundles": [{"publisher": {"kind": "GitHub", "repository": REPO, "workflow": "publish-python.yml"},
+                                          "attestations": [None]}]}, {"attestation_bundles": "x"}):
+        assert rp.pypi_provenance_matches(bad, FILE, DIGEST, COMMIT, REPO, "publish-python.yml") is False
+
+
+def test_pypi_verifier_fetches_the_published_files_provenance_and_runs_the_signature_check(fake, regs):
+    route = f"/integrity/demo/1.0.0/{FILE}/provenance"
+    commands: list[list[str]] = []
+
+    shown: list[bytes] = []
+
+    def run(cmd):
+        commands.append(cmd)
+        shown.append(Path(cmd[cmd.index("--provenance-file") + 1]).read_bytes())  # read before the temp directory goes
+        return 0
+
+    verify = rp.pypi_verifier(regs, REPO, "publish-python.yml", run)
+    assert verify("demo", "1.0.0", FILE, DIGEST, COMMIT) is False  # PyPI serves none: refused
+    assert commands == []
+    fake.put(route, provenance())
+    assert verify("demo", "1.0.0", FILE, DIGEST, COMMIT) is True
+    cmd = commands[0]
+    assert cmd[:4] == ["pypi-attestations", "verify", "pypi", "--repository"] and f"pypi:{FILE}" in cmd
+    assert shown[0] == fake.routes[route]  # the signature is checked on the very provenance that was matched
+    assert verify("demo", "1.0.0", FILE, DIGEST, OTHER) is False  # same file, another commit
+    fake.put(route, b"not json")
+    assert verify("demo", "1.0.0", FILE, DIGEST, COMMIT) is False
+    fake.put(route, provenance())
+    assert rp.pypi_verifier(regs, REPO, "publish-python.yml", lambda c: 1)("demo", "1.0.0", FILE, DIGEST, COMMIT) is False  # bad signature
+
+
+def test_a_missing_tool_refuses():
+    assert rp.run_command(["no-such-tool-for-the-release-plan"]) == 127
+
+
+def test_release_verifier_checks_signer_tag_and_commit_of_every_asset(tmp_path):
+    seen: list[list[str]] = []
+    files = [tmp_path / "a", tmp_path / "b"]
+    wf = ".github/workflows/release.yml"
+    verify = rp.release_verifier(REPO, wf, (), lambda c: seen.append(c) or 0)
+    assert verify("actionstate/v1.0.0", COMMIT, files)
+    assert len(seen) == 2
+    cmd = seen[0]
+    assert cmd[:3] == ["gh", "attestation", "verify"]
+    assert cmd[cmd.index("--repo") + 1] == REPO
+    assert cmd[cmd.index("--signer-workflow") + 1] == f"{REPO}/.github/workflows/release.yml"
+    assert cmd[cmd.index("--source-ref") + 1] == "refs/tags/actionstate/v1.0.0"  # the same commit under another tag refuses
+    assert cmd[cmd.index("--source-digest") + 1] == COMMIT
+    assert not rp.release_verifier(REPO, wf, (), lambda c: 1)("t", COMMIT, files)  # a failing asset
+    # Upstream binaries (the core's, capsule-cli's) keep their own attestation: only this repository's assets are checked here.
+    seen.clear()
+    mixed = [tmp_path / "capsulectl-book-1.0.0-linux", tmp_path / "capsulectl-v0.1.21-linux-amd64"]
+    upstream = tuple(rp.company(rp.load_packages(REPO_ROOT))["launchers"]["upstream_patterns"])  # the real patterns
+    assert rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: seen.append(c) or 0, upstream)("t", COMMIT, mixed)
+    assert len(seen) == 1 and seen[0][3].endswith("capsulectl-book-1.0.0-linux")
+    assert not rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[1]])  # nothing of ours
+    for name in ("capsulectl-v0.1.22-darwin-arm64", "capsulectl-result-v0.1.21-linux-arm64", "capsulectl-presentation-v1.2.3-linux-amd64"):
+        assert rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[0], tmp_path / name])
+    for name in ("capsulectl-1junk", "capsulectl-v0.1.22-linux-amd64.exe", "capsulectl-result-0.1.21-linux-amd64", "xcapsulectl-v0.1.22-linux-amd64"):
+        assert not rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[0], tmp_path / name])
+    unknown = [*mixed, tmp_path / "surprise.bin"]  # an asset neither ours nor a known upstream one refuses
+    assert not rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, unknown)
+    assert not verify("t", COMMIT, [])  # nothing to verify is not a pass
+
+
+def test_the_default_wiring_runs_the_real_tools(fake, regs, tmp_path, monkeypatch):
+    """No injected verifier: a differing PyPI file and a final release go through pypi-attestations and gh."""
+    ran: list[list[str]] = []
+    monkeypatch.setattr(rp, "run_command", lambda cmd: ran.append(cmd) or 0)
+    packages = {
+        "py": {"kind": "python", "name": "b", "manifest": "x", "tag_prefix": "py/v", "workflow": "publish-python.yml", "company": True},
+        "launchers": {"kind": "release", "repo": REPO, "tag_prefix": "actionstate/v", "workflow": "release.yml", "company": True,
+                      "attested_prefixes": ["capsulectl-book-"]},
+    }
+    (tmp_path / "py").mkdir()
+    write_files(tmp_path / "py", {"b-1.0.0.tar.gz": b"s", "b-1.0.0-py3-none-any.whl": b"w"})
+    sdist = "b-1.0.0.tar.gz"
+    listed = {sdist: "0" * 64, "b-1.0.0-py3-none-any.whl": hashlib.sha256(b"w").hexdigest()}
+    fake.put("/pypi/b/1.0.0/json", pypi_meta(listed))
+    fake.put(f"/integrity/b/1.0.0/{sdist}/provenance", provenance(file=sdist, digest="0" * 64))
+    (tmp_path / "launchers").mkdir()
+    (tmp_path / "launchers" / "capsulectl-book-1.0.0-linux").write_bytes(b"book")
+    book = hashlib.sha256(b"book").hexdigest()
+    (tmp_path / "launchers" / "SHA256SUMS").write_text(f"{book}  capsulectl-book-1.0.0-linux\n")
+    fake.put(f"/repos/{REPO}/releases?per_page=100&page=1", [{
+        "tag_name": "actionstate/v1.0.0", "draft": False, "assets": [{"name": "capsulectl-book-1.0.0-linux", "digest": "sha256:" + book}]}])
+    fake.put(f"/repos/{REPO}/releases?per_page=100&page=2", [])
+    states = rp.package_states(tmp_path, packages, "1.0.0", COMMIT, regs, tmp_path)
+    assert [s.state for s in states] == [rp.SAME, rp.SAME]
+    verbs = [c[:3] for c in ran]
+    assert ["pypi-attestations", "verify", "pypi"] in verbs and ["gh", "attestation", "verify"] in verbs
+    pypi_cmd = next(c for c in ran if c[0] == "pypi-attestations")
+    assert f"pypi:{sdist}" in pypi_cmd
+    # The same flow with a failing tool refuses both.
+    monkeypatch.setattr(rp, "run_command", lambda cmd: 1)
+    assert [s.state for s in rp.package_states(tmp_path, packages, "1.0.0", COMMIT, regs, tmp_path)] == [rp.OTHER, rp.UNVERIFIED]
+
+
+def test_package_states_uses_the_real_verifiers_by_default(fake, regs, tmp_path):
+    """With no injected verifier a differing PyPI file and a final release are refused, never accepted."""
+    packages = {"py": {"kind": "python", "name": "b", "manifest": "x", "tag_prefix": "py/v", "workflow": "publish-python.yml", "company": True}}
+    (tmp_path / "py").mkdir()
+    write_files(tmp_path / "py", {"b-1.0.0.tar.gz": b"s", "b-1.0.0-py3-none-any.whl": b"w"})
+    fake.put("/pypi/b/1.0.0/json", pypi_meta({"b-1.0.0.tar.gz": "0" * 64, "b-1.0.0-py3-none-any.whl": hashlib.sha256(b"w").hexdigest()}))
+    [state] = rp.package_states(tmp_path, packages, "1.0.0", COMMIT, regs, tmp_path)
+    assert state.state == rp.OTHER and "attestation" in state.detail  # PyPI serves no provenance
 
 
 # ---------------------------------------------------------------- tree checks
@@ -458,7 +646,7 @@ def mini(tmp_path):
     (tmp_path / "py/pyproject.toml").write_text('[project]\nname = "b"\nversion = "1.0.0"\n')
     packages = {
         "crates/a": {"kind": "cargo", "name": "a", "manifest": "rust/a/Cargo.toml", "tag_prefix": "crates/a-v", "company": True},
-        "py": {"kind": "python", "name": "b", "manifest": "py/pyproject.toml", "tag_prefix": "py/v", "company": True,
+        "py": {"kind": "python", "name": "b", "manifest": "py/pyproject.toml", "tag_prefix": "py/v", "workflow": "publish-python.yml", "company": True,
                "rehearsable": True},
     }
     (tmp_path / ".github").mkdir()

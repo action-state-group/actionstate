@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,6 +47,7 @@ import release
 
 PACKAGES = Path(".github/company-packages.json")
 ORG = "github.com/action-state-group"
+REPOSITORY = "action-state-group/actionstate"  # the repository whose workflows publish and sign (owner/name)
 OUR_REPOS = (f"{ORG}/actionstate/", f"{ORG}/evidencebook/")
 CORE_MODULE = f"{ORG}/capsule-evidence/capsulectl"
 CLI_MODULE = f"{ORG}/capsule-cli"
@@ -423,13 +425,137 @@ def crate_files(data: bytes) -> dict[str, str]:
     return files
 
 
-def no_attestation(file: str, commit: str) -> bool:
-    """The default PyPI attestation check: none is available, so a differing file is refused."""
+Runner = Callable[[list[str]], int]
+PyPIAttested = Callable[[str, str, str, str, str], bool]  # project, version, file, the digest PyPI lists, release commit
+ReleaseAttested = Callable[[str, str, list[Path]], bool]  # tag, release commit, the rebuilt files
+
+
+def run_command(cmd: list[str]) -> int:
+    """Exit status of a command; a tool that is not installed is a failure, so it refuses."""
+    try:
+        return subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=300).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return 127
+
+
+def no_attestation(*_: object) -> bool:
+    """An attestation check with no verifier behind it refuses."""
     return False
 
 
+# Fulcio's "source repository digest" certificate extension (the commit a workflow ran at), DER-encoded OID.
+SOURCE_DIGEST_OID = bytes.fromhex("060a" "2b06010401" "83bf30" "010d")  # 1.3.6.1.4.1.57264.1.13
+
+
+def der_length(data: bytes, at: int) -> tuple[int, int]:
+    first = data[at]
+    if first < 0x80:
+        return first, at + 1
+    n = first & 0x7F
+    return int.from_bytes(data[at + 1:at + 1 + n], "big"), at + 1 + n
+
+
+def certificate_source_digest(der: bytes) -> str | None:
+    """The commit in a Fulcio certificate's source-digest extension (OCTET STRING of a UTF8String), or None."""
+    at = der.find(SOURCE_DIGEST_OID)
+    if at < 0:
+        return None
+    at += len(SOURCE_DIGEST_OID)
+    try:
+        if der[at] == 0x01:  # the optional `critical` BOOLEAN
+            at += 3
+        if der[at] != 0x04:
+            return None
+        _, at = der_length(der, at + 1)
+        if der[at] != 0x0C:
+            return None
+        length, start = der_length(der, at + 1)
+        return der[start:start + length].decode()
+    except (IndexError, UnicodeDecodeError):
+        return None
+
+
+def pypi_provenance_matches(provenance: dict, file: str, digest: str, commit: str, repository: str, workflow: str) -> bool:
+    """The parsed provenance names this file and digest, this repository's workflow and the release commit.
+
+    The signature itself is checked by the runner (`pypi-attestations verify`) on the same provenance."""
+    try:
+        return provenance_names(provenance, file, digest, commit, repository, workflow)
+    except (AttributeError, TypeError, KeyError, ValueError, IndexError):
+        return False  # valid JSON of the wrong shape is a refusal, never a crash
+
+
+def provenance_names(provenance: dict, file: str, digest: str, commit: str, repository: str, workflow: str) -> bool:
+    bundles = provenance.get("attestation_bundles") or []
+    if not bundles:
+        return False
+    for bundle in bundles:
+        publisher = bundle.get("publisher") or {}
+        if publisher.get("kind") != "GitHub" or publisher.get("repository") != repository \
+                or Path(publisher.get("workflow", "")).name != workflow:
+            return False
+        attestations = bundle.get("attestations") or []
+        if not attestations:
+            return False
+        for attestation in attestations:
+            try:
+                statement = json.loads(base64.b64decode(attestation["envelope"]["statement"]))
+                subjects = statement["subject"]
+                cert = base64.b64decode(attestation["verification_material"]["certificate"])
+            except (KeyError, ValueError, TypeError):
+                return False
+            if len(subjects) != 1 or subjects[0].get("name") != file or subjects[0].get("digest", {}).get("sha256") != digest:
+                return False
+            if certificate_source_digest(cert) != commit:
+                return False
+    return True
+
+
+def pypi_verifier(regs: Registries, repository: str, workflow: str, run: Runner | None = None) -> PyPIAttested:
+    """The production PyPI check: PyPI's provenance for the published file, matched and signature-verified."""
+    def attested(name: str, version: str, file: str, digest: str, commit: str) -> bool:
+        body = fetch(f"{regs.pypi}/integrity/{name}/{version}/{file}/provenance")
+        if body is None:
+            return False
+        try:
+            provenance = json.loads(body)
+        except ValueError:
+            return False
+        if not pypi_provenance_matches(provenance, file, digest, commit, repository, workflow):
+            return False
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "provenance.json"
+            path.write_bytes(body)
+            cmd = ["pypi-attestations", "verify", "pypi", "--repository", f"https://github.com/{repository}",
+                   "--provenance-file", str(path), f"pypi:{file}"]
+            return (run or run_command)(cmd) == 0
+    return attested
+
+
+def release_verifier(repository: str, workflow: str, prefixes: tuple[str, ...] = (), run: Runner | None = None,
+                     upstream: tuple[str, ...] = ()) -> ReleaseAttested:
+    """The production release check: every rebuilt asset this repository built (names starting with one of
+    `prefixes`) has a build attestation from the release workflow at the release tag and commit. Assets matching
+    an `upstream` pattern (the core's and capsule-cli's binaries) keep their upstream attestation, which the
+    release script already verified and whose bytes the digest comparison pins; any other asset refuses."""
+    def attested(tag: str, commit: str, files: list[Path]) -> bool:
+        if not prefixes:
+            own = list(files)
+        else:
+            own = [f for f in files if f.name.startswith(prefixes)]
+            carried = [f for f in files if f not in own and any(re.fullmatch(u, f.name) for u in upstream)]
+            if len(own) + len(carried) != len(files):
+                return False  # an asset that is neither ours nor a known upstream one is not vouched for
+        return bool(own) and all(
+            (run or run_command)(["gh", "attestation", "verify", str(f), "--repo", repository,
+                                  "--signer-workflow", f"{repository}/{workflow}",
+                                  "--source-ref", f"refs/tags/{tag}", "--source-digest", commit]) == 0
+            for f in own)
+    return attested
+
+
 def pypi_state(name: str, version: str, regs: Registries, artifacts: Path | None, commit: str,
-               attested: Callable[[str, str], bool] = no_attestation) -> State:
+               attested: PyPIAttested = no_attestation) -> State:
     meta = fetch_json(f"{regs.pypi}/pypi/{name}/{version}/json")
     if meta is None:
         return State(name, ABSENT)
@@ -445,7 +571,7 @@ def pypi_state(name: str, version: str, regs: Registries, artifacts: Path | None
     for file, digest in published.items():
         if file not in built:
             return State(name, OTHER, f"{file} is on PyPI but not in the rebuild")
-        if built[file] != digest and not attested(file, commit):
+        if built[file] != digest and not attested(name, version, file, digest, commit):
             return State(name, OTHER, f"{file} differs from the rebuild and has no verified attestation for {commit}")
     missing = sorted(set(built) - set(published))
     if missing:
@@ -468,11 +594,6 @@ def npm_state(name: str, version: str, regs: Registries, artifacts: Path | None,
     return State(name, SAME)
 
 
-def no_release_attestation(tag: str, commit: str) -> bool:
-    """The default check of a final release's attestations (signer, tag, commit): none is available, so it is refused."""
-    return False
-
-
 def find_release(regs: Registries, repo: str, tag: str) -> dict | None:
     """A release by tag among the repository's releases, drafts included (the by-tag route does not return drafts)."""
     page = 1
@@ -489,7 +610,7 @@ def find_release(regs: Registries, repo: str, tag: str) -> dict | None:
 
 
 def github_release_state(name: str, repo: str, tag: str, regs: Registries, artifacts: Path | None,
-                         attested: Callable[[str, str], bool] = no_release_attestation, commit: str = "") -> State:
+                         attested: ReleaseAttested = no_attestation, commit: str = "") -> State:
     data = find_release(regs, repo, tag)
     if data is None:
         return State(name, ABSENT)
@@ -514,7 +635,12 @@ def github_release_state(name: str, repo: str, tag: str, regs: Registries, artif
     for file, digest in rebuilt.items():
         if assets.get(file) != digest:
             return State(name, OTHER, f"{file} differs from the rebuild or is absent")
-    if not attested(tag, commit):
+        local = sums.parent / file
+        # The attestation is checked on the file itself, so the file must be the one the list and the release name.
+        if not local.is_file() or sha256(local.read_bytes()) != digest:
+            return State(name, UNVERIFIED, f"the rebuilt {file} is missing or does not match SHA256SUMS")
+    assert sums is not None  # an absent SHA256SUMS returned above
+    if not attested(tag, commit, [sums.parent / f for f in rebuilt]):
         return State(name, UNVERIFIED, "the release's attestations (signer, tag, commit) are not verified")
     return State(name, SAME)
 
@@ -528,8 +654,7 @@ def go_tag_state(name: str, repo: Path, tag: str, commit: str) -> State:
 
 def package_states(repo: Path, packages: dict, version: str, commit: str, regs: Registries, artifacts: Path | None,
                    names: list[str] | None = None, rc: int | None = None,
-                   attested: Callable[[str, str], bool] = no_attestation,
-                   release_attested: Callable[[str, str], bool] = no_release_attestation) -> list[State]:
+                   attested: PyPIAttested | None = None, release_attested: ReleaseAttested | None = None) -> list[State]:
     unknown = sorted(set(names or []) - set(company(packages)))
     if unknown or (names is not None and not names):
         raise PlanError(f"not company packages: {', '.join(unknown) or '(none named)'}")
@@ -549,11 +674,16 @@ def package_states(repo: Path, packages: dict, version: str, commit: str, regs: 
         elif kind == "cargo":
             states.append(crate_state(entry["name"], v, regs, sub))
         elif kind == "python":
-            states.append(pypi_state(entry["name"], v, regs, sub, commit, attested))
+            states.append(pypi_state(entry["name"], v, regs, sub, commit,
+                                     attested or pypi_verifier(regs, REPOSITORY, entry["workflow"])))
         elif kind == "npm":
             states.append(npm_state(entry["name"], v, regs, sub, commit))
         elif kind == "release":
-            states.append(github_release_state(name, entry["repo"], tag, regs, sub, release_attested, commit))
+            states.append(github_release_state(name, entry["repo"], tag, regs, sub,
+                                                release_attested or release_verifier(
+                                                    entry["repo"], f".github/workflows/{entry['workflow']}",
+                                                    tuple(entry.get("attested_prefixes", ())),
+                                                    upstream=tuple(entry.get("upstream_patterns", ()))), commit))
     # Label by package key: the crate and the PyPI project of one name are different packages.
     return [dataclasses.replace(s, package=name) for s, name in zip(states, selected, strict=True)]
 
