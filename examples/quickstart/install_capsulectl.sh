@@ -232,7 +232,7 @@ check_signature() {
     (cd "$D" && $cmd >/dev/null) || die "could not confirm that pairing.json was signed by $SIGNER_REPO's release workflow at $CAPSULECTL_TAG; nothing was installed"
     echo "signature checked: pairing.json was signed by $SIGNER_REPO/$SIGNER_WORKFLOW"
   else
-    echo "signature not checked: gh is not installed, or is older than 2.68. Every file is still checked against pairing.json, but not who published pairing.json. To check it yourself:"
+    echo "signature not checked: gh is not installed, or is older than 2.68. Every file is still checked against pairing.json, but not who published pairing.json. To have it checked, install or update gh and run the install again. Or check it yourself with gh 2.68 or later:"
     echo "  curl -fsSLO $BASE/pairing.json && curl -fsSLO $BASE/pairing.json.sigstore.json && $cmd"
   fi
 }

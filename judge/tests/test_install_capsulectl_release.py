@@ -381,10 +381,12 @@ echo "gh $*" >>"$STUB/log"
 case "$1 $2" in
   "auth status") [ ! -f "$STUB/gh-signed-out" ] ;;
   "attestation verify")
+    if [ -f "$STUB/gh-no-attestation" ]; then echo 'unknown command "attestation" for "gh"' >&2; exit 1; fi
     if [ "$3" = --help ]; then
       if [ -f "$STUB/gh-old" ]; then echo "  --signer-workflow"; else echo "  --source-digest  --source-ref"; fi
     else
-      [ ! -f "$STUB/gh-old" ] && [ ! -f "$STUB/bad-signature" ]
+      if [ -f "$STUB/bad-signature" ]; then echo "Error: error getting bundle version: validation error: unsupported media type:" >&2; exit 1; fi
+      [ ! -f "$STUB/gh-old" ]
     fi ;;
 esac
 '''
@@ -509,11 +511,24 @@ class CompanyRelease(unittest.TestCase):
         run = self.run_install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("signature not checked", run.stdout)
+        self.assertIn("update gh and run the install again", run.stdout)
+
+    def test_a_gh_with_no_attestation_command_gets_the_same_not_checked_line(self):
+        (self.stub / "gh-no-attestation").write_text("")
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("signature not checked", run.stdout)
+        self.assertIn("Or check it yourself with gh 2.68 or later:", run.stdout)
+        self.assertNotIn("could not confirm", run.stderr)
 
     def test_a_bad_signature_stops_with_nothing_installed_and_never_falls_back(self):
         (self.stub / "bad-signature").write_text("")
         (self.stub / "tags-evidencebook").write_text(f"{EB_SHA} refs/tags/capsulectl/{EB}\n")
         self.refused("could not confirm that pairing.json was signed by")
+        # a new enough gh that fails for any reason refuses, whatever its error says: never "not checked"
+        run = self.run_install()
+        self.assertIn("unsupported media type", run.stderr)
+        self.assertNotIn("signature not checked", run.stdout)
         self.assertNotIn("capsulectl/", (self.stub / "log").read_text())
 
     def test_pairing_json_cannot_name_another_signer(self):
