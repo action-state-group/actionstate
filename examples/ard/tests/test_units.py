@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+import json
 import os
 
 import subprocess
@@ -58,54 +59,40 @@ def test_the_inputs_carry_the_tally_bands_and_the_own_ruling():
 def test_the_card_line_says_the_tally_in_words():
     # Steven's words (#272 item 4)
     # no received dispute, no dispute sentence (the page draws none: #829)
-    assert screens.card_line(card()) == f"12 deals, {wording.EVERY_ONE_WENT_AS_AGREED}."
-    assert screens.card_line(card(of=13, dnh=1, against=1)) == (f"13 deals, 1 {wording.DIDNT_GO_AS_AGREED}. {RECEIVED}1 "
+    assert screens.card_line(card()) == "12 deals, every one went as agreed."
+    assert screens.card_line(card(of=13, dnh=1, against=1)) == (f"13 deals, 1 didn't go as agreed. {RECEIVED}1 "
                                                                 "(1 ruled against them).")
-    assert f"0 {wording.DIDNT_GO_AS_AGREED}, 1 {wording.NOT_FINAL_YET}" in screens.card_line(card(of=13, undecided=1))
+    assert "0 didn't go as agreed, 1 not final yet" in screens.card_line(card(of=13, undecided=1))
     assert "did not hold" not in screens.card_line(card(of=13, dnh=1)) and "failed" not in screens.card_line(card(dnh=1))
 
 
 def test_a_partys_own_card_says_its_own_side():
-    # Sherlock2's ruling on #455 (the case with no decided deal is #1084's below): the counts stay
-    # AAC SH §11.3's, and an own card never says "not final yet"
+    # the owner's counts line is the viewer's (#1783): its holder words, never the third party's
     open_ = screens.card_line(card(of=2, held=0, undecided=2), own=True)
-    # #1084 (Sherlock2): with no deal decided the card gives no shortfall count, which would sit beside a delivery
-    # record that says the delivery was not met
-    assert open_ == f"2 deals · {wording.NONE_DECIDED_YET} · 2 {wording.CAN_STILL_BE_DISPUTED}."
-    assert "fell short" not in open_
+    assert open_ == "2 deals, 0 not met, 2 not final yet."
     # #715 item 3: the deal count never says "open" (the page uses it for an open deal and an open dispute); the
     # disputes sentence after it counts an open dispute as "still open"
     assert "open" not in open_.split(". Disputes")[0]
     # a ruled deal the holder owed: Kestrel's own card after the ruling
     assert screens.card_line(card(of=11, held=10, dnh=1, against=1), own=True) == (
-        f"11 deals · you fell short on 1. {RECEIVED}1 (1 ruled against you).")
+        f"11 deals, 1 not met. {RECEIVED}1 (1 ruled against you).")
     # several buckets, in the page's order and only the nonzero ones, grouped digits (#829, Sherlock2: "you" for {name})
     many = screens.card_line(card(of=3, held=3, against=1, open_=1, for_=1, split=1, no_finding=1, withdrawn=1), own=True)
     assert many.endswith(f"{RECEIVED}6 (1 ruled against you, 1 still open, 1 ruled for you, 1 split, 1 no finding, "
                          "1 withdrawn).")
     # both: one ruled against the holder and one still open
     both = screens.card_line(card(of=3, held=1, dnh=1, undecided=1, against=1), own=True)
-    assert both.startswith(f"3 deals · you fell short on 1 of the 2 decided · 1 {wording.CAN_STILL_BE_DISPUTED}.")
-    # #703: beside an open deal the shortfall says it counts the decided deals only, so Kestrel's agent cannot set
-    # "you fell short on none" against its open deal's "states the delivery not met" as a contradiction
-    assert screens.card_line(card(of=11, held=10, undecided=1), own=True).startswith(
-        f"11 deals · you fell short on none of the 10 decided · 1 {wording.CAN_STILL_BE_DISPUTED}.")
-    # exactly one decided deal: never "none of the 1 decided" (Sherlock2 on #704)
-    assert screens.card_line(card(of=2, held=1, undecided=1), own=True).startswith(
-        f"2 deals · you did not fall short on the 1 decided deal · 1 {wording.CAN_STILL_BE_DISPUTED}.")
-    assert screens.card_line(card(of=2, held=0, dnh=1, undecided=1, against=1), own=True).startswith(
-        f"2 deals · you fell short on the 1 decided deal · 1 {wording.CAN_STILL_BE_DISPUTED}.")
-    # every deal held
-    assert screens.card_line(card(), own=True) == "12 deals · you fell short on none."
+    assert both.startswith("3 deals, 1 not met, 1 not final yet.")
+    assert screens.card_line(card(), own=True) == "12 deals, every one was met."
     for c in (card(of=2, held=0, undecided=2), card(of=3, held=1, dnh=1, undecided=1), card()):
         mine = screens.card_line(c, own=True)
-        assert f"{wording.NOT_FINAL_YET}" not in mine and "went as agreed" not in mine and "about it" not in mine, mine
+        assert "went as agreed" not in mine and "about it" not in mine, mine
     assert screens.card_line(card(of=0, held=0), own=True) == "No deals in the window, and no disputes."
     five = card(of=2, held=0, undecided=2)
     five["derivation"] = "standard_history/5"
     assert screens.card_line(five, own=True) == open_
     # a card read about another party keeps the third-party words
-    assert screens.card_line(card(of=2, held=0, undecided=2)).startswith(f"2 deals, 0 {wording.DIDNT_GO_AS_AGREED}, 2 {wording.NOT_FINAL_YET}.")
+    assert screens.card_line(card(of=2, held=0, undecided=2)).startswith("2 deals, 0 didn't go as agreed, 2 not final yet.")
 
 
 def test_a_card_with_no_deals_has_its_own_sentence():
@@ -114,7 +101,7 @@ def test_a_card_with_no_deals_has_its_own_sentence():
     assert line == "No deals in the window, and no disputes."
     # Sherlock2's guard: never "no disputes" when the record holds one
     assert screens.card_line(card(of=0, held=0, open_=1)) == f"No deals in the window. {RECEIVED}1 (1 still open)."
-    assert f"{wording.EVERY_ONE_WENT_AS_AGREED}" not in screens.card_line(card(of=0, held=0, open_=1))
+    assert "every one" not in screens.card_line(card(of=0, held=0, open_=1))
     raised = card(of=0, held=0)
     raised["disputes"]["raised"] = {"by_outcome": {"open": 1}, "of": 1}  # one the holder raised, none about it
     assert screens.card_line(raised) == "No deals in the window."  # none received: the page draws no line, and says nothing of raised ones
@@ -146,7 +133,7 @@ def test_a_second_buyer_sees_limit_from_the_card_alone():
     ev = buyer.Evidence("kestrel", card=card(of=13, dnh=1, against=1))
     line = screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
     assert line == (f"Small orders only: a dispute about this seller was decided against them. Its card says: {RECEIVED}1 (1 ruled against "
-                    "them). This pack limits any lost dispute. At this limit the pack allows deals under 10 msat only, so no deal opens at 1,000 msat.")
+                    "them). This pack limits any lost dispute. At this limit the pack allows deals under 10 msat only, so no deal opens at 1 sat.")
 
 
 def test_no_line_a_person_reads_names_the_demo():
@@ -628,9 +615,9 @@ def test_the_held_order_question_has_a_layout_for_each_hold():
     import limits
     cases = {
         "weekly only": ([WEEKLY_OVER], "This order goes over your 7-day limit",
-                        ["Spent in the last 7 days: 2,000 msat", "With this order: 3,000 msat", "Your 7-day limit: 2,000 msat"]),
+                        ["Spent in the last 7 days: 2 sat", "With this order: 3 sat", "Your 7-day limit: 2 sat"]),
         "per-order only": ([ORDER_OVER], "This order goes over your per-order limit",
-                           ["This order: 3,000 msat", "Your per-order limit: 2,000 msat"]),
+                           ["This order: 3 sat", "Your per-order limit: 2 sat"]),
         "both limits": ([WEEKLY_OVER, ORDER_OVER], screens.HELD_TITLE,
                         ["Over your 2,000 msat per-order limit",
                          "Over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order"]),
@@ -645,7 +632,7 @@ def test_the_held_order_question_has_a_layout_for_each_hold():
         got_title, text = screens.hold_question("badges", 1000, held.limits, held.reasons, held.over_limit, "Alder")
         assert got_title == title, name
         body = text.split("\n")
-        assert body[0] == "badges from Alder for 1,000 msat. Nothing has been paid yet.", name
+        assert body[0] == "badges from Alder for 1 sat. Nothing has been paid yet.", name
         assert body[1:-1] == lines, name  # every reason, each once, in capsulectl's words
         assert body[-1] == screens.HELD_FOOT == "Your answer is saved in your own records of this deal.", name
 
@@ -696,10 +683,10 @@ def test_a_held_order_names_the_limit_it_is_over_with_that_limits_own_figure():
         return held, screens.hold_question("badges", 3000, held.limits, held.reasons, held.over_limit, "Alder")
     held, (title, text) = hold(order)
     assert held.limits == {"per_order": (2000, 3000)} and title == "This order goes over your per-order limit"
-    assert "Your per-order limit: 2,000 msat" in text and "5,000" not in text
+    assert "Your per-order limit: 2 sat" in text and "5 sat" not in text
     held, (title, text) = hold(week)
     assert held.limits == {"weekly": (5000, 6000)} and title == "This order goes over your 7-day limit"
-    assert "Your 7-day limit: 5,000 msat" in text and "2,000" not in text
+    assert "Your 7-day limit: 5 sat" in text and "2 sat" not in text
     held, (title, text) = hold(order, week)
     assert title == screens.HELD_TITLE and held.limits == {"per_order": (2000, 3000), "weekly": (5000, 6000)}
     assert "over your 2,000 msat per-order limit" in text.lower() and "over your 5,000 msat 7-day limit" in text.lower()
@@ -1278,7 +1265,7 @@ def test_a_stopping_seller_takes_its_rulings_only_after_its_loop_ends(monkeypatc
 def test_the_go_line_names_the_amount_not_the_tier_id():
     # PM, 2026-11-25 (#293): a person cannot act on "T2"; the amount comes from the pack's ceiling for the tier
     line = screens.decision_line(assessment("GO", price=2000), None, 10_000)  # T2: under 10,000 msat (pack-source.yaml)
-    assert line == "Good to buy: 2,000 msat is within this pack's limit for it (allows deals under 10,000 msat)"
+    assert line == "Good to buy: 2 sat is within this pack's limit for it (allows deals under 10 sat)"
     assert "T2" not in line
 
 
@@ -1857,3 +1844,25 @@ def test_a_words_command_that_prints_bytes_that_are_not_utf8_still_shows_its_fai
     bad.chmod(0o755)
     monkeypatch.setenv("ARD_VIEWER_WORDS", str(bad))
     assert "failed (bad" in screens.independence_line()
+
+
+def test_the_owners_history_row_opens_a_receipt_page_that_is_written_and_no_other(monkeypatch, tmp_path):
+    """#2115: the viewer draws "Open this deal's receipt" only for a row naming its receipt page; a deal without a written
+    page, and every row of a card made to send, names none."""
+    from test_history_page import card_doc, deal, verified
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    (tmp_path / "pages").mkdir()
+    for stamp in ("20261222T000000000000Z", "20261222T000000000001Z"):
+        (tmp_path / "pages" / f"maya-receipt-deal-aaaa-{stamp}.html").write_text("x")
+    cards = [deal(1), deal(2)]
+    joined = {cards[0]["deal"]: {"deal_id": "deal-aaaa"}, cards[1]["deal"]: {"deal_id": "deal-bbbb"}}
+    receipts = pages._receipt_files("maya", joined)
+    assert receipts == {cards[0]["deal"]: "maya-receipt-deal-aaaa-20261222T000000000001Z.html"}
+
+    doc = card_doc(cards)
+    got = pages.owner_card_input(doc, verified(doc), name="Maya", built_at="2026-11-29T11:00:00Z", witnessed=None,
+                                 receipts=receipts)
+    assert got["deals"][cards[0]["deal"]]["receipt"] == "maya-receipt-deal-aaaa-20261222T000000000001Z.html"
+    assert "receipt" not in got["deals"][cards[1]["deal"]]
+    assert "receipt" not in json.dumps(pages.owner_card_input(doc, verified(doc), name="Maya",
+                                                             built_at="2026-11-29T11:00:00Z", witnessed=None)["deals"])

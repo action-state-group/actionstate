@@ -250,7 +250,7 @@ def owner_card_input(doc: dict, verify_out: dict, *, name: str, built_at: str, w
                      countersigns: dict[str, dict] | None = None, v5: dict | None = None,
                      deal_reports: dict[str, bool] | None = None, sealed: dict[str, dict] | None = None,
                      joined: dict[str, dict] | None = None, live: dict[str, str] | None = None,
-                     file: str = "history-card.json") -> dict:
+                     receipts: dict[str, str] | None = None, file: str = "history-card.json") -> dict:
     """The ``history-view/v0`` input of a party's own signed card as the owner's deals page (``reader: owner``, ``page: deals``,
     capsule-viewer#843): the card bundle ``doc`` as capsulectl wrote it and capsulectl's own ``verify`` answer for it (bound
     by the bundle's digest, which the viewer checks), and per card entry (``deals``, keyed by the entry's deal id) what only
@@ -267,7 +267,8 @@ def owner_card_input(doc: dict, verify_out: dict, *, name: str, built_at: str, w
     timed: a /5 card also counts one, ``no_witness_time``); ``countersigned`` (:func:`countersign_slot`, capsulectl's stamp
     the receipt says, ``none`` without one: capsule-viewer#681, Sherlock2: Countersigned only from a record naming who
     countersigned); ``amount`` (:func:`_own_price`, the deal's own price, never a band); ``counterparty`` (:func:`_counterparty`)
-    and ``other_side`` (:func:`_other_side`), neither for a sample deal; ``live`` (``live``, :func:`_live_own_rows`).
+    and ``other_side`` (:func:`_other_side`), neither for a sample deal; ``live`` (``live``, :func:`_live_own_rows`);
+    ``receipt`` (``receipts``, :func:`_receipt_files`: the deal's receipt page file beside this one, only where written).
     ``counterparty`` is on this private input only: the card in ``machine`` never carries it (Sherlock2, capsule-viewer#843).
 
     ``v5`` carries ``site`` (a seller's own address; the viewer never infers a demo) and ``disputes`` (``{"open",
@@ -278,6 +279,7 @@ def owner_card_input(doc: dict, verify_out: dict, *, name: str, built_at: str, w
     (:func:`_sealed_details`); a deal with none keeps the card's band text and the counterparty's deal number (#674)."""
     countersigns = countersigns or {}
     live = live or {}
+    receipts = receipts or {}
     v5 = v5 or {}
     entries = doc["extensions"]["x-standard-history/v0"].get("deals") or []
     joined = _joined(entries, listing or []) if joined is None else joined  # card_page passes the one join its details used
@@ -292,6 +294,8 @@ def owner_card_input(doc: dict, verify_out: dict, *, name: str, built_at: str, w
         member["time_stamped"] = ({"state": "passed", **witnessed} if witnessed and not d.get("no_witness_time")
                                   else {"state": "none"})
         member["countersigned"] = countersign_slot(countersigns.get(deal))
+        if deal in receipts:  # the viewer draws "Open this deal's receipt" on the row (#2115, capsule-viewer#685)
+            member["receipt"] = receipts[deal]
         if sample_before is not None and _when(d["agreed_at"]).timestamp() < sample_before:
             member["sample"] = True  # a sample deal's line takes no price, counterparty, other side or live word
         else:
@@ -371,6 +375,17 @@ def path(name: str, kind: str) -> Path:
 def write(name: str, kind: str, page: str) -> Path:
     out = path(name, kind)
     out.write_text(page, encoding="utf-8")
+    return out
+
+
+def _receipt_files(name: str, joined: dict[str, dict]) -> dict[str, str]:
+    """Each card deal in ``joined`` whose receipt page is already written beside the History page, with the newest such
+    file's name (:func:`path`, ``receipt.receipt_page``). A deal with no page yet gets no link (#2115)."""
+    out = {}
+    for deal, listed in joined.items():
+        pages = sorted((home() / "pages").glob(f"{name}-receipt-{listed['deal_id']}-*.html"))  # the stamp in the name sorts
+        if pages:
+            out[deal] = pages[-1].name
     return out
 
 
@@ -854,6 +869,7 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
                             deal_reports=_deal_reports(p, entries, listing, before, joined),
                             live=_live_own_rows(p, entries, before, joined),
                             sealed=_sealed_details(p, entries, listing, before, joined),
+                            receipts={} if seller else _receipt_files(p.name, joined),
                             v5=_v5(p, doc, seller))  # the release viewer reads them too (#1793)
     made = sum(1 for d in view["deals"].values() if d.get("sample"))
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
