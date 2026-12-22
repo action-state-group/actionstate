@@ -1226,6 +1226,31 @@ func TestAV1HistoryMemberIsChecked(t *testing.T) {
 			reordered(member)
 			return reseal(DealAudienceHistory, []any{e}, map[string]any{h.dealID: member})
 		}, "deal_bundle_not_the_selected_one"},
+		// A header without a store header's members, its digest bound into
+		// the first record as the record commits it.
+		"header-incomplete-rebound": {func() string {
+			e, member := fresh()
+			hd := header(e)
+			delete(hd, "record_type")
+			delete(hd, "links")
+			for _, raw := range member["records"].([]any) {
+				if r := raw.(map[string]any); strings.HasSuffix(r["action_id"].(string), "#1") {
+					r["model_attestation"].(map[string]any)["compute_attestation"].(map[string]any)["agent_input_digest"] = JCSDigest(hd)
+				}
+			}
+			return one(e, member)
+		}, "deal_book_header_mismatch"},
+		// A first record id and first body digest that are not text.
+		"capsule-id-not-text": {withMember(func(m map[string]any) {
+			for _, raw := range m["records"].([]any) {
+				if r := raw.(map[string]any); strings.HasSuffix(r["action_id"].(string), "#1") {
+					r["capsule_id"] = map[string]any{}
+				}
+			}
+			m["completeness_certificate"].(map[string]any)["body_digests"].([]any)[0] = map[string]any{}
+		}), "deal_book_not_from_start"},
+		"member-no-root":         {withMember(func(m map[string]any) { delete(m, "root") }), "deal_not_withheld_form"},
+		"member-no-verification": {withMember(func(m map[string]any) { delete(m, "verification") }), "deal_not_withheld_form"},
 		"first-seq-2": {withMember(func(m map[string]any) {
 			m["completeness_certificate"].(map[string]any)["first_seq"] = json.Number("2")
 		}), "deal_book_not_from_start"},

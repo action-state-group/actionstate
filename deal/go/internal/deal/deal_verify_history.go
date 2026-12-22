@@ -320,18 +320,40 @@ func v1BookFindings(id string, book, tb map[string]interface{}) []string {
 			capsule = r
 		}
 	}
-	if capsule == nil || capsule["capsule_id"] != bodies[0] {
+	capsuleID, _ := capsule["capsule_id"].(string)
+	firstBody, _ := bodies[0].(string)
+	if capsuleID == "" || capsuleID != firstBody {
 		return []string{"deal_book_not_from_start:" + id}
 	}
-	seq, _ := header["seq"].(json.Number)
 	ma, _ := capsule["model_attestation"].(map[string]interface{})
 	ca, _ := ma["compute_attestation"].(map[string]interface{})
 	committed, _ := ca["agent_input_digest"].(string)
 	digest := JCSDigest(header)
-	if seq.String() != "1" || header["book_id"] != logID || header["subject_ref"] != id || digest == "" || digest != committed {
+	if !isStoreHeader(header) || header["book_id"] != logID || header["subject_ref"] != id || digest == "" || digest != committed {
 		return []string{"deal_book_header_mismatch:" + id}
 	}
 	return nil
+}
+
+// isStoreHeader is whether a selection entry's agreement_header has the
+// shape of the first record's store header (capsule-evidence go/store
+// record.go, Header): version 1, sequence 1, and the members every header
+// carries (book_id, record_type, epistemic_type and committed_at as
+// non-empty text, links a list). Its other members stay as written, inside
+// the digest the record commits.
+func isStoreHeader(h map[string]interface{}) bool {
+	v, _ := h["v"].(json.Number)
+	seq, _ := h["seq"].(json.Number)
+	if v.String() != "1" || seq.String() != "1" {
+		return false
+	}
+	for _, member := range []string{"book_id", "record_type", "epistemic_type", "committed_at"} {
+		if text, _ := h[member].(string); text == "" {
+			return false
+		}
+	}
+	_, ok := h["links"].([]interface{})
+	return ok
 }
 
 // stepCount reads a sealed steps_after_checkpoint, and whether it is a

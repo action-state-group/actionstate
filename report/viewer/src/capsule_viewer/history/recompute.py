@@ -209,7 +209,7 @@ def selected_records(bundle: Mapping) -> list[dict]:
         for r in records if isinstance(records, list) else []:
             if not isinstance(r, Mapping):
                 continue
-            agent_input = _obj(disclosures.get(r.get("capsule_id"))).get("agent_input")
+            agent_input = _obj(_disclosure(disclosures, r.get("capsule_id"))).get("agent_input")
             out.append({"deal": deal, "record": r, "agent_input": agent_input if isinstance(agent_input, Mapping) else None})
     return out
 
@@ -334,7 +334,7 @@ def _signed(record: Mapping) -> bool:
 def withheld_form(member: Mapping) -> bool:
     """Whether a v1 member is a deal book's withheld form (capsulectl-deal
     ``checkWithheldMember``): what a History may carry of an x-deal-v1 deal."""
-    if not set(member) <= WITHHELD_BUNDLE_MEMBERS:
+    if set(member) != WITHHELD_BUNDLE_MEMBERS:
         return False
     extensions = member.get("extensions")
     if not isinstance(extensions, Mapping) or set(extensions) != {PRODUCER_KEY_EXTENSION}:
@@ -361,11 +361,27 @@ def _is_one(value) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value == 1
 
 
+def _disclosure(disclosures: Mapping, capsule_id):
+    """A record's disclosure, by its capsule id; none for an id that is not
+    text, which no disclosure is keyed by (and a dict cannot key a lookup)."""
+    return disclosures.get(capsule_id) if isinstance(capsule_id, str) else None
+
+
+def _store_header(header: Mapping) -> bool:
+    """Whether an agreement header has a store header's shape (capsulectl-deal
+    ``isStoreHeader``): version 1, sequence 1, book_id, record_type,
+    epistemic_type and committed_at as non-empty text, links a list."""
+    if not _is_one(header.get("v")) or not _is_one(header.get("seq")) or not isinstance(header.get("links"), list):
+        return False
+    return all(isinstance(header.get(k), str) and header.get(k) for k in ("book_id", "record_type", "epistemic_type", "committed_at"))
+
+
 def v1_book_findings(deal: str, book: Mapping, member: Mapping) -> list[str]:
     """Checks 1 to 4 of section 3.3, from the file alone: the member covers
     its book from seq 1; the Capsule whose action_id is ``<log_id>#1`` is the
     first of the certificate; the entry's agreement header is that record's
-    (seq 1, its book, its deal), its JCS digest the Capsule commits."""
+    (a store header of seq 1, its book, its deal), its JCS digest the Capsule
+    commits."""
     log_id = book.get("log_id")
     header = _obj(book.get("agreement_header"))
     certificate = _obj(member.get("completeness_certificate"))
@@ -376,12 +392,13 @@ def v1_book_findings(deal: str, book: Mapping, member: Mapping) -> list[str]:
     firsts = [_obj(r) for r in (records if isinstance(records, list) else []) if _obj(r).get("action_id") == f"{log_id}#1"]
     if len(firsts) > 1:
         return [f"deal_book_header_mismatch:{deal}"]
-    if not firsts or firsts[0].get("capsule_id") != bodies[0]:
+    capsule_id = firsts[0].get("capsule_id") if firsts else None
+    if not isinstance(capsule_id, str) or not capsule_id or capsule_id != bodies[0]:
         return [f"deal_book_not_from_start:{deal}"]
     committed = _obj(_obj(firsts[0].get("model_attestation")).get("compute_attestation")).get("agent_input_digest")
     digest = _digest(header)
     if (
-        not _is_one(header.get("seq")) or header.get("book_id") != log_id or header.get("subject_ref") != deal
+        not _store_header(header) or header.get("book_id") != log_id or header.get("subject_ref") != deal
         or not digest or digest != committed
     ):
         return [f"deal_book_header_mismatch:{deal}"]
@@ -398,7 +415,7 @@ def _record_findings(deal: str, member: Mapping) -> list[str]:
         if r.get("capsule_id") != _digest({k: v for k, v in r.items() if k not in CAPSULE_ID_EXCLUDED}):
             out.append(f"deal_record_id_mismatch:{deal}")
             continue
-        disclosed = _obj(disclosures.get(r.get("capsule_id"))).get("agent_input")
+        disclosed = _obj(_disclosure(disclosures, r.get("capsule_id"))).get("agent_input")
         bound = _obj(_obj(r.get("model_attestation")).get("compute_attestation")).get("agent_input_digest")
         if disclosed is not None and _digest(disclosed) != bound:
             out.append(f"deal_disclosure_mismatch:{deal}")

@@ -8,10 +8,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -249,6 +251,43 @@ func TestV1CheckpointStatusFollowsTheStamps(t *testing.T) {
 	assert.EqualValues(t, cp["mmr_size"], part["witnessed_mmr_size"], "the earlier checkpoint")
 	assert.Equal(t, "pending", part["current"].(map[string]any)["state"])
 
+	// The part rests on the book's consistency proofs from the witnessed
+	// checkpoint to the latest: a chain that does not start at a fact of the
+	// book, or does not reach the latest, shows no part.
+	withSession(t, func(s *dealSession) {
+		cad, _, err := s.cadenceOf(t.Context())
+		require.NoError(t, err)
+		var agreementID string
+		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT own_agreement_id FROM deal_v1 WHERE deal_id = ?`, h.dealID).Scan(&agreementID))
+		var witnessed, latest evidencebook.Checkpoint
+		require.NoError(t, eachStampProof(t.Context(), cad, agreementID, func(_ evidencebook.CadenceTick, _ evidencebook.StampProof, v evidencebook.VerifiedStampProof) (bool, error) {
+			if latest.Statement == nil {
+				latest = v.BookCheckpoint
+			}
+			if v.BookCheckpoint.TreeSize < latest.TreeSize {
+				witnessed = v.BookCheckpoint
+				return true, nil
+			}
+			return false, nil
+		}))
+		require.NotNil(t, witnessed.Statement)
+		ok, err := v1WitnessedBefore(t.Context(), cad, agreementID, witnessed, latest.Statement)
+		require.NoError(t, err)
+		assert.True(t, ok, "the book's own chain")
+		ok, err = v1WitnessedBefore(t.Context(), cad, agreementID, latest, latest.Statement)
+		require.NoError(t, err)
+		assert.False(t, ok, "no checkpoint extends itself")
+		ok, err = v1WitnessedBefore(t.Context(), cad, agreementID, witnessed, witnessed.Statement)
+		require.NoError(t, err)
+		assert.False(t, ok, "a chain that does not reach the latest")
+		other := witnessed
+		other.Statement = append([]byte(nil), witnessed.Statement...)
+		other.Statement[len(other.Statement)-1] ^= 1
+		ok, err = v1WitnessedBefore(t.Context(), cad, agreementID, other, latest.Statement)
+		require.NoError(t, err)
+		assert.False(t, ok, "a checkpoint that is not one of the book's")
+	})
+
 	witnessLastStamp(t, endpoint, key, cli.Clock().UTC().Truncate(time.Second))
 	assert.Equal(t, "all", witnessOf()["extent"], "the new checkpoint witnessed")
 
@@ -277,6 +316,23 @@ func TestV1CheckpointStatusEdges(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not served for x-deal-v1 deals yet", "the other read verbs keep their refusal")
 
+	// An append interrupted after the record was stored, before the book's
+	// log took it: opening the book would finish it (capsule-evidence
+	// go/store/book.go commits stored records on open); the status read
+	// never opens the book, so it writes nothing.
+	db := openWritableDB(t)
+	_, err = db.Exec(`INSERT INTO book_records (book_id, seq, record_id, header, capsule, envelope)
+		SELECT book_id, seq + 1, ?, header, capsule, envelope FROM book_records WHERE book_id = ? ORDER BY seq DESC LIMIT 1`,
+		strings.Repeat("ab", 32), status["log_id"])
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+	before := storeFiles(t, p)
+	interrupted := checkpointStatusOf(t, h.dealID)
+	assert.Equal(t, before, storeFiles(t, p), "the read finishes no interrupted append")
+	assert.Equal(t, status["checkpoint"], interrupted["checkpoint"])
+	_, err = openWritableDB(t).Exec(`DELETE FROM book_records WHERE record_id = ?`, strings.Repeat("ab", 32))
+	require.NoError(t, err)
+
 	// An agreement interrupted after its book was named (deal/go/book.go
 	// names the log before it stores the agreement) has no book yet.
 	p.ReadOnly = false
@@ -296,7 +352,7 @@ func TestV1CheckpointStatusEdges(t *testing.T) {
 	dealRun(t, "receive", offerFile)
 	p, err = cli.LoadProfile("deal")
 	require.NoError(t, err)
-	before := storeFiles(t, p)
+	before = storeFiles(t, p)
 	_, err = invoke(t, "", "--profile", "deal", "deal", "checkpoint", "status", "--deal", dealID)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "has no deal book of yours yet")

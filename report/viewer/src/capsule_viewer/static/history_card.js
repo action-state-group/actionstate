@@ -551,6 +551,7 @@
   // checkWithheldMember; recompute.py withheld_form).
   function withheldForm(member) {
     if (!onlyOf(member, WITHHELD_BUNDLE_MEMBERS)) return false;
+    if (!WITHHELD_BUNDLE_MEMBERS.every(function (k) { return has(member, k); })) return false;
     var extensions = member.extensions;
     if (!isObj(extensions) || Object.keys(extensions).length !== 1 || !has(extensions, PRODUCER_KEY_EXTENSION)) return false;
     if (has(obj(member.checkpoint), "witnesses")) return false;
@@ -576,13 +577,23 @@
     }
     var firsts = (Array.isArray(member.records) ? member.records : []).map(obj).filter(function (r) { return r.action_id === logID + "#1"; });
     if (firsts.length > 1) return ["deal_book_header_mismatch:" + deal];
-    if (!firsts.length || firsts[0].capsule_id !== bodies[0]) return ["deal_book_not_from_start:" + deal];
+    var capsuleID = firsts.length ? firsts[0].capsule_id : undefined;
+    if (typeof capsuleID !== "string" || !capsuleID || capsuleID !== bodies[0]) return ["deal_book_not_from_start:" + deal];
     var committed = obj(obj(firsts[0].model_attestation).compute_attestation).agent_input_digest;
     var dg = safeDigest(header);
-    if (header.seq !== 1 || header.book_id !== logID || header.subject_ref !== deal || !dg || dg !== committed) {
+    if (!storeHeader(header) || header.book_id !== logID || header.subject_ref !== deal || !dg || dg !== committed) {
       return ["deal_book_header_mismatch:" + deal];
     }
     return [];
+  }
+
+  // Whether an agreement header has a store header's shape (capsulectl-deal
+  // isStoreHeader; recompute.py _store_header).
+  function storeHeader(h) {
+    if (h.v !== 1 || h.seq !== 1 || !Array.isArray(h.links)) return false;
+    return ["book_id", "record_type", "epistemic_type", "committed_at"].every(function (k) {
+      return typeof h[k] === "string" && h[k] !== "";
+    });
   }
 
   function recordFindings(deal, member) {

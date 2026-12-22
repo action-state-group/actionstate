@@ -102,6 +102,11 @@ func checkWithheldMember(b map[string]interface{}) error {
 			return fmt.Errorf("the bundle carries %q, which the withheld form does not show", member)
 		}
 	}
+	for _, member := range withheldBundleMembers {
+		if _, ok := b[member]; !ok {
+			return fmt.Errorf("the bundle lacks %q, which the withheld form shows", member)
+		}
+	}
 	exts, _ := b["extensions"].(map[string]interface{})
 	if _, ok := exts[producerKeyExtension]; !ok || len(exts) != 1 {
 		return errors.New("the bundle's extensions are not its producer key alone, which the withheld form requires")

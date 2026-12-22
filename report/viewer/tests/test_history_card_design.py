@@ -662,7 +662,7 @@ def _names(findings) -> set[str]:
 
 
 def test_the_v1_vectors_and_their_differences_are_one_list():
-    assert sorted((V1.glob("*.bundle.json"))) == sorted(V1 / f"{name}.bundle.json" for name in V1_CASES)
+    assert sorted(V1.glob("*.bundle.json")) == sorted(V1 / f"{name}.bundle.json" for name in V1_CASES)
     assert set(V1_TWIN) <= set(V1_CASES)
 
 

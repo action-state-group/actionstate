@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -23,7 +24,7 @@ import (
 )
 
 func dealHistoryCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld (only its time and an act's effect status show), checked by `verify --bundle`; seals the pick on your history log and never writes to a deal", Long: "Write one file, a History, holding the deals you pick for someone who was in none of them. An x-deal-v0 deal is carried as its history copy, every record's payload withheld. An x-deal-v1 deal is carried as its deal book's withheld form at the book's latest checkpoint: each record's time, its header's digest and, for a settle record, its payment leg, never a payload; its selection entry names the book and the header of your agreement, which a checker ties to the deal. Whether a History for someone else may carry a payment is not decided yet, so an x-deal-v1 deal that records one is refused. --audience keep takes no x-deal-v1 deal: your own copy of one is `deal report --deal ID --bundle FILE`. Check a History with `capsulectl deal verify --bundle FILE`.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
+	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld (only its time and an act's effect status show), checked by `deal verify --bundle`; seals the pick on your history log and never writes to a deal", Long: "Write one file, a History, holding the deals you pick for someone who was in none of them. An x-deal-v0 deal is carried as its history copy, every record's payload withheld. An x-deal-v1 deal is carried as its deal book's withheld form at the book's latest checkpoint: each record's time, its header's digest and, for a settle record, its payment leg, never a payload; its selection entry names the book and the header of your agreement, which a checker ties to the deal. Whether a History for someone else may carry a payment is not decided yet, so an x-deal-v1 deal that records one is refused. --audience keep takes no x-deal-v1 deal: your own copy of one is `deal report --deal ID --bundle FILE`. Check a History with `capsulectl deal verify --bundle FILE`.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
 		ids, _ := c.Flags().GetStringArray("deal")
 		out, _ := c.Flags().GetString("out")
 		html, _ := c.Flags().GetString("html")
@@ -298,8 +299,12 @@ func (s *dealSession) dealHistoryV1Member(ctx context.Context, dealID, audience 
 	if err != nil {
 		return nil, nil, 0, 0, err
 	}
+	// Numbers stay as written (UseNumber): the header's digest is what the
+	// first record commits.
 	var header map[string]interface{}
-	if err = json.Unmarshal(encoded, &header); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(encoded))
+	dec.UseNumber()
+	if err = dec.Decode(&header); err != nil {
 		return nil, nil, 0, 0, err
 	}
 	book = map[string]interface{}{"log_id": d.OwnLogID, "agreement_header": header}
