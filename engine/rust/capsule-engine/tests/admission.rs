@@ -631,9 +631,10 @@ fn retail_card_received() {
     unknown.card.state = "invalid".into();
     let d = evaluate(&p, &unknown);
     assert_eq!((d.verdict.as_str(), d.tier.as_deref(), d.card_received), ("LIMIT", Some("T0"), Some(true)));
-    // Under the retail pack only GO admits the deal: no LIMIT tier there
-    // holds a priced deal (above_tier included). retail_test.go TestRetailAdmitsDeal.
-    for c in set["cases"].as_array().unwrap() {
+    // Under the retail pack only GO admits a priced deal: no LIMIT tier there
+    // holds one (above_tier included); a free deal sits in T0, where a LIMIT
+    // also admits it. retail_test.go TestRetailAdmitsDeal.
+    for c in set["cases"].as_array().unwrap().iter().filter(|c| c["input"]["amount"] != "0") {
         let d = evaluate(&p, &decode_input(&c["input"]));
         assert_eq!(d.admits_deal, c["expected"]["verdict"] == "GO", "{}", c["case"]);
     }
