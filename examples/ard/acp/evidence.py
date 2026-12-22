@@ -106,10 +106,16 @@ def evidence_profile(keys: list[dict], terms: dict, card_forms: list[str]) -> di
 
 def _uri_ok(u) -> bool:
     """An absolute address: the schema asks for ``https://``, and the demo's own HTTP address is the one exception (module doc)."""
-    if not isinstance(u, str):
+    if not isinstance(u, str) or any(c.isspace() for c in u):
         return False
-    p = urlsplit(u)
-    return p.scheme in ("https", "http") and bool(p.netloc) and not any(c.isspace() for c in u)
+    try:
+        p = urlsplit(u)
+        host, port = p.hostname, p.port  # a malformed host or port raises ValueError
+    except ValueError:
+        return False
+    if p.scheme == "https":
+        return bool(host)
+    return p.scheme == "http" and host in ("127.0.0.1", "localhost", "::1")  # the demo's own address
 
 
 def _terms_ref_ok(t) -> bool:
@@ -147,9 +153,10 @@ def check_profile(doc, url: str | None = None) -> dict:
         raise ProfileError("record_kids names entries of keys")
     if not _terms_ref_ok(cfg.get("sealed_terms")):
         raise ProfileError("config.sealed_terms is a terms reference")
-    hc, er = cfg.get("history_card", {"form": "-", "uri": "http://-"}), cfg.get("evidence_requests", {"uri": "http://-"})
-    if (not isinstance(hc, dict) or set(hc) != {"form", "uri"} or not isinstance(hc["form"], str) or not hc["form"] or not _uri_ok(hc["uri"])
-            or not isinstance(er, dict) or set(er) != {"uri"} or not _uri_ok(er["uri"])):
+    hc, er = cfg.get("history_card"), cfg.get("evidence_requests")
+    if (hc is not None and (not isinstance(hc, dict) or set(hc) != {"form", "uri"} or not isinstance(hc["form"], str) or not hc["form"]
+                            or not _uri_ok(hc["uri"]))) or (er is not None and (not isinstance(er, dict) or set(er) != {"uri"}
+                                                                                  or not _uri_ok(er["uri"]))):
         raise ProfileError("history_card is a form and a uri, evidence_requests a uri")  # the demo's http addresses aside
     forms = cfg.get("card_forms", [])
     if not isinstance(forms, list) or not all(isinstance(f, str) and f for f in forms) or len(set(forms)) != len(forms):
