@@ -1699,7 +1699,8 @@ def pairing_of(d: dict) -> dict:
     return {"schema": rsd.PAIRING_SCHEMA, "tag": ctl["tag"], "commit": ctl["commit"],
             "company_version": COMPANY_V[1:],
             "signer": {"repository": rsd.COMPANY_REPO, "workflow": ".github/workflows/release.yml"},
-            "core": {"version": core["go_version"], "release_tag": core["tag"], "repository": core["repo"]},
+            "core": {"version": core["go_version"], "release_tag": core["tag"], "repository": core["repo"],
+                     "signer": {"repository": rsd.CORE_REPO, "workflow": ".github/workflows/capsulectl-release.yml"}},
             "assets": [{"name": n, "sha256": h, "origin": o} for o, c in (("company", ctl), ("core", core))
                        for n, h in c["assets"].items()]}
 
@@ -1765,6 +1766,7 @@ def test_online_checks_a_company_set_without_capsule_cli():
     (lambda p: p.update(company_version="9.9.9"), "company_version is"),
     (lambda p: p.update(signer={}), "signer is"),
     (lambda p: p["core"].update(repository="someone/else"), "core repository is"),
+    (lambda p: p["core"].update(signer={}), "core signer is"),
     (lambda p: p["assets"].append(dict(p["assets"][0], sha256="0" * 64)), "more than once"),
 ])
 def test_online_refuses_a_company_set_that_differs_from_its_pairing_json(mutate, fragment):

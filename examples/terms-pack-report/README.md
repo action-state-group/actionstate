@@ -56,7 +56,10 @@ V=${TAG##*/}
   && (cd book-dl && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c) \
   && { [ "$REPO" != actionstate ] \
        || { gh release download "$TAG" --repo "action-state-group/$REPO" -p pairing.json -D book-dl \
-            && (cd book-dl && [ "$(jq -r .core.version pairing.json)" = "$CORE_V" ] \
+            && (cd book-dl && jq -e --arg t "$TAG" '.schema == "actionstate-pairing/1" and .tag == $t and .company_version == ($t | split("/v")[1])
+          and .signer == {repository: "action-state-group/actionstate", workflow: ".github/workflows/release.yml"}
+          and .core.repository == "action-state-group/capsule-evidence"' pairing.json >/dev/null \
+                && [ "$(jq -r .core.version pairing.json)" = "$CORE_V" ] \
                 && for f in "capsulectl-$CORE_V-$P" "capsulectl-book-$V-$P"; do
                      [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" = "$(jq -r --arg n "$f" '.assets[] | select(.name == $n) | .sha256' pairing.json)" ] || exit 1
                    done) \

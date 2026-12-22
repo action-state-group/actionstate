@@ -445,6 +445,8 @@ def pairing_errs(doc: dict, pairing: dict) -> list[str]:
                  ("core release tag", core.get("tag"), pairing["core"]["release_tag"]),
                  ("core version", core.get("go_version"), pairing["core"]["version"]),
                  ("core repository", core.get("repo"), pairing["core"]["repository"]),
+                 ("core signer", {"repository": CORE_REPO, "workflow": ".github/workflows/capsulectl-release.yml"},
+                  pairing["core"]["signer"]),
                  ("company_version", ctl.get("tag", "").rsplit("/v", 1)[-1], pairing["company_version"]),
                  ("signer", {"repository": COMPANY_REPO, "workflow": ".github/workflows/release.yml"}, pairing["signer"])]
     except (KeyError, TypeError) as exc:

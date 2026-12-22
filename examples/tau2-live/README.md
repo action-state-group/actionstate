@@ -99,19 +99,25 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
       && grep " capsulectl-$CORE_V-$P\$" SHA256SUMS | shasum -a 256 -c - \
       && grep " capsulectl-deal-$V-$P\$" SHA256SUMS | shasum -a 256 -c - \
       && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
-    && install -m 755 .tools/dl/eb/capsulectl-$CORE_V-$P .tools/bin/capsulectl \
+    || exit 1
+    if [ "$REPO" = actionstate ]; then
+      (cd .tools/dl/eb && curl -fsSLO $EB/pairing.json && curl -fsSLO $EB/capsule-engine-$V-$P \
+        && jq -e --arg t "$TAG" '.schema == "actionstate-pairing/1" and .tag == $t and .company_version == ($t | split("/v")[1])
+          and .signer == {repository: "action-state-group/actionstate", workflow: ".github/workflows/release.yml"}
+          and .core.repository == "action-state-group/capsule-evidence"' pairing.json >/dev/null \
+        && [ "$(jq -r .core.version pairing.json)" = "$CORE_V" ] \
+        && for f in capsulectl-$CORE_V-$P capsulectl-deal-$V-$P capsulectl-book-$V-$P capsule-engine-$V-$P; do
+             [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" = "$(jq -r --arg n "$f" '.assets[] | select(.name == $n) | .sha256' pairing.json)" ] || exit 1
+           done) || { echo "the downloads do not match $TAG's pairing.json"; exit 1; }
+    fi
+    install -m 755 .tools/dl/eb/capsulectl-$CORE_V-$P .tools/bin/capsulectl \
     && install -m 755 .tools/dl/eb/capsulectl-deal-$V-$P .tools/plugins/capsulectl-deal \
     && install -m 755 .tools/dl/eb/capsulectl-book-$V-$P .tools/plugins/capsulectl-book \
     || exit 1
     chmod 755 .tools/plugins || exit 1
     if [ "$REPO" = actionstate ]; then
-      (cd .tools/dl/eb && curl -fsSLO $EB/pairing.json && curl -fsSLO $EB/capsule-engine-$V-$P \
-        && [ "$(jq -r .core.version pairing.json)" = "$CORE_V" ] \
-        && for f in capsulectl-$CORE_V-$P capsulectl-deal-$V-$P capsulectl-book-$V-$P capsule-engine-$V-$P; do
-             [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" = "$(jq -r --arg n "$f" '.assets[] | select(.name == $n) | .sha256' pairing.json)" ] || exit 1
-           done) || { echo "the downloads do not match $TAG's pairing.json"; exit 1; }
       install -m 755 .tools/dl/eb/capsule-engine-$V-$P .tools/bin/capsule-engine || exit 1
-      printf 'capsulectl %s\ncapsule-engine %s\n' "$CORE_V" "$V" | tee .tools/resolved.txt; exit
+      printf 'capsulectl %s\ncapsule-engine from actionstate release %s\n' "$CORE_V" "$V" | tee .tools/resolved.txt; exit
     fi
     E=$(git ls-remote --tags https://github.com/action-state-group/capsule-engine 'refs/tags/go/v*' \
           | sed -n 's#.*refs/tags/go/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r | head -1)
