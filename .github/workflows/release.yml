@@ -1,9 +1,12 @@
-name: Release · capsulectl
+name: Release · actionstate
 
-# The one capsulectl release (evidencebook#895 item 4, #1950): the core, the
+# The one company release (#1628, docs/design/one-release.md): the company tag
+# actionstate/vV runs the phases below for every company package at one version V,
+# then the launchers' release that follows, which is the capsulectl release of
+# evidencebook#895 item 4 and #1950: the core, the
 # launchers of the nested module capsulectl/, capsulectl-book,
 # capsulectl-deal and capsulectl-actionstate, and capsule-cli's result and
-# presentation launchers, in one SHA256SUMS, from one capsulectl/v* tag. The
+# presentation launchers, in one SHA256SUMS, from one actionstate/v* tag. The
 # release has its own version; it is not the core's (Steven's ruling u1669):
 # the core is capsule-evidence's published capsulectl release that go.mod
 # requires, and every launcher's handshake must report that version as
@@ -40,47 +43,127 @@ name: Release · capsulectl
 # requires capsule-evidence/capsulectl at a published release and the
 # handshake reports that version as core_version.
 
+#
+# Phases (design 2.3). 0 plan and 1 build read and build only, with a read-only
+# token and no environment: the same two run as a dry run on a pull request that
+# changes the release machinery and from workflow_dispatch. Nothing is written
+# until `approve`, which waits in the release environment. 2 and 3 push the
+# per-package tags and dispatch each registry publisher on its tag and wait for
+# its conclusion (a trusted publisher names its own workflow file, so the
+# publishers stay separate workflows). 4 attests the launchers, adds the core's
+# and capsule-cli's published binaries, writes pairing.json (.github/release_pairing.py)
+# and uploads a draft release. 5 pushes the Go module tags (they follow every
+# registry publish: the proxy keeps a tag for good). 6 verifies the exact tags and
+# attestations, old identity and new, and publishes the one GitHub release.
+# A run that stopped is re-run on the same tag: `release_plan.py plan --state`
+# says per package what is already published from this commit (2.4).
+#
 on:
   push:
-    tags: ["capsulectl/v*"]
+    tags: ["actionstate/v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Dry run only: the company version V (major.minor.patch) to plan and build; empty computes the candidate"
+        required: false
+        type: string
+  pull_request:
+    # A change to the release machinery runs phases 0 and 1 as a dry run, so the workflow is tested by the
+    # pull request that changes it. No token beyond read, no environment, nothing tagged or uploaded.
+    paths:
+      - ".github/releases.json"
+      - ".github/company-packages.json"
+      - ".github/release.py"
+      - ".github/release_plan.py"
+      - ".github/release_pairing.py"
+      - ".github/workflows/release.yml"
+      - ".github/workflows/prepare-release.yml"
+      - ".github/workflows/publish-python.yml"
+      - ".github/workflows/publish-rust.yml"
+      - ".github/workflows/publish-ts.yml"
 
 permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  release:
+  # Phase 0. Reads the tree and the registries; writes nothing.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      # The company version as a registry reads it (0.44.0) and as the launchers' tag version (v0.44.0).
+      version: ${{ steps.version.outputs.version }}
+      tag_version: ${{ steps.version.outputs.tag_version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the plan reads every tag and origin/main
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: The company version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            tag="$GITHUB_REF_NAME"
+            tag_version="${tag#actionstate/}"
+            test "actionstate/$tag_version" = "$tag" || { echo "tag $tag is not actionstate/<version>"; exit 1; }
+            # A pre-release tag is the rehearsal's (design 2.4): a later step, not this run's.
+            printf '%s\n' "$tag_version" | grep -Eqx 'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)' \
+              || { echo "tag $tag does not follow the release tag policy (actionstate/vMAJOR.MINOR.PATCH)"; exit 1; }
+            version="${tag_version#v}"
+          elif [ -n "$INPUT_VERSION" ]; then
+            version="$INPUT_VERSION"
+          else
+            version="$(python3 .github/release_plan.py plan --candidate)"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag_version=v$version" >> "$GITHUB_OUTPUT"
+          echo "tag=actionstate/v$version" >> "$GITHUB_OUTPUT"
+      - name: Plan the release
+        env:
+          EVENT: ${{ github.event_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # On the tag: every manifest is V, the commit is on main, and each registry's state is read.
+          # A manual dry run: the same without the tag and main checks. A pull request changes
+          # the machinery on a branch whose manifests are below V, so it checks that consistency only.
+          case "$EVENT" in
+            push) python3 .github/release_plan.py plan --release --state --version "$VERSION" | tee "$RUNNER_TEMP/plan.txt" ;;
+            workflow_dispatch) python3 .github/release_plan.py plan --state --version "$VERSION" | tee "$RUNNER_TEMP/plan.txt" ;;
+            *) python3 .github/release_plan.py plan --candidate --version "$VERSION" | tee "$RUNNER_TEMP/plan.txt" ;;
+          esac
+          { echo "### Phase 0: plan for company version $VERSION"; echo; echo '```'; cat "$RUNNER_TEMP/plan.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # Phase 1. Builds the launchers' assets from the commit; no token beyond read, nothing published.
+  build:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ contains(github.ref_name, '-') && 'capsulectl-release-candidate' || 'capsulectl-release' }}
+    permissions:
+      contents: read
+    outputs:
+      core_version: ${{ steps.pins.outputs.core }}
+      cli_version: ${{ steps.pins.outputs.cli }}
     defaults:
       run:
         working-directory: plugin/go
     env:
-      # The tag is capsulectl/vX.Y.Z (Go's tag form for the nested module);
-      # the module version, and the plugin's, is vX.Y.Z.
-      TAG: ${{ github.ref_name }}
-    permissions:
-      contents: write
-      id-token: write # OIDC token for the build provenance attestation
-      attestations: write
+      TAG: ${{ needs.plan.outputs.tag }}
+      VERSION: ${{ needs.plan.outputs.tag_version }}
     steps:
-      - name: Refuse a full release re-run by someone else
-        # Only the tag's pusher re-runs a full release. This guarded the
-        # environment's prevent self-review, which evidencebook#1049 turned off
-        # (the maintainers approve their own runs); it is kept, so a re-run is
-        # still started by the pusher (plugin/go/RELEASING.md).
-        if: ${{ !contains(github.ref_name, '-') }}
-        # Before the checkout, so not in capsulectl/.
-        working-directory: ${{ github.workspace }}
-        env:
-          ACTOR: ${{ github.actor }}
-          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
-        run: |
-          test "$ACTOR" = "$TRIGGERING_ACTOR" \
-            || { echo "$GITHUB_REF_NAME was pushed by $ACTOR but this run was started by $TRIGGERING_ACTOR: have $ACTOR re-run it"; exit 1; }
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,14 +173,6 @@ jobs:
         with:
           go-version-file: plugin/go/go.mod
           cache: false
-      - name: Check the tag follows the release tag policy
-        # The release version follows capsule-cli's release tag policy.
-        run: |
-          VERSION="${TAG#capsulectl/}"
-          test "capsulectl/$VERSION" = "$TAG" || { echo "tag $TAG is not capsulectl/<version>"; exit 1; }
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          printf '%s\n' "$VERSION" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?' \
-            || { echo "tag $VERSION does not follow the release tag policy"; exit 1; }
       - name: Check the tag is a version a shared copy keeps
         # capsulectl-deal seals its release as the producer of each record it
         # writes, and a shared copy keeps a producer only in a fixed shape.
@@ -105,6 +180,7 @@ jobs:
           printf '%s\n' "$VERSION" | grep -Eqx 'v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}(-(rc|alpha|beta|dev)[0-9]{0,3})?' \
             || { echo "tag $VERSION is not a version a shared copy keeps (vN.N.N, up to four digits each, optionally followed by -rc, -alpha, -beta or -dev and up to three digits)"; exit 1; }
       - name: The core go.mod requires is a published capsule-evidence release
+        id: pins
         # The core is capsule-evidence's capsulectl release at the module version
         # go.mod requires, and capsule-cli is required at a release for the result
         # and presentation launchers. The release's own version is not the core's
@@ -130,6 +206,8 @@ jobs:
           test "$draft" = false || { echo "capsule-cli $cli is not published"; exit 1; }
           echo "CORE_VERSION=$core" >> "$GITHUB_ENV"
           echo "CLI_VERSION=$cli" >> "$GITHUB_ENV"
+          echo "core=$core" >> "$GITHUB_OUTPUT"
+          echo "cli=$cli" >> "$GITHUB_OUTPUT"
       - name: The pins are not behind the release set
         # Before anything is built or staged: the check reads every file of
         # the checkout, and staged binaries would read as vendored copies.
@@ -159,7 +237,141 @@ jobs:
             test "$(jq -r .version <<<"$meta")" = "$VERSION" || { echo "unexpected version: $meta"; exit 1; }
             test "$(jq -r .core_version <<<"$meta")" = "$CORE_VERSION" || { echo "unexpected core_version: $meta"; exit 1; }
           done
+      - name: Keep the built assets for phase 4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: launchers-dist
+          path: plugin/go/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # The release environment's reviewers approve here, before any tag or upload. A dry run stops above.
+  approve:
+    if: github.event_name == 'push'
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ contains(github.ref_name, '-') && 'capsulectl-release-candidate' || 'capsulectl-release' }}
+    permissions:
+      contents: read
+    steps:
+      - name: Refuse a full release re-run by someone else
+        # Only the tag's pusher re-runs a full release. This guarded the
+        # environment's prevent self-review, which evidencebook#1049 turned off
+        # (the maintainers approve their own runs); it is kept, so a re-run is
+        # still started by the pusher (RELEASING.md).
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          test "$ACTOR" = "$TRIGGERING_ACTOR" \
+            || { echo "$GITHUB_REF_NAME was pushed by $ACTOR but this run was started by $TRIGGERING_ACTOR: have $ACTOR re-run it"; exit 1; }
+      - name: Approved
+        run: echo "approved $GITHUB_REF_NAME at $GITHUB_SHA"
+
+  # Phases 2 and 3. The first job that can write: it pushes the per-package tags and starts the publishers.
+  registries:
+    needs: [plan, approve]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360 # a viewer publish runs its full check, which has taken up to 29 minutes
+    permissions:
+      contents: write # the per-package tags
+      actions: write # dispatch the publishers
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Phase 2, the owner bootstrap
+        # A crate that is not on crates.io at all has no trusted publisher to publish it: its owner publishes
+        # the first version by hand (RELEASING.md, First publish), then this run is re-run on the same tag.
+        run: python3 .github/release_plan.py bootstrap
+      - name: Phase 3, tag each package and run its publisher
+        run: |
+          set -euo pipefail
+          python3 .github/release_plan.py tags --version "$VERSION" > "$RUNNER_TEMP/rows.jsonl"
+          failed=0
+          while read -r row <&3; do
+            kind=$(jq -r .kind <<<"$row"); tag=$(jq -r .tag <<<"$row"); workflow=$(jq -r .workflow <<<"$row")
+            [ "$kind" != go ] || continue # Go tags follow every registry publish (phase 5)
+            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+              git fetch --quiet origin "refs/tags/$tag:refs/tags/$tag"
+              test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" || { echo "::error::$tag already exists on another commit"; exit 1; }
+            else
+              git tag "$tag" "$GITHUB_SHA"
+              git push --quiet origin "refs/tags/$tag"
+            fi
+            started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            # The full ref, so a branch named like the tag cannot take the run.
+            gh workflow run "$workflow" --ref "refs/tags/$tag"
+            run=""
+            for _ in $(seq 1 24); do
+              sleep 5
+              run=$(gh run list --workflow "$workflow" --event workflow_dispatch --branch "$tag" --limit 10 \
+                --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$started\")] | sort_by(.createdAt) | last | .databaseId // empty")
+              [ -z "$run" ] || break
+            done
+            [ -n "$run" ] || { echo "::error::no run of $workflow started on $tag"; exit 1; }
+            echo "$tag: $workflow run $run"
+            # A failed publisher stops the phases after it: nothing later is tagged or published.
+            gh run watch "$run" --interval 30 --exit-status || { echo "::error::$workflow failed on $tag"; failed=1; break; }
+            echo "- $tag published by $workflow (run $run)" >> "$GITHUB_STEP_SUMMARY"
+          done 3< "$RUNNER_TEMP/rows.jsonl"
+          exit "$failed"
+
+  # Phase 4. Attest the launchers' assets, add the core's and capsule-cli's binaries, write pairing.json and upload a draft.
+  launchers:
+    needs: [plan, build, registries]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: plugin/go
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      VERSION: ${{ needs.plan.outputs.tag_version }}
+      CORE_VERSION: ${{ needs.build.outputs.core_version }}
+      CLI_VERSION: ${{ needs.build.outputs.cli_version }}
+    permissions:
+      contents: write # the draft release
+      id-token: write # OIDC token for the build provenance attestation
+      attestations: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: plugin/go/go.mod
+          cache: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Take the assets phase 1 built
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: launchers-dist
+          path: plugin/go/dist
+      - name: The built assets are executable again
+        run: chmod +x dist/capsulectl-* dist/capsule-engine-*
+      - name: The GitHub release's state against the rebuild
+        id: state
+        # A published release whose reproducible assets equal the rebuild has nothing to do; one that differs is
+        # refused (2.4). A draft left by a run that died mid-upload is finished below.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ../../.github/release_plan.py --repo ../.. plan --package launchers --version "${VERSION#v}" --artifacts dist
       - name: Attest build provenance of the assets
+        if: steps.state.outputs.action != 'skip'
         id: attest
         uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
         with:
@@ -172,6 +384,7 @@ jobs:
             plugin/go/dist/deal-view-*
             plugin/go/dist/deal-skill-*
       - name: Attach the attestation bundle
+        if: steps.state.outputs.action != 'skip'
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
@@ -180,6 +393,7 @@ jobs:
           cp "$BUNDLE" "dist/capsulectl-actionstate-$VERSION.sigstore.json"
           (cd dist && sha256sum "capsulectl-book-$VERSION.sigstore.json" "capsulectl-deal-$VERSION.sigstore.json" "capsulectl-actionstate-$VERSION.sigstore.json" >> SHA256SUMS)
       - name: Add the core's published binaries
+        if: steps.state.outputs.action != 'skip'
         # After the attestation above, whose subjects are only the plugins'
         # assets: the core keeps capsule-cli's own attestation. The script
         # checks the core against its SHA256SUMS and its attestation (tag and
@@ -189,23 +403,58 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: scripts/release-core-assets.sh "$VERSION" dist
       - name: The built and copied binaries are not behind the release set
+        if: steps.state.outputs.action != 'skip'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
         run: ../../scripts/check-release-set.sh --artifacts dist/{capsulectl-book,capsulectl-deal,capsulectl-actionstate,capsule-engine}-"$VERSION"-{linux-amd64,linux-arm64,darwin-arm64} dist/capsulectl-"$CORE_VERSION"-{linux-amd64,linux-arm64,darwin-arm64} dist/{capsulectl-result,capsulectl-presentation}-"$CLI_VERSION"-{linux-amd64,linux-arm64,darwin-arm64}
       - name: Check SHA256SUMS lists every asset
+        if: steps.state.outputs.action != 'skip'
         run: |
           (cd dist && sha256sum -c SHA256SUMS)
           test "$(cd dist && ls | grep -vx SHA256SUMS | sort)" = "$(awk '{print $2}' dist/SHA256SUMS | sort)" \
             || { echo "SHA256SUMS does not list exactly the release's files"; exit 1; }
-      - name: Publish GitHub release
-        # A tag with a hyphen (v0.1.0-rc4, v1.0.0-beta1) is a pre-release:
-        # published as such and never marked the latest release. gh creates
-        # the release as a draft, uploads, then publishes, which immutable
-        # releases allow. A draft left by a run that died mid-upload is
-        # finished here; a published release is never changed.
+      - name: Write pairing.json
+        if: steps.state.outputs.action != 'skip'
+        # The release's own machine-readable pairing with the capsulectl core it carries (design 2.6): built
+        # from SHA256SUMS and the asset bytes, so no value is typed. It is not listed in itself; it has its own bundle.
+        run: |
+          python3 ../../.github/release_pairing.py --dist dist --tag "$TAG" --commit "$GITHUB_SHA" \
+            --core-version "$CORE_VERSION" --cli-version "$CLI_VERSION" \
+            --cli-launcher capsulectl-result --cli-launcher capsulectl-presentation \
+            --packages ../../.github/company-packages.json
+      - name: Attest pairing.json
+        if: steps.state.outputs.action != 'skip'
+        id: attest-pairing
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        with:
+          subject-path: plugin/go/dist/pairing.json
+      - name: Attach pairing.json's bundle
+        if: steps.state.outputs.action != 'skip'
+        env:
+          BUNDLE: ${{ steps.attest-pairing.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" dist/pairing.json.sigstore.json
+          (cd dist && sha256sum pairing.json pairing.json.sigstore.json >> SHA256SUMS)
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Verify the new attestations with the new identity, before anything is published
+        if: steps.state.outputs.action != 'skip'
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          signer="$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          for file in "dist/capsulectl-book-$VERSION-linux-amd64" "dist/capsulectl-deal-$VERSION-linux-amd64" "dist/capsulectl-actionstate-$VERSION-darwin-arm64" "dist/capsule-engine-$VERSION-linux-arm64" "dist/standard-history-$VERSION.tar.gz" "dist/deal-view-$VERSION.tar.gz"; do
+            gh attestation verify "$file" --bundle "dist/capsulectl-book-$VERSION.sigstore.json" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer"
+          done
+          gh attestation verify dist/pairing.json --bundle dist/pairing.json.sigstore.json --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer"
+      - name: Upload the draft GitHub release
+        if: steps.state.outputs.action != 'skip'
+        # The release is created or finished as a draft and stays one until phase 6: a tag with a hyphen
+        # (v0.1.0-rc4, v1.0.0-beta1) is a pre-release, published as such and never marked the latest release.
+        # A draft left by a run that died mid-upload is finished here; a published release is never changed.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           title="capsulectl $VERSION"
           notes="capsulectl $VERSION: the core (capsule-evidence's capsulectl $CORE_VERSION, carried unchanged), the book, deal and actionstate plugins and capsule-cli's result and presentation plugins, one release (linux/amd64, linux/arm64, darwin/arm64).
@@ -221,14 +470,110 @@ jobs:
           case "$VERSION" in
             *-*) flags=(--prerelease --latest=false) ;;
           esac
-          if draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)"; then
+          if draft="$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq .isDraft 2>/dev/null)"; then
             if [ "$draft" != true ]; then
-              echo "release $TAG is already published and final: capsulectl $VERSION has its release"
+              echo "release $TAG is already published and final, and it differs from the rebuild: refused"
               exit 1
             fi
-            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$title" --notes "$notes" --draft=false "${flags[@]}"
+            gh release upload "$TAG" dist/* --repo "$REPO" --clobber
           else
-            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" \
+            gh release create "$TAG" dist/* --repo "$REPO" --verify-tag --draft "${flags[@]}" \
               --title "$title" --notes "$notes"
           fi
+
+  # Phase 5. The Go module tags, after every registry publish: the proxy keeps a tag for good.
+  go-tags:
+    needs: [plan, registries, launchers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # the module tags
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: plugin/go/go.mod
+          cache: false
+      - name: Tag every Go module at the commit, then fetch each through the proxy
+        run: |
+          set -euo pipefail
+          python3 .github/release_plan.py tags --version "$VERSION" > "$RUNNER_TEMP/rows.jsonl"
+          while read -r row <&3; do
+            [ "$(jq -r .kind <<<"$row")" = go ] || continue
+            tag=$(jq -r .tag <<<"$row"); module=$(jq -r .module <<<"$row")
+            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+              git fetch --quiet origin "refs/tags/$tag:refs/tags/$tag"
+              test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" || { echo "::error::$tag already exists on another commit"; exit 1; }
+            else
+              git tag "$tag" "$GITHUB_SHA"
+              git push --quiet origin "refs/tags/$tag"
+            fi
+            # From an empty module cache, through the proxy (module-paths.md section 3): the proxy may take a minute to see a new tag.
+            fetched=""
+            for _ in $(seq 1 20); do
+              if GOMODCACHE="$(mktemp -d)" GOFLAGS=-mod=mod GOPROXY=https://proxy.golang.org GONOSUMDB= go list -m "$module@v$VERSION" >/dev/null 2>&1; then fetched=1; break; fi
+              sleep 30
+            done
+            [ -n "$fetched" ] || { echo "::error::the proxy did not serve $module@v$VERSION"; exit 1; }
+            echo "- $tag served by the proxy as $module@v$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          done 3< "$RUNNER_TEMP/rows.jsonl"
+
+  # Phase 6. Verify the exact tags and the attestations, old identity and new, then publish the one release.
+  publish:
+    needs: [plan, registries, launchers, go-tags]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # publish the draft
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      TAG_VERSION: ${{ needs.plan.outputs.tag_version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Every package tag is on this commit
+        run: |
+          python3 .github/release_plan.py tags --version "$VERSION" | while read -r row; do
+            tag=$(jq -r .tag <<<"$row")
+            git fetch --quiet origin "refs/tags/$tag:refs/tags/$tag"
+            test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" || { echo "::error::$tag is not on $GITHUB_SHA"; exit 1; }
+          done
+          test "$(git rev-list -n 1 "$TAG")" = "$GITHUB_SHA" || { echo "::error::$TAG is not on $GITHUB_SHA"; exit 1; }
+      - name: Verify the new release's attestations again, from the draft, with the new identity
+        run: |
+          mkdir -p "$RUNNER_TEMP/new"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/new" \
+            -p "capsulectl-book-$TAG_VERSION-linux-amd64" -p "capsulectl-book-$TAG_VERSION.sigstore.json" -p pairing.json -p pairing.json.sigstore.json
+          signer="$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          gh attestation verify "$RUNNER_TEMP/new/capsulectl-book-$TAG_VERSION-linux-amd64" --bundle "$RUNNER_TEMP/new/capsulectl-book-$TAG_VERSION.sigstore.json" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer"
+          gh attestation verify "$RUNNER_TEMP/new/pairing.json" --bundle "$RUNNER_TEMP/new/pairing.json.sigstore.json" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer"
+      - name: Verify the previous release, an old one, with its own recorded identity
+        # Its attestations name the repository's old name (design 2.6), and must still verify after the rename.
+        run: |
+          old=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '[.[] | select(.tagName | startswith("capsulectl/v"))][0].tagName // empty')
+          if [ -z "$old" ]; then echo "no earlier capsulectl release to verify"; exit 0; fi
+          ver="${old#capsulectl/}"
+          mkdir -p "$RUNNER_TEMP/old"
+          gh release download "$old" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/old" -p "capsulectl-book-$ver-linux-amd64" -p "capsulectl-book-$ver.sigstore.json"
+          gh attestation verify "$RUNNER_TEMP/old/capsulectl-book-$ver-linux-amd64" --bundle "$RUNNER_TEMP/old/capsulectl-book-$ver.sigstore.json" \
+            --repo action-state-group/evidencebook --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml
+      - name: Publish the GitHub release
+        # Immutable from here: a defect is fixed by the next version.
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
