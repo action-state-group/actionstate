@@ -134,7 +134,7 @@ def test_a_second_buyer_sees_limit_from_the_card_alone():
     ev = buyer.Evidence("kestrel", card=card(of=13, dnh=1, against=1))
     line = screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
     assert line == (f"Small orders only: a dispute about this seller was decided against them. Its card says: {RECEIVED}1 (1 ruled against "
-                    "them). This pack limits any lost dispute. At this limit the pack allows deals under 10 msat only, so no deal opens at 1 sat.")
+                    "them). This pack limits any lost dispute. At this limit the pack allows deals under 10 msat only, so no deal opens at 1,000 msat.")
 
 
 def test_no_line_a_person_reads_names_the_demo():
@@ -1874,3 +1874,14 @@ def test_a_ruling_date_keeps_the_words_commands_failure_whole(monkeypatch, tmp_p
     line = screens.decision_line(assessment("NO", price=2000, rulings=[{"deal_id": "deal-1234567890abcdef",
                                                                         "at": "2026-11-25T18:16:32Z", "adverse": True}]), buyer.Evidence("kestrel"), 10_000)
     assert "so the time cannot be shown" in line and "ruled The viewer's words command could not run" in line, line
+
+
+@pytest.mark.parametrize("minors, want", [
+    ((3000, 4000), ["3 sat", "4 sat"]),
+    ((3000, 3500), ["3,000 msat", "3,500 msat"]),
+    ((10000, 0), ["10 sat", "0 sat"]),
+])
+def test_compared_amounts_are_in_one_unit(monkeypatch, minors, want):
+    """A line that compares amounts says them all in one unit, whole sats only when every one is a whole sat (#1783)."""
+    monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
+    assert screens.amounts(*minors) == want

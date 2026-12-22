@@ -33,7 +33,7 @@ def test_a_set_limit_is_shown_as_the_person_set_it():
 
 def test_no_limit_names_every_limit_of_the_pack_from_the_pack():
     assert screens.limit_line(limits.Limits(), [10000, 10, 1000]) == ("No spending limit is set yet, so only this pack's limits apply: "
-                                                          "deals under 10 msat, 1 sat or 10 sat, depending on the "
+                                                          "deals under 10 msat, 1,000 msat or 10,000 msat, depending on the "
                                                           "seller's history.")
 
 
@@ -179,8 +179,9 @@ def test_a_go_over_her_per_order_limit_is_not_good_to_buy_1229(verdict, price, s
     line = screens.over_limit_line(a, set_)
     assert bool(line) is over
     if over:
-        assert line == (f"Needs your OK: this seller's history supports the order, but {screens.msat(price)} is over your "
-                        f"limit of {screens.msat(set_.per_order)} for one order, so the order would wait for your OK at payment.")
+        said, limit = screens.amounts(price, set_.per_order)
+        assert line == (f"Needs your OK: this seller's history supports the order, but {said} is over your "
+                        f"limit of {limit} for one order, so the order would wait for your OK at payment.")
         assert "Good to buy" not in line
     assert "Needs your OK" not in "".join(screens.VERDICT_WORDS.values())  # her limit, not a fourth verdict of the pack's
 
@@ -238,7 +239,7 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
     assert "Alder Print Co. has" not in out and "Third Seller has" not in out
 
 
-@pytest.mark.parametrize("limit,want", [(limits.Limits(2000, 4500), "Your spending limits: 2 sat for any one order; 4,500 msat in total over 7 days"),
+@pytest.mark.parametrize("limit,want", [(limits.Limits(2000, 4500), "Your spending limits: 2,000 msat for any one order; 4,500 msat in total over 7 days"),
                                         (limits.Limits(per_order=2000), "Your spending limit: 2 sat for any one order. You haven't set a 7-day limit"),
                                         (limits.Limits(), "No spending limit is set yet, so only this pack's limits apply")])
 def test_the_limit_tool_says_her_limit_and_opens_no_page(monkeypatch, limit, want):
@@ -391,7 +392,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     # no line of its result is an instruction for the agent that it would repeat to the person (#642)
     assert "Never add up" not in assessed and "yourself" not in assessed
     assert "Never add up prices or payments against the limit yourself" in ds.ard_assess.__doc__
-    assert assessed.splitlines()[-1].endswith("Needs your OK: this seller's history supports the order, but 5 sat is over "
+    assert assessed.splitlines()[-1].endswith("Needs your OK: this seller's history supports the order, but 5,000 msat is over "
                                               "your limit of 4,500 msat for one order, so the order would wait for your OK at "
                                               "payment.")  # not "Good to buy" for an order the payment step holds (action-state-group/evidencebook#1843)
 

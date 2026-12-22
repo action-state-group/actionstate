@@ -14,8 +14,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import feeds
 import party as pt
-from feeds import amounts, viewer_says, viewer_words  # noqa: F401
+from feeds import viewer_says, viewer_words  # noqa: F401
 import wording
 from cast import SCENARIO, SELLERS, SAMPLE_DEALS
 
@@ -161,6 +162,12 @@ def local_time(iso: str, date: bool = True) -> str:
 def msat(n: int) -> str:
     """An amount in the run's unit (:func:`party.money`)."""
     return pt.money(n)
+
+
+def amounts(*minors: int) -> list[str]:
+    """Amounts one line compares, in the run's unit (:func:`party.money`); bitcoin ones in one unit
+    (:func:`feeds.amounts`)."""
+    return [pt.money(m) for m in minors] if pt.CURRENCY != "BTC" else feeds.amounts(*minors)
 
 
 def paid_line(invoice_msat: int, fee_msat: int | None, status: str, real: bool, who: str = "") -> str:
