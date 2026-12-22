@@ -252,7 +252,7 @@ ff=$(mktemp -d)
 mkdir -p "$ff/scripts" "$ff/.github/scripts" "$ff/changelog.d"
 cp "$here/../../scripts/pre-push.sh" "$ff/scripts/"
 printf 'true\n' > "$ff/.github/scripts/race-packages.sh"
-printf 'echo "not ok stub-test"; exit 1\n' > "$ff/.github/scripts/ci-scripts_test.sh"
+printf 'echo "test a::b ... FAILED"; echo "not ok stub-test"; exit 1\n' > "$ff/.github/scripts/ci-scripts_test.sh"
 printf 'print("fragments ran")\n' > "$ff/.github/changelog_fragments.py"
 (cd "$ff" && git init -q && git config gc.auto 0 && git config maintenance.auto false && git add scripts .github &&
   git -c user.name=t -c user.email=t@t commit -qm base && git update-ref refs/remotes/origin/main HEAD &&
@@ -262,7 +262,7 @@ prepush_stop() { # description, fragment step runs (0 or 1), pre-push.sh argumen
   local what=$1 want=$2 st=0 out
   shift 2
   out=$(cd "$ff" && env -u ASG_CHECK_BASE -u PRE_PUSH_CHANGED bash scripts/pre-push.sh "$@" 2>&1) || st=$?
-  if [[ $st == 1 && $(tail -n 1 <<< "$out") == 'not ok stub-test' && $(grep -cx 'fragments ran' <<< "$out") == "$want" ]]; then
+  if [[ $st == 1 && $(tail -n 2 <<< "$out") == $'test a::b ... FAILED\nnot ok stub-test' && $(grep -cx 'fragments ran' <<< "$out") == "$want" ]]; then
     printf 'ok   %s\n' "$what"
   else
     printf 'FAIL %s: exit %s\n%s\n' "$what" "$st" "$out"
@@ -272,6 +272,8 @@ prepush_stop() { # description, fragment step runs (0 or 1), pre-push.sh argumen
 prepush_stop "pre-push: a failed step stops the run and its tests are named last" 0
 prepush_stop "pre-push: --keep-going runs the steps after a failed one" 1 --keep-going
 rm -rf "$ff"
+prepush_plan "pre-push: the judge module's own checks run before what its change only reaches" \
+  'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check' judge/go/x.go
 prepush_plan "pre-push: a deal change runs the module checks, internal/deal and its browser tests" \
   "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \

@@ -361,7 +361,9 @@ area() {
     deal* | internal/deal*) echo '^deal/go/' ;;
     report*) echo '^report/go/' ;;
     internal/plugin*) echo '^internal/plugin/' ;;
-    judge/go*) echo '^judge/go/' ;;
+    judge*) echo '^judge/go/' ;; # "judge gofmt" and "judge/go tests"
+    'CI scripts tests') echo '^(\.github|scripts|plugin/go/scripts)/.*\.sh$' ;;
+    'changelog fragments') echo '^changelog\.d/' ;;
     interop*) echo '^test/interop/' ;;
     rust*) echo '^(rust|deal/rust)/' ;;
     python*) echo '^(python|deal/python)/' ;;
@@ -401,7 +403,7 @@ for ((i = 0; i < ${#names[@]}; i++)); do
   if ((st != 0)); then
     status=1
     failing+=("-- ${names[i]}:")
-    while IFS= read -r line; do failing+=("$line"); done < <(grep -E '^(--- FAIL|FAIL|FAILED|ERROR)|^not ok|: FAILED|\.py::[^ ]+ FAILED' "$tmp/step.log" | tail -n 40)
+    while IFS= read -r line; do failing+=("$line"); done < <(grep -E '^(--- FAIL|FAIL|FAILED|ERROR)|^not ok|: FAILED|\.py::[^ ]+ FAILED|\.\.\. FAIL(ED)?$' "$tmp/step.log" | tail -n 40)
     if ((!keep_going)); then
       ((i + 1 == ${#names[@]})) || results+=("not run after it: ${names[*]:i+1}  (--keep-going runs them)")
       break

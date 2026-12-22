@@ -1146,9 +1146,9 @@ if [[ -n "$left" ]]; then
 fi
 if ((${#failed[@]})); then
   # the failing tests last, where the reader looks
-  for job in "${failed[@]}"; do
+  ((!light)) || for job in "${failed[@]}"; do
     [[ -f "$tmp/$job.log" ]] || continue
-    grep -E '^(--- FAIL|FAIL|FAILED|ERROR)|^not ok|\.py::[^ ]+ FAILED' "$tmp/$job.log" | tail -n 40 | sed "s/^/$job: /" >&2 || true
+    grep -E '^(--- FAIL|FAIL|FAILED|ERROR)|^not ok|\.py::[^ ]+ FAILED|\.\.\. FAIL(ED)?$' "$tmp/$job.log" | tail -n 40 | sed "s/^/$job: /" >&2 || true
   done
   printf 'check.sh: FAILED: %s\n' "${failed[*]}" >&2
   exit 1
