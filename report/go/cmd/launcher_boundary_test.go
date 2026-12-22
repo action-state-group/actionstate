@@ -18,7 +18,7 @@ import (
 // report that carries deal receipts (evidencebook#764) opens them with
 // capsule-viewer's receipt modules (capsule-viewer#383, evidencebook#869).
 func TestBookLauncherLinksNoDealPackage(t *testing.T) {
-	const module = "github.com/action-state-group/evidencebook/report/go/"
+	const module = "github.com/action-state-group/actionstate/report/go/"
 	out, err := exec.Command("go", "list", "-deps", module+"cmd/capsulectl-book").CombinedOutput()
 	require.NoError(t, err, string(out))
 	deps := string(out)
@@ -31,6 +31,6 @@ func TestBookLauncherLinksNoDealPackage(t *testing.T) {
 		return false
 	}
 	assert.True(t, has(module+"internal/book"), "the book launcher links the book commands")
-	assert.NotContains(t, deps, "github.com/action-state-group/evidencebook/deal/go", "the book launcher must not link the deal module")
+	assert.NotContains(t, deps, "github.com/action-state-group/actionstate/deal/go", "the book launcher must not link the deal module")
 	assert.True(t, has("github.com/action-state-group/capsule-viewer/go/receipt"), "the book launcher carries receipts with capsule-viewer's receipt modules")
 }

@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
+	"github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/report/go"
 	"github.com/spf13/cobra"
 )
 

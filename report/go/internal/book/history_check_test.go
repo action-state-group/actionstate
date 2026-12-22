@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/action-state-group/actionstate/internal/plugin/standardhistory"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/internal/plugin/standardhistory"
 )
 
 // stapledStandardCard is the standard_history/1 card of the shared staple

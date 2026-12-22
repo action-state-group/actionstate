@@ -3,9 +3,9 @@ package book
 import (
 	"fmt"
 
+	"github.com/action-state-group/actionstate/internal/plugin/resultplugin"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/internal/plugin/resultplugin"
 )
 
 // The Evidence Result v0 document gate -- the schema, the cross-checks of

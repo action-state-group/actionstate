@@ -109,9 +109,9 @@ updates:
   - package-ecosystem: "gomod"
     # The three launcher modules and the plugin module they share, one pull request per group
     # across them: a release embeds one core version, so their pins move together
-    # (capsulectl/scripts/check-core-pins.sh).
+    # (plugin/go/scripts/check-core-pins.sh).
     directories:
-      - "/capsulectl"
+      - "/plugin/go"
       - "/deal/go"
       - "/report/go"
       - "/internal/plugin"

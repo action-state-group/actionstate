@@ -28,12 +28,12 @@ mkdir -p "$XDG_CONFIG_HOME"
 
 start_epoch=$(date +%s)
 
-# The core at the version capsulectl/go.mod pins, and the plugin (report/go) from this
+# The core at the version plugin/go/go.mod pins, and the plugin (report/go) from this
 # checkout, in one directory the core finds plugins in.
 bin="$work/plugins/capsulectl"
 export CAPSULECTL_PLUGIN_ROOTS="$work/plugins"
 mkdir -p "$work/plugins"
-(cd "$repo_root/capsulectl" && go build -o "$bin" github.com/action-state-group/capsule-cli/cmd/capsulectl) \
+(cd "$repo_root/plugin/go" && go build -o "$bin" github.com/action-state-group/capsule-cli/cmd/capsulectl) \
   && (cd "$repo_root/report/go" && go build -o "$work/plugins/capsulectl-book" ./cmd/capsulectl-book)
 
 profile=demo

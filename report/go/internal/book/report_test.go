@@ -14,12 +14,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/report/go"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
-	"github.com/action-state-group/evidencebook/report/go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

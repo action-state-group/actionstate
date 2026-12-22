@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/action-state-group/actionstate/report/go"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/report/go"
 )
 
 // Build renders a verified Result-rooted bundle under a view. This bundle is

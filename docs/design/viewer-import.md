@@ -23,7 +23,7 @@ any viewer code change.
 | capsule-viewer `main` is `10e03803c9fd5d4ba24df2c1b54bc2f1b47f8242`: 2297 commits, 1918 tracked files, first commit `191327d5` ("Initial commit", `LICENSE` and `README.md`) | `git clone` of the repository on 2026-12-20, `git rev-parse HEAD`, `git log --oneline \| wc -l` |
 | The tree has 28 top-level entries (`.github`, `changelog.d`, `ci`, `docs`, `examples`, `go`, `js-tests`, `schemas`, `scripts`, `spec`, `src`, `tests`, `tokens`, `ts`, `vectors`, `AGENTS.md`, `CHANGELOG.md`, `README.md`, `RELEASING.md`, `LICENSE`, `LICENSE-BSD-3-Clause`, `package.json`, `package-lock.json`, `pyproject.toml`, `vitest.config.js`, `.asg-local-check`, `.gitattributes`, `.gitignore`) | `git ls-tree --name-only 10e03803` |
 | Sixteen top-level names exist in both trees, so a root-level import would overwrite or interleave them: `.asg-local-check`, `.github`, `.gitignore`, `CHANGELOG.md`, `LICENSE`, `LICENSE-BSD-3-Clause`, `README.md`, `RELEASING.md`, `changelog.d`, `docs`, `examples`, `schemas`, `scripts`, `spec`, `ts`, `vectors` | `comm -12` of `git ls-tree --name-only` at `10649c2e5` and `10e03803` |
-| `report/` holds only `report/go`, the module `github.com/action-state-group/evidencebook/report/go`; the viewer's `go/go.mod` declares `github.com/action-state-group/capsule-viewer/go`, a different module | `report/go/go.mod:1`, `go/go.mod:1` at `10e03803` |
+| `report/` holds only `report/go`, the module `github.com/action-state-group/actionstate/report/go`; the viewer's `go/go.mod` declares `github.com/action-state-group/capsule-viewer/go`, a different module | `report/go/go.mod:1`, `go/go.mod:1` at `10e03803` |
 | The viewer has 7 workflows: `ci.yml` (jobs `python`, `js`, `ts`, `visual`, `go`, `pageruntime`, `report-failure`), `leak-lint.yml`, `ts-full.yml` (nightly), `publish-ts.yml`, `release-go.yml` (tags `go/v*`), `tag-release.yml`, `prepare-release.yml` | `.github/workflows/` at `10e03803` |
 | Evidencebook allows squash and rebase merges, **not merge commits** (`allow_merge_commit: false`) | `gh api repos/action-state-group/evidencebook`, 2026-12-20 |
 | capsule-viewer has 163 open issues and 11 open pull requests (4 are Dependabot) | `gh api search/issues`, `gh pr list`, 2026-12-20 |
@@ -209,7 +209,7 @@ would otherwise go stale on the day of the freeze. Pinned consumers switch at
 the rename and the release. The issue closes only when
 that build is shown for each row, as a command and its output, so the switch is
 an acceptance item, not left to the release. Step 2 re-checks the list, the
-indirect users included (`capsulectl/go.mod:18,65` reaches the viewer through
+indirect users included (`plugin/go/go.mod:18,65` reaches the viewer through
 capsule-cli, and `.github/workflows/skills.yml:374-376,654-656,692-706` builds
 from the old repository's `main`), with `rg capsule-viewer --glob 'go.mod' --glob
 'go.sum' --glob 'package.json' --glob '*.yml'`:

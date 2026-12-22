@@ -474,10 +474,10 @@ ce_main() {
   # shellcheck disable=SC2064  # the folder is the one just taken
   trap "rmdir '$dir/lock' 2>/dev/null" EXIT
   if [[ ! -f "$dir/commit" ]]; then
-    cp "$root/capsulectl/go.mod" "$dir/cli.mod" && cp "$root/capsulectl/go.sum" "$dir/cli.sum" || { echo "check.sh: could not copy capsulectl's module files" >&2; return 1; }
-    (cd "$root/capsulectl" && go get -modfile="$dir/cli.mod" "$ce@main") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
-    version=$(cd "$root/capsulectl" && go list -modfile="$dir/cli.mod" -m -f '{{.Version}}' "$ce") || { echo "check.sh: could not read the capsule-evidence version it resolved" >&2; return 1; }
-    json=$(cd "$root/capsulectl" && go mod download -modfile="$dir/cli.mod" -json "$ce@$version") || { echo "check.sh: could not download capsule-evidence $version" >&2; return 1; }
+    cp "$root/plugin/go/go.mod" "$dir/cli.mod" && cp "$root/plugin/go/go.sum" "$dir/cli.sum" || { echo "check.sh: could not copy capsulectl's module files" >&2; return 1; }
+    (cd "$root/plugin/go" && go get -modfile="$dir/cli.mod" "$ce@main") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
+    version=$(cd "$root/plugin/go" && go list -modfile="$dir/cli.mod" -m -f '{{.Version}}' "$ce") || { echo "check.sh: could not read the capsule-evidence version it resolved" >&2; return 1; }
+    json=$(cd "$root/plugin/go" && go mod download -modfile="$dir/cli.mod" -json "$ce@$version") || { echo "check.sh: could not download capsule-evidence $version" >&2; return 1; }
     commit=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["Origin"]["Hash"])' <<<"$json") || commit=
     [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "check.sh: capsule-evidence main resolved to no full commit ($commit)" >&2; return 1; }
     echo "check.sh: capsule-evidence main at $commit (capsulectl $version)" >&2
@@ -492,7 +492,7 @@ ctl_build() {
   local commit mod
   read -r commit mod < <(ce_main)
   # keyed by the module files too: the core's dependencies come from them, not only from the core's commit
-  GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$mod" gobuild "$root/capsulectl" capsulectl "$commit-$(cat "${mod%.mod}.mod" "${mod%.mod}.sum" | shasum -a 256 | cut -c1-12)" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl
+  GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$mod" gobuild "$root/plugin/go" capsulectl "$commit-$(cat "${mod%.mod}.mod" "${mod%.mod}.sum" | shasum -a 256 | cut -c1-12)" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl
 }
 
 # viewer_build REF: capsule-viewer's ts/ built at REF; prints its path. A copy of the checkout under src/, so that no
@@ -706,7 +706,7 @@ main_sha() {
     # built and cached by HEAD, so changes of engine/ or capsulectl/ not yet committed would be neither built nor keyed;
     # capsule-viewer is this repository's report/viewer (evidencebook#1629)
     local dirty
-    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl deal/go judge/go report/go report/viewer internal/plugin) \
+    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl plugin/go deal/go judge/go report/go report/viewer internal/plugin) \
       || { echo "check.sh: git status failed in $root" >&2; return 1; }
     if [[ -n "$dirty" ]]; then
       echo "check.sh: engine/, capsulectl/, deal/go, judge/go, report/go, report/viewer or internal/plugin has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
@@ -771,7 +771,7 @@ ard_setup() {
   fi
   core=$(ctl_build)
   # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from the evidencebook checkout
-  act=$(gobuild "$eb/capsulectl" capsulectl-actionstate "$eb_sha" ./cmd/capsulectl-actionstate)
+  act=$(gobuild "$([[ -f "$eb/plugin/go/go.mod" ]] && echo "$eb/plugin/go" || echo "$eb/capsulectl")" capsulectl-actionstate "$eb_sha" ./cmd/capsulectl-actionstate)
   # capsule-evidence#963 moved the standard_history card check out of capsulectl: `verify --history` finds it only in a
   # capsulectl-book launcher under a trusted root, ~/.local/lib/capsulectl/plugins, never CAPSULECTL_PLUGIN_ROOTS. The tests
   # run with a HOME of their own, like CI's clean runner, holding the launcher built from this commit.

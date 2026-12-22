@@ -1,6 +1,6 @@
 name: report
 
-# The nested module report/go (github.com/action-state-group/evidencebook/report/go):
+# The nested module report/go (github.com/action-state-group/actionstate/report/go):
 # the report builder, which renders a verified Result-rooted Evidence Bundle
 # into an offline page and seals the page's digest (evidencebook#132), and the
 # capsulectl-book launcher over it (evidencebook#1293). It is its own module so
@@ -16,7 +16,7 @@ on:
     # report/go reads packs/*/compiled in this tree (report_test.go), and it renders what the engine
     # and the vector sets produce, so a change to engine/, vectors/ or packs/ runs these jobs too
     # (evidencebook#1295; the module itself still requires the engine at a version).
-    paths: ["report/go/**", "internal/plugin/**", "capsulectl/testdata/presentation/**", "engine/**", "vectors/**", "packs/**", ".github/workflows/report.yml"]
+    paths: ["report/go/**", "internal/plugin/**", "plugin/go/testdata/presentation/**", "engine/**", "vectors/**", "packs/**", ".github/workflows/report.yml"]
   # Every pull request, so `report result` can be a required check; the changes job
   # skips the rest when the pull request touches none of the push paths.
   pull_request:

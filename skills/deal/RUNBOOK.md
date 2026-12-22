@@ -5,14 +5,14 @@ admission rules pack, at a known shop, is told so before any offer is written. E
 a scratch Goose (its own data and app-data directories) and a scratch config, so nothing here touches your own Goose, profiles or plugins.
 
 Needs: macOS, Goose Desktop at `/Applications/Goose.app`, Go, Node with `npm`, a Claude sign-in on this Mac (Claude Code), and capsule-cli's `capsulectl` core on your `PATH`
-(`capsulectl --version` prints a version; see [capsulectl/README.md](../../capsulectl/README.md#install-a-release)).
+(`capsulectl --version` prints a version; see [plugin/go/README.md](../../plugin/go/README.md#install-a-release)).
 No `capsule-engine`, and no admission file: the run is about having none.
 
 ## 1. Set up (a terminal, at the repository root)
 
 ```sh
 export S=$(mktemp -d)
-go -C capsulectl build -o "$S/plugins/capsulectl-deal" ./cmd/capsulectl-deal
+go -C plugin/go build -o "$S/plugins/capsulectl-deal" ./cmd/capsulectl-deal
 export CAPSULECTL_PLUGIN_ROOTS="$S/plugins" XDG_CONFIG_HOME="$S/config"
 capsulectl plugin ls
 capsulectl --profile deal deal init --dir "$S/deal" --no-witness

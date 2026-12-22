@@ -23,7 +23,7 @@
 #     report/go/internal/book report/go/cmd's, which read those packages' command
 #     trees, unless the change already selects that cmd itself (evidencebook#1677);
 #   - deal/go/internal/deal's browser assertions (evidencebook#1636), when the
-#     change touches that package, capsulectl/testdata/presentation or the
+#     change touches that package, plugin/go/testdata/presentation or the
 #     module's go.mod or go.sum (the viewer pin): the tests CI runs in headless
 #     Chrome without the pinned fonts (the deal-pages job's drawn-text list,
 #     TestPresentation*, TestOverflowBaselineCheck) with CAPSULECTL_CHROME set to
@@ -169,7 +169,8 @@ touches() {
 # Go. A module's format, module files and vet follow its Go and module files.
 go_checks() { # module dir
   local dir=$1 label=$1
-  [[ "$dir" == capsulectl ]] || [[ "$dir" == test/interop ]] || label=${dir%/go} # deal/go -> deal, report/go -> report
+  [[ "$dir" == test/interop ]] || label=${dir%/go} # deal/go -> deal, report/go -> report
+  [[ "$dir" == plugin/go ]] && label=capsulectl # the launcher module keeps the name of its steps and CI jobs
   [[ "$dir" == test/interop ]] && label=interop
   step "$label gofmt" "cd $dir && out=\$(gofmt -l .) && [ -z \"\$out\" ] || { echo \"gofmt: \$out\"; exit 1; }"
   step "$label go mod tidy" "cd $dir && go mod tidy -diff"
@@ -187,7 +188,7 @@ report_pkgs=$(touched report-go) || { echo "race-packages.sh report-go failed" >
 gomod='(\.go|(^|/)go\.(mod|sum))$'
 # A module's checks also run for a change that only selects its tests (a fixture).
 if touches '^test/interop/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$root_pkgs" ]]; then go_checks test/interop; fi
-if touches '^capsulectl/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$capsulectl_pkgs" ]]; then go_checks capsulectl; fi
+if touches '^plugin/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$capsulectl_pkgs" ]]; then go_checks plugin/go; fi
 if touches '^deal/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$deal_pkgs" ]]; then go_checks deal/go; fi
 if touches '^report/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$report_pkgs" ]]; then go_checks report/go; fi
 if touches '^internal/plugin/'; then go_checks internal/plugin; fi
@@ -196,11 +197,11 @@ if [[ -n "$root_pkgs" ]]; then
   step "interop go test" "cd test/interop && go test -count=1 $root_pkgs"
   step "interop go test -race" "cd test/interop && bash ../../.github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race --jobs $cpus -- $root_pkgs"
 fi
-# The launcher modules' tests through capsulectl/scripts/test.sh, which runs both
+# The launcher modules' tests through plugin/go/scripts/test.sh, which runs both
 # passes (race and plain) as CI's jobs do. Every variable it reads is set here, so
 # a caller's shard or pass cannot narrow the run.
 module_test() { # module dir, packages, shard i/n, pass (default all)
-  printf '%s' "CAPSULE_TEST_MODULE=$1 CAPSULE_TEST_PASS=${4:-all} CAPSULE_TEST_SHARD=$3 CAPSULE_TEST_JOBS=$cpus CAPSULE_TEST_PKGS='$2' CAPSULE_TEST_RACE_TIMEOUT=60m CAPSULE_TEST_RACE_FULL= GO_TEST_QUEUE= bash capsulectl/scripts/test.sh"
+  printf '%s' "CAPSULE_TEST_MODULE=$1 CAPSULE_TEST_PASS=${4:-all} CAPSULE_TEST_SHARD=$3 CAPSULE_TEST_JOBS=$cpus CAPSULE_TEST_PKGS='$2' CAPSULE_TEST_RACE_TIMEOUT=60m CAPSULE_TEST_RACE_FULL= GO_TEST_QUEUE= bash plugin/go/scripts/test.sh"
 }
 # internal/deal's own settings (evidencebook#1395): shards run one after another
 # and each waits for its slowest batch, so one queue per pass with 12 batches per
@@ -209,7 +210,7 @@ module_test() { # module dir, packages, shard i/n, pass (default all)
 deal_env="export GOGC=400 CAPSULE_TEST_BATCHES=12; "
 others="" deal=0
 for p in $capsulectl_pkgs; do others+="${others:+ }$p"; done
-[[ -z "$others" ]] || step "capsulectl tests" "$(module_test capsulectl "$others" 1/1)"
+[[ -z "$others" ]] || step "capsulectl tests" "$(module_test plugin/go "$others" 1/1)"
 dothers=""
 for p in $deal_pkgs; do
   if [[ "$p" == ./internal/deal ]]; then deal=1; else dothers+="${dothers:+ }$p"; fi
@@ -245,7 +246,7 @@ fi
 # first two are prefixes (TestV1ReportPage names three tests), the rest exact
 # (ci-scripts_test.sh checks both).
 deal_browser_tests='^(TestV1ReportPage|TestSentCopyPagePrintsTheSendersTimes|(TestDealHistoryHtmlHasForCheckers|TestDrawnPagesNameTheReCheckCommand|TestTheJourneyWordsAnOtherReasonByItsDetail|TestTheUsersAnswerIsTheirMove|TestV0PageAdjudicatorCopyNamesTheReferee|TestV0PageDrawsCapsulectlsCountersignatures|TestV0PageDrawsTheHoldersLines|TestV0PageDrawsTheHoldersWitnessTime|TestV0PageOfAChainedCopyDrawsNoWitnessTimeOfItsOwn|TestV0PageStatesALightningSettlementAndItsBand|TestV0PageWithNoActDrawsNoAfterYesLine)$)|^(TestPresentation|TestOverflowBaselineCheck)'
-if touches '^(deal/go/(internal/deal/|go\.(mod|sum)$)|capsulectl/testdata/presentation/)'; then
+if touches '^(deal/go/(internal/deal/|go\.(mod|sum)$)|plugin/go/testdata/presentation/)'; then
   step "deal browser tests" "CAPSULECTL_CHROME=\$(bash scripts/find-chrome.sh) || exit 1; export CAPSULECTL_CHROME; echo \"Chrome: \$CAPSULECTL_CHROME (\$(\"\$CAPSULECTL_CHROME\" --version 2> /dev/null))\" && cd deal/go && go test -count=1 -p 1 -run '$deal_browser_tests' ./internal/deal"
 fi
 
@@ -334,7 +335,7 @@ if touches '^\.github/[^/]*\.py$'; then
   step ".github helper tests" "uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider .github/test_release.py .github/test_release_wiring.py .github/test_release_plan.py .github/test_leak_lint.py .github/test_changelog_fragments.py"
 fi
 
-if touches '^(\.github/(scripts|workflows|act)/|scripts/|capsulectl/scripts/[^/]*\.sh$)'; then
+if touches '^(\.github/(scripts|workflows|act)/|scripts/|plugin/go/scripts/[^/]*\.sh$)'; then
   step "CI scripts tests" "bash .github/scripts/ci-scripts_test.sh"
 fi
 touches '^changelog\.d/' && step "changelog fragments" "python3 .github/changelog_fragments.py check"

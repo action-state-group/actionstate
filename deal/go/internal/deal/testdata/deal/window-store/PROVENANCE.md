@@ -19,4 +19,4 @@ made in real time has only its open window.
   `$XDG_CONFIG_HOME/capsule/profiles/deal.yaml`.
 - Fetch at a tag: `git archive <tag> deal/go/internal/deal/testdata/deal/window-store | tar -x`
   (a clone of action-state-group/evidencebook; the module's own tags are `capsulectl/v<version>`).
-- The test that uses it: `capsulectl/cmd/window_store_cli_test.go`.
+- The test that uses it: `plugin/go/cmd/window_store_cli_test.go`.

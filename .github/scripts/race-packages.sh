@@ -41,19 +41,19 @@ case "${1:-}" in
       'schemas/*=./parity' 'testdata/disclosure-pack/*=./parity')
     ;;
   capsulectl)
-    # What is left of capsulectl/: the actionstate launcher, internal/check and
+    # What is left of plugin/go: the actionstate launcher, internal/check and
     # the release scripts. cmd's tests build both plugins from their modules
     # (go -C), so a change to either module reaches them.
-    module_dir=capsulectl
-    full_globs=(capsulectl/go.mod capsulectl/go.sum capsulectl/scripts/test.sh .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh
-      .github/workflows/capsulectl.yml 'capsulectl/testdata/*' 'deal/go/testdata/*' 'deal/go/dealprofile/*' 'report/go/testdata/*'
+    module_dir=plugin/go
+    full_globs=(plugin/go/go.mod plugin/go/go.sum plugin/go/scripts/test.sh .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh
+      .github/workflows/capsulectl.yml 'plugin/go/testdata/*' 'deal/go/testdata/*' 'deal/go/dealprofile/*' 'report/go/testdata/*'
       'testdata/card-registration-v0/*' 'testdata/live16-ask/*')
     also=('deal/go/internal/*=./cmd' 'deal/go/cmd/*=./cmd' 'report/go/internal/*=./cmd' 'report/go/cmd/*=./cmd' 'internal/plugin/*=./cmd')
     ;;
   deal-go)
     module_dir=deal/go
-    full_globs=(deal/go/go.mod deal/go/go.sum capsulectl/scripts/test.sh .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh
-      .github/workflows/capsulectl.yml 'deal/go/testdata/*' 'deal/go/third_party/*' 'capsulectl/testdata/*' 'skills/deal/*'
+    full_globs=(deal/go/go.mod deal/go/go.sum plugin/go/scripts/test.sh .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh
+      .github/workflows/capsulectl.yml 'deal/go/testdata/*' 'deal/go/third_party/*' 'plugin/go/testdata/*' 'skills/deal/*'
       'testdata/*')
     # cmd's tests build the launcher and read internal/deal/testdata.
     also=('deal/go/internal/*=./cmd' 'internal/plugin/*=./internal/deal')
@@ -62,8 +62,8 @@ case "${1:-}" in
     ;;
   report-go)
     module_dir=report/go
-    full_globs=(report/go/go.mod report/go/go.sum capsulectl/scripts/test.sh .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh
-      .github/workflows/report.yml 'capsulectl/testdata/presentation/*' 'testdata/card-registration-v0/*' 'testdata/live16-ask/*')
+    full_globs=(report/go/go.mod report/go/go.sum plugin/go/scripts/test.sh .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh
+      .github/workflows/report.yml 'plugin/go/testdata/presentation/*' 'testdata/card-registration-v0/*' 'testdata/live16-ask/*')
     also=('report/go/internal/*=./cmd' 'internal/plugin/*=./internal/book')
     # The report package itself is report.yml's.
     exclude=(.)

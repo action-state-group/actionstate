@@ -25,7 +25,7 @@
 # builds them. Afterwards it prints the per-batch times and the slowest tests,
 # and fails when a batch fails or dies, a package does not build or list, or a
 # queued test reports no result. Callers: the root module's Race tests job
-# (.github/workflows/ci.yml) and capsulectl/scripts/test.sh's queued mode.
+# (.github/workflows/ci.yml) and plugin/go/scripts/test.sh's queued mode.
 set -euo pipefail
 
 label=tests timeout=10m jobs=1 per_job=4 names_file="" budget="" flags=()

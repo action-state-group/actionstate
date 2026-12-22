@@ -5,7 +5,7 @@ package book
 import (
 	"context"
 
-	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 )
 
 // requireShelfRecordKeyFiles is recordkey.RequireEd25519Book on a case shelf. A

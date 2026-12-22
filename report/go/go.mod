@@ -1,10 +1,9 @@
-module github.com/action-state-group/evidencebook/report/go
+module github.com/action-state-group/actionstate/report/go
 
 go 1.27.0
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/action-state-group/capsule-emit/go v0.7.1 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect
@@ -42,17 +41,17 @@ require (
 	modernc.org/sqlite v1.58.0 // indirect
 )
 
-tool github.com/action-state-group/capsule-engine/go/cmd/capsule-engine
+tool github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine
 
 require (
+	github.com/action-state-group/actionstate/deal/go v0.0.0-20261222103436-b85b4a111cc5
+	github.com/action-state-group/actionstate/engine/go v0.0.0-20261222031641-de99ebfa76c8
+	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222071135-0e1737ab319e
 	github.com/action-state-group/agent-action-capsule/go v0.32.0
-	github.com/action-state-group/capsule-engine/go v0.10.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.22
 	github.com/action-state-group/capsule-evidence/go v0.10.0
 	github.com/action-state-group/capsule-viewer/go v0.43.0
 	github.com/action-state-group/checkpointed-local-log/go v0.10.0
-	github.com/action-state-group/evidencebook/deal/go v0.0.0-20261221110321-c92a2d3f517d
-	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261221030213-2f1866c76af9
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10

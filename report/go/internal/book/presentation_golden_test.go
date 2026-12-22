@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/evidencebook/report/go"
 	"github.com/stretchr/testify/require"
 )
 
@@ -19,7 +19,7 @@ import (
 // report build` writes, the compliance one with a wording pack. The report
 // package keeps its own copies in the earlier form
 // (report/go/testdata/presentation), which its tests hold it to.
-const presentationDir = "../../../../capsulectl/testdata/presentation"
+const presentationDir = "../../../../plugin/go/testdata/presentation"
 
 func fileExists(path string) bool {
 	_, err := os.Stat(path)
@@ -105,7 +105,7 @@ func TestOutcomeGeneratorMatchesTheFixture(t *testing.T) {
 	if err != nil {
 		t.Skip("python3 is not installed")
 	}
-	script := filepath.Join("..", "..", "..", "..", "capsulectl", "scripts", "presentation-goldens", "month.py")
+	script := filepath.Join("..", "..", "..", "..", "plugin", "go", "scripts", "presentation-goldens", "month.py")
 	run := func(verb string) []byte {
 		out, err := exec.Command(python, "-I", script, verb, "outcome").Output()
 		require.NoError(t, err, "month.py %s outcome", verb)
@@ -122,7 +122,7 @@ func monthScript(t *testing.T, args ...string) []byte {
 	if err != nil {
 		t.Skip("python3 is not installed")
 	}
-	script := filepath.Join("..", "..", "..", "..", "capsulectl", "scripts", "presentation-goldens", "month.py")
+	script := filepath.Join("..", "..", "..", "..", "plugin", "go", "scripts", "presentation-goldens", "month.py")
 	out, err := exec.Command(python, append([]string{"-I", script}, args...)...).Output()
 	require.NoError(t, err, "month.py %v", args)
 	return out

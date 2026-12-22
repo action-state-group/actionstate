@@ -27,7 +27,7 @@ books. A window profile keeps its windows; its case books sit beside them.
 
 Case books live in `book/cases.db`, an ordinary SQLite shelf (no window policy, no new shelf
 form or file version), the form capsulectl-deal keeps one book per deal in (`Shelf.Open` per
-book, `capsulectl/internal/deal/deal_shelf.go:65`). It sits beside the profile's own store, which
+book, `plugin/go/internal/deal/deal_shelf.go:65`). It sits beside the profile's own store, which
 the case shelf never writes, so R5 holds by construction: no existing path opens `cases.db`.
 
 Reused from the deal shelf: one book per unit opened by `Shelf.Open`; the `case/<id>` naming of
@@ -72,7 +72,7 @@ meaning a windowed store, so no window branch sees a case book (plan review P1).
 
 ## 3. `backfill run --case-books`
 
-**Input** (backfill-source-record/v0, `capsulectl/BACKFILL.md`): a `case` line, `{"kind":
+**Input** (backfill-source-record/v0, `plugin/go/BACKFILL.md`): a `case` line, `{"kind":
 "case", "case", "person" | "no_person"}`, exactly one of the two; a row's `case`. The case id is
 in clear in every copy (the log id, the root's `subject_id`) while the person is only committed,
 so a case line whose `case` contains its `person`, ignoring case, is refused (Sherlock2's PR
@@ -154,7 +154,7 @@ Result over many case books needs a bundle across books, which no verb has
 
 ## 6. Tests
 
-`capsulectl/internal/book/casebook_test.go`: placement and the pass record; many books of one
+`plugin/go/internal/book/casebook_test.go`: placement and the pass record; many books of one
 person; repeat after an interruption and a horizon gap seen through the pass book; a row staying
 in its case; the person fixed; the source format; reads never creating; a windowed profile
 untouched; per-case witness state; the `--case` verb set; the one-case Result and its stamp. The

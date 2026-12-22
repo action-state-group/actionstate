@@ -17,7 +17,7 @@ two ended months, one deal placed in each), on a copy, with the capsulectl binar
   book report derive --chain the requester's report bundle over the windows
   book report coverage       names each placed deal, or each window or deal with no answer
 
-The recipe is evidencebook's capsulectl/cmd/window_store_cli_test.go at the commit range/fixture
+The recipe is evidencebook's plugin/go/cmd/window_store_cli_test.go at the commit range/fixture
 cites. The Evidence Result derive signs is written here (one claim, "has-records"), as that test
 does: the demo runs no evaluator on it.
 

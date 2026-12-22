@@ -10,7 +10,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ["release-set/**", "scripts/release_set_drift.py", "scripts/test_release_set_drift.py", "scripts/check-release-set.sh", "scripts/recovery-eval-check.sh", "test/recovery-eval/**", ".github/workflows/release-set.yml", "release-set.pin", "release-set-pins.json", "capsulectl/go.mod", "deal/go/go.mod", "report/go/go.mod", "internal/plugin/go.mod", "judge/go/go.mod", "deal/go/scripts/**", "capsulectl/scripts/**", ".github/workflows/release.yml"]
+    paths: ["release-set/**", "scripts/release_set_drift.py", "scripts/test_release_set_drift.py", "scripts/check-release-set.sh", "scripts/recovery-eval-check.sh", "test/recovery-eval/**", ".github/workflows/release-set.yml", "release-set.pin", "release-set-pins.json", "plugin/go/go.mod", "deal/go/go.mod", "report/go/go.mod", "internal/plugin/go.mod", "judge/go/go.mod", "deal/go/scripts/**", "plugin/go/scripts/**", ".github/workflows/release.yml"]
 
 # A new push to a pull request cancels the run it supersedes; a push to main keeps one run
 # waiting behind the running one and drops an older waiting run (the newest commit's run covers it);
@@ -52,7 +52,7 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsulectl/go.mod
+          go-version-file: plugin/go/go.mod
           cache: false
       - name: Install pytest
         run: python -m pip install pytest

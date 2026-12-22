@@ -124,6 +124,8 @@ install_main() {
   else
     ctl="$dir/evidencebook/capsulectl" main_mod="$org/evidencebook/capsulectl" shared_dir="$dir/evidencebook/report" shared_rep="$org/evidencebook/report=$dir/evidencebook/report"
   fi
+  # the launcher module: plugin/go, or capsulectl/ in a main from before the move (transitional: drop once no such main is built)
+  cdir="$dir/evidencebook/plugin/go"; [ -f "$cdir/go.mod" ] || cdir="$dir/evidencebook/capsulectl"
   V="main-${eb:0:7}"
   # this run's own log, in a folder of its own in the temp folder (a per-user 0700 folder on macOS; /tmp is sticky, so no one
   # else can rename or replace our 0700 entry): mktemp -d makes a new folder or fails, so nothing shared is opened by name
@@ -139,10 +141,10 @@ install_main() {
   # clean, is never touched. CAPSULE_CLI_COMMIT keeps its name for the released paths; here it is that core commit.
   ce=github.com/action-state-group/capsule-evidence/capsulectl
   CE_MODFILE="$D/capsulectl-main.mod"
-  cp "$dir/evidencebook/capsulectl/go.mod" "$CE_MODFILE" && cp "$dir/evidencebook/capsulectl/go.sum" "${CE_MODFILE%.mod}.sum" || die "could not copy capsulectl's module files"
-  logged bash -c 'cd "$1" && go get -modfile="$3" "$2@main"' _ "$dir/evidencebook/capsulectl" "$ce" "$CE_MODFILE" || die "could not resolve capsule-evidence's capsulectl module at main"
-  ce_version=$(cd "$dir/evidencebook/capsulectl" && go list -modfile="$CE_MODFILE" -m -f '{{.Version}}' "$ce") || die "could not read the capsule-evidence version it resolved"
-  ce_json=$(cd "$dir/evidencebook/capsulectl" && go mod download -modfile="$CE_MODFILE" -json "$ce@$ce_version") || die "could not download capsule-evidence $ce_version"
+  cp "$cdir/go.mod" "$CE_MODFILE" && cp "$cdir/go.sum" "${CE_MODFILE%.mod}.sum" || die "could not copy capsulectl's module files"
+  logged bash -c 'cd "$1" && go get -modfile="$3" "$2@main"' _ "$cdir" "$ce" "$CE_MODFILE" || die "could not resolve capsule-evidence's capsulectl module at main"
+  ce_version=$(cd "$cdir" && go list -modfile="$CE_MODFILE" -m -f '{{.Version}}' "$ce") || die "could not read the capsule-evidence version it resolved"
+  ce_json=$(cd "$cdir" && go mod download -modfile="$CE_MODFILE" -json "$ce@$ce_version") || die "could not download capsule-evidence $ce_version"
   ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json") || die "capsule-evidence $ce_version names no commit"
   [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || die "capsule-evidence main resolved to no full commit ($ce_commit)"
   echo "  capsule-evidence main at $ce_commit (capsulectl $ce_version)"
@@ -160,7 +162,7 @@ install_main() {
   (cd "$VIEWER_BUILD" && logged scripts/pageruntime.sh --stage) || die "the viewer in evidencebook main ($eb) did not build its page runtime"
   mkdir -p "$D/bin" "$D/home" "$D/standard-history-module"
   echo "  Building capsulectl from capsule-evidence ${ce_commit:0:7} ..."
-  (cd "$dir/evidencebook/capsulectl" && logged go build -modfile="$CE_MODFILE" -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
+  (cd "$cdir" && logged go build -modfile="$CE_MODFILE" -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
     -o "$D/bin/capsulectl" "$ce/cmd/capsulectl") || die "capsule-evidence main ($CAPSULE_CLI_COMMIT) did not build"
   echo "  Building evidencebook ${eb:0:7}'s own plugins (judge, contract, result, ...) ..."
   PLUGIN_LDFLAGS="-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \

@@ -7,7 +7,7 @@
 #
 #   install-capsulectl-plugins.sh build EB_DIR OUT_DIR
 #       builds each into OUT_DIR as capsulectl-<name>. PLUGIN_LDFLAGS, when set, is the -ldflags the checkout's capsulectl was
-#       built with, so each plugin's core_version matches (the release build does the same, capsulectl/scripts/release-build.sh).
+#       built with, so each plugin's core_version matches (the release build does the same, plugin/go/scripts/release-build.sh).
 #   install-capsulectl-plugins.sh root EB_DIR CAPSULECTL ROOT
 #       builds them and puts a copy of each in the plugin root ROOT that CAPSULECTL_PLUGIN_ROOTS names, then checks with
 #       CAPSULECTL's `plugin ls` that each is listed from ROOT and that nothing is refused: a plugin that fails its handshake,

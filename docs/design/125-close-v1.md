@@ -154,7 +154,7 @@ type CloseInput struct {
 module (`feat!`, CHANGELOG under Unreleased). `CloseStatement` changes meaning;
 code that unmarshalled old bodies into it moves to `ReadClose`.
 
-## The book plugin (`capsulectl/internal/book`)
+## The book plugin (`plugin/go/internal/book`)
 
 capsulectl requires the root module at a version and CI refuses a `replace`
 (`capsulectl.yml:42-47`), so this lands as two PRs: the root change, then the

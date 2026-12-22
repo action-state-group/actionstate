@@ -12,7 +12,7 @@ The EU AI Act report (evidencebook-skills#712) is one Result, one bundle that `c
 book. Today a Result and its bundle are one book's:
 
 - `book result build` resolves every citation in the profile's one book
-  (`capsulectl/internal/book/resultbuild.go:251`, `resolveResultCitations`) and feeds the core's
+  (`plugin/go/internal/book/resultbuild.go:251`, `resolveResultCitations`) and feeds the core's
   Result gate only that book's records (`resultrecords.go:83`, `bookGateRecords`).
 - An Evidence Bundle v2 is one log: one anchor checkpoint, one interval (`bundle.go:131-185`).
 - The page resolves every claim's evidence digest against the bundle's own records: AAC's

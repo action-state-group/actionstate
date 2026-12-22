@@ -14,9 +14,9 @@ case "$out" in /*) ;; *) out=$PWD/$out ;; esac
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 ce=github.com/action-state-group/capsule-evidence/capsulectl
-cp "$root/capsulectl/go.mod" "$work/ctl.mod"
-cp "$root/capsulectl/go.sum" "$work/ctl.sum"
-cd "$root/capsulectl"
+cp "$root/plugin/go/go.mod" "$work/ctl.mod"
+cp "$root/plugin/go/go.sum" "$work/ctl.sum"
+cd "$root/plugin/go"
 go get -modfile="$work/ctl.mod" "$ce@$want" >&2
 version=$(go list -modfile="$work/ctl.mod" -m -f '{{.Version}}' "$ce")
 commit=$(go mod download -modfile="$work/ctl.mod" -json "$ce@$version" | jq -er '.Origin.Hash')

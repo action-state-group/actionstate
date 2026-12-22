@@ -8,8 +8,8 @@ Go module `report/go/`, and the launchers capsulectl-book and capsulectl-deal, w
 |---|---|---|---|---|
 | Python package `capsule-evidencebook` (import `evidencebook`) | `python/pyproject.toml` | `python/CHANGELOG.md` | `python/v<version>` | `publish-python.yml`, environment `pypi` (tag rule `python/v*`) |
 | crate `evidencebook` | `rust/evidencebook/Cargo.toml` and `rust/Cargo.lock` | `rust/evidencebook/CHANGELOG.md` | `crates/evidencebook-v<version>` | `publish-rust.yml`, environment `crates-io` (tag rule `crates/*-v*`) |
-| Go module `github.com/action-state-group/evidencebook/report/go` | the tag | `CHANGELOG.md` | `report/go/v<version>`, not cut until evidencebook#1294 settles the module paths | a maintainer pushing the tag; Go needs nothing else |
-| Go module `github.com/action-state-group/evidencebook/capsulectl` (capsulectl-book and capsulectl-deal, built from `report/go` and `deal/go` at the same commit) | the tag | `CHANGELOG.md` | `capsulectl/v<version>` | a maintainer pushing the tag; `release.yml`, environments `capsulectl-release` and `capsulectl-release-candidate`. See [capsulectl/RELEASING.md](capsulectl/RELEASING.md) |
+| Go module `github.com/action-state-group/actionstate/report/go` | the tag | `CHANGELOG.md` | `report/go/v<version>`, not cut until evidencebook#1294 settles the module paths | a maintainer pushing the tag; Go needs nothing else |
+| Go module `github.com/action-state-group/actionstate/plugin/go` (capsulectl-book and capsulectl-deal, built from `report/go` and `deal/go` at the same commit) | the tag | `CHANGELOG.md` | `capsulectl/v<version>` | a maintainer pushing the tag; `release.yml`, environments `capsulectl-release` and `capsulectl-release-candidate`. See [plugin/go/RELEASING.md](plugin/go/RELEASING.md) |
 
 The crate releases the same way as the packages of capsule-emit,
 agent-action-capsule and checkpointed-local-log: a release is a merged version
@@ -105,7 +105,7 @@ The repository root has no Go module (evidencebook#1294), so nothing here cuts a
   tag are rules contributors follow, not settings GitHub enforces.
   capsule-emit enforces both with its `release tags` and `go release tags`
   rulesets. `capsulectl/v*` tags get two rulesets of their own once an admin
-  runs `capsulectl/scripts/release-settings.sh --apply`: only maintainers
+  runs `plugin/go/scripts/release-settings.sh --apply`: only maintainers
   create one, and nobody moves or deletes one.
 - **Immutable releases.** The same script turns on immutable releases for the
   whole repository: once published, a release's assets, the crate's

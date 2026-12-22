@@ -48,7 +48,7 @@ TEXT_REPLACEMENTS = []
 DIR_CHILD = r"(?:go\.mod|go\.sum|scripts|testdata|cmd|internal|docs|examples|RELEASING\.md|README\.md|SKILL\.md|BACKFILL\.md|AGENTS\.md|CHANGELOG-deal\.md)"
 # Preceded by a slash is fine (`../capsulectl/`, `${{ github.workspace }}/capsulectl/`);
 # capsule-evidence's own capsulectl/ folder is not ours.
-DIR_REF = re.compile(r"(?<!capsule-evidence/)(?<![A-Za-z0-9_-])capsulectl/(" + DIR_CHILD + r")")
+DIR_REF = re.compile(r"(?<!skills/)(?<!main/)(?<!capsule-evidence/)(?<![A-Za-z0-9_-])capsulectl/(" + DIR_CHILD + r")")
 
 # A path built from elements (`filepath.Join("..", "..", "capsulectl", "scripts")`) names the
 # folder as its own element.
@@ -89,9 +89,16 @@ PLACEHOLDER = "v0.0.0-00010101000000-000000000000"
 PINS = {}
 
 # Files whose text is history or this tool itself.
-EXCLUDE_PREFIXES = ("changelog.d/", "docs/design/module-paths.md", "release-set/")
+# The viewer's sources and the pages built from them carry old folder names in comments that ship inside pinned page
+# bytes (goldens, the page runtime's digest): changing them is the viewer's release, not this rename.
+EXCLUDE_PREFIXES = ("changelog.d/", "docs/design/module-paths.md", "release-set/", "report/viewer/",
+                    "examples/tau2-live/sample/", "examples/tau2-live/range/fixture/", "examples/tau2-live/README.md", "plugin/go/testdata/presentation/", "capsulectl/testdata/presentation/")
 EXCLUDE_NAMES = ("CHANGELOG.md", "CHANGELOG-deal.md")
 EXCLUDE_FILES = (
+    ".github/test_release_plan.py",  # its fixture is a module not yet renamed, on purpose
+    "scripts/release_set_drift.py",  # holds the old and the new path of a renamed module side by side
+    "scripts/test_release_set_drift.py",
+    "judge/tests/test_install_capsulectl_shared_module.py",  # its fixture is a launcher on the old path, on purpose
     "scripts/rename-module-paths.py",
     "scripts/check-module-paths.sh",
     "scripts/test-rename-module-paths.sh",
@@ -153,6 +160,9 @@ def own_modules():
         if m and m.group(1).startswith(ORG + "actionstate/"):
             paths.add(m.group(1))
     return paths
+
+
+RELEASED_INSTALL_LINE = re.compile(r"(?m)^.*(?:go install \S*|capsulectl-deal)@v\d.*$")
 
 
 def add_missing_requires(own_new):
@@ -241,6 +251,12 @@ def main():
         elif base == "go.sum":
             old_paths = {o for o, _ in MODULE_PATHS}
             new = "\n".join(l for l in new.split("\n") if l.split(" ")[0] not in old_paths)
+        # A released tag is installed under the path its go.mod declared then (`go install <old path>@v0.1.4`): not renamed.
+        kept = []
+        def mask(m):
+            kept.append(m.group(0))
+            return f"\0kept{len(kept) - 1}\0"
+        new = RELEASED_INSTALL_LINE.sub(mask, new)
         for old, repl in MODULE_PATHS:
             new = new.replace(old, repl)
         if args.only is None:  # the folder references follow the launcher's move, which --only never does
@@ -257,6 +273,8 @@ def main():
         if base == "go.mod":
             for dep, ver in PINS.items():
                 new = re.sub(r"(?m)^(\s*(?:require\s+)?)" + re.escape(dep) + r" v\S+", r"\g<1>" + dep + " " + ver, new)
+        for i, line in enumerate(kept):
+            new = new.replace(f"\0kept{i}\0", line)
         if new != text:
             with open(p, "w", encoding="utf-8") as f:
                 f.write(new)

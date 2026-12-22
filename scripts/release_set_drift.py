@@ -413,7 +413,7 @@ def verify_online(doc: dict, remote: Remote) -> list[str]:
 # The components that are built from the set's Go modules, and whose own pin check lets their main run ahead of a set:
 # component name -> (its go.mod at the commit the set names, the set modules that go.mod must require).
 AHEAD_COMPONENTS = {"capsule-cli": ("go.mod", CLI_REQUIRES),
-                    "capsulectl": ("capsulectl/go.mod", tuple(n for n in GO_MODULES if n not in OPTIONAL_MODULES))}
+                    "capsulectl": ("plugin/go/go.mod", tuple(n for n in GO_MODULES if n not in OPTIONAL_MODULES))}
 
 
 # The launcher modules capsulectl's release builds beside capsulectl/ (evidencebook#1293): they, not capsulectl/go.mod, link the viewer.
@@ -431,6 +431,14 @@ def _component_modules_online(components: dict, remote: Remote) -> list[str]:
             # The set that carries the core holds capsulectl's go.mod to it, and the builders no longer link capsule-emit/go
             # (they moved to capsule-evidence/go), so that module is compared only where a go.mod still names it.
             required = tuple(n for n in required if n != "capsule-emit-go") + ((CORE,) if builder == "capsulectl" else ())
+        if builder == "capsulectl":
+            # A set cut before the launcher module moved to plugin/go names a commit that has it in capsulectl/ (evidencebook#1294).
+            try:
+                remote.file(b["repo"], b["commit"], path)
+            except Cannot as exc:
+                if "HTTP 404" not in str(exc):
+                    raise
+                path = "capsulectl/go.mod"
         manifests = [(path, required)]
         if builder == "capsulectl":
             # The viewer is linked by the deal and report launchers, not by capsulectl's own module, once both exist (evidencebook#1293):

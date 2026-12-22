@@ -464,7 +464,7 @@ class DecisionStep(unittest.TestCase):
             return r, out.read_text(encoding="utf-8"), asked
 
     def test_dependabot_manifest_only_change_skips_the_scan(self):
-        files = [{"filename": "capsulectl/go.mod", "status": "modified"},
+        files = [{"filename": "plugin/go/go.mod", "status": "modified"},
                  {"filename": "deal/go/go.sum", "status": "modified"},
                  {"filename": "rust/Cargo.lock", "status": "modified"}]
         r, out, asked = self.dependabot(files)

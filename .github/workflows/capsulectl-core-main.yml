@@ -22,8 +22,8 @@ on:
       - .github/workflows/capsulectl-core-main.yml
       - deal/go/scripts/check-deal-pages.sh
       - deal/go/scripts/check-portability.sh
-      - capsulectl/go.mod
-      - capsulectl/go.sum
+      - plugin/go/go.mod
+      - plugin/go/go.sum
       - internal/plugin/**
       - scripts/build-core-main.sh
       - scripts/release_set_drift.py

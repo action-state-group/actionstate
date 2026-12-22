@@ -707,7 +707,7 @@ class CapsulectlBuild(Stubbed):
 
     STUBS = r"""
 jobs=(unit hosted-unit)
-root=$OUT/root; mkdir -p "$root/capsulectl"; echo "module x" >"$root/capsulectl/go.mod"; : >"$root/capsulectl/go.sum"
+root=$OUT/root; mkdir -p "$root/plugin/go"; echo "module x" >"$root/plugin/go/go.mod"; : >"$root/plugin/go/go.sum"
 gobuild() { echo "gobuild $2 $3 GOFLAGS=$GOFLAGS" >>"$OUT/builds"; printf '%s\n' "$deps/bin/x"; }
 job_unit() { ctl_build >/dev/null; }
 job_hosted_unit() { ctl_build >/dev/null; }
@@ -745,7 +745,7 @@ esac
         for line in self.builds():
             self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}} GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
         # the copy is what go edits: the checkout's go.mod is never named
-        self.assertNotIn(str(self.dir / "root" / "capsulectl" / "go.mod"), (self.dir / "go.log").read_text())
+        self.assertNotIn(str(self.dir / "root" / "plugin" / "go" / "go.mod"), (self.dir / "go.log").read_text())
 
     def test_the_callers_go_flags_are_kept(self):
         self.assertEqual(self.run_check(GOFLAGS="-p=3").returncode, 0)

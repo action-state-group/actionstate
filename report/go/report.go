@@ -31,6 +31,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/action-state-group/actionstate/internal/plugin/resultplugin"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
@@ -41,7 +42,6 @@ import (
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
-	"github.com/action-state-group/evidencebook/internal/plugin/resultplugin"
 )
 
 // ErrRefused is the class of every refusal this package makes about its

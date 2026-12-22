@@ -57,7 +57,7 @@ organization code search):
 
 | Repository | Layer | Go | Python | TypeScript |
 |---|---|---|---|---|
-| evidencebook | company | `dealprofile/` (3 files), `capsulectl/internal/deal/` (8), `capsulectl/scripts/studioreplay`, `agentact` test, `facade.go:19` (re-exports `store.DeriveStandardHistory`, `:636-639`) | `python/evidencebook/evidence.py:21`, `python/deal/tests/test_deal.py:583,593,647` | the CI job above |
+| evidencebook | company | `dealprofile/` (3 files), `plugin/go/internal/deal/` (8), `plugin/go/scripts/studioreplay`, `agentact` test, `facade.go:19` (re-exports `store.DeriveStandardHistory`, `:636-639`) | `python/evidencebook/evidence.py:21`, `python/deal/tests/test_deal.py:583,593,647` | the CI job above |
 | capsule-evidence | **donated** | `go/store/`: `cadence_standard_history.go`, `interop_standard_history.go`, `disclosure_policy.go`, `standard_history_material.go`, `staple.go` and 7 tests | `python-store/capsule_emit_store/book.py:28,500-503`, `staple.py:19,151` | none |
 | capsule-cli | **donated** after #717 | `cli/verify_history_frame.go:14` (`IsStandard`, `CheckAs`, the four tokens) | none | none |
 | capsule-viewer | company | none | `examples/standard-history/cases.py:34`, `witness_cases.py:31` (fixture scripts) | none (it has its own checker, §3.3) |
@@ -66,7 +66,7 @@ Two more copies no import switch reaches: capsule-evidence's Rust port of `deriv
 store's responder (`rust/capsule-emit-store/src/standard_history.rs`, used by `respond.rs:25`,
 `answer.rs:90`), and capsule-viewer's own TypeScript and JavaScript card checkers
 (`ts/src/standard-history-card.ts`, `src/capsule_viewer/static/standard_history_card.js`, which
-`capsulectl/internal/book/assets/standard-history/` copies).
+`plugin/go/internal/book/assets/standard-history/` copies).
 
 The donated store's use is small. Go `go/store/` names `Policy`, `Deal`, `AsOf`, `Window`,
 `Check`, `CheckAs`, `Derive`, `Properties`, `Pass`, `Fail` and two tokens; Python names
@@ -95,7 +95,7 @@ already there, which then test it in-package. It keeps its name, its API and its
 (`go/canonical`); the root module already requires AAC `go v0.27.0` (`go.mod`), so the module
 graph gains nothing. `dealprofile` (Go package `dealprofile`) maps x-deal-v0 deals into its
 `Deal` and is a consumer, not the home: the card is not x-deal-v0 specific (x-deal-v1 deals feed
-the /3 card, `capsulectl/internal/deal/deal_standard_history3.go`). When evidencebook is renamed
+the /3 card, `plugin/go/internal/deal/deal_standard_history3.go`). When evidencebook is renamed
 actionstate (u1687, folders `engine/ packs/ compiler/ judge/ deal/ report/ skills/ vectors/
 examples/`), the package goes to `deal/`, beside the deal profiles whose deals it counts, and its
 import path changes once more; the Python module follows it.
@@ -145,7 +145,7 @@ the Rust copy joins step 2 as its own issue (§6, item 9).
 ## 4. The neutral seams (shape, not code)
 
 Every donated use, its owner after the move, and the seam between them. "Host" is the code that
-opens the book or shelf: today evidencebook's root package and `capsulectl/internal/deal`.
+opens the book or shelf: today evidencebook's root package and `plugin/go/internal/deal`.
 
 ### 4.1 The stores (Go `go/store`, Python `capsule_emit_store`)
 
@@ -201,7 +201,7 @@ imports no ASG module but checkpointed-local-log (AAC `go/go.mod`).
 Each item is one issue in its repository, in merge order: every API is added before its callers
 switch and removed only after. A later item may be built and reviewed before an earlier one
 merges; only its merge follows. Each merge that moves a pin is checked at the pin it lands on:
-the root module, the nested `capsulectl` module (`capsulectl/go.mod` pins the root) and a fresh
+the root module, the nested `capsulectl` module (`plugin/go/go.mod` pins the root) and a fresh
 Python install. Python pins are exact: `capsule-evidencebook-deal` requires
 `capsule-evidencebook==0.1.0` (`python/deal/pyproject.toml:22`) and CI installs
 `capsule-emit-store==0.0.2` (`.github/workflows/ci.yml:1163,1201-1204`), so item 1 moves the deal
@@ -217,7 +217,7 @@ this note fixes the owners, the seams and the order.
    the Python nesting test AAC holds (`python/tests/test_json_nesting_vectors.py:175-182` there).
    Switch only the consumers whose values never reach the store: `python/evidencebook/evidence.py`
    and `python/deal`. The Go consumers (`dealprofile`, `agentact`, `facade.go:241-245,616-639`,
-   `capsulectl/internal/deal`, `capsulectl/scripts/studioreplay`) pass these types to or from
+   `plugin/go/internal/deal`, `plugin/go/scripts/studioreplay`) pass these types to or from
    the store (`StandardHistorySource`, the cadence `AsOf`), so they switch in item 4.
 2. **capsule-cli: the checker contract of §4.2**, with the built-in check kept.
 3. **capsule-evidence: add the seams of §4** in the Go and Python stores beside today's
@@ -240,7 +240,7 @@ this note fixes the owners, the seams and the order.
    (`examples/standard-history/cut_fixtures.sh:34-46`, `cut_witness_fixtures.sh:24-31`, which
    run `python3 -I` over an AAC checkout's `python/`) install `capsule-evidencebook` at a commit
    or release holding the module instead, and on regeneration the deterministic parts (the cases, cards and blocks) are byte-equal while the re-signed bundles verify with the same visible fields; `cut.json` records the evidencebook version used.
-8. **evidencebook: the book plugin's vendored card module** (`capsulectl/internal/book/assets/standard-history/`, from viewer `go/v0.32.0` per `SOURCE.txt`, packed by `capsulectl/scripts/release-build.sh:96-104`) is refreshed from the viewer release that carries item 7, and the packed plugin's pages are checked. In the same PR, CI stops copying and running `standard-history-reader.test.ts` in the AAC
+8. **evidencebook: the book plugin's vendored card module** (`plugin/go/internal/book/assets/standard-history/`, from viewer `go/v0.32.0` per `SOURCE.txt`, packed by `plugin/go/scripts/release-build.sh:96-104`) is refreshed from the viewer release that carries item 7, and the packed plugin's pages are checked. In the same PR, CI stops copying and running `standard-history-reader.test.ts` in the AAC
    checkout (`.github/workflows/ci.yml:1350-1362`; the other moved sets stay until their own
    moves) and drops item 1's temporary parity test. After item 7.
 9. **capsule-evidence and evidencebook, Rust:** §3.4, its own issue (the coordinator's decision, 2026-12-12).

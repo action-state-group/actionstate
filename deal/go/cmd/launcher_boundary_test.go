@@ -24,5 +24,5 @@ func TestDealLauncherLinksNoBookPackage(t *testing.T) {
 		}
 	}
 	assert.True(t, linked, "the deal launcher links the deal commands")
-	assert.NotContains(t, deps, "github.com/action-state-group/evidencebook/report/go", "the deal launcher must not link the book module")
+	assert.NotContains(t, deps, "github.com/action-state-group/actionstate/report/go", "the deal launcher must not link the book module")
 }
