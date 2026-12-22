@@ -276,9 +276,7 @@ describe("the receipt reads the finality the report states (#2593)", () => {
 
 describe("the receipt declines a report whose finality is impossible (#2593)", () => {
   /** The ruled run's report with its ruling's member and the report's as_of edited before the model is built. */
-  async function built(
-    edit: (report: Obj, ruling: Obj) => void,
-  ): Promise<Obj> {
+  async function built(edit: (report: Obj, ruling: Obj) => void): Promise<Obj> {
     const f = ARD_RUN.find((x) => x.name === "ard-run/kestrel-ruled");
     if (f === undefined) throw new Error("no fixture kestrel-ruled");
     const bundle = f.bundle() as Obj;
@@ -286,7 +284,11 @@ describe("the receipt declines a report whose finality is impossible (#2593)", (
     const ruling = report["rows"].find((r: Obj) => r.ruling !== null).ruling;
     edit(report, ruling);
     const mod = core.createModule("deal", {
-      verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+      verification: () => ({
+        verifier: "test",
+        outcome: "verified",
+        checks: [],
+      }),
       assurance: () => ({
         bundle_digest: "ab".repeat(32),
         witnesses: "withheld",
@@ -319,9 +321,13 @@ describe("the receipt declines a report whose finality is impossible (#2593)", (
   });
 
   it("final at or before challenge_by, or with an as_of that is no UTC time, is declined", async () => {
-    await expect(built(say("final", BY, BEFORE))).rejects.toThrow(/challenge_by/u);
+    await expect(built(say("final", BY, BEFORE))).rejects.toThrow(
+      /challenge_by/u,
+    );
     await expect(built(say("final", BY, BY))).rejects.toThrow(/challenge_by/u);
-    await expect(built(say("final", BY, "zzz"))).rejects.toThrow(/challenge_by/u);
+    await expect(built(say("final", BY, "zzz"))).rejects.toThrow(
+      /challenge_by/u,
+    );
   });
 
   it("another word, or final on a ruling not marked final, is declined", async () => {
