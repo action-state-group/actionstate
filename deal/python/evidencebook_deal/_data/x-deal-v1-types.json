@@ -2573,6 +2573,11 @@
     "name": "challenge_by",
     "type": "string",
     "omitempty": true
+   },
+   {
+    "name": "finality",
+    "type": "string",
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.ReportSource": [

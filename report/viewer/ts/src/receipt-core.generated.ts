@@ -2072,7 +2072,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // Every field name section 9's report has, at any level. VerifyReport refuses a member spelled otherwise (another case, or
   // U+017F long s and U+212A Kelvin sign, which case-fold to s and k): the reader reads exact names only, and declines the
   // report rather than ignore a second spelling beside, or in place of, the one it reads.
-  var V1_FIELD_NAMES = ["against", "agreement", "as_of", "audience", "basis", "by", "challenge_by", "check", "claimant", "conflict", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "digest", "disputes", "due", "final", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "others", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "record_id", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
+  var V1_FIELD_NAMES = ["against", "agreement", "as_of", "audience", "basis", "by", "challenge_by", "check", "claimant", "conflict", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "digest", "disputes", "due", "final", "finality", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "others", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "record_id", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
   function foldName(k) { return String(k).toUpperCase().toLowerCase(); }
   function refuseRespelledNames(node) {
     if (Array.isArray(node)) { node.forEach(refuseRespelledNames); return; }
@@ -2137,6 +2137,15 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       challengeBy = str(get(ruling, "challenge_by"));
       if (challengeBy === null || !validUtcTime(challengeBy)) throw new Unavailable("the v1 report's ruling challenge_by is not an RFC 3339 UTC time to the second");
     }
+    // section 10: the producer's finding of the ruling's finality as of as_of, as the History card counts it (evidencebook#2593);
+    // absent from a report built before it. The page shows it and never derives it where it is present. A value VerifyReport would
+    // refuse, another word or final on a ruling not marked final, declines the report.
+    var rulingFinality = null;
+    if (isMap(ruling) && own(ruling, "finality")) {
+      rulingFinality = str(get(ruling, "finality"));
+      if (rulingFinality !== "final" && rulingFinality !== "provisional") throw new Unavailable("the v1 report's ruling finality is not final or provisional");
+      if (rulingFinality === "final" && rulingFinal !== true) throw new Unavailable("the v1 report's ruling finality is final on a ruling not marked final");
+    }
     var relied = get(r, "relied_on");
     if (!Array.isArray(relied)) throw new Unavailable("the v1 report's row relied_on is not an array");
     // VerifyReport refuses a null or mistyped list or object where section 9 has one.
@@ -2168,7 +2177,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
             // ruling sealed before evidencebook#2550).
             record: str(get(ruling, "record")), digest: rulingDigest,
             // False for a provisional ruling: shown as provisional, never as decided.
-            final: rulingFinal === true }
+            final: rulingFinal === true,
+            // "final", "provisional" or null for a report without the member (an older one): the card's own finding as of as_of.
+            finality: rulingFinality }
         : null,
       challenge_by: challengeBy,
       relied_on: relied.map(function (e) {
@@ -2363,6 +2374,13 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     });
     // A shared copy carries no record time and no named-witness column (u219, u238, u239): not in the model either.
     if (!keep) rows.forEach(function (row) { row.relied_on.forEach(function (e) { e.time = null; e.named_witness = null; }); });
+    // As VerifyReport: a ruling the report says is final, with a challenge_by, is final only when the report's as_of is a UTC time after it.
+    var reportAsOf = str(get(content, "as_of"));
+    rows.forEach(function (row) {
+      if (row.ruling !== null && row.ruling.finality === "final" && row.challenge_by !== null &&
+          !(reportAsOf !== null && validUtcTime(reportAsOf) && Date.parse(reportAsOf) > Date.parse(row.challenge_by)))
+        throw new Unavailable("the v1 report's ruling finality is final at or before its challenge_by");
+    });
     var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)));
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
@@ -2661,8 +2679,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         Date.parse(at_) <= by && Date.parse(at_) <= T;
     });
   }
-  // The finality a page says for a row's ruling.
+  // The finality a page says for a row's ruling: the report's own statement of it when it makes one (evidencebook#2593), else, for
+  // a report built before it, derived from what the page holds.
   function rowRulingFinal(model, row) {
+    if (row.ruling.finality !== null && row.ruling.finality !== undefined) return row.ruling.finality === "final";
     // A challenge names the ruling by its payload digest: the report's, or (on a final ruling sealed before #2550, which the
     // report gives no digest) the ruling record's own step's.
     var digest = row.ruling.digest;
@@ -2680,6 +2700,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // The finality a page says for a ruling record's step: from the ruling record's own mark, deadline and digest, so a copy that
   // withholds the rows (an adjudicator's) says it as a copy that lists them.
   function stepRulingFinal(model, step, ruling) {
+    // The report's own statement for the ruling it lists, when it makes one; an adjudicator's copy lists no rows and keeps the derivation.
+    var listed = (model.rows || []).find(function (row) { return row.ruling && row.ruling.record === step.record && row.ruling.finality !== null && row.ruling.finality !== undefined; });
+    if (listed !== undefined) return listed.ruling.finality === "final";
     return finalAsOf(model, ruling.final, ruling.challenge_by, step.payload_digest !== undefined ? step.payload_digest : null);
   }
 
@@ -8560,7 +8583,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "fbee27f0af1833553fbfdeedf70e32f746d86a1608d4119d3c6e5a067f3c48ec",
+      "script_sha256": "113147f1d22b1f8db67a395e303aea4be30befff90a89cc3f068c1bbe256d953",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8607,7 +8630,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b7e38bf3be9ff81560ac414187d7b7797fea427786aefc0c5e37a12e70b94b81",
+      "script_sha256": "626cad908862c717084b99196c700c0d777776d81f362dca59c8f104c0bda20a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8653,7 +8676,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b64856ddc51f713149f47e25e460823126e45b700f540f5dea63892467d01cfe",
+      "script_sha256": "830ce61717352309f7089104641fcbc4df61f94f24bc1e9fc83fc5bc02359c8a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8701,7 +8724,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "728a89e9b529bdb9e8a5e8a4698abe0494a7c37576382980cdc95b7d572064c3",
+      "script_sha256": "11cc5ace4a7fdc07de866809e173ed315f0fa39029c8a8e3e92b91af0a06ca00",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8743,7 +8766,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3c3d639b8730a30cea00da65fc8b95a114234a60b979e1cbd962f17f85140280",
+      "script_sha256": "a5cc4e952ad8acb287add605122ac9a79d4b37377565b9b24c235e85223cf071",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

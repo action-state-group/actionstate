@@ -21,6 +21,7 @@ use super::status_value::{
 };
 use super::types::*;
 use crate::row_status::{self, Input};
+use crate::standard_history_card::{finality as card_finality, Challenge};
 use crate::{
     Error, AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP, REPORT_TYPE,
 };
@@ -246,6 +247,11 @@ pub struct ReportRuling {
     pub against: Option<String>,
     pub r#final: bool,
     pub remedy_due: Option<String>,
+    /// The producer's finding of the ruling's finality as of the report's
+    /// `as_of`, `final` or `provisional` (evidencebook#2593), as Go gives it
+    /// for the same books. Absent from a report built before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finality: Option<String>,
 }
 
 /// A record a row's inputs came from.
@@ -375,7 +381,9 @@ pub(crate) fn build_report_rows(
     for (i, input) in ins.iter().enumerate() {
         let agreed = &of.terms_rows.rows[i];
         let row_legs = legs.get(&agreed.id).map(Vec::as_slice).unwrap_or(&[]);
-        rows.push(report_row(&rb, agreed, input, &srcs[i], row_legs)?);
+        rows.push(report_row(
+            &rb, agreed, input, &srcs[i], row_legs, &c.as_of,
+        )?);
     }
     let mut r = Report {
         r#type: REPORT_TYPE.into(),
@@ -495,6 +503,7 @@ fn report_row(
     input: &Input,
     src: &RowSources,
     legs: &[RecRef],
+    as_of: &str,
 ) -> Result<ReportRow, Error> {
     let res = row_status::compute(input).map_err(|e| Error::Invalid(e.to_string()))?;
     let late = row_status::compute_late(input).map_err(|e| Error::Invalid(e.to_string()))?;
@@ -562,6 +571,21 @@ fn report_row(
             return Ok(None);
         };
         let ru = &input.rulings[k];
+        // The card's own finding as of as_of (evidencebook#2593): the mark,
+        // challenge_by and the time each challenge held as of as_of was made;
+        // a challenge with no time is left out.
+        let by = src.ruling_challenge_by[k].as_str();
+        let made: Vec<Challenge> = src.ruling_challenges[k]
+            .iter()
+            .filter_map(|c| rec(*c).0.time.clone())
+            .filter(|t| t.as_str() <= as_of)
+            .map(|at| Challenge {
+                at,
+                decided_at: None,
+            })
+            .collect();
+        let finality = card_finality(fin, (!by.is_empty()).then_some(by), &made, as_of)
+            .map_err(|e| Error::Invalid(format!("xdealv1: report: ruling finality: {e}")))?;
         Ok(Some(ReportRuling {
             record: r.record_id.clone(),
             digest: Some(record_digest(&r.record)?),
@@ -569,6 +593,7 @@ fn report_row(
             against: body.against.value().cloned(),
             r#final: fin,
             remedy_due: ru.remedy_due.clone(),
+            finality: Some(finality.to_string()),
         }))
     };
     if res.status == "ruled" {

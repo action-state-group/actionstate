@@ -2972,7 +2972,8 @@
               "value": "not_met",
               "against": "seller",
               "final": true,
-              "remedy_due": "2026-11-27T23:59:59Z"
+              "remedy_due": "2026-11-27T23:59:59Z",
+              "finality": "final"
             },
             "relied_on": [
               {
@@ -3993,7 +3994,8 @@
               "value": "not_met",
               "against": "seller",
               "final": true,
-              "remedy_due": "2026-11-27T23:59:59Z"
+              "remedy_due": "2026-11-27T23:59:59Z",
+              "finality": "final"
             },
             "relied_on": [
               {
@@ -5020,7 +5022,8 @@
               "value": "not_met",
               "against": "seller",
               "final": true,
-              "remedy_due": "2026-11-27T23:59:59Z"
+              "remedy_due": "2026-11-27T23:59:59Z",
+              "finality": "final"
             },
             "relied_on": [
               {
@@ -5923,7 +5926,8 @@
               "value": "not_met",
               "against": "seller",
               "final": true,
-              "remedy_due": "2026-11-27T23:59:59Z"
+              "remedy_due": "2026-11-27T23:59:59Z",
+              "finality": "final"
             },
             "relied_on": [
               {
@@ -15756,7 +15760,8 @@
               "value": "not_met",
               "against": "seller",
               "final": false,
-              "remedy_due": "2026-11-27T23:59:59Z"
+              "remedy_due": "2026-11-27T23:59:59Z",
+              "finality": "provisional"
             },
             "relied_on": [
               {
@@ -16606,7 +16611,8 @@
               "value": "met",
               "against": "buyer",
               "final": false,
-              "remedy_due": null
+              "remedy_due": null,
+              "finality": "provisional"
             },
             "relied_on": [
               {

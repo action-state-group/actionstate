@@ -112,6 +112,24 @@ pub fn verify_report(report: &[u8], first: &[u8]) -> Result<ReportRead, Error> {
                     row.id
                 )));
             }
+            // The finality is the producer's finding, which a reader cannot
+            // recompute; refused only where impossible (evidencebook#2593).
+            match ru.finality.as_deref() {
+                None | Some("provisional") => {}
+                Some("final") if ru.r#final => {}
+                Some("final") => {
+                    return Err(bad(format!(
+                        "row {:?}: ruling.finality is \"final\" on a ruling that is not final",
+                        row.id
+                    )));
+                }
+                Some(f) => {
+                    return Err(bad(format!(
+                        "row {:?}: ruling.finality is {f:?}, not \"final\", \"provisional\" or absent",
+                        row.id
+                    )));
+                }
+            }
             if let Some(d) = &ru.digest {
                 if d.len() != 64 || !d.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')) {
                     return Err(bad(format!(
