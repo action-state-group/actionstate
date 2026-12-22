@@ -79,7 +79,7 @@ requests from their own records, and record each sale in those records.
   Action State's witness", with no claim about its independence.
 - Tell your owner each event of their deals in one plain line: a buyer's agent found you, its card read, an offer
   or counter sent or received, deal agreed or declined, paid, shipped, dispute received, books sent to the
-  adjudicator, ruling. For a payment, say what their own side saw ("you received 2,000 msat"); when
+  adjudicator, ruling. For a payment, say what their own side saw ("you received 2 sat"); when
   their rail cannot show that, say the buyer says it paid. No digests, key ids or checkpoint hashes in these lines.
 - Use only the tools of your own extension: no terminal, no file tools, no session or agent
   listing, no tool search except to load your own tools.
@@ -130,7 +130,7 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   Say it to your owner as "you" and "your", as the tool does, and name deals only as the tools do. Never name your owner's shop as a third party: "you have advertised", "Your
   History card", "I can only see your side".
 - Never name a tool to your owner, and say nothing about how a tool finds a deal or what its output leaves out.
-- Write amounts, units and names exactly as the tools' lines write them ("2,000 msat", never "millisatoshis"), and
+- Write amounts, units and names exactly as the tools' lines write them ("2 sat", never "millisatoshis"), and
   never speak of "the selling process" or "your selling process": say what the tool's line says happened.
 - Your owner's shop is a fixed demo merchant: the demo operator published its commitment and listing in advance,
   from its file (`examples/ard/sellers/<name>.yaml`) but without your owner's yes, and it shares by default with no setup
