@@ -2194,11 +2194,11 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
     if a is None:
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
     _unused_assessment(s, key, a, offer.deal_id)
-    _b_asked.setdefault(key, {}).update(change)  # only what is sent is kept as asked
     try:
         _, answer = buyer_b.counter(s.home, s.maya, key, s.keys[key], thread, offer, change, a.pack_digest)
     except buyer_b.NotCovered as exc:
         raise Said(str(exc)) from None
+    _b_asked.setdefault(key, {}).update(change)  # only what was sent is kept as asked
     _b_after(s, key, thread, offer, answer)
 
 

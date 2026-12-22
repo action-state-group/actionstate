@@ -468,3 +468,14 @@ def test_a_counter_on_a_used_assessment_sends_nothing(becket):
     assert "nothing was sent and nothing was paid" in ds.ard_counter("Tallbrook", delivery_days=2)
     assert sorted(str(p) for p in s.home.rglob("*counter*")) == before
     assert not ds._b_asked["tallbrook"]  # the refused counter leaves nothing asked: a later accept says no such term
+
+
+def test_a_counter_over_the_limit_keeps_none_of_its_terms_as_asked(becket, monkeypatch):
+    ds.ard_ask_offer("Tallbrook")
+
+    def over(*a, **k):
+        raise ds.buyer_b.NotCovered("The price is over your limit. Nothing was sent.")
+
+    monkeypatch.setattr(ds.buyer_b, "counter", over)
+    assert "over your limit" in ds.ard_counter("Tallbrook", price_msat=999999, delivery_days=2)
+    assert not ds._b_asked["tallbrook"]

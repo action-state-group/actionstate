@@ -133,6 +133,27 @@ def test_a_desktop_step_that_succeeds_answers_its_text_alone():
     assert ds._answer(job, "done", SimpleNamespace(), plain=True) == "done"
 
 
+@pytest.mark.parametrize("tool,args", [("ard_pick", {"seller": "alder"}), ("ard_assess", {})])
+def test_a_refused_tool_call_over_mcp_carries_the_object_and_the_same_screen_text(monkeypatch, tool, args):
+    """Through a real MCP client, so the server's own output check reads the two-block result too."""
+    from mcp.client import Client
+
+    def session():
+        raise RuntimeError("Find sellers first. Nothing was sent.")
+
+    monkeypatch.setattr(ds, "session", session)
+
+    async def call():
+        async with Client(ds.server) as c:
+            return await c.call_tool(tool, args)
+
+    result = asyncio.run(call())
+    said, obj = [c.text for c in result.content]
+    assert said == "REFUSED: Find sellers first. Nothing was sent."
+    assert json.loads(obj) == r1.failure("refused") and not result.is_error
+    assert result.structured_content in (None, {"result": said})
+
+
 def _call(monkeypatch, *texts: str, obj=None):
     """What the buyer's link makes of a seller's answer: its text blocks, and ``obj`` as the structured failure."""
     import mcp.client
