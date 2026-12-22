@@ -39,7 +39,8 @@ func TestTheCardSaysADeliveryDatePickInItsOwnWords(t *testing.T) {
 			out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, provenancePay(tc.from, tc.policy)))
 			require.Equal(t, "pause", out["verdict"], "%v", out)
 			card := out["card"].(string)
-			assert.Contains(t, card, "I picked Fawn Sticker, which you didn't name. ", "the item is the agent's pick still")
+			assert.Contains(t, card, "Why I'm asking: I picked Fawn Sticker, which you didn't name.\nGood to know: ", "the item is the agent's pick still; the shop's lines are said once, under good to know")
+			assert.Equal(t, 1, strings.Count(card, "I noted that")+strings.Count(card, "I found no delivery date"), "once")
 			for _, w := range tc.want {
 				assert.Contains(t, card, w)
 			}
@@ -224,6 +225,9 @@ func TestTheCardTakesTheShopsLinkAndWordsFromTheHeldOffer(t *testing.T) {
 			for _, l := range tc.lacks {
 				assert.NotContains(t, card, l)
 			}
+			assert.Equal(t, 1, strings.Count(card, "refund policy link I found"), "said once")
+			assert.NotRegexp(t, `refunds [A-Z]`, card, "nothing runs on after a link")
+			assert.NotContains(t, card, "refunds.", "no full stop joins the link")
 		})
 	}
 }

@@ -727,12 +727,19 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), pickNotes: pickNoteLines(w, r, r.Picked, shopDomain(state, snap), true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r)
-	if notes := pickNoteLines(w, r, withOfferValues(r.Picked, state), shopDomain(state, snap), false); notes != "" && !slices.ContainsFunc(ask.Why, func(why string) bool { return strings.Contains(why, notes) }) {
-		ask.GoodToKnow = strings.TrimSpace(notes + " " + ask.GoodToKnow)
+	// Said once, under good to know, never in the reasons. A line that ends in a link is followed by a
+	// line break, not a period (a period would read as part of the link).
+	extra := pickNoteList(w, r, withOfferValues(r.Picked, state), shopDomain(state, snap), false)
+	if len(extra) > 0 {
+		sep := " "
+		if strings.HasPrefix(extra[len(extra)-1], w.Line("card.pick.refund_policy", cli.V{"link": ""})) && !strings.HasSuffix(extra[len(extra)-1], ".") {
+			sep = "\n"
+		}
+		ask.GoodToKnow = strings.TrimSpace(strings.Join(extra, " ") + sep + ask.GoodToKnow)
 	}
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
@@ -1080,6 +1087,11 @@ func withOfferValues(picks []dealcheck.MaterialityAttribute, state dealState) []
 // found no delivery date from the shop. I set <date> as the date to check by." otherwise, and
 // "The refund policy link I found: <link>" (Sherlock, Muse 3f003bb5, until they give final words).
 func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute, shopSite string, onlyPaused bool) string {
+	return strings.Join(pickNoteList(w, r, picks, shopSite, onlyPaused), " ")
+}
+
+// pickNoteList is pickNoteLines one note to an element.
+func pickNoteList(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute, shopSite string, onlyPaused bool) []string {
 	var by, from, shopText, policy string
 	var paused, policyPaused bool
 	for _, a := range picks {
@@ -1118,7 +1130,7 @@ func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.Materiali
 		}
 		lines = append(lines, line)
 	}
-	return strings.Join(slices.DeleteFunc(lines, func(s string) bool { return s == "" }), " ")
+	return slices.DeleteFunc(lines, func(s string) bool { return s == "" })
 }
 
 // pickPhrase names a pick for a person: its value, with the label that gives
