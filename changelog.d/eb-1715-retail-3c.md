@@ -1,0 +1,1 @@
+- capsulectl-deal: the retail hold says the refundable-card rule in the order's own currency ("orders in EUR need a refundable card payment"; $10 in USD, 10,000 sat in BTC), and its card no longer says a yes agrees to changed terms, since Hold is its only option (evidencebook#1715).

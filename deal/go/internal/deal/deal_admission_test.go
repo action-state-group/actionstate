@@ -16,6 +16,7 @@ import (
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/engine/go/admission"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
@@ -786,6 +787,7 @@ func TestARetailCheckoutTheAdmissionDoesNotCoverIsHeld(t *testing.T) {
 			assert.Equal(t, []any{map[string]any{"id": "hold", "label": "Hold"}}, out["options"], "no way to pay past it")
 			assert.Contains(t, strings.ToLower(out["card"].(string)), "this checkout is not what your retail rules admitted")
 			assert.Contains(t, out["card"], "start a new offer")
+			assert.NotContains(t, out["card"], "Saying yes also agrees", "Hold is the only option")
 		})
 	}
 }
@@ -1007,4 +1009,47 @@ func TestAShopDeniedAfterTheAgreementIsNotPaid(t *testing.T) {
 	assert.Equal(t, []any{map[string]any{"id": "hold", "label": "Hold"}}, out["options"])
 	assert.Contains(t, out["card"], "you put this shop on your deny list")
 	assert.Contains(t, out["card"], "Don't buy from this shop while it is on your deny list.")
+}
+
+// The $10 rule is said in the order's own terms: the pack admits a payment
+// that is not a refundable card only under $10 in USD and 10,000 sat in BTC,
+// and in any other currency never (Sherlock2, 2622).
+func TestTheRefundableCardRuleIsSaidInTheOrdersCurrency(t *testing.T) {
+	w, _ := evidencecli.ActiveWording(evidencecli.Profile{})
+	dec := admission.Decision{Rows: []admission.RowResult{{Row: "refundable-card", Effect: "LIMIT"}}}
+	for currency, want := range map[string]string{
+		"USD": "orders of $10 or more need a refundable card payment",
+		"BTC": "orders of 10,000 sat or more need a refundable card payment",
+		"EUR": "orders in EUR need a refundable card payment",
+	} {
+		cov := &retailCoverage{}
+		cov.checkoutCauses(w, dec, retailWire{Amount: "9.00", Currency: currency})
+		assert.Equal(t, []string{want}, cov.changes, currency)
+		assert.Equal(t, "retail.next.card", cov.next)
+	}
+}
+
+// A deny list that cannot be read when the person pays holds the check and
+// refuses the send: nothing is paid on a list nobody can read.
+func TestAnUnreadableDenyListHoldsThePayment(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	passed := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPayRef(4000, "card", kettleWho)))
+	require.Equal(t, "pass", passed["verdict"], "%v", passed)
+
+	orig := readPackEntries
+	t.Cleanup(func() { readPackEntries = orig })
+	readPackEntries = func(*dealSession, context.Context, evidencecli.Checker) ([]packEntry, error) {
+		return nil, errors.New("disk error")
+	}
+	err := dealRunErr(t, "settle", "--deal", dealID, "--check", passed["check_id"].(string), "--sent",
+		"--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "your deny list can't be read")
+	assert.Contains(t, err.Error(), "Nothing was sent")
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPay(4000, "USD", "card", true, kettleWho)))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	assert.Contains(t, out["card"], "your deny list can't be read")
 }

@@ -766,11 +766,17 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 		}
 	}
 	if card {
-		threshold := "$10"
-		if checkout.Currency == "BTC" {
-			threshold = "10,000 sat"
+		// The pack admits a payment that is not a refundable card only
+		// under $10 in USD and under 10,000 sat in BTC; in any other
+		// currency, never (design section 3).
+		switch checkout.Currency {
+		case "USD":
+			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": "$10"}, "retail.next.card")
+		case "BTC":
+			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": "10,000 sat"}, "retail.next.card")
+		default:
+			cov.hold(w, "retail.change.refundable_card_in", map[string]string{"currency": checkout.Currency}, "retail.next.card")
 		}
-		cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": threshold}, "retail.next.card")
 	}
 	if len(cov.changes) == 0 {
 		cov.hold(w, "retail.change.rules", nil, "retail.next.other")
