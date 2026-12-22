@@ -2459,6 +2459,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       // names no counterparty and counterparty_layer is false). An open offer (to no key) that the other side then
       // accepted and signed has that layer, so it keeps its dispute line; the offer alone could not tell.
       shop_unsigned: offer !== null && offer.shop_unsigned && !own(rests, "counterparty") && own(rests, "counterparty_layer") && get(rests, "counterparty_layer") === false,
+      delivery_text: offer === null ? null : offer.delivery_text,
       delivery_by: offer === null ? null : offer.delivery_by,
       delivery_from: offer === null ? null : offer.delivery_from,
       refund_url: offer === null ? null : offer.refund_url,
@@ -2522,6 +2523,17 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // The carried offer is the offer's sent pair {record, agent_input} (#498; evidencebook xdealv1.Pair, the form every
   // holder of an offer has): the record is the standalone Capsule whose agent_input_digest is the record's digest.
   // capsulectl checks its signature and signer (xdealv1.VerifySent); the page checks only that chain.
+  // Text the shop's side wrote, as drawn: one plain line (control and format characters, including bidi and zero-width, are
+  // dropped; every whitespace run, line and paragraph separator is one space; a double quote inside becomes a single one),
+  // cut at 120 characters with an ellipsis, in quotation marks. The shop cannot add a sentence, a line or a style.
+  function quotedText(t) {
+    if (typeof t !== "string") return null;
+    var one = t.replace(/[\s\u2028\u2029]+/gu, " ").replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/ {2,}/g, " ").replace(/["\u201c\u201d\u201e\u201f]/gu, "'").trim();
+    if (one === "") return null;
+    var chars = Array.from(one);
+    if (chars.length > 120) one = chars.slice(0, 120).join("") + "\u2026";
+    return '"' + one + '"';
+  }
   // A shop's link as drawn: http or https, parseable, no userinfo (a name before an @ could pose as another host), 200 at most.
   // An RFC 3339 date and time names a day that exists (Date.parse alone rolls 30 February over to March).
   function realDate(t) {
@@ -2533,7 +2545,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // A shop's link as drawn: https only, parseable, no userinfo (a name before an @ could pose as another host), a host, no
   // control, bidi, line or space character, 200 at most; drawn in full as its own text, never under a label.
   function safeUrl(u) {
-    if (typeof u !== "string" || u.length > 200 || !/^https:\/\/(?!\/)[^\s\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]+$/u.test(u)) return false;
+    if (typeof u !== "string" || u.length > 200 || !/^https:\/\/(?!\/)[\x21-\x7e]+$/.test(u) || /["'<>`\\]/.test(u)) return false;
     try { var parsed = new URL(u); return parsed.protocol === "https:" && parsed.username === "" && parsed.password === "" && parsed.hostname !== ""; } catch (e) { return false; }
   }
   // Whether a link's host is the shop's own site: the shop's domain as the buyer's opening gave it, or a subdomain of it.
@@ -2578,6 +2590,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return {
       shop_unsigned: unsigned,
       delivery_by: unsigned && by !== null && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(by) && realDate(by) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
+      delivery_text: unsigned && from === "shop" && quotedText(str(get(cond, "delivery_date_shop_text"))) !== null ? sourced(quotedText(str(get(cond, "delivery_date_shop_text"))), bodySrc("/terms/conditions/delivery_date_shop_text")) : null,
       delivery_from: unsigned && (from === "shop" || from === "agent") ? from : null,
       refund_url: unsigned && safeUrl(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
@@ -5484,7 +5497,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var own_ = this.ownPage(model), sfx = own_ ? "" : ".other", out = [];
     if (own_) out.push(this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" }));
     if (model.delivery_by !== null && model.delivery_from !== null) {
-      var date = this.dateText(model.delivery_by.value, model.delivery_by.src);
+      // The shop's own date text when the offer carries it (quoted, plain), else the date as this page formats it.
+      var date = model.delivery_from === "shop" && model.delivery_text !== null ? this.val(model.delivery_text.value, model.delivery_text.src, "text") : this.dateText(model.delivery_by.value, model.delivery_by.src);
       out.push(this.p(this.say(model, "deal.unsigned.delivery." + model.delivery_from + sfx, { date: date }), { class: "cv-rcpt-mood", "data-shop-delivery": model.delivery_from }));
     }
     if (model.refund_url !== null) {
@@ -8648,7 +8662,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b930d700f604a82c674ab8f983e25cf8ad6b26b0c318ce2b5947f07fa03969cb",
+      "script_sha256": "b0acd060732b180baae2b4e336a70c3970fb8d77174d11ac1af7eace619883d0",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8695,7 +8709,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d65a70871decf4cee4075702dd32cb5fa0daa1d88798ca99e3a906c295dd6f8d",
+      "script_sha256": "22f7c3088bdecd30d6f831e01439ca21ef7a8750785b10d4e23d66d6416783fc",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8741,7 +8755,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e14a164332e96ce1e5e305c600f02aac66a90cd7aeb3954595c5e233215486ac",
+      "script_sha256": "988b6799f51e58300c9b298c33cde2d9722745d5cd03248be092318a3d97cbe9",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8789,7 +8803,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8266e268a30601ad031f15be5326b7ae5427e82070b71fbea4ee4992007f2a93",
+      "script_sha256": "2b53690b86c01f4022248a69e7ead5b95b79794559569ad2c85ccf3767c2eb8b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8831,7 +8845,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "afe8840407ae5c2cd7587c176a291c263afad1345da55a7a723d5ce7d4d8e739",
+      "script_sha256": "9eafff12a7c71c8a77d08a26231375bb5d4b25faa8a0c6dc1420ab10924e177e",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

@@ -120,11 +120,12 @@ const fn = (name: string): string => {
   const end = core.indexOf("\n  }\n", at);
   return core.slice(at, end + 4);
 };
-const { safeUrl, onSite } = new Function(
-  `${fn("safeUrl")}\n${fn("onSite")}\nreturn { safeUrl: safeUrl, onSite: onSite };`,
+const { safeUrl, onSite, quotedText } = new Function(
+  `${fn("safeUrl")}\n${fn("onSite")}\n${fn("quotedText")}\nreturn { safeUrl: safeUrl, onSite: onSite, quotedText: quotedText };`,
 )() as {
   safeUrl: (u: unknown) => boolean;
   onSite: (u: string, d: unknown) => boolean;
+  quotedText: (t: unknown) => string | null;
 };
 
 describe("a link the shop's side wrote", () => {
@@ -145,6 +146,9 @@ describe("a link the shop's side wrote", () => {
       "https://kettle.example/\u202eevil",
       "https://kettle.example/\u2066x",
       "https://kettle.example/\u0007",
+      "https://k\u00e9ttle.example/r",
+      'https://kettle.example/"onclick=1',
+      "https://kettle.example/<b>",
       `https://kettle.example/${"a".repeat(200)}`,
       42,
       null,
@@ -164,5 +168,23 @@ describe("a link the shop's side wrote", () => {
       expect(onSite(off, "kettle.example"), off).toBe(false);
     expect(onSite("https://kettle.example/r", null)).toBe(false);
     expect(onSite("https://kettle.example/r", "")).toBe(false);
+  });
+});
+
+describe("a delivery text the shop's side wrote", () => {
+  it("is one quoted plain line the shop cannot add to", () => {
+    expect(
+      new Function(`${fn("quotedText")}\nreturn quotedText;`)()("by Friday"),
+    ).toBe('"by Friday"');
+    const q = (t: unknown) => quotedText(t);
+    expect(q("by\nFriday\t\u2028 evening")).toBe('"by Friday evening"');
+    expect(q("a\u202eb\u2066c\u200bd\u0007e")).toBe('"abcde"');
+    expect(q('say "hi" \u201cthere\u201d')).toBe(`"say 'hi' 'there'"`);
+    expect(q("<b>bold</b> Your refund is guaranteed.")).toBe(
+      '"<b>bold</b> Your refund is guaranteed."',
+    );
+    expect(q("x".repeat(121))).toBe(`"${"x".repeat(120)}\u2026"`);
+    for (const none of ["", "  \n ", "\u202e\u200b", null, 7])
+      expect(q(none)).toBeNull();
   });
 });

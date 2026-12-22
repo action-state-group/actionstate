@@ -2455,6 +2455,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       // names no counterparty and counterparty_layer is false). An open offer (to no key) that the other side then
       // accepted and signed has that layer, so it keeps its dispute line; the offer alone could not tell.
       shop_unsigned: offer !== null && offer.shop_unsigned && !own(rests, "counterparty") && own(rests, "counterparty_layer") && get(rests, "counterparty_layer") === false,
+      delivery_text: offer === null ? null : offer.delivery_text,
       delivery_by: offer === null ? null : offer.delivery_by,
       delivery_from: offer === null ? null : offer.delivery_from,
       refund_url: offer === null ? null : offer.refund_url,
@@ -2518,6 +2519,17 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // The carried offer is the offer's sent pair {record, agent_input} (#498; evidencebook xdealv1.Pair, the form every
   // holder of an offer has): the record is the standalone Capsule whose agent_input_digest is the record's digest.
   // capsulectl checks its signature and signer (xdealv1.VerifySent); the page checks only that chain.
+  // Text the shop's side wrote, as drawn: one plain line (control and format characters, including bidi and zero-width, are
+  // dropped; every whitespace run, line and paragraph separator is one space; a double quote inside becomes a single one),
+  // cut at 120 characters with an ellipsis, in quotation marks. The shop cannot add a sentence, a line or a style.
+  function quotedText(t) {
+    if (typeof t !== "string") return null;
+    var one = t.replace(/[\s\u2028\u2029]+/gu, " ").replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/ {2,}/g, " ").replace(/["\u201c\u201d\u201e\u201f]/gu, "'").trim();
+    if (one === "") return null;
+    var chars = Array.from(one);
+    if (chars.length > 120) one = chars.slice(0, 120).join("") + "\u2026";
+    return '"' + one + '"';
+  }
   // A shop's link as drawn: http or https, parseable, no userinfo (a name before an @ could pose as another host), 200 at most.
   // An RFC 3339 date and time names a day that exists (Date.parse alone rolls 30 February over to March).
   function realDate(t) {
@@ -2529,7 +2541,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // A shop's link as drawn: https only, parseable, no userinfo (a name before an @ could pose as another host), a host, no
   // control, bidi, line or space character, 200 at most; drawn in full as its own text, never under a label.
   function safeUrl(u) {
-    if (typeof u !== "string" || u.length > 200 || !/^https:\/\/(?!\/)[^\s\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]+$/u.test(u)) return false;
+    if (typeof u !== "string" || u.length > 200 || !/^https:\/\/(?!\/)[\x21-\x7e]+$/.test(u) || /["'<>`\\]/.test(u)) return false;
     try { var parsed = new URL(u); return parsed.protocol === "https:" && parsed.username === "" && parsed.password === "" && parsed.hostname !== ""; } catch (e) { return false; }
   }
   // Whether a link's host is the shop's own site: the shop's domain as the buyer's opening gave it, or a subdomain of it.
@@ -2574,6 +2586,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return {
       shop_unsigned: unsigned,
       delivery_by: unsigned && by !== null && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(by) && realDate(by) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
+      delivery_text: unsigned && from === "shop" && quotedText(str(get(cond, "delivery_date_shop_text"))) !== null ? sourced(quotedText(str(get(cond, "delivery_date_shop_text"))), bodySrc("/terms/conditions/delivery_date_shop_text")) : null,
       delivery_from: unsigned && (from === "shop" || from === "agent") ? from : null,
       refund_url: unsigned && safeUrl(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
@@ -5480,7 +5493,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var own_ = this.ownPage(model), sfx = own_ ? "" : ".other", out = [];
     if (own_) out.push(this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" }));
     if (model.delivery_by !== null && model.delivery_from !== null) {
-      var date = this.dateText(model.delivery_by.value, model.delivery_by.src);
+      // The shop's own date text when the offer carries it (quoted, plain), else the date as this page formats it.
+      var date = model.delivery_from === "shop" && model.delivery_text !== null ? this.val(model.delivery_text.value, model.delivery_text.src, "text") : this.dateText(model.delivery_by.value, model.delivery_by.src);
       out.push(this.p(this.say(model, "deal.unsigned.delivery." + model.delivery_from + sfx, { date: date }), { class: "cv-rcpt-mood", "data-shop-delivery": model.delivery_from }));
     }
     if (model.refund_url !== null) {
