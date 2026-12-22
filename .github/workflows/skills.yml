@@ -306,6 +306,14 @@ jobs:
       # Last, so the two scripts above keep proving a fresh environment with only pyyaml and rfc8785 installed here.
       - name: scripts/skills-requirements.txt for the sealed Result tests (jevals for the mock judge)
         run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt
+      # The contract-validate test compiles every live and admission pack, which their evaluators' loaders check
+      # (evidencebook#1790), as in the unit job.
+      - name: build capsule-engine (engine/go) and install engine/python, whose loaders check the packs
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
+          bash .github/scripts/pip-install-retry.sh -e engine/python
+          echo "CAPSULE_ENGINE=$RUNNER_TEMP/bin/capsule-engine" >> "$GITHUB_ENV"
       - name: the sealed Result and contract-validate tests on this capsulectl, a skip failing the job (evidencebook-skills#851, #1032)
         run: |
           CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" \
