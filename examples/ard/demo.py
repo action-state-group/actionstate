@@ -240,7 +240,7 @@ class Script:
             print("not approved: nothing was sent to the seller and nothing was paid")
             return None
         deal, payment = made
-        print(f"invoice {screens.msat(payment.invoice_msat)}: {payment.status}{screens.fee_note(payment.fee_msat, self.real)}")
+        print(screens.paid_line(payment.invoice_msat, payment.fee_msat, payment.status, self.real))
         observed = buyer.await_delivery(self.home, self.maya, deal)
         print(screens.delivered_line(name, buyer.shipped(observed)))
         return deal
