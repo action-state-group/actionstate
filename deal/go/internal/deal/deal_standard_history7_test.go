@@ -170,21 +170,32 @@ func TestTheV7CardRefusesAMalformedChallengeBy(t *testing.T) {
 // card, never read as one it is not.
 func TestAStatusValueOfAnUnknownVersionIsRefused(t *testing.T) {
 	v := f7Deal(f7Final(f7By))
-	for _, derivation := range []string{standardhistory.Derivation3, standardhistory.Derivation6, standardhistory.Derivation7} {
-		v.V = 3
+	for _, derivation := range []string{standardhistory.Derivation3, standardhistory.Derivation6, standardhistory.Derivation7, standardhistory.Derivation8} {
+		v.V = 4
 		_, _, err := (&dealSession{}).dealEntry3(t.Context(), "book", v, "2026-11-25T00:00:00Z", derivation)
 		require.ErrorIs(t, err, evidencebook.ErrCorrupt, derivation)
-		assert.Contains(t, err.Error(), "version 3", derivation)
+		assert.Contains(t, err.Error(), "version 4", derivation)
 	}
 }
 
 // A status value sealed before version 2 (v 1) is still read by /1 to /6 and
-// refused only by /7; version 2 is read by all.
-func TestAVersionOneStatusValueIsReadByEveryCardButV7(t *testing.T) {
+// refused by /7 and /8; version 2 is read by /1 to /7 and refused by /8;
+// version 3 is read by all. The versions are the fixed ones, never the
+// constant a later version moves.
+func TestStatusVersionsAgainstEveryCard(t *testing.T) {
 	for _, d := range []string{standardhistory.Derivation3, standardhistory.Derivation5, standardhistory.Derivation6} {
-		require.NoError(t, checkStatusVersion("book", 1, d), d)
-		require.NoError(t, checkStatusVersion("book", xdealv1.StatusVersion, d), d)
+		for _, v := range []int{1, 2, 3} {
+			require.NoError(t, checkStatusVersion("book", v, d), d)
+		}
 	}
-	require.NoError(t, checkStatusVersion("book", xdealv1.StatusVersion, standardhistory.Derivation7))
+	for _, v := range []int{2, 3} {
+		require.NoError(t, checkStatusVersion("book", v, standardhistory.Derivation7))
+	}
 	require.ErrorIs(t, checkStatusVersion("book", 1, standardhistory.Derivation7), errStatusVersion)
+	require.NoError(t, checkStatusVersion("book", 3, standardhistory.Derivation8))
+	require.ErrorIs(t, checkStatusVersion("book", 2, standardhistory.Derivation8), errStatusVersionAnswers)
+	require.ErrorIs(t, checkStatusVersion("book", 1, standardhistory.Derivation8), errStatusVersionAnswers)
+	assert.Equal(t, 3, xdealv1.StatusVersion)
+	assert.False(t, xdealv1.StatusVersionKnown(0))
+	assert.False(t, xdealv1.StatusVersionKnown(4))
 }

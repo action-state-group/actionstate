@@ -237,7 +237,9 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 	if err := checkStatusVersion(bookID, v.V, derivation); err != nil {
 		return standardhistory.Deal{}, false, err
 	}
-	seven := derivation == standardhistory.Derivation7
+	eight := derivation == standardhistory.Derivation8
+	// /8 is /7 with the two seller tallies added (SH §17): it reads everything /7 does.
+	seven := derivation == standardhistory.Derivation7 || eight
 	times := statusTimes(v)
 	if derivation == standardhistory.Derivation6 || seven {
 		// Only /6 and /7 read returns; /3 to /5 resolve exactly the times they did.
@@ -245,6 +247,9 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 	}
 	if seven {
 		times = append(times, challengeTimes(v)...)
+	}
+	if eight {
+		times = append(times, answerTimes(v)...)
 	}
 	for _, t := range times {
 		if err := resolve(t); err != nil {
@@ -283,7 +288,7 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 		return standardhistory.Deal{}, false, nil
 	}
 	six := derivation == standardhistory.Derivation6 || seven
-	rows, disputes, err := rowsAndDisputes(v, at, stamps, six, seven)
+	rows, disputes, err := rowsAndDisputesFor(v, at, stamps, six, seven, eight)
 	if err != nil {
 		return standardhistory.Deal{}, false, fmt.Errorf("%w: book %s: %v", evidencebook.ErrCorrupt, bookID, err)
 	}
@@ -291,6 +296,11 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 		Deal: bookID, AgreedAt: v.AgreedAt, CounterpartyClass: v.CounterpartyKind,
 		Role: map[string]string{"seller": "provided", "buyer": "bought"}[v.Role], Rows: rows,
 		Happened: happened3(v), Disputes: disputes,
+	}
+	if eight {
+		// Always an array, so a deal naming no forum counts under none (SH §17.2).
+		forums := append([]string{}, v.Forums...)
+		deal.Forums = &forums
 	}
 	if six {
 		returns := returns6(v.Returns, v.Role, at, stamps)
@@ -446,6 +456,12 @@ func rowsAndDisputes3(v xdealv1.StatusValue, at string, stamps map[uint64]string
 // rowsAndDisputes is rowsAndDisputes3 that also fills each dispute's finality
 // when seven (a /7 card, SH §16).
 func rowsAndDisputes(v xdealv1.StatusValue, at string, stamps map[uint64]string, six, seven bool) ([]standardhistory.Row, []standardhistory.Dispute, error) {
+	return rowsAndDisputesFor(v, at, stamps, six, seven, false)
+}
+
+// rowsAndDisputesFor is rowsAndDisputes that also fills each dispute's answer
+// when eight (a /8 card, SH §17.1).
+func rowsAndDisputesFor(v xdealv1.StatusValue, at string, stamps map[uint64]string, six, seven, eight bool) ([]standardhistory.Row, []standardhistory.Dispute, error) {
 	rows := make([]standardhistory.Row, 0, len(v.Rows))
 	inputs := make([]rowstatus.Input, 0, len(v.Rows))
 	kinds := make(map[string]string, len(v.Rows))
@@ -469,11 +485,16 @@ func rowsAndDisputes(v xdealv1.StatusValue, at string, stamps map[uint64]string,
 		rows = append(rows, row)
 		inputs = append(inputs, in)
 	}
-	disputes, err := disputesAsOf(v, inputs, at)
+	disputes, refs, err := disputesAsOfRefs(v, inputs, at)
 	if err != nil {
 		return nil, nil, err
 	}
 	out := disputes3(v.Role, disputes)
+	if eight {
+		for i, d := range disputes {
+			out[i].Answer = answer8(v.Rows[refs[i].row], inputs[refs[i].row], refs[i].dispute, d.Outcome, at, stamps)
+		}
+	}
 	if seven {
 		for i, d := range disputes {
 			if out[i].Finality, err = finality7(v, inputs, d, at, stamps); err != nil {
@@ -496,10 +517,71 @@ func checkStatusVersion(bookID string, v int, derivation string) error {
 	if !xdealv1.StatusVersionKnown(v) {
 		return fmt.Errorf("%w: book %s: a status value of version %d, which this reader does not know", evidencebook.ErrCorrupt, bookID, v)
 	}
-	if derivation == standardhistory.Derivation7 && v < xdealv1.StatusVersion {
+	if derivation == standardhistory.Derivation7 && v < xdealv1.StatusVersionChallenges {
 		return fmt.Errorf("%w: book %s", errStatusVersion, bookID)
 	}
+	if derivation == standardhistory.Derivation8 && v < xdealv1.StatusVersionAnswers {
+		return fmt.Errorf("%w: book %s", errStatusVersionAnswers, bookID)
+	}
 	return nil
+}
+
+// errStatusVersionAnswers says a /8 card was asked over a deal whose status
+// value is of a version before the forums and answers it carries.
+var errStatusVersionAnswers = errors.New("the deal's status value is of a version before agreed forums and dispute answers (a /8 card needs version 3)")
+
+// responseWindow is the time the side that did not raise a dispute has to
+// answer it (SH §17.1, Steven's ruling of 11-04: 72 hours). x-deal-v1 states
+// no other window.
+const responseWindow = 72 * time.Hour
+
+// answerTimes are the times of the answers a status value carries.
+func answerTimes(v xdealv1.StatusValue) []xdealv1.StatusTime {
+	var out []xdealv1.StatusTime
+	for _, r := range v.Rows {
+		for _, d := range r.Input.Disputes {
+			out = append(out, d.Answers...)
+		}
+	}
+	return out
+}
+
+// answer8 is the answer of the j-th dispute of a row as of at (SH §17.1):
+// answered when a valid answer is held, a late one included, whenever it was
+// made; otherwise withdrawn when the dispute was withdrawn within its window
+// (a withdrawal held, not before the dispute, with a known time not after the
+// window's end); otherwise unanswered when the window has passed at at, the
+// dispute has no time to measure it from, or it was withdrawn with no proof it
+// was in time, so that leaving out a time never hides an unanswered dispute;
+// otherwise waiting. An answer's record time after at does not yet exist; one
+// with no time exists (SH §11.1).
+func answer8(row xdealv1.StatusRow, in rowstatus.Input, j int, outcome, at string, stamps map[uint64]string) string {
+	for _, a := range row.Input.Disputes[j].Answers {
+		if heldAt(resolvedTime(a, stamps), at) {
+			return "answered"
+		}
+	}
+	d := in.Disputes[j]
+	if d.Time == nil {
+		return "unanswered"
+	}
+	start, err := time.Parse(time.RFC3339, *d.Time)
+	if err != nil {
+		return "unanswered"
+	}
+	end := start.Add(responseWindow).UTC().Format(time.RFC3339)
+	if outcome == xdealv1.OutcomeWithdrawn {
+		for _, w := range in.Withdrawals {
+			if w.Side == d.Side && w.Time != nil && heldAt(w.Time, at) && *w.Time >= *d.Time && *w.Time <= end {
+				return "withdrawn"
+			}
+		}
+		return "unanswered"
+	}
+	if at >= end {
+		return "unanswered"
+	}
+	return "waiting"
 }
 
 // errStatusVersion says a /7 card was asked over a deal whose status value is
@@ -715,25 +797,36 @@ func resolvedTime(t xdealv1.StatusTime, stamps map[uint64]string) rowstatus.Time
 // one final ruling per row in an unforked case book (xdealv1.SealRuling);
 // with none held, the dispute is open.
 func disputesAsOf(v xdealv1.StatusValue, inputs []rowstatus.Input, at string) ([]xdealv1.StatusDispute, error) {
+	out, _, err := disputesAsOfRefs(v, inputs, at)
+	return out, err
+}
+
+// dispSrc is where an entry of disputesAsOf came from: the row's place in
+// the status value and the dispute's in that row's input.
+type dispSrc struct{ row, dispute int }
+
+// disputesAsOfRefs is disputesAsOf and, for each entry, its dispSrc.
+func disputesAsOfRefs(v xdealv1.StatusValue, inputs []rowstatus.Input, at string) ([]xdealv1.StatusDispute, []dispSrc, error) {
 	if len(inputs) != len(v.Rows) {
-		return nil, fmt.Errorf("%d row inputs for %d rows", len(inputs), len(v.Rows))
+		return nil, nil, fmt.Errorf("%d row inputs for %d rows", len(inputs), len(v.Rows))
 	}
 	out := []xdealv1.StatusDispute{}
 	next := 0
+	var refs []dispSrc
 	for k, row := range v.Rows {
 		in := inputs[k]
 		ruled, err := heldFinalRuling(row.ID, in, at)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		for _, d := range in.Disputes {
+		for j, d := range in.Disputes {
 			if next >= len(v.Disputes) {
-				return nil, fmt.Errorf("row %s has more dispute records than the status value's disputes", row.ID)
+				return nil, nil, fmt.Errorf("row %s has more dispute records than the status value's disputes", row.ID)
 			}
 			sd := v.Disputes[next]
 			next++
 			if sd.Row != row.ID || sd.Claimant != d.Side {
-				return nil, fmt.Errorf("the status value's dispute %d (row %s, claimant %s) is not row %s's dispute by the %s", next-1, sd.Row, sd.Claimant, row.ID, d.Side)
+				return nil, nil, fmt.Errorf("the status value's dispute %d (row %s, claimant %s) is not row %s's dispute by the %s", next-1, sd.Row, sd.Claimant, row.ID, d.Side)
 			}
 			if !heldAt(d.Time, at) {
 				continue
@@ -752,12 +845,13 @@ func disputesAsOf(v xdealv1.StatusValue, inputs []rowstatus.Input, at string) ([
 			}
 			sd.Outcome = outcome
 			out = append(out, sd)
+			refs = append(refs, dispSrc{k, j})
 		}
 	}
 	if next != len(v.Disputes) {
-		return nil, fmt.Errorf("the status value has %d disputes, its rows %d dispute records", len(v.Disputes), next)
+		return nil, nil, fmt.Errorf("the status value has %d disputes, its rows %d dispute records", len(v.Disputes), next)
 	}
-	return out, nil
+	return out, refs, nil
 }
 
 // heldAt says whether a record with time t exists as of at: times are in

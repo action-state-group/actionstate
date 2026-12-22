@@ -53,7 +53,10 @@ A request for the History card names derivation standard_history/5 (your
 x-deal-v1 deals, over the full_history subject), standard_history/6 (the same
 deals, also counted by row kind, with returns and deliveries; SH §15),
 standard_history/7 (as /6, with each dispute's ruling counted as provisional or
-final as of the card's time; SH §16) or standard_history/1 (which counts x-deal-v0 deals), and is answered with the card as a signed reply, as of your
+final as of the card's time; SH §16), standard_history/8 (as /7, with the
+disputes received on your sales still unanswered as of the card's time and your
+sales by the forum classes their agreements name; SH §17; needs status value
+version 3) or standard_history/1 (which counts x-deal-v0 deals), and is answered with the card as a signed reply, as of your
 newest checkpoint: a request pinned to an older one is refused with
 coverage_unsatisfiable. Your declaration (deal standard-history declare)
 decides who is answered. With a witness configured, the answer waits until every

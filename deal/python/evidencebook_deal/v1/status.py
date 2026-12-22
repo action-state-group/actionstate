@@ -203,6 +203,9 @@ class _Sources:
     # name it by record digest, in the order of ``rulings`` (SH 16.1).
     ruling_challenge_by: list[str] = field(default_factory=list)
     ruling_challenges: list[list[tuple[str, int]]] = field(default_factory=list)
+    # For each of ``disputes``, in the same order, the records that answer it
+    # (SH 17.1): see ``_answers_to``.
+    dispute_answers: list[list[tuple[str, int]]] = field(default_factory=list)
 
 
 def _statement_items(r: Record) -> list[dict]:
@@ -222,6 +225,28 @@ def _challenges_to(record_id: str, books: dict, book_of: dict) -> list[tuple[str
             d = r.record.body
             if d["kind"] == KIND_CHALLENGE and d.get("ruling") is not None and d["ruling"]["digest"] == record_id:
                 out.append((book_of[side], i))
+    return out
+
+
+def _answers_to(record_id: str, row: str, side: str, books: dict, book_of: dict) -> list[tuple[str, int]]:
+    """The records that are a valid answer to the dispute of ``side`` with record
+    digest ``record_id`` on ``row`` (SH 17.1): a statement record of the other
+    side whose ``names.dispute`` is ``record_id``, with at least one statement,
+    each on ``row``. Buyer's book then seller's, each in book order. A dispute
+    is matched by its record digest, so two disputes on one row never share an
+    answer."""
+    out: list[tuple[str, int]] = []
+    for other in (ROLE_BUYER, ROLE_SELLER):
+        if other == side:
+            continue
+        for i, r in enumerate(books.get(other, [])):
+            if r.record.record_type != TYPE_STATEMENT:
+                continue
+            body = r.record.body
+            ref = (body.get("names") or {}).get("dispute")
+            items = body.get("statements") or []
+            if ref is not None and ref["digest"] == record_id and items and all(it["row"] == row for it in items):
+                out.append((book_of[other], i))
     return out
 
 
@@ -320,6 +345,7 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
                     if r.record.body["kind"] == KIND_DISPUTE:
                         disputes.append({"side": side, "time": r.time, "seen_in_time": False})
                         src.disputes.append(ref)
+                        src.dispute_answers.append(_answers_to(_record_digest(r.record), row["id"], side, books, book_of))
                     elif r.record.body["kind"] == KIND_WITHDRAWAL:
                         withdrawals.append({"side": side, "time": r.time})
                         src.withdrawals.append(ref)
@@ -535,6 +561,9 @@ def build_status(books: Any) -> dict:
         else None,
         "counterparty_proof_held": b.proof_held, "start": _status_start(b), "rows": [], "disputes": [],
     }
+    forums = _forum_classes(own["forums"])
+    if forums:
+        v["forums"] = forums
     if b.rulings_unnamed:
         v["rulings_unnamed"] = b.rulings_unnamed
     sbooks = {_OWN: b.own, _COUNTERPART: b.counterpart}
@@ -565,8 +594,12 @@ def build_status(books: Any) -> dict:
         if inp.get("check"):
             rin["check"] = inp["check"]
         if inp.get("disputes"):
-            rin["disputes"] = [{"side": d["side"], "time": time_of(src.disputes[i]), "seen_in_time": d["seen_in_time"]}
-                               for i, d in enumerate(inp["disputes"])]
+            rin["disputes"] = []
+            for i, d in enumerate(inp["disputes"]):
+                sd = {"side": d["side"], "time": time_of(src.disputes[i]), "seen_in_time": d["seen_in_time"]}
+                if src.dispute_answers[i]:
+                    sd["answers"] = [time_of(a) for a in src.dispute_answers[i]]
+                rin["disputes"].append(sd)
         if inp.get("withdrawals"):
             rin["withdrawals"] = [{"side": w["side"], "time": time_of(src.withdrawals[i])}
                                   for i, w in enumerate(inp["withdrawals"])]
@@ -740,8 +773,15 @@ def _named_by_other(books: dict[str, list[TimedRecord]], ref: tuple[str, int]) -
 
 
 # The status value's version: 2 adds each ruling's challenge_by and the times of
-# its challenges (SH 16.1); a version 1 value carries neither.
-STATUS_VERSION = 2
+# its challenges (SH 16.1); a version 1 value carries neither. 3 adds the agreed
+# forum classes and the times of each dispute's valid answers (SH 17).
+STATUS_VERSION = 3
+
+
+def _forum_classes(forums: Any) -> list[str]:
+    """The classes of an agreement's forums (SH 17.2): each forum's prefix before
+    ":", sorted, each once."""
+    return sorted({f.split(":", 1)[0] for f in (forums or [])})
 
 
 def _effective_ruling(b: _Books, row: str, conflicting: bool) -> dict | None:

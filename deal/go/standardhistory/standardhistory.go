@@ -19,6 +19,7 @@ const Derivation4 = impl.Derivation4
 const Derivation5 = impl.Derivation5
 const Derivation6 = impl.Derivation6
 const Derivation7 = impl.Derivation7
+const Derivation8 = impl.Derivation8
 
 var Properties = impl.Properties
 var CounterpartyClasses = impl.CounterpartyClasses

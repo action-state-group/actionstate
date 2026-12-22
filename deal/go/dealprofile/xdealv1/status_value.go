@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
 )
@@ -108,13 +109,23 @@ type StatusBooks struct {
 
 // StatusVersion is the status value's version. Version 2 adds each ruling's
 // challenge_by and the times of its challenges (SH §16.1); a version 1 value
-// carries neither, so a /7 card cannot be derived from it.
-const StatusVersion = 2
+// carries neither, so a /7 card cannot be derived from it. Version 3 adds the
+// agreed forum classes and the times of each dispute's valid answers (SH
+// §17); a version 1 or 2 value carries neither, so a /8 card cannot be
+// derived from it.
+const StatusVersion = 3
+
+// The versions a card needs at least: /7 reads challenge times (version 2),
+// /8 reads forums and answers (version 3).
+const (
+	StatusVersionChallenges = 2
+	StatusVersionAnswers    = 3
+)
 
 // StatusVersionKnown says whether a reader knows a status value's version: 1,
-// and StatusVersion. A value of any other version is refused, never read as
-// one it is not.
-func StatusVersionKnown(v int) bool { return v == 1 || v == StatusVersion }
+// 2, and StatusVersion. A value of any other version is refused, never read
+// as one it is not.
+func StatusVersionKnown(v int) bool { return v >= 1 && v <= StatusVersion }
 
 // StatusValue is the v1 deal book's status value (design §8.1).
 type StatusValue struct {
@@ -131,6 +142,10 @@ type StatusValue struct {
 	Start                 StatusStart     `json:"start"`
 	Rows                  []StatusRow     `json:"rows"`
 	Disputes              []StatusDispute `json:"disputes"`
+	// Forums are the forum classes the agreement names (SH §17.2): the
+	// prefix of each of its forums, sorted, each once; omitted when it names
+	// none. Version 3 and later.
+	Forums []string `json:"forums,omitempty"`
 	// RulingsUnnamed is StatusBooks.RulingsUnnamed, a count with no ids:
 	// a dispute whose outcome reads open may have a ruling held unnamed,
 	// so a reader shows it beside the outcome (design §8.1).
@@ -261,6 +276,10 @@ type StatusRowDispute struct {
 	Side       string     `json:"side"`
 	Time       StatusTime `json:"time"`
 	SeenInTime bool       `json:"seen_in_time"`
+	// Answers are the times of the valid answers held to this dispute (SH
+	// §17.1), in the buyer's book then the seller's; omitted when none. Times
+	// only. Version 3 and later.
+	Answers []StatusTime `json:"answers,omitempty"`
 }
 
 // StatusSideTime is a withdrawal's side and time.
@@ -357,7 +376,7 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 	layer := own.CounterpartyLayer != nil && *own.CounterpartyLayer
 	v := StatusValue{V: StatusVersion, Role: own.Role, Side: own.Side, AgreedAt: agreedAt, CounterpartyLayer: layer,
 		ValueBand: valueBand(of.Terms), Witnesses: own.Witnesses, CounterpartyProofHeld: b.ProofHeld,
-		Rows: []StatusRow{}, Disputes: []StatusDispute{}, RulingsUnnamed: b.RulingsUnnamed}
+		Rows: []StatusRow{}, Disputes: []StatusDispute{}, Forums: forumClasses(own.Forums), RulingsUnnamed: b.RulingsUnnamed}
 	if v.Witnesses == nil {
 		v.Witnesses = []Witness{}
 	}
@@ -408,7 +427,11 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 			row.StatementNamedByOther = append(row.StatementNamedByOther, namedByOther(books, ref))
 		}
 		for i, d := range in.Disputes {
-			row.Input.Disputes = append(row.Input.Disputes, StatusRowDispute{Side: d.Side, Time: timeOf(src.disputes[i]), SeenInTime: d.SeenInTime})
+			sd := StatusRowDispute{Side: d.Side, Time: timeOf(src.disputes[i]), SeenInTime: d.SeenInTime}
+			for _, a := range src.disputeAnswers[i] {
+				sd.Answers = append(sd.Answers, timeOf(a))
+			}
+			row.Input.Disputes = append(row.Input.Disputes, sd)
 		}
 		for i, w := range in.Withdrawals {
 			row.Input.Withdrawals = append(row.Input.Withdrawals, StatusSideTime{Side: w.Side, Time: timeOf(src.withdrawals[i])})
@@ -436,6 +459,23 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 		v.Disputes = append(v.Disputes, disputesOf(books, bookOfRole, in.Row.ID, effective)...)
 	}
 	return v, nil
+}
+
+// forumClasses are the classes of an agreement's forums (SH §17.2): each
+// forum's prefix before ":" (auto, network, rail or external), sorted, each
+// once; nil when it names none.
+func forumClasses(forums []string) []string {
+	var out []string
+	for _, f := range forums {
+		class, _, _ := strings.Cut(f, ":")
+		out = append(out, class)
+	}
+	slices.Sort(out)
+	out = slices.Compact(out)
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // returnsOf is the deal's returns: the buyer's returns, read from the

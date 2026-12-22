@@ -85,6 +85,8 @@ once, the marker itself (section 4).
     Version 2 of the status value (evidencebook#2189) adds, to each ruling of a row's input, its
     `challenge_by` and the times of the challenges made to it (times only), which a
     `standard_history/7` card reads; deal/go/dealprofile/x-deal-v1/PROFILE.md states them.
+    Version 3 (evidencebook#2553) adds the agreement's forum classes (`forums`) and, to each dispute of a
+    row's input, the times of the valid answers held to it (`answers`), which a `standard_history/8` card reads.
     The row status function takes as given which rulings are the named adjudicator's and whether
     two conflicting final rulings are held; the deal profile derives both, from the agreement and
     the case books it holds, before it builds the status.

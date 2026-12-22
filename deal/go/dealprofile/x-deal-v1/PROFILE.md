@@ -331,7 +331,7 @@ evidencebook#2006 on; until then `x-deal-v1.schema.json` and the checks refuse i
 writes it.
 
 **The status value's challenge times (status value version 2).** A status value carries `v`, its
-version, now 2. Version 2 adds two members to each ruling of a row's `input.rulings`, for
+version, now 3. Version 2 adds two members to each ruling of a row's `input.rulings`, for
 `standard_history/7` (spec/standard-history-v0.md section 16.1, evidencebook#2189): `challenge_by`
 (the ruling's, omitted when it states none) and `challenges`, a list of the times of the
 challenges made to that ruling, each a status time as the other records' (a string, `null` or
@@ -341,12 +341,35 @@ none. A challenge belongs to the ruling whose record digest it names (`dispute` 
 relayed by Sherlock: buzz message 7f160654ae2361e0eab99dcabc743d1f361342c4d85d2301320347533812eae0).
 A status value of version 1 has neither member: it stays valid and is read as before, and a
 `standard_history/7` card is never derived from it (the host refuses, and does not guess a ruling
-final). A reader refuses a status value of a version it does not know (not 1 or 2), never reading it as
+final). A reader refuses a status value of a version it does not know (not 1, 2 or 3), never reading it as
 one it is not. A challenge is matched to its ruling by the ruling record's digest (the digest the
 challenge's `ruling` names), not by the ruling's record id in a book. A reader reads a challenge as made in time only when its time is known and is at or before
 the ruling's `challenge_by`; an untimed challenge, or one whose stamp has no time yet, never makes a
 ruling provisional. No x-deal-v1 record yet decides a challenge (evidencebook#2441), so a challenge
 made in time keeps its ruling provisional; the status value carries no decision time.
+
+**The status value's agreed forums and dispute answers (status value version 3).** Version 3 adds
+two members, for `standard_history/8` (spec/standard-history-v0.md section 17,
+evidencebook#2553). `forums` is a member of the status value itself: the forum classes the
+agreement names, each forum's prefix before `:` (`auto`, `network`, `rail` or `external`), sorted,
+each once, omitted when the agreement names none. Each entry of a row's `input.disputes` gains
+`answers`, a list of the times of the valid answers held to that dispute, each a status time as the
+other records' (a string, `null` or `{"stamp": n}`), in the buyer's book then the seller's, each in
+book order, omitted when there is none. A valid answer is a `statement` record of the side that did
+not raise the dispute, whose `names.dispute` is the dispute record's digest, carrying at least one
+statement and each of them on the disputed row (section "statement" above); a statement of the side
+that raised it, one naming another dispute, one on another row, or one with no statement is not
+carried. A dispute is matched by its record digest, so two disputes on one row never share an
+answer. Times only: no digest, no statement. Neither member is in the public report's
+`StatusDispute`. A status value of version 1 or 2 has neither and stays valid and is read as
+before, and a `standard_history/8` card is never derived from it (the host refuses). A reader of
+`standard_history/8` states each dispute's `answer` as of the card's time `T` (section 17.1), over
+a response window of 72 hours from the dispute's time (this profile states no other window): an
+answer held as of `T` (its time not after `T`, or no time) gives `answered`, whenever it was made;
+otherwise a withdrawal by the claimant, held as of `T`, not before the dispute and with a known
+time not after the window's end gives `withdrawn`; otherwise `unanswered` when the window has
+passed at `T`, when the dispute has no time, or when the dispute was withdrawn with no such
+withdrawal (a withdrawal after the window, or with no time); otherwise `waiting`.
 
 **`ask`, `answer`.** `ask` holds `request` (the digest ref of the library's request document) and
 `to` (`counterparty` or `adjudicator`); `answer` holds `request`, `outcome` (`evidence`,

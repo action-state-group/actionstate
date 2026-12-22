@@ -75,6 +75,9 @@ pub(crate) struct RowSources {
     /// name it by record digest, in the order of `rulings` (SH §16.1).
     pub(crate) ruling_challenge_by: Vec<String>,
     pub(crate) ruling_challenges: Vec<Vec<RecRef>>,
+    /// For each of `disputes`, in the same order, the records that answer it
+    /// (SH §17.1): see `answers_to`.
+    pub(crate) dispute_answers: Vec<Vec<RecRef>>,
 }
 
 /// Projects the two books onto one rowstatus input per agreed row, as of
@@ -96,6 +99,43 @@ fn challenges_to<'a>(
         for (i, r) in recs.iter().enumerate() {
             if let Body::Dispute(d) = &r.record.body {
                 if d.kind == KIND_CHALLENGE && d.ruling.as_ref().is_some_and(|f| f.digest == id) {
+                    out.push(RecRef { book: kind, i });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The records that are a valid answer to the dispute of `side` with record
+/// digest `id` on `row` (SH §17.1): a statement record of the other side whose
+/// `names.dispute` is `id`, with at least one statement, each on `row`. They
+/// come in the buyer's book then the seller's, each in book order. A dispute
+/// is matched by its record digest, so two disputes on one row never share an
+/// answer.
+fn answers_to<'a>(
+    id: &str,
+    row: &str,
+    side: &str,
+    book: &impl Fn(&str) -> (&'a [TimedRecord], BookKind),
+) -> Vec<RecRef> {
+    let mut out = Vec::new();
+    for other in [ROLE_BUYER, ROLE_SELLER] {
+        if other == side {
+            continue;
+        }
+        let (recs, kind) = book(other);
+        for (i, r) in recs.iter().enumerate() {
+            if let Body::Statement(b) = &r.record.body {
+                let names_it = b
+                    .names
+                    .as_ref()
+                    .and_then(|n| n.dispute.as_ref())
+                    .is_some_and(|f| f.digest == id);
+                if names_it
+                    && !b.statements.is_empty()
+                    && b.statements.iter().all(|it| it.row == row)
+                {
                     out.push(RecRef { book: kind, i });
                 }
             }
@@ -277,6 +317,12 @@ pub(crate) fn row_inputs_with(
                                 seen_in_time: false,
                             });
                             src.disputes.push(rf);
+                            src.dispute_answers.push(answers_to(
+                                &record_digest(&r.record)?,
+                                &row.id,
+                                side,
+                                &book,
+                            ));
                         } else if d.kind == KIND_WITHDRAWAL {
                             input.withdrawals.push(row_status::Withdrawal {
                                 side: side.into(),

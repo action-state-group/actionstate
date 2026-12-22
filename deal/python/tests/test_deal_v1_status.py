@@ -346,3 +346,29 @@ def test_report_carries_the_conflict_member_and_leaves_out_an_empty_agreement():
     assert "agreement" not in cp["conflict"]
     # no conflict: the member is not written
     assert "conflict" not in report.build_report(case["books"], case["copy"])["rests_on"]["counterparty"]
+
+
+def test_status_version_three_carries_forums_and_answers():
+    """Version 3 (SH 17): the agreement's forum classes, and per dispute the times of
+    the valid answers; the shared ``answers`` vector holds Go, Rust and Python to the
+    same bytes, so here only the pieces."""
+    assert status.STATUS_VERSION == 3
+    case = next(c for c in CASES if c["name"] == "answers")
+    v = status.build_status(case["books"])
+    assert v["v"] == 3
+    assert v["forums"] == ["auto"]
+    dispute_rows = [r for r in v["rows"] if r["input"].get("disputes")]
+    assert len(dispute_rows) == 1
+    first, second = dispute_rows[0]["input"]["disputes"]
+    assert first["answers"] == ["2026-11-12T10:00:00Z"], "only the other side's valid answer, by digest"
+    assert second["answers"] == [None, {"stamp": 14}]
+    base = next(c for c in CASES if c["name"] == "appendix-a")
+    assert all("answers" not in d for r in base["status"]["rows"] for d in r["input"].get("disputes", []))
+
+
+@pytest.mark.parametrize("forums,want", [
+    (None, []), ([], []),
+    (["rail:x", "auto:twin", "auto:other", "external:y"], ["auto", "external", "rail"]),
+])
+def test_forum_classes(forums, want):
+    assert status._forum_classes(forums) == want
