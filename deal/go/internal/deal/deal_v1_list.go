@@ -279,7 +279,7 @@ func v1SummaryText(sum dealSummary, name string, paymentRows *int, noLayer bool)
 	amount := "amount not recorded"
 	switch {
 	case sum.Amount != nil:
-		amount = formatMoney(sum.Amount.AmountMinor, sum.Amount.Currency) + " in the offer"
+		amount = shownMoney(sum.Amount.AmountMinor, sum.Amount.Currency) + " in the offer"
 	case paymentRows != nil && *paymentRows > 1:
 		amount = "several payments in the offer"
 	case paymentRows != nil:

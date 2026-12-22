@@ -2,6 +2,7 @@ package deal
 
 import (
 	"math/big"
+	"strings"
 )
 
 // bitcoinWords is an amount of bitcoin as a person reads it, in the viewer's
@@ -33,4 +34,14 @@ func groupedDigits(digits string) string {
 		digits = digits[:i] + "," + digits[i:]
 	}
 	return digits
+}
+
+// shownMoney is an amount in a line a person reads that is not sealed (a
+// list line): bitcoin in the viewer's words, any other currency as
+// formatMoney writes it. Text that is sealed into a record calls formatMoney.
+func shownMoney(minor int64, currency string) string {
+	if strings.EqualFold(currency, msatCurrency) {
+		return bitcoinWords(big.NewInt(minor))
+	}
+	return formatMoney(minor, currency)
 }

@@ -99,3 +99,12 @@ func TestBitcoinWordsAreAmountsToTheChecks(t *testing.T) {
 	assert.True(t, shareKept.MatchString("pay 1,500 msat now"))
 	assert.Empty(t, shareKept.FindString("they sat down"))
 }
+
+// A list line is read by a person: bitcoin in the viewer's words, every
+// other currency as formatMoney writes it; the sealed form is unchanged.
+func TestShownMoneyIsWordsForBitcoinOnly(t *testing.T) {
+	assert.Equal(t, "1 sat", shownMoney(1000, "BTC"))
+	assert.Equal(t, "1,500 msat", shownMoney(1500, "btc"))
+	assert.Equal(t, formatMoney(170000, "USD"), shownMoney(170000, "USD"))
+	assert.Equal(t, "1000 msat", formatMoney(1000, "BTC"))
+}

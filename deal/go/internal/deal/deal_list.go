@@ -242,9 +242,9 @@ func dealSummaryOf(events []sealedEvent) dealSummary {
 	}
 	amount := "amount not recorded"
 	if a := sum.Amount; a != nil {
-		amount = formatMoney(a.AmountMinor, a.Currency) + " in the opening terms"
+		amount = shownMoney(a.AmountMinor, a.Currency) + " in the opening terms"
 		if a.Basis == "paid" {
-			amount = "net " + formatMoney(a.AmountMinor, a.Currency) + " paid"
+			amount = "net " + shownMoney(a.AmountMinor, a.Currency) + " paid"
 		}
 		if a.OtherCurrencyActs > 0 {
 			amount += fmt.Sprintf(", and %d act(s) in another currency", a.OtherCurrencyActs)
