@@ -43,31 +43,29 @@ def test_setup_resolves_what_is_ours_when_it_runs_and_the_header_pins_none_of_it
 
 def test_ci_runs_main_of_the_four_dependencies():
     """evidencebook-skills#513, #525: our own runs (CI included) build evidencebook, capsule-evidence's capsulectl and capsule-engine from
-    their main, with capsule-viewer main under the deal plugin and as the History page's script, and record the commits;
+    their main, with the viewer of that evidencebook checkout (report/viewer) under the deal plugin and as the History page's script, and record the commits;
     the header's pins are the release set a person outside Action State installs. The ard-demo job therefore carries no
     pin of those four, and no binary cache that a pin-shaped key could keep."""
     job = CI.split("  ard-demo:", 1)[1].split("\n  tau2-live:", 1)[0]
     resolve = CI.split("\n  capsule-anchor:\n", 1)[1].split("\n  ard-demo:", 1)[0]
-    assert "repo in capsule-viewer capsule-evidence;" in resolve and "ls-remote" in resolve  # evidencebook, capsule-engine and capsulectl's source are this repository or built from the module now
+    assert "repo in capsule-evidence;" in resolve and "ls-remote" in resolve  # evidencebook, capsule-engine and capsulectl's source are this repository or built from the module now
     assert "needs.capsule-anchor.outputs.capsule-evidence" in job, "the core is the commit the run resolved once"
-    for repo in ("capsule-viewer",):
-        ref = re.escape("${{ needs.capsule-anchor.outputs.%s || 'unresolved-by-the-run' }}" % repo)  # the commit the run resolved once (#1150)
-        assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: {ref}\n", job), f"ard-demo does not check out the run's {repo}"
+    assert "repository: action-state-group/capsule-viewer" not in job, "the viewer is report/viewer of the checkout the job runs in (evidencebook#1629)"
     assert not re.search(r"(EVIDENCEBOOK_REF|CAPSULE_ENGINE_TAG|CAPSULECTL_VERSION):", job)
     assert "actions/cache" not in job.split("steps:", 1)[1], "a binary cache would serve an older main"
     assert "rev-parse HEAD" in job and "GITHUB_STEP_SUMMARY" in job, "the job must record the commits it built"
-    # the plugin is built against the capsule-viewer checkout and the History script comes from it, through setup.sh's own helper
+    # the plugin is built against this checkout's report/viewer and the History script comes from it, through setup.sh's own helper
     assert "examples/ard/main_viewer.sh" in job and "viewer_modfile" in job and "viewer_history_bundle" in job
     assert 'GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod"' in job and "ARD_VIEWER_MAIN=" in job and "GITHUB_ENV" in job
-    assert "go version -m" in job and "$GITHUB_WORKSPACE/.deps/capsule-viewer/go" in job, "the job must check the replacement took"
+    assert "go version -m" in job and "$GITHUB_WORKSPACE/report/viewer/go" in job, "the job must check the replacement took"
 
 
 def test_setup_main_mode_is_the_internal_path_and_never_falls_back():
     """setup.sh --main resolves the three repositories at origin/main and records them; the default resolves the newest published release set."""
     assert re.search(r"--main\) MAIN_MODE=1", SETUP) and "ARD_SETUP_MAIN" in SETUP
     assert "if [ \"$MAIN_MODE\" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi" in SETUP
-    for repo in ("capsule-engine", "capsule-viewer"):
-        assert f"at_commit {repo} origin/main built" in SETUP
+    assert "at_commit capsule-engine origin/main built" in SETUP
+    assert "at_commit capsule-viewer" not in SETUP and 'VIEWER_DIR="$DEMO/evidencebook/report/viewer"' in SETUP  # the viewer is a folder of the evidencebook checkout (evidencebook#1629)
     assert "at_commit capsule-cli" not in SETUP and "capsule-evidence.git\" refs/heads/main" in SETUP  # the core is capsule-evidence's main, resolved by ls-remote
     assert 'at_commit evidencebook "${eb_ref:-origin/main}" built' in SETUP  # main unless ARD_EVIDENCEBOOK_REF tries a ref (#2160)
     assert "--main" in RUNBOOK and "resolved.txt" in RUNBOOK and "never falls back" in RUNBOOK

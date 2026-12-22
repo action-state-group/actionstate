@@ -4,6 +4,9 @@ and the Sparrow owner's ard_owner_review, run against real :mod:`seller_b` selle
 as functions: the server registers them only under ``ARD_SCENARIO=b``."""
 from __future__ import annotations
 
+import html
+import json
+
 import pytest
 
 import buyer
@@ -386,3 +389,28 @@ def test_an_order_on_the_dollar_run_counts_against_the_7_day_limit(monkeypatch):
     monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
     assert noted == [("deal-0123456789abcdef", 8000)]
+
+
+
+def test_becket_agrees_a_deal_then_opens_his_own_history_page_headed_with_becket(becket, monkeypatch, tmp_path):
+    """The Scenario B hand run's last step, over the wire (evidencebook#1629): Becket asks for Tallbrook's offer, agrees to it,
+    and asks for his own History card. The page was refused twice with a KeyError ('amount', then 'amount_is_floor') and was
+    headed 'History · Maya'; it is now written, headed with Becket, and the agreed deal is a row with its own price."""
+    import re
+    import pages
+    s, sellers = becket
+    written = {}
+    monkeypatch.setattr(ds, "ROLE", "becket")
+    monkeypatch.setattr(ds, "BUYER", "becket")  # scenario B's cast (ARD_SCENARIO=b), which cast.py reads at import
+    monkeypatch.setattr(ds, "label", lambda name: {"becket": "Becket"}.get(name, name))
+    monkeypatch.setattr(pages, "write", lambda name, kind, text: (written.update(text=text, kind=kind), tmp_path / "p.html")[1])
+    monkeypatch.setattr(pages, "open_page", lambda path: True)
+    ds.ard_ask_offer("Tallbrook")
+    assert "Both sides signed the agreement" in ds.ard_accept("Tallbrook")
+    ds.ard_open_card_page()
+    assert written["kind"] == "history"
+    assert html.unescape(re.search(r"<title>(.*?)</title>", written["text"]).group(1)) == "History · Becket"
+    assert "History · Maya" not in html.unescape(written["text"])
+    data = json.loads(html.unescape(re.search(r'id="history-input"[^>]*>(.*?)</script>', written["text"], re.S).group(1)))
+    assert data["holder"] == {"name": "Becket"}
+    assert [r["amount"] for r in data["rows"]] == [{"value": "1500", "assetCode": "BTC", "assetScale": 11}]

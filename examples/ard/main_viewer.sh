@@ -1,12 +1,13 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# What our own runs do with capsule-viewer's main (evidencebook-skills#525), shared by setup.sh --main and the ard-demo CI
-# job so both build the pages the same way. Source it; it defines functions and runs nothing.
+# What our own runs do with the viewer at main (evidencebook-skills#525), shared by setup.sh --main and the ard-demo CI
+# job so both build the pages the same way. The viewer is report/viewer/ of the evidencebook checkout (evidencebook#1629);
+# VIEWER_CHECKOUT below is that folder. Source it; it defines functions and runs nothing.
 #
 #   viewer_modfile MODULE_DIR VIEWER_CHECKOUT OUT_DIR [MODULE=FOLDER ...]
 #     writes OUT_DIR/go.mod and go.sum: one of evidencebook's launcher modules (deal/go or report/go; it was capsulectl's
-#     before evidencebook#1293) with capsule-viewer/go replaced by the checkout's
-#     own go folder. Build with GOFLAGS=-modfile=OUT_DIR/go.mod (and no other change) and the receipt page the deal
+#     before evidencebook#1293) with capsule-viewer/go replaced by the viewer
+#     folder's own go folder. Build with GOFLAGS=-modfile=OUT_DIR/go.mod (and no other change) and the receipt page the deal
 #     plugin draws comes from that commit; evidencebook's own go.mod and go.sum are never written. The staged go.mod is
 #     also tidied, so requirements the viewer's main raised past evidencebook's pins (a newer module both need) are
 #     resolved there, never by a bump of evidencebook's manifest (evidencebook-skills#1120). Each MODULE=FOLDER is a further

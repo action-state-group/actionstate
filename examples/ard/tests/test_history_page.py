@@ -437,6 +437,19 @@ def test_a_main_page_for_a_seller_says_its_demo_site_and_leaves_sample_rows_with
     assert "counterparty" not in sample  # the viewer refuses it on a sample row
 
 
+def test_a_deal_without_an_amount_draws_without_one_and_the_page_is_still_built():
+    # the shape of Becket's standard_history/6 card from the Scenario B hand run (evidencebook#1629): its seven sample deals
+    # carry no amount, only the deal made in the run does; the own page was refused with 'amount' (a KeyError)
+    bare = {"deal": "02" * 32, "agreed_at": AT.format(2), "role": "bought", "happened": "stamped_by_both", "disputes": [],
+            "returns": [], "rows": [{"owed_by": "holder", "status": "agreed", "value": "met", "kind": "not_stated", "stated_by": "both"},
+                                    {"owed_by": "counterparty", "status": "agreed", "value": "met", "kind": "not_stated",
+                                     "stated_by": "both"}]}
+    got = view([bare, deal(3, role="bought")], sample_before=pages._when(AT.format(3)).timestamp())
+    sample, real = got["rows"][1], got["rows"][0]
+    assert "amount" not in sample and "amount_is_floor" not in sample and sample["sample"] is True
+    assert real["amount"] == {"value": "100", "assetCode": "BTC", "assetScale": 8} and real["amount_is_floor"] is True
+
+
 def test_an_empty_card_sends_no_member_the_viewer_refuses_without_a_row():
     got = pages.history_input([], name="Maya", built_at="2026-11-29T11:00:00Z", witnessed=None,
                               v5={"site": None, "disputes": {"open": 0, "decided": 0}})
@@ -548,6 +561,44 @@ def test_the_owners_page_says_the_deals_own_price_with_the_released_viewer_too_1
     assert "counterparty" not in rows[0] and rows[0]["amount"] == {"value": "2000", "assetCode": "BTC", "assetScale": 11} and "amount_is_floor" not in rows[0]
 
 
+def test_the_owners_page_says_a_dollar_deals_own_price_not_the_card_floor():
+    sealed = {deal(1)["deal"]: {"amount": {"value": "1500", "assetCode": "USD", "assetScale": 2}}}
+    row = view([deal(1)], listing=[live_listed(1)], sealed=sealed)["rows"][0]
+    assert row["amount"] == {"value": "1500", "assetCode": "USD", "assetScale": 2} and "amount_is_floor" not in row
+
+
+def test_the_own_page_of_scenario_bs_buyer_is_headed_with_becket_not_maya(monkeypatch):
+    import types
+    import desktop_server
+    monkeypatch.setattr(desktop_server, "ROLE", "becket")
+    monkeypatch.setattr(desktop_server, "BUYER", "becket")
+    monkeypatch.setattr(desktop_server, "label", lambda name: {"becket": "Becket", "maya": "Maya"}.get(name, name))
+    monkeypatch.setattr(desktop_server, "session", lambda: types.SimpleNamespace(maya="the buyer's party"))
+    assert desktop_server._own() == ("the buyer's party", "Becket")
+    monkeypatch.setattr(desktop_server, "BUYER", "maya")
+    assert desktop_server._own()[1] == "Maya"
+
+
+def test_a_deal_whose_card_entry_has_no_amount_takes_the_exact_price_without_a_floor_flag():
+    # Scenario B hand run at 570d7ec0a: deal-6ef8c69a5c1c2871 (15.00 USD) was on the /6 card with no amount, so the row had no
+    # floor flag, and swapping in the exact price deleted the flag with ``del`` and refused the page with 'amount_is_floor'
+    bare = {k: v for k, v in deal(1, role="bought").items() if k != "amount"}
+    sealed = {bare["deal"]: {"amount": {"value": "1500", "assetCode": "USD", "assetScale": 2}}}
+    row = view([bare], listing=[live_listed(1, role="buyer")], sealed=sealed)["rows"][0]
+    assert row["amount"] == {"value": "1500", "assetCode": "USD", "assetScale": 2} and "amount_is_floor" not in row
+    # and with no exact price either, the row carries no amount at all (the viewer's amount is optional)
+    row = view([bare], listing=[live_listed(1, role="buyer")])["rows"][0]
+    assert "amount" not in row and "amount_is_floor" not in row
+
+
+def test_a_zero_amount_is_no_price_so_a_free_sample_row_keeps_no_amount():
+    # Scenario B hand run at 4f7987d5f: Becket's seven backfilled sample purchases (price 0) read "0.00 USD"
+    bare = {k: v for k, v in deal(1, role="bought").items() if k != "amount"}
+    for zero in ({"msat": 0}, {"amount": None}):
+        row = view([bare], listing=[live_listed(1, role="buyer")], sealed={bare["deal"]: zero})["rows"][0]
+        assert "amount" not in row and "amount_is_floor" not in row
+
+
 def test_a_page_given_no_sealed_price_keeps_the_band_674():
     rows = view([deal(1)], listing=[live_listed(1)])["rows"]
     assert rows[0]["amount_is_floor"] is True
@@ -605,7 +656,13 @@ def test_the_sealed_details_leave_out_what_cannot_be_read_and_log_it_674(tmp_pat
     pages._sealed_details(refused, *args)
     assert any("report of" in line for line in refused.logged)
     usd = Book(tmp_path, owed={"amount_minor": 2000, "currency": "USD"}, seller=("", ""))
-    assert pages._sealed_details(usd, *args) == {key: {}}  # another currency is no msat; a blank name is no name
+    # the dollar run's payment row is cents: the owner's page says the deal's own price, not the card's band floor (Scenario B
+    # hand run: a $15.00 order read "10 USD or more"); a blank name is no name
+    assert pages._sealed_details(usd, *args) == {key: {"amount": {"value": "2000", "assetCode": "USD", "assetScale": 2}}}
+    free = Book(tmp_path, owed={"amount_minor": 0, "currency": "USD"}, seller=("", ""))
+    assert pages._sealed_details(free, *args) == {key: {}}  # a free sample purchase has no price to say, not "0.00 USD"
+    other = Book(tmp_path, owed={"amount_minor": 2000, "currency": "EUR"}, seller=("", ""))
+    assert pages._sealed_details(other, *args) == {key: {}}  # a currency the demo has no rail for is left out, never guessed
 
 
 def test_a_sealed_sample_deal_is_skipped_674(tmp_path):
@@ -935,7 +992,7 @@ def test_the_card_page_names_the_viewer_that_drew_it(tmp_path, monkeypatch):
     monkeypatch.setattr(pages, "set_viewer_dir", lambda: set_dir)
     assert pages.viewer_label() == "this page's code: capsule-viewer History script, release set 6, sha256 " + "b" * 12
     monkeypatch.setattr(pages, "main_viewer_dir", lambda: main_dir)
-    assert pages.viewer_label() == "this page's code: capsule-viewer History script, main aaaaaaa, sha256 " + "b" * 12
+    assert pages.viewer_label() == "this page's code: capsule-viewer History script, evidencebook aaaaaaa, sha256 " + "b" * 12
     monkeypatch.setattr(pages, "viewer_script", lambda: "")
     assert pages.html.escape(pages.viewer_label()) in pages.history_page({"rows": []}, "t")
 

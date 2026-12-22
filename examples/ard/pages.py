@@ -93,7 +93,7 @@ def viewer_script() -> str:
 
 def viewer_label() -> str:
     """Which capsule-viewer drew the History page, as the quickstart pages say theirs (#1812): the script's digest (checked by
-    :func:`viewer_script`) and where it came from: main's commit (``built``, written by setup.sh --main) or the release set's
+    :func:`viewer_script`) and where it came from: the evidencebook commit (main, or the ref ``ARD_EVIDENCEBOOK_REF`` names) the viewer (report/viewer) was built from (``built``, written by setup.sh --main) or the release set's
     number (``set``, written by the release set-up)."""
     main = main_viewer_dir()
     folder, field = (main, "built") if main is not None else (set_viewer_dir(), "set")
@@ -105,7 +105,7 @@ def viewer_label() -> str:
         came = (folder / field).read_text().split()[0]
     except (OSError, IndexError):
         came = ""
-    where = f"main {came[:7]}" if main is not None and came else f"release set {came}" if came else "unrecorded origin"
+    where = f"evidencebook {came[:7]}" if main is not None and came else f"release set {came}" if came else "unrecorded origin"
     return f"this page's code: capsule-viewer History script, {where}, sha256 {digest}"
 
 
@@ -288,11 +288,14 @@ def countersign_slot(stamp: dict | None) -> dict:
 def _exact_amount(sealed: dict | None) -> dict | None:
     """The deal's own price as its owner's book says it, as the raw amount the viewer says with its ``amountText`` (#841, #1779):
     the payment row's ``owed`` in the party's own report (the amount the receipt reads), where the card entry carries only the
-    value band's floor. A BTC ``amount_minor`` is msat (party.py CURRENCY). None when no report was read or it holds no such
+    value band's floor. A BTC ``amount_minor`` is msat and a USD one is cents (party.py CURRENCY). None when no report was read or it holds no such
     amount: the row then keeps the card's band amount, sent as a floor, which says "or more" and so claims nothing more.
     ``deal list --json`` is not the source: its ``summary`` says "not recorded" and no amount for a live deal."""
-    msat = (sealed or {}).get("msat")
-    return {"value": str(msat), "assetCode": "BTC", "assetScale": 11} if type(msat) is int and msat >= 0 else None
+    sealed = sealed or {}
+    if isinstance(sealed.get("amount"), dict):  # another currency's own price (the dollar run: cents, scale 2)
+        return dict(sealed["amount"])
+    msat = sealed.get("msat")
+    return {"value": str(msat), "assetCode": "BTC", "assetScale": 11} if type(msat) is int and msat > 0 else None
 
 
 def _counterparty(listed: dict | None, sealed: dict | None) -> str | None:
@@ -366,18 +369,22 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
         opened, last = times.get(d["deal"], (d["agreed_at"], d["agreed_at"]))
         row = {"kind": "deal", "asked": verb, "outcome": _outcome(d.get("rows", []), d.get("role", "")),
                "result": _result(d.get("rows", [])),
-               "amount": dict(d["amount"]), "amount_is_floor": True, "opened_at": opened, "last_at": last,
+               "opened_at": opened, "last_at": last,
                "record": d["deal"][:16],
                # a /5 card also counts a deal no witness has timed (no_witness_time): the card's own anchor is not its witness
                "witness": ({"state": "passed", **witnessed} if witnessed and not d.get("no_witness_time")
                            else {"state": "none"}),
                "both_sides_signed": both, "second_signature": countersign_slot(countersigns.get(d["deal"]))}
+        # A /6 card's sample deals carry no amount (only a deal made in the run does); the view's ``amount`` is optional, so a
+        # deal without one draws without one rather than refusing the page (evidencebook#1629 hand run, Scenario B)
+        if "amount" in d:
+            row["amount"], row["amount_is_floor"] = dict(d["amount"]), True
         details = (sealed or {}).get(d["deal"])
         # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
         # band is for pages other people see (Sherlock2, capsule-viewer#713 step 8, evidencebook-skills#674, #1136).
         if d["deal"] not in sampled and (exact := _exact_amount(details)):
             row["amount"] = exact
-            del row["amount_is_floor"]
+            row.pop("amount_is_floor", None)  # a card deal without an amount has no floor flag to drop (Scenario B hand run)
         if d["deal"] in sampled:
             row["sample"] = True
         elif v5 is not None:  # a sample deal's line draws neither (the viewer refuses them there)
@@ -565,8 +572,13 @@ def _sealed_details(p: pt.Party, entries: list[dict], listing: list[dict], sampl
         try:
             rep = p.report(listed["deal_id"])
             owed = next((r.get("owed") for r in rep.get("report", rep).get("rows", []) if r.get("id") == pt.PAID), None)
-            if isinstance(owed, dict) and owed.get("currency", "BTC") == "BTC" and type(owed.get("amount_minor")) is int:
-                found["msat"] = owed["amount_minor"]
+            # a payment row of 0 is no price: a backfilled buyer's sample purchases are free (cast.BACKFILL_PRICE_MSAT), and a
+            # page that said "0.00 USD" for them would state a price nobody agreed (Scenario B hand run at 4f7987d5f)
+            if isinstance(owed, dict) and type(owed.get("amount_minor")) is int and owed["amount_minor"] > 0:
+                if owed.get("currency", "BTC") == "BTC":
+                    found["msat"] = owed["amount_minor"]
+                elif owed.get("currency") == "USD":  # the dollar run's payment row: cents (party.py CURRENCY, money())
+                    found["amount"] = {"value": str(owed["amount_minor"]), "assetCode": "USD", "assetScale": 2}
         except (pt.Refused, AttributeError, TypeError) as exc:  # a report of another shape leaves the price out, never the card
             p.log(f"report of {listed['deal_id']} for the History page: {exc!r}")
         if entry.get("role") == "bought":
