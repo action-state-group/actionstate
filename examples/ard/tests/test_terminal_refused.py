@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 import demo
+import r1
 
 pt = demo.pt
 RULES = "refused by your rules, not put to you: over your limit; nothing was sent to the seller and nothing was paid"
@@ -60,7 +61,8 @@ def test_a_refused_payment_ends_the_run_without_a_ruling_wait(tmp_path, monkeypa
 
     out = capsys.readouterr().out
     # #1064: no agreement came back, which is not the seller refusing: the sentence alone, no status word
-    assert out.rstrip().endswith(sentence if sentence is NO_AGREEMENT else f"REFUSED: {sentence}")
+    last = sentence if sentence is NO_AGREEMENT else f"REFUSED: {sentence}"
+    assert out.rstrip().endswith(f"{last}\n{r1.text(r1.failure('refused'))}")  # the R1 object after it (#2591)
     assert ("REFUSED: " + sentence in out) == (sentence is not NO_AGREEMENT)
     if sentence is AFTER_PAYMENT:  # the money moved: no line says otherwise
         assert "nothing was paid" not in out.lower()
