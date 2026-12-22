@@ -62,3 +62,17 @@ func TestApproveRefusesAPinThatCanNeverPayBeforeAskingThePerson(t *testing.T) {
 		})
 	}
 }
+
+// Rules approved earlier under a pin that is later one that can never pay get the same words at the
+// admit, not first at the payment (#2682).
+func TestAdmitSaysAPinThatCanNeverPayInTheSameWords(t *testing.T) {
+	keys := approvedRetail(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	stub := homeStub(t, "unpayable-stub", "echo '{}'")
+	trustRoots(t, filepath.Dir(stub))
+	pinChecker(t, map[string]any{"command": []string{stub, "check-plugin"}, "protocol": cli.CheckProtocol, "approver_keys": []string{pubHex(keys.person)}})
+	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, cli.ErrRefused, out)
+	assert.Contains(t, out+err.Error(), "check plugin pin can never send a payment")
+	assert.Empty(t, admissionEvents(t, dealID), "nothing was admitted")
+}
