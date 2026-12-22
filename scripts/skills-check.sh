@@ -549,12 +549,15 @@ job_unit() {
   read -r ctl roots cli < <(build_capsulectl)  # the pack check is capsulectl's (evidencebook#1786), as skills.yml's unit job builds it
   bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # with CAPSULECTL set, the tests that need these plugins run
   export CAPSULECTL=$ctl CAPSULECTL_PLUGIN_ROOTS=$roots
+  # a live or admission pack is checked by its evaluator's own loader (evidencebook#1790), as skills.yml's unit job sets up
+  CAPSULE_ENGINE=$(engine "$(main_sha capsule-engine)")
+  export CAPSULE_ENGINE
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
   if ((all)); then # the whole suite on four processes, as skills.yml's unit job runs it (#1072)
-    py=$(venv "$req" -r scripts/skills-requirements.txt pytest pytest-xdist)
+    py=$(venv "$req-engine" -r scripts/skills-requirements.txt pytest pytest-xdist -e "$root/engine/python")
     AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n "$workers" --dist loadscope compiler/tests judge/tests
   else
-    py=$(venv "$req" -r scripts/skills-requirements.txt)
+    py=$(venv "$req-engine" -r scripts/skills-requirements.txt -e "$root/engine/python")
     AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" python -m unittest "$@"
   fi
   # The full run also takes the backfill demo's tests, as skills.yml's unit job does; --light has backfill-unit for them.

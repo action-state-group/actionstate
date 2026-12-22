@@ -83,6 +83,7 @@ import case_eval  # noqa: E402
 import deal_pack  # noqa: E402
 import dataset_plan  # noqa: E402
 import deal_store  # noqa: E402
+import live_pack  # noqa: E402
 import pack_compile  # noqa: E402
 import pack_schema  # noqa: E402
 import readiness  # noqa: E402
@@ -393,7 +394,7 @@ The record below is the same bytes as <code>result.json</code>; its SHA-256 is <
 """
 
 
-def lint_source(path):
+def lint_source(path, engine=None, live_engine=None):
     """(kind, issues) of a pack source of any kind: the schema first, naming each
     field that breaks it, then the kind's own cross-field rules on a source the
     schema accepts (so no rule is reported twice)."""
@@ -405,7 +406,7 @@ def lint_source(path):
     kind = pack_schema.kind_of(source)
     issues = pack_schema.schema_issues(source)
     if not issues:
-        issues = pack_compile.validate_source(source, path.parent)
+        issues = pack_compile.validate_source(source, path.parent, engine=engine, live_engine=live_engine)
         if admission_pack.is_admission(source):
             issues = admission_pack.text_issues(text) + issues
     return kind, issues
@@ -435,10 +436,11 @@ def cmd_test(args):
     """Lint, then run the two cases (met, not met) of every row, on any kind."""
     path = pathlib.Path(args.src)
     try:
-        kind, issues = lint_source(path)
+        kind, issues = lint_source(path, args.engine, args.live_engine)
     except OSError as e:
         return out({"passed": False, "issues": [f"cannot read {args.src}: {e}"]}, 1)
-    if issues:
+    # A loader that could not run refused nothing: the cases below then report themselves not run (exit 3).
+    if any(not isinstance(i, live_pack.EngineMissing) for i in issues):
         return out({"passed": False, "kind": kind, "issues": issues}, 1)
     if kind == "deal":
         return test_deal(load_pack(args.src), path, args.judge)

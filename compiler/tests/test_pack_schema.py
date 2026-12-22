@@ -110,8 +110,12 @@ class SchemaIsTheStructure(unittest.TestCase):
         self.assertEqual(live["obligations"]["items"]["properties"]["mode"]["enum"], list(live_pack.MODES))
         self.assertEqual(live["outcomes"]["items"]["properties"]["forward_verdict"]["enum"], list(live_pack.FORWARD_VERDICTS))
         adm = self.defs["admission"]["properties"]["rows"]["items"]["properties"]
-        self.assertEqual(adm["source"]["enum"], list(admission_pack.SOURCES))
-        self.assertEqual(adm["check"]["enum"], list(admission_pack.PREDICATES))
+        # The admission sources and predicates are the loader's: every one the schema offers is one it knows.
+        base = load_admission_baseline()
+        for check in adm["check"]["enum"]:
+            pack = copy.deepcopy(base)
+            pack["rows"][0]["check"] = check
+            self.assertNotIn("is not an admission predicate", " ".join(admission_pack.loader_issues(pack)), check)
         crit = self.defs["after_the_fact"]["properties"]["checks"]["items"]["properties"]["criteria"]["items"]["properties"]
         self.assertEqual(set(crit["tier"]["enum"]), pack_compile.TIERS)
 
@@ -252,6 +256,18 @@ class LintCli(unittest.TestCase):
     def test_a_missing_file(self):
         code, res = lint("/nonexistent/pack-source.yaml")
         self.assertEqual((code, res["valid"]), (1, False))
+
+
+# A fake engine's answer to the loader's checks (`admission validate`, `packs validate`, evidencebook#1790).
+VALIDATE = """
+if sys.argv[1:3] in (["admission", "validate"], ["packs", "validate"]):
+    print(json.dumps({"kind": "admission" if sys.argv[1] == "admission" else "live"}))
+    sys.exit(0)
+"""
+
+
+def load_admission_baseline():
+    return pack_compile.load_source((ROOT / "packs/admission-baseline/pack-source.yaml").read_text())
 
 
 def _with_capsulectl(env):
@@ -540,7 +556,7 @@ class AdmissionEngine(unittest.TestCase):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
         f = pathlib.Path(d.name) / "capsule-engine"
-        f.write_text("#!/usr/bin/env python3\nimport json, sys\n" + body)
+        f.write_text("#!/usr/bin/env python3\nimport json, sys\n" + VALIDATE + body)
         f.chmod(0o755)
         return str(f)
 
@@ -698,7 +714,7 @@ class LiveEngine(unittest.TestCase):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
         f = pathlib.Path(d.name) / "capsule-engine"
-        f.write_text(f"#!{sys.executable}\nimport json, sys\n" + body)
+        f.write_text(f"#!{sys.executable}\nimport json, sys\n" + VALIDATE + body)
         f.chmod(0o755)
         return str(f)
 

@@ -904,5 +904,31 @@ class CliSmoke(unittest.TestCase):
             pathlib.Path(path).unlink()
 
 
+class ReportCards(unittest.TestCase):
+    """The cards a deterministic pack may name are capsulectl's (`book report cards`), never a copy (#1790)."""
+
+    def issues(self, script):
+        source = pack_compile.load_source((REPO_ROOT / "packs/inference-deals/pack-source.yaml").read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = pathlib.Path(tmp) / "capsulectl"
+            if script is not None:
+                fake.write_text("#!/bin/sh\n" + script + "\n")
+                fake.chmod(0o700)
+            with mock.patch.dict(os.environ, {"CAPSULECTL": str(fake)}):
+                return pack_compile.validate_source(source)
+
+    def test_the_named_card_must_be_one_the_verb_lists(self):
+        card = pack_compile.load_source((REPO_ROOT / "packs/inference-deals/pack-source.yaml").read_text())["report"]["card"]
+        listed = [i for i in self.issues(f"""echo '{{"cards": ["{card}"]}}'""") if "report" in i]
+        self.assertEqual(listed, [])
+        self.assertIn("report must be exactly {card: <one of ['process']>}",
+                      " | ".join(self.issues("""echo '{"cards": ["process"]}'""")))
+
+    def test_no_card_list_is_an_issue_never_a_pass(self):
+        for script, want in ((None, "cannot run"), ("echo no such command >&2; exit 2", "no such command"),
+                             ("echo help", "listed no report cards"), ("""echo '{"cards": []}'""", "listed no report cards")):
+            self.assertIn(want, " | ".join(self.issues(script)), script)
+
+
 if __name__ == "__main__":
     unittest.main()

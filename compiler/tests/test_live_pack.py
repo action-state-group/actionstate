@@ -202,7 +202,21 @@ class LiveFixtures(unittest.TestCase):
                                  "evidence_instrument": {"kind": "structured_field", "field": "peer_rate"}})
 
 
-class LiveErrorsNameTheRow(unittest.TestCase):
+LOADER = "capsule-engine packs validate: pack refused: "
+
+
+class LoaderRefuses(unittest.TestCase):
+    """The checks the engine's loader makes are its own (evidencebook#1790): what it refuses, the compiler
+    reports as the one issue the loader printed."""
+
+    def assertLoader(self, issues, *fragments):
+        self.assertEqual(len(issues), 1, issues)
+        self.assertTrue(issues[0].startswith(LOADER), issues)
+        for fragment in fragments:
+            self.assertIn(fragment, issues[0])
+
+
+class LiveErrorsNameTheRow(LoaderRefuses):
     def issues(self, edit):
         s = load("inference-0.1.0")
         edit(s)
@@ -212,52 +226,49 @@ class LiveErrorsNameTheRow(unittest.TestCase):
         self.assertEqual(self.issues(lambda s: s["obligations"][1].update(default_disposition="MAYBE")),
                          ["obligations[1] ('r02-counterparty-list').default_disposition 'MAYBE' must be one of "
                           "['DO', 'ASK', 'NEVER']"])
-        self.assertEqual(self.issues(lambda s: s["obligations"][2].update(check="nope")),
-                         ["obligations[2] ('r03-same-purchase-twice').check 'nope' has no matching constraint"])
-        self.assertEqual(self.issues(lambda s: s["obligations"][0].update(statement="")),
-                         ["obligations[0] ('r01-rate-caps').statement must be a non-empty string"])
+        self.assertLoader(self.issues(lambda s: s["obligations"][2].update(check="nope")),
+                          "obligation_check_not_declared", "r03-same-purchase-twice", "'nope'")
+        self.assertLoader(self.issues(lambda s: s["obligations"][0].update(statement="")),
+                          "r01-rate-caps", "statement")
 
     def test_pack_id_version_and_closed_sets_follow_the_engine_loader(self):
-        self.assertEqual(self.issues(lambda s: s.update(pack_id="Inference")),
-                         ["pack_id 'Inference' must be <owner>/<name>/<major.minor.patch>, as capsule-engine's PACK_ID_RE requires"])
+        self.assertLoader(self.issues(lambda s: s.update(pack_id="Inference")), "invalid_pack_id_namespace")
         self.assertEqual(len(self.issues(lambda s: s.update(pack_version="9.9.9"))), 1)
-        self.assertEqual(self.issues(lambda s: s.update(holds_integration="bogus")),
-                         ["holds_integration 'bogus' must be one of ['none', 'stubbed', 'built']"])
-        self.assertEqual(self.issues(lambda s: s.update(folds=[])), ["folds must be a non-empty list"])
-        self.assertEqual(self.issues(lambda s: s.update(action_semantics=[])), ["action_semantics must be a non-empty list"])
+        self.assertLoader(self.issues(lambda s: s.update(holds_integration="bogus")), "invalid_holds_integration")
+        self.assertLoader(self.issues(lambda s: s.update(folds=[])), "'folds' is required")
+        self.assertLoader(self.issues(lambda s: s.update(action_semantics=[])), "'action_semantics' is required")
 
     def test_null_or_unknown_requirement_tier_is_refused(self):
         for tier in (None, "optional"):
             self.assertEqual(len(self.issues(lambda s: s["obligations"][0].update(requirement_tier=tier))), 1, tier)
 
     def test_duplicate_obligation_and_measured_with_instrument(self):
-        self.assertEqual(self.issues(lambda s: s["obligations"][1].update(id="r01-rate-caps")),
-                         ["duplicate obligation id: 'r01-rate-caps'"])
+        self.assertLoader(self.issues(lambda s: s["obligations"][1].update(id="r01-rate-caps")),
+                          "duplicate_obligation_id", "'r01-rate-caps'")
         issues = self.issues(lambda s: s["obligations"][0].update(evidence_instrument={"kind": "tool_call_name", "name": "x"}))
-        self.assertEqual(issues, ["obligations[0] ('r01-rate-caps') is measured by its check and also names an evidence_instrument"])
+        self.assertLoader(issues, "r01-rate-caps", "also names an evidence_instrument")
 
     def test_constraint_fold_and_action_semantics_errors_name_the_row(self):
-        self.assertEqual(self.issues(lambda s: s["constraints"][0].update(digest="ABC")),
-                         ["constraints[0] ('rate_cap/1.0.0').digest must be 64 lowercase hex characters"])
-        self.assertEqual(self.issues(lambda s: s["folds"][0].pop("digest")),
-                         ["folds[0] ('spend.weekly/3.1.0').digest must be 64 lowercase hex characters"])
-        self.assertEqual(self.issues(lambda s: s["action_semantics"][0].update(required_fields="target")),
-                         ["action_semantics[0] ('inference.purchase').required_fields must be a list of strings"])
+        self.assertLoader(self.issues(lambda s: s["constraints"][0].update(digest="ABC")),
+                          "catalog_ref_digest_mismatch", "constraints[0] cites 'rate_cap/1.0.0'")
+        self.assertLoader(self.issues(lambda s: s["folds"][0].pop("digest")), "folds[0].digest")
+        self.assertLoader(self.issues(lambda s: s["action_semantics"][0].update(required_fields="target")),
+                          "action_semantics['inference.purchase'].required_fields")
 
     def test_every_issue_is_reported_and_unknown_keys_are_refused(self):
         def edit(s):
             s["obligations"][0]["default_disposition"] = "X"
             s["constraints"][2]["digest"] = "y"
             s["outcome"] = []
-        issues = self.issues(edit)
-        self.assertEqual(len(issues), 3, issues)
+        issues = self.issues(edit)  # what only the source shows is all reported; the loader is asked once it passes
+        self.assertEqual(len(issues), 2, issues)
         self.assertIn("outcome is not a live pack field", issues)
 
 JUDGE_PIN = {"model_id": "judge-1", "prompt_template_hash": "a" * 64, "schema_hash": "b" * 64,
              "input_refs": ["outgoing_content"], "model_hosting": "hosted"}
 
 
-class EnginePackFields(unittest.TestCase):
+class EnginePackFields(LoaderRefuses):
     """The fields the five catalog packs brought in (#98): inline wickets, fold
     files, obligations with no disposition or a judge, outcomes, profiles,
     proposers and scope_census. Each is accepted, digested as the engine
@@ -285,8 +296,8 @@ class EnginePackFields(unittest.TestCase):
         s["constraints"][0]["scope"] = ["developer", "action_class"]
         b = live_pack.canonical_definition(s, base(name))["constraints"][0]
         self.assertEqual((a["digest"], b["scope"]), (b["digest"], ["developer", "action_class"]))
-        self.assertEqual(self.check(name, lambda s: s["constraints"][0].update(config=[]))[0],
-                         ["constraints[0] ('payments_safety.caps/1.0.0').config must be a mapping"])
+        self.assertLoader(self.check(name, lambda s: s["constraints"][0].update(config=[]))[0],
+                          "constraints[0]", "config must be a mapping")
         self.assertEqual(self.check(name, lambda s: s["constraints"][1].update(digest="0" * 64))[0],
                          ["constraints[1] ('payments_safety.dedupe/1.0.0').digest is not an inline constraint field"])
 
@@ -294,12 +305,10 @@ class EnginePackFields(unittest.TestCase):
         name = "payments-safety-1.0.0"
         def gate(s):
             s["constraints"][1]["config"]["selectors"] = {"twice": {}}
-        self.assertEqual(self.check(name, gate)[0],
-                         ["obligations[1] ('no-duplicate-dispatch') cites check 'dedupe', so it must name one of its "
-                          "selectors ['twice']"])
+        self.assertLoader(self.check(name, gate)[0], "no-duplicate-dispatch", "has selectors ['twice']")
         self.assertEqual(self.check(name, lambda s: (gate(s), s["obligations"][1].update(selector="twice")))[0], [])
-        self.assertEqual(self.check(name, lambda s: s["obligations"][1].update(selector="twice"))[0],
-                         ["obligations[1] ('no-duplicate-dispatch').selector 'twice', but check 'dedupe' has no selectors"])
+        self.assertLoader(self.check(name, lambda s: s["obligations"][1].update(selector="twice"))[0],
+                          "no-duplicate-dispatch", "has no selectors")
 
     def test_a_fold_file_is_read_relative_to_the_source(self):
         name = "payments-safety-1.0.0"
@@ -315,9 +324,7 @@ class EnginePackFields(unittest.TestCase):
             fold.write_text(fold.read_text().replace("duration: 8d", "duration: 7d") + "derivation_class: deterministic\n")
             self.assertEqual(live_pack.project(s, tmp)["definition_digest"], ENGINE_DIGESTS[name])
             fold.write_text(fold.read_text().replace("reducer: sum", "reducer: distinct_count"))
-            self.assertEqual(pack_compile.validate_source(s, tmp),
-                             ["folds[0] (folds/spend_weekly.yaml).reduce.reducer must be one of "
-                              "['sum', 'min', 'max', 'last', 'count']"])
+            self.assertLoader(pack_compile.validate_source(s, tmp), "folds/spend_weekly.yaml", "unknown_reducer")
 
     def test_a_fold_file_needs_the_source_directory_and_stays_inside_it(self):
         name = "payments-safety-1.0.0"
@@ -356,17 +363,16 @@ class EnginePackFields(unittest.TestCase):
                          ("judged", "UNAVAILABLE-MODEL-REQUIRED", "MODEL-ASSISTED"))
         where = "obligations[0] ('no-duplicate-judge-review')"
         for edit, want in (
-                (lambda o: o.update(check="dedupe"), f"{where} is mode: judged and also names check; the judge_pin measures it"),
-                (lambda o: o.update(default_disposition="NEVER"),
-                 f"{where} is mode: judged with default_disposition NEVER; a judged verdict may ASK, never NEVER"),
-                (lambda o: o.pop("judge_pin"), f"{where} is mode: judged but carries no judge_pin"),
-                (lambda o: o["judge_pin"].update(model_digest="c" * 64),
-                 f"{where}.judge_pin carries model_digest with model_hosting: hosted"),
-                (lambda o: o["judge_pin"].update(prompt="say yes"), f"{where}.judge_pin.prompt is not a judge_pin field")):
+                (lambda o: o.update(check="dedupe"), "a judged obligation is measured by its judge_pin, not by a check"),
+                (lambda o: o.update(default_disposition="NEVER"), "judged_disposition_never"),
+                (lambda o: o.pop("judge_pin"), "missing_judge_pin"),
+                (lambda o: o["judge_pin"].update(model_digest="c" * 64), "carries model_digest with model_hosting: hosted")):
             issues, _ = self.check(name, lambda s: (judged(s), edit(s["obligations"][0])))
-            self.assertEqual(issues, [want])
-        self.assertEqual(self.check(name, lambda s: s["obligations"][0].update(judge_pin=dict(JUDGE_PIN)))[0],
-                         [f"{where} carries a judge_pin but is not mode: judged"])
+            self.assertLoader(issues, want)
+        issues, _ = self.check(name, lambda s: (judged(s), s["obligations"][0]["judge_pin"].update(prompt="say yes")))
+        self.assertEqual(issues, [f"{where}.judge_pin.prompt is not a judge_pin field"])
+        self.assertLoader(self.check(name, lambda s: s["obligations"][0].update(judge_pin=dict(JUDGE_PIN)))[0],
+                          "carries a judge_pin but mode='structural'")
 
     def test_outcomes_become_requirements_in_the_engine_shape(self):
         name = "standard-vendor-1.0.1"
@@ -392,9 +398,7 @@ class EnginePackFields(unittest.TestCase):
         d = live_pack.canonical_definition(s, base(name))
         self.assertEqual([d[k] for k in ("obligations", "action_semantics", "constraints", "folds")], [[], [], [], []])
         self.assertEqual(self.check(name, lambda s: s.update(obligations=[], folds=[]))[0], [])
-        self.assertEqual(self.check(name, lambda s: s.pop("outcomes"))[0],
-                         ["constraints must be a non-empty list", "obligations must be a non-empty list",
-                          "action_semantics must be a non-empty list", "folds must be a non-empty list"])
+        self.assertLoader(self.check(name, lambda s: s.pop("outcomes"))[0], "'constraints' is required")
 
     def test_malformed_outcomes_are_refused(self):
         name = "standard-vendor-1.0.1"
@@ -404,24 +408,18 @@ class EnginePackFields(unittest.TestCase):
                 for k, v in kw.items():
                     o.pop(k) if v is None else o.update({k: v})
             return edit
-        self.assertEqual(self.check(name, outcome("S4", effect_claim=None))[0],
-                         ["outcomes[3] ('S4') is REFUSED and needs a refusal_reason_code, one of "
-                          "['agent_caused_resolution_undecomposable', 'subjective_state_unattestable', "
-                          "'unbounded_goal_unmonitorable']"])
-        self.assertEqual(self.check(name, outcome("S4", forward_verdict="DETERMINISTIC"))[0],
-                         ["outcomes[3] ('S4').effect_claim 'agent.caused_resolution' must compile to "
-                          "forward_verdict/backward_verdict REFUSED/REFUSED"])
-        self.assertEqual(self.check(name, outcome("S1", backward_verdict="MAYBE"))[0],
-                         ["outcomes[0] ('S1').backward_verdict 'MAYBE' must be one of ['DETERMINISTIC', "
-                          "'WITH-INSTRUMENTATION', 'MODEL-ASSISTED', 'MANUAL', 'REFUSED']"])
-        self.assertEqual(self.check(name, outcome("S1", profile="obligation"))[0],
-                         ["outcomes[0] ('S1') is profile obligation and needs a clause"])
+        for oid, edit, want in (("S4", {"effect_claim": None}, "missing_refusal_reason"),
+                                ("S4", {"forward_verdict": "DETERMINISTIC"}, "effect_claim_not_refused"),
+                                ("S1", {"backward_verdict": "MAYBE"}, "invalid_verdict"),
+                                ("S1", {"profile": "obligation"}, "missing_obligation_clause")):
+            self.assertLoader(self.check(name, outcome(oid, **edit))[0], want)
+        # the contract's own rule: the engine's definition keeps obligations and outcomes apart
         self.assertEqual(self.check(name, outcome("S1", id="no-duplicate-judge-verdict"))[0],
                          ["outcome id 'no-duplicate-judge-verdict' is also an obligation id; each is one "
                           "requirement of the contract"])
         issues, _ = self.check("outcomes-only-0.1.1",
                                lambda s: s["outcomes"][0]["clause"].update(effective_from="soon"))
-        self.assertEqual(issues, ["outcomes[0] ('EU-53').clause.effective_from must be a date, YYYY-MM-DD"])
+        self.assertLoader(issues, "invalid_clause", "effective_from")
 
     def test_profiles_are_digested_sorted_and_only_narrow_judged_or_counterparty_outcomes(self):
         name = "standard-vendor-1.0.1"
@@ -434,58 +432,47 @@ class EnginePackFields(unittest.TestCase):
         p3 = live_pack.canonical_definition(s, base(name))["profiles"][2]
         self.assertEqual((p3["profile_id"], p3["counterparty_binding"]),
                          ("p3_mediated", {"direct": "employee", "ultimate": "downstream"}))
-        where = "profiles[0] ('p1_external_serve').overrides[0]"
-        for override, want in (({"outcome_id": "F1", "applies": False},
-                                f"{where}: outcome 'F1' is mode 'fold_rollup', which no profile may override"),
-                               ({"outcome_id": "Z9"}, f"{where}.outcome_id 'Z9' is not one of this pack's outcomes")):
+        for override, want in (({"outcome_id": "F1", "applies": False}, "topology_invariant_override"),
+                               ({"outcome_id": "Z9"}, "unknown_outcome_in_profile_override")):
             issues, _ = self.check(name, lambda s: s["profiles"][0].update(overrides=[override]))
-            self.assertEqual(issues, [want])
-        self.assertEqual(self.check(name, lambda s: s["profiles"][1].update(profile_id="p5_autonomous"))[0],
-                         ["profiles[1] ('p5_autonomous').profile_id 'p5_autonomous' must be one of "
-                          "['p1_external_serve', 'p2_internal_assist', 'p3_mediated', 'p4_agent_to_agent']"])
+            self.assertLoader(issues, want)
+        self.assertLoader(self.check(name, lambda s: s["profiles"][1].update(profile_id="p5_autonomous"))[0],
+                          "invalid_profile_id", "'p5_autonomous'")
 
     def test_proposers_and_scope_census_are_digested(self):
         name = "payments-safety-1.0.0"
         self.assertEqual(live_pack.canonical_definition(load(name), base(name))["proposers"],
                          [{"id": "weekly-cap-proposer", "fold_id": "payments_safety.spend.weekly/1.0.0",
                            "strategy": "percentile", "status": "planned"}])
-        self.assertEqual(self.check(name, lambda s: s["proposers"][0].update(status="active"))[0],
-                         ["proposers[0] ('weekly-cap-proposer').status 'active' must be one of ['planned']"])
+        self.assertLoader(self.check(name, lambda s: s["proposers"][0].update(status="active"))[0], "status='active'")
         census = {"document_digest": "d" * 64, "n": 5, "m": 7, "review_by": "2027-01-01"}
         issues, s = self.check(name, lambda s: s.update(scope_census=dict(census)))
         self.assertEqual(issues, [])
         self.assertEqual(live_pack.canonical_definition(s, base(name))["scope_census"], census)
-        self.assertEqual(self.check(name, lambda s: s.update(scope_census=dict(census, n=8)))[0],
-                         ["scope_census must be a mapping of document_digest, n, m and review_by, with 0 <= n <= m and m >= 1"])
+        self.assertLoader(self.check(name, lambda s: s.update(scope_census=dict(census, n=8)))[0], "invalid_scope_census")
 
     def test_malformed_values_are_issues_not_crashes(self):
         name = "engine-fields-0.1.0"
         cases = (
             (lambda s: s["outcomes"][0].update(effect_claim=["x"]), "outcomes[0] ('O1').effect_claim must be a non-empty string"),
-            (lambda s: s["constraints"][1]["config"].update(selectors=[{"a": 1}]),
-             "constraints[1] ('engine_fields.dedupe/1.0.0').config.selectors must be a mapping or list keyed by selector name"),
-            (lambda s: s["constraints"][1]["config"].update(since=datetime.date(2026, 1, 1)),
-             "constraints[1].config.since is a date, not a JSON value (quote it to make it a string), which "
-             "capsule-engine does not digest"),
-            (lambda s: s["constraints"][1]["config"].update({1: 2}),
-             "constraints[1].config has a key 1 that is not a string, which capsule-engine does not digest"),
-            (lambda s: s["outcomes"][0].update(window={"duration": "P7D", "cure": 3}),
-             "outcomes[0] ('O1').window must be a mapping of a duration and optional cure and grace strings"),
-            (lambda s: s["outcomes"][0].update(epistemic_type="rumour"),
-             "outcomes[0] ('O1').epistemic_type 'rumour' must be one of ['observed_event', 'system_of_record_fact', "
-             "'producer_claim', 'human_report', 'semantic_judgment', 'derived_metric', 'adjudication', 'obligation_reference']"),
-            (lambda s: s["outcomes"][0].pop("evidence_instrument"),
-             "outcomes[0] ('O1') declares measurability=declared_not_measured but no evidence_instrument"),
             (lambda s: s["outcomes"][0].update(clause_ref=""), "outcomes[0] ('O1').clause_ref must be a non-empty string"),
-            (lambda s: s["profiles"][0].update(counterparty_binding={"ultimate": "x"}),
-             "profiles[0] ('p3_mediated').counterparty_binding must name a direct and an optional ultimate counterparty"),
+            (lambda s: s["constraints"][1]["config"].update(selectors=[{"a": 1}]), None),
+            (lambda s: s["constraints"][1]["config"].update(since=datetime.date(2026, 1, 1)), "date"),
+            (lambda s: s["constraints"][1]["config"].update({1: 2}), None),
+            (lambda s: s["outcomes"][0].update(window={"duration": "P7D", "cure": 3}), "window.cure"),
+            (lambda s: s["outcomes"][0].update(epistemic_type="rumour"), "invalid_epistemic_type"),
+            (lambda s: s["outcomes"][0].pop("evidence_instrument"), "missing_evidence_instrument"),
+            (lambda s: s["profiles"][0].update(counterparty_binding={"ultimate": "x"}), "counterparty_binding.direct"),
         )
         for edit, want in cases:
-            self.assertEqual(self.check(name, edit)[0], [want])
+            issues = self.check(name, edit)[0]
+            if want and want.startswith("outcomes["):
+                self.assertEqual(issues, [want])
+            else:
+                self.assertLoader(issues, *([want] if want else []))
 
     def test_malformed_fold_files_are_issues_not_crashes(self):
         name = "engine-fields-0.1.0"
-        prefix = "folds[1] (folds/refunds.yaml)"
         cases = (
             ("", "folds[1].file 'folds/refunds.yaml' must hold a fold definition mapping"),
             (b"\xff\xfe", None),
@@ -498,16 +485,15 @@ class EnginePackFields(unittest.TestCase):
         original = (base(name) / "folds/refunds.yaml").read_text()
         edits = {
             "    erasure_class: preimage\n": (original.replace("    erasure_class: preimage", "    erasure_class: secret"),
-                                             f"{prefix}.reads[4].erasure_class must be one of ['commitment-ok', 'preimage']"),
+                                             "unknown_erasure_class"),
             "    op: in\n": (original.replace("    op: in", "    op: regex"),
-                            f"{prefix}.filter[0].op 'regex' must be one of ['eq', 'ne', 'in', 'not_in', 'prefix', 'gt', 'gte', 'lt', 'lte']"),
+                            "unbounded_filter_operation"),
             "  mode: explicit\n": (original.replace('  end: "2026-02-01T00:00:00Z"\n', ""),
-                                  f"{prefix}.window must be mode rolling with a duration, or mode explicit with a start and end"),
+                                  "window.start/end"),
             "  relation: supersedes\n": (original.replace("  relation: supersedes", "  relation: replaces"),
-                                        f"{prefix}.reversal must take back part of a sum: class_field, parent_field and "
-                                        "relation_field declared in reads, a non-empty classes list, and relation supersedes"),
+                                        "invalid_reversal"),
             "  - field: disposition.decision\n": (original.replace("  - field: disposition.decision", "  - field: [disposition]"),
-                                                 f"{prefix}.filter[0].field ['disposition'] is not declared in reads"),
+                                                 "unhashable type"),
         }
         for content, want in cases:
             with tempfile.TemporaryDirectory() as tmp:
@@ -524,26 +510,38 @@ class EnginePackFields(unittest.TestCase):
                 if want is None:
                     self.assertEqual(len(issues), 1, issues)
                     self.assertTrue(issues[0].startswith("folds[1].file 'folds/refunds.yaml' is not valid YAML"), issues)
-                else:
+                elif want.startswith("folds[1].file"):
                     self.assertEqual(issues, [want])
+                else:
+                    self.assertLoader(issues, want)
 
     def test_a_number_the_engine_cannot_digest_is_refused(self):
         name = "payments-safety-1.0.0"
-        for value in (1.5, 2 ** 53):
+        for value, want in ((1.5, "float_in_definition"), (2 ** 53, "unsafe_integer_in_definition")):
             issues, _ = self.check(name, lambda s: s["constraints"][0]["config"]["caps_minor"].update({"money.transfer": value}))
-            self.assertEqual(issues, ["constraints[0].config.caps_minor.money.transfer is a float or an "
-                                      "integer beyond 2^53-1, which capsule-engine does not digest"])
+            self.assertLoader(issues, want)
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(base(name), tmp, dirs_exist_ok=True)
             fold = pathlib.Path(tmp) / "folds/spend_weekly.yaml"
             fold.write_text(fold.read_text().replace("    value: accept", "    value: 0.5"))
-            self.assertEqual(pack_compile.validate_source(load(name), tmp),
-                             ["folds[0] (folds/spend_weekly.yaml).filter[0].value is a float or an integer beyond "
-                              "2^53-1, which capsule-engine does not digest"])
+            self.assertLoader(pack_compile.validate_source(load(name), tmp), "float_in_definition")
         issues, _ = self.check(name, lambda s: s.update(scope_census={"document_digest": "d", "n": 1, "m": 2 ** 60,
                                                                      "review_by": "x"}))
-        self.assertEqual(issues, ["definition.scope_census.m is a float or an integer beyond 2^53-1, which "
-                                  "capsule-engine does not digest"])
+        self.assertLoader(issues, "unsafe_integer_in_pack_digest")
+
+
+class LoaderMissing(unittest.TestCase):
+    """With no engine the pack is not accepted, and the issue says what to set."""
+
+    def test_no_engine_is_an_issue_naming_what_to_set(self):
+        issues = live_pack.validate_live(load("inference-0.1.0"), engine="/nonexistent/capsule-engine")
+        self.assertTrue(len(issues) == 1 and "set CAPSULE_LIVE_ENGINE" in issues[0], issues)
+        self.assertIsInstance(issues[0], live_pack.EngineMissing)
+
+    def test_a_command_that_is_not_the_engine_is_not_a_pass_or_a_refusal(self):
+        for command in ("/bin/echo", "/usr/bin/false"):
+            issues = live_pack.validate_live(load("inference-0.1.0"), engine=command)
+            self.assertEqual([type(i) for i in issues], [live_pack.EngineMissing], (command, issues))
 
 
 class LiveCLI(unittest.TestCase):
