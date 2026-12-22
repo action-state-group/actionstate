@@ -614,14 +614,15 @@
     var ownMark = named !== null && got.own_witness === true;
     // The domain the host's directory gives that witness (own_witness_domain, a plain host name), said beside the name
     // and only with the mark; none given, none said (capsule-viewer#782).
+    var ownName = ownMark && typeof got.witness_name === "string" && got.witness_name !== "" && got.witness_name.length <= 80 && !/[\u0000-\u001f\u007f<>]/.test(got.witness_name) ? got.witness_name : null;
     var ownDomain = ownMark && typeof got.own_witness_domain === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(got.own_witness_domain) ? got.own_witness_domain : null;
     // The x-deal-v1 entry's own words about the answer, strings only (capsulectl deal_v1_witnessed.go): why a check was
     // withheld (reason), and for a time-stamp that went through the host's log, how (via), what fork check there was
     // (fork_detection) and what a prefix-only receipt covers (at_bounds). The frozen x-deal-v0 pages carry none (#1462, #1463).
     var told = function (k) { return extension !== EXTENSION && typeof got[k] === "string" && got[k] !== "" ? got[k] : null; };
     var more = extension === EXTENSION ? {} : { reason: told("reason"), via: told("via"), forkDetection: told("fork_detection"), atBounds: told("at_bounds"), reported: true };
-    if (got.status !== "verified") return Object.assign({ status: got.status, witness: named, independent: independent, own: ownMark, ownDomain: ownDomain }, more);
-    return Object.assign({ status: got.status, witness: named, at: got.at, independent: independent, own: ownMark, ownDomain: ownDomain }, more);
+    if (got.status !== "verified") return Object.assign({ status: got.status, witness: named, independent: independent, own: ownMark, ownDomain: ownDomain, ownName: ownName }, more);
+    return Object.assign({ status: got.status, witness: named, at: got.at, independent: independent, own: ownMark, ownDomain: ownDomain, ownName: ownName }, more);
   }
 
   // capsulectl's report of an x-deal-v0 copy, as the page's runtime hands it
@@ -5423,6 +5424,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   P.witnessMention = function (book, src) {
     var attrs = { "data-witness-mention": "", "data-witness-name": book.witness, "data-witness-own": book.own ? "true" : "false" };
     if (book.own && book.ownDomain) attrs["data-witness-domain"] = book.ownDomain;
+    // A witness the reader's directory marks as its own may carry a name of its own (`witness_name`), while `witness` stays
+    // the host the report names it by; the mark comes from the key, set by the producer (Sherlock, Buzz 1e2fc1c0).
+    if (book.own && book.ownName) {
+      attrs["data-witness-name"] = book.ownName;
+      return this.d.el("span", attrs, [this.val(book.ownName, at(src, "").path !== undefined ? Object.assign({}, src, { path: String(src.path).replace(/\/witness$/, "/witness_name") }) : src, "text")]);
+    }
     return this.d.el("span", attrs, [this.val(book.witness, src, "text")]);
   };
   // A source one step further in: a member of the value `src` names.

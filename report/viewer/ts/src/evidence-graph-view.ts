@@ -7178,7 +7178,11 @@ function bookWitnessLine(book: BookWitness, shared = false): HTMLElement {
   // The witness's name where the line says it, as a mention: nameWitnesses
   // decides once per page how each is said (#607).
   const mention = (): HTMLElement => {
-    const name = book.witness as string;
+    // An own witness may carry a name of its own while `witness` stays the host (Sherlock, Buzz 1e2fc1c0).
+    const name =
+      book.own === true && book.own_witness_name !== undefined
+        ? book.own_witness_name
+        : (book.witness as string);
     const node = element("span", name);
     node.dataset.witnessMention = "";
     node.dataset.witnessName = name;

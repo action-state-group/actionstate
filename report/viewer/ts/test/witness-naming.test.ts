@@ -118,6 +118,41 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
     }
   });
 
+  it("a pinned witness the report names by its host: the host without the mark, the page's own name and domain with it", async () => {
+    const HOST = "witness.example.test";
+    const plain = await alone(report(stamped(HOST)));
+    expect(fullMention(plain).textContent).toBe(HOST);
+    expect(plain.textContent ?? "").not.toContain("Action State's witness");
+    const marked = await alone(
+      report(
+        stamped(HOST, {
+          own_witness: true,
+          own_witness_domain: HOST,
+          witness_name: "Action State's witness",
+        }),
+      ),
+    );
+    expect(fullMention(marked).textContent).toBe(
+      `Action State's witness ${DOMAIN}`,
+    );
+    expect(count(marked.textContent ?? "", HOST)).toBe(1);
+    // A mark with a name and no domain says the name alone.
+    const noDomain = await alone(
+      report(stamped(HOST, { own_witness: true, witness_name: "Our witness" })),
+    );
+    expect(fullMention(noDomain).textContent).toBe("Our witness");
+    // No name given: the reported name, as before; a name without the mark is ignored.
+    const noName = await alone(report(stamped(HOST, { own_witness: true })));
+    expect(fullMention(noName).textContent).toBe(HOST);
+    const unmarked = await alone(
+      report(stamped(HOST, { witness_name: "Action State's witness" })),
+    );
+    expect(fullMention(unmarked).textContent).toBe(HOST);
+    // A claimed name never makes a witness ours.
+    const claimed = await alone(report(stamped("Action State's witness")));
+    expect(fullMention(claimed).getAttribute("data-witness-own")).toBe("false");
+  });
+
   it("the first mention is one the reader can see, not one in a closed layer", async () => {
     // At L2 the Technical details drilldown is open, so the module's own mention is one the reader sees; the tip's
     // (a hidden layer, #682) and a closed ladder row's (#693) come first in the page and are said short.

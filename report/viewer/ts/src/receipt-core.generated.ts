@@ -618,14 +618,15 @@ const root = {};
     var ownMark = named !== null && got.own_witness === true;
     // The domain the host's directory gives that witness (own_witness_domain, a plain host name), said beside the name
     // and only with the mark; none given, none said (capsule-viewer#782).
+    var ownName = ownMark && typeof got.witness_name === "string" && got.witness_name !== "" && got.witness_name.length <= 80 && !/[\u0000-\u001f\u007f<>]/.test(got.witness_name) ? got.witness_name : null;
     var ownDomain = ownMark && typeof got.own_witness_domain === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(got.own_witness_domain) ? got.own_witness_domain : null;
     // The x-deal-v1 entry's own words about the answer, strings only (capsulectl deal_v1_witnessed.go): why a check was
     // withheld (reason), and for a time-stamp that went through the host's log, how (via), what fork check there was
     // (fork_detection) and what a prefix-only receipt covers (at_bounds). The frozen x-deal-v0 pages carry none (#1462, #1463).
     var told = function (k) { return extension !== EXTENSION && typeof got[k] === "string" && got[k] !== "" ? got[k] : null; };
     var more = extension === EXTENSION ? {} : { reason: told("reason"), via: told("via"), forkDetection: told("fork_detection"), atBounds: told("at_bounds"), reported: true };
-    if (got.status !== "verified") return Object.assign({ status: got.status, witness: named, independent: independent, own: ownMark, ownDomain: ownDomain }, more);
-    return Object.assign({ status: got.status, witness: named, at: got.at, independent: independent, own: ownMark, ownDomain: ownDomain }, more);
+    if (got.status !== "verified") return Object.assign({ status: got.status, witness: named, independent: independent, own: ownMark, ownDomain: ownDomain, ownName: ownName }, more);
+    return Object.assign({ status: got.status, witness: named, at: got.at, independent: independent, own: ownMark, ownDomain: ownDomain, ownName: ownName }, more);
   }
 
   // capsulectl's report of an x-deal-v0 copy, as the page's runtime hands it
@@ -5421,6 +5422,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   P.witnessMention = function (book, src) {
     var attrs = { "data-witness-mention": "", "data-witness-name": book.witness, "data-witness-own": book.own ? "true" : "false" };
     if (book.own && book.ownDomain) attrs["data-witness-domain"] = book.ownDomain;
+    // A witness the reader's directory marks as its own may carry a name of its own (`witness_name`), while `witness` stays
+    // the host the report names it by; the mark comes from the key, set by the producer (Sherlock, Buzz 1e2fc1c0).
+    if (book.own && book.ownName) {
+      attrs["data-witness-name"] = book.ownName;
+      return this.d.el("span", attrs, [this.val(book.ownName, at(src, "").path !== undefined ? Object.assign({}, src, { path: String(src.path).replace(/\/witness$/, "/witness_name") }) : src, "text")]);
+    }
     return this.d.el("span", attrs, [this.val(book.witness, src, "text")]);
   };
   // A source one step further in: a member of the value `src` names.
@@ -8720,7 +8727,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ed7f1e30b367891b30f510bfef645229292a6b9e0bdc33b6fb199577eb372de2",
+      "script_sha256": "885f31474336a5f8c312d7476817aa5887ba8085861a3e3991ff38353ce34a63",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8767,7 +8774,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f88b14f9315dd9cc345bddea429ee52be8ba05c991c1ed5a19d7d515420a3f77",
+      "script_sha256": "92d5ac3ee31a9ba269b43908c042b582d77ab79ff30a4c9a20c5367ba85c9914",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8813,7 +8820,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "af285f34f39a05b26abcb3e1206209f9de9b1660141d48e52c0b80092647fc30",
+      "script_sha256": "e93e2cfa8a59084d01e8c35205e30162b65be2039f3982163157d3bca7e4358f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8861,7 +8868,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "43be68aab343dcdcf10b989092f5f1cea1b79c9fbce5ee25e644f6c9ced22642",
+      "script_sha256": "604f137883036cc22909d343bbd6d49c1fa31c5fbc4d3a8ac2523f670bf0430f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8903,7 +8910,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a1cf67355bd71dbb337769590b4605a710f6bb933a16e9dca56f599f4d5fcb1a",
+      "script_sha256": "695b296835efce55d981fe1acbd51dd63bb1ccfd7f8bdea8b1e47dbfa4622f82",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
