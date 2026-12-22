@@ -312,14 +312,19 @@ binaries for a pointer tag. The normal release keeps the `main` rule unchanged.
 ### 2.9 The six capsule-cli plugins (#1917)
 
 `contract`, `discover`, `judge`, `calibration`, `map` and `settlement` are still released by
-capsule-cli (#1917 is open and imports their code into `deal/`, `judge/` and `report/` by module).
-Decision: **they stay pinned until #1917 closes.** The first company release does not carry them
-and does not wait for them: they keep their capsule-cli release, which the release set already
-lists as the `capsule-cli` component (`docs/RELEASE-SET.md`), and the pairing manifest names that
-release as `capsule_cli` (2.6). The first company release after #1917 closes carries each plugin
-from the folder it moved to, at `V`, and drops it from the `capsule_cli` pin; the plan (2.3) refuses
-a plugin released by both sources in one release. Reason: the import moves history and changes
-module paths, and the company release must not wait on it or ship half of it.
+capsule-cli, and #1917's done-when has them released by the one company release, so #1917 cannot
+close first. Decision: **they stay pinned until their import has merged, and join in the first
+company release after that.** Until then the company release does not carry them and does not wait
+for them: capsule-cli keeps releasing them (the release set lists it as the `capsule-cli`
+component, `docs/RELEASE-SET.md`), `pairing.json` names that release as `capsule_cli` (2.6), and
+the installers that choose a capsule-cli release themselves
+(`examples/quickstart/install_capsulectl.sh:229-263` picks the newest compatible one and installs
+the judge and the other plugins from it) keep doing so from that pin. In the first release after
+the import, all six come from the company release at `V`, `pairing.json` lists their assets, those
+installers read it, and the `capsule_cli` pin shrinks to what capsule-cli still releases; the plan
+(2.3) refuses a plugin released by both sources in one release. #1917 closes after that release
+passes its acceptance. Reason: the import moves history and module paths, and the company release
+must neither wait on it nor ship half of it.
 
 ### 2.10 Everything that looks up `capsulectl/v*` today
 
@@ -332,21 +337,22 @@ newest `actionstate/v*` release, or keeps its pin to an old tag:
 
 | Place | What it does today | After |
 |---|---|---|
-| actionstate.ai install page and script (actionstate-site: `install/release.json`, `scripts/install-check-latest.sh`, `install-fill.sh`, `refresh-pins.sh`, `install-apply.sh`; the page text stays evidencebook#895's) | resolves the newest `capsulectl/<tag>` release and pins it in `release.json` | resolves the newest `actionstate/v*` release and its `pairing.json`; a pin to an old tag still resolves |
-| Muse (actionstate-muse `docs/install-muse-staged.md`, `scripts/receipt-e2e.sh`) | reads the values pinned in the site's `release.json` | follows the site; no tag lookup of its own was found (its `capsulectl/` hits are the plugin directory `$HOME/.local/lib/capsulectl/plugins`) |
-| devcon-workshop | `build/fetch.sh:25-29` downloads `capsulectl/<version>` assets (#1290 consumers table; its code search returned nothing on 2026-12-22, so the step re-reads the file) | new asset names at its next pin bump; its pinned old downloads keep working |
+| actionstate.ai install page and script (actionstate-site: `install/release.json`, `install/release.schema.json`, `install/install.sh.tpl:55-63`, `install/actionstate-install.SKILL.md.tpl`, `scripts/install-check-latest.sh`, `install-release-check.py`, `install-fill.sh`, `refresh-pins.sh`, `install-apply.sh`; the page text stays evidencebook#895's) | resolves the newest `capsulectl/<tag>` release and pins it in `release.json` | resolves the newest `actionstate/v*` release and its `pairing.json`; a pin to an old tag still resolves; the schema and the release check accept both the `capsulectl/<tag>` and the `actionstate/<tag>` form, so a new address passes the existing validation |
+| Muse (actionstate-muse `docs/install-muse-staged.md`, `scripts/receipt-e2e.sh`) | reads the values pinned in the site's `release.json` | follows the site: an indirect consumer, since `scripts/receipt-e2e.sh` takes the binaries as arguments and no tag lookup of its own was found (its other `capsulectl/` hits are the plugin directory `$HOME/.local/lib/capsulectl/plugins`) |
+| devcon-workshop | not found: `build/fetch.sh` on its main downloads other components and has no `capsulectl/` lookup (read 2026-12-22), so the #1290 consumers table's citation of it is stale; code search there returned nothing | step 5 re-reads its `Dockerfile` and `build/` before it finishes; a pinned old download keeps working |
 | `examples/ard/setup.sh:351,447`, `examples/ard/hosted/install_release.sh:49` | download `releases/download/capsulectl/$V` after resolving the release set | the set's entry for the company release gives the tag and assets |
 | `examples/latest_release.sh:10` (`resolve_latest_capsulectl_release`) and its caller `examples/quickstart/install_capsulectl.sh:190` | take the newest `capsulectl/vX.Y.Z` | the newest `actionstate/vX.Y.Z` |
-| `capsulectl/examples/canary-watch.yml:43`, `capsulectl/examples/deal-harness-watch.yml:56`, `deal/go/internal/deal/canary.go:279` | download or compare against the `capsulectl/<version>` release | the company release version |
+| `capsulectl/examples/canary-watch.yml:43`, `capsulectl/examples/deal-harness-watch.yml:56` download the `capsulectl/<version>` release; `deal/go/internal/deal/canary.go:279` is the help text of `--expect-version`, compared with the binary's version at `canary.go:109` | the download URL and the help text name the company release version |
 | `scripts/check-release-set.sh`, `scripts/release_set_drift.py`, `release-set/` | the set's `capsulectl` component names the `capsulectl/vX.Y.Z` tag | the set names `actionstate/vV` for the company release; sets already cut keep their old tags |
-| `capsulectl/README.md` install block, `docs/GUIDE.md`, `examples/tau2-live`, `examples/terms-pack-report` | tell a person which tag to download | updated with the install text (2.6) |
+| `capsulectl/README.md` install block, `examples/tau2-live`, `examples/terms-pack-report` | tell a person which tag to download | updated with the install text (2.6); `docs/GUIDE.md:123,196` only says which release first had a feature, history that stays |
 
 Step 5 of section 4 searches again for `capsulectl/v`, `releases/download/capsulectl` and
 `releases/latest` in these repositories and the organization's others before it finishes, and adds
 any place found here.
 
 **Clean-machine install.** Before the first company release is announced, a clean machine (a fresh
-user and an empty `PATH`, no earlier install) installs it from the public install page's text as
+user with the standard system `PATH`, since the install script needs `curl` and `tar`, and no
+earlier capsulectl, plugin or cache) installs it from the public install page's text as
 written, and a pinned old `capsulectl/v0.1.x` release on the same kind of machine still installs
 and verifies with its old identity. The run's transcript goes on #1628; the announcement waits for
 it.
@@ -395,6 +401,6 @@ owner's and Ethan's, never an agent's alone.
   reserved by module-paths.md §3).
 - Every package releases at `V` whether it changed or not.
 - Go tags last; registries first.
-- The six capsule-cli plugins stay pinned until #1917 closes (2.9).
+- The six capsule-cli plugins stay pinned until their import has merged, then join in the next company release (2.9).
 - `release.yml` keeps its file name, so the signer text stays one workflow path.
 - The pairing manifest is generated from the build and the release-set entry is generated from it.
