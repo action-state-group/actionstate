@@ -1,7 +1,10 @@
 package external
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -173,5 +176,26 @@ func TestShortReasonAnotherDeal(t *testing.T) {
 	quoted := "recipient_role '" + full + "' is not a role this rule knows; personal data passes only to 'merchant'"
 	if got, want := shortReason(quoted), "recipient_role '"+full[:strings.Index(full, ": ")]; got != want {
 		t.Fatalf("shortReason(quoted) = %q, want %q", got, want)
+	}
+}
+
+// The schema this package embeds is the deal profile's own input schema, byte for byte: a member the
+// profile's copy has and this one lacks makes capsulectl-actionstate refuse the record (the offer was
+// once only in the profile's). deal/go checks the same from its side; this runs in the engine's own CI.
+// It skips only where the repository around the engine is absent.
+func TestTheEmbeddedInputSchemaIsTheDealProfilesOwn(t *testing.T) {
+	theirs, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "deal", "go", "dealprofile", "x-deal-v0", "external-check-input-v0.schema.json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		t.Skip("the deal profile's schema is not beside the engine: not a checkout of the repository")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	ours, err := checkSchemas.ReadFile("schemas/external-check-input-v0.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(ours, theirs) {
+		t.Fatal("schemas/external-check-input-v0.schema.json differs from deal/go/dealprofile/x-deal-v0/external-check-input-v0.schema.json: copy that file over this one")
 	}
 }
