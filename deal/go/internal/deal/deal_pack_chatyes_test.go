@@ -177,3 +177,37 @@ func TestTheReportSaysTheRulesWereApprovedByAChatYes(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, string(raw), chatWords)
 }
+
+// Once the person's own key has signed anything after a chat yes, that chat yes never counts again, even
+// when the key is later unpinned (nothing falls back in silence); a key pinned and removed with nothing
+// signed in between leaves the chat yes standing, as the doc says.
+func TestAChatYesNeverCountsAgainOnceTheBookHoldsASignedAnswerAfterIt(t *testing.T) {
+	t.Run("a signed approval after it", func(t *testing.T) {
+		newV1Side(t)
+		chatApprove(t)
+		keys := pinApprover(t)
+		out, err := approveRetail(t, keys, "allow")
+		require.NoError(t, err, out)
+		dealRun(t, "pack", "withdraw", "--pack", retailPackPath(t)) // the signed approval is withdrawn
+		unpinChecker(t)                                             // the key is unpinned again
+		other := packDeal(t, 4000, 5000, v1Opening)
+		assert.Contains(t, v1Err(t, "admit", "--deal", other, "--pack", retailPackPath(t)), "has not approved", "the old chat yes does not come back")
+	})
+	t.Run("a key pinned and removed with nothing signed", func(t *testing.T) {
+		newV1Side(t)
+		id := chatApprove(t)["approval"]
+		pinApprover(t)
+		unpinChecker(t)
+		assert.Equal(t, id, chatApprove(t)["approval"], "the book holds nothing signed, so the chat yes stands as it did")
+	})
+}
+
+// unpinChecker removes the profile's check plugin pin, as the person (or an operator) would.
+func unpinChecker(t *testing.T) {
+	t.Helper()
+	out, err := invoke(t, "", "--profile", "deal", "deal", "profile", "update", "--rules-checker", "")
+	if err != nil {
+		out, err = invoke(t, "", "--profile", "deal", "profile", "update", "--rules-checker", "")
+	}
+	require.NoError(t, err, out)
+}

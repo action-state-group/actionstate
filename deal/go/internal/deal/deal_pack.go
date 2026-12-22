@@ -339,10 +339,12 @@ func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker,
 			continue
 		}
 		if e.str("decision") == decisionChatYes { // no signature to read: the agent's own record of the person's yes
-			// It ends once the person pins an approver key of their own: the
-			// weaker approval must not outlive the choice of the stronger one,
-			// so the signed approval is asked for again.
-			if _, ok := e.payload["chat_yes"].(map[string]any); ok && !personKeyPinned(checker) {
+			// It counts only while no approver key of the person is pinned, and never again once the
+			// book holds a signed answer of the person after it (a signed approval or removal): a person
+			// who used their key asked for more, so nothing falls back to the weaker yes in silence.
+			// A key pinned and later removed with nothing signed in between leaves the book as it was:
+			// the chat yes counts again then, and the doc says so.
+			if _, ok := e.payload["chat_yes"].(map[string]any); ok && !personKeyPinned(checker) && !signedAfter(entries, e.pos) {
 				return e.id, nil
 			}
 			continue
@@ -516,6 +518,11 @@ of a pack that already has one standing prints it and seals nothing.`,
 	cmd.Flags().Bool("show-card", false, "Only show the card the person approves, and whether a yes in chat can approve it here (chat_yes): seals nothing")
 	cmd.Flags().String("chat-yes", "", "Only where no approver key is pinned: the person's own `WORDS` saying yes in chat to the card, recorded by the agent (not a signature)")
 	return cmd
+}
+
+// signedAfter is whether an entry after position pos is the person's signed answer.
+func signedAfter(entries []packEntry, pos int) bool {
+	return slices.ContainsFunc(entries, func(e packEntry) bool { return e.pos > pos && e.str("decision") == "allow_by_human" })
 }
 
 // personKeyPinned is whether the check plugin's pin lists an approver key other
