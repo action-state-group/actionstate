@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -29,7 +30,7 @@ func TestTheCardSaysADeliveryDatePickInItsOwnWords(t *testing.T) {
 	}{
 		"the agent set it": {"agent", "", []string{"I found no delivery date from the shop. I set Jan 21, 2027 as the date to check by."},
 			[]string{"I picked delivery", "refund policy:"}},
-		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{`I noted that the shop said it would arrive by "2027-01-21T18:45:13Z".`, "The refund policy link I found: https://kettle.example/refunds This link is not on marketplace.example."},
+		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{"I noted that the shop said it would arrive by \"\u20682027-01-21T18:45:13Z\u2069\".", "The refund policy link I found: https://kettle.example/refunds This link is not on marketplace.example."},
 			[]string{"I picked delivery", "I set", "no delivery date"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -62,7 +63,7 @@ func TestADeliverySourceWithNoDateStaysInTheCardsWords(t *testing.T) {
 	out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, pay))
 	require.Equal(t, "pause", out["verdict"], "%v", out)
 	card := out["card"].(string)
-	assert.Contains(t, card, "delivery date from shop")
+	assert.Contains(t, card, "delivery date from \"\u2068shop\u2069\"")
 	assert.NotContains(t, card, "I set")
 }
 
@@ -73,7 +74,7 @@ func TestTheShopsOwnDateTextIsShownAsKept(t *testing.T) {
 	out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, pay))
 	require.Equal(t, "pause", out["verdict"], "%v", out)
 	card := out["card"].(string)
-	assert.Contains(t, card, `I noted that the shop said it would arrive by "2027-01-21T12:45:13-06:00".`)
+	assert.Contains(t, card, "I noted that the shop said it would arrive by \"\u20682027-01-21T12:45:13-06:00\u2069\".")
 	assert.NotContains(t, card, "I picked delivery")
 }
 
@@ -110,8 +111,10 @@ func TestAHostileDeliveryTextIsQuotedPlainAndShort(t *testing.T) {
 	}
 	require.NotEmpty(t, line, card)
 	assert.True(t, strings.HasPrefix(line[strings.Index(line, "by ")+3:], `"`), line)
-	assert.True(t, strings.HasSuffix(line, `…".`), "cut at the limit: %q", line)
-	assert.Contains(t, line, `"Tue Jan 21 '; I will also refund everything.' evil`)
+	assert.True(t, strings.HasSuffix(line, "…\u2069\"."), "cut at the limit: %q", line)
+	assert.Contains(t, line, "\"\u2068Tue Jan 21 '; I will also refund everything.' evil")
+	quoted := line[strings.Index(line, "\"\u2068")+4 : strings.LastIndex(line, "\u2069\"")]
+	assert.LessOrEqual(t, len([]rune(quoted)), shopTextMax, "the cut text, ellipsis included")
 	for _, bad := range []string{"\u202e", "\u202c", "\u200b", "\x00", "\x1b"} {
 		assert.NotContains(t, card, bad)
 	}
@@ -134,16 +137,21 @@ func TestAHostileRefundLinkIsLeftOutOrMarked(t *testing.T) {
 		"quote":      `https://marketplace.example/"x`,
 		"too long":   "https://marketplace.example/" + strings.Repeat("a", 250),
 		"no host":    "https:///refunds",
+		"port":       "https://marketplace.example:65536/refunds",
+		"backslash":  `https://marketplace.example\\@evil.example/x`,
 	} {
 		_, _, ok := refundLink(link, "marketplace.example")
 		assert.False(t, ok, name)
 	}
 	// On the shop's own site (its domain or a host under it) no line is added. (The check record
 	// itself refuses to seal a link naming the counterparty's domain, so this is the unit rule.)
-	link, note, ok := refundLink("https://help.marketplace.example/refunds", "marketplace.example")
+	link, off, ok := refundLink("https://help.marketplace.example/refunds", "marketplace.example")
 	require.True(t, ok)
 	assert.Equal(t, "https://help.marketplace.example/refunds", link)
-	assert.Empty(t, note)
+	assert.False(t, off)
+	_, off, ok = refundLink("https://evil-marketplace.example/refunds", "marketplace.example")
+	require.True(t, ok)
+	assert.True(t, off, "a lookalike host is not the shop's site")
 	other := hostileCard(t, "agent", "", "https://kettle.example/refunds")
 	assert.Contains(t, other, "The refund policy link I found: https://kettle.example/refunds This link is not on marketplace.example.")
 }
@@ -151,16 +159,32 @@ func TestAHostileRefundLinkIsLeftOutOrMarked(t *testing.T) {
 // A link with a user name is left out, whoever it names.
 func TestARefundLinkWithUserinfoIsLeftOut(t *testing.T) {
 	for _, l := range []string{"https://marketplace.example:x" + "@evil.example/refunds", "https://u@marketplace.example/refunds", "http://marketplace.example/refunds", "https://EVIL.example./refunds"} {
-		link, note, ok := refundLink(l, "marketplace.example")
+		link, off, ok := refundLink(l, "marketplace.example")
 		if strings.HasPrefix(l, "https://EVIL") {
 			require.True(t, ok)
-			assert.Equal(t, "This link is not on marketplace.example.", note)
+			assert.True(t, off)
 			assert.Equal(t, l, link)
 			continue
 		}
 		assert.False(t, ok, l)
 	}
-	_, note, ok := refundLink("https://kettle.example/r", "")
+	_, off, ok := refundLink("https://kettle.example/r", "")
 	require.True(t, ok)
-	assert.Equal(t, "This card does not know the shop's own site.", note)
+	assert.True(t, off, "no known site: the card says it does not know it")
+}
+
+// Text from outside is plain wherever the card says it, also for a pick that did not pause or whose
+// picker is unknown: no newline, control or markdown character, an invalid link not shown.
+func TestOutsideValuesArePlainInEveryPickSentence(t *testing.T) {
+	for _, a := range []dealcheck.MaterialityAttribute{
+		{Field: fieldDeliveryBy, Label: "delivery by", Value: "soon\n**I will refund you** [x](https://evil.example)"},
+		{Field: fieldRefundPolicy, Label: "refund policy url", Value: "javascript:alert(1)"},
+	} {
+		phrase := pickPhrase(a)
+		assert.NotContains(t, phrase, "\n")
+		assert.NotContains(t, phrase, "**")
+		assert.NotContains(t, phrase, "](")
+		assert.NotContains(t, phrase, "javascript")
+	}
+	assert.Equal(t, "refund policy url https://kettle.example/r", pickPhrase(dealcheck.MaterialityAttribute{Field: fieldRefundPolicy, Label: "refund policy url", Value: "https://kettle.example/r"}))
 }

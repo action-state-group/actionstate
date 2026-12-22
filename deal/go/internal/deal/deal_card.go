@@ -962,40 +962,38 @@ func provenanceSaid(picks []dealcheck.MaterialityAttribute, field string) bool {
 const shopTextMax = 120
 
 // quotedShopText makes text that came from outside (a shop's or an agent's own words) safe to quote
-// on a card: plain text on one line, with no control, format or bidi characters, no newlines and no
-// quotation marks, at most shopTextMax characters, so it cannot add a sentence, a formatting or a
-// reading order of its own. It is returned in quotation marks; "" when nothing is left.
+// on a card: plain text on one line, with no control, format or bidi character, no newline, no
+// quotation mark or markdown character of its own, at most shopTextMax characters including the
+// ellipsis that marks a cut, set apart as an isolate so its direction cannot reorder the words around
+// it. It is returned in quotation marks; "" when nothing is left.
 func quotedShopText(raw string) string {
-	var b strings.Builder
+	var out []rune
 	space := false
-	n := 0
 	for _, r := range raw {
 		switch {
 		case unicode.IsSpace(r):
-			space = b.Len() > 0
+			space = len(out) > 0
 			continue
 		case unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || unicode.Is(unicode.Zl, r) || unicode.Is(unicode.Zp, r):
 			continue
-		case r == '"' || r == '\u201c' || r == '\u201d' || r == '\u201e' || r == '\u2033':
+		case strings.ContainsRune("\"\u201c\u201d\u201e\u201f\u2033\u00ab\u00bb\u2039\u203a", r):
 			r = '\''
+		case strings.ContainsRune("`*_[]<>\\|~#", r):
+			continue
 		}
 		if space {
-			b.WriteRune(' ')
+			out = append(out, ' ')
 			space = false
-			n++
 		}
-		if n >= shopTextMax {
-			b.WriteString("…")
-			break
-		}
-		b.WriteRune(r)
-		n++
+		out = append(out, r)
 	}
-	out := strings.TrimSpace(b.String())
-	if out == "" {
+	if len(out) > shopTextMax {
+		out = append(out[:shopTextMax-1], '…')
+	}
+	if len(out) == 0 {
 		return ""
 	}
-	return `"` + out + `"`
+	return "\"\u2068" + string(out) + "\u2069\""
 }
 
 // readableDate says a delivery date for a person: month first, in UTC; a value that is not a time is
@@ -1009,32 +1007,30 @@ func readableDate(v string) string {
 }
 
 // refundLink is a shop's refund policy link as the card shows it, and ok false when it is left out.
-// Only an https address with a host, no user name and plain ASCII, at most 200 characters and no
-// space, control or format character, is shown, in full and never as a label. When its host is not
-// the shop's own site (the payee's domain or one under its registrable domain), the card adds that it
-// is not.
-func refundLink(raw, shopSite string) (link, notOn string, ok bool) {
+// Only an https address with a host, no user name, a valid port and plain ASCII, at most 200
+// characters and no space, control or format character, is shown, in full and never as a label.
+// offSite is whether its host is not the shop's own site (the payee's domain or one under it).
+func refundLink(raw, shopSite string) (link string, offSite, ok bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" || len(raw) > 200 {
-		return "", "", false
+		return "", false, false
 	}
 	for _, r := range raw {
-		if r > unicode.MaxASCII || unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || r == '"' || r == '<' || r == '>' {
-			return "", "", false
+		if r > unicode.MaxASCII || unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || strings.ContainsRune("\"<>`\\", r) {
+			return "", false, false
 		}
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Opaque != "" {
-		return "", "", false
+		return "", false, false
+	}
+	if p := u.Port(); p != "" {
+		if n, err := strconv.Atoi(p); err != nil || n < 1 || n > 65535 {
+			return "", false, false
+		}
 	}
 	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
-	if !onShopSite(host, shopSite) {
-		if site := strings.TrimSpace(shopSite); site != "" {
-			return raw, "This link is not on " + site + ".", true
-		}
-		return raw, "This card does not know the shop's own site.", true
-	}
-	return raw, "", true
+	return raw, !onShopSite(host, shopSite), true
 }
 
 // onShopSite is whether host is the shop's own site: its domain, or a host under it (case
@@ -1079,9 +1075,15 @@ func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.Materiali
 			lines = append(lines, w.Line("card.pick.delivery_agent", cli.V{"date": date}))
 		}
 	}
-	if link, notOn, ok := refundLink(policy, shopSite); ok && policyPaused {
+	if link, off, ok := refundLink(policy, shopSite); ok && policyPaused {
 		line := w.Line("card.pick.refund_policy", cli.V{"link": link})
-		lines = append(lines, strings.TrimSpace(line+" "+notOn))
+		switch {
+		case off && strings.TrimSpace(shopSite) != "":
+			line += " " + w.Line("card.pick.link_off_site", cli.V{"site": strings.TrimSpace(shopSite)})
+		case off:
+			line += " " + w.Line("card.pick.site_unknown", nil)
+		}
+		lines = append(lines, line)
 	}
 	return strings.Join(slices.DeleteFunc(lines, func(s string) bool { return s == "" }), " ")
 }
@@ -1092,7 +1094,25 @@ func pickPhrase(a dealcheck.MaterialityAttribute) string {
 	if a.Field == "item" {
 		return a.Value
 	}
-	return a.Label + " " + a.Value
+	return a.Label + " " + outsideValue(a)
+}
+
+// outsideValue is a pick's value for a sentence: a delivery text or a link comes from outside, so it is
+// shown as plain quoted text, and a link that would not be shown on its own is left out.
+func outsideValue(a dealcheck.MaterialityAttribute) string {
+	switch a.Field {
+	case fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText:
+		if v := quotedShopText(a.Value); v != "" {
+			return v
+		}
+		return "(not shown)"
+	case fieldRefundPolicy:
+		if link, _, ok := refundLink(a.Value, ""); ok {
+			return link
+		}
+		return "(not shown)"
+	}
+	return a.Value
 }
 
 // cardGoodToKnow is at most one line: a choice the agent made that did not
