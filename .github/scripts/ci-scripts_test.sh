@@ -473,6 +473,9 @@ GOTEST
   git init -q
   git config user.name t
   git config user.email t@example.test
+  # No background gc or maintenance: one still writing into .git/objects when `rm -rf "$pp"` runs fails the cleanup ("Directory not empty").
+  git config gc.auto 0
+  git config maintenance.auto false
   git add scripts .github plugin deal report test
   git commit -qm base
   git update-ref refs/remotes/origin/main HEAD
