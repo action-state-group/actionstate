@@ -354,7 +354,7 @@ describe.skipIf(executablePath === undefined)(
                   }
                 }
               }
-              // Where the window is 360 px or wider the long word is on one line: its halves share a top.
+              // Where the window is 380 px or wider the long word is on one line: its halves share a top.
               const split: string[] = [];
               for (const node of nodes) {
                 const brk = node.querySelector("wbr");
@@ -508,10 +508,10 @@ describe.skipIf(executablePath === undefined)(
             });
             if (root !== undefined) expect(result.rootPx).toBe(`${root}px`);
             expect(result.count).toBeGreaterThan(0);
-            // The long word may break between "counter" and "signature" only where the window is under 360 px wide (release
+            // The long word may break between "counter" and "signature" only where the window is under 380 px wide (release
             // set 7 hand run: "No counter / signature" at 393 px): each half is whole and inside its button.
             expect(result.words.join(" ")).toContain("counter signature");
-            if (width >= 360) expect(result.split).toEqual([]);
+            if (width >= 380) expect(result.split).toEqual([]);
             expect(result.problems).toEqual([]);
           } finally {
             await page.context().close();

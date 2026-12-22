@@ -6914,7 +6914,7 @@
     return node;
   };
   // Under its circle the fact reads at the size of the captions beside it (#1361, Sherlock2), and its long word may take a
-  // second line, between "counter" and "signature", only where a third of the window is too narrow for it whole (under 360 px,
+  // second line, between "counter" and "signature", only where a third of the window is too narrow for it whole (under 380 px,
   // receipt.css lets this <wbr> count; wider it is display:none). Wider, it is never broken: at 393 px "No counter / signature"
   // was a defect (release set 7 hand run, #2576). The text is unchanged.
   function breakLongWord(d, node) {
