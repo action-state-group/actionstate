@@ -85,6 +85,62 @@ func (s *dealSession) v1WithheldBundle(ctx context.Context, p cli.Profile, logID
 	return withheldForm(raw, s.coseKeys...)
 }
 
+// checkWithheldMember checks that b, a decoded Evidence Bundle, is in the
+// withheld form and holds nothing else: its members are withheldBundleMembers
+// and extensions, its only extension producer-key/v1, its checkpoint carries
+// no witness receipt (no v1 copy carries witness evidence, deal_v1_witnessed.go),
+// its completeness states payloads_mode selected, and each record Capsule
+// carries only withheldCapsuleMembers, a model_attestation holding only the
+// header's digest, and a settlement only as a payer or payee leg. The
+// producer runs it on what it writes (withheldForm) and the History check on
+// each x-deal-v1 member it reads (deal_verify_history.go), so a member sealed
+// by other means cannot show an effect, a witness or any other member
+// (docs/design/2568-v1-history.md section 3.2).
+func checkWithheldMember(b map[string]interface{}) error {
+	for member := range b {
+		if member != "extensions" && !slices.Contains(withheldBundleMembers, member) {
+			return fmt.Errorf("the bundle carries %q, which the withheld form does not show", member)
+		}
+	}
+	exts, _ := b["extensions"].(map[string]interface{})
+	if _, ok := exts[producerKeyExtension]; !ok || len(exts) != 1 {
+		return errors.New("the bundle's extensions are not its producer key alone, which the withheld form requires")
+	}
+	cp, _ := b["checkpoint"].(map[string]interface{})
+	if _, ok := cp["witnesses"]; ok {
+		return errors.New("the bundle's checkpoint carries witness receipts, which the withheld form does not show")
+	}
+	completeness, _ := b["completeness"].(map[string]interface{})
+	if mode, _ := completeness["payloads_mode"].(string); mode != string(evidencebook.PayloadsSelected) {
+		return errors.New("the bundle's completeness does not state payloads_mode selected, which the withheld form requires")
+	}
+	records, _ := b["records"].([]interface{})
+	for _, r := range records {
+		capsule, _ := r.(map[string]interface{})
+		for member := range capsule {
+			if !slices.Contains(withheldCapsuleMembers, member) {
+				return fmt.Errorf("a record Capsule carries %q, which the withheld form does not show", member)
+			}
+		}
+		// settlement, where present, is a payment leg the holder observed,
+		// not some other value under that name.
+		if raw, ok := capsule["settlement"]; ok {
+			leg, _ := raw.(map[string]interface{})
+			name, _ := leg["leg"].(string)
+			if !slices.Contains(withheldLegs, name) {
+				return errors.New("a record Capsule carries a settlement member that is not a payer or payee leg, which the withheld form does not show")
+			}
+		}
+		// model_attestation holds only the header's digest.
+		ma, _ := capsule["model_attestation"].(map[string]interface{})
+		ca, _ := ma["compute_attestation"].(map[string]interface{})
+		if _, ok := ca["agent_input_digest"]; !ok || len(ma) != 1 || len(ca) != 1 {
+			return errors.New("a record Capsule carries a model_attestation other than the header's digest, which the withheld form does not show")
+		}
+	}
+	return nil
+}
+
 // withheldForm reduces a verified Evidence Bundle to withheldBundleMembers
 // and its producer-key/v1 extension, states payloads_mode selected, and
 // checks the result as a reader checks it.
@@ -105,35 +161,14 @@ func withheldForm(raw []byte, keys ...cosekey.Key) ([]byte, error) {
 		return nil, errors.New("the deal book's bundle does not declare its producer key")
 	}
 	withheld["extensions"] = map[string]interface{}{producerKeyExtension: pk}
-	records, _ := withheld["records"].([]interface{})
-	for _, r := range records {
-		capsule, _ := r.(map[string]interface{})
-		for member := range capsule {
-			if !slices.Contains(withheldCapsuleMembers, member) {
-				return nil, fmt.Errorf("a record Capsule of the deal book carries %q, which the withheld form does not show a countersigner: refusing to write it", member)
-			}
-		}
-		// settlement, where present, is a payment leg the holder observed,
-		// not some other value under that name.
-		if raw, ok := capsule["settlement"]; ok {
-			leg, _ := raw.(map[string]interface{})
-			name, _ := leg["leg"].(string)
-			if !slices.Contains(withheldLegs, name) {
-				return nil, errors.New("a record Capsule of the deal book carries a settlement member that is not a payer or payee leg, which the withheld form does not show a countersigner: refusing to write it")
-			}
-		}
-		// model_attestation holds only the header's digest.
-		ma, _ := capsule["model_attestation"].(map[string]interface{})
-		ca, _ := ma["compute_attestation"].(map[string]interface{})
-		if _, ok := ca["agent_input_digest"]; !ok || len(ma) != 1 || len(ca) != 1 {
-			return nil, errors.New("a record Capsule of the deal book carries a model_attestation other than the header's digest, which the withheld form does not show a countersigner: refusing to write it")
-		}
-	}
 	completeness, _ := withheld["completeness"].(map[string]interface{})
 	if completeness == nil {
 		return nil, errors.New("the deal book's bundle carries no completeness member")
 	}
 	completeness["payloads_mode"] = string(evidencebook.PayloadsSelected)
+	if err := checkWithheldMember(withheld); err != nil {
+		return nil, fmt.Errorf("%w: refusing to write it", err)
+	}
 	out, err := json.Marshal(withheld)
 	if err != nil {
 		return nil, err
