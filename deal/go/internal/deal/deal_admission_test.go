@@ -591,6 +591,18 @@ func TestAConfirmedLimitNamesTheIntentThatProposedIt(t *testing.T) {
 	require.NotEmpty(t, proposing)
 	evs := admissionEvents(t, dealID)
 	assert.Equal(t, proposing, evs[len(evs)-1].Intent)
+
+	// The agreement cites that intent, the one whose limit the rules read.
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	withSession(t, func(s *dealSession) {
+		d, err := s.v1DealOf(t.Context(), dealID)
+		require.NoError(t, err)
+		book, err := s.ownBookV1(t.Context(), d)
+		require.NoError(t, err)
+		ref := book[0].Body.(*xdealv1.AgreeBody).Intent
+		require.NotNil(t, ref)
+		assert.Contains(t, proposing, ref.Digest)
+	})
 }
 
 // An id the check log holds without its capsule (a deny entry whose
@@ -798,17 +810,19 @@ func TestARetailCheckoutHoldsOnTheAuthorizedMaximumAndConflictingProfiles(t *tes
 	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, over))
 	require.Equal(t, "pause", out["verdict"], "%v", out)
 	assert.Equal(t, []any{map[string]any{"id": "hold", "label": "Hold"}}, out["options"])
-	assert.Contains(t, out["card"], "What changed: the total is 60.00 USD.", "the card says what changed")
+	assert.Contains(t, out["card"], "What changed: the payment may be authorized for up to 60.00 USD.", "the card says what changed")
 
 	approvedRetail(t)
 	shop := `{"name":"Kettle Shop","email":"sales@kettle.example","profile_id":"seller-1.kettle.example"}`
-	deal2 := packDeal(t, 4000, 5000, strings.Replace(v1Opening, kettleWho, shop, 1))
+	deal2 := packDeal(t, 4000, 5000, `{"type":"purchase","who":`+shop+`,"recourse":{"rail":"card","refundable":true}}`)
 	require.Equal(t, "GO", dealRun(t, "admit", "--deal", deal2, "--pack", retailPackPath(t))["verdict"])
 	dealRun(t, "agree", offerOf(t, deal2), "--out", filepath.Join(t.TempDir(), "agreement.json"))
 	other := `{"name":"Kettle Shop","email":"sales@kettle.example","profile_id":"seller-2.kettle.example"}`
 	out = dealRun(t, "check", "--deal", deal2, "--input", writeJSON(t, retailPay(4000, "USD", "card", true, other)))
 	require.Equal(t, "pause", out["verdict"], "%v", out)
 	assert.Contains(t, out["card"], "the payee is not shown to be the shop")
+	same := dealRun(t, "check", "--deal", deal2, "--input", writeJSON(t, retailPay(4000, "USD", "card", true, shop)))
+	assert.Equal(t, "pass", same["verdict"], "the same profile id is the shop: %v", same)
 }
 
 // A check made before the admit was never evaluated under it, and a card
@@ -823,7 +837,7 @@ func TestARetailSendIsCheckedAgainstTheAdmission(t *testing.T) {
 	{
 		err := dealRunErr(t, "settle", "--deal", dealID, "--check", early["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "What changed: the payee is not shown to be the shop")
+		assert.Contains(t, err.Error(), "was made before this deal was admitted under the retail rules")
 	}
 
 	card := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPayRef(4000, "card", kettleWho)))
@@ -831,6 +845,15 @@ func TestARetailSendIsCheckedAgainstTheAdmission(t *testing.T) {
 	err := dealRunErr(t, "settle", "--deal", dealID, "--check", card["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "was admitted for a card payment, and a ln.payment_hash reference is not one")
+	// The same check sent as the card payment it is passes the retail
+	// guards and reaches the profile's check plugin, which runs last (this
+	// profile's stub answers nothing it accepts).
+	err = dealRunErr(t, "settle", "--deal", dealID, "--check", card["check_id"].(string), "--sent",
+		"--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "the check did not allow this payment")
+	assert.NotContains(t, err.Error(), "retail")
+	assert.NotContains(t, err.Error(), "card payment")
 }
 
 // The agreement cites the intent the rules read; once sealed, it is written
@@ -858,8 +881,27 @@ func TestARetailAgreementCitesTheEvaluatedIntentAndIsWrittenAgainAfterAWithdrawa
 	require.NotEmpty(t, cited)
 	assert.Contains(t, evaluated, cited)
 	dealRun(t, "pack", "withdraw", "--pack", retailPackPath(t))
-	again := dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "again.json"))
-	assert.NotEmpty(t, again["agreement"])
+	// A run that appended the agreement and stopped before recording it is
+	// found again after the withdrawal too.
+	_, err := openWritableDB(t).Exec(`UPDATE deal_v1 SET own_agreement_id='', own_agreement_digest='' WHERE deal_id=?`, dealID)
+	require.NoError(t, err)
+	again := filepath.Join(t.TempDir(), "again.json")
+	dealRun(t, "agree", offerOf(t, dealID), "--out", again)
+	assert.FileExists(t, again)
+}
+
+// A retail admission stopped before its admit was sealed is finished by
+// deal admit --pack; no other decision takes its place.
+func TestARetailAdmissionUnderWayIsNotReplacedByAnother(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	orig := admissionStored
+	admissionStored = func() error { return errors.New("stopped") }
+	_, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	admissionStored = orig
+	require.Error(t, err)
+	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--input", engineOutput(t, "GO", true, nil)), "was admitted under the retail rules")
+	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
 }
 
 // A deal holding an admit sealed with --input is not admitted again under

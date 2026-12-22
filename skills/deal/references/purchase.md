@@ -96,7 +96,8 @@ A retail checkout is almost always the second shape.
    On the buyer's side, if you know the seller's full DNS-AID name, also set
    who.profile_id to it, in lowercase with no trailing dot, in the opening and
    in every check. Two sellers that share an email, phone or relay address
-   still read as one party.
+   still read as one party, except at the retail rules' pay check, where
+   two different profile ids are two payees and the payment is held.
 
    `verbatim` is the user's exact words, never your paraphrase. `allowed`
    says what they asked you to do: `"allowed": []` when they only asked for

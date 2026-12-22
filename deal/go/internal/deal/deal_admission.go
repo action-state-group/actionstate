@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -600,6 +602,7 @@ type retailCoverage struct {
 	rail       string
 	refundable *bool
 	limit      *retailLimit
+	authorized bool // the amount evaluated is the authorized maximum
 	changes    []string
 }
 
@@ -611,7 +614,18 @@ type retailCoverage struct {
 // read, by the stricter reading of a payee (sameParty), and a checkout that
 // names none is not shown to be that shop. nil when the deal has no admit
 // sealed under a retail pack, or the check is not a pay check.
-func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot) *retailCoverage {
+// checkoutRecourse is the payment a pay check's card shows: the deal's way
+// to pay with what the checkout recorded over it. Coverage reads the same,
+// so the hold and the card never disagree about it.
+func checkoutRecourse(state dealState, snap dealSnapshot) dealRecourse {
+	way := state.wayToPay()
+	if r := snap.Recourse; r != nil {
+		way = overlayRecourse(way, *r)
+	}
+	return way
+}
+
+func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, way dealRecourse) *retailCoverage {
 	ev := admittingEvent(events)
 	if ev == nil || !isRetailDigest(ev.PackDigest) || snap.Action != "pay" {
 		return nil
@@ -650,20 +664,18 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot) *
 		// the deal's own over_limit rule reads it (limitBound).
 		bound := *snap.AmountMinor
 		if m := snap.AuthorizedMaxMinor; m != nil && *m > bound {
-			bound = *m
+			bound, cov.authorized = *m, true
 		}
 		in.Amount, in.Currency = minorDecimal(bound, scale), cur
 	}
 	in.Payment = retailPayment{}
-	if r := snap.Recourse; r != nil {
-		if r.Rail != "" {
-			rail := r.Rail
-			in.Payment.Rail = &rail
-			cov.rail = rail
-		}
-		in.Payment.Refundable = r.Refundable
-		cov.refundable = r.Refundable
+	if way.Rail != "" {
+		rail := way.Rail
+		in.Payment.Rail = &rail
+		cov.rail = rail
 	}
+	in.Payment.Refundable = way.Refundable
+	cov.refundable = way.Refundable
 	if len(cov.changes) > 0 {
 		return cov
 	}
@@ -679,7 +691,7 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot) *
 		return cov
 	}
 	if dec := admission.Evaluate(p, decoded); !dec.AdmitsDeal {
-		cov.changes = checkoutChanges(w, admitted, in)
+		cov.changes = checkoutChanges(w, admitted, in, cov.authorized)
 	}
 	return cov
 }
@@ -711,32 +723,58 @@ func (s *dealSession) retailAtSend(events []sealedEvent, check, refType string) 
 		return nil // recheckAtSend refuses it
 	}
 	w, _ := cli.ActiveWording(s.p)
-	cov := admissionCoverage(w, events, *events[i].Event.Snapshot)
+	before, err := foldDeal(events[:i])
+	if err != nil {
+		return err
+	}
+	snap := *events[i].Event.Snapshot
+	cov := admissionCoverage(w, events, snap, checkoutRecourse(before, snap))
 	if cov == nil {
 		return nil
 	}
-	if len(cov.changes) > 0 {
-		why := w.Line("card.why.admission_not_covering", nil)
-		if why != "" {
-			why = strings.ToUpper(why[:1]) + why[1:] + ". "
-		}
-		return cli.Hint(cli.ErrRefused, why+w.Line("retail.hold", map[string]string{"changes": strings.Join(cov.changes, "; ")})+" Nothing was sent.")
+	// A check made before the retail admission was never evaluated under
+	// it, and the person never heard what it covers (its say lines).
+	if a := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Event.Admission == cov.ev }); a > i {
+		return cli.Hint(cli.ErrRefused, "check "+check+" was made before this deal was admitted under the retail rules. Nothing was sent: run deal check again, and tell the person what it says")
 	}
-	if normRail(cov.rail) == "card" && (lightningRefTypes[refType] || refType == "x402.transaction") {
+	if len(cov.changes) > 0 {
+		return cli.Hint(cli.ErrRefused, capitalized(w.Line("card.why.admission_not_covering", nil))+". "+
+			w.Line("retail.hold", map[string]string{"changes": strings.Join(cov.changes, "; ")})+" Nothing was sent.")
+	}
+	// A card check is sent only as a card payment: under a reference type
+	// a card checkout takes (an order number), never another rail's.
+	if normRail(cov.rail) == "card" && !cardRefTypes[refType] {
 		return cli.Hint(cli.ErrRefused, "check "+check+" was admitted for a card payment, and a "+refType+" reference is not one. Nothing was sent: run deal check again with the rail the payment will run on")
 	}
 	return nil
 }
 
+// cardRefTypes are the reference types a card checkout is paid under: the
+// merchant's order number and the agentic checkouts' order ids.
+var cardRefTypes = map[string]bool{merchantOrderType: true, "acp.order_id": true, "ucp.order_id": true}
+
+// capitalized is s with its first letter in upper case.
+func capitalized(s string) string {
+	r, n := utf8.DecodeRuneInString(s)
+	if n == 0 {
+		return s
+	}
+	return string(unicode.ToUpper(r)) + s[n:]
+}
+
 // checkoutChanges says what a checkout the rules do not admit changed from
 // what they admitted, in the person's words.
-func checkoutChanges(w cli.Wording, admitted, checkout retailWire) []string {
+func checkoutChanges(w cli.Wording, admitted, checkout retailWire, authorized bool) []string {
 	var out []string
 	if checkout.Currency != admitted.Currency {
 		out = append(out, w.Line("retail.change.currency", map[string]string{"currency": checkout.Currency, "admitted": admitted.Currency}))
 	}
 	if checkout.Amount != admitted.Amount || checkout.Currency != admitted.Currency {
-		out = append(out, w.Line("retail.change.total", map[string]string{"amount": checkout.Amount + " " + checkout.Currency}))
+		key := "retail.change.total"
+		if authorized {
+			key = "retail.change.authorized"
+		}
+		out = append(out, w.Line(key, map[string]string{"amount": checkout.Amount + " " + checkout.Currency}))
 	}
 	rail := func(p retailPayment) string {
 		if p.Rail == nil {

@@ -122,7 +122,8 @@ func (s *dealSession) retailAgreement(ctx context.Context, offerDigest, admit, i
 	dealID := offer.Record.Block.DealID
 	// An agreement already sealed is written again as it was (Store.Agree),
 	// whatever the approval is now: a withdrawal stops deals not yet agreed.
-	if d, err := s.v1DealOf(ctx, dealID); err != nil {
+	// Repair first finds one a stopped run appended but did not record.
+	if d, err := s.store.Repair(ctx, dealID); err != nil {
 		return intent, libErr(err)
 	} else if d != nil && d.OwnAgreementID != "" {
 		return intent, nil

@@ -229,6 +229,7 @@
     "report.title": "Receipt report",
     "report.view_details": "View details",
     "retail.admitted.no_card": "Admitted under your retail rules. This shop showed no History card, so its record was not checked.",
+    "retail.change.authorized": "the payment may be authorized for up to {amount}",
     "retail.change.currency": "it is charged in {currency}, not {admitted}",
     "retail.change.no_total": "the checkout shows no total in a currency I can read",
     "retail.change.not_refundable": "the payment is not recorded as refundable",
