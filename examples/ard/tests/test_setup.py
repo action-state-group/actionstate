@@ -141,11 +141,13 @@ fi
 [ "$1" = -C ] || exit 0
 d=$2; shift 2
 case "$1" in
-  rev-parse) if [ "$2" = HEAD ]; then cat "$d/.git/HEAD-stub"; elif [ "$2" = --short=7 ]; then cut -c1-7 "$d/.git/HEAD-stub"; else cat "$d/.git/main-stub" 2>/dev/null || echo "$STUB_MAIN"; fi ;;
+  rev-parse) if [ "$2" = --show-toplevel ]; then echo "${d%/report/viewer}"; elif [ "$2" = --show-prefix ]; then echo report/viewer/
+    elif [ "$2" = HEAD ] && [ "${d%/report/viewer}" != "$d" ]; then cat "${d%/report/viewer}/.git/HEAD-stub"
+    elif [ "$2" = HEAD ]; then cat "$d/.git/HEAD-stub"; elif [ "$2" = --short=7 ]; then cut -c1-7 "$d/.git/HEAD-stub"; else cat "$d/.git/main-stub" 2>/dev/null || echo "$STUB_MAIN"; fi ;;
   status) cat "$d/.git/dirty" 2>/dev/null; true ;;
   checkout) echo "${!#}" >"$d/.git/HEAD-stub" ;;
-  worktree) if [ "$2" = add ]; then t=${@: -2:1}; mkdir -p "$t/report/viewer/scripts" "$t/report/viewer/go"
-    [ ! -d "$d/report/viewer" ] || cp -R "$d/report/viewer/." "$t/report/viewer/"; mkdir -p "$t/report/viewer/scripts"
+  worktree) if [ "$2" = add ]; then t=${@: -2:1}; mkdir -p "$t/report/viewer/go" "$t/report/viewer/scripts"
+    echo "module github.com/action-state-group/capsule-viewer/go" >"$t/report/viewer/go/go.mod"
     printf '#!/bin/sh\necho "pageruntime $* in $(pwd)" >>"$STUB_LOG"\n' >"$t/report/viewer/scripts/pageruntime.sh"
     chmod +x "$t/report/viewer/scripts/pageruntime.sh"; fi ;;
 esac''',
@@ -1038,6 +1040,8 @@ def mainmac(mac):
     # the viewer is a folder of the evidencebook checkout, with its ts/ folder; evidencebook's capsulectl module files are what the
     # alternate modfile copies
     (mac.demo / "evidencebook" / "report" / "viewer" / "ts").mkdir(parents=True)
+    (mac.demo / "evidencebook" / "report" / "viewer" / "scripts").mkdir()
+    _exe(mac.demo / "evidencebook" / "report" / "viewer" / "scripts" / "pageruntime.sh", "exit 0")
     # the three launcher modules of evidencebook#1293: capsulectl's own go.mod is copied, deal/go's and report/go's get the replace
     for module in ("capsulectl", "deal/go", "report/go"):
         (mac.demo / "evidencebook" / module).mkdir(parents=True, exist_ok=True)
@@ -1083,7 +1087,7 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
         # built from the same commit
     for module in ("deal-go", "report-go"):  # one replacement manifest per module that links the viewer; capsulectl's is a copy
         assert any(re.fullmatch(re.escape(f"go mod edit -modfile={mac.demo}/dist/modfile.partial.") + r"\d+/" + module + r"\.partial\.\d+/go\.mod -replace "
-                                + re.escape(f"github.com/action-state-group/capsule-viewer/go={mac.demo}/dist/viewer-tree/report/viewer/go"), c)
+                                + re.escape(f"github.com/action-state-group/capsule-viewer/go={mac.demo}/dist/modfile.viewer/report/viewer/go"), c)
                    for c in mac.calls()), (module, mac.calls())
     assert any(c == f"release-build MODFILES={mac.demo}/dist/modfile" for c in mac.calls())
     for module in ("capsulectl", "deal/go", "report/go"):
@@ -1295,28 +1299,31 @@ def test_a_viewer_that_does_not_build_with_evidencebook_stops_the_set_up_naming_
     assert (mac.demo / "resolved.txt").read_text() == before[1], "the record still names the last good run"
 
 
+@pytest.mark.skipif(shutil.which("go") is None or shutil.which("jq") is None, reason="needs go and jq")
 def test_the_page_runtime_is_built_from_the_commits_own_ts_in_a_work_tree(tmp_path):
-    """asg-agent-team-ethan#1553: the committed runtime is refreshed only per release, so a run from main whose committed
-    runtime is older than ts/ builds the current one, in a work tree; the checkout is never written."""
-    eb, tree = tmp_path / "eb", tmp_path / "work tree"
-    viewer = eb / "report" / "viewer"
-    (viewer / "ts").mkdir(parents=True)
-    (viewer / "go" / "pageruntime").mkdir(parents=True)
-    (viewer / "scripts").mkdir()
+    """asg-agent-team-ethan#1553: the committed runtime is refreshed only per release, so a build from a checkout whose
+    committed runtime is older than ts/ replaces the viewer with a work tree holding the current one."""
+    eb, out = tmp_path / "eb", tmp_path / "out dir" / "modfile"
+    viewer, ctl = eb / "report" / "viewer", tmp_path / "ctl"
+    for d in (viewer / "ts", viewer / "go" / "pageruntime", viewer / "scripts", ctl):
+        d.mkdir(parents=True)
+    (ctl / "go.mod").write_text("module example.com/ctl\n\ngo 1.21\n\nrequire github.com/action-state-group/capsule-viewer/go v0.1.0\n")
+    (ctl / "go.sum").write_text("")
+    (viewer / "go" / "go.mod").write_text("module github.com/action-state-group/capsule-viewer/go\n\ngo 1.21\n")
     (viewer / "ts" / "page.txt").write_text("current page\n")
     (viewer / "go" / "pageruntime" / "page.js").write_text("old page\n")
-    stage = viewer / "scripts" / "pageruntime.sh"
-    stage.write_text('#!/bin/sh\n[ "$1" = --stage ] && cp ts/page.txt go/pageruntime/page.js\n')
-    stage.chmod(0o755)
+    _exe(viewer / "scripts" / "pageruntime.sh", '[ "$1" = --stage ] && cp ts/page.txt go/pageruntime/page.js')
     env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@x", "GIT_CONFIG_GLOBAL": "/dev/null"}
     for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "one"]):
         subprocess.run(["git", "-C", str(eb), *args], env=env, check=True)
-    script = f'. "{HERE / "main_viewer.sh"}" && viewer_runtime_staged "{eb}" HEAD "{tree}"'
-    for _ in (1, 2):  # a second run replaces the work tree of the first
+    script = f'. "{HERE / "main_viewer.sh"}" && viewer_modfile "{ctl}" "{viewer}" "{out}"'
+    staged = Path(f"{out}.viewer") / "report" / "viewer"
+    for _ in (1, 2):  # a second build reuses the staged tree
         run = subprocess.run(["/bin/bash", "-c", script], env=env, capture_output=True, text=True)
         assert run.returncode == 0, run.stderr
-    assert (tree / "report" / "viewer" / "go" / "pageruntime" / "page.js").read_text() == "current page\n"
+    assert str(staged / "go") in (out / "go.mod").read_text()
+    assert (staged / "go" / "pageruntime" / "page.js").read_text() == "current page\n"
     assert (viewer / "go" / "pageruntime" / "page.js").read_text() == "old page\n", "the checkout is never written"
     status = subprocess.run(["git", "-C", str(eb), "status", "--porcelain"], env=env, capture_output=True, text=True)
     assert status.stdout == ""
@@ -1328,7 +1335,7 @@ def test_main_builds_the_plugins_against_the_staged_viewer(mainmac):
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
     staged = [c for c in mac.calls() if c.startswith("pageruntime --stage in ")]
-    assert staged and staged[0].endswith("/dist/viewer-tree/report/viewer"), mac.calls()
+    assert staged and staged[0].endswith("/dist/modfile.viewer/report/viewer"), mac.calls()
 
 
 def test_a_history_script_that_does_not_build_stops_the_set_up_naming_the_viewer(mainmac):
