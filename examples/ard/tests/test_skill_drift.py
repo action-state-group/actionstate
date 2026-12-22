@@ -42,12 +42,13 @@ async def run():
 print(json.dumps(anyio.run(run)))
 """
 
-#: The scripts whose argparse help the operator skill is checked against, and the two shell scripts, whose options
-#: are read from their own text.
-PY_SCRIPTS = {"demo.py": "demo.py", "countersigner.py": "countersigner.py", "goose/open-windows.py": "goose/open-windows.py",
-              "testbed.py": "testbed.py"}
-SH_SCRIPTS = {"setup.sh": "setup.sh", "testbed.sh": "testbed.sh"}
-
+#: The operator commands the skill names: argparse scripts (their ``--help`` is the reference) and shell scripts
+#: (the options of their own ``case`` block, less the ones the script sets for itself).
+PY_SCRIPTS = ("demo.py", "countersigner.py", "goose/open-windows.py", "testbed.py")
+SH_SCRIPTS = ("setup.sh", "testbed.sh")
+SH_INTERNAL = {"--continue"}  # setup.sh's hand-over to the checkout's own copy, set by the script itself
+#: testbed.sh takes ``--main`` itself and hands every other argument to ``testbed.py up``.
+TESTBED_SH_OWN = {"--main"}
 
 def _env(**extra):
     env = {**os.environ, "ARD_EVIDENCEBOOK": os.environ.get("ARD_EVIDENCEBOOK", str(ROOT)),
@@ -73,11 +74,14 @@ def tools_named(text: str) -> set[str]:
 
 
 def tool_problems(text: str, offered: dict[str, tuple[str, ...]], msat: dict[str, tuple[str, ...]]) -> list[str]:
-    """Tools the text names that no window of its audience offers, and limit parameters the msat registration lacks."""
+    """Tools the text names that no window of its audience offers; amount parameters (``*_msat``, ``*_usd``) it names that no
+    registration of its audience has; and a limit tool it names with a limit parameter the msat registration does not take."""
     problems = [f"names {t}, which no window of its audience registers" for t in sorted(tools_named(text) - set(offered))]
-    named = {p for p in LIMIT_PARAMS if p in text}
+    known = {p for params in (*offered.values(), *msat.values()) for p in params}
+    named = set(re.findall(r"`([a-z]+(?:_[a-z]+)*_(?:msat|usd))`", text))
+    problems += [f"names parameter {p}, which no registration of its audience has" for p in sorted(named - known)]
     for t in sorted(LIMIT_TOOLS & tools_named(text)):
-        for p in sorted(named - set(msat.get(t, ()))):
+        for p in sorted((named & LIMIT_PARAMS) - set(msat.get(t, ()))):
             problems.append(f"names {p} for {t}, which the msat registration does not take")
     return problems
 
@@ -93,12 +97,15 @@ def test_an_agent_skill_names_only_tools_its_windows_offer(skill):
 
 
 def test_the_check_sees_a_tool_no_window_offers_and_a_wrong_parameter():
-    offered = {"ard_assess": (), "ard_find_sellers": ("ask", "per_order_msat")}
+    offered = {"ard_assess": (), "ard_find_sellers": ("ask", "per_order_msat", "weekly_msat")}
+    msat_only = {"ard_find_sellers": ("ask", "per_order_msat")}
     assert tool_problems("call `ard_assess`", offered, offered) == []
     assert tool_problems("call `ard_assess` then `ard_rank`", offered, offered) == [
         "names ard_rank, which no window of its audience registers"]
-    assert tool_problems("`ard_find_sellers` with `weekly_msat`", offered, offered) == [
+    assert tool_problems("`ard_find_sellers` with `weekly_msat`", offered, msat_only) == [
         "names weekly_msat for ard_find_sellers, which the msat registration does not take"]
+    assert tool_problems("`ard_find_sellers` with `per_ordr_msat`", offered, offered) == [
+        "names parameter per_ordr_msat, which no registration of its audience has"]
     assert tools_named("a standard_history card and ard_pay") == {"ard_pay"}
 
 
@@ -121,30 +128,65 @@ def live_help(script: str) -> str:
 
 
 def live_flags(script: str) -> set[str]:
-    """The options the script itself offers: argparse's ``--help`` for a Python script, the option words of a shell one."""
-    if script in SH_SCRIPTS:
-        return flags_named((HERE / script).read_text())
+    """The options a script offers: argparse's ``--help`` for a Python script, the ``case`` arms of a shell one."""
+    if script == "setup.sh":
+        return set(re.findall(r"(?m)^\s+(?:-h\|)?(--[a-z][a-z-]*)\)", (HERE / script).read_text())) - SH_INTERNAL
+    if script == "testbed.sh":
+        return TESTBED_SH_OWN | live_flags("testbed.py")
     return set(re.findall(r"(?m)^\s+(?:-\w, )?(--[a-z][a-z-]*)", live_help(script)))
 
 
-def row_script(row: str) -> str | None:
-    found = [s for s in (*PY_SCRIPTS, *SH_SCRIPTS) if re.search(rf"(?<![\w/.-]){re.escape(s)}(?![\w.])", row)]
-    return max(found, key=len) if found else None
+def live_choices(script: str) -> dict[str, set[str]]:
+    """``{"": subcommands, "--rail": values, ...}``: each choice list argparse's usage shows as ``{a,b}``."""
+    out: dict[str, set[str]] = {}
+    for opt, group in re.findall(r"(?:(--[a-z][a-z-]*) )?\{([a-z,]+)\}", live_help(script).split("\n\n", 1)[0]):
+        out[opt] = set(group.split(","))
+    return out
+
+
+def rows_of(section: str) -> list[str]:
+    return [r for r in section.splitlines() if r.startswith("| ") and not r.startswith("| To ") and not r.startswith("|---")]
+
+
+def row_scripts(row: str) -> list[str]:
+    return [s for s in (*PY_SCRIPTS, *SH_SCRIPTS) if re.search(rf"(?<![\w/.-]){re.escape(s)}(?![\w.])", row)]
+
+
+def words_after(row: str, script: str, option: str = "") -> set[str]:
+    """The ``a|b|c`` word list that follows ``script`` (its subcommands) or ``script ... option`` (its values) in a row."""
+    lead = re.escape(script) + (rf"[^`]*?{re.escape(option)}" if option else "")
+    return {w for m in re.findall(lead + r"\s+([a-z]+(?:\\?\|[a-z]+)*)", row) for w in re.split(r"\\?\|", m)}
 
 
 def flag_problems(section: str, flags_of=live_flags) -> list[str]:
-    """A flag a command row names that its script lacks, and a flag a Python script offers that no row of it names."""
-    rows = [r for r in section.splitlines() if r.startswith("| ") and not r.startswith("| To ") and not r.startswith("|---")]
+    """A flag a row names that its script lacks; a flag a script offers that no row of it names; a script no row names."""
     named: dict[str, set[str]] = {}
-    problems = []
-    for row in rows:
-        for script in {s for s in (*PY_SCRIPTS, *SH_SCRIPTS) if re.search(rf"(?<![\w/.-]){re.escape(s)}(?![\w.])", row)}:
+    for row in rows_of(section):
+        for script in row_scripts(row):
             named.setdefault(script, set()).update(flags_named(row))
+    problems = [f"{s}: no row names it" for s in (*PY_SCRIPTS, *SH_SCRIPTS) if s not in named]
     for script, flags in sorted(named.items()):
         problems += [f"{script}: names {f}, which the script lacks" for f in sorted(flags - flags_of(script) - {"--help"})]
-    for script in sorted(PY_SCRIPTS):
-        problems += [f"{script}: offers {f}, which the skill does not name"
-                     for f in sorted(flags_of(script) - named.get(script, set()) - {"--help"})]
+        problems += [f"{script}: offers {f}, which the skill does not name" for f in sorted(flags_of(script) - flags - {"--help"})]
+    return problems
+
+
+#: Option values the skill names as a placeholder, not one by one (``--only <window>``).
+PLACEHOLDER = {("goose/open-windows.py", "--only")}
+
+
+def choice_problems(section: str, choices_of=live_choices) -> list[str]:
+    """The subcommands and the option values the rows name for a script, against the ones its usage line lists."""
+    problems = []
+    for script in PY_SCRIPTS:
+        rows = [r for r in rows_of(section) if script in row_scripts(r)]
+        for opt, live in sorted(choices_of(script).items()):
+            if (script, opt) in PLACEHOLDER:
+                continue
+            named = set().union(*(words_after(r, script, opt) for r in rows)) if rows else set()
+            what = opt or "command"
+            problems += [f"{script} {what}: the skill does not name {w}" for w in sorted(live - named)]
+            problems += [f"{script} {what}: names {w}, which the script does not take" for w in sorted(named - live)]
     return problems
 
 
@@ -153,22 +195,29 @@ def test_the_operator_skill_names_the_flags_the_scripts_offer():
     assert flag_problems(_commands_section(text)) == []
 
 
-def test_the_operator_skill_names_every_subcommand_the_scripts_take():
-    section = _commands_section((SKILLS / "ard-operator" / "SKILL.md").read_text())
-    for script, words in {"demo.py": ("seed", "run", "reset"), "countersigner.py": ("up", "down"),
-                          "testbed.py": ("up", "reopen", "down", "env")}.items():
-        help_text = live_help(script)
-        for w in words:
-            assert re.search(rf"[{{,]{w}[,}}]", help_text), f"{script} no longer takes {w}"
-            assert w in section, f"the skill does not name {script} {w}"
+def test_the_operator_skill_names_every_subcommand_and_rail_the_scripts_take():
+    text = (SKILLS / "ard-operator" / "SKILL.md").read_text()
+    assert choice_problems(_commands_section(text)) == []
 
 
-def test_the_flag_check_sees_a_missing_and_an_extra_flag():
-    fake = {"demo.py": {"--rail", "--auto"}, "countersigner.py": set(), "goose/open-windows.py": set(), "testbed.py": set(),
-            "setup.sh": set(), "testbed.sh": set()}
+def test_the_flag_check_sees_a_missing_extra_and_unlisted_script():
+    fake = {s: set() for s in (*PY_SCRIPTS, *SH_SCRIPTS)} | {"demo.py": {"--rail", "--auto"}}
     ok = "| Run | `demo.py run [--rail x] [--auto]` |"
-    assert flag_problems(ok, fake.__getitem__) == []
+    only_demo = [f"{s}: no row names it" for s in (*PY_SCRIPTS, *SH_SCRIPTS) if s != "demo.py"]
+    assert flag_problems(ok, fake.__getitem__) == only_demo
     assert flag_problems("| Run | `demo.py run [--rail x]` |", fake.__getitem__) == [
-        "demo.py: offers --auto, which the skill does not name"]
+        *only_demo, "demo.py: offers --auto, which the skill does not name"]
     assert flag_problems("| Run | `demo.py run [--rail x] [--auto] [--bogus]` |", fake.__getitem__) == [
-        "demo.py: names --bogus, which the script lacks"]
+        *only_demo, "demo.py: names --bogus, which the script lacks"]
+
+
+def test_the_choice_check_sees_a_wrong_subcommand_and_rail():
+    live = {"demo.py": {"": {"seed", "run"}, "--rail": {"ucp", "fake"}}}
+    only = lambda script: live.get(script, {})  # noqa: E731
+    ok = "| Run | `demo.py seed\\|run [--rail ucp\\|fake]` |"
+    assert choice_problems(ok, only) == []
+    assert choice_problems("| Run | `demo.py bogus [--rail ucp\\|fake]` |", only) == [
+        "demo.py command: the skill does not name run", "demo.py command: the skill does not name seed",
+        "demo.py command: names bogus, which the script does not take"]
+    assert choice_problems("| Run | `demo.py seed\\|run [--rail ucp\\|bogus]` |", only) == [
+        "demo.py --rail: the skill does not name fake", "demo.py --rail: names bogus, which the script does not take"]
