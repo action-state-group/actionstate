@@ -141,12 +141,70 @@ func TestARetailRefusalBeforeEvaluationSaysWhy(t *testing.T) {
 		out["pack"] = map[string]any{"id": "asg/admission_retail/1.0.0", "digest": retailPacks["asg/admission_retail/1.0.0"]}
 		out["admit"].(map[string]any)["pack_digest"] = retailPacks["asg/admission_retail/1.0.0"]
 	})
-	refusedWhole(t, "This order has to be checked against your shopping rules first, and it wasn't. Nothing was ordered or paid.",
+	refusedWhole(t, "This order has to be checked against your shopping rules first, and it wasn't.",
 		"admit", "--deal", dealID, "--input", underRetail)
 
 	refused, err := approveRetail(t, keys, "refuse")
 	require.ErrorIs(t, err, evidencecli.ErrRefused)
 	assert.Contains(t, refused, "You said no to the shopping rules, so I can't place orders under them.")
+}
+
+// With no profile the refusal of an engine output under the pack stays one.
+func TestAWrongCommandUnderRetailIsRefusedWithNoProfile(t *testing.T) {
+	newV1Side(t)
+	underRetail := engineOutput(t, "GO", true, func(out map[string]any) {
+		out["pack"] = map[string]any{"id": "asg/admission_retail/1.0.0", "digest": retailPacks["asg/admission_retail/1.0.0"]}
+		out["admit"].(map[string]any)["pack_digest"] = retailPacks["asg/admission_retail/1.0.0"]
+	})
+	out, err := invokeRaw(t, "", "deal", "admit", "--deal", "deal-0123456789abcdef", "--input", underRetail)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+	assert.Contains(t, out, "checked against your shopping rules first")
+}
+
+// The evaluator marks only the first failed row that decides NO; the person
+// is told of both.
+func TestTwoReasonsThatRefuseTheShopAreBothSaid(t *testing.T) {
+	raw, err := os.ReadFile(retailPackPath(t))
+	require.NoError(t, err)
+	p, err := admission.Load(raw)
+	require.NoError(t, err)
+	rail, yes := "card", true
+	order := retailWire{Now: "2026-12-22T12:00:00Z", Amount: "40.00", Currency: "USD", Payment: retailPayment{Rail: &rail, Refundable: &yes},
+		BuyerLimit: &retailLimit{Amount: "50.00", Currency: "USD"},
+		Own:        &retailOwn{Exchanges: 1, Verdicts: []retailVerdict{{Adverse: true, Final: true, At: "2026-12-20T12:00:00Z", Adjudicator: strings.Repeat("a", 64)}}}}
+	order.Operator.DenyListed = true
+	inputs, err := json.Marshal(order)
+	require.NoError(t, err)
+	in, err := admission.DecodeInputs(inputs)
+	require.NoError(t, err)
+	assert.Equal(t, "This shop is on your list of shops not to buy from. Your records show a ruling against this shop in the last 180 days, so your rules don't let me buy from it. Nothing was ordered or paid.",
+		refusedOrderReason(evidencecli.BuiltinWording(), admission.Evaluate(p, in), order, nil))
+}
+
+// A deal already agreed is never told that nothing was ordered, and an
+// approval that was withdrawn is not called one never given.
+func TestARefusalAfterTheAgreementDoesNotSayNothingWasOrdered(t *testing.T) {
+	dealID := retailAgreed(t, 4000, 5000)
+	pack := retailPackPath(t)
+	dealRun(t, "pack", "withdraw", "--pack", pack)
+	const withdrawn = "Your approval of the shopping rules was withdrawn, so I can't place this order."
+	refusedWhole(t, withdrawn, "admit", "--deal", dealID, "--pack", pack)
+	refusedWhole(t, withdrawn+" Nothing was ordered or paid.", "admit", "--deal", packDeal(t, 4000, 5000, v1Opening), "--pack", pack)
+}
+
+func TestThePersonsNoKeepsTheShopOnTheListAndSaysSo(t *testing.T) {
+	keys := approvedRetail(t)
+	dealRun(t, "pack", "deny", "--domain", "kettle.example")
+	remove := []string{"pack", "deny", "--domain", "kettle.example", "--remove"}
+	out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, remove...)...)
+	require.ErrorIs(t, err, evidencecli.ErrPaused, out)
+	caps := checkLogCapsules(t)
+	answer := caps[len(caps)-1]
+	const no = "You said no, so this shop stays on your list of shops not to buy from."
+	res := refusedWhole(t, no, append(remove, "--approval", humanAnswer(t, keys.person, answer.Payload, answer.ID, "refuse"))...)
+	assert.Equal(t, no, res["say"])
+	assert.Contains(t, refusedWhole(t, "This shop is on your list of shops not to buy from. Nothing was ordered or paid.",
+		"admit", "--deal", packDeal(t, 4000, 5000, v1Opening), "--pack", retailPackPath(t))["verdict"], "NO", "still listed")
 }
 
 func TestPackApproveWithNoApproverKeySaysSo(t *testing.T) {

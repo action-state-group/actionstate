@@ -32,6 +32,19 @@ func (s *dealSession) refusedByRules(key, msg string) error {
 	return &rulesRefusal{cli.Hint(cli.ErrRefused, msg), w.Line(key, nil)}
 }
 
+// refusedOrder is refusedByRules for an order: it adds that nothing was ordered
+// or paid only when the deal is not agreed yet, since a deal that was can be
+// asked about again.
+func (s *dealSession) refusedOrder(d *v1Deal, key, msg string) error {
+	err := s.refusedByRules(key, msg)
+	var r *rulesRefusal
+	if errors.As(err, &r) && d.OwnAgreementID == "" {
+		w, _ := cli.ActiveWording(s.p)
+		r.reason += " " + w.Line("retail.refused.nothing", nil)
+	}
+	return err
+}
+
 // sayRulesRefusal prints the result object of a rules refusal, which printed
 // none, with the reason in the plugin's words: the core never overwrites a
 // field that is there. Any other error is returned as it is.
@@ -64,7 +77,9 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 	}
 	cardSaid := false
 	for _, r := range dec.Rows {
-		if r.Effect == "" || r.Effect == "none" {
+		// Of several failed rows that decide NO, the evaluator marks only the
+		// first: a failed row counts whatever its effect.
+		if r.Result != admission.Fail && (r.Effect == "" || r.Effect == "none") {
 			continue
 		}
 		switch r.Row {

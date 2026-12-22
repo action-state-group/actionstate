@@ -114,10 +114,8 @@ func dealAdmitCommand() *cobra.Command {
 			if retail, err := outputUnderRetail(raw); err != nil {
 				return err
 			} else if retail {
-				p, err := cli.Selected(c)
-				if err != nil {
-					return err
-				}
+				// With no profile selected, the built-in words are used.
+				p, _ := cli.Selected(c)
 				s := &dealSession{p: p}
 				return sayRulesRefusal(c, p, s.refusedByRules("retail.refused.wrong_command", "this capsule-engine output is under the retail rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead"))
 			}
