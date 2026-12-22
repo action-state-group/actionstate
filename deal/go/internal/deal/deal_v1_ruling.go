@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"os"
 	"strings"
 	"time"
@@ -504,8 +505,15 @@ func (s *dealSession) caseProof(ctx context.Context, cad *evidencebook.Cadence, 
 	if err == nil && covers(proof) {
 		return proof, nil
 	}
-	if _, err := cad.Stamp(ctx, cli.Clock()); err != nil {
+	res, _, err := dealapi.StampRetrying(ctx, cli.Clock, func() bool {
+		p, err := cad.StampProof(ctx, sealed.BookID, 0, evidencebook.AudienceCounterparty)
+		return err == nil && covers(p)
+	}, func(at time.Time) (evidencebook.TickResult, error) { return cad.Stamp(ctx, at) })
+	if err != nil {
 		return evidencebook.StampProof{}, err
+	}
+	if res.Ticked { // what the stamp left without a fact is what the card verb says the card does not state (#2597)
+		_ = recordSHCutUnstated(s.p, res.Tick.N, cli.Clock(), res.Unstated)
 	}
 	proof, err = cad.StampProof(ctx, sealed.BookID, 0, evidencebook.AudienceCounterparty)
 	if err != nil {
