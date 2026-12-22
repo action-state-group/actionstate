@@ -415,9 +415,15 @@ def test_release_verifier_checks_signer_tag_and_commit_of_every_asset(tmp_path):
     assert rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: seen.append(c) or 0, upstream)("t", COMMIT, mixed)
     assert len(seen) == 1 and seen[0][3].endswith("capsulectl-book-1.0.0-linux")
     assert not rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[1]])  # nothing of ours
-    for name in ("capsulectl-v0.1.22-darwin-arm64", "capsulectl-result-v0.1.21-linux-arm64", "capsulectl-presentation-v1.2.3-linux-amd64"):
-        assert rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[0], tmp_path / name])
-    for name in ("capsulectl-1junk", "capsulectl-v0.1.22-linux-amd64.exe", "capsulectl-result-0.1.21-linux-amd64", "xcapsulectl-v0.1.22-linux-amd64"):
+    name = "capsulectl-v0.1.22-darwin-arm64"
+    assert rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[0], tmp_path / name])
+    # every launcher is built here (#1917), capsule-cli's former result and presentation included: attested as ours
+    ours = tuple(rp.company(rp.load_packages(REPO_ROOT))["launchers"]["attested_prefixes"])
+    built = [tmp_path / f"capsulectl-{n}-v1.2.3-linux-amd64" for n in ("contract", "discover", "map", "settlement", "judge", "calibration", "presentation", "result")]
+    seen.clear()
+    assert rp.release_verifier(REPO, wf, ours, lambda c: seen.append(c) or 0, upstream)("t", COMMIT, built)
+    assert [c[3] for c in seen] == [str(f) for f in built]
+    for name in ("capsulectl-1junk", "capsulectl-v0.1.22-linux-amd64.exe", "capsulectl-result-v0.1.21-linux-arm64", "xcapsulectl-v0.1.22-linux-amd64"):
         assert not rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[0], tmp_path / name])
     unknown = [*mixed, tmp_path / "surprise.bin"]  # an asset neither ours nor a known upstream one refuses
     assert not rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, unknown)
