@@ -698,7 +698,8 @@ def go_tag_state(name: str, repo: Path, tag: str, commit: str) -> State:
 
 def package_states(repo: Path, packages: dict, version: str, commit: str, regs: Registries, artifacts: Path | None,
                    names: list[str] | None = None, rc: int | None = None,
-                   attested: PyPIAttested | None = None, release_attested: ReleaseAttested | None = None) -> list[State]:
+                   attested: PyPIAttested | None = None, release_attested: ReleaseAttested | None = None,
+                   flat: bool = False) -> list[State]:
     unknown = sorted(set(names or []) - set(company(packages)))
     if unknown or (names is not None and not names):
         raise PlanError(f"not company packages: {', '.join(unknown) or '(none named)'}")
@@ -709,7 +710,8 @@ def package_states(repo: Path, packages: dict, version: str, commit: str, regs: 
         selected.append(name)
         v = expected_version(entry["kind"], version, rc)
         kind = entry["kind"]
-        sub = None if artifacts is None else artifacts / name.replace("/", "_")
+        # A publisher job holds one package's artifacts in one directory (flat); the plan holds one per package.
+        sub = artifacts if flat else None if artifacts is None else artifacts / name.replace("/", "_")
         if sub is not None and not sub.is_dir():
             sub = None
         tag = f"{entry['tag_prefix']}{v}"
@@ -732,15 +734,68 @@ def package_states(repo: Path, packages: dict, version: str, commit: str, regs: 
     return [dataclasses.replace(s, package=name) for s, name in zip(states, selected, strict=True)]
 
 
+# ---------------------------------------------------------------- the publisher workflows' view of a tag
+
+def route(repo: Path, tag: str, commit: str = "HEAD", main: str = "origin/main") -> dict[str, str]:
+    """Which package a release tag publishes, after the identity checks release.py's `check` makes (the tag is the
+    entry's prefix plus its manifest version, the commit is on main). The company entries come first; the
+    entries of `.github/releases.json` (the deprecated packages' final releases) keep their old route."""
+    candidates = [(k, e, False) for k, e in company(load_packages(repo)).items() if "manifest" in e]
+    legacy = release.load_config(repo)
+    candidates += [(k, e, True) for k, e in legacy.items()]
+    matches = [(k, e, old) for k, e, old in candidates if tag.startswith(e["tag_prefix"])]
+    if len(matches) != 1:
+        raise PlanError(f"{tag!r} matches {len(matches)} package tag prefixes (one is required)")
+    key, entry, old = matches[0]
+    try:
+        release.check(repo, entry, tag, commit, main)
+    except ValueError as exc:
+        raise PlanError(str(exc)) from exc
+    prefix = entry["tag_prefix"]
+    name = entry.get("name") or (prefix.removeprefix("crates/").removesuffix("-v") if entry["kind"] == "cargo" else key)
+    return {
+        "key": key, "kind": entry["kind"], "name": name, "version": tag[len(prefix):], "legacy": str(old).lower(),
+        "dir": str(Path(entry["manifest"]).parent),
+        "workspace": entry.get("workspace") or ("rust" if entry["kind"] == "cargo" else ""),
+    }
+
+
+def write_outputs(values: dict[str, str]) -> None:
+    """Print `key=value` lines, and append them to $GITHUB_OUTPUT when a workflow step runs this."""
+    lines = "".join(f"{k}={v}\n" for k, v in values.items())
+    print(lines, end="")
+    target = os.environ.get("GITHUB_OUTPUT")
+    if target:
+        with open(target, "a", encoding="utf-8") as out:
+            out.write(lines)
+
+
 # ---------------------------------------------------------------- command
 
 def format_states(states: list[State]) -> str:
     return "\n".join(f"{s.package:32} {s.state:10} {s.action:15} {s.detail}" for s in states)
 
 
+def run_package(args: argparse.Namespace, regs: Registries) -> int:
+    """`plan --package KEY --version V --artifacts DIR`: one package's state and action, for its publisher job.
+
+    Exit 0 for publish, skip, upload-missing and finish; 1 for refuse and unverified. The version is the
+    registry's own form (the tag's version, rc included). No tree check: the job's `entry` step made them."""
+    packages = load_packages(args.repo)
+    if not args.version or not args.artifacts:
+        raise PlanError("--package needs --version and --artifacts")
+    commit = release.git(args.repo, "rev-parse", "--verify", f"{args.commit}^{{commit}}").stdout.strip()
+    if not commit:
+        raise PlanError(f"--commit {args.commit!r} is not a commit")
+    [state] = package_states(args.repo, packages, args.version, commit, regs, args.artifacts, [args.package], None, flat=True)
+    print(format_states([state]))
+    write_outputs({"action": state.action})
+    return 1 if state.action == "refuse" else 0
+
+
 def validate_args(args: argparse.Namespace) -> None:
     """Refuse mixed modes and malformed values before anything is read."""
-    modes = [m for m in ("candidate", "release", "rehearsal") if getattr(args, m)]
+    modes = [m for m in ("candidate", "release", "rehearsal", "package") if getattr(args, m)]
     if len(modes) > 1:
         raise PlanError(f"modes are exclusive: {', '.join('--' + m for m in modes)}")
     if args.state and args.verify:
@@ -749,7 +804,7 @@ def validate_args(args: argparse.Namespace) -> None:
         raise PlanError("--candidate reads no registry")
     if args.verify and not (args.artifacts and args.artifacts.is_dir()):
         raise PlanError("--verify needs --artifacts DIR, the phase-1 rebuild")
-    if args.version and not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", args.version):
+    if args.version and not args.package and not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", args.version):
         raise PlanError(f"--version {args.version!r} is not major.minor.patch")
     if args.rc < 1:
         raise PlanError("--rc counts from 1")
@@ -766,6 +821,8 @@ def last_company_tag(repo: Path, version: str) -> str | None:
 
 def run_plan(args: argparse.Namespace, regs: Registries) -> int:
     validate_args(args)
+    if args.package:
+        return run_package(args, regs)
     repo = args.repo
     packages = load_packages(repo)
     resolved = release.git(repo, "rev-parse", "--verify", "--quiet", f"{args.commit}^{{commit}}")
@@ -828,8 +885,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo", type=Path, default=Path("."))
     sub = parser.add_subparsers(dest="command", required=True)
+    entry_cmd = sub.add_parser("entry", help="the package a release tag publishes, after the tag and main checks")
+    entry_cmd.add_argument("tag")
+    entry_cmd.add_argument("--commit", default="HEAD")
+    entry_cmd.add_argument("--main", default="origin/main")
     plan = sub.add_parser("plan")
     plan.add_argument("--version")
+    plan.add_argument("--package", help="one company package's state and action, for its publisher job (needs --artifacts)")
     plan.add_argument("--candidate", action="store_true")
     plan.add_argument("--release", action="store_true")
     plan.add_argument("--rehearsal", help="comma-separated package names")
@@ -843,8 +905,11 @@ def main(argv: list[str] | None = None) -> int:
     for field in ("crates", "pypi", "npm", "github"):
         plan.add_argument(f"--{field}-url", default=getattr(Registries, field))
     args = parser.parse_args(argv)
-    regs = Registries(args.crates_url, args.pypi_url, args.npm_url, args.github_url)
     try:
+        if args.command == "entry":
+            write_outputs(route(args.repo, args.tag, args.commit, args.main))
+            return 0
+        regs = Registries(args.crates_url, args.pypi_url, args.npm_url, args.github_url)
         return run_plan(args, regs)
     except (PlanError, ValueError, KeyError, OSError) as exc:
         print(f"refused: {exc}", file=sys.stderr)

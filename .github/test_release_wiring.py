@@ -42,11 +42,16 @@ def test_prepare_offers_exactly_the_listed_packages() -> None:
 
 def test_python_publisher_checks_the_tag_and_package() -> None:
     text = (GITHUB / "workflows" / "publish-python.yml").read_text()
-    assert "python/v" in text
-    assert 'release.py check python "$RELEASE_TAG"' in text
-    assert "python -m build python" in text
-    assert "path: python/dist/" in text  # the build step writes here and the artifact carries it
-    assert "skip-existing: true" in text  # a re-run completes a partial upload
+    for prefix in ("python/v", "engine/python/v", "deal/python/v"):
+        assert f"'{prefix}'" in text or f"refs/tags/{prefix}" in text
+    assert 'release_plan.py entry "$RELEASE_TAG"' in text  # the tag names the package and its directory, and is checked
+    assert 'python -m build "$PACKAGE_DIR"' in text
+    assert "path: ${{ steps.route.outputs.dir }}/dist/" in text  # the build step writes here and the artifact carries it
+    # A company package is compared with PyPI before the upload; skip-existing only completes a partial upload.
+    assert 'release_plan.py plan --package "$PACKAGE_KEY"' in text
+    assert "if: needs.build.outputs.action != 'skip'" in text
+    assert "skip-existing: ${{ needs.build.outputs.action == 'upload-missing' || needs.build.outputs.action == 'legacy' }}" in text
+    assert "skip-existing: true" not in text
     assert "packages-dir: dist/" in text  # the upload job reads the downloaded artifact
     jobs = text.split("  publish:")
     assert "id-token: write" not in jobs[0] and "id-token: write" in jobs[1]  # only the upload job holds OIDC
@@ -61,6 +66,18 @@ def test_rust_publisher_checks_out_the_triggering_tag() -> None:
     assert len(steps) == code.count("actions/checkout@") == 2
     for step in steps:
         assert not re.search(r"""\bref["']?[ \t]*:""", step)  # a short tag name would let a same-named branch win
+
+
+def test_rust_publisher_routes_by_the_tag_and_compares_company_crates() -> None:
+    text = (GITHUB / "workflows" / "publish-rust.yml").read_text()
+    assert 'release_plan.py entry "$GITHUB_REF_NAME"' in text
+    assert 'release_plan.py plan --package "$CRATE_KEY"' in text
+    assert "if: needs.check.outputs.action != 'skip'" in text
+    assert "working-directory: rust" not in text  # the workspace is the entry's, not fixed
+    assert text.count("working-directory: ${{ steps.tag.outputs.workspace }}") >= 3
+    assert "working-directory: ${{ needs.check.outputs.workspace }}" in text  # the upload job publishes from the same workspace
+    jobs = text.split("  publish:")
+    assert "id-token: write" not in jobs[0] and "id-token: write" in jobs[1]  # only the upload job holds OIDC
 
 
 def test_release_notes_name_each_packages_own_changelog() -> None:

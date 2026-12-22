@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# Publishes python/ (capsule-evidencebook) to PyPI via OIDC trusted publishing for a python/v<version>
-# tag, which tag-release.yml creates when a version bump merges. The PyPI
+# Publishes a Python package to PyPI via OIDC trusted publishing for its release tag: python/v<version>
+# (capsule-evidencebook, which tag-release.yml creates when a version bump merges) or, in a company
+# release, engine/python/v<version> and deal/python/v<version> (`release_plan.py entry` names the package
+# and its directory from the tag; docs/design/one-release.md 2.3 and 2.4). A company package is published
+# only when `release_plan.py plan --package` finds its version absent or partly uploaded: a version already
+# on PyPI is skipped when its files match the rebuild and refused when they do not, so the upload never
+# trusts a file it has not compared (skip-existing applies only to a partial upload). The PyPI
 # trusted publisher names this file and the pypi environment. The checkout takes
 # the triggering ref and SHA as they are: a short tag name could resolve to a
 # branch of the same name. The build runs in a job without the OIDC token, and
@@ -21,11 +26,15 @@ permissions:
 jobs:
   build:
     if: >-
-      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'python/v')) ||
-      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/python/v'))
+      (github.event_name == 'release' && (startsWith(github.event.release.tag_name, 'python/v') ||
+        startsWith(github.event.release.tag_name, 'engine/python/v') || startsWith(github.event.release.tag_name, 'deal/python/v'))) ||
+      (github.event_name == 'workflow_dispatch' && (startsWith(github.ref, 'refs/tags/python/v') ||
+        startsWith(github.ref, 'refs/tags/engine/python/v') || startsWith(github.ref, 'refs/tags/deal/python/v')))
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      action: ${{ steps.state.outputs.action || 'legacy' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,20 +43,39 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
+      # The tag is read from the environment, never interpolated into the script. The step checks the tag is
+      # the package's prefix plus its manifest version and the commit is on main, and names the package.
       - name: Validate Python release identity and source
+        id: route
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
-        run: python .github/release.py check python "$RELEASE_TAG"
+        run: python .github/release_plan.py entry "$RELEASE_TAG"
       - run: python -m pip install build
-      - run: python -m build python
+      - name: Build the package
+        env:
+          PACKAGE_DIR: ${{ steps.route.outputs.dir }}
+        run: python -m build "$PACKAGE_DIR"
+      # A company package's version is compared with PyPI before anything is uploaded (2.4).
+      - name: Compare with PyPI (company packages)
+        id: state
+        if: steps.route.outputs.legacy == 'false'
+        env:
+          PACKAGE_KEY: ${{ steps.route.outputs.key }}
+          PACKAGE_VERSION: ${{ steps.route.outputs.version }}
+          PACKAGE_DIR: ${{ steps.route.outputs.dir }}
+        run: |
+          python -m pip install pypi-attestations
+          python .github/release_plan.py plan --package "$PACKAGE_KEY" --version "$PACKAGE_VERSION" --artifacts "$PACKAGE_DIR/dist" --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: python-dist
-          path: python/dist/
+          path: ${{ steps.route.outputs.dir }}/dist/
           if-no-files-found: error
 
   publish:
     needs: build
+    # A version already on PyPI with matching files has nothing to upload.
+    if: needs.build.outputs.action != 'skip'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -60,5 +88,7 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
         with:
           packages-dir: dist/
-          # A re-run after a partial upload (the wheel accepted, the sdist not) sends only what PyPI lacks.
-          skip-existing: true
+          # A re-run after a partial upload (the wheel accepted, the sdist not) sends only what PyPI lacks; the
+          # plan found that state ("upload-missing") after comparing what is there. The deprecated package's
+          # final release ("legacy") keeps the old behavior.
+          skip-existing: ${{ needs.build.outputs.action == 'upload-missing' || needs.build.outputs.action == 'legacy' }}
