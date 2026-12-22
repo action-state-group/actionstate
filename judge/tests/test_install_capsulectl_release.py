@@ -282,8 +282,13 @@ class ReleasePathPlugins(unittest.TestCase):
     def test_no_output_is_piped_into_a_quiet_grep(self):
         # grep -q stops at its match; under pipefail the writer may then die of SIGPIPE and the match reads as none, so a
         # listed plugin was sometimes reported missing (evidencebook#2230). The race needs load, so the form is refused here.
-        code = [l for l in INSTALL.read_text().splitlines() if not l.lstrip().startswith("#")]
-        self.assertEqual([l for l in code if re.search(r"\|\s*grep\s+(-\w+\s+)*-\w*q", l)], [])
+        quiet = re.compile(r"(?<!\|)\|(?!\|)&?\s*[ef]?grep\s+(?:-\S+\s+)*?(?:-[a-zA-Z]*q[a-zA-Z]*|--quiet|--silent)\s")
+        for bad in ("w | grep -qx a", "w |\n  grep -q a", "w | grep --quiet a", "w | grep -F -q a", "w |& egrep -q a"):
+            self.assertRegex(bad, quiet)
+        for good in ("w || grep -q a f", "grep -q a <<<b", "w | grep a", "w | grep -F quiet"):
+            self.assertNotRegex(good, quiet)
+        code = "\n".join(l for l in INSTALL.read_text().splitlines() if not l.lstrip().startswith("#"))
+        self.assertNotRegex(code, quiet)
 
     def test_a_release_missing_any_plugin_the_quickstart_needs_stops_and_installs_nothing(self):
         for missing in ("judge", "calibration", "contract", "result", "presentation"):
