@@ -14,5 +14,48 @@
   "excluded": {
     "buzz-agent-plugin": "not built (evidencebook#2161)",
     "muse": "not run: private source (actionstate-muse) and no read credential"
+  },
+  "agent_sees": {
+    "ard": [
+      "plugin/go",
+      "deal/go",
+      "internal/plugin",
+      "examples/ard"
+    ],
+    "terms-airline": [
+      "compiler",
+      "packs/airline-support-outcomes"
+    ],
+    "mesh-capsules-plugin": [
+      "plugin/go",
+      "report/go",
+      "internal/plugin"
+    ],
+    "everyday-rules": [
+      "compiler",
+      "packs/everyday-rules"
+    ],
+    "terms-eu-ai-act": [
+      "compiler",
+      "packs/eu-ai-act-obligations"
+    ],
+    "fca-obligations": [
+      "compiler",
+      "packs/inference-deals"
+    ],
+    "otel": [
+      "skills/otel-capsules"
+    ],
+    "outcome-pack-quickstart": [
+      "examples/quickstart",
+      "judge",
+      "compiler",
+      "report/go",
+      "packs/airline-support-outcomes"
+    ],
+    "buzz-moderation-rules": [
+      "compiler",
+      "packs/buzz-moderation-rules"
+    ]
   }
 }

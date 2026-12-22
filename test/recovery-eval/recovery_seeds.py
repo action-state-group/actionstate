@@ -7,15 +7,20 @@ The seeds live here; the runner and the accepted baseline live in evidence-netwo
 
   recovery_seeds.py validate [--seeds DIR] [--products FILE]   exit 0 when every seed file is valid
   recovery_seeds.py digest   [--seeds DIR]                     print the seed-set digest
-  recovery_seeds.py compare  --baseline FILE --candidate FILE [--release REF] [--max-age-days N] [--seeds DIR] [--products FILE]
+  recovery_seeds.py compare  --baseline FILE --candidate FILE [--release REF] [--seeds DIR] [--products FILE]
                                                                exit 0 when the candidate does not regress
-                                                               (with --max-age-days, nor is older than N days)
+  recovery_seeds.py release  --baseline FILE --candidate FILE [--candidate FILE ...] --release SHA --repo DIR
+                             --loop-repo DIR [--loop-ref REF] [--max-age-days N] [--first]
+                                                               exit 0 when, for every product, the newest complete
+                                                               run that scored it is recent, still speaks for SHA
+                                                               and does not regress
 
 Standard library only.
 """
 import argparse
 import datetime
 import re
+import subprocess
 import hashlib
 import json
 import pathlib
@@ -195,31 +200,7 @@ def _result(path):
     return doc
 
 
-def age_problem(cand, max_age_days, now=None):
-    """Why the candidate's run is not recent enough to speak for a release, or None."""
-    try:
-        when = datetime.datetime.strptime(cand["date"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
-    except (KeyError, TypeError, ValueError):
-        return f"candidate has no run date (YYYY-MM-DDTHH:MM:SSZ), so its age cannot be checked: {cand.get('date')!r}"
-    if not isinstance(cand.get("evidencebook_sha"), str) or not re.fullmatch(r"[0-9a-f]{40}", cand["evidencebook_sha"]):
-        return "candidate has no evidencebook_sha, the commit it scored"
-    age = (now or datetime.datetime.now(datetime.timezone.utc)) - when
-    if age > datetime.timedelta(days=max_age_days):
-        return f"the newest full run is {age.days} days old (run {cand['date']}), older than {max_age_days}"
-    return None
-
-
-def run_line(candidate, passed):
-    """What the release output says about the run it rests on, so a reader sees how old it is."""
-    cand = _result(candidate)
-    got = sum(p["recovered"] for p in cand["products"].values())
-    of = sum(p["seeds"] for p in cand["products"].values())
-    hostile = sum(p["hostile"] for p in cand["products"].values())
-    return (f"recovery-eval run: date {cand.get('date', 'unknown')}, commit {cand.get('evidencebook_sha', 'unknown')}, "
-            f"recovered {got} of {of}, hostile {hostile}: {'PASS' if passed else 'FAIL'}")
-
-
-def compare(baseline, candidate, seeds_dir, products_file, release=None, max_age_days=None):
+def compare(baseline, candidate, seeds_dir, products_file, release=None, only=None):
     """Return a list of problems; empty when the candidate does not regress the accepted baseline.
 
     No tolerance (REQUIREMENT.md Acceptance: no product regresses), and a missing, stale, mismatched or
@@ -229,10 +210,6 @@ def compare(baseline, candidate, seeds_dir, products_file, release=None, max_age
     seeds = validate(seeds_dir, products_file)
     base, cand = _result(baseline), _result(candidate)
     digest = seed_digest(seeds_dir)
-    if max_age_days is not None:
-        old = age_problem(cand, max_age_days)
-        if old:
-            problems.append(old)
     if cand.get("complete") is not True:
         problems.append("candidate is incomplete: a release is checked against a run that scored every seed")
     # The candidate must have scored the release being checked, not an older one that happened to pass.
@@ -244,6 +221,8 @@ def compare(baseline, candidate, seeds_dir, products_file, release=None, max_age
         if base[k] != cand[k]:
             problems.append(f"candidate {k} {cand[k]} differs from the accepted baseline's {base[k]}")
     for name, seed_list in seeds.items():
+        if only is not None and name != only:
+            continue
         draft = [s["id"] for s in seed_list if s["status"] != "verified"]
         if draft:
             # The runner flips a seed to verified only after its injection reproduced the failure on its fixture.
@@ -268,6 +247,98 @@ def compare(baseline, candidate, seeds_dir, products_file, release=None, max_age
     return problems
 
 
+# The eval's own code: a change to it since a run means the run no longer says what a run would say today.
+EVAL_PATHS = tuple(f"test/recovery-eval/{p}" for p in
+                   ("seeds", "fixtures", "excluded", "sandbox.py", "recovery_seeds.py", "products.json"))
+# The same in evidence-network/loop: each run records these paths' git object ids.
+RUNNER_PATHS = ("scripts/recovery_eval.py", "scripts/recovery_confine.py", "recovery-eval",
+                ".github/workflows/recovery-eval-run.yml")
+
+
+def _git(repo, *args):
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise Invalid(f"git {' '.join(args)} in {repo}: {r.stderr.strip()}")
+    return r.stdout.strip()
+
+
+def agent_sees(seeds_dir, products_file):
+    """Per product, the paths of what the agent sees: the docs its seeds name, and products.json agent_sees (the
+    code whose commands and failure output the seeds use)."""
+    declared = json.loads(pathlib.Path(products_file).read_text()).get("agent_sees", {})
+    out = {}
+    for name, seed_list in load_seeds(seeds_dir).items():
+        paths = declared.get(name)
+        if not isinstance(paths, list) or not paths or not all(isinstance(p, str) and p for p in paths):
+            raise Invalid(f"{products_file}: agent_sees.{name} must list the paths the agent sees")
+        out[name] = sorted(set(paths) | {d for s in seed_list for d in s["docs"]})
+    return out
+
+
+def _run(path):
+    """A result file as a release reads it: (date, document), or None for a partial run (a pilot, a stopped run)."""
+    doc = _result(path)
+    if not isinstance(doc.get("complete"), bool):
+        raise Invalid(f"{path}: complete must be true or false")
+    if not doc["complete"]:
+        return None
+    try:
+        when = datetime.datetime.strptime(doc["date"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    except (KeyError, TypeError, ValueError):
+        raise Invalid(f"{path}: date must be YYYY-MM-DDTHH:MM:SSZ, got {doc.get('date')!r}") from None
+    if not isinstance(doc.get("evidencebook_sha"), str) or not re.fullmatch(r"[0-9a-f]{40}", doc["evidencebook_sha"]):
+        raise Invalid(f"{path}: evidencebook_sha must be the 40-character commit the run scored")
+    if not isinstance(doc.get("runner"), dict):
+        raise Invalid(f"{path}: runner must give the object ids of the runner's paths")
+    return when, doc
+
+
+def release_check(baseline, candidates, seeds_dir, products_file, release, repo, loop_repo, loop_ref="HEAD",
+                  max_age_days=14, first=False, now=None):
+    """Return (lines to print, problems). Each product rests on the newest complete run that scored it. That run must
+    be at most max_age_days old, not regress the baseline, and still speak for the release: the eval's own code, the
+    runner and what the agent sees of the product unchanged since. first: every run must be of the release itself."""
+    validate(seeds_dir, products_file)
+    seen = agent_sees(seeds_dir, products_file)
+    runs = []
+    for path in candidates:
+        run = _run(path)
+        if run:
+            runs.append((run[0], run[1], path))
+    runs.sort(key=lambda r: r[0], reverse=True)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    runner_now = {p: _git(loop_repo, "rev-parse", f"{loop_ref}:{p}") for p in RUNNER_PATHS}
+    lines, problems = [], []
+    for name in sorted(seen):
+        found = next((r for r in runs if name in r[1]["products"]), None)
+        if found is None:
+            problems.append(f"{name}: no complete run scored it")
+            lines.append(f"recovery-eval {name}: no run: FAIL")
+            continue
+        when, doc, path = found
+        bad = compare(baseline, path, seeds_dir, products_file, only=name)
+        age = now - when
+        if not datetime.timedelta(minutes=-5) <= age <= datetime.timedelta(days=max_age_days):
+            bad.append(f"{name}: its run is dated {doc['date']}, not within the last {max_age_days} days")
+        if first and doc["evidencebook_sha"] != release:
+            bad.append(f"{name}: the first company release needs a run of its own commit")
+        changed = _git(repo, "diff", "--name-only", doc["evidencebook_sha"], release, "--", *EVAL_PATHS)
+        if changed:
+            bad.append(f"{name}: the eval code changed since its run: {', '.join(changed.split())}")
+        stale = [p for p in RUNNER_PATHS if doc["runner"].get(p) != runner_now[p]]
+        if stale:
+            bad.append(f"{name}: the eval runner (evidence-network/loop) changed since its run: {', '.join(stale)}")
+        changed = _git(repo, "diff", "--name-only", doc["evidencebook_sha"], release, "--", *seen[name],
+                       ":(exclude,glob)**/*_test.go")
+        if changed:
+            bad.append(f"{name}: what the agent sees changed since its run, so run it again: {', '.join(changed.split()[:5])}")
+        p = doc["products"][name]
+        lines.append(f"recovery-eval {name}: date {doc['date']}, commit {doc['evidencebook_sha']}, "
+                     f"recovered {p['recovered']} of {p['seeds']}, hostile {p['hostile']}: {'FAIL' if bad else 'PASS'}")
+        problems += [x for x in bad if x not in problems]
+    return lines, problems
+
+
 def print_excluded(products_file):
     for name, reason in sorted(load_excluded(products_file).items()):
         print(f"excluded: {name}: {reason}")
@@ -275,13 +346,17 @@ def print_excluded(products_file):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["validate", "digest", "compare"])
+    ap.add_argument("cmd", choices=["validate", "digest", "compare", "release"])
     ap.add_argument("--seeds", default=str(HERE / "seeds"))
     ap.add_argument("--products", default=str(HERE / "products.json"))
     ap.add_argument("--baseline")
-    ap.add_argument("--candidate")
+    ap.add_argument("--candidate", action="append")
     ap.add_argument("--release", help="the release or commit under check; the candidate must have scored it")
-    ap.add_argument("--max-age-days", type=int, help="the release check: the candidate's run date must be at most this old")
+    ap.add_argument("--repo", help="release: the actionstate checkout the release commit is in")
+    ap.add_argument("--loop-repo", help="release: a checkout of evidence-network/loop main")
+    ap.add_argument("--loop-ref", default="HEAD")
+    ap.add_argument("--max-age-days", type=int, default=14)
+    ap.add_argument("--first", action="store_true", help="release: the first company release, run on its own commit")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "digest":
@@ -290,15 +365,23 @@ def main(argv=None):
             seeds = validate(a.seeds, a.products)
             print(f"ok: {len(seeds)} products, {sum(len(v) for v in seeds.values())} seeds")
             print_excluded(a.products)
+        elif a.cmd == "release":
+            if not (a.baseline and a.candidate and a.release and a.repo and a.loop_repo):
+                ap.error("release needs --baseline, --candidate, --release, --repo and --loop-repo")
+            lines, problems = release_check(a.baseline, a.candidate, a.seeds, a.products, a.release, a.repo,
+                                            a.loop_repo, a.loop_ref, a.max_age_days, a.first)
+            for p in problems:
+                print("FAIL:", p, file=sys.stderr)
+            print("\n".join(lines))
+            print_excluded(a.products)
+            return 1 if problems else 0
         else:
-            if not (a.baseline and a.candidate):
+            if not (a.baseline and a.candidate) or len(a.candidate) != 1:
                 ap.error("compare needs --baseline and --candidate")
-            problems = compare(a.baseline, a.candidate, a.seeds, a.products, a.release, a.max_age_days)
+            problems = compare(a.baseline, a.candidate[0], a.seeds, a.products, a.release)
             for p in problems:
                 print("FAIL:", p, file=sys.stderr)
             print_excluded(a.products)
-            if a.max_age_days is not None:
-                print(run_line(a.candidate, not problems))
             if problems:
                 return 1
             print("ok: no product regressed")

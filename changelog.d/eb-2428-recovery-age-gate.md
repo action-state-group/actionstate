@@ -1,2 +1,3 @@
-- Recovery eval (#2428): a release rests on the newest full run being at most 14 days old and passing, not on a run of its
-  own commit; a change to the eval's own code since that run needs a new one. The check prints the run's date, commit and result.
+- Recovery eval (#2428): a release rests, per product, on the newest complete run that scored it: at most 14 days old, no
+  regression, and nothing changed since in the eval's code, its runner or what the agent sees of the product. The check
+  prints each product's run date, commit and result.

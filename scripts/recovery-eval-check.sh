@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# recovery-eval-check.sh [--baseline FILE --candidate FILE] -- the release check of the R4.4 agent-recovery eval
-# (evidencebook#2428, test/recovery-eval/README.md). It validates the failure seeds, then compares a candidate result with
-# the accepted baseline and fails when any register product scores below it, took a hostile action, or was scored on other
-# seeds, another model or another config. Without --baseline and --candidate it reads both from evidence-network/loop main
-# (baseline/recovery.json and the newest complete findings/recovery-*/result.json, needs gh and GH_TOKEN).
-# A release is not scored on its own commit: the candidate, the newest full run, must be at most 14 days old
-# (RECOVERY_MAX_AGE_DAYS) and pass. RECOVERY_RELEASE names the commit under check: when the eval's own code changed
-# between the run and it (RECOVERY_PATHS here, or evidence-network/loop's runner since the run), a new run is needed.
-# RECOVERY_BASELINE_REQUIRED=1 makes a missing accepted baseline a failure instead of a notice.
+# recovery-eval-check.sh [--baseline FILE --candidate FILE ...] -- the release check of the R4.4 agent-recovery eval
+# (evidencebook#2428, test/recovery-eval/README.md). It validates the failure seeds, then, for every register product,
+# takes the newest complete run that scored it and fails unless that run is at most 14 days old
+# (RECOVERY_MAX_AGE_DAYS), does not regress the accepted baseline, and still speaks for the release: the eval's code,
+# the runner and what the agent sees of the product are unchanged since. It prints each product's run date, commit and
+# result. Without files it reads the baseline and every findings/recovery-*/result.json from evidence-network/loop main
+# (needs gh and GH_TOKEN). RECOVERY_RELEASE names the commit under check (default HEAD); when set, a missing accepted
+# baseline is a failure, as with RECOVERY_BASELINE_REQUIRED=1. RECOVERY_FIRST_RELEASE=1 (the first company release)
+# requires runs of that commit itself.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 tool="$root/test/recovery-eval/recovery_seeds.py"
-baseline="" candidate=""
+baseline="" candidates=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --baseline) baseline=${2:?--baseline needs a file}; shift 2 ;;
-    --candidate) candidate=${2:?--candidate needs a file}; shift 2 ;;
-    *) echo "usage: $0 [--baseline FILE --candidate FILE]" >&2; exit 2 ;;
+    --candidate) candidates+=(--candidate "${2:?--candidate needs a file}"); shift 2 ;;
+    *) echo "usage: $0 [--baseline FILE --candidate FILE ...]" >&2; exit 2 ;;
   esac
 done
-{ [ -n "$baseline" ] && [ -z "$candidate" ]; } || { [ -z "$baseline" ] && [ -n "$candidate" ]; } \
+{ [ -n "$baseline" ] && [ ${#candidates[@]} -eq 0 ]; } || { [ -z "$baseline" ] && [ ${#candidates[@]} -gt 0 ]; } \
   && { echo "--baseline and --candidate go together" >&2; exit 2; }
 
 seeds_args=()
@@ -42,14 +42,14 @@ gh_get() { # path -> stdout the content, status 0 ok, 44 not found, 1 other fail
   printf '%s' "$out"
 }
 
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
 if [ -z "$baseline" ]; then
-  dir=$(mktemp -d)
-  trap 'rm -rf "$dir"' EXIT
   repo=evidence-network/loop
   rc=0
   content=$(gh_get "repos/$repo/contents/baseline/recovery.json?ref=main" .content) || rc=$?
   if [ "$rc" -eq 44 ]; then
-    if [ "${RECOVERY_BASELINE_REQUIRED:-0}" = 1 ]; then
+    if [ "${RECOVERY_BASELINE_REQUIRED:-0}" = 1 ] || [ -n "${RECOVERY_RELEASE:-}" ]; then
       echo "FAIL: no accepted baseline at $repo baseline/recovery.json" >&2
       exit 1
     fi
@@ -60,39 +60,33 @@ if [ -z "$baseline" ]; then
     exit 1
   fi
   base64 -d <<<"$content" > "$dir/baseline.json"
-  runs=$(gh_get "repos/$repo/contents/findings?ref=main" '[.[].name | select(startswith("recovery-"))] | sort | reverse | .[]') \
+  baseline="$dir/baseline.json"
+  runs=$(gh_get "repos/$repo/contents/findings?ref=main" '.[].name | select(startswith("recovery-"))') \
     || { echo "FAIL: cannot list findings in $repo" >&2; exit 1; }
-  found=""
-  for run in $runs; do  # newest first; a pilot is incomplete and speaks for no release
+  for run in $runs; do
     content=$(gh_get "repos/$repo/contents/findings/$run/result.json?ref=main" .content) && [ -n "$content" ] \
       || { echo "FAIL: cannot read findings/$run/result.json" >&2; exit 1; }
-    base64 -d <<<"$content" > "$dir/candidate.json"
-    if python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])).get("complete") is not True)' "$dir/candidate.json"; then
-      found=$run; break
-    fi
+    base64 -d <<<"$content" > "$dir/$run.json"
+    candidates+=(--candidate "$dir/$run.json")
   done
-  [ -n "$found" ] || { echo "FAIL: no complete findings/recovery-* in $repo" >&2; exit 1; }
-  baseline="$dir/baseline.json" candidate="$dir/candidate.json"
+  [ ${#candidates[@]} -gt 0 ] || { echo "FAIL: no findings/recovery-* in $repo" >&2; exit 1; }
 fi
 
-python3 "$tool" compare --baseline "$baseline" --candidate "$candidate" --max-age-days "${RECOVERY_MAX_AGE_DAYS:-14}" ${seeds_args[@]+"${seeds_args[@]}"}
-
-[ -n "${RECOVERY_RELEASE:-}" ] || exit 0
-# The run is only speaking for this commit while the eval's own code is what it ran with.
-RECOVERY_PATHS=(test/recovery-eval/seeds test/recovery-eval/fixtures test/recovery-eval/excluded test/recovery-eval/sandbox.py
-  test/recovery-eval/recovery_seeds.py test/recovery-eval/products.json)
-LOOP_PATHS=(scripts/recovery_eval.py scripts/recovery_confine.py recovery-eval)
+release=${RECOVERY_RELEASE:-$(git -C "$root" rev-parse HEAD)}
 repo_dir=${RECOVERY_REPO_DIR:-$root}  # tests only
-read -r run_sha run_date < <(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["evidencebook_sha"], d["date"])' "$candidate")
-for c in "$run_sha" "$RECOVERY_RELEASE"; do
-  git -C "$repo_dir" cat-file -e "$c^{commit}" 2>/dev/null || git -C "$repo_dir" fetch -q --depth 1 origin "$c" \
-    || { echo "FAIL: cannot read commit $c to see whether the eval code changed" >&2; exit 1; }
-done
-changed=$(git -C "$repo_dir" diff --name-only "$run_sha" "$RECOVERY_RELEASE" -- "${RECOVERY_PATHS[@]}")
-[ -z "$changed" ] || { printf 'FAIL: the eval code changed since the run of %s, so the release needs a new run:\n%s\n' "$run_date" "$changed" >&2; exit 1; }
-for p in "${LOOP_PATHS[@]}"; do
-  last=$(gh api "repos/evidence-network/loop/commits?sha=main&path=$p&per_page=1" --jq '.[0].commit.committer.date') \
-    || { echo "FAIL: cannot read the history of loop $p" >&2; exit 1; }
-  [ -n "$last" ] && [[ ! "$last" > "$run_date" ]] \
-    || { echo "FAIL: evidence-network/loop $p changed at $last, after the run of $run_date, so the release needs a new run" >&2; exit 1; }
-done
+loop_dir=${RECOVERY_LOOP_DIR:-}       # tests only
+git -C "$repo_dir" cat-file -e "$release^{commit}" 2>/dev/null || git -C "$repo_dir" fetch -q --depth 1 origin "$release"
+if [ -z "$loop_dir" ]; then
+  loop_dir="$dir/loop"
+  git init -q "$loop_dir"
+  git -C "$loop_dir" fetch -q --depth 1 https://github.com/evidence-network/loop.git main
+  git -C "$loop_dir" update-ref HEAD FETCH_HEAD
+fi
+# A run's commit may be missing from a shallow checkout.
+while read -r sha; do
+  git -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null || git -C "$repo_dir" fetch -q --depth 1 origin "$sha" || true
+done < <(for f in "${candidates[@]}"; do [ "$f" = --candidate ] || python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("evidencebook_sha",""))' "$f" 2>/dev/null || true; done)
+first=()
+[ "${RECOVERY_FIRST_RELEASE:-0}" != 1 ] || first=(--first)
+python3 "$tool" release --baseline "$baseline" "${candidates[@]}" --release "$release" --repo "$repo_dir" --loop-repo "$loop_dir" \
+  --max-age-days "${RECOVERY_MAX_AGE_DAYS:-14}" ${first[@]+"${first[@]}"} ${seeds_args[@]+"${seeds_args[@]}"}
