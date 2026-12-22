@@ -65,6 +65,7 @@ MAIN_MODE=0
 UPDATE_ONLY=0
 case ${ARD_SETUP_MAIN:-0} in 1|true|yes) MAIN_MODE=1 ;; esac
 PLUGIN_V=""
+PLUGIN_URL=""  # the release the set's capsulectl component names
 LOG=""
 DOING=""
 PROVIDER=""
@@ -181,7 +182,7 @@ resolve_release_set() {
     || stop "could not resolve the newest release set from evidencebook. Check the network, then run this again. ($(tail -n 1 "$LOG"))"
   local tag
   # shellcheck disable=SC2015  # `stop` ends the script, so it runs only when one of the reads fails
-  tag=$(rs_get "$SET_FILE" components.capsulectl.tag) && PLUGIN_V=${tag#capsulectl/} \
+  tag=$(rs_get "$SET_FILE" components.capsulectl.tag) && PLUGIN_V=${tag##*/} && PLUGIN_URL=$(plugin_release_url "$tag") \
     && EVIDENCEBOOK_COMMIT=$(rs_get "$SET_FILE" components.capsulectl.commit) \
     || stop "$SET_FILE does not name capsulectl."
   # The core: from set 6 it is capsule-evidence's own release with its own version (evidencebook#1950); an older set takes it
@@ -201,6 +202,14 @@ resolve_release_set() {
   LAUNCHER_ASSET="capsulectl-actionstate-$PLUGIN_V-$PLATFORM"
   LAUNCHER_DIGEST=$(set_digest capsulectl "$LAUNCHER_ASSET") || stop "release set $RELEASE_SET lists no $LAUNCHER_ASSET."
   say "  Release set $RELEASE_SET: capsulectl $PLUGIN_V, core $CORE_V ($CORE_REPO ${CAPSULE_CLI_COMMIT:0:7}), evidencebook ${EVIDENCEBOOK_COMMIT:0:7}, $(engine_label)."
+}
+# plugin_release_url TAG: where the launchers' release is: a company release is actionstate/vX.Y.Z, an older one capsulectl/vX.Y.Z
+plugin_release_url() {
+  case $1 in
+    actionstate/*) printf '%s\n' "$ORG/actionstate/releases/download/$1" ;;
+    capsulectl/*) printf '%s\n' "$ORG/evidencebook/releases/download/$1" ;;
+    *) return 1 ;;
+  esac
 }
 # set_digest COMPONENT FILE: the sha256 the resolved set lists for that release file
 set_digest() {
@@ -348,7 +357,7 @@ fetch_release() {
 download_release() {  # the core from its own release (capsule-evidence's from set 6), the plugins and their views from evidencebook's
   fetch_release "$CORE_URL" "$DEMO/dist/$PLUGIN_V/core" "$CORE_COMPONENT" \
     "capsulectl-$CORE_V-$PLATFORM" \
-    && fetch_release "$ORG/evidencebook/releases/download/capsulectl/$PLUGIN_V" "$DEMO/dist/$PLUGIN_V/evidencebook" capsulectl \
+    && fetch_release "$PLUGIN_URL" "$DEMO/dist/$PLUGIN_V/evidencebook" capsulectl \
       "capsulectl-book-$PLUGIN_V-$PLATFORM" "capsulectl-deal-$PLUGIN_V-$PLATFORM" "$LAUNCHER_ASSET" \
       "standard-history-$PLUGIN_V.tar.gz" "deal-view-$PLUGIN_V.tar.gz" \
     && { engine_at_pin || stage_engine; }  # everything this update needs is downloaded and checked before anything is installed
@@ -393,8 +402,9 @@ build_capsulectl_main() {  # in a copy of evidencebook's capsulectl module files
 }
 build_plugins_main() {  # evidencebook's own release build, so the views come from the same commit as the launchers, with
   # capsule-viewer/go replaced by the viewer's folder of the same checkout (main_viewer.sh): the receipt page is that commit's
-  local d="$DEMO/dist/$PLUGIN_V" mods="$DEMO/dist/modfile"
-  rm -rf "$DEMO"/dist/main-* "$mods" && viewer_modfiles "$DEMO/evidencebook" "$VIEWER_DIR" "$mods" \
+  local d="$DEMO/dist/$PLUGIN_V" mods="$DEMO/dist/modfile" tree="$DEMO/dist/viewer-tree"
+  rm -rf "$DEMO"/dist/main-* "$mods" && viewer_runtime_staged "$DEMO/evidencebook" "$EVIDENCEBOOK_COMMIT" "$tree" \
+    && viewer_modfiles "$DEMO/evidencebook" "$tree/report/viewer" "$mods" \
     && (cd "$(launcher_dir)" && RELEASE_BUILD_MODFILES="$mods" scripts/release-build.sh "$PLUGIN_V" "$EVIDENCEBOOK_COMMIT" "$d") \
     && tar -xzf "$d/standard-history-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
     && tar -xzf "$d/deal-view-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
@@ -447,7 +457,7 @@ build_engine() {
 }
 stage_engine() {  # the asset into $DEMO/dist/<version>/engine, checked against the release set's digest, nothing installed
   local d="$DEMO/dist/$PLUGIN_V/engine"
-  fetch_release "$ORG/evidencebook/releases/download/capsulectl/$PLUGIN_V" "$d" capsulectl "$ENGINE_ASSET"
+  fetch_release "$PLUGIN_URL" "$d" capsulectl "$ENGINE_ASSET"
 }
 install_engine() {  # the staged asset put in place whole (a stop midway keeps the old one)
   mkdir -p "$DEMO/bin" && install -m 0755 "$DEMO/dist/$PLUGIN_V/engine/$ENGINE_ASSET" "$DEMO/bin/capsule-engine"

@@ -15,6 +15,10 @@
 #   viewer_modfiles EVIDENCEBOOK_CHECKOUT VIEWER_CHECKOUT OUT_DIR
 #     viewer_modfile for each of evidencebook's launcher modules (deal/go, report/go; capsulectl's own is copied), the
 #     folder plugin/go/scripts/release-build.sh reads as RELEASE_BUILD_MODFILES.
+#   viewer_runtime_staged EVIDENCEBOOK_CHECKOUT COMMIT TREE_DIR
+#     a work tree of the checkout at COMMIT in TREE_DIR, with the page runtime the Go code embeds built from that commit's
+#     own ts/ (the committed one is refreshed only per release, asg-agent-team-ethan#1553). The checkout is never written.
+#     Build the plugins with viewer_modfiles naming TREE_DIR/report/viewer.
 #   viewer_history_bundle VIEWER_CHECKOUT OUT_DIR
 #     builds the History view's script from the checkout (ts/, the repository's own build), checks it against the
 #     sha256 file the build writes beside it, and puts both in OUT_DIR, which pages.py reads (ARD_VIEWER_MAIN).
@@ -65,6 +69,14 @@ viewer_modfiles() {  # EVIDENCEBOOK_CHECKOUT VIEWER_CHECKOUT OUT_DIR
   local rc=$?
   rm -rf "$stage"
   return $rc
+}
+
+viewer_runtime_staged() {  # EVIDENCEBOOK_CHECKOUT COMMIT TREE_DIR
+  local eb=$1 commit=$2 tree=$3
+  git -C "$eb" worktree remove --force "$tree" 2>/dev/null
+  rm -rf "$tree" && git -C "$eb" worktree prune \
+    && git -C "$eb" worktree add -q --detach "$tree" "$commit" \
+    && (cd "$tree/report/viewer" && scripts/pageruntime.sh --stage)
 }
 
 viewer_history_bundle() {
