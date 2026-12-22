@@ -1674,3 +1674,74 @@ def test_one_launcher_module_without_the_other_is_refused_and_a_pre_move_commit_
     remote.launcher_go_mod = {p: None for p in rsd.LAUNCHER_MODS}
     remote.ctl_go_mod = ctl_go_mod(d, capsule_viewer_go=None)
     assert any("capsule-viewer-go: capsulectl" in e and "not at all" in e for e in rsd.verify_online(d, remote))
+
+
+# ---- a company release (actionstate/vX.Y.Z, evidencebook#1297) -------------------------------------------------------
+COMPANY_V = "v0.2.0"
+
+
+def company_doc() -> dict:
+    """The committed set re-cut as a company release: every launcher under capsulectl, the core from capsule-evidence,
+    no capsule-cli."""
+    d = json.loads((REPO / "release-set" / "release-set.json").read_text())
+    del d["components"]["capsule-cli"]
+    ctl = d["components"]["capsulectl"]
+    ctl["repo"], ctl["tag"] = rsd.COMPANY_REPO, f"actionstate/{COMPANY_V}"
+    ctl["assets"] = {f"{b}-{COMPANY_V}-{pl}": hashlib.sha256(f"{b}{pl}".encode()).hexdigest()
+                     for b in rsd.COMPANY_BINARIES for pl in rsd.PLATFORMS}
+    return d
+
+
+def test_a_company_set_is_valid_and_names_no_capsule_cli():
+    assert rsd.check_set(company_doc()) == []
+
+
+@pytest.mark.parametrize("launcher", [b for b in rsd.COMPANY_BINARIES])
+def test_a_company_set_missing_any_launcher_asset_fails(launcher):
+    d = company_doc()
+    del d["components"]["capsulectl"]["assets"][f"{launcher}-{COMPANY_V}-darwin-arm64"]
+    assert any(f"must list asset {launcher}-{COMPANY_V}-darwin-arm64" in e for e in rsd.check_set(d))
+
+
+def test_a_company_set_with_capsule_cli_or_without_the_core_or_from_another_repository_fails():
+    base = company_doc()
+    d = copy.deepcopy(base)
+    d["components"]["capsule-cli"] = json.loads((REPO / "release-set" / "release-set.json").read_text())["components"]["capsule-cli"]
+    assert any("names no capsule-cli" in e for e in rsd.check_set(d))
+    d = copy.deepcopy(base)
+    del d["components"][rsd.CORE]
+    assert any("takes the core from" in e for e in rsd.check_set(d))
+    d = copy.deepcopy(base)
+    d["components"]["capsulectl"]["repo"] = "action-state-group/evidencebook"
+    assert any("a company release is" in e for e in rsd.check_set(d))
+
+
+def test_a_company_asset_listed_twice_with_two_digests_fails():
+    d = company_doc()
+    name = f"capsulectl-judge-{COMPANY_V}-linux-amd64"
+    d["components"][rsd.CORE]["assets"][name] = "0" * 64
+    assert any(f"asset {name} is listed with another digest elsewhere" in e for e in rsd.check_set(d))
+
+
+def test_a_set_of_an_older_release_still_needs_capsule_cli():
+    d = doc()
+    del d["components"]["capsule-cli"]
+    assert any("missing capsule-cli" in e for e in rsd.check_set(d))
+
+
+def test_online_checks_a_company_set_without_capsule_cli():
+    d = company_doc()
+    d["packs"]["catalog_sha256"] = hashlib.sha256(catalog_bytes(d)).hexdigest()
+    remote = FakeRemote(d)
+    assert rsd.verify_online(d, remote) == []
+
+
+def test_a_company_set_resolved_from_main_loses_its_tag_and_still_validates():
+    d = company_doc()
+    d["packs"]["catalog_sha256"] = hashlib.sha256(catalog_bytes(d)).hexdigest()
+    remote = FakeRemote(d)
+    for c in d["components"].values():
+        remote.heads[(c["repo"], "main")] = c["commit"]
+    out = rsd.resolve_main(remote, d)
+    assert "capsule-cli" not in out["components"]
+    assert rsd.check_set(out) == []

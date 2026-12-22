@@ -97,6 +97,19 @@ REQUIRED_ASSETS = {"capsulectl": CTL_BINARIES, "capsule-cli": CLI_BINARIES, CORE
 # A set that carries CORE: the core binary is CORE's asset, not capsulectl's, and capsule-cli's release carries the result launcher too.
 CTL_BINARIES_SPLIT = tuple(b for b in CTL_BINARIES if b != "capsulectl")
 CLI_BINARIES_SPLIT = CLI_BINARIES + ("capsulectl-result",)
+# A company release (capsulectl's tag actionstate/vX.Y.Z, evidencebook#1297, docs/design/one-release.md): every launcher is
+# built from this repository and listed under capsulectl, the core is CORE's asset, and there is no capsule-cli component.
+# Sets cut before name a capsulectl/vX.Y.Z tag and keep the rules above.
+COMPANY_PREFIX = "actionstate/"
+COMPANY_REPO = "action-state-group/actionstate"
+COMPANY_BINARIES = tuple(f"capsulectl-{n}" for n in ("book", "deal", "actionstate", "contract", "discover", "map", "settlement",
+                                                     "judge", "calibration", "presentation", "result")) + ("capsule-engine",)
+
+
+def is_company(components: dict) -> bool:
+    return str(components.get("capsulectl", {}).get("tag", "")).startswith(COMPANY_PREFIX)
+
+
 # The public rules-check launcher ships with capsulectl from v0.1.15 (evidencebook#1298): a set whose capsulectl is that version
 # or later must list it for every platform; sets 1 to 3 name older capsulectl releases, which never carried it.
 LAUNCHER = "capsulectl-actionstate"
@@ -241,6 +254,17 @@ def check_set(doc, committed: bool = False) -> list[str]:
     if committed and "resolved" in doc:
         return ["a published or committed manifest carries a resolved member: only a resolution writes one"]
     from_main = doc.get("resolved", {}).get("from") == "main"  # a set resolved from main has no tags, releases or npm files
+    company = is_company(doc["components"])
+    if company:
+        ctl = doc["components"]["capsulectl"]
+        if ctl.get("repo") != COMPANY_REPO:
+            errs.append(f"components.capsulectl: a company release is {COMPANY_REPO}'s, not {ctl.get('repo')}'s")
+        if "capsule-cli" in doc["components"]:
+            errs.append("components.capsule-cli: a company release carries its launchers itself, so the set names no capsule-cli")
+        if CORE not in doc["components"]:
+            errs.append(f"components: a company release takes the core from {CORE}, which the set does not name")
+    elif not from_main and "capsule-cli" not in doc["components"]:
+        errs.append("components: missing capsule-cli")
     for name, c in doc["components"].items():
         at = f"components.{name}"
         if from_main and ("tag" in c or "release" in c or "assets" in c or "npm" in c):
@@ -258,6 +282,8 @@ def check_set(doc, committed: bool = False) -> list[str]:
             split = CORE in doc["components"]
             binaries = {"capsulectl": CTL_BINARIES_SPLIT, "capsule-cli": CLI_BINARIES_SPLIT}.get(name) if split else None
             binaries = (binaries or REQUIRED_ASSETS[name]) + ((LAUNCHER,) if name == "capsulectl" and ships_launcher(ver) else ())
+            if company and name == "capsulectl":
+                binaries = COMPANY_BINARIES
             want = [f"{b}-{ver}-{pl}" for b in binaries for pl in PLATFORMS]
             errs += [f"{at}: must list asset {a}" for a in want if a not in c.get("assets", {})]
         if name == "capsule-viewer-ts" and not from_main and PAGE_SCRIPT not in c.get("npm", {}).get("files", {}):
@@ -428,6 +454,8 @@ def _component_modules_online(components: dict, remote: Remote) -> list[str]:
     set module it builds with at the set's version."""
     errs: list[str] = []
     for builder, (path, required) in AHEAD_COMPONENTS.items():
+        if builder not in components:  # a company release has no capsule-cli (check_set holds which sets may lack it)
+            continue
         b = components[builder]
         if CORE in components:
             # The set that carries the core holds capsulectl's go.mod to it, and the builders no longer link capsule-emit/go

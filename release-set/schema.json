@@ -19,7 +19,6 @@
     "components": {
       "type": "object",
       "required": [
-        "capsule-cli",
         "capsulectl",
         "capsule-engine",
         "capsule-viewer-go",
