@@ -7102,7 +7102,12 @@ export function drawApprovalNotes(
     line.dataset["approvalNote"] = "";
     box.append(line);
   }
-  headline.after(box);
+  // Under the heading, after the holder's choices and the terms pack where they are drawn (those keep their places).
+  const anchor =
+    root.querySelector<HTMLElement>("[data-terms-pack]") ??
+    root.querySelector<HTMLElement>("[data-you-chose]") ??
+    headline;
+  anchor.after(box);
 }
 
 /**

@@ -57,6 +57,7 @@ async function page(
     carrier?: "page" | "report";
     guestRun?: boolean;
     youChose?: readonly string[];
+    approvalNotes?: readonly string[];
     trust?: { copy: "shared" };
   } = {},
 ): Promise<HTMLElement> {
@@ -75,6 +76,9 @@ async function page(
     ...(report === undefined ? {} : { verifierReport: report }),
     ...(options.guestRun === true ? { guestRun: true } : {}),
     ...(options.youChose === undefined ? {} : { youChose: options.youChose }),
+    ...(options.approvalNotes === undefined
+      ? {}
+      : { approvalNotes: options.approvalNotes }),
     ...(options.trust === undefined ? {} : { trust: options.trust }),
   });
   return root;
@@ -1102,6 +1106,25 @@ describe("approvalNotes: the producer's notes under the heading (#2706)", () => 
         root.querySelector("[data-approval-notes]"),
       );
     }
+  });
+  it("the drawn page carries them after the choices, on the own and a shared copy, and a page without the option is unchanged", async () => {
+    for (const trust of [undefined, { copy: "shared" }] as const) {
+      const root = await page("keep-copy", json("keep-copy.verify.json"), {
+        approvalNotes: NOTES,
+        youChose: ["you chose Buy anyway"],
+        ...(trust === undefined ? {} : { trust }),
+      });
+      expect(
+        [...root.querySelectorAll("[data-approval-note]")].map(
+          (e) => e.textContent,
+        ),
+      ).toEqual(NOTES);
+      const headline = root.querySelector("[data-headline]")!;
+      const chose = root.querySelector("[data-you-chose]");
+      if (trust === undefined) expect(headline.nextElementSibling).toBe(chose);
+    }
+    const plain = await page("keep-copy", json("keep-copy.verify.json"), {});
+    expect(plain.querySelector("[data-approval-notes]")).toBeNull();
   });
   it("draws nothing without notes, for blank or non-string entries, a failed first screen or another page", () => {
     const own = { dealV1: true };
