@@ -94,7 +94,7 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 		if kept, ok, err := s.storedV1Card(ctx, anchor.Tick, derivation); err != nil {
 			return standardHistoryCard{}, err
 		} else if ok {
-			kept.NotStated, err = s.dealsNotStated(ctx, kept.Handover, anchor.Tick.N)
+			kept.NotStated, kept.MaybeStale, err = s.dealsNotStated(ctx, kept.Handover, kept.Deals, anchor.Tick.N)
 			return kept, err
 		}
 	}
@@ -153,47 +153,56 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 			return standardHistoryCard{}, fmt.Errorf("%w: standard history: the card fails %s against its own inputs", evidencebook.ErrInvalid, property)
 		}
 	}
-	notStated, err := s.dealsNotStated(ctx, handover, anchor.Tick.N)
+	notStated, maybeStale, err := s.dealsNotStated(ctx, handover, deals, anchor.Tick.N)
 	if err != nil {
 		return standardHistoryCard{}, err
 	}
-	return standardHistoryCard{Card: card, Policy: policy, AsOf: asOf, Deals: deals, Tick: anchor.Tick, Derivation: derivation, Handover: handover, NotStated: notStated}, nil
+	return standardHistoryCard{Card: card, Policy: policy, AsOf: asOf, Deals: deals, Tick: anchor.Tick, Derivation: derivation, Handover: handover, NotStated: notStated, MaybeStale: maybeStale}, nil
 }
 
-// dealsNotStated is the holder's x-deal-v1 deals the tick the card is as of does not state: a deal whose own book has no
-// fact in the handover, or whose book the tick (the newest, whose cut was recorded) kept without a new one. Either is a stamp
-// that kept a book without a fact because its status could not be built (capsule-evidence TickResult.Unstated): the card
-// then counts the deal as of an older moment, or not at all. Ids in order; none for a card that states every deal.
-func (s *dealSession) dealsNotStated(ctx context.Context, h evidencebook.Handover, tickN uint64) ([]string, error) {
-	stated := map[string]bool{}
+// dealsNotStated sorts the holder's x-deal-v1 deals whose two agreements it holds (the ones that can have started) by what
+// the tick the card is as of states of them (evidencebook#2597). missing: the card does not count the deal and its book has
+// no fact, or the newest stamp kept it without a new one (capsule-evidence TickResult.Unstated): its status could not be read
+// then, so the card may not count it for that reason alone. maybeStale: the card counts the deal but the newest stamp kept its
+// older fact, so its status on the card may be out of date. A deal not started (the counterpart's agreement not held) and a
+// deal the card lists as left out (not counted) are in neither. Ids in order.
+func (s *dealSession) dealsNotStated(ctx context.Context, h evidencebook.Handover, deals []standardhistory.Deal, tickN uint64) (missing, maybeStale []string, err error) {
+	hasFact := map[string]bool{}
 	for _, d := range h.Documents {
 		var f struct {
 			Kind  string `json:"kind"`
 			LogID string `json:"log_id"`
 		}
 		if json.Unmarshal(d.Doc, &f) == nil && f.Kind == "book_fact" && f.LogID != "" {
-			stated[f.LogID] = true
+			hasFact[f.LogID] = true
 		}
+	}
+	listed, counted := map[string]bool{}, map[string]bool{}
+	for _, d := range deals {
+		listed[d.Deal], counted[d.Deal] = true, d.LeftOut == nil
 	}
 	unstated := unstatedOf(s.p, tickN)
 	ids, err := s.v1DealIDs(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var missing []string
 	for _, id := range ids {
 		d, err := s.v1DealOf(ctx, id)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		if d == nil || d.OwnLogID == "" {
+		if d == nil || d.OwnLogID == "" || d.OwnAgreementID == "" || d.CounterpartyAgreement == "" {
 			continue
 		}
-		if !stated[d.OwnLogID] || slices.Contains(unstated, d.OwnLogID) {
+		kept := slices.Contains(unstated, d.OwnLogID)
+		switch {
+		case counted[d.OwnAgreementID] && kept:
+			maybeStale = append(maybeStale, id)
+		case !listed[d.OwnAgreementID] && (!hasFact[d.OwnLogID] || kept):
 			missing = append(missing, id)
 		}
 	}
-	return missing, nil
+	return missing, maybeStale, nil
 }
 
 // canonicalCard is a derived card in its JCS octets.

@@ -175,5 +175,32 @@ func TestADealTheCardCountsIsNamedWhenTheNewestStampKeptItsOldFact(t *testing.T)
 	*now = now.Add(time.Hour)
 	dealRun(t, "tick", "--now")
 	assert.Equal(t, 1, cardDealsAtNewestTick(t, standardhistory.Derivation6), "the card still counts the deal, from its old fact")
-	assert.Equal(t, []any{h.dealID}, cardVerb(t)["deals_not_stated"])
+	verb := cardVerb(t)
+	assert.Equal(t, []any{h.dealID}, verb["deals_maybe_stale"])
+	assert.NotContains(t, verb, "deals_not_stated", "the card lists the deal: it is not missing")
+}
+
+// A deal not started (the counterpart's agreement is not held) is in neither list, even when its stamp kept it without a fact.
+func TestADealNotStartedIsNamedInNeitherList(t *testing.T) {
+	_, _, now := sellerAwaitingTheBuyersAgreement(t)
+	failStatus(t, 100, 1)
+	*now = now.Add(time.Hour)
+	dealRun(t, "tick", "--now")
+	verb := cardVerb(t)
+	assert.NotContains(t, verb, "deals_not_stated")
+	assert.NotContains(t, verb, "deals_maybe_stale")
+}
+
+// A deal the card lists as left out (not counted) is in neither list either, whatever its stamp kept: /3 leaves out a deal
+// naming a witness that timed none of its records.
+func TestADealTheCardListsAsLeftOutIsNamedInNeitherList(t *testing.T) {
+	h := namingAWitness(t)
+	at := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+	card3(t, h, h.seller, at)
+	failStatus(t, 100, 1)
+	clockAt(t, at.Add(3*time.Hour))
+	dealRun(t, "tick", "--now")
+	out := dealRun(t, "standard-history", "card", "--derivation", standardhistory.Derivation3, "--out", filepath.Join(t.TempDir(), "card.json"))
+	assert.NotContains(t, out, "deals_not_stated")
+	assert.NotContains(t, out, "deals_maybe_stale")
 }

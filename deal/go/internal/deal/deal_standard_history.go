@@ -500,8 +500,12 @@ func shCardCommand() *cobra.Command {
 			return err
 		}
 		result := map[string]any{"out": out, "shared": shared, "derivation": derivation}
-		if len(s.cardNotStated) > 0 { // never in the card: a page says "not up to date" rather than "all met" (#2597)
+		// Never in the card: a page says a deal is missing, or may be out of date, rather than "all met" (#2597).
+		if len(s.cardNotStated) > 0 {
 			result["deals_not_stated"] = s.cardNotStated
+		}
+		if len(s.cardMaybeStale) > 0 {
+			result["deals_maybe_stale"] = s.cardMaybeStale
 		}
 		if note != "" {
 			result["note"] = note
@@ -535,6 +539,8 @@ type standardHistoryCard struct {
 	// not be built at that stamp (its book was changing) or one agreed after it. The card does not count them; the card
 	// verb prints them beside it (evidencebook#2597).
 	NotStated []string
+	// MaybeStale lists the deals the card counts but whose status may be out of date: the newest stamp kept their older fact.
+	MaybeStale []string
 }
 
 // errNoTick is a card with no checkpoint to be as of.
@@ -793,7 +799,7 @@ func (s *dealSession) standardHistoryBundle(ctx context.Context, shared bool, de
 		extensions[shAnchorWitnessExtension] = anchorWitness
 	}
 	s.cardReceiptLeftOut = leftOut
-	s.cardNotStated = h.NotStated
+	s.cardNotStated, s.cardMaybeStale = h.NotStated, h.MaybeStale
 	b["extensions"] = extensions
 	return b, nil
 }
