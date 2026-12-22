@@ -31,7 +31,7 @@ func TestTheCardSaysADeliveryDatePickInItsOwnWords(t *testing.T) {
 	}{
 		"the agent set it": {"agent", "", []string{"I found no delivery date from the shop. I set Jan 21, 2027 as the date to check by."},
 			[]string{"I picked delivery", "refund policy:"}},
-		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{"I noted that the shop said it would arrive by \"\u20682027-01-21T18:45:13Z\u2069\".", "The refund policy link I found: https://kettle.example/refunds\nThis link is not on marketplace.example."},
+		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{"I noted that the shop said it would arrive by Jan 21, 2027 (UTC).", "The refund policy link I found: https://kettle.example/refunds\nThis link is not on marketplace.example."},
 			[]string{"I picked delivery", "I set", "no delivery date"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -76,7 +76,7 @@ func TestTheShopsOwnDateTextIsShownAsKept(t *testing.T) {
 	out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, pay))
 	require.Equal(t, "pause", out["verdict"], "%v", out)
 	card := out["card"].(string)
-	assert.Contains(t, card, "I noted that the shop said it would arrive by \"\u20682027-01-21T12:45:13-06:00\u2069\".")
+	assert.Contains(t, card, "I noted that the shop said it would arrive by Jan 21, 2027.")
 	assert.NotContains(t, card, "I picked delivery")
 }
 

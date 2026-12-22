@@ -35,6 +35,13 @@ func TestTheCardGoldensForRealOffers(t *testing.T) {
 		{"ucp-only-delivery", "ucp", map[string]string{"refund_policy_url": "", "delivery_date_shop_text": "by Friday, see kettle.example/help"}, "", 0},
 		{"ucp-other-item-too", "ucp", nil, "Pour-over kettle", 0},
 		{"ucp-over-the-limit", "ucp", nil, "", 6000},
+		// What the shop's own words for the date say: a stamp with an offset, one ending in Z, one with no
+		// zone, an invalid stamp (quoted as written), plain text (quoted).
+		{"ucp-date-offset", "ucp", map[string]string{"refund_policy_url": "", "delivery_date_shop_text": "2027-01-05T23:30:00-08:00"}, "", 0},
+		{"ucp-date-z", "ucp", map[string]string{"refund_policy_url": "", "delivery_date_shop_text": "2027-01-06T07:30:00Z"}, "", 0},
+		{"ucp-date-no-zone", "ucp", map[string]string{"refund_policy_url": "", "delivery_date_shop_text": "2027-01-05T23:30:00"}, "", 0},
+		{"ucp-date-invalid", "ucp", map[string]string{"refund_policy_url": "", "delivery_date_shop_text": "2027-13-45T23:30:00Z"}, "", 0},
+		{"ucp-date-plain", "ucp", map[string]string{"refund_policy_url": "", "delivery_date_shop_text": "in about two weeks"}, "", 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -119,5 +126,19 @@ func TestTheCardGoldensOfRealRuns(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, strings.Split(strings.TrimRight(string(want), "\n"), "\n"), strings.Split(card, "\n"))
 		})
+	}
+}
+
+func TestShopSaidDate(t *testing.T) {
+	for in, want := range map[string]string{
+		"2027-01-05T23:30:00-08:00":     "Jan 5, 2027",
+		"2027-01-06T07:30:00Z":          "Jan 6, 2027 (UTC)",
+		"2027-01-05T23:30:00":           "Jan 5, 2027",
+		"2027-01-05T23:30:00.250+05:30": "Jan 5, 2027",
+		"2027-13-45T23:30:00Z":          "\"\u20682027-13-45T23:30:00Z\u2069\"",
+		"by Friday":                     "\"\u2068by Friday\u2069\"",
+		"":                              "",
+	} {
+		assert.Equal(t, want, shopSaidDate(in), in)
 	}
 }

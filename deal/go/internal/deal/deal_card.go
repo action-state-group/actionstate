@@ -1005,6 +1005,24 @@ func quotedShopText(raw string) string {
 
 // readableDate says a delivery date for a person: month first, in UTC; a value that is not a time is
 // quoted as plain text (quotedShopText).
+// shopSaidDate is the shop's date or words as the card says them (Sherlock's ruling, 99cd758c): a full
+// valid time stamp is its date as the stamp wrote it, without quotation marks and without conversion
+// ("Jan 5, 2027" for an offset or no zone, "Jan 6, 2027 (UTC)" for a stamp ending in Z); the raw stamp
+// stays in the record. Anything that is not a full time stamp is quoted as written.
+func shopSaidDate(v string) string {
+	v = strings.TrimSpace(v)
+	if t, err := time.Parse(time.RFC3339, v); err == nil {
+		if strings.HasSuffix(v, "Z") {
+			return t.Format("Jan 2, 2006") + " (UTC)"
+		}
+		return t.Format("Jan 2, 2006")
+	}
+	if t, err := time.Parse("2006-01-02T15:04:05", v); err == nil {
+		return t.Format("Jan 2, 2006")
+	}
+	return quotedShopText(v)
+}
+
 func readableDate(v string) string {
 	t, err := time.Parse(time.RFC3339, strings.TrimSpace(v))
 	if err != nil {
@@ -1108,7 +1126,7 @@ func pickNoteList(w cli.Wording, r dealCheckResult, picks []dealcheck.Materialit
 	if by != "" && paused {
 		if from == "shop" {
 			// As the shop wrote it: its own text when the record keeps it, else the value as given.
-			if said := cli.FirstNonEmpty(quotedShopText(shopText), quotedShopText(by)); said != "" {
+			if said := cli.FirstNonEmpty(shopSaidDate(shopText), shopSaidDate(by)); said != "" {
 				lines = append(lines, w.Line("card.pick.delivery_shop", cli.V{"date": said}))
 			}
 		} else if date := readableDate(by); date != "" {
