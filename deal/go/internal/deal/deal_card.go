@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -435,7 +436,7 @@ func checkerLine(text string, max int) string {
 // amount itself over (over_limit), or the limit over is of another kind or one of several.
 func withinCap(state dealState, snap dealSnapshot, r dealCheckResult, sameCur bool, broken []limitSaid, limitMoney func(int64) string) string {
 	m := state.intent.MaxTotalMinor
-	if m == nil || snap.AmountMinor == nil || !sameCur || hasRule(r, "over_limit") || len(broken) != 1 || !strings.Contains(broken[0].phrase, perOrderKind) || *snap.AmountMinor > *m {
+	if m == nil || snap.AmountMinor == nil || !sameCur || r.Verdict != "pause" || hasRule(r, "over_limit") || len(broken) != 1 || !strings.Contains(broken[0].phrase, perOrderKind) || *snap.AmountMinor > *m {
 		return ""
 	}
 	return limitMoney(*m)
@@ -770,7 +771,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	extra := pickNoteList(w, r, withOfferValues(r.Picked, state), shopDomain(state, snap), false)
 	if len(extra) > 0 {
 		sep := " "
-		if strings.HasPrefix(extra[len(extra)-1], w.Line("card.pick.refund_policy", cli.V{"link": ""})) && !strings.HasSuffix(extra[len(extra)-1], ".") {
+		if last := extra[len(extra)-1]; strings.HasPrefix(last, w.Line("card.pick.refund_policy", cli.V{"link": ""})) && !strings.Contains(last, "\n") {
 			sep = "\n"
 		}
 		ask.GoodToKnow = strings.TrimSpace(strings.Join(extra, " ") + sep + ask.GoodToKnow)
@@ -1050,17 +1051,33 @@ func quotedShopText(raw string) string {
 // stays in the record. Anything that is not a full time stamp is quoted as written.
 func shopSaidDate(v string) string {
 	v = strings.TrimSpace(v)
-	if t, err := time.Parse(time.RFC3339, v); err == nil {
-		if strings.HasSuffix(v, "Z") {
-			return t.Format("Jan 2, 2006") + " (UTC)"
+	if m := stampPattern.FindStringSubmatch(v); m != nil {
+		layout := "2006-01-02T15:04:05"
+		if m[1] != "" { // a zone: Z, or an offset of at most 23:59
+			layout = time.RFC3339
+			if m[2] != "Z" && m[2] != "z" {
+				if h, _ := strconv.Atoi(m[2][1:3]); h > 23 {
+					return quotedShopText(v)
+				}
+				if mi, _ := strconv.Atoi(m[2][4:6]); mi > 59 {
+					return quotedShopText(v)
+				}
+			}
 		}
-		return t.Format("Jan 2, 2006")
-	}
-	if t, err := time.Parse("2006-01-02T15:04:05", v); err == nil {
-		return t.Format("Jan 2, 2006")
+		if t, err := time.Parse(layout, v); err == nil {
+			if m[2] == "Z" {
+				return t.Format("Jan 2, 2006") + " (UTC)"
+			}
+			return t.Format("Jan 2, 2006")
+		}
 	}
 	return quotedShopText(v)
 }
+
+// stampPattern is a full time stamp as RFC 3339 writes it (two-digit fields, a capital T), with a zone
+// or without one; the parser then checks the values. Go's own parser also takes one-digit hours and
+// an offset of +24:00, which are no valid stamp.
+var stampPattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?((Z|[+-]\d{2}:\d{2}))?$`)
 
 func readableDate(v string) string {
 	t, err := time.Parse(time.RFC3339, strings.TrimSpace(v))
@@ -1113,11 +1130,26 @@ func onShopSite(host, shopSite string) bool {
 // own domain may not) carry them, because the record scan refuses a counterparty identifier.
 func withOfferValues(picks []dealcheck.MaterialityAttribute, state dealState) []dealcheck.MaterialityAttribute {
 	out := slices.Clone(picks)
+	// The checker merges the offer's terms into the picks: when the check input names a different
+	// delivery date than the offer, the offer's words for its own, older date are not the shop's words
+	// for this one and are dropped.
+	if offerBy := state.offerConditions["delivery_by"]; offerBy != "" {
+		if i := slices.IndexFunc(out, func(a dealcheck.MaterialityAttribute) bool { return a.Field == fieldDeliveryBy }); i >= 0 && out[i].Value != offerBy {
+			out = slices.DeleteFunc(out, func(a dealcheck.MaterialityAttribute) bool {
+				return a.Field == fieldDeliveryShopText && a.Value == state.offerConditions["delivery_date_shop_text"]
+			})
+		}
+	}
 	for _, f := range []string{fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText, fieldRefundPolicy} {
 		if slices.ContainsFunc(out, func(a dealcheck.MaterialityAttribute) bool { return a.Field == f }) {
 			continue
 		}
 		key := strings.TrimPrefix(f, "conditions.")
+		// The date and the shop's words for it come from one source: a date in the check input is
+		// newer than the offer's, so the offer's words and source for an older date are not said.
+		if (f == fieldDeliveryDateFrom || f == fieldDeliveryShopText) && slices.ContainsFunc(out, func(a dealcheck.MaterialityAttribute) bool { return a.Field == fieldDeliveryBy }) {
+			continue
+		}
 		if f == fieldDeliveryBy && state.terms.Conditions["delivery_date_from"] == "" && state.offerConditions["delivery_date_from"] == "" {
 			continue // an offer's date with no stated source is not said
 		}
