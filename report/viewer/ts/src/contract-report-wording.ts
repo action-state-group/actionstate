@@ -1589,6 +1589,8 @@ const LAYOUT_DOCUMENT_KEY = /^layout\.(id|sha256)$/u;
 
 /** The rung commands no default pack carries (#532): a host's pack may supply them. */
 const OPTIONAL_COMMAND_KEY = /^record\.rung\.(5|10|11)\.check$/u;
+/** A note under a rung whose check line is locked: the default has none, and a pack may not add one beside it (#2502). */
+const LOCKED_CHECK_NOTE_KEY = /^record\.rung\.(6|8)\.check\.note$/u;
 
 /**
  * Every problem with `pack` as a replacement for `defaults`: a locked line
@@ -1638,6 +1640,10 @@ export function wordingProblems(
         `${key} carries a bidi or other invisible format character, never only stripped for a check: refused outright`,
       );
     if (!Object.hasOwn(defaults.entries, key)) {
+      if (LOCKED_CHECK_NOTE_KEY.test(key))
+        problems.push(
+          `${key}: this rung's check line states what the page did not check and takes no note`,
+        );
       // A rung command the core gives none for is still drawn as it stands.
       if (OPTIONAL_COMMAND_KEY.test(key) && placeholders(text).length > 0)
         problems.push(`${key} is a command: it takes no placeholder`);

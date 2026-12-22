@@ -56,6 +56,26 @@ describe("rung wording", () => {
     });
   }
 
+  it("a pack may not add a note under the rung 6 and 8 check lines (#2502)", () => {
+    for (const pack of [GENERIC, OUTCOMES, EU])
+      for (const n of [6, 8]) {
+        const key = `record.rung.${n}.check.note`;
+        expect(
+          wordingProblems(
+            {
+              id: "test/note@1",
+              locale: "en",
+              entries: { [key]: "Controller verified." },
+            },
+            pack,
+          ),
+          key,
+        ).toEqual([
+          `test/note@1: ${key}: this rung's check line states what the page did not check and takes no note`,
+        ]);
+      }
+  });
+
   it("a pack still carrying the earlier rung 6 and 8 text passes and renders the new default (#2502)", () => {
     for (const pack of [GENERIC, OUTCOMES, EU]) {
       const earlier = {
