@@ -276,7 +276,7 @@ func canaryRunCommand() *cobra.Command {
 		return cli.Output(c, out)
 	}}
 	cmd.Flags().String("skill", "", "The SKILL.md the agent loads; its sha256 is sealed in the run, and a missing file stops the run")
-	cmd.Flags().String("expect-version", "", "Stop before sealing unless this binary (capsulectl-deal) reports exactly this version, the release version (the capsulectl/vX.Y.Z tag without its capsulectl/ prefix)")
+	cmd.Flags().String("expect-version", "", "Stop before sealing unless this binary (capsulectl-deal) reports exactly this version, the release version (the vX.Y.Z of its release tag, actionstate/vX.Y.Z or an earlier capsulectl/vX.Y.Z)")
 	cmd.Flags().String("expect-skill-sha256", "", "Stop before sealing unless --skill has exactly this sha256")
 	return cmd
 }

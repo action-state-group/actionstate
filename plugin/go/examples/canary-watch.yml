@@ -26,6 +26,9 @@ env:
   # after the verb moved here from capsulectl). Check that this tag exists on
   # the releases page before enabling the schedule.
   CAPSULECTL_DEAL_VERSION: vX.Y.Z
+  # Where that version's files are. For a company release (tag actionstate/vX.Y.Z) use
+  # https://github.com/action-state-group/actionstate/releases/download/actionstate
+  RELEASE_BASE: https://github.com/action-state-group/evidencebook/releases/download/capsulectl
 
 jobs:
   watch:
@@ -40,7 +43,7 @@ jobs:
           restore-keys: canary-state-
       - name: Install capsulectl-deal
         run: |
-          base=https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$CAPSULECTL_DEAL_VERSION
+          base=$RELEASE_BASE/$CAPSULECTL_DEAL_VERSION
           curl -fsSLO "$base/capsulectl-deal-$CAPSULECTL_DEAL_VERSION-linux-amd64"
           curl -fsSLO "$base/SHA256SUMS"
           sha256sum --ignore-missing -c SHA256SUMS
