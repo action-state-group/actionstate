@@ -7,9 +7,10 @@ Internet-Draft, no part of the Minimum Evidence Interoperability Profile
 a rule that no other document states, it states the rule as its own and lists it under
 [Open points](#10-open-points) (SH-1, SH-2, …).
 
-**Deprecation.** `standard_history/1` is deprecated (2026-12). The token stays defined by this
-document, a holder may still answer it, and every card under it still verifies. A requester asking
-for a new card asks for `standard_history/5` or a later revision.
+**Deprecation.** `standard_history/1` (2026-12) and `standard_history/2`, `/3` and `/4` (2026-11)
+are deprecated. All four stay defined by this document, and every card under them still verifies.
+A holder may still answer `/1`, `/2` or `/3`. A requester asking for a new card asks for
+`standard_history/5` or a later revision.
 
 **The registry.** `REGISTRY.md` below is `spec/REGISTRY.md` of
 <https://github.com/action-state-group/agent-action-capsule>, which this repository does not copy.
@@ -48,7 +49,7 @@ month (§4).
 ## Dependency boundary
 
 **Owns:** the derivation tokens `standard_history/1` to `standard_history/8` (the registry they
-belong to, `REGISTRY.md` §16, has no rows for them yet),
+belong to, `REGISTRY.md` §16, no longer lists them; this document defines them),
 the deal entry and the counting rules (§5, §11, §12, §14, §15, §16, §17), the card and its members (§4, §11.6,
 §12, §14, §15, §16), the card properties (§6, §11.7, §12, §14, §15, §16), the member `counterparty_class` and its three values (§7), the record
 kind `receipt_document` (§8), and the card statement and the check `card_registered` (§13).
@@ -995,7 +996,7 @@ wherever they name a token, except:
 
 `/1`, `/2` and `/3` are unchanged by this section, in every member, value, rule, document and
 vector. A holder that answers `/3` still leaves out a deal as §11.2 says; a requester that wants
-such deals counted names `/4`.
+such deals counted names `/5` or a later revision.
 
 ### 12.1 Vectors
 
