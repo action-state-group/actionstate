@@ -6,7 +6,7 @@ require (
 	github.com/action-state-group/agent-action-capsule/go v0.32.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.22
 	github.com/action-state-group/capsule-evidence/go v0.9.0
-	github.com/action-state-group/capsule-viewer/go v0.41.0
+	github.com/action-state-group/capsule-viewer/go v0.43.0
 	github.com/action-state-group/checkpointed-local-log/go v0.10.0
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
