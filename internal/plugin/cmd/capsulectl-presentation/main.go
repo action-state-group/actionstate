@@ -11,7 +11,7 @@ import (
 	"syscall"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/internal/plugin/presentationplugin"
+	"github.com/action-state-group/actionstate/internal/plugin/presentationplugin"
 )
 
 func main() {

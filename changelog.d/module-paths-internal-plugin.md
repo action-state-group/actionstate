@@ -1,0 +1,1 @@
+- The shared launcher helper module is now `github.com/action-state-group/actionstate/internal/plugin` (it was `github.com/action-state-group/evidencebook/internal/plugin`), the second module renamed in evidencebook#1294. The launcher modules keep requiring the old path at their pinned versions until their own rename.
