@@ -199,6 +199,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--pin", action="append", default=[], metavar="MODULE=VERSION",
                     help="require this renamed module at a merged commit's pseudo-version")
+    ap.add_argument("--also", action="append", default=[], metavar="DIR",
+                    help="with --only: also rewrite, inside the renamed module, the paths of this module folder "
+                         "(one an earlier stage already renamed); repeatable")
     ap.add_argument("--only", metavar="DIR",
                     help="rename one module only (for example engine/go): its folder's files and its own path; "
                          "its importers elsewhere keep the old path until their own stage")
@@ -207,7 +210,10 @@ def main():
         if args.only in ("", "plugin/go"):
             sys.exit("--only takes a module folder other than plugin/go; the launcher module renames with its folder move in the full run")
         global MODULE_PATHS
-        MODULE_PATHS = [(o, n) for o, n in MODULE_PATHS if n.endswith("/actionstate/" + args.only)]
+        wanted = [args.only, *args.also]
+        MODULE_PATHS = [(o, n) for o, n in MODULE_PATHS if any(n.endswith("/actionstate/" + w) for w in wanted)]
+        if any("" == w or w == "plugin/go" for w in args.also):
+            sys.exit("--also takes a module folder other than plugin/go")
         if not MODULE_PATHS:
             sys.exit(f"--only {args.only}: no module of that folder in the table")
     for pin in args.pin:
