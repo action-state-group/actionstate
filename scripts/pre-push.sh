@@ -361,7 +361,7 @@ area() {
     deal* | internal/deal*) echo '^deal/go/' ;;
     report*) echo '^report/go/' ;;
     internal/plugin*) echo '^internal/plugin/' ;;
-    judge*) echo '^judge/go/' ;; # "judge gofmt" and "judge/go tests"
+    'judge gofmt' | 'judge go mod tidy' | 'judge go vet' | judge/go*) echo '^judge/go/' ;;
     'CI scripts tests') echo '^(\.github|scripts|plugin/go/scripts)/.*\.sh$' ;;
     'changelog fragments') echo '^changelog\.d/' ;;
     interop*) echo '^test/interop/' ;;

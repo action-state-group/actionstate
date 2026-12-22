@@ -274,6 +274,9 @@ prepush_stop "pre-push: --keep-going runs the steps after a failed one" 1 --keep
 rm -rf "$ff"
 prepush_plan "pre-push: the judge module's own checks run before what its change only reaches" \
   'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check' judge/go/x.go
+prepush_plan "pre-push: the judge schemas check, which a Go change does not make its own, stays behind the fragment" \
+  'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check|changelog fragments|AAC vectors|vector index|judge schemas' \
+  judge/go/x.go testdata/judge/x.json changelog.d/x.md
 prepush_plan "pre-push: a deal change runs the module checks, internal/deal and its browser tests" \
   "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
