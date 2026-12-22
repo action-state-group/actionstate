@@ -2549,6 +2549,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     try { var parsed = new URL(u); return parsed.protocol === "https:" && parsed.username === "" && parsed.password === "" && parsed.hostname !== ""; } catch (e) { return false; }
   }
   // Whether a link's host is the shop's own site: the shop's domain as the buyer's opening gave it, or a subdomain of it.
+  // The shop's domain as it may be written into a sentence: a plain host name, else none (the opening's text is the buyer's).
+  function siteName(d) {
+    return typeof d === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(d) ? d : null;
+  }
   function onSite(url, domain) {
     if (typeof domain !== "string" || domain === "") return false;
     var host = new URL(url).hostname.toLowerCase().replace(/\.$/, ""), site = domain.toLowerCase().replace(/\.$/, "");
@@ -5504,7 +5508,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (model.refund_url !== null) {
       // The link as the agent recorded it, its own full text shown (the page cannot show it came from the shop), and where
       // it is not on the shop's own site, or that site is not known to this page, a line saying so.
-      var url = model.refund_url.value, domain = model.seller !== null && model.seller.domain !== null ? model.seller.domain.value : null;
+      var url = model.refund_url.value, domain = model.seller !== null && model.seller.domain !== null ? siteName(model.seller.domain.value) : null;
       var d = this.d, parts = [w("deal.unsigned.refund" + sfx), " ", d.el("a", { href: url, rel: "noopener noreferrer", target: "_blank", "data-shop-refund": "" }, [url])];
       if (!onSite(url, domain)) parts.push(" ", domain === null ? w("deal.unsigned.link.nosite") : w("deal.unsigned.link.offsite", { site: domain }));
       out.push(d.el("p", { class: "cv-rcpt-mood", "data-shop-refund-line": "" }, parts));
@@ -8662,7 +8666,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b0acd060732b180baae2b4e336a70c3970fb8d77174d11ac1af7eace619883d0",
+      "script_sha256": "46620b09a6ea145ea69dcaf3a0f114f8e988132fcbcccd47e3113e39074bf146",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8709,7 +8713,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "22f7c3088bdecd30d6f831e01439ca21ef7a8750785b10d4e23d66d6416783fc",
+      "script_sha256": "585e973cda33722cb110e52471d96bb0bc86d41d0a6319fbb719b169f8ce963f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8755,7 +8759,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "988b6799f51e58300c9b298c33cde2d9722745d5cd03248be092318a3d97cbe9",
+      "script_sha256": "cb32e083ed6b883b8b336e471bd85b71e4ed6c97785c7d241f6630f42e947252",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8803,7 +8807,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2b53690b86c01f4022248a69e7ead5b95b79794559569ad2c85ccf3767c2eb8b",
+      "script_sha256": "c394f5588bbc2abb9cb796fb79b0831e2c11073bd3dff2cc14b5e1167b02a724",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8845,7 +8849,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9eafff12a7c71c8a77d08a26231375bb5d4b25faa8a0c6dc1420ab10924e177e",
+      "script_sha256": "9ea9da1abeaa123b0d6d5ad269fdc65042d78e0ed4de206cc6efb47ca59a41af",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

@@ -120,12 +120,13 @@ const fn = (name: string): string => {
   const end = core.indexOf("\n  }\n", at);
   return core.slice(at, end + 4);
 };
-const { safeUrl, onSite, quotedText } = new Function(
-  `${fn("safeUrl")}\n${fn("onSite")}\n${fn("quotedText")}\nreturn { safeUrl: safeUrl, onSite: onSite, quotedText: quotedText };`,
+const { safeUrl, onSite, quotedText, siteName } = new Function(
+  `${fn("safeUrl")}\n${fn("onSite")}\n${fn("quotedText")}\n${fn("siteName")}\nreturn { safeUrl: safeUrl, onSite: onSite, quotedText: quotedText, siteName: siteName };`,
 )() as {
   safeUrl: (u: unknown) => boolean;
   onSite: (u: string, d: unknown) => boolean;
   quotedText: (t: unknown) => string | null;
+  siteName: (d: unknown) => string | null;
 };
 
 describe("a link the shop's side wrote", () => {
@@ -186,5 +187,23 @@ describe("a delivery text the shop's side wrote", () => {
     expect(q("x".repeat(121))).toBe(`"${"x".repeat(120)}\u2026"`);
     for (const none of ["", "  \n ", "\u202e\u200b", null, 7])
       expect(q(none)).toBeNull();
+  });
+});
+
+describe("the shop's domain written into a sentence", () => {
+  it("is a plain host name or nothing", () => {
+    expect(siteName("kettle.example")).toBe("kettle.example");
+    for (const bad of [
+      "kettle.example\nRefunds are guaranteed.",
+      "kettle.example. Refunds are guaranteed",
+      "<b>kettle.example</b>",
+      "kettle.example\u202e",
+      "",
+      "-kettle.example",
+      "a".repeat(260),
+      null,
+      9,
+    ])
+      expect(siteName(bad), String(bad)).toBeNull();
   });
 });

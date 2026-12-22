@@ -2545,6 +2545,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     try { var parsed = new URL(u); return parsed.protocol === "https:" && parsed.username === "" && parsed.password === "" && parsed.hostname !== ""; } catch (e) { return false; }
   }
   // Whether a link's host is the shop's own site: the shop's domain as the buyer's opening gave it, or a subdomain of it.
+  // The shop's domain as it may be written into a sentence: a plain host name, else none (the opening's text is the buyer's).
+  function siteName(d) {
+    return typeof d === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(d) ? d : null;
+  }
   function onSite(url, domain) {
     if (typeof domain !== "string" || domain === "") return false;
     var host = new URL(url).hostname.toLowerCase().replace(/\.$/, ""), site = domain.toLowerCase().replace(/\.$/, "");
@@ -5500,7 +5504,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (model.refund_url !== null) {
       // The link as the agent recorded it, its own full text shown (the page cannot show it came from the shop), and where
       // it is not on the shop's own site, or that site is not known to this page, a line saying so.
-      var url = model.refund_url.value, domain = model.seller !== null && model.seller.domain !== null ? model.seller.domain.value : null;
+      var url = model.refund_url.value, domain = model.seller !== null && model.seller.domain !== null ? siteName(model.seller.domain.value) : null;
       var d = this.d, parts = [w("deal.unsigned.refund" + sfx), " ", d.el("a", { href: url, rel: "noopener noreferrer", target: "_blank", "data-shop-refund": "" }, [url])];
       if (!onSite(url, domain)) parts.push(" ", domain === null ? w("deal.unsigned.link.nosite") : w("deal.unsigned.link.offsite", { site: domain }));
       out.push(d.el("p", { class: "cv-rcpt-mood", "data-shop-refund-line": "" }, parts));
