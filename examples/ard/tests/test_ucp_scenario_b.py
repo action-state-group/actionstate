@@ -196,7 +196,7 @@ def test_on_the_dollar_run_a_price_term_reads_in_dollars_and_a_limit_refusal_too
     assert sb.term_text("price_msat", 1500) == "price $15.00" and sb.term_text("delivery_days", 3) == "delivery (days) 3"
     assert sb.terms_words({"price_msat": 820000 // 100, "delivery_days": 2}) == "price $82.00; delivery (days) 2"
     monkeypatch.setattr(pt, "CURRENCY", "BTC")
-    assert sb.term_text("price_msat", 1500) == "price (msat) 1,500"
+    assert sb.term_text("price_msat", 1500) == "price 1,500 msat"
 
 
 def test_the_dialog_shows_the_agreed_terms_and_the_listed_price_only_when_it_differs(world):

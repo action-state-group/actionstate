@@ -1201,7 +1201,7 @@ def test_scenario_b_story(tmp_path_factory):
             said = "I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop."
             assert "Pass the person's words" in tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")  # not the dock's
             out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used", said)
-            assert "Sparrow Refurb offers: price (msat) 8,490" in out and "battery at least (%) 85" in out
+            assert "Sparrow Refurb offers: price 8,490 msat" in out and "battery at least (%) 85" in out
             assert f"It read the buyer's History card: {live}." in out, out
             assert "asking its owner" in tool(ds.ard_counter, "Sparrow", warranty_days=90, battery_min_pct=90)
             answers[:] = ["no"]
