@@ -66,7 +66,7 @@ func TestV1ReportPageForASharedCopyCarriesNoYouChose(t *testing.T) {
 	dealRun(t, "report", "--deal", h.dealID, "--bundle", bundleFile)
 	bundle, err := os.ReadFile(bundleFile)
 	require.NoError(t, err)
-	page, err := v1ReportPage(t.Context(), bundle, "capsulectl deal verify --bundle copy.json", nil, "", nil, false, false, []string{words})
+	page, err := v1ReportPage(t.Context(), bundle, "capsulectl deal verify --bundle copy.json", nil, "", nil, false, false, []string{words}, nil)
 	require.NoError(t, err)
 	read := withoutViewerRuntime(page)
 	assert.NotContains(t, read, youChoseOption)
@@ -106,4 +106,34 @@ func TestASharedBundleOfADealWithAChoiceCarriesNoLabel(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, string(written), label)
 	assert.NotContains(t, string(written), "you_chose")
+}
+
+// The page carries the approval notes this side worded, as the option the viewer draws: on an own copy
+// and on a copy for someone else alike (each is given its own words), and nothing when there are none.
+func TestV1ReportPageCarriesTheApprovalNotesItIsGiven(t *testing.T) {
+	usePluginVerify(t)
+	h := agreedBoth(t, paymentOffer)
+	h.buyer.act(t)
+	bundleFile := filepath.Join(t.TempDir(), "own.json")
+	dealRun(t, "report", "--deal", h.dealID, "--bundle", bundleFile)
+	bundle, err := os.ReadFile(bundleFile)
+	require.NoError(t, err)
+	const own = "You approved these rules in chat on 2026-12-22, and your agent recorded it. It isn't signed with a key of your own."
+	const other = "The buyer's agent recorded that the buyer approved these rules in chat on 2026-12-22. The buyer did not sign this approval."
+	for name, c := range map[string]struct {
+		own   bool
+		notes []string
+		want  string
+	}{"own copy": {true, []string{"Admitted.", own}, own}, "shared copy": {false, []string{other}, other}} {
+		t.Run(name, func(t *testing.T) {
+			page, err := v1ReportPage(t.Context(), bundle, "capsulectl deal verify --bundle copy.json", nil, "", nil, false, c.own, nil, c.notes)
+			require.NoError(t, err)
+			read := withoutViewerRuntime(page)
+			assert.Contains(t, read, "approvalNotes: capsulectlDealPage.approval_notes")
+			assert.Contains(t, read, strings.ReplaceAll(c.want, "'", `'`)+"", "the sentence is in the page data")
+		})
+	}
+	page, err := v1ReportPage(t.Context(), bundle, "capsulectl deal verify --bundle copy.json", nil, "", nil, false, true, nil, nil)
+	require.NoError(t, err)
+	assert.NotContains(t, withoutViewerRuntime(page), "approvalNotes")
 }

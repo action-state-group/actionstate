@@ -311,8 +311,13 @@ func runV1Report(c *cobra.Command) (err error) {
 	// A retail admission that rests on a yes in chat says so beside the report, on every copy: the
 	// person's own copy says the agent recorded their yes, any other copy says the buyer's agent did,
 	// and neither says anyone signed (never in the sealed payload; the person's words are never here).
+	var approvalNotes []string
+	if line, _ := result["admitted_note"].(string); line != "" {
+		approvalNotes = append(approvalNotes, line)
+	}
 	if line := s.chatYesApprovalNote(ctx, dealID, share == dealprofile.AudienceKeep); line != "" {
 		result["rules_approval_note"] = line
+		approvalNotes = append(approvalNotes, line)
 	}
 	// The payment rows' notes sit beside the report, keyed by row id, so the
 	// printed report stays the payload that is sealed (evidencebook#771).
@@ -377,7 +382,7 @@ func runV1Report(c *cobra.Command) (err error) {
 					countersigned = v1CountersignedCopy(countersign)
 				}
 				guestRun, _ := c.Flags().GetBool("guest-run")
-				page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose)
+				page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, approvalNotes)
 				if err != nil {
 					return err
 				}
