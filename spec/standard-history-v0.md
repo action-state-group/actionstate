@@ -7,6 +7,13 @@ Internet-Draft, no part of the Minimum Evidence Interoperability Profile
 a rule that no other document states, it states the rule as its own and lists it under
 [Open points](#10-open-points) (SH-1, SH-2, …).
 
+**Deprecation.** `standard_history/1` is deprecated (2026-12). The token stays defined by this
+document, a holder may still answer it, and every card under it still verifies. A requester asking
+for a new card asks for `standard_history/5` or a later revision.
+
+**The registry.** `REGISTRY.md` below is `spec/REGISTRY.md` of
+<https://github.com/action-state-group/agent-action-capsule>, which this repository does not copy.
+
 This document defines three things:
 
 - the derivation `standard_history/1` (§3 to §6): one signed card, as of one anchor, that counts
@@ -40,8 +47,8 @@ month (§4).
 
 ## Dependency boundary
 
-**Owns:** the derivation tokens `standard_history/1` to `standard_history/8` and their registry
-rows (`spec/REGISTRY.md` §16),
+**Owns:** the derivation tokens `standard_history/1` to `standard_history/8` (the registry they
+belong to, `REGISTRY.md` §16, has no rows for them yet),
 the deal entry and the counting rules (§5, §11, §12, §14, §15, §16, §17), the card and its members (§4, §11.6,
 §12, §14, §15, §16), the card properties (§6, §11.7, §12, §14, §15, §16), the member `counterparty_class` and its three values (§7), the record
 kind `receipt_document` (§8), and the card statement and the check `card_registered` (§13).
@@ -181,7 +188,7 @@ a warning: the holder signed the counts, and recomputing them needs the whole st
 ## 3. The derivation
 
 `standard_history/1`, `standard_history/2`, `standard_history/3`, `standard_history/4`,
-`standard_history/5`, `standard_history/6`, `standard_history/7` and `standard_history/8` are registered derivation tokens [ER "Derivation"; `spec/REGISTRY.md` §16]. A request for any of them is the IP request
+`standard_history/5`, `standard_history/6`, `standard_history/7` and `standard_history/8` are derivation tokens [ER "Derivation"; `REGISTRY.md` §16] that this document defines. A request for any of them is the IP request
 [IP §6.1] with:
 
 - `subject` `{"full_history": null}` [ER §3.1]: the holder's stream;
@@ -382,7 +389,7 @@ resolving process's statement is SH-7.
 `happened` says how strongly the holder's book shows that the deal took place:
 
 - `stamped_by_both`: the holder's book holds the other party's half of the deal, cited with
-  `citation_purpose` `counterparty_half` [SR "Citations Between Legs"; `spec/REGISTRY.md` §11],
+  `citation_purpose` `counterparty_half` [SR "Citations Between Legs"; `REGISTRY.md` §11],
   and that half's own checks accept it;
 - `receipt_only`: it does not, and it holds the holder's own record that the deal took place,
   such as one of its settlement legs or a `receipt_document` (§8);
@@ -546,7 +553,7 @@ its correlation identifier is the deal reference. Its payload has exactly these 
 - The record never carries the document. The document stays with the holder.
 - The record is the holder's statement that it held a document with that digest when the record
   was committed. A claim that rests on it alone has grade `self-attested` [RES §1]. Its
-  `epistemic_type` is `producer_claim` [`spec/REGISTRY.md` §17].
+  `epistemic_type` is `producer_claim` [`REGISTRY.md` §17].
 - It makes "the holder's receipt only" checkable later: a holder who releases the document lets
   the recipient recompute `document_digest` and see that the record committed to it. That shows
   the document existed when the record was committed, not that what it says is true, and not
