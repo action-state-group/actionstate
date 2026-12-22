@@ -135,3 +135,17 @@ func TestTheChatYesReceiptNeverSaysThePersonSigned(t *testing.T) {
 	assert.Equal(t, "Your agent recorded that you approved these rules in chat on 2026-12-22. You did not sign this approval.", own)
 	assert.Equal(t, "The buyer's agent recorded that the buyer approved these rules in chat on 2026-12-22. The buyer did not sign this approval.", other)
 }
+
+// --show-card prints the card and whether a chat yes can approve here; it seals nothing.
+func TestShowCardSaysWhetherAChatYesCanApproveAndSealsNothing(t *testing.T) {
+	newV1Side(t)
+	before := len(checkLogCapsules(t))
+	out := dealRun(t, "pack", "approve", "--pack", retailPackPath(t), "--show-card")
+	assert.Contains(t, out["card"], "Approve the shopping rules")
+	assert.Equal(t, true, out["chat_yes"])
+	assert.Equal(t, before, len(checkLogCapsules(t)), "nothing sealed")
+	id := chatApprove(t)["approval"]
+	out = dealRun(t, "pack", "approve", "--pack", retailPackPath(t), "--show-card")
+	assert.Equal(t, id, out["approval"])
+	assert.Error(t, dealRunErr(t, "pack", "approve", "--pack", retailPackPath(t), "--show-card", "--chat-yes", "yes"))
+}

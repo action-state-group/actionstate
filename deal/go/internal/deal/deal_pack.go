@@ -495,6 +495,14 @@ of a pack that already has one standing prints it and seals nothing.`,
 			if chatYes != "" && approvalPath != "" {
 				return cli.InputError("--chat-yes and --approval are two ways to approve: give one")
 			}
+			if showCard, _ := c.Flags().GetBool("show-card"); showCard {
+				if chatYes != "" || approvalPath != "" {
+					return cli.InputError("--show-card only shows the card: give it alone")
+				}
+				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+					return s.packShowCard(ctx, c, p)
+				})
+			}
 			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				if chatYes != "" {
 					return s.packApproveByChat(ctx, c, p, chatYes)
@@ -505,6 +513,7 @@ of a pack that already has one standing prints it and seals nothing.`,
 	}
 	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json)")
 	cmd.Flags().String("approval", "", "The person's signed `ANSWER` (written by capsulectl record answer --out)")
+	cmd.Flags().Bool("show-card", false, "Only show the card the person approves, and whether a yes in chat can approve it here (chat_yes): seals nothing")
 	cmd.Flags().String("chat-yes", "", "Only where no approver key is pinned: the person's own `WORDS` saying yes in chat to the card, recorded by the agent (not a signature)")
 	return cmd
 }
@@ -538,6 +547,23 @@ func chatYesReceipt(own bool, date string) string {
 // signed way exists, so a yes in chat is not accepted.
 const chatYesRefusal = "this profile has an approver key pinned, so the retail rules are approved with the person's signed answer, not a yes in chat: " +
 	"run `deal pack approve --pack PACK`, have the person answer it, then run `deal pack approve --pack PACK --approval APPROVAL`"
+
+// packShowCard prints the card the person approves and says whether a yes in chat can approve it on
+// this profile (no approver key of the person pinned). It seals nothing; the agent shows the card,
+// and only the person's own yes to that text goes to --chat-yes.
+func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *admission.Pack) error {
+	checker, err := s.packChecker(ctx)
+	if err != nil {
+		return err
+	}
+	out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": approvalRequest(p)["card"], "chat_yes": !personKeyPinned(checker)}
+	if entries, err := s.packEntries(ctx, checker); err == nil {
+		if id, err := s.standingApproval(ctx, checker, entries, p); err == nil && id != "" {
+			out["approval"], out["note"] = id, "this pack is already approved"
+		}
+	}
+	return cli.Output(c, out)
+}
 
 // packApproveByChat seals the approval of the retail rules on the person's
 // yes in chat, which the agent records (decisionChatYes). It exists only where
