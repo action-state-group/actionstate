@@ -53,7 +53,7 @@ func silent(cli.Wording) cli.Narration { return cli.Narration{Voice: cli.VoiceSi
 
 // line is a narration of one or more lines.
 func line(lines ...string) cli.Narration {
-	return cli.Narration{Voice: cli.VoiceLine, Say: cli.Lines(lines...)}
+	return cli.Narration{Voice: cli.VoiceLine, Say: cli.Lines(oneBitcoinUnitLines(lines)...)}
 }
 
 // approvalReasonKeys name the line for an answer that was sealed but not
@@ -525,7 +525,7 @@ func report(w cli.Wording, lines []string, htmlPath string) cli.Narration {
 		lines = append(lines, w.Line("report.view_details", nil))
 		n.Attach = &cli.Attach{Path: htmlPath, MediaType: "text/html", Label: w.Line("report.private", nil)}
 	}
-	n.Say = cli.Lines(lines...)
+	n.Say = cli.Lines(oneBitcoinUnitLines(lines)...)
 	return n
 }
 

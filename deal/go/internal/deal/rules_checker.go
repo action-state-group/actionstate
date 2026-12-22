@@ -1837,6 +1837,11 @@ func shownDifference(text string) string {
 // the whole is at most packWordMax runes, cut in the checker's text, never in
 // the figures. A line the profile's wording cannot render says the rule.
 func findingWords(w cli.Wording, r *dealRules, f dealRulesFinding, m findingMoney) string {
+	return oneBitcoinUnit(findingWordsAmounts(w, r, f, m))
+}
+
+// findingWordsAmounts is findingWords before its amounts are put in one unit.
+func findingWordsAmounts(w cli.Wording, r *dealRules, f dealRulesFinding, m findingMoney) string {
 	money := func(v int64) string { return spokenMoney(v, m.currency) }
 	rule := checkerLine(shownReason(f.Reason), math.MaxInt)
 	if rule == "" {

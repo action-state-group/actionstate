@@ -121,3 +121,67 @@ func TestShownMoneyIsWordsForBitcoinOnly(t *testing.T) {
 	assert.Equal(t, formatMoney(170000, "USD"), shownMoney(170000, "USD"))
 	assert.Equal(t, "1000 msat", formatMoney(1000, "BTC"))
 }
+
+// A line that puts amounts side by side states them in one unit (Sherlock on
+// #2665): whole sats when every amount is a whole sat, otherwise msat for all.
+func TestALineWithTwoAmountsHasOneUnit(t *testing.T) {
+	// mixed: the sat amounts are said in msat
+	assert.Equal(t, "over your 3,000 msat 7-day limit: 3,500 msat in 7 days with this order",
+		oneBitcoinUnit("over your 3 sat 7-day limit: 3,500 msat in 7 days with this order"))
+	assert.Equal(t, "from 1,000,000 msat to 1,500 msat", oneBitcoinUnit("from 1,000 sat to 1,500 msat"))
+	// every amount a whole sat: sats for all
+	assert.Equal(t, "over your 3 sat 7-day limit: 4 sat in 7 days with this order",
+		oneBitcoinUnit("over your 3 sat 7-day limit: 4 sat in 7 days with this order"))
+	// one amount, no bitcoin, or one unit: as it is
+	assert.Equal(t, "pay 3 sat", oneBitcoinUnit("pay 3 sat"))
+	assert.Equal(t, "pay 1,500 msat of $5.00", oneBitcoinUnit("pay 1,500 msat of $5.00"))
+	assert.Equal(t, "no amount here", oneBitcoinUnit("no amount here"))
+	// a negative amount keeps its sign
+	assert.Equal(t, "-1,000 msat and 500 msat", oneBitcoinUnit("-1 sat and 500 msat"))
+}
+
+// The one-unit rule over the viewer's "compared" vectors (eb-2011's rows for
+// report/viewer/go/receipt/amount-format-vectors.json, kept inline until they
+// land there), and the line form agreeing with it.
+func TestComparedBitcoinWordsAreTheViewers(t *testing.T) {
+	for _, c := range []struct{ msat, words []string }{
+		{[]string{"3000", "4000"}, []string{"3 sat", "4 sat"}},
+		{[]string{"3000", "3500"}, []string{"3,000 msat", "3,500 msat"}},
+		{[]string{"1500", "8490", "12000"}, []string{"1,500 msat", "8,490 msat", "12,000 msat"}},
+		{[]string{"10000", "0"}, []string{"10 sat", "0 sat"}},
+		{[]string{"1500", "0"}, []string{"1,500 msat", "0 msat"}},
+		{[]string{"1500000", "2000000"}, []string{"1,500 sat", "2,000 sat"}},
+		{[]string{"1000"}, []string{"1 sat"}},
+		{[]string{"1500"}, []string{"1,500 msat"}},
+	} {
+		var in []*big.Int
+		for _, s := range c.msat {
+			n, ok := new(big.Int).SetString(s, 10)
+			require.True(t, ok)
+			in = append(in, n)
+		}
+		assert.Equal(t, c.words, comparedBitcoinWords(in), "%v", c.msat)
+		// each amount said alone, then put in one unit as a line, is the same
+		var alone []string
+		for _, n := range in {
+			alone = append(alone, bitcoinWords(n))
+		}
+		joined := ""
+		for i, w := range alone {
+			if i > 0 {
+				joined += " | "
+			}
+			joined += w
+		}
+		want := ""
+		for i, w := range c.words {
+			if i > 0 {
+				want += " | "
+			}
+			want += w
+		}
+		if len(c.words) > 1 {
+			assert.Equal(t, want, oneBitcoinUnit(joined), "%v", c.msat)
+		}
+	}
+}

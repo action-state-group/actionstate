@@ -793,7 +793,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
-	return ask
+	return oneBitcoinUnitAsk(ask)
 }
 
 // unapprovedQuestion is a share's question when a class in it went to the

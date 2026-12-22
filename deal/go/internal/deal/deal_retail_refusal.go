@@ -182,7 +182,7 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 	if len(why) == 2 && next != "" {
 		why = append(why, next)
 	}
-	return strings.Join(why, " ")
+	return oneBitcoinUnit(strings.Join(why, " "))
 }
 
 // wireMoney is an amount of the rules' inputs as the person reads it.

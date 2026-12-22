@@ -694,6 +694,9 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 					// The value stops before "limit": the sentence says it, here
 					// and on capsule-viewer's page (evidencebook#1288).
 					key, vals["limit"] = "journey.agent.act.pay.within", spokenMoney(*state.intent.MaxTotalMinor, cur)+" "+perOrderKind
+					// One unit for both amounts of the sentence.
+					both := strings.Split(oneBitcoinUnit(vals["amount"]+"\n"+vals["limit"]), "\n")
+					vals["amount"], vals["limit"] = both[0], both[1]
 				}
 				add("agent", move, key, se, vals)
 				continue

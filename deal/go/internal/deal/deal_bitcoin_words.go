@@ -2,7 +2,10 @@ package deal
 
 import (
 	"math/big"
+	"regexp"
 	"strings"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // bitcoinWords is an amount of bitcoin as a person reads it, in the viewer's
@@ -44,4 +47,87 @@ func shownMoney(minor int64, currency string) string {
 		return bitcoinWords(big.NewInt(minor))
 	}
 	return formatMoney(minor, currency)
+}
+
+// bitcoinAmount is an amount bitcoinWords wrote: its digits (grouped) and unit.
+var bitcoinAmount = regexp.MustCompile(`\b(\d{1,3}(?:,\d{3})*|\d+) (sat|msat)\b`)
+
+// oneBitcoinUnit puts the Lightning amounts of one line in one unit (Sherlock
+// on #2665: a line that sets amounts side by side states them in one unit):
+// whole sats when every amount is a whole sat, else msat for all. Each amount
+// was written alone by bitcoinWords, so a line is mixed when it holds both
+// units, and its sat amounts are then said in msat. A line with one unit, or
+// no bitcoin, is returned as it is.
+func oneBitcoinUnit(line string) string {
+	var sat, msat bool
+	for _, m := range bitcoinAmount.FindAllStringSubmatch(line, -1) {
+		sat, msat = sat || m[2] == "sat", msat || m[2] == "msat"
+	}
+	if !sat || !msat {
+		return line
+	}
+	return bitcoinAmount.ReplaceAllStringFunc(line, func(a string) string {
+		m := bitcoinAmount.FindStringSubmatch(a)
+		if m[2] == "msat" {
+			return a
+		}
+		digits := strings.ReplaceAll(m[1], ",", "")
+		if digits == "0" {
+			return "0 msat"
+		}
+		return groupedDigits(digits+"000") + " msat"
+	})
+}
+
+// oneBitcoinUnitAsk is a card with each of its lines in one unit.
+func oneBitcoinUnitAsk(a cli.Ask) cli.Ask {
+	a.Question, a.Facts, a.Terms = oneBitcoinUnit(a.Question), oneBitcoinUnit(a.Facts), oneBitcoinUnit(a.Terms)
+	a.GoodToKnow, a.Next = oneBitcoinUnit(a.GoodToKnow), oneBitcoinUnit(a.Next)
+	if a.Why != nil {
+		why := make([]string, len(a.Why))
+		for i, l := range a.Why {
+			why[i] = oneBitcoinUnit(l)
+		}
+		a.Why = why
+	}
+	return a
+}
+
+// oneBitcoinUnitLines is each of lines in one unit.
+func oneBitcoinUnitLines(lines []string) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = oneBitcoinUnit(l)
+	}
+	return out
+}
+
+// comparedBitcoinWords says amounts that are set side by side in one unit
+// (Sherlock on #2665): whole sats when every amount is a whole sat, else msat
+// for all. The same rule as the viewer's "compared" vectors.
+func comparedBitcoinWords(msats []*big.Int) []string {
+	thousand, whole := big.NewInt(1000), true
+	for _, m := range msats {
+		if new(big.Int).Rem(m, thousand).Sign() != 0 {
+			whole = false
+		}
+	}
+	out := make([]string, len(msats))
+	for i, m := range msats {
+		if whole {
+			out[i] = bitcoinWords(m)
+		} else {
+			out[i] = bitcoinWordsInMsat(m)
+		}
+	}
+	return out
+}
+
+// bitcoinWordsInMsat is an amount in msat, "0 msat" for nothing.
+func bitcoinWordsInMsat(msat *big.Int) string {
+	sign, v := "", new(big.Int).Set(msat)
+	if v.Sign() < 0 {
+		sign, v = "-", v.Neg(v)
+	}
+	return sign + groupedDigits(v.String()) + " msat"
 }
