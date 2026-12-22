@@ -1,0 +1,1 @@
+- The skills check (`scripts/skills-check.sh`) resolves capsule-evidence's main in a folder of its own and publishes the module files by renames, the commit last, so two jobs never copy over each other's `cli.mod` (evidencebook#2613).

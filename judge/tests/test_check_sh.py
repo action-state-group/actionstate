@@ -708,7 +708,9 @@ class CapsulectlBuild(Stubbed):
     STUBS = r"""
 jobs=(unit hosted-unit)
 root=$OUT/root; mkdir -p "$root/plugin/go"; echo "module x" >"$root/plugin/go/go.mod"; : >"$root/plugin/go/go.sum"
-gobuild() { echo "gobuild $2 $3 GOFLAGS=$GOFLAGS" >>"$OUT/builds"; printf '%s\n' "$deps/bin/x"; }
+gobuild() { echo "gobuild $2 $3 GOFLAGS=$GOFLAGS" >>"$OUT/builds"; head -1 "${GOFLAGS##*-modfile=}" >>"$OUT/modfiles"; printf '%s\n' "$deps/bin/x"; }
+# a module file another run or job left behind, read-only, before either job starts: resolving over it must not fail (evidencebook#2613)
+[ -z "${STALE_MODFILE:-}" ] || { mkdir -p "$tmp/ce-main"; echo stale >"$tmp/ce-main/cli.mod"; chmod 444 "$tmp/ce-main/cli.mod"; }
 job_unit() { ctl_build >/dev/null; }
 job_hosted_unit() { ctl_build >/dev/null; }
 """
@@ -746,6 +748,13 @@ esac
             self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}} GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
         # the copy is what go edits: the checkout's go.mod is never named
         self.assertNotIn(str(self.dir / "root" / "plugin" / "go" / "go.mod"), (self.dir / "go.log").read_text())
+
+    def test_a_module_file_left_behind_is_replaced_not_copied_over(self):
+        run = self.run_check(STALE_MODFILE="1")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(len(self.builds()), 2)
+        # both builds read the module file this checkout's go.mod was copied to, never the stale one
+        self.assertEqual((self.dir / "modfiles").read_text().splitlines(), ["module x", "module x"])
 
     def test_the_callers_go_flags_are_kept(self):
         self.assertEqual(self.run_check(GOFLAGS="-p=3").returncode, 0)
