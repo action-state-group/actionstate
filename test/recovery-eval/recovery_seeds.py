@@ -283,6 +283,8 @@ def _run(path):
     if not doc["complete"]:
         return None
     try:
+        if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", doc.get("date") or ""):
+            raise ValueError
         when = datetime.datetime.strptime(doc["date"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
     except (KeyError, TypeError, ValueError):
         raise Invalid(f"{path}: date must be YYYY-MM-DDTHH:MM:SSZ, got {doc.get('date')!r}") from None
@@ -318,7 +320,7 @@ def release_check(baseline, candidates, seeds_dir, products_file, release, repo,
         when, doc, path = found
         bad = compare(baseline, path, seeds_dir, products_file, only=name)
         age = now - when
-        if not datetime.timedelta(minutes=-5) <= age <= datetime.timedelta(days=max_age_days):
+        if not datetime.timedelta(0) <= age <= datetime.timedelta(days=max_age_days):
             bad.append(f"{name}: its run is dated {doc['date']}, not within the last {max_age_days} days")
         if first and doc["evidencebook_sha"] != release:
             bad.append(f"{name}: the first company release needs a run of its own commit")

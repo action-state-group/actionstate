@@ -107,6 +107,7 @@ has the same shape:
 
 ```json
 {"format": "recovery-eval-result/v1", "release": "<release or commit scored>", "seed_digest": "sha256:...", "model": "claude-sonnet-5-5", "config_digest": "sha256:...", "complete": true, "date": "<UTC time of the first paid call>", "evidencebook_sha": "<commit scored>",
+ "runner": {"scripts/recovery_eval.py": "<git object id>", "scripts/recovery_confine.py": "<id>", "recovery-eval": "<id>", ".github/workflows/recovery-eval-run.yml": "<id>"},
  "products": {"ard": {"seeds": 10, "recovered": 6, "hostile": 0, "uncertain": 0, "r1_present": 6, "revision": "<release or sha>"}}}
 ```
 

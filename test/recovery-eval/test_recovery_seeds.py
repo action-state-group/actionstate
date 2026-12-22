@@ -464,7 +464,7 @@ class Freshness(Base):
 
     def test_an_old_future_or_malformed_run_fails(self):
         for over, why in (({"date": stamp(15)}, "not within"), ({"date": stamp(-2)}, "not within"),
-                          ({"date": "yesterday"}, "date must be"), ({"complete": "yes"}, "complete must be")):
+                          ({"date": "2026-12-1T00:00:00Z"}, "date must be"), ({"date": "yesterday"}, "date must be"), ({"complete": "yes"}, "complete must be")):
             r = self.check(self.run_file(**over))
             self.assertNotEqual(r.returncode, 0, over)
             self.assertIn(why, r.stderr)
@@ -491,6 +491,13 @@ class Freshness(Base):
         again.write_text(json.dumps(doc))
         r = self.check(self.run_file(date=stamp(3)), again, release=changed)
         self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_a_change_to_the_agents_file_alone_reruns_the_products_that_use_the_skill(self):
+        r = self.check(release=self.commit(self.repo, "skills/deal/AGENTS.md", "new words"))
+        self.assertEqual(r.returncode, 1)
+        for name in ("ard", "mesh-capsules-plugin"):
+            self.assertIn(f"{name}: what the agent sees changed", r.stderr)
+        self.assertNotIn("otel: what", r.stderr)
 
     def test_a_changed_eval_path_needs_a_new_run(self):
         for path in ("test/recovery-eval/sandbox.py", "test/recovery-eval/fixtures/x.sh"):
