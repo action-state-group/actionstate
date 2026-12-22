@@ -53,6 +53,9 @@ type dealAdmission struct {
 	// when the opening's.
 	Intent       string `json:"intent,omitempty"`
 	CardReceived bool   `json:"card_received"`
+	// Shop is the identity keys of the shop the opening names, as the deny
+	// list and the own book matched it.
+	Shop []string `json:"shop"`
 }
 
 // retailAdmitDisabled is 3a's refusal in `deal agree`: no retail admit is
@@ -111,6 +114,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		if approval == "" || approval != ev.Approval {
 			return cli.Hint(cli.ErrRefused, "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
 		}
+		// A shop denied since the evaluation is refused too: the person's
+		// latest word on the shop holds until the admit is sealed.
+		if list := s.readDenyList(ctx, checker, entries); !list.held || list.denies(ev.Shop) {
+			return cli.Hint(cli.ErrRefused, "the shop was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
+		}
 		return s.sealAdmission(ctx, c, dealID, *ev)
 	}
 	if approval == "" {
@@ -139,7 +147,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return fmt.Errorf("the admission inputs this deal gives cannot be read: %w", err)
 	}
 	dec := admission.Evaluate(p, in)
-	ev := dealAdmission{Inputs: inputs, PackID: p.ID, PackDigest: p.Digest, Approval: approval, Intent: facts.intent}
+	ev := dealAdmission{Inputs: inputs, PackID: p.ID, PackDigest: p.Digest, Approval: approval, Intent: facts.intent, Shop: facts.shop}
 	if dec.CardReceived != nil {
 		ev.CardReceived = *dec.CardReceived
 	}
@@ -397,16 +405,42 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 			f.wire.BuyerLimit = &retailLimit{Amount: minorDecimal(*st.intent.MaxTotalMinor, bs), Currency: bound}
 		}
 	}
-	for _, e := range events[1:] {
-		if e.Event.Kind == "intent" {
-			f.intent = e.Digest
-		}
+	if f.intent, err = limitSource(events); err != nil {
+		return f, err
 	}
 	f.shop = counterpartyKeys(st.open.Who, st.open.Channel)
 	if len(f.shop) == 0 {
 		return f, cli.InputError("deal " + d.DealID + "'s opening names the shop by no identifier the deny list and your own records match by (a per-party identifier, or a domain that is not a marketplace's): seal the opening with the shop's domain, email, phone or profile id")
 	}
 	return f, nil
+}
+
+// limitSource is the digest of the step whose limit is in force: the event
+// after which foldDeal's limit and its currency last changed, "" when that is
+// the opening (or no limit is stated). A proposed change still waiting for
+// the person's yes leaves the limit as it was, so it is not the source.
+func limitSource(events []sealedEvent) (string, error) {
+	type limit struct {
+		max *int64
+		cur string
+	}
+	same := func(a, b limit) bool {
+		return a.cur == b.cur && (a.max == nil) == (b.max == nil) && (a.max == nil || *a.max == *b.max)
+	}
+	var prev limit
+	source := ""
+	for k := range events {
+		st, err := foldDeal(events[:k+1])
+		if err != nil {
+			return "", err
+		}
+		cur := limit{st.intent.MaxTotalMinor, st.boundCurrency()}
+		if k > 0 && !same(cur, prev) {
+			source = events[k].Digest
+		}
+		prev = cur
+	}
+	return source, nil
 }
 
 // minorDecimal writes v minor units at scale as a plain decimal.
@@ -473,6 +507,9 @@ func (s *dealSession) countDeal(ctx context.Context, d *v1Deal, own *retailOwn) 
 	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
 	snap, err := v1ListSnapshot(ctx, prov, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: hex.EncodeToString(nonce), AsOf: asOf})
 	if err != nil {
+		if strings.Contains(err.Error(), "has no checkpoint at its size") {
+			return fmt.Errorf("its book is not checkpointed at its latest record yet, so its status is unknown: run `deal tick` and admit again (%w)", err)
+		}
 		return err
 	}
 	if snap.Report.Settled {
@@ -487,11 +524,12 @@ func (s *dealSession) countDeal(ctx context.Context, d *v1Deal, own *retailOwn) 
 		if row.Ruling == nil {
 			continue
 		}
-		at, err := recordTime(snap.Book, row.Ruling.Record)
+		ruling, err := reliedOnRecord(snap.Book, row.Ruling.Record)
 		if err != nil {
 			return err
 		}
-		own.Verdicts = append(own.Verdicts, retailVerdict{At: at, Adverse: row.Ruling.Against != nil && *row.Ruling.Against == shopRole, Final: row.Ruling.Final})
+		own.Verdicts = append(own.Verdicts, retailVerdict{At: ruling.Record.Block.At, Adverse: row.Ruling.Against != nil && *row.Ruling.Against == shopRole,
+			Final: row.Ruling.Final, Adjudicator: ruling.KeyID})
 	}
 	if conflicting {
 		own.Conflicting++
@@ -499,18 +537,16 @@ func (s *dealSession) countDeal(ctx context.Context, d *v1Deal, own *retailOwn) 
 	return nil
 }
 
-// recordTime is the at of the record id the report's book carries.
-func recordTime(b xdealv1.ReportBook, id string) (string, error) {
-	raw, ok := b.Records[id]
+// reliedOnRecord is the record a report row relies on, read from the book
+// pair the report's book carries for it (xdealv1.VerifyBook).
+func reliedOnRecord(b xdealv1.ReportBook, id string) (xdealv1.BookRead, error) {
+	raw, ok := b.ReliedOn[id]
 	if !ok {
-		raw, ok = b.ReliedOn[id]
+		return xdealv1.BookRead{}, errors.New("the report names ruling " + id + " but carries no record of it")
 	}
-	if !ok {
-		return "", errors.New("the report names ruling " + id + " but carries no record of it")
-	}
-	rec, err := xdealv1.Decode(raw)
+	read, err := xdealv1.VerifyBook(raw)
 	if err != nil {
-		return "", fmt.Errorf("ruling %s: %w", id, err)
+		return xdealv1.BookRead{}, fmt.Errorf("ruling %s: %w", id, err)
 	}
-	return rec.Block.At, nil
+	return read, nil
 }

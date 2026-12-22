@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,6 +15,8 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
+	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -259,28 +260,31 @@ func TestAStoppedRetailAdmitIsFinishedFromItsEvent(t *testing.T) {
 	}
 }
 
-// The person's own book with the shop: an earlier deal with the same shop
-// whose final ruling went against the shop decides NO.
+// The person's own book with the shop, end to end: an earlier deal with the
+// shop whose adjudicator ruled finally against the shop decides NO, and once
+// that ruling is older than the pack's 180 days it no longer counts.
 func TestAnAdverseRulingInTheOwnBookRefusesTheShop(t *testing.T) {
-	approvedRetail(t)
-	earlier := packDeal(t, 4000, 5000, v1Opening)
-	// The earlier deal is agreed on a non-retail admission.
-	dealRun(t, "admit", "--deal", earlier, "--input", engineOutput(t, "GO", true, nil))
-	dealRun(t, "agree", offerOf(t, earlier), "--out", filepath.Join(t.TempDir(), "agreement.json"))
-	ruling := strings.Repeat("e", 64)
-	at := evidencecli.Clock().UTC().Add(-24 * time.Hour).Truncate(time.Second).Format(time.RFC3339)
-	rec := rulingRecordAt(t, at)
-	seller := xdealv1.RoleSeller
-	orig := v1ListSnapshot
-	t.Cleanup(func() { v1ListSnapshot = orig })
-	v1ListSnapshot = func(context.Context, *xdealv1.StatusProvider, string, xdealv1.ReportCopy) (xdealv1.ReportSnapshot, error) {
-		return xdealv1.ReportSnapshot{
-			Report: xdealv1.Report{Rows: []xdealv1.ReportRow{{ID: "paid_as_agreed", Status: rowstatus.Ruled, Ruling: &xdealv1.ReportRuling{Record: ruling, Against: &seller, Final: true}}}},
-			Book:   xdealv1.ReportBook{Records: map[string]json.RawMessage{ruling: json.RawMessage(rec)}},
-		}, nil
-	}
+	h, adj := adjudicatedDeal(t)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	keys := pinApprover(t)
+	out, err := approveRetail(t, keys, "allow")
+	require.NoError(t, err, out)
+	dispute := filepath.Join(t.TempDir(), "dispute.json")
+	dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", dispute)
+	buyerCopy := adjudicatorCopy(t, h.buyer, h.dealID)
+	sellerCopy := adjudicatorCopy(t, h.seller, h.dealID)
+	adj.act(t)
+	rulingFile := filepath.Join(t.TempDir(), "ruling.json")
+	dealRun(t, "ruling", "--deal", h.dealID, "--row", "paid_as_agreed", "--value", "met", "--against", "seller", "--offer", h.offerFile, "--final",
+		"--dispute", dispute, "--copy", buyerCopy, "--copy", sellerCopy, "--out", rulingFile)
+	h.buyer.act(t)
+	dealRun(t, "receive", rulingFile)
+	clockAt(t, evidencecli.Clock().Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+
 	dealID := packDeal(t, 4000, 5000, v1Opening)
-	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	out, err = invoke(t, "", admitPackArgs(dealID, t)...)
 	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
 	assert.Contains(t, out, `"verdict":"NO"`)
 	evs := admissionEvents(t, dealID)
@@ -291,26 +295,205 @@ func TestAnAdverseRulingInTheOwnBookRefusesTheShop(t *testing.T) {
 	require.NoError(t, json.Unmarshal(evs[0].Inputs, &in))
 	assert.Equal(t, int64(1), in.Own.Exchanges)
 	require.Len(t, in.Own.Verdicts, 1)
-	assert.Equal(t, retailVerdict{At: at, Adverse: true, Final: true}, in.Own.Verdicts[0])
+	v := in.Own.Verdicts[0]
+	assert.True(t, v.Adverse && v.Final, "%+v", v)
+	assert.Equal(t, adj.party.signer, v.Adjudicator)
+	assert.NotEmpty(t, v.At)
+
+	// 181 days on, the ruling is outside the window.
+	clockAt(t, evidencecli.Clock().Add(181*24*time.Hour))
+	later := packDeal(t, 4000, 5000, v1Opening)
+	res := dealRun(t, "admit", "--deal", later, "--pack", retailPackPath(t))
+	assert.Equal(t, "GO", res["verdict"])
 }
 
-// rulingRecordAt is the case book's ruling fixture (against the seller), at at.
-func rulingRecordAt(t *testing.T, at string) []byte {
-	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "deal-v1", "records", "challenge-by.json"))
-	require.NoError(t, err)
-	var f struct {
-		Cases []struct {
-			Record map[string]any `json:"record"`
-		} `json:"cases"`
+// A deal whose two books disagree on a row is a conflicting deal: LIMIT.
+func TestAConflictingDealWithTheShopLimits(t *testing.T) {
+	approvedRetail(t)
+	earlier := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", earlier, "--input", engineOutput(t, "GO", true, nil))
+	dealRun(t, "agree", offerOf(t, earlier), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	orig := v1ListSnapshot
+	t.Cleanup(func() { v1ListSnapshot = orig })
+	v1ListSnapshot = func(context.Context, *xdealv1.StatusProvider, string, xdealv1.ReportCopy) (xdealv1.ReportSnapshot, error) {
+		return xdealv1.ReportSnapshot{Report: xdealv1.Report{Rows: []xdealv1.ReportRow{{ID: "paid_as_agreed", Status: rowstatus.InDisagreement}}}}, nil
 	}
-	require.NoError(t, json.Unmarshal(raw, &f))
-	rec := f.Cases[0].Record
-	rec["x-deal-v1"].(map[string]any)["at"] = at
-	delete(rec["body"].(map[string]any), "challenge_by")
-	out, err := json.Marshal(rec)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+	assert.Contains(t, out, `"verdict":"LIMIT"`)
+	assert.Contains(t, out, `no-conflicting-deal`)
+}
+
+// An own book that cannot be computed admits nothing: it is unknown, never
+// empty.
+func TestAnUnreadableOwnBookAdmitsNothing(t *testing.T) {
+	approvedRetail(t)
+	earlier := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", earlier, "--input", engineOutput(t, "GO", true, nil))
+	dealRun(t, "agree", offerOf(t, earlier), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	orig := v1ListSnapshot
+	t.Cleanup(func() { v1ListSnapshot = orig })
+	v1ListSnapshot = func(context.Context, *xdealv1.StatusProvider, string, xdealv1.ReportCopy) (xdealv1.ReportSnapshot, error) {
+		return xdealv1.ReportSnapshot{}, errors.New("corrupt book")
+	}
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)), "your own records with this shop cannot be read")
+	assert.Empty(t, admissionEvents(t, dealID))
+}
+
+// strangerLog is a check log whose one record another key signed: what a
+// damaged or foreign log holds.
+type strangerLog struct {
+	evidencecli.CheckLog
+	rec emitartifact.Record
+}
+
+func (l strangerLog) Entries(_ context.Context, fn func(string, emitartifact.Record) bool) error {
+	fn(l.rec.CapsuleID, l.rec)
+	return nil
+}
+
+// A check-log record that does not verify as the profile's own (it may be a
+// deny entry) makes the deny list unknown: the read is an error, never a
+// record skipped.
+func TestACheckLogRecordThatDoesNotVerifyIsAnError(t *testing.T) {
+	keys := approvedRetail(t)
+	body, err := json.Marshal(map[string]any{"kind": "check-action-record/v0", "action_name": packActionDeny, "shop": []string{"domain:kettle.example"}})
 	require.NoError(t, err)
-	return out
+	rec, err := evidencecli.Seal(evidencecli.Request{Version: "capsule-seal-request/v1", Capsule: emit.Input{ActionID: "check-action-record/v0:x", ActionType: emit.ActionTypeFYI,
+		Operator: "capsulectl", Developer: "capsulectl", Timestamp: time.Now().UTC()}, Payload: body}, keys.stranger)
+	require.NoError(t, err)
+	withSession(t, func(s *dealSession) {
+		c, err := s.packChecker(t.Context())
+		require.NoError(t, err)
+		c.Log = strangerLog{CheckLog: c.Log, rec: rec}
+		_, err = s.packEntries(t.Context(), c)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "does not verify as this profile's")
+	})
+}
+
+// A shop denied after the evaluation and before the seal is refused when the
+// stopped run is finished.
+func TestAStoppedRetailAdmitIsNotSealedForAShopDeniedSince(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	orig := admissionStored
+	admissionStored = func() error { return errors.New("stopped") }
+	_, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	admissionStored = orig
+	require.Error(t, err)
+	dealRun(t, "pack", "deny", "--domain", "kettle.example")
+	_, err = invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Contains(t, err.Error(), "deny list after this deal was evaluated")
+	evs := admissionEvents(t, dealID)
+	require.Len(t, evs, 1)
+	withSession(t, func(s *dealSession) {
+		_, held, err := s.journalRecord(t.Context(), evs[0].AdmitDigest)
+		require.NoError(t, err)
+		assert.False(t, held)
+	})
+}
+
+// --input reads the pack members as ParseAdmission does: any spelling of the
+// name, and members that cannot be read are refused.
+func TestDealAdmitInputFindsTheRetailPackUnderAnySpelling(t *testing.T) {
+	h := receivedOffer(t)
+	retail := retailPacks["asg/admission_retail/1.0.0"]
+	upper := engineOutput(t, "GO", true, func(out map[string]any) {
+		delete(out, "pack")
+		out["PACK"] = map[string]any{"id": "asg/admission_retail/1.0.0", "digest": retail}
+		out["admit"].(map[string]any)["pack_digest"] = retail
+	})
+	assert.Contains(t, v1Err(t, "admit", "--deal", h.dealID, "--input", upper), "--pack PACK` instead")
+	badPacks := engineOutput(t, "GO", true, func(out map[string]any) { out["packs"] = "x" })
+	assert.Contains(t, v1Err(t, "admit", "--deal", h.dealID, "--input", badPacks), "pack members cannot be read")
+}
+
+// deal agree refuses a retail admit it is pointed at in the journal, however
+// it was sealed.
+func TestAgreeRefusesARetailAdmitSealedOutsideDealAdmit(t *testing.T) {
+	h := receivedOffer(t)
+	nonce, err := xdealv1.NewNonce()
+	require.NoError(t, err)
+	admit := sealAdmitBody(t, xdealv1.AdmitBody{Outcome: "GO", Tier: "T2", Rows: []string{"deny-list"}, Asks: []xdealv1.Ref{},
+		PackDigest: retailPacks["asg/admission_retail/1.0.0"], CardDigest: xdealv1.Null[string]{}, Answers: []xdealv1.Ref{}, Nonce: nonce})
+	assert.Contains(t, v1Err(t, "agree", h.offer, "--admit", admit), "not enabled yet")
+}
+
+// The limit in force names its source: the opening intent's limit has none
+// (""), and a later intent's new limit names that intent.
+func TestTheAdmissionNamesTheIntentWhoseLimitIsInForce(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
+	assert.Empty(t, admissionEvents(t, dealID)[0].Intent, "the opening's limit")
+}
+
+// A EUR limit is read in EUR: a USD order against it is not within it.
+func TestTheLimitIsReadInItsOwnCurrency(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 0, v1Opening)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"at most 50 euros","max_total_minor":5000,"asked":{"currency":"EUR"}}`))
+	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+	assert.Contains(t, out, `"verdict":"LIMIT"`)
+	evs := admissionEvents(t, dealID)
+	var in map[string]any
+	require.NoError(t, json.Unmarshal(evs[len(evs)-1].Inputs, &in))
+	assert.Equal(t, map[string]any{"amount": "50.00", "currency": "EUR"}, in["buyer_limit"])
+	var last string
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), dealID)
+		require.NoError(t, err)
+		for _, e := range events {
+			if e.Event.Kind == "intent" {
+				last = e.Digest
+			}
+		}
+	})
+	assert.Equal(t, last, evs[len(evs)-1].Intent, "the intent that set the limit in force")
+}
+
+func TestRetailFactsScaleEachCurrency(t *testing.T) {
+	assert.Equal(t, "4000", minorDecimal(4000, 0), "JPY has no minor unit")
+	assert.Equal(t, "0.00004000000", minorDecimal(4000000, 11), "BTC price_minor is millisatoshi")
+}
+
+// An answer asked for before a withdrawal does not approve again after it.
+func TestAnAnswerAskedBeforeAWithdrawalDoesNotApproveAgain(t *testing.T) {
+	newV1Side(t)
+	keys := pinApprover(t)
+	ask := func() loggedCapsule {
+		out, err := invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t))
+		require.ErrorIs(t, err, evidencecli.ErrPaused, out)
+		caps := checkLogCapsules(t)
+		return caps[len(caps)-1]
+	}
+	first, second := ask(), ask()
+	dealRun(t, "pack", "approve", "--pack", retailPackPath(t), "--approval", humanAnswer(t, keys.person, first.Payload, first.ID, "allow"))
+	dealRun(t, "pack", "deny", "--domain", "other.example")
+	dealRun(t, "pack", "withdraw", "--pack", retailPackPath(t))
+	stale := humanAnswer(t, keys.person, second.Payload, second.ID, "allow")
+	_, err := invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t), "--approval", stale)
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Contains(t, err.Error(), "before the approval was withdrawn")
+
+	// A new request approves again, and the deny list kept its entry.
+	fresh := ask()
+	dealRun(t, "pack", "approve", "--pack", retailPackPath(t), "--approval", humanAnswer(t, keys.person, fresh.Payload, fresh.ID, "allow"))
+	withSession(t, func(s *dealSession) {
+		c, err := s.packChecker(t.Context())
+		require.NoError(t, err)
+		entries, err := s.packEntries(t.Context(), c)
+		require.NoError(t, err)
+		assert.True(t, s.readDenyList(t.Context(), c, entries).denies([]string{"domain:other.example"}))
+	})
+	// The answer already used does not approve twice.
+	_, err = invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t), "--approval", humanAnswer(t, keys.person, fresh.Payload, fresh.ID, "allow"))
+	require.NoError(t, err, "the pack is approved: nothing sealed")
 }
 
 func TestMinorDecimal(t *testing.T) {

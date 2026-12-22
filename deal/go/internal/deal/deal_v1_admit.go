@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
+	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -82,7 +84,9 @@ func dealAdmitCommand() *cobra.Command {
 			// A decision under a retail pack this plugin carries is made only
 			// by --pack, from the deal's own sealed facts: an output the agent
 			// brings could rest on any inputs.
-			if d := outputPackDigest(raw); isRetailDigest(d) {
+			if retail, err := outputUnderRetail(raw); err != nil {
+				return err
+			} else if retail {
 				return cli.Hint(cli.ErrRefused, "this capsule-engine output is under the retail rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead")
 			}
 			// The decision is read before the store is opened, at the deal
@@ -113,36 +117,56 @@ func dealAdmitCommand() *cobra.Command {
 	return cmd
 }
 
-// outputPackDigest is the pack digest a capsule-engine output names: its
-// pack's, and on a composed decision each composed pack's too, joined so a
-// retail one among them is found. "" when it names none.
-func outputPackDigest(raw []byte) string {
-	var out struct {
-		Pack *struct {
-			Digest string `json:"digest"`
-		} `json:"pack"`
-		Packs []struct {
-			Digest string `json:"digest"`
-		} `json:"packs"`
-		Admit *struct {
-			PackDigest string `json:"pack_digest"`
-		} `json:"admit"`
+// outputUnderRetail is whether a capsule-engine output names a retail pack
+// this plugin carries, in its pack, any composed pack or its admit body. The
+// members are found as ParseAdmission's lenient reader finds them (any
+// spelling of their names), and an output whose pack members cannot be read
+// is refused here, so no reading of them differs from ParseAdmission's.
+func outputUnderRetail(raw []byte) (bool, error) {
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &members); err != nil {
+		return false, nil // ParseAdmission refuses it
 	}
-	if json.Unmarshal(raw, &out) != nil {
-		return ""
-	}
-	if out.Admit != nil && isRetailDigest(out.Admit.PackDigest) {
-		return out.Admit.PackDigest
-	}
-	for _, p := range out.Packs {
-		if isRetailDigest(p.Digest) {
-			return p.Digest
+	unreadable := cli.InputError("--input's pack members cannot be read: pass capsule-engine's output unchanged")
+	for k, v := range members {
+		var digests []string
+		switch strings.ToLower(k) {
+		case "pack":
+			var p *struct {
+				Digest string `json:"digest"`
+			}
+			if json.Unmarshal(v, &p) != nil {
+				return false, unreadable
+			}
+			if p != nil {
+				digests = append(digests, p.Digest)
+			}
+		case "packs":
+			var ps []struct {
+				Digest string `json:"digest"`
+			}
+			if json.Unmarshal(v, &ps) != nil {
+				return false, unreadable
+			}
+			for _, p := range ps {
+				digests = append(digests, p.Digest)
+			}
+		case "admit":
+			var a *struct {
+				PackDigest string `json:"pack_digest"`
+			}
+			if json.Unmarshal(v, &a) != nil {
+				return false, unreadable
+			}
+			if a != nil {
+				digests = append(digests, a.PackDigest)
+			}
+		}
+		if slices.ContainsFunc(digests, isRetailDigest) {
+			return true, nil
 		}
 	}
-	if out.Pack != nil {
-		return out.Pack.Digest
-	}
-	return ""
+	return false, nil
 }
 
 // reusedOutput does not say "sealed": the other decision may only be bound, by

@@ -130,9 +130,11 @@ func (s *dealSession) packChecker(ctx context.Context) (cli.Checker, error) {
 	return s.checker(ctx)
 }
 
-// packEntry is one pack record of the check log, as signed by this profile.
+// packEntry is one record of the check log, as signed by this profile, at
+// its position pos in the log.
 type packEntry struct {
 	id      string
+	pos     int
 	payload map[string]any
 }
 
@@ -157,26 +159,29 @@ func (e packEntry) strs(k string) []string {
 	return out
 }
 
-// packEntries reads every pack record of the check log in log order, each
-// verified as signed by this profile with its payload bound. Any read or
-// verification failure is an error: a caller that decides on "not listed" or
-// "not approved" fails closed on a log it cannot read.
+// packEntries reads every record of the check log in log order, each
+// verified as signed by this profile with its payload bound; the pack
+// records are those whose action_name is a deal.pack one. The log holds only
+// this profile's own records (the person's answers are kept inside the
+// records that rest on them), so a record that does not verify, or whose
+// payload is gone, is an error and not a record skipped: it may be a deny
+// entry, and a caller that decides on "not listed" or "not approved" fails
+// closed on a log it cannot read whole.
 func (s *dealSession) packEntries(ctx context.Context, checker cli.Checker) ([]packEntry, error) {
 	var out []packEntry
+	var bad error
 	err := checker.Log.Entries(ctx, func(id string, rec emitartifact.Record) bool {
 		m, err := s.ownPayload(rec, checker)
 		if err != nil {
-			// Not this profile's own record (a person's answer, say): not a
-			// pack record.
-			return false
+			bad = fmt.Errorf("record %s does not verify as this profile's: %w", id, err)
+			return true
 		}
-		name, _ := m["action_name"].(string)
-		if m["kind"] != "check-action-record/v0" || !strings.HasPrefix(name, "deal.pack.") {
-			return false
-		}
-		out = append(out, packEntry{id: id, payload: m})
+		out = append(out, packEntry{id: id, pos: len(out), payload: m})
 		return false
 	})
+	if err == nil {
+		err = bad
+	}
 	if err != nil {
 		return nil, fmt.Errorf("the check log cannot be read, so your retail approvals and deny list are unknown: %w", err)
 	}
@@ -265,9 +270,13 @@ func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker,
 		return "", err
 	}
 	withdrawn := map[string]bool{}
+	var withdrawals []int
+	pos := map[string]int{}
 	for _, e := range entries {
-		if e.str("action_name") == packActionWithdraw {
+		pos[e.id] = e.pos
+		if e.str("action_name") == packActionWithdraw && e.str("pack_digest") == p.Digest {
 			withdrawn[e.str("approval")] = true
+			withdrawals = append(withdrawals, e.pos)
 		}
 	}
 	for _, e := range entries {
@@ -275,6 +284,13 @@ func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker,
 			continue
 		}
 		if e.str("action_digest") != digest {
+			continue
+		}
+		// An answer to a request made before a withdrawal does not approve
+		// again after it: every request asked before the withdrawal is void,
+		// even one the person had signed and not yet used.
+		asked, ok := pos[e.str("answer_capsule_id")]
+		if !ok || slices.ContainsFunc(withdrawals, func(w int) bool { return asked < w && w < e.pos }) {
 			continue
 		}
 		if err := personAnswered(checker, e, digest); err != nil {
@@ -413,9 +429,9 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		return err
 	}
 	record := map[string]any{"action_name": packActionApprove, "action_digest": actionDigest, "pack_id": p.ID, "pack_digest": p.Digest,
-		"card_sha256": packSHA256([]byte(request["card"].(string)))}
+		"card": request["card"]}
 	if approvalPath == "" {
-		answerID, err := s.sealAskHuman(ctx, checker, actionDigest, "approve_pack", "the retail rules pack needs the person's own approval")
+		answerID, err := s.sealAskHuman(ctx, checker, actionDigest, "approve_pack", request["card"].(string))
 		if err != nil {
 			return err
 		}
@@ -444,6 +460,14 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
 	if err != nil {
 		return err
+	}
+	if entries, err = s.packEntries(ctx, checker); err != nil {
+		return err
+	}
+	if id, err := s.standingApproval(ctx, checker, entries, p); err != nil {
+		return err
+	} else if id != pub.CapsuleID {
+		return cli.Hint(cli.ErrRefused, "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
 	}
 	return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": pub.CapsuleID})
 }
