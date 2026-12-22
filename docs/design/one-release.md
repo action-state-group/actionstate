@@ -124,7 +124,7 @@ every registry publish.
 
 | Phase | What it does | Undone by |
 |---|---|---|
-| 0 plan | `release.py plan V` in three modes: `--candidate` (before the PR: computes `V`, 2.1), the default for a dry run on a prepared branch, and `--release` (on the tag). It reads `releases.json`, every manifest, every `go.mod`; checks (by mode: `--candidate` that every `company` manifest is below `V`; the other two that every `company` manifest equals `V` and that `unpublished` and `deprecate` entries are untouched, since the release PR and the plan read only `company` entries) no `replace`, sibling pins as 2.1 says, every `go.mod` in the tree is released or listed unpublished, `V != C`, the commit is on `main` (`--release` only: a dry run on a branch skips the ancestor check that `release.py check` and `publish-rust.yml:75-78` make), the pins of the core and capsule-cli are published releases (`release.yml:106-129`); reads each package's registry state (2.4) and prints one table of package, registry, state | nothing written |
+| 0 plan | `release.py plan V` in three modes: `--candidate` (before the PR: computes `V`, 2.1), the default for a dry run on a prepared branch, and `--release` (on the tag). It reads `releases.json`, every manifest, every `go.mod`; checks (by mode: `--candidate` that every `company` manifest is below `V`; the other two that every `company` manifest equals `V` and that `unpublished` and `deprecate` entries are untouched; the plan reads every entry, the release PR changes only `company` ones, and the `unpublished` entries' listed commits are what the sibling-pin check reads) no `replace`, sibling pins as 2.1 says, every `go.mod` in the tree is released or listed unpublished, `V != C`, the commit is on `main` (`--release` only: a dry run on a branch skips the ancestor check that `release.py check` and `publish-rust.yml:75-78` make), the pins of the core and capsule-cli are published releases (`release.yml:106-129`); reads each package's registry state (2.4) and prints one table of package, registry, state | nothing written |
 | 1 build | builds every artifact from the commit: `cargo package`, `python -m build`, `npm pack`, `scripts/release-build.sh`, the viewer's `go-release-check.sh`; runs each publisher's own guard and dry run (`cargo publish --dry-run`, `twine check`); stores the artifacts and their sha256 | nothing published |
 | 2 owner bootstrap | only a crate not yet on crates.io (a new PyPI project needs no owner: it first publishes in phase 3 through its pending trusted publisher, 2.5): stops and prints the owner's steps (2.5); resumes when the plan sees it published from this commit | a new crate's yank |
 | 3 registries | per package in dependency order (crates by `cargo metadata`), dispatch the publisher on the package tag and wait; a package already at `V` is handled by 2.4 | PyPI and crates.io versions are final; npm is deprecate-only |
@@ -194,8 +194,11 @@ rehearsal on real registries over the paths that need no owner: a pre-release ve
 existing PyPI project `capsule-engine` (`rc`) and of the npm package (`next`), a failure injected
 by a workflow input after the first of them, then a re-run on the same tag; its run links go in
 the implementing PR. The rehearsal uses the formal, protected tag prefixes with a pre-release
-version (`actionstate/vV-rcN`, `engine/python/vV-rcN`, `report/viewer/ts/vV-rcN`), because the
-publishers and environment tag rules accept only those prefixes (`release.py:200-206`); phase 2 and
+version written as each registry's own form, which `release.py` validates per kind
+(`release.py:46-51`): `engine/python/v<V>rc1` (PEP 440), `report/viewer/ts/v<V>-rc.1` (npm),
+`actionstate/v<V>-rc.1`, because the publishers and environment tag rules accept only those
+prefixes (`release.py:200-206`). A rehearsal plan (`release.py plan --rehearsal <packages>`) runs
+the version-consistency check only over the packages it names; phase 2 and
 phase 5 are disabled, so no crate bootstrap and no Go tag is reached. crates.io has no staging, so crates are
 rehearsed by the harness and by `cargo publish --dry-run`; the owner's first publish (2.5) is
 followed by the real resume path, which is itself the crate rehearsal. A new PyPI project
@@ -295,8 +298,11 @@ The pointer releases of the old names (module-paths.md §4: the `evidencebook` c
 PyPI `capsule-evidencebook` 0.1.1, the old Go prefixes in this repository) are cut from branches
 that are not on `main`, which the guards refuse: `release.py check` and `publish-rust.yml:75-78`
 require the commit to be an ancestor of `main`. They are outside the company release and outside
-the orchestrator. Each branch is cut from the old tag, so it carries the old tag's copy of `release.py` and its
-workflow, not `main`'s. The deprecation commit on `deprecate/<name>` therefore carries three
+the orchestrator. The PyPI and crate branches are cut from the old tag
+(`python/v0.1.0`, `crates/evidencebook-v0.0.27`); each Go branch from the per-module base that
+module-paths.md §4 names, a commit that still holds every API a released consumer uses, not
+simply the old tag. A branch carries the copy of `release.py` and the workflow of the commit it
+is cut from, not `main`'s. The deprecation commit on `deprecate/<name>` therefore carries three
 changes beside the deprecation text: the guard exception (the old `release.py check` and, for the
 crate, `publish-rust.yml:75-78`, accept a commit that is on the protected `deprecate/<name>`
 branch and never one on any other), and, for the old `capsulectl/v*` prefix, removal of the push
