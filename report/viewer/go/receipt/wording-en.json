@@ -717,7 +717,7 @@
     "deal.top.going.sub.nodispute": "Both sides said the {terms} terms were met.",
     "deal.top.going.sub.one.nodispute": "Both sides said {terms} was met.",
     "deal.nodispute": "You cannot dispute a deal in the guest run.",
-    "deal.unsigned": "This is your own record. The shop did not sign it or agree to its dates. Muse can't raise a dispute on this purchase yet. Contact the shop directly.",
+    "deal.unsigned": "This is your own record. The shop did not sign it or agree to its dates. You can't raise a dispute on this purchase from here yet. Contact the shop directly.",
     "deal.unsigned.delivery.shop": "Your agent recorded that the shop said it would arrive by {date}.",
     "deal.unsigned.delivery.agent": "Your agent recorded no delivery date from the shop. It set {date} as the date to check by.",
     "deal.unsigned.refund": "Refund policy link your agent recorded:",
