@@ -83,10 +83,14 @@ second release mechanism. Doing nothing leaves one release per package, against 
   in the install text: a consumer of `report/go@vV` gets `deal/go` at the pin that module names.
 - **The viewer's runtime and the one commit.** `go-release-check.sh:34-44` requires `ts/vV` to
   exist and the committed page runtime to record that tag's commit, so the Go module follows the
-  npm tag by a refresh commit and cannot share its commit. The check moves to the content the
-  runtime already records beside it (`TsTree`, the tree of `ts/`): the runtime must equal a build
-  of `ts/` at the release commit, with no tag read, and `built-commit.mjs` stops requiring the
-  commit to be a tagged one. This is an implementation step (section 4) in the viewer's scripts.
+  npm tag by a refresh commit and cannot share its commit. The runtime already records the
+  tree of `ts/` (`TsTree`) beside its commit, and `pageruntime.sh:191-209` already rebuilds a
+  runtime whose recorded commit is no longer an ancestor, pinned to that commit
+  (`CAPSULE_VIEWER_PIN_COMMIT`) when `ts/`'s tree is unchanged: the check reuses that rebuild
+  (it embeds the recorded commit, `build-iife.mjs:87-106`, so equality of trees alone is not the
+  test; the rebuilt bytes are), reads no `ts/v` tag, and in a dry run on a branch skips its
+  `main` check (`go-release-check.sh:34-35`). This is an implementation step (section 4) in the
+  viewer's scripts.
 
 ### 2.2 Orchestration: extend, do not add
 
@@ -120,9 +124,9 @@ every registry publish.
 
 | Phase | What it does | Undone by |
 |---|---|---|
-| 0 plan | `release.py plan V` in three modes: `--candidate` (before the PR: computes `V`, 2.1), the default for a dry run on a prepared branch, and `--release` (on the tag). It reads `releases.json`, every manifest, every `go.mod`; checks all manifests equal `V`, no `replace`, sibling pins as 2.1 says, every `go.mod` in the tree is released or listed unpublished, `V != C`, the commit is on `main` (`--release` only: a dry run on a branch skips the ancestor check that `release.py check` and `publish-rust.yml:75-78` make), the pins of the core and capsule-cli are published releases (`release.yml:106-129`); reads each package's registry state (2.4) and prints one table of package, registry, state | nothing written |
+| 0 plan | `release.py plan V` in three modes: `--candidate` (before the PR: computes `V`, 2.1), the default for a dry run on a prepared branch, and `--release` (on the tag). It reads `releases.json`, every manifest, every `go.mod`; checks (by mode: `--candidate` that every `company` manifest is below `V`; the other two that every `company` manifest equals `V` and that `unpublished` and `deprecate` entries are untouched, since the release PR and the plan read only `company` entries) no `replace`, sibling pins as 2.1 says, every `go.mod` in the tree is released or listed unpublished, `V != C`, the commit is on `main` (`--release` only: a dry run on a branch skips the ancestor check that `release.py check` and `publish-rust.yml:75-78` make), the pins of the core and capsule-cli are published releases (`release.yml:106-129`); reads each package's registry state (2.4) and prints one table of package, registry, state | nothing written |
 | 1 build | builds every artifact from the commit: `cargo package`, `python -m build`, `npm pack`, `scripts/release-build.sh`, the viewer's `go-release-check.sh`; runs each publisher's own guard and dry run (`cargo publish --dry-run`, `twine check`); stores the artifacts and their sha256 | nothing published |
-| 2 owner bootstrap | only a crate or project not yet on its registry: stops and prints the owner's steps (2.5); resumes when the plan sees it published from this commit | a new crate's yank |
+| 2 owner bootstrap | only a crate not yet on crates.io (a new PyPI project needs no owner: it first publishes in phase 3 through its pending trusted publisher, 2.5): stops and prints the owner's steps (2.5); resumes when the plan sees it published from this commit | a new crate's yank |
 | 3 registries | per package in dependency order (crates by `cargo metadata`), dispatch the publisher on the package tag and wait; a package already at `V` is handled by 2.4 | PyPI and crates.io versions are final; npm is deprecate-only |
 | 4 launchers | the `release.yml` job: build, attest, add the core's and capsule-cli's binaries, upload to a draft GitHub release of `actionstate/vV` (`release.yml:200-224`); verify the new artifacts' attestations with the new identity before anything is published | the draft is deleted; nothing is final yet |
 | 5 Go | push the Go module tags at the commit; refuse a tag that exists on another commit (`tag-release.yml:49-53`); check from an empty module cache through the proxy (module-paths.md §3's commands) | proxy keeps them; a later version supersedes |
@@ -174,9 +178,12 @@ The source check is per registry, and uses what the registry records and what a 
   refused.
 - **Go tags.** Exists at this commit: skip; at another: refuse.
 
-Where no rebuild matches, only a verified provenance statement (PyPI's attestation, npm's
-provenance, the GitHub attestation) naming this repository, the release workflow and the release
-commit counts; a package with neither is refused, so unavailable provenance never reads as a match.
+Hard refusals, with no fallback: an npm `dist.integrity` that differs from the rebuild, a crate
+whose unpacked files differ, a reproducible launcher asset that differs, a Go tag on another
+commit. The one fallback is for PyPI, whose sdist and wheel may not rebuild byte-identically: a
+file whose sha256 differs is accepted only with a verified PEP 740 attestation naming this
+repository, the release workflow and the release commit; with no attestation it is refused, so
+unavailable provenance never reads as a match.
 
 **Rehearsal.** Two runs, both before the first real release. (1) A test harness runs the phases
 against fake registries (local servers speaking the three registries' read APIs) with a failure
@@ -186,8 +193,10 @@ unreadable provenance; each case must end in a skip or a refusal as the table sa
 rehearsal on real registries over the paths that need no owner: a pre-release version of the
 existing PyPI project `capsule-engine` (`rc`) and of the npm package (`next`), a failure injected
 by a workflow input after the first of them, then a re-run on the same tag; its run links go in
-the implementing PR. The rehearsal's tag set is a throwaway prefix, with phase 2 and phase 5
-disabled so no crate bootstrap and no Go tag is reached. crates.io has no staging, so crates are
+the implementing PR. The rehearsal uses the formal, protected tag prefixes with a pre-release
+version (`actionstate/vV-rcN`, `engine/python/vV-rcN`, `report/viewer/ts/vV-rcN`), because the
+publishers and environment tag rules accept only those prefixes (`release.py:200-206`); phase 2 and
+phase 5 are disabled, so no crate bootstrap and no Go tag is reached. crates.io has no staging, so crates are
 rehearsed by the harness and by `cargo publish --dry-run`; the owner's first publish (2.5) is
 followed by the real resume path, which is itself the crate rehearsal. A new PyPI project
 (`actionstate-deal`) publishes its first version through its pending trusted publisher in phase 3,
@@ -251,13 +260,13 @@ that ships with the release itself, and the signer identity in it.
   when the verify identity they hold is not `signer`.
 - **Signer identity.** After the rename, new artifacts are attested as
   `action-state-group/actionstate` with `.github/workflows/release.yml` (the file name is kept for
-  this reason). The install text and `capsulectl/README.md:82-106` carry both identities: the core
+  this reason). The install text and `capsulectl/README.md:82-111` carry both identities: the core
   and capsule-cli keep their own (`capsule-evidence` `capsulectl-release.yml`, `capsule-cli`
   `release.yml`), and an old pinned release keeps `action-state-group/evidencebook`. The manifest's
   `signer` is how a resolver picks, per release, so neither is guessed.
 - **Verification, shown twice.** Before the first release the check runs on what exists: one old
   pinned `capsulectl/v0.1.x` release, verified with its own old identity by the documented
-  commands (`capsulectl/README.md:99-106`) after the rename, which shows the old attestations
+  commands (`capsulectl/README.md:107-111` for the launchers and archives) after the rename, which shows the old attestations
   still verify; there is no new-format release to download yet. In phase 4 the new artifacts are
   verified with the new identity before the release is published, and phase 6 repeats both
   checks on the exact tags: the new `actionstate/vV` and the previous release (an old one, by its
@@ -286,21 +295,24 @@ The pointer releases of the old names (module-paths.md §4: the `evidencebook` c
 PyPI `capsule-evidencebook` 0.1.1, the old Go prefixes in this repository) are cut from branches
 that are not on `main`, which the guards refuse: `release.py check` and `publish-rust.yml:75-78`
 require the commit to be an ancestor of `main`. They are outside the company release and outside
-the orchestrator. Each uses its existing publisher with one narrow exception: the entry in
-`releases.json` names the protected branch (`deprecate/<name>`) its commit may be on, and the
-guard accepts a commit on that branch, never on any other. The normal release keeps the `main`
-rule unchanged.
+the orchestrator. Each branch is cut from the old tag, so it carries the old tag's copy of `release.py` and its
+workflow, not `main`'s. The deprecation commit on `deprecate/<name>` therefore carries three
+changes beside the deprecation text: the guard exception (the old `release.py check` and, for the
+crate, `publish-rust.yml:75-78`, accept a commit that is on the protected `deprecate/<name>`
+branch and never one on any other), and, for the old `capsulectl/v*` prefix, removal of the push
+trigger of that tag's `release.yml` (`release.yml:44`), which would otherwise build and publish
+binaries for a pointer tag. The normal release keeps the `main` rule unchanged.
 
 ## 3. Gaps against #1628's done-when
 
 | Done-when | Gap today | Closed by |
 |---|---|---|
 | The #1290 release section holds, shown by a dry run | no dry run; packages release on separate versions through separate triggers | 2.1 to 2.3 |
-| A rehearsed mid-release failure resumes from the same commit and skips packages already published, after checking their source | `tag-release.yml` is documented as not re-runnable (`RELEASING.md` "If a publish fails"); PyPI skips unchecked (`publish-python.yml:63`), crates.io and npm refuse a present version | 2.4 |
+| A rehearsed mid-release failure resumes from the same commit and skips packages already published, after checking their source | a re-run after a partial dispatch is forbidden (`RELEASING.md` "If a publish fails"); PyPI skips unchecked (`publish-python.yml:63`), crates.io and npm refuse a present version | 2.4 |
 | First publish of the engine and deal crates by an owner; trusted publishers moved | both crates `publish = false`; npm and PyPI publishers name old repositories | 2.5 |
 | A new and an old pinned artifact verify with the documented commands | the install text names `evidencebook` as signer (`capsulectl/README.md`) | 2.6 |
 | The install text and pairing manifest carry the new signer; install page lists both | no pairing manifest that ships with the release | 2.6 |
-| One RELEASING.md | three | 2.7 |
+| One RELEASING.md | five files carry release text | 2.7 |
 
 ## 4. Implementation steps
 
