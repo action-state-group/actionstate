@@ -382,10 +382,12 @@ impl Decision {
         if self.composed.is_some() {
             return Err(AdmitError::Composed);
         }
-        let tier = self.tier.as_deref().ok_or(AdmitError::NoTier)?;
+        // A null card_digest that contradicts the decision is refused
+        // whatever the verdict, a NO included (admit.go).
         if refs.no_card && self.card_received != Some(false) {
             return Err(AdmitError::CardReceived);
         }
+        let tier = self.tier.as_deref().ok_or(AdmitError::NoTier)?;
         let rows: Vec<&str> = self.rows.iter().map(|r| r.row.as_str()).collect();
         Ok(canon::obj([
             ("outcome", canon::s(self.verdict.as_str())),

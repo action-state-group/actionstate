@@ -76,11 +76,13 @@ func (d Decision) Admit(refs AdmitRefs) (canon.Value, error) {
 	if d.Composed != nil {
 		return canon.Value{}, ErrComposed
 	}
-	if d.Tier == "" {
-		return canon.Value{}, ErrNoTier
-	}
+	// A null card_digest that contradicts the decision is refused whatever
+	// the verdict, a NO included.
 	if refs.NoCard && (d.CardReceived == nil || *d.CardReceived) {
 		return canon.Value{}, ErrCardReceived
+	}
+	if d.Tier == "" {
+		return canon.Value{}, ErrNoTier
 	}
 	rows := make([]string, len(d.Rows))
 	for i, r := range d.Rows {

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -99,7 +100,7 @@ func ParseAdmission(engineOutput []byte, at time.Time) (Admission, error) {
 	// A null card_digest says no card was received; the decision it came
 	// with must record exactly that. An engine that does not print
 	// card_received cannot vouch for it.
-	if body.CardDigest.V == nil && (out.CardReceived == nil || *out.CardReceived) {
+	if body.CardDigest.V == nil && (out.CardReceived == nil || *out.CardReceived || !exactCardReceived(engineOutput)) {
 		return Admission{}, fieldError("input", "'s admit has a null card_digest, but the decision it came with does not record that no card was received: pass capsule-engine's output unchanged")
 	}
 	payload, _, err := xdealv1.Encode(doc)
@@ -107,6 +108,24 @@ func ParseAdmission(engineOutput []byte, at time.Time) (Admission, error) {
 		return Admission{}, fieldError("input", "'s admit does not pass the x-deal-v1 checks: "+err.Error())
 	}
 	return Admission{payload: payload}, nil
+}
+
+// exactCardReceived says the output names card_received in no other case:
+// the outer object is read leniently, and json.Unmarshal takes a member
+// spelled in another case for the field, the later spelling winning, so a
+// second spelling could otherwise decide a null card_digest
+// (evidencebook#1715).
+func exactCardReceived(engineOutput []byte) bool {
+	var members map[string]json.RawMessage
+	if json.Unmarshal(engineOutput, &members) != nil {
+		return false
+	}
+	for k := range members {
+		if k != "card_received" && strings.EqualFold(k, "card_received") {
+			return false
+		}
+	}
+	return true
 }
 
 // Admit seals the admission decision a for the deal dealID in the journal,

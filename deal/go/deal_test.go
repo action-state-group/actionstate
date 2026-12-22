@@ -584,6 +584,13 @@ func TestParseAdmissionRefusesWhatAnAgreementCannotCite(t *testing.T) {
 			m["admit"].(map[string]any)["card_digest"] = nil
 			m["card_received"] = true
 		})},
+		{"null card_digest, card_received in two cases", "does not record that no card was received", func() []byte {
+			raw := engineOutput(t, "GO", true, func(m map[string]any) {
+				m["admit"].(map[string]any)["card_digest"] = nil
+				m["card_received"] = true
+			})
+			return append(raw[:len(raw)-1], []byte(`,"CARD_RECEIVED":false}`)...)
+		}()},
 		{"card_digest absent", "is not an x-deal-v1 admit body", engineOutput(t, "GO", true, func(m map[string]any) {
 			delete(m["admit"].(map[string]any), "card_digest")
 			m["card_received"] = false

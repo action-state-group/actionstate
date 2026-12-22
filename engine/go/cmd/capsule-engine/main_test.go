@@ -267,6 +267,48 @@ func TestAdmit(t *testing.T) {
 	if strings.Contains(out.String(), `"card_received"`) {
 		t.Errorf("the baseline prints card_received: %s", out.String())
 	}
+	// Under the retail pack, a decision that received a card prints
+	// card_received true and takes a digest; a null is refused, with
+	// nothing on stdout (evidencebook#1715).
+	var retail struct {
+		Cases []struct {
+			Case  string          `json:"case"`
+			Input json.RawMessage `json:"input"`
+		} `json:"cases"`
+	}
+	read(filepath.Join("admission-retail-1.0.0", "cases.json"), &retail)
+	var withCard json.RawMessage
+	for _, c := range retail.Cases {
+		if c.Case == "free-deal-goes-at-t0" {
+			withCard = c.Input
+		}
+	}
+	if withCard == nil {
+		t.Fatal("no free-deal-goes-at-t0 case")
+	}
+	retailPack := filepath.Join(vectorDir, "admission-retail-1.0.0", "pack-definition.json")
+	digestRefs := filepath.Join(dir, "digest.json")
+	if err := os.WriteFile(digestRefs, []byte(`{"asks":[],"answers":[],"card_digest":"`+strings.Repeat("c", 64)+`"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var outC, errC bytes.Buffer
+	if code := run([]string{"admission", "evaluate", "--pack", retailPack, "--admit", digestRefs}, bytes.NewReader(withCard), &outC, &errC); code != 0 {
+		t.Fatalf("a card received, a digest: exit %d: %s", code, errC.String())
+	}
+	var oc struct {
+		CardReceived *bool          `json:"card_received"`
+		Admit        map[string]any `json:"admit"`
+	}
+	if err := json.Unmarshal(outC.Bytes(), &oc); err != nil {
+		t.Fatal(err)
+	}
+	if oc.CardReceived == nil || !*oc.CardReceived || oc.Admit["card_digest"] != strings.Repeat("c", 64) {
+		t.Errorf("a card received, a digest: card_received %v, admit %v", oc.CardReceived, oc.Admit)
+	}
+	var outR, errR bytes.Buffer
+	if code := run([]string{"admission", "evaluate", "--pack", retailPack, "--admit", nullRefs}, bytes.NewReader(withCard), &outR, &errR); code == 0 || outR.Len() != 0 || !strings.Contains(errR.String(), "null only for a decision that records no card received") {
+		t.Errorf("a card received, a null: exit %d, stdout %q, stderr %q", code, outR.String(), errR.String())
+	}
 	var out2, errb2 bytes.Buffer
 	if code := run([]string{"admission", "evaluate", "--pack", pack, "--admit", filepath.Join(dir, "absent.json")}, strings.NewReader(`{}`), &out2, &errb2); code != exitUnusable {
 		t.Errorf("a refs file that does not exist: exit %d", code)

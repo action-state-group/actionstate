@@ -149,6 +149,17 @@ func TestAdmitNoCard(t *testing.T) {
 		if _, err := d.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: true, Nonce: hex("e")}); !errors.Is(err, ErrCardReceived) {
 			t.Errorf("%s: %v, want ErrCardReceived", name, err)
 		}
+		// A NO too: the contradiction is refused before the missing tier.
+		d.Verdict, d.Tier = NO, ""
+		if _, err := d.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: true, Nonce: hex("e")}); !errors.Is(err, ErrCardReceived) {
+			t.Errorf("%s, a NO: %v, want ErrCardReceived", name, err)
+		}
+	}
+	// A NO with no card received is not sealed, as any NO.
+	noCardNO := d
+	noCardNO.Verdict, noCardNO.Tier = NO, ""
+	if _, err := noCardNO.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: true, Nonce: hex("e")}); !errors.Is(err, ErrNoTier) {
+		t.Errorf("a NO with no card received: %v, want ErrNoTier", err)
 	}
 	// NoCard with a digest is malformed refs, refused whatever the decision.
 	if _, err := d.Admit(AdmitRefs{Asks: []string{}, Answers: []string{}, CardDigest: hex("c"), NoCard: true, Nonce: hex("e")}); err == nil || errors.Is(err, ErrCardReceived) {

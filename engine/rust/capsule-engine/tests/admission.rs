@@ -978,7 +978,17 @@ fn admit_no_card() {
     for received in [Some(true), None] {
         d.card_received = received;
         assert_eq!(d.admit(&no_card), Err(AdmitError::CardReceived), "{received:?}");
+        // A NO too: the contradiction is refused before the missing tier.
+        let mut no = d.clone();
+        no.verdict = Verdict::No;
+        no.tier = None;
+        assert_eq!(no.admit(&no_card), Err(AdmitError::CardReceived), "{received:?}, a NO");
     }
+    // A NO with no card received is not sealed, as any NO.
+    d.card_received = Some(false);
+    d.verdict = Verdict::No;
+    d.tier = None;
+    assert_eq!(d.admit(&no_card), Err(AdmitError::NoTier));
 }
 
 /// A composed decision is not sealed as an admit, and `composable` refuses a
