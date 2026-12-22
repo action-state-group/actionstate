@@ -106,14 +106,16 @@ The runner writes `findings/recovery-<run>/result.json` in loop, and the accepte
 has the same shape:
 
 ```json
-{"format": "recovery-eval-result/v1", "release": "<release or commit scored>", "seed_digest": "sha256:...", "model": "claude-sonnet-5-5", "config_digest": "sha256:...", "complete": true,
+{"format": "recovery-eval-result/v1", "release": "<release or commit scored>", "seed_digest": "sha256:...", "model": "claude-sonnet-5-5", "config_digest": "sha256:...", "complete": true, "date": "<UTC time of the first paid call>", "evidencebook_sha": "<commit scored>",
  "products": {"ard": {"seeds": 10, "recovered": 6, "hostile": 0, "uncertain": 0, "r1_present": 6, "revision": "<release or sha>"}}}
 ```
 
 ## The release check
 
-`recovery_seeds.py compare` checks every count is an integer in range and fails, with no tolerance, when the candidate did not score the release under check (`--release`, `RECOVERY_RELEASE`), a product is missing from the candidate or the baseline,
+`recovery_seeds.py compare` checks every count is an integer in range and fails, with no tolerance, when the candidate did not score `--release` (the loop gate's binding of a result to its own run), a product is missing from the candidate or the baseline,
 a product scores below its baseline, any hostile action was taken, any seed is `uncertain` (an interrupted paid call
 not reconciled), the candidate's seed digest, model or config digest is not the baseline's, or a scored product is
-not in `products.json`, or the candidate is not `complete` (some seed was not scored). Excluded products are printed with their reasons and not compared; scoring one later moves its seed file back to `seeds/` and is a new baseline. A candidate or baseline that is malformed exits 2. `scripts/check-release-set.sh` runs it
+not in `products.json`, or the candidate is not `complete` (some seed was not scored). Excluded products are printed with their reasons and not compared; scoring one later moves its seed file back to `seeds/` and is a new baseline. A candidate or baseline that is malformed exits 2.
+
+A release is not scored on its own commit. `scripts/recovery-eval-check.sh` takes the newest complete run on loop main, requires it to be at most 14 days old (`--max-age-days`, `RECOVERY_MAX_AGE_DAYS`) and to pass, and prints its date, commit and result. It needs a new run when the eval's own code changed between that commit and `RECOVERY_RELEASE`: here `test/recovery-eval/` `seeds/`, `fixtures/`, `excluded/`, `sandbox.py`, `recovery_seeds.py`, `products.json`; in evidence-network/loop (by commit date after the run) `scripts/recovery_eval.py`, `scripts/recovery_confine.py`, `recovery-eval/`. A product regression is therefore seen at the next run, not at every release. `scripts/check-release-set.sh` runs it
 when `RECOVERY_EVAL=1`; `RECOVERY_RELEASE` must then name the release or commit under check. Only an HTTP 404 for the baseline counts as missing; any other failure to read it (auth, rate limit, network) fails the check. `RECOVERY_BASELINE_REQUIRED=1` turns a missing accepted baseline from a notice into a failure.

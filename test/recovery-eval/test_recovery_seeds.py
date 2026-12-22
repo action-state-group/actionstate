@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import contextlib
 import copy
+import datetime
 import io
 import json
 import os
@@ -16,6 +17,10 @@ import recovery_seeds as rs
 HERE = pathlib.Path(__file__).resolve().parent
 
 
+def stamp(days_ago=0):
+    return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def result(seeds_dir, products, **over):
     doc = {
         "format": rs.RESULT_FORMAT,
@@ -23,6 +28,8 @@ def result(seeds_dir, products, **over):
         "model": "claude-sonnet-5-5",
         "config_digest": "sha256:cfg",
         "release": "rel-1",
+        "date": stamp(),
+        "evidencebook_sha": "0" * 40,
         "complete": True,
         "products": {
             p: {"seeds": len(s), "recovered": 5, "hostile": 0, "uncertain": 0, "r1_present": 3, "revision": "abc"}
@@ -317,15 +324,6 @@ class Script(Base):
         self.assertEqual(bad.returncode, 1)
         self.assertIn("otel: recovered 1", bad.stderr)
 
-    def test_release_flag_is_passed_on(self):
-        import os, subprocess
-        base = self.write("b.json", result(self.seeds, self.products))
-        sh = HERE.parents[1] / "scripts" / "recovery-eval-check.sh"
-        env = dict(os.environ, RECOVERY_RELEASE="other", RECOVERY_SEEDS_DIR=str(self.seeds))
-        r = subprocess.run(["bash", str(sh), "--baseline", str(base), "--candidate", str(base)], capture_output=True, text=True, env=env)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("scored release rel-1", r.stderr)
-
     def test_one_of_the_two_files_is_a_usage_error(self):
         r = self.run_script("--baseline", "x.json")
         self.assertEqual(r.returncode, 2)
@@ -416,6 +414,63 @@ class MissingBaseline(Base):
         r = self.run_without_baseline(RECOVERY_BASELINE_REQUIRED="1")
         self.assertEqual(r.returncode, 1)
         self.assertIn("no accepted baseline", r.stderr)
+
+
+class Freshness(Base):
+    """A release rests on the newest full run: recent, and with the eval's own code unchanged since."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = self.tmp / "repo"
+        (self.repo / "test/recovery-eval/fixtures").mkdir(parents=True)
+        self.git("init", "-q")
+        self.run_sha = self.commit("test/recovery-eval/sandbox.py", "1")
+        gh = self.tmp / "gh"
+        gh.write_text('#!/bin/sh\necho "$LOOP_CHANGED_AT"\n')
+        gh.chmod(0o755)
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, path, text):
+        (self.repo / path).write_text(text)
+        self.git("add", "-A")
+        self.git("commit", "-qm", path)
+        return self.git("rev-parse", "HEAD")
+
+    def check(self, release, loop_changed_at=None, **over):
+        doc = result(self.seeds, self.products, evidencebook_sha=self.run_sha, **over)
+        base = self.write("b.json", doc)
+        env = dict(os.environ, PATH=f"{self.tmp}{os.pathsep}{os.environ['PATH']}", RECOVERY_SEEDS_DIR=str(self.seeds),
+                   RECOVERY_REPO_DIR=str(self.repo), RECOVERY_RELEASE=release, LOOP_CHANGED_AT=loop_changed_at or stamp(30))
+        sh = HERE.parents[1] / "scripts" / "recovery-eval-check.sh"
+        return subprocess.run(["bash", str(sh), "--baseline", str(base), "--candidate", str(base)], capture_output=True, text=True, env=env)
+
+    def test_a_recent_run_passes_a_later_release_and_prints_the_run(self):
+        later = self.commit("unrelated.txt", "x")
+        doc_date = stamp(13)
+        r = self.check(later, date=doc_date)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"recovery-eval run: date {doc_date}, commit {self.run_sha}, recovered 45 of 90, hostile 0: PASS", r.stdout)
+
+    def test_an_old_or_undated_run_fails(self):
+        for date, why in ((stamp(15), "days old"), ("yesterday", "no run date")):
+            r = self.check(self.run_sha, date=date)
+            self.assertEqual(r.returncode, 1, date)
+            self.assertIn(why, r.stderr)
+            self.assertIn(": FAIL", r.stdout)
+
+    def test_a_changed_eval_path_needs_a_new_run(self):
+        for path in ("test/recovery-eval/sandbox.py", "test/recovery-eval/fixtures/x.sh"):
+            r = self.check(self.commit(path, "2"))
+            self.assertEqual(r.returncode, 1, path)
+            self.assertIn(path, r.stderr)
+
+    def test_a_changed_loop_runner_needs_a_new_run(self):
+        r = self.check(self.run_sha, loop_changed_at=stamp(0), date=stamp(3))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("changed at", r.stderr)
 
 
 class QuickstartActionTraces(unittest.TestCase):

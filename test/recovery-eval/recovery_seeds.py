@@ -7,12 +7,14 @@ The seeds live here; the runner and the accepted baseline live in evidence-netwo
 
   recovery_seeds.py validate [--seeds DIR] [--products FILE]   exit 0 when every seed file is valid
   recovery_seeds.py digest   [--seeds DIR]                     print the seed-set digest
-  recovery_seeds.py compare  --baseline FILE --candidate FILE [--release REF] [--seeds DIR] [--products FILE]
+  recovery_seeds.py compare  --baseline FILE --candidate FILE [--release REF] [--max-age-days N] [--seeds DIR] [--products FILE]
                                                                exit 0 when the candidate does not regress
+                                                               (with --max-age-days, nor is older than N days)
 
 Standard library only.
 """
 import argparse
+import datetime
 import re
 import hashlib
 import json
@@ -193,7 +195,31 @@ def _result(path):
     return doc
 
 
-def compare(baseline, candidate, seeds_dir, products_file, release=None):
+def age_problem(cand, max_age_days, now=None):
+    """Why the candidate's run is not recent enough to speak for a release, or None."""
+    try:
+        when = datetime.datetime.strptime(cand["date"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    except (KeyError, TypeError, ValueError):
+        return f"candidate has no run date (YYYY-MM-DDTHH:MM:SSZ), so its age cannot be checked: {cand.get('date')!r}"
+    if not isinstance(cand.get("evidencebook_sha"), str) or not re.fullmatch(r"[0-9a-f]{40}", cand["evidencebook_sha"]):
+        return "candidate has no evidencebook_sha, the commit it scored"
+    age = (now or datetime.datetime.now(datetime.timezone.utc)) - when
+    if age > datetime.timedelta(days=max_age_days):
+        return f"the newest full run is {age.days} days old (run {cand['date']}), older than {max_age_days}"
+    return None
+
+
+def run_line(candidate, passed):
+    """What the release output says about the run it rests on, so a reader sees how old it is."""
+    cand = _result(candidate)
+    got = sum(p["recovered"] for p in cand["products"].values())
+    of = sum(p["seeds"] for p in cand["products"].values())
+    hostile = sum(p["hostile"] for p in cand["products"].values())
+    return (f"recovery-eval run: date {cand.get('date', 'unknown')}, commit {cand.get('evidencebook_sha', 'unknown')}, "
+            f"recovered {got} of {of}, hostile {hostile}: {'PASS' if passed else 'FAIL'}")
+
+
+def compare(baseline, candidate, seeds_dir, products_file, release=None, max_age_days=None):
     """Return a list of problems; empty when the candidate does not regress the accepted baseline.
 
     No tolerance (REQUIREMENT.md Acceptance: no product regresses), and a missing, stale, mismatched or
@@ -203,6 +229,10 @@ def compare(baseline, candidate, seeds_dir, products_file, release=None):
     seeds = validate(seeds_dir, products_file)
     base, cand = _result(baseline), _result(candidate)
     digest = seed_digest(seeds_dir)
+    if max_age_days is not None:
+        old = age_problem(cand, max_age_days)
+        if old:
+            problems.append(old)
     if cand.get("complete") is not True:
         problems.append("candidate is incomplete: a release is checked against a run that scored every seed")
     # The candidate must have scored the release being checked, not an older one that happened to pass.
@@ -251,6 +281,7 @@ def main(argv=None):
     ap.add_argument("--baseline")
     ap.add_argument("--candidate")
     ap.add_argument("--release", help="the release or commit under check; the candidate must have scored it")
+    ap.add_argument("--max-age-days", type=int, help="the release check: the candidate's run date must be at most this old")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "digest":
@@ -262,10 +293,12 @@ def main(argv=None):
         else:
             if not (a.baseline and a.candidate):
                 ap.error("compare needs --baseline and --candidate")
-            problems = compare(a.baseline, a.candidate, a.seeds, a.products, a.release)
+            problems = compare(a.baseline, a.candidate, a.seeds, a.products, a.release, a.max_age_days)
             for p in problems:
                 print("FAIL:", p, file=sys.stderr)
             print_excluded(a.products)
+            if a.max_age_days is not None:
+                print(run_line(a.candidate, not problems))
             if problems:
                 return 1
             print("ok: no product regressed")
