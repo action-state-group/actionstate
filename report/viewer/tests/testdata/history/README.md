@@ -29,7 +29,7 @@ deal's copy withholds every record's payload, so only a record's time and an
 act's `effect.status` show; a paid deal's copy also carries each payment
 leg's amount and payment reference, written only with `--with-payments`
 (evidencebook#2569; `paid/history.bundle.json`, written by capsulectl-deal's
-`TestAPaidDealInAHistory`, is one). That is the one shareable History, and the page
+`TestAPaidDealInAHistory`, is one; `paid/delivered.bundle.json` is a History whose leg records only a delivery, no payment). That is the one shareable History, and the page
 renders its card. `keep` is the copy to keep, every private value in it: VALID but never one to send.
 capsulectl refuses `--audience counterparty` and `--audience adjudicator` for
 a History: `refused/<audience>.txt` is what it printed (exit status 2), and

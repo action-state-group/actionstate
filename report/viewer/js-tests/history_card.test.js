@@ -1014,7 +1014,14 @@ describe("a History with a paid deal", () => {
   });
 
   it("keeps the unpaid line for a History with no payment, or only a delivered leg", () => {
-    for (const bundle of [SHAREABLE, readV1("v1")]) {
+    // delivered.bundle.json's deal carries a settlement leg that records only
+    // the delivery: no amount, no payment reference.
+    const DELIVERED = JSON.parse(readFileSync(join(DATA, "paid", "delivered.bundle.json"), "utf8"));
+    const legs = Object.values(ext(DELIVERED).deals).flatMap((m) => m.records.filter((r) => r.settlement));
+    expect(legs.length).toBeGreaterThan(0);
+    expect(legs.every((r) => !("amount" in r.settlement) && !("payment_ref" in r.settlement))).toBe(true);
+    expect(present(DELIVERED).model.result.state).toBe("card");
+    for (const bundle of [SHAREABLE, readV1("v1"), DELIVERED]) {
       const line = present(bundle).host.L0.querySelector("[data-history-audience]");
       expect(line.hasAttribute("data-history-payments")).toBe(false);
       expect(line.textContent).toBe(`${load().H.WORDS.audience.history} (history)`);

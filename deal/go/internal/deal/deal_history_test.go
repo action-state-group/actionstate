@@ -1128,6 +1128,22 @@ func TestAV1DealInAHistory(t *testing.T) {
 	assert.Equal(t, DealAudienceHistory, entry["audience"])
 }
 
+// paidVector keeps the History at path as name.bundle.json under the History
+// page's paid vectors (report/viewer/tests/testdata/history/paid), which its
+// twins read: EB_WRITE_PAID_HISTORY_VECTOR=1 rewrites it, and every run checks
+// the committed one is still VALID.
+func paidVector(t *testing.T, name, path string) {
+	t.Helper()
+	vector := filepath.Join(v1HistoryVectors, "..", "paid", name+".bundle.json")
+	if os.Getenv("EB_WRITE_PAID_HISTORY_VECTOR") == "1" {
+		require.NoError(t, os.MkdirAll(filepath.Dir(vector), 0o755))
+		require.NoError(t, os.WriteFile(vector, mustRead(t, path), 0o644))
+	}
+	verdict, _, findings, err := verifyHistory(t, vector)
+	require.NoError(t, err, "write the vector with EB_WRITE_PAID_HISTORY_VECTOR=1: %v", findings)
+	assert.Equal(t, "VALID", verdict)
+}
+
 // Paid deals in a History for someone else (Steven's answer on #2569, through
 // Sherlock): a copy that carries a payment, x-deal-v0 or x-deal-v1, is written
 // only when the holder passes --with-payments, which the refusal names, and
@@ -1177,14 +1193,7 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		// (report/viewer/tests/testdata/history/paid);
 		// EB_WRITE_PAID_HISTORY_VECTOR=1 rewrites it, and every run checks the
 		// committed one is still VALID.
-		vector := filepath.Join(v1HistoryVectors, "..", "paid", "history.bundle.json")
-		if os.Getenv("EB_WRITE_PAID_HISTORY_VECTOR") == "1" {
-			require.NoError(t, os.MkdirAll(filepath.Dir(vector), 0o755))
-			require.NoError(t, os.WriteFile(vector, mustRead(t, path), 0o644))
-		}
-		verdict, _, findings, err := verifyHistory(t, vector)
-		require.NoError(t, err, "write the vector with EB_WRITE_PAID_HISTORY_VECTOR=1: %v", findings)
-		assert.Equal(t, "VALID", verdict)
+		paidVector(t, "history", path)
 	})
 	t.Run("a paid x-deal-v0 deal", func(t *testing.T) {
 		id, _ := sellerDealWithDueDelivery(t)
@@ -1201,6 +1210,7 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		require.NoError(t, err, "a delivered leg carries no amount or payment reference")
 		assert.NotContains(t, summary["deals"].([]any)[0].(map[string]any), "payments")
 		assert.True(t, carriesLeg(t, path, id), "the copy carries the delivered leg")
+		paidVector(t, "delivered", path)
 		// With a payment beside it, the deal is paid.
 		notePaymentReceived(t, id, terms, x402Settle(true))
 		written(t, id)
