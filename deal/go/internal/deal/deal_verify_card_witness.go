@@ -152,16 +152,25 @@ const cardAnchorSuffix = ".anchor.json"
 // cardAnchorFile is the checkpoint a served card is as of and its receipt, in
 // the two blocks a card bundle carries them in: the as_of of
 // x-standard-history/v0 and x-standard-history-anchor-witness/v0. The second
-// result is whether a receipt is in it.
-func cardAnchorFile(h standardHistoryCard, directory witness.Directory) ([]byte, bool, error) {
+// result is what the shop is told of the file.
+func cardAnchorFile(h standardHistoryCard, directory witness.Directory) ([]byte, string, error) {
 	asOf := shAsOfBlock(h)
 	_, receipt := asOf["receipts"]
 	out := map[string]interface{}{shExtension: map[string]interface{}{"as_of": asOf}}
-	if block, _ := shAnchorWitness(h, directory); block != nil {
+	block, leftOut := shAnchorWitness(h, directory)
+	if block != nil {
 		out[shAnchorWitnessExtension], receipt = block, true
 	}
+	note := "the checkpoint this card is as of and its witness receipt are in a second file beside the answer, its name plus " + cardAnchorSuffix + ": send both, since the one who asked cannot tell the card's age without it"
+	if !receipt {
+		why, next := "no witness receipt is held for the checkpoint this card is as of", "Once a witness has stamped it (`deal tick`), answer again"
+		if leftOut {
+			why, next = "the witness receipt held for the checkpoint this card is as of does not verify against the witness this profile pins, so it is left out", "Check the witness this profile pins; a later checkpoint needs a receipt that verifies"
+		}
+		note = why + ". The one who asked cannot tell the card's age and may not accept it: a retail buyer's rules do not. The second file beside the answer (its name plus " + cardAnchorSuffix + ") holds the checkpoint alone. " + next
+	}
 	raw, err := json.Marshal(out)
-	return raw, receipt, err
+	return raw, note, err
 }
 
 // The states of a card a shop showed.

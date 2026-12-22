@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -40,14 +41,21 @@ func (s *dealSession) respondStandardHistory(c *cobra.Command, check evidencereq
 	if err != nil {
 		return err
 	}
-	// Written before the answer is recorded and reported, so a file that
-	// cannot be written leaves nothing answered.
-	if anchor != nil {
-		if err := cli.AtomicFile(path+cardAnchorSuffix, anchor, false); err != nil {
-			return fmt.Errorf("nothing was answered: the file that goes beside the answer (%s) cannot be written: %w", path+cardAnchorSuffix, err)
-		}
+	if anchor == nil {
+		return s.writeAnswerBytes(c, "", answered, octets, path)
 	}
-	return s.writeAnswerBytes(c, "", answered, octets, path)
+	// Both files or neither: the second is never left beside another answer,
+	// and a file that cannot be written leaves nothing answered.
+	if _, err := os.Lstat(path); err == nil {
+		return cli.InputError("nothing was answered: --output " + path + " exists already; name a new file")
+	}
+	if err := cli.AtomicFile(path+cardAnchorSuffix, anchor, false); err != nil {
+		return fmt.Errorf("nothing was answered: the file that goes beside the answer (%s) cannot be written: %w", path+cardAnchorSuffix, err)
+	}
+	if err := s.writeAnswerBytes(c, "", answered, octets, path); err != nil {
+		return errors.Join(err, os.Remove(path+cardAnchorSuffix))
+	}
+	return nil
 }
 
 // answerStandardHistory is the reply's octets, the holder's answered record
@@ -235,15 +243,11 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	anchor, receipt, err := cardAnchorFile(h, witnesses)
+	anchor, note, err := cardAnchorFile(h, witnesses)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	if receipt {
-		answered["note"] = "the checkpoint this card is as of and its witness receipt are in a second file beside the answer, its name plus " + cardAnchorSuffix + ": send both, since the one who asked cannot tell the card's age without it"
-	} else {
-		answered["note"] = "no witness receipt is held for the checkpoint this card is as of, so the one who asked cannot tell its age and may not accept it: a retail buyer's rules do not. The second file beside the answer (its name plus " + cardAnchorSuffix + ") holds the checkpoint alone. Once a witness has stamped it (`deal tick`), answer again"
-	}
+	answered["note"] = note
 	return reply.Octets, answered, anchor, nil
 }
 

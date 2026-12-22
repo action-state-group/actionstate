@@ -27,6 +27,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/actionstate/engine/go/admission"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
+	"github.com/action-state-group/agent-action-capsule/go/witness"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
@@ -1404,8 +1405,19 @@ func TestRespondSaysWhetherAReceiptGoesWithTheCard(t *testing.T) {
 	assert.Contains(t, v1Err(t, args...), "nothing was answered")
 	assert.NoFileExists(t, answer)
 	require.NoError(t, os.Remove(answer+cardAnchorSuffix))
+	require.NoError(t, os.WriteFile(answer, []byte("an older answer"), 0o600))
+	assert.Contains(t, v1Err(t, args...), "exists already")
+	assert.NoFileExists(t, answer+cardAnchorSuffix, "never left beside another answer")
+	require.NoError(t, os.Remove(answer))
 
 	res := dealRun(t, args...)
 	assert.Contains(t, res["note"], "no witness receipt is held")
 	assert.FileExists(t, answer+cardAnchorSuffix)
+
+	// A receipt that is held and does not verify is not said to be absent.
+	_, note, err := cardAnchorFile(standardHistoryCard{Tick: evidencebook.CadenceTick{Witnessed: true, Checkpoint: []byte("x"),
+		Receipt: &evidencebook.WitnessReceipt{TSURL: "https://witness.example", Receipt: []byte("not a receipt")}}}, witness.Directory{})
+	require.NoError(t, err)
+	assert.Contains(t, note, "does not verify against the witness")
+	assert.NotContains(t, note, "deal tick")
 }
