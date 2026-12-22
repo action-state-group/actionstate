@@ -14,7 +14,7 @@ import (
 	// Linked only so that go test's cache, which does not see the sources a
 	// `go build` subprocess reads, reruns these tests when this plugin's
 	// commands change.
-	_ "github.com/action-state-group/evidencebook/deal/go/internal/deal"
+	_ "github.com/action-state-group/actionstate/deal/go/internal/deal"
 )
 
 // helpSection is one heading of a `--help` and the commands listed under it,

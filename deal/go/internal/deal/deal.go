@@ -23,6 +23,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealcheck"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -31,11 +36,6 @@ import (
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
-	dealapi "github.com/action-state-group/evidencebook/deal/go"
-	"github.com/action-state-group/evidencebook/deal/go/dealcheck"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
-	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 	"github.com/spf13/cobra"
 )
 

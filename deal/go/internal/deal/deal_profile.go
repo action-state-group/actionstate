@@ -10,10 +10,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/action-state-group/actionstate/deal/go/dealcheck"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/deal/go/dealcheck"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"golang.org/x/text/cases"
 )

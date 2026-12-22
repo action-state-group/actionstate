@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // The proposal an offer answers (capsule-cli#364, capsule-engine#193). A

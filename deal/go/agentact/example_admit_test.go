@@ -6,12 +6,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/action-state-group/evidencebook/internal/plugin/standardhistoryhost"
+	"github.com/action-state-group/actionstate/internal/plugin/standardhistoryhost"
 	"log"
 	"os"
 
-	"github.com/action-state-group/capsule-engine/go/admission"
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/admission"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 

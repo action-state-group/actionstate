@@ -3,7 +3,7 @@ package settlementplugin
 import (
 	"testing"
 
-	"github.com/action-state-group/evidencebook/deal/go/settlement"
+	"github.com/action-state-group/actionstate/deal/go/settlement"
 	"github.com/stretchr/testify/assert"
 )
 

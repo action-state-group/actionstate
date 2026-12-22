@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/guard"
+	"github.com/action-state-group/actionstate/engine/go/guard"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -9,9 +9,9 @@ import (
 	"log"
 	"os"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/deal/go/agentact"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/agentact"
 )
 
 // Record and evaluate: RecordAct seals each act of the

@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
+	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 )
 
 // capsule-engine's Everyday Rules with a person's own limits (`guard check
@@ -45,7 +45,7 @@ func everydayEngine(t *testing.T) string {
 			return
 		}
 		everydayEnginePath = filepath.Join(dir, "capsule-engine")
-		out, err := testtmp.Exec("go", "build", "-o", everydayEnginePath, "github.com/action-state-group/capsule-engine/go/cmd/capsule-engine")
+		out, err := testtmp.Exec("go", "build", "-o", everydayEnginePath, "github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine")
 		if err != nil {
 			everydayEngineErr = fmt.Errorf("go build capsule-engine: %v: %s", err, out)
 		}

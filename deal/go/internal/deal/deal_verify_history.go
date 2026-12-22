@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"

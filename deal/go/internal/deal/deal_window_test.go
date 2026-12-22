@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/internal/plugin/packfile"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/internal/plugin/packfile"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

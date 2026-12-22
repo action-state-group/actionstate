@@ -15,9 +15,9 @@ import (
 	"sort"
 	"time"
 
+	"github.com/action-state-group/actionstate/engine/go/admission"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/inferencehistory"
-	"github.com/action-state-group/capsule-engine/go/admission"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 

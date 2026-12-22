@@ -19,11 +19,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
-	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -572,7 +572,7 @@ func builtAllowlist(t *testing.T) string {
 			return
 		}
 		allowlistPath = filepath.Join(dir, "check-allowlist")
-		out, err := testtmp.Exec("go", "build", "-o", allowlistPath, "github.com/action-state-group/evidencebook/deal/go/examples/check-allowlist")
+		out, err := testtmp.Exec("go", "build", "-o", allowlistPath, "github.com/action-state-group/actionstate/deal/go/examples/check-allowlist")
 		if err != nil {
 			allowlistErr = fmt.Errorf("%w: %s", err, out)
 		}

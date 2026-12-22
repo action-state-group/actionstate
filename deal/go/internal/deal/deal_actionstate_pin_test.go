@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
+	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 )
 
 // A profile's rules checker pinned to capsulectl-actionstate's `guard check`
@@ -209,7 +209,7 @@ func TestAnActionstatePinReplaysAndReportsAsTheEnginePinDoes(t *testing.T) {
 // parsing stdout and takes only stderr's first line.
 func TestTheActionstateGuardCheckFailsAsTheEngineDoes(t *testing.T) {
 	engine, launcher := checkerPins(t)
-	out, err := testtmp.Exec("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-engine/go")
+	out, err := testtmp.Exec("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/actionstate/engine/go")
 	require.NoError(t, err, string(out))
 	valid, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(out)), "guard", "external", "testdata", "ard-hold", "input.json"))
 	require.NoError(t, err)

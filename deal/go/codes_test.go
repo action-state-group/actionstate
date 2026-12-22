@@ -36,7 +36,7 @@ func TestTheTextsNameOnlyThisPackagesCalls(t *testing.T) {
 		src, err := os.ReadFile(f)
 		require.NoError(t, err)
 		for i, line := range strings.Split(string(src), "\n") {
-			if strings.HasPrefix(strings.TrimSpace(line), "//") {
+			if strings.HasPrefix(strings.TrimSpace(line), "//") || strings.Contains(line, "github.com/action-state-group/") {
 				continue
 			}
 			assert.False(t, refused.MatchString(line), "%s:%d names a command or product: %s", f, i+1, strings.TrimSpace(line))

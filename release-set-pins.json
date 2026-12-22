@@ -77,7 +77,7 @@
       "component": "capsule-engine",
       "file": "deal/go/go.mod",
       "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-engine/go"
+      "module": "github.com/action-state-group/actionstate/engine/go"
     },
     {
       "component": "capsule-viewer-go",
@@ -170,6 +170,7 @@
   "component_names": [
     "capsule-cli",
     "capsule-engine",
+    "actionstate/engine/go",
     "capsule-viewer",
     "capsule-emit",
     "checkpointed-local-log",

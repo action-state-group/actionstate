@@ -17,8 +17,8 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

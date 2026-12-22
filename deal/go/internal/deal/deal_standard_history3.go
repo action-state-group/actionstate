@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
-	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
-	"github.com/action-state-group/evidencebook/deal/go/standardhistory"
 )
 
 // The History card standard_history/3 (agent-action-capsule

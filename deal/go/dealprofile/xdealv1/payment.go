@@ -11,10 +11,10 @@ import (
 	"reflect"
 	"strconv"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/settlement"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // The payment check (design §6.3): the recomputed check of a payment row,

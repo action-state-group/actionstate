@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
-	"github.com/action-state-group/evidencebook/internal/plugin/standardhistoryhost"
+	"github.com/action-state-group/actionstate/internal/plugin/standardhistoryhost"
 	"testing"
 	"time"
 

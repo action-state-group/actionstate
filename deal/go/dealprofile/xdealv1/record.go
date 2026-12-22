@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // Body is a v1 record's body: one of this package's body types, or v0's

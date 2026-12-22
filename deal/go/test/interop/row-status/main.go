@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 )
 
 func main() {

@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 	"github.com/spf13/cobra"
 )
 

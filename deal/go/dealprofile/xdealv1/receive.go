@@ -14,11 +14,11 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	upstreamenvelope "github.com/action-state-group/agent-action-capsule/go/envelope"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // Records the holder receives (design §8.3). A deal-book or case-book record

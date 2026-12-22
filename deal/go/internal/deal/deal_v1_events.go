@@ -13,12 +13,12 @@ import (
 	"slices"
 	"strconv"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealcheck"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	dealapi "github.com/action-state-group/evidencebook/deal/go"
-	"github.com/action-state-group/evidencebook/deal/go/dealcheck"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // The local event list of an x-deal-v1 deal (xdealv1-write-path §12) is

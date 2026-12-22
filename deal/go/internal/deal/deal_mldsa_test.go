@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 )
 
 // mldsaCOSEKey is an ML-DSA-65 key as trusted_cose_keys writes it.

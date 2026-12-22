@@ -9,8 +9,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // BookEntry is the entry that seals r in its deal book (design §3.1): its

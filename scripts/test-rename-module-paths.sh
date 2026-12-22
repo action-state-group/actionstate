@@ -42,6 +42,15 @@ git add deal/go/sorted.go >/dev/null
 python3 scripts/rename-module-paths.py --only deal/go
 [ -z "$(gofmt -l deal/go/sorted.go)" ] || fail "a rewritten Go file is not gofmt-clean"
 git reset -q --hard
+# --also repoints an already-renamed dependency inside the renamed module, pinned by --pin
+printf 'package x\n\nimport (\n\t"%s/capsule-engine/go/guard"\n)\n' "$org" > deal/go/dep.go
+printf 'module %s/evidencebook/deal/go\n\ngo 1.27.0\n\nrequire %s/capsule-engine/go v0.9.1\n' "$org" "$org" > deal/go/go.mod
+git add deal/go/dep.go deal/go/go.mod >/dev/null
+python3 scripts/rename-module-paths.py --only deal/go --also engine/go --pin actionstate/engine/go=v0.0.0-20261201000000-cccccccccccc
+grep -q "$org/actionstate/engine/go/guard" deal/go/dep.go || fail "--also did not repoint the import"
+grep -q "require $org/actionstate/engine/go v0.0.0-20261201000000-cccccccccccc" deal/go/go.mod || fail "--also did not pin the dependency"
+if python3 scripts/rename-module-paths.py --only deal/go --also plugin/go >/dev/null 2>&1; then fail "--also accepted plugin/go"; fi
+git reset -q --hard
 # --only renames one module: its own path and folder, nothing else, no launcher move
 python3 scripts/rename-module-paths.py --only engine/go
 head -1 engine/go/go.mod | grep -q "module $org/actionstate/engine/go\$" || fail "--only: engine module path not renamed"
@@ -49,6 +58,12 @@ head -1 engine/go/go.mod | grep -q "module $org/actionstate/engine/go\$" || fail
 grep -q "$org/capsule-engine/go v0.9.1" capsulectl/go.mod || fail "--only rewrote an importer's requirement"
 grep -q "$org/evidencebook/deal/go" capsulectl/go.mod || fail "--only rewrote another module's path"
 if python3 scripts/rename-module-paths.py --only nosuch/go >/dev/null 2>&1; then fail "--only accepted a folder with no module"; fi
+before=$(git status --short; git diff | shasum)
+if python3 scripts/rename-module-paths.py --also engine/go >/dev/null 2>&1; then fail "--also without --only was accepted"; fi
+[ -f capsulectl/go.mod ] || fail "--also without --only moved the launcher folder"
+if python3 scripts/rename-module-paths.py --only deal/typo >/dev/null 2>&1; then fail "--only accepted an unknown folder"; fi
+if python3 scripts/rename-module-paths.py --only deal/go --also engine/typo >/dev/null 2>&1; then fail "--also accepted an unknown folder"; fi
+[ "$before" = "$(git status --short; git diff | shasum)" ] || fail "a refused run wrote files"
 for bad in "" plugin/go; do
   if python3 scripts/rename-module-paths.py --only "$bad" >/dev/null 2>&1; then fail "--only accepted '$bad'"; fi
 done

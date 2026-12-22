@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/evidencebook/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 )
 
 // The status value (design §8.1): what a v1 deal book's fact commits to in

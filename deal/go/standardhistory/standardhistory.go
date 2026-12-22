@@ -9,7 +9,7 @@ package standardhistory
 import (
 	"time"
 
-	impl "github.com/action-state-group/evidencebook/internal/plugin/standardhistory"
+	impl "github.com/action-state-group/actionstate/internal/plugin/standardhistory"
 )
 
 const Derivation = impl.Derivation

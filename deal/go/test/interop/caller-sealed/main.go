@@ -31,12 +31,12 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/internal/shelfscript"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	artifactsqlite "github.com/action-state-group/capsule-evidence/go/artifact/sqlite"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
-	"github.com/action-state-group/evidencebook/deal/go/internal/shelfscript"
 	_ "modernc.org/sqlite"
 )
 

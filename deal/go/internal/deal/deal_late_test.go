@@ -3,7 +3,7 @@ package deal
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
 	"os/exec"
 	"path/filepath"

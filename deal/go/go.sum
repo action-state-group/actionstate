@@ -6,12 +6,12 @@ github.com/Azure/go-ansiterm v0.0.0-20210617225240-d185dfc1b5a1 h1:UQHMgLO+TxOEl
 github.com/Azure/go-ansiterm v0.0.0-20210617225240-d185dfc1b5a1/go.mod h1:xomTg63KZ2rFqZQzSB4Vz2SUXa1BpHTVz9L5PTmPC4E=
 github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERoyfY=
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
+github.com/action-state-group/actionstate/engine/go v0.0.0-20261222031641-de99ebfa76c8 h1:gz+yfcmAklAPBWTCj4ReQGYkEFfP1cNzksKR1wNmWrE=
+github.com/action-state-group/actionstate/engine/go v0.0.0-20261222031641-de99ebfa76c8/go.mod h1:/t26bp3SxRlUiJLcCkQGqyTudJgearurSWDL9Ky4c/g=
+github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222071135-0e1737ab319e h1:Llm6vk9rLXhrEqnQP2MgbSJNiFuL9cGvHqXmkRsZ+yw=
+github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222071135-0e1737ab319e/go.mod h1:AdYSxi+NfF6tXx2c4W9CoiobwqllHLaYMAULL71/juo=
 github.com/action-state-group/agent-action-capsule/go v0.32.0 h1:jN9Hot89kdyMdpND8ugSSwgh96G1MwpfyFi/iMXYh6g=
 github.com/action-state-group/agent-action-capsule/go v0.32.0/go.mod h1:VZS1DEIkXNH8VU1yCb8uC46/Wsm40PHd+w8DWb0ACIE=
-github.com/action-state-group/capsule-emit/go v0.7.1 h1:lZRjnDxeDkN0eYihjuuQx4sPT58OnW5hTGdpyNkkErk=
-github.com/action-state-group/capsule-emit/go v0.7.1/go.mod h1:qmKGLlM42v+XJKwr6V2os53KkF6Ohv+gMWcfySGDEn0=
-github.com/action-state-group/capsule-engine/go v0.10.0 h1:C5o+E2POta539jacbBKpnDFpStw3QtIEKoRb8tHSmsw=
-github.com/action-state-group/capsule-engine/go v0.10.0/go.mod h1:dZiVQCBc61q6PQzoPSLxsxcx1lquA1WLqSRWcMJRl18=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.22 h1:uwnhgOftWtahBJk7rOB+d9yDkN7MyiU4voEDhSVaqiQ=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.22/go.mod h1:FDYGSkoT4hSvcO03wkn6r75C5DEB0+GlE7yQXe4Zjg8=
 github.com/action-state-group/capsule-evidence/go v0.10.0 h1:Cm8bucyF4nihCqRQ8DIYOissoaVfJ4wYpb8oeczjW7E=
@@ -20,8 +20,6 @@ github.com/action-state-group/capsule-viewer/go v0.43.0 h1:p826jJeq8OJoWO8Fa8feK
 github.com/action-state-group/capsule-viewer/go v0.43.0/go.mod h1:NxYN9vUL7GhYM0JgebeECbT2d0gufjzvKMRkEswIyTw=
 github.com/action-state-group/checkpointed-local-log/go v0.10.0 h1:umsNo2pFJeFy0nSJiU3Iu+kIckTeq1eOXwSHUtx7gq8=
 github.com/action-state-group/checkpointed-local-log/go v0.10.0/go.mod h1:EyxKl2HTyBBFyXiwypVlgbeAZXJlyvTXxmSQbmqtbZk=
-github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261222044145-4101ee563b91 h1:gVgf2OfDCKX8PhInVVi4Wgs1fr2982PkzUMDhmhskCQ=
-github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261222044145-4101ee563b91/go.mod h1:yus5EQ+zesCDWCjl6wEeqNTAndCAl0+dY7cj0YEiOgY=
 github.com/btcsuite/btcd/btcec/v2 v2.5.1 h1:zDnj4h0PTlFz69xIhoGGXYkkkYxPgTv/AfjBxQQLlnE=
 github.com/btcsuite/btcd/btcec/v2 v2.5.1/go.mod h1:jCw+V1Y+1y1AruEuF21h2wkWXiPBlAPE78UJHxwqdDk=
 github.com/btcsuite/btcd/chainhash/v2 v2.0.0 h1:PMLlSloHJuEeB80XG9EjpXWNEKAZAMLl6YHZ6YsEuoA=

@@ -1,15 +1,15 @@
-module github.com/action-state-group/evidencebook/deal/go
+module github.com/action-state-group/actionstate/deal/go
 
 go 1.27.0
 
 require (
+	github.com/action-state-group/actionstate/engine/go v0.0.0-20261222031641-de99ebfa76c8
+	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222071135-0e1737ab319e
 	github.com/action-state-group/agent-action-capsule/go v0.32.0
-	github.com/action-state-group/capsule-engine/go v0.10.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.22
 	github.com/action-state-group/capsule-evidence/go v0.10.0
 	github.com/action-state-group/capsule-viewer/go v0.43.0
 	github.com/action-state-group/checkpointed-local-log/go v0.10.0
-	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261222044145-4101ee563b91
 	github.com/emersion/go-msgauth v0.7.0
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
@@ -24,7 +24,6 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/action-state-group/capsule-emit/go v0.7.1 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect
@@ -61,4 +60,4 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 )
 
-tool github.com/action-state-group/capsule-engine/go/cmd/capsule-engine
+tool github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine

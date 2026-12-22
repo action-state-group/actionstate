@@ -580,6 +580,65 @@ def _run(tmp_path, cfg, remote, lister, d=SET):
     return rsd.check_pins(d, cfg, tmp_path, rsd.manifest_digest(SET), remote, lister)
 
 
+ENGINE_OLD = "github.com/action-state-group/capsule-engine/go"
+ENGINE_NEW = "github.com/action-state-group/actionstate/engine/go"
+
+
+def test_a_go_mod_is_read_for_the_exact_module_path_asked():
+    # evidencebook#1294: the old and the new path of a renamed module are different modules with different histories
+    text = f"module x\nrequire {ENGINE_NEW} v0.0.0-20261222031641-de99ebfa76c8\n"
+    assert rsd.gomod_version(text, ENGINE_NEW) == "v0.0.0-20261222031641-de99ebfa76c8"
+    assert rsd.gomod_version(text, ENGINE_OLD) is None
+
+
+def test_a_pin_on_the_renamed_path_is_never_equal_to_the_sets_old_path_version(tmp_path):
+    want = SET["components"]["capsule-engine"]["go_version"]
+    assert SET["components"]["capsule-engine"]["go_module"] == ENGINE_OLD  # the published manifest keeps what was published
+    cfg, remote, _ = _component(tmp_path)
+    cfg["pins"] = [{"component": "capsule-engine", "file": "go.mod", "kind": "gomod", "module": ENGINE_NEW}]
+    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {ENGINE_NEW} {want}\n")
+
+    def refuses(module, version):
+        raise rsd.Drift(f"{module}@{version}: unknown revision")
+
+    errs = _run(tmp_path, cfg, remote, refuses)
+    assert len(errs) == 1 and "which Go refuses" in errs[0]
+
+
+def test_a_pin_file_naming_the_renamed_path_needs_a_go_mod_that_requires_it(tmp_path):
+    cfg, remote, lister = _component(tmp_path)
+    cfg["pins"] = [{"component": "capsule-engine", "file": "go.mod", "kind": "gomod", "module": ENGINE_NEW}]
+    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {ENGINE_OLD} v0.10.0\n")
+    with pytest.raises(rsd.Cannot):
+        _run(tmp_path, cfg, remote, lister)
+
+
+HOME = "action-state-group/actionstate"
+
+
+def _renamed(tmp_path, version, commit=NEW, url=None, on_main=True):
+    cfg, remote, _ = _component(tmp_path, commit=commit, on_main=on_main)
+    cfg["pins"] = [{"component": "capsule-engine", "file": "go.mod", "kind": "gomod", "module": ENGINE_NEW}]
+    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {ENGINE_NEW} {version}\n")
+    remote.ancestors |= {(HOME, commit)} if on_main else set()
+    return cfg, remote, lambda module, v: (url or f"https://github.com/{HOME}", commit)
+
+
+def test_a_renamed_module_may_run_ahead_with_a_pseudo_version_below_the_sets_old_history(tmp_path):
+    # the new path starts at v0.0.0, which sorts below the set's v0.10.0, so only the commit on the new repository's main counts
+    assert _run(tmp_path, *_renamed(tmp_path, "v0.0.0-20261222031641-de99ebfa76c8")) == []
+
+
+def test_a_renamed_module_whose_commit_is_not_on_the_new_repositorys_main_fails(tmp_path):
+    errs = _run(tmp_path, *_renamed(tmp_path, "v0.0.0-20261222031641-de99ebfa76c8", on_main=False))
+    assert len(errs) == 1 and "is not on action-state-group/actionstate main" in errs[0]
+
+
+def test_a_renamed_module_that_comes_from_another_repository_fails(tmp_path):
+    errs = _run(tmp_path, *_renamed(tmp_path, "v0.0.0-20261222031641-de99ebfa76c8", url="https://github.com/someone/else"))
+    assert len(errs) == 1 and "comes from https://github.com/someone/else" in errs[0]
+
+
 def test_a_component_equal_to_the_set_passes_without_asking_anything(tmp_path):
     def never(module, version):
         raise AssertionError("an equal pin is not looked up")
@@ -1180,6 +1239,24 @@ def test_a_built_binary_whose_newer_module_cannot_be_looked_up_never_passes(tmp_
 
     with pytest.raises(rsd.Cannot):
         _built_errors(*_built(tmp_path, viewer="v0.34.0"), lister=offline)
+
+
+def test_a_built_binary_linking_the_renamed_path_is_held_to_the_new_repository_not_to_the_sets_version(tmp_path):
+    want = SET["components"]["capsule-engine"]["go_version"]
+    p = tmp_path / "capsule-engine-v0.0.0-ci-linux-amd64"
+    p.write_bytes(b"built here")
+
+    def refuses(module, version):
+        raise rsd.Drift(f"{module}@{version}: unknown revision")
+
+    errs = rsd.check_artifacts(SET, [p], info=lambda _: {ENGINE_NEW: want}, component="capsulectl", remote=FakeRemote(SET), lister=refuses)
+    assert len(errs) == 1 and "which Go refuses" in errs[0]
+    ok = tmp_path / "engine-ok"
+    ok.write_bytes(b"built here too")
+    remote = FakeRemote(SET)
+    remote.ancestors.add((HOME, NEW))
+    assert rsd.check_artifacts(SET, [ok], info=lambda _: {ENGINE_NEW: "v0.0.0-20261222031641-" + NEW[:12]}, component="capsulectl",
+                               remote=remote, lister=lambda m, v: (f"https://github.com/{HOME}", NEW)) == []
 
 
 def test_without_a_component_a_newer_linked_module_is_still_drift(tmp_path):

@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/internal/detrand"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	aacwitness "github.com/action-state-group/agent-action-capsule/go/witness"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/evidencebook/deal/go/internal/detrand"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

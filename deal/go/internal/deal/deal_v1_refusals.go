@@ -5,7 +5,7 @@ package deal
 import (
 	"fmt"
 
-	dealapi "github.com/action-state-group/evidencebook/deal/go"
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 )
 
 // cliRefusal is how this command line words a coded refusal of package deal:
