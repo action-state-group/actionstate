@@ -591,6 +591,14 @@ def test_a_deal_whose_card_entry_has_no_amount_takes_the_exact_price_without_a_f
     assert "amount" not in row and "amount_is_floor" not in row
 
 
+def test_a_zero_amount_is_no_price_so_a_free_sample_row_keeps_no_amount():
+    # Scenario B hand run at 4f7987d5f: Becket's seven backfilled sample purchases (price 0) read "0.00 USD"
+    bare = {k: v for k, v in deal(1, role="bought").items() if k != "amount"}
+    for zero in ({"msat": 0}, {"amount": None}):
+        row = view([bare], listing=[live_listed(1, role="buyer")], sealed={bare["deal"]: zero})["rows"][0]
+        assert "amount" not in row and "amount_is_floor" not in row
+
+
 def test_a_page_given_no_sealed_price_keeps_the_band_674():
     rows = view([deal(1)], listing=[live_listed(1)])["rows"]
     assert rows[0]["amount_is_floor"] is True
@@ -651,6 +659,8 @@ def test_the_sealed_details_leave_out_what_cannot_be_read_and_log_it_674(tmp_pat
     # the dollar run's payment row is cents: the owner's page says the deal's own price, not the card's band floor (Scenario B
     # hand run: a $15.00 order read "10 USD or more"); a blank name is no name
     assert pages._sealed_details(usd, *args) == {key: {"amount": {"value": "2000", "assetCode": "USD", "assetScale": 2}}}
+    free = Book(tmp_path, owed={"amount_minor": 0, "currency": "USD"}, seller=("", ""))
+    assert pages._sealed_details(free, *args) == {key: {}}  # a free sample purchase has no price to say, not "0.00 USD"
     other = Book(tmp_path, owed={"amount_minor": 2000, "currency": "EUR"}, seller=("", ""))
     assert pages._sealed_details(other, *args) == {key: {}}  # a currency the demo has no rail for is left out, never guessed
 

@@ -295,7 +295,7 @@ def _exact_amount(sealed: dict | None) -> dict | None:
     if isinstance(sealed.get("amount"), dict):  # another currency's own price (the dollar run: cents, scale 2)
         return dict(sealed["amount"])
     msat = sealed.get("msat")
-    return {"value": str(msat), "assetCode": "BTC", "assetScale": 11} if type(msat) is int and msat >= 0 else None
+    return {"value": str(msat), "assetCode": "BTC", "assetScale": 11} if type(msat) is int and msat > 0 else None
 
 
 def _counterparty(listed: dict | None, sealed: dict | None) -> str | None:
@@ -572,7 +572,9 @@ def _sealed_details(p: pt.Party, entries: list[dict], listing: list[dict], sampl
         try:
             rep = p.report(listed["deal_id"])
             owed = next((r.get("owed") for r in rep.get("report", rep).get("rows", []) if r.get("id") == pt.PAID), None)
-            if isinstance(owed, dict) and type(owed.get("amount_minor")) is int and owed["amount_minor"] >= 0:
+            # a payment row of 0 is no price: a backfilled buyer's sample purchases are free (cast.BACKFILL_PRICE_MSAT), and a
+            # page that said "0.00 USD" for them would state a price nobody agreed (Scenario B hand run at 4f7987d5f)
+            if isinstance(owed, dict) and type(owed.get("amount_minor")) is int and owed["amount_minor"] > 0:
                 if owed.get("currency", "BTC") == "BTC":
                     found["msat"] = owed["amount_minor"]
                 elif owed.get("currency") == "USD":  # the dollar run's payment row: cents (party.py CURRENCY, money())
