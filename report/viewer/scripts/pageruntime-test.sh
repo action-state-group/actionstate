@@ -92,6 +92,8 @@ rm -f "$stale/go/pageruntime/pageruntime.go.bak"
 
 
 # --stage leaves a fresh runtime alone, but rebuilds for an uncommitted ts/ edit.
+fresh="$work/fresh"
+clone "$fresh"
 sum_of() { shasum -a 256 "$1/go/pageruntime/evidence-graph.iife.js" | cut -d' ' -f1; }
 fresh_sum="$(sum_of "$fresh")"
 (cd "$fresh" && scripts/pageruntime.sh --stage) >/dev/null
