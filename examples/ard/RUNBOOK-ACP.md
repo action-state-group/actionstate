@@ -95,6 +95,7 @@ If Maya's History card has not been built yet, the purchase goes on all the same
 The evidence link here is a demo form, as the section above says. For an audience that wants the JSON: these commands print the payloads the seller's endpoint serves, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them in the terminal set up as at the top of this runbook, from the demo's `examples/ard` with its Python:
 
 ```
+# first paste the `export` line of RUNBOOK.md step 2; without it these commands end in a Python error
 cd ~/ard-demo/evidencebook-skills/examples/ard
 ../../.venv/bin/python -m acp.show discovery kestrel                # the ACP discovery document
 ../../.venv/bin/python -m acp.show profile kestrel                  # the evidence profile the last session named
@@ -116,8 +117,10 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 The order and its signed record live in the seller's endpoint. Kestrel's own window tells its owner that the order was placed, once per order, when the seller's agent is asked. Type this into Kestrel's window:
 
 ```
-Call ard_seller_watch and show me the lines it prints exactly as printed.
+Call ard_seller_watch.
 ```
+
+The seller's skill tells its agent not to say a tool's lines again, so the line is in the tool's block in the chat: click the `ard_seller_watch` block to open it.
 
 **Expect:** the tool prints what your shop did since the window's first reply (waiting up to 50 seconds if there is nothing new), and among it this line for the order:
 
