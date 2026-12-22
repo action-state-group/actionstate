@@ -26,7 +26,7 @@ import tempfile
 
 import rfc8785
 
-from live_pack import EngineMissing
+from live_pack import EngineMissing, blank_issues
 import yaml
 
 SCOPE_KIND = "admission"
@@ -160,21 +160,18 @@ def shape_issues(source):
         for k in ("id", "statement", "source", "check", "from", "on_fail"):
             if k not in r:
                 issues.append(f"{where}.{k} is required")
-        if isinstance(r.get("statement"), str) and r["statement"] and not r["statement"].strip():
-            issues.append(f"{where}.statement must not be blank")  # the loader takes a blank one
         if isinstance(r.get("on_fail"), bool):
             _boolean_outcome(f"{where}.on_fail", r["on_fail"], issues)
         if not isinstance(r.get("params", {}), dict):
             issues.append(f"{where}.params must map names to integers")
         if r.get("ask") is not None:
             mapping(f"{where}.ask", r["ask"], ("derivation",), "{derivation: <name>}", ("derivation",))
-        ask = r.get("ask")
-        if isinstance(ask, dict) and isinstance(ask.get("derivation"), str) and ask["derivation"] \
-                and not ask["derivation"].strip():
-            issues.append(f"{where}.ask.derivation must not be blank")  # nor a blank derivation name
         if "lift" in r and mapping(f"rows[{r.get('id')!r}].lift", r["lift"], LIFT_KEYS,
                                    "{tier: <tier>, unless_fail: [<row id>]}", LIFT_KEYS):
             listed(f"rows[{r.get('id')!r}].lift.unless_fail", r["lift"]["unless_fail"])
+    if not issues:  # the loader takes some blank names
+        for k in ("accept", "tiers", "trust_roots", "rows"):
+            blank_issues(k, source.get(k), issues)
     return issues
 
 

@@ -228,8 +228,8 @@ class LiveErrorsNameTheRow(LoaderRefuses):
                           "['DO', 'ASK', 'NEVER']"])
         self.assertLoader(self.issues(lambda s: s["obligations"][2].update(check="nope")),
                           "obligation_check_not_declared", "r03-same-purchase-twice", "'nope'")
-        self.assertLoader(self.issues(lambda s: s["obligations"][0].update(statement="")),
-                          "r01-rate-caps", "statement")
+        self.assertEqual(self.issues(lambda s: s["obligations"][0].update(statement="")),
+                         ["obligations[0].statement must be a non-empty string"])
 
     def test_pack_id_version_and_closed_sets_follow_the_engine_loader(self):
         self.assertLoader(self.issues(lambda s: s.update(pack_id="Inference")), "invalid_pack_id_namespace")
@@ -528,6 +528,44 @@ class EnginePackFields(LoaderRefuses):
         issues, _ = self.check(name, lambda s: s.update(scope_census={"document_digest": "d", "n": 1, "m": 2 ** 60,
                                                                      "review_by": "x"}))
         self.assertLoader(issues, "unsafe_integer_in_pack_digest")
+
+
+class SourceOnly(unittest.TestCase):
+    """What the engine's loader accepts and the compiler refuses (PR 2669's review)."""
+
+    def issues(self, name, edit):
+        s = load(name)
+        edit(s)
+        return pack_compile.validate_source(s, base(name))
+
+    def test_a_blank_or_wrongly_typed_member_the_loader_takes(self):
+        name = "engine-fields-0.1.0"
+        for edit, want in ((lambda s: s["outcomes"][0].update(evidence_rule=" "), "outcomes[0].evidence_rule must be a non-empty string"),
+                           (lambda s: s.update(profiles=False), "profiles must be a list"),
+                           (lambda s: s.update(constraints={}), "constraints must be a list"),
+                           (lambda s: s["profiles"][0]["overrides"][0].update(aplies=False),
+                            "profiles[0] ('p3_mediated').overrides[0].aplies is not an override field")):
+            self.assertIn(want, self.issues(name, edit))
+
+    def test_a_fold_member_the_loader_takes(self):
+        name = "engine-fields-0.1.0"
+        original = (base(name) / "folds/refunds.yaml").read_text()
+        for old, new, want in (("    op: in\n", "    op: in\n    ignored: 1\n", "must be a mapping of field, op and value"),
+                               ("    erasure_class: preimage\n", "    erasure_class: preimage\n    ignored: 1\n",
+                                "ignored is not a fold read field"),
+                               ("  relation: supersedes\n", "  relation: supersedes\n  ignored: 1\n",
+                                "ignored is not a reversal field")):
+            with tempfile.TemporaryDirectory() as tmp:
+                shutil.copytree(base(name), tmp, dirs_exist_ok=True)
+                self.assertIn(old, original)
+                (pathlib.Path(tmp) / "folds/refunds.yaml").write_text(original.replace(old, new, 1))
+                issues = pack_compile.validate_source(load(name), tmp)
+                self.assertTrue(any(want in i for i in issues), (want, issues))
+
+    def test_a_bootstrap_that_cannot_be_laid_out_is_an_issue(self):
+        name = "engine-fields-0.1.0"
+        issues = self.issues(name, lambda s: s.update(bootstrap="folds/refunds.yaml/README.md"))
+        self.assertTrue(len(issues) == 1 and issues[0].startswith("cannot lay the pack out"), issues)
 
 
 class LoaderMissing(unittest.TestCase):

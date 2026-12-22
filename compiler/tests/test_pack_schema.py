@@ -12,6 +12,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -110,12 +111,25 @@ class SchemaIsTheStructure(unittest.TestCase):
         self.assertEqual(live["obligations"]["items"]["properties"]["mode"]["enum"], list(live_pack.MODES))
         self.assertEqual(live["outcomes"]["items"]["properties"]["forward_verdict"]["enum"], list(live_pack.FORWARD_VERDICTS))
         adm = self.defs["admission"]["properties"]["rows"]["items"]["properties"]
-        # The admission sources and predicates are the loader's: every one the schema offers is one it knows.
+        # The admission sources and predicates are the loader's: every one the schema offers is one it knows. The
+        # loader has to have run, so a value it does not know is seen first.
         base = load_admission_baseline()
-        for check in adm["check"]["enum"]:
+
+        def refusal(**members):
             pack = copy.deepcopy(base)
-            pack["rows"][0]["check"] = check
-            self.assertNotIn("is not an admission predicate", " ".join(admission_pack.loader_issues(pack)), check)
+            pack["rows"][0].update(members)
+            issues = admission_pack.loader_issues(pack)
+            self.assertFalse(any(isinstance(i, admission_pack.EngineMissing) for i in issues), issues)
+            return " ".join(issues)
+
+        self.assertIn("is not an admission predicate", refusal(check="no.such"))
+        for check in adm["check"]["enum"]:
+            self.assertNotIn("is not an admission predicate", refusal(check=check), check)
+        # Each check reads one source (the loader says "reads <its source>, not <the row's>"), so the schema's sources
+        # are exactly those its checks read.
+        read = {re.search(rf"check {re.escape(check)} reads (\w+), not no.such", refusal(check=check, source="no.such"))[1]
+                for check in adm["check"]["enum"]}
+        self.assertEqual(set(adm["source"]["enum"]), read)
         crit = self.defs["after_the_fact"]["properties"]["checks"]["items"]["properties"]["criteria"]["items"]["properties"]
         self.assertEqual(set(crit["tier"]["enum"]), pack_compile.TIERS)
 

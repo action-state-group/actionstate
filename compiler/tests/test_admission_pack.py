@@ -804,7 +804,7 @@ class Refusals(unittest.TestCase):
 
     def test_a_rail_pin_with_no_id(self):
         self.assertRefused("  judges: [placeholder-judge]", "  rails: [{id: \"\", digest: \"" + "a" * 64 + "\"}]",
-                           "trust_roots.rails[0]: id must not be empty")
+                           "trust_roots.rails[0].id must be a non-empty string")
 
     def test_a_rail_pin_with_another_key(self):
         self.assertRefused("  judges: [placeholder-judge]",
@@ -867,6 +867,15 @@ class Refusals(unittest.TestCase):
     def test_an_unknown_scope_kind_still_names_admission(self):
         issues = pack_compile.validate_source(load(baseline_text().replace("kind: admission", "kind: admit")))
         self.assertIn("scope.kind 'admit' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']", issues)
+
+
+class BlankNames(unittest.TestCase):
+    """Blank names the evaluator's loader takes are refused from the source."""
+
+    def test_a_blank_currency_band_or_tier(self):
+        source = load(baseline_text())
+        source["accept"][""] = {"band": "USD", "scale": 0}
+        self.assertIn("accept has a blank key; it must be a non-empty string", pack_compile.validate_source(source))
 
 
 class LoaderMissing(unittest.TestCase):

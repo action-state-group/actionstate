@@ -60,13 +60,11 @@ disposition, wicket, fold, profile or proposer:
     digest is taken as cited; the engine loader refuses a pack whose cited
     definition has changed, so a wrong one fails there, not here.
 
-Checks that need the engine's registries or catalogs stay with its loader, which
-refuses a wrong pack: the registered check names, retired definitions, the
-taxonomy pin, a caps constraint's scope against its fold, a judge pin's input
-fields, and a fold's path grammar. This module checks shape and the closed
-vocabularies that decide the digest or the contract. It is stricter than the
-engine in two ways: it refuses a key the engine would ignore, and a fold file
-outside the source's directory, which the engine would read.
+What a pack may say is that loader's to refuse (evidencebook#1790): validation
+asks it (`capsule-engine packs validate`). This module keeps what only the source
+shows: a member the loader would ignore, a value it takes that the digest or the
+contract should not carry, the contract's own members, and a fold file outside
+the source's directory.
 """
 import hashlib
 import json
@@ -92,16 +90,9 @@ DEFAULT_SCOPE_KIND = "after_the_fact"
 # compiler/effect_model.py, folds/definition.py), copied so a source outside
 # them is refused here rather than projected to a pack the engine will not load.
 DISPOSITIONS = ("DO", "ASK", "NEVER")
-MEASURABILITY = ("measured", "declared_not_measured")
-RE_DERIVABILITY_GRADES = ("pure_replay", "ledger_state_dependent")
 REQUIREMENT_TIERS = ("must_have", "informational")
 MODES = ("structural", "value", "judged", "fold_counterparty", "fold_rollup", "fold_agent", "fold_cohort")
-TOPOLOGY_INVARIANT_MODES = ("structural", "value", "fold_rollup")
-JUDGE_HOSTING = ("hosted", "self_hosted")
 FORWARD_VERDICTS = ("DETERMINISTIC", "UNAVAILABLE-STATE-REQUIRED", "UNAVAILABLE-MODEL-REQUIRED", "REFUSED")
-BACKWARD_VERDICTS = ("DETERMINISTIC", "WITH-INSTRUMENTATION", "MODEL-ASSISTED", "MANUAL", "REFUSED")
-REFUSAL_REASON_CODES = ("agent_caused_resolution_undecomposable", "subjective_state_unattestable",
-                        "unbounded_goal_unmonitorable")
 # effect_claim -> the (forward, backward, refusal_reason_code) it must compile to,
 # or None where it constrains nothing (compile_effect_claim).
 EFFECT_CLAIMS = {
@@ -109,16 +100,6 @@ EFFECT_CLAIMS = {
     "recommendation.acted_on": None,
     "resolution.followed_action": None,
 }
-EVIDENCE_PROFILES = ("outcome", "obligation", "process", "quality", "human_role", "attribution", "settlement")
-EPISTEMIC_TYPES = ("observed_event", "system_of_record_fact", "producer_claim", "human_report",
-                   "semantic_judgment", "derived_metric", "adjudication", "obligation_reference")
-PROFILE_IDS = ("p1_external_serve", "p2_internal_assist", "p3_mediated", "p4_agent_to_agent")
-PROPOSER_STATUSES = ("planned",)
-ERASURE_CLASSES = ("commitment-ok", "preimage")
-FIELD_REDUCERS = ("sum", "min", "max", "last")
-REDUCERS = FIELD_REDUCERS + ("count",)
-FILTER_OPS = ("eq", "ne", "in", "not_in", "prefix", "gt", "gte", "lt", "lte")
-DERIVATION_CLASSES = ("deterministic", "model_assisted")
 
 LIVE_KEYS = {"scope", "pack_id", "pack_version", "source", "obligations", "action_semantics",
              "constraints", "folds", "outcomes", "profiles", "proposers", "scope_census",
@@ -143,14 +124,7 @@ FOLD_KEYS = {"fold_id", "reads", "filter", "key", "window", "reduce", "emit", "d
 # outside them is a pack the engine refuses to load, so it gets no digest here.
 PACK_ID_RE = re.compile(r"^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*(-[a-z0-9_]+)*/\d+\.\d+\.\d+$")
 HOLDS_INTEGRATION_VALUES = ("none", "stubbed", "built")
-# guards/wickets/definition.py WICKET_ID_RE and folds/definition.py FOLD_ID_RE.
-DEFINITION_ID_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*/\d+\.\d+\.\d+$")
-# agent_action_capsule.canonical: a digested integer stays within the IEEE-754
-# safe range, and a float is never digested.
-MAX_SAFE_INTEGER = 2 ** 53 - 1
 
-_HEX64 = re.compile(r"\A[0-9a-f]{64}\Z")
-_ISO_DATE = re.compile(r"\A\d{4}-\d{2}-\d{2}\Z")
 
 
 def scope_kind(source):
@@ -235,13 +209,31 @@ def _rows(v):
     return [(i, r) for i, r in enumerate(v) if isinstance(r, dict)] if isinstance(v, list) else []
 
 
-def _values_the_loader_takes(where, row, issues, text=(), absent=()):
+# Members whose text is free, so a blank one is the author's to write.
+FREE_TEXT = {"config", "value", "default", "paragraph", "jurisdiction", "source_url", "cure", "grace"}
+
+
+def blank_issues(where, v, issues, free=frozenset()):
+    """A blank string, as a value or a key, anywhere under `v`: the loaders take
+    some, and none of them names or says anything."""
+    if isinstance(v, str):
+        if not v.strip():
+            issues.append(f"{where} must be a non-empty string")
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            if isinstance(k, str) and not k.strip():
+                issues.append(f"{where} has a blank key; it must be a non-empty string")
+            elif k not in free:
+                blank_issues(f"{where}.{k}", x, issues, free)
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            blank_issues(f"{where}[{i}]", x, issues, free)
+
+
+def _values_the_loader_takes(where, row, issues, absent=()):
     """Values the loader reads as fine or as absent, so only the source can
-    refuse them: a blank string under `text`, and a member of `absent` (name,
-    test, what it must be) that is written with something else."""
-    for k in text:
-        if isinstance(row.get(k), str) and row[k] and not row[k].strip():
-            issues.append(f"{where}.{k} must be a non-empty string")
+    refuse them: a member of `absent` (name, test, what it must be) that is
+    written with something else."""
     for k, ok, what in absent:
         if k in row and not ok(row[k]):
             issues.append(f"{where}.{k}{f' {row[k]!r}' if k in ('default_disposition', 'requirement_tier') else ''} must be {what}")
@@ -272,7 +264,7 @@ def _source_issues(source, base_dir):
         _unknown(where, o, OBLIGATION_KEYS, "a live obligation field")
         if isinstance(o.get("judge_pin"), dict):
             _unknown(f"{where}.judge_pin", o["judge_pin"], JUDGE_PIN_KEYS, "a judge_pin field")
-        _values_the_loader_takes(where, o, issues, text=("id", "statement"), absent=(
+        _values_the_loader_takes(where, o, issues, absent=(
             ("default_disposition", lambda v: v in DISPOSITIONS, f"one of {list(DISPOSITIONS)}"),
             # the contract's own member: the engine's definition has no tier
             ("requirement_tier", lambda v: v in REQUIREMENT_TIERS, f"one of {list(REQUIREMENT_TIERS)}")))
@@ -281,10 +273,9 @@ def _source_issues(source, base_dir):
         _unknown(_named("action_semantics", i, a, "action_type"), a,
                  {"action_type", "action_class", "required_fields", "optional_fields", "field_aliases"},
                  "an action_semantics field")
-        _values_the_loader_takes(_named("action_semantics", i, a, "action_type"), a, issues, text=("action_type",), absent=(
+        _values_the_loader_takes(_named("action_semantics", i, a, "action_type"), a, issues, absent=(
             ("optional_fields", _str_list, "a list of strings"),
-            ("field_aliases", lambda v: v is None or isinstance(v, dict) and all(
-                not isinstance(x, str) or not x or x.strip() for x in [*v, *v.values()]), "a mapping of string to string")))
+            ("field_aliases", lambda v: v is None or isinstance(v, dict), "a mapping of string to string")))
     for i, c in _rows(source.get("constraints")):
         if "wicket_ref" in c:
             _unknown(_named("constraints", i, c, "wicket_ref"), c, {"wicket_ref", "check", "digest", "scope"},
@@ -302,18 +293,30 @@ def _source_issues(source, base_dir):
             continue
         d = _read_fold_file(f"folds[{i}]", f["file"], base_dir, issues)
         if d is not None:
-            _unknown(f"folds[{i}] ({f['file']})", d, FOLD_KEYS, "a fold definition field")
+            where = f"folds[{i}] ({f['file']})"
+            _unknown(where, d, FOLD_KEYS, "a fold definition field")
+            for j, r in _rows(d.get("reads")):
+                _unknown(f"{where}.reads[{j}]", r, {"path", "erasure_class", "default"}, "a fold read field")
+            for j, r in _rows(d.get("filter")):
+                if set(r) != {"field", "op", "value"}:  # the loader takes a missing value; the digest needs it
+                    issues.append(f"{where}.filter[{j}] must be a mapping of field, op and value")
+            if isinstance(d.get("reversal"), dict):
+                _unknown(f"{where}.reversal", d["reversal"],
+                         {"class_field", "classes", "parent_field", "relation_field", "relation"}, "a reversal field")
+            blank_issues(where, d, issues, FREE_TEXT)
     for i, o in _rows(source.get("outcomes")):
         where = _named("outcomes", i, o, "id")
         _unknown(where, o, OUTCOME_KEYS, "an outcome field")
-        _values_the_loader_takes(where, o, issues, text=("id", "statement", "exposure_denominator_ref"), absent=tuple(
-            (k, _nonempty, "a non-empty string") for k in OUTCOME_TEXT_KEYS + ("clause_ref",)))
+        _values_the_loader_takes(where, o, issues, absent=tuple(
+            (k, _nonempty, "a non-empty string") for k in OUTCOME_TEXT_KEYS + ("clause_ref",))
+            + (("epistemic_type", lambda v: v is not None, "left out or an epistemic type"),))
         _instrument_keys(where, o, issues)
         if isinstance(o.get("window"), dict):
             _unknown(f"{where}.window", o["window"], {"duration", "cure", "grace"}, "a window field")
         if isinstance(o.get("clause"), dict):
             _unknown(f"{where}.clause", o["clause"], CLAUSE_KEYS, "a clause field")
-            _values_the_loader_takes(f"{where}.clause", o["clause"], issues, text=("instrument", "article"))
+            _values_the_loader_takes(f"{where}.clause", o["clause"], issues, absent=tuple(
+                (k, lambda v: isinstance(v, str), "a string") for k in ("paragraph", "jurisdiction", "source_url")))
     # one requirement of the contract per id; the engine's definition keeps the two lists apart
     taken = [o["id"] for _, o in _rows(source.get("obligations")) if _nonempty(o.get("id"))]
     for _, o in _rows(source.get("outcomes")):
@@ -325,17 +328,30 @@ def _source_issues(source, base_dir):
         if isinstance(p.get("counterparty_binding"), dict):
             _unknown(f"{_named('profiles', i, p, 'profile_id')}.counterparty_binding", p["counterparty_binding"],
                      {"direct", "ultimate"}, "a counterparty_binding field")
-            _values_the_loader_takes(f"{_named('profiles', i, p, 'profile_id')}.counterparty_binding",
-                                     p["counterparty_binding"], issues, text=("direct", "ultimate"))
+        for j, ov in _rows(p.get("overrides")):
+            _unknown(f"{_named('profiles', i, p, 'profile_id')}.overrides[{j}]", ov, {"outcome_id", "applies", "tier"},
+                     "an override field")
     for i, p in _rows(source.get("proposers")):
         _unknown(_named("proposers", i, p, "id"), p, {"id", "fold_id", "strategy", "status"}, "a proposer field")
     for k, known, what in (("scope_census", {"document_digest", "n", "m", "review_by"}, "a scope_census field"),
                            ("taxonomy", {"taxonomy_version", "digest"}, "a taxonomy field")):
         if isinstance(source.get(k), dict):
             _unknown(k, source[k], known, what)
-    for k in ("folds", "proposers"):
-        if k in source and not isinstance(source[k], list) and not (k == "folds" and source[k] is None):
+    # the loader reads any empty value as an absent member; null stands for absent only where a pack may leave it out
+    for k in ("obligations", "action_semantics", "constraints", "folds", "outcomes"):
+        if source.get(k) is not None and not isinstance(source[k], list):
             issues.append(f"{k} must be a list")
+    for k in ("profiles", "proposers"):
+        if k in source and not isinstance(source[k], list):
+            issues.append(f"{k} must be a list")
+    if not issues:  # what no rule above names, the backstop: a blank the loader takes
+        for k in ("obligations", "action_semantics", "constraints", "folds", "outcomes", "profiles", "proposers",
+                  "scope_census", "taxonomy"):
+            blank_issues(k, source.get(k), issues, FREE_TEXT)
+        for i, c in _rows(source.get("constraints")):
+            selectors = c["config"].get("selectors") if isinstance(c.get("config"), dict) else None
+            if isinstance(selectors, (dict, list)):
+                blank_issues(f"constraints[{i}].config.selectors", list(selectors), issues)
     return issues
 
 
@@ -344,7 +360,7 @@ def _instrument_keys(where, row, issues):
     if isinstance(inst, dict):
         known = {"kind", "name" if inst.get("kind") == "tool_call_name" else "field"}
         _unknown_keys(f"{where}.evidence_instrument", inst, known, "an evidence_instrument field", issues)
-        _values_the_loader_takes(f"{where}.evidence_instrument", inst, issues, text=("field", "name"))
+
 
 
 class EngineMissing(str):
@@ -359,22 +375,25 @@ def loader_issues(source, base_dir=None, engine=None):
     capsule_engine of this interpreter; one that cannot run is an issue, never a
     pass."""
     named = engine or os.environ.get("CAPSULE_LIVE_ENGINE")
-    command = [named] if named else [sys.executable, "-c", "from capsule_engine.cli import main; raise SystemExit(main())"]
+    command = [named] if named else [sys.executable, "-I", "-c", "from capsule_engine.cli import main; raise SystemExit(main())"]
     shown = named or "capsule-engine"
     with tempfile.TemporaryDirectory(prefix="live-pack-") as tmp:
         pack = pathlib.Path(tmp)
-        for _, f in _rows(source.get("folds")):
-            if "file" in f:
-                copy = pack / f["file"]
-                copy.parent.mkdir(parents=True, exist_ok=True)
-                copy.write_bytes((pathlib.Path(base_dir) / f["file"]).read_bytes())
-        # The loader also asks that the bootstrap document exist. It is no part of the definition or its digest,
-        # and a frozen source (engine/go/packs) carries none, so an empty one stands in.
-        boot = source.get("bootstrap")
-        if _nonempty(boot) and not pathlib.PurePath(boot).is_absolute() and ".." not in pathlib.PurePath(boot).parts:
-            (pack / boot).parent.mkdir(parents=True, exist_ok=True)
-            (pack / boot).touch(exist_ok=True)
-        (pack / "pack-source.yaml").write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True))
+        try:
+            for _, f in _rows(source.get("folds")):
+                if "file" in f:
+                    copy = pack / f["file"]
+                    copy.parent.mkdir(parents=True, exist_ok=True)
+                    copy.write_bytes((pathlib.Path(base_dir) / f["file"]).read_bytes())
+            # The loader also asks that the bootstrap document exist. It is no part of the definition or its digest,
+            # and a frozen source (engine/go/packs) carries none, so an empty one stands in.
+            boot = source.get("bootstrap")
+            if _nonempty(boot) and not pathlib.PurePath(boot).is_absolute() and ".." not in pathlib.PurePath(boot).parts:
+                (pack / boot).parent.mkdir(parents=True, exist_ok=True)
+                (pack / boot).touch(exist_ok=True)
+            (pack / "pack-source.yaml").write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True))
+        except (OSError, yaml.YAMLError) as e:
+            return [f"cannot lay the pack out for the loader: {e}"]
         try:
             proc = subprocess.run([*command, "packs", "validate", "--pack", str(pack)], stdin=subprocess.DEVNULL,
                                   capture_output=True, text=True, timeout=60)
