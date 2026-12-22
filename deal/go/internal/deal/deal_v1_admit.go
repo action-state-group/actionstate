@@ -4,7 +4,10 @@ package deal
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"slices"
+	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -29,6 +32,16 @@ decide again, start a new deal. Running it again with the same --input prints
 the same digest and seals nothing. One capsule-engine output is sealed for one
 deal only: its admit's nonce is drawn for one record.
 
+With --pack PACK (the compiled retail rules pack, packs/admission-retail),
+this command decides itself, from what the deal already seals: the offer's
+price and currency, the opening's payment recourse and shop, the limit of the
+deal's intent, your own records with the shop and your deny list. The person
+must have approved the pack (` + "`deal pack approve`" + `). Each evaluation is kept
+with the deal, and an admit is sealed only for a decision that admits it; a
+run that stopped is finished from what was kept, never decided again. An
+output of capsule-engine under the retail pack is refused with --input, and
+--card is not supported yet.
+
 The admit record stays in your journal; only its digest leaves you, in your
 agreement. Needs a profile on x-deal-v1 (deal set-version x-deal-v1 --migrate)
 and the deal's offer (one you made, or one ` + "`deal receive`" + ` took).`
@@ -36,7 +49,7 @@ and the deal's offer (one you made, or one ` + "`deal receive`" + ` took).`
 func dealAdmitCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "admit",
-		Short: "Seal capsule-engine's admission decision for an x-deal-v1 deal, for `deal agree` to cite (--deal ID --input FILE)",
+		Short: "Seal the admission decision for an x-deal-v1 deal, for `deal agree` to cite (--deal ID --input FILE | --pack PACK)",
 		Long:  dealAdmitLong,
 		Args:  cli.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -45,12 +58,36 @@ func dealAdmitCommand() *cobra.Command {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer` or `deal receive`: deal- followed by 16 hex characters")
 			}
 			path, _ := c.Flags().GetString("input")
+			packPath, _ := c.Flags().GetString("pack")
+			if c.Flags().Changed("card") {
+				return cli.InputError(cardNotSupported)
+			}
+			if packPath != "" {
+				if path != "" {
+					return cli.InputError("--pack and --input are two ways to decide: give one. Under the retail rules pack, --pack decides and takes no capsule-engine output")
+				}
+				p, err := loadRetailPack(packPath)
+				if err != nil {
+					return err
+				}
+				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+					return s.admitPack(ctx, c, dealID, p)
+				})
+			}
 			if path == "" {
-				return cli.InputError("--input is required: the output of `capsule-engine admission evaluate --admit FILE` for this deal")
+				return cli.InputError("--input is required: the output of `capsule-engine admission evaluate --admit FILE` for this deal (or --pack PACK under the retail rules pack)")
 			}
 			raw, err := cli.ReadInput(path)
 			if err != nil {
 				return err
+			}
+			// A decision under a retail pack this plugin carries is made only
+			// by --pack, from the deal's own sealed facts: an output the agent
+			// brings could rest on any inputs.
+			if retail, err := outputUnderRetail(raw); err != nil {
+				return err
+			} else if retail {
+				return cli.Hint(cli.ErrRefused, "this capsule-engine output is under the retail rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead")
 			}
 			// The decision is read before the store is opened, at the deal
 			// clock's time: a refusal of the input comes first.
@@ -74,8 +111,62 @@ func dealAdmitCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal this decision is for")
-	cmd.Flags().String("input", "", "The output of `capsule-engine admission evaluate --admit FILE`, as a JSON file")
+	cmd.Flags().String("input", "", "The output of capsule-engine admission evaluate --admit FILE, as a JSON `FILE`")
+	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json): decide under it from the deal's sealed facts, once the person approved it with deal pack approve")
+	cmd.Flags().String("card", "", "Not supported yet: a shop's served History card")
 	return cmd
+}
+
+// outputUnderRetail is whether a capsule-engine output names a retail pack
+// this plugin carries, in its pack, any composed pack or its admit body. The
+// members are found as ParseAdmission's lenient reader finds them (any
+// spelling of their names), and an output whose pack members cannot be read
+// is refused here, so no reading of them differs from ParseAdmission's.
+func outputUnderRetail(raw []byte) (bool, error) {
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &members); err != nil {
+		return false, nil // ParseAdmission refuses it
+	}
+	unreadable := cli.InputError("--input's pack members cannot be read: pass capsule-engine's output unchanged")
+	for k, v := range members {
+		var digests []string
+		switch strings.ToLower(k) {
+		case "pack":
+			var p *struct {
+				Digest string `json:"digest"`
+			}
+			if json.Unmarshal(v, &p) != nil {
+				return false, unreadable
+			}
+			if p != nil {
+				digests = append(digests, p.Digest)
+			}
+		case "packs":
+			var ps []struct {
+				Digest string `json:"digest"`
+			}
+			if json.Unmarshal(v, &ps) != nil {
+				return false, unreadable
+			}
+			for _, p := range ps {
+				digests = append(digests, p.Digest)
+			}
+		case "admit":
+			var a *struct {
+				PackDigest string `json:"pack_digest"`
+			}
+			if json.Unmarshal(v, &a) != nil {
+				return false, unreadable
+			}
+			if a != nil {
+				digests = append(digests, a.PackDigest)
+			}
+		}
+		if slices.ContainsFunc(digests, isRetailDigest) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // reusedOutput does not say "sealed": the other decision may only be bound, by

@@ -1,0 +1,727 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/action-state-group/actionstate/engine/go/admission"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
+	"github.com/spf13/cobra"
+)
+
+// The retail rules pack a person approves once (evidencebook#1715;
+// docs/design/retail-rules-pack.md sections 5 and 6). The person's approval,
+// its withdrawal and their deny list are records of the profile's check log
+// (checkLogID), the shelf host log the check-plugin/v0 contract already keeps
+// its answers and action records in: a log apart from every deal's own log
+// and from the journal, written through capsule-cli's cli.Checker, so the
+// approval is the same signed answer from a pinned approver key that releases
+// a held payment (`capsulectl record answer`). The agent's own key signs the
+// action records; only the person's signed answer, checked again on every
+// read, makes an approval stand.
+
+// retailPacks are the admission packs whose rows read the deal (the `deal`
+// row source): their pack ids and the definition digests this plugin embeds,
+// as packs/catalog.json lists them. A pack under one of these ids at another
+// digest is refused, so an edited copy is never put to the person.
+var retailPacks = map[string]string{
+	"asg/admission_retail/1.0.0": "bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c",
+}
+
+// retailPackPrefix is the id family of the retail packs.
+const retailPackPrefix = "asg/admission_retail/"
+
+// isRetailDigest is whether digest is a retail pack's this plugin embeds.
+func isRetailDigest(digest string) bool {
+	for _, d := range retailPacks {
+		if d == digest {
+			return true
+		}
+	}
+	return false
+}
+
+// Action names of the pack records in the check log.
+const (
+	packActionApprove  = "deal.pack.approve"
+	packActionWithdraw = "deal.pack.withdraw"
+	packActionDeny     = "deal.pack.deny"
+	packActionUndeny   = "deal.pack.undeny"
+)
+
+// packPlugin names this plugin in the ask_human answers it seals.
+var packPlugin = cli.CheckPluginID{Name: "capsulectl-deal", Version: "v1"}
+
+// loadRetailPack reads a compiled retail pack: its id must be one this plugin
+// embeds and its bytes must hash to the digest embedded for it.
+func loadRetailPack(path string) (*admission.Pack, error) {
+	if path == "" {
+		return nil, cli.InputError("--pack is required: the compiled retail rules pack (packs/admission-retail/compiled/pack-definition.json)")
+	}
+	raw, err := cli.ReadInput(path)
+	if err != nil {
+		return nil, err
+	}
+	p, err := admission.Load(raw)
+	if err != nil {
+		return nil, cli.InputError("--pack is not an admission pack: " + err.Error())
+	}
+	want, ok := retailPacks[p.ID]
+	switch {
+	case !ok && strings.HasPrefix(p.ID, retailPackPrefix):
+		return nil, cli.InputError("--pack names " + p.ID + ", a retail pack this plugin does not carry: update capsulectl-deal")
+	case !ok:
+		return nil, cli.InputError("--pack is " + p.ID + ", not a retail rules pack (" + retailPackPrefix + "*)")
+	case p.Digest != want:
+		return nil, cli.InputError("--pack is " + p.ID + " at digest " + p.Digest + ", which is not the published pack (" + want +
+			"): an edited copy is never put to you for approval; use the pack as published")
+	}
+	for _, r := range p.Rows {
+		if _, ok := retailCardRows[r.ID]; !ok {
+			return nil, cli.InputError("--pack has a row " + r.ID + " this capsulectl-deal has no words for: update capsulectl-deal")
+		}
+	}
+	return p, nil
+}
+
+// retailCardRows are the card's words for each row of the retail pack,
+// addressed to the person. The pack's own statements are written for a
+// reader of the pack; the card is what the person signs, so its words are
+// the plugin's and are fixed here.
+var retailCardRows = map[string]string{
+	"deny-list":            "The shop is not on your deny list.",
+	"adverse-adjudication": "No ruling in your own records went against the shop in the last 180 days.",
+	"no-conflicting-deal":  "You have no deal with the shop where your records and the shop's disagree.",
+	"buyer-limit":          "The order is within the limit you stated for it, in the same currency.",
+	"card-verified":        "If the shop shows a History card, it verifies,",
+	"card-fresh":           "its latest checkpoint is at most 7 days old,",
+	"disputes-against":     "and it shows no dispute about the shop decided against it.",
+	"refundable-card":      "At $10 or more, the order is paid by a card payment recorded as refundable.",
+}
+
+// retailPackCard is the plain-words card the person is shown before they
+// approve: written by the plugin for the published pack, never by the agent.
+// The person's signature covers it: a change to its words changes the
+// request every approval answered, so it ships only with a new pack
+// version. loadRetailPack refuses a pack with a row it has no words for.
+func retailPackCard(p *admission.Pack) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Approve the retail rules %s (digest %s)?\n", p.ID, p.Digest)
+	b.WriteString("Once approved, your agent may place an order with a shop under these rules, until you withdraw them:\n")
+	for _, r := range p.Rows {
+		fmt.Fprintf(&b, "- %s\n", retailCardRows[r.ID])
+	}
+	b.WriteString("A shop that shows no History card can still be admitted. Its record is then not checked.\n")
+	b.WriteString("A refundable card payment is admitted up to the limit you stated for the purchase. A payment that cannot be reversed, or whose type is not recorded, is admitted only under $10. An order priced in BTC is admitted only under 10,000 sat, however it is paid. You still see and confirm the final checkout before you pay.")
+	return b.String()
+}
+
+// packActionDigest is the action digest a person's answer binds: the request
+// to approve (or to take a shop off the deny list), committing to the pack's
+// id and digest and the card's text. It names no command line, working
+// directory or program, so every later read computes it again from the pack.
+func packActionDigest(name string, request map[string]any) (string, []byte, error) {
+	body, err := json.Marshal(request)
+	if err != nil {
+		return "", nil, err
+	}
+	sum := sha256.Sum256(body)
+	return cli.CheckActionDigest(name, "sha256:"+hex.EncodeToString(sum[:]), []string{name}, "", "", body), body, nil
+}
+
+func approvalRequest(p *admission.Pack) map[string]any {
+	return map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": retailPackCard(p)}
+}
+
+// packChecker is the session's cli.Checker over the check log. A profile with
+// no check-plugin pin gets a checker with no pin, which seals and reads
+// records but accepts no person's answer.
+func (s *dealSession) packChecker(ctx context.Context) (cli.Checker, error) {
+	if s.contract == nil {
+		s.contract = &checkContract{}
+		defer func() { s.contract = nil }()
+	}
+	return s.checker(ctx)
+}
+
+// packEntry is one record of the check log, as signed by this profile, at
+// its position pos in the log.
+type packEntry struct {
+	id      string
+	pos     int
+	payload map[string]any
+}
+
+func (e packEntry) str(k string) string { v, _ := e.payload[k].(string); return v }
+
+// undenies is whether an undeny entry's action digest is the one its own
+// removes and shop make, so a person's answer to one removal never lifts
+// another.
+func (e packEntry) undenies() bool {
+	d, _, err := packActionDigest(packActionUndeny, map[string]any{"remove_from_deny_list": e.strs("removes"), "shop": e.strs("shop")})
+	return err == nil && d == e.str("action_digest")
+}
+
+func (e packEntry) strs(k string) []string {
+	raw, _ := e.payload[k].([]any)
+	out := make([]string, 0, len(raw))
+	for _, v := range raw {
+		if s, ok := v.(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// packEntries reads every record of the check log in log order, each
+// verified as signed by this profile with its payload bound; the pack
+// records are those whose action_name is a deal.pack one. The log holds only
+// this profile's own records (the person's answers are kept inside the
+// records that rest on them), so a record that does not verify, or whose
+// payload is gone, is an error and not a record skipped: it may be a deny
+// entry, and a caller that decides on "not listed" or "not approved" fails
+// closed on a log it cannot read whole.
+func (s *dealSession) packEntries(ctx context.Context, checker cli.Checker) ([]packEntry, error) {
+	var out []packEntry
+	var bad error
+	read := checker.Log.Entries
+	if l, ok := checker.Log.(shelfCheckLog); ok {
+		// Every entry, an id whose original is gone included: it may have
+		// been a deny entry.
+		read = l.allEntries
+	}
+	err := read(ctx, func(id string, rec emitartifact.Record) bool {
+		m, err := s.ownPayload(rec, checker)
+		if err != nil {
+			bad = fmt.Errorf("record %s does not verify as this profile's: %w", id, err)
+			return true
+		}
+		out = append(out, packEntry{id: id, pos: len(out), payload: m})
+		return false
+	})
+	if err == nil {
+		err = bad
+	}
+	if err != nil {
+		return nil, fmt.Errorf("the check log cannot be read, so your retail approvals and deny list are unknown: %w", err)
+	}
+	return out, nil
+}
+
+// ownPayload is the payload of a record this profile signed, only when it is
+// the original the signature commits to.
+func (s *dealSession) ownPayload(rec emitartifact.Record, checker cli.Checker) (map[string]any, error) {
+	trusted := slices.Clone(s.keys)
+	trusted = append(trusted, checker.Key.Public().(ed25519.PublicKey))
+	return boundPayload(rec, trusted, s.verifyOptions()...)
+}
+
+// boundPayload verifies rec under trusted and returns its payload when the
+// signed capsule commits to it (as capsule-cli reads a check log's payloads).
+func boundPayload(rec emitartifact.Record, trusted []ed25519.PublicKey, opts ...emitartifact.Option) (map[string]any, error) {
+	checks, err := emitartifact.Verify(rec, trusted, opts...)
+	if err != nil {
+		return nil, err
+	}
+	v, ok := checks["payload"]
+	if !ok || !v.Bound || !v.Verified || v.State != emitartifact.Present {
+		return nil, errors.New("the capsule's payload is not bound to its signed digest")
+	}
+	for _, a := range rec.Artifacts {
+		if a.Name == "payload" {
+			if a.Binding != emitartifact.PayloadDigest {
+				return nil, errors.New("the attachment named payload is not bound to the capsule's payload_digest")
+			}
+			var m map[string]any
+			if err := json.Unmarshal(a.Content, &m); err != nil {
+				return nil, err
+			}
+			return m, nil
+		}
+	}
+	return nil, errors.New("the capsule carries no payload original")
+}
+
+// personAnswered is whether the entry rests on the person's signed answer,
+// kept inside it: signed under one of the pin's approver keys (never the
+// agent's own), the answer to the ask_human answer the entry names, for
+// actionDigest, with decision allow. It is checked on every read: the
+// agent's key signs the entry, never the answer.
+func personAnswered(checker cli.Checker, e packEntry, actionDigest string) error {
+	if checker.Pin.Protocol != cli.CheckProtocol {
+		return errors.New("this profile's check plugin pin names no approver, so no person's answer can be read")
+	}
+	keys, err := cli.ParseKeys(checker.Pin.ApproverKeys)
+	if err != nil {
+		return err
+	}
+	own := checker.Key.Public().(ed25519.PublicKey)
+	keys = slices.DeleteFunc(keys, func(k ed25519.PublicKey) bool { return k.Equal(own) })
+	if len(keys) == 0 {
+		return errors.New("no approver key is pinned for this profile, so no person's answer can be read")
+	}
+	raw, err := json.Marshal(e.payload["human_answer"])
+	if err != nil {
+		return err
+	}
+	var rec emitartifact.Record
+	if err := json.Unmarshal(raw, &rec); err != nil {
+		return fmt.Errorf("record %s keeps no readable answer of the person: %w", e.id, err)
+	}
+	if rec.CapsuleID != e.str("human_answer_capsule_id") {
+		return fmt.Errorf("record %s keeps another answer than the one it names", e.id)
+	}
+	m, err := boundPayload(rec, keys)
+	if err != nil {
+		return fmt.Errorf("the person's answer in record %s is not signed by a pinned approver key: %w", e.id, err)
+	}
+	if m["kind"] != "check-human-answer/v0" || m["action_digest"] != actionDigest || m["check_answer_capsule_id"] != e.str("answer_capsule_id") || m["decision"] != cli.DecisionAllow {
+		return fmt.Errorf("the person's answer in record %s does not allow this request", e.id)
+	}
+	return nil
+}
+
+// standingApproval is the approval of the pack at digest that stands: its
+// record id, "" when none. An approval stands while the person's answer it
+// rests on verifies and no withdrawal names it.
+func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker, entries []packEntry, p *admission.Pack) (string, error) {
+	digest, _, err := packActionDigest(packActionApprove, approvalRequest(p))
+	if err != nil {
+		return "", err
+	}
+	withdrawn := map[string]bool{}
+	for _, e := range entries {
+		if e.str("action_name") == packActionWithdraw && e.str("pack_digest") == p.Digest {
+			withdrawn[e.str("approval")] = true
+		}
+	}
+	for _, e := range entries {
+		if e.str("action_name") != packActionApprove || e.str("decision") != "allow_by_human" || e.str("pack_digest") != p.Digest || withdrawn[e.id] {
+			continue
+		}
+		if e.str("action_digest") != digest {
+			continue
+		}
+		if askedBeforeWithdrawal(entries[:e.pos], e.str("answer_capsule_id"), p.Digest) {
+			continue
+		}
+		if err := personAnswered(checker, e, digest); err != nil {
+			continue
+		}
+		return e.id, nil
+	}
+	return "", nil
+}
+
+// askedBeforeWithdrawal is whether the request answerID names is missing
+// from entries, or was asked before a withdrawal of the pack at digest that
+// entries hold. An answer to a request made before a withdrawal does not
+// approve again after it: every request asked before the withdrawal is void,
+// even one the person had signed and not yet used.
+func askedBeforeWithdrawal(entries []packEntry, answerID, digest string) bool {
+	asked := slices.IndexFunc(entries, func(e packEntry) bool { return e.id == answerID })
+	if asked < 0 {
+		return true
+	}
+	return slices.ContainsFunc(entries[asked:], func(e packEntry) bool {
+		return e.str("action_name") == packActionWithdraw && e.str("pack_digest") == digest
+	})
+}
+
+// denyList is the person's deny list: the identity keys of each shop on it.
+// held says whether a list exists: it is created by the first approval of
+// any retail pack, or by the first shop denied.
+type denyList struct {
+	held    bool
+	entries map[string][]string // deny record id -> the shop's keys
+}
+
+func (s *dealSession) readDenyList(ctx context.Context, checker cli.Checker, entries []packEntry) denyList {
+	l := denyList{entries: map[string][]string{}}
+	for _, e := range entries {
+		switch e.str("action_name") {
+		case packActionApprove:
+			if e.str("decision") == "allow_by_human" {
+				l.held = true
+			}
+		case packActionDeny:
+			l.held = true
+			l.entries[e.id] = e.strs("shop")
+		case packActionUndeny:
+			if e.str("decision") != "allow_by_human" || !e.undenies() || personAnswered(checker, e, e.str("action_digest")) != nil {
+				continue
+			}
+			for _, id := range e.strs("removes") {
+				delete(l.entries, id)
+			}
+		}
+	}
+	return l
+}
+
+// denies is whether a shop with identity keys is on the list: any one
+// identity they share is a match (shopMatches).
+func (l denyList) denies(keys []string) bool {
+	for _, k := range l.entries {
+		if shopMatches(k, keys) {
+			return true
+		}
+	}
+	return false
+}
+
+// covers is whether every one of keys is on some entry of the list.
+func (l denyList) covers(keys []string) bool {
+	for _, k := range keys {
+		listed := false
+		for _, e := range l.entries {
+			if slices.Contains(e, k) {
+				listed = true
+				break
+			}
+		}
+		if !listed {
+			return false
+		}
+	}
+	return true
+}
+
+// matching are the ids of the entries a shop with identity keys matches.
+func (l denyList) matching(keys []string) []string {
+	var ids []string
+	for id, k := range l.entries {
+		if shopMatches(k, keys) {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+// ---- commands ------------------------------------------------------------
+
+func dealPackCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "pack",
+		Short: "Approve, withdraw or refuse shops under the retail rules pack (approve, withdraw, deny)",
+		Long: `The retail rules pack lets your agent place a first order with a shop that
+shows no History card, once you have approved the pack with your own approver
+key (` + "`deal pack approve`" + `). Withdraw it with ` + "`deal pack withdraw`" + `; put a shop
+on your deny list with ` + "`deal pack deny`" + `.`,
+		Args: cli.NoArgs,
+	}
+	cmd.AddCommand(dealPackApproveCommand(), dealPackWithdrawCommand(), dealPackDenyCommand())
+	return cmd
+}
+
+const packApproveNext = "have the person run `capsulectl record answer --check FILE --allow|--refuse --reason TEXT --out APPROVAL` on their own profile, " +
+	"with the check_answer above saved as FILE, then run `deal pack approve --pack PACK --approval APPROVAL`"
+
+// noApproverStop is what a profile with no approver key is told: the agent
+// cannot approve the pack itself, so retail admission stays off.
+const noApproverStop = "this profile has no approver key pinned for its check plugin, so the person cannot approve the retail rules and no retail order can be admitted: " +
+	"stop and tell the person; to approve, they add their own approver key to the profile's check plugin pin (references/setup.md) and run `deal pack approve` again"
+
+func dealPackApproveCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "approve",
+		Short: "Ask the person to approve the retail rules pack, then seal their signed answer (--pack PACK [--approval FILE])",
+		Long: `Without --approval, print the plain-words card for the pack and seal a
+request for the person's answer: they sign it on their own profile with
+` + "`capsulectl record answer`" + `. With --approval, check the person's signed answer
+(an approver key the profile's check plugin pin lists, this request, not used
+before) and seal the approval. A signed refuse seals no approval. An approval
+of a pack that already has one standing prints it and seals nothing.`,
+		Args: cli.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			path, _ := c.Flags().GetString("pack")
+			p, err := loadRetailPack(path)
+			if err != nil {
+				return err
+			}
+			approvalPath, _ := c.Flags().GetString("approval")
+			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+				return s.packApprove(ctx, c, p, approvalPath)
+			})
+		},
+	}
+	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json)")
+	cmd.Flags().String("approval", "", "The person's signed `ANSWER` (written by capsulectl record answer --out)")
+	return cmd
+}
+
+func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admission.Pack, approvalPath string) error {
+	checker, err := s.packChecker(ctx)
+	if err != nil {
+		return err
+	}
+	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
+		return cli.Hint(cli.ErrRefused, noApproverStop)
+	}
+	entries, err := s.packEntries(ctx, checker)
+	if err != nil {
+		return err
+	}
+	if id, err := s.standingApproval(ctx, checker, entries, p); err != nil {
+		return err
+	} else if id != "" {
+		return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": id, "note": "this pack is already approved; nothing was sealed"})
+	}
+	request := approvalRequest(p)
+	actionDigest, _, err := packActionDigest(packActionApprove, request)
+	if err != nil {
+		return err
+	}
+	record := map[string]any{"action_name": packActionApprove, "action_digest": actionDigest, "pack_id": p.ID, "pack_digest": p.Digest,
+		"card": request["card"]}
+	if approvalPath == "" {
+		answerID, err := s.sealAskHuman(ctx, checker, actionDigest, "approve_pack", request["card"].(string))
+		if err != nil {
+			return err
+		}
+		out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": request["card"], "answer_capsule_id": answerID, "next": packApproveNext}
+		if rec, gerr := checker.Log.Get(ctx, answerID); gerr == nil {
+			out["check_answer"] = rec
+		}
+		if err := cli.Output(c, out); err != nil {
+			return err
+		}
+		return cli.ErrPaused
+	}
+	appr, kept, err := approveWith(ctx, checker, approvalPath, actionDigest)
+	if err != nil {
+		return err
+	}
+	record["check"], record["answer_capsule_id"], record["human_answer_capsule_id"], record["human_answer"] = "answered", appr.AnswerID, appr.HumanID, kept
+	if appr.Decision != cli.DecisionAllow {
+		record["decision"], record["ran"] = "refuse_by_human", false
+		if _, _, err := checker.SealActionRecord(ctx, actionDigest, record); err != nil {
+			return err
+		}
+		return cli.Hint(cli.ErrRefused, "the person refused the retail rules: no approval was sealed, and no retail order can be admitted")
+	}
+	// Checked before anything is sealed as run, so a stale answer leaves no
+	// record of an approval.
+	if entries, err = s.packEntries(ctx, checker); err != nil {
+		return err
+	}
+	if askedBeforeWithdrawal(entries, appr.AnswerID, p.Digest) {
+		return cli.Hint(cli.ErrRefused, "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
+	}
+	record["decision"], record["ran"] = "allow_by_human", true
+	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
+	if err != nil {
+		return err
+	}
+	return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": pub.CapsuleID})
+}
+
+// sealAskHuman seals this plugin's ask_human answer for actionDigest on the
+// check log, as the contract's own answer: the request the person answers.
+func (s *dealSession) sealAskHuman(ctx context.Context, checker cli.Checker, actionDigest, code, text string) (string, error) {
+	raw, err := json.Marshal(cli.CheckAnswer{Schema: cli.CheckResultSchema, Decision: cli.DecisionAskHuman,
+		Reasons: []cli.CheckReason{{Code: code, Text: text}}, Plugin: packPlugin})
+	if err != nil {
+		return "", err
+	}
+	return checker.SealAnswer(ctx, actionDigest, cli.CheckOutcome{Decision: cli.DecisionAskHuman, Raw: raw})
+}
+
+// approveWith reads the person's answer file and spends it on actionDigest
+// (cli.Checker.Approve: a pinned approver key, an answer to this request,
+// not used before).
+func approveWith(ctx context.Context, checker cli.Checker, path, actionDigest string) (cli.Approval, json.RawMessage, error) {
+	raw, err := cli.ReadInput(path)
+	if err != nil {
+		return cli.Approval{}, nil, err
+	}
+	var approval emitartifact.Record
+	if err := cli.DecodeJSONAs("--approval", raw, &approval); err != nil {
+		return cli.Approval{}, nil, err
+	}
+	appr, err := checker.Approve(ctx, approval, actionDigest)
+	if err != nil {
+		return appr, nil, err
+	}
+	// The person's signed answer is kept inside the action record: the
+	// check log holds only its claim, and every later read verifies the
+	// answer itself again, never the agent's word that it was given.
+	kept, err := json.Marshal(approval)
+	return appr, kept, err
+}
+
+func dealPackWithdrawCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "withdraw",
+		Short: "Withdraw the approval of the retail rules pack (--pack PACK)",
+		Long: `Seal a withdrawal of the standing approval of the pack. It needs no
+signature: it only takes authority away. From then on ` + "`deal admit --pack`" + `
+refuses under that approval; deals already admitted keep their record.`,
+		Args: cli.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			path, _ := c.Flags().GetString("pack")
+			p, err := loadRetailPack(path)
+			if err != nil {
+				return err
+			}
+			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+				checker, err := s.packChecker(ctx)
+				if err != nil {
+					return err
+				}
+				entries, err := s.packEntries(ctx, checker)
+				if err != nil {
+					return err
+				}
+				id, err := s.standingApproval(ctx, checker, entries, p)
+				if err != nil {
+					return err
+				}
+				if id == "" {
+					return cli.InputError("no approval of " + p.ID + " stands: nothing to withdraw")
+				}
+				record := map[string]any{"action_name": packActionWithdraw, "approval": id, "pack_id": p.ID, "pack_digest": p.Digest}
+				pub, _, err := checker.SealActionRecord(ctx, packSHA256([]byte(packActionWithdraw+"\x00"+id)), record)
+				if err != nil {
+					return err
+				}
+				return cli.Output(c, map[string]any{"pack_id": p.ID, "withdrawn": id, "withdrawal": pub.CapsuleID})
+			})
+		},
+	}
+	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json)")
+	return cmd
+}
+
+func dealPackDenyCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "deny",
+		Short: "Put a shop on your deny list, or take it off with the person's answer (--domain|--email|--phone|--profile-id|--relay-address [--remove [--approval FILE]])",
+		Long: `Put a shop on your deny list: ` + "`deal admit --pack`" + ` then refuses it (NO) under
+every retail pack, whatever its version, and the list survives a withdrawal
+or a new approval. Anyone may add a shop, since that only refuses. With
+--remove, every entry the shop matches is taken off only with the person's
+signed answer, as an approval is: the first run prints the request and the
+second, with --approval, seals the removal. Name the shop the way the deal's
+opening names it: a per-party identifier (email, phone, profile id, relay
+address) or a domain that is not a marketplace's.`,
+		Args: cli.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			who := dealWho{}
+			who.Domain, _ = c.Flags().GetString("domain")
+			who.Email, _ = c.Flags().GetString("email")
+			who.Phone, _ = c.Flags().GetString("phone")
+			who.ProfileID, _ = c.Flags().GetString("profile-id")
+			who.RelayAddress, _ = c.Flags().GetString("relay-address")
+			keys := counterpartyKeys(who, "")
+			if len(keys) == 0 {
+				return cli.InputError("name the shop with --domain (not a marketplace's), --email, --phone, --profile-id or --relay-address")
+			}
+			slices.Sort(keys)
+			remove, _ := c.Flags().GetBool("remove")
+			approvalPath, _ := c.Flags().GetString("approval")
+			if approvalPath != "" && !remove {
+				return cli.InputError("--approval goes with --remove: adding a shop needs no one's answer")
+			}
+			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+				checker, err := s.packChecker(ctx)
+				if err != nil {
+					return err
+				}
+				entries, err := s.packEntries(ctx, checker)
+				if err != nil {
+					return err
+				}
+				list := s.readDenyList(ctx, checker, entries)
+				if !remove {
+					// Skipped only when every identity given is listed already:
+					// a new one (an email for a listed domain) is sealed, or a
+					// later opening naming that one alone would not match.
+					if ids := list.matching(keys); len(ids) > 0 && list.covers(keys) {
+						return cli.Output(c, map[string]any{"shop": keys, "denied": ids[0], "note": "this shop is already on your deny list; nothing was sealed"})
+					}
+					record := map[string]any{"action_name": packActionDeny, "shop": keys}
+					pub, _, err := checker.SealActionRecord(ctx, packSHA256([]byte(packActionDeny+"\x00"+strings.Join(keys, "\x00"))), record)
+					if err != nil {
+						return err
+					}
+					return cli.Output(c, map[string]any{"shop": keys, "denied": pub.CapsuleID})
+				}
+				return s.packUndeny(ctx, c, checker, list, keys, approvalPath)
+			})
+		},
+	}
+	cmd.Flags().String("domain", "", "The shop's website domain (a marketplace's domain names no one shop)")
+	cmd.Flags().String("email", "", "The shop's email address")
+	cmd.Flags().String("phone", "", "The shop's phone number")
+	cmd.Flags().String("profile-id", "", "The shop's profile id on its platform")
+	cmd.Flags().String("relay-address", "", "The shop's relay address")
+	cmd.Flags().Bool("remove", false, "Take the shop off the list, with the person's answer")
+	cmd.Flags().String("approval", "", "With --remove: the person's signed `ANSWER` (written by capsulectl record answer --out)")
+	return cmd
+}
+
+func (s *dealSession) packUndeny(ctx context.Context, c *cobra.Command, checker cli.Checker, list denyList, keys []string, approvalPath string) error {
+	ids := list.matching(keys)
+	if len(ids) == 0 {
+		return cli.InputError("this shop is not on your deny list: nothing to remove")
+	}
+	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
+		return cli.Hint(cli.ErrRefused, "this profile has no approver key pinned for its check plugin, so the person cannot take a shop off the deny list")
+	}
+	request := map[string]any{"remove_from_deny_list": ids, "shop": keys}
+	actionDigest, _, err := packActionDigest(packActionUndeny, request)
+	if err != nil {
+		return err
+	}
+	if approvalPath == "" {
+		answerID, err := s.sealAskHuman(ctx, checker, actionDigest, "remove_denied_shop", "taking a shop off the deny list needs the person's own answer")
+		if err != nil {
+			return err
+		}
+		out := map[string]any{"shop": keys, "removes": ids, "answer_capsule_id": answerID,
+			"next": "have the person run `capsulectl record answer --check FILE --allow|--refuse --reason TEXT --out APPROVAL` on their own profile, with the check_answer above saved as FILE, then run this command again with --approval APPROVAL"}
+		if rec, gerr := checker.Log.Get(ctx, answerID); gerr == nil {
+			out["check_answer"] = rec
+		}
+		if err := cli.Output(c, out); err != nil {
+			return err
+		}
+		return cli.ErrPaused
+	}
+	appr, kept, err := approveWith(ctx, checker, approvalPath, actionDigest)
+	if err != nil {
+		return err
+	}
+	record := map[string]any{"action_name": packActionUndeny, "action_digest": actionDigest, "removes": ids, "shop": keys,
+		"check": "answered", "answer_capsule_id": appr.AnswerID, "human_answer_capsule_id": appr.HumanID, "human_answer": kept}
+	if appr.Decision != cli.DecisionAllow {
+		record["decision"], record["ran"] = "refuse_by_human", false
+		if _, _, err := checker.SealActionRecord(ctx, actionDigest, record); err != nil {
+			return err
+		}
+		return cli.Hint(cli.ErrRefused, "the person refused: the shop stays on the deny list")
+	}
+	record["decision"], record["ran"] = "allow_by_human", true
+	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
+	if err != nil {
+		return err
+	}
+	return cli.Output(c, map[string]any{"shop": keys, "removed": ids, "record": pub.CapsuleID})
+}
+
+func packSHA256(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}

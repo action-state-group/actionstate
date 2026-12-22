@@ -2,10 +2,14 @@ package deal
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"os"
+	"slices"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
@@ -79,6 +83,9 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 						return err
 					}
 				}
+				if err := s.refuseRetailAdmit(ctx, offerDigest, admit); err != nil {
+					return err
+				}
 				ag, err := s.store.Agree(ctx, cad, offerDigest, dealapi.AgreeOptions{Admit: admit, Intent: intent})
 				if err != nil {
 					return libErr(err)
@@ -98,6 +105,58 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 // default, which names the seller on a buyer's deal (evidencebook#1031). An
 // opening sealed after the agreement is not cited, since an agreement is
 // sealed once.
+// refuseRetailAdmit refuses an agreement that would cite an admit under a
+// retail rules pack (3a): the journal admit --admit names, else the deal's
+// own. The pay check that holds a checkout the admission does not cover
+// ships later, and until then no retail admission reaches a payment.
+func (s *dealSession) refuseRetailAdmit(ctx context.Context, offerDigest, admit string) error {
+	var payload []byte
+	if admit != "" {
+		// Whatever sealed it: an admit can be sealed in the journal other
+		// than by deal admit, and Agree cites it as named.
+		p, err := s.journalPayload(ctx, admit)
+		if err != nil {
+			return err
+		}
+		payload = p
+	} else {
+		offer, err := s.offerByDigest(ctx, offerDigest)
+		if err != nil || offer == nil {
+			return err // Agree says what is wrong with the offer
+		}
+		err = s.db.QueryRowContext(ctx, `SELECT payload FROM deal_v1_admits WHERE deal_id=?`, offer.Record.Block.DealID).Scan(&payload)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+	}
+	if payload == nil {
+		return nil // Agree says there is no such admit
+	}
+	rec, err := xdealv1.Decode(payload)
+	if err != nil {
+		return nil // not an admit: Agree refuses it
+	}
+	if body, ok := rec.Body.(*xdealv1.AdmitBody); ok && isRetailDigest(body.PackDigest) {
+		return cli.Hint(cli.ErrRefused, retailAdmitDisabled)
+	}
+	return nil
+}
+
+// journalPayload is the payload the journal holds under digest, nil when it
+// holds none.
+func (s *dealSession) journalPayload(ctx context.Context, digest string) ([]byte, error) {
+	j, records, err := s.journalRecords(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range records {
+		if slices.Contains(r.Header.PayloadCommitments, digest) {
+			return j.ResolvePayload(ctx, r.RecordID, digest)
+		}
+	}
+	return nil, nil
+}
+
 func (s *dealSession) openingIntent(ctx context.Context, offerDigest string) (string, error) {
 	offer, err := s.offerByDigest(ctx, offerDigest)
 	if err != nil || offer == nil {

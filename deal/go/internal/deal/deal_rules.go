@@ -835,6 +835,9 @@ type dealEvent struct {
 	Disclosure *dealDisclosure `json:"disclosure,omitempty"`
 	// AgentMove is one of the agent's moves on the errand (deal_journey.go).
 	AgentMove *dealAgentMove `json:"agent_move,omitempty"`
+	// Admission is one evaluation under a retail rules pack
+	// (deal_admission.go): local only, it names the admit it seals.
+	Admission *dealAdmission `json:"admission,omitempty"`
 	// Journey (dealJourneyVersion) marks a step sealed with the journey
 	// records, kept with the step like Producer: an intent sealed before it
 	// carries no move and folds as it did.
