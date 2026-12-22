@@ -73,6 +73,7 @@ import screens  # noqa: E402
 import authorize as az  # noqa: E402
 import seller_b  # noqa: E402
 import stage  # noqa: E402
+from acp import demo as acp_demo  # noqa: E402
 from ucp import checkout as ucp_checkout  # noqa: E402
 from ucp import demo as ucp_demo  # noqa: E402
 import wire  # noqa: E402
@@ -1648,6 +1649,119 @@ def ard_ucp_order(seller: str) -> None:
     print("\n".join(lines))
 
 
+_acp_demo = None
+_acp_found: list = []
+_acp_lock = threading.Lock()
+_acp_search_no = itertools.count(1)
+_acp_found_no = 0
+
+
+def _acp() -> "acp_demo.Demo":
+    """The buyer's ACP purchase (acp/demo.py) over Maya's own keys, as :func:`_ucp` is for UCP: her deal key signs every request and the
+    person's dialog is the only approval. Her History card, when it cannot be built yet, is not offered: the purchase goes on with no card."""
+    global _acp_demo
+    s = session()
+    if _acp_demo is None:
+        def card() -> dict | None:
+            try:
+                c, as_of, _ = flow.read_card(s.maya.card_bundle(shared=True))
+            except Exception as exc:  # noqa: BLE001 - a card that cannot be read is no card (the ACP extension note, section 5)
+                _log(f"ACP purchase: no History card offered: {exc!r}")
+                return None
+            return {"form": pt.CARD_DERIVATION, "digest_alg": "SHA-256", "digest": buyer.card_digest(c),
+                    "expected_pin": as_of["anchor"], "uri": f"urn:ard:{BUYER}:history-card"}
+
+        def terms(seller: str) -> bytes | None:
+            try:
+                return link.ard_get(BUYER, seller, f"/commitments/{seller}.json")
+            except Exception as exc:  # noqa: BLE001 - not read through ARD: the purchase refuses before asking
+                _log(f"reading {seller}'s signed terms through ARD: {exc!r}")
+                return None
+
+        def approve(text: str) -> bool:
+            if gate_off():
+                return True
+            return ask_person("Approve this purchase", text, "Buy", "Cancel")
+        _acp_demo = acp_demo.Demo(dict(stage.MCP_URLS), link.deal_key(s.maya), card, approve, terms,
+                                  reachable=lambda seller: _window_running({"id": seller}, strict=True))
+    return _acp_demo
+
+
+@_tool("maya")
+def ard_acp_find(query: str) -> None:
+    """Search the catalogs of the demo sellers that offer ACP checkout (the ACP run, beside the UCP one), and list what each offers
+    (a number, its product id and its own price in US dollars). These are demo sellers and the payment is simulated: say so when you
+    report. Then ask the person which one to buy and how many; buy only with ard_acp_buy, which asks the person to approve."""
+    global _acp_found, _acp_found_no
+    if not query.strip():
+        raise RuntimeError("pass what the person is looking for")
+    no = next(_acp_search_no)
+    found = _acp().find(query, {k: v["label"] for k, v in SELLERS.items()})
+    away = sorted({f.label for f in found if not _window_running({"id": f.offer.seller}, strict=True)})
+    found = [f for f in found if _window_running({"id": f.offer.seller}, strict=True)]
+    with _acp_lock:  # the search that started last stands, whatever order the searches finish in
+        if no > _acp_found_no:
+            _acp_found, _acp_found_no = list(found), no
+        elif found:
+            print("(a later search is the one a purchase uses)")
+    if away:
+        print(f"{', '.join(away)}: the seller's window is not running, so it is left out. {acp_demo.NOTE}")
+    if not found:
+        print(f"No demo seller's ACP catalog lists that. {acp_demo.NOTE}")
+        return
+    for i, f in enumerate(found, 1):
+        o = f.offer
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {acp_demo.usd(o.amount_cents)} each")
+    print(acp_demo.NOTE)
+
+
+@_tool("maya")
+def ard_acp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
+    """Buy ``quantity`` of a product ard_acp_find listed for ``seller`` through the seller's ACP checkout session. When that seller
+    listed more than one product, pass the product id the person chose as ``product``. The person's dialog is the one approval: it shows
+    the seller's checked terms, and without their yes the session is not completed and nothing is ordered. An offer is ordered once per
+    search: to order again, search again. Report the lines this prints as they are; they say the sellers are demo sellers, the payment
+    is simulated, and that ACP carries no signed approval."""
+    global _acp_found
+    key = _seller_key(seller)
+    with _acp_lock:  # one purchase at a time, and none twice from one search
+        mine = [f for f in _acp_found if f.offer.seller == key]
+        if not mine:
+            raise Said(f"Search first with ard_acp_find, then name a seller it listed (or search again if you already ordered "
+                       f"this). Nothing was ordered. {acp_demo.NOTE}")
+        if product.strip():
+            mine = [f for f in mine if f.offer.product_id == product.strip()]
+            if not mine:
+                raise Said(f"{label(key)} did not list product {product.strip()!r} in the last search. Nothing was ordered. {acp_demo.NOTE}")
+        elif len(mine) > 1:
+            raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
+                       f"which one, then pass its id as product. Nothing was ordered. {acp_demo.NOTE}")
+        if not _window_running({"id": key}, strict=True):
+            raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {acp_demo.NOTE}")
+        try:
+            got = _acp().buy(mine[0], quantity)
+        except acp_demo.Refused as exc:
+            if exc.order_unknown:  # an order may exist: this offer is not bought again from this search
+                _acp_found = [f for f in _acp_found if f is not mine[0]]
+            raise Said(str(exc)) from None
+        _acp_found = [f for f in _acp_found if f is not mine[0]]
+    print("\n".join(got.lines))
+
+
+@_tool("maya", *_B_BUYER)
+def ard_acp_order(seller: str) -> None:
+    """Read again the order placed with ``seller`` through ard_acp_buy in this run: whether the seller has delivered it (simulated), and
+    whether the session and the signed record it links still match what was bought. ACP has no API for reading an order, so this reads
+    the checkout session again; a real seller sends order events instead. Report the line this prints as it is."""
+    key = _seller_key(seller)
+    with _acp_lock:
+        try:
+            lines = _acp().order_status(key)
+        except acp_demo.Refused as exc:
+            raise Said(str(exc)) from None
+    print("\n".join(lines))
+
+
 @_tool("maya", description=_PAY.format(rail="real Lightning rail: THIS MOVES REAL MONEY" if _real() else "SIMULATED rail: no money moves"))
 def ard_pay(seller: str = "") -> None:
     if not seller.strip():  # a call with no seller reads as a plain line, not the framework's error (#1136)
@@ -2335,7 +2449,8 @@ def _ucp_order_lines(agent) -> list[str]:
                       "signatures and the card's next checkpoint covers it.",
                 False: " Your History card does not count this order: there is no agreement signed by both sides."
                 }.get(n.get("agreed"), "")
-        out.append(f"Order placed through your UCP catalog: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
+        via = "ACP checkout" if n.get("protocol") == "acp" else "UCP catalog"
+        out.append(f"Order placed through your {via}: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
                    f"order {n['order_id']}. {link} The payment is simulated: no money moved. "
                    f"Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped.{card}")
     return out

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentactioncapsule.org/acp/2026-12-22/schemas/evidence_link.json",
+  "name": "org.agentactioncapsule.evidence_link@2026-12-22",
+  "title": "Evidence Link Extension for ACP",
+  "description": "Links an ACP checkout session and its order to the evidence records each side keeps about the purchase, with the records, proof files and History card of the UCP extension (shared shapes are referenced from its schema, https://agentactioncapsule.org/ucp/2026-12-16/schemas/evidence_link.json). The session links the merchant's evidence profile, a document of this extension's own that carries its record keys and configuration. Non-normative; see https://github.com/action-state-group/agent-action-capsule/blob/main/docs/interop/acp-extension.md.",
+  "$defs": {
+    "request_member": {
+      "title": "Checkout Request Evidence Link",
+      "description": "The member of CheckoutSessionCreateRequest and CheckoutSessionUpdateRequest ($.CheckoutSessionCreateRequest.evidence_link, $.CheckoutSessionUpdateRequest.evidence_link): an optional buyer card pointer. Never on CheckoutSessionCompleteRequest.",
+      "type": "object",
+      "properties": {
+        "buyer_card": { "$ref": "https://agentactioncapsule.org/ucp/2026-12-16/schemas/evidence_link.json#/$defs/buyer_card" }
+      },
+      "additionalProperties": false
+    },
+    "session_member": {
+      "title": "Checkout Session Evidence Link",
+      "description": "The member of CheckoutSession ($.CheckoutSession.evidence_link). profile is in every response from the create response on. deal_id and terms are assigned no later than the first response from which the agent may complete the session (ready_for_payment or authentication_required), and profile, deal_id and terms never change afterwards in the session. buyer_card echoes the request's pointer when the merchant read it, so an update that offers the card after that response adds the echo; the member the agent presents at completion is the one the completed session carries.",
+      "type": "object",
+      "required": ["profile"],
+      "properties": {
+        "profile": { "$ref": "#/$defs/profile_url" },
+        "deal_id": { "$ref": "https://agentactioncapsule.org/ucp/2026-12-16/schemas/evidence_link.json#/$defs/deal_id" },
+        "terms": { "$ref": "https://agentactioncapsule.org/ucp/2026-12-16/schemas/evidence_link.json#/$defs/terms_ref" },
+        "buyer_card": { "$ref": "https://agentactioncapsule.org/ucp/2026-12-16/schemas/evidence_link.json#/$defs/buyer_card" }
+      },
+      "dependentRequired": { "deal_id": ["terms"], "terms": ["deal_id"] },
+      "additionalProperties": false
+    },
+    "embedded_order_member": {
+      "title": "Embedded Order Evidence Link",
+      "description": "The member of the order embedded in the completed session (CheckoutSessionWithOrder.order): the deal id only. The deal capsule commits to the completed session, so it cannot be referenced from inside it.",
+      "type": "object",
+      "required": ["deal_id"],
+      "properties": {
+        "deal_id": { "$ref": "https://agentactioncapsule.org/ucp/2026-12-16/schemas/evidence_link.json#/$defs/deal_id" }
+      },
+      "additionalProperties": false
+    },
+    "order_member": {
+      "title": "Order Event Evidence Link",
+      "description": "The member of the order in an order event ($.Order.evidence_link, at data.evidence_link of an OAS-WH WebhookEvent): the deal id, the deal capsule and one record per fulfillments[].events[] entry or adjustments[] entry the merchant sealed a record for. The shape is the UCP extension's order member.",
+      "$ref": "https://agentactioncapsule.org/ucp/2026-12-16/schemas/evidence_link.json#/$defs/order_member"
+    },
+    "profile_url": {
+      "title": "Evidence Profile URL",
+      "description": "An HTTPS URL on the origin of the merchant's ACP API that serves the evidence profile. On a seller platform it holds at least 128 random bits and nothing derived from the seller.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "record_key": {
+      "title": "Record Key",
+      "description": "A public key that signs the merchant's capsules: an Ed25519 OKP JWK, or an ML-DSA key as an RFC 9964 public JWK (kty AKP). Never a private key member.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kid", "kty", "crv", "x"],
+          "properties": {
+            "kid": { "type": "string", "minLength": 1 },
+            "kty": { "const": "OKP" },
+            "crv": { "const": "Ed25519" },
+            "x": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+            "use": { "const": "sig" },
+            "alg": { "enum": ["EdDSA", "Ed25519"] },
+            "key_ops": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kid", "kty", "alg", "pub"],
+          "properties": {
+            "kid": { "type": "string", "minLength": 1 },
+            "kty": { "const": "AKP" },
+            "alg": { "enum": ["ML-DSA-65", "ML-DSA-87"] },
+            "pub": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+            "use": { "const": "sig" },
+            "key_ops": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "evidence_profile": {
+      "title": "Evidence Profile",
+      "description": "evidence-profile/1, a document of this extension's own (ACP does not define it): the merchant's record keys and the UCP extension's business configuration, whose record_kids name entries of keys. The session that names its URL binds it to the seller; for a reader that was not a party to that session, the merchant it belongs to is the presenter's word.",
+      "type": "object",
+      "required": ["type", "keys", "config"],
+      "properties": {
+        "type": { "const": "evidence-profile/1" },
+        "keys": { "type": "array", "items": { "$ref": "#/$defs/record_key" }, "minItems": 1 },
+        "config": { "$ref": "https://agentactioncapsule.org/ucp/2026-12-16/schemas/evidence_link.json#/$defs/business_config" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

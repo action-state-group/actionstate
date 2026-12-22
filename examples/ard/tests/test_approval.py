@@ -322,7 +322,9 @@ TOOLS = {
              "ard_dispute": ["seller", "deal"], "ard_show_limit": [], "ard_open_card_page": ["seller"],
              "ard_open_receipt_page": ["deal", "seller", "earlier"], "ard_confirm": [],
              "ard_ucp_find": ["query"], "ard_ucp_buy": ["product", "quantity", "seller"],
-             "ard_ucp_order": ["seller"]},  # the buy's dialog is the window's form (ucp/demo.py)
+             "ard_ucp_order": ["seller"],  # the buy's dialog is the window's form (ucp/demo.py)
+            "ard_acp_find": ["query"], "ard_acp_buy": ["product", "quantity", "seller"],
+            "ard_acp_order": ["seller"]},  # the ACP run's tools, the same (acp/demo.py, evidencebook#2053)
     "alder": {"ard_help": [], "ard_seller_activity": [], "ard_seller_watch": [], "ard_open_card_page": [],
               "ard_open_receipt_page": ["deal", "earlier"]},
     "adjudicator": {"ard_case": [], "ard_case_activity": [], "ard_ruling": []},  # it rules on its own: no tool records a ruling (#416)

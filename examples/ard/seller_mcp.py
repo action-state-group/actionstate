@@ -45,10 +45,13 @@ import threading
 import time
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urlsplit
 
 import httpsig
 import wire
 from party import Refused
+from acp import evidence as acp_evidence
+from acp import session as acp_session
 from ucp import ap2 as ucp_ap2
 from ucp import catalog as ucp_catalog
 from ucp import checkout as ucp_checkout
@@ -121,7 +124,17 @@ class SellerEndpoint:
                                             codes=ucp_checkout.CodeBook(ucp_checkout.codes_path(self.home, seller)),
                                             deliveries=ucp_checkout.deliveries_path(self.home, seller))
                          if self.ucp is not None else None)
+        #: The seller's ACP checkout sessions beside its UCP checkout (evidencebook#2053): the same catalog, the same signed terms, the
+        #: same owner notices and deliveries files; its evidence profile and discovery document are served through ``ard_get``.
+        self.acp = (acp_session.Store(self.ucp, self._terms, self._origin, on_order=self._note_order,
+                                      deliveries=ucp_checkout.deliveries_path(self.home, seller))
+                    if self.ucp is not None else None)
         self.port, self._server, self._thread = port, None, None
+
+    def _origin(self) -> str:
+        """The scheme and host the seller's own pages are named at: where the profile says its tools are, else this endpoint."""
+        u = urlsplit(self.ucp_url or self.url)
+        return f"{u.scheme}://{u.netloc}"
 
     def _note_order(self, note: dict) -> None:
         """Tell the seller's window (another process) that an order was placed (evidencebook#2108). The order stands if this
@@ -260,7 +273,14 @@ class SellerEndpoint:
         caller = self._caller(caller)
         m = RECORD_PATH.fullmatch(path) if isinstance(path, str) else None
         if m is not None and self.checkout is not None:  # the order record of a deal: the key that opened the checkout reads it
-            text = self.checkout.record_text(m.group(1), caller)
+            text = self.checkout.record_text(m.group(1), caller) or self.acp.record_text(m.group(1), caller)
+            if text is None:
+                raise Refused("no such page")
+            return text
+        if self.acp is not None and path == acp_evidence.WELL_KNOWN:  # the ACP discovery document: public, names nothing of the seller
+            return json.dumps(acp_evidence.discovery_document(), indent=2)
+        if self.acp is not None and path == self.acp.profile_path:  # the evidence profile: public, but only at this exact address
+            text = self.acp.profile_text()
             if text is None:
                 raise Refused("no such page")
             return text
@@ -336,7 +356,7 @@ class SellerEndpoint:
         @refusing
         def ard_get(path: str) -> str:
             """A page of the seller's own ARD origin: /.well-known/ard.json, a file under /commitments/, its UCP profile
-            /.well-known/ucp, or an order record under /records/."""
+            /.well-known/ucp, its ACP discovery document /.well-known/acp.json and evidence profile, or an order record under /records/."""
             return self.ard(path, CALLER.get())
 
         @server.tool()
@@ -354,6 +374,7 @@ class SellerEndpoint:
         if self.ucp is not None:
             ucp_seller.register_tools(server, self.ucp)  # search_catalog, lookup_catalog, get_product (signed like every call here)
             ucp_checkout.register_tools(server, self.checkout, CALLER.get)  # create/get/update/complete/cancel_checkout, payment simulated
+            acp_session.register_tools(server, self.acp, CALLER.get)  # the ACP checkout session tools, payment simulated
 
         # stateless: each request is served on its own, so the key that signed it is the key it is judged under (a
         # session opened under one key could otherwise carry requests signed by another)
