@@ -488,8 +488,18 @@ func TestABTCPriceIsReadAtTheSatoshi(t *testing.T) {
 		dealID := res["deal_id"].(string)
 		dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
 			writeJSON(t, `{"verbatim":"at most 20000 sat","max_total_minor":20000000,"asked":{"currency":"BTC"}}`), "--opening", writeJSON(t, v1Opening))
-		out, _ := invoke(t, "", admitPackArgs(dealID, t)...)
+		out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+		if c.verdict == "GO" {
+			require.NoError(t, err, out)
+		} else {
+			require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+		}
 		assert.Contains(t, out, `"verdict":"`+c.verdict+`"`, "%d sat: %s", c.sat, out)
+		withSession(t, func(s *dealSession) {
+			var n int
+			require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM deal_v1_admits WHERE deal_id=?`, dealID).Scan(&n))
+			assert.Equal(t, map[bool]int{true: 1, false: 0}[c.verdict == "GO"], n, "%d sat: an admit is sealed only when admitted", c.sat)
+		})
 		evs := admissionEvents(t, dealID)
 		require.NotEmpty(t, evs)
 		var in map[string]any
