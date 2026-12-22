@@ -1120,18 +1120,44 @@ def test_the_demo_imports_no_python_receipt_module():
     assert [f.name for f in files if "capsule_viewer" in f.read_text()] == []
 
 
-def test_times_show_in_local_time_with_the_zone(monkeypatch):
-    # run finding F7 (2026-11-25): a person reads local time; the records keep UTC
-    import time
-    try:
-        with monkeypatch.context() as m:
-            m.setenv("TZ", "America/Chicago")
-            time.tzset()
-            assert screens.local_time("2026-11-25T18:16:32Z") == "12:16:32 CST"
-            assert screens.local_time("2026-11-25T18:16:32Z", date=True) == "2026-11-25 12:16:32 CST"
-            assert screens.local_time("not a time") == "not a time"
-    finally:
-        time.tzset()  # after the context put TZ back, so later tests see the restored zone
+def _words_stand_in(monkeypatch, tmp_path, say: str) -> Path:
+    """A stand-in words command that records each call's arguments and prints ``say``; returns the record."""
+    calls = tmp_path / "calls"
+    words = tmp_path / "words"
+    words.write_text(f"#!/bin/sh\necho \"$*\" >>'{calls}'\necho '{say}'\n")
+    words.chmod(0o755)
+    monkeypatch.setenv("ARD_VIEWER_WORDS", str(words))
+    monkeypatch.setattr(screens, "_VIEWER_SAID", {})
+    return calls
+
+
+def test_times_are_the_viewers_words_in_this_macs_zone_asked_once(monkeypatch, tmp_path):
+    # run finding F7 (2026-11-25): a person reads local time; the records keep UTC. The form is the viewer's (#1783)
+    calls = _words_stand_in(monkeypatch, tmp_path, "2026-11-25 12:16:32 CST")
+    monkeypatch.setenv("TZ", "America/Chicago")
+    assert screens.local_time("2026-11-25T18:16:32Z") == "2026-11-25 12:16:32 CST"
+    assert screens.local_time("2026-11-25T18:16:32Z", date=True) == "2026-11-25 12:16:32 CST"
+    assert calls.read_text().splitlines() == ["time --zone America/Chicago --ms 1795630592000"]
+    assert screens.local_time("not a time") == "not a time"
+    assert screens.local_time("2026-11-25T18:16:32") == "2026-11-25T18:16:32"  # no offset: in no zone
+    assert len(calls.read_text().splitlines()) == 1
+
+
+def test_a_bitcoin_amount_is_the_viewers_words_and_a_dollar_amount_is_not(monkeypatch, tmp_path):
+    calls = _words_stand_in(monkeypatch, tmp_path, "1 sat")
+    monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
+    assert screens.msat(1000) == "1 sat" and screens.fee_note(1000, False) == " (fee 1 sat)"
+    assert calls.read_text().splitlines() == ["amount --msat 1000"]
+    monkeypatch.setattr(screens.pt, "CURRENCY", "USD")
+    assert screens.msat(20000) == "$200.00" and len(calls.read_text().splitlines()) == 1
+
+
+def test_a_missing_words_command_shows_in_place_of_a_time_and_an_amount(monkeypatch, tmp_path):
+    monkeypatch.setenv("ARD_VIEWER_WORDS", str(tmp_path / "missing"))
+    monkeypatch.setattr(screens, "_VIEWER_SAID", {})
+    monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
+    assert "so the time cannot be shown" in screens.local_time("2026-11-25T18:16:32Z")
+    assert "so the amount cannot be shown" in screens.msat(1000)
 
 
 def test_the_tool_timeout_covers_the_longest_call():

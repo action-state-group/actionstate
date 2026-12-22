@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import os
 import subprocess
+import zoneinfo
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -156,24 +158,41 @@ def fee_note(fee_msat: int | None, real: bool) -> str:
     send. It says nothing about what the seller's wallet was credited (Maya has no record of that)."""
     if fee_msat is None:
         return ""
-    fee = f"{fee_msat} msat" if pt.CURRENCY == "BTC" else pt.money(fee_msat)  # the Lightning run's words are unchanged
+    fee = msat(fee_msat)
     return f" (routing fee {fee}, as her wallet reports it)" if real else f" (fee {fee})"
 
 
-def local_time(iso: str, date: bool = False) -> str:
-    """A record's UTC time as a person reads it: this Mac's local time with its zone ("12:16:32 CST"), with the date
-    when ``date`` is set ("2026-11-25 12:16:32 CST"). The records keep UTC; only what is shown changes (run finding F7,
-    2026-11-25). Anything that is not an ISO time is shown as it is."""
-    from datetime import datetime
+def time_zone() -> str:
+    """This Mac's IANA time zone name (``America/Chicago``), for the viewer's time form: ``TZ`` when it names one, else
+    where ``/etc/localtime`` points, else UTC."""
+    for name in (os.environ.get("TZ", "").lstrip(":"), os.path.realpath("/etc/localtime").partition("zoneinfo/")[2]):
+        try:
+            if name and zoneinfo.ZoneInfo(name):
+                return name
+        except (ValueError, zoneinfo.ZoneInfoNotFoundError):
+            continue
+    return "UTC"
+
+
+def local_time(iso: str, date: bool = True) -> str:
+    """A record's UTC time as a person reads it, in the viewer's one time form (``capsule-viewer-words time``:
+    "2026-11-25 12:16:32 CST", Sherlock's ruling on evidencebook#1783), in this Mac's zone. The records keep UTC; only what
+    is shown changes (run finding F7, 2026-11-25). Anything that is not an ISO time with its offset is shown as it is.
+    ``date`` is ignored: the viewer's form always has the date."""
     try:
-        t = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone()
+        t = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     except (ValueError, AttributeError):
         return iso
-    return t.strftime(("%Y-%m-%d " if date else "") + "%H:%M:%S %Z")
+    if t.tzinfo is None:
+        return iso
+    return viewer_says("the time", "time", "--zone", time_zone(), "--ms", str(int(t.timestamp() * 1000)))
 
 
 def msat(n: int) -> str:
-    """An amount in the run's unit: ``1,000 msat`` on the Lightning run (as ever), ``$200.00`` on the dollar run, where ``n`` is cents."""
+    """An amount in the run's unit: the viewer's words on the Lightning run (``capsule-viewer-words amount --msat``:
+    "1 sat", "1,500 msat"), ``$200.00`` on the dollar run, where ``n`` is cents."""
+    if pt.CURRENCY == "BTC":
+        return viewer_says("the amount", "amount", "--msat", str(n))
     return pt.money(n)
 
 
