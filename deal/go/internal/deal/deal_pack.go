@@ -520,9 +520,13 @@ of a pack that already has one standing prints it and seals nothing.`,
 	return cmd
 }
 
-// signedAfter is whether an entry after position pos is the person's signed answer.
+// signedAfter is whether the person has signed an approval of the rules after position pos. Only that
+// ends a chat yes for good (Sherlock): a signed removal from the deny list or a signed answer to a
+// held payment says nothing about the rules, and a withdrawal needs no signature.
 func signedAfter(entries []packEntry, pos int) bool {
-	return slices.ContainsFunc(entries, func(e packEntry) bool { return e.pos > pos && e.str("decision") == "allow_by_human" })
+	return slices.ContainsFunc(entries, func(e packEntry) bool {
+		return e.pos > pos && e.str("action_name") == packActionApprove && e.str("decision") == "allow_by_human"
+	})
 }
 
 // personKeyPinned is whether the check plugin's pin lists an approver key other
@@ -541,11 +545,11 @@ func personKeyPinned(checker cli.Checker) bool {
 }
 
 // chatYesReceipt is the sentence a receipt shows for an approval that rests on a
-// yes in chat (Sherlock): it says what the agent recorded, never that the
+// yes in chat (Sherlock 241d5cfe; the own copy's words cfdeacae): it says what the agent recorded, never that the
 // person signed. own is the person's own copy; the other is for anyone else.
 func chatYesReceipt(own bool, date string) string {
 	if own {
-		return "Your agent recorded that you approved these rules in chat on " + date + ". You did not sign this approval."
+		return "You approved these rules in chat on " + date + ", and your agent recorded it. It isn't signed with a key of your own."
 	}
 	return "The buyer's agent recorded that the buyer approved these rules in chat on " + date + ". The buyer did not sign this approval."
 }

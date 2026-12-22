@@ -30,8 +30,8 @@ func TestAChatYesApprovesTheRetailRulesAndItsWordsStayOnTheOwnCopy(t *testing.T)
 	id, _ := res["approval"].(string)
 	require.NotEmpty(t, id)
 	note := res["note"].(string)
-	assert.Contains(t, note, "Your agent recorded that you approved these rules in chat on ")
-	assert.Contains(t, note, "You did not sign this approval.")
+	assert.Contains(t, note, "You approved these rules in chat on ")
+	assert.Contains(t, note, "and your agent recorded it. It isn't signed with a key of your own.")
 	assert.NotContains(t, note, chatWords)
 
 	// The record carries the decision and the words; it says no person signed.
@@ -136,7 +136,7 @@ func toAny(in []string) []any {
 func TestTheChatYesReceiptNeverSaysThePersonSigned(t *testing.T) {
 	own := chatYesReceipt(true, "2026-12-22")
 	other := chatYesReceipt(false, "2026-12-22")
-	assert.Equal(t, "Your agent recorded that you approved these rules in chat on 2026-12-22. You did not sign this approval.", own)
+	assert.Equal(t, "You approved these rules in chat on 2026-12-22, and your agent recorded it. It isn't signed with a key of your own.", own)
 	assert.Equal(t, "The buyer's agent recorded that the buyer approved these rules in chat on 2026-12-22. The buyer did not sign this approval.", other)
 }
 
@@ -167,8 +167,8 @@ func TestTheReportSaysTheRulesWereApprovedByAChatYes(t *testing.T) {
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	own := dealRun(t, "report", "--deal", dealID)
 	note, _ := own["rules_approval_note"].(string)
-	assert.Contains(t, note, "Your agent recorded that you approved these rules in chat on ")
-	assert.Contains(t, note, "You did not sign this approval.")
+	assert.Contains(t, note, "You approved these rules in chat on ")
+	assert.Contains(t, note, "and your agent recorded it. It isn't signed with a key of your own.")
 	other := dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "the seller", "--out", filepath.Join(t.TempDir(), "copy.json"))
 	note, _ = other["rules_approval_note"].(string)
 	assert.Contains(t, note, "The buyer's agent recorded that the buyer approved these rules in chat on ")
@@ -258,4 +258,16 @@ func TestAChatYesRecordIsRefusedWhereASignedAnswerIsTaken(t *testing.T) {
 		t.Log("release refusal:", err)
 		noSideEffect(t, h, check)
 	})
+}
+
+// Only a signed approval of the rules ends a chat yes for good: a signed removal from the deny list
+// after it leaves it standing (Sherlock cfdeacae).
+func TestASignedRemovalFromTheDenyListDoesNotEndAChatYes(t *testing.T) {
+	entries := []packEntry{
+		{id: "a", pos: 0, payload: map[string]any{"action_name": packActionApprove, "decision": decisionChatYes}},
+		{id: "b", pos: 1, payload: map[string]any{"action_name": packActionUndeny, "decision": "allow_by_human"}},
+	}
+	assert.False(t, signedAfter(entries, 0), "a signed undeny says nothing about the rules")
+	entries = append(entries, packEntry{id: "c", pos: 2, payload: map[string]any{"action_name": packActionApprove, "decision": "allow_by_human"}})
+	assert.True(t, signedAfter(entries, 0), "a signed approval of the rules ends it")
 }

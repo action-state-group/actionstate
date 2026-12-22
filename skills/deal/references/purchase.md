@@ -58,7 +58,9 @@ A retail checkout is almost always the second shape.
    `deal pack approve --pack PACK --approval APPROVAL`. If it says no
    approver key is pinned, the person has no key of their own: run `deal pack
    approve --pack PACK --show-card`; when it says `"chat_yes": true`, show the
-   person the `card` exactly as printed, alone, and ask for their yes. Only
+   person the `card` exactly as printed, alone, and ask for their yes. A yes counts only when it comes after the
+   card and answers it: a question, a change, or an "ok" to something else
+   does not count: answer them, show the card again, and ask again. Only
    their own yes to that card, in their own words, goes to `deal pack approve
    --pack PACK --chat-yes "THEIR WORDS"`; it records that you wrote their yes
    down, not that they signed, and says so in its `note` (show it). Never
@@ -66,9 +68,14 @@ A retail checkout is almost always the second shape.
    conversation. A chat yes approves these rules only: it never releases a
    held payment or takes a shop off the deny list. It does not count while
    the person has an approver key of their own pinned ([Setup](setup.md)),
-   and never again once the person has signed anything after it; a key pinned
-   and removed again with nothing signed in between leaves it standing. Where a key is pinned, `--chat-yes` is refused;
-   use the signed way above. The person may
+   and stops counting for good once they approve the rules with that key; a
+   key pinned and removed again with no signed approval in between leaves it
+   standing. If they ask, tell them: "Your yes in chat doesn't count while you
+   have a key of your own set up, and it stops counting for good once you
+   approve with that key." Where a key is pinned, `--chat-yes` is refused;
+   say "Your setup asks you to approve these rules with your own key, not
+   with a yes in chat. I'll show you the rules and how to approve them.",
+   show the card, and use the signed way above. The person may
    withdraw the approval at any time (`deal pack withdraw --pack PACK`), and
    keep a list of shops never to buy from (`deal pack deny --domain DOMAIN`,
    or `--email`, `--phone`, `--profile-id`, `--relay-address`; taking one off
