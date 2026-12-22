@@ -592,8 +592,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "env":
             sys.stdout.write(witness_env_file().read_text() if witness_env_file().is_file() else "")
             return 0
-        return {"up": lambda: up(c, probe=not args.no_probe), "reopen": lambda: reopen(c),
+        code = {"up": lambda: up(c, probe=not args.no_probe), "reopen": lambda: reopen(c),
                 "down": lambda: down(cli=c["agents"] == "cli")}[args.command]()
+        if code:  # interrupted, or an agent window did not open: after whatever the run printed while stopping
+            r1.say("other")
+        return code
     except Stop as e:
         print(f"testbed: {e}", file=sys.stderr)
         r1.say(e.cause)

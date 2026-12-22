@@ -1827,6 +1827,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
             _still(s, gen)
             if s.picked.get(key) is not picked or s.assessed.get(key) is not a:  # what _still checks, said as a pick gone
                 raise RuntimeError(f"No pick of {name} can be paid now, so nothing was paid. Pick a seller first.")
+        _unused_assessment(s, key, a)  # another payment, waited for above, may have used it (evidencebook#2589)
         made = buyer.open_and_pay(s.home, s.maya, key, seller_key, a, s.adjudicator.named(), s.rail, summary, ask,
                                   print, simulated=not _real(), said=lambda w: dialog_text(w) + typed_note(), rail_words=words,
                                   request=request, picked=picked)
@@ -2189,11 +2190,11 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
     if key in _b_held:  # one answer at a time (Codex on #1920)
         raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Check for its answer first. "
                            "Nothing was sent.")
-    _b_asked.setdefault(key, {}).update(change)
     a = s.assessed.get(key)
     if a is None:
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
     _unused_assessment(s, key, a, offer.deal_id)
+    _b_asked.setdefault(key, {}).update(change)  # only what is sent is kept as asked
     try:
         _, answer = buyer_b.counter(s.home, s.maya, key, s.keys[key], thread, offer, change, a.pack_digest)
     except buyer_b.NotCovered as exc:

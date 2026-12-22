@@ -335,8 +335,10 @@ class SellerEndpoint:
                     said = f"{REFUSED} {exc}"  # first and as before: an older buyer reads only this
                     busy = str(exc).startswith("busy")  # a hosted seller that cannot take the call now (hosted/endpoint.py)
                     obj = r1.failure("refused", retryable=True) if busy else r1.of(exc)
-                    return CallToolResult(content=[TextContent(type="text", text=said), r1.block(obj)],
-                                          structured_content={"result": said})
+                    # one text block as before (an older buyer joins every block into the reason it shows), and the object
+                    # in the structured result, where a buyer that knows it looks
+                    return CallToolResult(content=[TextContent(type="text", text=said)],
+                                          structured_content={"result": said, "failure": obj})
             return run
 
         @server.tool()

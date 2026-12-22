@@ -1157,3 +1157,19 @@ def test_an_assessment_another_deal_used_pays_and_seals_nothing(monkeypatch, rec
     out = call_typed_tool(monkeypatch, lambda: getattr(ds, tool)("alder"))
     assert "Ask me to assess the sellers again" in out and "type exactly" not in out, out
     assert done == []
+
+
+def test_a_payment_that_waited_for_another_checks_the_assessment_again_under_the_lock(monkeypatch, record):
+    """Two payments at once on one assessment: both pass the first check; the one that waits for the payment lock finds
+    the decision used and sends nothing (evidencebook#2589)."""
+    import buyer
+    no_form(monkeypatch)
+    _typed_pay_setup(monkeypatch, False)
+    s = ds.session()
+    used = iter([False, True])  # free when the call starts, used by the time the lock is taken
+    s.maya = types.SimpleNamespace(admitted={"deal-earlier": {}}, used_elsewhere=lambda decision, deal_id="": next(used))
+    s.assessed["alder"] = types.SimpleNamespace(price_msat=2000, verdict="GO", decision={})
+    done = []
+    monkeypatch.setattr(buyer, "open_and_pay", lambda *a, **k: done.append("pay"))
+    out = call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))
+    assert "Ask me to assess the sellers again" in out and done == [], out

@@ -26,11 +26,14 @@ def test_the_allocator_covers_every_port_the_stage_listens_on(monkeypatch):
 
 @pytest.mark.parametrize("offset", _ports.OFFSETS)
 def test_a_base_with_any_one_port_taken_is_passed_over(monkeypatch, offset):
-    first, second = _ports.free_base(), _ports.free_base()
-    bases = iter([first, second])
-    monkeypatch.setattr(_ports.random, "randrange", lambda *a: next(bases))
+    first = _ports.free_base()
     with socket.socket() as held:
         held.bind(("127.0.0.1", first + offset))
+        second = _ports.free_base()
+        while {second + o for o in _ports.OFFSETS} & {first + o for o in _ports.OFFSETS}:
+            second = _ports.free_base()
+        bases = iter([first, second])
+        monkeypatch.setattr(_ports.random, "randrange", lambda *a: next(bases))
         assert _ports.free_base() == second
 
 

@@ -54,13 +54,8 @@ def block(obj: dict[str, Any]):
     return TextContent(type="text", text=text(obj), annotations=Annotations(audience=["assistant"]))
 
 
-def read(blocks: list[str]) -> dict[str, Any] | None:
-    """The first of a tool result's text blocks that is an R1 object (its R1 fields alone), or None."""
-    for b in blocks:
-        try:
-            obj = from_cli(json.loads(b))
-        except ValueError:
-            continue
-        if obj:
-            return obj
-    return None
+def read(structured: Any) -> dict[str, Any] | None:
+    """The R1 object of a seller's structured result (its R1 fields alone), or None. ``retryable`` is taken only as a
+    boolean: the seller writes it."""
+    obj = from_cli(structured.get("failure")) if isinstance(structured, dict) else None
+    return obj if obj and isinstance(obj["retryable"], bool) else None

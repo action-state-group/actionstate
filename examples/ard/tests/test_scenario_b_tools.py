@@ -467,3 +467,4 @@ def test_a_counter_on_a_used_assessment_sends_nothing(becket):
     before = sorted(str(p) for p in s.home.rglob("*counter*"))
     assert "nothing was sent and nothing was paid" in ds.ard_counter("Tallbrook", delivery_days=2)
     assert sorted(str(p) for p in s.home.rglob("*counter*")) == before
+    assert not ds._b_asked["tallbrook"]  # the refused counter leaves nothing asked: a later accept says no such term

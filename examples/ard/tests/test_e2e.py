@@ -1083,7 +1083,7 @@ def test_scenario_b_end_to_end():
         r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-s",
                             f"{here}::test_scenario_b_story"], cwd=here.parents[1], env=env, stdin=subprocess.DEVNULL,
                            capture_output=True, text=True, timeout=1800)
-        if r.returncode == 0 or "is in use" not in r.stdout:
+        if r.returncode == 0 or not ("is in use" in r.stdout or "did not start on port" in r.stdout):
             break
     assert r.returncode == 0 and " passed" in r.stdout, r.stdout[-6000:] + r.stderr[-3000:]
 

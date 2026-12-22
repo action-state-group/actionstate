@@ -325,7 +325,7 @@ def cmd_run(args) -> int:
         print("--auto answers every question yes, so it is refused on a rail that moves real money")
         r1.say("input")
         return 2
-    stopped = False  # by Ctrl-C
+    failed = ""  # the R1 cause, printed after the run is closed: closing may print lines of its own
     wait = True  # whether closing the stage waits for and takes rulings
     if args.hosted and args.rail != "fake":
         print(wording.HOSTED_FAKE_RAIL_ONLY)
@@ -358,7 +358,7 @@ def cmd_run(args) -> int:
         made = s.assess("Deal 1: History cards and assessment")
         if not made:  # every listing or History card was refused, or none was found: there is no seller to pick (#975)
             print("\nno seller could be assessed: no deal opens and nothing is paid")
-            r1.say("refused")
+            failed = "refused"
             return 2
         s.pause("Enter: Maya picks the cheaper seller")
         cheaper = min(made, key=lambda k: made[k].price_msat)
@@ -386,21 +386,21 @@ def cmd_run(args) -> int:
     except finder.NoHostedSellers as exc:  # nothing was searched or bought (#980)
         print(exc)
         wait = False  # take no earlier deal's ruling now: one that is refused would end in a traceback
-        r1.say("refused")
+        failed = "refused"
         return 2
     except Stopped:
         wait = False  # as above: no ruling wait after a refusal
-        r1.say("refused")
+        failed = "refused"
         return 2
     except KeyboardInterrupt:
         wait = False
         print(f"\ninterrupted: the deals so far are kept; run `demo.py reset` and `{seed}` to start over")
-        stopped = True
+        failed = "other"
         return 130
     finally:
         s.close(wait=wait)
-        if stopped:  # after close: its own lines, a ruling's stamp's among them, come first
-            r1.say("other")
+        if failed:
+            r1.say(failed)
 
 
 def main(argv: list[str] | None = None) -> int:
