@@ -2410,6 +2410,14 @@
       countersigned: Array.isArray(v.assurance.countersigned) ? v.assurance.countersigned : null,
       countersigned_copy: v.assurance.countersigned_copy || null,
       // What the holder's own offer says (section 2: item, quantity, price), each with its source.
+      // The shop signed nothing: the offer is to no key AND the report itself finds no counterparty layer (rests_on
+      // names no counterparty and counterparty_layer is false). An open offer (to no key) that the other side then
+      // accepted and signed has that layer, so it keeps its dispute line; the offer alone could not tell.
+      shop_unsigned: offer !== null && offer.shop_unsigned && !own(rests, "counterparty") && own(rests, "counterparty_layer") && get(rests, "counterparty_layer") === false,
+      delivery_text: offer === null ? null : offer.delivery_text,
+      delivery_by: offer === null ? null : offer.delivery_by,
+      delivery_from: offer === null ? null : offer.delivery_from,
+      refund_url: offer === null ? null : offer.refund_url,
       item: offer === null ? null : offer.item,
       quantity: offer === null ? null : offer.quantity,
       price: offer === null ? null : offer.price,
@@ -2470,15 +2478,51 @@
   // The carried offer is the offer's sent pair {record, agent_input} (#498; evidencebook xdealv1.Pair, the form every
   // holder of an offer has): the record is the standalone Capsule whose agent_input_digest is the record's digest.
   // capsulectl checks its signature and signer (xdealv1.VerifySent); the page checks only that chain.
+  // Text the shop's side wrote, as drawn: one plain line (control and format characters, including bidi and zero-width, are
+  // dropped; every whitespace run, line and paragraph separator is one space; a double quote inside becomes a single one),
+  // cut at 120 characters with an ellipsis, in quotation marks. The shop cannot add a sentence, a line or a style.
+  function quotedText(t) {
+    if (typeof t !== "string") return null;
+    var one = t.replace(/[\s\u2028\u2029]+/gu, " ").replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/ {2,}/g, " ").replace(/["\u201c\u201d\u201e\u201f]/gu, "'").trim();
+    if (one === "") return null;
+    var chars = Array.from(one);
+    if (chars.length > 120) one = chars.slice(0, 120).join("") + "\u2026";
+    return '"' + one + '"';
+  }
+  // A shop's link as drawn: http or https, parseable, no userinfo (a name before an @ could pose as another host), 200 at most.
+  // An RFC 3339 date and time names a day that exists (Date.parse alone rolls 30 February over to March).
+  function realDate(t) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(t);
+    if (m === null || isNaN(Date.parse(t))) return false;
+    var y = +m[1], mo = +m[2], day = +m[3], c = new Date(Date.UTC(y, mo - 1, day));
+    return mo >= 1 && mo <= 12 && c.getUTCFullYear() === y && c.getUTCMonth() === mo - 1 && c.getUTCDate() === day && +m[4] <= 23 && +m[5] <= 59 && +m[6] <= 60;
+  }
+  // A shop's link as drawn: https only, parseable, no userinfo (a name before an @ could pose as another host), a host, no
+  // control, bidi, line or space character, 200 at most; drawn in full as its own text, never under a label.
+  function safeUrl(u) {
+    if (typeof u !== "string" || u.length > 200 || !/^https:\/\/(?!\/)[\x21-\x7e]+$/.test(u) || /["'<>`\\]/.test(u)) return false;
+    try { var parsed = new URL(u); return parsed.protocol === "https:" && parsed.username === "" && parsed.password === "" && parsed.hostname !== ""; } catch (e) { return false; }
+  }
+  // Whether a link's host is the shop's own site: the shop's domain as the buyer's opening gave it, or a subdomain of it.
+  // The shop's domain as it may be written into a sentence: a plain host name, else none (the opening's text is the buyer's).
+  function siteName(d) {
+    return typeof d === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(d) ? d : null;
+  }
+  function onSite(url, domain) {
+    if (typeof domain !== "string" || domain === "") return false;
+    var host = new URL(url).hostname.toLowerCase().replace(/\.$/, ""), site = domain.toLowerCase().replace(/\.$/, "");
+    return host === site || host.slice(-(site.length + 1)) === "." + site;
+  }
   function holderOffer(steps, book, given) {
     var agree = steps.find(function (s) { return vof(s.kind) === "agree" && s.offer_ref !== null; });
     var cited = agree ? agree.offer_ref : null;
     function terms(payload) {
       if (!isMap(payload) || cited === null || recordDigest(payload) !== cited) return null;
       if (str(get(map(get(payload, EXTENSION_V1)), "record_type")) !== "propose") return null;
-      return map(get(map(get(payload, "body")), "terms"));
+      body = map(get(payload, "body"));
+      return map(get(body, "terms"));
     }
-    var t = null, src = null;
+    var body = null, t = null, src = null, bodySrc = null;
     if (book.offer !== null) {
       var record = get(book.offer, "record"), input = get(book.offer, "agent_input");
       var id = str(get(record, "capsule_id"));
@@ -2487,14 +2531,27 @@
       t = sent ? terms(input) : null;
       if (t === null) throw new Unavailable("the x-deal-v1 extension's offer is not the sent offer the copy's agreement cites");
       src = function (path) { return inRecord(id, "/agent_input/body/terms" + path); };
+      bodySrc = function (path) { return inRecord(id, "/agent_input/body" + path); };
     } else if (isMap(given)) {
       t = terms(given);
       src = function (path) { return { report: "deal_offer", path: "/body/terms" + path }; };
+      bodySrc = function (path) { return { report: "deal_offer", path: "/body" + path }; };
     }
     if (t === null) return null;
+    // What the offer says about the shop (Sherlock's ruling, Buzz 4009dd0a), read from the offer itself, never from a flag:
+    // it is to no key (`to` is null), so the shop signed nothing and agreed to none of its dates. The delivery date and where
+    // it came from ("shop": the checkout's latest stated date; "agent": the agent's own), and the shop's refund policy link.
+    var cond = map(get(t, "conditions"));
+    var by = str(get(cond, "delivery_by")), from = str(get(cond, "delivery_date_from")), refund = str(get(cond, "refund_policy_url"));
+    var unsigned = own(body, "to") && get(body, "to") === null;
     var item = str(get(t, "item"));
     var minor = int(get(t, "price_minor")), currency = str(get(t, "currency"));
     return {
+      shop_unsigned: unsigned,
+      delivery_by: unsigned && by !== null && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(by) && realDate(by) ? sourced(by, bodySrc("/terms/conditions/delivery_by")) : null,
+      delivery_text: unsigned && from === "shop" && quotedText(str(get(cond, "delivery_date_shop_text"))) !== null ? sourced(quotedText(str(get(cond, "delivery_date_shop_text"))), bodySrc("/terms/conditions/delivery_date_shop_text")) : null,
+      delivery_from: unsigned && (from === "shop" || from === "agent") ? from : null,
+      refund_url: unsigned && safeUrl(refund) ? sourced(refund, bodySrc("/terms/conditions/refund_policy_url")) : null,
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
       quantity: sourced(int(get(t, "quantity")), src("/quantity")),
       price: sourced(minor !== null && currency !== null ? { minor: minor, currency: currency } : null, src("")),
@@ -5391,6 +5448,28 @@
   // date-only value is shown as stored, since converting it would move the day.
   // A deadline also says its UTC time beside the local one, since a short
   // zone name is ambiguous (Sherlock2, #423).
+  // A deal whose shop signed nothing (the offer is to no key): the page says so once, on the holder's own page only, in
+  // place of any dispute window, and never shows a row's window_end as a deadline (Sherlock's ruling, Buzz 4009dd0a).
+  P.noDispute = function (model) { return this.guestRun || model.shop_unsigned === true; };
+  P.shopUnsignedLines = function (model) {
+    if (!model.shop_unsigned) return [];
+    var own_ = this.ownPage(model), sfx = own_ ? "" : ".other", out = [];
+    if (own_) out.push(this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" }));
+    if (model.delivery_by !== null && model.delivery_from !== null) {
+      // The shop's own date text when the offer carries it (quoted, plain), else the date as this page formats it.
+      var date = model.delivery_from === "shop" && model.delivery_text !== null ? this.val(model.delivery_text.value, model.delivery_text.src, "text") : this.dateText(model.delivery_by.value, model.delivery_by.src);
+      out.push(this.p(this.say(model, "deal.unsigned.delivery." + model.delivery_from + sfx, { date: date }), { class: "cv-rcpt-mood", "data-shop-delivery": model.delivery_from }));
+    }
+    if (model.refund_url !== null) {
+      // The link as the agent recorded it, its own full text shown (the page cannot show it came from the shop), and where
+      // it is not on the shop's own site, or that site is not known to this page, a line saying so.
+      var url = model.refund_url.value, domain = model.seller !== null && model.seller.domain !== null ? siteName(model.seller.domain.value) : null;
+      var d = this.d, parts = [w("deal.unsigned.refund" + sfx), " ", d.el("a", { href: url, rel: "noopener noreferrer", target: "_blank", "data-shop-refund": "" }, [url])];
+      if (!onSite(url, domain)) parts.push(" ", domain === null ? w("deal.unsigned.link.nosite") : w("deal.unsigned.link.offsite", { site: domain }));
+      out.push(d.el("p", { class: "cv-rcpt-mood", "data-shop-refund-line": "" }, parts));
+    }
+    return out;
+  };
   P.dateText = function (value, src) {
     if (value === "not_set") return w("deal.date.not_set");
     if (!validUtcTime(value)) return this.val(value, src);
@@ -5518,6 +5597,8 @@
       var facts = [[w("deal.col.due"), settledTerms(model).indexOf(row.id) >= 0 ? self.dash() : self.dateText(row.due, at(row.src, "/due"))],
         [w("deal.col.window_end"), self.dateText(row.window_end, at(row.src, "/window_end"))],
         [w("deal.col.detail"), self.rowDetail(row, model)]];
+      // Where the shop signed nothing the row's window end is no deadline anyone can dispute by (Sherlock, Buzz 4009dd0a).
+      if (model.shop_unsigned) facts.splice(1, 1);
       // What the term owes, as the report states it: the only place an unpaid price held in the terms alone is printed
       // (#1387). Said as owed, never as paid or as the deal's total.
       if (row.owed.amount_minor !== null && row.owed.currency !== null) facts.unshift([w("deal.col.owed"), self.val(row.owed, at(row.src, "/owed"), "owed")]);
@@ -5958,10 +6039,10 @@
     // A window's end said once, from the sealed terms' own window (never computed): "You can dispute until {until}".
     var untilRow = verdict.untilRow ? rowOf(model, verdict.untilRow) : row;
     // With no dispute taken there is no window to name, so the sentence stops before it.
-    var untilNode = !this.guestRun && verdict.until && validUtcTime(verdict.until) && untilRow ? this.dateText(verdict.until, at(untilRow.src, "/window_end")) : null;
+    var untilNode = !this.noDispute(model) && verdict.until && validUtcTime(verdict.until) && untilRow ? this.dateText(verdict.until, at(untilRow.src, "/window_end")) : null;
     if (untilNode !== null) values.until = untilNode;
     // Without a window end in the sealed terms the sentence stops before it (".nodate"), never an empty "until".
-    var form = this.guestRun && own(WORDS, key + ".nodispute") ? ".nodispute" : untilNode === null && own(WORDS, key + ".nodate") ? ".nodate" : "";
+    var form = this.noDispute(model) && own(WORDS, key + ".nodispute") ? ".nodispute" : untilNode === null && own(WORDS, key + ".nodate") ? ".nodate" : "";
     // A guest run's buyer reads the count the chat gave (#1111), only on their own copy, never one made to send.
     if (this.guestRun && verdict.line === "other_not_met" && model.role === "buyer" && this.mode(model) === "keep" && !drawShared) {
       var theirs = this.theirNotMet(model, verdict.term);
@@ -5991,10 +6072,11 @@
         var r = rowOf(model, id), short = "deal.term.short." + id;
         return lowerNode(self.token(word(short) !== null ? "deal.term.short" : "deal.term", id, at(r.src, "/id")));
       });
-      var goingKey = "deal.top.going.sub" + (said.length === 1 ? ".one" : "") + (this.guestRun ? ".nodispute" : untilNode === null ? ".nodate" : "");
+      var goingKey = "deal.top.going.sub" + (said.length === 1 ? ".one" : "") + (this.noDispute(model) ? ".nodispute" : untilNode === null ? ".nodate" : "");
       line.push(this.p(this.say(model, goingKey, { terms: this.sentenceList(said), until: untilNode }), { class: "cv-rcpt-mood", "data-going": "" }));
     }
     if (this.guestRun) line.push(this.p(w("deal.nodispute"), { class: "cv-rcpt-mood", "data-no-dispute": "" }));
+    this.shopUnsignedLines(model).forEach(function (n) { line.push(n); });
     (warnings || []).forEach(function (wr) { line.push(self.p(w("trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question })); });
     var parts = [];
     if (verdict.mood !== null) parts.push(this.seal(verdict.mood));
@@ -7170,8 +7252,8 @@
     // challenge deadline, only where the ruling states one (#1586).
     var ruledRows = rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null; });
     var ruledDeal = rows.some(function (r) { return r.status === "ruled"; });
-    if (closing !== null && !failed && !this.guestRun && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
-    if (ruledRows.length && !failed && !this.guestRun) {
+    if (closing !== null && !failed && !this.noDispute(model) && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
+    if (ruledRows.length && !failed && !this.noDispute(model)) {
       var offered = offeredRuling(ruledRows, statusMs);
       var deadlineRow = offered !== undefined && offered.challenge_by !== null ? offered : null;
       // Every deadline passed: the last one is said as past. A ruling that states none keeps the page from saying so.
@@ -7243,7 +7325,8 @@
   // each found another case where the guess asserted a non-answer that was not one, so (a) waits for that fact (#556).
   P.callout = function (model, verdict) {
     var d = this.d;
-    if (verdict.line === "failed") return null;
+    // Where the shop signed nothing no dispute window or challenge deadline is named (Sherlock, Buzz 4009dd0a).
+    if (verdict.line === "failed" || model.shop_unsigned) return null;
     var rows = model.rows_state === "listed" ? model.rows : [];
     var challenges = model.sealed_steps.filter(function (s) { return vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge"; });
     if (challenges.length && rows.some(function (r) { return r.status === "ruled"; })) {
@@ -7321,7 +7404,7 @@
       }
     }
     var model_ok = this.mode(model) === "keep" && model.deal_id;
-    if (model_ok && !this.guestRun && challengeRow !== undefined) {
+    if (model_ok && !this.noDispute(model) && challengeRow !== undefined) {
       var until = challengeRow.challenge_by !== null
         ? w("deal.challenge.until", { when: this.timeEl(challengeRow.challenge_by, at(challengeRow.src, "/ruling/challenge_by")) })
         : w("deal.challenge.deadline");
@@ -7334,7 +7417,7 @@
     // A provisional ruling holds back only its own term: another term still open can be disputed beside it, and the term it
     // rules on is challenged, not disputed again.
     var finalRuled = rulings.some(function (r) { return r.status === "ruled"; });
-    if (model_ok && !this.guestRun && !finalRuled && model.rows_state === "listed") {
+    if (model_ok && !this.noDispute(model) && !finalRuled && model.rows_state === "listed") {
       var settledIds = settledTerms(model);
       var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && r.ruling === null && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
       // The term the other side called not met first (the headline points at it), else the first still open.
@@ -7374,7 +7457,7 @@
     var d = this.d;
     var mode = this.mode(model);
     var sub = mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
-    if (this.guestRun && own(WORDS, sub + ".nodispute")) sub += ".nodispute";
+    if (this.noDispute(model) && own(WORDS, sub + ".nodispute")) sub += ".nodispute";
     return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary", "deal.surface.save"), this.note(w(sub))]);
   };
 
