@@ -1128,6 +1128,91 @@ func TestAV1DealInAHistory(t *testing.T) {
 	assert.Equal(t, DealAudienceHistory, entry["audience"])
 }
 
+// Paid deals in a History for someone else (Steven's answer on #2569, through
+// Sherlock): a copy that carries a payment, x-deal-v0 or x-deal-v1, is written
+// only when the holder passes --with-payments, which the refusal names, and
+// a copy whose payment reference is a merchant order (the shop's domain and
+// order number) is refused even then. A refusal writes no file.
+func TestAPaidDealInAHistory(t *testing.T) {
+	history := func(t *testing.T, args ...string) (string, map[string]any, error) {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), "history.json")
+		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "history", "--to", "buyer B", "--out", path}, args...)...)
+		if err != nil {
+			_, statErr := os.Lstat(path)
+			assert.ErrorIs(t, statErr, os.ErrNotExist, "nothing written")
+			return path, nil, err
+		}
+		var summary map[string]any
+		require.NoError(t, json.Unmarshal([]byte(out), &summary), out)
+		return path, summary, nil
+	}
+	carriesLeg := func(t *testing.T, path, id string) bool {
+		t.Helper()
+		member := historyExt(readHistory(t, path))["deals"].(map[string]any)[id].(map[string]any)
+		for _, raw := range member["records"].([]any) {
+			if _, ok := raw.(map[string]any)["settlement"]; ok {
+				return true
+			}
+		}
+		return false
+	}
+	written := func(t *testing.T, id string, args ...string) {
+		t.Helper()
+		_, _, err := history(t, append([]string{"--deal", id}, args...)...)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "deal "+id+" records a payment: a History carries each payment's amount and payment reference; no file is written. Pass --with-payments")
+		path, summary, err := history(t, append([]string{"--deal", id, "--with-payments"}, args...)...)
+		require.NoError(t, err)
+		assert.Equal(t, true, summary["deals"].([]any)[0].(map[string]any)["payments"])
+		assert.True(t, carriesLeg(t, path, id), "the copy carries the payment leg")
+		verdict, _, findings, err := verifyHistory(t, path)
+		require.NoError(t, err, "%v", findings)
+		assert.Equal(t, "VALID", verdict)
+	}
+	t.Run("a paid x-deal-v1 deal", func(t *testing.T) {
+		written(t, paidDeal(t, oneForum).dealID)
+	})
+	t.Run("a paid x-deal-v0 deal", func(t *testing.T) {
+		id, _ := sellerDealWithDueDelivery(t)
+		terms, _ := newBuyerSide(t).terms()
+		notePaymentReceived(t, id, terms, x402Settle(true))
+		written(t, id)
+	})
+	t.Run("an unpaid deal needs no flag", func(t *testing.T) {
+		h := auditDeal(t)
+		_, summary, err := history(t, "--deal", h.dealID)
+		require.NoError(t, err)
+		assert.NotContains(t, summary["deals"].([]any)[0].(map[string]any), "payments")
+	})
+	t.Run("a payment after the latest checkpoint is not in the copy", func(t *testing.T) {
+		h, check := buyerCheckedFor(t, oneForum, 6000, v1LnHash)
+		clockAt(t, cli.Clock().Add(72*time.Hour))
+		require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+		dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+		dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "payer.json"))
+		path, summary, err := history(t, "--deal", h.dealID)
+		require.NoError(t, err, "the copy carries no payment, so no flag is needed")
+		line := summary["deals"].([]any)[0].(map[string]any)
+		assert.NotContains(t, line, "payments")
+		assert.NotZero(t, line["steps_after_checkpoint"], "the later records are counted")
+		assert.False(t, carriesLeg(t, path, h.dealID))
+	})
+	t.Run("a merchant order names a shop", func(t *testing.T) {
+		dealID := noLayerAgreed(t)
+		check := merchantPayCheck(t, dealID, `,"payment_ref_after_payment":true`)
+		dealRun(t, "settle", "--deal", dealID, "--check", check, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://kettle.example")
+		dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--payment-ref", "K-12", "--out", filepath.Join(t.TempDir(), "leg.json"))
+		clockAt(t, cli.Clock().Add(72*time.Hour))
+		require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+		for _, args := range [][]string{{"--deal", dealID}, {"--deal", dealID, "--with-payments"}} {
+			_, _, err := history(t, args...)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "deal "+dealID+"'s payment reference names a shop (a merchant order: the shop's domain and order number): a History for someone else does not carry it; no file is written")
+		}
+	})
+}
+
 // v1HistoryVectors holds the x-deal-v1 History files the viewer's twins read
 // (report/viewer/tests/testdata/history/v1): what TestAV1HistoryMemberIsChecked
 // builds, and in cases.json each file's deal verify verdict and findings.
@@ -1380,9 +1465,8 @@ func agreedAgain(t *testing.T, h *handshakeV1) string {
 }
 
 // What `deal history` refuses for an x-deal-v1 pick, writing no file
-// (docs/design/2568-v1-history.md section 4): no book of the holder's yet, a
-// paid deal (until Steven answers W1, section 9) even when
-// its payment came after the checkpoint, and a keep History.
+// (docs/design/2568-v1-history.md section 4): no book of the holder's yet and
+// a keep History. Paid deals: TestAPaidDealInAHistory.
 func TestAV1HistoryPickIsRefused(t *testing.T) {
 	refused := func(t *testing.T, want string, args ...string) {
 		t.Helper()
@@ -1399,18 +1483,6 @@ func TestAV1HistoryPickIsRefused(t *testing.T) {
 		newV1Side(t)
 		dealRun(t, "receive", offerFile)
 		refused(t, "has no deal book of yours yet", "--deal", dealID, "--to", "buyer B")
-	})
-	t.Run("a paid deal", func(t *testing.T) {
-		h := paidDeal(t, oneForum)
-		refused(t, "records a payment", "--deal", h.dealID, "--to", "buyer B")
-	})
-	t.Run("a payment after the latest checkpoint", func(t *testing.T) {
-		h, check := buyerCheckedFor(t, oneForum, 6000, v1LnHash)
-		clockAt(t, cli.Clock().Add(72*time.Hour))
-		require.Equal(t, "ticked", dealRun(t, "tick")["state"])
-		dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
-		dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "payer.json"))
-		refused(t, "records a payment", "--deal", h.dealID, "--to", "buyer B")
 	})
 	t.Run("a keep History", func(t *testing.T) {
 		h := auditDeal(t)
@@ -1637,8 +1709,9 @@ func TestDealHistoryHelpNamesV1Picks(t *testing.T) {
 	require.NoError(t, err)
 	for _, want := range []string{
 		"An x-deal-v1 deal is carried as its deal book's withheld form",
-		"an x-deal-v1 deal that records a payment is refused",
-		"a paid x-deal-v0 deal's copy also carries its payment amount and reference",
+		"A paid deal's copy, x-deal-v0 or x-deal-v1, also carries each payment's amount and payment reference",
+		"unless you pass --with-payments",
+		"A deal whose payment reference names a shop",
 		"--audience keep takes no x-deal-v1 deal",
 		"`capsulectl deal verify --bundle FILE`",
 	} {

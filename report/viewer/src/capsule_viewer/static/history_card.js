@@ -155,7 +155,7 @@
     lead: "Deal copies presented by the holder of key K, each a copy for the audience below. The card shows the copies the sealed selection names and no others.",
     limitation: "A History shows only that the holder of key K presents these copies, each of which verifies on its own. It does not show that the holder of key K made, took part in or owns these deals.",
     keyK: "Key K (signs the selection record)",
-    audience: { history: "History copies: every record's payload withheld; only its time and an act's effect status show" },
+    audience: { history: "History copies: every record's payload withheld; only its time, an act's effect status and, for a paid deal, each payment's amount and payment reference show" },
     period: "Period",
     periodNote: "earliest to latest record time in the selected deals, as the records state them (producer_asserted)",
     selected: "Deals selected",

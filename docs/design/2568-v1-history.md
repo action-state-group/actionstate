@@ -454,6 +454,13 @@ Step 2 builds everything else now. Paid deals in Histories, the W4 wording and a
 wait for Steven's answer, and no release carries paid deals in Histories before it. The same answer
 settles evidencebook#2569 for v0.
 
+**Answered (2026-12-22, Steven through Sherlock):** yes, on Sherlock's terms, for v0 and v1 deals,
+overriding FR-6 and FR-10 for this case only. evidencebook#2569 builds it: `deal history` refuses a
+deal whose copy carries a payment, writing no file, unless the holder passes `--with-payments`; it
+refuses a deal whose payment reference is a merchant order even then; and the History page, for a
+file with a paid deal, says "Items, categories, names and addresses are not in this copy. It does
+carry each payment's amount and payment reference." in place of the "no prices" lines.
+
 For Steven, through Sherlock only if Sherlock routes it: whether a History should ever show a v1
 deal's report (option B or C of section 3.1). This note does not propose it.
 

@@ -148,6 +148,12 @@ export interface SelectionRow {
   readonly failed: boolean;
   /** The pick says steps came after the checkpoint. */
   readonly later: boolean;
+  /**
+   * A record of the copy carries a payment leg, whose amount and payment
+   * reference travel with its signed Capsule (evidencebook#2569). Absent
+   * for a copy that carries none.
+   */
+  readonly paid?: true;
 }
 
 /**
@@ -283,6 +289,7 @@ export async function buildHistorySelectionModel(
           (r) => isObj(r["effect"]) && r["effect"]["status"] === "failed",
         ),
         later: (entry["steps_after_checkpoint"] as number) > 0,
+        ...(records.some((r) => isObj(r["settlement"])) ? { paid: true } : {}),
       });
     }
     if (Object.keys(carried).some((d) => !seen.has(d))) return refused;
@@ -412,11 +419,15 @@ export function renderHistorySelectionModel(
   header.append(lead, el("p", say("header.shared"), "shared"));
   page.append(header);
 
+  // A paid deal's copy carries each payment's amount and payment reference,
+  // so the page says so where it would say there are no prices
+  // (evidencebook#2569).
+  const paid = rows.some((r) => r.paid === true);
   const hero = el("section", undefined, "hero");
   hero.append(
     el("p", String(n), "count"),
     el("p", plural("hero.label", n), "label"),
-    el("p", say("hero.scope"), "scope"),
+    el("p", say(paid ? "hero.scope.paid" : "hero.scope"), "scope"),
   );
   const chips = el("div", undefined, "chips");
   const recorded = rows.filter((r) => r.recorded).length;
@@ -464,7 +475,7 @@ export function renderHistorySelectionModel(
     el("h3", say("callout.heading")),
     el("p", plural("callout.pick", n)),
     el("p", say("callout.steps")),
-    el("p", say("callout.withheld")),
+    el("p", say(paid ? "callout.withheld.paid" : "callout.withheld")),
     el("p", say("callout.rating")),
   );
   page.append(callout);
