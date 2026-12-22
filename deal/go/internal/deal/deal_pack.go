@@ -86,19 +86,43 @@ func loadRetailPack(path string) (*admission.Pack, error) {
 		return nil, cli.InputError("--pack is " + p.ID + " at digest " + p.Digest + ", which is not the published pack (" + want +
 			"): an edited copy is never put to you for approval; use the pack as published")
 	}
+	for _, r := range p.Rows {
+		if _, ok := retailCardRows[r.ID]; !ok {
+			return nil, cli.InputError("--pack has a row " + r.ID + " this capsulectl-deal has no words for: update capsulectl-deal")
+		}
+	}
 	return p, nil
 }
 
-// retailPackCard is the plain-words card the person is shown before they approve:
-// written by the plugin from the compiled pack, never by the agent.
+// retailCardRows are the card's words for each row of the retail pack,
+// addressed to the person. The pack's own statements are written for a
+// reader of the pack; the card is what the person signs, so its words are
+// the plugin's and are fixed here.
+var retailCardRows = map[string]string{
+	"deny-list":            "The shop is not on your deny list.",
+	"adverse-adjudication": "No ruling in your own records went against the shop in the last 180 days.",
+	"no-conflicting-deal":  "You have no deal with the shop where your records and the shop's disagree.",
+	"buyer-limit":          "The order is within the limit you stated for it, in the same currency.",
+	"card-verified":        "If the shop shows a History card, it verifies,",
+	"card-fresh":           "its latest checkpoint is at most 7 days old,",
+	"disputes-against":     "and it shows no dispute about the shop decided against it.",
+	"refundable-card":      "The order is paid by a card payment recorded as refundable.",
+}
+
+// retailPackCard is the plain-words card the person is shown before they
+// approve: written by the plugin for the published pack, never by the agent.
+// The person's signature covers it: a change to its words changes the
+// request every approval answered, so it ships only with a new pack
+// version. loadRetailPack refuses a pack with a row it has no words for.
 func retailPackCard(p *admission.Pack) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Approve the retail rules %s (digest %s)?\n", p.ID, p.Digest)
 	b.WriteString("Once approved, your agent may place an order with a shop under these rules, until you withdraw them:\n")
 	for _, r := range p.Rows {
-		fmt.Fprintf(&b, "- %s\n", r.Statement)
+		fmt.Fprintf(&b, "- %s\n", retailCardRows[r.ID])
 	}
-	b.WriteString("A refundable card payment is admitted up to the limit you state for the purchase; a payment that cannot be reversed, or whose type is not recorded, only under $10 (10,000 sat for an order priced in BTC). You still see and confirm the final checkout before you pay.")
+	b.WriteString("A shop that shows no History card can still be admitted. Its record is then not checked.\n")
+	b.WriteString("A refundable card payment is admitted up to the limit you stated for the purchase; a payment that cannot be reversed, or whose type is not recorded, only under $10 (10,000 sat for an order priced in BTC). You still see and confirm the final checkout before you pay.")
 	return b.String()
 }
 
@@ -345,10 +369,11 @@ func (s *dealSession) readDenyList(ctx context.Context, checker cli.Checker, ent
 	return l
 }
 
-// denies is whether a shop with identity keys is on the list.
+// denies is whether a shop with identity keys is on the list: any one
+// identity they share is a match (shopMatches).
 func (l denyList) denies(keys []string) bool {
 	for _, k := range l.entries {
-		if sameParty(k, keys) {
+		if shopMatches(k, keys) {
 			return true
 		}
 	}
@@ -359,7 +384,7 @@ func (l denyList) denies(keys []string) bool {
 func (l denyList) matching(keys []string) []string {
 	var ids []string
 	for id, k := range l.entries {
-		if sameParty(k, keys) {
+		if shopMatches(k, keys) {
 			ids = append(ids, id)
 		}
 	}
@@ -415,7 +440,7 @@ of a pack that already has one standing prints it and seals nothing.`,
 		},
 	}
 	cmd.Flags().String("pack", "", "The compiled retail rules pack (pack-definition.json)")
-	cmd.Flags().String("approval", "", "The person's signed answer (`capsulectl record answer --out`)")
+	cmd.Flags().String("approval", "", "The person's signed `ANSWER` (written by capsulectl record answer --out)")
 	return cmd
 }
 
@@ -623,7 +648,7 @@ address) or a domain that is not a marketplace's.`,
 	cmd.Flags().String("profile-id", "", "The shop's profile id on its platform")
 	cmd.Flags().String("relay-address", "", "The shop's relay address")
 	cmd.Flags().Bool("remove", false, "Take the shop off the list, with the person's answer")
-	cmd.Flags().String("approval", "", "With --remove: the person's signed answer (`capsulectl record answer --out`)")
+	cmd.Flags().String("approval", "", "With --remove: the person's signed `ANSWER` (written by capsulectl record answer --out)")
 	return cmd
 }
 

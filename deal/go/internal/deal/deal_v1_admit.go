@@ -111,8 +111,8 @@ func dealAdmitCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal this decision is for")
-	cmd.Flags().String("input", "", "The output of `capsule-engine admission evaluate --admit FILE`, as a JSON file")
-	cmd.Flags().String("pack", "", "The compiled retail rules pack (pack-definition.json): decide under it from the deal's sealed facts, once the person approved it (`deal pack approve`)")
+	cmd.Flags().String("input", "", "The output of capsule-engine admission evaluate --admit FILE, as a JSON `FILE`")
+	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json): decide under it from the deal's sealed facts, once the person approved it with deal pack approve")
 	cmd.Flags().String("card", "", "Not supported yet: a shop's served History card")
 	return cmd
 }

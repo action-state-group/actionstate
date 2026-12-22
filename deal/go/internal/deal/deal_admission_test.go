@@ -159,7 +159,9 @@ func TestARetailAdmitRefusals(t *testing.T) {
 
 	out, err := approveRetail(t, keys, "allow")
 	require.NoError(t, err, out)
-	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t), "--card", "x.json"), "--card is not supported yet")
+	cardErr := v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t), "--card", "x.json")
+	assert.Contains(t, cardErr, "--card is not supported yet")
+	assert.Contains(t, cardErr, "If the shop showed a card, stop and tell the person. Do not admit without it", "never: run again without the card")
 	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t), "--input", "x.json"), "give one")
 
 	free := packDeal(t, 0, 5000, v1Opening)
@@ -197,6 +199,40 @@ func TestTheDenyListRefusesAShop(t *testing.T) {
 	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
 	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
 	assert.Contains(t, out, `"verdict":"NO"`)
+}
+
+// Any one identity the deny entry and the opening share is a match: naming
+// one more identity in the opening does not get a denied shop past the list
+// (Sherlock2's cases on PR 2606).
+func TestTheDenyListMatchesAnyOneSharedIdentity(t *testing.T) {
+	opening := func(extra string) string {
+		return strings.Replace(v1Opening, `"domain": "kettle.example"`, `"domain": "kettle.example"`+extra, 1)
+	}
+	for _, c := range []struct {
+		name    string
+		deny    []string
+		opening string
+	}{
+		{"domain, same domain", []string{"--domain", "kettle.example"}, opening("")},
+		{"domain, same domain and an email", []string{"--domain", "kettle.example"}, opening(`, "email": "orders@kettle.example"`)},
+		{"domain and email, same domain", []string{"--domain", "kettle.example", "--email", "orders@kettle.example"}, opening("")},
+		{"domain and email, same domain and a phone", []string{"--domain", "kettle.example", "--email", "orders@kettle.example"}, opening(`, "phone": "+15555550100"`)},
+		{"email, another domain and the email", []string{"--email", "orders@kettle.example"}, strings.Replace(v1Opening, `"domain": "kettle.example"`, `"domain": "kettle-outlet.example", "email": "orders@kettle.example"`, 1)},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			approvedRetail(t)
+			dealRun(t, append([]string{"pack", "deny"}, c.deny...)...)
+			dealID := packDeal(t, 4000, 5000, c.opening)
+			out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+			require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+			assert.Contains(t, out, `"verdict":"NO"`)
+		})
+	}
+	// A shop that shares no identity is not on the list.
+	approvedRetail(t)
+	dealRun(t, "pack", "deny", "--domain", "kettle.example")
+	other := packDeal(t, 4000, 5000, strings.Replace(v1Opening, `"domain": "kettle.example"`, `"domain": "lamp.example"`, 1))
+	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", other, "--pack", retailPackPath(t))["verdict"])
 }
 
 func TestAnUnreadableDenyListAdmitsNothing(t *testing.T) {
@@ -302,6 +338,14 @@ func TestAnAdverseRulingInTheOwnBookRefusesTheShop(t *testing.T) {
 	assert.True(t, v.Adverse && v.Final, "%+v", v)
 	assert.Equal(t, adj.party.signer, v.Adjudicator)
 	assert.NotEmpty(t, v.At)
+
+	// An opening that names one more identity of the same shop is the same
+	// shop.
+	withEmail := strings.Replace(v1Opening, `"domain": "kettle.example"`, `"domain": "kettle.example", "email": "orders@kettle.example"`, 1)
+	again := packDeal(t, 4000, 5000, withEmail)
+	out, err = invoke(t, "", admitPackArgs(again, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+	assert.Contains(t, out, `"verdict":"NO"`, "an added email does not get past the ruling")
 
 	// 181 days on, the ruling is outside the window.
 	clockAt(t, evidencecli.Clock().Add(181*24*time.Hour))

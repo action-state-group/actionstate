@@ -66,7 +66,7 @@ func approveRetail(t *testing.T, keys contractKeys, decision string) (string, er
 	t.Helper()
 	out, err := invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t))
 	require.ErrorIs(t, err, cli.ErrPaused, out)
-	assert.Contains(t, out, "The shop is not on the person's deny list.", "the card is written from the pack's rows")
+	assertRetailCard(t, out)
 	assert.Contains(t, out, `"check_answer"`)
 	caps := checkLogCapsules(t)
 	answer := caps[len(caps)-1]
@@ -160,4 +160,45 @@ func TestTheDenyList(t *testing.T) {
 	removed := dealRun(t, "pack", "deny", "--domain", "kettle.example", "--remove", "--approval", approval)
 	assert.Equal(t, []any{id}, removed["removed"])
 	assert.Contains(t, v1Err(t, "pack", "deny", "--domain", "kettle.example", "--remove"), "not on your deny list")
+}
+
+// assertRetailCard checks the card a person is shown and signs: addressed to
+// them, with what a shop that shows no card means (Sherlock2's review of
+// PR 2606).
+func assertRetailCard(t *testing.T, out string) {
+	t.Helper()
+	var shown struct {
+		Card string `json:"card"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(out), &shown), out)
+	for _, want := range []string{
+		"The shop is not on your deny list.",
+		"No ruling in your own records went against the shop in the last 180 days.",
+		"You have no deal with the shop where your records and the shop's disagree.",
+		"The order is within the limit you stated for it, in the same currency.",
+		"A shop that shows no History card can still be admitted. Its record is then not checked.",
+	} {
+		assert.Contains(t, shown.Card, want)
+	}
+	for _, not := range []string{"the person", "buyer", "CONFLICTING"} {
+		assert.NotContains(t, shown.Card, not)
+	}
+}
+
+// Every row of every retail pack this plugin carries has the card's words.
+func TestEveryRetailRowHasCardWords(t *testing.T) {
+	p, err := loadRetailPack(retailPackPath(t))
+	require.NoError(t, err)
+	for _, r := range p.Rows {
+		assert.Contains(t, retailCardRows, r.ID)
+	}
+}
+
+// deal admit --help names each flag's value, not the text of a command.
+func TestDealAdmitHelpNamesTheFlagValues(t *testing.T) {
+	out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--help")
+	require.NoError(t, err)
+	assert.Contains(t, out, "--pack PACK")
+	assert.Contains(t, out, "--input FILE")
+	assert.NotContains(t, out, "--pack deal")
 }

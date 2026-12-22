@@ -73,6 +73,14 @@ func sharesKey(a, b []string) bool {
 	return slices.ContainsFunc(a, func(k string) bool { return slices.Contains(b, k) })
 }
 
+// shopMatches is whether a shop is the one a deny entry or an earlier deal
+// names, for the retail rules: any one identity they share is a match, a
+// domain included (counterpartyKeys never yields a marketplace's). A shop
+// cannot get past the person's deny list or own records by naming one more
+// identity in its opening; sameParty's stricter reading stays for the payee
+// at checkout.
+func shopMatches(a, b []string) bool { return sharesKey(a, b) }
+
 // sameParty reads two sets of identities as one party. When either side has
 // a per-party identity (an email, a phone, a profile id, a relay address),
 // only those count: a stranger on the same platform is a stranger. The

@@ -65,7 +65,7 @@ const retailAdmitDisabled = "this deal's admission decision is under the retail 
 	"it needs the pay check that holds a checkout the admission does not cover, which ships in a later capsulectl-deal. Stop and tell the person"
 
 // cardNotSupported is the refusal of --card until served cards are verified.
-const cardNotSupported = "--card is not supported yet: this capsulectl-deal cannot verify a shop's served History card. Run `deal admit --pack` without --card; a shop's card is read by a later capsulectl-deal"
+const cardNotSupported = "--card is not supported yet: this capsulectl-deal cannot verify a shop's History card. If the shop showed a card, stop and tell the person. Do not admit without it"
 
 // readPackEntries reads the check log's pack records; a seam for tests.
 var readPackEntries = (*dealSession).packEntries
@@ -469,7 +469,7 @@ func minorDecimal(v int64, scale int) string {
 }
 
 // ownHistory is the person's own book with the shop: every other x-deal-v1
-// deal of this profile whose opening names the same party (sameParty), as
+// deal of this profile whose opening names the shop (shopMatches), as
 // counts. A deal counts as an exchange once agreed; it is settled when its
 // report says so; it is conflicting when a row's two books disagree; and
 // each ruling on its rows is a verdict, adverse when against the shop's
@@ -493,7 +493,7 @@ func (s *dealSession) ownHistory(ctx context.Context, dealID string, shop []stri
 			continue
 		}
 		o := events[0].Event.Open
-		if !sameParty(counterpartyKeys(o.Who, o.Channel), shop) {
+		if !shopMatches(counterpartyKeys(o.Who, o.Channel), shop) {
 			continue
 		}
 		d, err := s.v1DealOf(ctx, id)
