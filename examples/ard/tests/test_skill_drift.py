@@ -94,6 +94,9 @@ def test_an_agent_skill_names_only_tools_its_windows_offer(skill):
         offered |= registered(role, scenario)
         msat |= registered(role, scenario, "fake")
     assert tool_problems((SKILLS / skill / "SKILL.md").read_text(), offered, msat) == []
+    # the dollar run (the default) offers the same limit tools under their renamed parameters (desktop_server._limit_tool)
+    for tool in LIMIT_TOOLS & offered.keys():
+        assert {p.replace("_msat", "_usd") for p in msat[tool] if p in LIMIT_PARAMS} <= set(offered[tool]), tool
 
 
 def test_the_check_sees_a_tool_no_window_offers_and_a_wrong_parameter():
@@ -178,16 +181,33 @@ PLACEHOLDER = {("goose/open-windows.py", "--only")}
 def choice_problems(section: str, choices_of=live_choices) -> list[str]:
     """The subcommands and the option values the rows name for a script, against the ones its usage line lists."""
     problems = []
-    for script in PY_SCRIPTS:
+    for script in (*PY_SCRIPTS, "testbed.sh"):
         rows = [r for r in rows_of(section) if script in row_scripts(r)]
-        for opt, live in sorted(choices_of(script).items()):
-            if (script, opt) in PLACEHOLDER:
+        live_of = choices_of("testbed.py" if script == "testbed.sh" else script)
+        for opt, live in sorted(live_of.items()):
+            # testbed.sh's commands are testbed.py's, which the testbed.py row names
+            if (script, opt) in PLACEHOLDER or (script == "testbed.sh" and opt == ""):
                 continue
             named = set().union(*(words_after(r, script, opt) for r in rows)) if rows else set()
             what = opt or "command"
             problems += [f"{script} {what}: the skill does not name {w}" for w in sorted(live - named)]
             problems += [f"{script} {what}: names {w}, which the script does not take" for w in sorted(named - live)]
     return problems
+
+
+#: Flags that belong to one subcommand: the row naming the flag must name that subcommand (``--end-of-run`` is reset's).
+SUBCOMMAND_FLAGS = {"--end-of-run": "reset"}
+
+
+def subcommand_flag_problems(section: str) -> list[str]:
+    return [f"`{row.split('|')[2].strip()}` names {flag} without {sub}" for row in rows_of(section)
+            for flag, sub in SUBCOMMAND_FLAGS.items() if flag in row and not re.search(rf"demo\.py {sub}\b", row)]
+
+
+def test_a_subcommand_flag_stays_on_its_subcommand():
+    section = _commands_section((SKILLS / "ard-operator" / "SKILL.md").read_text())
+    assert subcommand_flag_problems(section) == []
+    assert subcommand_flag_problems("| Seed | `demo.py seed --end-of-run` |") == ["``demo.py seed --end-of-run`` names --end-of-run without reset"]
 
 
 def test_the_operator_skill_names_the_flags_the_scripts_offer():

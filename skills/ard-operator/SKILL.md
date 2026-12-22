@@ -29,7 +29,7 @@ environment each command needs); the set-up installs what they name.
 | Start the countersigner, then stop it | `countersigner.py up`, `countersigner.py down` (`--home`) |
 | Open the Goose windows | `goose/open-windows.py [--rail ucp\|fake\|lightning\|local] [--print] [--only <window>] [--goose-only]` |
 | Open Maya's window for the hosted sellers (takes `--rail fake` only) | `goose/open-windows.py --hosted --rail fake` |
-| Run both deals in one terminal, no Goose | `demo.py run [--rail ucp\|fake\|lightning\|local] [--auto]` |
+| Run both deals in one terminal, no Goose (`--auto` answers every question yes and takes `--rail ucp` or `fake` only; any other rail exits 2) | `demo.py run [--rail ucp\|fake\|lightning\|local] [--auto]` |
 | Run one hosted deal in one terminal (no dispute, no second deal) | `demo.py run --hosted` |
 | Stop the demo's processes and forget its home | `demo.py reset [--home HOME] [--end-of-run]` |
 | Everything in one step (it resets, then seeds) | `testbed.sh [--main] [--witness public\|local\|off] [--agents desktop\|cli] [--no-probe]` |
@@ -54,7 +54,7 @@ text failures are [actionstate#2591](https://github.com/action-state-group/actio
 | The stage's ports are taken (`demo.py run`) | `The demo's local stage could not start ...`, exit 2 | another demo is running: close it, or `demo.py reset` and then `demo.py seed` (reset deletes the home, so `run` needs the seed again) |
 | No seller could be assessed (`demo.py run`) | `no seller could be assessed: no deal opens and nothing is paid`, exit 2 | if the seed's card time has not come, wait for it; otherwise read the lines printed above it for the refusal |
 | `testbed.py reopen` after its local witness stopped | `testbed: the testbed's local witness is no longer running ...`, exit 2 | `testbed.py up` (it resets and seeds) |
-| Ctrl-C during `demo.py run` | `interrupted: ...`, exit 130 | the deals so far are kept; `demo.py reset`, then `demo.py seed`, to start over |
+| Ctrl-C during `demo.py run` | `interrupted: ...` (the deals so far are kept; in a hosted run's lookup, `interrupted: nothing was started`), exit 130; while the run waits for a ruling's stamp it may first print `stopped without the ruling's stamp` | `demo.py reset`, then `demo.py seed`, to start over |
 
 ## Never
 
