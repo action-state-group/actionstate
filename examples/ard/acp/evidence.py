@@ -154,9 +154,9 @@ def check_profile(doc, url: str | None = None) -> dict:
     if not _terms_ref_ok(cfg.get("sealed_terms")):
         raise ProfileError("config.sealed_terms is a terms reference")
     hc, er = cfg.get("history_card"), cfg.get("evidence_requests")
-    if (hc is not None and (not isinstance(hc, dict) or set(hc) != {"form", "uri"} or not isinstance(hc["form"], str) or not hc["form"]
-                            or not _uri_ok(hc["uri"]))) or (er is not None and (not isinstance(er, dict) or set(er) != {"uri"}
-                                                                                  or not _uri_ok(er["uri"]))):
+    if (("history_card" in cfg and (not isinstance(hc, dict) or set(hc) != {"form", "uri"} or not isinstance(hc["form"], str)
+                                    or not hc["form"] or not _uri_ok(hc["uri"])))
+            or ("evidence_requests" in cfg and (not isinstance(er, dict) or set(er) != {"uri"} or not _uri_ok(er["uri"])))):
         raise ProfileError("history_card is a form and a uri, evidence_requests a uri")  # the demo's http addresses aside
     forms = cfg.get("card_forms", [])
     if not isinstance(forms, list) or not all(isinstance(f, str) and f for f in forms) or len(set(forms)) != len(forms):
