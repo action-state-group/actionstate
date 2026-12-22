@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -393,54 +392,3 @@ def test_the_own_card_page_says_when_it_lacks_a_ruling(monkeypatch, tmp_path, en
     text = pages.card_page(Ruled(tmp_path, report("pass")), "Alder Print Co.", rail="simulated", seller=True).read_text()
     assert (pages.LAG_LINE in text) is says
     assert ("p.id='ard-lag'" in text) is says  # put into the drawn view, so its own styles apply (#1160)
-
-
-class PayThenOpen(OwnCard):
-    """A party that paid a deal seconds ago: its book lists the deal at once, but the first card cut does not count it yet (the
-    witness's checkpoint has not caught up); the ``late``-th cut does (evidencebook#1782 hand run: Becket paid Tallbrook and
-    opened the page at once)."""
-    def __init__(self, tmp_path, out, late):
-        super().__init__(tmp_path, out)
-        self.late, self.cuts = late, 0
-        self.paid = {"deal": "ab" * 32, "role": "bought", "agreed_at": "2026-11-25T19:00:00Z", "amount": {"value": "10.00", "currency": "USD"},
-                     "rows": [], "happened": "stamped_by_both"}
-
-    def deals(self):
-        if self.cuts >= self.late:
-            return []  # the card counts the deal now: the listing's join (and the book reads it brings) is not the test's business
-        at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        return [{"kind": "deal", "deal_id": "deal-paid", "role": "buyer", "opened_at": "2026-11-25T19:00:00Z", "last_record_at": at}]
-
-    logged: list = []
-
-    def log(self, line):
-        self.logged.append(line)
-
-    def card_bundle(self, shared):
-        self.cuts += 1
-        self.entries = SAMPLE_DEALS + ([self.paid] if self.cuts >= self.late else [])
-        return super().card_bundle(shared)
-
-
-@pytest.mark.parametrize("late, drawn", [(1, True), (3, True), (99, False)])
-def test_a_card_page_opened_at_once_after_a_payment_cuts_the_card_again_until_it_counts_the_deal(monkeypatch, tmp_path, late, drawn):
-    monkeypatch.setattr(pages, "home", lambda: tmp_path)
-    monkeypatch.setattr(pages, "CARD_RECUT_S", 0)
-    card = PayThenOpen(tmp_path, report("pass"), late)
-    card.logged = []
-    text = pages.card_page(card, "Alder Print Co.", rail="simulated", seller=False).read_text()
-    got = json.loads(text.split('id="history-input">')[1].split("</script>")[0])
-    assert (card.paid["deal"] in got["deals"]) is drawn
-    assert card.cuts == (min(late, 1 + pages.CARD_RECUTS))  # it stops cutting once the deal is counted, and never cuts forever
-    # each re-cut leaves one line a tester can read in the party's log; no re-cut, no line
-    assert card.logged == [f"re-cut {n}: deal deal-paid not yet counted" for n in range(1, card.cuts)]
-
-
-def test_an_old_listed_deal_no_card_counts_holds_the_page_back_no_more(monkeypatch, tmp_path):
-    monkeypatch.setattr(pages, "home", lambda: tmp_path)
-    monkeypatch.setattr(pages, "CARD_RECUT_S", 0)
-    card = PayThenOpen(tmp_path, report("pass"), 99)
-    card.deals = lambda: [{"kind": "deal", "deal_id": "deal-offer", "role": "buyer", "opened_at": "2026-11-25T19:00:00Z",
-                           "last_record_at": "2026-11-25T19:00:05Z"}]
-    pages.card_page(card, "Alder Print Co.", rail="simulated", seller=False)
-    assert card.cuts == 1

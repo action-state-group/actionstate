@@ -831,22 +831,6 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     bundle = p.card_bundle(shared=False)
     doc = json.loads(bundle.read_text())
     ext = doc["extensions"]["x-standard-history/v0"]
-    # A deal made seconds ago can be in the party's book and not yet on the card cut now (evidencebook#1782 hand run: Becket paid
-    # Tallbrook and opened the page at once: "7 deals: all met", the new deal missing, drawn as if the card were complete). The
-    # card is cut again, a few times and only for such a deal, before the page draws what it has.
-    for n in range(1, CARD_RECUTS + 1):
-        missing = _uncovered(p.deals(), ext["deals"], ext["as_of"].get("anchor_time", "")) if isinstance(ext.get("deals"), list) else []
-        if not missing:
-            break
-        p.log(f"re-cut {n}: deal {', '.join(missing)} not yet counted")  # the tester reads this in <party>/agent.log: a miss with no such line is not this path
-        time.sleep(CARD_RECUT_S)
-        try:
-            p.wait_checkpoint(pt.STAMP_WAIT_S)
-        except pt.Refused as exc:
-            p.log(f"stamp for the card page, again: {exc!r}")
-        bundle = p.card_bundle(shared=False)
-        doc = json.loads(bundle.read_text())
-        ext = doc["extensions"]["x-standard-history/v0"]
     out = p.verify(bundle, report_on_fail=True)
     stamp = pt.anchor_witness(out)
     if stamp == "fail":  # never drawn as "not run": a receipt that does not check makes the card INVALID (#957)
@@ -878,29 +862,6 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     lag = LAG_LINE if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined) else None
     page = history_page(view, f"History · {label}", lag)
     return write(p.name, "history", page)
-
-
-#: How many times the own card page cuts its card again, and how long it waits before each, while a deal made just now is in
-#: the party's book and not on the card (:func:`_uncovered`): about 20 seconds at most, and only when such a deal exists.
-CARD_RECUTS = 5
-CARD_RECUT_S = 4
-#: A listed deal whose log was last written within this many seconds is "made just now".
-_JUST_NOW_S = 120
-
-
-def _uncovered(listing: list[dict], entries: list[dict], anchor_time: str, now: float | None = None) -> list[str]:
-    """The ids of the deals the party's book holds, made just now, that the card (its ``entries``, cut as of ``anchor_time``) does
-    not count: a listed deal whose log was last written after the card's anchor and within :data:`_JUST_NOW_S`, that no entry
-    joins (:func:`_joined`). An older listed deal that no entry joins (an offer never agreed) holds nothing back."""
-    now = time.time() if now is None else now
-    joined = {x["deal_id"] for x in _joined(entries, listing).values()}
-    try:
-        anchor = _when(anchor_time).timestamp() if anchor_time else 0.0
-    except ValueError:
-        anchor = 0.0
-    return [x["deal_id"] for x in listing
-            if x.get("kind") == "deal" and x.get("deal_id") not in joined and x.get("last_record_at")
-            and anchor < _when(x["last_record_at"]).timestamp() and now - _when(x["last_record_at"]).timestamp() <= _JUST_NOW_S]
 
 
 #: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
