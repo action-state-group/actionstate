@@ -49,7 +49,7 @@ second release mechanism. Doing nothing leaves one release per package, against 
   viewer's Go module and npm package. Every one is released at `V` at every release, changed or
   not, so "company release V" names one thing. The first `V` is above every current version of a
   package that keeps its registry name (the viewer's npm 0.43.x, `capsule-engine` on PyPI 0.4.1):
-  `release.py plan --candidate` computes it before the release PR and fails if any manifest is
+  `release.py plan --candidate` computes it before the release PR and fails if any `company` manifest is
   already at or above it. `V` never equals the core's `C` (the plan refuses `V == C`; today only
   `release.yml:106-129` checks that the pins are published releases).
 - **Out of the sync:** the final deprecating releases of old names (`evidencebook` crate,
@@ -97,7 +97,7 @@ second release mechanism. Doing nothing leaves one release per package, against 
 The release is cut like the launchers' release today, and the packages ride the existing chain:
 
 1. **Prepare.** `prepare-release.yml` (extended with a `company` choice and the `V`) raises every
-   manifest in `releases.json` to `V` in one release PR, folds the changelog fragments, and the
+   `company` manifest in `releases.json` to `V` in one release PR, folds the changelog fragments, and the
    usual review applies. Merging that PR must not release: `tag-release.yml` runs on every push
    to `main` and tags and dispatches each listed package whose version changed
    (`tag-release.yml:14-20,43-68`), so a package entry marked `company` is skipped there and
@@ -124,7 +124,7 @@ every registry publish.
 
 | Phase | What it does | Undone by |
 |---|---|---|
-| 0 plan | `release.py plan V` in three modes: `--candidate` (before the PR: computes `V`, 2.1), the default for a dry run on a prepared branch, and `--release` (on the tag). It reads `releases.json`, every manifest, every `go.mod`; checks (by mode: `--candidate` that every `company` manifest is below `V`; the other two that every `company` manifest equals `V` and that `unpublished` and `deprecate` entries are untouched; the plan reads every entry, the release PR changes only `company` ones, and the `unpublished` entries' listed commits are what the sibling-pin check reads) no `replace`, sibling pins as 2.1 says, every `go.mod` in the tree is released or listed unpublished, `V != C`, the commit is on `main` (`--release` only: a dry run on a branch skips the ancestor check that `release.py check` and `publish-rust.yml:75-78` make), the pins of the core and capsule-cli are published releases (`release.yml:106-129`); reads each package's registry state (2.4) and prints one table of package, registry, state | nothing written |
+| 0 plan | `release.py plan V` in four modes: `--candidate` (before the PR: computes `V`, 2.1), the default for a dry run on a prepared branch, `--release` (on the tag) and `--rehearsal` (a named subset, 2.4). It reads `releases.json`, every manifest, every `go.mod`; checks (by mode: `--candidate` that every `company` manifest is below `V`; the other two that every `company` manifest equals `V` and that `unpublished` and `deprecate` entries are untouched; the plan reads every entry, the release PR changes only `company` ones, and the `unpublished` entries' listed commits are what the sibling-pin check reads) no `replace`, sibling pins as 2.1 says, every `go.mod` in the tree is released or listed unpublished, `V != C`, the commit is on `main` (`--release` only: a dry run on a branch skips the ancestor check that `release.py check` and `publish-rust.yml:75-78` make), the pins of the core and capsule-cli are published releases (`release.yml:106-129`); reads each package's registry state (2.4) and prints one table of package, registry, state | nothing written |
 | 1 build | builds every artifact from the commit: `cargo package`, `python -m build`, `npm pack`, `scripts/release-build.sh`, the viewer's `go-release-check.sh`; runs each publisher's own guard and dry run (`cargo publish --dry-run`, `twine check`); stores the artifacts and their sha256 | nothing published |
 | 2 owner bootstrap | only a crate not yet on crates.io (a new PyPI project needs no owner: it first publishes in phase 3 through its pending trusted publisher, 2.5): stops and prints the owner's steps (2.5); resumes when the plan sees it published from this commit | a new crate's yank |
 | 3 registries | per package in dependency order (crates by `cargo metadata`), dispatch the publisher on the package tag and wait; a package already at `V` is handled by 2.4 | PyPI and crates.io versions are final; npm is deprecate-only |
@@ -196,7 +196,7 @@ by a workflow input after the first of them, then a re-run on the same tag; its 
 the implementing PR. The rehearsal uses the formal, protected tag prefixes with a pre-release
 version written as each registry's own form, which `release.py` validates per kind
 (`release.py:46-51`): `engine/python/v<V>rc1` (PEP 440), `report/viewer/ts/v<V>-rc.1` (npm),
-`actionstate/v<V>-rc.1`, because the publishers and environment tag rules accept only those
+`actionstate/v<V>-rc1` (the shape `release.yml:104` accepts), because the publishers and environment tag rules accept only those
 prefixes (`release.py:200-206`). A rehearsal plan (`release.py plan --rehearsal <packages>`) runs
 the version-consistency check only over the packages it names; phase 2 and
 phase 5 are disabled, so no crate bootstrap and no Go tag is reached. crates.io has no staging, so crates are
@@ -325,7 +325,7 @@ binaries for a pointer tag. The normal release keeps the `main` rule unchanged.
 These are filed as #1628's task list. Each depends on the repository rename (#1296) and the module
 renames (#1294) being done, except step 1, which can start on the current tree.
 
-1. `release.py plan` (its three modes) and the source checks per registry, with the
+1. `release.py plan` (its four modes) and the source checks per registry, with the
    fake-registry harness (2.3, 2.4); `releases.json` listing every package with workspace,
    manifest, tag prefix and the `company`, `unpublished` and `deprecate` flags (2.2, 2.8).
    Tests: each state of the table, each refusal, `V == C`.
