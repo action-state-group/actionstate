@@ -80,8 +80,9 @@ their own machine, never yours:
 
 **After an upgrade.** The pin holds the hash of each plugin, so a new version
 of either no longer matches it, and payments are refused until the person
-sets the pin again, except one they approved with their own key before the
-upgrade. If they set it with the three commands of step 3, they
+sets the pin again. The one exception is a payment that stopped for their
+approval before the upgrade: it can still go out once if they approve it with
+their own key. If they set it with the three commands of step 3, they
 run those again with the same key; with a different key, their earlier
 approval no longer counts. Their approval of the rules stays, unless the
 rules or the words they approved changed. Then orders are refused until they
