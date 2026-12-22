@@ -2597,6 +2597,47 @@
   function sourced(value, src) { return value === null || value === undefined ? null : { value: value, src: src }; }
   function inRecord(id, path) { return { record: id, path: path }; }
   function vof(s) { return s === null || s === undefined ? null : s.value; }
+  // Whether a ruling is final as the History card would count it as of the page's time (spec/standard-history-v0.md
+  // section 16.1, applied for x-deal-v1 by deal_standard_history3.go finality7), never by the signed mark alone: a ruling marked
+  // final is provisional while the page's time is at or before its challenge_by, and while a challenge made in time (at or
+  // before challenge_by, and at or before the page's time) is undecided. x-deal-v1 has no record that decides a challenge, so
+  // none is decided; a challenge with no time held in this copy is not counted. A ruling that states no challenge_by has no
+  // window and is final when marked. The page's time unknown, a deadline cannot have passed: provisional. The mark itself
+  // (ruling.final) is unchanged: it still drives the breach reporting and the Challenge row's own deadline rules.
+  function finalAsOf(model, final, challengeBy, digest) {
+    if (final !== true) return false;
+    if (challengeBy === null) return true;
+    if (!(model.as_of && validUtcTime(model.as_of))) return false;
+    var T = Date.parse(model.as_of), by = Date.parse(challengeBy);
+    if (!(T > by)) return false;
+    return !(model.sealed_steps || []).some(function (s) {
+      var d = vof(s.dispute), at_ = s.at_raw !== undefined ? s.at_raw : (s.time ? vof(s.time) : null);
+      return d !== null && d.kind === "challenge" && digest !== null && d.ruling_digest === digest && at_ !== null && validUtcTime(at_) &&
+        Date.parse(at_) <= by && Date.parse(at_) <= T;
+    });
+  }
+  // The finality a page says for a row's ruling.
+  function rowRulingFinal(model, row) {
+    // A challenge names the ruling by its payload digest: the report's, or (on a final ruling sealed before #2550, which the
+    // report gives no digest) the ruling record's own step's.
+    var digest = row.ruling.digest;
+    if (digest === null) {
+      var rec = (model.sealed_steps || []).find(function (s) { return s.record === row.ruling.record; });
+      digest = rec !== undefined && rec.payload_digest !== null && rec.payload_digest !== undefined ? rec.payload_digest : null;
+    }
+    return finalAsOf(model, row.ruling.final, row.challenge_by, digest);
+  }
+  // A ruled row whose ruling the card would still count provisional: its report status says "ruled" (a final mark applied) but a
+  // challenge window is open or a challenge made in time is undecided, so the page says "provisionally ruled" wherever it says "ruled".
+  function rowProvisional(model, row) {
+    return row.status === "ruled" && row.ruling !== null && !rowRulingFinal(model, row);
+  }
+  // The finality a page says for a ruling record's step: from the ruling record's own mark, deadline and digest, so a copy that
+  // withholds the rows (an adjudicator's) says it as a copy that lists them.
+  function stepRulingFinal(model, step, ruling) {
+    return finalAsOf(model, ruling.final, ruling.challenge_by, step.payload_digest !== undefined ? step.payload_digest : null);
+  }
+
 
   // The Capsule ids a record cites, as its copy states them: its header's `cites` links, the record's own
   // `references`, every deal-record reference its payload makes (by payload digest: `prev`, a dispute's
@@ -2749,7 +2790,7 @@
       var rail = shown && leg !== null ? str(get(body, "rail")) : null;
       var names = map(get(body, "names"));
       var named = ["ruling", "cancellation"].find(function (k) { return isMap(get(names, k)); });
-      return {
+      var step = {
         record: id,
         // Where the copy holds the record: a bundle record, or a book pair of the x-deal-v1 extension.
         src: { bundle: r.where },
@@ -2800,6 +2841,8 @@
             due: str(get(get(body, "remedy"), "due")),
           } : null,
           final: get(body, "final") === true,
+          // The deadline the ruling record itself states (x-deal-v1 section 5), which an adjudicator's copy, with no rows, has only here.
+          challenge_by: str(get(body, "challenge_by")) !== null && validUtcTime(str(get(body, "challenge_by"))) ? str(get(body, "challenge_by")) : null,
           forum: str(get(body, "forum")),
         }, inRecord(id, "/payload/body")) : null,
         // The recourse clause the agreement names (evidencebook#461): the forums both sides accept. null when this copy does not carry
@@ -2825,6 +2868,10 @@
         cites: citations(record, header, payload),
         book_id: header !== null ? str(get(header, "book_id")) : null,
       };
+      // The step's own time as the record states it, kept out of the model's data on a shared copy (which draws no time) so that a
+      // ruling's finality is worked out from it (finalAsOf) and only that answer is drawn.
+      Object.defineProperty(step, "at_raw", { value: shown ? stepTime(at, str(get(record, "timestamp"))) : null });
+      return step;
     });
     var ordered = agreementId !== null ? causalOrder(steps, agreementId, keep) : steps;
     ordered.forEach(function (s) {
@@ -4302,6 +4349,21 @@
     if (typeof part === "object" && part !== null) return prefix ? this.enumText(prefix, part.value, part.src) : VS(part.value, part.src);
     return this.kit.disclosureBadge(part, stepId ? disclosureSrc(stepId) : { derived: "classified", from: [{ checked: "viewer-state", path: "/headline" }] });
   };
+  // A bare 64-lowercase-hex item is a digest, not a name (the plugin's Deal::baseline() writes a local-gguf model's weights
+  // hash there): the Mesh receipt pack says "Local model, weights sha256 4ff195f7\u2026", the generic pack "Unnamed item, digest
+  // 4ff195f7\u2026", the whole digest in the node's title and in the step facts under Technical details. Never a name the record
+  // does not carry. A "sha256:"-prefixed item hashes a refused name, not weights, and is no bare digest; a named item is unchanged.
+  var BARE_DIGEST = /^[0-9a-f]{64}$/;
+  P.itemDigestLabel = function (value, src, mesh) {
+    if (typeof value !== "string" || !BARE_DIGEST.test(value)) return null;
+    var key = mesh ? "item.digest.local_model" : "item.digest.unnamed";
+    var digest = this.val(value, src, "head", { class: "cv-mono", title: value });
+    // The deal drawer tags every word with its source and takes the digest node as a value; the unilateral drawer's words are
+    // plain text, so the node is put in its place by hand.
+    if (tagging !== null) return w(key, { digest: digest });
+    var parts = word(key).split("{digest}");
+    return this.d.el("span", { "data-item-digest": "" }, [parts[0], digest, parts[1]]);
+  };
   // The billed token count, always labelled as the provider's own statement; "-" only where the bundle points to none.
   P.billedCard = function (billed) {
     if (billed === undefined) return { label: w("l0.billed"), value: w("l0.billed.none") };
@@ -4322,7 +4384,8 @@
     // records its payment only in prose (a Mesh node's outcome and close) must
     // not show "not present" beside a paid deal, and prose is never parsed
     // into a figure (Sherlock2, capsule-viewer#391).
-    var cards = [{ label: w("l0.item"), value: this.part(h.item, null, h.part_steps && h.part_steps.item) }];
+    var itemLabel = typeof h.item === "object" && h.item !== null ? this.itemDigestLabel(h.item.value, h.item.src, !!model.mesh_payment) : null;
+    var cards = [{ label: w("l0.item"), value: itemLabel !== null ? itemLabel : this.part(h.item, null, h.part_steps && h.part_steps.item) }];
     if (h.amount !== "not_present") cards.push({ label: w("l0.amount"), value: this.part(h.amount, null, h.part_steps && h.part_steps.amount) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
     cards.push({ label: w("l0.state"), value: state });
@@ -5334,7 +5397,7 @@
       var value = this.token("deal.value", row.ruling.value, at(row.src, "/ruling/value"));
       // `against` is buyer, seller or null (anything else declined the report); null: the ruling alone.
       // A provisional ruling (evidencebook#2550) says so: a challenge can still change it.
-      var rkey = "deal.row.ruling" + (row.ruling.final ? "" : ".provisional");
+      var rkey = "deal.row.ruling" + (rowRulingFinal(model, row) ? "" : ".provisional");
       bits.push(row.ruling.against !== null ? w(rkey, { value: value, side: this.token("deal.side", row.ruling.against, at(row.src, "/ruling/against")) }) : w(rkey + ".bare", { value: value }));
       // The ruling record's digest, the same on both parties' receipts (PRD v5 :241, :362).
       if (row.ruling.digest !== null) bits.push(w("deal.row.ruling.digest", { digest: this.val(row.ruling.digest, at(row.src, "/ruling/digest"), "short", { class: "cv-mono", title: row.ruling.digest, "data-ruling-digest": row.ruling.digest }) }));
@@ -5637,6 +5700,7 @@
   // holder, as the headline says (#680); "ownRows" is set by drawDealTagged: the holder's own page says "you".
   var ownRows = true;
   function shownStatus(model, row) {
+    if (rowProvisional(model, row)) return "ruled_provisional";
     // Only a status that says nothing is due yet or nobody has said gives way to the recorded payment: "agreed",
     // "in dispute" and "ruled" say more than it does.
     // The other side said not met: that is what the row shows, with or without a recorded payment (it stays in the row's detail).
@@ -5866,6 +5930,7 @@
     var key = "deal.top." + verdict.line;
     var values = {};
     var row = verdict.term ? rowOf(model, verdict.term) : null;
+    if (verdict.line === "ruled_not_met" && row !== null && rowProvisional(model, row)) key += ".provisional";
     if (verdict.term) values.term = verdict.line === "other_not_met" ? this.termWord(verdict.term, at(row.src, "/id")) : this.token("deal.term", verdict.term, at(row.src, "/id"));
     // A window's end said once, from the sealed terms' own window (never computed): "You can dispute until {until}".
     var untilRow = verdict.untilRow ? rowOf(model, verdict.untilRow) : row;
@@ -5953,8 +6018,10 @@
     // ruling of not met says so; "met" only when every ruled term's ruling is met; otherwise just "Ruled".
     var ruled = rows.filter(function (r) { return r.status === "ruled"; });
     if (ruled.length) {
-      if (ruled.some(function (r) { return r.ruling !== null && r.ruling.value === "not_met"; })) return w("deal.card.status.ruled_not_met");
-      if (ruled.every(function (r) { return r.ruling !== null && r.ruling.value === "met"; })) return w("deal.card.status.ruled_met");
+      var prov = ruled.some(function (r) { return rowProvisional(model, r); }) ? ".provisional" : "";
+      if (ruled.some(function (r) { return r.ruling !== null && r.ruling.value === "not_met"; })) return w("deal.card.status.ruled_not_met" + prov);
+      if (ruled.every(function (r) { return r.ruling !== null && r.ruling.value === "met"; })) return w("deal.card.status.ruled_met" + prov);
+      if (prov) return w("deal.status.ruled_provisional");
       return this.token("deal.status", "ruled", at(ruled[0].src, "/status"));
     }
     var first = rows.length ? shownStatus(model, rows[0]) : null;
@@ -6148,7 +6215,7 @@
       var rterm = this.termWord(r.row, at(rsrc, "/row"));
       if (rterm === null || r.value === null) return w("deal.step.kind.ruling");
       var values = { term: rterm, value: this.token("deal.value", r.value, at(rsrc, "/value")), side: r.against !== null ? this.token("deal.side", r.against, at(rsrc, "/against")) : null };
-      return w("deal.step.ruling" + (r.against !== null ? ".against" : "") + (r.final ? ".final" : ""), values);
+      return w("deal.step.ruling" + (r.against !== null ? ".against" : "") + (stepRulingFinal(model, step, r) ? ".final" : ".provisional"), values);
     }
     if (kind === "perform") {
       // A record that says the term was not met says it, with its count when it is a partial delivery, never "Recorded as done:
@@ -6240,7 +6307,7 @@
       : ruling !== null ? "deal.drawer.explain.ruling" : names !== null ? "deal.drawer.explain.names"
       : (vof(step.statements) || []).length ? (book === "holder" ? (this.ownPage(model) ? "deal.drawer.explain.statement.holder" : "deal.drawer.explain.statement.holder.shared") : "deal.drawer.explain.statement.other") : null;
     if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [w(explain)]));
-    if (ruling !== null) out.push(this.rulingLine(step, ruling));
+    if (ruling !== null) out.push(this.rulingLine(model, step, ruling));
     // The agreement: both halves, and the checks of one against the other as the verifier reported them.
     if (kind === "agree") out = out.concat(this.halves(model));
     if (kind === "agree") rows = this.agreementTerms(model).concat(rows);
@@ -6263,10 +6330,10 @@
   // The ruling's one line in its step's drawer (#1632, evidencebook#404): adjudicated, the outcome, the forum, the ruling record's
   // digest (the same on both parties' receipts: it is the record's own) and the recourse the agreement names. Said where the
   // copy carries the ruling; a copy without the agreement says so instead of leaving it out.
-  P.rulingLine = function (step, ruling) {
+  P.rulingLine = function (model, step, ruling) {
     var d = this.d, rs = step.ruling.src;
     var value = ruling.value !== null ? this.token("deal.value", ruling.value, at(rs, "/value")) : this.dash();
-    var final = w(ruling.final ? "deal.drawer.adjudicated.final" : "deal.drawer.adjudicated.not_final");
+    var final = w(stepRulingFinal(model, step, ruling) ? "deal.drawer.adjudicated.final" : "deal.drawer.adjudicated.not_final");
     var parts = [ruling.against !== null
       ? w("deal.drawer.adjudicated.against", { value: value, side: this.token("deal.side", ruling.against, at(rs, "/against")), final: final })
       : w("deal.drawer.adjudicated", { value: value, final: final })];
@@ -6511,9 +6578,10 @@
         // A final not-met ruling says its outcome and, when the record names one, the side it went against (#621): a
         // bare "Ruled" names a state, not what went wrong. `against` is buyer, seller or null, as in the row text.
         if (r.ruling !== null && r.ruling.final && r.ruling.value === "not_met") {
+          var pk = rowProvisional(model, r) ? ".provisional" : "";
           return r.ruling.against !== null
-            ? w("deal.problem.ruled", { term: term, side: self.token("deal.side", r.ruling.against, at(r.src, "/ruling/against")) })
-            : w("deal.problem.ruled.bare", { term: term });
+            ? w("deal.problem.ruled" + pk, { term: term, side: self.token("deal.side", r.ruling.against, at(r.src, "/ruling/against")) })
+            : w("deal.problem.ruled.bare" + pk, { term: term });
         }
         return w("deal.term_value", { term: term, value: self.statusLabel(model, r) });
       }), "list")
@@ -6855,9 +6923,10 @@
     breakLongWord(this.d, node);
     return node;
   };
-  // Under its circle the fact reads at the size of the captions beside it (#1361, Sherlock2), so its long word may take a
-  // second line where a third of a phone is too narrow in the reader's font: between "counter" and "signature", never
-  // elsewhere. The text is unchanged.
+  // Under its circle the fact reads at the size of the captions beside it (#1361, Sherlock2), and its long word may take a
+  // second line, between "counter" and "signature", only where a third of the window is too narrow for it whole (under 380 px,
+  // receipt.css lets this <wbr> count; wider it is display:none). Wider, it is never broken: at 393 px "No counter / signature"
+  // was a defect (release set 7 hand run, #2576). The text is unchanged.
   function breakLongWord(d, node) {
     Array.prototype.slice.call(node.childNodes).forEach(function (child) {
       if (child.nodeType !== 3) return breakLongWord(d, child);
@@ -7042,7 +7111,7 @@
       var sub = [];
       if (shown(model.quantity)) sub.push(w("deal.hero.quantity", { quantity: this.val(model.quantity.value, model.quantity.src) }));
       if (shown(model.price)) sub.push(w("deal.hero.price", { price: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") }));
-      tiles.push({ key: "item", label: w("deal.tile.item"), value: shown(model.item) ? this.val(model.item.value, model.item.src, "trim") : this.dash(), sub: sub.length ? this.joined(sub, "dot") : null });
+      tiles.push({ key: "item", label: w("deal.tile.item"), value: shown(model.item) ? (this.itemDigestLabel(model.item.value, model.item.src, false) || this.val(model.item.value, model.item.src, "trim")) : this.dash(), sub: sub.length ? this.joined(sub, "dot") : null });
     }
     var leg = ownLeg(model);
     var legStep = leg !== null ? model.sealed_steps.find(function (s) { return vof(s.leg) === leg; }) : null;
@@ -7122,7 +7191,7 @@
         var remedied = ruled.find(function (r) { return r.remedy !== null; });
         sub = remedied ? remedyOf(remedied) : null;
       }
-      return { key: "state", label: w("deal.tile.ruled"), value: notMet ? w("deal.tile.ruled.value.not_met") : allMet ? w("deal.tile.ruled.value.met") : this.dash(), sub: sub };
+      return { key: "state", label: w(ruled.some(function (r) { return rowProvisional(model, r); }) ? "deal.tile.ruled.provisional" : "deal.tile.ruled"), value: notMet ? w("deal.tile.ruled.value.not_met") : allMet ? w("deal.tile.ruled.value.met") : this.dash(), sub: sub };
     }
     // Met only when every listed term's value is met: a settled deal may hold a term not met (conceded and remedied, or uncontested).
     // The outcome word and what it was said of, the terms by name; the settled line above already says "Settled" (#744).

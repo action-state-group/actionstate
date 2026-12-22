@@ -354,6 +354,30 @@ describe.skipIf(executablePath === undefined)(
                   }
                 }
               }
+              // Where the window is 380 px or wider the long word is on one line: its halves share a top.
+              const split: string[] = [];
+              for (const node of nodes) {
+                const brk = node.querySelector("wbr");
+                const a = brk?.previousSibling;
+                const b = brk?.nextSibling;
+                if (
+                  a === null ||
+                  a === undefined ||
+                  b === null ||
+                  b === undefined
+                )
+                  continue;
+                const edge = (n: Node, last: boolean) => {
+                  const r = document.createRange();
+                  r.selectNodeContents(n);
+                  const rects = Array.from(r.getClientRects());
+                  return Math.round(
+                    (last ? rects[rects.length - 1] : rects[0])?.top ?? -1,
+                  );
+                };
+                if (edge(a, true) !== edge(b, false))
+                  split.push(node.textContent ?? "");
+              }
               // The three circles stay inside their row.
               const row = nodes[0]
                 ?.closest(".cv-rcpt-badges")
@@ -477,15 +501,17 @@ describe.skipIf(executablePath === undefined)(
               return {
                 count: nodes.length,
                 problems,
+                split,
                 words,
                 rootPx: getComputedStyle(document.documentElement).fontSize,
               };
             });
             if (root !== undefined) expect(result.rootPx).toBe(`${root}px`);
             expect(result.count).toBeGreaterThan(0);
-            // The long word may break only between "counter" and "signature" (a <wbr>, #1361, Sherlock2): each half
-            // is whole and inside its button.
+            // The long word may break between "counter" and "signature" only where the window is under 380 px wide (release
+            // set 7 hand run: "No counter / signature" at 393 px): each half is whole and inside its button.
             expect(result.words.join(" ")).toContain("counter signature");
+            if (width >= 380) expect(result.split).toEqual([]);
             expect(result.problems).toEqual([]);
           } finally {
             await page.context().close();
