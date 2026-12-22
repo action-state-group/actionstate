@@ -79,6 +79,12 @@ def test_an_address_without_the_random_token_does_not_check():
         evidence.check_profile(doc, "http://127.0.0.1:9/acp/evidence-profiles/alder.json")
 
 
+@pytest.mark.parametrize("url", ["https://[", "https://:443/x", "https://h/%ZZ", "https://h/a b"])
+def test_an_address_that_is_not_one_is_a_profile_error_not_a_crash(url):
+    with pytest.raises(evidence.ProfileError):
+        evidence.check_profile(json.loads(World().store.profile_text()), url)
+
+
 def test_the_discovery_document_names_the_extension_and_nothing_of_the_merchant():
     doc = evidence.discovery_document("http://127.0.0.1:9")
     assert doc["capabilities"]["extensions"] == [{"name": evidence.NAME, "spec": evidence.SPEC, "schema": evidence.SCHEMA}]

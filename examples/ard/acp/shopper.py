@@ -11,7 +11,6 @@ import re
 import uuid
 from dataclasses import dataclass
 from typing import Callable
-from urllib.parse import urlsplit
 
 from acp import evidence
 from ucp import shopper as ucp_shopper
@@ -78,6 +77,8 @@ def _check_member(s: dict) -> dict:
         evidence.check_member(link)  # the extension's own schema: the profile, the deal id, the terms reference, a card echo
     except evidence.ProfileError as exc:
         raise Refused(f"the session's {exc}") from None
+    if "deal_id" not in link or "terms" not in link:  # the schema lets a session that cannot be completed yet omit them; this one is ready
+        raise Refused("the evidence_link of a session ready for payment names no deal id or no terms reference")
     return link
 
 
@@ -99,7 +100,10 @@ def _check_session(s, offer, quantity: int) -> dict:
 
 def fetch_profile(ard_get: Callable[[str], str], url: str, origin: str) -> dict:
     """The profile at ``url``, which must be on the seller's own origin (the session named it: note section 4), or ProfileError."""
-    parts = urlsplit(url)
+    try:
+        parts = evidence._parse(url)
+    except ValueError:
+        raise evidence.ProfileError("the session's profile address is not an address") from None
     if parts.netloc != origin:
         raise evidence.ProfileError(f"the profile is at {parts.netloc}, not on the seller's origin {origin}")
     try:

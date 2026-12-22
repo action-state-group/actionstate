@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import functools
+import ipaddress
 import json
 import re
 import secrets
@@ -109,20 +110,43 @@ def evidence_profile(keys: list[dict], terms: dict, card_forms: list[str]) -> di
 # The extension's own JSON Schemas (``schemas/``, unmodified copies from agent-action-capsule at e9dbfe3f, README there) decide what a
 # profile and a session's member are; nothing here restates them. jsonschema comes with the demo's ``mcp`` pin.
 _SCHEMAS = Path(__file__).parent / "schemas"
-_LOCAL = re.compile(r"^http://(127\.0\.0\.1|localhost|\[::1\])(?=[:/]|$)")
+_BAD_ESCAPE = re.compile(r"%(?![0-9A-Fa-f]{2})")
 
 
-def _https(x):
-    """The demo's own addresses (HTTP on this computer, or ``urn:ard:``) as HTTPS ones, the one exception to the schemas (module doc);
-    any other address is left as it is and fails the schemas' ``^https://``."""
+def _parse(value: str):
+    """``urlsplit`` of an address, or ValueError: no whitespace or control characters, no invalid %-escape, a host and a valid port
+    for http(s). The one parse every address check here uses."""
+    if any(c.isspace() or ord(c) < 32 for c in value) or _BAD_ESCAPE.search(value):
+        raise ValueError("not an address")
+    p = urlsplit(value)
+    p.port  # noqa: B018 - a malformed port raises ValueError
+    if not p.scheme or (p.scheme in ("http", "https") and not p.hostname):
+        raise ValueError("not an address")
+    return p
+
+
+def _local_http(value: str) -> bool:
+    """Whether ``value`` is an HTTP address on this computer: the demo's sellers, the one exception to the schemas' ``https://``."""
+    try:
+        p = _parse(value)
+        host = p.hostname
+        return (p.scheme == "http" and p.username is None and host is not None
+                and (host == "localhost" or ipaddress.ip_address(host).is_loopback))
+    except ValueError:
+        return False
+
+
+def _https(x, parent: str | None = None, key: str | None = None):
+    """The demo's own addresses as HTTPS ones, the one exception to the schemas (module doc): HTTP on this computer anywhere, and
+    Maya's ``urn:ard:`` card address in a ``buyer_card`` only. Any other address is left as it is and fails the schemas' ``^https://``."""
     if isinstance(x, dict):
-        return {k: _https(v) for k, v in x.items()}
+        return {k: _https(v, key, k) for k, v in x.items()}
     if isinstance(x, list):
-        return [_https(v) for v in x]
+        return [_https(v, parent, key) for v in x]
     if isinstance(x, str):
-        if _LOCAL.match(x):
+        if _local_http(x):
             return "https://" + x[len("http://"):]
-        if x.startswith("urn:ard:"):
+        if x.startswith("urn:ard:") and parent == "buyer_card" and key == "uri":
             return "https://buyer.example/" + x[len("urn:ard:"):].replace(":", "/")
     return x
 
@@ -137,10 +161,7 @@ def _validator(name: str):
 
     @formats.checks("uri", raises=ValueError)
     def _uri(value):  # the schemas' ``format: uri`` (jsonschema ships no checker without an extra package): an address that parses
-        p = urlsplit(value)
-        if not p.scheme or (p.scheme in ("http", "https") and not p.hostname):
-            raise ValueError(value)
-        p.port  # noqa: B018 - a malformed port raises ValueError
+        _parse(value)
         return True
     return jsonschema.Draft202012Validator({"$ref": f"{docs[0]['$id']}#/$defs/{name}"}, registry=registry, format_checker=formats)
 
@@ -167,6 +188,11 @@ def check_profile(doc, url: str | None = None) -> dict:
     _check("evidence_profile", doc, "the evidence profile")
     if not set(doc["config"]["record_kids"]) <= {k["kid"] for k in doc["keys"]}:
         raise ProfileError("record_kids names entries of keys")
-    if url is not None and not PROFILE_PATH.fullmatch(urlsplit(url).path):
-        raise ProfileError("the profile's address does not carry a 128-bit random token")
+    if url is not None:
+        try:
+            path = _parse(url).path
+        except ValueError:
+            raise ProfileError("the profile's address is not an address") from None
+        if not PROFILE_PATH.fullmatch(path):
+            raise ProfileError("the profile's address does not carry a 128-bit random token")
     return doc

@@ -107,6 +107,7 @@ def test_a_terms_file_that_is_not_the_one_the_session_names_is_refused_and_a_mis
     (lambda s: s["line_items"][0].update(quantity=5), "line is not what was asked"),
     (lambda s: s.pop("capabilities"), "does not declare"),
     (lambda s: s["evidence_link"].pop("terms"), "evidence_link"),
+    (lambda s: [s["evidence_link"].pop(k) for k in ("terms", "deal_id")], "no deal id or no terms"),  # profile only, which the schema allows
 ])
 def test_a_session_that_is_not_what_was_asked_for_is_refused(change, message):
     w = World()
@@ -265,10 +266,14 @@ def _served(w, mutate):
     lambda d: d["config"].update(evidence_requests={"uri": "https://:443/x"}),
     lambda d: d["config"].update(evidence_requests={"uri": "https://example.org:bad/x"}),
     lambda d: d["config"].update(evidence_requests={"uri": "http://example.org/x"}),
+    lambda d: d["config"].update(evidence_requests={"uri": "http://localhost:80@example.org/x"}),
+    lambda d: d["config"].update(evidence_requests={"uri": "urn:ard:maya:history-card"}),
+    lambda d: d["config"].update(evidence_requests={"uri": "https://bad host/x"}),
+    lambda d: d["config"].update(evidence_requests={"uri": "https://example.org/%ZZ"}),
     lambda d: d["config"].update(history_card=None),
     lambda d: d["config"].update(evidence_requests=None),
 ], ids=["use", "alg", "extra-member", "short-key", "repeated-form", "empty-history-card", "false-requests", "kid-not-a-string",
-        "card-uri-not-a-url", "requests-uri-ftp", "terms-uri-not-a-url", "bracket-host", "no-host", "bad-port", "http-off-machine", "null-card", "null-requests"])
+        "card-uri-not-a-url", "requests-uri-ftp", "terms-uri-not-a-url", "bracket-host", "no-host", "bad-port", "http-off-machine", "userinfo-host", "urn-outside-card", "space-in-host", "bad-escape", "null-card", "null-requests"])
 def test_a_profile_the_extensions_schema_rejects_leaves_the_record_unattributed(mutate):
     w = World()
     o, p = _buy(w)
