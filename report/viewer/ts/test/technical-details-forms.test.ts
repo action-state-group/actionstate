@@ -5,6 +5,7 @@ import GENERIC from "../src/wording/contract-report-generic.en.json" with { type
 import OUTCOMES from "../src/wording/contract-report-outcomes.en.json" with { type: "json" };
 import EU from "../src/wording/contract-report-eu-ai-act.en.json" with { type: "json" };
 import { copyTime } from "../src/report-trust.js";
+import { wordingProblems, wordsOf } from "../src/contract-report-wording.js";
 import { sealedInstant } from "../src/evidence-graph-view.js";
 
 describe("Technical details' times (R6)", () => {
@@ -54,6 +55,27 @@ describe("rung wording", () => {
       );
     });
   }
+
+  it("a pack still carrying the earlier rung 6 and 8 text passes and renders the new default (#2502)", () => {
+    for (const pack of [GENERIC, OUTCOMES, EU]) {
+      const earlier = {
+        id: "test/earlier@1",
+        locale: "en",
+        entries: {
+          "record.rung.6.check": "Not available in the tools yet.",
+          "record.rung.8.check": "Not available in the tools yet.",
+        },
+      };
+      expect(wordingProblems(earlier, pack)).toEqual([]);
+      const words = wordsOf(pack, { pack: earlier });
+      expect(words.t("record.rung.6.check")).toBe(
+        pack.entries["record.rung.6.check"],
+      );
+      expect(words.t("record.rung.8.check")).toBe(
+        pack.entries["record.rung.8.check"],
+      );
+    }
+  });
 
   it("a bare bundle's rung 11 names no contract, Result or month", () => {
     for (const key of ["sub", "proves.own", "proves.shared"])

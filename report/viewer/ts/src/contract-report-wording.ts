@@ -678,6 +678,8 @@ const EARLIER_LOCKED_WORDS: Readonly<Record<string, string>> = {
     "The checkpoint: {facts}; this page did not check its signature.",
   "prov.witness.about.unsigned":
     "The checkpoint: {facts}; the bundle carries no signature for it.",
+  "record.rung.6.check": "Not available in the tools yet.",
+  "record.rung.8.check": "Not available in the tools yet.",
 };
 /** Whether `text` is the words a locked line had before they changed (#1299). */
 const earlierWords = (key: string, text: string): boolean =>
@@ -901,6 +903,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "record.rung.3.unchecked",
   "record.rung.6.gap",
   "record.rung.8.gap",
+  // What rungs 6 and 8 say the page did not check (#2502): not a pack's to reword.
+  "record.rung.6.check",
+  "record.rung.8.check",
   // The bucket labels name a verdict: a pack cannot make one read as another.
   "front.agg.bucket.met",
   "front.agg.bucket.not_met",
@@ -1783,9 +1788,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "02e3fb6a3fbbd5f4178dc47153279a0c5462d4a12d7b7821db8e09d706070c8a",
-  groups: "88609b2cf9d9c2cfd5135d763ac64b7106355e247dabf733d705f6af8cca72cc",
-  generic: "7a3fa405b5e7c3005389150474781e3a939a7eeac725036fc92361d43a7b6272",
+  lines: "fdca13943969c9af0643f00f033b4dd0daa5e5c39b20c7c58d52ac349612267a",
+  groups: "d38703821b782a88646924e857947bbf4ce357a56a546a2bfa288ca15d7baf56",
+  generic: "d3af592e76c9e8fadee8b5db7628e43a0511fa71349870a0714ac679a949fd9d",
 });
 
 export interface Words {
