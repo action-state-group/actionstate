@@ -236,7 +236,7 @@ def test_a_sellers_one_undecided_deal_beside_its_samples_says_it_is_not_final():
     # #1084: Kestrel shipped 150 of 200, no dispute yet: the sample deals are not decided deals of its own
     c = card(of=11, held=10, dnh=0, against=0, undecided=1)
     assert screens.card_line(c, own=True, samples=(10, pages.real_counts(c, AS_OF, 10, T))) == (
-        "1 deal, 0 not met, 1 not final yet "
+        "1 deal, not final yet "
         "(plus the operator's 10 sample deals, not counted).")
 
 
