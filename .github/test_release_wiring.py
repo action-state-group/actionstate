@@ -80,6 +80,23 @@ def test_rust_publisher_routes_by_the_tag_and_compares_company_crates() -> None:
     assert "id-token: write" not in jobs[0] and "id-token: write" in jobs[1]  # only the upload job holds OIDC
 
 
+def test_ts_publisher_is_a_root_workflow_on_the_company_tag() -> None:
+    text = (GITHUB / "workflows" / "publish-ts.yml").read_text()
+    assert not (GITHUB.parent / "report/viewer/.github/workflows/publish-ts.yml").exists()  # moved, not copied
+    entry = json.loads((GITHUB / "company-packages.json").read_text())["report/viewer/ts"]
+    assert entry["workflow"] == "publish-ts.yml" and entry["tag_prefix"] == "report/viewer/ts/v"
+    assert "startsWith(github.ref, 'refs/tags/report/viewer/ts/v')" in text
+    assert "'refs/tags/ts/v'" not in text and "ts/v')" not in text.replace("report/viewer/ts/v')", "")
+    assert 'release_plan.py entry "$RELEASE_TAG"' in text
+    assert 'release_plan.py plan --package report/viewer/ts' in text
+    assert "if: steps.state.outputs.action == 'publish'" in text  # a version npm already holds is never re-published
+    assert "working-directory: report/viewer/ts" in text and "working-directory: report/viewer\n" in text  # the visual job
+    publish = text.split("  publish:")[1]
+    assert "id-token: write" in publish and "id-token: write" not in text.split("  publish:")[0]  # only publish holds OIDC
+    pkg = json.loads((GITHUB.parent / "report/viewer/ts/package.json").read_text())["repository"]
+    assert pkg["url"].endswith("/action-state-group/actionstate.git") and pkg["directory"] == "report/viewer/ts"  # npm's trusted publisher checks it
+
+
 def test_release_notes_name_each_packages_own_changelog() -> None:
     text = (GITHUB / "workflows" / "tag-release.yml").read_text()
     assert "python) changelog=python/CHANGELOG.md" in text

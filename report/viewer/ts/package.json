@@ -75,8 +75,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/action-state-group/capsule-viewer.git",
-    "directory": "ts"
+    "url": "git+https://github.com/action-state-group/actionstate.git",
+    "directory": "report/viewer/ts"
   },
   "publishConfig": {
     "access": "public"
