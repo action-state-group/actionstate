@@ -1,3 +1,4 @@
+// Deprecated: moved to github.com/action-state-group/actionstate/plugin/go.
 module github.com/action-state-group/evidencebook/capsulectl
 
 go 1.27.0
