@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// retailPackPath is the compiled retail pack as published in this repository.
+func retailPackPath(t *testing.T) string {
+	t.Helper()
+	path, err := filepath.Abs(filepath.Join("..", "..", "..", "..", "packs", "admission-retail", "compiled", "pack-definition.json"))
+	require.NoError(t, err)
+	return path
+}
+
+// The embedded retail pack ids and digests are the catalog's, and the
+// compiled pack hashes to its digest.
+func TestRetailPacksAreTheCatalogs(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "packs", "catalog.json"))
+	require.NoError(t, err)
+	var catalog struct {
+		Packs []struct {
+			PackID           string `json:"id"`
+			DefinitionDigest string `json:"definition_digest"`
+		} `json:"packs"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &catalog))
+	found := map[string]string{}
+	for _, p := range catalog.Packs {
+		if strings.HasPrefix(p.PackID, retailPackPrefix) {
+			found[p.PackID] = p.DefinitionDigest
+		}
+	}
+	assert.Equal(t, found, retailPacks, "every retail pack of the catalog is embedded, at its digest")
+	compiled, err := os.ReadFile(retailPackPath(t))
+	require.NoError(t, err)
+	sum := sha256.Sum256(compiled)
+	assert.Equal(t, retailPacks["asg/admission_retail/1.0.0"], hex.EncodeToString(sum[:]))
+}
+
+// pinApprover pins a check plugin with the person's approver key: the
+// profile setting an approval needs.
+func pinApprover(t *testing.T) contractKeys {
+	t.Helper()
+	stub := homeStub(t, "approve-stub", "echo '{}'")
+	trustRoots(t, filepath.Dir(stub))
+	keys := newContractKeys(t)
+	pinChecker(t, map[string]any{"command": []string{stub}, "protocol": cli.CheckProtocol, "approver_keys": []string{pubHex(keys.person)}})
+	return keys
+}
+
+// approveRetail runs `deal pack approve` both ways with the person's answer
+// (allow or refuse), and returns the second run's output and error.
+func approveRetail(t *testing.T, keys contractKeys, decision string) (string, error) {
+	t.Helper()
+	out, err := invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t))
+	require.ErrorIs(t, err, cli.ErrPaused, out)
+	assert.Contains(t, out, "The shop is not on the person's deny list.", "the card is written from the pack's rows")
+	assert.Contains(t, out, `"check_answer"`)
+	caps := checkLogCapsules(t)
+	answer := caps[len(caps)-1]
+	require.Equal(t, "check-answer/v0", answer.Kind)
+	approval := humanAnswer(t, keys.person, answer.Payload, answer.ID, decision)
+	return invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t), "--approval", approval)
+}
+
+func TestThePersonApprovesTheRetailPackOnce(t *testing.T) {
+	newV1Side(t)
+	keys := pinApprover(t)
+	out, err := approveRetail(t, keys, "allow")
+	require.NoError(t, err, out)
+	var res map[string]any
+	require.NoError(t, json.Unmarshal([]byte(out), &res))
+	id := res["approval"].(string)
+	require.NotEmpty(t, id)
+
+	// Approving again prints the standing approval and seals nothing.
+	n := len(checkLogCapsules(t))
+	again := dealRun(t, "pack", "approve", "--pack", retailPackPath(t))
+	assert.Equal(t, id, again["approval"])
+	assert.Len(t, checkLogCapsules(t), n)
+
+	// Withdrawn, it no longer stands, and withdrawing twice is refused.
+	w := dealRun(t, "pack", "withdraw", "--pack", retailPackPath(t))
+	assert.Equal(t, id, w["withdrawn"])
+	assert.Contains(t, v1Err(t, "pack", "withdraw", "--pack", retailPackPath(t)), "nothing to withdraw")
+}
+
+func TestARefusedOrStrangersAnswerApprovesNothing(t *testing.T) {
+	newV1Side(t)
+	keys := pinApprover(t)
+	out, err := approveRetail(t, keys, "refuse")
+	require.ErrorIs(t, err, cli.ErrRefused, out)
+	assert.Contains(t, v1Err(t, "pack", "withdraw", "--pack", retailPackPath(t)), "nothing to withdraw")
+
+	// A key the pin does not list is not the person's.
+	stranger := contractKeys{person: keys.stranger}
+	_, err = approveRetail(t, stranger, "allow")
+	require.Error(t, err)
+	assert.Contains(t, v1Err(t, "pack", "withdraw", "--pack", retailPackPath(t)), "nothing to withdraw")
+}
+
+func TestNoApproverKeyMeansNoRetailApproval(t *testing.T) {
+	newV1Side(t)
+	_, err := invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t))
+	require.ErrorIs(t, err, cli.ErrRefused)
+	assert.Contains(t, err.Error(), "no approver key")
+}
+
+func TestOnlyThePublishedRetailPackIsPutToThePerson(t *testing.T) {
+	newV1Side(t)
+	raw, err := os.ReadFile(retailPackPath(t))
+	require.NoError(t, err)
+	edited := filepath.Join(t.TempDir(), "pack.json")
+	require.NoError(t, os.WriteFile(edited, []byte(strings.Replace(string(raw), "The shop is not on", "The shop is perhaps not on", 1)), 0o600))
+	assert.Contains(t, v1Err(t, "pack", "approve", "--pack", edited), "not the published pack")
+
+	future := filepath.Join(t.TempDir(), "future.json")
+	require.NoError(t, os.WriteFile(future, []byte(strings.NewReplacer("asg/admission_retail/1.0.0", "asg/admission_retail/9.0.0", `"pack_version":"1.0.0"`, `"pack_version":"9.0.0"`).Replace(string(raw))), 0o600))
+	assert.Contains(t, v1Err(t, "pack", "approve", "--pack", future), "does not carry")
+	assert.Contains(t, v1Err(t, "pack", "approve"), "--pack is required")
+}
+
+func TestTheDenyList(t *testing.T) {
+	newV1Side(t)
+	keys := pinApprover(t)
+	added := dealRun(t, "pack", "deny", "--domain", "shop.kettle.example")
+	id := added["denied"].(string)
+	require.NotEmpty(t, id)
+	// The same shop again (its registrable domain) is already on it.
+	again := dealRun(t, "pack", "deny", "--domain", "kettle.example")
+	assert.Equal(t, id, again["denied"])
+	assert.Contains(t, v1Err(t, "pack", "deny", "--domain", "ebay.com"), "name the shop", "a marketplace's domain names no one shop")
+	assert.Contains(t, v1Err(t, "pack", "deny", "--domain", "kettle.example", "--approval", "x"), "--approval goes with --remove")
+
+	// Removing takes the person's answer.
+	out, err := invoke(t, "", "--profile", "deal", "deal", "pack", "deny", "--domain", "kettle.example", "--remove")
+	require.ErrorIs(t, err, cli.ErrPaused, out)
+	caps := checkLogCapsules(t)
+	answer := caps[len(caps)-1]
+	withSession(t, func(s *dealSession) {
+		c, err := s.packChecker(t.Context())
+		require.NoError(t, err)
+		entries, err := s.packEntries(t.Context(), c)
+		require.NoError(t, err)
+		assert.True(t, s.readDenyList(t.Context(), c, entries).denies([]string{"domain:kettle.example"}), "still listed until the person answers")
+	})
+	approval := humanAnswer(t, keys.person, answer.Payload, answer.ID, "allow")
+	removed := dealRun(t, "pack", "deny", "--domain", "kettle.example", "--remove", "--approval", approval)
+	assert.Equal(t, []any{id}, removed["removed"])
+	assert.Contains(t, v1Err(t, "pack", "deny", "--domain", "kettle.example", "--remove"), "not on your deny list")
+}

@@ -122,7 +122,7 @@ func TestDealHelpGroups(t *testing.T) {
 	checkOwnCommandsOnly(t, bin, "deal")
 	checkHelp(t, bin, nil, []helpSection{
 		{"Check", []string{"admit", "check"}},
-		{"Record", []string{"agree", "close", "dispute", "note", "offer", "perform", "receive", "rules-result", "ruling", "settle", "statement", "terms-leg", "terms-result", "verifier-statement"}},
+		{"Record", []string{"agree", "close", "dispute", "note", "offer", "pack", "perform", "receive", "rules-result", "ruling", "settle", "statement", "terms-leg", "terms-result", "verifier-statement"}},
 		{"Ask", []string{"decline", "held", "refuse", "request", "respond"}},
 		{"Verify", []string{"countersign", "settlement", "verify-email", "verify-object", "verify-statement"}},
 		{"Show", []string{"compose", "deadlines", "disclosures", "export", "history", "list", "report"}},

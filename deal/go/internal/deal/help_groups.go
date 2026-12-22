@@ -31,6 +31,7 @@ var dealHelpGroup = map[string]string{
 	"offer":              "record", // offer cancel, offer decline: both record
 	"note":               "record",
 	"agree":              "record",
+	"pack":               "record", // pack approve, withdraw, deny: each seals a record of the person's retail rules
 	"settle":             "record",
 	"perform":            "record",
 	"statement":          "record",

@@ -2,10 +2,13 @@ package deal
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"os"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
@@ -79,6 +82,9 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 						return err
 					}
 				}
+				if err := s.refuseRetailAdmit(ctx, offerDigest, admit); err != nil {
+					return err
+				}
 				ag, err := s.store.Agree(ctx, cad, offerDigest, dealapi.AgreeOptions{Admit: admit, Intent: intent})
 				if err != nil {
 					return libErr(err)
@@ -98,6 +104,38 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 // default, which names the seller on a buyer's deal (evidencebook#1031). An
 // opening sealed after the agreement is not cited, since an agreement is
 // sealed once.
+// refuseRetailAdmit refuses an agreement that would cite an admit under a
+// retail rules pack (3a): the admit named by --admit, else the deal's own.
+// The pay check that holds a checkout the admission does not cover ships
+// later, and until then no retail admission reaches a payment.
+func (s *dealSession) refuseRetailAdmit(ctx context.Context, offerDigest, admit string) error {
+	var payload []byte
+	var err error
+	if admit != "" {
+		err = s.db.QueryRowContext(ctx, `SELECT payload FROM deal_v1_admits WHERE admit_digest=?`, admit).Scan(&payload)
+	} else {
+		offer, oerr := s.offerByDigest(ctx, offerDigest)
+		if oerr != nil || offer == nil {
+			return oerr // Agree says what is wrong with the offer
+		}
+		err = s.db.QueryRowContext(ctx, `SELECT payload FROM deal_v1_admits WHERE deal_id=?`, offer.Record.Block.DealID).Scan(&payload)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil // Agree says there is no admit
+	}
+	if err != nil {
+		return err
+	}
+	rec, err := xdealv1.Decode(payload)
+	if err != nil {
+		return err
+	}
+	if body, ok := rec.Body.(*xdealv1.AdmitBody); ok && isRetailDigest(body.PackDigest) {
+		return cli.Hint(cli.ErrRefused, retailAdmitDisabled)
+	}
+	return nil
+}
+
 func (s *dealSession) openingIntent(ctx context.Context, offerDigest string) (string, error) {
 	offer, err := s.offerByDigest(ctx, offerDigest)
 	if err != nil || offer == nil {
