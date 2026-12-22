@@ -1124,9 +1124,9 @@ func pickNoteList(w cli.Wording, r dealCheckResult, picks []dealcheck.Materialit
 		line := w.Line("card.pick.refund_policy", cli.V{"link": link})
 		switch {
 		case off && strings.TrimSpace(shopSite) != "":
-			line += " " + w.Line("card.pick.link_off_site", cli.V{"site": strings.TrimSpace(shopSite)})
+			line += "\n" + w.Line("card.pick.link_off_site", cli.V{"site": strings.TrimSpace(shopSite)})
 		case off:
-			line += " " + w.Line("card.pick.site_unknown", nil)
+			line += "\n" + w.Line("card.pick.site_unknown", nil)
 		}
 		lines = append(lines, line)
 	}

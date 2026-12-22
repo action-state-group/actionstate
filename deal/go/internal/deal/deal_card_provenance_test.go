@@ -31,7 +31,7 @@ func TestTheCardSaysADeliveryDatePickInItsOwnWords(t *testing.T) {
 	}{
 		"the agent set it": {"agent", "", []string{"I found no delivery date from the shop. I set Jan 21, 2027 as the date to check by."},
 			[]string{"I picked delivery", "refund policy:"}},
-		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{"I noted that the shop said it would arrive by \"\u20682027-01-21T18:45:13Z\u2069\".", "The refund policy link I found: https://kettle.example/refunds This link is not on marketplace.example."},
+		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{"I noted that the shop said it would arrive by \"\u20682027-01-21T18:45:13Z\u2069\".", "The refund policy link I found: https://kettle.example/refunds\nThis link is not on marketplace.example."},
 			[]string{"I picked delivery", "I set", "no delivery date"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -155,7 +155,7 @@ func TestAHostileRefundLinkIsLeftOutOrMarked(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, off, "a lookalike host is not the shop's site")
 	other := hostileCard(t, "agent", "", "https://kettle.example/refunds")
-	assert.Contains(t, other, "The refund policy link I found: https://kettle.example/refunds This link is not on marketplace.example.")
+	assert.Contains(t, other, "The refund policy link I found: https://kettle.example/refunds\nThis link is not on marketplace.example.")
 }
 
 // A link with a user name is left out, whoever it names.
@@ -203,7 +203,7 @@ func TestTheCardTakesTheShopsLinkAndWordsFromTheHeldOffer(t *testing.T) {
 		"same host": {`{"refund_policy_url":"https://kettle.example/refunds"}`,
 			[]string{"The refund policy link I found: https://kettle.example/refunds"}, []string{"This link is not on"}},
 		"other host": {`{"refund_policy_url":"https://evil.example/refunds"}`,
-			[]string{"The refund policy link I found: https://evil.example/refunds This link is not on kettle.example."}, nil},
+			[]string{"The refund policy link I found: https://evil.example/refunds\nThis link is not on kettle.example."}, nil},
 		"no link": {`{"delivery_by":"2027-01-21T18:45:13Z","delivery_date_from":"shop"}`,
 			[]string{"I noted that the shop said it would arrive by"}, []string{"refund policy link"}},
 		"words naming its own domain": {`{"delivery_by":"2027-01-21","delivery_date_from":"shop","delivery_date_shop_text":"ships from kettle.example in 3 days"}`,
@@ -225,7 +225,7 @@ func TestTheCardTakesTheShopsLinkAndWordsFromTheHeldOffer(t *testing.T) {
 			for _, l := range tc.lacks {
 				assert.NotContains(t, card, l)
 			}
-			assert.Equal(t, 1, strings.Count(card, "refund policy link I found"), "said once")
+			assert.LessOrEqual(t, strings.Count(card, "refund policy link I found"), 1, "said once")
 			assert.NotRegexp(t, `refunds [A-Z]`, card, "nothing runs on after a link")
 			assert.NotContains(t, card, "refunds.", "no full stop joins the link")
 		})
