@@ -226,3 +226,46 @@ describe("the receipt says final only where the History card would (#2557)", () 
     expect(passed).not.toMatch(/Challenge the ruling[^.]*until/u);
   });
 });
+
+describe("the receipt reads the finality the report states (#2593)", () => {
+  /** The report's own finality for its ruling, over a window the derivation would read the other way. */
+  const stated =
+    (finality: string | null, by: string, asOf: string) =>
+    (m: Obj, step: Obj, row: Obj) => {
+      window_(by, asOf)(m, step, row);
+      row.ruling.finality = finality;
+    };
+
+  it("a report that says final is final, though the window the page holds is still open", async () => {
+    const text = await drawn(stated("final", BY, BEFORE));
+    expect(text).toMatch(FINAL_LINE);
+    expect(text).not.toMatch(PROVISIONAL_LINE);
+    expect(text).toMatch(/Ruled: Delivery not met/u);
+    expect(text).not.toMatch(/[Pp]rovisionally ruled/u);
+  });
+
+  it("a report that says provisional is provisional, though the page's window has passed with no challenge", async () => {
+    const text = await drawn(stated("provisional", BY, AFTER));
+    expect(text).toMatch(PROVISIONAL_LINE);
+    expect(text).not.toMatch(FINAL_LINE);
+    expect(text).toMatch(/Provisionally ruled: Delivery not met/u);
+  });
+
+  it("a report without the member (an older one) keeps the derivation", async () => {
+    const open = await drawn(stated(null, BY, BEFORE));
+    expect(open).toMatch(PROVISIONAL_LINE);
+    const passed = await drawn(stated(null, BY, AFTER));
+    expect(passed).toMatch(FINAL_LINE);
+  });
+
+  it("an adjudicator's copy, which lists no rows and so states nothing, keeps the derivation", async () => {
+    const adjudicator = (asOf: string) => (m: Obj, step: Obj) => {
+      m["rows_state"] = "withheld";
+      m["rows"] = [];
+      m["as_of"] = asOf;
+      step.ruling.value.challenge_by = BY;
+    };
+    expect(await drawn(adjudicator(BEFORE))).toMatch(PROVISIONAL_LINE);
+    expect(await drawn(adjudicator(AFTER))).toMatch(FINAL_LINE);
+  });
+});
