@@ -110,13 +110,14 @@ def evidence_profile(keys: list[dict], terms: dict, card_forms: list[str]) -> di
 # The extension's own JSON Schemas (``schemas/``, unmodified copies from agent-action-capsule at e9dbfe3f, README there) decide what a
 # profile and a session's member are; nothing here restates them. jsonschema comes with the demo's ``mcp`` pin.
 _SCHEMAS = Path(__file__).parent / "schemas"
-_BAD_ESCAPE = re.compile(r"%(?![0-9A-Fa-f]{2})")
+# RFC 3986: unreserved, reserved and percent-encoded octets only (so no space, control character, DEL, ``|`` or backslash)
+_URI_CHARS = re.compile(r"(?:[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=]|%[0-9A-Fa-f]{2})*")
 
 
 def _parse(value: str):
-    """``urlsplit`` of an address, or ValueError: no whitespace or control characters, no invalid %-escape, a host and a valid port
+    """``urlsplit`` of an address, or ValueError: only RFC 3986 characters (valid %-escapes included), a host and a valid port
     for http(s). The one parse every address check here uses."""
-    if any(c.isspace() or ord(c) < 32 for c in value) or _BAD_ESCAPE.search(value):
+    if not _URI_CHARS.fullmatch(value):
         raise ValueError("not an address")
     p = urlsplit(value)
     p.port  # noqa: B018 - a malformed port raises ValueError

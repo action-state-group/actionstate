@@ -270,10 +270,13 @@ def _served(w, mutate):
     lambda d: d["config"].update(evidence_requests={"uri": "urn:ard:maya:history-card"}),
     lambda d: d["config"].update(evidence_requests={"uri": "https://bad host/x"}),
     lambda d: d["config"].update(evidence_requests={"uri": "https://example.org/%ZZ"}),
+    lambda d: d["config"].update(evidence_requests={"uri": "https://example.org/a\x7fb"}),
+    lambda d: d["config"].update(evidence_requests={"uri": "https://example.org/a|b"}),
+    lambda d: d["config"].update(evidence_requests={"uri": "https://example.org/a\\b"}),
     lambda d: d["config"].update(history_card=None),
     lambda d: d["config"].update(evidence_requests=None),
 ], ids=["use", "alg", "extra-member", "short-key", "repeated-form", "empty-history-card", "false-requests", "kid-not-a-string",
-        "card-uri-not-a-url", "requests-uri-ftp", "terms-uri-not-a-url", "bracket-host", "no-host", "bad-port", "http-off-machine", "userinfo-host", "urn-outside-card", "space-in-host", "bad-escape", "null-card", "null-requests"])
+        "card-uri-not-a-url", "requests-uri-ftp", "terms-uri-not-a-url", "bracket-host", "no-host", "bad-port", "http-off-machine", "userinfo-host", "urn-outside-card", "space-in-host", "bad-escape", "del-char", "bare-pipe", "backslash", "null-card", "null-requests"])
 def test_a_profile_the_extensions_schema_rejects_leaves_the_record_unattributed(mutate):
     w = World()
     o, p = _buy(w)
