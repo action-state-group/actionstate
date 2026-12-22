@@ -9,12 +9,12 @@
 
 use evidencebook_deal::standard_history_card::{
     derive_card_as, finality, is_derivation, outcome, AsOf, Challenge, Policy, Window, DERIVATIONS,
-    DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7,
+    DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7, DERIVATION_8,
 };
 use evidencebook_deal::standard_history_check::{check_as, is_standard, PROPERTIES};
 use serde_json::{json, Value};
 
-const FILES: [&str; 8] = [
+const FILES: [&str; 9] = [
     "vectors.json",
     "vectors-2.json",
     "vectors-3.json",
@@ -22,6 +22,7 @@ const FILES: [&str; 8] = [
     "vectors-5.json",
     "vectors-6.json",
     "vectors-7.json",
+    "vectors-8.json",
     "finality-7.json",
 ];
 
@@ -38,7 +39,7 @@ fn cases(file: &str) -> Vec<Value> {
 }
 
 fn all_cases() -> Vec<Value> {
-    FILES[..7].iter().flat_map(|f| cases(f)).collect()
+    FILES[..8].iter().flat_map(|f| cases(f)).collect()
 }
 
 fn case(file: &str, id: &str) -> Value {
@@ -108,7 +109,7 @@ fn derive(c: &Value) -> Result<Value, String> {
 
 #[test]
 fn the_corpus_headers_are_as_the_vectors_state() {
-    for file in &FILES[..7] {
+    for file in &FILES[..8] {
         let data = load(file);
         assert_eq!(data["spec"], "spec/standard-history-v0.md", "{file}");
         let properties: Vec<&str> = data["properties"]
@@ -131,16 +132,17 @@ fn the_corpus_headers_are_as_the_vectors_state() {
         ("vectors-5.json", DERIVATION_5),
         ("vectors-6.json", DERIVATION_6),
         ("vectors-7.json", DERIVATION_7),
+        ("vectors-8.json", DERIVATION_8),
     ] {
         assert_eq!(load(file)["derivation"], want, "{file}");
     }
     assert!(all_cases().iter().all(|c| is_derivation(token(c))));
-    assert_eq!(DERIVATIONS.len(), 7);
-    // Every token has vectors, `/4` to `/7` included.
+    assert_eq!(DERIVATIONS.len(), 8);
+    // Every token has vectors, `/4` to `/8` included.
     let tokens: std::collections::BTreeSet<&str> = DERIVATIONS.into_iter().collect();
     let seen: Vec<Value> = all_cases();
     let seen: std::collections::BTreeSet<&str> = seen.iter().map(token).collect();
-    assert_eq!(seen.len(), 7, "{seen:?} of {tokens:?}");
+    assert_eq!(seen.len(), 8, "{seen:?} of {tokens:?}");
 }
 
 #[test]
@@ -184,8 +186,8 @@ fn every_case_has_the_properties_the_vectors_state() {
             derived += 1;
         }
     }
-    // The standard cases that carry a policy, anchor and deals: 20 of 118.
-    assert_eq!(derived, 20);
+    // The standard cases that carry a policy, anchor and deals: 28 of 147.
+    assert_eq!(derived, 28);
 }
 
 #[test]
@@ -211,7 +213,7 @@ fn an_unknown_token_is_an_error_not_a_verdict() {
     let c = cases("vectors.json")[0].clone();
     let i = &c["inputs"];
     for bad in [
-        "standard_history/8",
+        "standard_history/9",
         "standard_history/0",
         "history_card/1",
         "",
@@ -735,4 +737,93 @@ fn finality_refuses_a_time_that_is_not_one_whatever_the_mark() {
         finality(true, None, &soon(None, "2026-10-18T12:00:00Z"), at).unwrap(),
         "final"
     );
+}
+
+/// SH §17.1, §17.2: a /8 entry whose forums is missing, not the sorted forum
+/// classes each once, or names a forum id, or whose dispute has no `answer`
+/// of §17.1's values, or `withdrawn` for a dispute not withdrawn, is the
+/// caller's error; /7 refuses the /8 member `forums`.
+#[test]
+fn a_malformed_v8_deal_entry_is_an_error() {
+    type Edit = Box<dyn Fn(&mut Value)>;
+    let edits: Vec<(&str, &str, Edit)> = vec![
+        (
+            "forums unsorted",
+            "deal-305",
+            Box::new(|d| d["forums"] = json!(["external", "auto"])),
+        ),
+        (
+            "forums repeated",
+            "deal-305",
+            Box::new(|d| d["forums"] = json!(["auto", "auto"])),
+        ),
+        (
+            "forums a forum id",
+            "deal-306",
+            Box::new(|d| d["forums"] = json!(["forum-7f3a"])),
+        ),
+        (
+            "forums not an array",
+            "deal-306",
+            Box::new(|d| d["forums"] = json!("rail")),
+        ),
+        (
+            "forums null",
+            "deal-306",
+            Box::new(|d| d["forums"] = Value::Null),
+        ),
+        (
+            "forums missing",
+            "deal-306",
+            Box::new(|d| {
+                d.as_object_mut().unwrap().remove("forums");
+            }),
+        ),
+        (
+            "answer missing",
+            "deal-308",
+            Box::new(|d| {
+                d["disputes"][0].as_object_mut().unwrap().remove("answer");
+            }),
+        ),
+        (
+            "answer unknown",
+            "deal-308",
+            Box::new(|d| d["disputes"][0]["answer"] = json!("late")),
+        ),
+        (
+            "answer a boolean",
+            "deal-308",
+            Box::new(|d| d["disputes"][0]["answer"] = json!(true)),
+        ),
+        (
+            "answer null",
+            "deal-308",
+            Box::new(|d| d["disputes"][0]["answer"] = Value::Null),
+        ),
+        (
+            "withdrawn not withdrawn",
+            "deal-308",
+            Box::new(|d| d["disputes"][0]["answer"] = json!("withdrawn")),
+        ),
+        (
+            "withdrawn and waiting",
+            "deal-308",
+            Box::new(|d| {
+                let x = &mut d["disputes"][0];
+                x["outcome"] = json!("withdrawn");
+                x["finality"] = json!("none");
+                x["answer"] = json!("waiting");
+            }),
+        ),
+    ];
+    for (name, reference, edit) in edits {
+        let c = mutated("vectors-8.json", "seller-tallies", |d| {
+            edit(deal(d, reference))
+        });
+        assert_refused(&c, name);
+    }
+    let mut c = case("vectors-8.json", "seller-tallies");
+    c["inputs"]["derivation"] = json!(DERIVATION_7);
+    assert!(derive(&c).is_err(), "a /7 entry with forums");
 }

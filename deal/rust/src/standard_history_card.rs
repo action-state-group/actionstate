@@ -34,8 +34,13 @@ pub const DERIVATION_5: &str = "standard_history/5";
 pub const DERIVATION_6: &str = "standard_history/6";
 /// SH §16: `/6` with each dispute's outcome counted as provisional or final.
 pub const DERIVATION_7: &str = "standard_history/7";
-/// Every token of this module, `/1` to `/7`.
-pub const DERIVATIONS: [&str; 7] = [
+/// SH §17: `/7` with two seller tallies: the disputes received on the
+/// holder's sales still unanswered with the response window passed, or that
+/// still wait for an answer, and its sales by the forum classes their
+/// agreements name.
+pub const DERIVATION_8: &str = "standard_history/8";
+/// Every token of this module, `/1` to `/8`.
+pub const DERIVATIONS: [&str; 8] = [
     DERIVATION,
     DERIVATION_2,
     DERIVATION_3,
@@ -43,6 +48,7 @@ pub const DERIVATIONS: [&str; 7] = [
     DERIVATION_5,
     DERIVATION_6,
     DERIVATION_7,
+    DERIVATION_8,
 ];
 
 /// Whether `derivation` is one of [`DERIVATIONS`].
@@ -50,9 +56,15 @@ pub fn is_derivation(derivation: &str) -> bool {
     DERIVATIONS.contains(&derivation)
 }
 
-/// Whether the token has the counts by kind of `/6` (SH §15, §16).
+/// Whether the token has the counts by kind of `/6` (SH §15, §16, §17).
 pub(crate) fn kinded(derivation: &str) -> bool {
-    derivation == DERIVATION_6 || derivation == DERIVATION_7
+    derivation == DERIVATION_6 || finalitied(derivation)
+}
+
+/// Whether the token counts a ruled dispute as provisional or final (SH §16,
+/// §17).
+pub(crate) fn finalitied(derivation: &str) -> bool {
+    derivation == DERIVATION_7 || derivation == DERIVATION_8
 }
 
 /// Whether the token counts every deal in the window, shop purchases paid up
@@ -155,6 +167,17 @@ pub(crate) const RETURN_PARTS: [&str; 5] = [
     "condition_differs",
 ];
 pub(crate) const DELIVERY_PARTS: [&str; 3] = ["confirmed_by_buyer", "seller_only", "other"];
+/// SH §17.3: a `/8` card's `agreed_forums` parts: the sales naming no forum,
+/// then each forum class. A sale naming several classes is in each, so the
+/// parts do not partition `of`.
+pub(crate) const AGREED_FORUM_PARTS: [&str; 5] = ["none", "auto", "network", "rail", "external"];
+/// SH §17.1: a `/8` dispute entry's answer: a valid answer held as of the
+/// card's time, however late; none yet with the response window open; none
+/// with the window passed; withdrawn within the window before any answer.
+const ANSWERS: [&str; 4] = ["answered", "waiting", "unanswered", "withdrawn"];
+/// SH §17.3: a `/8` card's `unanswered` parts; answered and withdrawn disputes
+/// are in neither.
+pub(crate) const UNANSWERED_PARTS: [&str; 2] = ["count", "waiting"];
 
 /// SH §15.2: who may state a row of each status.
 fn stated_by_status(status: &str) -> &'static [&'static str] {
@@ -168,7 +191,7 @@ fn stated_by_status(status: &str) -> &'static [&'static str] {
 
 /// SH §16.2: the parts of a card's `by_outcome`.
 pub(crate) fn dispute_outcomes(derivation: &str) -> &'static [&'static str] {
-    if derivation == DERIVATION_7 {
+    if finalitied(derivation) {
         &DISPUTE_OUTCOMES_7
     } else {
         &DISPUTE_OUTCOMES
@@ -469,6 +492,9 @@ fn entry_members(derivation: &str) -> Vec<&'static str> {
     if kinded(derivation) {
         m.push("returns");
     }
+    if derivation == DERIVATION_8 {
+        m.push("forums");
+    }
     m
 }
 
@@ -617,11 +643,37 @@ fn check_entry(deal: &Value, derivation: &str) -> Result<(), StandardHistoryErro
         }
         // SH §16.1: a ruling's finality; `none` exactly for an open or
         // withdrawn dispute.
-        if derivation == DERIVATION_7 {
+        if finalitied(derivation) {
             let open = matches!(d["outcome"].as_str(), Some("open" | "withdrawn"));
             if !named("finality", &FINALITIES) || (d["finality"] == "none") != open {
                 return bad(format!("deal {reference}: dispute finality {d}"));
             }
+        }
+        // SH §17.1: every /8 dispute states its answer, withdrawn only for a
+        // withdrawn dispute, and a withdrawn dispute never waits for one.
+        if derivation == DERIVATION_8
+            && !(named("answer", &ANSWERS)
+                && (d["answer"] != "withdrawn" || d["outcome"] == "withdrawn")
+                && (d["answer"] != "waiting" || d["outcome"] != "withdrawn"))
+        {
+            return bad(format!("deal {reference}: dispute answer {d}"));
+        }
+    }
+    if derivation == DERIVATION_8 {
+        // SH §17.2: the forum classes the agreement names, sorted, each once.
+        let classes: Option<Vec<&str>> = deal
+            .get("forums")
+            .and_then(Value::as_array)
+            .and_then(|a| a.iter().map(Value::as_str).collect());
+        let Some(classes) = classes else {
+            return bad(format!(
+                "deal {reference}: forums is not an array of forum classes"
+            ));
+        };
+        if !classes.iter().all(|f| FORUMS.contains(f)) || !classes.windows(2).all(|w| w[0] < w[1]) {
+            return bad(format!(
+                "deal {reference}: forums is not the sorted forum classes, each once"
+            ));
         }
     }
     if kinded(derivation) {
@@ -870,6 +922,8 @@ pub(crate) fn counts(
     let mut condition_claims = Tally::new(&["lost"]);
     let mut deliveries = Tally::new(&DELIVERY_PARTS);
     let mut kind_not_stated = Tally::new(&["count"]);
+    let mut unanswered = Tally::new(&UNANSWERED_PARTS);
+    let mut agreed_forums = Tally::new(&AGREED_FORUM_PARTS);
     // (currency, decade) -> its outcome tally; a zero amount's decade is None,
     // which sorts first (SH §4).
     let mut bands: BTreeMap<(String, Option<i64>), Tally> = BTreeMap::new();
@@ -952,9 +1006,33 @@ pub(crate) fn counts(
                     condition_claims.add("of");
                     // SH §16.3: a loss still provisional is not yet a loss.
                     if d["outcome"] == "against"
-                        && (derivation != DERIVATION_7 || d["finality"] == "final")
+                        && (!finalitied(derivation) || d["finality"] == "final")
                     {
                         condition_claims.add("lost");
+                    }
+                }
+            }
+        }
+        if derivation == DERIVATION_8 && deal["role"] == "provided" {
+            // SH §17.3: the seller tallies, over the deals the holder provided.
+            agreed_forums.add("of");
+            let classes = deal["forums"]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            if classes.is_empty() {
+                agreed_forums.add("none");
+            }
+            for f in classes {
+                agreed_forums.add(f.as_str().unwrap_or_default());
+            }
+            for d in deal["disputes"].as_array().into_iter().flatten() {
+                if d["side"] == "received" {
+                    unanswered.add("of");
+                    match d["answer"].as_str() {
+                        Some("unanswered") => unanswered.add("count"),
+                        Some("waiting") => unanswered.add("waiting"),
+                        _ => {}
                     }
                 }
             }
@@ -1010,7 +1088,7 @@ pub(crate) fn counts(
             by_outcome.add("of");
             let outcome = d["outcome"].as_str().unwrap_or_default();
             match d["finality"].as_str() {
-                Some(f) if derivation == DERIVATION_7 && f != "none" => {
+                Some(f) if finalitied(derivation) && f != "none" => {
                     by_outcome.add(&format!("{outcome}_{f}"))
                 }
                 _ => by_outcome.add(outcome),
@@ -1043,6 +1121,10 @@ pub(crate) fn counts(
         card.insert("condition_claims".into(), condition_claims.value());
         card.insert("deliveries".into(), deliveries.value());
         card.insert("kind_not_stated".into(), kind_not_stated.value());
+    }
+    if derivation == DERIVATION_8 {
+        card.insert("unanswered".into(), unanswered.value());
+        card.insert("agreed_forums".into(), agreed_forums.value());
     }
     let bands: Vec<Value> = bands
         .into_iter()

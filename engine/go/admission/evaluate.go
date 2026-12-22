@@ -113,12 +113,13 @@ type Card struct {
 	Claims *Claims
 	// Bands are the card's per-band counts; nil when the card carries none,
 	// and empty when it carries them and every band is empty. A
-	// standard_history/1, /3, /5 or /7 card carries them (StandardHistoryCounts,
-	// StandardHistory3Counts, StandardHistory5Counts, StandardHistory7Counts).
+	// standard_history/1, /3, /5, /7 or /8 card carries them
+	// (StandardHistoryCounts, StandardHistory3Counts, StandardHistory5Counts,
+	// StandardHistory7Counts, StandardHistory8Counts).
 	Bands []BandCount
 	// Disputes are the card's received disputes, open out of all; nil when
 	// the card carries no dispute tally. The standard_history readers fill
-	// Bands and Disputes from a /1, /3, /5 or /7 card.
+	// Bands and Disputes from a /1, /3, /5, /7 or /8 card.
 	Disputes *Disputes
 	// Served are the node's self-reported served periods; nil when the card
 	// carries none. InferenceServiceHistoryCounts fills it from an

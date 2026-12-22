@@ -34,9 +34,9 @@ STATUS = ("Conformance vectors for the informational History frame v0 (spec/hist
           "counting table and wording pack each instance pins, and their digests.")
 PROPERTIES = ("table_binding", "pack_binding", "pack_form")
 
-SH, SH2, SH3, SH4, SH5, SH6, SH7, PH, PO, ISH, ISH1, ISH2, ISH3, ISH4 = (
+SH, SH2, SH3, SH4, SH5, SH6, SH7, SH8, PH, PO, ISH, ISH1, ISH2, ISH3, ISH4 = (
     "standard_history/1", "standard_history/2", "standard_history/3", "standard_history/4", "standard_history/5",
-    "standard_history/6", "standard_history/7",
+    "standard_history/6", "standard_history/7", "standard_history/8",
     "personal_history_basic/1", "personal_history_outcome/1", "inference-service-history/0",
     "inference-service-history/1", "inference-service-history/2", "inference-service-history/3", "inference-service-history/4")
 
@@ -75,7 +75,7 @@ def cases() -> list[dict]:
     out = [case(f"{tag}-as-pinned", f"The counting table and wording pack of {i}, as spec/history-frame/ holds them",
                 ["§5", "§6"], i, *docs[i], props())
            for tag, i in (("standard-history", SH), ("standard-history-2", SH2), ("standard-history-3", SH3),
-                          ("standard-history-4", SH4), ("standard-history-5", SH5), ("standard-history-6", SH6), ("standard-history-7", SH7),
+                          ("standard-history-4", SH4), ("standard-history-5", SH5), ("standard-history-6", SH6), ("standard-history-7", SH7), ("standard-history-8", SH8),
                           ("personal-history-basic", PH),
                           ("personal-history-outcome", PO), ("inference-service-history", ISH),
                           ("inference-service-history-1", ISH1), ("inference-service-history-2", ISH2),

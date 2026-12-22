@@ -4,7 +4,7 @@
 
 ``vectors/standard-history-v0/`` states what SH §6 says of a card. This set pins what the
 reference implementations do with input SH does not describe, so every language's check reads
-it the same way: a request token that is not one of ``standard_history/1`` to ``/7``, a card
+it the same way: a request token that is not one of ``standard_history/1`` to ``/8``, a card
 whose own ``derivation`` is unknown or missing, a value that is not a card, a card nested past
 the shared 128-level JSON limit (``vectors/json-nesting/``), a malformed policy window, as-of
 time or deal entry, and a number spelled as a float where an integer is required.
@@ -40,7 +40,7 @@ GENERATOR = "python/scripts/generate_standard_history_reader_vectors.py"
 STATUS = ("Conformance vectors for the input handling of the reference standard_history card checks "
           "(spec/standard-history-v0.md section 6): what Python, Go and TypeScript do with input the "
           "specification does not describe. Not a requirement of the specification.")
-TOKENS = (sh.SH1, sh.SH2, sh.SH3, sh.SH4, sh.SH5, sh.SH6, sh.SH7)
+TOKENS = (sh.SH1, sh.SH2, sh.SH3, sh.SH4, sh.SH5, sh.SH6, sh.SH7, sh.SH8)
 # The shared JSON nesting limit (vectors/json-nesting/).
 MAX_NESTING_DEPTH = 128
 NC = "NOT_CHECKED"
@@ -48,12 +48,12 @@ NC = "NOT_CHECKED"
 # The first standard case of each token whose six properties all PASS with every input given.
 BASE_IDS = {sh.SH1: "person-3-months", sh.SH2: "unpriced-counted", sh.SH3: "outcomes-from-rows",
             sh.SH4: "no-witness-time-counted", sh.SH5: "shop-purchases-counted",
-            sh.SH6: "counts-by-kind", sh.SH7: "provisional-and-final"}
+            sh.SH6: "counts-by-kind", sh.SH7: "provisional-and-final", sh.SH8: "seller-tallies"}
 
 
 def base(token: str) -> dict:
     found = {c["id"]: c for c in sh.cases() + sh.cases_2() + sh.cases_3() + sh.cases_4() + sh.cases_5()
-             + sh.cases_6() + sh.cases_7()}
+             + sh.cases_6() + sh.cases_7() + sh.cases_8()}
     c = copy.deepcopy(found[BASE_IDS[token]])
     assert all(v == "PASS" for v in c["expected"]["properties"].values()), c["id"]
     inputs = c["inputs"]
@@ -105,16 +105,16 @@ def nested(depth: int) -> Any:
 def cases() -> list:
     out = []
     one = base(sh.SH1)
-    for token in ("standard_history/0", "standard_history/8", "", "Standard_History/1", "standard_history/1 "):
+    for token in ("standard_history/0", "standard_history/9", "", "Standard_History/1", "standard_history/1 "):
         out.append(refused(f"token-not-known-{token.replace('/', '-').replace(' ', '_') or 'empty'}",
                            f"The request names {token!r}, which is not a standard_history token",
                            {**copy.deepcopy(one), "derivation": token}))
     for token in TOKENS:
         card = copy.deepcopy(base(token)["card"])
-        card["derivation"] = "standard_history/8"
+        card["derivation"] = "standard_history/9"
         n = token.rsplit("/", 1)[1]
         out.append(checked(f"card-derivation-unknown-under-{n}",
-                           f"A {token} card whose own derivation says standard_history/8, checked under {token}",
+                           f"A {token} card whose own derivation says standard_history/9, checked under {token}",
                            card_only(token, card), NOT_A_CARD))
     card = copy.deepcopy(base(sh.SH2)["card"])
     del card["derivation"]
