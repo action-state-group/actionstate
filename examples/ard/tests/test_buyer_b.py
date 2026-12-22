@@ -234,7 +234,7 @@ def test_with_narration_each_seller_event_is_one_first_person_line(world, monkey
     lines = sellers["tallbrook"].lines
     assert lines[:2] == ["becket found my listing and asked for my offer.",
                          "I read becket's History card: deals 0, bought 0, disputes lost 0, used returns 0."]
-    assert lines[2].startswith("I offered becket price (msat) 1,500;")
+    assert lines[2].startswith("I offered becket price 1,500 msat;")
     assert lines[3] == ("becket asked for delivery (days) 1. I declined because delivery (days) is beyond what the terms "
                         "file allows; my offer stands.")
     sparrow = sellers["sparrow"]
