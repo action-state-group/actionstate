@@ -328,7 +328,7 @@ def test_seller_activity_shows_each_ruling_line_and_one_report_failure_hides_not
     assert "ruling on deal 11111111: its report could not be read: the full reason is in your agent log." in out
     assert ("ruling on deal fedcba98: The adjudicator ruled against you: delivery not met. It is not time-stamped "
             "yet by Action State's witness. No refund: this deal was agreed as not refundable.") in out
-    assert ("your History card: 11 deals · you fell short on 1. Disputes received from other parties, across all counted "
+    assert ("your History card: 11 deals, 1 not met. Disputes received from other parties, across all counted "
             "deals: 1 (1 ruled against you).") in out  # #455, #462, #829
     assert logged and "not ready" in logged[0]
     # Codex's PR review: a stamp that comes back after the entry shows on the next ask
