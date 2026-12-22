@@ -14,9 +14,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
+	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/capsule-viewer/go/pageruntime"
-	"github.com/action-state-group/capsule-viewer/go/receipt"
 )
 
 // dealPageGate is the last check before a shared copy is written. It reads

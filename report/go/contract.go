@@ -5,7 +5,7 @@ package report
 import (
 	"slices"
 
-	"github.com/action-state-group/capsule-viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 )
 
 // Contract is a compiled Evidence Contract v0 as distributed (for example

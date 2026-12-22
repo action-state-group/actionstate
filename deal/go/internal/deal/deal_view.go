@@ -5,8 +5,8 @@ import (
 	"encoding/hex"
 	"fmt"
 
+	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/capsule-viewer/go/receipt"
 )
 
 // The presentation modules this plugin's handshake offers the core's page

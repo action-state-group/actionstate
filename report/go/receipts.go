@@ -11,14 +11,14 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/envelope"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/capsule-viewer/go/emitter"
-	"github.com/action-state-group/capsule-viewer/go/presentation"
 )
 
 // ReceiptModuleIDs returns the modules a page opens a plain deal receipt with:

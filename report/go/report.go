@@ -32,16 +32,16 @@ import (
 	"strings"
 
 	"github.com/action-state-group/actionstate/internal/plugin/resultplugin"
+	"github.com/action-state-group/actionstate/report/viewer/go/chartspec"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
+	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/capsule-viewer/go/chartspec"
-	"github.com/action-state-group/capsule-viewer/go/emitter"
-	"github.com/action-state-group/capsule-viewer/go/pageruntime"
-	"github.com/action-state-group/capsule-viewer/go/presentation"
 )
 
 // ErrRefused is the class of every refusal this package makes about its

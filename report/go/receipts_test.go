@@ -12,15 +12,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
+	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	"github.com/action-state-group/capsule-viewer/go/emitter"
-	"github.com/action-state-group/capsule-viewer/go/presentation"
-	"github.com/action-state-group/capsule-viewer/go/receipt"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

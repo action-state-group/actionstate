@@ -1,4 +1,4 @@
-module github.com/action-state-group/evidencebook/judge/go
+module github.com/action-state-group/actionstate/judge/go
 
 go 1.27.0
 

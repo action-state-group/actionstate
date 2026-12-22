@@ -16,10 +16,10 @@ import (
 	"unicode"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
+	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/capsule-viewer/go/emitter"
-	"github.com/action-state-group/capsule-viewer/go/pageruntime"
-	"github.com/action-state-group/capsule-viewer/go/receipt"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 )
 

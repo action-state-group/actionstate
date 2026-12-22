@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/historyselection"
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/capsule-viewer/go/emitter"
-	"github.com/action-state-group/capsule-viewer/go/historyselection"
-	"github.com/action-state-group/capsule-viewer/go/pageruntime"
 )
 
 // historyPageHTML draws a sent History (x-history-selection/v0) as a page
