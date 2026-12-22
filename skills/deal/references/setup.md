@@ -34,6 +34,8 @@ step: show them the message and never run it yourself.
 **Admission.** Before agreeing, each side seals capsule-engine's admission
 decision on the other ([references/purchase.md](purchase.md#purchase), Purchase, step 5). capsule-engine is its own program:
 if `capsule-engine` is not installed, stop at that step and tell the user.
+Under the retail rules pack, `deal admit --pack` decides in capsulectl-deal
+itself and needs no capsule-engine.
 The user also needs an admission rules pack of their own: with none, a purchase
 stops before the offer ([Purchase](purchase.md#purchase), step 1), and you never
 write or pick one for them.

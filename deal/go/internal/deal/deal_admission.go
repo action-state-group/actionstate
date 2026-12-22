@@ -6,10 +6,12 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -121,6 +123,22 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	if approval == "" {
 		return cli.Hint(cli.ErrRefused, "the person has not approved "+p.ID+" (or withdrew it): run `deal pack approve --pack PACK` and have them answer it, then admit again")
+	}
+	// A deal agreed, or holding an admit sealed otherwise, has its one
+	// admission decision: nothing is evaluated or kept for it here, so no
+	// retail admission stands beside the admit it was agreed on.
+	if d.OwnAgreementID != "" {
+		return cli.InputError("deal " + dealID + " is already agreed, and its agreement cites the admission decision it was agreed on")
+	}
+	var held string
+	if err := s.db.QueryRowContext(ctx, `SELECT admit_digest FROM deal_v1_admits WHERE deal_id=?`, dealID).Scan(&held); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	} else if held != "" {
+		if payload, err := s.journalPayload(ctx, held); err != nil {
+			return err
+		} else if payload != nil {
+			return cli.InputError("deal " + dealID + " already has an admission decision, " + held + ", and a deal has only one: to decide under the retail rules, start a new deal")
+		}
 	}
 	list := s.readDenyList(ctx, checker, entries)
 	if !list.held {
@@ -593,10 +611,14 @@ type retailCoverage struct {
 // read, by the stricter reading of a payee (sameParty), and a checkout that
 // names none is not shown to be that shop. nil when the deal has no admit
 // sealed under a retail pack, or the check is not a pay check.
-func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, channel string) *retailCoverage {
+func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot) *retailCoverage {
 	ev := admittingEvent(events)
 	if ev == nil || !isRetailDigest(ev.PackDigest) || snap.Action != "pay" {
 		return nil
+	}
+	channel := ""
+	if len(events) > 0 && events[0].Event.Open != nil {
+		channel = events[0].Event.Open.Channel
 	}
 	var in retailWire
 	if err := json.Unmarshal(ev.Inputs, &in); err != nil {
@@ -613,7 +635,7 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, c
 	if snap.Who != nil {
 		keys = counterpartyKeys(*snap.Who, channel)
 	}
-	if len(keys) == 0 || !sameParty(keys, ev.Shop) {
+	if len(keys) == 0 || !sameParty(keys, ev.Shop) || conflictingProfiles(keys, ev.Shop) {
 		cov.changes = append(cov.changes, w.Line("retail.change.payee", nil))
 	}
 	cur := ""
@@ -624,7 +646,13 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, c
 	if snap.AmountMinor == nil || !known {
 		cov.changes = append(cov.changes, w.Line("retail.change.no_total", nil))
 	} else {
-		in.Amount, in.Currency = minorDecimal(*snap.AmountMinor, scale), cur
+		// The limit binds the most the payment may be authorized for, as
+		// the deal's own over_limit rule reads it (limitBound).
+		bound := *snap.AmountMinor
+		if m := snap.AuthorizedMaxMinor; m != nil && *m > bound {
+			bound = *m
+		}
+		in.Amount, in.Currency = minorDecimal(bound, scale), cur
 	}
 	in.Payment = retailPayment{}
 	if r := snap.Recourse; r != nil {
@@ -654,6 +682,50 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, c
 		cov.changes = checkoutChanges(w, admitted, in)
 	}
 	return cov
+}
+
+// conflictingProfiles is whether the checkout and the admitted shop each
+// name a profile id and the two differ: two sellers sharing an email are
+// still two sellers then (design section 8).
+func conflictingProfiles(a, b []string) bool {
+	pid := func(keys []string) string {
+		for _, k := range keys {
+			if strings.HasPrefix(k, "profile_id:") {
+				return k
+			}
+		}
+		return ""
+	}
+	pa, pb := pid(a), pid(b)
+	return pa != "" && pb != "" && pa != pb
+}
+
+// retailAtSend refuses a send that the retail admission does not cover:
+// the check it sends under is evaluated again against the deal's admission
+// as it stands now (a check made before the admit was never evaluated
+// under it), and a reference type that is not a card payment (Lightning,
+// x402) is not the card the check recorded.
+func (s *dealSession) retailAtSend(events []sealedEvent, check, refType string) error {
+	i := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Digest == check && se.Event.Snapshot != nil })
+	if i < 0 {
+		return nil // recheckAtSend refuses it
+	}
+	w, _ := cli.ActiveWording(s.p)
+	cov := admissionCoverage(w, events, *events[i].Event.Snapshot)
+	if cov == nil {
+		return nil
+	}
+	if len(cov.changes) > 0 {
+		why := w.Line("card.why.admission_not_covering", nil)
+		if why != "" {
+			why = strings.ToUpper(why[:1]) + why[1:] + ". "
+		}
+		return cli.Hint(cli.ErrRefused, why+w.Line("retail.hold", map[string]string{"changes": strings.Join(cov.changes, "; ")})+" Nothing was sent.")
+	}
+	if normRail(cov.rail) == "card" && (lightningRefTypes[refType] || refType == "x402.transaction") {
+		return cli.Hint(cli.ErrRefused, "check "+check+" was admitted for a card payment, and a "+refType+" reference is not one. Nothing was sent: run deal check again with the rail the payment will run on")
+	}
+	return nil
 }
 
 // checkoutChanges says what a checkout the rules do not admit changed from

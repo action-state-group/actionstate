@@ -39,13 +39,12 @@ A retail checkout is almost always the second shape.
    a rule. Say too that nothing was ordered or paid (for a booking or a signature:
    nothing was booked, signed or paid).
 
-   **A retail order: the retail rules.** For an order from a shop that keeps
-   no signed records of its own, the user's rules pack can be the published
-   retail rules pack, `asg/admission_retail/1.0.0`
-   (`packs/admission-retail/compiled/pack-definition.json`, as released with
-   capsulectl-deal: the plugin refuses any other copy). The person approves
-   it once, with their own key, and it covers every later retail order until
-   they withdraw it. If they have not approved it, and they want to use it:
+   **A retail order: the retail rules.** When the pack the user gave you is
+   the retail rules pack (`asg/admission_retail/1.0.0`; the plugin refuses
+   any other copy under that id), the plugin decides admission itself. The
+   rule above still holds: never suggest this pack or fetch it yourself. The
+   person approves it once, with their own key, and it covers every later
+   retail order until they withdraw it. If they have not approved it yet:
 
    ```sh
    capsulectl --profile deal deal pack approve --pack PACK
@@ -139,8 +138,8 @@ A retail checkout is almost always the second shape.
    admitted, and the output then says that its record was not checked.
    `deal admit` cannot check a shop's History card yet: **if the shop
    shows one, stop and tell the person. Do not admit without it.** A
-   refusal (`"verdict"` NO or LIMIT, a deny-listed shop, an approval that
-   was withdrawn) stops the deal: say what it says, and that nothing was
+   refusal (rules that do not admit the order, a deny-listed shop, an
+   approval that was withdrawn) stops the deal: say what it says, and that nothing was
    ordered or paid.
 
 6. **The agreement exchange.** The side the offer was sent to agrees first:
@@ -194,8 +193,8 @@ A retail checkout is almost always the second shape.
    refundable, the limit the rules used and, when the shop showed no card,
    that its record was not checked. Show those lines to the person before
    the button is pressed, whoever presses it. A checkout the admission does
-   not cover (a different payee, total, currency or payment, one above the
-   limit, or one that names no payee) pauses with
+   not cover (another payee or none named, a total above the limit, another
+   currency, or a payment that is not a refundable card at $10 or more) pauses with
    `admission_not_covering` and only a hold: it cannot be approved past.
    Show the card, pay nothing, and start a new offer if the person wants to
    go on (after they raise their limit, if that is what changed).

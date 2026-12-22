@@ -781,3 +781,97 @@ func TestAPayCheckOutsideTheRetailRulesIsUnchanged(t *testing.T) {
 	require.Equal(t, "pass", out["verdict"], "%v", out)
 	assert.Equal(t, evidencecli.VoiceSilent, out["voice"])
 }
+
+// retailPayRef is retailPay with a reference fixed before paying, so the
+// check can be sent under.
+func retailPayRef(total int64, rail string, who string) string {
+	in := retailPay(total, "USD", rail, true, who)
+	return strings.Replace(in, `"payment_ref_after_payment":true`, `"payment_ref":"`+strings.Repeat("cd", 32)+`"`, 1)
+}
+
+// The limit binds the most the payment may be authorized for, and two
+// sellers with different profile ids are two payees even when they share
+// an email (design section 8).
+func TestARetailCheckoutHoldsOnTheAuthorizedMaximumAndConflictingProfiles(t *testing.T) {
+	dealID := retailAgreed(t, 4000, 5000)
+	over := strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"authorized_max_minor":4000`, `"authorized_max_minor":6000`, 1)
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, over))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	assert.Equal(t, []any{map[string]any{"id": "hold", "label": "Hold"}}, out["options"])
+	assert.Contains(t, out["card"], "What changed: the total is 60.00 USD.", "the card says what changed")
+
+	approvedRetail(t)
+	shop := `{"name":"Kettle Shop","email":"sales@kettle.example","profile_id":"seller-1.kettle.example"}`
+	deal2 := packDeal(t, 4000, 5000, strings.Replace(v1Opening, kettleWho, shop, 1))
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", deal2, "--pack", retailPackPath(t))["verdict"])
+	dealRun(t, "agree", offerOf(t, deal2), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	other := `{"name":"Kettle Shop","email":"sales@kettle.example","profile_id":"seller-2.kettle.example"}`
+	out = dealRun(t, "check", "--deal", deal2, "--input", writeJSON(t, retailPay(4000, "USD", "card", true, other)))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	assert.Contains(t, out["card"], "the payee is not shown to be the shop")
+}
+
+// A check made before the admit was never evaluated under it, and a card
+// check is not sent as a Lightning payment: both are refused at the send.
+func TestARetailSendIsCheckedAgainstTheAdmission(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	early := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPayRef(4000, "card", "")))
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	require.Equal(t, "pass", early["verdict"], "before the admit no coverage is read: %v", early)
+	{
+		err := dealRunErr(t, "settle", "--deal", dealID, "--check", early["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "What changed: the payee is not shown to be the shop")
+	}
+
+	card := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPayRef(4000, "card", kettleWho)))
+	require.Equal(t, "pass", card["verdict"], "%v", card)
+	err := dealRunErr(t, "settle", "--deal", dealID, "--check", card["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "was admitted for a card payment, and a ln.payment_hash reference is not one")
+}
+
+// The agreement cites the intent the rules read; once sealed, it is written
+// again after the approval is withdrawn, as Store.Agree returns it.
+func TestARetailAgreementCitesTheEvaluatedIntentAndIsWrittenAgainAfterAWithdrawal(t *testing.T) {
+	dealID := retailAgreed(t, 4000, 5000)
+	var evaluated, cited string
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), dealID)
+		require.NoError(t, err)
+		evaluated = admittingEvent(events).Intent
+		d, err := s.v1DealOf(t.Context(), dealID)
+		require.NoError(t, err)
+		if evaluated == "" { // the opening intent's limit
+			evaluated, err = s.openingIntent(t.Context(), d.OfferDigest)
+			require.NoError(t, err)
+		}
+		book, err := s.ownBookV1(t.Context(), d)
+		require.NoError(t, err)
+		ref := book[0].Body.(*xdealv1.AgreeBody).Intent
+		require.NotNil(t, ref)
+		cited = ref.Digest
+	})
+	require.NotEmpty(t, evaluated)
+	require.NotEmpty(t, cited)
+	assert.Contains(t, evaluated, cited)
+	dealRun(t, "pack", "withdraw", "--pack", retailPackPath(t))
+	again := dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "again.json"))
+	assert.NotEmpty(t, again["agreement"])
+}
+
+// A deal holding an admit sealed with --input is not admitted again under
+// the retail rules, and nothing retail is kept for it.
+func TestTheRetailRulesDoNotAdmitADealAlreadyAdmitted(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", dealID, "--input", engineOutput(t, "GO", true, nil))
+	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)), "already has an admission decision")
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), dealID)
+		require.NoError(t, err)
+		assert.Nil(t, admittingEvent(events))
+	})
+}

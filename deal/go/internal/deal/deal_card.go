@@ -715,8 +715,12 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
 		ask.Next = w.Line("card.next.pay", nil)
 	}
-	if hasRule(r, ruleAdmissionNotCovering) {
-		ask.Next = w.Line("card.next.admission_not_covering", nil)
+	// What changed is the hold's own text: the card says it, and --summary
+	// keeps the card (design section 8).
+	for _, d := range r.Differences {
+		if d.Rule == ruleAdmissionNotCovering {
+			ask.Next = d.Text
+		}
 	}
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})

@@ -495,6 +495,9 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 				if err := s.recheckAtSend(ctx, in.dealID, events, in.check, in.history); err != nil {
 					return err
 				}
+				if err := s.retailAtSend(events, in.check, p.Type); err != nil {
+					return err
+				}
 			}
 			if s.contract != nil {
 				// The contract's gate runs last, after every business refusal.

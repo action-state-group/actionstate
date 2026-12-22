@@ -2571,7 +2571,7 @@ func dealCheckCommand() *cobra.Command {
 			words, _ := cli.ActiveWording(s.p)
 			// A deal admitted under a retail pack: the checkout is evaluated
 			// again, and one the admission does not cover is held.
-			coverage := admissionCoverage(words, events, snap, open.Channel)
+			coverage := admissionCoverage(words, events, snap)
 			if d := coverage.notCovering(words); d != nil {
 				result.Differences = append(result.Differences, *d)
 			}
