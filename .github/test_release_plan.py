@@ -1157,3 +1157,71 @@ def test_the_real_company_packages_file_names_the_attested_prefixes():
     assert "capsulectl-book-" in rpair.attested_prefixes(rpair.PACKAGES)
     with pytest.raises(rpair.PairingError, match="no launchers.attested_prefixes"):
         rpair.attested_prefixes(Path("/nonexistent/company-packages.json"))
+
+
+# ---------------------------------------------------------------- a version below the registry's latest
+
+def test_version_orderings():
+    pk, sk = rp.pep440_key, rp.semver_key
+    assert pk("0.4.1") < pk("0.5.0rc1") < pk("0.5.0") < pk("0.5.0.post1") < pk("0.10.0") < pk("2.0")
+    assert pk("0.5.0a1") < pk("0.5.0b1") < pk("0.5.0rc1") and pk("0.5.0.dev1") < pk("0.5.0a1") and pk("1.0") == pk("1.0.0")
+    assert pk("1.0.0") < pk("1.0.0.post1") < pk("2.0")
+    assert sk("0.4.1") < sk("0.5.0-rc.1") < sk("0.5.0") < sk("0.10.0") < sk("2.0.0-preview.1") < sk("2.0.0")
+    assert sk("1.0.0-rc.1") != sk("1.0.0-rc1") and sk("1.0.0-rc.2") < sk("1.0.0-rc.10") and sk("1.0.0-1") < sk("1.0.0-a")
+    assert pk("not a version") is None and sk("1.0") is None
+
+
+def test_a_version_below_the_registrys_latest_is_refused_for_every_registry(fake, regs):
+    fake.put("/pypi/demo/json", {"releases": {"0.4.0": [{"x": 1}], "0.4.1": [{"x": 1}], "0.3.0": []}})
+    assert rp.below_registry_latest("p", "python", "demo", "0.4.0rc1", regs).state == rp.OTHER
+    assert "0.4.1" in rp.below_registry_latest("p", "python", "demo", "0.4.0rc1", regs).detail
+    assert rp.below_registry_latest("p", "python", "demo", "0.4.2", regs) is None
+    fake.put("/pypi/post/json", {"releases": {"1.0.0.post1": [{"x": 1}]}})
+    assert rp.below_registry_latest("p", "python", "post", "1.0.0", regs).state == rp.OTHER
+    fake.put("/api/v1/crates/demo", {"versions": [{"num": "0.1.0"}, {"num": "0.3.0"}]})
+    assert rp.below_registry_latest("c", "cargo", "demo", "0.2.0", regs).state == rp.OTHER
+    assert rp.below_registry_latest("c", "cargo", "demo", "0.3.1", regs) is None
+    fake.put("/api/v1/crates/pre", {"versions": [{"num": "2.0.0-preview.1"}]})
+    assert rp.below_registry_latest("c", "cargo", "pre", "1.0.0", regs).state == rp.OTHER
+    fake.put("/@org%2Fdemo", {"versions": {"1.2.0": {}, "1.10.0": {}}})
+    assert rp.below_registry_latest("n", "npm", "@org/demo", "1.9.0", regs).state == rp.OTHER
+    assert rp.below_registry_latest("n", "npm", "@org/demo", "1.11.0", regs) is None
+    # A package the registry does not list yet has no latest (a 404).
+    assert rp.below_registry_latest("n", "npm", "@org/other", "0.0.1", regs) is None
+
+
+def test_a_listed_equal_version_and_an_unreadable_registry_answer_are_refused(fake, regs):
+    # The version list holds the target although its own endpoint said absent: not above, refused.
+    fake.put("/@org%2Fdemo", {"versions": {"1.0.0": {}}})
+    assert rp.below_registry_latest("n", "npm", "@org/demo", "1.0.0", regs).state == rp.OTHER
+    # A 200 answer without the version list is an error, never an empty history.
+    fake.put("/@org%2Fbroken", {"error": "unavailable"})
+    with pytest.raises(rp.PlanError):
+        rp.below_registry_latest("n", "npm", "@org/broken", "9.0.0", regs)
+    fake.put("/api/v1/crates/broken", {"errors": []})
+    with pytest.raises(rp.PlanError):
+        rp.below_registry_latest("c", "cargo", "broken", "9.0.0", regs)
+    fake.put("/pypi/broken/json", {"info": {}})
+    with pytest.raises(rp.PlanError):
+        rp.below_registry_latest("p", "python", "broken", "9.0.0", regs)
+    fake.put("/api/v1/crates/nonum", {"versions": [{"num": "0.9.0"}, {"num": None}]})
+    with pytest.raises(rp.PlanError):
+        rp.below_registry_latest("c", "cargo", "nonum", "1.0.0", regs)
+    fake.put("/pypi/nofiles/json", {"releases": {"2.0.0": None}})
+    with pytest.raises(rp.PlanError):
+        rp.below_registry_latest("p", "python", "nofiles", "1.0.0", regs)
+    # A first publish of a version this plan cannot read is refused too.
+    assert rp.below_registry_latest("n", "npm", "@org/never", "banana", regs).state == rp.OTHER
+    # A registry version this plan cannot order refuses instead of being skipped.
+    fake.put("/pypi/odd/json", {"releases": {"banana": [{"x": 1}]}})
+    assert rp.below_registry_latest("p", "python", "odd", "1.0.0", regs).state == rp.OTHER
+
+
+def test_package_states_refuse_a_version_below_what_the_registry_holds(fake, regs, tmp_path):
+    packages = {
+        "engine/python": {"kind": "python", "name": "demo", "manifest": "x", "tag_prefix": "demo/v", "workflow": "publish-python.yml", "company": True},
+    }
+    fake.put("/pypi/demo/json", {"releases": {"0.4.1": [{"x": 1}]}})
+    refused = rp.package_states(tmp_path, packages, "0.4.0", COMMIT, regs, None)
+    assert [s.action for s in refused] == ["refuse"] and "0.4.1" in refused[0].detail
+    assert [s.action for s in rp.package_states(tmp_path, packages, "0.5.0", COMMIT, regs, None)] == ["publish"]

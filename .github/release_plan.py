@@ -745,6 +745,95 @@ def go_tag_state(name: str, repo: Path, tag: str, commit: str) -> State:
     return State(name, SAME) if found.stdout.strip() == commit else State(name, OTHER, f"{tag} is on {found.stdout.strip()}")
 
 
+_PEP440 = re.compile(
+    r"v?(?:(\d+)!)?(\d+(?:\.\d+)*)(?:[-_.]?(a|alpha|b|beta|c|rc|pre|preview)[-_.]?(\d*))?"
+    r"(?:(?:-(\d+))|(?:[-_.]?(?:post|rev|r)[-_.]?(\d*)))?(?:[-_.]?dev[-_.]?(\d*))?(?:\+[0-9a-z.]+)?", re.I)
+_SEMVER = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z.-]+)?")
+
+
+def pep440_key(version: str) -> tuple | None:
+    """PEP 440 ordering: dev < a < b < rc < final < post; None for a string this does not read."""
+    m = _PEP440.fullmatch(version.strip())
+    if not m:
+        return None
+    epoch, release, pre, pre_n, post_implicit, post_n, dev = m.groups()
+    parts = [int(x) for x in release.split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    rank = {"a": 1, "alpha": 1, "b": 2, "beta": 2, "c": 3, "rc": 3, "pre": 3, "preview": 3}
+    has_post = post_implicit is not None or post_n is not None or bool(re.search(r"(post|rev|r)[-_.]?\d*(?:[-_.]?dev|\+|$)", version, re.I))
+    post = int(post_implicit or post_n or 0) if has_post else -1
+    dev_key = (int(dev or 0),) if dev is not None else (10**9,)
+    pre_key = (rank[pre.lower()], int(pre_n or 0)) if pre else ((0, 0) if (dev is not None and post == -1) else (9, 0))
+    return (int(epoch or 0), tuple(parts), pre_key, post, dev_key)
+
+
+def semver_key(version: str) -> tuple | None:
+    """SemVer 2.0 ordering: numeric identifiers below alphanumeric ones, a release above its pre-releases."""
+    m = _SEMVER.fullmatch(version.strip())
+    if not m:
+        return None
+    pre = tuple((0, int(i), "") if i.isdigit() else (1, 0, i) for i in m.group(4).split(".")) if m.group(4) else None
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), (1,) if pre is None else (0, pre))
+
+
+def version_key(kind: str, version: str) -> tuple | None:
+    return pep440_key(version) if kind == "python" else semver_key(version)
+
+
+def registry_versions(kind: str, name: str, regs: Registries) -> list[str]:
+    """Every version the registry lists for a package ([] when the registry answers 404 for it). A 200 answer
+    without the version list is an error, never an empty history."""
+    if kind == "cargo":
+        meta = fetch_json(f"{regs.crates}/api/v1/crates/{name}")
+        if meta is None:
+            return []
+        if not isinstance(meta, dict) or not isinstance(meta.get("versions"), list):
+            raise PlanError(f"crates.io answered {name} without a version list")
+        if not all(isinstance(v, dict) and isinstance(v.get("num"), str) for v in meta["versions"]):
+            raise PlanError(f"crates.io answered {name} with a version record that has no version number")
+        return [v["num"] for v in meta["versions"]]
+    if kind == "python":
+        meta = fetch_json(f"{regs.pypi}/pypi/{name}/json")
+        if meta is None:
+            return []
+        if not isinstance(meta, dict) or not isinstance(meta.get("releases"), dict):
+            raise PlanError(f"PyPI answered {name} without a release list")
+        if not all(isinstance(files, list) for files in meta["releases"].values()):
+            raise PlanError(f"PyPI answered {name} with a release that has no file list")
+        return [v for v, files in meta["releases"].items() if files]
+    if kind == "npm":
+        meta = fetch_json(f"{regs.npm}/{urllib.parse.quote(name, safe='@')}")
+        if meta is None:
+            return []
+        if not isinstance(meta, dict) or not isinstance(meta.get("versions"), dict):
+            raise PlanError(f"npm answered {name} without a version list")
+        return list(meta["versions"])
+    return []
+
+
+def below_registry_latest(name: str, kind: str, registry_name: str, version: str, regs: Registries) -> State | None:
+    """A version that is not on the registry must be above the registry's newest, or the release would publish
+    an older number after a newer one (capsule-engine's PyPI 0.4.1 against the repository's 0.4.0). The registry's
+    list holding the version itself, or a version this cannot read, refuses too: the plan never guesses."""
+    listed = registry_versions(kind, registry_name, regs)
+    mine = version_key(kind, version)
+    if mine is None:
+        return State(name, OTHER, f"{version} is not a version this plan can order")
+    if not listed:
+        return None
+    keyed = []
+    for v in listed:
+        k = version_key(kind, v)
+        if k is None:
+            return State(name, OTHER, f"the registry lists {v}, which this plan cannot order; release is refused until it is checked by hand")
+        keyed.append((k, v))
+    newest_key, newest = max(keyed)
+    if mine <= newest_key:
+        return State(name, OTHER, f"{version} is not above the registry's latest {newest}; release a higher version")
+    return None
+
+
 def package_states(repo: Path, packages: dict, version: str, commit: str, regs: Registries, artifacts: Path | None,
                    names: list[str] | None = None, rc: int | None = None,
                    attested: PyPIAttested | None = None, release_attested: ReleaseAttested | None = None,
@@ -779,6 +868,14 @@ def package_states(repo: Path, packages: dict, version: str, commit: str, regs: 
                                                     entry["repo"], f".github/workflows/{entry['workflow']}",
                                                     tuple(entry.get("attested_prefixes", ())),
                                                     upstream=tuple(entry.get("upstream_patterns", ()))), commit))
+    # A version the registry does not have yet must be above its latest.
+    for i, name in enumerate(selected):
+        entry = company(packages)[name]
+        if states[i].state == ABSENT and entry["kind"] in ("cargo", "python", "npm"):
+            v = expected_version(entry["kind"], version, rc)
+            refused = below_registry_latest(name, entry["kind"], entry["name"], v, regs)
+            if refused is not None:
+                states[i] = refused
     # Label by package key: the crate and the PyPI project of one name are different packages.
     return [dataclasses.replace(s, package=name) for s, name in zip(states, selected, strict=True)]
 
