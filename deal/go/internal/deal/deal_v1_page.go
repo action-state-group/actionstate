@@ -61,7 +61,7 @@ const v1PageVerifyTimeout = 2 * time.Minute
 // With own (your own copy), each check this run made carries by and at in the
 // embedded report (stampOwnChecks), so the page can say "checked by your
 // capsulectl at <time>"; a copy for someone else carries neither.
-func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose, approvalNotes []string) ([]byte, error) {
+func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose []string, youSaidNo bool, approvalNotes []string) ([]byte, error) {
 	decoded, err := cli.DecodeBundleJSON(bundle)
 	if err != nil {
 		return nil, err
@@ -103,6 +103,12 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 			youChose = []string{}
 		}
 		boot["you_chose"], youChoseOption = youChose, ", youChose: capsulectlDealPage.you_chose"
+		// The person's latest answer is a no and nothing is sealed: the page says "You said no"
+		// (the viewer's youSaidNo option); omitted otherwise, and on a copy for someone else.
+		if youSaidNo {
+			boot["you_said_no"] = true
+			youChoseOption += ", youSaidNo: capsulectlDealPage.you_said_no"
+		}
 	}
 	// How the rules were approved and how the order was admitted, as whole sentences this side worded
 	// (the viewer draws each as text and chooses nothing); added only when there is one, so every other

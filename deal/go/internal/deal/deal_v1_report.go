@@ -292,13 +292,18 @@ func runV1Report(c *cobra.Command) (err error) {
 	// said in the holder's own copy only: no shared copy (counterparty,
 	// adjudicator or audit) carries it (Sherlock2, evidencebook#1590).
 	var youChose []string
+	youSaidNo := false
 	if share == dealprofile.AudienceKeep {
 		events, err := s.v1StoredEventsReadable(ctx, dealID)
 		if err != nil {
 			return err
 		}
-		if youChose = v1YouChose(events); len(youChose) > 0 {
+		youSaidNo = v1YouSaidNo(events)
+		if youChose = v1YouChose(events, youSaidNo); len(youChose) > 0 {
 			result["you_chose"] = youChose
+		}
+		if youSaidNo {
+			result["you_said_no"] = true
 		}
 		// The point 6 sentence of a retail admission with no card
 		// (retail-rules-pack.md section 7), derived from the admission
@@ -384,7 +389,7 @@ func runV1Report(c *cobra.Command) (err error) {
 					countersigned = v1CountersignedCopy(countersign)
 				}
 				guestRun, _ := c.Flags().GetBool("guest-run")
-				page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, approvalNotes)
+				page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
 				if err != nil {
 					return err
 				}
@@ -466,17 +471,39 @@ func (s *dealSession) v1StoredEventsReadable(ctx context.Context, dealID string)
 	return v1EventsOf(dealID, readable)
 }
 
+// personsNo is an approval that is the person's own no: they chose to hold.
+func personsNo(a *dealApproval) bool { return a.Choice == "hold" && a.Approver == "user" }
+
+// v1YouSaidNo is whether the person's latest answer is a no (choice hold, approver the person) and
+// nothing is sealed: no act, so no payment. A later yes ends it. Said in the holder's own copy only.
+func v1YouSaidNo(events []sealedEvent) bool {
+	no := false
+	for _, se := range events {
+		switch a := se.Event.Approval; {
+		case se.Event.Kind == "act":
+			return false
+		case se.Event.Kind == "approval" && a != nil && a.Approver == "user" && a.Reason == "":
+			no = personsNo(a)
+		}
+	}
+	return no
+}
+
 // v1YouChose is the line for each answer the person gave on a check, "you
 // chose <label>", in the label the host showed for the option (the approval's
 // shown_options), else the check's own label for that option: the x-deal-v1 report's
 // counterpart of the x-deal-v0 report's line (buildDealReport). An answer a
 // standing intent or the agent's own card gave, and one that was not applied,
 // is not the person's choice and has no line.
-func v1YouChose(events []sealedEvent) []string {
+func v1YouChose(events []sealedEvent, youSaidNo bool) []string {
 	var lines []string
 	for _, se := range events {
 		a := se.Event.Approval
 		if se.Event.Kind != "approval" || a == nil || a.Reason != "" || a.Approver == "standing_intent" || a.Approver == "agent_card" {
+			continue
+		}
+		if youSaidNo && personsNo(a) {
+			// The page says "You said no" in its place.
 			continue
 		}
 		label := a.ShownOptions[a.Choice]
