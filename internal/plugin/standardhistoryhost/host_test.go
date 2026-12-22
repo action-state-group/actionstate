@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/internal/plugin/standardhistory"
+	"github.com/action-state-group/actionstate/internal/plugin/standardhistory"
 )
 
 // The host's side of the neutral Standard History seams (standard_history_host.go):

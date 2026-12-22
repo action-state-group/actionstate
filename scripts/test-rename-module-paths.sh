@@ -36,6 +36,12 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 
 if scripts/check-module-paths.sh >/dev/null 2>&1; then fail "the check passed before the rename"; fi
 
+# a rewritten Go file comes out gofmt-clean (the new path sorts differently among its imports)
+printf 'package x\n\nimport (\n\t"%s/capsule-engine/go/guard"\n\t"%s/evidencebook/deal/go"\n)\n' "$org" "$org" > deal/go/sorted.go
+git add deal/go/sorted.go >/dev/null
+python3 scripts/rename-module-paths.py --only deal/go
+[ -z "$(gofmt -l deal/go/sorted.go)" ] || fail "a rewritten Go file is not gofmt-clean"
+git reset -q --hard
 # --only renames one module: its own path and folder, nothing else, no launcher move
 python3 scripts/rename-module-paths.py --only engine/go
 head -1 engine/go/go.mod | grep -q "module $org/actionstate/engine/go\$" || fail "--only: engine module path not renamed"

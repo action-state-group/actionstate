@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
+	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 )
 
 const (

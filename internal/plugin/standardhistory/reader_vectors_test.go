@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/action-state-group/evidencebook/internal/plugin/standardhistory"
+	"github.com/action-state-group/actionstate/internal/plugin/standardhistory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

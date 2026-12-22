@@ -3,7 +3,7 @@ package currency_test
 import (
 	"testing"
 
-	"github.com/action-state-group/evidencebook/internal/plugin/currency"
+	"github.com/action-state-group/actionstate/internal/plugin/currency"
 	"github.com/stretchr/testify/assert"
 )
 

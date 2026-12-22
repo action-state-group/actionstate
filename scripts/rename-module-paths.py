@@ -218,6 +218,7 @@ def main():
         sys.exit("run from the repository root")
     moved = False if args.only is not None else move_launcher()
     changed = 0
+    rewritten_go = []
     for p in tracked_text_files():
         if args.only is not None and not p.startswith(args.only.split("/")[0] + "/"):
             continue
@@ -253,8 +254,13 @@ def main():
             with open(p, "w", encoding="utf-8") as f:
                 f.write(new)
             changed += 1
+            if p.endswith(".go"):
+                rewritten_go.append(p)
     if args.only is None:
         add_missing_requires(own_modules())
+    # A new path sorts differently among the imports of a file: gofmt keeps the check's format step green.
+    if rewritten_go:
+        subprocess.run(["gofmt", "-w", *rewritten_go], check=True)
     print(f"rename-module-paths: moved launcher folder: {moved}; files rewritten: {changed}")
 
 

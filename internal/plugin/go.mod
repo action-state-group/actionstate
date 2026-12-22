@@ -1,4 +1,4 @@
-module github.com/action-state-group/evidencebook/internal/plugin
+module github.com/action-state-group/actionstate/internal/plugin
 
 go 1.27.0
 
