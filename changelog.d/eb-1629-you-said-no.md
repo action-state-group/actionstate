@@ -1,0 +1,1 @@
+A deal receipt where the person's latest answer is a no and nothing is sealed (the page is given `youSaidNo`) says "You said no" and "No order or payment is recorded." on their own page, and keeps "Not started" on a shared copy. A deal receipt whose shop signed nothing draws no "Waiting" badge.

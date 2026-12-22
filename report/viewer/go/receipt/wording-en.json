@@ -732,6 +732,8 @@
     "deal.top.state.awaiting_agreement": "Awaiting agreement",
     "deal.top.state.not_started": "Not started",
     "receipt_page.you_chose.none_sealed": "(no act or payment sealed yet)",
+    "receipt_page.you_said_no.state": "You said no",
+    "receipt_page.you_said_no.line": "No order or payment is recorded.",
     "receipt_page.terms_pack": "Terms pack: {id} {version}, digest {digest}",
     "deal.seal.done": "Done: recorded as settled",
     "deal.seal.not_as_agreed": "Didn't go as agreed",

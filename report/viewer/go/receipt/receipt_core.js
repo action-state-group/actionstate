@@ -5951,7 +5951,8 @@
     "other_not_met", "in_dispute", "in_disagreement", "open"];
   function dealVerdict(model) {
     var v = dealVerdictBase(model);
-    if (v.mood === null && (WAITING_LINES.indexOf(v.line) >= 0 || (v.line.indexOf("all.") === 0 && v.line !== "all.agreed_not_met"))) v.mood = "waiting";
+    // A shop that signed nothing is not waited for (Sherlock, Buzz 5462c23d): no "Waiting" badge; the line says what is open.
+    if (v.mood === null && !model.shop_unsigned && (WAITING_LINES.indexOf(v.line) >= 0 || (v.line.indexOf("all.") === 0 && v.line !== "all.agreed_not_met"))) v.mood = "waiting";
     return v;
   }
   // A key's form for this copy: the seller's when the copy is a seller's, and the third person's
