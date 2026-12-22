@@ -48,6 +48,32 @@ describe("the reader rule", () => {
     });
   });
 
+  it("marks a row whose copy carries a payment leg, and only that row", async () => {
+    const paidCopy = dealCopy([["2026-08-30T10:00:00Z", "dispatched"]]);
+    (paidCopy["records"] as Record<string, unknown>[])[0]!["settlement"] = {
+      leg: "payer_observed",
+      amount: { value: "6000", currency: "USD", scale: 2 },
+      payment_ref: { type: "ln.payment_hash", value: "ab".repeat(32) },
+    };
+    // A delivered leg carries no amount or payment reference: not paid.
+    const plainCopy = dealCopy([["2026-09-02T09:00:00Z", "dispatched"]]);
+    (plainCopy["records"] as Record<string, unknown>[])[0]!["settlement"] = {
+      leg: "delivered",
+      delivery: { direction: "sent" },
+    };
+    const m = await model({
+      carried: { [DEAL_A]: paidCopy, [DEAL_B]: plainCopy },
+      digestOf: {
+        [DEAL_A]: await jsonDigest(paidCopy),
+        [DEAL_B]: await jsonDigest(plainCopy),
+      },
+    });
+    expect(m.state).toBe("pick");
+    expect(m.rows?.map((r) => r.paid)).toEqual([true, undefined]);
+    const unpaid = await model();
+    expect(unpaid.rows?.every((r) => !("paid" in r))).toBe(true);
+  });
+
   it("draws one deal", async () => {
     const m = await model({ deals: [DEAL_A] });
     expect(m.state).toBe("pick");

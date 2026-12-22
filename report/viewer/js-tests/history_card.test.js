@@ -998,3 +998,34 @@ describe("x-deal-v1 Histories: deal verify's vectors, in the module and the Pyth
     });
   }
 });
+
+// tests/testdata/history/paid is what capsulectl-deal's TestAPaidDealInAHistory
+// wrote with --with-payments (evidencebook#2569): a History with a paid deal.
+describe("a History with a paid deal", () => {
+  const PAID = JSON.parse(readFileSync(join(DATA, "paid", "history.bundle.json"), "utf8"));
+
+  it("says the file carries each payment's amount and payment reference", () => {
+    const { model, host: h } = present(PAID);
+    expect(model.result.state).toBe("card");
+    const line = h.L0.querySelector("[data-history-audience]");
+    expect(line.getAttribute("data-history-payments")).toBe("true");
+    expect(line.textContent).toBe(`${load().H.WORDS.audiencePaid.history} (history)`);
+    expect(line.textContent).toContain("the file also carries each payment's amount and payment reference");
+  });
+
+  it("keeps the unpaid line for a History with no payment, or only a delivered leg", () => {
+    // delivered.bundle.json's deal carries a settlement leg that records only
+    // the delivery: no amount, no payment reference.
+    const DELIVERED = JSON.parse(readFileSync(join(DATA, "paid", "delivered.bundle.json"), "utf8"));
+    const legs = Object.values(ext(DELIVERED).deals).flatMap((m) => m.records.filter((r) => r.settlement));
+    expect(legs.length).toBeGreaterThan(0);
+    expect(legs.every((r) => !("amount" in r.settlement) && !("payment_ref" in r.settlement))).toBe(true);
+    expect(present(DELIVERED).model.result.state).toBe("card");
+    for (const bundle of [SHAREABLE, readV1("v1"), DELIVERED]) {
+      const line = present(bundle).host.L0.querySelector("[data-history-audience]");
+      expect(line.hasAttribute("data-history-payments")).toBe(false);
+      expect(line.textContent).toBe(`${load().H.WORDS.audience.history} (history)`);
+    }
+    expect(load().H.WORDS.audience.history).toBe("History copies: every record's payload withheld; only its time and an act's effect status show");
+  });
+});

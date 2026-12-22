@@ -3,7 +3,7 @@
   "id": "capsuleviewer.history-selection.wording/v0",
   "locale": "en",
   "provenance": {
-    "_comment": "Carried over from actionstate-muse's wording/history.json (the plugin's sent-History page, row 8 of docs/design/one-viewer.md, capsule-viewer#524) with one change: refused.text no longer says 'Check it with capsulectl verify', since nothing above 'For checkers' names a tool (section 2.2 point 1). The core's For checkers line gives the command. Also: the countersignature line is dropped (the module reads no countersignature, so it cannot say there is none); unverified.heading and unverified.text are new, for a file whose bundle or signature did not check (it never compared the pick, so it may not say it does not match). The lines that said each receipt has its own sealed record or is sealed in this file (hero.label, seal.text, proof.line) are reworded: the module checks that each carried copy is the one the signed pick sealed by digest, not that the copy has a signature of its own. Sherlock2's wording check (buzz 9f0948db): unverified.text gives a reason and a next step; seal.gloss is the one gloss on the first Sealed; row.date puts UTC on each row's date (a sent copy prints UTC, D1 of #556). Sherlock2 (buzz 1d5ca318): refused.text gives a next step; seal.sub points to For checkers. unchecked.text is new (capsule-viewer#1398, Sherlock2, buzz 3b164850): a file whose checkpoint signature was not checked is refused without saying a check failed.",
+    "_comment": "Carried over from actionstate-muse's wording/history.json (the plugin's sent-History page, row 8 of docs/design/one-viewer.md, capsule-viewer#524) with one change: refused.text no longer says 'Check it with capsulectl verify', since nothing above 'For checkers' names a tool (section 2.2 point 1). The core's For checkers line gives the command. Also: the countersignature line is dropped (the module reads no countersignature, so it cannot say there is none); unverified.heading and unverified.text are new, for a file whose bundle or signature did not check (it never compared the pick, so it may not say it does not match). The lines that said each receipt has its own sealed record or is sealed in this file (hero.label, seal.text, proof.line) are reworded: the module checks that each carried copy is the one the signed pick sealed by digest, not that the copy has a signature of its own. Sherlock2's wording check (buzz 9f0948db): unverified.text gives a reason and a next step; seal.gloss is the one gloss on the first Sealed; row.date puts UTC on each row's date (a sent copy prints UTC, D1 of #556). Sherlock2 (buzz 1d5ca318): refused.text gives a next step; seal.sub points to For checkers. unchecked.text is new (capsule-viewer#1398, Sherlock2, buzz 3b164850): a file whose checkpoint signature was not checked is refused without saying a check failed. hero.scope.paid and callout.withheld.paid are new (evidencebook#2569, Steven's answer through Sherlock): a History with a paid deal carries each payment's amount and payment reference, so the page says so in place of 'no prices'; callout.withheld.paid is Sherlock's wording.",
     "muse_commit": "origin/main of actionstate-muse on 2026-11-28 (wording/history.json)"
   },
   "entries": {
@@ -18,6 +18,7 @@
     "hero.label.one": "receipt, bound to the holder's signed pick",
     "hero.label.other": "receipts, each bound to the holder's signed pick",
     "hero.scope": "Picked by the holder · no items, names, addresses or prices in this copy",
+    "hero.scope.paid": "Picked by the holder · no items, names or addresses in this copy; it carries each payment's amount and payment reference",
     "chip.steps.one": "{n} with steps recorded",
     "chip.steps.other": "{n} with steps recorded",
     "chip.failed.one": "{n} with a failed step recorded",
@@ -33,6 +34,7 @@
     "callout.pick.other": "The holder picked these {n} receipts; they are not every receipt.",
     "callout.steps": "“Steps recorded” is the holder's own record. It does not say a sale went through: no buyer confirmed delivery in this copy.",
     "callout.withheld": "Items, categories, names, addresses and prices are not in this copy.",
+    "callout.withheld.paid": "Items, categories, names and addresses are not in this copy. It does carry each payment's amount and payment reference.",
     "callout.rating": "Not a rating.",
     "seal.stamp": "SHARED",
     "seal.heading": "The holder's pick",

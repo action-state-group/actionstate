@@ -84,6 +84,29 @@ describe("the page", () => {
     ).toContain("date not in this copy");
   });
 
+  it("says a paid deal's amount and payment reference are in the file, and no prices otherwise", () => {
+    const unpaid = draw(MODEL).textContent ?? "";
+    expect(unpaid).toContain(
+      "no items, names, addresses or prices in this copy",
+    );
+    expect(unpaid).toContain(
+      "Items, categories, names, addresses and prices are not in this copy.",
+    );
+    expect(unpaid).not.toContain("payment");
+    const paid = draw({
+      ...MODEL,
+      rows: [{ ...MODEL.rows![0]!, paid: true }, ...MODEL.rows!.slice(1)],
+    });
+    expect(paid.querySelector('[data-hs="scope"]')?.textContent).toBe(
+      "Picked by the holder · no items, names or addresses in this copy; it carries each payment's amount and payment reference",
+    );
+    const text = paid.textContent ?? "";
+    expect(text).toContain(
+      "Items, categories, names and addresses are not in this copy. It does carry each payment's amount and payment reference.",
+    );
+    expect(text).not.toContain("prices");
+  });
+
   it("says only that each copy is the one the signed pick sealed", () => {
     const text = draw(MODEL).textContent ?? "";
     expect(text).not.toMatch(/own sealed record|sealed in this file/u);

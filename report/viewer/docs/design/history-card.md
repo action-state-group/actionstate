@@ -119,7 +119,10 @@ audiences [producer]:
 - `history` (the default, and the **only shareable audience**): each deal's
   copy withholds the payload of every record on its log up to its checkpoint,
   so a record shows only what its capsule states: its time and, for an act,
-  its effect's status. The copy's `x-deal-v0` block is
+  its effect's status, and, for a paid deal, each payment leg's amount and
+  payment reference, which `deal history` writes only when the holder passes
+  `--with-payments` (evidencebook#2569; a merchant order, which names the
+  shop, is refused). The card then says the file carries them. The copy's `x-deal-v0` block is
   `{"audience": "history", "deal_id": "<id>"}`, with no report text. No new
   record kind and no new field name.
 - `keep`: the keep copy, with every private value in it, never one to send.
