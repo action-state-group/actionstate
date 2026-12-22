@@ -415,6 +415,34 @@ describe("the headline follows who has spoken", () => {
     expect(tiles(root).some((t) => /^Due/u.test(t))).toBe(false);
   });
 
+  it("a failed payment for one term and a settled one for another: the failed term keeps its words and loses its Due tile (Codex round 2)", async () => {
+    const root = await edited("kestrel-paid-short", (m) => {
+      const step = m.sealed_steps.find((s: Obj) => s.leg !== null);
+      const base = step.leg.value;
+      step.leg = { ...step.leg, value: { ...base, status: "failed" } };
+      // A second payment of another amount, settled.
+      const other = JSON.parse(JSON.stringify(step));
+      other.record = `${String(step.record)}-other`;
+      other.leg.value = {
+        ...base,
+        status: "settled",
+        payment_ref: { type: "ln.payment_hash", value: "22".repeat(32) },
+      };
+      for (const key of Object.keys(other.money ?? {}))
+        if (other.money[key]?.value?.value !== undefined)
+          other.money[key].value = {
+            ...other.money[key].value,
+            value: "999999",
+          };
+      m.sealed_steps.push(other);
+      for (const s of m.sealed_steps) s.statements = null;
+    });
+    expect(headline(root)).not.toBe(FAILED);
+    expect(
+      rowWords(root).some((w) => /^Payment recorded as failed/u.test(w)),
+    ).toBe(true);
+  });
+
   it("every term agreed so far and met: 'Going as agreed so far', who said what under it, no tally", async () => {
     const root = await edited("alder-clean", (m) => {
       m.rows = m.rows.map((r: Obj) => ({

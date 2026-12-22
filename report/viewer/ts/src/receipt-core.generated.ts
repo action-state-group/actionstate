@@ -5812,7 +5812,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   }
   // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
   function failedTerms(model) {
-    return paymentFailed(model) ? settledByTerm(model, "failed").map(function (t) { return t.id; }) : [];
+    return settledByTerm(model, "failed").map(function (t) { return t.id; });
   }
   function paidLeg(model) {
     var leg = ownLeg(model);
@@ -5855,13 +5855,14 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     model.sealed_steps.forEach(function (s) {
       var leg = s.leg !== null && !s.refund ? vof(s.leg) : null;
       if (leg === null || leg.status !== (wanted || "settled")) return;
+      // The failed payment is the page's own side's attempts (payer's for a buyer, payee's for a seller), read at their own scale.
+      if (wanted === "failed" && ownLegs(model).indexOf(s) < 0) return;
       var money = own(s.money, "amount") ? s.money.amount.value : own(s.money, "received") ? s.money.received.value : null;
       if (money === null || !isMap(money)) return;
       // The payment's legs may state its amount in different scales (a payer's msat, a payee's sat): each is one reading of it.
       var key = leg.payment_ref !== null ? leg.payment_ref.type + ":" + leg.payment_ref.value : "record:" + s.record;
-      // Failed attempts are read together, whatever reference or scale each retry carries: a row any of them fits is the term
-      // the payment was for (a retry has its own reference, and the payer's and payee's records state the amount in their scales).
-      if (wanted === "failed") key = "failed";
+      // Retries of one amount are one payment (each retry has its own reference); another amount is another payment.
+      if (wanted === "failed") key = "failed:" + String(get(money, "value")) + "|" + str(get(money, "assetCode")) + "|" + int(get(money, "assetScale"));
       if (!own(payments, key)) payments[key] = { readings: [], steps: [] };
       payments[key].steps.push(s);
       payments[key].readings.push({ value: String(get(money, "value")), unit: str(get(money, "assetCode")), scale: int(get(money, "assetScale")) });
@@ -8749,7 +8750,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "535c2d727bdb540156325353a7494ba0e57e13dec2d927c37e2f1d2892be7601",
+      "script_sha256": "16696229ef59e6aaa87dc44242a6fb93ad907d66d0dd2f0b2e9c3854c56baa12",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8796,7 +8797,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f8f5864ef1aabf5e6f0f091d826bc5ccde204538fc836b67f75dc96a7e27c9ff",
+      "script_sha256": "c14deec8c6b3c54502616d2ef265295a464123824a5ac4cf697a460292582f53",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8842,7 +8843,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e29261cfc55d331f9e175eba9f93da19545e2034c948867c37550857d3df8940",
+      "script_sha256": "71c18ad05ed16f0a4411e308e14b93326cd48f2ace022182a074ceb924b48730",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8890,7 +8891,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "dbdb7aa31ff866580cf789dc2fb75ccee53d5f2365bc5e81a1279d88e6bb42cd",
+      "script_sha256": "d58d77a320e9b8bd438d91bff55bfb00d027e987a846851739f5df6adf62a1ae",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8932,7 +8933,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "7be645ee457c3b4d9eb04b92aef87ec04f925d02a4877a5cfc204da6989da42a",
+      "script_sha256": "30a076a634fa58f780130073c97dd8a2546c212f49eccc316d276b16e414a3bc",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

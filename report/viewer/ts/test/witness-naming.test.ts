@@ -148,6 +148,10 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
       report(stamped(HOST, { own_witness: true, witness_name: "   " })),
     );
     expect(fullMention(blank).textContent).toBe(HOST);
+    const blankPage = await fullPage(
+      report(stamped(HOST, { own_witness: true, witness_name: "   " })),
+    );
+    expect(fullMention(blankPage).textContent).toBe(HOST);
     const unmarked = await alone(
       report(stamped(HOST, { witness_name: "Action State's witness" })),
     );

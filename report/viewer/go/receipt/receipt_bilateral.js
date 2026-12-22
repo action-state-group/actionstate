@@ -5814,7 +5814,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   }
   // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
   function failedTerms(model) {
-    return paymentFailed(model) ? settledByTerm(model, "failed").map(function (t) { return t.id; }) : [];
+    return settledByTerm(model, "failed").map(function (t) { return t.id; });
   }
   function paidLeg(model) {
     var leg = ownLeg(model);
@@ -5857,13 +5857,14 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     model.sealed_steps.forEach(function (s) {
       var leg = s.leg !== null && !s.refund ? vof(s.leg) : null;
       if (leg === null || leg.status !== (wanted || "settled")) return;
+      // The failed payment is the page's own side's attempts (payer's for a buyer, payee's for a seller), read at their own scale.
+      if (wanted === "failed" && ownLegs(model).indexOf(s) < 0) return;
       var money = own(s.money, "amount") ? s.money.amount.value : own(s.money, "received") ? s.money.received.value : null;
       if (money === null || !isMap(money)) return;
       // The payment's legs may state its amount in different scales (a payer's msat, a payee's sat): each is one reading of it.
       var key = leg.payment_ref !== null ? leg.payment_ref.type + ":" + leg.payment_ref.value : "record:" + s.record;
-      // Failed attempts are read together, whatever reference or scale each retry carries: a row any of them fits is the term
-      // the payment was for (a retry has its own reference, and the payer's and payee's records state the amount in their scales).
-      if (wanted === "failed") key = "failed";
+      // Retries of one amount are one payment (each retry has its own reference); another amount is another payment.
+      if (wanted === "failed") key = "failed:" + String(get(money, "value")) + "|" + str(get(money, "assetCode")) + "|" + int(get(money, "assetScale"));
       if (!own(payments, key)) payments[key] = { readings: [], steps: [] };
       payments[key].steps.push(s);
       payments[key].readings.push({ value: String(get(money, "value")), unit: str(get(money, "assetCode")), scale: int(get(money, "assetScale")) });

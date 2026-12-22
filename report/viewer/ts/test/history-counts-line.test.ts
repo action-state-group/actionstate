@@ -95,6 +95,16 @@ describe("historyCountsLine", () => {
           ),
         ),
       ).toEqual(["card.headline.nofinal.v5.other:12", "card.counts.end"]);
+      // A deal that did not hold is final: the headline stays (Codex round 2).
+      expect(
+        say(
+          headlineParts(
+            { of: 2, held: 0, didNotHold: 1, undecided: 2 },
+            reader,
+            false,
+          ),
+        )[0],
+      ).toBe("card.headline.other:2");
       // A final deal among them: the headline stays.
       expect(
         say(
