@@ -185,8 +185,16 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       json(join(dir, "keep-copy.bundle.json")),
       root,
       undefined,
-      { depth: "L0", registry, verifierReport: report, dealOffer: OFFER },
+      {
+        depth: "L0",
+        registry,
+        verifierReport: report,
+        dealOffer: OFFER,
+        approvalNotes: ["You approved these rules in chat."],
+      },
     );
+    // A failed first screen draws none of the producer's notes (#2706).
+    expect(root.querySelector("[data-approval-note]")).toBeNull();
     expect(root.querySelector("[data-deal-failure]")).toBeNull();
     expect(root.querySelector("[data-receipt-surface]")).not.toBeNull();
     expect(
