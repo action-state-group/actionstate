@@ -188,7 +188,7 @@ EOF
 export HOME=$work/home XDG_CONFIG_HOME=$work/home/.config
 mkdir -p "$XDG_CONFIG_HOME"
 "$CTL" book report check --help >/dev/null 2>&1 || fail "$CTL has no \`book report check\` (capsulectl-book plugin missing or too old)"
-"$CTL" book report build --help 2>&1 | grep -q -- '--wording-digest' || fail "$CTL has no \`book report build --wording\` (capsulectl-book too old)"
+usage=$("$CTL" book report build --help 2>&1) && grep -q -- '--wording-digest' <<<"$usage" || fail "$CTL has no \`book report build --wording\` (capsulectl-book too old)"
 PACK=$REPO/compiler/wording/inference-deals-settlement-en.json
 PACK_DIGEST=$(tr -d '[:space:]' < "$REPO/compiler/wording/inference-deals-settlement-en.sha256")
 

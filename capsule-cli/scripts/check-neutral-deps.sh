@@ -47,12 +47,14 @@ if ! cli_deps=$(go list -deps "$core"); then
   echo "::error::go list failed; the core cli package's dependencies could not be read"
   exit 1
 fi
-if printf '%s\n' "$cli_deps" | grep -qE '^github.com/action-state-group/(capsule-viewer|actionstate/report/viewer)/'; then
+# Here-strings, not printf | grep -q: under pipefail grep -q's early exit can
+# kill printf and hide a match.
+if grep -qE '^github.com/action-state-group/(capsule-viewer|actionstate/report/viewer)/' <<<"$cli_deps"; then
   echo "::error::the core cli package depends on capsule-viewer: the page renderer belongs in presentationplugin"
   bad=1
 fi
-if printf '%s\n' "$cli_deps" | grep -E '^github.com/action-state-group/capsule-cli(/|$)' | grep -q .; then
-  printf '%s\n' "$cli_deps" | grep -E '^github.com/action-state-group/capsule-cli(/|$)' | sed 's/^/::error::the core cli package depends on this repository: /'
+if grep -qE '^github.com/action-state-group/capsule-cli(/|$)' <<<"$cli_deps"; then
+  grep -E '^github.com/action-state-group/capsule-cli(/|$)' <<<"$cli_deps" | sed 's/^/::error::the core cli package depends on this repository: /'
   bad=1
 fi
 exit "$bad"

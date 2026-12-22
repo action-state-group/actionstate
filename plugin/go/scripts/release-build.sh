@@ -63,7 +63,7 @@ ENGINE=github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine
 
 # The archives need GNU tar's --format=gnu, --mode and --mtime options; macOS's
 # tar is bsdtar, which refuses them at the first archive.
-is_gnu_tar() { "$1" --version 2> /dev/null | head -n 1 | grep -q 'GNU tar'; }
+is_gnu_tar() { local v; v=$("$1" --version 2> /dev/null) && grep -q 'GNU tar' <<< "${v%%$'\n'*}"; }
 if [ -n "${TAR:-}" ]; then
   if ! is_gnu_tar "$TAR"; then
     echo "release-build.sh: TAR=$TAR is not GNU tar, which the archives need." >&2

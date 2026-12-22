@@ -122,7 +122,7 @@ case "$suite" in
   js) printf '%s\n' "$selected" ;;
   py)
     # A helper that names the file is imported by tests this cannot see.
-    if printf '%s\n' "$selected" | grep -vqE '(^|/)test_[^/]*\.py$'; then all; fi
+    if grep -vqE '(^|/)test_[^/]*\.py$' <<<"$selected"; then all; fi
     printf '%s\n' "$selected"
     ;;
   go)

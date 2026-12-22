@@ -38,7 +38,7 @@ print(v, es[0][0], es[0][1])')
 [ "$want_asset" = "capsule-engine-$ver-linux-$arch" ] || fail "/build.json names the engine $want_asset, not capsule-engine-$ver-linux-$arch"
 have=$(docker run --rm --entrypoint sh "$IMAGE" -c 'sha256sum "$CAPSULE_ENGINE"' | cut -d' ' -f1)
 [ "$want_digest" = "$have" ] || fail "/build.json names capsule-engine $want_digest, the image's engine is $have"
-curl -fsS -m 5 "http://127.0.0.1:$PORT/.well-known/ard.json" | grep -q '"entries"' || fail "the public ard.json is not served"
+ard=$(curl -fsS -m 5 "http://127.0.0.1:$PORT/.well-known/ard.json") && grep -q '"entries"' <<<"$ard" || fail "the public ard.json is not served"
 code=$(curl -sS -m 5 -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$PORT/mcp" -H 'content-type: application/json' -d '{}')
 [ "$code" = 401 ] || fail "an unsigned MCP request got $code, not 401"
 # a signed deal_list and ard_get as a buyer sends them, to the public https host (the check the first deploy lacked)
