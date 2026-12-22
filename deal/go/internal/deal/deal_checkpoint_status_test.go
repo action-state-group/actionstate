@@ -251,6 +251,35 @@ func TestV1CheckpointStatusFollowsTheStamps(t *testing.T) {
 	assert.EqualValues(t, cp["mmr_size"], part["witnessed_mmr_size"], "the earlier checkpoint")
 	assert.Equal(t, "pending", part["current"].(map[string]any)["state"])
 
+	// An interrupted append (a record stored above the book's log): proving
+	// the part would open the book and finish it, so the read shows the
+	// latest checkpoint's own state and writes nothing.
+	db := openWritableDB(t)
+	_, err = db.Exec(`INSERT INTO book_records (book_id, seq, record_id, header, capsule, envelope)
+		SELECT book_id, seq + 1, ?, header, capsule, envelope FROM book_records WHERE book_id = ? ORDER BY seq DESC LIMIT 1`,
+		strings.Repeat("ab", 32), status["log_id"])
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+	// The first opener after a writer closes rebuilds SQLite's -shm index,
+	// which holds no data; a plain read does that before the snapshot.
+	var n int
+	db = openWritableDB(t)
+	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM book_records`).Scan(&n))
+	require.NoError(t, db.Close())
+	before := storeFiles(t, p)
+	withPending := witnessOf()
+	assert.Equal(t, before, storeFiles(t, p), "the read finishes no interrupted append")
+	assert.Equal(t, "pending", withPending["state"], "no part while an append is pending")
+	assert.Nil(t, withPending["extent"])
+	db = openWritableDB(t)
+	_, err = db.Exec(`DELETE FROM book_records WHERE record_id = ?`, strings.Repeat("ab", 32))
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+	db = openWritableDB(t)
+	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM book_records`).Scan(&n))
+	require.NoError(t, db.Close())
+	assert.Equal(t, "part", witnessOf()["extent"])
+
 	// The part rests on the book's consistency proofs from the witnessed
 	// checkpoint to the latest: a chain that does not start at a fact of the
 	// book, or does not reach the latest, shows no part.

@@ -321,7 +321,7 @@ func (s *dealSession) v1CheckpointStatus(ctx context.Context, p cli.Profile, dea
 		"id": hex.EncodeToString(sum[:]), "at": record.Timestamp.UTC().Format(time.RFC3339),
 		"mmr_size": record.MMRSize, "entries": mmrLeafCount(record.MMRSize), "root": record.Root,
 	}
-	if out["witness"], err = s.v1WitnessStatus(ctx, agreementID.String, statement); err != nil {
+	if out["witness"], err = s.v1WitnessStatus(ctx, agreementID.String, statement, read.Pending[logID.String] > 0); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -342,11 +342,11 @@ func (s *dealSession) v1CheckpointStatus(ctx context.Context, p cli.Profile, dea
 //     checkpoint of the book has a verifying receipt, and the book's
 //     consistency proofs chain that checkpoint to this one
 //     (v1WitnessedBefore): witnessed, extent part, with the state above as
-//     current.
+//     current; while an interrupted append is pending, the state above.
 //
 // The words are witnessStatus's; it reads only the local store and contacts
 // no witness.
-func (s *dealSession) v1WitnessStatus(ctx context.Context, agreementID string, statement []byte) (map[string]any, error) {
+func (s *dealSession) v1WitnessStatus(ctx context.Context, agreementID string, statement []byte, pending bool) (map[string]any, error) {
 	if service, err := cli.ServiceID(s.p); err != nil || service == "" {
 		return map[string]any{"state": "not_configured"}, err
 	}
@@ -408,7 +408,10 @@ func (s *dealSession) v1WitnessStatus(ctx context.Context, agreementID string, s
 	if current == nil {
 		current = map[string]any{"state": "scheduled"}
 	}
-	if current["state"] == "witnessed" || earlier == nil {
+	// Reading the book's consistency proofs opens the book, which would
+	// finish an interrupted append (Shelf.Records counts it as pending): the
+	// read leaves it, and shows the latest checkpoint's own state.
+	if current["state"] == "witnessed" || earlier == nil || pending {
 		return current, nil
 	}
 	if ok, err := v1WitnessedBefore(ctx, cad, agreementID, earlierCheckpoint, statement); err != nil || !ok {
