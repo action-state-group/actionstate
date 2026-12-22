@@ -409,6 +409,12 @@ with this note.
 
 ## 9. Questions for Sherlock
 
+Sherlock answered on 2026-12-21 at 08a41a03
+(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=e95f53e5de495ad6ba9d57add517f7bc99a405fc60be21e4107243d83c5fe4d2):
+D1, W2 and W3 confirmed; W1 not confirmed and sent to Steven; W4 held on W1. The build may start on
+everything except paid deals in Histories, which wait for Steven's answer (see the end of this
+section).
+
 Door confirmation (no product meaning, inside the neutrality boundary), each engineering's call if he
 agrees:
 
@@ -431,6 +437,22 @@ What confirmation on user-visible behavior:
   change, saying what the file carries, or a paid deal's legs must not travel in a History (which
   would refuse every paid deal, since a Capsule cannot drop its signed `settlement`). This note
   proposes changing the words.
+
+**Open for Steven: may a History sent to someone else include paid deals?** Sherlock: matching v0 is
+not enough, because v0 already goes past the Muse personal-evidence PRD. Its FR-6 keeps only each
+record's `timestamp` and `effect.status`, and its FR-10 rules out any price of a former counterparty
+(action-state-ops `_work/history-interop/prd/PRD_MUSE_PERSONAL_EVIDENCE_V0_1.md:118,122`). A settle
+leg carries the amount. A merchant order carries the shop's domain and order number, which the share
+gate lets through by design (section 3.4). Sherlock recommends:
+
+- yes, if the page says the file carries each payment's amount and reference, and the holder is told
+  before the file is written;
+- a deal whose payment reference names a shop is refused for now, so card checkouts recorded with a
+  shop domain stay out of Histories.
+
+Step 2 builds everything else now. Paid deals in Histories, the W4 wording and any added W2 refusal
+wait for Steven's answer, and no release carries paid deals in Histories before it. The same answer
+settles evidencebook#2569 for v0.
 
 For Steven, through Sherlock only if Sherlock routes it: whether a History should ever show a v1
 deal's report (option B or C of section 3.1). This note does not propose it.
