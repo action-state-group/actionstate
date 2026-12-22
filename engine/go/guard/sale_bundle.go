@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // A sale bundle, and the history a check of the sale is decided on

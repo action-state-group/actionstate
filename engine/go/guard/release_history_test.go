@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // releaseHistoryVectors are seller.release_on_acceptance/1.2.0's

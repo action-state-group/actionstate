@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // requiredDisclosure12Vectors are required_disclosure/1.2.0's differential

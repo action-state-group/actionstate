@@ -236,7 +236,7 @@ The model is agent-action-capsule, checkpointed-local-log and capsule-emit: one 
 
 ```
 go/
-  go.mod                module github.com/action-state-group/capsule-engine/go   (go 1.27.0)
+  go.mod                module github.com/action-state-group/actionstate/engine/go   (go 1.27.0)
   README.md
   CHANGELOG.md
   canon/                from internal/canon
@@ -492,7 +492,7 @@ automatically.
 After rc21 ships, and once `go/v0.1.0` is tagged from a commit whose `go/` matches Muse's guard at
 the switch-over's parent commit (§10), one actionstate-muse PR does the following:
 
-- adds `require github.com/action-state-group/capsule-engine/go v0.1.0`;
+- adds `require github.com/action-state-group/actionstate/engine/go v0.1.0`;
 - rewrites the imports of `internal/{guard,pack,canon}` and `packs` to the module paths;
 - moves `partyPacks` (with `ForPartyRole`) and
   the un-versioned pack aliases into `internal/plugin`, and passes them, the fallback catalog,
@@ -582,7 +582,7 @@ product rule) and a review-record comment.
   Steven ruled this on 2026-08-22 (§1), and the move needs no new ask.
   Ethan confirmed on 2026-10-22 that no separate flag is needed. What goes public is bounded by
   §12.
-- **Module path and tags.** The module path `github.com/action-state-group/capsule-engine/go` and
+- **Module path and tags.** The module path `github.com/action-state-group/actionstate/engine/go` and
   the `go/v` tag scheme are fixed once tagged. The API is v0 and can still change.
 - **No contract changes.** No public format, pack digest, schema or spec text changes.
 

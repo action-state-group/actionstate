@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 func everyday(t *testing.T) *Engine {

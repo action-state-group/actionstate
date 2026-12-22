@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // capsOutOfScopeDigest is capsule-engine's json_digest of

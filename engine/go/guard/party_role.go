@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // partyRoleMember names where a deal record's party_role comes from, in

@@ -161,7 +161,7 @@ Never an overall pass/fail, never "coverage". `capsule-engine packs preflight --
 
 ### The Go guard (`go/`)
 
-`go/` is the Go module `github.com/action-state-group/capsule-engine/go`, the
+`go/` is the Go module `github.com/action-state-group/actionstate/engine/go`, the
 Go implementation of the guard for the everyday, seller and inference packs. The Python
 guard above is the reference, and CI decides the shared vectors in
 `vectors/engine/guard/v0` with both, in the repository's `.github/workflows/engine.yml`

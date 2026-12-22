@@ -3,7 +3,7 @@ package guard
 import (
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 func TestRequiredFieldsReadsEveryNormalizedField(t *testing.T) {

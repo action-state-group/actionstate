@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // Served is what a card's inference-service-history/0 Standard answer counts

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // changeChecks are the checks change-checks-parity.json gates: each is run

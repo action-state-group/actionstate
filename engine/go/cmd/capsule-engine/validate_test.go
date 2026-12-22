@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
-	"github.com/action-state-group/capsule-engine/go/internal/refusalvec"
+	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/internal/refusalvec"
 )
 
 func runValidate(t *testing.T, args ...string) (int, string, string) {

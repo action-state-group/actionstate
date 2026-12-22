@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 	"gopkg.in/yaml.v3"
 )
 

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // saleReplayVectors are capsule-engine #147's vectors at 7b2d0339, with

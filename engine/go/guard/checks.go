@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 func strOrNull(s *string) canon.Value {

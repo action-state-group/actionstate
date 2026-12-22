@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 // composedEngine is an engine over the vendored everyday pack-source.yaml under a

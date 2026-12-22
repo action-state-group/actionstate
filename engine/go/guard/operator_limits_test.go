@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // fixedLimits is an OperatorLimits with one value per key, for every class

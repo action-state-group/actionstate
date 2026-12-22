@@ -3,7 +3,7 @@ package guard
 import (
 	"encoding/json"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // Opening a salted commitment a deal record seals (commit_alg

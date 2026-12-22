@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // sealDisposition213 are the Go vectors capsule-cli #213 staged for this

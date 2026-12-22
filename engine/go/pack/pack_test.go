@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 type provenance struct {

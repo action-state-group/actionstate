@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 // actionClass is one row of capsule-engine's action-class table

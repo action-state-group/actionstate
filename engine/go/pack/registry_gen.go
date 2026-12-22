@@ -5,7 +5,7 @@ package pack
 import (
 	"io/fs"
 
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 // LoadEveryday034 loads asg/everyday/0.3.4, at the digest its PROVENANCE.json records.

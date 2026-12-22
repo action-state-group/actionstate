@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // A TYPED CHECK IS KEYED ON THE PAYEE ITS BODY SEALS (capsule-engine #133,

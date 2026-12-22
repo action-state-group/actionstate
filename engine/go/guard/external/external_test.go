@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/guard"
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/guard"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 const emitDir = "../testdata/emit"

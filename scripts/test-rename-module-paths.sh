@@ -36,6 +36,25 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 
 if scripts/check-module-paths.sh >/dev/null 2>&1; then fail "the check passed before the rename"; fi
 
+# --only renames one module: its own path and folder, nothing else, no launcher move
+python3 scripts/rename-module-paths.py --only engine/go
+head -1 engine/go/go.mod | grep -q "module $org/actionstate/engine/go\$" || fail "--only: engine module path not renamed"
+[ -f capsulectl/go.mod ] || fail "--only moved the launcher folder"
+grep -q "$org/capsule-engine/go v0.9.1" capsulectl/go.mod || fail "--only rewrote an importer's requirement"
+grep -q "$org/evidencebook/deal/go" capsulectl/go.mod || fail "--only rewrote another module's path"
+if python3 scripts/rename-module-paths.py --only nosuch/go >/dev/null 2>&1; then fail "--only accepted a folder with no module"; fi
+for bad in "" plugin/go; do
+  if python3 scripts/rename-module-paths.py --only "$bad" >/dev/null 2>&1; then fail "--only accepted '$bad'"; fi
+done
+printf 'build dir capsulectl/scripts stays\n' > deal/go/pin_note.txt
+printf 'p := filepath.Join("..", "capsulectl", "scripts")\n' > deal/go/join_note.go
+git add deal/go/pin_note.txt deal/go/join_note.go >/dev/null
+python3 scripts/rename-module-paths.py --only deal/go
+grep -q "capsulectl/scripts" deal/go/pin_note.txt || fail "--only rewrote a folder reference to the launcher that did not move"
+grep -q '"capsulectl", "scripts"' deal/go/join_note.go || fail "--only rewrote a joined folder reference to the launcher that did not move"
+git reset -q --hard
+git checkout -q -- . && git clean -fdq
+
 python3 scripts/rename-module-paths.py
 git add . >/dev/null
 

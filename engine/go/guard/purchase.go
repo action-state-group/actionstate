@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // PurchaseClass is the taxonomy class of a purchase: the class whose limits

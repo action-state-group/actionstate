@@ -3,7 +3,7 @@ package canon_test
 import (
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // A JSON document digests as JCS over it: the expected value is sha256 over

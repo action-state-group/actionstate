@@ -20,8 +20,8 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
-	"github.com/action-state-group/capsule-engine/go/guard"
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/guard"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 //go:embed schemas/external-check-input-v0.schema.json schemas/external-check-result-v0.schema.json

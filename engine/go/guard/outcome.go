@@ -1,6 +1,6 @@
 package guard
 
-import "github.com/action-state-group/capsule-engine/go/canon"
+import "github.com/action-state-group/actionstate/engine/go/canon"
 
 // Result is a constraint's result.
 type Result string

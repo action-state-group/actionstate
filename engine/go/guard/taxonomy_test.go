@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 const syntheticTable = `{"taxonomy_version": "t", "actions": [

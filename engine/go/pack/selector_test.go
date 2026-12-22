@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 // loadEdited loads the vendored pack-source.yaml with one edit, against the

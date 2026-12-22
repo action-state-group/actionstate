@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // ProfileFormat is capsule-engine policy/profile.py PROFILE_FORMAT.

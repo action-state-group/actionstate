@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/packs"
+	"github.com/action-state-group/actionstate/engine/go/packs"
 )
 
 // The seller pack is vendored from capsule-engine #122's merge, at the

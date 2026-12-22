@@ -283,7 +283,7 @@ def render_registry() -> str:
         "import (",
         '\t"io/fs"',
         "",
-        '\t"github.com/action-state-group/capsule-engine/go/packs"',
+        '\t"github.com/action-state-group/actionstate/engine/go/packs"',
         ")",
     ]
     for directory in dirs:

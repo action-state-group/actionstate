@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // representCheckVectors are capsulectl v0.1.0-rc20's represent checks on a

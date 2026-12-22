@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 func sellerEngine(t *testing.T) (*Engine, pack.Pack) {

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // recipientRole12Vectors are seller.recipient_role/1.2.0's differential

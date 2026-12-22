@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // counterparty_list is capsule-engine guards/checks/counterparty_list.py

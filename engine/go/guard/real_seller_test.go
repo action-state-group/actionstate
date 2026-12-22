@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // realSellerDir is capsule-engine's real seller fixture (#131, f256abc):

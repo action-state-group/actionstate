@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // inferenceEngine is an engine over the embedded asg/inference/0.1.0 pack

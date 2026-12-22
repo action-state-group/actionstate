@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // offerExpiryConfig is offer_expiry/1.0.1's config: the classes it applies

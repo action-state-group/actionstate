@@ -9,7 +9,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/guard/external"
+	"github.com/action-state-group/actionstate/engine/go/guard/external"
 )
 
 // guard check: one external-check-input/v0 on stdin, one

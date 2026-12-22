@@ -64,8 +64,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/action-state-group/capsule-engine/go/admission"
-	"github.com/action-state-group/capsule-engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/admission"
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 const exitUnusable = 2

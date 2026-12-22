@@ -1,4 +1,4 @@
-module github.com/action-state-group/capsule-engine/go
+module github.com/action-state-group/actionstate/engine/go
 
 go 1.27.0
 
