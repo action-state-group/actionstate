@@ -347,10 +347,12 @@ it("words no line says more than the page checked", async () => {
   expect(w.t("record.env.kid.value", { kid: "x", bytes: 32 })).not.toContain(
     "agent's key",
   );
-  for (const n of [6, 8])
-    expect(w.t(`record.rung.${n}.check`)).toBe(
-      "Not available in the tools yet.",
-    );
+  expect(w.t("record.rung.6.check")).toBe(
+    "This page did not compare this checkpoint with one you kept earlier.",
+  );
+  expect(w.t("record.rung.8.check")).toBe(
+    "This page did not check who controls this key: it reads no controller record.",
+  );
 });
 
 it("the receipt's witness line shows on rung 7: as not checked where no receipt was found, as failed whatever the file's receipts say (#693 step 5)", async () => {

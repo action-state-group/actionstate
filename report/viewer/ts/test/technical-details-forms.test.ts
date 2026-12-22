@@ -44,10 +44,10 @@ describe("rung wording", () => {
     const entries: Record<string, string> = pack.entries;
     it(`${pack.id}: no issue numbers, and rung 9 asks`, () => {
       expect(entries["record.rung.6.check"]).toBe(
-        "Not available in the tools yet.",
+        "This page did not compare this checkpoint with one you kept earlier.",
       );
       expect(entries["record.rung.8.check"]).toBe(
-        "Not available in the tools yet.",
+        "This page did not check who controls this key: it reads no controller record.",
       );
       expect(entries["record.rung.9.check"]).toBe(
         "Ask for the cited record and its proof material.",
