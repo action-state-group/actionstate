@@ -121,7 +121,7 @@ func TestEveryRetailRowHasItsWords(t *testing.T) {
 			assert.Equal(t, c.want, refusedOrderReason(w, dec, c.order, c.card))
 		})
 	}
-	assert.Equal(t, "10000 sat", wireMoney("0.00010000000", "BTC"))
+	assert.Equal(t, "10,000 sat", wireMoney("0.00010000000", "BTC"))
 	assert.Equal(t, "¥5000", wireMoney("5000", "JPY"))
 }
 

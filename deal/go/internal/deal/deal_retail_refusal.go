@@ -3,6 +3,7 @@ package deal
 import (
 	"context"
 	"errors"
+	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -190,8 +191,8 @@ func wireMoney(amount, currency string) string {
 	if err != nil {
 		return amount + " " + currency
 	}
-	if currency == msatCurrency && minor%1000 == 0 {
-		return strconv.FormatInt(minor/1000, 10) + " sat"
+	if currency == msatCurrency {
+		return bitcoinWords(big.NewInt(minor))
 	}
 	return formatMoney(minor, currency)
 }

@@ -1,0 +1,101 @@
+package deal
+
+import (
+	"encoding/json"
+	"math/big"
+	"os"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestBitcoinWordsAreTheViewers holds bitcoinWords to the viewer's vectors
+// (report/viewer/go/receipt/amount-format-vectors.json, the answers of
+// `capsule-viewer-words amount --msat N`) for every msat row (BTC at scale 11).
+func TestBitcoinWordsAreTheViewers(t *testing.T) {
+	raw, err := os.ReadFile("../../../../report/viewer/go/receipt/amount-format-vectors.json")
+	require.NoError(t, err)
+	var vec struct {
+		Amount [][]any `json:"amount"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &vec))
+	n := 0
+	for _, row := range vec.Amount {
+		value, code, scale, want := row[0].(string), row[1].(string), row[2].(float64), row[3].(string)
+		if code != "BTC" || scale != 11 {
+			continue
+		}
+		v, ok := new(big.Int).SetString(value, 10)
+		require.True(t, ok)
+		assert.Equal(t, want, bitcoinWords(v), "%s msat", value)
+		n++
+	}
+	require.GreaterOrEqual(t, n, 4, "the viewer's msat rows")
+	// A negative amount keeps its sign; a whole sat of a thousand says sat.
+	assert.Equal(t, "-1,500 msat", bitcoinWords(big.NewInt(-1500)))
+	assert.Equal(t, "-2 sat", bitcoinWords(big.NewInt(-2000)))
+	assert.Equal(t, "10,000 sat", bitcoinWords(big.NewInt(10_000_000)))
+	assert.Equal(t, "10,001 msat", bitcoinWords(big.NewInt(10_001)))
+}
+
+// A person reads a Lightning amount in the viewer's words on the card and in
+// chat; the sealed form stays "N msat".
+func TestSpokenMoneyBitcoinIsInTheViewersWords(t *testing.T) {
+	assert.Equal(t, "1 sat", spokenMoney(1000, "BTC"))
+	assert.Equal(t, "1,500 msat", spokenMoney(1500, "btc"))
+	assert.Equal(t, "10 sat", spokenMoney(10_000, "BTC"))
+	assert.Equal(t, "0 sat", spokenMoney(0, "BTC"))
+	assert.Equal(t, "1000 msat", formatMoney(1000, "BTC"), "sealed text keeps its form")
+	assert.Equal(t, "$1,700", spokenMoney(170000, "USD"))
+	a := settlementAmount{AssetCode: lightningBTC, AssetScale: json.Number("11")}
+	spoken, ok := a.spoken(big.NewInt(400))
+	require.True(t, ok)
+	assert.Equal(t, "400 msat", spoken)
+	spoken, _ = a.spoken(big.NewInt(2000))
+	assert.Equal(t, "2 sat", spoken)
+	sealed, _ := a.text(big.NewInt(2000))
+	assert.Equal(t, "2000 msat", sealed, "a report's text keeps its form")
+}
+
+// The checks that read amounts out of text read the viewer's words as the
+// msat they say, or give every reading a form can have (a limit check keeps
+// a bound that any reading equals), never one short: "1 sat" is 1,000 msat,
+// not 1; "1.5 sat" 1,500 msat; "1,500 sat" 1,500,000 (or 1.5 sat, as a
+// reader of decimal commas takes it); a text with both units reads each.
+func TestBitcoinWordsAreAmountsToTheChecks(t *testing.T) {
+	for _, c := range []struct {
+		text string
+		want []int64
+		not  []int64
+	}{
+		{"I will pay 1 sat", []int64{1000}, []int64{1}},
+		{"1 sats", []int64{1000}, []int64{1}},
+		{"1.5 sat", []int64{1500}, []int64{15, 1}},
+		{"0.5 sat", []int64{500}, nil},
+		{"lowest is 1,500 sat", []int64{1_500_000, 1500}, nil},
+		{"lowest is 1.500 sat", []int64{1_500_000, 1500}, nil},
+		{"limit 1,500 msat or 2 sat", []int64{1500, 2000}, []int64{2}},
+		{"1 sat 5 msat", []int64{1000, 5}, []int64{1005}},
+		{"1k sat", []int64{1_000_000}, nil},
+		{"send 1,500 msat", []int64{1500}, []int64{1_500_000}},
+	} {
+		got := moneyAmounts(c.text, 0)
+		for _, w := range c.want {
+			assert.Contains(t, got, w, "%q", c.text)
+		}
+		for _, n := range c.not {
+			assert.NotContains(t, got, n, "%q", c.text)
+		}
+	}
+	// "sat" is a unit after a number only; before one it is a verb.
+	assert.Empty(t, moneyAmounts("she sat 1700 people", 0))
+	// Another currency's deal reads no sat as 1,000 of its minor units.
+	assert.NotContains(t, moneyAmounts("1 sat", 2), int64(1000))
+	// A number too large for an int64 of msat is no reading, not a wrapped one.
+	assert.NotContains(t, moneyAmounts("9223372036854775807 sat", 0), int64(-1000))
+	assert.True(t, shareKept.MatchString("pay 1,500 sat now"))
+	assert.True(t, shareKept.MatchString("pay 1 sat now"))
+	assert.True(t, shareKept.MatchString("pay 1,500 msat now"))
+	assert.Empty(t, shareKept.FindString("they sat down"))
+}

@@ -89,9 +89,22 @@ func moneyAmounts(text string, decimals int) []int64 {
 		if thousands {
 			exp = 3
 		}
+		if decimals == 0 && satFollows(low[after:]) {
+			// whole sat, in msat: three decimals, so "1.5 sat" is 1,500 msat
+			// and a number that can be grouped or decimal has both readings
+			out = append(out, moneyReadings(num, 3, exp)...)
+			continue
+		}
 		out = append(out, moneyReadings(num, decimals, exp)...)
 	}
 	return out
+}
+
+// satFollows is whether the word right after an amount is "sat" or "sats",
+// bitcoin's whole-sat unit (bitcoinWords says "1 sat" for 1,000 msat).
+func satFollows(rest string) bool {
+	w := lettersAfter(strings.TrimLeft(rest, "   "), 0)
+	return w == "sat" || w == "sats"
 }
 
 func isLetterByte(b byte) bool { return b >= 'a' && b <= 'z' }
@@ -154,6 +167,10 @@ func isMoney(text string, start, end int) bool {
 		return true
 	}
 	if w := moneyWord.FindString(firstRunes(afterText, 12)); w != "" && moneyCodes[w] && strings.HasPrefix(afterText, w) {
+		return true
+	}
+	// "sat" after a number only: before one it is a verb ("sat 1700 people").
+	if satFollows(text[end:]) {
 		return true
 	}
 	if n := len(wordsBefore); n > 0 {

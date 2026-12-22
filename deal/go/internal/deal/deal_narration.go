@@ -645,7 +645,7 @@ func receivedAmount(leg json.RawMessage) string {
 	if !ok {
 		return ""
 	}
-	text, _ := m.Received.text(v)
+	text, _ := m.Received.spoken(v)
 	return text
 }
 
@@ -782,9 +782,12 @@ func readMinor(whole, frac, currency string) (int64, bool) {
 // spokenMoney is an amount as a person hears it: thousands separated and
 // no cents on a whole amount ("$1,700", "$1.90"). minor is in the
 // currency's ISO 4217 minor units, two for a code with none known, and
-// millisatoshi for BTC. Sealed text keeps formatMoney's form.
+// millisatoshi for BTC, said in the viewer's words (bitcoinWords). Sealed text keeps formatMoney's form.
 func spokenMoney(minor int64, currency string) string {
 	cur := strings.ToUpper(currency)
+	if cur == msatCurrency {
+		return bitcoinWords(big.NewInt(minor))
+	}
 	sign := ""
 	if minor < 0 {
 		sign, minor = "-", -minor
@@ -798,9 +801,6 @@ func spokenMoney(minor int64, currency string) string {
 	}
 	if frac != 0 {
 		digits += fmt.Sprintf(".%0*d", scale, frac)
-	}
-	if cur == msatCurrency {
-		return sign + digits + " msat"
 	}
 	if sym, ok := currencySymbols[cur]; ok {
 		return sign + sym + digits
