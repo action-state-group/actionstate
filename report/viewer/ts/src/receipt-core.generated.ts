@@ -2656,7 +2656,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var T = Date.parse(model.as_of), by = Date.parse(challengeBy);
     if (!(T > by)) return false;
     return !(model.sealed_steps || []).some(function (s) {
-      var d = vof(s.dispute), at_ = s.time ? vof(s.time) : null;
+      var d = vof(s.dispute), at_ = s.at_raw !== undefined ? s.at_raw : (s.time ? vof(s.time) : null);
       return d !== null && d.kind === "challenge" && digest !== null && d.ruling_digest === digest && at_ !== null && validUtcTime(at_) &&
         Date.parse(at_) <= by && Date.parse(at_) <= T;
     });
@@ -2672,11 +2672,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     }
     return finalAsOf(model, row.ruling.final, row.challenge_by, digest);
   }
-  // The finality a page says for a ruling record's step: that of the row's ruling when this record is it; a ruling record the
-  // rows do not hold (an adjudicator's copy withholds them) has no window this copy states, so its mark stands.
+  // The finality a page says for a ruling record's step: from the ruling record's own mark, deadline and digest, so a copy that
+  // withholds the rows (an adjudicator's) says it as a copy that lists them.
   function stepRulingFinal(model, step, ruling) {
-    var row = model.rows_state === "listed" ? model.rows.find(function (r) { return r.ruling !== null && r.ruling.record === step.record; }) : undefined;
-    return ruling.final === true && (row === undefined || rowRulingFinal(model, row));
+    return finalAsOf(model, ruling.final, ruling.challenge_by, step.payload_digest !== undefined ? step.payload_digest : null);
   }
 
 
@@ -2831,7 +2830,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       var rail = shown && leg !== null ? str(get(body, "rail")) : null;
       var names = map(get(body, "names"));
       var named = ["ruling", "cancellation"].find(function (k) { return isMap(get(names, k)); });
-      return {
+      var step = {
         record: id,
         // Where the copy holds the record: a bundle record, or a book pair of the x-deal-v1 extension.
         src: { bundle: r.where },
@@ -2882,6 +2881,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
             due: str(get(get(body, "remedy"), "due")),
           } : null,
           final: get(body, "final") === true,
+          // The deadline the ruling record itself states (x-deal-v1 section 5), which an adjudicator's copy, with no rows, has only here.
+          challenge_by: str(get(body, "challenge_by")) !== null && validUtcTime(str(get(body, "challenge_by"))) ? str(get(body, "challenge_by")) : null,
           forum: str(get(body, "forum")),
         }, inRecord(id, "/payload/body")) : null,
         // The recourse clause the agreement names (evidencebook#461): the forums both sides accept. null when this copy does not carry
@@ -2907,6 +2908,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         cites: citations(record, header, payload),
         book_id: header !== null ? str(get(header, "book_id")) : null,
       };
+      // The step's own time as the record states it, kept out of the model's data on a shared copy (which draws no time) so that a
+      // ruling's finality is worked out from it (finalAsOf) and only that answer is drawn.
+      Object.defineProperty(step, "at_raw", { value: shown ? stepTime(at, str(get(record, "timestamp"))) : null });
+      return step;
     });
     var ordered = agreementId !== null ? causalOrder(steps, agreementId, keep) : steps;
     ordered.forEach(function (s) {
@@ -8545,7 +8550,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "72d35e3e1f8953282d72633b00ea4f2a03018402cab65ef757dc30fd96be90f1",
+      "script_sha256": "ed247b1fe1a04f35c3edbb5675bd2a7f76be2838f56e13ec5f3f7dc2af5941aa",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8592,7 +8597,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f93787ef30e47f58e46469419dd352dc1aef8d7881aceba40c8294f3317d1810",
+      "script_sha256": "1ed3b72455f11f40176df2f45c54587235bb90e5561c24061f136851c0deb721",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8638,7 +8643,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "400b77548c2e20b0e69aa7105ce0070c66ef82c3c8a18fdee23b0b7f11fd56d6",
+      "script_sha256": "dc1134b436abf38780ad2e48fed92ac440c5e78840b9193d7150d37f7d5286b5",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8686,7 +8691,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "77626d095d3fcd906ebb54e81ab0e3b84943b4e40ac054f16167a6a2d47bb640",
+      "script_sha256": "afa99978cdf966313761aa5aea91a2920851e7581334c86d8410010543b02b48",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8728,7 +8733,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9443c0e4b8f28f3751814d1354049acb9877c152fb66efb9f36ba60a4eb7cdce",
+      "script_sha256": "e0b4ffd37546d9394bf1d572070e3ecff6917aec7d1139ddf4043c58db004490",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

@@ -2611,7 +2611,7 @@
     var T = Date.parse(model.as_of), by = Date.parse(challengeBy);
     if (!(T > by)) return false;
     return !(model.sealed_steps || []).some(function (s) {
-      var d = vof(s.dispute), at_ = s.time ? vof(s.time) : null;
+      var d = vof(s.dispute), at_ = s.at_raw !== undefined ? s.at_raw : (s.time ? vof(s.time) : null);
       return d !== null && d.kind === "challenge" && digest !== null && d.ruling_digest === digest && at_ !== null && validUtcTime(at_) &&
         Date.parse(at_) <= by && Date.parse(at_) <= T;
     });
@@ -2627,11 +2627,10 @@
     }
     return finalAsOf(model, row.ruling.final, row.challenge_by, digest);
   }
-  // The finality a page says for a ruling record's step: that of the row's ruling when this record is it; a ruling record the
-  // rows do not hold (an adjudicator's copy withholds them) has no window this copy states, so its mark stands.
+  // The finality a page says for a ruling record's step: from the ruling record's own mark, deadline and digest, so a copy that
+  // withholds the rows (an adjudicator's) says it as a copy that lists them.
   function stepRulingFinal(model, step, ruling) {
-    var row = model.rows_state === "listed" ? model.rows.find(function (r) { return r.ruling !== null && r.ruling.record === step.record; }) : undefined;
-    return ruling.final === true && (row === undefined || rowRulingFinal(model, row));
+    return finalAsOf(model, ruling.final, ruling.challenge_by, step.payload_digest !== undefined ? step.payload_digest : null);
   }
 
 
@@ -2786,7 +2785,7 @@
       var rail = shown && leg !== null ? str(get(body, "rail")) : null;
       var names = map(get(body, "names"));
       var named = ["ruling", "cancellation"].find(function (k) { return isMap(get(names, k)); });
-      return {
+      var step = {
         record: id,
         // Where the copy holds the record: a bundle record, or a book pair of the x-deal-v1 extension.
         src: { bundle: r.where },
@@ -2837,6 +2836,8 @@
             due: str(get(get(body, "remedy"), "due")),
           } : null,
           final: get(body, "final") === true,
+          // The deadline the ruling record itself states (x-deal-v1 section 5), which an adjudicator's copy, with no rows, has only here.
+          challenge_by: str(get(body, "challenge_by")) !== null && validUtcTime(str(get(body, "challenge_by"))) ? str(get(body, "challenge_by")) : null,
           forum: str(get(body, "forum")),
         }, inRecord(id, "/payload/body")) : null,
         // The recourse clause the agreement names (evidencebook#461): the forums both sides accept. null when this copy does not carry
@@ -2862,6 +2863,10 @@
         cites: citations(record, header, payload),
         book_id: header !== null ? str(get(header, "book_id")) : null,
       };
+      // The step's own time as the record states it, kept out of the model's data on a shared copy (which draws no time) so that a
+      // ruling's finality is worked out from it (finalAsOf) and only that answer is drawn.
+      Object.defineProperty(step, "at_raw", { value: shown ? stepTime(at, str(get(record, "timestamp"))) : null });
+      return step;
     });
     var ordered = agreementId !== null ? causalOrder(steps, agreementId, keep) : steps;
     ordered.forEach(function (s) {

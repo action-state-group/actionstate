@@ -63,9 +63,14 @@ async function drawn(edit: (m: Obj, ruling: Obj, row: Obj) => void) {
 }
 
 /** A challenge record of the ruling, made at *time* (null: no time held in this copy), shaped like the ruling's own step. */
-const challenge = (m: Obj, row: Obj, time: string | null): Obj => {
+const challenge = (
+  m: Obj,
+  row: Obj,
+  time: string | null,
+  hidden = false,
+): Obj => {
   const base = structuredClone(m["sealed_steps"].find((s: Obj) => s.ruling));
-  return {
+  const step: Obj = {
     ...base,
     record: "challenge-" + String(time),
     ruling: null,
@@ -83,8 +88,12 @@ const challenge = (m: Obj, row: Obj, time: string | null): Obj => {
       },
       src: base.kind.src,
     },
-    time: time === null ? null : { value: time, src: base.kind.src },
+    // A shared copy draws no step time (time null) but keeps the record's own, which the finality is worked out from.
+    time: time === null || hidden ? null : { value: time, src: base.kind.src },
   };
+  if (hidden)
+    Object.defineProperty(step, "at_raw", { value: time, enumerable: false });
+  return step;
 };
 
 const FINAL_LINE = /Final ruling on /u;
@@ -94,10 +103,11 @@ const PROVISIONAL_LINE = /Provisional ruling on /u;
 const window_ =
   (by: string | null, asOf: string, ...challenges: (string | null)[]) =>
   (m: Obj, step: Obj, row: Obj) => {
+    // The report's row and the ruling record state the same deadline.
     row.challenge_by = by;
+    step.ruling.value.challenge_by = by;
     m["as_of"] = asOf;
     for (const t of challenges) m["sealed_steps"].push(challenge(m, row, t));
-    void step;
   };
 
 describe("the receipt says final only where the History card would (#2557)", () => {
@@ -169,6 +179,29 @@ describe("the receipt says final only where the History card would (#2557)", () 
     });
     expect(text).toMatch(PROVISIONAL_LINE);
     expect(text).not.toMatch(FINAL_LINE);
+  });
+
+  it("a shared copy, which draws no challenge time, still says provisional for a challenge made in time", async () => {
+    const text = await drawn((m, step, row) => {
+      window_(BY, AFTER)(m, step, row);
+      m["sealed_steps"].push(challenge(m, row, BEFORE, true));
+    });
+    expect(text).toMatch(PROVISIONAL_LINE);
+    expect(text).not.toMatch(FINAL_LINE);
+  });
+
+  it("an adjudicator's copy, which lists no rows, reads the deadline from the ruling record itself", async () => {
+    const adjudicator = (asOf: string) => (m: Obj, step: Obj) => {
+      m["rows_state"] = "withheld";
+      m["rows"] = [];
+      m["as_of"] = asOf;
+      step.ruling.value.challenge_by = BY;
+    };
+    const open = await drawn(adjudicator(BEFORE));
+    expect(open).toMatch(PROVISIONAL_LINE);
+    expect(open).not.toMatch(FINAL_LINE);
+    const passed = await drawn(adjudicator(AFTER));
+    expect(passed).toMatch(FINAL_LINE);
   });
 
   it("the signed mark is kept: a provisional display leaves the Challenge row as it was", async () => {
