@@ -46,6 +46,9 @@ type cardReason struct {
 // cardFacts are the values the reasons are said with.
 type cardFacts struct {
 	floor, picked string
+	// pickNotes say the picks that carry who set a delivery date and the shop's refund policy in their
+	// own sentences (pickNoteLines), beside or in place of picked.
+	pickNotes string
 	// limit is the per-order limit that binds when the deal has one.
 	limit limitSaid
 	// notAsked says what the user asked for beside what this is, or "" when
@@ -215,6 +218,13 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		}
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
+		}
+		if row.key == "card.why.agent_picked" && f.pickNotes != "" && len(packRuleWords(r.Rules, packWordsVerdict[row.key])) == 0 {
+			if f.picked == "" {
+				text = f.pickNotes
+			} else {
+				text += ". " + f.pickNotes
+			}
 		}
 		// The two kinds of pick are one reason, assembled whole before the
 		// cap is counted: neither takes the other reasons' place.
@@ -708,7 +718,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked), unnamed: pickedWords(r, r.Unattributed), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), pickNotes: pickNoteLines(w, r, r.Picked), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	ask.GoodToKnow = cardGoodToKnow(w, r)
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
@@ -894,10 +904,10 @@ func pickPausedOn(r dealCheckResult, field string) bool {
 // pickedWords are the agent's paused picks, as one phrase.
 // A default (quantity 1, free shipping) is named only when it is the one
 // pick the check paused on.
-func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute) string {
+func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute, provenance bool) string {
 	var said, defaults []string
 	for _, a := range picks {
-		if !pickPausedOn(r, a.Field) {
+		if !pickPausedOn(r, a.Field) || (provenance && provenanceField(a.Field)) {
 			continue
 		}
 		if isDefaultPick(a) {
@@ -910,6 +920,63 @@ func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute) stri
 		said = defaults
 	}
 	return listWords(said, "and")
+}
+
+// The picks about a delivery date's source and the shop's refund policy are said in their own
+// sentences, never as "I picked ..., which you didn't name": attributeProvenance still lists
+// them (the plugin cannot check who set them, so no key is exempt by name), and whether they
+// pause is the materiality predicate's, unchanged.
+const (
+	fieldDeliveryBy       = "conditions.delivery_by"
+	fieldDeliveryDateFrom = "conditions.delivery_date_from"
+	fieldRefundPolicy     = "conditions.refund_policy_url"
+)
+
+func provenanceField(field string) bool {
+	return field == fieldDeliveryBy || field == fieldDeliveryDateFrom || field == fieldRefundPolicy
+}
+
+// readableDate says a delivery date for a person: month first, in UTC; a value that is not a time is
+// said as written.
+func readableDate(v string) string {
+	t, err := time.Parse(time.RFC3339, strings.TrimSpace(v))
+	if err != nil {
+		return v
+	}
+	return t.UTC().Format("Jan 2, 2006")
+}
+
+// pickNoteLines say, from picks, the delivery date and the refund policy that paused the check (or
+// that it names beside another pause): "The shop gave no delivery date. I set <date> as the date
+// to check by." when the agent set it, "The shop said it would arrive by <date>." when it says the
+// shop did (a claim, said as the shop's), and "The shop's refund policy: <link>".
+func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute) string {
+	var by, from, policy string
+	var paused bool
+	for _, a := range picks {
+		switch a.Field {
+		case fieldDeliveryBy:
+			by, paused = a.Value, paused || pickPausedOn(r, a.Field)
+		case fieldDeliveryDateFrom:
+			from, paused = strings.ToLower(strings.TrimSpace(a.Value)), paused || pickPausedOn(r, a.Field)
+		case fieldRefundPolicy:
+			policy = a.Value
+		}
+	}
+	var lines []string
+	if by != "" && paused {
+		key := "card.pick.delivery_agent"
+		if from == "shop" {
+			key = "card.pick.delivery_shop"
+		}
+		lines = append(lines, w.Line(key, cli.V{"date": readableDate(by)}))
+	}
+	if policy != "" && slices.ContainsFunc(picks, func(a dealcheck.MaterialityAttribute) bool {
+		return a.Field == fieldRefundPolicy && pickPausedOn(r, a.Field)
+	}) {
+		lines = append(lines, w.Line("card.pick.refund_policy", cli.V{"link": policy}))
+	}
+	return strings.Join(slices.DeleteFunc(lines, func(s string) bool { return s == "" }), " ")
 }
 
 // pickPhrase names a pick for a person: its value, with the label that gives
