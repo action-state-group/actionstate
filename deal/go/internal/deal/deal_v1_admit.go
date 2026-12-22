@@ -104,7 +104,7 @@ func dealAdmitCommand() *cobra.Command {
 				}
 				// A retail admission under way names the admit to seal: no
 				// other decision takes its place (deal admit --pack finishes it).
-				events, err := s.v1Events(ctx, dealID)
+				events, err := s.v1StoredEventsReadable(ctx, dealID)
 				if err != nil {
 					return err
 				}

@@ -614,18 +614,11 @@ type retailCoverage struct {
 // read, by the stricter reading of a payee (sameParty), and a checkout that
 // names none is not shown to be that shop. nil when the deal has no admit
 // sealed under a retail pack, or the check is not a pay check.
-// checkoutRecourse is the payment a pay check's card shows: the deal's way
-// to pay with what the checkout recorded over it. Coverage reads the same,
-// so the hold and the card never disagree about it.
-func checkoutRecourse(state dealState, snap dealSnapshot) dealRecourse {
-	way := state.wayToPay()
-	if r := snap.Recourse; r != nil {
-		way = overlayRecourse(way, *r)
-	}
-	return way
-}
-
-func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, way dealRecourse) *retailCoverage {
+// admissionCoverage evaluates a pay check's checkout under the deal's retail
+// admission, nil when there is none. The payment is what the checkout
+// records, never the opening's: a checkout that does not show its rail or
+// that it is refundable is evaluated as not showing it (design section 8).
+func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot) *retailCoverage {
 	ev := admittingEvent(events)
 	if ev == nil || !isRetailDigest(ev.PackDigest) || snap.Action != "pay" {
 		return nil
@@ -669,13 +662,15 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, w
 		in.Amount, in.Currency = minorDecimal(bound, scale), cur
 	}
 	in.Payment = retailPayment{}
-	if way.Rail != "" {
-		rail := way.Rail
-		in.Payment.Rail = &rail
-		cov.rail = rail
+	if r := snap.Recourse; r != nil {
+		if r.Rail != "" {
+			rail := r.Rail
+			in.Payment.Rail = &rail
+			cov.rail = rail
+		}
+		in.Payment.Refundable = r.Refundable
+		cov.refundable = r.Refundable
 	}
-	in.Payment.Refundable = way.Refundable
-	cov.refundable = way.Refundable
 	if len(cov.changes) > 0 {
 		return cov
 	}
@@ -723,12 +718,7 @@ func (s *dealSession) retailAtSend(events []sealedEvent, check, refType string) 
 		return nil // recheckAtSend refuses it
 	}
 	w, _ := cli.ActiveWording(s.p)
-	before, err := foldDeal(events[:i])
-	if err != nil {
-		return err
-	}
-	snap := *events[i].Event.Snapshot
-	cov := admissionCoverage(w, events, snap, checkoutRecourse(before, snap))
+	cov := admissionCoverage(w, events, *events[i].Event.Snapshot)
 	if cov == nil {
 		return nil
 	}

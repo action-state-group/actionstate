@@ -763,7 +763,11 @@ func TestARetailCheckoutTheAdmissionDoesNotCoverIsHeld(t *testing.T) {
 		"another currency": {retailPay(4000, "EUR", "card", true, kettleWho), "it is charged in EUR, not USD"},
 		"another payee":    {retailPay(4000, "USD", "card", true, `{"name":"Lamp Shop","domain":"lamp.example"}`), "the payee is not shown to be the shop"},
 		"no payee":         {retailPay(4000, "USD", "card", true, ""), "the payee is not shown to be the shop"},
-		"not refundable":   {retailPay(4000, "USD", "card", false, kettleWho), "the payment is not recorded as refundable"},
+		"not refundable":   {retailPay(4000, "USD", "card", false, kettleWho), "the checkout does not show the payment as refundable"},
+		// The opening's payment is not the checkout's: one that does not
+		// show it is evaluated as not showing it.
+		"no recourse": {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true},`, "", 1), "it is paid by a payment type the checkout does not show"},
+		"rail only":   {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true}`, `"recourse":{"rail":"card"}`, 1), "the checkout does not show the payment as refundable"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID := retailAgreed(t, 4000, 5000)
@@ -845,6 +849,10 @@ func TestARetailSendIsCheckedAgainstTheAdmission(t *testing.T) {
 	err := dealRunErr(t, "settle", "--deal", dealID, "--check", card["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "was admitted for a card payment, and a ln.payment_hash reference is not one")
+	// Only a card checkout's reference types are a card payment.
+	err = dealRunErr(t, "settle", "--deal", dealID, "--check", card["check_id"].(string), "--sent", "--payment-ref-type", "iso20022.uetr")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "a iso20022.uetr reference is not one")
 	// The same check sent as the card payment it is passes the retail
 	// guards and reaches the profile's check plugin, which runs last (this
 	// profile's stub answers nothing it accepts).
@@ -901,6 +909,7 @@ func TestARetailAdmissionUnderWayIsNotReplacedByAnother(t *testing.T) {
 	admissionStored = orig
 	require.Error(t, err)
 	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--input", engineOutput(t, "GO", true, nil)), "was admitted under the retail rules")
+	assert.Contains(t, v1Err(t, "agree", offerOf(t, dealID), "--admit", sealAdmit(t, "GO")), "was admitted under the retail rules", "nor cited in its place")
 	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
 }
 
