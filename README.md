@@ -249,7 +249,7 @@ says BSD-3-Clause, which are under that license
 - `test/interop/personal-history/main.go`
 - `python/scripts/generate_*_vectors.py`, `python/tests/test_*_vectors.py`
 - `deal/rust/tests/card_registration_vectors.rs`
-- `deal/python/actionstate_deal/standard_history_card.py`, `deal/python/actionstate_deal/publicsuffix.py`
+- `deal/python/actionstate_deal/standard_history_card.py`
 - `schemas/_judge_types.py`, `schemas/check_evidence_dataset_examples.py`,
   `schemas/check_judge_record_examples.py`, `schemas/check_judgment_extension_examples.py`,
   `schemas/generate_dataset_examples.py`, `schemas/generate_judge_examples.py`

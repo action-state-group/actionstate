@@ -18,7 +18,7 @@ import (
 
 // Every case of vectors/standard-history-v0 runs from its inputs alone and
 // is compared with the case's whole expected block, as
-// python/tests/test_standard_history_v0_vectors.py compares the Python
+// deal/python/tests/test_standard_history_v0_vectors.py compares the Python
 // reference. Every fully checked standard card is also rebuilt by DeriveAs.
 // vectors.json holds the standard_history/1 cases, vectors-2.json the
 // standard_history/2 ones, vectors-3.json the standard_history/3 ones (SH §11)
