@@ -178,6 +178,7 @@ func assertRetailCard(t *testing.T, out string) {
 		"The order is within the limit you stated for it, in the same currency.",
 		"A shop that shows no History card can still be admitted. Its record is then not checked.",
 		"An order priced in BTC is admitted only under 10,000 sat, however it is paid.",
+		"At $10 or more, the order is paid by a card payment recorded as refundable.",
 	} {
 		assert.Contains(t, shown.Card, want)
 	}

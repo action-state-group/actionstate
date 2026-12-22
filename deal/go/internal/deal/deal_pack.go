@@ -106,7 +106,7 @@ var retailCardRows = map[string]string{
 	"card-verified":        "If the shop shows a History card, it verifies,",
 	"card-fresh":           "its latest checkpoint is at most 7 days old,",
 	"disputes-against":     "and it shows no dispute about the shop decided against it.",
-	"refundable-card":      "The order is paid by a card payment recorded as refundable.",
+	"refundable-card":      "At $10 or more, the order is paid by a card payment recorded as refundable.",
 }
 
 // retailPackCard is the plain-words card the person is shown before they
