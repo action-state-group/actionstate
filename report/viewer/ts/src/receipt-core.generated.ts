@@ -2455,7 +2455,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       countersigned: Array.isArray(v.assurance.countersigned) ? v.assurance.countersigned : null,
       countersigned_copy: v.assurance.countersigned_copy || null,
       // What the holder's own offer says (section 2: item, quantity, price), each with its source.
-      shop_unsigned: offer !== null && offer.shop_unsigned,
+      // The shop signed nothing: the offer is to no key AND the report itself finds no counterparty layer (rests_on
+      // names no counterparty and counterparty_layer is false). An open offer (to no key) that the other side then
+      // accepted and signed has that layer, so it keeps its dispute line; the offer alone could not tell.
+      shop_unsigned: offer !== null && offer.shop_unsigned && !isMap(theirs) && own(rests, "counterparty_layer") && get(rests, "counterparty_layer") === false,
       delivery_by: offer === null ? null : offer.delivery_by,
       delivery_from: offer === null ? null : offer.delivery_from,
       refund_url: offer === null ? null : offer.refund_url,
@@ -8615,7 +8618,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "85e90c125b4bde1f836830cb585e0ef715a0a64fbdbdab05806af7cbb3963791",
+      "script_sha256": "f79811480ef42557127c1cc0dfceb1c5b3e95c77c1299d1a890ebe5c520c7120",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8662,7 +8665,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "04d199184d011a689a8fb66361714dad846d03221777e3f8cbb79fa26ddcd475",
+      "script_sha256": "5909eb5dfd232fda7ca579fad28e8ea6421c67c512b0b6c2ea0cc0e57c56f8fd",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8708,7 +8711,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8b7a1741531e358d71428cfcdc638569d79e6317d89532aae2ff8c14c5c94891",
+      "script_sha256": "15d212cb31e9077089784070dd2297ed72ce2bb148780b59e085b544b6f2940a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8756,7 +8759,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8e408f699fa633c3d25993e43486b46839533e11bacdd4ae9588386b05df2dc7",
+      "script_sha256": "299960561091076c76e12c1b238babff99bdbd41c00a274a347407f19a757a66",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8798,7 +8801,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f0364a0eb3035f5b7f70ef77998cafe69e47b4cacb442a0acc2d1abde6beac2a",
+      "script_sha256": "a476bdf2c528ceea6e3122455e9991f84849ce7b0ed11f337ce2b903445e13f3",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

@@ -2410,7 +2410,10 @@
       countersigned: Array.isArray(v.assurance.countersigned) ? v.assurance.countersigned : null,
       countersigned_copy: v.assurance.countersigned_copy || null,
       // What the holder's own offer says (section 2: item, quantity, price), each with its source.
-      shop_unsigned: offer !== null && offer.shop_unsigned,
+      // The shop signed nothing: the offer is to no key AND the report itself finds no counterparty layer (rests_on
+      // names no counterparty and counterparty_layer is false). An open offer (to no key) that the other side then
+      // accepted and signed has that layer, so it keeps its dispute line; the offer alone could not tell.
+      shop_unsigned: offer !== null && offer.shop_unsigned && !isMap(theirs) && own(rests, "counterparty_layer") && get(rests, "counterparty_layer") === false,
       delivery_by: offer === null ? null : offer.delivery_by,
       delivery_from: offer === null ? null : offer.delivery_from,
       refund_url: offer === null ? null : offer.refund_url,
