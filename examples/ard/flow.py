@@ -1036,8 +1036,8 @@ def entries_settled(rows: list[dict]) -> bool:
 def entry_lines(deal_id: str, rows: list[dict], names: dict[str, str]) -> list[str]:
     """Whether each party entered the adjudicator's ruling, from ``deal ruling entries`` (``rows``), saying which record
     a missing stamp is on (evidencebook-skills#328): first the ruling's own stamp (its witnessed time, which capsulectl
-    reads from the adjudicator's own case book and reports with each party's row), then each party's entry, keeping
-    every state capsulectl tells apart (evidencebook ``xdealv1`` entry states, ``deal_v1_entries.go``)."""
+    reads from the adjudicator's own case book and reports with each party's row), then each party's entry in
+    capsulectl's own words (``deal_v1_entries.go`` ``entryWords``)."""
     short = deal_id[5:13]
     if not rows:
         return [f"deal {short}: no party has sent its book back yet; the ruling's time-stamp and each entry are not "
@@ -1050,21 +1050,7 @@ def entry_lines(deal_id: str, rows: list[dict], names: dict[str, str]) -> list[s
     for r in rows:
         who = names.get(r.get("party", ""), r.get("party", "a party"))
         seen.add(r.get("party"))
-        state = r.get("state", "")
-        if state == "entered":
-            out.append(f"  {who}: entered it; the entry is time-stamped by {pt.WITNESS_NAME}")
-        elif state == "entered_unwitnessed":
-            out.append(f"  {who}: entered it; the entry is not time-stamped yet (its book's stamp has not reached "
-                       f"{pt.WITNESS_NAME})")
-        elif state == "not_entered":
-            out.append(f"  {who}: had not entered it as of its book's checkpoint at "
-                       f"{screens.local_time(r.get('checkpoint_at', ''), date=True)}")
-        elif state == "not_shown":
-            out.append(f"  {who}: its book does not show it entered yet "
-                       + ("(the ruling has no time-stamp yet to compare with)" if not at else
-                          "(its book was last sealed before the ruling's time-stamp)"))
-        else:  # a state this demo does not know: capsulectl's own words
-            out.append(f"  {who}: {r.get('words', state)}")
+        out.append(f"  {who}: {r.get('words') or r.get('state', '')}")
     for side in ("buyer", "seller"):
         if side not in seen and side in names:
             out.append(f"  {names[side]}: has not sent their book back yet")

@@ -373,8 +373,8 @@ def test_the_one_command_passes_shellcheck():
 
 # -- the witness the run names ---------------------------------------------------------------------------------------
 
-def _party_with(env: dict) -> subprocess.CompletedProcess:
-    code = "import party as pt; print(pt.WITNESS_URL, pt.WITNESS_KEY, pt.WITNESS_NAME, sep='|')"
+def _party_with(env: dict, code: str = "import party as pt; print(pt.WITNESS_URL, pt.WITNESS_KEY, pt.WITNESS_NAME, sep='|')"
+                ) -> subprocess.CompletedProcess:
     full = {k: v for k, v in os.environ.items() if not k.startswith("ARD_WITNESS")}
     return subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, {str(HERE)!r}); import _paths; "
                            f"_paths.setup(); {code}"], env={**full, **env}, capture_output=True, text=True)
@@ -425,6 +425,38 @@ def test_a_profile_names_a_local_witness_after_init(tmp_path, monkeypatch):
     calls.clear()
     q.create("person", witness=False)
     assert "endpoint:" not in (q.dir / ".config" / "capsule" / "profiles" / "ard-sample-buyer-alder.yaml").read_text()
+
+
+def _witness_verb(tmp_path: Path, script: str) -> dict:
+    """The environment of a run whose ``capsulectl-deal`` is ``script``, which also notes that it ran."""
+    fake = tmp_path / "capsulectl-deal"
+    fake.write_text(f"#!/bin/sh\ntouch {tmp_path}/ran\n{script}\n")
+    fake.chmod(0o700)
+    return {"GOOSE_CAPSULECTL_DEAL": str(fake), "CAPSULECTL_DEAL": str(fake)}
+
+
+def test_the_hosted_witness_is_capsulectls_read_on_first_use(tmp_path):
+    env = _witness_verb(tmp_path, """echo '{"witness_endpoint": "https://w.example", "witness_public_key": "cd"}'""")
+    run = _party_with(env, f"import party as pt, os; print(os.path.exists({str(tmp_path / 'ran')!r})); "
+                           "print(pt.WITNESS_URL, pt.witness_key(), pt.HOSTED_WITNESS_KEY)")
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.split() == ["False", "https://w.example", "cd", "cd"]
+
+
+def test_a_witness_verb_that_fails_stops_the_run_with_its_error(tmp_path):
+    run = _party_with(_witness_verb(tmp_path, "echo no such verb >&2; exit 2"), "import party as pt; pt.WITNESS_URL")
+    assert run.returncode != 0 and "no such verb" in run.stderr
+
+
+@pytest.mark.parametrize("env", [{"ARD_WITNESS": "local", "ARD_WITNESS_URL": "https://localhost:5",
+                                  "ARD_WITNESS_KEY": "ab" * 32}, {"ARD_WITNESS": "off"}, {}])
+def test_importing_the_demo_runs_no_witness_verb(tmp_path, env):
+    code = "import buyer, party as pt, screens; print(pt.WITNESS_NAME)"
+    if env.get("ARD_WITNESS") == "local":
+        code += "; print(pt.witness_key(), buyer.OPERATOR_FACTS['witness'])"
+    run = _party_with({**_witness_verb(tmp_path, "exit 2"), **env}, code)
+    assert run.returncode == 0, run.stderr
+    assert not (tmp_path / "ran").exists()
 
 
 def test_the_pack_trusts_the_runs_witness(monkeypatch):

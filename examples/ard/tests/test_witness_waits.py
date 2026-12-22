@@ -17,10 +17,12 @@ import screens  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = {"buyer": "Maya", "seller": "Kestrel Print"}
 AT = "2026-11-30T12:00:00Z"
-PENDING = [{"party": "buyer", "state": "entered", "ruling_witnessed_at": ""},
-           {"party": "seller", "state": "entered_unwitnessed", "ruling_witnessed_at": ""}]
-SETTLED = [{"party": "buyer", "state": "entered", "ruling_witnessed_at": AT},
-           {"party": "seller", "state": "entered", "ruling_witnessed_at": AT}]
+ENTERED = "entered it; the entry is time-stamped by witness.example"
+PENDING = [{"party": "buyer", "state": "entered", "words": ENTERED, "ruling_witnessed_at": ""},
+           {"party": "seller", "state": "entered_unwitnessed", "words": "entered it; the entry is not time-stamped yet",
+            "ruling_witnessed_at": ""}]
+SETTLED = [{"party": "buyer", "state": "entered", "words": ENTERED, "ruling_witnessed_at": AT},
+           {"party": "seller", "state": "entered", "words": ENTERED, "ruling_witnessed_at": AT}]
 
 
 @pytest.fixture(autouse=True)

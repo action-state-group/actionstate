@@ -110,6 +110,12 @@ func TestEntryOf(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, EntryNotShown, e.State)
 
+	// A checkpoint at the very second of the ruling's time-stamp is not after
+	// it: nothing is shown.
+	e, err = EntryOf(EntryInput{Bundle: before, Ruling: ruling, RulingAt: e.CheckpointAt, AdjudicatorKey: adjudicator.key()})
+	require.NoError(t, err)
+	assert.Equal(t, EntryNotShown, e.State, "equal times")
+
 	// The buyer receives the ruling, which names it in its book.
 	h.buyer.receive(rulingPair, nil)
 	_, err = h.buyer.recStampTick()
@@ -165,6 +171,13 @@ func TestEntryOfWitnessed(t *testing.T) {
 		require.NoError(t, err)
 		if named {
 			assert.Equal(t, EntryEntered, e.State)
+			assert.Equal(t, scriptWitness.KeyID, e.WitnessKey)
+			// A receipt that does not verify ahead of it names no witness.
+			behind := in
+			behind.Receipts = []evidencebook.WitnessReceipt{{}, receipt}
+			e, err = EntryOf(behind)
+			require.NoError(t, err)
+			assert.Equal(t, scriptWitness.KeyID, e.WitnessKey)
 			// The buyer's proof of its checkpoint before the ruling, with a
 			// valid receipt over it, carries another book checkpoint.
 			earlierReceipt, err := shelfscript.MintReceipt(earlier.ShelfCheckpoint)

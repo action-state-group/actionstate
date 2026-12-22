@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -264,7 +265,7 @@ func TestRulingEntriesFromBothCopies(t *testing.T) {
 	before := dealRun(t, "ruling", "entries", "--deal", h.dealID, "--ruling", digest, "--copy", buyerBefore, "--copy", sellerBefore)
 	for _, e := range before["entries"].([]any) {
 		row := e.(map[string]any)
-		assert.Equal(t, "not shown entered (the ruling has no witnessed time)", row["words"], "%v", row)
+		assert.Equal(t, "its book does not show it entered yet (the ruling has no time-stamp yet to compare with)", row["words"], "%v", row)
 		assert.Contains(t, row["sent"], "(adjudicator's statement)")
 	}
 
@@ -287,7 +288,7 @@ func TestRulingEntriesFromBothCopies(t *testing.T) {
 		row := e.(map[string]any)
 		parties[row["party"].(string)] = row["words"].(string)
 	}
-	assert.Equal(t, map[string]string{"buyer": "entered, not witnessed", "seller": "entered, not witnessed"}, parties)
+	assert.Equal(t, map[string]string{"buyer": "entered it; the entry is not time-stamped yet", "seller": "entered it; the entry is not time-stamped yet"}, parties)
 	assert.Contains(t, v1Err(t, "ruling", "entries", "--deal", h.dealID, "--ruling", strings.Repeat("a", 64), "--copy", buyerAfter), "holds no ruling")
 
 	// The buyer takes the seller's counterparty copy: the ruling it carries
@@ -429,12 +430,12 @@ func TestRulingEntriesByAWitnessedTime(t *testing.T) {
 		assert.Equal(t, iat.Format(time.RFC3339), e.(map[string]any)["ruling_witnessed_at"], "the ruling's time is the named witness's")
 	}
 	assert.Equal(t, map[string]string{
-		"buyer":  "not shown entered (no checkpoint after the ruling's witnessed time)",
-		"seller": "not shown entered (no checkpoint after the ruling's witnessed time)",
+		"buyer":  "its book does not show it entered yet (the copy it sent was sealed no later than the ruling's time-stamp)",
+		"seller": "its book does not show it entered yet (the copy it sent was sealed no later than the ruling's time-stamp)",
 	}, got)
 	got, _ = words(buyerAfter, sellerAfter)
-	assert.Equal(t, "entered, not witnessed", got["seller"])
-	assert.True(t, strings.HasPrefix(got["buyer"], "ruling not entered by the buyer as of its checkpoint at "), got["buyer"])
+	assert.Equal(t, "entered it; the entry is not time-stamped yet", got["seller"])
+	assert.True(t, strings.HasPrefix(got["buyer"], "had not entered it as of its book's checkpoint at "), got["buyer"])
 
 	// The seller's proof, with the named witness's receipt for the stamp its
 	// copy rests on, makes its entry "entered".
@@ -489,8 +490,10 @@ func TestRulingEntriesByAWitnessedTime(t *testing.T) {
 		row := e.(map[string]any)
 		got[row["party"].(string)] = row["words"].(string)
 	}
-	assert.Equal(t, "entered", got["seller"])
-	assert.True(t, strings.HasPrefix(got["buyer"], "ruling not entered by the buyer"), got["buyer"])
+	u, err := url.Parse(endpoint)
+	require.NoError(t, err)
+	assert.Equal(t, "entered it; the entry is time-stamped by "+u.Host, got["seller"])
+	assert.True(t, strings.HasPrefix(got["buyer"], "had not entered it as of its book's checkpoint at "), got["buyer"])
 }
 
 // witnessLastStamp records, for the selected profile's last stamp, a receipt
@@ -663,4 +666,34 @@ func resignedOffer(t *testing.T, path string) string {
 	pair, err := xdealv1.Pair(sealed.Payload, sealed.Envelope, payload)
 	require.NoError(t, err)
 	return writeJSON(t, string(pair))
+}
+
+// The words name the witness that time-stamped an entry, and give a time in
+// the reader's zone with the zone named (evidencebook#1787).
+func TestEntryWords(t *testing.T) {
+	local := time.Local
+	t.Cleanup(func() { time.Local = local })
+	time.Local = time.FixedZone("CST", -6*3600)
+
+	pins := [][2]string{
+		{"https://other.example", strings.Repeat("a", 64)},
+		{"scrapi+https://witness.example/log", strings.Repeat("B", 64)},
+	}
+	name := pinnedWitnessNameOf(pins, strings.Repeat("b", 64))
+	assert.Equal(t, "witness.example", name)
+	assert.Equal(t, "cc", pinnedWitnessNameOf(pins, "cc"))
+
+	at := "2026-11-25T18:16:32Z"
+	for _, c := range []struct {
+		state, rulingAt, want string
+	}{
+		{xdealv1.EntryEntered, at, "entered it; the entry is time-stamped by witness.example"},
+		{xdealv1.EntryUnwitnessed, at, "entered it; the entry is not time-stamped yet"},
+		{xdealv1.EntryNotEntered, at, "had not entered it as of its book's checkpoint at 2026-11-25 12:16:32 CST"},
+		{xdealv1.EntryNotShown, "", "its book does not show it entered yet (the ruling has no time-stamp yet to compare with)"},
+		{xdealv1.EntryNotShown, at, "its book does not show it entered yet (the copy it sent was sealed no later than the ruling's time-stamp)"},
+	} {
+		assert.Equal(t, c.want, entryWords(xdealv1.Entry{State: c.state, CheckpointAt: at}, c.rulingAt, name))
+	}
+	assert.Equal(t, "soon", readerTime("soon"))
 }

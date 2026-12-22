@@ -12,6 +12,7 @@ agreement both sides sign (:func:`offer_members`). #833's own ``Node.open_deal``
 written here and every other step uses the same verbs the Goose reference does."""
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
@@ -23,7 +24,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 import _paths
 
@@ -39,28 +40,70 @@ os.environ.setdefault("GOOSE_CAPSULECTL_DEAL", os.environ.get("CAPSULECTL_DEAL",
 os.environ.setdefault("GOOSE_CAPSULE_ENGINE", os.environ.get("CAPSULE_ENGINE", "capsule-engine"))
 
 __all__ = ["Party", "Refused", "WitnessSlow", "WitnessWaiting", "HOSTED_WITNESS_KEY", "HOSTED_WITNESS_URL", "WITNESS_KEY", "WITNESS_URL",
-           "WITNESS_NAME", "witnessed", "profile_exists"]
+           "WITNESS_NAME", "WITNESS_FACT", "witness_url", "witness_key", "witnessed", "profile_exists"]
 
-#: Action State's hosted witness, ``deal init``'s default (capsulectl ``DealDefaultWitness``, ``DealDefaultWitnessKey``,
-#: evidencebook ``deal/go/internal/deal/deal_verify_names.go``). Run by Action State; it attests existence and time,
-#: never the merits (Steven's u120), so no screen calls it independent or not. It receives checkpoint hashes only.
-HOSTED_WITNESS_URL = "https://witness.agentactioncapsule.org"
-HOSTED_WITNESS_KEY = "39bb654c9dc0afe1c0edef0deffaa69099b8518836c9ba26e0491535840f96b5"
+# The witness this run names. The hosted one (``HOSTED_WITNESS_URL``, ``HOSTED_WITNESS_KEY``) is ``deal init``'s
+# default, read from the build that has it (``capsulectl-deal witness``) on first use, never at import: no copy of it
+# is kept here. It is run by Action State and attests existence and time, never the merits (Steven's u120), so no screen
+# calls it independent or not; it receives checkpoint hashes only. With ``ARD_WITNESS=local`` the run names the one
+# ``ARD_WITNESS_URL`` and ``ARD_WITNESS_KEY`` give (a capsule-anchor witness the testbed starts on this Mac,
+# ``testbed.py``), run by the operator, who runs every party here, and ``WITNESS_URL``/``WITNESS_KEY`` are plain
+# names here. Otherwise they are the hosted one's (:func:`__getattr__`).
+_HOSTED_NAMES = {"HOSTED_WITNESS_URL": 0, "HOSTED_WITNESS_KEY": 1, "WITNESS_URL": 0, "WITNESS_KEY": 1}
 
 
-def _witness() -> tuple[str, str, str]:
-    """The witness this run names: the hosted one, or with ``ARD_WITNESS=local`` the one ``ARD_WITNESS_URL`` and
-    ``ARD_WITNESS_KEY`` give (a capsule-anchor witness the testbed starts on this Mac, ``testbed.py``). Only the hosted
-    one is Action State's; this one is run by the operator, who runs every party here."""
-    if os.environ.get("ARD_WITNESS") != "local":
-        return HOSTED_WITNESS_URL, HOSTED_WITNESS_KEY, "Action State's witness"
-    url, key = os.environ.get("ARD_WITNESS_URL", ""), os.environ.get("ARD_WITNESS_KEY", "")
-    if not (url and key):
+@functools.lru_cache(maxsize=None)
+def _hosted() -> tuple[str, str]:
+    """The hosted witness's endpoint and public key, as ``capsulectl-deal witness`` prints them."""
+    binary = os.environ.get("GOOSE_CAPSULECTL_DEAL", "capsulectl-deal")
+    try:
+        done = subprocess.run([binary, "witness"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60,
+                              check=True)
+        got = json.loads(done.stdout)
+        return got["witness_endpoint"], got["witness_public_key"]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as e:
+        raise Refused(f"{binary} witness did not give the default witness: {getattr(e, 'stderr', '') or e}",
+                      cause="not_set_up") from None
+
+
+def __getattr__(name: str) -> str:
+    if name in _HOSTED_NAMES:
+        return _hosted()[_HOSTED_NAMES[name]]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def witness_url() -> str:
+    return globals()["WITNESS_URL"] if "WITNESS_URL" in globals() else _hosted()[0]
+
+
+def witness_key() -> str:
+    return globals()["WITNESS_KEY"] if "WITNESS_KEY" in globals() else _hosted()[1]
+
+
+class _WitnessFact(Mapping):
+    """``{"witness": <the run's witness key>}``, read when it is used."""
+
+    def __getitem__(self, name: str) -> str:
+        if name != "witness":
+            raise KeyError(name)
+        return witness_key()
+
+    def __iter__(self):
+        return iter(("witness",))
+
+    def __len__(self) -> int:
+        return 1
+
+
+#: The operator's witness fact for an assessment (``buyer.OPERATOR_FACTS``).
+WITNESS_FACT: Mapping = _WitnessFact()
+
+WITNESS_NAME = "Action State's witness"
+if os.environ.get("ARD_WITNESS") == "local":
+    WITNESS_NAME = "the local test witness"
+    WITNESS_URL, WITNESS_KEY = os.environ.get("ARD_WITNESS_URL", ""), os.environ.get("ARD_WITNESS_KEY", "")
+    if not (WITNESS_URL and WITNESS_KEY):
         raise SystemExit("ARD_WITNESS=local needs both ARD_WITNESS_URL and ARD_WITNESS_KEY (testbed.py sets them)")
-    return url, key, "the local test witness"
-
-
-WITNESS_URL, WITNESS_KEY, WITNESS_NAME = _witness()
 #: The demo's cadence: one checkpoint a minute (capsulectl's shortest, ``cadence.go``), no jitter. A step that needs its
 #: records stamped does not wait for it: it stamps on demand (:meth:`Party.stamp`).
 CADENCE_INTERVAL = "1m"
@@ -180,7 +223,7 @@ def witness_directory() -> dict:
     directory marks as its own; capsule-viewer#513, evidencebook ``deal_witnessed_row.go``). Both are the reader's own:
     the hosted one is Action State's, and the local test witness is run by the operator who runs every party here.
     ``independent_of`` stays unset: that list names party keys, a different claim (#479)."""
-    return {"witnesses": [{"name": WITNESS_NAME, "endpoint": WITNESS_URL, "key_ids": [WITNESS_KEY],
+    return {"witnesses": [{"name": WITNESS_NAME, "endpoint": witness_url(), "key_ids": [witness_key()],
                            "own_witness": True}]}
 
 
@@ -281,7 +324,9 @@ class Party:
         self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         args = ["init", "--dir", str(self.dir / "deal")]
         # ``deal init`` can name only the hosted witness (capsulectl ``DealDefaultWitness``): any other is named after it
-        other = witnessed() and witness and WITNESS_URL != HOSTED_WITNESS_URL
+        # only a witness this run names itself can be another one (a plain WITNESS_URL); the hosted one is deal init's
+        other = witnessed() and witness and "WITNESS_URL" in globals() and (
+            os.environ.get("ARD_WITNESS") == "local" or witness_url() != _hosted()[0])
         if not witnessed() or not witness or other:
             args.append("--no-witness")
         if key_file:
@@ -305,13 +350,14 @@ class Party:
             return
         prof = self.dir / ".config" / "capsule" / "profiles" / f"{self.profile}.yaml"
         text = prof.read_text()
-        if "endpoint: " + WITNESS_URL in text:
+        url = witness_url()
+        if "endpoint: " + url in text:
             return
         if "\ncheckpoint:\n" not in text:
             raise Refused(f"{self.name}: its profile has no checkpoint section to name the witness in")
         # The same two lines ``deal init`` writes when it names the witness (endpoint and the witness's key).
         prof.write_text(text.replace("\ncheckpoint:\n",
-                                     f"\ncheckpoint:\n    endpoint: {WITNESS_URL}\n    public_key: {WITNESS_KEY}\n", 1))
+                                     f"\ncheckpoint:\n    endpoint: {url}\n    public_key: {witness_key()}\n", 1))
 
     def log(self, line: str) -> None:
         """Append a line to this party's own log (``<party>/agent.log``): what a chat line leaves out, such as a verb's
@@ -492,7 +538,7 @@ class Party:
                 {"id": DELIVERED, "owed_by": "seller", "owed": terms_pack, "due": {"at": due}, "window_end": {"at": end}}],
                 "named": {}},
             "adjudicator": adjudicator, "forums": [FORUM],
-            "witnesses": [{"key_id": WITNESS_KEY, "url": WITNESS_URL}] if witnessed() else [],
+            "witnesses": [{"key_id": witness_key(), "url": witness_url()}] if witnessed() else [],
         }
         out = self.tmp("offer.json")
         done = self.run("offer", "--input", self.write("offer-in.json", members), "--out", out)

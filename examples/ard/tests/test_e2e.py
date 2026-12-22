@@ -37,7 +37,6 @@ def _local_witness(mp: pytest.MonkeyPatch) -> None:
     its key (:func:`pack.starting`). CI's local leg starts one the same way (tests.yml, #378); a person's run, and CI's
     hosted leg (nightly and by hand, ``ARD_E2E_WITNESS=hosted``), keep the hosted witness. Its name on the screens
     stays the hosted one's, which the page checks below read."""
-    import buyer
     import party as pt
 
     try:
@@ -49,7 +48,6 @@ def _local_witness(mp: pytest.MonkeyPatch) -> None:
     url, key = local
     mp.setattr(pt, "WITNESS_URL", url)
     mp.setattr(pt, "WITNESS_KEY", key)
-    mp.setitem(buyer.OPERATOR_FACTS, "witness", key)
 
 
 

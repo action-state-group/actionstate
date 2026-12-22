@@ -16,6 +16,7 @@ import subprocess
 import threading
 import time
 import uuid
+from collections import ChainMap
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -47,7 +48,7 @@ LISTING_CHECKED = "ard_listing_checked"  # one per seller a search found: what w
 #: it (evidencebook#957, ``flow.anchor_witness``); ``gather`` shows that check, and the operator note names the witness
 #: as unchecked only for cards whose receipt did not pass (``screens.operator_note``). The pack's witness input stays
 #: the operator's either way, so a card with no receipt (``ARD_WITNESS=off``) is assessed as before. Never printed.
-OPERATOR_FACTS = {"controller": "demo-controller", "witness": pt.WITNESS_KEY}
+OPERATOR_FACTS = ChainMap({"controller": "demo-controller"}, pt.WITNESS_FACT)
 #: The witness line when the card's time-stamp is not checked: a receipt that could not be checked, or none (Sherlock2's
 #: words on #350).
 STAMP_WITHHELD = "not checked: the card carries a time-stamp receipt this buyer could not check"

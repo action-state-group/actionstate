@@ -72,6 +72,9 @@ type Entry struct {
 	Statement    string
 	Checkpoint   dealprofile.Checkpoint
 	CheckpointAt string
+	// WitnessKey is, for EntryEntered, the key id of the named witness
+	// whose receipt verified; "" otherwise.
+	WitnessKey string
 }
 
 // EntryOf reads a party's copy for the entry check. The bundle must verify
@@ -161,8 +164,8 @@ func EntryOf(in EntryInput) (Entry, error) {
 	switch {
 	case e.Statement != "":
 		e.State = EntryUnwitnessed
-		if witnessedAt(in, vb, ag) {
-			e.State = EntryEntered
+		if key, ok := witnessedAt(in, vb, ag); ok {
+			e.State, e.WitnessKey = EntryEntered, key
 		}
 	case in.RulingAt == "":
 		e.State = EntryNotShown
@@ -198,22 +201,22 @@ func utcTime(v string) (time.Time, error) {
 // witnessedAt reports whether a receipt from a witness the agreement names
 // verifies over the cadence checkpoint of the party's stamp proof, and that
 // proof carries the copy's own book checkpoint, signed by the agreement's
-// checkpoint key on its shelf log.
-func witnessedAt(in EntryInput, vb evidencebook.VerifiedBundle, ag AgreeBody) bool {
+// checkpoint key on its shelf log. It returns that witness's key id.
+func witnessedAt(in EntryInput, vb evidencebook.VerifiedBundle, ag AgreeBody) (string, bool) {
 	if in.StampProof == nil || len(in.Receipts) == 0 {
-		return false
+		return "", false
 	}
 	v, err := evidencebook.VerifyStampProof(*in.StampProof)
 	if err != nil || v.KeyID != ag.CheckpointKey || v.ShelfCheckpoint.LogID != ag.ShelfLogID ||
 		v.BookCheckpoint.Root != vb.Anchor.Root || v.BookCheckpoint.TreeSize != vb.Anchor.MMRSize {
-		return false
+		return "", false
 	}
 	named := witnessKeys(ag.Witnesses)
 	for _, rc := range in.Receipts {
 		check, keyID, err := evidencebook.VerifyWitnessReceipt(in.StampProof.ShelfCheckpoint, rc, in.Witnesses)
 		if err == nil && check.State == evidencebook.WitnessVerified && slices.Contains(named, keyID) {
-			return true
+			return keyID, true
 		}
 	}
-	return false
+	return "", false
 }

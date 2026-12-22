@@ -131,15 +131,19 @@ def version_of(source: str) -> str:
     return m.group(1)
 
 
+#: The pack source's one witness trust root, as ``pack-source.yaml`` writes it.
+WITNESS_ROOT = re.compile(r'^(  witnesses: \[")[0-9a-f]{64}("\])', re.M)
+
+
 def starting() -> Pack:
-    """The demo pack as this checkout holds it, trusting the run's witness: its source's one witness trust root is the
-    hosted witness's key (``pack-source.yaml`` ``trust_roots``), replaced by the testbed's own witness key when the run
-    names that one (``ARD_WITNESS=local``), or no card would read as witnessed."""
+    """The demo pack as this checkout holds it, trusting the run's witness: its source's one witness trust root
+    (``pack-source.yaml`` ``trust_roots``) is the hosted witness's key, replaced by the run's own when the run names one
+    (``ARD_WITNESS=local``), or no card would read as witnessed."""
     import party as pt
 
     text = source_path().read_text()
-    if pt.WITNESS_KEY != pt.HOSTED_WITNESS_KEY:
-        if text.count(pt.HOSTED_WITNESS_KEY) != 1:
-            raise PackError("the pack source must name the hosted witness's key once, in trust_roots")
-        return compile_source(text.replace(pt.HOSTED_WITNESS_KEY, pt.WITNESS_KEY), version_of(text))
+    if "WITNESS_KEY" in vars(pt):
+        text, found = WITNESS_ROOT.subn(lambda m: m[1] + pt.WITNESS_KEY + m[2], text)
+        if found != 1:
+            raise PackError("the pack source must name one witness key in trust_roots")
     return compile_source(text, version_of(text))
