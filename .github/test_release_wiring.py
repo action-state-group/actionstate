@@ -235,3 +235,11 @@ def test_release_refuses_a_package_tag_on_another_commit_before_the_first_publis
     registries = release_jobs()["registries"]
     first_check = registries.index("already exists on another commit")
     assert first_check < registries.index("/dispatches") and first_check < registries.index("git push")
+
+
+def test_release_reads_remote_tags_so_that_only_exit_two_means_absent() -> None:
+    text = (GITHUB / "workflows" / "release.yml").read_text()
+    assert "if git ls-remote" not in text  # a network failure must stop the run, not read as "no tag"
+    for job in ("registries", "go-tags"):
+        body = release_jobs()[job]
+        assert "remote_tag_exists()" in body and '2) return 1' in body and "remote_tag_exists \"$tag\"" in body, job

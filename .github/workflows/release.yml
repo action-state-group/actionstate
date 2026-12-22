@@ -310,13 +310,19 @@ jobs:
       - name: Phase 3, tag each package and run its publisher
         run: |
           set -euo pipefail
+          # Only exit code 2 means "no such tag"; any other failure (the network) stops the run before a write.
+          remote_tag_exists() {
+            local rc=0
+            git ls-remote --exit-code --tags origin "refs/tags/$1" > /dev/null || rc=$?
+            case "$rc" in 0) return 0 ;; 2) return 1 ;; *) echo "::error::cannot read the remote tags (git ls-remote exit $rc)"; exit 1 ;; esac
+          }
           python3 .github/release_plan.py tags --version "$VERSION" > "$RUNNER_TEMP/rows.jsonl"
           # Before the first write: no package's tag may already sit on another commit, so a conflict found
           # late cannot leave the earlier packages published (the write below checks again).
           while read -r row <&3; do
             kind=$(jq -r .kind <<<"$row"); tag=$(jq -r .tag <<<"$row")
             [ "$kind" != go ] || continue
-            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            if remote_tag_exists "$tag"; then
               git fetch --quiet origin "refs/tags/$tag:refs/tags/$tag"
               test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" || { echo "::error::$tag already exists on another commit"; exit 1; }
             fi
@@ -325,7 +331,7 @@ jobs:
           while read -r row <&3; do
             kind=$(jq -r .kind <<<"$row"); tag=$(jq -r .tag <<<"$row"); workflow=$(jq -r .workflow <<<"$row")
             [ "$kind" != go ] || continue # Go tags follow every registry publish (phase 5)
-            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            if remote_tag_exists "$tag"; then
               git fetch --quiet origin "refs/tags/$tag:refs/tags/$tag"
               test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" || { echo "::error::$tag already exists on another commit"; exit 1; }
             else
@@ -539,11 +545,17 @@ jobs:
       - name: Tag every Go module at the commit, then fetch each through the proxy
         run: |
           set -euo pipefail
+          # Only exit code 2 means "no such tag"; any other failure (the network) stops the run before a write.
+          remote_tag_exists() {
+            local rc=0
+            git ls-remote --exit-code --tags origin "refs/tags/$1" > /dev/null || rc=$?
+            case "$rc" in 0) return 0 ;; 2) return 1 ;; *) echo "::error::cannot read the remote tags (git ls-remote exit $rc)"; exit 1 ;; esac
+          }
           python3 .github/release_plan.py tags --version "$VERSION" > "$RUNNER_TEMP/rows.jsonl"
           while read -r row <&3; do
             [ "$(jq -r .kind <<<"$row")" = go ] || continue
             tag=$(jq -r .tag <<<"$row"); module=$(jq -r .module <<<"$row")
-            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            if remote_tag_exists "$tag"; then
               git fetch --quiet origin "refs/tags/$tag:refs/tags/$tag"
               test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" || { echo "::error::$tag already exists on another commit"; exit 1; }
             else
