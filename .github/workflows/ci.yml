@@ -1022,7 +1022,7 @@ jobs:
       - name: Build the Go and Rust sides, install the Python side
         run: |
           go -C deal/go build -o "$RUNNER_TEMP/row-status-go" ./test/interop/row-status
-          python -m pip install ./python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
+          python -m pip install ./deal/python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
       - name: Compare on random inputs
         run: |
           for seed in 1 2 3 4 5; do
@@ -1340,7 +1340,7 @@ jobs:
           python - <<'EOF'
           import importlib.util, sys
           present = []
-          for name in ("evidencebook_deal", "evidencebook.deal", "jsonschema", "idna"):
+          for name in ("actionstate_deal", "evidencebook.deal", "jsonschema", "idna"):
               try:
                   found = importlib.util.find_spec(name) is not None
               except ModuleNotFoundError:
@@ -1372,7 +1372,7 @@ jobs:
         run: python -m pytest -q evidencebook/python/tests --ignore-glob='*_vectors.py'
       # jsonschema 4.23.0 is the reference checker's, whose wording the
       # profile's negative fixtures quote (the deal-profile job pins it too).
-      - name: Install the deal profiles' distribution (capsule-evidencebook-deal)
+      - name: Install the deal profiles' distribution (actionstate-deal)
         run: python -m pip install "./evidencebook/deal/python[test]" "jsonschema==4.23.0"
       - name: The deal profiles' tests
         run: python -m pytest -q evidencebook/deal/python/tests
@@ -1475,9 +1475,9 @@ jobs:
           cache: npm
           cache-dependency-path: agent-action-capsule/ts/package-lock.json
       - name: Install the dependencies
-        run: python -m pip install "./evidencebook/python[test]" "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5" rfc8785 jsonschema
-      - name: The installed distribution holds evidencebook.standard_history (a fresh install, not a checkout path)
-        run: cd "$RUNNER_TEMP" && python -c "import evidencebook.standard_history as m, sys; assert 'site-packages' in m.__file__, m.__file__; print(m.__file__)"
+        run: python -m pip install "./evidencebook/python[test]" "./evidencebook/deal/python[test]" "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5" rfc8785 jsonschema
+      - name: The installed distribution holds actionstate_deal.standard_history_card (a fresh install, not a checkout path)
+        run: cd "$RUNNER_TEMP" && python -c "import actionstate_deal.standard_history_card as m, sys; assert 'site-packages' in m.__file__, m.__file__; print(m.__file__)"
       - name: Every set's checksums, case count and VECTORS.md row
         shell: bash
         run: |
@@ -1494,7 +1494,7 @@ jobs:
           AAC_ROOT: ${{ github.workspace }}/agent-action-capsule
         run: |
           junit=$(mktemp)
-          python -m pytest -q -p no:cacheprovider --junitxml="$junit" evidencebook/python/tests/test_*_vectors.py
+          python -m pytest -q -p no:cacheprovider --junitxml="$junit" evidencebook/python/tests/test_*_vectors.py evidencebook/deal/python/tests/test_*_vectors.py
           python - "$junit" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
