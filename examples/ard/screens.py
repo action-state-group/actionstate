@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import party as pt
-from feeds import viewer_says, viewer_words  # noqa: F401
+from feeds import amounts, viewer_says, viewer_words  # noqa: F401
 import wording
 from cast import SCENARIO, SELLERS, SAMPLE_DEALS
 
@@ -123,12 +123,12 @@ def once_per_failure(failing: set[str], line: str) -> bool:
     return True
 
 
-def fee_note(fee_msat: int | None, real: bool) -> str:
+def fee_note(fee_msat: int | None, real: bool, invoice_msat: int | None = None) -> str:
     """The fee on Maya's payment line: on a real rail it is the routing fee her own wallet reports for the
     send. It says nothing about what the seller's wallet was credited (Maya has no record of that)."""
     if fee_msat is None:
         return ""
-    fee = msat(fee_msat)
+    fee = msat(fee_msat) if invoice_msat is None else amounts(invoice_msat, fee_msat)[1]
     return f" (routing fee {fee}, as her wallet reports it)" if real else f" (fee {fee})"
 
 
@@ -161,6 +161,12 @@ def local_time(iso: str, date: bool = True) -> str:
 def msat(n: int) -> str:
     """An amount in the run's unit (:func:`party.money`)."""
     return pt.money(n)
+
+
+def paid_line(invoice_msat: int, fee_msat: int | None, status: str, real: bool, who: str = "") -> str:
+    """Maya's payment line: the invoice and its fee stand side by side, so in one unit (:func:`feeds.amounts`)."""
+    invoice = msat(invoice_msat) if fee_msat is None else amounts(invoice_msat, fee_msat)[0]
+    return f"invoice {invoice}{who}: {status}{fee_note(fee_msat, real, invoice_msat)}"
 
 
 def plural(n: int, one: str, many: str = "") -> str:
@@ -300,7 +306,8 @@ def limit_line(limits: Limits, pack_ceilings: list[int]) -> str:
     #562): each period's figure from the sealed record, and for one not set that it is not checked. Names no one; the
     amounts are configuration."""
     if limits.per_order is not None and limits.weekly is not None:
-        return (f"Your spending limits: {msat(limits.per_order)} for any one order; {msat(limits.weekly)} in total over 7 "
+        per_order, weekly = amounts(limits.per_order, limits.weekly)
+        return (f"Your spending limits: {per_order} for any one order; {weekly} in total over 7 "
                 "days. Each payment is checked against them.")
     if limits.per_order is not None:
         return (f"Your spending limit: {msat(limits.per_order)} for any one order. You haven't set a 7-day limit, so your "
@@ -308,7 +315,7 @@ def limit_line(limits: Limits, pack_ceilings: list[int]) -> str:
     if limits.weekly is not None:
         return (f"Your spending limit: {msat(limits.weekly)} in total over 7 days. You haven't set a per-order limit, so "
                 "a single order isn't checked against a limit of yours.")
-    cs = [msat(c) for c in sorted(pack_ceilings)]
+    cs = amounts(*sorted(pack_ceilings))
     under = cs[0] if len(cs) == 1 else ", ".join(cs[:-1]) + " or " + cs[-1]
     return (f"No spending limit is set yet, so only this pack's limits apply: deals under {under}, depending on the "
             "seller's history.")  # "yet": a limit is set only from the person's yes (Sherlock2 on #361)
@@ -357,8 +364,9 @@ def over_limit_line(a: Assessment, limits: Limits) -> str:
     step does instead; the sealed assessment stays GO, and the payment step asks her, which is the one gate."""
     if a.verdict != "GO" or limits.per_order is None or a.price_msat <= limits.per_order:  # over fails only, as the check does
         return ""
-    return (f"{OVER_LIMIT_PREFIX}: this seller's history supports the order, but {msat(a.price_msat)} is over your limit of "
-            f"{msat(limits.per_order)} for one order, so the order would wait for your OK at payment.")  # Sherlock2's words (action-state-group/evidencebook#1843)
+    price, limit = amounts(a.price_msat, limits.per_order)
+    return (f"{OVER_LIMIT_PREFIX}: this seller's history supports the order, but {price} is over your limit of "
+            f"{limit} for one order, so the order would wait for your OK at payment.")  # Sherlock2's words (action-state-group/evidencebook#1843)
 
 
 #: A hosted seller is a demo seller run by Action State (the twin's wording, DESIGN.md 3d; the real Sherlock2's review is owed after the
@@ -530,8 +538,9 @@ VERDICT_WORDS = {"GO": "Good to buy", "LIMIT": "Small orders only", "NO": "Not f
 def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None = None) -> str:
     """One line: the decision and why, for this seller and this price (Sherlock2's wording, #285)."""
     if a.verdict == "GO":
-        within = f" (allows deals under {msat(ceiling_msat_for_tier)})" if ceiling_msat_for_tier else ""
-        return f"Good to buy: {msat(a.price_msat)} is within this pack's limit for it{within}"
+        price, cap = amounts(a.price_msat, ceiling_msat_for_tier) if ceiling_msat_for_tier else (msat(a.price_msat), "")
+        within = f" (allows deals under {cap})" if cap else ""
+        return f"Good to buy: {price} is within this pack's limit for it{within}"
     card = ev.card or {}
     ruled = own_ruling(a)
     if a.verdict == "NO" and ruled:
@@ -541,21 +550,25 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
                 "Your rules block a seller you hold a ruling against for 180 days.")
         return line  # the card's dispute counts are on its page, not in this line (#1095)
     if a.verdict == "LIMIT" and "disputes-against" in a.reasons:
-        cap = f" At this limit the pack allows deals under {msat(a.cap_msat)} only, so no deal opens at {msat(a.price_msat)}." \
-            if a.cap_msat else ""
+        cap = ""
+        if a.cap_msat:
+            under, price = amounts(a.cap_msat, a.price_msat)
+            cap = f" At this limit the pack allows deals under {under} only, so no deal opens at {price}."
         counted = wording.received_disputes(card, _holder(ev))  # the card's words, as its page draws them (#829)
         said = f". Its card says: {counted} This" if counted else "; this"
         return f"Small orders only: a dispute about this seller was decided against them{said} pack limits any lost dispute.{cap}"
     if a.verdict == "LIMIT" and a.cap_msat is not None:
         why = "; " + ", ".join(a.reasons) if a.reasons else ""
-        return f"Small orders only: this history supports deals under {msat(a.cap_msat)}; the {msat(a.price_msat)} price is not under that{why}"
+        under, price = amounts(a.cap_msat, a.price_msat)
+        return f"Small orders only: this history supports deals under {under}; the {price} price is not under that{why}"
     return f"{VERDICT_WORDS.get(a.verdict, a.verdict)}: see the assessment rows"
 
 
 def limit_outcome(a: Assessment) -> str:
     """What a pick of a seller that is not GO shows: nothing opens and nothing is paid."""
     if a.verdict == "LIMIT" and a.cap_msat:
-        return (f"Small orders only: {msat(a.price_msat)} is at or over this seller's limit (deals under {msat(a.cap_msat)}); "
+        price, under = amounts(a.price_msat, a.cap_msat)
+        return (f"Small orders only: {price} is at or over this seller's limit (deals under {under}); "
                 "no deal opens and nothing is paid")
     return f"{VERDICT_WORDS.get(a.verdict, a.verdict)}: no deal opens and nothing is paid"
 
@@ -603,13 +616,13 @@ def hold_question(item: str, price_msat: int, limits: dict, reasons: list[str], 
     weekly, per_order = limits.get("weekly"), limits.get("per_order")
     if over_limit and weekly and not per_order:  # both limits failing: the reasons layout, so neither is dropped
         cap, total = weekly
-        spent, with_order, limit = msat(total - price_msat), msat(total), msat(cap)
+        spent, with_order, limit = amounts(total - price_msat, total, cap)
         title = "This order goes over your 7-day limit"
         figures = [f"Spent in the last 7 days: {spent}", f"With this order: {with_order}", f"Your 7-day limit: {limit}"]
         foot = HELD_FOOT
     elif over_limit and per_order and not weekly:
         cap, value = per_order
-        this, limit = msat(value), msat(cap)
+        this, limit = amounts(value, cap)
         title = "This order goes over your per-order limit"
         figures = [f"This order: {this}", f"Your per-order limit: {limit}"]
         foot = HELD_FOOT

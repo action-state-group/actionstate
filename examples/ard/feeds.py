@@ -132,6 +132,16 @@ def money(minor: int) -> str:
     return f"${minor // 100:,}.{minor % 100:02d}" if _dollar_run() else viewer_says(f"the amount of {minor:,} msat", "amount", "--msat", str(minor))
 
 
+def amounts(*minors: int) -> list[str]:
+    """Amounts one line compares, each as a person reads it. On the Lightning run they are all in one unit, the viewer's
+    rule (``capsule-viewer-words amount --msat A --msat B``)."""
+    if _dollar_run():
+        return [money(m) for m in minors]
+    what = "the amounts of " + " and ".join(f"{m:,} msat" for m in minors)
+    said = viewer_says(what, "amount", *(a for m in minors for a in ("--msat", str(m)))).split("\n")
+    return said if len(said) == len(minors) else said * len(minors)  # a failure stands in each amount's place
+
+
 def catalog_lines(products: dict[str, dict[str, dict]], label: Callable[[str], str]) -> list[str]:
     """What the catalog stand-in lists: each seller's products, titles and prices. On the dollar run the price is the seller's
     own UCP catalog price in cents (the one place a dollar price is written), not the stand-in file's msat."""

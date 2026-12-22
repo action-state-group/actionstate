@@ -1845,7 +1845,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
         deal, payment = made
         s.deals.append(deal)
         who = ("the simulated rail paid it (no money moved)" if not _real() else "your wallet paid it")
-        print(f"invoice {screens.msat(payment.invoice_msat)}; {who}: {payment.status}{screens.fee_note(payment.fee_msat, _real())}")
+        print(screens.paid_line(payment.invoice_msat, payment.fee_msat, payment.status, _real(), who=f"; {who}"))
         print(f"waiting for {name}'s delivery")
         try:  # still under the lock: Maya's agent does not take this delivery while the payment tool waits for it
             observed = buyer.await_delivery(s.home, s.maya, deal)
@@ -2342,7 +2342,7 @@ def _pay_b(s, key: str) -> None:
         s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
                                         "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER,
                                         "product": product})
-        print(f"invoice {screens.msat(payment.invoice_msat)}: {payment.status}{screens.fee_note(payment.fee_msat, _real())}")
+        print(screens.paid_line(payment.invoice_msat, payment.fee_msat, payment.status, _real()))
         print(f"waiting for {name}'s delivery")
         try:  # as scenario A's payment: the delivery is taken under the lock, and said in the cast's words
             observed = buyer.await_delivery(s.home, s.maya, deal)
