@@ -270,7 +270,9 @@ fi
 # Python: the two distributions are independent (actionstate-deal stands on capsule-evidence's store
 # package alone, evidencebook#2611), so each runs its own tests when its folder changes.
 core_py=$(grep -E '^python/' "$changed" | grep -vE '^python/examples/goose/|\.md$' || true)
-deal_py=$(grep -E '^deal/python/' "$changed" | grep -vE '\.md$' || true)
+# The Standard History vector generators stay in python/scripts; their regeneration tests moved with the
+# derivation into deal/python/tests.
+deal_py=$(grep -E '^(deal/python/|python/scripts/generate_standard_history_(v0|reader)_vectors\.py$)' "$changed" | grep -vE '\.md$' || true)
 if [[ -n "$core_py" || -n "$deal_py" ]]; then
   installs=""
   tests=""

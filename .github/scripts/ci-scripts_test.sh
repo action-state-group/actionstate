@@ -320,6 +320,8 @@ prepush_plan "pre-push: a core Python change runs the Python tests" "python test
 check_plan "pre-push: a core Python change tests the core distribution" "pytest -q python/tests --ignore-glob=\"*_vectors.py\"" python/evidencebook/__init__.py
 prepush_plan "pre-push: a deal Python change runs the Python tests" "python tests" deal/python/actionstate_deal/x.py
 check_plan "pre-push: a deal Python change tests the deal distribution alone" "&& cd deal/python" deal/python/actionstate_deal/x.py
+check_plan "pre-push: a standard history vector generator change runs the deal tests that regenerate it" "&& cd deal/python" python/scripts/generate_standard_history_v0_vectors.py
+check_plan "pre-push: a reader vector generator change runs the deal tests that regenerate it" "&& cd deal/python" python/scripts/generate_standard_history_reader_vectors.py
 prepush_plan "pre-push: the Goose loop is CI's goose job's" "" python/examples/goose/loop.py
 prepush_plan "pre-push: a doc change has no local step" "" docs/GUIDE.md
 prepush_plan "pre-push: a CI script change runs these tests" "CI scripts tests" scripts/ci-local.sh
