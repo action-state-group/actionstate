@@ -317,7 +317,7 @@ func notAskedWords(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 				own = proposed.Currency
 			}
 			if ref != nil && got != nil {
-				asked, this = spokenMoney(*ref, own), spokenMoney(*got, cli.FirstNonEmpty(proposed.Currency, own))
+				asked, this = markedMoney(*ref, own), markedMoney(*got, cli.FirstNonEmpty(proposed.Currency, own))
 			}
 		}
 		// Terms are outside text: each is one bounded printable line.
@@ -694,13 +694,13 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// The proposal's currency: the snapshot's, else the deal's, else the one
 	// the user asked in, as evaluateDeal reads it.
 	currency := checkCurrency(state, snap)
-	money := func(v int64) string { return spokenMoney(v, currency) }
+	money := func(v int64) string { return markedMoney(v, currency) }
 	// The user's limit and floor are in their intent's currency (the one they
 	// asked in, else the deal's opening one), not the snapshot's: a proposal in
 	// another currency is said in its own and never compared by its integer
 	// (#1865).
 	limitCur := cli.FirstNonEmpty(state.intent.Asked.Currency, state.open.Terms.Currency, currency)
-	limitMoney := func(v int64) string { return spokenMoney(v, limitCur) }
+	limitMoney := func(v int64) string { return markedMoney(v, limitCur) }
 	sameCur := strings.EqualFold(limitCur, currency)
 	payee, where := cardWho(state, snap)
 	item := shortTitle(terms.Item)
@@ -793,7 +793,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
-	return oneBitcoinUnitAsk(ask)
+	return resolveBitcoinAsk(ask)
 }
 
 // unapprovedQuestion is a share's question when a class in it went to the

@@ -687,16 +687,13 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 				if cur == "" {
 					cur = currency
 				}
-				vals := cli.V{"amount": spokenMoney(*a.AmountMinor, cur)}
+				vals := cli.V{"amount": sealedSpokenMoney(*a.AmountMinor, cur)}
 				key := "journey.agent.act.pay"
 				if state, err := foldDeal(events[:i]); err == nil && state.intent.MaxTotalMinor != nil &&
 					strings.EqualFold(cur, state.boundCurrency()) && *a.AmountMinor <= *state.intent.MaxTotalMinor {
 					// The value stops before "limit": the sentence says it, here
 					// and on capsule-viewer's page (evidencebook#1288).
-					key, vals["limit"] = "journey.agent.act.pay.within", spokenMoney(*state.intent.MaxTotalMinor, cur)+" "+perOrderKind
-					// One unit for both amounts of the sentence.
-					both := strings.Split(oneBitcoinUnit(vals["amount"]+"\n"+vals["limit"]), "\n")
-					vals["amount"], vals["limit"] = both[0], both[1]
+					key, vals["limit"] = "journey.agent.act.pay.within", sealedSpokenMoney(*state.intent.MaxTotalMinor, cur)+" "+perOrderKind
 				}
 				add("agent", move, key, se, vals)
 				continue

@@ -3,7 +3,6 @@ package deal
 import (
 	"context"
 	"errors"
-	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -182,7 +181,7 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 	if len(why) == 2 && next != "" {
 		why = append(why, next)
 	}
-	return oneBitcoinUnit(strings.Join(why, " "))
+	return resolveBitcoin(strings.Join(why, " "))
 }
 
 // wireMoney is an amount of the rules' inputs as the person reads it.
@@ -192,7 +191,7 @@ func wireMoney(amount, currency string) string {
 		return amount + " " + currency
 	}
 	if currency == msatCurrency {
-		return bitcoinWords(big.NewInt(minor))
+		return markedMoney(minor, currency)
 	}
 	return formatMoney(minor, currency)
 }

@@ -1837,11 +1837,6 @@ func shownDifference(text string) string {
 // the whole is at most packWordMax runes, cut in the checker's text, never in
 // the figures. A line the profile's wording cannot render says the rule.
 func findingWords(w cli.Wording, r *dealRules, f dealRulesFinding, m findingMoney) string {
-	return oneBitcoinUnit(findingWordsAmounts(w, r, f, m))
-}
-
-// findingWordsAmounts is findingWords before its amounts are put in one unit.
-func findingWordsAmounts(w cli.Wording, r *dealRules, f dealRulesFinding, m findingMoney) string {
 	money := func(v int64) string { return spokenMoney(v, m.currency) }
 	rule := checkerLine(shownReason(f.Reason), math.MaxInt)
 	if rule == "" {
@@ -1862,21 +1857,29 @@ func findingWordsAmounts(w cli.Wording, r *dealRules, f dealRulesFinding, m find
 		if stripped := priceTail.ReplaceAllString(rule, ""); stripped != "" {
 			rule = stripped
 		}
+		// Said together, in one unit (Sherlock on #2665).
+		commitSaid, offerSaid := pairMoney(commit, offer, m.currency)
 		return orRule(plain, fitLine(rule, func(s string) string {
-			return w.Line("card.finding.price_as_offered", cli.V{"rule": s, "value": money(commit), "limit": money(offer)})
+			return w.Line("card.finding.price_as_offered", cli.V{"rule": s, "value": commitSaid, "limit": offerSaid})
 		}))
 	}
 	if limit, value, kind, over := exceededLimit(f); over {
 		// A per-order limit is the card's phrase alone; a total over a period
 		// also says what the period comes to with this order (Sherlock2 on
 		// evidencebook#1241).
-		v := limitValues([]limitSaid{{limitPhrase(money(limit), kind), personSet(f)}})
-		if days, ok := strings.CutSuffix(kind, "-day"); ok {
+		limitWords, valueSaid := money(limit), ""
+		days, period := strings.CutSuffix(kind, "-day")
+		if period {
+			// A limit and what it comes to are said in one unit (Sherlock on #2665).
+			limitWords, valueSaid = pairMoney(limit, value, m.currency)
+		}
+		v := limitValues([]limitSaid{{limitPhrase(limitWords, kind), personSet(f)}})
+		if period {
 			window := days + " days"
 			if days == "1" {
 				window = "1 day"
 			}
-			v["value"], v["window"] = money(value), window
+			v["value"], v["window"] = valueSaid, window
 			return orRule(plain, w.Line("card.finding.over_period", v))
 		}
 		return orRule(plain, w.Line("card.facts.over", v))

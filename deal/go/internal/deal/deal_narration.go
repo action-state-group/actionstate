@@ -53,7 +53,7 @@ func silent(cli.Wording) cli.Narration { return cli.Narration{Voice: cli.VoiceSi
 
 // line is a narration of one or more lines.
 func line(lines ...string) cli.Narration {
-	return cli.Narration{Voice: cli.VoiceLine, Say: cli.Lines(oneBitcoinUnitLines(lines)...)}
+	return cli.Narration{Voice: cli.VoiceLine, Say: cli.Lines(resolveBitcoinLines(lines)...)}
 }
 
 // approvalReasonKeys name the line for an answer that was sealed but not
@@ -123,6 +123,14 @@ func boundSaid(w cli.Wording, v int64, currency string) string {
 	return spokenMoney(v, currency)
 }
 
+// boundSaidMarked is boundSaid with a Lightning amount left for resolveBitcoin.
+func boundSaidMarked(w cli.Wording, v int64, currency string) string {
+	if currency == "" {
+		return boundSaid(w, v, currency)
+	}
+	return markedMoney(v, currency)
+}
+
 // snapshotCurrency is the currency a snapshot's amount is in: its own terms',
 // else the deal's.
 func snapshotCurrency(snap *dealSnapshot, dealCur string) string {
@@ -190,12 +198,12 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 		// did not give again is asked for, never carried over (#1872).
 		// A limit whose currency was never named is said as the bare number:
 		// no scale can be read into it.
-		was := func(v int64) string { return boundSaid(w, v, from) }
+		was := func(v int64) string { return boundSaidMarked(w, v, from) }
 		bound := func(what string, f, p *int64) {
 			switch {
 			case f == nil:
 			case p != nil:
-				changes = append(changes, w.Line("card.change.currency", cli.V{"what": what, "from": was(*f), "to": spokenMoney(*p, to)}))
+				changes = append(changes, w.Line("card.change.currency", cli.V{"what": what, "from": was(*f), "to": markedMoney(*p, to)}))
 			default:
 				asks = append(asks, w.Line("card.change.currency_ask", cli.V{"what": what, "currency": to, "from": was(*f)}))
 			}
@@ -205,10 +213,10 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 	} else {
 		// The bounds are in their own currency, not the deal's.
 		if p, f := proposed.MaxTotalMinor, inForce.MaxTotalMinor; p != nil && f != nil && *p > *f {
-			changes = append(changes, w.Line("card.change.limit", cli.V{"from": spokenMoney(*f, from), "to": spokenMoney(*p, from)}))
+			changes = append(changes, w.Line("card.change.limit", cli.V{"from": markedMoney(*f, from), "to": markedMoney(*p, from)}))
 		}
 		if p, f := proposed.MinTotalMinor, inForce.MinTotalMinor; p != nil && f != nil && *p < *f {
-			changes = append(changes, w.Line("card.change.floor", cli.V{"from": spokenMoney(*f, from), "to": spokenMoney(*p, from)}))
+			changes = append(changes, w.Line("card.change.floor", cli.V{"from": markedMoney(*f, from), "to": markedMoney(*p, from)}))
 		}
 	}
 	if actions := newlyAllowed(w, inForce, proposed); len(actions) > 0 {
@@ -246,7 +254,7 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 	if len(changes) > 0 {
 		parts = append(parts, w.Line("card.question.changes", cli.V{"changes": capitalize(listWords(changes, "and"))}))
 	}
-	question := strings.Join(append(parts, asks...), " ")
+	question := resolveBitcoin(strings.Join(append(parts, asks...), " "))
 	ask := cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: question, Reply: "words", HoldSay: w.Line("say.approval.limit_hold", nil),
 		Options: []cli.AskOption{{Label: w.Line("card.button.hold", nil), Choice: "hold"}}}
 	return cli.Narration{Voice: cli.VoiceAsk, Ask: &ask, Say: cli.AskText(w, ask)}
@@ -266,6 +274,11 @@ func containsString(list []string, s string) bool {
 // on the way, and that the receipt is saved. No postmark until the page can
 // show the same witness (capsule-cli#341).
 func receiptLines(w cli.Wording, events []sealedEvent) []string {
+	return resolveBitcoinLines(receiptLinesMarked(w, events))
+}
+
+// receiptLinesMarked is receiptLines before its Lightning amounts are said in one unit per line.
+func receiptLinesMarked(w cli.Wording, events []sealedEvent) []string {
 	state, err := foldDeal(events)
 	if err != nil {
 		return nil
@@ -277,14 +290,14 @@ func receiptLines(w cli.Wording, events []sealedEvent) []string {
 	// the limit, in the currency it was set in, is compared only with an
 	// amount in that currency.
 	if m := buildDealMoney(events, state.terms.Currency); m != nil && m.PaidMinor > 0 {
-		amount := spokenMoney(m.NetMinor, m.Currency)
+		amount := markedMoney(m.NetMinor, m.Currency)
 		limit := state.intent.MaxTotalMinor
 		// The limit is in its own currency, which the paid amount must match.
 		boundCur := state.boundCurrency()
 		sameCurrency := m.Other == 0 && strings.EqualFold(m.Currency, boundCur)
 		switch {
 		case item != "" && limit != nil && sameCurrency && m.NetMinor <= *limit:
-			lines = append(lines, w.Line("say.receipt.done.within", cli.V{"item": item, "amount": amount, "limit": limitPhrase(spokenMoney(*limit, m.Currency), perOrderKind)}))
+			lines = append(lines, w.Line("say.receipt.done.within", cli.V{"item": item, "amount": amount, "limit": limitPhrase(markedMoney(*limit, m.Currency), perOrderKind)}))
 		case item != "":
 			lines = append(lines, w.Line("say.receipt.done", cli.V{"item": item, "amount": amount}))
 		default:
@@ -525,7 +538,7 @@ func report(w cli.Wording, lines []string, htmlPath string) cli.Narration {
 		lines = append(lines, w.Line("report.view_details", nil))
 		n.Attach = &cli.Attach{Path: htmlPath, MediaType: "text/html", Label: w.Line("report.private", nil)}
 	}
-	n.Say = cli.Lines(oneBitcoinUnitLines(lines)...)
+	n.Say = cli.Lines(resolveBitcoinLines(lines)...)
 	return n
 }
 

@@ -6,6 +6,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -124,20 +125,22 @@ func TestShownMoneyIsWordsForBitcoinOnly(t *testing.T) {
 
 // A line that puts amounts side by side states them in one unit (Sherlock on
 // #2665): whole sats when every amount is a whole sat, otherwise msat for all.
+// Only amounts the code marked are read; shop and user text is left as it is.
 func TestALineWithTwoAmountsHasOneUnit(t *testing.T) {
-	// mixed: the sat amounts are said in msat
+	m := func(minor int64) string { return markedMoney(minor, "BTC") }
 	assert.Equal(t, "over your 3,000 msat 7-day limit: 3,500 msat in 7 days with this order",
-		oneBitcoinUnit("over your 3 sat 7-day limit: 3,500 msat in 7 days with this order"))
-	assert.Equal(t, "from 1,000,000 msat to 1,500 msat", oneBitcoinUnit("from 1,000 sat to 1,500 msat"))
-	// every amount a whole sat: sats for all
+		resolveBitcoin("over your "+m(3000)+" 7-day limit: "+m(3500)+" in 7 days with this order"))
 	assert.Equal(t, "over your 3 sat 7-day limit: 4 sat in 7 days with this order",
-		oneBitcoinUnit("over your 3 sat 7-day limit: 4 sat in 7 days with this order"))
-	// one amount, no bitcoin, or one unit: as it is
-	assert.Equal(t, "pay 3 sat", oneBitcoinUnit("pay 3 sat"))
-	assert.Equal(t, "pay 1,500 msat of $5.00", oneBitcoinUnit("pay 1,500 msat of $5.00"))
-	assert.Equal(t, "no amount here", oneBitcoinUnit("no amount here"))
-	// a negative amount keeps its sign
-	assert.Equal(t, "-1,000 msat and 500 msat", oneBitcoinUnit("-1 sat and 500 msat"))
+		resolveBitcoin("over your "+m(3000)+" 7-day limit: "+m(4000)+" in 7 days with this order"))
+	assert.Equal(t, "pay 3 sat", resolveBitcoin("pay "+m(3000)))
+	assert.Equal(t, "from -1,000 msat to 500 msat", resolveBitcoin("from "+m(-1000)+" to "+m(500)))
+	assert.Equal(t, "$5.00 and 1,500 msat", resolveBitcoin("$5.00 and "+m(1500)))
+	// text we did not mark is never read: a declared "1.5 sat" and a shop's "2 sat" stay, whatever else the line says
+	assert.Equal(t, "1.5 sat plus 500 msat and 3 sat", resolveBitcoin("1.5 sat plus 500 msat and "+m(3000)))
+	assert.Equal(t, "Widget 3 sat Pro: 1,500 msat", resolveBitcoin("Widget 3 sat Pro: "+m(1500)))
+	// no mark is left
+	assert.NotContains(t, resolveBitcoin("a "+m(1)+" b "+m(2)), moneyMarkOpen)
+	assert.Equal(t, "no amount here", resolveBitcoin("no amount here"))
 }
 
 // The one-unit rule over the viewer's "compared" vectors (eb-2011's rows for
@@ -161,18 +164,7 @@ func TestComparedBitcoinWordsAreTheViewers(t *testing.T) {
 			in = append(in, n)
 		}
 		assert.Equal(t, c.words, comparedBitcoinWords(in), "%v", c.msat)
-		// each amount said alone, then put in one unit as a line, is the same
-		var alone []string
-		for _, n := range in {
-			alone = append(alone, bitcoinWords(n))
-		}
-		joined := ""
-		for i, w := range alone {
-			if i > 0 {
-				joined += " | "
-			}
-			joined += w
-		}
+		// the same through the marks a line carries
 		want := ""
 		for i, w := range c.words {
 			if i > 0 {
@@ -181,7 +173,25 @@ func TestComparedBitcoinWordsAreTheViewers(t *testing.T) {
 			want += w
 		}
 		if len(c.words) > 1 {
-			assert.Equal(t, want, oneBitcoinUnit(joined), "%v", c.msat)
+			marked := ""
+			for i, n := range in {
+				if i > 0 {
+					marked += " | "
+				}
+				marked += markedMoney(n.Int64(), "BTC")
+			}
+			assert.Equal(t, want, resolveBitcoin(marked), "%v", c.msat)
 		}
 	}
+}
+
+// The card that asks to raise a Lightning limit says both limits in one unit.
+func TestIntentAskSaysBothLimitsInOneUnit(t *testing.T) {
+	ask := func(from, to int64) string {
+		c := intentAsk(cli.BuiltinWording(), dealLimitSet{MaxTotalMinor: ptr(from), Currency: "BTC"}, dealLimitSet{MaxTotalMinor: ptr(to), Currency: "BTC"}, "BTC")
+		return c.Ask.Question
+	}
+	assert.Contains(t, ask(3000, 3500), "from 3,000 msat to 3,500 msat")
+	assert.Contains(t, ask(3000, 4000), "from 3 sat to 4 sat")
+	assert.NotContains(t, ask(3000, 3500), moneyMarkOpen)
 }

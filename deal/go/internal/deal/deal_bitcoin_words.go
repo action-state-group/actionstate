@@ -49,59 +49,6 @@ func shownMoney(minor int64, currency string) string {
 	return formatMoney(minor, currency)
 }
 
-// bitcoinAmount is an amount bitcoinWords wrote: its digits (grouped) and unit.
-var bitcoinAmount = regexp.MustCompile(`\b(\d{1,3}(?:,\d{3})*|\d+) (sat|msat)\b`)
-
-// oneBitcoinUnit puts the Lightning amounts of one line in one unit (Sherlock
-// on #2665: a line that sets amounts side by side states them in one unit):
-// whole sats when every amount is a whole sat, else msat for all. Each amount
-// was written alone by bitcoinWords, so a line is mixed when it holds both
-// units, and its sat amounts are then said in msat. A line with one unit, or
-// no bitcoin, is returned as it is.
-func oneBitcoinUnit(line string) string {
-	var sat, msat bool
-	for _, m := range bitcoinAmount.FindAllStringSubmatch(line, -1) {
-		sat, msat = sat || m[2] == "sat", msat || m[2] == "msat"
-	}
-	if !sat || !msat {
-		return line
-	}
-	return bitcoinAmount.ReplaceAllStringFunc(line, func(a string) string {
-		m := bitcoinAmount.FindStringSubmatch(a)
-		if m[2] == "msat" {
-			return a
-		}
-		digits := strings.ReplaceAll(m[1], ",", "")
-		if digits == "0" {
-			return "0 msat"
-		}
-		return groupedDigits(digits+"000") + " msat"
-	})
-}
-
-// oneBitcoinUnitAsk is a card with each of its lines in one unit.
-func oneBitcoinUnitAsk(a cli.Ask) cli.Ask {
-	a.Question, a.Facts, a.Terms = oneBitcoinUnit(a.Question), oneBitcoinUnit(a.Facts), oneBitcoinUnit(a.Terms)
-	a.GoodToKnow, a.Next = oneBitcoinUnit(a.GoodToKnow), oneBitcoinUnit(a.Next)
-	if a.Why != nil {
-		why := make([]string, len(a.Why))
-		for i, l := range a.Why {
-			why[i] = oneBitcoinUnit(l)
-		}
-		a.Why = why
-	}
-	return a
-}
-
-// oneBitcoinUnitLines is each of lines in one unit.
-func oneBitcoinUnitLines(lines []string) []string {
-	out := make([]string, len(lines))
-	for i, l := range lines {
-		out[i] = oneBitcoinUnit(l)
-	}
-	return out
-}
-
 // comparedBitcoinWords says amounts that are set side by side in one unit
 // (Sherlock on #2665): whole sats when every amount is a whole sat, else msat
 // for all. The same rule as the viewer's "compared" vectors.
@@ -130,4 +77,83 @@ func bitcoinWordsInMsat(msat *big.Int) string {
 		sign, v = "-", v.Neg(v)
 	}
 	return sign + groupedDigits(v.String()) + " msat"
+}
+
+// A line that sets amounts side by side states them in one unit (Sherlock on
+// #2665). The lines of a card are built from parts said one amount at a time,
+// so a Lightning amount is first carried as markedMoney (its msat between two
+// mathematical brackets (printable, so the line checks keep them)) and resolveBitcoin says every mark of a line together,
+// by comparedBitcoinWords. Only an amount this code marked is touched: shop
+// and user text is never read for amounts.
+const (
+	moneyMarkOpen  = "\u27e6"
+	moneyMarkClose = "\u27e7"
+)
+
+var moneyMark = regexp.MustCompile(moneyMarkOpen + `(-?\d+)` + moneyMarkClose)
+
+// markedMoney is spokenMoney with a Lightning amount left for resolveBitcoin;
+// any other currency is said at once.
+func markedMoney(minor int64, currency string) string {
+	if strings.EqualFold(currency, msatCurrency) {
+		return moneyMarkOpen + big.NewInt(minor).String() + moneyMarkClose
+	}
+	return spokenMoney(minor, currency)
+}
+
+// resolveBitcoin says the marked amounts of a line in one unit and removes
+// every mark.
+func resolveBitcoin(line string) string {
+	marks := moneyMark.FindAllStringSubmatch(line, -1)
+	if len(marks) > 0 {
+		in := make([]*big.Int, len(marks))
+		for i, m := range marks {
+			in[i], _ = new(big.Int).SetString(m[1], 10)
+		}
+		words, i := comparedBitcoinWords(in), 0
+		line = moneyMark.ReplaceAllStringFunc(line, func(string) string { i++; return words[i-1] })
+	}
+	return strings.NewReplacer(moneyMarkOpen, "", moneyMarkClose, "").Replace(line)
+}
+
+// resolveBitcoinAsk is a card with each of its lines resolved.
+func resolveBitcoinAsk(a cli.Ask) cli.Ask {
+	a.Question, a.Facts, a.Terms = resolveBitcoin(a.Question), resolveBitcoin(a.Facts), resolveBitcoin(a.Terms)
+	a.GoodToKnow, a.Next = resolveBitcoin(a.GoodToKnow), resolveBitcoin(a.Next)
+	if a.Why != nil {
+		why := make([]string, len(a.Why))
+		for i, l := range a.Why {
+			why[i] = resolveBitcoin(l)
+		}
+		a.Why = why
+	}
+	return a
+}
+
+// resolveBitcoinLines is each of lines resolved.
+func resolveBitcoinLines(lines []string) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = resolveBitcoin(l)
+	}
+	return out
+}
+
+// pairMoney says two amounts of a line in one unit.
+func pairMoney(a, b int64, currency string) (string, string) {
+	if strings.EqualFold(currency, msatCurrency) {
+		w := comparedBitcoinWords([]*big.Int{big.NewInt(a), big.NewInt(b)})
+		return w[0], w[1]
+	}
+	return spokenMoney(a, currency), spokenMoney(b, currency)
+}
+
+// sealedSpokenMoney is spokenMoney as it was before the viewer's words: a
+// Lightning amount in msat. The journey's facts are sealed into the report,
+// so their text keeps this form.
+func sealedSpokenMoney(minor int64, currency string) string {
+	if strings.EqualFold(currency, msatCurrency) {
+		return bitcoinWordsInMsat(big.NewInt(minor))
+	}
+	return spokenMoney(minor, currency)
 }
