@@ -156,7 +156,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return err
 	}
 	facts.wire.Own = own
-	card, err := s.shownCard(ctx, facts, shown)
+	card, err := s.shownCard(ctx, facts, events, shown)
 	if err != nil {
 		return err
 	}
@@ -455,9 +455,17 @@ type cardFiles struct{ answer, anchor []byte }
 
 // shownCard reads the card the shop showed, nil when none was given. A shop
 // whose latest card failed the rules is not admitted without one: a card that
-// failed is never passed off as no card, on this deal or a later one.
-func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, shown cardFiles) (*servedCard, error) {
+// failed is never passed off as no card, on this deal or a later one. One that
+// could not be tied to the shop is not either, on its own deal.
+func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, events []sealedEvent, shown cardFiles) (*servedCard, error) {
 	if shown.answer == nil {
+		// One shown on this order, whatever was read of it, is never then
+		// said to be no card.
+		for _, e := range events {
+			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil {
+				return nil, cli.Hint(cli.ErrRefused, "the shop showed a History card for this order, so it is not decided as if there were none: pass the shop's card with --card"+shownCardWhy(ev.Card))
+			}
+		}
 		failed, err := s.failedCardHeld(ctx, facts.shop)
 		if err != nil {
 			return nil, err

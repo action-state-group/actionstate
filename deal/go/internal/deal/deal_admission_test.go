@@ -1295,7 +1295,7 @@ func TestARetailCardThatFailsIsRemembered(t *testing.T) {
 	assert.Equal(t, servedCardFailed, cardStateOf(res))
 	assert.Contains(t, err.Error(), "does not verify under the key it names")
 
-	assert.Contains(t, v1Err(t, "admit", "--deal", first, "--pack", retailPackPath(t)), "did not pass your retail rules", "the same deal, with no card")
+	assert.Contains(t, v1Err(t, "admit", "--deal", first, "--pack", retailPackPath(t)), "showed a History card for this order", "the same deal, with no card")
 	second := packDeal(t, 900, 5000, v1Opening)
 	assert.Contains(t, v1Err(t, "admit", "--deal", second, "--pack", retailPackPath(t)), "did not pass your retail rules", "a later deal")
 	other := packDeal(t, 900, 5000, strings.Replace(v1Opening, "kettle.example", "teapot.example", 1))
@@ -1343,6 +1343,7 @@ func TestARetailCardThatCannotBeTiedLimitsThisOrderOnly(t *testing.T) {
 			assert.Equal(t, true, res["card_received"], "never said to be no card")
 			assert.Contains(t, err.Error(), cardNotTied)
 			assert.Contains(t, err.Error(), tc.why)
+			assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)), "showed a History card for this order", "this order, with the card left out")
 			later := packDeal(t, 900, 5000, tc.opening)
 			assert.Equal(t, "GO", dealRun(t, "admit", "--deal", later, "--pack", retailPackPath(t))["verdict"], "not held against the shop")
 		})

@@ -153,7 +153,7 @@ A retail checkout is almost always the second shape.
    - `failed`, or `verified` with a `reason`: the shop's card did not pass,
      and the shop is not admitted without one until it shows one that does.
    - `untied`: the card could not be checked. This order is not admitted,
-     and nothing is held against the shop. Never say that it showed no card
+     with the card or without it, and nothing is held against the shop. Never say that it showed no card
      or a false one.
 
    A refusal (rules that do not admit the order, a deny-listed shop, an

@@ -350,7 +350,8 @@ lives in the plugin.
     order is not admitted, and the shop is remembered as below. *Not tied to the shop* (no website
     of its own, as on a marketplace; no profile or record key there; the site down; a file that is
     no History answer): the order is not admitted and says "this card could not be tied to the
-    shop", never "showed no card", and nothing is held against the shop. There is no way to pass
+    shop", never "showed no card", and nothing is held against the shop. An order a card was shown for is
+    not decided again without one. There is no way to pass
     "failed" as "not shown". With no `--card`, `Card.Received` is false;
   - **a failed card is remembered per shop.** The `admission` event of every evaluation keeps
     whether a card was received and each card row's result, in the person's journal. Once the
@@ -577,6 +578,7 @@ real offer, opening and intent records:
 | The same without the receipt, with another checkpoint, or from a witness the buyer does not pin | LIMIT at T0, not admitted |
 | An answer signed by a key the shop's website does not publish | failed: not admitted, remembered |
 | No profile, no `record_kids`, a redirect, a page that is not JSON, a marketplace seller | not tied: not admitted, not remembered |
+| The same order again with the card left out | refused; the shop's later orders need no card |
 | A shop's address inside a private network | not read |
 | A card fresh at admission, the pay check eight days later | covered |
 | The same, then deal 3 with a card from that shop that passes | GO; later deals need no card again |
