@@ -2387,7 +2387,7 @@ _approval_asked = False
 #: How a bound of the terms file reads in the owner's approval question (Sherlock2 on #1920, Buzz ec7aa63c): the term,
 #: then its bound and the side of it a counter may fall on (offer_terms.TERMS: "min" terms the buyer wants lower).
 _BOUND_WORDS = {"delivery_days": "delivery is {v:,} days",
-                "price_msat": "the price is {v:,} msat" if pt.CURRENCY == "BTC" else "the price is {m}",
+                "price_msat": "the price is {m}",
                 "warranty_days": "the warranty is {v:,} days", "battery_min_pct": "the battery floor is {v:,}%",
                 "return_days": "returns are {v:,} days"}
 

@@ -283,5 +283,5 @@ def release_set_viewer(tmp_path_factory):
 @pytest.fixture(autouse=True)
 def _no_cached_viewer_words(monkeypatch):
     """screens caches the words command's answers per process (#1783): each test asks its own command."""
-    import screens
-    monkeypatch.setattr(screens, "_VIEWER_SAID", {})
+    import feeds
+    monkeypatch.setattr(feeds, "_VIEWER_SAID", {})

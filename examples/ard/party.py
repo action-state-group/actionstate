@@ -141,8 +141,7 @@ def money(minor: int) -> str:
     (``capsule-viewer-words amount --msat``: "1 sat", "1,500 msat"), ``$200.00`` on the dollar run, where ``minor`` is
     cents."""
     if CURRENCY == "BTC":
-        from screens import viewer_says  # screens imports this module
-        return viewer_says("the amount", "amount", "--msat", str(minor))
+        return feeds.viewer_says("the amount", "amount", "--msat", str(minor))
     return f"${minor // 100:,}.{minor % 100:02d}"
 
 
