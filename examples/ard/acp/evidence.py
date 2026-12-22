@@ -104,12 +104,20 @@ def evidence_profile(keys: list[dict], terms: dict, card_forms: list[str]) -> di
             "config": {"record_kids": [k["kid"] for k in keys], "card_forms": list(card_forms), "sealed_terms": dict(terms)}}
 
 
+def _uri_ok(u) -> bool:
+    """An absolute address: the schema asks for ``https://``, and the demo's own HTTP address is the one exception (module doc)."""
+    if not isinstance(u, str):
+        return False
+    p = urlsplit(u)
+    return p.scheme in ("https", "http") and bool(p.netloc) and not any(c.isspace() for c in u)
+
+
 def _terms_ref_ok(t) -> bool:
     """The extension's ``terms_ref``: exactly these members (the demo's http addresses aside, see the module doc)."""
     return (isinstance(t, dict) and set(t) == {"type", "digest_alg", "digest", "uri", "document_uri"}
             and t["type"] == "agent-action-capsule" and t["digest_alg"] == "SHA-256"
             and isinstance(t["digest"], str) and HEX64.fullmatch(t["digest"]) is not None
-            and isinstance(t["uri"], str) and bool(t["uri"]) and isinstance(t["document_uri"], str) and bool(t["document_uri"]))
+            and _uri_ok(t["uri"]) and _uri_ok(t["document_uri"]))
 
 
 X_KEY = re.compile(r"[A-Za-z0-9_-]{43}")
@@ -139,9 +147,9 @@ def check_profile(doc, url: str | None = None) -> dict:
         raise ProfileError("record_kids names entries of keys")
     if not _terms_ref_ok(cfg.get("sealed_terms")):
         raise ProfileError("config.sealed_terms is a terms reference")
-    hc, er = cfg.get("history_card", {"form": "-", "uri": "-"}), cfg.get("evidence_requests", {"uri": "-"})
-    if (not isinstance(hc, dict) or set(hc) != {"form", "uri"} or not all(isinstance(hc[k], str) and hc[k] for k in hc)
-            or not isinstance(er, dict) or set(er) != {"uri"} or not isinstance(er["uri"], str) or not er["uri"]):
+    hc, er = cfg.get("history_card", {"form": "-", "uri": "http://-"}), cfg.get("evidence_requests", {"uri": "http://-"})
+    if (not isinstance(hc, dict) or set(hc) != {"form", "uri"} or not isinstance(hc["form"], str) or not hc["form"] or not _uri_ok(hc["uri"])
+            or not isinstance(er, dict) or set(er) != {"uri"} or not _uri_ok(er["uri"])):
         raise ProfileError("history_card is a form and a uri, evidence_requests a uri")  # the demo's http addresses aside
     forms = cfg.get("card_forms", [])
     if not isinstance(forms, list) or not all(isinstance(f, str) and f for f in forms) or len(set(forms)) != len(forms):

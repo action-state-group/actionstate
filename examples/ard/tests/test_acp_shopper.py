@@ -259,7 +259,11 @@ def _served(w, mutate):
     lambda d: d["config"].update(history_card={}),
     lambda d: d["config"].update(evidence_requests=False),
     lambda d: d["config"].update(record_kids=[{}]),
-], ids=["use", "alg", "extra-member", "short-key", "repeated-form", "empty-history-card", "false-requests", "kid-not-a-string"])
+    lambda d: d["config"].update(history_card={"form": "standard_history/6", "uri": "not-a-url"}),
+    lambda d: d["config"].update(evidence_requests={"uri": "ftp://example.org"}),
+    lambda d: d["config"]["sealed_terms"].update(document_uri="nope"),
+], ids=["use", "alg", "extra-member", "short-key", "repeated-form", "empty-history-card", "false-requests", "kid-not-a-string",
+        "card-uri-not-a-url", "requests-uri-ftp", "terms-uri-not-a-url"])
 def test_a_profile_the_extensions_schema_rejects_leaves_the_record_unattributed(mutate):
     w = World()
     o, p = _buy(w)
