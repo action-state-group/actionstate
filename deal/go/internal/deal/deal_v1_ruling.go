@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"os"
 	"strings"
 	"time"
@@ -504,7 +505,7 @@ func (s *dealSession) caseProof(ctx context.Context, cad *evidencebook.Cadence, 
 	if err == nil && covers(proof) {
 		return proof, nil
 	}
-	if _, err := cad.Stamp(ctx, cli.Clock()); err != nil {
+	if _, _, err := dealapi.StampRetrying(ctx, cli.Clock, func(at time.Time) (evidencebook.TickResult, error) { return cad.Stamp(ctx, at) }); err != nil {
 		return evidencebook.StampProof{}, err
 	}
 	proof, err = cad.StampProof(ctx, sealed.BookID, 0, evidencebook.AudienceCounterparty)

@@ -308,6 +308,10 @@ func (s *dealSession) candidateKeys() [][]byte {
 }
 
 // cadenceOf opens the profile's cadence on the shelf, once per session.
+// cadenceStatus is the status provider a cadence reads each deal book's fact through. A test wraps it to make one book's
+// status fail at a stamp (evidencebook#2597); nothing else sets it.
+var cadenceStatus = func(p *xdealv1.StatusProvider) evidencebook.BookStatusProvider { return p }
+
 func (s *dealSession) cadenceOf(ctx context.Context) (*evidencebook.Cadence, cli.Profile, error) {
 	p, err := s.cadenceProfile()
 	if err != nil {
@@ -343,7 +347,7 @@ func (s *dealSession) cadenceOf(ctx context.Context) (*evidencebook.Cadence, cli
 	// A v1 deal book's fact carries its status value only through this
 	// provider; without it the fact says profile "none" and a /3 card counts
 	// no v1 deal. It claims no other book.
-	cc.Status = &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+	cc.Status = cadenceStatus(&xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair})
 	if s.cadence, err = s.shelf.Cadence(ctx, cc); err != nil {
 		return nil, cli.Profile{}, err
 	}

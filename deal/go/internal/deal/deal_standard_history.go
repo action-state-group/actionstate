@@ -93,20 +93,50 @@ func (s shSettings) changedAfter(t time.Time) bool {
 type shCut struct {
 	Tick uint64 `json:"tick"`
 	At   string `json:"at"`
+	// Unstated are the logs (ids only, never why) of the books this tick kept without a fact because their status could
+	// not be built (evidencebook#2597): what the card verb says the card does not state. Local state, never in a card.
+	Unstated []string `json:"unstated,omitempty"`
 }
 
 // recordSHCut keeps the cut time of the tick just made (the newest only: a
 // card as of an older tick falls back to that tick's coarsened time).
 func recordSHCut(p cli.Profile, n uint64, at time.Time) error {
+	return recordSHCutUnstated(p, n, at, nil)
+}
+
+// recordSHCutUnstated is recordSHCut with the logs the tick kept without a fact.
+func recordSHCutUnstated(p cli.Profile, n uint64, at time.Time, unstated map[string]string) error {
 	dir, err := shOwnerDir(p, true)
 	if err != nil {
 		return err
 	}
-	raw, err := json.Marshal(shCut{Tick: n, At: at.UTC().Format(time.RFC3339Nano)})
+	logs := make([]string, 0, len(unstated))
+	for id := range unstated {
+		logs = append(logs, id)
+	}
+	slices.Sort(logs)
+	raw, err := json.Marshal(shCut{Tick: n, At: at.UTC().Format(time.RFC3339Nano), Unstated: logs})
 	if err != nil {
 		return err
 	}
 	return putSetting(filepath.Join(dir, shCutFile), raw)
+}
+
+// unstatedOf is the logs tick n kept without a fact, when n is the newest tick whose cut was recorded; none otherwise.
+func unstatedOf(p cli.Profile, n uint64) []string {
+	dir, err := shOwnerDir(p, false)
+	if err != nil {
+		return nil
+	}
+	raw, err := readSetting(filepath.Join(dir, shCutFile))
+	if err != nil || checkSHOwner(p) != nil {
+		return nil
+	}
+	var c shCut
+	if cli.DecodeJSON(raw, &c) != nil || c.Tick != n {
+		return nil
+	}
+	return c.Unstated
 }
 
 // cutOf is when tick n was cut: the recorded full-precision time when it is
@@ -470,6 +500,9 @@ func shCardCommand() *cobra.Command {
 			return err
 		}
 		result := map[string]any{"out": out, "shared": shared, "derivation": derivation}
+		if len(s.cardNotStated) > 0 { // never in the card: a page says "not up to date" rather than "all met" (#2597)
+			result["deals_not_in_card"] = s.cardNotStated
+		}
 		if note != "" {
 			result["note"] = note
 		}
@@ -498,6 +531,10 @@ type standardHistoryCard struct {
 	// Handover is the whole-shelf handover the /3 to /6 card was counted
 	// from (a verifier's counts_recompute input, SH §11.7).
 	Handover evidencebook.Handover
+	// NotStated lists the holder's x-deal-v1 deals (ids) that have no book fact at the card's tick: a deal whose status could
+	// not be built at that stamp (its book was changing) or one agreed after it. The card does not count them; the card
+	// verb prints them beside it (evidencebook#2597).
+	NotStated []string
 }
 
 // errNoTick is a card with no checkpoint to be as of.
@@ -756,6 +793,7 @@ func (s *dealSession) standardHistoryBundle(ctx context.Context, shared bool, de
 		extensions[shAnchorWitnessExtension] = anchorWitness
 	}
 	s.cardReceiptLeftOut = leftOut
+	s.cardNotStated = h.NotStated
 	b["extensions"] = extensions
 	return b, nil
 }

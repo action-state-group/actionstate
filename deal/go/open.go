@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -470,7 +471,7 @@ func (s *Store) agreement(ctx context.Context, cad *evidencebook.Cadence, d *Dea
 	}
 	proof, err := cad.StampProof(ctx, d.OwnAgreementID, 0, evidencebook.AudienceCounterparty)
 	if err != nil {
-		if _, err := cad.Stamp(ctx, s.cfg.Now()); err != nil {
+		if _, _, err := StampRetrying(ctx, s.cfg.Now, func(at time.Time) (evidencebook.TickResult, error) { return cad.Stamp(ctx, at) }); err != nil {
 			return Agreement{}, err
 		}
 		if proof, err = cad.StampProof(ctx, d.OwnAgreementID, 0, evidencebook.AudienceCounterparty); err != nil {

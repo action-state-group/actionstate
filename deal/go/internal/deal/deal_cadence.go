@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"time"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
@@ -100,7 +101,6 @@ func (s *dealSession) tick(ctx context.Context, stampNow, asked bool, budget tim
 	if err := s.coverLiveSteps(ctx, c); err != nil {
 		return nil, err
 	}
-	now := cli.Clock()
 	tick, onDemand := c.Tick, false
 	if stampNow {
 		migrated, err := c.Migrated(ctx)
@@ -111,11 +111,23 @@ func (s *dealSession) tick(ctx context.Context, stampNow, asked bool, budget tim
 			tick, onDemand = c.Stamp, true
 		}
 	}
-	result, err := tick(ctx, now)
+	// A stamp someone waits on takes the tick again while a book it left without a fact was only changing (#2597); the
+	// scheduled tick is taken once.
+	var now time.Time
+	attempts := func(at time.Time) (evidencebook.TickResult, error) { now = at; return tick(ctx, at) }
+	result, retries, err := evidencebook.TickResult{}, 0, error(nil)
+	if stampNow && onDemand {
+		result, retries, err = dealapi.StampRetrying(ctx, cli.Clock, attempts)
+	} else {
+		result, err = attempts(cli.Clock())
+	}
 	if err != nil {
 		return nil, err
 	}
 	out := map[string]any{"cadence_log": p.LogID}
+	if retries > 0 {
+		out["status_retries"] = retries
+	}
 	if stampNow {
 		// false when the shelf holds no x-deal-v1 book yet (not migrated):
 		// the scheduled tick ran instead, so a caller knows why nothing was stamped.
@@ -124,7 +136,7 @@ func (s *dealSession) tick(ctx context.Context, stampNow, asked bool, budget tim
 	if result.Ticked {
 		// The cut time only sharpens the History card's guard (cutOf falls back to
 		// the coarse tick time), so failing to keep it never fails a committed tick.
-		if err := recordSHCut(p, result.Tick.N, now); err != nil {
+		if err := recordSHCutUnstated(p, result.Tick.N, now, result.Unstated); err != nil {
 			out["cut_time_not_recorded"] = true
 		}
 		// A book whose status could not be built keeps its last fact: say how many,

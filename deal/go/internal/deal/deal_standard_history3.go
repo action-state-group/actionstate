@@ -151,7 +151,44 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 			return standardHistoryCard{}, fmt.Errorf("%w: standard history: the card fails %s against its own inputs", evidencebook.ErrInvalid, property)
 		}
 	}
-	return standardHistoryCard{Card: card, Policy: policy, AsOf: asOf, Deals: deals, Tick: anchor.Tick, Derivation: derivation, Handover: handover}, nil
+	notStated, err := s.dealsNotStated(ctx, replay.Latest, anchor.Tick.N)
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	return standardHistoryCard{Card: card, Policy: policy, AsOf: asOf, Deals: deals, Tick: anchor.Tick, Derivation: derivation, Handover: handover, NotStated: notStated}, nil
+}
+
+// dealsNotStated is the holder's x-deal-v1 deals the tick the card is as of does not state: a deal whose own book has no
+// fact among the handover's latest facts, or whose book the tick (the newest, whose cut was recorded) kept without a new one.
+// Either is a stamp that kept a book without a fact because its status could not
+// be built (capsule-evidence TickResult.Unstated): the card then counts the deal as of an older moment, or not at all.
+// Ids in order; none for a card that states every deal.
+func (s *dealSession) dealsNotStated(ctx context.Context, latest []evidencebook.HandoverLatest, tickN uint64) ([]string, error) {
+	stated := map[string]bool{}
+	unstated := unstatedOf(s.p, tickN)
+	for _, l := range latest {
+		if l.Fact.Kind == evidencebook.FactKindBook {
+			stated[l.Fact.LogID] = true
+		}
+	}
+	ids, err := s.v1DealIDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var missing []string
+	for _, id := range ids {
+		d, err := s.v1DealOf(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if d == nil || d.OwnLogID == "" {
+			continue
+		}
+		if !stated[d.OwnLogID] || slices.Contains(unstated, d.OwnLogID) {
+			missing = append(missing, id)
+		}
+	}
+	return missing, nil
 }
 
 // canonicalCard is a derived card in its JCS octets.
