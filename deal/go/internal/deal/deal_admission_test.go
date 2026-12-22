@@ -5,9 +5,17 @@ package deal
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,12 +24,16 @@ import (
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/actionstate/engine/go/admission"
+	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
+	"github.com/action-state-group/agent-action-capsule/go/witness"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -172,9 +184,9 @@ func TestARetailAdmitRefusals(t *testing.T) {
 
 	out, err := approveRetail(t, keys, "allow")
 	require.NoError(t, err, out)
-	cardErr := v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t), "--card", "x.json")
-	assert.Contains(t, cardErr, "--card is not supported yet")
-	assert.Contains(t, cardErr, "If the shop showed a card, stop and tell the person. Do not admit without it", "never: run again without the card")
+	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--input", "x.json", "--card", "x.json"), "for a decision under --pack")
+	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t), "--card", ""), "--card is the file")
+	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t), "--card-anchor", "x.json"), "give both")
 	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t), "--input", "x.json"), "give one")
 
 	free := packDeal(t, 0, 5000, v1Opening)
@@ -1053,3 +1065,426 @@ func TestAnUnreadableDenyListHoldsThePayment(t *testing.T) {
 	require.Equal(t, "pause", out["verdict"], "%v", out)
 	assert.Contains(t, out["card"], "your deny list can't be read")
 }
+
+// shopCard is a card a shop's own plugin served, with the clock, the witness
+// that stamped it and the shop's signing key.
+type shopCard struct {
+	answer, anchor string
+	signer         string
+	endpoint       string
+	witnessKey     ed25519.PrivateKey
+	now            *time.Time
+}
+
+// servedShopCard runs a shop's side for real: a shop with an agreed deal cuts
+// a checkpoint, a witness stamps it, and `deal respond` answers a request for
+// its History card.
+func servedShopCard(t *testing.T, derivation string) shopCard {
+	t.Helper()
+	h := bothAgreed(t)
+	h.seller.act(t)
+	public, key, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	endpoint, _ := countingWitness(t)
+	p, err := evidencecli.LoadProfile("deal")
+	require.NoError(t, err)
+	p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = endpoint, hex.EncodeToString(public)
+	require.NoError(t, evidencecli.SaveProfile(p, true))
+	now := clockAt(t, time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC))
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	*now = now.Add(time.Hour)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	deliverAt(t, p, cadenceSize(t, p), key, *now)
+
+	size := uint64(1)
+	request, err := evidencerequest.EncodeRequest(evidencerequest.Request{Subject: fullHistory, Derivation: derivation, Profile: evidencerequest.ProfileIDv2,
+		Coverage: evidencerequest.Coverage{MinFreshness: &evidencerequest.Freshness{Size: &size}}}, evidencerequest.MediaTypeJSON)
+	require.NoError(t, err)
+	answer := filepath.Join(t.TempDir(), "answer.json")
+	res := dealRun(t, "respond", "--request", writeJSON(t, string(request)), "--requester", "a buyer", "--output", answer)
+	require.Equal(t, "artifact", res["outcome"], "%v", res)
+	assert.Contains(t, res["note"], cardAnchorSuffix)
+	return shopCard{answer: answer, anchor: answer + cardAnchorSuffix, signer: h.seller.party.signer, endpoint: endpoint, witnessKey: key, now: now}
+}
+
+// buyerFor is a buyer whose person approved the retail rules and whose own
+// profile pins the card's witness.
+func (c shopCard) buyerFor(t *testing.T) {
+	t.Helper()
+	approvedRetail(t)
+	// A new party's fixture sets its own clock; both sides live at one time.
+	evidencecli.Clock = func() time.Time { return *c.now }
+	p, err := evidencecli.LoadProfile("deal")
+	require.NoError(t, err)
+	p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = c.endpoint, hex.EncodeToString(c.witnessKey.Public().(ed25519.PublicKey))
+	require.NoError(t, evidencecli.SaveProfile(p, true))
+}
+
+// shopWebsite serves handler for every domain the plugin asks, and returns
+// the URLs asked.
+func shopWebsite(t *testing.T, handler http.HandlerFunc) *[]string {
+	t.Helper()
+	asked := &[]string{}
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		*asked = append(*asked, "https://"+r.Host+r.URL.Path)
+		handler(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	client := srv.Client()
+	// The test server's certificate names example.com; its transport dials the
+	// server whatever the host.
+	client.Transport.(*http.Transport).TLSClientConfig.ServerName = "example.com"
+	client.Transport.(*http.Transport).DialContext = func(ctx context.Context, network, _ string) (c net.Conn, err error) {
+		return (&net.Dialer{}).DialContext(ctx, network, srv.Listener.Addr().String())
+	}
+	client.CheckRedirect = shopProfileHTTP.CheckRedirect
+	old := shopProfileHTTP
+	shopProfileHTTP = client
+	t.Cleanup(func() { shopProfileHTTP = old })
+	return asked
+}
+
+// ucpProfile is a business profile (the shape of AAC's
+// schemas/examples/ucp-extension/business-profile.json) whose record_kids
+// names the key signer.
+func ucpProfile(t *testing.T, signer string) string {
+	t.Helper()
+	raw, err := hex.DecodeString(signer)
+	require.NoError(t, err)
+	return `{"ucp":{"version":"2026-08-25","capabilities":{"dev.ucp.shopping.checkout":[{"version":"2026-08-25"}],
+	  "org.agentactioncapsule.shopping.evidence_link":[{"version":"2026-12-16","config":{"record_kids":["records-2026"]}}]}},
+	  "keys":[{"kid":"rfc7515-appendix-a3","kty":"EC","crv":"P-256","x":"f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU","y":"x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"},
+	  {"kid":"records-2026","kty":"OKP","crv":"Ed25519","x":"` + base64.RawURLEncoding.EncodeToString(raw) + `","use":"sig","alg":"EdDSA"}]}`
+}
+
+func (c shopCard) publishes(t *testing.T, signer string) *[]string {
+	t.Helper()
+	return shopWebsite(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(ucpProfile(t, signer))) })
+}
+
+// admitWithCard is the output and error of `deal admit --pack` with a card.
+func admitWithCard(t *testing.T, dealID string, more ...string) (map[string]any, error) {
+	t.Helper()
+	out, err := invoke(t, "", admitPackArgs(dealID, t, more...)...)
+	var res map[string]any
+	require.NoError(t, json.NewDecoder(strings.NewReader(out)).Decode(&res), "%s %v", out, err)
+	return res, err
+}
+
+func cardStateOf(res map[string]any) string {
+	card, _ := res["card"].(map[string]any)
+	state, _ := card["state"].(string)
+	return state
+}
+
+// The real path (Sherlock2, #1715): a shop's plugin answers, a buyer's plugin
+// reads that output with the key the shop's own website publishes, and every
+// card row passes. The admit names the card, and the no-card sentence is not
+// said.
+func TestARetailShopsServedCardIsVerified(t *testing.T) {
+	for _, derivation := range []string{standardhistory.Derivation5, standardhistory.Derivation8} {
+		t.Run(derivation, func(t *testing.T) {
+			c := servedShopCard(t, derivation)
+			c.buyerFor(t)
+			asked := c.publishes(t, c.signer)
+			dealID := packDeal(t, 4000, 5000, v1Opening)
+			res, err := admitWithCard(t, dealID, "--card", c.answer, "--card-anchor", c.anchor)
+			require.NoError(t, err, "%v", res)
+			assert.Equal(t, "GO", res["verdict"])
+			assert.Equal(t, servedCardVerified, cardStateOf(res))
+			assert.Equal(t, true, res["card_received"])
+			assert.NotContains(t, fmt.Sprint(res["say"]), "showed no History card")
+			assert.Equal(t, []string{"https://kettle.example/.well-known/ucp"}, *asked, "the plugin reads the keys itself, at the opening's domain")
+
+			raw, err := os.ReadFile(c.answer)
+			require.NoError(t, err)
+			reply, err := evidencerequest.ParseReply(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+			require.NoError(t, err)
+			body := admitOf(t, res["admit"].(string))
+			require.NotNil(t, body.CardDigest.V)
+			assert.Equal(t, reply.Envelope.ArtifactDigest, *body.CardDigest.V)
+
+			// Eight days later the order still pays: the card was fresh when
+			// the rules admitted it.
+			dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+			*c.now = c.now.Add(8 * 24 * time.Hour)
+			out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPayRef(4000, "card", kettleWho)))
+			assert.Equal(t, "pass", out["verdict"], "%v", out)
+			assert.NotContains(t, fmt.Sprint(out["say"]), "showed no History card")
+
+			// The same card on a new order is now too old.
+			stale, err := admitWithCard(t, packDeal(t, 4000, 5000, v1Opening), "--card", c.answer, "--card-anchor", c.anchor)
+			require.ErrorIs(t, err, evidencecli.ErrRefused)
+			assert.Equal(t, "LIMIT", stale["verdict"])
+			assert.Equal(t, servedCardVerified, cardStateOf(stale))
+			assert.Contains(t, stale["card"].(map[string]any)["reason"], "not within the 7 days")
+			assert.Contains(t, err.Error(), "not within the 7 days")
+			assert.Contains(t, v1Err(t, "admit", "--deal", packDeal(t, 900, 5000, v1Opening), "--pack", retailPackPath(t)), "did not pass your retail rules", "a card of a known age that is too old is remembered")
+		})
+	}
+}
+
+// Without a receipt from a witness the buyer trusts, a card has no time: it
+// limits the order, whatever its own checkpoint says. It is not held against
+// the shop, whose later order without a card is admitted (Sherlock2, #1715: a
+// shop on capsulectl v0.1.19 or earlier writes no second file).
+func TestARetailCardWithNoTrustedReceiptIsLimited(t *testing.T) {
+	c := servedShopCard(t, standardhistory.Derivation5)
+	c.buyerFor(t)
+	c.publishes(t, c.signer)
+	raw, err := os.ReadFile(c.anchor)
+	require.NoError(t, err)
+	var file map[string]any
+	require.NoError(t, json.Unmarshal(raw, &file))
+	delete(file, shAnchorWitnessExtension)
+	noReceipt, err := json.Marshal(file)
+	require.NoError(t, err)
+	file[shExtension].(map[string]any)["as_of"].(map[string]any)["checkpoint"] = "00"
+	otherCheckpoint, err := json.Marshal(file)
+	require.NoError(t, err)
+
+	for name, tc := range map[string]struct {
+		args []string
+		why  string
+	}{
+		"no second file":     {nil, "no checkpoint and witness receipt came with the card"},
+		"the receipt gone":   {[]string{"--card-anchor", writeJSON(t, string(noReceipt))}, "no receipt by a witness you trust"},
+		"another checkpoint": {[]string{"--card-anchor", writeJSON(t, string(otherCheckpoint))}, "is not the one the card is as of"},
+		"not such a file":    {[]string{"--card-anchor", writeJSON(t, `[]`)}, "holds no checkpoint"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			res, err := admitWithCard(t, packDeal(t, 900, 5000, v1Opening), append([]string{"--card", c.answer}, tc.args...)...)
+			require.ErrorIs(t, err, evidencecli.ErrRefused)
+			assert.Equal(t, "LIMIT", res["verdict"], "limited even under $10")
+			assert.Contains(t, err.Error(), tc.why)
+			assert.Contains(t, err.Error(), "so its age is not known", "what the deal skill tells an agent to look for")
+			assert.NotContains(t, res, "admit")
+			assert.Equal(t, "GO", dealRun(t, "admit", "--deal", packDeal(t, 900, 5000, v1Opening), "--pack", retailPackPath(t))["verdict"], "a later order without a card")
+		})
+	}
+
+	// A witness only the shop trusts: the buyer pins none.
+	p, err := evidencecli.LoadProfile("deal")
+	require.NoError(t, err)
+	p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = "", ""
+	require.NoError(t, evidencecli.SaveProfile(p, true))
+	_, err = admitWithCard(t, packDeal(t, 900, 5000, v1Opening), "--card", c.answer, "--card-anchor", c.anchor)
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Contains(t, err.Error(), "no receipt by a witness you trust")
+}
+
+// A card that does not check, or is signed by a key the shop does not
+// publish, limits the order, and the shop is not admitted as one that shows
+// no card, on this deal or a later one, until a card from it passes.
+func TestARetailCardThatFailsIsRemembered(t *testing.T) {
+	c := servedShopCard(t, standardhistory.Derivation5)
+	c.buyerFor(t)
+	raw, err := os.ReadFile(c.answer)
+	require.NoError(t, err)
+	var answer map[string]any
+	require.NoError(t, json.Unmarshal(raw, &answer))
+	answer["issued_at"] = "2026-11-03T10:00:01Z"
+	altered, err := json.Marshal(answer)
+	require.NoError(t, err)
+
+	c.publishes(t, strings.Repeat("11", 32))
+	first := packDeal(t, 4000, 5000, v1Opening)
+	res, err := admitWithCard(t, first, "--card", c.answer, "--card-anchor", c.anchor)
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Equal(t, servedCardFailed, cardStateOf(res))
+	assert.Contains(t, err.Error(), "signed by a key kettle.example does not publish")
+
+	c.publishes(t, c.signer)
+	res, err = admitWithCard(t, first, "--card", writeJSON(t, string(altered)), "--card-anchor", c.anchor)
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Equal(t, servedCardFailed, cardStateOf(res))
+	assert.Contains(t, err.Error(), "does not verify under the key it names")
+
+	again := v1Err(t, "admit", "--deal", first, "--pack", retailPackPath(t))
+	assert.Contains(t, again, "showed a History card for this order", "the same deal, with no card")
+	assert.Contains(t, again, "does not verify under the key it names", "the latest card's reason, not the first's")
+	second := packDeal(t, 900, 5000, v1Opening)
+	assert.Contains(t, v1Err(t, "admit", "--deal", second, "--pack", retailPackPath(t)), "did not pass your retail rules", "a later deal")
+	other := packDeal(t, 900, 5000, strings.Replace(v1Opening, "kettle.example", "teapot.example", 1))
+	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", other, "--pack", retailPackPath(t))["verdict"], "another shop")
+
+	*c.now = c.now.Add(time.Millisecond) // the next card, in the same second
+	res, err = admitWithCard(t, second, "--card", c.answer, "--card-anchor", c.anchor)
+	require.NoError(t, err, "%v", res)
+	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", packDeal(t, 900, 5000, v1Opening), "--pack", retailPackPath(t))["verdict"], "a later order needs no card again")
+}
+
+// A card that cannot be checked limits this order, says so, and is not held
+// against the shop.
+func TestARetailCardThatCannotBeTiedLimitsThisOrderOnly(t *testing.T) {
+	c := servedShopCard(t, standardhistory.Derivation5)
+	c.buyerFor(t)
+	page := func(status int, body string) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Location", "https://elsewhere.example/")
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(body))
+		}
+	}
+	named := ucpProfile(t, c.signer)
+	for name, tc := range map[string]struct {
+		handler http.HandlerFunc
+		opening string
+		why     string
+	}{
+		"no profile":        {page(404, ""), v1Opening, "publishes no keys"},
+		"a redirect":        {page(302, named), v1Opening, "HTTP 302"},
+		"not JSON":          {page(200, "<html>"), v1Opening, "could not be read"},
+		"too large":         {page(200, named+strings.Repeat(" ", shopProfileLimit)), v1Opening, "could not be read"},
+		"no record_kids":    {page(200, strings.Replace(named, "record_kids", "other", 1)), v1Opening, "publishes no record key"},
+		"not a signing key": {page(200, strings.Replace(named, `"use":"sig"`, `"use":"enc"`, 1)), v1Opening, "publishes no record key"},
+		"a marketplace":     {page(200, named), `{"type": "purchase", "who": {"name": "Kettle", "domain": "etsy.com", "profile_id": "etsy:kettle"}, "recourse": {"rail": "card", "refundable": true}}`, "names no website of the shop's own"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			shopWebsite(t, tc.handler)
+			dealID := packDeal(t, 900, 5000, tc.opening)
+			res, err := admitWithCard(t, dealID, "--card", c.answer, "--card-anchor", c.anchor)
+			require.ErrorIs(t, err, evidencecli.ErrRefused)
+			assert.Equal(t, "LIMIT", res["verdict"])
+			assert.Equal(t, servedCardUntied, cardStateOf(res))
+			assert.Equal(t, true, res["card_received"], "never said to be no card")
+			assert.Contains(t, err.Error(), cardNotTied)
+			assert.Contains(t, err.Error(), tc.why)
+			assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)), "showed a History card for this order", "this order, with the card left out")
+			later := packDeal(t, 900, 5000, tc.opening)
+			assert.Equal(t, "GO", dealRun(t, "admit", "--deal", later, "--pack", retailPackPath(t))["verdict"], "not held against the shop")
+		})
+	}
+	asked := shopWebsite(t, page(200, named))
+	res, err := admitWithCard(t, packDeal(t, 900, 5000, v1Opening), "--card", writeJSON(t, `{"a":1}`))
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Equal(t, servedCardUntied, cardStateOf(res))
+	assert.Empty(t, *asked, "a file that is no answer asks no website")
+}
+
+// The shop's website is read only at a public address: the opening's domain
+// cannot point the plugin at a host inside the person's network.
+func TestAShopsKeysAreReadOnlyAtAPublicAddress(t *testing.T) {
+	for _, a := range []string{"127.0.0.1:443", "10.0.0.1:443", "169.254.169.254:443", "100.64.0.1:443", "198.18.0.1:443", "[::1]:443", "[fd00::1]:443", "[::ffff:127.0.0.1]:443"} {
+		assert.Error(t, publicAddressOnly("tcp", a, nil), a)
+	}
+	assert.NoError(t, publicAddressOnly("tcp", "93.184.215.14:443", nil))
+	assert.NoError(t, publicAddressOnly("tcp", "[2606:2800:21f:cb07:6820:80da:af6b:8b2c]:443", nil))
+}
+
+// A shop's signed refusal is no card: the agent is told to go on without one.
+func TestAShopsRefusalIsNoRetailCard(t *testing.T) {
+	newV1Side(t)
+	withSession(t, func(s *dealSession) {
+		signer, err := evidencebook.NewEd25519Signer(s.key)
+		require.NoError(t, err)
+		refusal, err := evidencebook.Refusal{RequestDigest: strings.Repeat("a", 64), Reason: evidencebook.ReasonPolicyDeclined, IssuedAt: "2026-11-03T10:00:00Z", KeyID: evidencebook.KeyID(signer)}.Sign(t.Context(), signer)
+		require.NoError(t, err)
+		reply, err := evidencerequest.EncodeReply(evidencerequest.MediaTypeJSON, nil, &refusal)
+		require.NoError(t, err)
+		_, err = readServedCard(t.Context(), reply.Octets, nil, "kettle.example", nil)
+		assert.ErrorContains(t, err, "not a History card")
+	})
+}
+
+// What a refusal says of a card that verified and did not pass the rules.
+func TestARetailCardsFailedRowsAreSaid(t *testing.T) {
+	row := func(id, result string) admission.RowResult { return admission.RowResult{Row: id, Result: result} }
+	c := servedCard{State: servedCardVerified, disputes: &admission.Disputes{Decided: &admission.Decided{Against: 2, Of: 3}}}
+	assert.Empty(t, c.failedRows([]admission.RowResult{row("card-fresh", "pass"), row("disputes-against", "pass")}))
+	assert.Equal(t, "it shows 2 dispute(s) decided against the shop", c.failedRows([]admission.RowResult{row("disputes-against", "fail")}))
+	assert.Equal(t, "it shows 2 dispute(s) decided against the shop", c.failedRows([]admission.RowResult{row("card-fresh", "fail"), row("disputes-against", "fail")}), "with no known time, its age is said by its own reason")
+	c.disputes.Decided = nil
+	assert.Contains(t, c.failedRows([]admission.RowResult{row("disputes-against", "fail")}), "does not say how the disputes")
+}
+
+// Which failures of a card count against the shop later: only a verified card
+// whose one fault is that it has no known time does not.
+func TestARetailCardOfNoKnownTimeIsNotHeldAgainstTheShop(t *testing.T) {
+	packBytes, err := os.ReadFile(retailPackPath(t))
+	require.NoError(t, err)
+	p, err := admission.Load(packBytes)
+	require.NoError(t, err)
+	now := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+	lost := &admission.Disputes{Decided: &admission.Decided{Against: 1, Of: 1}}
+	none := &admission.Disputes{Decided: &admission.Decided{}}
+	for name, tc := range map[string]struct {
+		card             servedCard
+		timeless, others bool
+	}{
+		"passes":                        {servedCard{State: servedCardVerified, disputes: none, witness: "w", witnessedTime: now.Add(-time.Hour)}, false, false},
+		"no time":                       {servedCard{State: servedCardVerified, disputes: none}, true, false},
+		"no time, a dispute against it": {servedCard{State: servedCardVerified, disputes: lost}, true, true},
+		"too old":                       {servedCard{State: servedCardVerified, disputes: none, witness: "w", witnessedTime: now.Add(-8 * 24 * time.Hour)}, false, true},
+		"failed":                        {servedCard{State: servedCardFailed}, false, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			wire := retailWire{Now: now.Format(time.RFC3339), Amount: "9.00", Currency: "USD", Card: tc.card.wire()}
+			inputs, err := json.Marshal(wire)
+			require.NoError(t, err)
+			in, err := admission.DecodeInputs(inputs)
+			require.NoError(t, err)
+			out, err := retailEngineOutput(admission.Evaluate(p, in), nil)
+			require.NoError(t, err)
+			timeless, others, err := cardRowsFailed(&dealAdmission{Pack: packBytes, Inputs: inputs, Output: out, Card: &tc.card})
+			require.NoError(t, err)
+			assert.Equal(t, tc.timeless, timeless)
+			assert.Equal(t, tc.others, others)
+		})
+	}
+}
+
+// A shop is told when its card goes out with no receipt, and a second file
+// that cannot be written leaves nothing answered.
+func TestRespondSaysWhetherAReceiptGoesWithTheCard(t *testing.T) {
+	h := bothAgreed(t)
+	h.seller.act(t)
+	now := clockAt(t, time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC))
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	*now = now.Add(time.Hour)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	request := request5(t, fullHistory, "")
+	answer := filepath.Join(t.TempDir(), "answer.json")
+	args := []string{"respond", "--request", request, "--requester", "a buyer", "--output", answer}
+
+	require.NoError(t, os.WriteFile(answer+cardAnchorSuffix, []byte("{}"), 0o600))
+	assert.Contains(t, v1Err(t, args...), "nothing was answered")
+	assert.NoFileExists(t, answer)
+	require.NoError(t, os.Remove(answer+cardAnchorSuffix))
+	require.NoError(t, os.WriteFile(answer, []byte("an older answer"), 0o600))
+	assert.Contains(t, v1Err(t, args...), "exists already")
+	assert.NoFileExists(t, answer+cardAnchorSuffix, "never left beside another answer")
+	require.NoError(t, os.Remove(answer))
+
+	res := dealRun(t, args...)
+	assert.Contains(t, res["note"], "no witness receipt is held")
+	assert.FileExists(t, answer+cardAnchorSuffix)
+
+	// An answer written, whose report alone failed, keeps its second file.
+	withSession(t, func(s *dealSession) {
+		raw, err := os.ReadFile(request)
+		require.NoError(t, err)
+		signer, err := evidencebook.NewEd25519Signer(s.key)
+		require.NoError(t, err)
+		c := &cobra.Command{}
+		c.SetContext(t.Context())
+		c.SetOut(noOutput{})
+		check := evidencerequest.ParseRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+		written := filepath.Join(t.TempDir(), "written.json")
+		require.Error(t, s.respondStandardHistory(c, check, raw, "a buyer", written, signer))
+		assert.FileExists(t, written)
+		assert.FileExists(t, written+cardAnchorSuffix)
+	})
+
+	// A receipt that is held and does not verify is not said to be absent.
+	_, note, err := cardAnchorFile(standardHistoryCard{Tick: evidencebook.CadenceTick{Witnessed: true, Checkpoint: []byte("x"),
+		Receipt: &evidencebook.WitnessReceipt{TSURL: "https://witness.example", Receipt: []byte("not a receipt")}}}, witness.Directory{})
+	require.NoError(t, err)
+	assert.Contains(t, note, "does not verify against the witness")
+	assert.NotContains(t, note, "deal tick")
+}
+
+// noOutput is a standard output that cannot be written.
+type noOutput struct{}
+
+func (noOutput) Write([]byte) (int, error) { return 0, errors.New("closed") }

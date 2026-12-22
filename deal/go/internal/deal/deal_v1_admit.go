@@ -39,8 +39,19 @@ deal's intent, your own records with the shop and your deny list. The person
 must have approved the pack (` + "`deal pack approve`" + `). Each evaluation is kept
 with the deal, and an admit is sealed only for a decision that admits it; a
 run that stopped is finished from what was kept, never decided again. An
-output of capsule-engine under the retail pack is refused with --input, and
---card is not supported yet.
+output of capsule-engine under the retail pack is refused with --input.
+
+When the shop shows a History card, pass it: --card is the shop's signed
+answer, and --card-anchor the file that comes beside it (its name plus
+.anchor.json), with the checkpoint the card is as of and its witness receipt.
+The plugin reads the shop's record keys itself, from https://DOMAIN/.well-known/ucp
+at the domain the opening names. A card that does not check, or is signed by a
+key the shop does not publish, does not admit the order, and the shop is not
+admitted without a card until it shows one that passes. A card that cannot be
+tied to the shop (no website of its own, or no key published there) does not
+admit this order. The card's age is taken only from a receipt by the default
+witness (deal witness) or one your profile pins: with none, the order is not
+admitted.
 
 The admit record stays in your journal; only its digest leaves you, in your
 agreement. Needs a profile on x-deal-v1 (deal set-version x-deal-v1 --migrate)
@@ -59,8 +70,13 @@ func dealAdmitCommand() *cobra.Command {
 			}
 			path, _ := c.Flags().GetString("input")
 			packPath, _ := c.Flags().GetString("pack")
-			if c.Flags().Changed("card") {
-				return cli.InputError(cardNotSupported)
+			cardPath, _ := c.Flags().GetString("card")
+			anchorPath, _ := c.Flags().GetString("card-anchor")
+			switch {
+			case c.Flags().Changed("card") && (cardPath == "" || packPath == ""):
+				return cli.InputError("--card is the file of the History card the shop showed, for a decision under --pack")
+			case anchorPath != "" && cardPath == "":
+				return cli.InputError("--card-anchor is the second file of the card --card names: give both")
 			}
 			if packPath != "" {
 				if path != "" {
@@ -70,8 +86,19 @@ func dealAdmitCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
+				var shown cardFiles
+				if cardPath != "" {
+					if shown.answer, err = cli.ReadInput(cardPath); err != nil {
+						return err
+					}
+				}
+				if anchorPath != "" {
+					if shown.anchor, err = cli.ReadInput(anchorPath); err != nil {
+						return err
+					}
+				}
 				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
-					return s.admitPack(ctx, c, dealID, p, raw)
+					return s.admitPack(ctx, c, dealID, p, raw, shown)
 				})
 			}
 			if path == "" {
@@ -120,7 +147,8 @@ func dealAdmitCommand() *cobra.Command {
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal this decision is for")
 	cmd.Flags().String("input", "", "The output of capsule-engine admission evaluate --admit FILE, as a JSON `FILE`")
 	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json): decide under it from the deal's sealed facts, once the person approved it with deal pack approve")
-	cmd.Flags().String("card", "", "Not supported yet: a shop's served History card")
+	cmd.Flags().String("card", "", "With --pack: the History card the shop showed, as the signed answer it served (JSON `FILE`)")
+	cmd.Flags().String("card-anchor", "", "With --card: the `FILE` that came beside the answer (its name plus .anchor.json), with the card's checkpoint and witness receipt")
 	return cmd
 }
 

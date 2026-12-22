@@ -303,7 +303,7 @@ lives in the plugin.
 
 - **Order.** The intent with its opening is sealed before admission (purchase.md steps 4 and 5
   swap). An agreement already cites the intent, so nothing else depends on the old order.
-- **`deal admit --deal ID --pack PACK [--card FILE]`** builds `Inputs` itself, taking no verdict
+- **`deal admit --deal ID --pack PACK [--card FILE --card-anchor FILE]`** builds `Inputs` itself, taking no verdict
   from the agent:
   - the amount from `price_minor` at `dealprofile.AssetScale(currency)` (a currency with no scale
     is a missing input), `Payment` from the opening's `recourse`, `BuyerLimit` from the intent's
@@ -320,30 +320,47 @@ lives in the plugin.
     the list, empty, if none exists; nothing resets it afterwards (a withdrawal, a re-approval or a
     new pack version keeps every entry). When the journal holds no list, or cannot be read, `deal
     admit --pack` refuses;
-  - the card from what the shop served, never a result: `--card FILE` is the History answer as
-    served, the card with the evidence that authenticates it (its checkpoint and witness receipt,
-    as `capsulectl book`'s History check reads them). The plugin verifies it as that check does,
-    splits `standardhistory.CheckAs`'s properties in two
-    (standardhistory/standardhistory.go:1532-1582). The ones a served answer can establish must
-    pass: `card_form`, `counts_integral` and `denominator`. The ones that need material a served
-    answer does not carry may read `NOT_CHECKED`: `window_from_policy` and `counts_recompute` need
-    the policy and the deal entries, and `as_of` needs the stream's first checkpoint time and, for
-    `/3` and `/5`, its coverage start (standardhistory/standardhistory.go:252-260, 1559-1576), while
-    a served answer carries only the signed envelope with its anchor and the card
-    (plugin/go/internal/deal/deal_standard_history_respond.go:205-221). Freshness does not rest on
-    `as_of`: `card-fresh` reads the time of the anchor checkpoint the plugin verified; the counts are then the shop's own statement, as the Muse pack
-    reads them. Any property that reads `fail` is a failed card, and a malformed card is a failed
-    card even when `CheckAs` returns no error. It requires the card's subject to be the shop the
-    opening names, and takes the latest checkpoint's time from the verified checkpoint, not from the
-    card body. The bands and dispute tally come from the engine's existing readers, chosen by the
-    card's verified derivation: `StandardHistoryCounts` for `/1`, `StandardHistory3Counts` for `/3`,
-    `StandardHistory5Counts` for `/5` (engine/go/admission/standard_history.go:36-62). There is no way to
-    pass "failed" as "not shown". With no `--card`, `Card.Received` is false;
+  - the card from what the shop served, never a result. `--card FILE` is the shop's signed answer,
+    byte for byte, whose artifact is the card. An answer never carries a witness receipt
+    (interop profile v2 §6.2.2), so `deal respond` writes a second file beside it, its name plus
+    `.anchor.json`, and the shop sends both: the checkpoint the card is as of and its receipt, in
+    the blocks a card bundle already uses (`x-standard-history/v0`'s `as_of` and
+    `x-standard-history-anchor-witness/v0`). The buyer passes it with `--card-anchor FILE`. The
+    plugin reads them in this order (deal_verify_card_witness.go):
+    1. *The answer.* An `evidence-interop/2` envelope over `full_history`, its signature and
+       artifact digest verified. A signed refusal is no card, and is refused as an input.
+    2. *The card.* `standardhistory.CheckAs`'s properties split in two. `card_form`,
+       `counts_integral` and `denominator` must pass. The ones that need the policy, the deal
+       entries or the stream's start, which an answer does not carry, may read `NOT_CHECKED`; any
+       that reads `FAIL` fails the card. The card must name the answer's own anchor. The dispute
+       tally comes from the engine's reader for the verified derivation (`/1`, `/3`, `/5`, `/7`,
+       `/8`). The counts stay the shop's own statement, as the Muse pack reads them.
+    3. *The shop.* The plugin itself reads `https://DOMAIN/.well-known/ucp` at the domain the
+       opening names, never a key from the agent: HTTPS only, no redirect, a time and a size
+       limit, and no address that is not public. The key that signed the answer must be an Ed25519
+       key of the profile's `keys` that the `evidence_link` capability's `record_kids` names (AAC
+       `docs/interop/ucp-extension.md` §3, §6 and §14).
+    4. *The time.* Only a receipt's own registration time counts (§13.2), from the default witness
+       or one the person's profile pins, over the checkpoint the card is as of; never the
+       checkpoint's own time, and never a witness the shop or the agent names. Without one the card
+       has no time and `card-fresh` fails.
+
+    What is read is one of three (Sherlock2, #1715). *Verified*: the card rows decide. *Failed*
+    (a signature, digest or property that does not check, or a key the shop does not publish): the
+    order is not admitted, and the shop is remembered as below. *Not tied to the shop* (no website
+    of its own, as on a marketplace; no profile or record key there; the site down; a file that is
+    no History answer): the order is not admitted and says "this card could not be tied to the
+    shop", never "showed no card", and nothing is held against the shop. An order a card was shown for is
+    not decided again without one. There is no way to pass
+    "failed" as "not shown". With no `--card`, `Card.Received` is false;
   - **a failed card is remembered per shop.** The `admission` event of every evaluation keeps
     whether a card was received and each card row's result, in the person's journal. Once the
     journal shows a card from a shop that failed any card row, a later `deal admit --pack` with that
     shop, on this deal or any later one, refuses without `--card` until a card from it passes every
-    card row; a new offer does not reset it (the checkout hold itself sends the agent to a new
+    card row. A verified card whose only fault is that no trusted receipt gives it a time is not
+    remembered: shops on capsulectl v0.1.19 or earlier send no second file, so it refuses its own
+    order only (Sherlock2, #1715). One that also shows a dispute decided against the shop is, and so
+    is one whose known age is over 7 days. A new offer does not reset it (the checkout hold itself sends the agent to a new
     offer). The shop is matched the way the final review matches the payee: the plugin's
     counterparty resolver, by a per-party identifier or a non-marketplace domain (section 8). A
     deal whose shop cannot be matched to any earlier one carries nothing over (Sherlock2, round 2,
@@ -460,7 +477,9 @@ verdict is sealed (the plugin computes it before `SealJournal`, plugin/go/intern
 offer's and the opening's: the total with tax and shipping, its currency and the rail and
 refundability the checkout itself shows (never the opening's), with the `admission` event's limit
 and own-records inputs and the person's deny list as it is at the check, not as admission read it:
-a shop denied after the agreement, or a deny list that cannot be read, holds. `deal settle --sent`
+a shop denied after the agreement, or a deny list that cannot be read, holds. The card and the time
+are the admission's own: a card fresh when the rules admitted the order does not go stale while the
+person checks out. `deal settle --sent`
 runs the same evaluation, with the deny list as it is at the send, so a denial between the check
 and the send stops the payment too (Sherlock2, PR 2622). When the payee
 is not the shop the admission read, or that evaluation does not admit the deal, the check holds
@@ -558,6 +577,13 @@ real offer, opening and intent records:
 | A card answer with `card_form`, `counts_integral` or `denominator` not passing, a malformed card with no error, a card for another shop | `card-verified` fails |
 | A failed `--card`, then `deal admit --pack` again without `--card` on the same deal | refused |
 | A failed card on deal 1, then deal 2 with the same shop and no card | refused (not admitted) |
+| A real shop's answer and its second file, the key on the shop's website, end to end | GO; `card_digest` is the card's; the sentence not shown |
+| The same without the receipt, with another checkpoint, or from a witness the buyer does not pin | LIMIT at T0, not admitted; the shop's later order without a card is |
+| An answer signed by a key the shop's website does not publish | failed: not admitted, remembered |
+| No profile, no `record_kids`, a redirect, a page that is not JSON, a marketplace seller | not tied: not admitted, not remembered |
+| The same order again with the card left out | refused; the shop's later orders need no card |
+| A shop's address inside a private network | not read |
+| A card fresh at admission, the pay check eight days later | covered |
 | The same, then deal 3 with a card from that shop that passes | GO; later deals need no card again |
 | A failed card from one marketplace seller, then another seller on the same marketplace domain with no card | not carried over |
 | A passing pay check under the retail pack, agent presses the button | `say` shows payment type, refundable, limit and the sentence |

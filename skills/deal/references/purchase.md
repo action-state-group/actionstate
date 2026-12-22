@@ -137,9 +137,29 @@ A retail checkout is almost always the second shape.
    It seals the admit only when the rules admit the order, and says what
    to tell the person. A shop that shows no History card can still be
    admitted, and the output then says that its record was not checked.
-   `deal admit` cannot check a shop's History card yet: **if the shop
-   shows one, stop and tell the person. Do not admit without it.** A
-   refusal (rules that do not admit the order, a deny-listed shop, an
+   **If the shop shows a History card, pass it; never leave it out.** It
+   comes as two files, the shop's signed answer and the file beside it
+   (the same name plus `.anchor.json`):
+
+   ```sh
+   capsulectl --profile deal deal admit --deal ID --pack PACK --card ANSWER --card-anchor ANSWER.anchor.json
+   ```
+
+   The plugin checks the card against the keys on the shop's own website,
+   which it reads itself, and takes the card's age only from a witness's
+   receipt. When the card does not pass, the order is not admitted and the
+   output's `card.reason` says why: tell the person that reason. By
+   `card.state`:
+   - `failed`, or `verified` with a `reason`: the shop's card did not pass,
+     and the shop is not admitted without one until it shows one that does.
+     When the only reason is that its age is not known, only this order is
+     refused: ask the shop for the second file and pass both. A shop on
+     capsulectl v0.1.19 or earlier does not write it.
+   - `untied`: the card could not be checked. This order is not admitted,
+     with the card or without it, and nothing is held against the shop. Never say that it showed no card
+     or a false one.
+
+   A refusal (rules that do not admit the order, a deny-listed shop, an
    approval that was withdrawn) stops the deal: say what it says, and that nothing was
    ordered or paid.
 

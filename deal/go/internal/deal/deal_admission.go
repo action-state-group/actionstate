@@ -61,13 +61,13 @@ type dealAdmission struct {
 	// when the opening's.
 	Intent       string `json:"intent,omitempty"`
 	CardReceived bool   `json:"card_received"`
+	// Card is what was read of the card the shop showed (deal admit --card),
+	// nil when none was given.
+	Card *servedCard `json:"card,omitempty"`
 	// Shop is the identity keys of the shop the opening names, as the deny
 	// list and the own book matched it.
 	Shop []string `json:"shop"`
 }
-
-// cardNotSupported is the refusal of --card until served cards are verified.
-const cardNotSupported = "--card is not supported yet: this capsulectl-deal cannot verify a shop's History card. If the shop showed a card, stop and tell the person. Do not admit without it"
 
 // readPackEntries reads the check log's pack records; a seam for tests.
 var readPackEntries = (*dealSession).packEntries
@@ -76,7 +76,7 @@ var readPackEntries = (*dealSession).packEntries
 // admit is sealed; a seam for tests, which stop a run there.
 var admissionStored = func() error { return nil }
 
-func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID string, p *admission.Pack, packBytes []byte) error {
+func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID string, p *admission.Pack, packBytes []byte, shown cardFiles) error {
 	if _, err := s.requireMigrated(ctx); err != nil {
 		return err
 	}
@@ -156,6 +156,13 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return err
 	}
 	facts.wire.Own = own
+	card, err := s.shownCard(ctx, facts, events, shown)
+	if err != nil {
+		return err
+	}
+	if card != nil {
+		facts.wire.Card = card.wire()
+	}
 	inputs, err := json.Marshal(facts.wire)
 	if err != nil {
 		return err
@@ -165,7 +172,14 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return fmt.Errorf("the admission inputs this deal gives cannot be read: %w", err)
 	}
 	dec := admission.Evaluate(p, in)
-	ev := dealAdmission{Inputs: inputs, PackID: p.ID, PackDigest: p.Digest, Pack: packBytes, Approval: approval, Intent: facts.intent, Shop: facts.shop}
+	if card != nil {
+		if rows := card.failedRows(dec.Rows); rows != "" && card.Reason != "" {
+			card.Reason += "; and " + rows
+		} else if rows != "" {
+			card.Reason = rows
+		}
+	}
+	ev := dealAdmission{Inputs: inputs, PackID: p.ID, PackDigest: p.Digest, Pack: packBytes, Approval: approval, Intent: facts.intent, Shop: facts.shop, Card: card}
 	if dec.CardReceived != nil {
 		ev.CardReceived = *dec.CardReceived
 	}
@@ -176,7 +190,10 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		if _, err := rand.Read(nonce); err != nil {
 			return err
 		}
-		refs = &admission.AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: true, Nonce: hex.EncodeToString(nonce)}
+		refs = &admission.AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: card == nil, Nonce: hex.EncodeToString(nonce)}
+		if card != nil {
+			refs.CardDigest = card.Digest
+		}
 	}
 	out, err := retailEngineOutput(dec, refs)
 	if err != nil {
@@ -201,7 +218,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		if err := cli.Output(c, admissionResult(dealID, ev, dec.Verdict, "")); err != nil {
 			return err
 		}
-		return cli.Hint(cli.ErrRefused, "the retail rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed")
+		return cli.Hint(cli.ErrRefused, "the retail rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
 	}
 	return s.sealAdmission(ctx, c, dealID, ev)
 }
@@ -244,6 +261,9 @@ func (s *dealSession) sealAdmission(ctx context.Context, c *cobra.Command, dealI
 func admissionResult(dealID string, ev dealAdmission, verdict, admit string) map[string]any {
 	m := map[string]any{"deal_id": dealID, "pack_id": ev.PackID, "pack_digest": ev.PackDigest, "verdict": verdict,
 		"card_received": ev.CardReceived, "decision": json.RawMessage(ev.Output)}
+	if ev.Card != nil {
+		m["card"] = ev.Card
+	}
 	if admit != "" {
 		m["admit"] = admit
 	}
@@ -340,7 +360,7 @@ func blockDigest(d admission.Decision) string {
 
 // retailWire is the part of capsule-engine's input form the plugin fills:
 // the deal's own facts, the person's book with the shop and their deny list.
-// No card member: a card is not read yet, which the pack reads as no card
+// Card is absent when the shop showed none, which the pack reads as no card
 // received.
 type retailWire struct {
 	Now        string        `json:"now"`
@@ -349,6 +369,7 @@ type retailWire struct {
 	Payment    retailPayment `json:"payment"`
 	BuyerLimit *retailLimit  `json:"buyer_limit"`
 	Own        *retailOwn    `json:"own"`
+	Card       *retailCard   `json:"card,omitempty"`
 	Operator   struct {
 		DenyListed bool `json:"deny_listed"`
 	} `json:"operator"`
@@ -379,10 +400,197 @@ type retailVerdict struct {
 	Adjudicator string `json:"adjudicator"`
 }
 
+// retailCard is the part of the input form's card the retail pack reads.
+type retailCard struct {
+	State              string              `json:"state"`
+	LatestCheckpointAt string              `json:"latest_checkpoint_at,omitempty"`
+	Witness            string              `json:"witness,omitempty"`
+	Disputes           *admission.Disputes `json:"disputes,omitempty"`
+}
+
+// wire is the card as the pack reads it. One that failed, or could not be
+// tied to the shop, was received and is not verified, so it limits; one with
+// no witnessed time has none, so card-fresh fails.
+func (c servedCard) wire() *retailCard {
+	if c.State != servedCardVerified {
+		return &retailCard{State: admission.CardUnverifiable}
+	}
+	w := &retailCard{State: admission.CardVerified, Witness: c.witness, Disputes: c.disputes}
+	if !c.witnessedTime.IsZero() {
+		w.LatestCheckpointAt = c.witnessedTime.Format(time.RFC3339)
+	}
+	return w
+}
+
+// cardFreshRow is the pack's row on a card's age.
+const cardFreshRow = "card-fresh"
+
+// failedRows says, for a card that verified, which card rows it did not pass
+// and why; "" when it passed them all. A card of no known time already says
+// so in its reason.
+func (c servedCard) failedRows(rows []admission.RowResult) string {
+	if c.State != servedCardVerified {
+		return ""
+	}
+	var why []string
+	for _, r := range rows {
+		if r.Result == admission.Pass || (r.Row == cardFreshRow && c.witnessedTime.IsZero()) {
+			continue
+		}
+		switch r.Row {
+		case cardFreshRow:
+			why = append(why, "it was last witnessed at "+c.witnessedTime.Format(time.RFC3339)+", not within the 7 days before this order")
+		case "disputes-against":
+			if c.disputes == nil || c.disputes.Decided == nil {
+				why = append(why, "it does not say how the disputes about the shop were decided")
+			} else {
+				why = append(why, fmt.Sprintf("it shows %d dispute(s) decided against the shop", c.disputes.Decided.Against))
+			}
+		}
+	}
+	return strings.Join(why, ", and ")
+}
+
+// shownCardWhy is what a refusal adds about the card the shop showed, "" when
+// there is nothing to say of it.
+func shownCardWhy(c *servedCard) string {
+	if c == nil || c.Reason == "" {
+		return ""
+	}
+	return ". The shop's History card: " + c.Reason
+}
+
+// cardFiles are the files of a card the shop showed: its signed answer, and
+// the checkpoint and receipt that came with it. Both nil when it showed none.
+type cardFiles struct{ answer, anchor []byte }
+
+// shownCard reads the card the shop showed, nil when none was given. A shop
+// whose latest card failed the rules is not admitted without one: a card that
+// failed is never passed off as no card, on this deal or a later one. One that
+// could not be tied to the shop is not either, on its own deal.
+func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, events []sealedEvent, shown cardFiles) (*servedCard, error) {
+	if shown.answer == nil {
+		// One shown on this order, whatever was read of it, is never then
+		// said to be no card. The reason given is the latest card's.
+		for _, e := range slices.Backward(events) {
+			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil {
+				return nil, cli.Hint(cli.ErrRefused, "the shop showed a History card for this order, so it is not decided as if there were none: pass the shop's card with --card"+shownCardWhy(ev.Card))
+			}
+		}
+		failed, err := s.failedCardHeld(ctx, facts.shop)
+		if err != nil {
+			return nil, err
+		}
+		if failed {
+			return nil, cli.Hint(cli.ErrRefused, "this shop showed a History card before that did not pass your retail rules, so it is not admitted as a shop that shows none: ask it for its current card and pass it with --card")
+		}
+		return nil, nil
+	}
+	pins, err := pinnedWitnessPins(s.p)
+	if err != nil {
+		return nil, err
+	}
+	// The witness this build ships and the ones the person's own profile
+	// pins, never one the shop or the agent names.
+	trusted := append([][2]string{{DealDefaultWitness, DealDefaultWitnessKey}}, pins...)
+	card, err := readServedCard(ctx, shown.answer, shown.anchor, facts.domain, trusted)
+	if err != nil {
+		return nil, err
+	}
+	card.ReadAt = cli.Clock().UTC()
+	return &card, nil
+}
+
+// failedCardHeld is whether the latest card read from the shop, on any deal,
+// failed a card row of the rules. One that could not be tied to the shop says
+// nothing about it, and neither does one whose only fault is that no trusted
+// receipt gives it a time: a shop on capsulectl v0.1.19 or earlier sends none
+// (Sherlock2, #1715). The shop is matched as the deny list is (shopMatches).
+func (s *dealSession) failedCardHeld(ctx context.Context, shop []string) (bool, error) {
+	ids, err := s.v1DealIDs(ctx)
+	if err != nil {
+		return false, err
+	}
+	var latest time.Time
+	failed := false
+	for _, id := range ids {
+		events, err := s.v1StoredEvents(ctx, id)
+		if err != nil {
+			return false, fmt.Errorf("the cards this shop showed before cannot be read (deal %s): %w", id, err)
+		}
+		// The latest within the deal is its last; across deals, by the time
+		// the card was read. Of two at one instant the failure stands.
+		var at time.Time
+		bad := false
+		for _, e := range events {
+			ev := e.Event.Admission
+			if e.Event.Kind != "admission" || ev == nil || ev.Card == nil || ev.Card.State == servedCardUntied || !shopMatches(ev.Shop, shop) {
+				continue
+			}
+			timeless, others, err := cardRowsFailed(ev)
+			if err != nil {
+				return false, fmt.Errorf("the card this shop showed on deal %s cannot be read: %w", id, err)
+			}
+			if timeless && !others {
+				continue
+			}
+			at, bad = ev.Card.ReadAt, others
+		}
+		if at.After(latest) || (at.Equal(latest) && bad) {
+			latest, failed = at, bad
+		}
+	}
+	return failed, nil
+}
+
+// cardRowsFailed reads which card rows of an admission's pack did not pass:
+// timeless when the age row did not because a verified card had no known time,
+// others when any other did, the age row of a card of known time included.
+func cardRowsFailed(ev *dealAdmission) (timeless, others bool, err error) {
+	p, err := admission.Load(ev.Pack)
+	if err != nil {
+		return false, false, err
+	}
+	var in struct {
+		Card *retailCard `json:"card"`
+	}
+	if err := json.Unmarshal(ev.Inputs, &in); err != nil {
+		return false, false, err
+	}
+	var out struct {
+		Rows []struct {
+			Row    string `json:"row"`
+			Result string `json:"result"`
+		} `json:"rows"`
+	}
+	if err := json.Unmarshal(ev.Output, &out); err != nil {
+		return false, false, err
+	}
+	noTime := ev.Card.State == servedCardVerified && in.Card != nil && in.Card.LatestCheckpointAt == ""
+	for _, r := range p.Rows {
+		if r.Source != admission.SourceCard {
+			continue
+		}
+		for _, o := range out.Rows {
+			switch {
+			case o.Row != r.ID || o.Result == admission.Pass:
+			case r.ID == cardFreshRow && noTime:
+				timeless = true
+			default:
+				others = true
+			}
+		}
+	}
+	return timeless, others, nil
+}
+
 type retailDealFacts struct {
 	wire   retailWire
 	shop   []string
 	intent string
+	// domain is the shop's own website, "" when the opening names none or a
+	// marketplace's.
+	domain string
 }
 
 // retailFacts reads the deal's sealed facts: the offer's price and currency,
@@ -435,6 +643,11 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 	f.shop = counterpartyKeys(st.open.Who, st.open.Channel)
 	if len(f.shop) == 0 {
 		return f, cli.InputError("deal " + d.DealID + "'s opening names the shop by no identifier the deny list and your own records match by (a per-party identifier, or a domain that is not a marketplace's): seal the opening with the shop's domain, email, phone or profile id")
+	}
+	if slices.ContainsFunc(f.shop, func(k string) bool { return strings.HasPrefix(k, "domain:") }) {
+		if f.domain, err = dealprofile.Normalize("domain", st.open.Who.Domain); err != nil {
+			return f, err
+		}
 	}
 	return f, nil
 }
@@ -719,7 +932,9 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 	if len(cov.changes) > 0 {
 		return cov
 	}
-	in.Now = cli.Clock().UTC().Truncate(time.Second).Format(time.RFC3339)
+	// The evaluation keeps the admission's own time, with the records and the
+	// card it read then: a card fresh at admission does not go stale while
+	// the person checks out.
 	raw, err := json.Marshal(in)
 	if err != nil {
 		cov.hold(w, "retail.change.unreadable", nil, "retail.next.other")

@@ -356,6 +356,8 @@ class EvidenceHttp:
         finally:
             f.unlink(missing_ok=True)
             out.unlink(missing_ok=True)
+            # The checkpoint and witness receipt written beside a History card: this API returns the signed answer alone.
+            out.with_name(out.name + ".anchor.json").unlink(missing_ok=True)
 
     def _new(self, store: Store, requester: str, nonce: str, digest: str, doc: dict, **more) -> dict:
         if more.get("refused"):  # a refusal ages out 24 h after it was made, whatever deadline the request named
