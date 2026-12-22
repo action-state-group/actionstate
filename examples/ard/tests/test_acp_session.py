@@ -25,7 +25,7 @@ def test_the_extension_is_declared_only_when_the_request_lists_its_versioned_nam
     assert w.create(extension=False)["id"] and "evidence_link" not in w.create(extension=False)
     bare = w.call("acp_create_checkout_session", {"checkout_session": {
         "line_items": [{"id": "badges-200"}], "currency": "usd", "capabilities": {"extensions": [evidence.UNVERSIONED]}}})
-    assert "evidence_link" not in bare and "capabilities" not in bare  # "latest stable" would let the sides read different versions
+    assert "evidence_link" not in bare and bare["capabilities"] == {}  # "latest stable" would let the sides read different versions
 
 
 def test_profile_deal_and_terms_stay_the_same_once_the_session_can_be_completed():
@@ -80,9 +80,9 @@ def test_an_address_without_the_random_token_does_not_check():
 
 
 def test_the_discovery_document_names_the_extension_and_nothing_of_the_merchant():
-    doc = evidence.discovery_document()
+    doc = evidence.discovery_document("http://127.0.0.1:9")
     assert doc["capabilities"]["extensions"] == [{"name": evidence.NAME, "spec": evidence.SPEC, "schema": evidence.SCHEMA}]
-    text = json.dumps(doc)
+    text = json.dumps({k: v for k, v in doc.items() if k != "api_base_url"})  # where the API is is the one address it holds
     for forbidden in ("keys", "profile", "alder", "kestrel", "terms", "127.0.0.1", "digest"):
         assert forbidden not in text
 
@@ -143,7 +143,7 @@ def test_completion_is_idempotent_per_key_and_places_one_order():
     assert w.notes[0]["protocol"] == "acp" and w.notes[0]["order_id"] == a["order"]["id"] and w.notes[0]["total"] == 48000
     again = w.complete(s["id"], "key-bbbbbbbb")  # another key on a placed order places nothing
     assert again["code"] == "invalid_state" and len(w.notes) == 1
-    pay = {"payment_data": {"handler_id": "simulated", "instrument": {"type": "simulated", "x": 1}}}
+    pay = {"payment_data": {"handler_id": "simulated", "instrument": {"type": "simulated", "credential": {"type": "simulated", "token": "t"}}}}
     clash = w.call("acp_complete_checkout_session", {"id": s["id"], "complete": pay, "idempotency_key": "key-aaaaaaaa"})
     assert clash["code"] == "idempotency_conflict"
 
@@ -181,8 +181,8 @@ def test_a_cancelled_session_is_not_completed_and_a_completed_one_is_not_cancell
 
 @pytest.mark.parametrize("req", [
     {"line_items": [{"id": "nope"}], "currency": "usd"},
-    {"line_items": [{"id": "badges-200", "quantity": 0}], "currency": "usd"},
-    {"line_items": [{"id": "badges-200", "quantity": True}], "currency": "usd"},
+    {"line_items": [{"id": "badges-200", "quantity": 2}], "currency": "usd"},  # ACP's item has no quantity member
+    {"line_items": [{"id": "badges-200"}] * 1001, "currency": "usd"},
     {"line_items": [], "currency": "usd"},
     {"line_items": [{"id": "badges-200"}], "currency": "eur"},
 ])

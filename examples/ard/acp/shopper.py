@@ -112,7 +112,7 @@ def open_session(call: Call, ard_get: Callable[[str], str], origin: str, offer, 
                  terms_doc: bytes | None) -> Opened:
     """Create the session, check what the seller answers, read the profile it names and offer the card (note sections 4, 5)."""
     got = call("acp_create_checkout_session", {"checkout_session": {
-        "line_items": [{"id": offer.variant_id, "quantity": quantity}], "currency": "usd",
+        "line_items": [{"id": offer.variant_id} for _ in range(quantity)], "currency": "usd",  # ACP's item has no quantity: repeat it
         "capabilities": {"extensions": [evidence.NAME]}}})
     if (said := _said(got)) is not None:
         raise said
@@ -135,6 +135,8 @@ def open_session(call: Call, ard_get: Callable[[str], str], origin: str, offer, 
         got = call("acp_update_checkout_session", {"id": s["id"], "update": {"evidence_link": {"buyer_card": card}}})
         if (said := _said(got)) is not None:
             raise said
+        if got.get("id") != s["id"]:
+            raise Refused("the update answered another session")
         s = got
         link = _check_session(s, offer, quantity)
         if {k: link[k] for k in FIXED} != first:
@@ -149,7 +151,8 @@ def open_session(call: Call, ard_get: Callable[[str], str], origin: str, offer, 
 def complete(call: Call, opened: Opened, offer, quantity: int) -> Purchase:
     """Complete the session (payment simulated) and check the completed session carries what was presented (note section 5)."""
     s, link = opened.session, opened.session["evidence_link"]
-    args = {"id": s["id"], "complete": {"payment_data": {"handler_id": "simulated", "instrument": {"type": "simulated"}}},
+    args = {"id": s["id"], "complete": {"payment_data": {"handler_id": "simulated", "instrument": {
+        "type": "simulated", "credential": {"type": "simulated", "token": "simulated-" + uuid.uuid4().hex}}}},
             "idempotency_key": str(uuid.uuid4())}
     try:
         got = call("acp_complete_checkout_session", args)
@@ -169,6 +172,8 @@ def _check_completed(got: dict, presented: dict) -> dict:
         raise Refused("it is not the completed session")
     if got.get("evidence_link") != presented["evidence_link"]:
         raise Refused("its evidence_link is not the one presented")
+    if str(got.get("currency")).lower() != "usd" or got.get("capabilities") != presented.get("capabilities"):
+        raise Refused("its currency or its declared capabilities are not the ones presented")
     order = got.get("order")
     if (not isinstance(order, dict) or order.get("checkout_session_id") != presented["id"]
             or order.get("evidence_link") != {"deal_id": presented["evidence_link"]["deal_id"]}

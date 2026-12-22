@@ -48,11 +48,13 @@ def declaration() -> dict:
     return {"name": NAME, "extends": list(EXTENDS), "schema": SCHEMA, "spec": SPEC}
 
 
-def discovery_document() -> dict:
-    """``/.well-known/acp.json``: it names the extension by name and links only, and nothing about the merchant (RFC-DISC 7.1, 7.4)."""
+def discovery_document(api_base_url: str) -> dict:
+    """``/.well-known/acp.json`` (ACP's ``DiscoveryResponse``): it names the extension by name and links only, and nothing about the
+    merchant (RFC-DISC 7.1, 7.4). ``api_base_url`` is where the checkout tools are: the demo's transport is MCP, so it is the seller's MCP
+    endpoint, and the document says ``mcp``."""
     return {"protocol": {"name": "acp", "version": "2026-04-17", "supported_versions": ["2026-04-17"]},
-            "transports": ["mcp-demo"], "capabilities": {"services": ["checkout"],
-                                                          "extensions": [{"name": NAME, "spec": SPEC, "schema": SCHEMA}]}}
+            "api_base_url": api_base_url, "transports": ["mcp"],
+            "capabilities": {"services": ["checkout"], "extensions": [{"name": NAME, "spec": SPEC, "schema": SCHEMA}]}}
 
 
 def new_profile_path() -> str:
@@ -103,9 +105,23 @@ def evidence_profile(keys: list[dict], terms: dict, card_forms: list[str]) -> di
 
 
 def _terms_ref_ok(t) -> bool:
-    return (isinstance(t, dict) and t.get("type") == "agent-action-capsule" and t.get("digest_alg") == "SHA-256"
-            and isinstance(t.get("digest"), str) and HEX64.fullmatch(t["digest"]) is not None
-            and isinstance(t.get("uri"), str) and isinstance(t.get("document_uri"), str))
+    """The extension's ``terms_ref``: exactly these members (the demo's http addresses aside, see the module doc)."""
+    return (isinstance(t, dict) and set(t) == {"type", "digest_alg", "digest", "uri", "document_uri"}
+            and t["type"] == "agent-action-capsule" and t["digest_alg"] == "SHA-256"
+            and isinstance(t["digest"], str) and HEX64.fullmatch(t["digest"]) is not None
+            and isinstance(t["uri"], str) and bool(t["uri"]) and isinstance(t["document_uri"], str) and bool(t["document_uri"]))
+
+
+X_KEY = re.compile(r"[A-Za-z0-9_-]{43}")
+
+
+def _record_key_ok(k) -> bool:
+    """The extension's ``record_key`` for an Ed25519 key: exactly these members, no private one (the demo uses no ML-DSA key)."""
+    return (isinstance(k, dict) and {"kid", "kty", "crv", "x"} <= set(k) <= {"kid", "kty", "crv", "x", "use", "alg", "key_ops"}
+            and isinstance(k["kid"], str) and bool(k["kid"]) and k["kty"] == "OKP" and k["crv"] == "Ed25519"
+            and isinstance(k["x"], str) and X_KEY.fullmatch(k["x"]) is not None
+            and k.get("use", "sig") == "sig" and k.get("alg", "EdDSA") in ("EdDSA", "Ed25519")
+            and ("key_ops" not in k or (isinstance(k["key_ops"], list) and all(isinstance(o, str) for o in k["key_ops"]))))
 
 
 def check_profile(doc, url: str | None = None) -> dict:
@@ -113,22 +129,19 @@ def check_profile(doc, url: str | None = None) -> dict:
     if not isinstance(doc, dict) or set(doc) != {"type", "keys", "config"} or doc["type"] != "evidence-profile/1":
         raise ProfileError("not an evidence-profile/1 with exactly type, keys and config")
     keys, cfg = doc["keys"], doc["config"]
-    if not isinstance(keys, list) or not keys or not all(isinstance(k, dict) and isinstance(k.get("kid"), str) for k in keys):
-        raise ProfileError("keys is a non-empty list of keys with a kid")
-    for k in keys:
-        if k.get("kty") != "OKP" or k.get("crv") != "Ed25519" or "d" in k or not isinstance(k.get("x"), str):
-            raise ProfileError("a profile key is a public Ed25519 key (OKP)")  # ML-DSA keys are not used by the demo
+    if not isinstance(keys, list) or not keys or not all(_record_key_ok(k) for k in keys):
+        raise ProfileError("keys is a non-empty list of public Ed25519 record keys (OKP, no private member)")  # no ML-DSA key in the demo
     if not isinstance(cfg, dict) or not set(cfg) <= {"record_kids", "card_forms", "sealed_terms", "history_card", "evidence_requests"}:
         raise ProfileError("config holds record_kids, card_forms, sealed_terms, history_card and evidence_requests only")
     kids = cfg.get("record_kids")
-    if (not isinstance(kids, list) or not kids or len(set(kids)) != len(kids)
+    if (not isinstance(kids, list) or not kids or len(set(kids)) != len(kids) or not all(isinstance(k, str) and k for k in kids)
             or not set(kids) <= {k["kid"] for k in keys}):
         raise ProfileError("record_kids names entries of keys")
     if not _terms_ref_ok(cfg.get("sealed_terms")):
         raise ProfileError("config.sealed_terms is a terms reference")
     forms = cfg.get("card_forms", [])
-    if not isinstance(forms, list) or not all(isinstance(f, str) and f for f in forms):
-        raise ProfileError("card_forms is a list of form names")
+    if not isinstance(forms, list) or not all(isinstance(f, str) and f for f in forms) or len(set(forms)) != len(forms):
+        raise ProfileError("card_forms is a list of distinct form names")
     if url is not None and not PROFILE_PATH.fullmatch(urlsplit(url).path):
         raise ProfileError("the profile's address does not carry a 128-bit random token")
     return doc

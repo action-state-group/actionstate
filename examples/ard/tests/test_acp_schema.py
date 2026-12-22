@@ -14,7 +14,7 @@ import jsonschema
 import pytest
 from referencing import Registry, Resource
 
-from _acp_world import CARD, World
+from _acp_world import CARD, TERMS_DOC, World
 from acp import evidence
 
 FIX = Path(__file__).parent / "fixtures" / "acp"
@@ -100,3 +100,36 @@ def test_a_session_with_the_member_fails_acps_published_schema_at_the_member_onl
     for name in ("CheckoutSessionBase", "Order"):
         admitted["$defs"][name]["properties"]["evidence_link"] = True
     assert errs(admitted, done) == []
+
+
+def _published():
+    published = json.loads(CHECKOUT.read_text())
+    for name in ("CheckoutSessionBase", "Order", "CheckoutSessionCreateRequest", "CheckoutSessionUpdateRequest"):
+        published["$defs"][name]["properties"]["evidence_link"] = True  # the extension's own member is checked by the tests above
+
+    def errs(name, instance):
+        v = jsonschema.Draft202012Validator({"$ref": f"#/$defs/{name}", "$defs": published["$defs"]})
+        return [f"{'/'.join(map(str, e.absolute_path))}: {e.message[:120]}" for e in v.iter_errors(_https(instance))]
+    return errs
+
+
+@pytest.mark.skipif(not CHECKOUT.is_file(), reason="set AAC_CHECKOUT to an agent-action-capsule checkout to check ACP's published schema")
+def test_every_message_of_the_run_passes_acps_published_schema_apart_from_the_member():
+    from acp import shopper
+    errs = _published()
+    w = World()
+    sent = []
+    inner = w.call
+    o = w.offer()
+    opened = shopper.open_session(lambda t, a: sent.append((t, a)) or inner(t, a), w.ard_get, "127.0.0.1:9", o, 2, CARD,
+                                  TERMS_DOC)
+    create = next(a for t, a in sent if t == "acp_create_checkout_session")["checkout_session"]
+    assert errs("CheckoutSessionCreateRequest", create) == []  # the buyer's request: items without a quantity, the capabilities
+    assert errs("CheckoutSession", opened.session) == []  # the create response (the update response is the same shape)
+    done = w.complete(opened.session["id"])
+    assert errs("CheckoutSessionWithOrder", done) == []
+    assert w.store.deliver(done["order"]["id"])
+    assert errs("CheckoutSessionWithOrder", w.call("acp_get_checkout_session", {"id": opened.session["id"]})) == []  # with the delivered event
+    bare = w.create(extension=False)
+    assert errs("CheckoutSession", bare) == [] and bare["capabilities"] == {}  # a session that does not use the extension
+    assert errs("DiscoveryResponse", evidence.discovery_document("http://127.0.0.1:9")) == []

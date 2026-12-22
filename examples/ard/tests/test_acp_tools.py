@@ -9,6 +9,7 @@ import json
 
 import pytest
 
+from _acp_world import signed_commitment
 from test_ucp_tools import _ep, desk  # noqa: F401 - the fixture
 
 
@@ -17,6 +18,9 @@ def acp_desk(desk, monkeypatch):  # noqa: F811
     monkeypatch.setattr(desk, "_acp_demo", None)
     monkeypatch.setattr(desk, "_acp_found", [])
     monkeypatch.setattr(desk, "_acp_found_no", 0)
+    for e in desk.st.endpoints:  # the sellers' terms are signed commitments, as a seeded stage serves them (the UCP fixture's are stubs)
+        doc = signed_commitment(e.seller)
+        e.origin_get = lambda path, n=e.seller, doc=doc: doc if path == f"/commitments/{n}.json" else None
     return desk
 
 
@@ -37,7 +41,7 @@ def test_the_dialog_shows_the_sellers_checked_terms(acp_desk, monkeypatch):
     acp_desk.ard_acp_find("badges")
     acp_desk.ard_acp_buy("kestrel", 1)
     (text,) = shown
-    assert "Kestrel" in text and "$200.00" in text and "signed terms (SHA-256" in text and '"seller": "kestrel"' in text
+    assert "Kestrel" in text and "$200.00" in text and "signed terms (SHA-256" in text and "signature checks out" in text and "kestrel" in text
 
 
 def test_no_yes_completes_nothing(acp_desk, monkeypatch):
@@ -130,7 +134,7 @@ def test_acp_show_prints_what_the_seller_serves_after_a_purchase(acp_desk, monke
 
     from acp import show
     from test_ucp_tools import KEY
-    from ucp import exchange
+    from acp import exchange
     from ucp import show as ucp_show
 
     monkeypatch.setenv("ARD_APPROVAL", "none")

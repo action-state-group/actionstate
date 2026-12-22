@@ -278,7 +278,7 @@ class SellerEndpoint:
                 raise Refused("no such page")
             return text
         if self.acp is not None and path == acp_evidence.WELL_KNOWN:  # the ACP discovery document: public, names nothing of the seller
-            return json.dumps(acp_evidence.discovery_document(), indent=2)
+            return json.dumps(acp_evidence.discovery_document(self.ucp_url or self.url), indent=2)
         if self.acp is not None and path == self.acp.profile_path:  # the evidence profile: public, but only at this exact address
             text = self.acp.profile_text()
             if text is None:

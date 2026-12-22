@@ -4,6 +4,7 @@ orders nothing, a yes orders once, a missing History card does not stop it, and 
 payment is simulated and that ACP carries no signed approval. The seller is in process (_acp_world.World)."""
 from __future__ import annotations
 
+import hashlib
 import json
 
 import pytest
@@ -35,7 +36,8 @@ def test_the_dialog_shows_the_checked_terms_and_the_total_before_anything_is_com
         return True
     got = _demo(w, approve).buy(_found(w), 2)
     (text,) = shown
-    assert "Buy 2 x" in text and "$480.00" in text and TERMS["digest"][:12] in text and "net 30" in text
+    assert "Buy 2 x" in text and "$480.00" in text and TERMS["digest"][:12] in text
+    assert "signature checks out" in text and "answers evidence requests about history_card/2 within PT1H" in text
     assert "terms" in text and "These are demo sellers" in text
     assert len(w.notes) == 1 and got.order.ok
 
@@ -163,3 +165,32 @@ def test_sellers_are_those_whose_acp_document_lists_the_extension():
     assert d.sellers() == []
     d._logged = lambda step, seller: (w.call, lambda path: (_ for _ in ()).throw(RuntimeError("no page")))
     assert d.sellers() == []
+
+
+def test_terms_the_sellers_key_did_not_sign_are_refused_before_the_person_is_asked():
+    from _acp_world import signed_commitment
+    forged = json.loads(signed_commitment())
+    forged["answers_within"] = "PT1S"  # changed after signing
+    text = json.dumps(forged).encode()
+    w = World(terms={**TERMS, "digest": hashlib.sha256(text).hexdigest()})
+    asked = []
+    with pytest.raises(acp_demo.Refused, match="terms are not what the session says"):
+        _demo(w, lambda t: asked.append(t) or True, terms=lambda seller: text).buy(_found(w), 1)
+    assert not asked and not w.notes
+
+
+def test_order_status_says_when_the_record_can_no_longer_be_tied_to_the_seller():
+    w = World()
+    d = _demo(w)
+    d.buy(_found(w), 1)
+    served = w.ard_get
+    d._logged = lambda step, seller: (w.call, lambda path: _without_keys(served(path)) if path == w.store.profile_path else served(path))
+    (line,) = d.order_status("alder")
+    assert "could not be tied to the seller" in line
+
+
+def _without_keys(text):
+    doc = json.loads(text)
+    doc["keys"] = [{**doc["keys"][0], "kid": "another-key"}]
+    doc["config"]["record_kids"] = ["another-key"]
+    return json.dumps(doc)

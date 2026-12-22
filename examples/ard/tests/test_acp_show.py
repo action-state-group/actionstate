@@ -8,7 +8,7 @@ import json
 import pytest
 
 from acp import show
-from ucp import exchange
+from acp import exchange
 
 
 @pytest.fixture()
@@ -23,12 +23,16 @@ def _log(step, seller, tool, request, response):
 
 
 def test_steps_print_only_acp_exchanges_cut_to_sixty_characters_unless_full(home):
-    _log("U4", "kestrel", "create_checkout", {}, {"ucp": 1})
+    from ucp import exchange as ucp_exchange
+    ucp_exchange.new_run("U4")
+    ucp_exchange._append({"step": "U4", "run": "r", "seller": "kestrel", "tool": "create_checkout", "request": {}, "response": {"ucp": 1}})
     _log("A4", "kestrel", "acp_create_checkout_session", {"checkout_session": {"x": "y"}}, {"id": "cs_1", "note": "z" * 200})
     out = show.steps("A4")
     assert "acp_create_checkout_session" in out and "(200 chars)" in out and "create_checkout\n" not in out
     assert "z" * 200 in show.steps("A4", full=True)
     assert "U4" not in show.steps(None)
+    # the two runs keep their own logs: the UCP view reads nothing of the ACP exchanges, and this one nothing of UCP's
+    assert [r["step"] for r in ucp_exchange.read(None)] == ["U4"] and [r["step"] for r in exchange.read(None)] == ["A4"]
 
 
 def test_steps_with_nothing_logged_or_another_step_are_refused(home):

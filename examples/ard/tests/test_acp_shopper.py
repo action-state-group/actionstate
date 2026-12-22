@@ -236,3 +236,59 @@ def test_an_order_that_cannot_be_read_is_unchecked_not_mismatched():
         raise ConnectionError("closed")
     check = shopper.check_order(down, w.ard_get, ORIGIN, o, p)
     assert check.unchecked and not check.problems and not check.ok
+
+
+def _served(w, mutate):
+    """``w.ard_get`` with the evidence profile it serves changed by ``mutate``."""
+    def get(path):
+        text = w.ard_get(path)
+        if path != w.store.profile_path:
+            return text
+        doc = json.loads(text)
+        mutate(doc)
+        return json.dumps(doc)
+    return get
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda d: d["keys"][0].update(use="enc"),
+    lambda d: d["keys"][0].update(alg="RS256"),
+    lambda d: d["keys"][0].update(extra="x"),
+    lambda d: d["keys"][0].update(x="short"),
+    lambda d: d["config"]["card_forms"].append(d["config"]["card_forms"][0]),
+], ids=["use", "alg", "extra-member", "short-key", "repeated-form"])
+def test_a_profile_the_extensions_schema_rejects_leaves_the_record_unattributed(mutate):
+    w = World()
+    o, p = _buy(w)
+    check = shopper.check_order(w.call, _served(w, mutate), ORIGIN, o, p)
+    assert not check.problems and check.unattributed  # never a key to trust, never a failed purchase
+
+
+def test_an_update_that_answers_another_session_is_refused():
+    w = World()
+    other = w.create()
+    first = True
+
+    def swap(tool, args):
+        nonlocal first
+        got = w.call(tool, args)
+        if tool == "acp_update_checkout_session" and first:
+            first = False
+            return other
+        return got
+    with pytest.raises(shopper.Refused, match="another session"):
+        _open(w, call=swap)
+
+
+@pytest.mark.parametrize("change", [lambda s: s.update(currency="eur"), lambda s: s.update(capabilities={})], ids=["currency", "capabilities"])
+def test_a_completed_session_whose_currency_or_declaration_changed_is_refused(change):
+    w = World()
+    o = _open(w)
+
+    def altered(tool, args):
+        got = w.call(tool, args)
+        if tool == "acp_complete_checkout_session":
+            change(got)
+        return got
+    with pytest.raises(shopper.Refused):
+        shopper.complete(altered, o, w.offer(), 1)

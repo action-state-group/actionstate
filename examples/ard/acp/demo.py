@@ -15,7 +15,8 @@ from typing import Callable
 from urllib.parse import urlsplit
 
 from acp import evidence, shopper
-from ucp import client, exchange
+from acp import exchange
+from ucp import client
 from ucp.demo import NOTE, usd
 
 NO_APPROVAL = "You approved this purchase here. ACP carries no signed approval, so the record does not show one."
@@ -42,19 +43,32 @@ class Refused(Exception):
         self.order_unknown = order_unknown
 
 
-def _terms_words(text: str, limit: int = 300) -> str:
-    """The terms file as the person is shown it: its JSON on one line, cut at ``limit`` characters (the whole file is the seller's page)."""
+class BadTerms(ValueError):
+    """The seller's terms file is not a commitment its own key signed."""
+
+
+def commitment_words(octets: bytes) -> str:
+    """The seller's signed commitment (``evidence-commitment/1``, what the demo's evidence link names as its terms) in plain words,
+    after its signature is checked as :mod:`ard` checks a listing's: how the seller can be asked for evidence and what it answers. The
+    file is long (a stapled checkpoint and History card); these are the members a person can read. ``BadTerms`` when it does not verify."""
+    import commitment
     try:
-        text = json.dumps(json.loads(text), separators=(",", ":"), ensure_ascii=False)
-    except ValueError:
-        text = " ".join(text.split())
-    return text if len(text) <= limit else text[:limit].rstrip() + "..."
+        doc = json.loads(octets)
+        commitment.verify(doc)
+        subjects = ", ".join(doc["answers"].get("subjects", [])) or "nothing"
+        gated = "a person approves each answer" if doc.get("human_gated") else "no person approves its answers"
+        return (f"seller {doc['node_id']} (signing key {doc['key_id'][:12]}...), whose signature checks out, answers evidence requests about "
+                f"{subjects} within {doc['answers_within']}; {gated}")
+    except Exception as exc:  # noqa: BLE001 - not JSON, not a commitment, or not signed by the key it names
+        raise BadTerms(f"the seller's signed terms do not verify ({type(exc).__name__})") from None
 
 
 class Demo:
     def __init__(self, endpoints: dict[str, str], private, card: Callable[[], dict | None], approve: Callable[[str], bool],
-                 terms: Callable[[str], bytes | None], reachable: Callable[[str], bool] = lambda seller: True):
+                 terms: Callable[[str], bytes | None], reachable: Callable[[str], bool] = lambda seller: True,
+                 read_terms: Callable[[bytes], str] = commitment_words):
         self.endpoints, self.private, self._card, self.approve, self._terms = endpoints, private, card, approve, terms
+        self._read_terms = read_terms  # the terms file as words, after checking it is signed by the key it names
         self._reachable = reachable  # asked again after the person approves: the seller may have closed while the dialog was open
         self._unknown: set[str] = set()
         self._bought: dict[str, tuple] = {}  # seller -> the last order placed with it, to read again (order_status)
@@ -108,13 +122,17 @@ class Demo:
         except Exception as exc:  # noqa: BLE001 - the seller's endpoint failed before an order was asked for
             raise self._unreachable(label, exc) from None
         s = opened.session
+        try:
+            words = self._read_terms(opened.terms_text.encode())  # the file the digest named, checked, and what the person is shown
+        except BadTerms as exc:
+            raise Refused(f"{label}'s terms are not what the session says, so nothing was ordered: {exc}. {NOTE}") from None
         total = o.amount_cents * quantity
         links = "; ".join(l.get("url", "") for l in s.get("links", []) if isinstance(l, dict))
         notes = " ".join(m.get("content", "") for m in s.get("messages", []) if isinstance(m, dict))
         extra = ("" if opened.profile is not None else f" Its evidence profile could not be read ({opened.profile_problem}), so the record "
                  "will not be tied to the seller.")
         if self.approve(f"Buy {quantity} x {o.title} from {label} for {usd(total)}? Its signed terms (SHA-256 "
-                        f"{s['evidence_link']['terms']['digest'][:12]}...) read: {_terms_words(opened.terms_text)}"
+                        f"{s['evidence_link']['terms']['digest'][:12]}...) say: {words}"
                         f"{' (links: ' + links + ')' if links else ''}.{' ' + notes if notes else ''}{extra} {NOTE}") is not True:
             raise Refused("Not approved, so the session was not completed and nothing was ordered.")
         if not self._reachable(seller):
@@ -174,7 +192,8 @@ class Demo:
                     + f". Check with {label} before ordering again. {NOTE}")
         state = (f"{label} marked order {p.order_id} as delivered. The delivery is simulated: nothing was shipped." if check.delivered
                  else f"{label} has not marked order {p.order_id} as delivered yet.")
-        return (*lost, f"{state} The session and the signed record it links still match this purchase (deal {p.deal_id}). {NOTE}")
+        tie = f" The record could not be tied to the seller ({check.unattributed})." if check.unattributed else ""
+        return (*lost, f"{state} The session and the signed record it links still match this purchase (deal {p.deal_id}).{tie} {NOTE}")
 
     @staticmethod
     def _unchecked(label: str, order_id: str, why: str) -> str:

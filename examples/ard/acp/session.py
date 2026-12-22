@@ -107,16 +107,21 @@ class Store:
     # -- building a session -----------------------------------------------------------------------------------------------
 
     def _lines(self, items) -> list[dict]:
-        if not isinstance(items, list) or not items or len(items) > MAX_LINES:
-            raise SessionError(f"line_items is a list of 1 to {MAX_LINES} lines")
-        out = []
+        """The session's lines from the request's ``line_items``. ACP 2026-04-17's request item (``Item``) has no quantity member, so a
+        quantity is the item listed that many times: the same item, repeated, is one line of that quantity."""
+        if not isinstance(items, list) or not items or len(items) > MAX_QUANTITY * MAX_LINES:
+            raise SessionError("line_items is a non-empty list of items")
+        counts: dict[str, int] = {}
         for n, li in enumerate(items, 1):
-            ident = li.get("id") if isinstance(li, dict) else None
-            qty = li.get("quantity", 1) if isinstance(li, dict) else None
-            if not isinstance(ident, str) or not cat.ID.fullmatch(ident):
-                raise SessionError(f"line {n} names no item id")
-            if isinstance(qty, bool) or not isinstance(qty, int) or not 1 <= qty <= MAX_QUANTITY:
-                raise SessionError(f"line {n} quantity is an integer from 1 to {MAX_QUANTITY}")
+            if not isinstance(li, dict) or set(li) - {"id", "name", "unit_amount"}:
+                raise SessionError(f"item {n} is an id (and optionally a name and unit_amount): ACP's item has no quantity member")
+            if not isinstance(li.get("id"), str) or not cat.ID.fullmatch(li["id"]):
+                raise SessionError(f"item {n} names no item id")
+            counts[li["id"]] = counts.get(li["id"], 0) + 1
+        if len(counts) > MAX_LINES or max(counts.values()) > MAX_QUANTITY:
+            raise SessionError(f"at most {MAX_LINES} items, each listed at most {MAX_QUANTITY} times")
+        out = []
+        for n, (ident, qty) in enumerate(counts.items(), 1):
             v = self.catalog.variant(ident)
             if v is None:
                 raise SessionError(f"line {n}: {self.catalog.seller} has no item {ident!r}")
@@ -129,8 +134,7 @@ class Store:
     def _view(self, s: dict) -> dict:
         """The session as an answer: a copy, taken under the lock, with the extension's declaration when it is active."""
         out = copy.deepcopy({k: v for k, v in s.items() if not k.startswith("_")})
-        if s["_active"]:
-            out["capabilities"] = {"extensions": [evidence.declaration()]}
+        out["capabilities"] = {"extensions": [evidence.declaration()]} if s["_active"] else {}  # always present: ACP requires it
         return out
 
     def create(self, arguments, caller: str | None = None) -> dict:
@@ -226,8 +230,11 @@ class Store:
         if s["status"] != READY:
             return _error("invalid_state", f"the session is {s['status']}")
         inst = pay.get("instrument")
-        if pay.get("handler_id") != HANDLER_ID or not isinstance(inst, dict) or inst.get("type") != "simulated":
-            return _error("payment_required", f"payment_data uses the {HANDLER_ID} handler with a simulated instrument (payment is simulated)")
+        cred = inst.get("credential") if isinstance(inst, dict) else None
+        if (pay.get("handler_id") != HANDLER_ID or not isinstance(inst, dict) or inst.get("type") != "simulated"
+                or not isinstance(cred, dict) or cred.get("type") != "simulated" or not isinstance(cred.get("token"), str)):
+            return _error("payment_required", f"payment_data uses the {HANDLER_ID} handler with a simulated instrument and credential "
+                                              "(payment is simulated)")
         oid = "ord_acp_" + secrets.token_hex(6)
         order = {"id": oid, "checkout_session_id": s["id"], "permalink_url": f"{self._base().rstrip('/')}/orders/{oid}"}
         s["status"], s["_order"] = COMPLETED, order
@@ -250,8 +257,9 @@ class Store:
             at = (ucp_checkout.read_deliveries(self._deliveries_path) if self._deliveries_path is not None else self._delivered).get(order["id"])
             if at is not None:  # the seller delivered (SIMULATED): one append-only delivered event (RFC-ORD 4.4)
                 n = order["id"].removeprefix("ord_acp_")
-                out["order"]["fulfillments"] = [{"id": "ful_" + n, "events": [{"id": "evt_" + n, "type": "delivered", "occurred_at": at,
-                                                                               "description": "Delivered (simulated: nothing was shipped)"}]}]
+                out["order"]["fulfillments"] = [{"id": "ful_" + n, "type": "shipping", "status": "delivered",
+                                                 "events": [{"id": "evt_" + n, "type": "delivered", "occurred_at": at,
+                                                             "description": "Delivered (simulated: nothing was shipped)"}]}]
         return out
 
     def _seal_record(self, s: dict, order: dict) -> None:

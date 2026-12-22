@@ -21,7 +21,8 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from acp import evidence  # noqa: E402
-from ucp import client, exchange  # noqa: E402
+from acp import exchange  # noqa: E402
+from ucp import client  # noqa: E402
 from ucp import show as ucp_show  # noqa: E402
 
 USAGE = __doc__.split("Run from")[0].split("\n", 2)[2].rstrip()
@@ -63,7 +64,7 @@ def steps(step: str | None, full: bool = False) -> str:
     """Each logged exchange of Maya's agent, as sent and answered (:mod:`ucp.exchange`): the latest ``step``, or all."""
     if step is not None and step not in STEPS:
         raise SystemExit("steps takes A2 (find), A4 (buy) or A5 (order status), or nothing for every ACP exchange")
-    rows = [r for r in exchange.read(step) if step is not None or r.get("step") in STEPS]
+    rows = exchange.read(step)
     if not rows:
         raise SystemExit(f"nothing logged yet at {exchange.path()}: run the step in Maya's window first")
     cut = (lambda v: v) if full else ucp_show.shorten

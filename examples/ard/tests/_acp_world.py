@@ -9,9 +9,31 @@ import uuid
 from acp import evidence, session
 from ucp import catalog
 
-BUYER = "b" * 64
-TERMS_DOC = json.dumps({"seller": "alder", "terms": "net 30"}).encode()
+import base64  # noqa: E402
 import hashlib  # noqa: E402
+
+from cryptography.hazmat.primitives import serialization  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: E402
+
+BUYER = "b" * 64
+SPKI_PREFIX = bytes.fromhex("302a300506032b6570032100")
+
+
+def signed_commitment(node_id="alder", **over) -> bytes:
+    """A seller's ``evidence-commitment/1`` as :func:`commitment.verify` takes it (members as the loop's step 03 writes them, without
+    the stapled checkpoint and card), signed by a throwaway key."""
+    key = Ed25519PrivateKey.generate()
+    raw = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    doc = {"profile": "evidence-commitment/1", "node_id": node_id, "key_id": raw.hex(),
+           "spki": base64.b64encode(SPKI_PREFIX + raw).decode(), "issued_at": "2026-12-21T00:00:00Z",
+           "ask": {"endpoint": "mailbox://demo"}, "answers": {"subjects": ["history_card/2"], "derivations": []},
+           "human_gated": False, "answers_within": "PT1H", "history_cards": [], **over}
+    body = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    sig = base64.urlsafe_b64encode(key.sign(body)).decode().rstrip("=")
+    return json.dumps({**doc, "sig": {"alg": "Ed25519", "canon": "jcs", "value": sig}}).encode()
+
+
+TERMS_DOC = signed_commitment()
 
 TERMS = {"type": "agent-action-capsule", "digest_alg": "SHA-256", "digest": hashlib.sha256(TERMS_DOC).hexdigest(),
          "uri": "http://127.0.0.1:1/commitments/alder.json", "document_uri": "http://127.0.0.1:1/commitments/alder.json"}
@@ -37,7 +59,7 @@ class World:
 
     def ard_get(self, path: str, caller: str = BUYER) -> str:
         if path == evidence.WELL_KNOWN:
-            return json.dumps(evidence.discovery_document())
+            return json.dumps(evidence.discovery_document(f"http://{ORIGIN}"))
         if path == self.store.profile_path:
             text = self.store.profile_text()
             if text is not None:
@@ -54,12 +76,13 @@ class World:
         return shopper.Offer(self.store.catalog.seller, product, v["id"], v["title"], v["price_cents"], "USD")
 
     def create(self, quantity=1, extension=True, product="badges-200", **extra) -> dict:
-        req = {"line_items": [{"id": product, "quantity": quantity}], "currency": "usd", **extra}
+        req = {"line_items": [{"id": product} for _ in range(quantity)], "currency": "usd", **extra}
         if extension:
             req["capabilities"] = {"extensions": [evidence.NAME]}
         return self.call("acp_create_checkout_session", {"checkout_session": req})
 
     def complete(self, sid: str, key=None, caller: str = BUYER) -> dict:
         key = key or "k-" + uuid.uuid4().hex
-        pay = {"payment_data": {"handler_id": "simulated", "instrument": {"type": "simulated"}}}
+        pay = {"payment_data": {"handler_id": "simulated", "instrument": {
+            "type": "simulated", "credential": {"type": "simulated", "token": "simulated-" + key}}}}
         return self.call("acp_complete_checkout_session", {"id": sid, "complete": pay, "idempotency_key": key}, caller)
