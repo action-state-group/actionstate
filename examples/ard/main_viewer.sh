@@ -20,16 +20,30 @@
 #     sha256 file the build writes beside it, and puts both in OUT_DIR, which pages.py reads (ARD_VIEWER_MAIN).
 
 VIEWER_GO_MODULE=github.com/action-state-group/capsule-viewer/go
+VIEWER_GO_MODULE_NEW=github.com/action-state-group/actionstate/report/viewer/go
 
 viewer_modfile() {  # built beside OUT_DIR, checked, and moved in whole: a stop midway never leaves a go.mod without its replacement
-  local ctl=$1 viewer=$2 out=$3 stage="$3.partial.$$" extra=() m
+  local ctl=$1 viewer=$2 out=$3 stage="$3.partial.$$" extra=() m declared mod
   shift 3
+  # The viewer's module was renamed (evidencebook#1294): Go refuses a replace whose folder declares another path than the one
+  # required, so a launcher still on the old path (a main from before its importers moved) keeps its pinned viewer and takes
+  # no replace. Transitional: drop the old path once no such main is built.
+  declared=$(awk '$1 == "module" { print $2; exit }' "$viewer/go/go.mod")
+  mod=$VIEWER_GO_MODULE
+  local pinned=
+  if grep -qF "$VIEWER_GO_MODULE_NEW " "$ctl/go.mod"; then
+    mod=$VIEWER_GO_MODULE_NEW
+  elif [ "$declared" = "$VIEWER_GO_MODULE_NEW" ] && grep -qF "$VIEWER_GO_MODULE " "$ctl/go.mod"; then
+    echo "viewer_modfile: $ctl requires $VIEWER_GO_MODULE but $viewer/go declares $declared: no viewer replace, the pinned viewer is used" >&2
+    pinned=1
+  fi
+  [ -n "$pinned" ] || extra+=(-replace "$mod=$viewer/go")
   for m in "$@"; do extra+=(-replace "$m"); done  # expanded guarded below: a bare empty array fails under set -u on bash 3.2 (macOS)
   rm -rf "$stage" && mkdir -p "$stage" && cp "$ctl/go.mod" "$ctl/go.sum" "$stage/" \
-    && (cd "$ctl" && go mod edit -modfile="$stage/go.mod" -replace "$VIEWER_GO_MODULE=$viewer/go" ${extra[@]+"${extra[@]}"}) \
-    && go mod edit -json "$stage/go.mod" \
-      | jq -e --arg m "$VIEWER_GO_MODULE" --arg p "$viewer/go" '(.Replace // []) | any(.Old.Path == $m and .New.Path == $p)' >/dev/null \
-    && (cd "$ctl" && go mod tidy -modfile="$stage/go.mod") \
+    && { [ ${#extra[@]} -eq 0 ] || (cd "$ctl" && go mod edit -modfile="$stage/go.mod" "${extra[@]}"); } \
+    && { [ -n "$pinned" ] || go mod edit -json "$stage/go.mod" \
+      | jq -e --arg m "$mod" --arg p "$viewer/go" '(.Replace // []) | any(.Old.Path == $m and .New.Path == $p)' >/dev/null; } \
+    && { [ -n "$pinned" ] || (cd "$ctl" && go mod tidy -modfile="$stage/go.mod"); } \
     && rm -rf "$out" && mv "$stage" "$out"
   local rc=$?
   rm -rf "$stage"

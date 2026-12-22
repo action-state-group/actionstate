@@ -15,9 +15,9 @@ import (
 	"unicode"
 	"unicode/utf16"
 
+	"github.com/action-state-group/actionstate/report/viewer/go/chartspec"
 	"github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/capsule-viewer/go/chartspec"
 )
 
 // The offline packaging of the presentation builder

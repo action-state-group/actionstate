@@ -10,6 +10,7 @@ import pytest
 
 HERE = Path(__file__).resolve().parent.parent
 VIEWER_MOD = "github.com/action-state-group/capsule-viewer/go"
+VIEWER_MOD_NEW = "github.com/action-state-group/actionstate/report/viewer/go"
 
 pytestmark = pytest.mark.skipif(not shutil.which("go"), reason="needs the real go")
 
@@ -120,3 +121,30 @@ def test_the_three_launcher_modules_each_get_a_manifest_in_one_folder_or_none_do
                          capture_output=True, text=True, env=_env())
     assert run.returncode != 0
     assert not bad.exists() and not list(bad.parent.glob("*.partial*"))
+
+
+def test_a_launcher_on_the_old_viewer_path_gets_no_replace_from_a_renamed_viewer(tmp_path):
+    """evidencebook#1294: Go refuses a replace whose folder declares another path, so the pinned viewer is kept."""
+    ctl, viewer = _fixture(tmp_path)
+    _write(viewer / "go" / "go.mod", (viewer / "go" / "go.mod").read_text().replace(VIEWER_MOD, VIEWER_MOD_NEW))
+    out = tmp_path / "out" / "modfile"
+    run = _modfile(ctl, viewer, out)
+    assert run.returncode == 0, run.stderr
+    assert "no viewer replace" in run.stderr
+    staged = (out / "go.mod").read_text()
+    assert str(viewer / "go") not in staged and f"{VIEWER_MOD} v0.1.0" in staged
+    # the other replacements (the shared plugin module) still apply
+    run = subprocess.run(["/bin/bash", "-c", f'. "{HERE / "main_viewer.sh"}" && viewer_modfile "{ctl}" "{viewer}" "{tmp_path / "o2"}" "example.com/extra={tmp_path / "extra"}"'],
+                         capture_output=True, text=True, env=_env())
+    assert run.returncode == 0, run.stderr
+    assert f"example.com/extra => {tmp_path / 'extra'}" in (tmp_path / "o2" / "go.mod").read_text()
+
+
+def test_a_launcher_on_the_new_viewer_path_gets_the_replace(tmp_path):
+    ctl, viewer = _fixture(tmp_path)
+    for f in (ctl / "go.mod", ctl / "main.go", viewer / "go" / "go.mod"):
+        f.write_text(f.read_text().replace(VIEWER_MOD, VIEWER_MOD_NEW))
+    out = tmp_path / "out" / "modfile"
+    run = _modfile(ctl, viewer, out)
+    assert run.returncode == 0, run.stderr
+    assert f"{VIEWER_MOD_NEW} => {viewer / 'go'}" in (out / "go.mod").read_text()

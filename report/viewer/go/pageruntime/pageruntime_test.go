@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/capsule-viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 )
 
 func TestRuntimeMatchesItsPin(t *testing.T) {

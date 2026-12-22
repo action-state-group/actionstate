@@ -38,6 +38,7 @@ MODULE_PATHS = [
     (ORG + "evidencebook/internal/plugin", ORG + "actionstate/internal/plugin"),
     (ORG + "capsule-engine/go", ORG + "actionstate/engine/go"),
     (ORG + "evidencebook-skills/tests/aacverify", ORG + "actionstate/judge/tests/aacverify"),
+    (ORG + "capsule-viewer/go", ORG + "actionstate/report/viewer/go"),
 ]
 
 # Command lines that name a moved package by directory.
@@ -98,6 +99,8 @@ EXCLUDE_FILES = (
     ".github/test_release_plan.py",  # its fixture is a module not yet renamed, on purpose
     "scripts/release_set_drift.py",  # holds the old and the new path of a renamed module side by side
     "scripts/test_release_set_drift.py",
+    "examples/ard/main_viewer.sh",  # holds the viewer's old and new module path side by side until the importers move
+    "examples/ard/tests/test_viewer_modfile.py",
     "judge/tests/test_install_capsulectl_shared_module.py",  # its fixture is a launcher on the old path, on purpose
     "scripts/rename-module-paths.py",
     "scripts/check-module-paths.sh",
@@ -109,10 +112,13 @@ def git(*args):
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
-def tracked_text_files():
+def tracked_text_files(only=None):
     out = []
+    # The viewer's own module is the one rename that works inside report/viewer/, whose text the other renames leave alone.
+    prefixes = tuple(x for x in EXCLUDE_PREFIXES if x != "report/viewer/") + ("report/viewer/docs/design/",) \
+        if only is not None and only.startswith("report/viewer/") else EXCLUDE_PREFIXES
     for p in git("ls-files", "-z").split("\0"):
-        if not p or p in EXCLUDE_FILES or p.startswith(EXCLUDE_PREFIXES):
+        if not p or p in EXCLUDE_FILES or p.startswith(prefixes):
             continue
         if os.path.basename(p) in EXCLUDE_NAMES or not os.path.isfile(p):
             continue
@@ -236,8 +242,11 @@ def main():
     moved = False if args.only is not None else move_launcher()
     changed = 0
     rewritten_go = []
-    for p in tracked_text_files():
-        if args.only is not None and not p.startswith(args.only.split("/")[0] + "/"):
+    for p in tracked_text_files(args.only):
+        # one module of a nested tree (report/viewer/go) takes its own folder; the others their top-level folder
+        scope = args.only + "/" if args.only is not None and args.only.startswith("report/viewer/") else \
+            (args.only.split("/")[0] + "/" if args.only is not None else "")
+        if not p.startswith(scope):
             continue
         if p.startswith("capsulectl/") and args.only is None:
             continue  # moved above; a leftover tracked file here is reported by the check

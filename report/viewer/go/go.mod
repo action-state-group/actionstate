@@ -1,4 +1,4 @@
-module github.com/action-state-group/capsule-viewer/go
+module github.com/action-state-group/actionstate/report/viewer/go
 
 go 1.27.0
 

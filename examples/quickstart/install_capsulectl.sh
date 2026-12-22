@@ -178,7 +178,8 @@ install_main() {
     || die "capsulectl-book did not build from evidencebook main ($eb) with its viewer and capsule-evidence main ($CAPSULE_CLI_COMMIT); the lines above say which"
   info=$(go version -m "$D/bin/capsulectl-book")
   main_module "$info" "$main_mod" \
-    && linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && { [ -z "$shared_rep" ] || linked "$info" "${shared_rep%%=*}" "$shared_dir"; } \
+    && { ! grep -q 'actionstate/report/viewer/go ' "$ctl/go.mod" || linked "$info" "$VIEWER_GO_MODULE_NEW" "$VIEWER_BUILD/go"; } \
+    && { [ -z "$shared_rep" ] || linked "$info" "${shared_rep%%=*}" "$shared_dir"; } \
     || die "capsulectl-book was not built from the checkouts (go version -m does not show report/go as its main module and the two replaces)"
   # the History view's module, the files the plugin's handshake names, as evidencebook's release build packs them
   assets="$ctl/internal/book/assets/standard-history"
