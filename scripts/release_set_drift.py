@@ -106,6 +106,9 @@ COMPANY_BINARIES = tuple(f"capsulectl-{n}" for n in ("book", "deal", "actionstat
                                                      "judge", "calibration", "presentation", "result")) + ("capsule-engine",)
 
 
+PAIRING_SCHEMA = "actionstate-pairing/1"
+
+
 def is_company(components: dict) -> bool:
     return str(components.get("capsulectl", {}).get("tag", "")).startswith(COMPANY_PREFIX)
 
@@ -425,6 +428,40 @@ class Remote:
             raise Cannot(f"cannot read {url}: {exc}") from exc
 
 
+def pairing_errs(doc: dict, pairing: dict) -> list[str]:
+    """A company set against the pairing.json of its release: the set is generated from that file (release_set_cut.py), so
+    any value that differs is drift."""
+    try:
+        ctl, core = doc["components"]["capsulectl"], doc["components"][CORE]
+        assets = {o: {a["name"]: a["sha256"] for a in pairing["assets"] if a["origin"] == o} for o in ("company", "core")}
+        pairs = [("schema", PAIRING_SCHEMA, pairing["schema"]), ("tag", ctl.get("tag"), pairing["tag"]),
+                 ("commit", ctl["commit"], pairing["commit"]),
+                 ("core release tag", core.get("tag"), pairing["core"]["release_tag"]),
+                 ("core version", core.get("go_version"), pairing["core"]["version"])]
+    except (KeyError, TypeError) as exc:
+        return [f"pairing.json: cannot be compared with the set: missing {exc}"]
+    errs = [f"pairing.json: {what} is {theirs}, the set says {ours}" for what, ours, theirs in pairs if ours != theirs]
+    for name, origin, entry in (("capsulectl", "company", ctl), (CORE, "core", core)):
+        ours, theirs = entry.get("assets", {}), assets[origin]
+        errs += [f"pairing.json: {a} is {theirs.get(a, 'absent')}, the set's {name} says {ours.get(a, 'nothing')}"
+                 for a in sorted(set(ours) | set(theirs)) if ours.get(a) != theirs.get(a)]
+    return errs
+
+
+def _pairing_online(components: dict, remote: Remote) -> list[str]:
+    ctl = components["capsulectl"]
+    if "tag" not in ctl:
+        return []
+    rel = remote.release(ctl["repo"], ctl["tag"])
+    if rel is None or "pairing.json" not in rel["assets"]:
+        return [f"capsulectl: the release {ctl['tag']} has no pairing.json"]
+    try:
+        pairing = json.loads(remote.download(rel["assets"]["pairing.json"]["url"]))
+    except ValueError as exc:
+        raise Cannot(f"the pairing.json of {ctl['tag']} is not JSON: {exc}") from exc
+    return pairing_errs({"components": components}, pairing)
+
+
 def verify_online(doc: dict, remote: Remote) -> list[str]:
     """Every entry is read live. A tag exists and names its commit; a `release` entry is also a published, non-draft release
     whose listed assets are present with the digest GitHub computed from the asset's bytes (downloaded and hashed where GitHub
@@ -434,6 +471,8 @@ def verify_online(doc: dict, remote: Remote) -> list[str]:
     for name, c in doc["components"].items():
         errs += _entry_online(name, c, remote)
     errs += _component_modules_online(doc["components"], remote)
+    if is_company(doc["components"]) and CORE in doc["components"]:
+        errs += _pairing_online(doc["components"], remote)
     errs += _packs_online(doc["packs"], remote)
     return errs
 

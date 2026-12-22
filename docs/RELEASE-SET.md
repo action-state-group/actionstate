@@ -17,8 +17,8 @@ A set has an integer version `release_set`, its `components`, and `packs`.
 
 | Component | What it is |
 |---|---|
-| `capsule-cli` | capsule-cli's release (`vX.Y.Z`): in sets 1 to 5 the neutral core, from set 6 the presentation and result plugins (the core is the `capsule-evidence-capsulectl` entry, see below) |
-| `capsulectl` | the release this repository builds (`capsulectl/vX.Y.Z`) with the plugins, and the assets it ships (capsulectl, the book and deal plugins, from v0.1.15 the `capsulectl-actionstate` rules-check launcher, the engine, the skill and module archives), each with its sha256: the one release a product installs. The presentation plugin (`capsulectl presentation`) is not in it: a product that builds pages takes it from the set's `capsule-cli` release, by that entry's digest |
+| `capsule-cli` | capsule-cli's release (`vX.Y.Z`): in sets 1 to 5 the neutral core, from set 6 the presentation and result plugins (the core is the `capsule-evidence-capsulectl` entry, see below); no entry in a company release set (below) |
+| `capsulectl` | the release this repository builds (`capsulectl/vX.Y.Z`) with the plugins, and the assets it ships (capsulectl, the book and deal plugins, from v0.1.15 the `capsulectl-actionstate` rules-check launcher, the engine, the skill and module archives), each with its sha256: the one release a product installs. The presentation plugin (`capsulectl presentation`) is not in it: a product that builds pages takes it from the set's `capsule-cli` release, by that entry's digest. In a company release set, see below |
 | `capsule-engine` | the capsule-engine Go module the release's engine binaries are built from |
 | `capsule-viewer-go`, `capsule-viewer-ts` | the capsule-viewer Go module and the TypeScript page runtime |
 | `capsule-emit-go`, `capsule-evidence-go` (from set 5), `checkpointed-local-log-go` | the Go modules the products link |
@@ -162,6 +162,31 @@ Set 7 is the released graph of `capsulectl/v0.1.19` (evidencebook#2184), so the 
 and the engine at its tag `go/v0.10.0` (set 6 named a commit on `main`). `capsule-emit/go` stays at `go/v0.7.1`, the Collector at its
 set 6 commit, and `packs` is set 6's entry unchanged. Each version is what the `go.mod` files of `capsulectl/v0.1.19` require.
 `examples/release-set.pin` moves to set 7 (its number and digest) in a later pull request, once `release-set/v7` is published.
+
+## A company release set
+
+From the first company release (`actionstate/vX.Y.Z`, [one-release.md](design/one-release.md) section 2.6), a set differs:
+
+- `capsulectl` is `action-state-group/actionstate` at the tag `actionstate/vX.Y.Z`, and lists all eleven launchers
+  (`book`, `deal`, `actionstate`, `contract`, `discover`, `map`, `settlement`, `judge`, `calibration`, `presentation`,
+  `result`) and the engine, for every platform;
+- there is no `capsule-cli` entry: the company release builds its launchers itself;
+- `capsule-evidence-capsulectl` is required, and is the core.
+
+`manifest --online` also reads the release's `pairing.json` and fails when its tag, commit, core or any asset's sha256
+differs from the set. Sets already cut keep their tags and the rules above.
+
+The next set is written from that file, once its signature is verified:
+
+```bash
+gh attestation verify pairing.json --bundle pairing.json.sigstore.json --repo action-state-group/actionstate \
+  --signer-workflow action-state-group/actionstate/.github/workflows/release.yml
+python3 scripts/release_set_cut.py pairing.json release-set/release-set.json --out next.json
+python3 scripts/release_set_drift.py manifest next.json --online
+```
+
+The script takes `capsulectl` and the core from `pairing.json` and copies every other entry and the packs from the
+previous set, so move by hand those the release moved. It cuts and publishes nothing.
 
 ## The core pin (from set 6)
 

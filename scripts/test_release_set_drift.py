@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_set_cut as cut  # noqa: E402
 import release_set_drift as rsd  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -1692,6 +1693,22 @@ def company_doc() -> dict:
     return d
 
 
+def pairing_of(d: dict) -> dict:
+    ctl, core = d["components"]["capsulectl"], d["components"][rsd.CORE]
+    return {"schema": rsd.PAIRING_SCHEMA, "tag": ctl["tag"], "commit": ctl["commit"],
+            "core": {"version": core["go_version"], "release_tag": core["tag"], "repository": core["repo"]},
+            "assets": [{"name": n, "sha256": h, "origin": o} for o, c in (("company", ctl), ("core", core))
+                       for n, h in c["assets"].items()]}
+
+
+def company_remote(d: dict, pairing: dict) -> FakeRemote:
+    remote = FakeRemote(d)
+    ctl = d["components"]["capsulectl"]
+    remote.rels[(ctl["repo"], ctl["tag"])]["assets"]["pairing.json"] = {"url": "https://dl/pairing.json", "digest": ""}
+    remote.download = lambda url: json.dumps(pairing).encode()
+    return remote
+
+
 def test_a_company_set_is_valid_and_names_no_capsule_cli():
     assert rsd.check_set(company_doc()) == []
 
@@ -1732,8 +1749,64 @@ def test_a_set_of_an_older_release_still_needs_capsule_cli():
 def test_online_checks_a_company_set_without_capsule_cli():
     d = company_doc()
     d["packs"]["catalog_sha256"] = hashlib.sha256(catalog_bytes(d)).hexdigest()
+    assert rsd.verify_online(d, company_remote(d, pairing_of(d))) == []
+
+
+@pytest.mark.parametrize("mutate, fragment", [
+    (lambda p: p.update(commit="0" * 40), "commit is"),
+    (lambda p: p["core"].update(version="v0.0.1"), "core version is"),
+    (lambda p: p["assets"].pop(0), "is absent"),
+    (lambda p: p["assets"][-1].update(sha256="0" * 64), "the set's " + rsd.CORE),
+    (lambda p: p.update(schema="actionstate-pairing/2"), "schema is"),
+    (lambda p: p.pop("core"), "cannot be compared"),
+])
+def test_online_refuses_a_company_set_that_differs_from_its_pairing_json(mutate, fragment):
+    d = company_doc()
+    d["packs"]["catalog_sha256"] = hashlib.sha256(catalog_bytes(d)).hexdigest()
+    pairing = pairing_of(d)
+    mutate(pairing)
+    errs = rsd.verify_online(d, company_remote(d, pairing))
+    assert any(fragment in e for e in errs), errs
+
+
+def test_online_refuses_a_company_release_without_pairing_json():
+    d = company_doc()
+    d["packs"]["catalog_sha256"] = hashlib.sha256(catalog_bytes(d)).hexdigest()
+    assert any("has no pairing.json" in e for e in rsd.verify_online(d, FakeRemote(d)))
+
+
+def test_the_cut_set_is_the_release_the_pairing_names(tmp_path, capsys):
+    want = company_doc()
+    previous = json.loads((REPO / "release-set" / "release-set.json").read_text())
+    pairing = tmp_path / "pairing.json"
+    pairing.write_text(json.dumps(pairing_of(want)))
+    (tmp_path / "previous.json").write_text(json.dumps(previous))
+    out = tmp_path / "next.json"
+    args = [str(pairing), str(tmp_path / "previous.json"), "--out", str(out)]
+    assert cut.main(args, FakeRemote(want)) == 0, capsys.readouterr().err
+    got = json.loads(out.read_text())
+    assert got["release_set"] == previous["release_set"] + 1 and "capsule-cli" not in got["components"]
+    for name in ("capsulectl", rsd.CORE):
+        assert got["components"][name] == want["components"][name], name
+    assert rsd.check_set(got) == [] and rsd.pairing_errs(got, pairing_of(want)) == []
+
+
+def test_the_cut_refuses_an_unreadable_pairing_a_missing_core_tag_and_a_missing_launcher(tmp_path, capsys):
+    d = company_doc()
+    previous = tmp_path / "previous.json"
+    previous.write_text((REPO / "release-set" / "release-set.json").read_text())
+    pairing = tmp_path / "pairing.json"
+    pairing.write_text("not json")
+    assert cut.main([str(pairing), str(previous)], FakeRemote(d)) == 2
+    pairing.write_text(json.dumps(pairing_of(d)))
     remote = FakeRemote(d)
-    assert rsd.verify_online(d, remote) == []
+    del remote.tags[(rsd.CORE_REPO, d["components"][rsd.CORE]["tag"])]
+    assert cut.main([str(pairing), str(previous)], remote) == 2
+    p = pairing_of(d)
+    p["assets"] = [a for a in p["assets"] if not a["name"].startswith("capsulectl-judge-")]
+    pairing.write_text(json.dumps(p))
+    assert cut.main([str(pairing), str(previous)], FakeRemote(d)) == 1
+    assert "must list asset capsulectl-judge-" in capsys.readouterr().err
 
 
 def test_a_company_set_resolved_from_main_loses_its_tag_and_still_validates():
