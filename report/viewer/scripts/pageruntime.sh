@@ -217,6 +217,7 @@ else
     # not that commit is still an ancestor, so a stale runtime paired with an
     # edited TsTree cannot pass by rebuilding an older ancestor.
     build_ref=HEAD
+    tree="$(git -C "$root" rev-parse HEAD:./ts)"
     export CAPSULE_VIEWER_PIN_COMMIT="$commit"
   elif git -C "$root" merge-base --is-ancestor "$commit" HEAD; then
     build_ref="$commit"
