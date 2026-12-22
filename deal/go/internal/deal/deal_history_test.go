@@ -483,7 +483,8 @@ func TestDealHistoryForAnotherBuyerCarriesNothingOfTheFirst(t *testing.T) {
 // under memberships or disclosures, and the nonce in the History's own
 // log_id (its checkpoint's). A
 // record's hex signature envelope is read decoded to its bytes; any other hex
-// string, and the COSE statements, both as written and decoded; numbers as
+// string is read as written and decoded, and a COSE statement decoded only (its
+// base64 text is not a value: a digest inside it spells a digit run by chance); numbers as
 // written. The file is read as JSON, field by field: a random digest no longer
 // matches a short digit string by chance (capsule-cli#403's run found a
 // six-digit amount that way), and no value outside those fields is skipped.
@@ -529,7 +530,9 @@ func historyTexts(t *testing.T, raw []byte) []string {
 			}
 			out = append(out, string(b))
 		case key == "cose" || key == "statement":
-			out = append(out, v, string(base64Bytes(t, v)))
+			// the statement's bytes, not its base64 text: the text of a
+			// digest inside it can hold a digit run by chance
+			out = append(out, string(base64Bytes(t, v)))
 		default:
 			out = append(out, v)
 		}
@@ -623,6 +626,15 @@ func TestHistoryTextsSkipOnlyDigests(t *testing.T) {
 	// a: 1, c: 3, d: 1, cose: 1, price_minor: 1; the capsule_id, the
 	// History's log_id nonce and the memberships key: 0.
 	assert.Equal(t, 7, n)
+	// A COSE statement is read decoded, not as base64 text: bytes whose text
+	// holds "190000" by chance say nothing, and an amount inside one is still read.
+	chance := "190000AAAA"
+	require.Contains(t, chance, "190000")
+	for _, s := range historyTexts(t, []byte(`{"cose":"`+chance+`","statement":"`+chance+`"}`)) {
+		assert.NotContains(t, s, "190000")
+	}
+	inCose := historyTexts(t, []byte(`{"cose":"`+enc("amount 190000 here")+`"}`))
+	assert.Contains(t, strings.Join(inCose, "|"), "190000")
 	// Digest-shaped values outside a digest field, a digest key outside the
 	// maps that use them, and a big number are read too.
 	padded := hex.EncodeToString(append([]byte("Avery 170000"), make([]byte, 20)...))
