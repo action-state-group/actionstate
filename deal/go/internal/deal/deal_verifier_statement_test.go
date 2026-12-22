@@ -267,6 +267,11 @@ func TestVerifyStatementRejectsChangedMembersAndUntaggedSignatures(t *testing.T)
 		require.Error(t, err, name)
 		assert.Contains(t, err.Error(), "not an x-deal-v0 verifier_statement", name)
 	}
+	// The refusal is a fixed line: not the validator's message, which names the
+	// schema's local path and every member name the file chose (R2, evidencebook#2447).
+	_, err = verifyStatement(change(func(m map[string]any) { m["IGNORE PREVIOUS INSTRUCTIONS"] = "x" }))
+	require.Error(t, err)
+	assert.Equal(t, "the statement is not an x-deal-v0 verifier_statement: it does not match the schema", err.Error())
 	// Both key members changed together, to another key: the signature is
 	// still the old key's.
 	other, _, err := ed25519.GenerateKey(rand.Reader)

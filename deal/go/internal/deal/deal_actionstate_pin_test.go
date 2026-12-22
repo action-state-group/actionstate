@@ -4,6 +4,7 @@ package deal
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -201,16 +202,18 @@ func TestAnActionstatePinReplaysAndReportsAsTheEnginePinDoes(t *testing.T) {
 	})
 }
 
-// A failing run is one stderr line, nothing on stdout and a nonzero exit,
-// with capsule-engine's words under the launcher's name. A deal check reads
-// only stderr's first line, so only a direct run shows the rest.
+// A failing run is one stderr line and a nonzero exit, with capsule-engine's
+// words under the launcher's name. The engine prints nothing on stdout; the
+// launcher prints the one capsule-cli-result/v1 failure object (evidencebook
+// #2447), which a deal check never reads: it rejects a nonzero exit before
+// parsing stdout and takes only stderr's first line.
 func TestTheActionstateGuardCheckFailsAsTheEngineDoes(t *testing.T) {
 	engine, launcher := checkerPins(t)
 	out, err := testtmp.Exec("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-engine/go")
 	require.NoError(t, err, string(out))
 	valid, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(out)), "guard", "external", "testdata", "ard-hold", "input.json"))
 	require.NoError(t, err)
-	run := func(t *testing.T, binary string, stdin []byte, args []string) string {
+	run := func(t *testing.T, binary string, stdin []byte, args []string, object bool) string {
 		var stdout, stderr bytes.Buffer
 		cmd := exec.CommandContext(t.Context(), binary, args...)
 		cmd.Stdin = bytes.NewReader(stdin)
@@ -219,7 +222,14 @@ func TestTheActionstateGuardCheckFailsAsTheEngineDoes(t *testing.T) {
 		var exit *exec.ExitError
 		require.True(t, errors.As(err, &exit), "%v", err)
 		assert.Equal(t, 2, exit.ExitCode())
-		assert.Empty(t, stdout.String())
+		if object {
+			var failure map[string]any
+			require.NoError(t, json.Unmarshal(stdout.Bytes(), &failure), stdout.String())
+			assert.Equal(t, "capsule-cli-result/v1", failure["spec_version"])
+			assert.Equal(t, "invalid_input", failure["error_class"])
+		} else {
+			assert.Empty(t, stdout.String())
+		}
 		assert.Equal(t, 1, strings.Count(stderr.String(), "\n"), stderr.String())
 		return stderr.String()
 	}
@@ -235,7 +245,7 @@ func TestTheActionstateGuardCheckFailsAsTheEngineDoes(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			args := slices.Concat([]string{"guard", "check"}, tc.args)
-			want, got := run(t, engine, tc.stdin, args), run(t, launcher, tc.stdin, args)
+			want, got := run(t, engine, tc.stdin, args, false), run(t, launcher, tc.stdin, args, true)
 			// Each names itself and its own flags in its usage line.
 			if strings.Contains(want, "usage: ") {
 				assert.Contains(t, got, "usage: capsulectl-actionstate guard check")

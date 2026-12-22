@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.32.0
 	github.com/action-state-group/capsule-engine/go v0.10.0
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.21
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.22
 	github.com/action-state-group/capsule-evidence/go v0.10.0
 	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261221030213-2f1866c76af9
 	github.com/spf13/cobra v1.10.2
@@ -14,7 +14,7 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/action-state-group/capsule-cli v0.1.20 // indirect
+	github.com/action-state-group/capsule-cli v0.1.21 // indirect
 	github.com/action-state-group/capsule-emit/go v0.7.1 // indirect
 	github.com/action-state-group/checkpointed-local-log/go v0.10.0 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect

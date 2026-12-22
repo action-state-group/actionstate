@@ -54,6 +54,17 @@ func renderResultText(aggregate, coverage map[string]interface{}) string {
 	return b.String()
 }
 
+// resultRefusal is the failure line for a Result the gate refused: the check
+// that refused it, in fixed wording. It carries no count either, since the
+// number of findings depends on the file.
+func resultRefusal(refused *evidenceresult.Error) string {
+	check := "does not cross-check"
+	if refused.Schema {
+		check = "does not satisfy " + evidenceresult.Version
+	}
+	return "the Result " + check + "; the file's text is not repeated"
+}
+
 // resultCommands implements `result open`, text mode at minimum: until a
 // result viewer exists, this validates the document against the
 // Result v0 schema and prints the aggregate/coverage statement itself rather
@@ -75,17 +86,22 @@ func resultCommands() *cobra.Command {
 			}
 			doc, e := decodeResultDocument(raw)
 			if e != nil {
-				return e
+				// The decoder's message quotes the byte it stopped at.
+				return cli.Hint(cli.ErrInput, "the file is not a JSON Result document; the decoder's message is not repeated")
 			}
-			// A close or calibration claim is checked against the records
-			// it cites, which a file does not hold: `result build` checks
-			// that against the book. Its schema is checked here.
-			if needsRecords(doc) {
-				var refused *evidenceresult.Error
-				if _, e := evidenceresult.CheckRecords(doc, nil); errors.As(e, &refused) && refused.Schema {
-					return cli.Hint(cli.ErrInput, refused.Error())
+			// One gate pass. A close or calibration claim is also checked
+			// against the records it cites, which a file does not hold:
+			// `result build` checks that against the book, so only its
+			// schema refusal counts here. Any other refusal of a plain Result
+			// counts. The refusal is printed as a fixed line, never the
+			// gate's text, which carries member names and claim ids the file
+			// chose (evidencebook#2503, R2 of capsule-evidence#1038).
+			var refused *evidenceresult.Error
+			if _, e := evidenceresult.CheckRecords(doc, nil); errors.As(e, &refused) {
+				if !needsRecords(doc) || refused.Schema {
+					return cli.Hint(cli.ErrInput, resultRefusal(refused))
 				}
-			} else if _, e := checkResult(doc, "", nil); e != nil {
+			} else if e != nil {
 				return e
 			}
 			aggregate, coverage := resultAggregate(doc)

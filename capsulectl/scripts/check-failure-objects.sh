@@ -14,13 +14,19 @@
 # Commands are read from each launcher's own `--help` tree, so a new command is
 # covered with no edit here.
 #
-# Exempt by name: `capsulectl-actionstate check` and `guard check` answer under
-# capsule-engine's `guard check` contract (exit 2, one stderr line, empty
-# stdout; capsulectl/cmd/capsulectl-actionstate/main.go), not as commands of the
-# capsulectl tree, so R4.1 does not apply to them.
+# `capsulectl-actionstate check` and `guard check` answer under capsule-engine's
+# `guard check` contract (exit 2, one stderr line; capsulectl/cmd/capsulectl-
+# actionstate/main.go) and bypass cli.Run, which --help discovery cannot see:
+# they are run from explicit argument vectors, and also fail with the object
+# (evidencebook#2447) on stdout, exit 2 and exactly one stderr line, for an
+# unknown flag and for a valid command line whose stdin is empty.
 #
-# `capsulectl-deal canary` is an operator monitor marked narration-exempt (its
-# failure keeps a plain stderr line and no object), also exempt by name.
+# `capsulectl-deal canary` (run and watch) is exempt by name, and stays so: it is
+# an operator monitor that no agent runs, marked narration-exempt (deal/go/
+# internal/deal/canary.go), whose plain stderr line and exit 6 alarm are what
+# cron and the GitHub workflows read (docs/CANARY.md). capsule-evidence's own
+# R4.1 check accepts the same exemption (cli/narration.go, NarrationExempt);
+# the coordinator confirmed keeping it (evidencebook#2447).
 #
 # The schema is the file served at
 # https://agentactioncapsule.org/schemas/capsule-cli-result-v1.json, checked
@@ -182,7 +188,10 @@ HIDDEN = {"capsulectl-actionstate": ["check-plugin"], "capsulectl-book": ["histo
 # `deal canary` is an operator monitor marked narration-exempt: its failure keeps
 # its plain stderr line and no object, as capsule-evidence's own check accepts
 # (cli/narration.go, NarrationExempt; deal/go/internal/deal/canary.go).
-EXEMPT = {("capsulectl-actionstate", "check"), ("capsulectl-actionstate", "guard"), ("capsulectl-deal", "canary")}
+EXEMPT = {("capsulectl-deal", "canary")}
+# Shortcut paths that bypass cli.Run (the `guard` group and `check` are hidden
+# from --help): [argument vector, whether a refusal exits 2 with one stderr line].
+SHORTCUTS = {"capsulectl-actionstate": [["check"], ["check", "--emit", "external-check-result/v0"], ["guard", "check"]]}
 failures, total = [], 0
 for name in ("capsulectl-actionstate", "capsulectl-book", "capsulectl-deal"):
     binary = os.path.join(bindir, name)
@@ -190,6 +199,19 @@ for name in ("capsulectl-actionstate", "capsulectl-book", "capsulectl-deal"):
     env = {"PATH": os.environ.get("PATH", ""), "HOME": home, "XDG_CONFIG_HOME": home,
            "XDG_DATA_HOME": home, "CAPSULE_PROFILE": "", "NO_COLOR": "1"}
     paths = walk(binary, env, []) + [[h] for h in HIDDEN.get(name, [])]
+    paths = [p for p in paths if p[0] not in ("check", "guard") or name != "capsulectl-actionstate"]
+    for sc in SHORTCUTS.get(name, []):
+        for tail in (["--no-such-flag-r41"], []):
+            args = sc + tail
+            code, out, err = run(binary, args, env)
+            total += 1
+            if code != 2:
+                failures.append("%s %s: want exit 2, got %d" % (name, " ".join(args), code))
+            if len(err.strip().splitlines()) != 1:
+                failures.append("%s %s: want exactly one stderr line, got %r" % (name, " ".join(args), err[:200]))
+            e = check_one_failure_object(out)
+            if e:
+                failures.append("%s %s (exit %d, stderr %r): %s" % (name, " ".join(args), code, err[:200], e))
     if len(paths) < 3:
         failures.append("%s: the tree was not enumerated: %s" % (name, paths))
         continue
