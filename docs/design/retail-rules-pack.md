@@ -357,7 +357,10 @@ lives in the plugin.
     whether a card was received and each card row's result, in the person's journal. Once the
     journal shows a card from a shop that failed any card row, a later `deal admit --pack` with that
     shop, on this deal or any later one, refuses without `--card` until a card from it passes every
-    card row; a new offer does not reset it (the checkout hold itself sends the agent to a new
+    card row. A verified card whose only fault is that no trusted receipt gives it a time is not
+    remembered: shops on capsulectl v0.1.19 or earlier send no second file, so it refuses its own
+    order only (Sherlock2, #1715). One that also shows a dispute decided against the shop is, and so
+    is one whose known age is over 7 days. A new offer does not reset it (the checkout hold itself sends the agent to a new
     offer). The shop is matched the way the final review matches the payee: the plugin's
     counterparty resolver, by a per-party identifier or a non-marketplace domain (section 8). A
     deal whose shop cannot be matched to any earlier one carries nothing over (Sherlock2, round 2,
@@ -575,7 +578,7 @@ real offer, opening and intent records:
 | A failed `--card`, then `deal admit --pack` again without `--card` on the same deal | refused |
 | A failed card on deal 1, then deal 2 with the same shop and no card | refused (not admitted) |
 | A real shop's answer and its second file, the key on the shop's website, end to end | GO; `card_digest` is the card's; the sentence not shown |
-| The same without the receipt, with another checkpoint, or from a witness the buyer does not pin | LIMIT at T0, not admitted |
+| The same without the receipt, with another checkpoint, or from a witness the buyer does not pin | LIMIT at T0, not admitted; the shop's later order without a card is |
 | An answer signed by a key the shop's website does not publish | failed: not admitted, remembered |
 | No profile, no `record_kids`, a redirect, a page that is not JSON, a marketplace seller | not tied: not admitted, not remembered |
 | The same order again with the card left out | refused; the shop's later orders need no card |

@@ -1219,12 +1219,15 @@ func TestARetailShopsServedCardIsVerified(t *testing.T) {
 			assert.Equal(t, servedCardVerified, cardStateOf(stale))
 			assert.Contains(t, stale["card"].(map[string]any)["reason"], "not within the 7 days")
 			assert.Contains(t, err.Error(), "not within the 7 days")
+			assert.Contains(t, v1Err(t, "admit", "--deal", packDeal(t, 900, 5000, v1Opening), "--pack", retailPackPath(t)), "did not pass your retail rules", "a card of a known age that is too old is remembered")
 		})
 	}
 }
 
 // Without a receipt from a witness the buyer trusts, a card has no time: it
-// limits the order, whatever its own checkpoint says.
+// limits the order, whatever its own checkpoint says. It is not held against
+// the shop, whose later order without a card is admitted (Sherlock2, #1715: a
+// shop on capsulectl v0.1.19 or earlier writes no second file).
 func TestARetailCardWithNoTrustedReceiptIsLimited(t *testing.T) {
 	c := servedShopCard(t, standardhistory.Derivation5)
 	c.buyerFor(t)
@@ -1255,6 +1258,7 @@ func TestARetailCardWithNoTrustedReceiptIsLimited(t *testing.T) {
 			assert.Equal(t, "LIMIT", res["verdict"], "limited even under $10")
 			assert.Contains(t, err.Error(), tc.why)
 			assert.NotContains(t, res, "admit")
+			assert.Equal(t, "GO", dealRun(t, "admit", "--deal", packDeal(t, 900, 5000, v1Opening), "--pack", retailPackPath(t))["verdict"], "a later order without a card")
 		})
 	}
 
@@ -1388,8 +1392,45 @@ func TestARetailCardsFailedRowsAreSaid(t *testing.T) {
 	c := servedCard{State: servedCardVerified, disputes: &admission.Disputes{Decided: &admission.Decided{Against: 2, Of: 3}}}
 	assert.Empty(t, c.failedRows([]admission.RowResult{row("card-fresh", "pass"), row("disputes-against", "pass")}))
 	assert.Equal(t, "it shows 2 dispute(s) decided against the shop", c.failedRows([]admission.RowResult{row("disputes-against", "fail")}))
+	assert.Equal(t, "it shows 2 dispute(s) decided against the shop", c.failedRows([]admission.RowResult{row("card-fresh", "fail"), row("disputes-against", "fail")}), "with no known time, its age is said by its own reason")
 	c.disputes.Decided = nil
 	assert.Contains(t, c.failedRows([]admission.RowResult{row("disputes-against", "fail")}), "does not say how the disputes")
+}
+
+// Which failures of a card count against the shop later: only a verified card
+// whose one fault is that it has no known time does not.
+func TestARetailCardOfNoKnownTimeIsNotHeldAgainstTheShop(t *testing.T) {
+	packBytes, err := os.ReadFile(retailPackPath(t))
+	require.NoError(t, err)
+	p, err := admission.Load(packBytes)
+	require.NoError(t, err)
+	now := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+	lost := &admission.Disputes{Decided: &admission.Decided{Against: 1, Of: 1}}
+	none := &admission.Disputes{Decided: &admission.Decided{}}
+	for name, tc := range map[string]struct {
+		card             servedCard
+		timeless, others bool
+	}{
+		"passes":                        {servedCard{State: servedCardVerified, disputes: none, witness: "w", witnessedTime: now.Add(-time.Hour)}, false, false},
+		"no time":                       {servedCard{State: servedCardVerified, disputes: none}, true, false},
+		"no time, a dispute against it": {servedCard{State: servedCardVerified, disputes: lost}, true, true},
+		"too old":                       {servedCard{State: servedCardVerified, disputes: none, witness: "w", witnessedTime: now.Add(-8 * 24 * time.Hour)}, false, true},
+		"failed":                        {servedCard{State: servedCardFailed}, false, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			wire := retailWire{Now: now.Format(time.RFC3339), Amount: "9.00", Currency: "USD", Card: tc.card.wire()}
+			inputs, err := json.Marshal(wire)
+			require.NoError(t, err)
+			in, err := admission.DecodeInputs(inputs)
+			require.NoError(t, err)
+			out, err := retailEngineOutput(admission.Evaluate(p, in), nil)
+			require.NoError(t, err)
+			timeless, others, err := cardRowsFailed(&dealAdmission{Pack: packBytes, Inputs: inputs, Output: out, Card: &tc.card})
+			require.NoError(t, err)
+			assert.Equal(t, tc.timeless, timeless)
+			assert.Equal(t, tc.others, others)
+		})
+	}
 }
 
 // A shop is told when its card goes out with no receipt, and a second file

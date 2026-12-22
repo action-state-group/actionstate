@@ -172,8 +172,12 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return fmt.Errorf("the admission inputs this deal gives cannot be read: %w", err)
 	}
 	dec := admission.Evaluate(p, in)
-	if card != nil && card.Reason == "" {
-		card.Reason = card.failedRows(dec.Rows)
+	if card != nil {
+		if rows := card.failedRows(dec.Rows); rows != "" && card.Reason != "" {
+			card.Reason += "; and " + rows
+		} else if rows != "" {
+			card.Reason = rows
+		}
 	}
 	ev := dealAdmission{Inputs: inputs, PackID: p.ID, PackDigest: p.Digest, Pack: packBytes, Approval: approval, Intent: facts.intent, Shop: facts.shop, Card: card}
 	if dec.CardReceived != nil {
@@ -418,16 +422,23 @@ func (c servedCard) wire() *retailCard {
 	return w
 }
 
+// cardFreshRow is the pack's row on a card's age.
+const cardFreshRow = "card-fresh"
+
 // failedRows says, for a card that verified, which card rows it did not pass
-// and why; "" when it passed them all.
+// and why; "" when it passed them all. A card of no known time already says
+// so in its reason.
 func (c servedCard) failedRows(rows []admission.RowResult) string {
+	if c.State != servedCardVerified {
+		return ""
+	}
 	var why []string
 	for _, r := range rows {
-		if r.Result == admission.Pass {
+		if r.Result == admission.Pass || (r.Row == cardFreshRow && c.witnessedTime.IsZero()) {
 			continue
 		}
 		switch r.Row {
-		case "card-fresh":
+		case cardFreshRow:
 			why = append(why, "it was last witnessed at "+c.witnessedTime.Format(time.RFC3339)+", not within the 7 days before this order")
 		case "disputes-against":
 			if c.disputes == nil || c.disputes.Decided == nil {
@@ -492,7 +503,9 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 
 // failedCardHeld is whether the latest card read from the shop, on any deal,
 // failed a card row of the rules. One that could not be tied to the shop says
-// nothing about it. The shop is matched as the deny list is (shopMatches).
+// nothing about it, and neither does one whose only fault is that no trusted
+// receipt gives it a time: a shop on capsulectl v0.1.19 or earlier sends none
+// (Sherlock2, #1715). The shop is matched as the deny list is (shopMatches).
 func (s *dealSession) failedCardHeld(ctx context.Context, shop []string) (bool, error) {
 	ids, err := s.v1DealIDs(ctx)
 	if err != nil {
@@ -514,10 +527,14 @@ func (s *dealSession) failedCardHeld(ctx context.Context, shop []string) (bool, 
 			if e.Event.Kind != "admission" || ev == nil || ev.Card == nil || ev.Card.State == servedCardUntied || !shopMatches(ev.Shop, shop) {
 				continue
 			}
-			at = ev.Card.ReadAt
-			if bad, err = cardRowsFailed(ev); err != nil {
+			timeless, others, err := cardRowsFailed(ev)
+			if err != nil {
 				return false, fmt.Errorf("the card this shop showed on deal %s cannot be read: %w", id, err)
 			}
+			if timeless && !others {
+				continue
+			}
+			at, bad = ev.Card.ReadAt, others
 		}
 		if at.After(latest) || (at.Equal(latest) && bad) {
 			latest, failed = at, bad
@@ -526,11 +543,19 @@ func (s *dealSession) failedCardHeld(ctx context.Context, shop []string) (bool, 
 	return failed, nil
 }
 
-// cardRowsFailed is whether a card row of an admission's pack did not pass.
-func cardRowsFailed(ev *dealAdmission) (bool, error) {
+// cardRowsFailed reads which card rows of an admission's pack did not pass:
+// timeless when the age row did not because a verified card had no known time,
+// others when any other did, the age row of a card of known time included.
+func cardRowsFailed(ev *dealAdmission) (timeless, others bool, err error) {
 	p, err := admission.Load(ev.Pack)
 	if err != nil {
-		return false, err
+		return false, false, err
+	}
+	var in struct {
+		Card *retailCard `json:"card"`
+	}
+	if err := json.Unmarshal(ev.Inputs, &in); err != nil {
+		return false, false, err
 	}
 	var out struct {
 		Rows []struct {
@@ -539,19 +564,24 @@ func cardRowsFailed(ev *dealAdmission) (bool, error) {
 		} `json:"rows"`
 	}
 	if err := json.Unmarshal(ev.Output, &out); err != nil {
-		return false, err
+		return false, false, err
 	}
+	noTime := ev.Card.State == servedCardVerified && in.Card != nil && in.Card.LatestCheckpointAt == ""
 	for _, r := range p.Rows {
 		if r.Source != admission.SourceCard {
 			continue
 		}
 		for _, o := range out.Rows {
-			if o.Row == r.ID && o.Result != admission.Pass {
-				return true, nil
+			switch {
+			case o.Row != r.ID || o.Result == admission.Pass:
+			case r.ID == cardFreshRow && noTime:
+				timeless = true
+			default:
+				others = true
 			}
 		}
 	}
-	return false, nil
+	return timeless, others, nil
 }
 
 type retailDealFacts struct {

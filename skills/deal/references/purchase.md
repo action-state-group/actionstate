@@ -152,6 +152,9 @@ A retail checkout is almost always the second shape.
    `card.state`:
    - `failed`, or `verified` with a `reason`: the shop's card did not pass,
      and the shop is not admitted without one until it shows one that does.
+     When the only reason is that its age is not known, only this order is
+     refused: ask the shop for the second file and pass both. A shop on
+     capsulectl v0.1.19 or earlier does not write it.
    - `untied`: the card could not be checked. This order is not admitted,
      with the card or without it, and nothing is held against the shop. Never say that it showed no card
      or a false one.
