@@ -408,6 +408,8 @@ describe("no literal from a fixture is in the receipt's code or its pack", () =>
       if (Array.isArray(v)) v.forEach((x) => walk(x, key));
       else if (v !== null && typeof v === "object") {
         for (const [k, x] of Object.entries(v as Obj)) {
+          // The tool that wrote a record (x-deal-v1.producer.name, "capsulectl") is no deal literal; every other key is read.
+          if (k === "producer" && key === "x-deal-v1") continue;
           // A settlement member's amount, as the page would say it.
           if (
             ["amount", "received", "receive_fee"].includes(k) &&
