@@ -468,7 +468,7 @@
     "record.rung.6.sub": "retained head → this root",
     "record.rung.6.proves.own": "The book only grew between the head you kept and this one; nothing was replaced. Not: anything if you kept no head (first contact).",
     "record.rung.6.proves.shared": "The book only grew between the head the reader kept and this one; nothing was replaced. Not: anything if the reader kept no head (first contact).",
-    "record.rung.6.check": "This page did not compare this checkpoint with one you kept earlier.",
+    "record.rung.6.check": "This page did not compare this checkpoint with one the reader kept earlier.",
     "record.rung.6.gap": "this page does not run it: a bundle carries no earlier head to compare against",
     "record.rung.7.title": "Witness receipt · registration",
     "record.rung.7.sub": "SCITT Signed Statement + Receipt",

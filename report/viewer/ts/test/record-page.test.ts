@@ -348,7 +348,7 @@ it("words no line says more than the page checked", async () => {
     "agent's key",
   );
   expect(w.t("record.rung.6.check")).toBe(
-    "This page did not compare this checkpoint with one you kept earlier.",
+    "This page did not compare this checkpoint with one the reader kept earlier.",
   );
   expect(w.t("record.rung.8.check")).toBe(
     "This page did not check who controls this key: it reads no controller record.",

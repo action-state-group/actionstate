@@ -45,7 +45,7 @@ describe("rung wording", () => {
     const entries: Record<string, string> = pack.entries;
     it(`${pack.id}: no issue numbers, and rung 9 asks`, () => {
       expect(entries["record.rung.6.check"]).toBe(
-        "This page did not compare this checkpoint with one you kept earlier.",
+        "This page did not compare this checkpoint with one the reader kept earlier.",
       );
       expect(entries["record.rung.8.check"]).toBe(
         "This page did not check who controls this key: it reads no controller record.",
