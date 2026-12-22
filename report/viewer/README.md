@@ -32,11 +32,11 @@ in their own browser. The specification and its other implementations are at
 
 The released packages are the npm package `@action-state-group/capsule-viewer`
 (Node 20 or newer) and the Go module
-`github.com/action-state-group/capsule-viewer/go`:
+`github.com/action-state-group/actionstate/report/viewer/go`:
 
 ```bash
 npm install @action-state-group/capsule-viewer
-go get github.com/action-state-group/capsule-viewer/go@latest
+go get github.com/action-state-group/actionstate/report/viewer/go@latest
 ```
 
 The Python package at the repository root (`capsule_viewer`, used by the
@@ -74,7 +74,7 @@ passed show the file is internally consistent (its digests and links agree),
 and the ones it did not run need a signature or material the file does not
 carry. That is the vector, not a broken install. It is self-contained: no server, no network at
 render time (`tests/test_no_network.py`). The Go twin,
-`github.com/action-state-group/capsule-viewer/go/emitter`, emits the same bytes.
+`github.com/action-state-group/actionstate/report/viewer/go/emitter`, emits the same bytes.
 
 ## Module ownership
 
@@ -652,7 +652,7 @@ whole suite on every pull request.
 
 Besides the Python package above, the repository holds the npm package
 `@action-state-group/capsule-viewer` (`ts/`) and the Go module
-`github.com/action-state-group/capsule-viewer/go` (`go/`).
+`github.com/action-state-group/actionstate/report/viewer/go` (`go/`).
 A viewer release `X` is `ts/vX`, then `go/vX` on the `main` commit that ships
 the page runtime built at `ts/vX`, so the Go tag can come later than the npm
 tag: check the tags for the newest of each. The page runtime states `X`. Go consumers pin `go/vX`, npm consumers pin `X`; both carry the
