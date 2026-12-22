@@ -42,16 +42,17 @@ const setRail = (rail: string | null) => (m: Obj) => {
 describe("#764: the payment says test money from the rail its settle record names", () => {
   it("a settle record that names no rail says nothing, and no banner stands in (Run 13 as the hand run saw it)", async () => {
     const root = await editedDealPage(run("alder-clean"), setRail(null));
-    expect(text(root)).not.toMatch(/test money|simulated/iu);
+    expect(text(root)).not.toMatch(/test money|Test payment|simulated/iu);
   });
 
   it("the simulated rail marks the payment tile itself, once, and draws no banner", async () => {
     const root = await editedDealPage(run("alder-clean"), setRail("simulated"));
     const tile = text(root.querySelector('[data-tile="amount"]'));
     expect(tile).toContain("2 sat");
-    expect(tile).toContain("Recorded as settled");
-    expect(tile).toContain("test money");
-    expect(text(root).match(/test money/gu)).toHaveLength(1);
+    expect(tile).toContain(
+      "Payment recorded. Test payment. No real money moved.",
+    );
+    expect(text(root).match(/Test payment\./gu)).toHaveLength(1);
     expect(
       root.querySelector(
         '[data-banner="demo"], [data-banner="test"], [data-badge="demo"]',
