@@ -45,7 +45,7 @@ tool github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine
 
 require (
 	github.com/action-state-group/actionstate/deal/go v0.0.0-20261222103436-b85b4a111cc5
-	github.com/action-state-group/actionstate/engine/go v0.0.0-20261222031641-de99ebfa76c8
+	github.com/action-state-group/actionstate/engine/go v0.0.0-20261222103436-b85b4a111cc5
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222165646-41e2e419f316
 	github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261222171541-b7db2315f7f3
 	github.com/action-state-group/agent-action-capsule/go v0.32.0

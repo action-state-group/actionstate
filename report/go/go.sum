@@ -8,8 +8,8 @@ github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERo
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
 github.com/action-state-group/actionstate/deal/go v0.0.0-20261222103436-b85b4a111cc5 h1:6Jlrvmx6Ga9aoKpNb2m0hKkwfj5lqSSf/aQG/MfvfFA=
 github.com/action-state-group/actionstate/deal/go v0.0.0-20261222103436-b85b4a111cc5/go.mod h1:FHfIeJAaFe1F8Hxy5LWUO6eGteQ9Ke4WvqtNSHrnO5Q=
-github.com/action-state-group/actionstate/engine/go v0.0.0-20261222031641-de99ebfa76c8 h1:gz+yfcmAklAPBWTCj4ReQGYkEFfP1cNzksKR1wNmWrE=
-github.com/action-state-group/actionstate/engine/go v0.0.0-20261222031641-de99ebfa76c8/go.mod h1:/t26bp3SxRlUiJLcCkQGqyTudJgearurSWDL9Ky4c/g=
+github.com/action-state-group/actionstate/engine/go v0.0.0-20261222103436-b85b4a111cc5 h1:EeHz529qL0VcfEirlhwCEfEFS4ZieDwWs3tuWX6N5LE=
+github.com/action-state-group/actionstate/engine/go v0.0.0-20261222103436-b85b4a111cc5/go.mod h1:/t26bp3SxRlUiJLcCkQGqyTudJgearurSWDL9Ky4c/g=
 github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222165646-41e2e419f316 h1:poGyJiBSAieBvzdAIycykymcgfz4r0qo8rDQ35hj+uw=
 github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222165646-41e2e419f316/go.mod h1:f/dnftAQCa68I4W9QgAeiH6EjOmCUJ24IljCUQ5DTEI=
 github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261222171541-b7db2315f7f3 h1:MT7okFg4f7Z1MKwabHqq8vUnp1CC0OeDdAU+L+/3Gmw=

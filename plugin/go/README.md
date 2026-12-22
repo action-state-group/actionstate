@@ -104,10 +104,11 @@ gh attestation verify "capsulectl-result-$L-$P" --bundle "capsulectl-plugins-$L.
 gh attestation verify "capsulectl-presentation-$L-$P" --bundle "capsulectl-plugins-$L.sigstore.json" \
   --repo action-state-group/capsule-cli \
   --signer-workflow action-state-group/capsule-cli/.github/workflows/release.yml
-# The plugins and archives, built here, each with the plugins' bundle:
+# The plugins and archives, built here, each with the plugins' bundle (for v0.1.19 and earlier, made before the
+# repository was renamed, write action-state-group/evidencebook in both options):
 gh attestation verify "capsulectl-book-$V-$P" --bundle "capsulectl-book-$V.sigstore.json" \
-  --repo action-state-group/evidencebook \
-  --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml
+  --repo action-state-group/actionstate \
+  --signer-workflow action-state-group/actionstate/.github/workflows/release.yml
 # ...and the same for capsulectl-deal-$V-$P, capsulectl-actionstate-$V-$P, standard-history-$V.tar.gz and deal-view-$V.tar.gz.
 mkdir -p ~/.local/bin && install -m 0755 "capsulectl-$C-$P" ~/.local/bin/capsulectl
 export PATH="$HOME/.local/bin:$PATH"   # add this line to ~/.bashrc or ~/.zshrc to keep it
