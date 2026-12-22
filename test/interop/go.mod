@@ -1,4 +1,4 @@
-module github.com/action-state-group/evidencebook/test/interop
+module github.com/action-state-group/actionstate/test/interop
 
 go 1.27.0
 

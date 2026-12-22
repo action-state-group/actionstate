@@ -1,0 +1,1 @@
+- `judge/go` is now `github.com/action-state-group/actionstate/judge/go` and `test/interop` is `github.com/action-state-group/actionstate/test/interop` (evidencebook#1294). The skills check that the deal launcher carries this checkout's viewer is strict again.

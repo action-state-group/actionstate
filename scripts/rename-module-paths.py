@@ -39,6 +39,8 @@ MODULE_PATHS = [
     (ORG + "capsule-engine/go", ORG + "actionstate/engine/go"),
     (ORG + "evidencebook-skills/tests/aacverify", ORG + "actionstate/judge/tests/aacverify"),
     (ORG + "capsule-viewer/go", ORG + "actionstate/report/viewer/go"),
+    (ORG + "evidencebook/judge/go", ORG + "actionstate/judge/go"),
+    (ORG + "evidencebook/test/interop", ORG + "actionstate/test/interop"),
 ]
 
 # Command lines that name a moved package by directory.

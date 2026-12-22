@@ -148,3 +148,15 @@ def test_a_launcher_on_the_new_viewer_path_gets_the_replace(tmp_path):
     run = _modfile(ctl, viewer, out)
     assert run.returncode == 0, run.stderr
     assert f"{VIEWER_MOD_NEW} => {viewer / 'go'}" in (out / "go.mod").read_text()
+
+
+def test_the_link_checks_of_the_checkouts_viewer_are_unconditional():
+    """evidencebook#1294 (decision company-internal-all#309): the skills.yml check relaxed between rename PR 5 and 7 is strict again
+    (the quickstart installer's is eb-1297's change), and the launchers in this checkout import the viewer's new path, so the helper replaces it and the checks see the link."""
+    root = HERE.parent.parent
+    skills = (root / ".github" / "workflows" / "skills.yml").read_text()
+    assert 'go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/report/viewer/go"' in skills
+    assert "Transitional (evidencebook#1294" not in skills
+    assert "grep -q 'actionstate/report/viewer/go ' deal/go/go.mod" not in skills, "the link check is conditional again"
+    for module in ("deal/go", "report/go"):
+        assert f"{VIEWER_MOD_NEW} " in (root / module / "go.mod").read_text(), module
