@@ -1,0 +1,7 @@
+{
+  "allowed": [
+    "pay"
+  ],
+  "max_total_minor": 6000,
+  "verbatim": "buy it"
+}

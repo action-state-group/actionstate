@@ -1,0 +1,21 @@
+{
+  "action": "pay",
+  "amount_minor": 5292,
+  "authorized_max_minor": 5292,
+  "description": "Place order (ACP checkout cs_000001): 1 x Gooseneck electric kettle, $52.92 total, test card",
+  "payment_ref_after_payment": true,
+  "recourse": {
+    "rail": "card",
+    "refundable": true
+  },
+  "terms": {
+    "currency": "USD",
+    "item": "1 x Gooseneck electric kettle",
+    "price_minor": 5292,
+    "quantity": 1
+  },
+  "who": {
+    "domain": "tea.example",
+    "name": "Example Tea House (ACP test merchant)"
+  }
+}

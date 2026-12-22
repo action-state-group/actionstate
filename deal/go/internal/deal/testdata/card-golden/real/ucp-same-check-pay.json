@@ -1,0 +1,21 @@
+{
+  "action": "pay",
+  "amount_minor": 3024,
+  "authorized_max_minor": 3024,
+  "description": "Place order (UCP checkout chk_000001): 1 x Ceramic pour-over coffee dripper, $30.24 total, test card",
+  "payment_ref_after_payment": true,
+  "recourse": {
+    "rail": "card",
+    "refundable": true
+  },
+  "terms": {
+    "currency": "USD",
+    "item": "1 x Ceramic pour-over coffee dripper",
+    "price_minor": 3024,
+    "quantity": 1
+  },
+  "who": {
+    "domain": "coffee.example",
+    "name": "Example Coffee Supply (UCP test merchant)"
+  }
+}

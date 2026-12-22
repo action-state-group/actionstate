@@ -1,0 +1,56 @@
+{
+  "agree_by": "2026-12-23T01:09:32Z",
+  "forums": [],
+  "pack_digest": "bc413914ce0b99d81486e59092b247d1d27978715da06b1c6033f98d8425092c",
+  "role": "buyer",
+  "terms": {
+    "conditions": {
+      "checkout_sha256": "0b62cd1a6994ff19716787439960cac016218b134c2f51f2aa51840c58b0d3ff",
+      "delivery_by": "2027-01-06T07:30:00Z",
+      "delivery_date_from": "shop",
+      "delivery_date_shop_text": "2027-01-05T23:30:00-08:00",
+      "refund_policy_url": "https://coffee.example/refunds"
+    },
+    "currency": "USD",
+    "item": "1 x Ceramic pour-over coffee dripper",
+    "price_minor": 3024,
+    "quantity": 1
+  },
+  "terms_rows": {
+    "named": {},
+    "rows": [
+      {
+        "due": {
+          "at": "2026-12-23T01:09:32Z"
+        },
+        "id": "paid_as_agreed",
+        "kind": "payment",
+        "owed": {
+          "amount_minor": 3024,
+          "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+          "at": "2027-02-05T07:30:00Z"
+        }
+      },
+      {
+        "due": {
+          "at": "2027-01-06T07:30:00Z"
+        },
+        "id": "delivered",
+        "kind": "delivery",
+        "owed": {
+          "item": "1 x Ceramic pour-over coffee dripper"
+        },
+        "owed_by": "seller",
+        "window_end": {
+          "at": "2027-02-05T07:30:00Z"
+        }
+      }
+    ]
+  },
+  "to": null,
+  "witnesses": []
+}

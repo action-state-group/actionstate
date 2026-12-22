@@ -47,9 +47,6 @@ type cardReason struct {
 // cardFacts are the values the reasons are said with.
 type cardFacts struct {
 	floor, picked string
-	// pickNotes say the picks that carry who set a delivery date and the shop's refund policy in their
-	// own sentences (pickNoteLines), beside or in place of picked.
-	pickNotes string
 	// limit is the per-order limit that binds when the deal has one.
 	limit limitSaid
 	// notAsked says what the user asked for beside what this is, or "" when
@@ -220,12 +217,10 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
 		}
-		if row.key == "card.why.agent_picked" && f.pickNotes != "" && len(packRuleWords(r.Rules, packWordsVerdict[row.key])) == 0 {
-			if f.picked == "" {
-				text = f.pickNotes
-			} else {
-				text += ". " + f.pickNotes
-			}
+		if row.key == "card.why.agent_picked" && f.picked == "" && len(packRuleWords(r.Rules, packWordsVerdict[row.key])) == 0 {
+			// Every pick was said under good to know (the shop's date or link): nothing is left to
+			// say here, and the sentence would read "I picked , which you didn't name."
+			continue
 		}
 		// The two kinds of pick are one reason, assembled whole before the
 		// cap is counted: neither takes the other reasons' place.
