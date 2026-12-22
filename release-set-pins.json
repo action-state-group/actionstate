@@ -170,6 +170,7 @@
   "component_names": [
     "capsule-cli",
     "capsule-engine",
+    "actionstate/engine/go",
     "capsule-viewer",
     "capsule-emit",
     "checkpointed-local-log",

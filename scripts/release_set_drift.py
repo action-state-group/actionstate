@@ -625,7 +625,7 @@ def gomod_version(text: str, module: str) -> str | None:
         if verb not in ("require", "replace"):
             continue  # `exclude` and `retract` name versions that are not the pin
         t = re.match(r'^("(?:[^"\\]|\\.)*"|[^\s=]+)(?:\s+(\S+))?', rest)
-        if not t or _go_token(t.group(1)) not in module_names(module):
+        if not t or _go_token(t.group(1)) != module:
             continue
         if verb == "replace":
             return "(replaced by a replace directive)"
@@ -729,7 +729,8 @@ def check_pins(doc: dict, cfg: dict, root: Path, set_sha256: str = "", remote: R
         got = read_pin(root, pin)
         want = want_value(doc, pin, got)
         # A component's go.mod pin that is no version fails even when the set carries the same string.
-        if got != want or (component and pin["kind"] == "gomod" and semver_key(got) is None):
+        # A renamed module's new path has its own history: the set's version is the old path's, so equal text proves nothing.
+        if got != want or (pin["kind"] == "gomod" and pin.get("module") in RENAMED_HOME) or (component and pin["kind"] == "gomod" and semver_key(got) is None):
             if component and pin["kind"] == "gomod":
                 why = ahead_error(doc, pin, got, want, remote or Remote(), lister)
                 if why:

@@ -584,27 +584,33 @@ ENGINE_OLD = "github.com/action-state-group/capsule-engine/go"
 ENGINE_NEW = "github.com/action-state-group/actionstate/engine/go"
 
 
-@pytest.mark.parametrize("required,asked", [(ENGINE_NEW, ENGINE_OLD), (ENGINE_OLD, ENGINE_NEW), (ENGINE_NEW, ENGINE_NEW)])
-def test_a_renamed_module_is_found_under_either_path(required, asked):
-    # evidencebook#1294: a published set records the old path; a go.mod that moved to the new one is the same component
-    assert rsd.gomod_version(f"module x\nrequire {required} v0.10.0\n", asked) == "v0.10.0"
+def test_a_go_mod_is_read_for_the_exact_module_path_asked():
+    # evidencebook#1294: the old and the new path of a renamed module are different modules with different histories
+    text = f"module x\nrequire {ENGINE_NEW} v0.0.0-20261222031641-de99ebfa76c8\n"
+    assert rsd.gomod_version(text, ENGINE_NEW) == "v0.0.0-20261222031641-de99ebfa76c8"
+    assert rsd.gomod_version(text, ENGINE_OLD) is None
 
 
-def test_an_unrelated_module_is_not_confused_with_a_renamed_one():
-    assert rsd.gomod_version(f"module x\nrequire {VIEWER_MOD} v0.10.0\n", ENGINE_NEW) is None
-
-
-@pytest.mark.parametrize("required", [ENGINE_NEW, ENGINE_OLD])
-def test_a_pin_on_the_renamed_path_is_held_to_the_sets_version_under_either_requirement(tmp_path, required):
+def test_a_pin_on_the_renamed_path_is_never_equal_to_the_sets_old_path_version(tmp_path):
     want = SET["components"]["capsule-engine"]["go_version"]
     assert SET["components"]["capsule-engine"]["go_module"] == ENGINE_OLD  # the published manifest keeps what was published
+    cfg, remote, _ = _component(tmp_path)
+    cfg["pins"] = [{"component": "capsule-engine", "file": "go.mod", "kind": "gomod", "module": ENGINE_NEW}]
+    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {ENGINE_NEW} {want}\n")
+
+    def refuses(module, version):
+        raise rsd.Drift(f"{module}@{version}: unknown revision")
+
+    errs = _run(tmp_path, cfg, remote, refuses)
+    assert len(errs) == 1 and "which Go refuses" in errs[0]
+
+
+def test_a_pin_file_naming_the_renamed_path_needs_a_go_mod_that_requires_it(tmp_path):
     cfg, remote, lister = _component(tmp_path)
     cfg["pins"] = [{"component": "capsule-engine", "file": "go.mod", "kind": "gomod", "module": ENGINE_NEW}]
-    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {required} {want}\n")
-    assert _run(tmp_path, cfg, remote, lister) == []
-    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {required} v0.0.1\n")
-    errs = _run(tmp_path, cfg, remote, lister)
-    assert errs and "capsule-engine" in errs[0]
+    (tmp_path / "go.mod").write_text(f"module x\n\nrequire {ENGINE_OLD} v0.10.0\n")
+    with pytest.raises(rsd.Cannot):
+        _run(tmp_path, cfg, remote, lister)
 
 
 HOME = "action-state-group/actionstate"

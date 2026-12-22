@@ -58,6 +58,12 @@ head -1 engine/go/go.mod | grep -q "module $org/actionstate/engine/go\$" || fail
 grep -q "$org/capsule-engine/go v0.9.1" capsulectl/go.mod || fail "--only rewrote an importer's requirement"
 grep -q "$org/evidencebook/deal/go" capsulectl/go.mod || fail "--only rewrote another module's path"
 if python3 scripts/rename-module-paths.py --only nosuch/go >/dev/null 2>&1; then fail "--only accepted a folder with no module"; fi
+before=$(git status --short; git diff | shasum)
+if python3 scripts/rename-module-paths.py --also engine/go >/dev/null 2>&1; then fail "--also without --only was accepted"; fi
+[ -f capsulectl/go.mod ] || fail "--also without --only moved the launcher folder"
+if python3 scripts/rename-module-paths.py --only deal/typo >/dev/null 2>&1; then fail "--only accepted an unknown folder"; fi
+if python3 scripts/rename-module-paths.py --only deal/go --also engine/typo >/dev/null 2>&1; then fail "--also accepted an unknown folder"; fi
+[ "$before" = "$(git status --short; git diff | shasum)" ] || fail "a refused run wrote files"
 for bad in "" plugin/go; do
   if python3 scripts/rename-module-paths.py --only "$bad" >/dev/null 2>&1; then fail "--only accepted '$bad'"; fi
 done
