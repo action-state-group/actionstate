@@ -233,6 +233,16 @@ describe("a delivery time stamp the shop's side wrote (Sherlock, Buzz 99cd758c)"
       "2027-01-05T25:00:00Z",
       '"2027-01-05T25:00:00Z"',
     ],
+    [
+      "a leap second outside 23:59 UTC: quoted",
+      "2027-01-05T12:30:60Z",
+      '"2027-01-05T12:30:60Z"',
+    ],
+    [
+      "a leap second at 23:59:60Z: the date",
+      "2026-12-31T23:59:60Z",
+      "Dec 31, 2026 (UTC)",
+    ],
     ["a bare date is plain text: quoted", "2027-01-05", '"2027-01-05"'],
     [
       "no seconds is not a full stamp: quoted",

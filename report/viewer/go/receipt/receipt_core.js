@@ -446,7 +446,7 @@
       });
     }
     // `not_yet` carries the count and the bundle's record total so a two-sided receipt sums the same records the sentence names (#1551).
-    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, records_total: seq(get(map(map(context).bundle), "records")).length, ...(notYet ? { not_yet_checkpointed: true, not_yet: { unbound: unboundCount, total: seq(get(map(map(context).bundle), "records")).length } } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
+    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, records_total: seq(get(map(map(context).bundle), "records")).length, ...(notYet ? { not_yet_checkpointed: true, not_yet: { unbound: unboundCount, total: seq(get(map(map(context).bundle), "records")).length } } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") }, strict_fail: { signatures: strictClaim("signatures", "fail") } };
     // A failed signature changes the label only: the page still draws, with the failed check on it.
     if (signatureFailed && bundleDrawable(v)) out.drawn = true;
     // The checkpoint signature did not pass here (failed, or not checked): no record's place in the log is verified.
@@ -2499,7 +2499,7 @@
     if (m !== null) {
       var y = +m[1], mo = +m[2], day = +m[3], c = new Date(Date.UTC(y, mo - 1, day));
       var offset = m[8] !== undefined && !/^[Zz]$/.test(m[8]) ? /^[+-](\d{2}):(\d{2})$/.exec(m[8]) : null;
-      if (mo >= 1 && mo <= 12 && c.getUTCFullYear() === y && c.getUTCMonth() === mo - 1 && c.getUTCDate() === day && +m[4] <= 23 && +m[5] <= 59 && +m[6] <= 60 && (offset === null || (+offset[1] <= 23 && +offset[2] <= 59))) {
+      if (mo >= 1 && mo <= 12 && c.getUTCFullYear() === y && c.getUTCMonth() === mo - 1 && c.getUTCDate() === day && +m[4] <= 23 && +m[5] <= 59 && (+m[6] <= 59 || (+m[6] === 60 && +m[4] === 23 && +m[5] === 59 && m[8] !== undefined && /^[Zz]$/.test(m[8]))) && (offset === null || (+offset[1] <= 23 && +offset[2] <= 59))) {
         var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         return months[mo - 1] + " " + day + ", " + y + (m[8] !== undefined && /^[Zz]$/.test(m[8]) ? " (UTC)" : "");
       }
@@ -6285,7 +6285,7 @@
     if (!step.shown) return w("deal.step.withheld");
     var kind = vof(step.kind), leg = vof(step.leg), self = this;
     // A shop that signed nothing agreed to nothing (Sherlock, Buzz 093ddb09); nor has a shop whose half this copy does not carry.
-    if (kind === "agree") return w(model.shop_unsigned || this.bothSides(model).state === "open" ? "deal.step.agree.recorded" : "deal.step.agree");
+    if (kind === "agree") return w(model.shop_unsigned || this.bothSides(model).state !== "filled" ? "deal.step.agree.recorded" : "deal.step.agree");
     if (kind === "settle" && leg !== null) {
       var payee = leg.leg.indexOf("payee") === 0;
       var money = this.rawMoney(step, payee ? "received" : "amount");
@@ -6904,7 +6904,7 @@
     // as "both sides signed" in the circles, the lede or the totals.
     var halfRow = out[out.length - 1];
     var ownSigns = model.verification && isMap(model.verification.strict_pass) ? model.verification.strict_pass.signatures : undefined;
-    var ownFailed = model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail";
+    var ownFailed = (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") || (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true);
     if (model.shop_unsigned && halfRow.state !== "failed" && !ownFailed && model.counterparty_half_page !== "fail" && model.counterparty_half !== "failed") {
       halfRow.state = ownSigns === true ? "passed" : "not_checked";
       halfRow.by = ownSigns === true ? "page" : "capsulectl";
@@ -7555,6 +7555,8 @@
       else if (records.some(function (c) { return c.state === "reported" || c.state === "passed"; })) key = "deal.closing.reported." + tail;
       else key = "deal.closing.unchecked";
     }
+    // A shop that signed nothing has no copy of its own to ask about: the footer leaves that clause out.
+    if (model.shop_unsigned && own(WORDS, key + ".unsigned")) key += ".unsigned";
     return key;
   };
   P.closing = function (model, list, verdict) {

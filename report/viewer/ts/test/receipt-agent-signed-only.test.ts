@@ -50,6 +50,7 @@ const MUST_NOT_APPEAR: readonly RegExp[] = [
   /Deal agreed/u,
   /Neither side has said yet/iu,
   /Waiting for the seller to say/iu,
+  /signed its own copy/iu,
   /Either side can dispute/iu,
   /Dispute window ends/iu,
 ];
