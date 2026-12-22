@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/action-state-group/actionstate/engine/go/admission"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -40,13 +41,53 @@ func (s *dealSession) refusedByRules(key, msg string) error {
 // was, or when that cannot be read, it says neither.
 func (s *dealSession) refusedOrder(ctx context.Context, d *v1Deal, key, msg string) error {
 	w, _ := cli.ActiveWording(s.p)
-	reason := w.Line(key, nil)
-	if d.OwnAgreementID == "" {
-		reason += " " + w.Line("retail.refused.nothing", nil)
-	} else if events, err := s.v1Events(ctx, d.DealID); err == nil && !paymentSent(events) {
-		reason += " " + w.Line("retail.refused.nothing_paid", nil)
-	}
+	reason := w.Line(key, nil) + s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")
 	return &rulesRefusal{cli.Hint(cli.ErrRefused, msg), reason}
+}
+
+// moneyLine is refusedOrder's sentence about the person's money, with a space
+// before it: the entry nothing before the deal is agreed, unpaid after it while
+// no payment was sent, else "".
+func (s *dealSession) moneyLine(ctx context.Context, w cli.Wording, d *v1Deal, nothing, unpaid string) string {
+	if d.OwnAgreementID == "" {
+		return " " + w.Line(nothing, nil)
+	}
+	if events, err := s.v1Events(ctx, d.DealID); err == nil && !paymentSent(events) {
+		return " " + w.Line(unpaid, nil)
+	}
+	return ""
+}
+
+// waitingOrder is an order that cannot be decided yet: an earlier deal with
+// the shop has records after its last checkpoint, so its status is unknown. It
+// is a wait and not a refusal: it says when the next checkpoint is due, or,
+// when the schedule has stopped (as a report's staleness line reads it), that
+// waiting alone does not help.
+func (s *dealSession) waitingOrder(ctx context.Context, d *v1Deal, err error) error {
+	w, _ := cli.ActiveWording(s.p)
+	msg := "this order is not decided yet: " + err.Error()
+	line := ""
+	now := cli.Clock()
+	last, ok, tickErr := s.newestTick(ctx)
+	cfg, cfgErr := dealCadenceOf(s.p)
+	switch {
+	case tickErr != nil || cfgErr != nil:
+		// What cannot be read does not show that the schedule stopped.
+		line = w.Line("retail.waiting.checkpoint", cli.V{"when": "within about " + checkpointInterval(s.p, spokenInterval)})
+		msg += ": the next cadence tick covers it, and when it is due cannot be read here: run the command again in about " + checkpointInterval(s.p, ShortDuration)
+	case ok && now.Sub(last.At) <= 2*cfg.Interval:
+		in := "now"
+		if left := last.DueNext.Sub(now); left > 0 {
+			in = "in about " + spokenInterval((left + time.Minute - 1).Truncate(time.Minute))
+		}
+		line = w.Line("retail.waiting.checkpoint", cli.V{"when": in})
+		msg += ": the next cadence tick, due " + last.DueNext.UTC().Format(time.RFC3339) + ", covers it, then run the command again"
+	default:
+		line = w.Line("retail.waiting.stopped", nil)
+		msg += ": no cadence tick was made in the last two intervals, so nothing may be running the schedule: check that `capsulectl --profile " + s.p.Name +
+			" cll checkpoint cadence --wait-up-to 5m` runs every 5 minutes (skills/deal/references/setup.md, checkpoint cadence), then run the command again after the next tick"
+	}
+	return &rulesRefusal{cli.InputError(msg), line + s.moneyLine(ctx, w, d, "retail.waiting.nothing", "retail.waiting.nothing_paid")}
 }
 
 // paymentSent is whether the deal's steps hold a payment, counted from

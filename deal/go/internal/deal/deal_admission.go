@@ -161,6 +161,13 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	facts.wire.Operator.DenyListed = list.denies(facts.shop)
 	own, err := s.ownHistory(ctx, dealID, facts.shop)
 	if err != nil {
+		if facts.wire.Operator.DenyListed {
+			// Whatever the person's records say, they cannot admit this shop.
+			return s.refusedOrder(ctx, d, "retail.refused.denied", "the shop is on the person's deny list, so the retail rules do not admit this order")
+		}
+		if notCheckpointed(err) {
+			return s.waitingOrder(ctx, d, err)
+		}
 		return err
 	}
 	facts.wire.Own = own
@@ -768,9 +775,6 @@ func (s *dealSession) countDeal(ctx context.Context, d *v1Deal, own *retailOwn) 
 	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
 	snap, err := v1ListSnapshot(ctx, prov, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: hex.EncodeToString(nonce), AsOf: asOf})
 	if err != nil {
-		if strings.Contains(err.Error(), "has no checkpoint at its size") {
-			return fmt.Errorf("its book is not checkpointed at its latest record yet, so its status is unknown: run `deal tick` and admit again (%w)", err)
-		}
 		return err
 	}
 	if snap.Report.Settled {

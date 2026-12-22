@@ -1,0 +1,3 @@
+### Fixed: a second order from a shop right after the first says to wait (#1715)
+
+- `deal admit --pack` reads the person's earlier deals with the shop from their checkpoints. When the latest records of one were not in a checkpoint yet, for about five minutes after a payment, it failed with "operation failed" and "Something went wrong on this device." It now says that the order cannot be placed yet and when the next checkpoint is due; when the checkpoint schedule has stopped, it says that and names the setup step. It exits 2 and seals nothing. A shop on the deny list is refused as denied at once, also when the records with it cannot be read.
