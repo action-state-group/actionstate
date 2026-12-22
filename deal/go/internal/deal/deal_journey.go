@@ -535,7 +535,8 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 		for k, v := range vals {
 			facts[k] = sealedFromMarks(v)
 		}
-		out = append(out, dealJourneyStep{By: by, Move: move, Key: key, Label: resolveBitcoin(w.Line(key, vals)), Values: resolveValues(vals), Step: se.CapsuleID, facts: facts})
+		shown := resolveValues(vals)
+		out = append(out, dealJourneyStep{By: by, Move: move, Key: key, Label: w.Line(key, shown), Values: shown, Step: se.CapsuleID, facts: facts})
 	}
 	currency := ""
 	if len(events) > 0 && events[0].Event.Open != nil {
