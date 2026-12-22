@@ -177,7 +177,7 @@ def test_the_engine_reads_the_price_in_the_runs_currency(rail, minor, want):
     assert tuple(json.loads(out.stdout)) == want
 
 
-@pytest.mark.parametrize("rail,n,want", [(None, 1500, "1,500 msat"), ("lightning", 3000, "3,000 msat"),
+@pytest.mark.parametrize("rail,n,want", [(None, 1500, "1,500 msat"), ("lightning", 3000, "3 sat"),
                                          ("ucp", 20000, "$200.00"), ("ucp", 1234567, "$12,345.67"), ("ucp", 5, "$0.05")])
 def test_screens_say_the_amount_in_the_runs_unit(rail, n, want):
     probe = f"import screens; print(screens.msat({n}))"
@@ -228,7 +228,7 @@ def test_the_sellers_pack_admits_a_deal_at_the_runs_prices(rail, minor):
     assert out.stdout.strip() == "GO"
 
 
-@pytest.mark.parametrize("rail,want", [(None, "(fee 0 msat)"), ("lightning", "(fee 0 msat)"), ("ucp", "(fee $0.00)")])
+@pytest.mark.parametrize("rail,want", [(None, "(fee 0 sat)"), ("lightning", "(fee 0 sat)"), ("ucp", "(fee $0.00)")])
 def test_the_fee_and_the_amount_lines_name_the_runs_unit(rail, want):
     probe = "import screens, party; print(screens.fee_note(0, False), '|', party.money(1000))"
     env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
@@ -238,7 +238,7 @@ def test_the_fee_and_the_amount_lines_name_the_runs_unit(rail, want):
     assert out.returncode == 0, out.stderr
     fee, amount = out.stdout.strip().split(" | ")
     assert fee.strip() == want
-    assert amount == ("1,000 msat" if rail != "ucp" else "$10.00")
+    assert amount == ("1 sat" if rail != "ucp" else "$10.00")
 
 
 def _run_py(code: str, rail: str | None, extra_env: dict | None = None, cwd=None):
@@ -262,7 +262,7 @@ def test_the_generated_seller_and_buyer_recipes_say_the_runs_prices_and_unit(rai
     assert "msat" not in seller.split("Follow the")[0] or unit == "msat"
 
 
-@pytest.mark.parametrize("rail,want", [(None, ["Alder Print Co.: product badges-200, 200 conference badges, delivered by Friday, 2,000 msat"]),
+@pytest.mark.parametrize("rail,want", [(None, ["Alder Print Co.: product badges-200, 200 conference badges, delivered by Friday, 2 sat"]),
                                        ("ucp", ["Alder Print Co.: product badges-200, 200 conference badges, delivered by Friday, $240.00"])])
 def test_the_catalog_monitor_lists_the_runs_prices_and_needs_no_checkout(rail, want):
     """feeds.py is read by standalone monitors: no ARD_EVIDENCEBOOK, so no party import (#2027, Codex)."""
@@ -273,7 +273,7 @@ def test_the_catalog_monitor_lists_the_runs_prices_and_needs_no_checkout(rail, w
     code2 = "import feeds; print(feeds.money(1000))"
     bare = _run_py(code2, rail, {"ARD_EVIDENCEBOOK": ""})
     assert bare.returncode == 0, bare.stderr[-600:]
-    assert bare.stdout.strip() == ("1,000 msat" if rail is None else "$10.00")
+    assert bare.stdout.strip() == ("1 sat" if rail is None else "$10.00")
 
 
 def test_a_limit_sealed_on_one_run_is_not_read_on_the_other(tmp_path):

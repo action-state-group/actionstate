@@ -16,6 +16,7 @@ import pytest
 
 import adjudicator as adj
 import buyer
+import feeds
 import flow
 import pack as packs
 import pages
@@ -1114,7 +1115,7 @@ def _words_stand_in(monkeypatch, tmp_path, say: str) -> Path:
     words.write_text(f"#!/bin/sh\necho \"$*\" >>'{calls}'\necho '{say}'\n")
     words.chmod(0o755)
     monkeypatch.setenv("ARD_VIEWER_WORDS", str(words))
-    monkeypatch.setattr(screens, "_VIEWER_SAID", {})
+    monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
     return calls
 
 
@@ -1141,7 +1142,7 @@ def test_a_bitcoin_amount_is_the_viewers_words_and_a_dollar_amount_is_not(monkey
 
 def test_a_missing_words_command_shows_in_place_of_a_time_and_an_amount(monkeypatch, tmp_path):
     monkeypatch.setenv("ARD_VIEWER_WORDS", str(tmp_path / "missing"))
-    monkeypatch.setattr(screens, "_VIEWER_SAID", {})
+    monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
     monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
     assert "so the time cannot be shown" in screens.local_time("2026-11-25T18:16:32Z")
     assert "so the amount cannot be shown" in screens.msat(1000)
