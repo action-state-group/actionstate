@@ -3,13 +3,29 @@
 package deal
 
 import (
+	"bytes"
+	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
 	"slices"
+	"strings"
+	"syscall"
+	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
+	"github.com/action-state-group/actionstate/engine/go/admission"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/envelope"
+	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
@@ -118,4 +134,326 @@ func cardAnchorWitnessClaim(value map[string]interface{}, result aacbundle.Verif
 	}
 	claim, receipts := receiptsClaim(entries, anchored, directory, cardAnchorVia)
 	return claim, receipts, true
+}
+
+// A shop's served History card (docs/design/retail-rules-pack.md section 5,
+// evidencebook#1715 acceptance point 7). A shop answers with two files: its
+// signed answer, whose artifact is the card, and beside it the checkpoint the
+// card is as of with the witness receipt for it (cardAnchorFile). A buyer
+// ties the answer to the shop by the key the shop's own website publishes
+// (AAC docs/interop/ucp-extension.md section 14), and takes its time only
+// from a receipt by a witness the buyer trusts (section 13.2), never from the
+// shop's own statement.
+
+// cardAnchorSuffix is added to the answer's file name for the file `deal
+// respond` writes beside it.
+const cardAnchorSuffix = ".anchor.json"
+
+// cardAnchorFile is the checkpoint a served card is as of and its receipt, in
+// the two blocks a card bundle carries them in: the as_of of
+// x-standard-history/v0 and x-standard-history-anchor-witness/v0.
+func cardAnchorFile(h standardHistoryCard, directory witness.Directory) ([]byte, error) {
+	out := map[string]interface{}{shExtension: map[string]interface{}{"as_of": shAsOfBlock(h)}}
+	if block, _ := shAnchorWitness(h, directory); block != nil {
+		out[shAnchorWitnessExtension] = block
+	}
+	return json.Marshal(out)
+}
+
+// The states of a card a shop showed.
+const (
+	servedCardVerified = "verified"
+	// servedCardFailed is an answer whose signature, digest or card does not
+	// check, or one signed by a key the shop does not publish.
+	servedCardFailed = "failed"
+	// servedCardUntied is one that could not be checked: it limits this
+	// order, and is never held against the shop (Sherlock2, #1715).
+	servedCardUntied = "untied"
+)
+
+// servedCard is what a buyer read of a card a shop showed.
+type servedCard struct {
+	State string `json:"state"`
+	// Reason says why the card is not verified, or why a verified card has no
+	// witnessed time; "" otherwise.
+	Reason string `json:"reason,omitempty"`
+	// Digest is the SHA-256 of the card's octets.
+	Digest string `json:"digest,omitempty"`
+	// Responder is the key that signed the answer.
+	Responder string `json:"responder,omitempty"`
+
+	disputes      *admission.Disputes
+	witness       string
+	witnessedTime time.Time
+}
+
+// cardNotTied is what a person is told of a card that could not be checked.
+const cardNotTied = "this card could not be tied to the shop"
+
+// cardCounts reads a card's dispute tally by its derivation. A derivation
+// with no reader here is not one this plugin can check.
+var cardCounts = map[string]func([]byte) ([]admission.BandCount, *admission.Disputes, error){
+	standardhistory.Derivation:  admission.StandardHistoryCounts,
+	standardhistory.Derivation3: admission.StandardHistory3Counts,
+	standardhistory.Derivation5: admission.StandardHistory5Counts,
+	standardhistory.Derivation7: admission.StandardHistory7Counts,
+	standardhistory.Derivation8: admission.StandardHistory8Counts,
+}
+
+// readServedCard checks the answer a shop served, offline first and then
+// against the keys the shop's own website publishes. domain is the shop's own
+// domain as the opening names it, "" when it names none or a marketplace's.
+// It returns an error only for a file that is no card at all: a signed
+// refusal.
+func readServedCard(ctx context.Context, raw, anchor []byte, domain string, trusted [][2]string) (servedCard, error) {
+	untied := func(why string) (servedCard, error) {
+		return servedCard{State: servedCardUntied, Reason: cardNotTied + ": " + why}, nil
+	}
+	reply, err := evidencerequest.ParseReply(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+	if err != nil {
+		return untied("the file is not a History answer")
+	}
+	if reply.Refusal != nil {
+		return servedCard{}, cli.InputError("--card is the shop's signed refusal (" + reply.Refusal.Reason + "), not a History card: a shop that shows no card is admitted without --card")
+	}
+	e := reply.Envelope
+	if e.Profile != evidencerequest.ProfileIDv2 {
+		return untied("the answer is of profile " + e.Profile + ", not " + evidencerequest.ProfileIDv2)
+	}
+	card := servedCard{Digest: e.ArtifactDigest, Responder: e.Responder}
+	failed := func(why string) (servedCard, error) {
+		card.State, card.Reason = servedCardFailed, why
+		return card, nil
+	}
+	if err := e.Verify(); err != nil {
+		return failed("the answer does not verify under the key it names")
+	}
+	counts, ok := cardCounts[e.Derivation]
+	if !ok || e.Subject.Kind != evidencerequest.SubjectFullHistory {
+		return untied("the answer is not a full History card this capsulectl-deal reads (" + e.Derivation + ")")
+	}
+	// The policy, the deal entries and the stream's start do not travel with
+	// an answer, so the properties that need them are not checked. Every one
+	// that is must pass.
+	properties, err := standardhistory.CheckAs(e.Derivation, e.Artifact, nil, nil, nil)
+	if err != nil {
+		return servedCard{}, err
+	}
+	for _, name := range []string{"card_form", "counts_integral", "denominator"} {
+		if properties[name] != standardhistory.Pass {
+			return failed("the card does not check (" + name + ")")
+		}
+	}
+	for name, status := range properties {
+		if status == standardhistory.Fail {
+			return failed("the card does not check (" + name + ")")
+		}
+	}
+	if _, card.disputes, err = counts(e.Artifact); err != nil {
+		return failed("the card's counts cannot be read")
+	}
+	var names struct {
+		Anchor string `json:"anchor"`
+	}
+	if json.Unmarshal(e.Artifact, &names) != nil || names.Anchor != e.Anchor.Digest {
+		return failed("the card is not as of the checkpoint its answer names")
+	}
+	if domain == "" {
+		return untied("the deal's opening names no website of the shop's own")
+	}
+	keys, err := shopRecordKeys(ctx, domain)
+	if err != nil {
+		return untied(err.Error())
+	}
+	if !slices.Contains(keys, e.Responder) {
+		return failed("the answer is signed by a key " + domain + " does not publish")
+	}
+	card.State = servedCardVerified
+	card.witness, card.witnessedTime, card.Reason = cardWitnessedAt(e.Anchor.Digest, anchor, trusted)
+	return card, nil
+}
+
+// cardWitnessedAt is the earliest time a trusted witness (an endpoint and its key) registered the
+// checkpoint a card is as of, read from the file served beside the card, and
+// that witness; or why there is none. The file is unsigned: the checkpoint is
+// tied to the card by the anchor the shop signed, and the receipt to the
+// checkpoint.
+func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, time.Time, string) {
+	none := func(why string) (string, time.Time, string) { return "", time.Time{}, why }
+	if raw == nil {
+		return none("no checkpoint and witness receipt came with the card (--card-anchor), so its age is not known")
+	}
+	var file map[string]json.RawMessage
+	var block struct {
+		AsOf struct {
+			Checkpoint string   `json:"checkpoint"`
+			Receipts   []string `json:"receipts"`
+		} `json:"as_of"`
+	}
+	if json.Unmarshal(raw, &file) != nil || json.Unmarshal(file[shExtension], &block) != nil {
+		return none("the file given with the card holds no checkpoint, so its age is not known")
+	}
+	statement, err := hex.DecodeString(block.AsOf.Checkpoint)
+	if err != nil || cli.BytesDigest(statement) != anchor {
+		return none("the checkpoint given with the card is not the one the card is as of")
+	}
+	if _, err := cli.SignedCheckpoint(statement); err != nil {
+		return none("the checkpoint given with the card does not verify")
+	}
+	name, at := "", time.Time{}
+	take := func(who string, seconds *int64) {
+		if seconds == nil {
+			return
+		}
+		if t := time.Unix(*seconds, 0).UTC(); name == "" || t.Before(at) {
+			name, at = who, t
+		}
+	}
+	// A cll witness's receipt, in the entry form a bundle's checkpoint
+	// carries (shAnchorWitness).
+	var carried struct {
+		Witnesses []interface{} `json:"witnesses"`
+	}
+	directory, err := directoryOf(trusted)
+	if err != nil {
+		return none("the witnesses you trust cannot be read")
+	}
+	signed, err := witness.ParseSignedCheckpoint(statement)
+	if err != nil {
+		return none("the checkpoint given with the card does not verify")
+	}
+	decoder := json.NewDecoder(bytes.NewReader(file[shAnchorWitnessExtension]))
+	decoder.UseNumber()
+	if decoder.Decode(&carried) == nil {
+		_, _, results := witness.VerifyReceipts(carried.Witnesses, &signed, statement, directory)
+		for _, r := range results {
+			if r.Status == witness.StatusPass {
+				take(r.TSURL, r.RegistrationTime)
+			}
+		}
+	}
+	// A scrapi+https:// witness's Receipt is over the anchor itself (shAsOfBlock).
+	policy := witness.AnchorWitnessPolicy{}
+	for _, pin := range trusted {
+		policy.Witnesses = append(policy.Witnesses, witness.AnchorWitness{Name: witness.EndpointOf(pin[0]), Keys: []string{ed25519SPKIPrefix + strings.ToLower(pin[1])}})
+	}
+	var receipts [][]byte
+	for _, text := range block.AsOf.Receipts {
+		if b, err := hex.DecodeString(text); err == nil {
+			receipts = append(receipts, b)
+		}
+	}
+	if report := witness.CheckAnchorWitnessed(anchor, receipts, policy); report.Status == witness.AnchorPass && report.Witness != nil {
+		take(*report.Witness, report.WitnessedTime)
+	}
+	if name == "" {
+		return none("no receipt by a witness you trust gives the card's checkpoint a time, so its age is not known")
+	}
+	return name, at, ""
+}
+
+// ed25519SPKIPrefix is the DER SubjectPublicKeyInfo header of an Ed25519 key,
+// the form an anchor witness policy lists keys in.
+const ed25519SPKIPrefix = "302a300506032b6570032100"
+
+// shopProfilePath is where a shop publishes its UCP business profile.
+const shopProfilePath = "/.well-known/ucp"
+
+// evidenceLinkCapability is the UCP extension whose config names the keys
+// that sign a shop's records (AAC docs/interop/ucp-extension.md section 3).
+const evidenceLinkCapability = "org.agentactioncapsule.shopping.evidence_link"
+
+// shopProfileLimit bounds the profile read.
+const shopProfileLimit = 1 << 20
+
+// shopProfileHTTP reads shop profiles under UCP's fetch rules: HTTPS only, no
+// redirect, a timeout, no special-use address with the address resolved
+// checked at the dial (so no proxy, which would hide it). A seam for tests.
+var shopProfileHTTP = &http.Client{
+	Timeout: 10 * time.Second,
+	Transport: &http.Transport{
+		DialContext:         (&net.Dialer{Timeout: 5 * time.Second, Control: publicAddressOnly}).DialContext,
+		TLSHandshakeTimeout: 5 * time.Second,
+		DisableKeepAlives:   true,
+	},
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
+
+// sharedAddressSpace is RFC 6598's carrier range, which net.IP does not name.
+var sharedAddressSpace = &net.IPNet{IP: net.IPv4(100, 64, 0, 0).To4(), Mask: net.CIDRMask(10, 32)}
+
+func publicAddressOnly(_, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() || isPlaceholder(ip) || sharedAddressSpace.Contains(ip) {
+		return errors.New("not a public address")
+	}
+	return nil
+}
+
+// shopRecordKeys are the Ed25519 record keys the shop at domain publishes, as
+// lowercase hex: the keys[] entries its evidence_link config's record_kids
+// name. An error says why none could be read.
+func shopRecordKeys(ctx context.Context, domain string) ([]string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+domain+shopProfilePath, nil)
+	if err != nil {
+		return nil, errors.New("the shop's website " + domain + " cannot be asked for its keys")
+	}
+	req.Header.Set("Accept", "application/json")
+	resp, err := shopProfileHTTP.Do(req)
+	if err != nil {
+		return nil, errors.New("the shop's website " + domain + " could not be reached for its keys")
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s publishes no keys at %s (HTTP %d)", domain, shopProfilePath, resp.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, shopProfileLimit+1))
+	if err != nil || len(raw) > shopProfileLimit {
+		return nil, errors.New("the profile at " + domain + shopProfilePath + " could not be read")
+	}
+	var profile struct {
+		UCP struct {
+			Capabilities map[string]json.RawMessage `json:"capabilities"`
+		} `json:"ucp"`
+		Keys []struct {
+			Kid    string   `json:"kid"`
+			Kty    string   `json:"kty"`
+			Crv    string   `json:"crv"`
+			X      string   `json:"x"`
+			Use    string   `json:"use"`
+			KeyOps []string `json:"key_ops"`
+		} `json:"keys"`
+	}
+	if json.Unmarshal(raw, &profile) != nil {
+		return nil, errors.New("the profile at " + domain + shopProfilePath + " could not be read")
+	}
+	var entries []struct {
+		Config struct {
+			RecordKids []string `json:"record_kids"`
+		} `json:"config"`
+	}
+	if link, ok := profile.UCP.Capabilities[evidenceLinkCapability]; ok && json.Unmarshal(link, &entries) != nil {
+		return nil, errors.New("the profile at " + domain + shopProfilePath + " could not be read")
+	}
+	var keys []string
+	for _, k := range profile.Keys {
+		named := false
+		for _, e := range entries {
+			named = named || slices.Contains(e.Config.RecordKids, k.Kid)
+		}
+		if !named || k.Kty != "OKP" || k.Crv != "Ed25519" || (k.Use != "" && k.Use != "sig") || (k.KeyOps != nil && !slices.Contains(k.KeyOps, "verify")) {
+			continue
+		}
+		if x, err := base64.RawURLEncoding.DecodeString(k.X); err == nil && len(x) == ed25519.PublicKeySize {
+			keys = append(keys, hex.EncodeToString(x))
+		}
+	}
+	if len(keys) == 0 {
+		return nil, errors.New(domain + " publishes no record key at " + shopProfilePath)
+	}
+	return keys, nil
 }

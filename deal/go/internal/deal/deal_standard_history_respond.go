@@ -36,32 +36,42 @@ import (
 // coverage_unsatisfiable. The coverage is a cadence anchor: a tick's
 // checkpoint. None is issued here, since `deal tick` cuts them.
 func (s *dealSession) respondStandardHistory(c *cobra.Command, check evidencerequest.RequestCheck, raw []byte, requester, path string, signer evidencebook.Signer) error {
-	octets, answered, err := s.answerStandardHistory(c.Context(), check, raw, requester, signer)
+	octets, answered, anchor, err := s.answerStandardHistory(c.Context(), check, raw, requester, signer)
 	if err != nil {
 		return err
 	}
-	return s.writeAnswerBytes(c, "", answered, octets, path)
+	if anchor != nil {
+		answered["note"] = "the checkpoint this card is as of and its witness receipt are in a second file beside the answer, its name plus " + cardAnchorSuffix + ": send both, since the one who asked cannot tell the card's age without it"
+	}
+	if err := s.writeAnswerBytes(c, "", answered, octets, path); err != nil || anchor == nil {
+		return err
+	}
+	if err := cli.AtomicFile(path+cardAnchorSuffix, anchor, false); err != nil {
+		return fmt.Errorf("the answer is recorded and written, but not the file with its checkpoint and receipt beside it (%s): answer again to a new --output: %w", path+cardAnchorSuffix, err)
+	}
+	return nil
 }
 
-// answerStandardHistory is the reply's octets and the holder's answered
-// record, not yet sealed or written: `respond` writes both.
-func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencerequest.RequestCheck, raw []byte, requester string, signer evidencebook.Signer) ([]byte, map[string]interface{}, error) {
+// answerStandardHistory is the reply's octets, the holder's answered record
+// and, when the reply is a card, the file that goes beside it
+// (cardAnchorFile), none yet sealed or written: `respond` writes them.
+func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencerequest.RequestCheck, raw []byte, requester string, signer evidencebook.Signer) ([]byte, map[string]interface{}, []byte, error) {
 	req := check.Request
 	digest := evidencerequest.Digest(raw)
 	now := cli.Clock().UTC()
 	answered := map[string]interface{}{"request_digest": digest, "requester": requester, "subject_kind": string(req.Subject.Kind)}
-	refuse := func(reason string) ([]byte, map[string]interface{}, error) {
+	refuse := func(reason string) ([]byte, map[string]interface{}, []byte, error) {
 		refusal := evidencebook.Refusal{RequestDigest: digest, Reason: reason, IssuedAt: evidencerequest.ProfileTime(now), KeyID: evidencebook.KeyID(signer)}
 		refusal, err := refusal.Sign(ctx, signer)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		reply, err := evidencerequest.EncodeReply(evidencerequest.MediaTypeJSON, nil, &refusal)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		answered["outcome"], answered["reason"] = evidencebook.OutcomeRefusal, reason
-		return reply.Octets, answered, nil
+		return reply.Octets, answered, nil, nil
 	}
 	if check.Reason != "" {
 		// The request reader's own refusal (profile §6.1), in the interop
@@ -79,7 +89,7 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	}
 	settings, declared, err := readSHSettings(s.p)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if !declared {
 		return refuse(evidencebook.ReasonDerivationUnsupported)
@@ -95,11 +105,11 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	}
 	cadence, _, err := s.cadenceOf(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	last, ok, err := cadence.Last(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if !ok {
 		return refuse(evidencebook.ReasonCoverageUnsatisfiable)
@@ -123,7 +133,7 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 			if errors.Is(err, evidencebook.ErrNotFound) {
 				continue
 			}
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		if t.CheckpointSize == 0 {
 			continue
@@ -156,7 +166,7 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 		if _, err = s.requireMigrated(ctx); errors.Is(err, errNotMigratedSentinel) {
 			return refuse(evidencebook.ReasonCoverageUnsatisfiable)
 		} else if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		// A declaration changed after the anchor is no card to serve for it.
 		if settings.changedAfter(cutOf(s.p, tick.N, tick.At)) {
@@ -172,14 +182,14 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 		if h, stored, err = s.storedV1Card(ctx, tick, req.Derivation); errors.Is(err, errStaleAnchor) {
 			return refuse(evidencebook.ReasonCoverageUnsatisfiable)
 		} else if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		if !stored {
 			// The first reply waits until the receipts the card reads are
 			// held, so the card kept is the whole one.
 			var settled bool
 			if settled, err = s.receiptsSettled(ctx, cadence, tick.N); err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 			if !settled {
 				answered["note"] = "a witness receipt is still to come for this checkpoint or an earlier one: ask again after the next `deal tick`"
@@ -200,7 +210,7 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 		return refuse(evidencebook.ReasonCoverageUnsatisfiable)
 	}
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	envelope := evidencebook.Envelope{
 		Profile: req.Profile, RequestDigest: digest, Subject: req.Subject, Derivation: req.Derivation,
@@ -216,14 +226,22 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 		}
 	}
 	if envelope, err = envelope.Sign(ctx, signer); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	reply, err := evidencerequest.EncodeReply(evidencerequest.MediaTypeJSON, &envelope, nil)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	answered["outcome"], answered["anchor"], answered["artifact_digest"] = evidencebook.OutcomeArtifact, envelope.Anchor.Digest, envelope.ArtifactDigest
-	return reply.Octets, answered, nil
+	witnesses, err := pinnedWitnessDirectory(s.p)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	anchor, err := cardAnchorFile(h, witnesses)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return reply.Octets, answered, anchor, nil
 }
 
 // v1CardRefusal is the signed refusal a /5 card that cannot be built is
