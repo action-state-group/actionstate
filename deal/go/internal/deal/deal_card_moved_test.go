@@ -25,6 +25,7 @@ const (
 func TestACheckoutOnAnotherSiteNeverShowsTheStoredShopBesideIt(t *testing.T) {
 	state := dealState{who: dealWho{Name: "Lamp Shop", Payee: "Lamp Shop Ltd", Domain: "lamps.example"},
 		terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	state.open.Who = state.who
 	amount := int64(4320)
 	for _, c := range []struct {
 		name     string
@@ -68,4 +69,25 @@ func TestACheckOnTheSameSiteSaysNothingOfAMove(t *testing.T) {
 		assert.Equal(t, "Lamp Shop Ltd", payee)
 		assert.Contains(t, strings.ToLower(where), "lamps.example", "the site in brackets")
 	}
+}
+
+// An earlier step (evidence or a change) that only moved the deal's website is not the order's shop
+// moving: the card still says the order was with the shop it opened with. A deal opened with a
+// website alone says "the shop".
+func TestAMovedWebsiteFromAnEarlierStepAndANamelessOrderAreSaidToo(t *testing.T) {
+	amount := int64(4320)
+	opened := dealWho{Name: "Lamp Shop", Domain: "lamps.example"}
+	state := dealState{open: dealOpen{Who: opened}, who: dealWho{Name: "Lamp Shop", Domain: "other.example"}, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Domain: "other.example"}}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}}}
+	card := checkCard(cli.BuiltinWording(), state, snap, r, nil)
+	assert.Equal(t, "Pay $43.20 to other.example: desk lamp?", card.Question)
+	require.NotEmpty(t, card.Why)
+	assert.Equal(t, "Your order was with Lamp Shop at lamps.example. This checkout is at other.example and names no shop, so I can't tell whether it's the same shop.", card.Why[0],
+		"the name still stored on the moved deal is the old shop's, not one the checkout gave")
+
+	nameless := dealState{open: dealOpen{Who: dealWho{Domain: "stickers.example"}}, who: dealWho{Domain: "stickers.example"}, terms: dealTerms{Item: "sticker", Currency: "USD"}}
+	card = checkCard(cli.BuiltinWording(), nameless, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Domain: "other.example"}}, r, nil)
+	require.NotEmpty(t, card.Why)
+	assert.Equal(t, "Your order was with the shop at stickers.example. This checkout is at other.example and names no shop, so I can't tell whether it's the same shop.", card.Why[0])
 }

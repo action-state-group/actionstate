@@ -679,8 +679,8 @@ func shopDomain(state dealState, snap dealSnapshot) string {
 type siteMove struct {
 	// kind is "nothing" (no name or payee), "other" (a different name or payee) or "same" (the deal's
 	// shop's own name or payee, which a copied checkout would also give).
-	kind                     string
-	oldName, oldDomain, name string
+	kind                                string
+	oldName, oldDomain, name, newDomain string
 }
 
 // foldedName is a name compared ignoring case and extra spaces.
@@ -693,12 +693,35 @@ func foldedName(s string) string { return strings.ToLower(strings.Join(strings.F
 // different name or payee is said beside it.
 func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *siteMove) {
 	who := state.who
-	if snap.Who != nil && snap.Who.Domain != "" && who.Domain != "" && foldedName(snap.Who.Domain) != foldedName(who.Domain) {
-		m := &siteMove{oldName: cli.FirstNonEmpty(state.who.Name, state.who.Payee), oldDomain: state.who.Domain}
-		given := []string{snap.Who.Name, snap.Who.Payee}
-		known := []string{state.who.Name, state.who.Payee}
-		for _, g := range given {
-			for _, k := range known {
+	// The shop the order is with is the one the deal opened with: a website an earlier change or
+	// evidence step moved the deal's own who to is the new site, never the one ordered from.
+	held := state.open.Who
+	if held.Domain == "" {
+		held = state.who
+	}
+	newDomain := state.who.Domain
+	given := dealWho{Name: state.who.Name, Payee: state.who.Payee}
+	if foldedName(given.Name) == foldedName(held.Name) {
+		given.Name = ""
+	}
+	if foldedName(given.Payee) == foldedName(held.Payee) {
+		given.Payee = ""
+	}
+	if snap.Who != nil {
+		if snap.Who.Domain != "" {
+			newDomain = snap.Who.Domain
+		}
+		if snap.Who.Name != "" {
+			given.Name = snap.Who.Name
+		}
+		if snap.Who.Payee != "" {
+			given.Payee = snap.Who.Payee
+		}
+	}
+	if held.Domain != "" && newDomain != "" && foldedName(newDomain) != foldedName(held.Domain) {
+		m := &siteMove{oldName: cli.FirstNonEmpty(held.Name, held.Payee, "the shop"), oldDomain: held.Domain, newDomain: newDomain}
+		for _, g := range []string{given.Name, given.Payee} {
+			for _, k := range []string{held.Name, held.Payee} {
 				if foldedName(g) != "" && foldedName(g) == foldedName(k) {
 					m.kind = "same"
 				}
@@ -706,16 +729,16 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		}
 		switch {
 		case m.kind == "same":
-		case snap.Who.Name == "" && snap.Who.Payee == "":
+		case given.Name == "" && given.Payee == "":
 			m.kind = "nothing"
 		default:
 			m.kind = "other"
 		}
 		if m.kind != "other" {
-			return snap.Who.Domain, "", m
+			return newDomain, "", m
 		}
-		who = dealWho{Domain: snap.Who.Domain, Name: snap.Who.Name, Payee: snap.Who.Payee}
-		m.name = cli.FirstNonEmpty(who.Payee, who.Name)
+		who = dealWho{Domain: newDomain, Name: given.Name, Payee: given.Payee}
+		m.name = cli.FirstNonEmpty(given.Payee, given.Name)
 		moved = m
 	}
 	if snap.Who != nil {
@@ -763,7 +786,6 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	limitMoney := func(v int64) string { return markedMoney(v, limitCur) }
 	sameCur := strings.EqualFold(limitCur, currency)
 	payee, where, siteMoved := cardWho(state, snap)
-	newSite := snap.Who
 
 	item := shortTitle(terms.Item)
 	amount := ""
@@ -839,10 +861,10 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		}
 		ask.GoodToKnow = strings.TrimSpace(strings.Join(extra, " ") + sep + ask.GoodToKnow)
 	}
-	if siteMoved != nil && newSite != nil {
+	if siteMoved != nil {
 		// What matters most is that this is not the website they ordered from: said with the reason
 		// for the stop, ahead of the others (Sherlock, #2690).
-		moved := w.Line("card.who.moved."+siteMoved.kind, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": newSite.Domain, "name": siteMoved.name})
+		moved := w.Line("card.who.moved."+siteMoved.kind, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": siteMoved.newDomain, "name": siteMoved.name})
 		if moved != "" {
 			ask.Why = append([]string{moved}, ask.Why...)
 			if len(ask.Why) > 2 {

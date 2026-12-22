@@ -15,22 +15,24 @@ import (
 // the by-hand run found refusing every payment is named, the working pin is not.
 func TestOnlyACheckAdapterPinWithSendPayloadCanPay(t *testing.T) {
 	plugin := []string{"/bin/capsulectl-actionstate", "check-plugin"}
+	custom := []string{"/bin/own-plugin", "check-plugin"}
 	adapter := []string{"/bin/capsulectl-deal", checkAdapterName, "--inner-pin", "inner.json"}
 	for _, c := range []struct {
 		name  string
 		pin   cli.ProfileRulesChecker
 		fault string
 	}{
-		{"a direct check-plugin, no send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: plugin}, "the pinned command is check-plugin, which does not read a deal's payload (only check-adapter does)"},
-		{"a direct check-plugin, send_payload true", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: plugin, SendPayload: true}, "the pinned command is check-plugin, which does not read a deal's payload (only check-adapter does)"},
+		{"a direct check-plugin, no send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: plugin}, "the pinned command is capsulectl-actionstate check-plugin, which does not read a deal's payload (only check-adapter does)"},
+		{"a direct check-plugin, send_payload true", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: plugin, SendPayload: true}, "the pinned command is capsulectl-actionstate check-plugin, which does not read a deal's payload (only check-adapter does)"},
 		{"the adapter, no send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: adapter}, "send_payload is not true"},
 		{"the adapter with send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: adapter, SendPayload: true}, ""},
+		{"a person's own plugin with a subcommand named check-plugin", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: custom}, ""},
 		{"another plugin is not judged", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: []string{"/bin/own-plugin", "serve"}}, ""},
 	} {
 		assert.Equal(t, c.fault, payablePinFault(c.pin), c.name)
 	}
-	assert.Contains(t, unpayablePinStop("send_payload is not true"), "The retail rules were not approved")
-	assert.Contains(t, unpayablePinStop("x"), "references/setup.md")
+	assert.Contains(t, unpayablePinStop("send_payload is not true", false), "The retail rules were not approved")
+	assert.Contains(t, unpayablePinStop("x", true), "references/setup.md")
 }
 
 // The refusal comes before the person is asked: `deal pack approve` with each pin that can never pay seals
@@ -49,7 +51,7 @@ func TestApproveRefusesAPinThatCanNeverPayBeforeAskingThePerson(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			newV1Side(t)
-			stub := homeStub(t, "approve-stub", "echo '{}'")
+			stub := homeStub(t, "capsulectl-actionstate", "echo '{}'")
 			trustRoots(t, filepath.Dir(stub))
 			keys := newContractKeys(t)
 			pinChecker(t, pin(stub, pubHex(keys.person)))
@@ -68,11 +70,18 @@ func TestApproveRefusesAPinThatCanNeverPayBeforeAskingThePerson(t *testing.T) {
 func TestAdmitSaysAPinThatCanNeverPayInTheSameWords(t *testing.T) {
 	keys := approvedRetail(t)
 	dealID := packDeal(t, 4000, 5000, v1Opening)
-	stub := homeStub(t, "unpayable-stub", "echo '{}'")
+	stub := homeStub(t, "capsulectl-actionstate", "echo '{}'")
 	trustRoots(t, filepath.Dir(stub))
 	pinChecker(t, map[string]any{"command": []string{stub, "check-plugin"}, "protocol": cli.CheckProtocol, "approver_keys": []string{pubHex(keys.person)}})
 	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
 	require.ErrorIs(t, err, cli.ErrRefused, out)
 	assert.Contains(t, out+err.Error(), "check plugin pin can never send a payment")
+	assert.Contains(t, out+err.Error(), "The retail rules were approved earlier")
+	assert.Contains(t, out, "Nothing was ordered or paid", "the admit form of the person's words")
+
+	// A new pin that works needs no new approval: the standing approval is read from the check log, by the approver keys.
+	pinChecker(t, map[string]any{"command": []string{stub, checkAdapterName}, "protocol": cli.CheckProtocol, "approver_keys": []string{pubHex(keys.person)}, "send_payload": true})
+	again := dealRun(t, "pack", "approve", "--pack", retailPackPath(t))
+	assert.Contains(t, again["note"], "already approved")
 	assert.Empty(t, admissionEvents(t, dealID), "nothing was admitted")
 }

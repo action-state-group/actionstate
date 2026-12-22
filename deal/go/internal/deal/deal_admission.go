@@ -95,7 +95,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return err
 	}
 	if fault := payablePinFault(checker.Pin); fault != "" {
-		return s.refusedOrder(ctx, d, "retail.refused.unpayable_pin", unpayablePinStop(fault))
+		return s.refusedOrder(ctx, d, "retail.refused.unpayable_pin_admit", unpayablePinStop(fault, true))
 	}
 	entries, err := readPackEntries(s, ctx, checker)
 	if err != nil {

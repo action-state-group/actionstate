@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -474,27 +475,30 @@ const packApproveNext = "have the person run `capsulectl record answer --check F
 // A deal sends the plugin its own payload. The core's `check-plugin` reads an external-check-input
 // document instead and refuses a deal's payload (payload_required, pack_required or input_invalid),
 // whatever send_payload says, and `check-adapter` reads the payload only when the pin has
-// send_payload: true. Any other plugin is the person's own and is not judged here (#2682).
+// send_payload: true. Any other plugin (a person's own, even one whose subcommand is named
+// check-plugin) is not judged here (#2682).
 func payablePinFault(pin cli.ProfileRulesChecker) string {
 	if len(pin.Command) < 2 {
 		return ""
 	}
-	switch pin.Command[1] {
-	case "check-plugin":
-		return "the pinned command is check-plugin, which does not read a deal's payload (only check-adapter does)"
-	case checkAdapterName:
-		if !pin.SendPayload {
-			return "send_payload is not true"
-		}
+	switch {
+	case pin.Command[1] == "check-plugin" && strings.HasPrefix(filepath.Base(pin.Command[0]), "capsulectl-actionstate"):
+		return "the pinned command is capsulectl-actionstate check-plugin, which does not read a deal's payload (only check-adapter does)"
+	case pin.Command[1] == checkAdapterName && !pin.SendPayload:
+		return "send_payload is not true"
 	}
 	return ""
 }
 
 // unpayablePinStop is what a profile with a pin that can never pay is told, before the person is asked
 // and again at the admit of an order approved earlier under such a pin.
-func unpayablePinStop(fault string) string {
-	return "this profile's check plugin pin can never send a payment: " + fault + ". The retail rules were not approved and no order can be paid. " +
-		"Pin `capsulectl-deal check-adapter` with send_payload: true as the check plugin (references/setup.md, the step that sets the check plugin pin), then run `deal pack approve` again"
+func unpayablePinStop(fault string, approved bool) string {
+	what := "The retail rules were not approved and no order can be paid. "
+	if approved {
+		what = "The retail rules were approved earlier, but no order can be paid. "
+	}
+	return "this profile's check plugin pin can never send a payment: " + fault + ". " + what +
+		"Pin `capsulectl-deal check-adapter` with send_payload: true as the check plugin (references/setup.md, \"The retail rules: the person's approver key\", step 3: \"Pin the check that runs before each payment, with their key as its approver\"; a step the person runs on their own machine, never the agent), then run `deal pack approve` again"
 }
 
 // noApproverStop is what a profile with no approver key is told: the agent
@@ -662,7 +666,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		return s.refusedByRules("retail.refused.no_approver", noApproverStop)
 	}
 	if fault := payablePinFault(checker.Pin); fault != "" {
-		return s.refusedByRules("retail.refused.unpayable_pin", unpayablePinStop(fault))
+		return s.refusedByRules("retail.refused.unpayable_pin", unpayablePinStop(fault, false))
 	}
 	entries, err := s.packEntries(ctx, checker)
 	if err != nil {

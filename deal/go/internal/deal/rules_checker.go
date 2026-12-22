@@ -694,7 +694,7 @@ func sellerCommitRefusal(w cli.Wording, action, role string, r *dealRules) (d *d
 		return say("card.deny.commit.unchecked_other", cli.V{"reason": strings.TrimSuffix(strings.TrimSuffix(strings.TrimSpace(strings.TrimSuffix(r.Reason, rePinHint)), "."), ";")}), r.Cause
 	case "evaluated":
 		for _, f := range r.Findings {
-			if f.Verdict == "not_evaluable" && !isDeclaredRule(f) && strings.Contains(f.ID, "s11-one-commitment-per-sale") {
+			if f.Verdict == "not_evaluable" && strings.Contains(f.ID, "s11-one-commitment-per-sale") {
 				return say("card.deny.commit.unchecked_rule", nil), "rule_not_evaluated"
 			}
 		}
