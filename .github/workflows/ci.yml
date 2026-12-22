@@ -257,7 +257,7 @@ jobs:
       - name: Install pytest
         run: python -m pip install pytest
       - name: Test .github/release.py
-        run: python -m pytest -q .github/test_release.py .github/test_release_wiring.py
+        run: python -m pytest -q .github/test_release.py .github/test_release_wiring.py .github/test_release_plan.py
       - name: Test .github/leak_lint.py
         run: python -m pytest -q .github/test_leak_lint.py
 
