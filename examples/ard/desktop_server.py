@@ -1443,6 +1443,7 @@ def ard_pick(seller: str, said: str = "") -> None:
         sellers = " and ".join(v["label"] for v in SELLERS.values())
         raise RuntimeError(f"Those words don't match one seller, so no seller was picked. The sellers are {sellers}.")
     a = assessed[key]
+    _unused_assessment(s, key, a)
     with _state_lock:  # a search or assessment that already replaced this one's seals nothing (the write below gates payment)
         _still(s, gen, key, assessed=a)
     buyer.seal_pick(s.maya, keys[key], a, [m for k, m in assessed.items() if k != key], said)
@@ -1777,6 +1778,7 @@ def ard_pay(seller: str = "") -> None:
             # said to the person as it stands, so it names no tool (Sherlock2 on #702)
             raise RuntimeError(f"No pick of {SELLERS[key]['label']} can be paid now, so nothing was paid. Pick a seller first.")
         a, seller_key, request, picked = s.assessed[key], s.keys[key], s.ask, s.picked[key]
+    _unused_assessment(s, key, a)
     _pay(s, key, gen, a, seller_key, request, picked)
 
 
@@ -2087,21 +2089,38 @@ def _b_opening(s, key: str, price_msat: int, confirming: bool = False) -> "buyer
     """What Becket's agreement at ``price_msat`` seals: the assessment of that amount, never of another (the listing
     assessed is not always the item agreed: Codex on #1920), which must be GO; the person's words for this ask; what
     they asked for."""
+    deal_id = _b_negotiation(key)[1].deal_id
     a = s.assessed.get(key)
     if a is None:
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
-    if a.price_msat != price_msat:
+    kept = s.maya.admitted.get(deal_id)  # a retry of this deal: what was sealed for it, never decided again
+    if kept is None and a.price_msat != price_msat:
         a = buyer.assess(s.maya, s.evidence[key], s.keys[key], price_msat, s.pack)
-    if a.verdict != "GO":  # Sherlock2 on #1920 (Buzz fbfa0a47): a seller that already agreed is said to have
+    if kept is None and a.verdict != "GO":  # Sherlock2 on #1920 (Buzz fbfa0a47): a seller that already agreed is said to have
         if confirming:
             raise Said(f"{SELLERS[key]['label']} agreed to your counter, but the assessment rules do not say Good to buy at "
                        f"{screens.msat(price_msat)}. You have not agreed, and nothing was paid.")
         raise Said(f"The assessment rules do not say Good to buy for {SELLERS[key]['label']} at "
                    f"{screens.msat(price_msat)}, so nothing was agreed.")
+    if kept is None:
+        _unused_assessment(s, key, a, deal_id, agreed=confirming)
     item = seller_b.catalog()[key][_b_product(key)]["title"]  # the item the person asked about (ard_ask_offer)
     asked = {"item": item, "conditions": {k: str(v) for k, v in _b_asked.get(key, {}).items() if k != "price_msat"}}
-    return buyer_b.Opening(a.decision, _b_words.get(key) or s.ask, SELLERS[key]["label"], s.rail.SEALED,
+    return buyer_b.Opening(kept or a.decision, _b_words.get(key) or s.ask, SELLERS[key]["label"], s.rail.SEALED,
                            buyer.payee(BUYER, key), asked)
+
+
+def _unused_assessment(s, key: str, a, deal_id: str = "", agreed: bool = False) -> None:
+    """Refuse, before anything is sealed or sent, an assessment whose decision another deal already used
+    (evidencebook#2589). ``agreed``: the seller has already agreed to the buyer's counter. Sherlock's words (buzz e1824edb)."""
+    if not getattr(s.maya, "admitted", None) or not s.maya.used_elsewhere(a.decision, deal_id):
+        return  # nothing admitted yet in this window, or this decision admitted no other deal
+    name = SELLERS[key]["label"]
+    if agreed:
+        raise Said(f"{name} agreed to your counter, but I already used my assessment of it for an earlier purchase. You have "
+                   "not agreed, and nothing was paid. Ask me to assess the sellers again.")
+    raise Said(f"I already used my assessment of {name} for an earlier purchase, so nothing was sent and nothing was paid. "
+               "Ask me to assess the sellers again.")
 
 
 #: The terms the person asked to change with each seller, from their own counters (ard_counter): sealed as theirs.
@@ -2156,6 +2175,7 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
     a = s.assessed.get(key)
     if a is None:
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
+    _unused_assessment(s, key, a, offer.deal_id)
     try:
         _, answer = buyer_b.counter(s.home, s.maya, key, s.keys[key], thread, offer, change, a.pack_digest)
     except buyer_b.NotCovered as exc:

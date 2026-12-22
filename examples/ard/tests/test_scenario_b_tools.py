@@ -414,3 +414,56 @@ def test_becket_agrees_a_deal_then_opens_his_own_history_page_headed_with_becket
     data = json.loads(html.unescape(re.search(r'id="history-input"[^>]*>(.*?)</script>', written["text"], re.S).group(1)))
     assert data["holder"] == {"name": "Becket"}
     assert [m["amount"] for m in data["deals"].values() if "amount" in m] == [{"value": "1500", "assetCode": "BTC", "assetScale": 11}]
+
+
+def test_a_second_purchase_on_the_same_assessment_is_refused_in_plain_words_before_anything_is_sent(becket):
+    """A decision admits one deal (evidencebook#2589): the second purchase says what to ask next, never a command."""
+    s, sellers = becket
+    ds.ard_ask_offer("Tallbrook")
+    assert "agreed" in ds.ard_accept("Tallbrook")
+    ds.ard_ask_offer("Tallbrook")
+    inbox = sorted(p.name for p in s.home.rglob("*") if p.is_file() and "outbox" in p.parts)
+    out = ds.ard_accept("Tallbrook")
+    assert "Ask me to assess the sellers again" in out, out
+    assert "deal admit" not in out and "--" not in out, out
+    assert ds._b_offers["tallbrook"][1].kind == "offer"  # nothing was agreed
+    assert sorted(p.name for p in s.home.rglob("*") if p.is_file() and "outbox" in p.parts) == inbox
+    s.assessed["tallbrook"] = _assessed(1500)  # assessed again, as asked
+    assert "agreed" in ds.ard_accept("Tallbrook")
+
+
+@pytest.mark.parametrize("assessed_at", [1500, 1400], ids=["agreed-at-the-assessed-price", "decided-at-another-price"])
+def test_a_retry_of_the_same_deal_keeps_its_decision_and_goes_through(becket, monkeypatch, assessed_at):
+    """The admit sealed and the agreement then failed: the retry is the same deal with the same decision, never a second
+    one (a new nonce would conflict) and never refused as used (evidencebook#2589)."""
+    s, sellers = becket
+    s.assessed["tallbrook"] = _assessed(assessed_at)
+    ds.ard_ask_offer("Tallbrook")
+    real, failures = s.maya.agree, [flow.pt.Refused("the agreement did not finish")]
+    monkeypatch.setattr(s.maya, "agree", lambda *a, **k: (_ for _ in ()).throw(failures.pop()) if failures else real(*a, **k))
+    assert "the agreement did not finish" in ds.ard_accept("Tallbrook")
+    decided = list(s.reassessed)
+    assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook")
+    assert s.reassessed == decided  # not decided again
+
+
+def test_a_used_assessment_after_the_seller_agreed_says_the_seller_agreed(becket, monkeypatch):
+    s, sellers = becket
+    ds.ard_ask_offer("Sparrow")
+    assert "asking its owner" in ds.ard_counter("Sparrow", warranty_days=60)
+    s.maya.admitted["deal-other"] = s.assessed["sparrow"].decision  # an earlier purchase used it meanwhile
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": sellers["sparrow"], "log": []})())
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: "yes")
+    ds.ard_seller_watch()
+    out = ds.ard_counter_answer("Sparrow")
+    assert ("Sparrow Refurb agreed to your counter, but I already used my assessment of it for an earlier purchase. You have "
+            "not agreed, and nothing was paid. Ask me to assess the sellers again.") in out, out
+
+
+def test_a_counter_on_a_used_assessment_sends_nothing(becket):
+    s, sellers = becket
+    ds.ard_ask_offer("Tallbrook")
+    s.maya.admitted["deal-other"] = s.assessed["tallbrook"].decision
+    before = sorted(str(p) for p in s.home.rglob("*counter*"))
+    assert "nothing was sent and nothing was paid" in ds.ard_counter("Tallbrook", delivery_days=2)
+    assert sorted(str(p) for p in s.home.rglob("*counter*")) == before

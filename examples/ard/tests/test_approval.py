@@ -1139,3 +1139,21 @@ def test_an_offer_no_agreement_came_back_for_prints_without_the_refused_status(c
     assert capsys.readouterr().out == "\n" + line + "\n"
     ds._run_job(ds._Job(), refused, (), {}, None, None)  # any other refusal keeps its status word
     assert capsys.readouterr().out == "\nREFUSED: the seller refused\n"
+
+
+@pytest.mark.parametrize("tool", ["ard_pick", "ard_pay"])
+def test_an_assessment_another_deal_used_pays_and_seals_nothing(monkeypatch, record, tool):
+    """evidencebook#2589: scenario A's seller signs before the admit, so the refusal comes before the pick is sealed, the
+    question is asked or anything is sent."""
+    import buyer
+    no_form(monkeypatch)
+    _typed_pay_setup(monkeypatch, False)
+    s = ds.session()
+    s.maya = types.SimpleNamespace(admitted={"deal-earlier": {}}, used_elsewhere=lambda decision, deal_id="": True)
+    s.assessed["alder"] = types.SimpleNamespace(price_msat=2000, verdict="GO", decision={})
+    done = []
+    monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: done.append("pick"))
+    monkeypatch.setattr(buyer, "open_and_pay", lambda *a, **k: done.append("pay"))
+    out = call_typed_tool(monkeypatch, lambda: getattr(ds, tool)("alder"))
+    assert "Ask me to assess the sellers again" in out and "type exactly" not in out, out
+    assert done == []
