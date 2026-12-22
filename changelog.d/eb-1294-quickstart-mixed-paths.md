@@ -1,0 +1,1 @@
+- `examples/quickstart/install_capsulectl.sh --main` builds capsulectl-book while the launcher modules still require `internal/plugin` under its old path: it replaces the shared module with the checkout only when report/go requires the path that folder declares, and reads report/go's own module path, so the build works before and after the module renames (evidencebook#1294).

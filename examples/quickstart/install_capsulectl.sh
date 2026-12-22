@@ -63,6 +63,19 @@ linked() {  # the fields are tab-separated, and a folder's name may hold spaces
     { dep = "" }
     END { exit !found }'
 }
+# shared_replace GOMOD SHARED_DIR: the `MODULE=FOLDER` replace of the shared helper module (internal/plugin) for the book plugin's
+# build, or nothing. MODULE is the path SHARED_DIR/go.mod declares, and the replace is made only when GOMOD requires that path:
+# while the launcher modules still require the module under its old path (evidencebook#1294, between the renames of internal/plugin
+# and of report/go) a replace of the old path into a folder that declares the new one cannot build, so the plugin is built against
+# the pinned version instead. Once report/go requires the declared path the replace returns with no edit here.
+shared_replace() {
+  local declared
+  [ -f "$2/go.mod" ] || return 0  # no module there, nothing to replace
+  declared=$(awk '$1 == "module" { print $2; exit }' "$2/go.mod") || return 1
+  [ -n "$declared" ] || return 1
+  if grep -Eq "^[[:space:]]*(require[[:space:]]+)?${declared//./\\.}[[:space:]]+v" "$1"; then printf '%s=%s\n' "$declared" "$2"; fi
+  return 0
+}
 # cli_plugins_install: each capsule-cli plugin built into $D/bin, installed as a person installs one, then checked: capsulectl
 # lists each from this HOME's plugin folder (an older same-name plugin on /usr/local/lib would shadow it; a plugin of this machine's own that capsulectl refuses is refused_note's to name, not a failure here).
 cli_plugins_install() {
@@ -95,7 +108,7 @@ install_set() {
     && book_ok
 }
 install_main() {
-  local dir=$1 eb ctl main_mod shared_mod shared_dir assets f files info pkg=github.com/action-state-group/capsule-evidence/capsulectl/cli org=github.com/action-state-group
+  local dir=$1 eb ctl main_mod shared_dir shared_rep assets f files info pkg=github.com/action-state-group/capsule-evidence/capsulectl/cli org=github.com/action-state-group
   # the builds need no GitHub sign-in, and the viewer's npm scripts must not see one
   unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN
   export GOTOOLCHAIN=auto
@@ -106,9 +119,10 @@ install_main() {
   # evidencebook#1293 moved the book plugin into its own module, report/go; a main from before the move has it in capsulectl/
   # (transitional: drop the else once no main without report/go is built)
   if [ -f "$dir/evidencebook/report/go/go.mod" ]; then
-    ctl="$dir/evidencebook/report/go" main_mod="$org/evidencebook/report/go" shared_mod="$org/evidencebook/internal/plugin" shared_dir="$dir/evidencebook/internal/plugin"
+    ctl="$dir/evidencebook/report/go" main_mod=$(awk '$1 == "module" { print $2; exit }' "$dir/evidencebook/report/go/go.mod") shared_dir="$dir/evidencebook/internal/plugin"
+    shared_rep=$(shared_replace "$ctl/go.mod" "$shared_dir") || die "could not read the module path of $shared_dir/go.mod"
   else
-    ctl="$dir/evidencebook/capsulectl" main_mod="$org/evidencebook/capsulectl" shared_mod="$org/evidencebook/report" shared_dir="$dir/evidencebook/report"
+    ctl="$dir/evidencebook/capsulectl" main_mod="$org/evidencebook/capsulectl" shared_dir="$dir/evidencebook/report" shared_rep="$org/evidencebook/report=$dir/evidencebook/report"
   fi
   V="main-${eb:0:7}"
   # this run's own log, in a folder of its own in the temp folder (a per-user 0700 folder on macOS; /tmp is sticky, so no one
@@ -155,14 +169,14 @@ install_main() {
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py)
   . "$EC/examples/ard/main_viewer.sh"
   # report/go requires no root evidencebook module since evidencebook#1294 stage c; only the shared module is replaced
-  logged viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" "$shared_mod=$shared_dir" \
+  logged viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" ${shared_rep:+"$shared_rep"} \
     && (cd "$ctl" && logged go build -modfile="$D/mods/go.mod" -mod=mod -trimpath -buildvcs=false \
       -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
       -o "$D/bin/capsulectl-book" ./cmd/capsulectl-book) \
     || die "capsulectl-book did not build from evidencebook main ($eb) with its viewer and capsule-evidence main ($CAPSULE_CLI_COMMIT); the lines above say which"
   info=$(go version -m "$D/bin/capsulectl-book")
   main_module "$info" "$main_mod" \
-    && linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && linked "$info" "$shared_mod" "$shared_dir" \
+    && linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && { [ -z "$shared_rep" ] || linked "$info" "${shared_rep%%=*}" "$shared_dir"; } \
     || die "capsulectl-book was not built from the checkouts (go version -m does not show report/go as its main module and the two replaces)"
   # the History view's module, the files the plugin's handshake names, as evidencebook's release build packs them
   assets="$ctl/internal/book/assets/standard-history"
