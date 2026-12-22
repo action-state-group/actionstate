@@ -237,6 +237,7 @@
     "retail.change.no_total": "the checkout shows no total in a currency I can read",
     "retail.change.payee": "I can't confirm this is the shop your rules admitted",
     "retail.change.refundable_card": "orders of {threshold} or more need a refundable card payment",
+    "retail.change.refundable_card_in": "orders in {currency} need a refundable card payment",
     "retail.change.rules": "your retail rules do not admit it",
     "retail.change.total": "the total is {amount}, above your {limit} limit",
     "retail.change.unreadable": "the admission this deal was admitted under cannot be read again",

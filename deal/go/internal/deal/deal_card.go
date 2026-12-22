@@ -719,7 +719,9 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// keeps the card (design section 8).
 	for _, d := range r.Differences {
 		if d.Rule == ruleAdmissionNotCovering {
-			ask.Next = d.Text
+			// Hold is the only option, so no yes adopts the changed terms:
+			// the card does not say one would.
+			ask.Next, ask.Terms = d.Text, ""
 		}
 	}
 	for _, o := range r.Options {
