@@ -111,6 +111,38 @@ func TestDealHistoryHtmlHasForCheckers(t *testing.T) {
 		require.ErrorIs(t, err, cli.ErrBundleInvalid, "the command the page prints does not pass the changed file")
 		assert.Equal(t, "INVALID", verdict)
 	})
+
+	// x-deal-v1 deals (docs/design/2568-v1-history.md section 7): the page
+	// draws a v1 member as it draws a v0 one (no disclosure, Capsule times),
+	// alone and beside a v0 deal, and the command it prints passes the page.
+	// These run last: their deals are on profiles of their own.
+	v1 := auditDeal(t)
+	legacyV0(t)
+	v0 := retailDeal(t)
+	for name, picks := range map[string][]string{"an x-deal-v1 History": {v1.dealID}, "a mixed x-deal-v0 and x-deal-v1 History": {v1.dealID, v0}} {
+		t.Run(name, func(t *testing.T) {
+			sub := filepath.Join(dir, strings.ReplaceAll(name, " ", "-"))
+			require.NoError(t, os.MkdirAll(sub, 0o700))
+			file, page := filepath.Join(sub, "history.json"), filepath.Join(sub, "history.html")
+			args := []string{"--profile", "deal", "deal", "history", "--out", file, "--html", page, "--to", "buyer B"}
+			for _, id := range picks {
+				args = append(args, "--deal", id)
+			}
+			out, err := invoke(t, "", args...)
+			require.NoError(t, err, out)
+
+			var got historyPageFacts
+			chrome.open(t, "file://"+page, presentationViews[1]).eval(t, historyPageFactsJS, &got)
+			assert.True(t, got.Drawn, "the History module drew the page")
+			assert.Equal(t, len(picks), got.Rows, "one row per picked deal")
+			assert.False(t, got.Refused)
+			require.Equal(t, []string{wantCommand}, got.Hint)
+			verdict, findings, err := runPrintedCommand(t, got.Hint[0], page)
+			require.NoError(t, err)
+			assert.Equal(t, "VALID", verdict, "the command the page prints, run on the saved page")
+			assert.Empty(t, findings)
+		})
+	}
 }
 
 // --html is the page of a History sent to someone: never of the user's own
