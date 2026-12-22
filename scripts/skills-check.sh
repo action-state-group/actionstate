@@ -945,8 +945,10 @@ job_report_grades() {
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_report.sh
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_deals.sh
   # the sealed Result tests and the contract-validate tests (the unit job has no capsulectl, #1032), a skip failing the job (#851), in a scripts/skills-requirements.txt environment (the full unit job's adds pytest)
-  py=$(venv "$(req_venv)" -r scripts/skills-requirements.txt)
-  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
+  py=$(engine_venv "$(req_venv)" -r scripts/skills-requirements.txt)
+  local engine
+  engine=$(engine "$(main_sha capsule-engine)")
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" CAPSULE_ENGINE="$engine" PATH="$py/bin:$PATH" \
     python judge/tests/run_no_skip.py test_result_v0.SealedByCapsulectl test_run_case_set_sealed.RegradesSealed \
     test_run_case_set_sealed.InformationalPackSealed test_run_case_set_sealed.InformationalPageStepB \
     test_skill_action.AgainstCapsulectl test_report_wording.RealCapsulectlWording \
