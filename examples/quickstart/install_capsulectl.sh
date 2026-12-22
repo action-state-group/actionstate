@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install_capsulectl.sh -- capsulectl and its plugins, from the latest release (examples/latest_release.sh), into
 # ~/.local/bin. From a company release actionstate/vX.Y.Z everything comes from that one release, as its pairing.json
-# lists it: needs curl, jq, shasum; gh, if installed (no sign-in needed), also checks the signature. Until a company release exists:
+# lists it: needs curl, jq, shasum; gh 2.68 or later, if installed (no sign-in needed), also checks the signature. Until a company release exists:
 # capsulectl-book from evidencebook's latest capsulectl release and capsule-cli's plugins (judge, calibration, ...) from
 # the newest capsule-cli release built for that release's core; needs gh signed in too.
 # Stops, and installs nothing, if GitHub cannot say which release or a checksum fails; installs nothing when that release
@@ -224,11 +224,15 @@ fetch_asset() {
 }
 check_signature() {
   local cmd="gh attestation verify pairing.json --bundle pairing.json.sigstore.json --repo $SIGNER_REPO --signer-workflow $SIGNER_REPO/$SIGNER_WORKFLOW --source-ref refs/tags/$CAPSULECTL_TAG --source-digest $EVIDENCEBOOK_COMMIT"
-  if command -v gh >/dev/null 2>&1; then  # a bundle is checked with no sign-in
+  # A bundle is checked with no sign-in. --source-ref and --source-digest came in gh 2.68: an older gh cannot run this check,
+  # which is "not checked", never "not signed".
+  local help
+  help=$(gh attestation verify --help 2>/dev/null) || help=
+  if [[ $help == *--source-ref* && $help == *--source-digest* ]]; then
     (cd "$D" && $cmd >/dev/null) || die "could not confirm that pairing.json was signed by $SIGNER_REPO's release workflow at $CAPSULECTL_TAG; nothing was installed"
     echo "signature checked: pairing.json was signed by $SIGNER_REPO/$SIGNER_WORKFLOW"
   else
-    echo "signature not checked: gh is not installed. Every file is still checked against pairing.json, but not who published pairing.json. To check it yourself:"
+    echo "signature not checked: gh is not installed, or is older than 2.68. Every file is still checked against pairing.json, but not who published pairing.json. To check it yourself:"
     echo "  curl -fsSLO $BASE/pairing.json && curl -fsSLO $BASE/pairing.json.sigstore.json && $cmd"
   fi
 }

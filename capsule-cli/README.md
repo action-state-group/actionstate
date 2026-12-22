@@ -311,7 +311,7 @@ root on a path another user could change. When the only fault is group or
 other write on your own directories under `$HOME` (a stock Ubuntu account, or a
 host that makes the home `2770`), it removes that write access itself and reports it under
 `plugin_root_healed`.
-From a source checkout, `make install` installs the core and builds the plugin binaries (`capsulectl-<name>` in `$GOBIN`); each is then installed with `capsulectl plugin install`. `contractplugin/README.md` documents `contract`, `discover` and `map`.
+From a source checkout, `make install` installs the core only. The plugins' sources are in `deal/go`, `judge/go` and `internal/plugin` of this repository, and `plugin/go/scripts/release-build.sh` builds them; each is then installed with `capsulectl plugin install`. `contractplugin/README.md` documents `contract`, `discover` and `map`.
 See [docs/PLUGINS.md](docs/PLUGINS.md).
 
 Release builds are reproducible: `scripts/release-build.sh VERSION COMMIT OUTDIR`

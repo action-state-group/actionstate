@@ -375,12 +375,17 @@ fi
 echo "curl $url" >>"$STUB/log"
 cp "$STUB/dl/$rel" "$out" 2>/dev/null || exit 22
 '''
-# gh: signed in unless $STUB/gh-signed-out; verify fails when $STUB/bad-signature
+# gh: signed in unless $STUB/gh-signed-out; one older than 2.68 (no --source-ref) when $STUB/gh-old; verify fails when $STUB/bad-signature
 STUB_GH_COMPANY = r'''
 echo "gh $*" >>"$STUB/log"
 case "$1 $2" in
   "auth status") [ ! -f "$STUB/gh-signed-out" ] ;;
-  "attestation verify") [ ! -f "$STUB/bad-signature" ] ;;
+  "attestation verify")
+    if [ "$3" = --help ]; then
+      if [ -f "$STUB/gh-old" ]; then echo "  --signer-workflow"; else echo "  --source-digest  --source-ref"; fi
+    else
+      [ ! -f "$STUB/gh-old" ] && [ ! -f "$STUB/bad-signature" ]
+    fi ;;
 esac
 '''
 
@@ -429,9 +434,8 @@ class CompanyRelease(unittest.TestCase):
             edit(doc)
         (self.dl / "pairing.json").write_text(json.dumps(doc))
 
-    def run_install(self, tools=None):
-        tools = tools or f"{pathlib.Path(JQ).parent}:{pathlib.Path(SHASUM).parent}"
-        env = {"PATH": f"{self.stub / 'bin'}:/usr/bin:/bin:{tools}",
+    def run_install(self, path=None):
+        env = {"PATH": path or f"{self.stub / 'bin'}:/usr/bin:/bin:{pathlib.Path(JQ).parent}:{pathlib.Path(SHASUM).parent}",
                "STUB": str(self.stub), "HOME": str(self.home)}
         return subprocess.run([BASH, str(INSTALL)], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                               timeout=60)
@@ -489,15 +493,22 @@ class CompanyRelease(unittest.TestCase):
 
     def test_without_gh_it_says_not_checked_and_prints_the_command(self):
         (self.stub / "bin/gh").unlink()
-        tools = self.stub / "tools"  # jq and shasum alone: their own folder may hold a real gh
+        tools = self.stub / "tools"  # every system command but gh: /usr/bin holds one on a CI runner
         tools.mkdir()
-        for t in (JQ, SHASUM):
-            (tools / pathlib.Path(t).name).symlink_to(t)
-        run = self.run_install(tools=str(tools))
+        for t in [*pathlib.Path("/usr/bin").iterdir(), *pathlib.Path("/bin").iterdir(), pathlib.Path(JQ), pathlib.Path(SHASUM)]:
+            if t.name != "gh" and not (tools / t.name).is_symlink():
+                (tools / t.name).symlink_to(t)
+        run = self.run_install(path=f"{self.stub / 'bin'}:{tools}")
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("signature not checked", run.stdout)
         self.assertIn("gh attestation verify pairing.json", run.stdout)
         self.assertNotIn("verified", run.stdout)
+
+    def test_a_gh_too_old_for_the_check_says_not_checked_and_installs(self):
+        (self.stub / "gh-old").write_text("")
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("signature not checked", run.stdout)
 
     def test_a_bad_signature_stops_with_nothing_installed_and_never_falls_back(self):
         (self.stub / "bad-signature").write_text("")
