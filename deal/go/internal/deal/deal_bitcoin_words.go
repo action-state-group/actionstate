@@ -1,6 +1,8 @@
 package deal
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"math/big"
 	"regexp"
 	"strings"
@@ -85,12 +87,20 @@ func bitcoinWordsInMsat(msat *big.Int) string {
 // mathematical brackets (printable, so the line checks keep them)) and resolveBitcoin says every mark of a line together,
 // by comparedBitcoinWords. Only an amount this code marked is touched: shop
 // and user text is never read for amounts.
-const (
-	moneyMarkOpen  = "\u27e6"
-	moneyMarkClose = "\u27e7"
+var (
+	// The marks carry a nonce made when the process starts, so no text a shop
+	// or a person wrote can hold one: only an amount this code marked is read.
+	moneyMarkNonce = func() string {
+		var b [8]byte
+		if _, err := rand.Read(b[:]); err != nil {
+			panic(err)
+		}
+		return hex.EncodeToString(b[:])
+	}()
+	moneyMarkOpen  = "\u27e6" + moneyMarkNonce + ":"
+	moneyMarkClose = ":" + moneyMarkNonce + "\u27e7"
+	moneyMark      = regexp.MustCompile(regexp.QuoteMeta(moneyMarkOpen) + `(-?\d+)` + regexp.QuoteMeta(moneyMarkClose))
 )
-
-var moneyMark = regexp.MustCompile(moneyMarkOpen + `(-?\d+)` + moneyMarkClose)
 
 // markedMoney is spokenMoney with a Lightning amount left for resolveBitcoin;
 // any other currency is said at once.

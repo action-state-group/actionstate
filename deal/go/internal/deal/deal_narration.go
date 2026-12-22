@@ -317,7 +317,7 @@ func receiptLinesMarked(w cli.Wording, events []sealedEvent) []string {
 				key = "say.receipt.what.pay"
 				for _, se := range events {
 					if snap := se.Event.Snapshot; se.CapsuleID == check.Event.Check.Snapshot && snap != nil && snap.AmountMinor != nil {
-						amount = spokenMoney(*snap.AmountMinor, snapshotCurrency(snap, state.terms.Currency))
+						amount = markedMoney(*snap.AmountMinor, snapshotCurrency(snap, state.terms.Currency))
 					}
 				}
 				if amount == "" {

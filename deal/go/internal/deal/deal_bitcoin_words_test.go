@@ -138,6 +138,8 @@ func TestALineWithTwoAmountsHasOneUnit(t *testing.T) {
 	// text we did not mark is never read: a declared "1.5 sat" and a shop's "2 sat" stay, whatever else the line says
 	assert.Equal(t, "1.5 sat plus 500 msat and 3 sat", resolveBitcoin("1.5 sat plus 500 msat and "+m(3000)))
 	assert.Equal(t, "Widget 3 sat Pro: 1,500 msat", resolveBitcoin("Widget 3 sat Pro: "+m(1500)))
+	// a mark written by shop or user text is not ours: it stays as written and moves nothing
+	assert.Equal(t, "Widget \u27e6500\u27e7 3 sat", resolveBitcoin("Widget \u27e6500\u27e7 "+m(3000)))
 	// no mark is left
 	assert.NotContains(t, resolveBitcoin("a "+m(1)+" b "+m(2)), moneyMarkOpen)
 	assert.Equal(t, "no amount here", resolveBitcoin("no amount here"))

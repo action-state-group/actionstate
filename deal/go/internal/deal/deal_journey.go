@@ -644,7 +644,7 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 				if err != nil {
 					continue
 				}
-				add("user", move, "journey.user."+move+"."+action, se, cli.V{"amount": cardAmount(*snap, state)})
+				add("user", move, "journey.user."+move+"."+action, se, cli.V{"amount": sealedSpokenMoney(*snap.AmountMinor, checkCurrency(state, *snap))})
 			case action == "share_contact" && snap != nil && len(snap.Disclosing) > 0:
 				add("user", move, "journey.user."+move+".share_contact", se, cli.V{"classes": disclosureWords(w, snap.Disclosing)})
 				out[len(out)-1].facts["classes"] = spokenClasses(snap.Disclosing)
