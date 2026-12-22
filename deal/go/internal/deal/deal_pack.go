@@ -121,7 +121,7 @@ var retailCardRows = map[string]string{
 	"no-conflicting-deal":  "You have no deal with the shop where your records and the shop's disagree.",
 	"buyer-limit":          "The order is within the limit you stated for it, in the same currency. If you stated no limit, the order is not allowed.",
 	"card-verified":        "If the shop shows a History card, the card verifies.",
-	"card-fresh":           "If the shop shows a History card, it was last updated at most 7 days ago.",
+	"card-fresh":           "If the shop shows a History card, a witness you trust time-stamped the shop's records behind it at most 7 days ago.",
 	"disputes-against":     "If the shop shows a History card, it reports the shop's disputes, and none was decided against the shop.",
 	"refundable-card":      "At $10 or more, the order is paid by a card payment recorded as refundable.",
 }
