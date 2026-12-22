@@ -93,7 +93,7 @@ def viewer_script() -> str:
 
 def viewer_label() -> str:
     """Which capsule-viewer drew the History page, as the quickstart pages say theirs (#1812): the script's digest (checked by
-    :func:`viewer_script`) and where it came from: the evidencebook main commit the viewer (report/viewer) was built from (``built``, written by setup.sh --main) or the release set's
+    :func:`viewer_script`) and where it came from: the evidencebook commit (main, or the ref ``ARD_EVIDENCEBOOK_REF`` names) the viewer (report/viewer) was built from (``built``, written by setup.sh --main) or the release set's
     number (``set``, written by the release set-up)."""
     main = main_viewer_dir()
     folder, field = (main, "built") if main is not None else (set_viewer_dir(), "set")
@@ -105,7 +105,7 @@ def viewer_label() -> str:
         came = (folder / field).read_text().split()[0]
     except (OSError, IndexError):
         came = ""
-    where = f"evidencebook main {came[:7]}" if main is not None and came else f"release set {came}" if came else "unrecorded origin"
+    where = f"evidencebook {came[:7]}" if main is not None and came else f"release set {came}" if came else "unrecorded origin"
     return f"this page's code: capsule-viewer History script, {where}, sha256 {digest}"
 
 
