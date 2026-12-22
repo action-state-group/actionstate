@@ -23,7 +23,7 @@ import (
 )
 
 func dealHistoryCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld (only its time and an act's effect status show), checked by `verify --bundle`; seals the pick on your history log and never writes to a deal", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
+	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld (only its time and an act's effect status show), checked by `verify --bundle`; seals the pick on your history log and never writes to a deal", Long: "Write one file, a History, holding the deals you pick for someone who was in none of them. An x-deal-v0 deal is carried as its history copy, every record's payload withheld. An x-deal-v1 deal is carried as its deal book's withheld form at the book's latest checkpoint: each record's time, its header's digest and, for a settle record, its payment leg, never a payload; its selection entry names the book and the header of your agreement, which a checker ties to the deal. Whether a History for someone else may carry a payment is not decided yet, so an x-deal-v1 deal that records one is refused. --audience keep takes no x-deal-v1 deal: your own copy of one is `deal report --deal ID --bundle FILE`. Check a History with `capsulectl deal verify --bundle FILE`.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
 		ids, _ := c.Flags().GetStringArray("deal")
 		out, _ := c.Flags().GetString("out")
 		html, _ := c.Flags().GetString("html")
@@ -122,7 +122,7 @@ func dealHistoryCommand() *cobra.Command {
 			return cli.Narration{Voice: cli.VoiceReport, Say: w.Line("say.history.other", cli.V{"count": fmt.Sprint(len(ids))})}
 		}))
 	}}
-	cmd.Flags().StringArray("deal", nil, "A picked deal id from `deal list` (repeat for each deal)")
+	cmd.Flags().StringArray("deal", nil, "A picked deal id from `deal list` (repeat for each deal); an x-deal-v0 or an x-deal-v1 deal of yours past your agreement, and an x-deal-v1 deal only while it records no payment")
 	cmd.Flags().String("out", "", "New file for the History")
 	cmd.Flags().String("html", "", "Also write the page of the History (drawn by capsule-viewer's History module) to this new file; its \"For checkers\" names the command that checks the page")
 	cmd.Flags().String("audience", DealAudienceHistory, "Which copy of each deal: history (default: every record's payload withheld, for anyone) or keep (your own copy, never one to send)")

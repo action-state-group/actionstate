@@ -1603,3 +1603,19 @@ func TestHistoriesWrittenBeforeV1VerifyTheSame(t *testing.T) {
 		})
 	}
 }
+
+// `deal history --help` says what an x-deal-v1 pick carries, what it refuses
+// and which command checks a History.
+func TestDealHistoryHelpNamesV1Picks(t *testing.T) {
+	dealFixture(t)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "history", "--help")
+	require.NoError(t, err)
+	for _, want := range []string{
+		"An x-deal-v1 deal is carried as its deal book's withheld form",
+		"an x-deal-v1 deal that records one is refused",
+		"--audience keep takes no x-deal-v1 deal",
+		"`capsulectl deal verify --bundle FILE`",
+	} {
+		assert.Contains(t, out, want)
+	}
+}
