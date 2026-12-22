@@ -790,13 +790,17 @@ def registry_versions(kind: str, name: str, regs: Registries) -> list[str]:
             return []
         if not isinstance(meta, dict) or not isinstance(meta.get("versions"), list):
             raise PlanError(f"crates.io answered {name} without a version list")
-        return [v["num"] for v in meta["versions"] if isinstance(v, dict) and isinstance(v.get("num"), str)]
+        if not all(isinstance(v, dict) and isinstance(v.get("num"), str) for v in meta["versions"]):
+            raise PlanError(f"crates.io answered {name} with a version record that has no version number")
+        return [v["num"] for v in meta["versions"]]
     if kind == "python":
         meta = fetch_json(f"{regs.pypi}/pypi/{name}/json")
         if meta is None:
             return []
         if not isinstance(meta, dict) or not isinstance(meta.get("releases"), dict):
             raise PlanError(f"PyPI answered {name} without a release list")
+        if not all(isinstance(files, list) for files in meta["releases"].values()):
+            raise PlanError(f"PyPI answered {name} with a release that has no file list")
         return [v for v, files in meta["releases"].items() if files]
     if kind == "npm":
         meta = fetch_json(f"{regs.npm}/{urllib.parse.quote(name, safe='@')}")
@@ -813,11 +817,11 @@ def below_registry_latest(name: str, kind: str, registry_name: str, version: str
     an older number after a newer one (capsule-engine's PyPI 0.4.1 against the repository's 0.4.0). The registry's
     list holding the version itself, or a version this cannot read, refuses too: the plan never guesses."""
     listed = registry_versions(kind, registry_name, regs)
-    if not listed:
-        return None
     mine = version_key(kind, version)
     if mine is None:
-        return State(name, OTHER, f"{version} is not a version this plan can order against the registry's {len(listed)} versions")
+        return State(name, OTHER, f"{version} is not a version this plan can order")
+    if not listed:
+        return None
     keyed = []
     for v in listed:
         k = version_key(kind, v)

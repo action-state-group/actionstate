@@ -1204,6 +1204,14 @@ def test_a_listed_equal_version_and_an_unreadable_registry_answer_are_refused(fa
     fake.put("/pypi/broken/json", {"info": {}})
     with pytest.raises(rp.PlanError):
         rp.below_registry_latest("p", "python", "broken", "9.0.0", regs)
+    fake.put("/api/v1/crates/nonum", {"versions": [{"num": "0.9.0"}, {"num": None}]})
+    with pytest.raises(rp.PlanError):
+        rp.below_registry_latest("c", "cargo", "nonum", "1.0.0", regs)
+    fake.put("/pypi/nofiles/json", {"releases": {"2.0.0": None}})
+    with pytest.raises(rp.PlanError):
+        rp.below_registry_latest("p", "python", "nofiles", "1.0.0", regs)
+    # A first publish of a version this plan cannot read is refused too.
+    assert rp.below_registry_latest("n", "npm", "@org/never", "banana", regs).state == rp.OTHER
     # A registry version this plan cannot order refuses instead of being skipped.
     fake.put("/pypi/odd/json", {"releases": {"banana": [{"x": 1}]}})
     assert rp.below_registry_latest("p", "python", "odd", "1.0.0", regs).state == rp.OTHER
