@@ -717,7 +717,7 @@ class InstallSkip(unittest.TestCase):
         (self.stub / "published").write_text("")  # GitHub answers no release both repositories published
         run, downloads = self.install()
         self.assertNotEqual(run.returncode, 0)
-        self.assertIn("found no capsulectl release", run.stderr)
+        self.assertIn("no published capsulectl release was found", run.stderr)
         self.assertEqual(downloads, [])
         self.assertEqual((self.home / ".local/bin/capsulectl").read_text(), before)
 
