@@ -23,7 +23,9 @@
       "internal/plugin",
       "engine/go",
       "examples/ard",
-      "packs/ard-demo-seller"
+      "packs/ard-demo-seller",
+      "python",
+      "deal/python"
     ],
     "terms-airline": [
       "compiler",

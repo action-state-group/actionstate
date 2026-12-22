@@ -499,6 +499,11 @@ class Freshness(Base):
             self.assertIn(f"{name}: what the agent sees changed", r.stderr)
         self.assertNotIn("otel: what", r.stderr)
 
+    def test_a_change_under_python_reruns_ard(self):
+        r = self.check(release=self.commit(self.repo, "python/examples/goose/ctl.py", "x = 1"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ard: what the agent sees changed", r.stderr)
+
     def test_a_changed_eval_path_needs_a_new_run(self):
         for path in ("test/recovery-eval/sandbox.py", "test/recovery-eval/fixtures/x.sh"):
             r = self.check(release=self.commit(self.repo, path, "2"))
