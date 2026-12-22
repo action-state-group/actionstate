@@ -264,7 +264,7 @@ if [ "$mode" = write ]; then release="$release_env"; else release="$(recorded_re
 if [ -n "$release" ]; then
   # A ts/ whose builder ignores the variable would build the page as unreleased
   # whatever the record says, so the record could state a release the bytes do not.
-  grep -q CAPSULE_VIEWER_RELEASE "$work/tree/${prefix}ts/scripts/build-iife.mjs" \
+  grep -Eq '^[^/]*process\.env\.CAPSULE_VIEWER_RELEASE' "$work/tree/${prefix}ts/scripts/build-iife.mjs" \
     || { echo "pageruntime: the ts/ built here cannot state a release (its build-iife.mjs does not read CAPSULE_VIEWER_RELEASE), but Release is $release" >&2; exit 1; }
   export CAPSULE_VIEWER_RELEASE="$release"
 fi

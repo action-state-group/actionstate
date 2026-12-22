@@ -62,19 +62,18 @@ The prefix is only on the Git tag. The registry version stays plain (`0.1.0`).
    its manifest version and that the commit is on `main`, runs `npm run check`,
    then uploads through OIDC trusted publishing from its environment. Confirm
    the run and the new version on the registry.
-5. **Ship the runtime in Go.** (Replaced by the company release flow, #1628: the release pull request runs
-   `CAPSULE_VIEWER_RELEASE=<version> scripts/pageruntime.sh --write` once, and the tag is on its merge commit.) On a clean checkout of the new
-   `ts/v<version>` tag, run `scripts/pageruntime.sh --write`, commit the
-   refreshed `go/pageruntime` and `go/emitter/runtime-style-hashes.txt` on a branch cut from the tag, and merge it as a
-   pull request with a merge commit (see [Go](#go)). If the refresh ships a
-   name listed in `NOT_YET_SHIPPED` in `ts/test/emitter-iife.test.ts`, drop it
-   there in the same pull request: the runtime's contract test fails until
-   you do. Do not rebase the branch
-   or update it from `main`.
+5. **Ship the runtime in Go.** In the release pull request (the company release
+   flow, #1628), on a clean checkout, run
+   `CAPSULE_VIEWER_RELEASE=<version> scripts/pageruntime.sh --write` and commit
+   the refreshed `go/pageruntime` and `go/emitter/runtime-style-hashes.txt`.
+   The build refuses a value that is not `ts/package.json`'s version, and the
+   refresh is the only one of the release: nothing refreshes after other merges.
+   If the refresh ships a name listed in `NOT_YET_SHIPPED` in
+   `ts/test/emitter-iife.test.ts`, drop it there in the same pull request: the
+   runtime's contract test fails until you do.
 6. **Tag the Go module.** An admin runs
-   `scripts/go-release-check.sh <version>` on that pull request's head commit,
-   the tag plus the refresh, then pushes `go/v<version>` on it, not on the
-   merge commit, which carries whatever reached `main` after `ts/v<version>`. [Release · Go](https://github.com/action-state-group/capsule-viewer/actions/workflows/release-go.yml)
+   `scripts/go-release-check.sh <version>` on the commit to tag (`--dry-run` on
+   the release branch before it is on `main`), then pushes `go/v<version>` on it. [Release · Go](https://github.com/action-state-group/capsule-viewer/actions/workflows/release-go.yml)
    checks it again and publishes its GitHub Release. The release also carries
    `standard-history-module-v<version>.tar.gz` (and its `.sha256`): the History
    card module's manifest, script, stylesheets and wording pack, and
