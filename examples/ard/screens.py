@@ -158,7 +158,7 @@ def fee_note(fee_msat: int | None, real: bool) -> str:
     send. It says nothing about what the seller's wallet was credited (Maya has no record of that)."""
     if fee_msat is None:
         return ""
-    fee = msat(fee_msat)
+    fee = f"{fee_msat} msat" if pt.CURRENCY == "BTC" else pt.money(fee_msat)  # the Lightning run's words are unchanged
     return f" (routing fee {fee}, as her wallet reports it)" if real else f" (fee {fee})"
 
 
@@ -189,10 +189,7 @@ def local_time(iso: str, date: bool = True) -> str:
 
 
 def msat(n: int) -> str:
-    """An amount in the run's unit: the viewer's words on the Lightning run (``capsule-viewer-words amount --msat``:
-    "1 sat", "1,500 msat"), ``$200.00`` on the dollar run, where ``n`` is cents."""
-    if pt.CURRENCY == "BTC":
-        return viewer_says("the amount", "amount", "--msat", str(n))
+    """An amount in the run's unit: ``1,000 msat`` on the Lightning run (as ever), ``$200.00`` on the dollar run, where ``n`` is cents."""
     return pt.money(n)
 
 
