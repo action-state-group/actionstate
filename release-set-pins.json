@@ -121,7 +121,7 @@
       "component": "capsule-viewer-go",
       "file": "internal/plugin/go.mod",
       "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-viewer/go"
+      "module": "github.com/action-state-group/actionstate/report/viewer/go"
     },
     {
       "component": "capsule-evidence-go",
@@ -172,6 +172,7 @@
     "capsule-engine",
     "actionstate/engine/go",
     "capsule-viewer",
+    "actionstate/report/viewer/go",
     "capsule-emit",
     "checkpointed-local-log",
     "agent-action-capsule"

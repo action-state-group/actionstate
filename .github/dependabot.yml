@@ -129,6 +129,7 @@ updates:
       capsule-viewer:
         patterns:
           - "github.com/action-state-group/capsule-viewer/go"
+          - "github.com/action-state-group/actionstate/report/viewer/go"
       capsule-cli:
         patterns:
           - "github.com/action-state-group/capsule-cli"
@@ -137,4 +138,5 @@ updates:
           - "github.com/action-state-group/*"
         exclude-patterns:
           - "github.com/action-state-group/capsule-viewer/go"
+          - "github.com/action-state-group/actionstate/report/viewer/go"
           - "github.com/action-state-group/capsule-cli"

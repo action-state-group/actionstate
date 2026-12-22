@@ -113,7 +113,8 @@ func TestCheckNeutralDepsFlagsNonBaseDependenciesOfTheCore(t *testing.T) {
 		fail string
 	}{
 		"clean":       {deps: prefix + "capsule-evidence/capsulectl/cli\n" + prefix + "agent-action-capsule/go/canonical\n"},
-		"viewer":      {deps: prefix + "capsule-evidence/capsulectl/cli\n" + prefix + "capsule-viewer/go/emitter\n", fail: "depends on capsule-viewer"},
+		"viewer":      {deps: prefix + "capsule-evidence/capsulectl/cli\n" + prefix + "actionstate/report/viewer/go/emitter\n", fail: "depends on capsule-viewer"},
+		"old viewer":  {deps: prefix + "capsule-evidence/capsulectl/cli\n" + prefix + "capsule-viewer/go/emitter\n", fail: "depends on capsule-viewer"},
 		"dealcheck":   {deps: prefix + "capsule-evidence/capsulectl/cli\n" + prefix + "capsule-cli/dealcheck\n", fail: "depends on this repository: " + prefix + "capsule-cli/dealcheck"},
 		"module root": {deps: prefix + "capsule-evidence/capsulectl/cli\n" + prefix + "capsule-cli\n", fail: "depends on this repository: " + prefix + "capsule-cli"},
 		"settlement":  {deps: prefix + "capsule-evidence/capsulectl/cli\n" + prefix + "capsule-cli/settlement\n", fail: "depends on this repository: " + prefix + "capsule-cli/settlement"},

@@ -3,10 +3,10 @@ module github.com/action-state-group/actionstate/internal/plugin
 go 1.27.0
 
 require (
+	github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261222152154-d3861d3b5562
 	github.com/action-state-group/agent-action-capsule/go v0.32.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.22
 	github.com/action-state-group/capsule-evidence/go v0.9.0
-	github.com/action-state-group/capsule-viewer/go v0.41.0
 	github.com/action-state-group/checkpointed-local-log/go v0.10.0
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3

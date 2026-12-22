@@ -11,8 +11,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	aacpresentation "github.com/action-state-group/actionstate/report/viewer/go/presentation"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
-	aacpresentation "github.com/action-state-group/capsule-viewer/go/presentation"
 )
 
 // `presentation list` says which presentation module a bundle resolves to,

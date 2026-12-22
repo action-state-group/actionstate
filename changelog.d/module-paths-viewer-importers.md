@@ -1,0 +1,1 @@
+- `internal/plugin` and capsule-cli now import the viewer as `github.com/action-state-group/actionstate/report/viewer/go`, pinned to the commit that renamed it (evidencebook#1294). `report/go` and `deal/go` move with their pin of `internal/plugin` in the next change, because they build `internal/plugin`'s presentation plugin, which must come from one viewer module.

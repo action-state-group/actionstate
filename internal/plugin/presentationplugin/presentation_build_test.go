@@ -13,9 +13,9 @@ import (
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 
-	"github.com/action-state-group/capsule-viewer/go/emitter"
-	"github.com/action-state-group/capsule-viewer/go/pageruntime"
-	aacpresentation "github.com/action-state-group/capsule-viewer/go/presentation"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
+	aacpresentation "github.com/action-state-group/actionstate/report/viewer/go/presentation"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
