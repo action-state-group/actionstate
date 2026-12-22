@@ -1257,6 +1257,7 @@ func TestARetailCardWithNoTrustedReceiptIsLimited(t *testing.T) {
 			require.ErrorIs(t, err, evidencecli.ErrRefused)
 			assert.Equal(t, "LIMIT", res["verdict"], "limited even under $10")
 			assert.Contains(t, err.Error(), tc.why)
+			assert.Contains(t, err.Error(), "so its age is not known", "what the deal skill tells an agent to look for")
 			assert.NotContains(t, res, "admit")
 			assert.Equal(t, "GO", dealRun(t, "admit", "--deal", packDeal(t, 900, 5000, v1Opening), "--pack", retailPackPath(t))["verdict"], "a later order without a card")
 		})

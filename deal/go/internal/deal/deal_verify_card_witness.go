@@ -294,9 +294,11 @@ func readServedCard(ctx context.Context, raw, anchor []byte, domain string, trus
 // tied to the card by the anchor the shop signed, and the receipt to the
 // checkpoint.
 func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, time.Time, string) {
-	none := func(why string) (string, time.Time, string) { return "", time.Time{}, why }
+	none := func(why string) (string, time.Time, string) {
+		return "", time.Time{}, why + ", so its age is not known"
+	}
 	if raw == nil {
-		return none("no checkpoint and witness receipt came with the card (--card-anchor), so its age is not known")
+		return none("no checkpoint and witness receipt came with the card (--card-anchor)")
 	}
 	var file map[string]json.RawMessage
 	var block struct {
@@ -306,7 +308,7 @@ func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, ti
 		} `json:"as_of"`
 	}
 	if json.Unmarshal(raw, &file) != nil || json.Unmarshal(file[shExtension], &block) != nil {
-		return none("the file given with the card holds no checkpoint, so its age is not known")
+		return none("the file given with the card holds no checkpoint")
 	}
 	statement, err := hex.DecodeString(block.AsOf.Checkpoint)
 	if err != nil || cli.BytesDigest(statement) != anchor {
@@ -362,7 +364,7 @@ func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, ti
 		take(*report.Witness, report.WitnessedTime)
 	}
 	if name == "" {
-		return none("no receipt by a witness you trust gives the card's checkpoint a time, so its age is not known")
+		return none("no receipt by a witness you trust gives the card's checkpoint a time")
 	}
 	return name, at, ""
 }
