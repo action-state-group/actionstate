@@ -122,6 +122,21 @@ describe("the receipt says final only where the History card would (#2557)", () 
     expect(text).not.toMatch(/Adjudicated: [^·]*, final/u);
   });
 
+  it("a provisional ruling is not called ruled anywhere: headline, state tile, problems and the term's status say provisionally ruled", async () => {
+    const text = await drawn(window_(BY, BEFORE));
+    expect(text).toMatch(/Provisionally ruled: Delivery not met/u);
+    expect(text).toMatch(/Provisionally ruled\s*Not met/u);
+    expect(text).toMatch(/provisionally ruled not met, against the seller/u);
+    expect(text).not.toMatch(/(?<!ly )\bRuled: /u);
+    expect(text).not.toMatch(/(?<!ly )[Rr]uled not met/u);
+  });
+
+  it("a final ruling is still called ruled", async () => {
+    const text = await drawn(window_(BY, AFTER));
+    expect(text).toMatch(/Ruled: Delivery not met/u);
+    expect(text).not.toMatch(/[Pp]rovisionally ruled/u);
+  });
+
   it("at the deadline itself the ruling is still provisional (the card's time at challenge_by)", async () => {
     const text = await drawn(window_(BY, BY));
     expect(text).toMatch(PROVISIONAL_LINE);

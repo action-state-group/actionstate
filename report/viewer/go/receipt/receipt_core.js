@@ -2627,6 +2627,11 @@
     }
     return finalAsOf(model, row.ruling.final, row.challenge_by, digest);
   }
+  // A ruled row whose ruling the card would still count provisional: its report status says "ruled" (a final mark applied) but a
+  // challenge window is open or a challenge made in time is undecided, so the page says "provisionally ruled" wherever it says "ruled".
+  function rowProvisional(model, row) {
+    return row.status === "ruled" && row.ruling !== null && !rowRulingFinal(model, row);
+  }
   // The finality a page says for a ruling record's step: from the ruling record's own mark, deadline and digest, so a copy that
   // withholds the rows (an adjudicator's) says it as a copy that lists them.
   function stepRulingFinal(model, step, ruling) {
@@ -5695,6 +5700,7 @@
   // holder, as the headline says (#680); "ownRows" is set by drawDealTagged: the holder's own page says "you".
   var ownRows = true;
   function shownStatus(model, row) {
+    if (rowProvisional(model, row)) return "ruled_provisional";
     // Only a status that says nothing is due yet or nobody has said gives way to the recorded payment: "agreed",
     // "in dispute" and "ruled" say more than it does.
     // The other side said not met: that is what the row shows, with or without a recorded payment (it stays in the row's detail).
@@ -5924,6 +5930,7 @@
     var key = "deal.top." + verdict.line;
     var values = {};
     var row = verdict.term ? rowOf(model, verdict.term) : null;
+    if (verdict.line === "ruled_not_met" && row !== null && rowProvisional(model, row)) key += ".provisional";
     if (verdict.term) values.term = verdict.line === "other_not_met" ? this.termWord(verdict.term, at(row.src, "/id")) : this.token("deal.term", verdict.term, at(row.src, "/id"));
     // A window's end said once, from the sealed terms' own window (never computed): "You can dispute until {until}".
     var untilRow = verdict.untilRow ? rowOf(model, verdict.untilRow) : row;
@@ -6011,8 +6018,10 @@
     // ruling of not met says so; "met" only when every ruled term's ruling is met; otherwise just "Ruled".
     var ruled = rows.filter(function (r) { return r.status === "ruled"; });
     if (ruled.length) {
-      if (ruled.some(function (r) { return r.ruling !== null && r.ruling.value === "not_met"; })) return w("deal.card.status.ruled_not_met");
-      if (ruled.every(function (r) { return r.ruling !== null && r.ruling.value === "met"; })) return w("deal.card.status.ruled_met");
+      var prov = ruled.some(function (r) { return rowProvisional(model, r); }) ? ".provisional" : "";
+      if (ruled.some(function (r) { return r.ruling !== null && r.ruling.value === "not_met"; })) return w("deal.card.status.ruled_not_met" + prov);
+      if (ruled.every(function (r) { return r.ruling !== null && r.ruling.value === "met"; })) return w("deal.card.status.ruled_met" + prov);
+      if (prov) return w("deal.status.ruled_provisional");
       return this.token("deal.status", "ruled", at(ruled[0].src, "/status"));
     }
     var first = rows.length ? shownStatus(model, rows[0]) : null;
@@ -6569,9 +6578,10 @@
         // A final not-met ruling says its outcome and, when the record names one, the side it went against (#621): a
         // bare "Ruled" names a state, not what went wrong. `against` is buyer, seller or null, as in the row text.
         if (r.ruling !== null && r.ruling.final && r.ruling.value === "not_met") {
+          var pk = rowProvisional(model, r) ? ".provisional" : "";
           return r.ruling.against !== null
-            ? w("deal.problem.ruled", { term: term, side: self.token("deal.side", r.ruling.against, at(r.src, "/ruling/against")) })
-            : w("deal.problem.ruled.bare", { term: term });
+            ? w("deal.problem.ruled" + pk, { term: term, side: self.token("deal.side", r.ruling.against, at(r.src, "/ruling/against")) })
+            : w("deal.problem.ruled.bare" + pk, { term: term });
         }
         return w("deal.term_value", { term: term, value: self.statusLabel(model, r) });
       }), "list")
@@ -7181,7 +7191,7 @@
         var remedied = ruled.find(function (r) { return r.remedy !== null; });
         sub = remedied ? remedyOf(remedied) : null;
       }
-      return { key: "state", label: w("deal.tile.ruled"), value: notMet ? w("deal.tile.ruled.value.not_met") : allMet ? w("deal.tile.ruled.value.met") : this.dash(), sub: sub };
+      return { key: "state", label: w(ruled.some(function (r) { return rowProvisional(model, r); }) ? "deal.tile.ruled.provisional" : "deal.tile.ruled"), value: notMet ? w("deal.tile.ruled.value.not_met") : allMet ? w("deal.tile.ruled.value.met") : this.dash(), sub: sub };
     }
     // Met only when every listed term's value is met: a settled deal may hold a term not met (conceded and remedied, or uncontested).
     // The outcome word and what it was said of, the terms by name; the settled line above already says "Settled" (#744).

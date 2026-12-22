@@ -41,6 +41,10 @@ function withItem(item: string, mesh: boolean | null): void {
         m["headline"]["item"] = { ...m["headline"]["item"], value: item };
       if (m["item"] && typeof m["item"] === "object")
         m["item"] = { ...m["item"], value: item };
+      // The record the item was read from says it too, as the plugin writes it.
+      for (const step of m["steps"] ?? [])
+        for (const f of step.facts ?? [])
+          if (f.name === "item" || f.name === "asked.item") f.value = item;
       if (mesh !== null) m["mesh_payment"] = mesh;
       return m;
     };
@@ -98,6 +102,11 @@ describe("a bare digest item is labelled, never named (#2580)", () => {
       e.getAttribute("title"),
     );
     expect(titles).toContain(DIGEST);
+  });
+
+  it("the whole digest is drawn as text in the opening record's facts (Technical details)", async () => {
+    const page = await mesh(DIGEST);
+    expect(page).toContain(DIGEST);
   });
 
   it("the generic pack says Unnamed item, digest with the first eight hex", async () => {
