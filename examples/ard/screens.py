@@ -208,13 +208,8 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     """A card's counts in words: deals counted, how many did not hold, any still open, and the disputes it
     received (the page's line, see below).
 
-    ``own`` is the holder reading its own card, in its own window or on its own card page: the counts are worded as its
-    side (Sherlock2's ruling on evidencebook-skills#455, its open count in Sherlock2's words on #462: "2 deals · none
-    decided yet · 2 can still be disputed", Sherlock2's words on #715 item 3: no "open" in the count, which the page
-    uses for an open deal and an open dispute), since AAC SH §11.3 counts whether the holder
-    came through, and its "not final yet" never stands beside a final ruling the holder's window shows under the card.
-    The open count stays deal-level: §11.3 makes a deal undecided when any row is open, the other side's included. A
-    card read about another party keeps the third-party words.
+    ``own`` is the holder reading its own card, in its own window or on its own card page: the counts line is the viewer's
+    for that reader (:func:`counts_line`, evidencebook#1783), for another reader the third-party one.
 
     ``samples`` is ``(n, real)`` for a card of a seller this demo seeded, signed by its key and verified: ``n`` sample
     deals the operator made, and ``real``, :func:`pages.real_counts` of the card (its outcomes without the samples, or
@@ -570,7 +565,8 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
     card = ev.card or {}
     ruled = own_ruling(a)
     if a.verdict == "NO" and ruled:
-        when = local_time(ruled.get("at") or "", date=True).split(" ")[0] if ruled.get("at") else ""
+        at = local_time(ruled["at"]) if ruled.get("at") else ""
+        when = at.split(" ")[0] if at[:1].isdigit() else at  # the date alone; a command's failure stays whole
         line = (f"Not from this seller: you hold a ruling against it (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
                 "Your rules block a seller you hold a ruling against for 180 days.")
         return line  # the card's dispute counts are on its page, not in this line (#1095)

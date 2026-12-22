@@ -7,10 +7,9 @@ strings or are pinned to them by ``tests/test_wording.py``; nothing else spells 
 
 The rulings in force:
 
-* the owner's own card counts whether it came through: "you fell short on none", and deals that "can still be disputed";
-  with no deal decided yet it says "none decided yet" instead (Sherlock2 on #1084, buzz f6ce31a0), since a shortfall count
-  over no decided deal would sit beside a delivery record that says the delivery was not met;
-  never "open" for that count, since the History page already uses "open" for an open deal and an open dispute;
+* a card's counts line, the owner's own included, is the viewer's (``capsule-viewer-words counts``, evidencebook#1783):
+  :func:`screens.counts_line`; never "open" for that count, since the History page already uses "open" for an open deal and
+  an open dispute;
 * a card read about another party keeps the third-party words: "didn't go as agreed", "not final yet";
 * a single deal's own line, which is not a count, keeps "still open to dispute";
 * the page's "still open" (an open deal) and the Disputes tile's "0 open" stay as they are.
@@ -169,7 +168,7 @@ RETIRED = (
 #: What each doc must quote from this module, so it fails when a doc drifts (``tests/test_wording.py``): path under
 #: ``examples/ard`` -> strings that must appear in it verbatim.
 DOC_PINS = {
-    "RUNBOOK.md": (f"{CAN_STILL_BE_DISPUTED}", "1 not met"),
+    "RUNBOOK.md": (NOT_FINAL_YET, "1 not met"),
     "RUNBOOK-DNS.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
     "hosted/DESIGN.md": (NOT_FINAL_YET, DEAL_STILL_OPEN.capitalize()),
     "hosted/DEPLOY.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),

@@ -670,7 +670,9 @@ def test_a_deal_both_signed_counts_once_on_the_sellers_card_while_the_witness_is
         bundle = Path(seller.card_bundle(shared=False))
         doc = json.loads(bundle.read_text())
         counted = flow.read_card(bundle)[0]["outcomes"]["of"]
-        return counted, {d["deal"]: d for d in doc["extensions"]["x-standard-history/v0"].get("deals") or []}
+        rows = doc["extensions"]["x-standard-history/v0"].get("deals") or []
+        assert len({d["deal"] for d in rows}) == len(rows), rows  # no deal is listed twice
+        return counted, {d["deal"]: d for d in rows}
 
     def every_deal():
         seller.wait_checkpoint(adj.LATER_S)

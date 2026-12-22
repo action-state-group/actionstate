@@ -1855,3 +1855,10 @@ def test_the_owners_history_row_opens_a_receipt_page_that_is_written_and_no_othe
     assert "receipt" not in got["deals"][cards[1]["deal"]]
     assert "receipt" not in json.dumps(pages.owner_card_input(doc, verified(doc), name="Maya",
                                                              built_at="2026-11-29T11:00:00Z", witnessed=None)["deals"])
+
+
+def test_a_ruling_date_keeps_the_words_commands_failure_whole(monkeypatch, tmp_path):
+    monkeypatch.setenv("ARD_VIEWER_WORDS", str(tmp_path / "missing"))
+    line = screens.decision_line(assessment("NO", price=2000, rulings=[{"deal_id": "deal-1234567890abcdef",
+                                                                        "at": "2026-11-25T18:16:32Z", "adverse": True}]), buyer.Evidence("kestrel"), 10_000)
+    assert "so the time cannot be shown" in line and "ruled The viewer's words command could not run" in line, line
