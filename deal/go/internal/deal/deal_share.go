@@ -775,10 +775,12 @@ func codeLocs(s string) [][]int {
 var scaledAmount = `\b\d+(?:,\d{3})*(?:\.\d{3,4})? (?:` + strings.Join(nonTwoDecimalCodes, "|") + `)\b`
 
 // lightningAmount is a Lightning amount with its unit: formatMoney's ("40000
-// msat") and bitcoinWords' ("1 sat", "1,500 sat", "1,500 msat"). The
-// kept lists put it before the digit-run alternatives, so the unit is kept
-// with its digits.
-const lightningAmount = `\b\d+(?:,\d{3})*(?:\.\d+)? ?m?sats?\b`
+// msat") and bitcoinWords' ("1 sat", "1,500 sat", "1,500 msat"). A sat is kept
+// only as bitcoinWords groups it (commas, three digits at a time), so an
+// ungrouped number before the verb "sat" ("1234567 sat down") is no amount and
+// stays withheld. The kept lists put it before the digit-run alternatives, so
+// the unit is kept with its digits.
+const lightningAmount = `\b\d{1,3}(?:,\d{3})* ?m?sats?\b|\b\d+ ?msats?\b`
 
 // shareKept are dates, times and money amounts: numbers a shared copy keeps
 // ("09/27/2026", "October 3, 2026", "18:00", "$1,200.00"). Only the generic

@@ -103,8 +103,11 @@ func TestBitcoinWordsAreAmountsToTheChecks(t *testing.T) {
 	assert.True(t, shareKept.MatchString("pay 1 sat now"))
 	assert.True(t, shareKept.MatchString("pay 1,500 msat now"))
 	assert.Empty(t, shareKept.FindString("they sat down"))
+	// the verb "sat" after an ungrouped number keeps nothing: it is no amount
+	assert.Empty(t, shareKept.FindString("Customer 1234567 sat down"))
+	assert.Empty(t, gateKept.FindString("Customer 1234567 sat down"))
 	// a whole amount is kept, not its digits alone
-	for _, a := range []string{"1500 sats", "1500.5 sat", "1,500 sat", "1 sat", "40000 msat"} {
+	for _, a := range []string{"1,500 sats", "1,500 sat", "1 sat", "40000 msat", "1,500 msat"} {
 		assert.Equal(t, a, shareKept.FindString("pay "+a+" now"))
 		assert.Equal(t, a, gateKept.FindString("pay "+a+" now"), "the gate keeps what the share keeps")
 	}
