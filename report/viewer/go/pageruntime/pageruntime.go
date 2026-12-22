@@ -40,6 +40,14 @@ const Commit = "a7ee557ced988b01776114b364e84540610d4805"
 // ancestor of HEAD when HEAD's ts/ is this tree.
 const TsTree = "22ada5ae970646394445ced37b6d68e72a6f6bef"
 
+// Release is the version the runtime states as released, or "" for any other
+// build. Only the release flow builds with CAPSULE_VIEWER_RELEASE=<version>
+// (scripts/pageruntime.sh --write records it here, and every later rebuild,
+// scripts/pageruntime.sh and go-release-check.sh, builds with the recorded
+// value), because the company tag is pushed after the refresh and no
+// ts/v<version> tag exists to say it (docs/design/one-release.md 2.1).
+const Release = ""
+
 var (
 	// IIFE is the runtime's bytes, for go/emitter's runtime argument.
 	//go:embed evidence-graph.iife.js

@@ -27,6 +27,14 @@ func TestTsTreeIsAGitObjectId(t *testing.T) {
 	require.Regexp(t, `^[0-9a-f]{40}$`, TsTree)
 }
 
+// Release is "" for every build but the release flow's, which states the
+// version it released (CAPSULE_VIEWER_RELEASE, scripts/pageruntime.sh --write).
+func TestReleaseIsEmptyOrAVersion(t *testing.T) {
+	if Release != "" {
+		require.Regexp(t, `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$`, Release)
+	}
+}
+
 func TestRuntimeNamesItsCommit(t *testing.T) {
 	require.Regexp(t, `^[0-9a-f]{40}$`, Commit)
 	assert.Contains(t, string(IIFE), `"`+Commit+`"`)

@@ -153,42 +153,22 @@ one.
 
 The module ships the page runtime as built (`go/pageruntime`). Pull requests
 do not commit it (#623): CI builds one from a pull request's tree for its
-tests, so parallel `ts/` pull requests no longer conflict on it. `main`'s
-runtime is refreshed after `ts/` changes by a pull request that changes only
-`go/pageruntime`, made by `scripts/pageruntime.sh --write` on a clean checkout
-of `main`, committing the refreshed files (the runtime, its `.sha256` and `pageruntime.go`'s `Commit` and
-`TsTree`) on a branch and merging it like any pull request (its diff changes
-the runtime, so the `pageruntime` check rebuilds at `Commit` and compares byte
-for byte). `scripts/pageruntime.sh --main` is the check that `main`'s runtime
-is the one for its `ts/`. `scripts/pageruntime-refresh.sh` does the refresh:
-it builds the commit on `origin/main`, runs the command in
-`PAGERUNTIME_REFRESH_BEFORE_PUSH` (the local check and a review, which writes
-the review record), pushes the branch `bot/pageruntime-refresh`, opens a pull
-request, waits for every check `main`'s branch protection requires (read from
-GitHub, so the login needs to see it) on its head, posts the
-record on it and squash-merges it, bound to that head, when `ts/` on `main` is
-still the tree it built from. It runs from a person's `gh` login on a Mac, not
-in a workflow: GitHub rejects a push to `main` past the required checks ("4 of 4
-required status checks are expected", run 46262087714, when four were required), the checks of a
-dispatched run do not count as required, and the runs of a pull request opened
-with `GITHUB_TOKEN` wait for a person to approve them (#637). Without it, the
-same refresh is by hand: `scripts/pageruntime.sh --write` on a clean checkout
-of `main`, committed on a branch and merged like any pull request.
-A release refresh (step 5 above) is the by-hand form on the tag. Until a refresh lands, a consumer resolving `main`
-gets the runtime of the last one, and the Go emitter's CSP lists that runtime's stylesheets: the build writes
-`go/emitter/runtime-style-hashes.txt` with the runtime, and a refresh commits both (#946).
-The build also reads whether the tag `ts/v<version>` points at that commit (a
-page from any other commit says "plus unreleased changes" after the viewer
-version), so the script fetches tags first, and a tag added later to the
-commit `pageruntime.Commit` names changes the rebuild: refresh then too.
-A squash or rebase merge drops the commit `pageruntime.Commit` names, so
-`--write` also records `pageruntime.TsTree`, the tree id of `ts/` at that
-commit. When `Commit` is not an ancestor of `main`, the `pageruntime` check
-accepts the record if `ts/` on `main` is still that tree, and rebuilds from
-`main`; if `ts/` changed since, rebase and run `--write` again. The page names
-a commit only the pull request's ref holds until the next `--write` names one
-on `main`. A release always
-refreshes on the merged `ts/v<version>` commit.
+tests (`scripts/pageruntime.sh --stage`), so parallel `ts/` pull requests do not
+conflict on it. `main` is not refreshed after a merge: the committed runtime is
+refreshed once per release, by the release flow (asg-agent-team-ethan#1553), and
+between releases it is older than `ts/`. `scripts/pageruntime.sh` (the plain check
+CI runs on `main`) still passes then: when `pageruntime.Commit` is no longer an
+ancestor (a squash dropped it), it rebuilds at the newest commit whose `ts/` tree
+is `pageruntime.TsTree` and compares byte for byte. `scripts/pageruntime.sh
+--release` is the release check (`scripts/go-release-check.sh` runs it): the
+record must be for HEAD's `ts/` and the runtime must be the build of HEAD stating
+the recorded `Commit`. `scripts/go-release-check.sh --print-pin` prints that
+`Commit` for the npm build (`CAPSULE_VIEWER_PIN_COMMIT`). The page says "plus unreleased
+changes" unless the release flow states the release: it builds with
+`CAPSULE_VIEWER_RELEASE=<version>` (refused when it is not `ts/package.json`'s
+version; `pageruntime.go`'s `Release` records it, every later rebuild reuses it,
+and `go-release-check.sh` requires it to be the released version). The tag
+`ts/v<version>` still states a release for builds already published under it.
 
 ## Pinning a viewer release
 

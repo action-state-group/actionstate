@@ -8,6 +8,7 @@ import {
   builtCommitSha,
   builtIsRelease,
   pinnedCommitSha,
+  releaseStated,
 } from "../scripts/built-commit.mjs";
 
 let repo: string | undefined;
@@ -123,5 +124,20 @@ describe("builtIsRelease", () => {
     expect(builtIsRelease(repo, gone, "0.1.0")).toBe(false);
     git(repo, ["tag", "ts/v0.1.0"]);
     expect(builtIsRelease(repo, gone, "0.1.0")).toBe(false);
+  });
+});
+
+describe("releaseStated", () => {
+  it("states no release unless the release flow sets the version", () => {
+    expect(releaseStated(undefined, "0.1.0")).toBe("");
+    expect(releaseStated("", "0.1.0")).toBe("");
+    expect(releaseStated("0.1.0", "0.1.0")).toBe("0.1.0");
+  });
+
+  it("refuses a value that is not package.json's version", () => {
+    for (const bad of ["0.1.1", "v0.1.0", "0.1.0 ", "0.1"])
+      expect(() => releaseStated(bad, "0.1.0")).toThrow(
+        /CAPSULE_VIEWER_RELEASE/u,
+      );
   });
 });

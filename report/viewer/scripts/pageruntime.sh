@@ -11,6 +11,8 @@
 #                                    # runtime, its .sha256, its style hash list or the Commit and TsTree lines (PAGERUNTIME_BASE, default
 #                                    # origin/main); otherwise nothing
 #                                    # to check, since a PR that changes ts/ carries no runtime for its ts/ to match
+#   scripts/pageruntime.sh --release # the release check (go-release-check.sh): the record must be for HEAD's ts/, and
+#                                    # the runtime must be the build of HEAD stating the recorded Commit, ancestor or not
 #   scripts/pageruntime.sh --stage   # for tests: if the shipped runtime is not fresh for HEAD's ts/, build one
 #                                    # from the working tree into go/pageruntime, uncommitted (never commit it)
 #   scripts/pageruntime.sh --reset   # drop the runtime from a branch's diff: restore the file, its .sha256, the style
@@ -26,8 +28,7 @@
 #
 # Page-code pull requests do not commit the runtime: CI stages one for their
 # tests, and main's copy is refreshed by a pull request (--write on a clean
-# main, or scripts/pageruntime-refresh.sh, which does it from a person's gh
-# login), so the runtime never conflicts between page-code pull requests.
+# main, which the release flow does once per release), so the runtime never conflicts between page-code pull requests.
 #
 # The build is ts/scripts/build-iife.mjs, run after `npm ci` in a clean
 # worktree of the commit, so the bytes depend only on that commit's tree and
@@ -61,18 +62,26 @@ hashes="$root/$hashes_rel"
 # Only the squash branch below pins the build's commit; a value inherited from
 # the caller would make --write and the ancestor check build a different page.
 unset CAPSULE_VIEWER_PIN_COMMIT
+# Only --write takes the release flag from the caller (the release flow sets it);
+# every check rebuilds with the value the record holds, so a caller's value cannot
+# make a check build another page.
+release_env="${CAPSULE_VIEWER_RELEASE:-}"
+unset CAPSULE_VIEWER_RELEASE
 
 case "${1:-}" in
   "") mode=check ;;
   --write) mode=write ;;
   --main) mode=check; need_fresh=1 ;;
+  --release) mode=check; need_fresh=1; force_head=1 ;;
   --pr) mode=pr ;;
   --stage) mode=stage ;;
   --reset) mode=reset ;;
-  *) echo "usage: scripts/pageruntime.sh [--write|--main|--pr|--stage|--reset]" >&2; exit 2 ;;
+  *) echo "usage: scripts/pageruntime.sh [--write|--main|--release|--pr|--stage|--reset]" >&2; exit 2 ;;
 esac
 need_fresh="${need_fresh:-}"
+force_head="${force_head:-}"
 
+recorded_release() { sed -n 's/^const Release = "\([^"]*\)"$/\1/p' "$source_go"; }
 recorded_tree() { sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p' "$source_go"; }
 # The shipped runtime is fresh when its record is for the ts/ HEAD has: a
 # runtime built at an older commit that is still an ancestor passes the plain
@@ -85,7 +94,7 @@ is_fresh() {
 
 # A pull request head is checked against its own record only when it changes
 # the runtime, its .sha256 or the record's Commit and TsTree lines: one that changes ts/ and carries none could never match the
-# record main holds, which only a refresh (by hand, or scripts/pageruntime-refresh.sh)
+# record main holds, which only a refresh (the release flow)
 # and main's check keep current. With no base to diff against the full check runs.
 if [ "$mode" = pr ]; then
   base="${PAGERUNTIME_BASE:-origin/main}"
@@ -95,7 +104,7 @@ if [ "$mode" = pr ]; then
     || ! record="$(git -C "$root" diff -U0 "$base...HEAD" -- go/pageruntime/pageruntime.go)"; then
     # No merge base (a shallow clone) is not proof that nothing changed.
     echo "pageruntime: cannot diff $base...HEAD; running the full check" >&2
-  elif [ -z "$files" ] && ! printf '%s\n' "$record" | grep -Eq '^[+-]const (Commit|TsTree) '; then
+  elif [ -z "$files" ] && ! printf '%s\n' "$record" | grep -Eq '^[+-]const (Commit|TsTree|Release) '; then
     echo "pageruntime: the diff against $base carries no runtime or record; main's check covers the committed one"
     exit 0
   fi
@@ -109,6 +118,7 @@ if [ "$mode" = reset ]; then
   git -C "$root" checkout "$base" -- go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 "$hashes_rel"
   want_commit="$(git -C "$root" show "$base:./go/pageruntime/pageruntime.go" | sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p')"
   want_tree="$(git -C "$root" show "$base:./go/pageruntime/pageruntime.go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p')"
+  want_release="$(git -C "$root" show "$base:./go/pageruntime/pageruntime.go" | sed -n 's/^const Release = "\([^"]*\)"$/\1/p')"
   [ -n "$want_commit" ] && [ -n "$want_tree" ] || { echo "pageruntime: $base's pageruntime.go has no Commit and TsTree lines" >&2; exit 1; }
   # Mid-rebase, pageruntime.go may hold conflict markers around the Commit and
   # TsTree lines. Keep the upstream side of a hunk only when the two sides
@@ -117,7 +127,7 @@ if [ "$mode" = reset ]; then
     python3 -I - "$source_go" <<'PY' || { echo "pageruntime: $source_go has a conflict beyond its Commit and TsTree lines; resolve it by hand, keeping $base's two lines, then rerun" >&2; exit 1; }
 import re, sys
 path = sys.argv[1]
-generated = re.compile(r'^const (Commit|TsTree) = "[0-9a-f]*"\n$')
+generated = re.compile(r'^const (Commit|TsTree|Release) = "[0-9a-f.\-A-Za-z]*"\n$')
 out, side, ours, theirs = [], None, [], []
 for line in open(path).read().splitlines(keepends=True):
     if line.startswith("<<<<<<< "):
@@ -142,9 +152,10 @@ open(path, "w").write("".join(out))
 PY
   fi
   sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$want_commit\"/" \
-    -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$want_tree\"/" "$source_go"
+    -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$want_tree\"/" \
+    -e "s/^const Release = \"[^\"]*\"$/const Release = \"$want_release\"/" "$source_go"
   rm -f "$source_go.bak"
-  echo "pageruntime: the runtime, its .sha256, its style hash list, Commit and TsTree are $base's; git add them and continue"
+  echo "pageruntime: the runtime, its .sha256, its style hash list, Commit, TsTree and Release are $base's; git add them and continue"
   exit 0
 fi
 
@@ -169,7 +180,8 @@ if [ "$mode" = stage ]; then
   shasum -a 256 "$asset" | cut -d' ' -f1 > "$asset.sha256"
   tree="$(git -C "$root" rev-parse HEAD:./ts)"
   sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$commit\"/" \
-    -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$tree\"/" "$source_go"
+    -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$tree\"/" \
+    -e "s/^const Release = \"[^\"]*\"$/const Release = \"\"/" "$source_go"
   rm -f "$source_go.bak"
   echo "pageruntime: staged a runtime built from the working tree (sha256 $(cat "$asset.sha256")); do not commit it"
   exit 0
@@ -179,6 +191,12 @@ if [ "$mode" = write ]; then
   if [ -n "$(git -C "$root" status --porcelain --untracked-files=no -- .)" ]; then
     echo "pageruntime: commit or discard tracked changes first; the runtime must be built from a commit" >&2
     exit 1
+  fi
+  # Already fresh: the record is for HEAD's ts/ and the shipped runtime is the
+  # build of it, so a release with no viewer change adds nothing.
+  if [ "$(recorded_tree)" = "$(git -C "$root" rev-parse HEAD:./ts)" ] && [ "$(recorded_release)" = "$release_env" ] && "$0" >/dev/null 2>&1; then
+    echo "pageruntime: already fresh: the shipped runtime is the build of HEAD's ts/ (tree $(recorded_tree)); nothing to write"
+    exit 0
   fi
   git -C "$root" fetch --tags --quiet
   commit="$(git -C "$root" rev-parse HEAD)"
@@ -193,7 +211,14 @@ else
     echo "pageruntime: no 'const Commit = \"<40 hex>\"' line in $source_go" >&2
     exit 1
   fi
-  if git -C "$root" merge-base --is-ancestor "$commit" HEAD; then
+  if [ -n "$force_head" ]; then
+    # The release check: the runtime must be the build of HEAD's own ts/ (the
+    # record is fresh, checked above), stating the recorded Commit, whether or
+    # not that commit is still an ancestor, so a stale runtime paired with an
+    # edited TsTree cannot pass by rebuilding an older ancestor.
+    build_ref=HEAD
+    export CAPSULE_VIEWER_PIN_COMMIT="$commit"
+  elif git -C "$root" merge-base --is-ancestor "$commit" HEAD; then
     build_ref="$commit"
   else
     tree="$(sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p' "$source_go")"
@@ -232,6 +257,10 @@ cleanup() {
 }
 trap cleanup EXIT
 git -C "$root" worktree add --detach --quiet "$work/tree" "$build_ref"
+# The page's "released" statement is a build input: --write takes it from the
+# release flow, every check from the record.
+if [ "$mode" = write ]; then release="$release_env"; else release="$(recorded_release)"; fi
+if [ -n "$release" ]; then export CAPSULE_VIEWER_RELEASE="$release"; fi
 (
   cd "$work/tree/${prefix}ts"
   npm ci --no-audit --no-fund --loglevel=error >/dev/null
@@ -246,8 +275,10 @@ if [ "$mode" = write ]; then
   cp "$work/tree/${prefix}ts/dist/runtime-style-hashes.txt" "$hashes"
   tree="$(git -C "$root" rev-parse HEAD:./ts)"
   sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$commit\"/" \
-    -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$tree\"/" "$source_go"
+    -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$tree\"/" \
+    -e "s/^const Release = \"[^\"]*\"$/const Release = \"$release\"/" "$source_go"
   rm -f "$source_go.bak"
+  grep -q "^const Release = \"$release\"$" "$source_go"
   grep -q "^const Commit = \"$commit\"$" "$source_go"
   grep -q "^const TsTree = \"$tree\"$" "$source_go"
   echo "pageruntime: wrote the runtime built at $commit (ts/ tree $tree, sha256 $sum); commit go/pageruntime and go/emitter/runtime-style-hashes.txt"
