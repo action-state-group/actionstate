@@ -1253,3 +1253,17 @@ def test_package_states_refuse_a_version_below_what_the_registry_holds(fake, reg
     refused = rp.package_states(tmp_path, packages, "0.4.0", COMMIT, regs, None)
     assert [s.action for s in refused] == ["refuse"] and "0.4.1" in refused[0].detail
     assert [s.action for s in rp.package_states(tmp_path, packages, "0.5.0", COMMIT, regs, None)] == ["publish"]
+
+
+def test_state_pass_refuses_a_go_tag_on_another_commit_before_anything_is_written(mini, fake, capsys):
+    (mini / "go").mkdir()
+    (mini / "go/go.mod").write_text("module example.test/go\n\ngo 1.24\n")
+    path = mini / ".github/company-packages.json"
+    packages = json.loads(path.read_text())
+    packages["go"] = {"kind": "go", "path": "go", "tag_prefix": "go/v", "company": True}
+    path.write_text(json.dumps(packages))
+    rp.release.git(mini, "add", ".github/company-packages.json", "go/go.mod")
+    rp.release.git(mini, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "go")
+    rp.release.git(mini, "tag", "go/v1.0.0", "HEAD~1")  # on another commit
+    cli(mini, fake, "--state", "--version", "1.0.0")
+    assert "go/v1.0.0 is on" in capsys.readouterr().err

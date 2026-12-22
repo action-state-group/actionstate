@@ -325,8 +325,9 @@ jobs:
             started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
             # The dispatch API answers with the run it started, so a concurrent run of the same workflow on the same
             # tag is never taken for ours. The full ref, so a branch named like the tag cannot take the run.
+            # A failed call stops the run (the step is bash -e); only an answer without a run id falls back.
             run=$(gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/dispatches" \
-              -f ref="refs/tags/$tag" -F return_run_details=true --jq '.workflow_run_id // empty' < /dev/null || true)
+              -f ref="refs/tags/$tag" -F return_run_details=true --jq '.workflow_run_id // empty' < /dev/null)
             if [ -z "$run" ]; then # an API that returns no run id: the run created after the dispatch, on this commit
               for _ in $(seq 1 24); do
                 sleep 5
@@ -348,6 +349,10 @@ jobs:
     needs: [plan, build, registries]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      # What phase 6 checks the draft against: whether there is anything to publish, and SHA256SUMS' own digest.
+      action: ${{ steps.state.outputs.action }}
+      sums: ${{ steps.sums.outputs.sums }}
     defaults:
       run:
         shell: bash
@@ -451,6 +456,10 @@ jobs:
           cp "$BUNDLE" dist/pairing.json.sigstore.json
           (cd dist && sha256sum pairing.json pairing.json.sigstore.json >> SHA256SUMS)
           (cd dist && sha256sum -c SHA256SUMS)
+      - name: Record the manifest's digest for phase 6
+        if: steps.state.outputs.action != 'skip'
+        id: sums
+        run: echo "sums=$(sha256sum dist/SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Verify the new attestations with the new identity, before anything is published
         if: steps.state.outputs.action != 'skip'
         env:
@@ -552,6 +561,7 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       TAG: ${{ needs.plan.outputs.tag }}
       TAG_VERSION: ${{ needs.plan.outputs.tag_version }}
+      EXPECTED_SUMS: ${{ needs.launchers.outputs.sums }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out repository
@@ -571,6 +581,7 @@ jobs:
           done
           test "$(git rev-list -n 1 "$TAG")" = "$GITHUB_SHA" || { echo "::error::$TAG is not on $GITHUB_SHA"; exit 1; }
       - name: The draft holds exactly the built files, and every attested one verifies with the new identity
+        if: needs.launchers.outputs.action != 'skip'
         # What is published is what phase 4 built and verified: the draft's file set and digests equal SHA256SUMS
         # (nothing extra, nothing missing), and each file this repository attests verifies against its bundle for
         # this tag and this commit. The core's and capsule-cli's files keep their own attestations (checked in phase 4).
@@ -579,6 +590,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/new"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/new"
           cd "$RUNNER_TEMP/new"
+          # The manifest itself is the one phase 4 wrote and verified, so a change of a file and of the list together fails here.
+          test "$(sha256sum SHA256SUMS | cut -d' ' -f1)" = "$EXPECTED_SUMS" || { echo "SHA256SUMS is not the manifest phase 4 built"; exit 1; }
           (sha256sum -c SHA256SUMS)
           test "$(ls | grep -vx SHA256SUMS | sort)" = "$(awk '{print $2}' SHA256SUMS | sort)" || { echo "the release holds other files than SHA256SUMS lists"; exit 1; }
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort > remote.txt
@@ -611,5 +624,6 @@ jobs:
           gh attestation verify "$RUNNER_TEMP/old/capsulectl-book-$ver-linux-amd64" --bundle "$RUNNER_TEMP/old/capsulectl-book-$ver.sigstore.json" \
             --repo action-state-group/evidencebook --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml
       - name: Publish the GitHub release
-        # Immutable from here: a defect is fixed by the next version.
+        # Immutable from here: a defect is fixed by the next version. A published release that matched the rebuild is left as it is.
+        if: needs.launchers.outputs.action != 'skip'
         run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

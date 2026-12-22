@@ -1059,6 +1059,10 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
             print(format_states(states))
             if args.verify:
                 problems += [f"{s.package}: {s.state}: {s.detail}" for s in states if s.action == "refuse"]
+            else:
+                # A state-only read has nothing to compare an existing version with (that is UNVERIFIED, left to the
+                # publisher's own check), but a version known to come from another commit is refused before any write.
+                problems += [f"{s.package}: {s.state}: {s.detail}" for s in states if s.state == OTHER]
     for problem in problems:
         print(f"refused: {problem}", file=sys.stderr)
     return 1 if problems else 0
