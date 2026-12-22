@@ -3,6 +3,7 @@ package deal
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -611,6 +612,14 @@ func cardTag(w cli.Wording, r dealCheckResult, demo bool) string {
 	return tag
 }
 
+// shopDomain is the payee's own domain on a check: the one the check names, else the deal's.
+func shopDomain(state dealState, snap dealSnapshot) string {
+	if snap.Who != nil && snap.Who.Domain != "" {
+		return snap.Who.Domain
+	}
+	return state.who.Domain
+}
+
 // cardWho is who the action goes to: the payee (or name) the check saw,
 // and the site in brackets.
 func cardWho(state dealState, snap dealSnapshot) (payee, where string) {
@@ -718,7 +727,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), pickNotes: pickNoteLines(w, r, r.Picked), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), pickNotes: pickNoteLines(w, r, r.Picked, shopDomain(state, snap)), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	ask.GoodToKnow = cardGoodToKnow(w, r)
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
@@ -949,14 +958,93 @@ func provenanceSaid(picks []dealcheck.MaterialityAttribute, field string) bool {
 	return false
 }
 
+// shopTextMax is the most a text from outside (a shop's words for a date) can say on a card.
+const shopTextMax = 120
+
+// quotedShopText makes text that came from outside (a shop's or an agent's own words) safe to quote
+// on a card: plain text on one line, with no control, format or bidi characters, no newlines and no
+// quotation marks, at most shopTextMax characters, so it cannot add a sentence, a formatting or a
+// reading order of its own. It is returned in quotation marks; "" when nothing is left.
+func quotedShopText(raw string) string {
+	var b strings.Builder
+	space := false
+	n := 0
+	for _, r := range raw {
+		switch {
+		case unicode.IsSpace(r):
+			space = b.Len() > 0
+			continue
+		case unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || unicode.Is(unicode.Zl, r) || unicode.Is(unicode.Zp, r):
+			continue
+		case r == '"' || r == '\u201c' || r == '\u201d' || r == '\u201e' || r == '\u2033':
+			r = '\''
+		}
+		if space {
+			b.WriteRune(' ')
+			space = false
+			n++
+		}
+		if n >= shopTextMax {
+			b.WriteString("…")
+			break
+		}
+		b.WriteRune(r)
+		n++
+	}
+	out := strings.TrimSpace(b.String())
+	if out == "" {
+		return ""
+	}
+	return `"` + out + `"`
+}
+
 // readableDate says a delivery date for a person: month first, in UTC; a value that is not a time is
-// said as written.
+// quoted as plain text (quotedShopText).
 func readableDate(v string) string {
 	t, err := time.Parse(time.RFC3339, strings.TrimSpace(v))
 	if err != nil {
-		return v
+		return quotedShopText(v)
 	}
 	return t.UTC().Format("Jan 2, 2006")
+}
+
+// refundLink is a shop's refund policy link as the card shows it, and ok false when it is left out.
+// Only an https address with a host, no user name and plain ASCII, at most 200 characters and no
+// space, control or format character, is shown, in full and never as a label. When its host is not
+// the shop's own site (the payee's domain or one under its registrable domain), the card adds that it
+// is not.
+func refundLink(raw, shopSite string) (link, notOn string, ok bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || len(raw) > 200 {
+		return "", "", false
+	}
+	for _, r := range raw {
+		if r > unicode.MaxASCII || unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || r == '"' || r == '<' || r == '>' {
+			return "", "", false
+		}
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Opaque != "" {
+		return "", "", false
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if !onShopSite(host, shopSite) {
+		if site := strings.TrimSpace(shopSite); site != "" {
+			return raw, "This link is not on " + site + ".", true
+		}
+		return raw, "This card does not know the shop's own site.", true
+	}
+	return raw, "", true
+}
+
+// onShopSite is whether host is the shop's own site: its domain, or a host under it (case
+// insensitive, a trailing dot ignored); the page uses the same rule.
+func onShopSite(host, shopSite string) bool {
+	site := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(shopSite)), ".")
+	if site == "" {
+		return false
+	}
+	return host == site || strings.HasSuffix(host, "."+site)
 }
 
 // pickNoteLines say, from picks, the delivery date and the refund policy that paused the check (or
@@ -965,7 +1053,7 @@ func readableDate(v string) string {
 // shop said it would arrive by <the shop's text>." when the agent says the date is the shop's, "I
 // found no delivery date from the shop. I set <date> as the date to check by." otherwise, and
 // "The refund policy link I found: <link>" (Sherlock, Muse 3f003bb5, until they give final words).
-func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute) string {
+func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute, shopSite string) string {
 	var by, from, shopText, policy string
 	var paused, policyPaused bool
 	for _, a := range picks {
@@ -984,13 +1072,16 @@ func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.Materiali
 	if by != "" && paused {
 		if from == "shop" {
 			// As the shop wrote it: its own text when the record keeps it, else the value as given.
-			lines = append(lines, w.Line("card.pick.delivery_shop", cli.V{"date": cli.FirstNonEmpty(shopText, by)}))
-		} else {
-			lines = append(lines, w.Line("card.pick.delivery_agent", cli.V{"date": readableDate(by)}))
+			if said := cli.FirstNonEmpty(quotedShopText(shopText), quotedShopText(by)); said != "" {
+				lines = append(lines, w.Line("card.pick.delivery_shop", cli.V{"date": said}))
+			}
+		} else if date := readableDate(by); date != "" {
+			lines = append(lines, w.Line("card.pick.delivery_agent", cli.V{"date": date}))
 		}
 	}
-	if policy != "" && policyPaused {
-		lines = append(lines, w.Line("card.pick.refund_policy", cli.V{"link": policy}))
+	if link, notOn, ok := refundLink(policy, shopSite); ok && policyPaused {
+		line := w.Line("card.pick.refund_policy", cli.V{"link": link})
+		lines = append(lines, strings.TrimSpace(line+" "+notOn))
 	}
 	return strings.Join(slices.DeleteFunc(lines, func(s string) bool { return s == "" }), " ")
 }

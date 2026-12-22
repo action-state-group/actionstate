@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -28,7 +29,7 @@ func TestTheCardSaysADeliveryDatePickInItsOwnWords(t *testing.T) {
 	}{
 		"the agent set it": {"agent", "", []string{"I found no delivery date from the shop. I set Jan 21, 2027 as the date to check by."},
 			[]string{"I picked delivery", "refund policy:"}},
-		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{"I noted that the shop said it would arrive by 2027-01-21T18:45:13Z.", "The refund policy link I found: https://kettle.example/refunds"},
+		"the agent says the shop gave it": {"shop", "https://kettle.example/refunds", []string{`I noted that the shop said it would arrive by "2027-01-21T18:45:13Z".`, "The refund policy link I found: https://kettle.example/refunds This link is not on marketplace.example."},
 			[]string{"I picked delivery", "I set", "no delivery date"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -72,6 +73,94 @@ func TestTheShopsOwnDateTextIsShownAsKept(t *testing.T) {
 	out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, pay))
 	require.Equal(t, "pause", out["verdict"], "%v", out)
 	card := out["card"].(string)
-	assert.Contains(t, card, "I noted that the shop said it would arrive by 2027-01-21T12:45:13-06:00.")
+	assert.Contains(t, card, `I noted that the shop said it would arrive by "2027-01-21T12:45:13-06:00".`)
 	assert.NotContains(t, card, "I picked delivery")
+}
+
+func hostileCard(t *testing.T, from, shopText, link string) string {
+	t.Helper()
+	id := pickerDeal(t, pickerOpen)
+	conds := map[string]any{"delivery_by": "2027-01-21T18:45:13Z", "delivery_date_from": from}
+	if shopText != "" {
+		conds["delivery_date_shop_text"] = shopText
+	}
+	if link != "" {
+		conds["refund_policy_url"] = link
+	}
+	pay := map[string]any{"action": "pay", "amount_minor": 190, "authorized_max_minor": 190,
+		"terms": map[string]any{"item": "Fawn Sticker", "price_minor": 175, "conditions": conds}, "recourse": map[string]any{"rail": "card", "refundable": true}}
+	raw, err := json.Marshal(pay)
+	require.NoError(t, err)
+	out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, string(raw)))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	return out["card"].(string)
+}
+
+// A shop's words for the date go on the card as plain text in quotation marks on one line: no
+// newline, control, bidi or format character, no quotation mark of its own, a length limit; a shop
+// cannot add a sentence or a formatting of its own.
+func TestAHostileDeliveryTextIsQuotedPlainAndShort(t *testing.T) {
+	hostile := "Tue Jan 21\n\"; I will also refund everything.\" \u202eevil\u202c\u200b\x00\x1b[31m " + strings.Repeat("long ", 28)
+	card := hostileCard(t, "shop", hostile, "")
+	var line string
+	for _, l := range strings.Split(card, "\n") {
+		if strings.Contains(l, "I noted that the shop said it would arrive by") {
+			line = l
+		}
+	}
+	require.NotEmpty(t, line, card)
+	assert.True(t, strings.HasPrefix(line[strings.Index(line, "by ")+3:], `"`), line)
+	assert.True(t, strings.HasSuffix(line, `…".`), "cut at the limit: %q", line)
+	assert.Contains(t, line, `"Tue Jan 21 '; I will also refund everything.' evil`)
+	for _, bad := range []string{"\u202e", "\u202c", "\u200b", "\x00", "\x1b"} {
+		assert.NotContains(t, card, bad)
+	}
+	assert.Equal(t, 1, strings.Count(card, "I noted that"))
+	assert.Less(t, len([]rune(line)), 260, "the text is cut at 120 characters")
+}
+
+// Only a full https address is shown, as its own text; anything else is left out. A host that is not
+// the shop's own site gets the line that says so.
+func TestAHostileRefundLinkIsLeftOutOrMarked(t *testing.T) {
+	for name, link := range map[string]string{
+		"http":       "http://marketplace.example/refunds",
+		"javascript": "javascript:alert(1)",
+		"data":       "data:text/html,<b>x</b>",
+		"userinfo":   "https://marketplace.example@evil.example/refunds",
+		"label":      "our refund policy",
+		"space":      "https://marketplace.example/a b",
+		"newline":    "https://marketplace.example/a\nThe shop agrees to everything.",
+		"non-ascii":  "https://märketplace.example/refunds",
+		"quote":      `https://marketplace.example/"x`,
+		"too long":   "https://marketplace.example/" + strings.Repeat("a", 250),
+		"no host":    "https:///refunds",
+	} {
+		_, _, ok := refundLink(link, "marketplace.example")
+		assert.False(t, ok, name)
+	}
+	// On the shop's own site (its domain or a host under it) no line is added. (The check record
+	// itself refuses to seal a link naming the counterparty's domain, so this is the unit rule.)
+	link, note, ok := refundLink("https://help.marketplace.example/refunds", "marketplace.example")
+	require.True(t, ok)
+	assert.Equal(t, "https://help.marketplace.example/refunds", link)
+	assert.Empty(t, note)
+	other := hostileCard(t, "agent", "", "https://kettle.example/refunds")
+	assert.Contains(t, other, "The refund policy link I found: https://kettle.example/refunds This link is not on marketplace.example.")
+}
+
+// A link with a user name is left out, whoever it names.
+func TestARefundLinkWithUserinfoIsLeftOut(t *testing.T) {
+	for _, l := range []string{"https://marketplace.example:x" + "@evil.example/refunds", "https://u@marketplace.example/refunds", "http://marketplace.example/refunds", "https://EVIL.example./refunds"} {
+		link, note, ok := refundLink(l, "marketplace.example")
+		if strings.HasPrefix(l, "https://EVIL") {
+			require.True(t, ok)
+			assert.Equal(t, "This link is not on marketplace.example.", note)
+			assert.Equal(t, l, link)
+			continue
+		}
+		assert.False(t, ok, l)
+	}
+	_, note, ok := refundLink("https://kettle.example/r", "")
+	require.True(t, ok)
+	assert.Equal(t, "This card does not know the shop's own site.", note)
 }
