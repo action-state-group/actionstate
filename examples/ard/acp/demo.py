@@ -47,7 +47,7 @@ class BadTerms(ValueError):
     """The seller's terms file is not a commitment its own key signed."""
 
 
-def commitment_words(octets: bytes) -> str:
+def commitment_words(octets: bytes, label: str = "the seller") -> str:
     """The seller's signed commitment (``evidence-commitment/1``, what the demo's evidence link names as its terms) in plain words,
     after its signature is checked as :mod:`ard` checks a listing's: how the seller can be asked for evidence and what it answers. The
     file is long (a stapled checkpoint and History card); these are the members a person can read. ``BadTerms`` when it does not verify."""
@@ -55,10 +55,11 @@ def commitment_words(octets: bytes) -> str:
     try:
         doc = json.loads(octets)
         commitment.verify(doc)
-        subjects = ", ".join(doc["answers"].get("subjects", [])) or "nothing"
+        answers = doc["answers"]
+        what = ", ".join([*answers.get("subjects", []), *answers.get("derivations", [])]) or "nothing"
         gated = "a person approves each answer" if doc.get("human_gated") else "no person approves its answers"
-        return (f"seller {doc['node_id']} (signing key {doc['key_id'][:12]}...), whose signature checks out, answers evidence requests about "
-                f"{subjects} within {doc['answers_within']}; {gated}")
+        return (f"{label} (signing key {doc['key_id'][:12]}...), whose signature checks out, answers evidence requests about "
+                f"{what} within {doc['answers_within']}; {gated}")
     except Exception as exc:  # noqa: BLE001 - not JSON, not a commitment, or not signed by the key it names
         raise BadTerms(f"the seller's signed terms do not verify ({type(exc).__name__})") from None
 
@@ -66,7 +67,7 @@ def commitment_words(octets: bytes) -> str:
 class Demo:
     def __init__(self, endpoints: dict[str, str], private, card: Callable[[], dict | None], approve: Callable[[str], bool],
                  terms: Callable[[str], bytes | None], reachable: Callable[[str], bool] = lambda seller: True,
-                 read_terms: Callable[[bytes], str] = commitment_words):
+                 read_terms: Callable[[bytes, str], str] = commitment_words):
         self.endpoints, self.private, self._card, self.approve, self._terms = endpoints, private, card, approve, terms
         self._read_terms = read_terms  # the terms file as words, after checking it is signed by the key it names
         self._reachable = reachable  # asked again after the person approves: the seller may have closed while the dialog was open
@@ -123,7 +124,7 @@ class Demo:
             raise self._unreachable(label, exc) from None
         s = opened.session
         try:
-            words = self._read_terms(opened.terms_text.encode())  # the file the digest named, checked, and what the person is shown
+            words = self._read_terms(opened.terms_text.encode(), label)  # the file the digest named, checked, and what the person is shown
         except BadTerms as exc:
             raise Refused(f"{label}'s terms are not what the session says, so nothing was ordered: {exc}. {NOTE}") from None
         total = o.amount_cents * quantity

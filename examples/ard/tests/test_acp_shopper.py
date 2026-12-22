@@ -256,7 +256,10 @@ def _served(w, mutate):
     lambda d: d["keys"][0].update(extra="x"),
     lambda d: d["keys"][0].update(x="short"),
     lambda d: d["config"]["card_forms"].append(d["config"]["card_forms"][0]),
-], ids=["use", "alg", "extra-member", "short-key", "repeated-form"])
+    lambda d: d["config"].update(history_card={}),
+    lambda d: d["config"].update(evidence_requests=False),
+    lambda d: d["config"].update(record_kids=[{}]),
+], ids=["use", "alg", "extra-member", "short-key", "repeated-form", "empty-history-card", "false-requests", "kid-not-a-string"])
 def test_a_profile_the_extensions_schema_rejects_leaves_the_record_unattributed(mutate):
     w = World()
     o, p = _buy(w)

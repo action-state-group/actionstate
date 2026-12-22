@@ -119,16 +119,24 @@ def test_every_message_of_the_run_passes_acps_published_schema_apart_from_the_me
     errs = _published()
     w = World()
     sent = []
-    inner = w.call
+
+    def spy(tool, args):
+        got = w.call(tool, args)
+        sent.append((tool, args, got))
+        return got
     o = w.offer()
-    opened = shopper.open_session(lambda t, a: sent.append((t, a)) or inner(t, a), w.ard_get, "127.0.0.1:9", o, 2, CARD,
-                                  TERMS_DOC)
-    create = next(a for t, a in sent if t == "acp_create_checkout_session")["checkout_session"]
-    assert errs("CheckoutSessionCreateRequest", create) == []  # the buyer's request: items without a quantity, the capabilities
-    assert errs("CheckoutSession", opened.session) == []  # the create response (the update response is the same shape)
-    done = w.complete(opened.session["id"])
+    opened = shopper.open_session(spy, w.ard_get, "127.0.0.1:9", o, 2, CARD, TERMS_DOC)
+    purchase = shopper.complete(spy, opened, o, 2)  # the buyer's own requests, not the fixture's
+    tools = [t for t, _, _ in sent]
+    assert tools == ["acp_create_checkout_session", "acp_update_checkout_session", "acp_complete_checkout_session"], tools
+    (_, create, created), (_, update, updated), (_, complete, done) = sent
+    assert errs("CheckoutSessionCreateRequest", create["checkout_session"]) == []  # items without a quantity, the capabilities
+    assert errs("CheckoutSession", created) == []
+    assert errs("CheckoutSessionUpdateRequest", update["update"]) == []  # the card offered on update
+    assert errs("CheckoutSession", updated) == []
+    assert errs("CheckoutSessionCompleteRequest", complete["complete"]) == []  # the simulated payment data, with its credential
     assert errs("CheckoutSessionWithOrder", done) == []
-    assert w.store.deliver(done["order"]["id"])
+    assert w.store.deliver(purchase.order_id)
     assert errs("CheckoutSessionWithOrder", w.call("acp_get_checkout_session", {"id": opened.session["id"]})) == []  # with the delivered event
     bare = w.create(extension=False)
     assert errs("CheckoutSession", bare) == [] and bare["capabilities"] == {}  # a session that does not use the extension

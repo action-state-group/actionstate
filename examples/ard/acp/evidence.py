@@ -134,11 +134,15 @@ def check_profile(doc, url: str | None = None) -> dict:
     if not isinstance(cfg, dict) or not set(cfg) <= {"record_kids", "card_forms", "sealed_terms", "history_card", "evidence_requests"}:
         raise ProfileError("config holds record_kids, card_forms, sealed_terms, history_card and evidence_requests only")
     kids = cfg.get("record_kids")
-    if (not isinstance(kids, list) or not kids or len(set(kids)) != len(kids) or not all(isinstance(k, str) and k for k in kids)
+    if (not isinstance(kids, list) or not kids or not all(isinstance(k, str) and k for k in kids) or len(set(kids)) != len(kids)
             or not set(kids) <= {k["kid"] for k in keys}):
         raise ProfileError("record_kids names entries of keys")
     if not _terms_ref_ok(cfg.get("sealed_terms")):
         raise ProfileError("config.sealed_terms is a terms reference")
+    hc, er = cfg.get("history_card", {"form": "-", "uri": "-"}), cfg.get("evidence_requests", {"uri": "-"})
+    if (not isinstance(hc, dict) or set(hc) != {"form", "uri"} or not all(isinstance(hc[k], str) and hc[k] for k in hc)
+            or not isinstance(er, dict) or set(er) != {"uri"} or not isinstance(er["uri"], str) or not er["uri"]):
+        raise ProfileError("history_card is a form and a uri, evidence_requests a uri")  # the demo's http addresses aside
     forms = cfg.get("card_forms", [])
     if not isinstance(forms, list) or not all(isinstance(f, str) and f for f in forms) or len(set(forms)) != len(forms):
         raise ProfileError("card_forms is a list of distinct form names")

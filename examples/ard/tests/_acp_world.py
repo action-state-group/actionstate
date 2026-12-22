@@ -19,14 +19,14 @@ BUYER = "b" * 64
 SPKI_PREFIX = bytes.fromhex("302a300506032b6570032100")
 
 
-def signed_commitment(node_id="alder", **over) -> bytes:
+def signed_commitment(seller="alder", **over) -> bytes:
     """A seller's ``evidence-commitment/1`` as :func:`commitment.verify` takes it (members as the loop's step 03 writes them, without
     the stapled checkpoint and card), signed by a throwaway key."""
     key = Ed25519PrivateKey.generate()
     raw = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
-    doc = {"profile": "evidence-commitment/1", "node_id": node_id, "key_id": raw.hex(),
+    doc = {"profile": "evidence-commitment/1", "node_id": raw.hex(), "key_id": raw.hex(),
            "spki": base64.b64encode(SPKI_PREFIX + raw).decode(), "issued_at": "2026-12-21T00:00:00Z",
-           "ask": {"endpoint": "mailbox://demo"}, "answers": {"subjects": ["history_card/2"], "derivations": []},
+           "ask": {"endpoint": "mailbox://demo"}, "answers": {"subjects": ["standard_history/6"], "derivations": ["history_card/2"]},
            "human_gated": False, "answers_within": "PT1H", "history_cards": [], **over}
     body = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     sig = base64.urlsafe_b64encode(key.sign(body)).decode().rstrip("=")

@@ -41,7 +41,7 @@ def test_the_dialog_shows_the_sellers_checked_terms(acp_desk, monkeypatch):
     acp_desk.ard_acp_find("badges")
     acp_desk.ard_acp_buy("kestrel", 1)
     (text,) = shown
-    assert "Kestrel" in text and "$200.00" in text and "signed terms (SHA-256" in text and "signature checks out" in text and "kestrel" in text
+    assert "Kestrel" in text and "$200.00" in text and "signed terms (SHA-256" in text and "signature checks out" in text and "Kestrel Print (signing key" in text and "history_card/2" in text
 
 
 def test_no_yes_completes_nothing(acp_desk, monkeypatch):
