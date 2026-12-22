@@ -7,6 +7,7 @@ import { JSDOM } from "jsdom";
 import { expect, it } from "vitest";
 import { buildPresentation } from "../src/presentation-builder.js";
 import { pollUntil } from "./helpers/hang-ceiling.js";
+import { unclocked } from "./helpers/presentation-harness.js";
 
 /**
  * The embedded result's snippet (which go/emitter's BuildEmbeddedHTML
@@ -18,6 +19,16 @@ import { pollUntil } from "./helpers/hang-ceiling.js";
 const host = new JSDOM();
 globalThis.document = host.window.document;
 globalThis.HTMLElement = host.window.HTMLElement;
+
+// Two renders of one bundle ran their checks at different moments, which the
+// page states twice: as an ISO time and, in "The checks ran on ..., HH:MM
+// UTC.", to the minute. Two renders that straddle a minute differ in the
+// second only (#2620), so both are masked.
+export const timeless = (text: string | null): string =>
+  unclocked(text ?? "").replace(
+    /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/gu,
+    "<time>",
+  );
 
 const hex = (value: string): string =>
   createHash("sha256").update(value, "utf8").digest("hex");
@@ -104,8 +115,6 @@ it("the embedded snippet renders as mount() does", async () => {
     expect(verdicts(fromSnippet)).toEqual(verdicts(fromMount));
     // The two renders ran their checks at different moments, which the page
     // states (#693): compare everything but that time.
-    const timeless = (text: string | null): string =>
-      (text ?? "").replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/gu, "<time>");
     expect(timeless(fromSnippet.innerHTML)).toBe(timeless(fromMount.innerHTML));
     expect(timeless(fromSnippet.textContent)).toBe(
       timeless(fromMount.textContent),
@@ -113,4 +122,15 @@ it("the embedded snippet renders as mount() does", async () => {
   } finally {
     page.window.close();
   }
+});
+
+it("two renders a minute apart compare equal once the clock is masked", () => {
+  const at = (clock: string, iso: string): string =>
+    `<p>The checks ran on Dec 22, 2026, ${clock} UTC.</p><time>${iso}</time>`;
+  expect(timeless(at("15:30", "2026-12-22T15:30:59Z"))).toBe(
+    timeless(at("15:31", "2026-12-22T15:31:01Z")),
+  );
+  expect(timeless(at("15:30", "2026-12-22T15:30:59Z"))).not.toBe(
+    timeless(`${at("15:30", "2026-12-22T15:30:59Z")}x`),
+  );
 });
