@@ -55,7 +55,7 @@ def test_python_publisher_checks_the_tag_and_package() -> None:
     assert "skip-existing: ${{ needs.build.outputs.action == 'upload-missing' || needs.build.outputs.action == 'legacy' }}" in text
     assert "skip-existing: true" not in text
     assert "packages-dir: dist/" in text  # the upload job reads the downloaded artifact
-    jobs = text.split("  publish:")
+    jobs = text.split("\n  verify:\n")[0].split("  publish:")
     assert "id-token: write" not in jobs[0] and "id-token: write" in jobs[1]  # only the upload job holds OIDC
     assert "run:" not in jobs[1]  # the upload job runs no repository or build code
     assert "ref:" not in text  # the checkout takes the triggering ref and SHA, not a short tag name
@@ -79,7 +79,7 @@ def test_rust_publisher_routes_by_the_tag_and_compares_company_crates() -> None:
     assert 'cargo publish --locked --no-verify -p "$CRATE"' in text  # the credential job rebuilds nothing; the check job verified
     assert text.count("working-directory: ${{ steps.tag.outputs.workspace }}") >= 3
     assert "working-directory: ${{ needs.check.outputs.workspace }}" in text  # the upload job publishes from the same workspace
-    jobs = text.split("  publish:")
+    jobs = text.split("\n  verify:\n")[0].split("  publish:")
     assert "id-token: write" not in jobs[0] and "id-token: write" in jobs[1]  # only the upload job holds OIDC
 
 
@@ -243,3 +243,10 @@ def test_release_reads_remote_tags_so_that_only_exit_two_means_absent() -> None:
     for job in ("registries", "go-tags"):
         body = release_jobs()[job]
         assert "remote_tag_exists()" in body and '2) return 1' in body and "remote_tag_exists \"$tag\"" in body, job
+
+
+def test_python_publisher_verifies_what_pypi_serves_after_the_upload() -> None:
+    text = (GITHUB / "workflows" / "publish-python.yml").read_text()
+    verify = text[text.index("\n  verify:\n"):]
+    assert "needs: [build, publish]" in verify and "release_plan.py plan --package" in verify and "action=skip" in verify
+    assert "id-token" not in verify  # a read-only job: it uploads nothing
