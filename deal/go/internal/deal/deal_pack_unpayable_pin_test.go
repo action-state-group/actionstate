@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// Only a check-adapter pin with send_payload true can pass a deal's payment (#2682): each pin that
+// the by-hand run found refusing every payment is named, the working pin is not.
+func TestOnlyACheckAdapterPinWithSendPayloadCanPay(t *testing.T) {
+	plugin := []string{"/bin/capsulectl-actionstate", "check-plugin"}
+	adapter := []string{"/bin/capsulectl-deal", checkAdapterName, "--inner-pin", "inner.json"}
+	for _, c := range []struct {
+		name  string
+		pin   cli.ProfileRulesChecker
+		fault string
+	}{
+		{"a direct check-plugin, no send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: plugin}, "the pinned command is check-plugin, which does not read a deal's payload (only check-adapter does)"},
+		{"a direct check-plugin, send_payload true", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: plugin, SendPayload: true}, "the pinned command is check-plugin, which does not read a deal's payload (only check-adapter does)"},
+		{"the adapter, no send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: adapter}, "send_payload is not true"},
+		{"the adapter with send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: adapter, SendPayload: true}, ""},
+		{"another plugin is not judged", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: []string{"/bin/own-plugin", "serve"}}, ""},
+	} {
+		assert.Equal(t, c.fault, payablePinFault(c.pin), c.name)
+	}
+	assert.Contains(t, unpayablePinStop("send_payload is not true"), "The retail rules were not approved")
+	assert.Contains(t, unpayablePinStop("x"), "references/setup.md")
+}
+
+// The refusal comes before the person is asked: `deal pack approve` with each pin that can never pay seals
+// nothing and says the rules were not approved; the check-adapter pin with send_payload is still asked.
+func TestApproveRefusesAPinThatCanNeverPayBeforeAskingThePerson(t *testing.T) {
+	for name, pin := range map[string]func(stub string, key string) map[string]any{
+		"check-plugin without send_payload": func(stub, key string) map[string]any {
+			return map[string]any{"command": []string{stub, "check-plugin"}, "protocol": cli.CheckProtocol, "approver_keys": []string{key}}
+		},
+		"check-plugin with send_payload true": func(stub, key string) map[string]any {
+			return map[string]any{"command": []string{stub, "check-plugin"}, "protocol": cli.CheckProtocol, "approver_keys": []string{key}, "send_payload": true}
+		},
+		"check-adapter without send_payload": func(stub, key string) map[string]any {
+			return map[string]any{"command": []string{stub, checkAdapterName}, "protocol": cli.CheckProtocol, "approver_keys": []string{key}}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			newV1Side(t)
+			stub := homeStub(t, "approve-stub", "echo '{}'")
+			trustRoots(t, filepath.Dir(stub))
+			keys := newContractKeys(t)
+			pinChecker(t, pin(stub, pubHex(keys.person)))
+			n := len(checkLogCapsules(t))
+			out, err := invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t))
+			require.ErrorIs(t, err, cli.ErrRefused, out)
+			assert.Contains(t, out, "The retail rules were not approved")
+			assert.Contains(t, out, "references/setup.md")
+			assert.Len(t, checkLogCapsules(t), n, "nothing was asked or sealed")
+		})
+	}
+}

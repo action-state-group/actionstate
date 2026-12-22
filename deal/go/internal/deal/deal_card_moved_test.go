@@ -3,52 +3,69 @@
 package deal
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	movedOld   = "Your order was with Lamp Shop at lamps.example. This checkout is at other.example and "
+	movedNone  = movedOld + "names no shop, so I can't tell whether it's the same shop."
+	movedOther = movedOld + "says it's Other Lamps. I haven't confirmed that."
+	movedSame  = movedOld + "also says it's Lamp Shop. I haven't confirmed that."
 )
 
 // A checkout that moved to another site never shows the shop the deal holds beside the new site
-// (#2690): the new name or payee the checkout gives is said; with neither, the card names the site
-// alone and says the shop's name isn't confirmed.
+// (#2690, Sherlock's table): with no name or payee, or with the stored shop's own name or payee (a
+// copy; compared ignoring case and extra spaces, either of name and payee), the headline names the
+// site alone; a different name or payee is said beside it. Each says why, with the reason for the stop.
 func TestACheckoutOnAnotherSiteNeverShowsTheStoredShopBesideIt(t *testing.T) {
-	w := cli.BuiltinWording()
-	state := dealState{who: dealWho{Name: "Lamp Shop", Payee: "Lamp Shop Ltd", Domain: "lamps.example"}}
+	state := dealState{who: dealWho{Name: "Lamp Shop", Payee: "Lamp Shop Ltd", Domain: "lamps.example"},
+		terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
 	amount := int64(4320)
 	for _, c := range []struct {
-		name, who, payee, where string
-		moved                   bool
-		snapWho                 dealWho
+		name     string
+		snapWho  dealWho
+		headline string
+		sentence string
 	}{
-		{"new name", "", "Other Lamps", " (other.example)", false, dealWho{Name: "Other Lamps", Domain: "other.example"}},
-		{"new payee", "", "Other Lamps Inc", " (other.example)", false, dealWho{Payee: "Other Lamps Inc", Domain: "other.example"}},
-		{"both", "", "Other Lamps Inc", " (other.example)", false, dealWho{Name: "Other Lamps", Payee: "Other Lamps Inc", Domain: "other.example"}},
-		{"neither", "", "other.example", "", true, dealWho{Domain: "other.example"}},
-		{"same site", "", "Lamp Shop Ltd", " (LAMPS.example)", false, dealWho{Domain: "LAMPS.example"}},
-		{"no site in the check", "", "Lamp Shop Ltd", " (lamps.example)", false, dealWho{}},
+		{"no name or payee", dealWho{Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedNone},
+		{"another name", dealWho{Name: "Other Lamps", Domain: "other.example"}, "Pay $43.20 to Other Lamps (other.example): desk lamp?", movedOther},
+		{"another payee", dealWho{Payee: "Other Lamps", Domain: "other.example"}, "Pay $43.20 to Other Lamps (other.example): desk lamp?", movedOther},
+		{"another name and payee", dealWho{Name: "Other Lamps", Payee: "Other Lamps", Domain: "other.example"}, "Pay $43.20 to Other Lamps (other.example): desk lamp?", movedOther},
+		{"the same name", dealWho{Name: "Lamp Shop", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
+		{"the same name, case and spaces", dealWho{Name: "  LAMP   shop ", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
+		{"the same payee", dealWho{Payee: "lamp shop ltd", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
+		{"a new name and the old payee", dealWho{Name: "Other Lamps", Payee: "Lamp Shop Ltd", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
+		{"the old name and a new payee", dealWho{Name: "Lamp Shop", Payee: "Other Lamps", Domain: "other.example"}, "Pay $43.20 to other.example: desk lamp?", movedSame},
 	} {
 		snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &c.snapWho}
-		payee, where, moved := cardWho(state, snap)
-		assert.Equal(t, c.payee, payee, c.name)
-		assert.Equal(t, c.where, where, c.name)
-		assert.Equal(t, c.moved, moved, c.name)
-		if c.snapWho.Domain != "" && c.snapWho.Domain != "LAMPS.example" {
-			assert.NotContains(t, payee, "Lamp Shop", c.name+": the stored shop is not said of the new site")
+		r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}},
+			Differences: []dealDifference{{Question: "safety", Rule: "payee_or_contact_changed", Text: "the payee or contact changed since you first talked"}}}
+		card := checkCard(cli.BuiltinWording(), state, snap, r, nil)
+		assert.Equal(t, c.headline, card.Question, c.name)
+		require.NotEmpty(t, card.Why, c.name)
+		assert.Equal(t, c.sentence, card.Why[0], c.name+": first among the reasons")
+		require.Len(t, card.Options, 1, c.name+": only Hold")
+		assert.Equal(t, "hold", card.Options[0].Choice)
+		assert.Empty(t, card.GoodToKnow, c.name+": not under good to know")
+		if c.snapWho.Name != "Lamp Shop" && c.snapWho.Payee != "Lamp Shop Ltd" {
+			assert.NotContains(t, card.Question, "Lamp Shop", c.name)
 		}
 	}
-	assert.Equal(t, "The checkout named no shop at other.example, so I can't say whose shop it is.", w.Line("card.who.name_unconfirmed", cli.V{"domain": "other.example"}))
 }
 
-// The whole pay card of a moved checkout with no name: the new site alone, and the note.
-func TestThePayCardOfAMovedCheckoutNamesTheSiteAndSaysTheShopIsUnconfirmed(t *testing.T) {
-	w := cli.BuiltinWording()
-	state := dealState{who: dealWho{Name: "Lamp Shop", Domain: "lamps.example"}, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+// The same site, or no site in the check, says nothing of a move.
+func TestACheckOnTheSameSiteSaysNothingOfAMove(t *testing.T) {
+	state := dealState{who: dealWho{Name: "Lamp Shop", Payee: "Lamp Shop Ltd", Domain: "lamps.example"}}
 	amount := int64(4320)
-	snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Domain: "other.example"}}
-	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}}, Differences: []dealDifference{{Question: "safety", Rule: "recipient_changed", Text: "the payee or contact changed since you first talked"}}}
-	card := checkCard(w, state, snap, r, nil)
-	assert.Equal(t, "Pay $43.20 to other.example: desk lamp?", card.Question)
-	assert.NotContains(t, card.Question, "Lamp Shop")
-	assert.Contains(t, card.GoodToKnow, "The checkout named no shop at other.example, so I can't say whose shop it is.")
+	for _, who := range []*dealWho{nil, {}, {Domain: "LAMPS.example"}, {Domain: " lamps.example "}} {
+		payee, where, moved := cardWho(state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: who})
+		assert.Nil(t, moved)
+		assert.Equal(t, "Lamp Shop Ltd", payee)
+		assert.Contains(t, strings.ToLower(where), "lamps.example", "the site in brackets")
+	}
 }

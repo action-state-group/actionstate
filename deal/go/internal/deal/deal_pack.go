@@ -470,6 +470,33 @@ on your deny list with ` + "`deal pack deny`" + `.`,
 const packApproveNext = "have the person run `capsulectl record answer --check FILE --allow|--refuse --reason TEXT --out APPROVAL` on their own profile, " +
 	"with the check_answer above saved as FILE, then run `deal pack approve --pack PACK --approval APPROVAL`"
 
+// payablePinFault is why a check plugin pin can never pass a deal's payment, or "" when nothing says so.
+// A deal sends the plugin its own payload. The core's `check-plugin` reads an external-check-input
+// document instead and refuses a deal's payload (payload_required, pack_required or input_invalid),
+// whatever send_payload says, and `check-adapter` reads the payload only when the pin has
+// send_payload: true. Any other plugin is the person's own and is not judged here (#2682).
+func payablePinFault(pin cli.ProfileRulesChecker) string {
+	if len(pin.Command) < 2 {
+		return ""
+	}
+	switch pin.Command[1] {
+	case "check-plugin":
+		return "the pinned command is check-plugin, which does not read a deal's payload (only check-adapter does)"
+	case checkAdapterName:
+		if !pin.SendPayload {
+			return "send_payload is not true"
+		}
+	}
+	return ""
+}
+
+// unpayablePinStop is what a profile with a pin that can never pay is told, before the person is asked
+// and again at the admit of an order approved earlier under such a pin.
+func unpayablePinStop(fault string) string {
+	return "this profile's check plugin pin can never send a payment: " + fault + ". The retail rules were not approved and no order can be paid. " +
+		"Pin `capsulectl-deal check-adapter` with send_payload: true as the check plugin (references/setup.md, the step that sets the check plugin pin), then run `deal pack approve` again"
+}
+
 // noApproverStop is what a profile with no approver key is told: the agent
 // cannot approve the pack itself, so retail admission stays off.
 const noApproverStop = "this profile has no approver key pinned for its check plugin, so the person cannot approve the retail rules and no retail order can be admitted: " +
@@ -633,6 +660,9 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 	}
 	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
 		return s.refusedByRules("retail.refused.no_approver", noApproverStop)
+	}
+	if fault := payablePinFault(checker.Pin); fault != "" {
+		return s.refusedByRules("retail.refused.unpayable_pin", unpayablePinStop(fault))
 	}
 	entries, err := s.packEntries(ctx, checker)
 	if err != nil {

@@ -674,18 +674,49 @@ func shopDomain(state dealState, snap dealSnapshot) string {
 	return state.who.Domain
 }
 
+// siteMove says how a check's website differs from the one the deal holds (#2690): what the new
+// site's checkout names, which the card says beside the reason for the stop.
+type siteMove struct {
+	// kind is "nothing" (no name or payee), "other" (a different name or payee) or "same" (the deal's
+	// shop's own name or payee, which a copied checkout would also give).
+	kind                     string
+	oldName, oldDomain, name string
+}
+
+// foldedName is a name compared ignoring case and extra spaces.
+func foldedName(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+
 // cardWho is who the action goes to: the payee (or name) the check saw,
-// and the site in brackets. moved is true when the check's site is not the one the deal holds and the
-// check names no shop or payee for it: the stored name belongs to the old site, so the card names
-// the new site alone, and says nothing of the old shop beside it (#2690).
-func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved bool) {
+// and the site in brackets. moved is set when the check's site is not the one the deal holds: what
+// the deal stored about the shop is then never said of the new site. With no name or payee, or a
+// name or payee that is the stored shop's own (a copy), the card names the new site alone; only a
+// different name or payee is said beside it.
+func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *siteMove) {
 	who := state.who
-	if snap.Who != nil && snap.Who.Domain != "" && who.Domain != "" && !strings.EqualFold(strings.TrimSpace(snap.Who.Domain), strings.TrimSpace(who.Domain)) {
-		// Another site: what the deal stored about the shop is not said of it.
-		who = dealWho{Domain: snap.Who.Domain, Name: snap.Who.Name, Payee: snap.Who.Payee}
-		if who.Name == "" && who.Payee == "" {
-			return who.Domain, "", true
+	if snap.Who != nil && snap.Who.Domain != "" && who.Domain != "" && foldedName(snap.Who.Domain) != foldedName(who.Domain) {
+		m := &siteMove{oldName: cli.FirstNonEmpty(state.who.Name, state.who.Payee), oldDomain: state.who.Domain}
+		given := []string{snap.Who.Name, snap.Who.Payee}
+		known := []string{state.who.Name, state.who.Payee}
+		for _, g := range given {
+			for _, k := range known {
+				if foldedName(g) != "" && foldedName(g) == foldedName(k) {
+					m.kind = "same"
+				}
+			}
 		}
+		switch {
+		case m.kind == "same":
+		case snap.Who.Name == "" && snap.Who.Payee == "":
+			m.kind = "nothing"
+		default:
+			m.kind = "other"
+		}
+		if m.kind != "other" {
+			return snap.Who.Domain, "", m
+		}
+		who = dealWho{Domain: snap.Who.Domain, Name: snap.Who.Name, Payee: snap.Who.Payee}
+		m.name = cli.FirstNonEmpty(who.Payee, who.Name)
+		moved = m
 	}
 	if snap.Who != nil {
 		if snap.Who.Name != "" {
@@ -711,7 +742,7 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved boo
 	if who.Domain != "" {
 		where = " (" + who.Domain + ")"
 	}
-	return payee, where, false
+	return payee, where, moved
 }
 
 // checkCard builds the card a paused or denied check shows.
@@ -732,6 +763,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	limitMoney := func(v int64) string { return markedMoney(v, limitCur) }
 	sameCur := strings.EqualFold(limitCur, currency)
 	payee, where, siteMoved := cardWho(state, snap)
+	newSite := snap.Who
+
 	item := shortTitle(terms.Item)
 	amount := ""
 	if snap.AmountMinor != nil {
@@ -806,8 +839,16 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		}
 		ask.GoodToKnow = strings.TrimSpace(strings.Join(extra, " ") + sep + ask.GoodToKnow)
 	}
-	if siteMoved {
-		ask.GoodToKnow = strings.TrimSpace(w.Line("card.who.name_unconfirmed", cli.V{"domain": payee}) + " " + ask.GoodToKnow)
+	if siteMoved != nil && newSite != nil {
+		// What matters most is that this is not the website they ordered from: said with the reason
+		// for the stop, ahead of the others (Sherlock, #2690).
+		moved := w.Line("card.who.moved."+siteMoved.kind, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": newSite.Domain, "name": siteMoved.name})
+		if moved != "" {
+			ask.Why = append([]string{moved}, ask.Why...)
+			if len(ask.Why) > 2 {
+				ask.Why = ask.Why[:2]
+			}
+		}
 	}
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.

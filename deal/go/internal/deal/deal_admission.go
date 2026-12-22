@@ -94,6 +94,9 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if err != nil {
 		return err
 	}
+	if fault := payablePinFault(checker.Pin); fault != "" {
+		return s.refusedOrder(ctx, d, "retail.refused.unpayable_pin", unpayablePinStop(fault))
+	}
 	entries, err := readPackEntries(s, ctx, checker)
 	if err != nil {
 		return s.refusedOrder(ctx, d, "retail.refused.record_unreadable", "no retail order is admitted: "+err.Error())
