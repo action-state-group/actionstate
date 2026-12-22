@@ -2,8 +2,12 @@ package deal
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -148,4 +152,28 @@ func TestShowCardSaysWhetherAChatYesCanApproveAndSealsNothing(t *testing.T) {
 	out = dealRun(t, "pack", "approve", "--pack", retailPackPath(t), "--show-card")
 	assert.Equal(t, id, out["approval"])
 	assert.Error(t, dealRunErr(t, "pack", "approve", "--pack", retailPackPath(t), "--show-card", "--chat-yes", "yes"))
+}
+
+// The report says, beside itself, that the approval was a yes in chat the agent recorded: the own
+// copy in the person's terms, a shared copy in the buyer's, neither says anyone signed, and the
+// person's words are in neither.
+func TestTheReportSaysTheRulesWereApprovedByAChatYes(t *testing.T) {
+	newV1Side(t)
+	chatApprove(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	clockAt(t, evidencecli.Clock().Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	own := dealRun(t, "report", "--deal", dealID)
+	note, _ := own["rules_approval_note"].(string)
+	assert.Contains(t, note, "Your agent recorded that you approved these rules in chat on ")
+	assert.Contains(t, note, "You did not sign this approval.")
+	other := dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "the seller", "--out", filepath.Join(t.TempDir(), "copy.json"))
+	note, _ = other["rules_approval_note"].(string)
+	assert.Contains(t, note, "The buyer's agent recorded that the buyer approved these rules in chat on ")
+	assert.Contains(t, note, "The buyer did not sign this approval.")
+	raw, err := json.Marshal([]any{own, other})
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), chatWords)
 }
