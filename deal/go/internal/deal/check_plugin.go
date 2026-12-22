@@ -381,6 +381,16 @@ func (l shelfCheckLog) Get(ctx context.Context, id string) (rec emitartifact.Rec
 }
 
 func (l shelfCheckLog) Entries(ctx context.Context, fn func(id string, rec emitartifact.Record) bool) error {
+	return l.entries(ctx, fn, false)
+}
+
+// allEntries is Entries that does not skip an id the log holds without its
+// capsule: that is an error, for a reader that must see every record.
+func (l shelfCheckLog) allEntries(ctx context.Context, fn func(id string, rec emitartifact.Record) bool) error {
+	return l.entries(ctx, fn, true)
+}
+
+func (l shelfCheckLog) entries(ctx context.Context, fn func(id string, rec emitartifact.Record) bool, all bool) error {
 	return l.host.Write(ctx, func(st evidencebook.HostLogStores) error {
 		var after uint64
 		for {
@@ -395,7 +405,7 @@ func (l shelfCheckLog) Entries(ctx context.Context, fn func(id string, rec emita
 				after = e.Seq
 				id := hex.EncodeToString(e.Value)
 				rec, err := st.Originals.Get(ctx, id)
-				if errors.Is(err, emitartifact.ErrNotFound) {
+				if errors.Is(err, emitartifact.ErrNotFound) && !all {
 					continue
 				}
 				if err != nil {

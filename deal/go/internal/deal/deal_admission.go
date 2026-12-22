@@ -437,6 +437,19 @@ func limitSource(events []sealedEvent) (string, error) {
 		cur := limit{st.intent.MaxTotalMinor, st.boundCurrency()}
 		if k > 0 && !same(cur, prev) {
 			source = events[k].Digest
+			if e := events[k].Event; e.Kind == "approval" && e.Approval != nil {
+				// A confirmed change: the intent that proposed it, which an
+				// agreement can cite, and not the person's yes.
+				source = ""
+				for _, se := range events[:k] {
+					if se.CapsuleID == e.Approval.Check && se.Event.Kind == "intent" {
+						source = se.Digest
+					}
+				}
+				if source == "" {
+					return "", errors.New("the limit confirmed at step " + events[k].Digest + " names no intent of this deal")
+				}
+			}
 		}
 		prev = cur
 	}

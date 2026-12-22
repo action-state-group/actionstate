@@ -170,7 +170,13 @@ func (e packEntry) strs(k string) []string {
 func (s *dealSession) packEntries(ctx context.Context, checker cli.Checker) ([]packEntry, error) {
 	var out []packEntry
 	var bad error
-	err := checker.Log.Entries(ctx, func(id string, rec emitartifact.Record) bool {
+	read := checker.Log.Entries
+	if l, ok := checker.Log.(shelfCheckLog); ok {
+		// Every entry, an id whose original is gone included: it may have
+		// been a deny entry.
+		read = l.allEntries
+	}
+	err := read(ctx, func(id string, rec emitartifact.Record) bool {
 		m, err := s.ownPayload(rec, checker)
 		if err != nil {
 			bad = fmt.Errorf("record %s does not verify as this profile's: %w", id, err)
@@ -270,13 +276,9 @@ func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker,
 		return "", err
 	}
 	withdrawn := map[string]bool{}
-	var withdrawals []int
-	pos := map[string]int{}
 	for _, e := range entries {
-		pos[e.id] = e.pos
 		if e.str("action_name") == packActionWithdraw && e.str("pack_digest") == p.Digest {
 			withdrawn[e.str("approval")] = true
-			withdrawals = append(withdrawals, e.pos)
 		}
 	}
 	for _, e := range entries {
@@ -286,11 +288,7 @@ func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker,
 		if e.str("action_digest") != digest {
 			continue
 		}
-		// An answer to a request made before a withdrawal does not approve
-		// again after it: every request asked before the withdrawal is void,
-		// even one the person had signed and not yet used.
-		asked, ok := pos[e.str("answer_capsule_id")]
-		if !ok || slices.ContainsFunc(withdrawals, func(w int) bool { return asked < w && w < e.pos }) {
+		if askedBeforeWithdrawal(entries[:e.pos], e.str("answer_capsule_id"), p.Digest) {
 			continue
 		}
 		if err := personAnswered(checker, e, digest); err != nil {
@@ -299,6 +297,21 @@ func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker,
 		return e.id, nil
 	}
 	return "", nil
+}
+
+// askedBeforeWithdrawal is whether the request answerID names is missing
+// from entries, or was asked before a withdrawal of the pack at digest that
+// entries hold. An answer to a request made before a withdrawal does not
+// approve again after it: every request asked before the withdrawal is void,
+// even one the person had signed and not yet used.
+func askedBeforeWithdrawal(entries []packEntry, answerID, digest string) bool {
+	asked := slices.IndexFunc(entries, func(e packEntry) bool { return e.id == answerID })
+	if asked < 0 {
+		return true
+	}
+	return slices.ContainsFunc(entries[asked:], func(e packEntry) bool {
+		return e.str("action_name") == packActionWithdraw && e.str("pack_digest") == digest
+	})
 }
 
 // denyList is the person's deny list: the identity keys of each shop on it.
@@ -456,18 +469,18 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		}
 		return cli.Hint(cli.ErrRefused, "the person refused the retail rules: no approval was sealed, and no retail order can be admitted")
 	}
+	// Checked before anything is sealed as run, so a stale answer leaves no
+	// record of an approval.
+	if entries, err = s.packEntries(ctx, checker); err != nil {
+		return err
+	}
+	if askedBeforeWithdrawal(entries, appr.AnswerID, p.Digest) {
+		return cli.Hint(cli.ErrRefused, "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
+	}
 	record["decision"], record["ran"] = "allow_by_human", true
 	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
 	if err != nil {
 		return err
-	}
-	if entries, err = s.packEntries(ctx, checker); err != nil {
-		return err
-	}
-	if id, err := s.standingApproval(ctx, checker, entries, p); err != nil {
-		return err
-	} else if id != pub.CapsuleID {
-		return cli.Hint(cli.ErrRefused, "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
 	}
 	return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": pub.CapsuleID})
 }

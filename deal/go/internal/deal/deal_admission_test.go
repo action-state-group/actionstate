@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,8 @@ import (
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -457,9 +460,97 @@ func TestTheLimitIsReadInItsOwnCurrency(t *testing.T) {
 	assert.Equal(t, last, evs[len(evs)-1].Intent, "the intent that set the limit in force")
 }
 
-func TestRetailFactsScaleEachCurrency(t *testing.T) {
-	assert.Equal(t, "4000", minorDecimal(4000, 0), "JPY has no minor unit")
-	assert.Equal(t, "0.00004000000", minorDecimal(4000000, 11), "BTC price_minor is millisatoshi")
+// A JPY limit on a USD offer is read in yen, never as dollars.
+func TestAJPYLimitOnAUSDOfferIsNotRead(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 0, v1Opening)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"at most 5000 yen","max_total_minor":5000,"asked":{"currency":"JPY"}}`))
+	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+	assert.Contains(t, out, `"verdict":"LIMIT"`)
+	evs := admissionEvents(t, dealID)
+	var in map[string]any
+	require.NoError(t, json.Unmarshal(evs[len(evs)-1].Inputs, &in))
+	assert.Equal(t, map[string]any{"amount": "5000", "currency": "JPY"}, in["buyer_limit"])
+}
+
+// A BTC price is read at the satoshi: 9,999 sat is admitted and 10,000 sat
+// is not, whatever the rail (price_minor is millisatoshi).
+func TestABTCPriceIsReadAtTheSatoshi(t *testing.T) {
+	approvedRetail(t)
+	for _, c := range []struct {
+		sat     int64
+		verdict string
+	}{{9999, "GO"}, {10000, "LIMIT"}} {
+		msat := c.sat * 1000
+		offer := strings.ReplaceAll(retailOffer(msat), `"currency": "USD"`, `"currency": "BTC"`)
+		res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))
+		dealID := res["deal_id"].(string)
+		dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input",
+			writeJSON(t, `{"verbatim":"at most 20000 sat","max_total_minor":20000000,"asked":{"currency":"BTC"}}`), "--opening", writeJSON(t, v1Opening))
+		out, _ := invoke(t, "", admitPackArgs(dealID, t)...)
+		assert.Contains(t, out, `"verdict":"`+c.verdict+`"`, "%d sat: %s", c.sat, out)
+		evs := admissionEvents(t, dealID)
+		require.NotEmpty(t, evs)
+		var in map[string]any
+		require.NoError(t, json.Unmarshal(evs[len(evs)-1].Inputs, &in))
+		assert.Equal(t, minorDecimal(msat, 11), in["amount"], "%d sat", c.sat)
+		assert.Equal(t, "BTC", in["currency"])
+	}
+}
+
+// A confirmed new limit is in force from the person's yes, and the admission
+// names the intent that proposed it (what an agreement cites), not the yes.
+func TestAConfirmedLimitNamesTheIntentThatProposedIt(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 6500, 5000, v1Opening)
+	res := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"up to 70 dollars is fine","max_total_minor":7000}`))
+	require.NotNil(t, res["proposed"], "%v", res)
+	out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
+	assert.Contains(t, out, `"verdict":"LIMIT"`, "the proposal is not in force before the yes")
+	assert.Empty(t, admissionEvents(t, dealID)[0].Intent, "the opening's limit")
+
+	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", res["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes, up to 70")
+	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+	var proposing string
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), dealID)
+		require.NoError(t, err)
+		for _, e := range events {
+			if e.CapsuleID == res["capsule_id"] {
+				proposing = e.Digest
+			}
+		}
+	})
+	require.NotEmpty(t, proposing)
+	evs := admissionEvents(t, dealID)
+	assert.Equal(t, proposing, evs[len(evs)-1].Intent)
+}
+
+// An id the check log holds without its capsule (a deny entry whose
+// original is gone, say) makes the pack records unknown: an error, while
+// Entries for other readers still skips it as the CheckLog contract allows.
+func TestACheckLogIDWithoutItsCapsuleIsAnErrorForThePackRecords(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	withSession(t, func(s *dealSession) {
+		c, err := s.packChecker(t.Context())
+		require.NoError(t, err)
+		l := c.Log.(shelfCheckLog)
+		require.NoError(t, l.host.Write(t.Context(), func(st evidencebook.HostLogStores) error {
+			_, err := st.Log.Append(t.Context(), cll.AppendInput{Value: bytes.Repeat([]byte{7}, 32), AppendedAt: time.Now().UTC()})
+			return err
+		}))
+		n := 0
+		require.NoError(t, c.Log.Entries(t.Context(), func(string, emitartifact.Record) bool { n++; return false }))
+		assert.Positive(t, n)
+		_, err = s.packEntries(t.Context(), c)
+		require.Error(t, err)
+	})
+	_, err := invoke(t, "", admitPackArgs(dealID, t)...)
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Empty(t, admissionEvents(t, dealID))
 }
 
 // An answer asked for before a withdrawal does not approve again after it.
@@ -491,6 +582,7 @@ func TestAnAnswerAskedBeforeAWithdrawalDoesNotApproveAgain(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, s.readDenyList(t.Context(), c, entries).denies([]string{"domain:other.example"}))
 	})
+	assert.Equal(t, 2, approvalsSealed(t), "the stale answer sealed no approval")
 	// The answer already used does not approve twice.
 	_, err = invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t), "--approval", humanAnswer(t, keys.person, fresh.Payload, fresh.ID, "allow"))
 	require.NoError(t, err, "the pack is approved: nothing sealed")
@@ -500,4 +592,22 @@ func TestMinorDecimal(t *testing.T) {
 	for in, want := range map[[2]int64]string{{4000, 2}: "40.00", {5, 2}: "0.05", {123, 0}: "123", {1, 11}: "0.00000000001"} {
 		assert.Equal(t, want, minorDecimal(in[0], int(in[1])))
 	}
+}
+
+// approvalsSealed counts the check log's approvals sealed as run.
+func approvalsSealed(t *testing.T) int {
+	t.Helper()
+	n := 0
+	withSession(t, func(s *dealSession) {
+		c, err := s.packChecker(t.Context())
+		require.NoError(t, err)
+		entries, err := s.packEntries(t.Context(), c)
+		require.NoError(t, err)
+		for _, e := range entries {
+			if e.str("action_name") == packActionApprove && e.str("decision") == "allow_by_human" {
+				n++
+			}
+		}
+	})
+	return n
 }
