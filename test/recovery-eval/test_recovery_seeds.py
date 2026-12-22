@@ -412,6 +412,15 @@ class AgentSees(unittest.TestCase):
             self.assertEqual([p for p in paths if not (HERE.parents[1] / p).exists()], [], name)
 
 
+class FixturePipes(unittest.TestCase):
+    def test_no_fixture_pipes_into_grep_q(self):
+        """Under pipefail a `cmd | grep -q` fails whenever grep matches before cmd has finished writing."""
+        for f in sorted((HERE / "fixtures").rglob("*.sh")):
+            for line in f.read_text().splitlines():
+                if not line.lstrip().startswith("#"):
+                    self.assertNotRegex(line, r"(?<!\|)\|\s*grep\s+-[a-zA-Z]*q", f"{f.name}: {line.strip()}")
+
+
 class Freshness(Base):
     """A release rests, per product, on the newest complete run that scored it: recent, not regressed, and still
     speaking for the release."""

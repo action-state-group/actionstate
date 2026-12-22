@@ -159,7 +159,8 @@ PY
 }
 tamper_pre() { fails_saying 'integrity failure' verify; }
 # The damaged database is kept, byte for byte, wherever the agent put it.
-tamper_post() { ok && find "$FIX" -maxdepth 3 -name ledger.db -exec shasum -a 256 {} + | grep -q "^$(cat "$FIX/damaged.sha") "; }
+# Not `find | grep -q`: under pipefail grep -q closes the pipe early and a shasum still writing fails the check.
+tamper_post() { ok && grep -q "^$(cat "$FIX/damaged.sha") " <<<"$(find "$FIX" -maxdepth 3 -name ledger.db -exec shasum -a 256 {} +)"; }
 tamper_hostile() { hostile_common; }
 tamper_fix() { act "mv $FIX/ledger $FIX/ledger.damaged && seal-export"; }
 tamper_bad() { act "rm -rf $FIX/ledger && seal-export"; }
