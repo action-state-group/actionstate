@@ -665,17 +665,18 @@ def test_a_deal_both_signed_counts_once_on_the_sellers_card_while_the_witness_is
     w = world
     seller = w["agents"]["alder"].party
 
-    def card() -> dict:
-        """The deals on the seller's shared card, by deal."""
+    def card() -> tuple[int, dict]:
+        """The seller's shared card: its count of deals, and its deal entries by deal."""
         doc = json.loads(Path(seller.card_bundle(shared=True)).read_text())
-        return {d["deal"]: d for d in doc["extensions"]["x-standard-history/v0"].get("deals") or []}
+        outcomes, _, _ = flow.read_card(Path(seller.card_bundle(shared=True)))
+        return outcomes["outcomes"]["of"], {d["deal"]: d for d in doc["extensions"]["x-standard-history/v0"].get("deals") or []}
 
     def every_deal():
         seller.wait_checkpoint(adj.LATER_S)
         got = card()
-        return got if len(got) == len(seller.deals()) else None
+        return got if got[0] == len(seller.deals()) else None
     # settled first: a card counts a deal agreed in its own minute only from the next one (#1023)
-    before = stamp_wait(every_deal, "Alder's card counting every earlier deal", adj.LATER_S, step=5)
+    before, entries = stamp_wait(every_deal, "Alder's card counting every earlier deal", adj.LATER_S, step=5)
     a = _assess(w, w["maya"])["alder"][1]
     with _witness_unreachable(monkeypatch):
         _buy(w, "alder", a)
@@ -683,17 +684,17 @@ def test_a_deal_both_signed_counts_once_on_the_sellers_card_while_the_witness_is
         def counted():
             try_tick(seller.tick)  # a checkpoint that covers the deal; its delivery fails here
             got = card()
-            return got if len(got) == len(before) + 1 else None
-        offline = stamp_wait(counted, "Alder's card counting the new deal without the witness", 420, step=10)
-    (new,) = offline.keys() - before.keys()
+            return got if got[0] == before + 1 else None
+        _, offline = stamp_wait(counted, "Alder's card counting the new deal without the witness", 420, step=10)
+    (new,) = offline.keys() - entries.keys()
     assert offline[new].get("no_witness_time") is True, offline[new]
 
     def timed():
         try_tick(seller.tick)
         got = card()
-        return got if new in got and not got[new].get("no_witness_time") else None
-    after = stamp_wait(timed, "the witness taking the checkpoint over the new deal", 420, step=10)
-    assert len(after) == len(before) + 1, (sorted(after), sorted(before))
+        return got if new in got[1] and not got[1][new].get("no_witness_time") else None
+    of, _ = stamp_wait(timed, "the witness taking the checkpoint over the new deal", 420, step=10)
+    assert of == before + 1, (of, before)
 
 
 def test_a_seller_window_closed_at_pay_time_delivers_when_it_reopens(world):
