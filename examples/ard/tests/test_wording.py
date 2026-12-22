@@ -83,15 +83,6 @@ def test_the_scan_allows_the_pages_own_open_and_a_deals_own_line(line):
     assert not any(rx.search(line) for _, rx in wording.RETIRED), line
 
 
-def test_the_card_line_reads_the_module(monkeypatch):
-    """Change a word in the module and the tool's line changes: the tool holds no copy of its own."""
-    monkeypatch.setattr(wording, "CAN_STILL_BE_DISPUTED", "SENTINEL-OWN")
-    monkeypatch.setattr(wording, "NOT_FINAL_YET", "SENTINEL-OTHER")
-    card = {"outcomes": {"of": 2, "did_not_hold": 0, "undecided": 2}, "disputes": {}}
-    assert "2 SENTINEL-OWN" in screens.card_line(card, own=True)
-    assert "2 SENTINEL-OTHER" in screens.card_line(card)
-
-
 def test_the_hosted_lines_are_the_modules():
     assert screens.HOSTED_AFTER_DEAL is wording.HOSTED_AFTER_DEAL
     assert wording.hosted_card_note(15, True).endswith(wording.HOSTED_NOT_FINAL_NOTE)

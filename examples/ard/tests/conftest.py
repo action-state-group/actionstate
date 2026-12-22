@@ -2,6 +2,7 @@
 import atexit
 import os
 import pwd
+import shlex
 import shutil
 import subprocess
 import sys
@@ -21,11 +22,13 @@ _paths.setup()
 # taken from its variable when that is set (scripts/skills-check.sh gives every job fresh, empty ones) and is otherwise a fresh,
 # empty one of this test process's own, so a laptop and CI test the same thing. The real folders are those of the user
 # this process runs as, from the password database: a test that changes $HOME (test_reset.py's ``mac``) never moves them.
-# The viewer's words command (capsule-viewer#845) is a node program setup.sh installs; the tests use a stand-in that says what
-# `capsule-viewer-words disclosure --key shared_operator` says at the pinned viewer (evidencebook#1780).
+# The viewer's words command (capsule-viewer#845) is a node program, the real one, never a copy of its words: this
+# checkout's report/viewer as built by `npm ci && npm run build` in report/viewer/ts (skills.yml's ard-demo job does
+# that before the tests), or the build ARD_TEST_VIEWER_WORDS names (scripts/skills-check.sh). Without a build, a test that
+# prints its words sees the command's failure line.
 _WORDS = Path(tempfile.mkdtemp(prefix="ard-words-")) / "capsule-viewer-words"
-_WORDS.write_text("#!/bin/sh\n[ \"$1 $2 $3\" = \"disclosure --key shared_operator\" ] || exit 2\n"
-                  "echo \"The adjudicator isn't independent: the operator that runs it also runs a side of this deal.\"\n")
+_WORDS_JS = os.environ.get("ARD_TEST_VIEWER_WORDS") or str(Path(__file__).resolve().parents[3] / "report/viewer/ts/dist/words-cli.js")
+_WORDS.write_text(f"#!/bin/sh\nexec node {shlex.quote(_WORDS_JS)} \"$@\"\n")
 _WORDS.chmod(0o755)
 os.environ["ARD_VIEWER_WORDS"] = str(_WORDS)
 atexit.register(shutil.rmtree, _WORDS.parent, True)
@@ -275,3 +278,10 @@ def release_set_viewer(tmp_path_factory):
     os.environ["ARD_VIEWER_SET"] = str(folder)
     yield
     del os.environ["ARD_VIEWER_SET"]
+
+
+@pytest.fixture(autouse=True)
+def _no_cached_viewer_words(monkeypatch):
+    """screens caches the words command's answers per process (#1783): each test asks its own command."""
+    import screens
+    monkeypatch.setattr(screens, "_VIEWER_SAID", {})

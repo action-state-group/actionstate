@@ -775,6 +775,8 @@ ard_setup() {
     deps_unlock
   fi
   core=$(ctl_build)
+  # the viewer's words command, the real one from the commit under test (evidencebook#1783); the demo tests run it
+  words="$(viewer_build "$viewer_sha")/dist/words-cli.js"
   # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from the evidencebook checkout
   act=$(gobuild "$([[ -f "$eb/plugin/go/go.mod" ]] && echo "$eb/plugin/go" || echo "$eb/capsulectl")" capsulectl-actionstate "$eb_sha" ./cmd/capsulectl-actionstate)
   # capsule-evidence#963 moved the standard_history card check out of capsulectl: `verify --history` finds it only in a
@@ -795,15 +797,15 @@ ard_setup() {
 # ard-demo's tests but the end-to-end one, as skills.yml's ard-demo job runs them first.
 job_ard_demo_unit() {
   # The tests' directory as a variable, for the same reason as in job_tau2_live.
-  local eb ce deal core act home py vm t=examples/ard/tests
+  local eb ce deal core act home py vm words t=examples/ard/tests
   ard_setup
   (($#)) || set -- "$t" --ignore "$t/test_e2e.py"
-  HOME="$home" ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
+  HOME="$home" ARD_VIEWER_MAIN="$vm" ARD_TEST_VIEWER_WORDS="$words" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
     python -m pytest -q --durations=20 -n "$workers" --dist loadfile "$@"
 }
 
 job_ard_demo() {
-  local eb ce deal core act home cpy py vm port t=examples/ard/tests wdir outs url key ca log anchor_sha got
+  local eb ce deal core act home cpy py vm words port t=examples/ard/tests wdir outs url key ca log anchor_sha got
   ard_setup
   # capsule-anchor main, resolved once for this run (#892): the witness and the countersigner both run this commit.
   anchor_sha=$(main_sha capsule-anchor)
@@ -832,7 +834,7 @@ print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))[
   ca=$(sed -n 's/^ca-bundle=//p' <<<"$outs")
   log=$(sed -n 's/^log=//p' <<<"$outs")
   port=$(stage_port)
-  HOME="$home" ARD_E2E=1 ARD_STAGE_PORT="$port" ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+  HOME="$home" ARD_E2E=1 ARD_STAGE_PORT="$port" ARD_VIEWER_MAIN="$vm" ARD_TEST_VIEWER_WORDS="$words" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
     CAPSULECTL="$core" ARD_COUNTERSIGN_PYTHON="$cpy/bin/python" \
     ARD_E2E_WITNESS_URL="$url" ARD_E2E_WITNESS_KEY="$key" SSL_CERT_FILE="$ca" \
     HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 \

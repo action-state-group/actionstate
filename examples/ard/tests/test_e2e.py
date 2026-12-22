@@ -656,6 +656,50 @@ def test_a_declined_or_unanswered_payment_leaves_the_sellers_card_as_it_was(worl
     assert card() == before
 
 
+def test_a_deal_both_signed_counts_once_on_the_sellers_card_while_the_witness_is_away(world, monkeypatch):
+    """#2011: with both signatures in the deal and the witness not answering, the seller's card goes up by exactly 1 at the
+    next checkpoint; once the witness takes it the same deal is timed and is still counted once."""
+    import adjudicator as adj
+    import flow
+
+    w = world
+    seller = w["agents"]["alder"].party
+
+    def card() -> tuple[int, dict]:
+        """The seller's own card: its count of deals, and its deal entries by deal (the shared copy carries none)."""
+        bundle = Path(seller.card_bundle(shared=False))
+        doc = json.loads(bundle.read_text())
+        counted = flow.read_card(bundle)[0]["outcomes"]["of"]
+        rows = doc["extensions"]["x-standard-history/v0"].get("deals") or []
+        assert len({d["deal"] for d in rows}) == len(rows), rows  # no deal is listed twice
+        return counted, {d["deal"]: d for d in rows}
+
+    def every_deal():
+        seller.wait_checkpoint(adj.LATER_S)
+        got = card()
+        return got if got[0] == len(seller.deals()) else None
+    # settled first: a card counts a deal agreed in its own minute only from the next one (#1023)
+    before, entries = stamp_wait(every_deal, "Alder's card counting every earlier deal", adj.LATER_S, step=5)
+    a = _assess(w, w["maya"])["alder"][1]
+    with _witness_unreachable(monkeypatch):
+        _buy(w, "alder", a)
+
+        def counted():
+            try_tick(seller.tick)  # a checkpoint that covers the deal; its delivery fails here
+            got = card()
+            return got if got[0] == before + 1 else None
+        _, offline = stamp_wait(counted, "Alder's card counting the new deal without the witness", 420, step=10)
+    (new,) = offline.keys() - entries.keys()
+    assert offline[new].get("no_witness_time") is True, offline[new]
+
+    def timed():
+        try_tick(seller.tick)
+        got = card()
+        return got if new in got[1] and not got[1][new].get("no_witness_time") else None
+    of, _ = stamp_wait(timed, "the witness taking the checkpoint over the new deal", 420, step=10)
+    assert of == before + 1, (of, before)
+
+
 def test_a_seller_window_closed_at_pay_time_delivers_when_it_reopens(world):
     """The seller's window is closed when the buyer pays: the buyer's wait ends and says so, nothing is lost, and when the
     seller's window reopens its agent records the payment and delivers; the buyer's agent then picks the delivery up

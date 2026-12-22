@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import os
 import subprocess
+import zoneinfo
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -62,18 +64,40 @@ def viewer_words() -> Path:
     return Path(os.environ.get("ARD_VIEWER_WORDS") or demo / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words")
 
 
-def independence_line() -> str:
-    """The adjudicator's conflict line, in the viewer's words (``capsule-viewer-words disclosure --key shared_operator``): the
-    demo keeps no copy of it (evidencebook#1780). A command that fails shows its failure; the line is never left out."""
+_VIEWER_SAID: dict[tuple[str, ...], str] = {}  # one run of the command per distinct ask in this process (evidencebook#1783)
+
+
+def viewer_says(what: str, *args: str) -> str:
+    """What the viewer's words command prints for ``args`` (``capsule-viewer-words ARGS``), the demo keeping no copy of it
+    (evidencebook#1780, #1783). ``what`` names the line in a failure ("the card's counts"). A command that is missing or
+    fails shows its failure in the line's place; the line is never left out. Only a printed answer is kept: the same ask is
+    one run of the command per process, a failure is tried again."""
+    done_before = _VIEWER_SAID.get(args)
+    if done_before is not None:
+        return done_before
     try:
-        done = subprocess.run([str(viewer_words()), "disclosure", "--key", "shared_operator"], capture_output=True, text=True, errors="replace",
+        done = subprocess.run([str(viewer_words()), *args], capture_output=True, text=True, errors="replace",
                               timeout=30, check=False)
     except (OSError, subprocess.SubprocessError) as exc:
-        return f"The viewer's words command could not run ({exc}), so the adjudicator's independence line cannot be shown."
+        return f"The viewer's words command could not run ({exc}), so {what} cannot be shown."
     if done.returncode != 0 or not done.stdout.strip():
         why = (done.stderr or done.stdout).strip().splitlines()[:1] or [f"exit {done.returncode}"]
-        return f"The viewer's words command failed ({why[0]}), so the adjudicator's independence line cannot be shown."
-    return done.stdout.strip()
+        return f"The viewer's words command failed ({why[0]}), so {what} cannot be shown."
+    _VIEWER_SAID[args] = done.stdout.strip()
+    return _VIEWER_SAID[args]
+
+
+def independence_line() -> str:
+    """The adjudicator's conflict line, in the viewer's words (``capsule-viewer-words disclosure --key shared_operator``)."""
+    return viewer_says("the adjudicator's independence line", "disclosure", "--key", "shared_operator")
+
+
+def counts_line(o: dict, own: bool) -> str:
+    """A card's deal count and outcomes in the viewer's words (``capsule-viewer-words counts``): ``3 deals, 1 not met, 2 not
+    final yet`` for its owner, ``3 deals, 1 didn't go as agreed, 2 not final yet`` for another reader. ``o`` is the card's
+    ``outcomes`` (``of``, ``did_not_hold``, ``undecided``)."""
+    return viewer_says("the card's counts", "counts", "--reader", "owner" if own else "recipient", "--of", str(o["of"]),
+                       "--not-met", str(o["did_not_hold"]), "--open", str(o.get("undecided") or 0))
 
 
 def own_sample_note(seller: str, made: int, real: bool, counted: bool = False) -> str:
@@ -138,16 +162,30 @@ def fee_note(fee_msat: int | None, real: bool) -> str:
     return f" (routing fee {fee}, as her wallet reports it)" if real else f" (fee {fee})"
 
 
-def local_time(iso: str, date: bool = False) -> str:
-    """A record's UTC time as a person reads it: this Mac's local time with its zone ("12:16:32 CST"), with the date
-    when ``date`` is set ("2026-11-25 12:16:32 CST"). The records keep UTC; only what is shown changes (run finding F7,
-    2026-11-25). Anything that is not an ISO time is shown as it is."""
-    from datetime import datetime
+def time_zone() -> str:
+    """This Mac's IANA time zone name (``America/Chicago``), for the viewer's time form: ``TZ`` when it names one, else
+    where ``/etc/localtime`` points, else UTC."""
+    for name in (os.environ.get("TZ", "").lstrip(":"), os.path.realpath("/etc/localtime").partition("zoneinfo/")[2]):
+        try:
+            if name and zoneinfo.ZoneInfo(name):
+                return name
+        except (ValueError, zoneinfo.ZoneInfoNotFoundError):
+            continue
+    return "UTC"
+
+
+def local_time(iso: str, date: bool = True) -> str:
+    """A record's UTC time as a person reads it, in the viewer's one time form (``capsule-viewer-words time``:
+    "2026-11-25 12:16:32 CST", Sherlock's ruling on evidencebook#1783), in this Mac's zone. The records keep UTC; only what
+    is shown changes (run finding F7, 2026-11-25). Anything that is not an ISO time with its offset is shown as it is.
+    ``date`` is ignored: the viewer's form always has the date."""
     try:
-        t = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone()
+        t = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     except (ValueError, AttributeError):
         return iso
-    return t.strftime(("%Y-%m-%d " if date else "") + "%H:%M:%S %Z")
+    if t.tzinfo is None:
+        return iso
+    return viewer_says("the time", "time", "--zone", time_zone(), "--ms", str(int(t.timestamp() * 1000)))
 
 
 def msat(n: int) -> str:
@@ -170,13 +208,8 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     """A card's counts in words: deals counted, how many did not hold, any still open, and the disputes it
     received (the page's line, see below).
 
-    ``own`` is the holder reading its own card, in its own window or on its own card page: the counts are worded as its
-    side (Sherlock2's ruling on evidencebook-skills#455, its open count in Sherlock2's words on #462: "2 deals · none
-    decided yet · 2 can still be disputed", Sherlock2's words on #715 item 3: no "open" in the count, which the page
-    uses for an open deal and an open dispute), since AAC SH §11.3 counts whether the holder
-    came through, and its "not final yet" never stands beside a final ruling the holder's window shows under the card.
-    The open count stays deal-level: §11.3 makes a deal undecided when any row is open, the other side's included. A
-    card read about another party keeps the third-party words.
+    ``own`` is the holder reading its own card, in its own window or on its own card page: the counts line is the viewer's
+    for that reader (:func:`counts_line`, evidencebook#1783), for another reader the third-party one.
 
     ``samples`` is ``(n, real)`` for a card of a seller this demo seeded, signed by its key and verified: ``n`` sample
     deals the operator made, and ``real``, :func:`pages.real_counts` of the card (its outcomes without the samples, or
@@ -199,10 +232,6 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
             unsplit = n
         else:
             o, plus = real, " " + wording.sample_deals_not_counted(n)  # inside the count's own sentence (#814)
-    if own:
-        went = wording.own_counts(o)
-    else:
-        went = wording.third_party_counts(o)  # Steven's words (#272 item 4)
     line = wording.received_disputes(card, "you" if own else holder, unsplit=bool(unsplit))
     if unsplit:  # the dispute counts mix sample and real deals too: withheld, or nothing when none was received (u571)
         return f"{wording.outcomes_not_shown(unsplit)}." + (f" {line}" if line else "")
@@ -215,7 +244,7 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
                    for t in tallies):
             return f"{counted}{plus}, and no disputes."
     else:
-        counted = f"{plural(o['of'], 'deal')}{' · ' if own else ', '}{went}"
+        counted = counts_line(o, own).rstrip(".")  # the viewer's line, whole; the caller adds the sentence's own full stop
     return f"{counted}{plus}." + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
 
 
@@ -536,7 +565,8 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
     card = ev.card or {}
     ruled = own_ruling(a)
     if a.verdict == "NO" and ruled:
-        when = local_time(ruled.get("at") or "", date=True).split(" ")[0] if ruled.get("at") else ""
+        at = local_time(ruled["at"]) if ruled.get("at") else ""
+        when = at.split(" ")[0] if at[:1].isdigit() else at  # the date alone; a command's failure stays whole
         line = (f"Not from this seller: you hold a ruling against it (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
                 "Your rules block a seller you hold a ruling against for 180 days.")
         return line  # the card's dispute counts are on its page, not in this line (#1095)
