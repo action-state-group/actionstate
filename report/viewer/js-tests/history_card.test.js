@@ -998,3 +998,27 @@ describe("x-deal-v1 Histories: deal verify's vectors, in the module and the Pyth
     });
   }
 });
+
+// tests/testdata/history/paid is what capsulectl-deal's TestAPaidDealInAHistory
+// wrote with --with-payments (evidencebook#2569): a History with a paid deal.
+describe("a History with a paid deal", () => {
+  const PAID = JSON.parse(readFileSync(join(DATA, "paid", "history.bundle.json"), "utf8"));
+
+  it("says the file carries each payment's amount and payment reference", () => {
+    const { model, host: h } = present(PAID);
+    expect(model.result.state).toBe("card");
+    const line = h.L0.querySelector("[data-history-audience]");
+    expect(line.getAttribute("data-history-payments")).toBe("true");
+    expect(line.textContent).toBe(`${load().H.WORDS.audiencePaid.history} (history)`);
+    expect(line.textContent).toContain("the file also carries each payment's amount and payment reference");
+  });
+
+  it("keeps the unpaid line for a History with no payment, or only a delivered leg", () => {
+    for (const bundle of [SHAREABLE, readV1("v1")]) {
+      const line = present(bundle).host.L0.querySelector("[data-history-audience]");
+      expect(line.hasAttribute("data-history-payments")).toBe(false);
+      expect(line.textContent).toBe(`${load().H.WORDS.audience.history} (history)`);
+    }
+    expect(load().H.WORDS.audience.history).toBe("History copies: every record's payload withheld; only its time and an act's effect status show");
+  });
+});

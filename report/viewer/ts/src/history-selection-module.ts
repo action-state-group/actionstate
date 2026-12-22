@@ -289,7 +289,9 @@ export async function buildHistorySelectionModel(
           (r) => isObj(r["effect"]) && r["effect"]["status"] === "failed",
         ),
         later: (entry["steps_after_checkpoint"] as number) > 0,
-        ...(records.some((r) => isObj(r["settlement"])) ? { paid: true } : {}),
+        ...(records.some((r) => paymentLeg(r["settlement"]))
+          ? { paid: true }
+          : {}),
       });
     }
     if (Object.keys(carried).some((d) => !seen.has(d))) return refused;
@@ -369,6 +371,14 @@ const periodText = (rows: readonly SelectionRow[]): string => {
 const STYLE_ID = "history-selection-css";
 
 /** Draw a view model into the host's L0 region. Every value goes in as text, never as HTML. */
+/**
+ * A settlement leg that carries an amount or a payment reference: a payment
+ * leg or the buyer's terms, never a delivered leg (evidencebook#2569).
+ */
+function paymentLeg(leg: unknown): boolean {
+  return isObj(leg) && ("amount" in leg || "payment_ref" in leg);
+}
+
 export function renderHistorySelectionModel(
   model: HistorySelectionModel,
   host: Pick<PresentationHost, "L0">,

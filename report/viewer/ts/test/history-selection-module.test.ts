@@ -55,7 +55,12 @@ describe("the reader rule", () => {
       amount: { value: "6000", currency: "USD", scale: 2 },
       payment_ref: { type: "ln.payment_hash", value: "ab".repeat(32) },
     };
+    // A delivered leg carries no amount or payment reference: not paid.
     const plainCopy = dealCopy([["2026-09-02T09:00:00Z", "dispatched"]]);
+    (plainCopy["records"] as Record<string, unknown>[])[0]!["settlement"] = {
+      leg: "delivered",
+      delivery: { direction: "sent" },
+    };
     const m = await model({
       carried: { [DEAL_A]: paidCopy, [DEAL_B]: plainCopy },
       digestOf: {

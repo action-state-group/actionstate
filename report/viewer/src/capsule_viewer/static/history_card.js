@@ -155,7 +155,10 @@
     lead: "Deal copies presented by the holder of key K, each a copy for the audience below. The card shows the copies the sealed selection names and no others.",
     limitation: "A History shows only that the holder of key K presents these copies, each of which verifies on its own. It does not show that the holder of key K made, took part in or owns these deals.",
     keyK: "Key K (signs the selection record)",
-    audience: { history: "History copies: every record's payload withheld; only its time, an act's effect status and, for a paid deal, each payment's amount and payment reference show" },
+    audience: { history: "History copies: every record's payload withheld; only its time and an act's effect status show" },
+    // A History with a paid deal (evidencebook#2569): the file also carries
+    // each payment's amount and payment reference, which the card does not show.
+    audiencePaid: { history: "History copies: every record's payload withheld; only its time and an act's effect status show here, and the file also carries each payment's amount and payment reference" },
     period: "Period",
     periodNote: "earliest to latest record time in the selected deals, as the records state them (producer_asserted)",
     selected: "Deals selected",
@@ -509,6 +512,12 @@
   // a payload both are not proven (capsulectl verify's not_proven, in its
   // order); [] otherwise (a keep History discloses them; any other audience
   // fails). The twin of capsule_viewer.history.recompute.not_proven.
+  // A settlement leg with an amount or a payment reference: a payment leg or
+  // the buyer's terms, never a leg that records only the shipment (evidencebook#2569).
+  function paymentLeg(leg) {
+    return leg !== null && typeof leg === "object" && !Array.isArray(leg) && ("amount" in leg || "payment_ref" in leg);
+  }
+
   function notProven(selected, audience) {
     if (audience !== HISTORY_AUDIENCE || !selected.some(function (s) { return s.agent_input === null; })) return [];
     return NOT_PROVEN.slice();
@@ -1038,6 +1047,7 @@
         el(doc, "span", { class: "cv-muted" }, [" (" + WORDS.statusGloss + name + ")"]),
       ]);
     });
+    var paid = selected.some(function (s) { return paymentLeg(s.record.settlement); });
     var notProvenRows = result.not_proven.map(function (name) {
       return metric(doc, WORDS.notProven[name] || name, WORDS.notProvenValue, "", "not_proven:" + name);
     });
@@ -1049,7 +1059,7 @@
       el(doc, "p", { class: "cv-notice", "data-history-limitation": "true" }, [WORDS.limitation]),
       result.recipient ? el(doc, "p", { "data-history-recipient": "true" }, [WORDS.recipient.before + result.recipient + WORDS.recipient.after]) : null,
       el(doc, "p", {}, [WORDS.keyK + ": ", el(doc, "span", { class: "cv-mono", "data-history-key": "true" }, [result.holder_key])]),
-      el(doc, "p", { "data-history-audience": result.audience }, [WORDS.audience[result.audience] + " (" + result.audience + ")"]),
+      el(doc, "p", paid ? { "data-history-audience": result.audience, "data-history-payments": "true" } : { "data-history-audience": result.audience }, [((paid && WORDS.audiencePaid[result.audience]) || WORDS.audience[result.audience]) + " (" + result.audience + ")"]),
       el(doc, "div", { class: "cv-metrics-wrap", "data-cv": "metric-grid" }, [
         el(doc, "dl", { class: "cv-metrics" }, [
           metric(doc, WORDS.period, v.period.from + " to " + v.period.to, WORDS.periodNote, "period"),

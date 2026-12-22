@@ -1157,7 +1157,7 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		}
 		return false
 	}
-	written := func(t *testing.T, id string, args ...string) {
+	written := func(t *testing.T, id string, args ...string) string {
 		t.Helper()
 		_, _, err := history(t, append([]string{"--deal", id}, args...)...)
 		require.Error(t, err)
@@ -1169,15 +1169,49 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		verdict, _, findings, err := verifyHistory(t, path)
 		require.NoError(t, err, "%v", findings)
 		assert.Equal(t, "VALID", verdict)
+		return path
 	}
 	t.Run("a paid x-deal-v1 deal", func(t *testing.T) {
-		written(t, paidDeal(t, oneForum).dealID)
+		path := written(t, paidDeal(t, oneForum).dealID)
+		// The History page's twins read a paid History from here
+		// (report/viewer/tests/testdata/history/paid);
+		// EB_WRITE_PAID_HISTORY_VECTOR=1 rewrites it, and every run checks the
+		// committed one is still VALID.
+		vector := filepath.Join(v1HistoryVectors, "..", "paid", "history.bundle.json")
+		if os.Getenv("EB_WRITE_PAID_HISTORY_VECTOR") == "1" {
+			require.NoError(t, os.MkdirAll(filepath.Dir(vector), 0o755))
+			require.NoError(t, os.WriteFile(vector, mustRead(t, path), 0o644))
+		}
+		verdict, _, findings, err := verifyHistory(t, vector)
+		require.NoError(t, err, "write the vector with EB_WRITE_PAID_HISTORY_VECTOR=1: %v", findings)
+		assert.Equal(t, "VALID", verdict)
 	})
 	t.Run("a paid x-deal-v0 deal", func(t *testing.T) {
 		id, _ := sellerDealWithDueDelivery(t)
 		terms, _ := newBuyerSide(t).terms()
 		notePaymentReceived(t, id, terms, x402Settle(true))
 		written(t, id)
+	})
+	t.Run("a delivered leg is not a payment", func(t *testing.T) {
+		id, dueStep := sellerDealWithDueDelivery(t)
+		terms, _ := newBuyerSide(t).terms()
+		dealRun(t, "note", "--deal", id, "--kind", "delivered", "--terms", terms,
+			"--content", writeFile(t, "content.bin", deliveredContent), "--resolves", dueStep)
+		path, summary, err := history(t, "--deal", id)
+		require.NoError(t, err, "a delivered leg carries no amount or payment reference")
+		assert.NotContains(t, summary["deals"].([]any)[0].(map[string]any), "payments")
+		assert.True(t, carriesLeg(t, path, id), "the copy carries the delivered leg")
+		// With a payment beside it, the deal is paid.
+		notePaymentReceived(t, id, terms, x402Settle(true))
+		written(t, id)
+	})
+	t.Run("a keep History is your own copy and needs no flag", func(t *testing.T) {
+		id, _ := sellerDealWithDueDelivery(t)
+		terms, _ := newBuyerSide(t).terms()
+		notePaymentReceived(t, id, terms, x402Settle(true))
+		path := filepath.Join(t.TempDir(), "keep.json")
+		dealRun(t, "history", "--audience", "keep", "--deal", id, "--out", path)
+		assert.True(t, carriesLeg(t, path, id))
 	})
 	t.Run("an unpaid deal needs no flag", func(t *testing.T) {
 		h := auditDeal(t)
@@ -1711,7 +1745,8 @@ func TestDealHistoryHelpNamesV1Picks(t *testing.T) {
 		"An x-deal-v1 deal is carried as its deal book's withheld form",
 		"A paid deal's copy, x-deal-v0 or x-deal-v1, also carries each payment's amount and payment reference",
 		"unless you pass --with-payments",
-		"A deal whose payment reference names a shop",
+		"a deal whose payment reference names a shop (a merchant order: the shop's domain and order number) is refused",
+		"--audience keep is your own copy and carries the payments",
 		"--audience keep takes no x-deal-v1 deal",
 		"`capsulectl deal verify --bundle FILE`",
 	} {
