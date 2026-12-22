@@ -5806,6 +5806,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // True where the copy records a payment of its own as failed and none of its own payments as settled: the one case
   // where it can say that nothing has been paid. A deal with another leg recorded as paid says nothing of the kind.
   function paymentFailed(model) {
+    // The buyer's page only: a seller's copy keeps its own words for a payment that is not received (Sherlock spoke of the buyer's deal).
+    if (model.role === "seller") return false;
     var legs = ownLegs(model);
     return legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
   }

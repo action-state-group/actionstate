@@ -5804,6 +5804,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // True where the copy records a payment of its own as failed and none of its own payments as settled: the one case
   // where it can say that nothing has been paid. A deal with another leg recorded as paid says nothing of the kind.
   function paymentFailed(model) {
+    // The buyer's page only: a seller's copy keeps its own words for a payment that is not received (Sherlock spoke of the buyer's deal).
+    if (model.role === "seller") return false;
     var legs = ownLegs(model);
     return legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
   }
@@ -8743,7 +8745,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "372c6f8b4a12e34d68a6a451a8b4857524e1ca1520b0ac8df22daa460481ef00",
+      "script_sha256": "8c099e6a13037415296573869f1baab7860348b2c88cd7ff69d30027faaaf843",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8790,7 +8792,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "898d1aa443964bf8b9b82b6b59f051c2b8b2503f51cfedab202767d3963996dc",
+      "script_sha256": "fd0976f47461709e024e1046105a079e99978a8f73bf1ab2e7c305f856a194fb",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8836,7 +8838,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "59aa0d2ebf26eb4ca4e5e8723fe671ad25e90a264236cd32dfba9fbe650430b0",
+      "script_sha256": "bc0e32388b9c35dc3ad0df62df5563a328498dcbcebf837d97781c96ad61bb74",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8884,7 +8886,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "339b95f25133a7af0fa2938cab76649f261a86a5726ac88c8995c47099427c6a",
+      "script_sha256": "dac06be101a0ceed2ed39d9df560bfdf4d6492c511831900b7637d3759a09702",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8926,7 +8928,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2d4f1e5290c1bd878aea311a4f6040afad2f61009ce391598a91765865f8136e",
+      "script_sha256": "0bd7b748dfcc5b681776c358fec5eb8e217dd63449eba3f22e67fd82f0faac0c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
