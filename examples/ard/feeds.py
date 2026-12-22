@@ -129,7 +129,7 @@ def viewer_says(what: str, *args: str) -> str:
 def money(minor: int) -> str:
     """An amount for a person to read: the viewer's words for bitcoin (``1 sat``, ``1,500 msat``) or, on the dollar run,
     ``$10.00`` for cents."""
-    return f"${minor // 100:,}.{minor % 100:02d}" if _dollar_run() else viewer_says("the amount", "amount", "--msat", str(minor))
+    return f"${minor // 100:,}.{minor % 100:02d}" if _dollar_run() else viewer_says(f"the amount of {minor:,} msat", "amount", "--msat", str(minor))
 
 
 def catalog_lines(products: dict[str, dict[str, dict]], label: Callable[[str], str]) -> list[str]:

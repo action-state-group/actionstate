@@ -287,7 +287,7 @@ def test_a_yes_refused_over_the_7_day_limit_says_that_limit(monkeypatch):
     monkeypatch.setattr(buyer_b.az, "committed", lambda p: 2_000)  # paid in the last 7 days: 8,000 left
     with pytest.raises(buyer_b.NotCovered, match=r"^8,490 msat is more than is left of your 7-day limit: nothing was sent"):
         buyer_b._yes(type("P", (), {"tmp": lambda self, n: n})(), "t", "k", 8490)
-    with pytest.raises(buyer_b.NotCovered, match=r"^12,000 msat is outside the limit you set"):
+    with pytest.raises(buyer_b.NotCovered, match=r"^12 sat is outside the limit you set"):
         buyer_b._yes(type("P", (), {"tmp": lambda self, n: n})(), "t", "k", 12_000)
 
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -349,6 +350,7 @@ def test_no_dollar_run_agent_instruction_names_msat(role):
     out = _run_py(code, "ucp")
     assert out.returncode == 0, out.stderr[-600:]
     assert "msat" not in out.stdout.lower() and "millisat" not in out.stdout.lower()
+    assert not re.search(r"\d sat\b", out.stdout), "a bitcoin amount in a dollar run's instructions"
     if role == "maya":
         assert "per_order_usd" in out.stdout and "per_order_msat" not in out.stdout
 
