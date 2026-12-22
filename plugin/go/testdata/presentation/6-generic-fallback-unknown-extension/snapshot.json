@@ -54,7 +54,7 @@
     "· 4 passed · 0 failed · 2 not checked",
     "Checked by:",
     "this page's code: @action-state-group/capsule-viewer 0.43.0 plus unreleased changes at a7ee557ced98, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
-    "The checks ran on Dec 22, 2026, 18:16 UTC.",
+    "The checks ran on Dec 22, 2026, 21:54 UTC.",
     "1",
     "How it was checked",
     "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself.",
