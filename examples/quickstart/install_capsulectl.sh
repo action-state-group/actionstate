@@ -15,8 +15,12 @@ set -euo pipefail
 EC=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 # The book plugin capsulectl loads (through its own trust checks, never by running a launcher directly) is the one
 # installed here, at this release, with the view it declares; a launcher on another plugin root would shadow it.
+# Here and below output is captured before grep -q reads it: grep -q stops at its match, and under pipefail a writer
+# still writing then dies of SIGPIPE, so a match reads as none (evidencebook#2230).
 book_ok() {
-  "$HOME/.local/bin/capsulectl" book --version 2>/dev/null | grep -qF "capsulectl-book $V (commit $EVIDENCEBOOK_COMMIT)" || return 1
+  local got
+  got=$("$HOME/.local/bin/capsulectl" book --version 2>/dev/null) || return 1
+  grep -qF "capsulectl-book $V (commit $EVIDENCEBOOK_COMMIT)" <<<"$got" || return 1
   "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -e --arg path "$HOME/.local/lib/capsulectl/plugins/capsulectl-book" --arg v "$V" '
     [.plugins[] | select(.name == "book")] | length == 1 and .[0].path == $path and .[0].version == $v
       and (.[0].presentations_refused // [] | length == 0)
@@ -98,13 +102,15 @@ cli_plugins_listed() {
 # install_set: what was built in $D, into $HOME/.local, then load-checked. $HOME, not ~, here and in the checks it calls:
 # bash 5.3 can expand ~ to the HOME from before the scratch one was set.
 install_set() {
+  local got
   mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/capsulectl/plugins" \
     && rm -rf "$HOME/.local/lib/capsulectl/plugins/standard-history-module" \
     && cp -R "$D/standard-history-module" "$HOME/.local/lib/capsulectl/plugins/" \
     && install -m 755 "$D/bin/capsulectl" "$HOME/.local/bin/capsulectl" \
     && "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | version_check_line \
     && cli_plugins_install \
-    && "$HOME/.local/bin/capsulectl" --version | grep -qF "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" \
+    && got=$("$HOME/.local/bin/capsulectl" --version) \
+    && grep -qF "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" <<<"$got" \
     && book_ok
 }
 install_main() {
@@ -231,7 +237,9 @@ plugins_match_core() {
   done
 }
 installed() {
-  ~/.local/bin/capsulectl --version 2>/dev/null | grep -qF "capsulectl $CORE_V (commit " || return 1
+  local got
+  got=$(~/.local/bin/capsulectl --version 2>/dev/null) || return 1
+  grep -qF "capsulectl $CORE_V (commit " <<<"$got" || return 1
   [ -d ~/.local/lib/capsulectl/plugins/standard-history-module ] || return 1
   cli_plugins_listed "${REQUIRED_PLUGINS[@]}" || return 1
   plugins_match_core || return 1
@@ -271,7 +279,7 @@ PLUGINS=$(awk -v pre="capsulectl-" -v suf="-$T-$P" '
     if (n ~ /^[a-z][a-z0-9-]*$/ && length(n) <= 63 && n != "book") print n
   }' "$D/SHA256SUMS")
 for n in "${REQUIRED_PLUGINS[@]}"; do
-  printf '%s\n' "$PLUGINS" | grep -qx "$n" || { echo "capsule-cli $T lists no capsulectl-$n plugin in its SHA256SUMS; the quickstart needs it (steps 8 and 9)" >&2; exit 1; }
+  grep -qx "$n" <<<"$PLUGINS" || { echo "capsule-cli $T lists no capsulectl-$n plugin in its SHA256SUMS; the quickstart needs it (steps 8 and 9)" >&2; exit 1; }
 done
 for n in $PLUGINS; do
   (cd "$D" && grep " capsulectl-$n-$T-$P\$" SHA256SUMS | shasum -a 256 -c)

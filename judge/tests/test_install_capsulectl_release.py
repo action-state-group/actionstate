@@ -12,6 +12,7 @@ answer cli-plugin-metadata, and a capsulectl that refuses a plugin built for ano
 """
 import pathlib
 import platform
+import re
 import shlex
 import shutil
 import stat
@@ -277,6 +278,12 @@ class ReleasePathPlugins(unittest.TestCase):
         run = self.run_install()
         self.assertNotEqual(run.returncode, 0, self.detail(run))
         self.assertIn("does not load capsule-cli", run.stderr)
+
+    def test_no_output_is_piped_into_a_quiet_grep(self):
+        # grep -q stops at its match; under pipefail the writer may then die of SIGPIPE and the match reads as none, so a
+        # listed plugin was sometimes reported missing (evidencebook#2230). The race needs load, so the form is refused here.
+        code = [l for l in INSTALL.read_text().splitlines() if not l.lstrip().startswith("#")]
+        self.assertEqual([l for l in code if re.search(r"\|\s*grep\s+(-\w+\s+)*-\w*q", l)], [])
 
     def test_a_release_missing_any_plugin_the_quickstart_needs_stops_and_installs_nothing(self):
         for missing in ("judge", "calibration", "contract", "result", "presentation"):

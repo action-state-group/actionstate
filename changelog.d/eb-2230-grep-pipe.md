@@ -1,0 +1,1 @@
+- `examples/quickstart/install_capsulectl.sh` no longer stops now and then with "lists no capsulectl-... plugin" when the release does list it (evidencebook#2230). The same race is fixed in the hosted sellers' smoke check, `release-build.sh`, `check-neutral-deps.sh` and the viewer's `ts-touched.sh`, where it could also hide a forbidden dependency or leave tests out.

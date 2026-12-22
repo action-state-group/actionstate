@@ -17,7 +17,7 @@
 set -euo pipefail
 
 version="${1:-}"
-if ! printf '%s\n' "$version" | grep -Eqx '(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?'; then
+if ! grep -Eqx '(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?' <<<"$version"; then
   echo "usage: scripts/go-release-check.sh <major>.<minor>.<patch>[-<pre-release>]" >&2
   exit 2
 fi
