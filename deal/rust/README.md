@@ -1,9 +1,9 @@
-# evidencebook-deal
+# actionstate-deal
 
 The x-deal-v0 and x-deal-v1 deal record profiles over the
 [`evidencebook`](https://crates.io/crates/evidencebook) crate, byte for byte
 with the Go packages `dealprofile` and `dealprofile/xdealv1` and the Python
-distribution `capsule-evidencebook-deal`. The normative texts are
+distribution `actionstate-deal`. The normative texts are
 `dealprofile/x-deal-v0/PROFILE.md` and `dealprofile/x-deal-v1/PROFILE.md` in
 the repository; their schemas are vendored here byte for byte.
 
@@ -18,8 +18,9 @@ profile requires of a receiving library, when called (`v1::name_rulings`,
 profile admits a record and before each stamp of a shelf whose status is
 `v1::DealStatus`.
 
-The crate is not published (`publish = false`); publishing it is a release
-decision. It also holds `row_status`, the term row status rule (Go's `rowstatus`),
+The crate is not published yet (`publish = false`): docs/design/module-paths.md
+renames its library to `actionstate_deal` and replaces its `evidencebook`
+dependency with the capsule-evidence crate first. It also holds `row_status`, the term row status rule (Go's `rowstatus`),
 which the `evidencebook` crate carried until evidencebook#2061.
 
 ```rust

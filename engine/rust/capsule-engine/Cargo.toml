@@ -3,10 +3,14 @@ name = "capsule-engine"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-publish = false
 description = "capsule-engine in Rust: the guard for the asg/inference pack, and the admission evaluator"
-# The pack and definition files are embedded from ../../go/packs, outside
-# this package, so it cannot be packaged on its own (publish = false).
+repository = "https://github.com/action-state-group/actionstate"
+readme = "README.md"
+keywords = ["capsule", "guard", "evidence"]
+categories = ["cryptography"]
+# The pack and definition files are embedded from packs/, a copy of ../../go/packs and
+# ../../go/guard/testdata that engine/scripts/check.sh keeps equal, so the crate packages alone.
+include = ["src/**/*.rs", "packs/**", "Cargo.toml", "README.md", "LICENSE"]
 
 [dependencies]
 hex = "0.4"

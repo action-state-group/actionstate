@@ -28,23 +28,20 @@ pub(crate) struct Embedded {
 /// go/packs/inference-0.1.0, asg/inference/0.1.0.
 pub(crate) const INFERENCE_0_1_0: Embedded = Embedded {
     dir: "inference-0.1.0",
-    source: include_str!("../../../../go/packs/inference-0.1.0/pack-source.yaml"),
+    source: include_str!("../../packs/inference-0.1.0/pack-source.yaml"),
     wickets: &[
-        ("counterparty_list.yaml", include_str!("../../../../go/packs/inference-0.1.0/wickets/counterparty_list.yaml")),
-        ("dedupe.yaml", include_str!("../../../../go/packs/inference-0.1.0/wickets/dedupe.yaml")),
-        ("rate_cap.yaml", include_str!("../../../../go/packs/inference-0.1.0/wickets/rate_cap.yaml")),
+        ("counterparty_list.yaml", include_str!("../../packs/inference-0.1.0/wickets/counterparty_list.yaml")),
+        ("dedupe.yaml", include_str!("../../packs/inference-0.1.0/wickets/dedupe.yaml")),
+        ("rate_cap.yaml", include_str!("../../packs/inference-0.1.0/wickets/rate_cap.yaml")),
     ],
-    folds: &[(
-        "spend.weekly.v3.1.yaml",
-        include_str!("../../../../go/packs/inference-0.1.0/folds/spend.weekly.v3.1.yaml"),
-    )],
-    provenance: include_str!("../../../../go/packs/inference-0.1.0/PROVENANCE.json"),
+    folds: &[("spend.weekly.v3.1.yaml", include_str!("../../packs/inference-0.1.0/folds/spend.weekly.v3.1.yaml"))],
+    provenance: include_str!("../../packs/inference-0.1.0/PROVENANCE.json"),
 };
 
 /// go/packs/engine/action_taxonomy.json, the vendored action taxonomy, and
 /// its PROVENANCE.json.
-pub(crate) const ACTION_TAXONOMY: &str = include_str!("../../../../go/packs/engine/action_taxonomy.json");
-const TAXONOMY_PROVENANCE: &str = include_str!("../../../../go/packs/engine/PROVENANCE.json");
+pub(crate) const ACTION_TAXONOMY: &str = include_str!("../../packs/engine/action_taxonomy.json");
+const TAXONOMY_PROVENANCE: &str = include_str!("../../packs/engine/PROVENANCE.json");
 
 /// go/pack requirementTiers: read only by the compiled Evidence Contract.
 const REQUIREMENT_TIERS: [&str; 2] = ["must_have", "informational"];
@@ -592,5 +589,64 @@ mod tests {
             "default_disposition: NEVER\n    requirement_tier: informational"
         )
         .is_ok());
+    }
+
+    /// Every file under `dir`, as (path relative to `dir`, bytes), sorted.
+    fn files_under(dir: &std::path::Path) -> Vec<(String, Vec<u8>)> {
+        fn walk(root: &std::path::Path, at: &std::path::Path, out: &mut Vec<(String, Vec<u8>)>) {
+            for entry in std::fs::read_dir(at).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    walk(root, &path, out);
+                } else {
+                    let rel = path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/");
+                    out.push((rel, std::fs::read(&path).unwrap()));
+                }
+            }
+        }
+        let mut out = Vec::new();
+        walk(dir, dir, &mut out);
+        out.sort();
+        out
+    }
+
+    /// The crate embeds its own copy of the packs so that it packages alone (evidencebook#1628); the
+    /// copy must equal the Go tree it was taken from. Skipped where that tree is absent (the packaged crate).
+    #[test]
+    fn the_packs_copy_equals_the_go_tree() {
+        let crate_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let go = crate_dir.join("../../go");
+        if !go.join("packs").is_dir() {
+            return;
+        }
+        for dir in ["inference-0.1.0", "engine"] {
+            assert_eq!(
+                files_under(&go.join("packs").join(dir)),
+                files_under(&crate_dir.join("packs").join(dir)),
+                "packs/{dir} differs from engine/go/packs/{dir}"
+            );
+        }
+        assert_eq!(
+            std::fs::read(go.join("guard/testdata/engine-definitions.json")).unwrap(),
+            std::fs::read(crate_dir.join("packs/engine-definitions.json")).unwrap(),
+            "packs/engine-definitions.json differs from engine/go/guard/testdata"
+        );
+    }
+
+    #[test]
+    fn a_differing_copy_is_seen() {
+        let dir = std::env::temp_dir().join(format!("packs-copy-{}", std::process::id()));
+        let (a, b) = (dir.join("a"), dir.join("b"));
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        std::fs::write(a.join("x.json"), b"1").unwrap();
+        std::fs::write(b.join("x.json"), b"1").unwrap();
+        assert_eq!(files_under(&a), files_under(&b));
+        std::fs::write(b.join("x.json"), b"2").unwrap();
+        assert_ne!(files_under(&a), files_under(&b));
+        std::fs::write(b.join("x.json"), b"1").unwrap();
+        std::fs::write(b.join("extra.json"), b"1").unwrap();
+        assert_ne!(files_under(&a), files_under(&b));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import base64
 import dataclasses
+import datetime
 import hashlib
 import io
 import json
@@ -115,9 +116,18 @@ def fetch(url: str, follow: bool = False) -> bytes | None:
         raise PlanError(f"{url}: {exc}") from exc
 
 
-def fetch_json(url: str) -> dict | None:
+def fetch_json(url: str) -> dict | list | None:
+    """The JSON object or list at ``url``; None only for a 404, so a 200 holding `null` or text is an error."""
     body = fetch(url)
-    return None if body is None else json.loads(body)
+    if body is None:
+        return None
+    try:
+        data = json.loads(body)
+    except ValueError as exc:
+        raise PlanError(f"{url}: not JSON") from exc
+    if not isinstance(data, dict | list):
+        raise PlanError(f"{url}: not a JSON object or list")
+    return data
 
 
 def sha256(data: bytes) -> str:
@@ -385,6 +395,12 @@ def check_complete(repo: Path, packages: dict) -> list[str]:
     return problems
 
 
+def check_blocked(packages: dict, names: list[str] | None) -> list[str]:
+    """A company entry with a `blocked` reason is not ready to release: the plan refuses it until the reason is removed."""
+    return [f"{n}: blocked: {e['blocked']}" for n, e in company(packages).items()
+            if e.get("blocked") and (names is None or n in names)]
+
+
 def check_main(repo: Path, commit: str, main: str) -> list[str]:
     result = release.git(repo, "merge-base", "--is-ancestor", commit, main)
     if result.returncode == 1:
@@ -392,6 +408,34 @@ def check_main(repo: Path, commit: str, main: str) -> list[str]:
     if result.returncode != 0:
         return [f"git merge-base failed: {result.stderr.strip()}"]
     return []
+
+
+def crate_name_problems(packages: dict, regs: Registries, version: str, rc: int | None, today: str) -> tuple[list[str], list[str]]:
+    """2.5: a crate awaiting its owner's first publish must show its name free the same day; a name that
+    already carries this repository's crate (its `repository` field) is left to the source check, so a re-run
+    after the owner's publish never fails here. Returns (problems, lines to print)."""
+    problems, lines = [], []
+    for name, entry in company(packages).items():
+        if entry["kind"] != "cargo" or not entry.get("first_publish_by_owner"):
+            continue
+        if not entry.get("owners"):
+            # The re-run after the owner's first publish is the same commit, so the owner must be listed before it.
+            problems.append(f"{name}: no `owners` in the entry; add the publishing account's crates.io login before the release commit")
+            continue
+        meta = fetch_json(f"{regs.crates}/api/v1/crates/{entry['name']}")
+        if meta is None:
+            lines.append(f"crate name {entry['name']}: free on crates.io on {today}")
+            continue
+        # `repository` is free text anyone can set, so it proves nothing: the name is ours only when one of the
+        # crate's owners is listed in the entry's `owners` (the owner adds the login after the first publish).
+        found = fetch_json(f"{regs.crates}/api/v1/crates/{entry['name']}/owners")
+        logins = {u.get("login") for u in (found or {}).get("users", []) if isinstance(u, dict)} if isinstance(found, dict) else set()
+        if logins & set(entry.get("owners", ())):
+            lines.append(f"crate name {entry['name']}: already ours on crates.io ({today}); the source check decides")
+        else:
+            problems.append(f"{name}: the crate name {entry['name']} is taken on crates.io by "
+                            f"{', '.join(sorted(x for x in logins if x)) or 'an owner not in the entry'}")
+    return problems, lines
 
 
 # ---------------------------------------------------------------- registry state (2.4)
@@ -762,6 +806,12 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
         if base is not None:  # the first company release has no earlier release to compare with
             problems += check_untouched(repo, packages, base)
         problems += check_complete(repo, packages)
+        problems += check_blocked(packages, names)
+        if not names:  # a rehearsal reaches no crate (2.4), so a crates.io outage must not block it
+            name_problems, name_lines = crate_name_problems(packages, regs, version, rc, datetime.date.today().isoformat())
+            problems += name_problems
+            if name_lines:
+                print("\n".join(name_lines))
         if args.release:
             problems += check_main(repo, commit, args.main)
         if args.state or args.verify:

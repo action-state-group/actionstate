@@ -313,7 +313,7 @@ prepush_plan "pre-push: an interop program change runs the interop checks and bo
 prepush_plan "pre-push: a report change" \
   "$bc|report tests|AAC Result vectors" report/go/report.go
 prepush_plan "pre-push: a rust change runs no Go step" "$rs" deal/rust/src/lib.rs
-check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p evidencebook-deal" deal/rust/src/lib.rs
+check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p actionstate-deal" deal/rust/src/lib.rs
 check_plan "pre-push: a rust workspace file tests the workspace" "cargo test --locked --all-features --workspace" rust/Cargo.lock
 prepush_plan "pre-push: a core Python change runs the Python tests" "python tests" python/evidencebook/evidence.py
 check_plan "pre-push: a core Python change tests both distributions" "pytest -q python/tests --ignore-glob=\"*_vectors.py\" && cd deal/python" python/evidencebook/evidence.py
