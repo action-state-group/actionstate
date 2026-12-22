@@ -782,7 +782,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -990,6 +990,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -1877,7 +1880,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -2096,6 +2099,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -2104,6 +2110,876 @@
       },
       "rows": {
         "as_described": "ruled",
+        "delivered": "agreed",
+        "paid_as_agreed": "agreed"
+      }
+    },
+    {
+      "name": "answers",
+      "books": {
+        "offer": {
+          "x-deal-v1": {
+            "profile": "x-deal-v1",
+            "canonicalization": "jcs",
+            "deal_id": "deal-6a1f0c93b27d4e58",
+            "record_type": "propose",
+            "at": "2026-11-01T09:30:00Z"
+          },
+          "body": {
+            "role": "buyer",
+            "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+            "terms": {
+              "item": "ceramic lamp",
+              "quantity": 1,
+              "price_minor": 6000,
+              "currency": "USD"
+            },
+            "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+            "stated_at": "2026-11-01T09:30:00Z",
+            "agree_by": "2026-11-02T23:59:59Z",
+            "terms_rows": {
+              "rows": [
+                {
+                  "id": "paid_as_agreed",
+                  "owed_by": "buyer",
+                  "owed": {
+                    "amount_minor": 6000,
+                    "currency": "USD"
+                  },
+                  "due": {
+                    "at": "2026-11-01T23:59:59Z"
+                  },
+                  "window_end": {
+                    "at": "2026-11-04T23:59:59Z"
+                  },
+                  "recomputed": true
+                },
+                {
+                  "id": "delivered",
+                  "owed_by": "seller",
+                  "owed": {
+                    "item": "ceramic lamp",
+                    "quantity": 1
+                  },
+                  "due": {
+                    "after": "paid",
+                    "seconds": 345600
+                  },
+                  "window_end": {
+                    "after": "paid",
+                    "seconds": 604800
+                  }
+                },
+                {
+                  "id": "as_described",
+                  "owed_by": "seller",
+                  "owed": {
+                    "listing": "as published"
+                  },
+                  "due": {
+                    "after": "received",
+                    "seconds": 0
+                  },
+                  "window_end": {
+                    "after": "received",
+                    "seconds": 1209600
+                  }
+                }
+              ],
+              "named": {
+                "paid": {
+                  "side": "buyer",
+                  "latest": "2026-11-04T23:59:59Z"
+                },
+                "received": {
+                  "side": "buyer",
+                  "latest": "2026-12-01T23:59:59Z"
+                }
+              }
+            },
+            "adjudicator": {
+              "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+              "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+              "rules_url": "https://adjudicator.example/rules"
+            },
+            "forums": [
+              "auto:ref"
+            ],
+            "witnesses": [
+              {
+                "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+                "url": "https://witness.example"
+              }
+            ],
+            "ask": {
+              "url": "https://buyer.example/ask",
+              "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159"
+            }
+          }
+        },
+        "own": [
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "agree",
+                "at": "2026-11-01T10:00:00Z",
+                "seq": 1,
+                "seen": "f4bc4f74947fa9934274e9747b7b17e987c86ef15d15f038b0a0d24ed5772e2d"
+              },
+              "body": {
+                "kind": "agreement",
+                "offer": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "c6a4d8dcff09e51ade5b664d89ad0a564a665e4992b5d06c52d70c8d57d6b737"
+                },
+                "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+                "side": "offerer",
+                "role": "buyer",
+                "admit": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "d69f3b3f5ec5cd7438a65b9ed8a8420893599ffd6e8b5ad3553c7c8f2a7e8bb3"
+                },
+                "intent": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "b77b53a74c6910c1e3193b2f6746e849bac40abab0367d234acf5dcb0358f454"
+                },
+                "witnesses": [
+                  {
+                    "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+                    "url": "https://witness.example"
+                  }
+                ],
+                "adjudicator": {
+                  "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+                  "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+                  "rules_url": "https://adjudicator.example/rules"
+                },
+                "forums": [
+                  "auto:ref"
+                ],
+                "counterparty_layer": true,
+                "counterparty_key": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+                "checkpoint_key": "6f4dbcf3a4757c293c0e092ec650786b19ec40e5e44376c7a9f50bcfc1a54b6b",
+                "shelf_log_id": "03b24c18cc9277dbaeaec74dc765c63a992e1c46013f3195dfb2c86d3794e56b"
+              }
+            },
+            "record_id": "64bb887db1b74b31d01c36ecf7f30d546af92d13c0cd1278ea61c232a46c04ec",
+            "time": "2026-11-01T10:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "settle",
+                "at": "2026-11-01T10:15:00Z",
+                "seq": 2,
+                "prev": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "02419989baf62fa35ddfc95b4bf8ee154aaebaf0da7f5b6a558317462b227c85"
+                },
+                "agreement_ref": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "02419989baf62fa35ddfc95b4bf8ee154aaebaf0da7f5b6a558317462b227c85"
+                },
+                "seen": "f4bc4f74947fa9934274e9747b7b17e987c86ef15d15f038b0a0d24ed5772e2d",
+                "marks": [
+                  "paid"
+                ]
+              },
+              "body": {
+                "leg": "payer",
+                "statements": [
+                  {
+                    "row": "paid_as_agreed",
+                    "value": "met"
+                  }
+                ],
+                "check": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "c92275672ad7d9779c5d0ad2d5702da4f6f235ca73c3a5c5e0a39d736005013b"
+                }
+              }
+            },
+            "record_id": "bd6bdd7f472e6c6c8db6adaeb37d3d54e70e377f6ac8c7bab237f18ff0ce9bf8",
+            "time": "2026-11-01T10:15:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "statement",
+                "at": "2026-11-04T15:00:00Z",
+                "seq": 3,
+                "prev": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "82ae32c59d91fb780bc72562f64a574bb3bd5c0c18c5e11fad54317eaaf7e04c"
+                },
+                "agreement_ref": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "02419989baf62fa35ddfc95b4bf8ee154aaebaf0da7f5b6a558317462b227c85"
+                },
+                "seen": "29e4c8d3debd2f4cefca12bd034ff7e5a4f48dc76c25ca0785250b1e67f6b885",
+                "marks": [
+                  "received"
+                ]
+              },
+              "body": {
+                "statements": [
+                  {
+                    "row": "delivered",
+                    "value": "met"
+                  }
+                ]
+              }
+            },
+            "record_id": "82ca6367f3ed817d62f90d2c3ec7ab42b1b5be35854f9cb788213e5b31ca6493",
+            "time": "2026-11-04T15:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "dispute",
+                "at": "2026-11-12T09:00:00Z",
+                "seq": 4
+              },
+              "body": {
+                "kind": "dispute",
+                "row": "as_described",
+                "forum": "auto:ref"
+              }
+            },
+            "record_id": "aad9942e1fdecc2cfb2f9e8416b0b61e928708e052958b3d6406b5cdc08fd4f1",
+            "time": "2026-11-12T09:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "dispute",
+                "at": "2026-11-13T09:00:00Z",
+                "seq": 5
+              },
+              "body": {
+                "kind": "dispute",
+                "row": "as_described",
+                "forum": "auto:ref"
+              }
+            },
+            "record_id": "a61a19e6279321e60336060c3fe8d30343ce4c3bb23ce4973914f6a4e059de21",
+            "time": "2026-11-13T09:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "statement",
+                "at": "2026-11-13T10:00:00Z",
+                "seq": 6,
+                "seen": null
+              },
+              "body": {
+                "statements": [
+                  {
+                    "row": "as_described",
+                    "value": "not_met"
+                  }
+                ],
+                "names": {
+                  "dispute": {
+                    "type": "deal-record",
+                    "digest_alg": "SHA-256",
+                    "digest": "aea7f16aff11d8651f555e7c396b5fa4f4abcfeae60af5816321989b546666c4"
+                  }
+                }
+              }
+            },
+            "record_id": "ad1d958847528fbffea69a1444c6bb366900b972a02f88ede8dc4e02a96f3c0b",
+            "time": "2026-11-13T10:00:00Z"
+          }
+        ],
+        "counterpart": [
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "agree",
+                "at": "2026-11-01T09:45:00Z",
+                "seq": 1,
+                "seen": null
+              },
+              "body": {
+                "kind": "agreement",
+                "offer": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "c6a4d8dcff09e51ade5b664d89ad0a564a665e4992b5d06c52d70c8d57d6b737"
+                },
+                "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+                "side": "acceptor",
+                "role": "seller",
+                "admit": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "12368f61c238927a8638cf73374b7bd35d8149456f5dd9e6903c86e26dabb5b0"
+                },
+                "witnesses": [
+                  {
+                    "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+                    "url": "https://witness.example"
+                  }
+                ],
+                "adjudicator": {
+                  "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+                  "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+                  "rules_url": "https://adjudicator.example/rules"
+                },
+                "forums": [
+                  "auto:ref"
+                ],
+                "counterparty_layer": true,
+                "counterparty_key": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+                "checkpoint_key": "940fab80bbce844c05e9a1b7c130f5d7af3e647bd7ced8a2f2b9a2b12c0cdd48",
+                "shelf_log_id": "339454e2bf986b16cdb650079dfc333a386a09d6b47d701804dd96b234cb63e5"
+              }
+            },
+            "record_id": "f4bc4f74947fa9934274e9747b7b17e987c86ef15d15f038b0a0d24ed5772e2d",
+            "time": "2026-11-01T09:45:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "settle",
+                "at": "2026-11-01T10:20:00Z",
+                "seq": 2,
+                "prev": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "0e91d7532b004e190000bee64a29a3b15c21cfb979c137fbba30da5335ee0215"
+                },
+                "agreement_ref": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "0e91d7532b004e190000bee64a29a3b15c21cfb979c137fbba30da5335ee0215"
+                },
+                "seen": "bd6bdd7f472e6c6c8db6adaeb37d3d54e70e377f6ac8c7bab237f18ff0ce9bf8"
+              },
+              "body": {
+                "leg": "payee",
+                "statements": [
+                  {
+                    "row": "paid_as_agreed",
+                    "value": "met"
+                  }
+                ]
+              }
+            },
+            "record_id": "8a06168849e85197acadbbb65f4e2a9cbf07e90a4fd4676aa2b3907655b38006",
+            "time": "2026-11-01T10:20:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "perform",
+                "at": "2026-11-04T10:00:00Z",
+                "seq": 3,
+                "prev": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "88ee83ce53ed4a09b82096c639e4b5bc3d4aafa9b97cde4b1e152650c355bf72"
+                },
+                "agreement_ref": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "0e91d7532b004e190000bee64a29a3b15c21cfb979c137fbba30da5335ee0215"
+                },
+                "seen": "bd6bdd7f472e6c6c8db6adaeb37d3d54e70e377f6ac8c7bab237f18ff0ce9bf8"
+              },
+              "body": {
+                "act": "deliver",
+                "observed": "carrier_scan",
+                "detail_commitment": "dc90b5a1930ddf57acbe8125227636e58610a99d362721a24be4b9ead9151ad9",
+                "statements": [
+                  {
+                    "row": "delivered",
+                    "value": "met"
+                  },
+                  {
+                    "row": "as_described",
+                    "value": "met"
+                  }
+                ]
+              }
+            },
+            "record_id": "29e4c8d3debd2f4cefca12bd034ff7e5a4f48dc76c25ca0785250b1e67f6b885",
+            "time": "2026-11-04T10:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "statement",
+                "at": "2026-11-12T10:00:00Z",
+                "seq": 4,
+                "seen": null
+              },
+              "body": {
+                "statements": [
+                  {
+                    "row": "as_described",
+                    "value": "met"
+                  }
+                ],
+                "names": {
+                  "dispute": {
+                    "type": "deal-record",
+                    "digest_alg": "SHA-256",
+                    "digest": "aea7f16aff11d8651f555e7c396b5fa4f4abcfeae60af5816321989b546666c4"
+                  }
+                }
+              }
+            },
+            "record_id": "df98fcdb98918ef699d909d409a1747fba752d2f1379a2b5d0a76824e2416bae",
+            "time": "2026-11-12T10:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "statement",
+                "at": "2026-11-12T11:00:00Z",
+                "seq": 5,
+                "seen": null
+              },
+              "body": {
+                "statements": [
+                  {
+                    "row": "delivered",
+                    "value": "met"
+                  }
+                ],
+                "names": {
+                  "dispute": {
+                    "type": "deal-record",
+                    "digest_alg": "SHA-256",
+                    "digest": "aea7f16aff11d8651f555e7c396b5fa4f4abcfeae60af5816321989b546666c4"
+                  }
+                }
+              }
+            },
+            "record_id": "127d6547d92a2905712735a221cd17c36e7d7e86ef2b57e89cd332deb1a054a6",
+            "time": "2026-11-12T11:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "statement",
+                "at": "2026-11-12T12:00:00Z",
+                "seq": 6,
+                "seen": null
+              },
+              "body": {
+                "statements": [
+                  {
+                    "row": "as_described",
+                    "value": "met"
+                  },
+                  {
+                    "row": "delivered",
+                    "value": "met"
+                  }
+                ],
+                "names": {
+                  "dispute": {
+                    "type": "deal-record",
+                    "digest_alg": "SHA-256",
+                    "digest": "aea7f16aff11d8651f555e7c396b5fa4f4abcfeae60af5816321989b546666c4"
+                  }
+                }
+              }
+            },
+            "record_id": "87a655848bdc40b059ce182b1927371cccd3b9e4df5a322c44b3f383d4d4cf40",
+            "time": "2026-11-12T12:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "statement",
+                "at": "2026-11-12T13:00:00Z",
+                "seq": 7,
+                "seen": null
+              },
+              "body": {
+                "statements": [],
+                "names": {
+                  "dispute": {
+                    "type": "deal-record",
+                    "digest_alg": "SHA-256",
+                    "digest": "aea7f16aff11d8651f555e7c396b5fa4f4abcfeae60af5816321989b546666c4"
+                  }
+                }
+              }
+            },
+            "record_id": "69a7749ef025e6fd5162bc424efb1e54096f929733e606474d564b9a8eaddce4",
+            "time": "2026-11-12T13:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "statement",
+                "at": "2026-11-20T09:00:00Z",
+                "seq": 8,
+                "seen": null
+              },
+              "body": {
+                "statements": [
+                  {
+                    "row": "as_described",
+                    "value": "met"
+                  }
+                ],
+                "names": {
+                  "dispute": {
+                    "type": "deal-record",
+                    "digest_alg": "SHA-256",
+                    "digest": "a48398c494e246258089b7768b535fa056b34f6d189d81e49c2ce6bbc376bcd0"
+                  }
+                }
+              }
+            },
+            "record_id": "0ae304fcdb30c28dd0fb55086702d719db0a77dc7ec0b4c8a2e9d5b8d51f8bfa",
+            "time": null
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "statement",
+                "at": "2026-11-21T09:00:00Z",
+                "seq": 9,
+                "seen": null
+              },
+              "body": {
+                "statements": [
+                  {
+                    "row": "as_described",
+                    "value": "met"
+                  }
+                ],
+                "names": {
+                  "dispute": {
+                    "type": "deal-record",
+                    "digest_alg": "SHA-256",
+                    "digest": "a48398c494e246258089b7768b535fa056b34f6d189d81e49c2ce6bbc376bcd0"
+                  }
+                }
+              }
+            },
+            "record_id": "ceaf696b90e94cdcca40430f19d496d28c50c04e205110ad494a7a1404729d0d",
+            "time": {
+              "stamp": 14
+            }
+          }
+        ],
+        "case_book": null,
+        "proof_held": true
+      },
+      "status": {
+        "v": 3,
+        "role": "buyer",
+        "side": "offerer",
+        "agreed_at": "2026-11-01T10:00:00Z",
+        "counterparty_layer": true,
+        "counterparty_kind": null,
+        "value_band": {
+          "currency": "USD",
+          "decade": 1
+        },
+        "witnesses": [
+          {
+            "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+            "url": "https://witness.example"
+          }
+        ],
+        "adjudicator": {
+          "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+          "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591"
+        },
+        "counterparty_proof_held": true,
+        "start": {
+          "side": "offerer",
+          "counterparty_layer": true,
+          "agree_by": "2026-11-02T23:59:59Z",
+          "counterpart_agreement_held": true,
+          "same_offer_and_rows": true,
+          "offerer_names_acceptor": true,
+          "offerer_agreement_time": "2026-11-01T10:00:00Z",
+          "acceptor_names_offerer": true,
+          "cancellation_named_first": false,
+          "first_act": null
+        },
+        "rows": [
+          {
+            "id": "paid_as_agreed",
+            "input": {
+              "parties": [
+                "buyer",
+                "seller"
+              ],
+              "row": {
+                "id": "paid_as_agreed",
+                "owed_by": "buyer",
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                },
+                "recomputed": true
+              },
+              "named": {
+                "paid": {
+                  "time": "2026-11-01T10:15:00Z",
+                  "latest": "2026-11-04T23:59:59Z"
+                },
+                "received": {
+                  "time": "2026-11-04T15:00:00Z",
+                  "latest": "2026-12-01T23:59:59Z"
+                }
+              },
+              "statements": [
+                {
+                  "side": "buyer",
+                  "value": "met",
+                  "time": "2026-11-01T10:15:00Z"
+                },
+                {
+                  "side": "seller",
+                  "value": "met",
+                  "time": "2026-11-01T10:20:00Z"
+                }
+              ]
+            },
+            "statement_named_by_other": [
+              "2026-11-01T10:20:00Z",
+              "2026-11-04T15:00:00Z"
+            ],
+            "ruling_against": null,
+            "remedy_made": null
+          },
+          {
+            "id": "delivered",
+            "input": {
+              "parties": [
+                "buyer",
+                "seller"
+              ],
+              "row": {
+                "id": "delivered",
+                "owed_by": "seller",
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              "named": {
+                "paid": {
+                  "time": "2026-11-01T10:15:00Z",
+                  "latest": "2026-11-04T23:59:59Z"
+                },
+                "received": {
+                  "time": "2026-11-04T15:00:00Z",
+                  "latest": "2026-12-01T23:59:59Z"
+                }
+              },
+              "statements": [
+                {
+                  "side": "buyer",
+                  "value": "met",
+                  "time": "2026-11-04T15:00:00Z"
+                },
+                {
+                  "side": "seller",
+                  "value": "met",
+                  "time": "2026-11-04T10:00:00Z"
+                },
+                {
+                  "side": "seller",
+                  "value": "met",
+                  "time": "2026-11-12T11:00:00Z"
+                },
+                {
+                  "side": "seller",
+                  "value": "met",
+                  "time": "2026-11-12T12:00:00Z"
+                }
+              ]
+            },
+            "statement_named_by_other": [
+              null,
+              "2026-11-04T15:00:00Z",
+              null,
+              null
+            ],
+            "ruling_against": null,
+            "remedy_made": null
+          },
+          {
+            "id": "as_described",
+            "input": {
+              "parties": [
+                "buyer",
+                "seller"
+              ],
+              "row": {
+                "id": "as_described",
+                "owed_by": "seller",
+                "due": {
+                  "after": "received"
+                },
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              },
+              "named": {
+                "paid": {
+                  "time": "2026-11-01T10:15:00Z",
+                  "latest": "2026-11-04T23:59:59Z"
+                },
+                "received": {
+                  "time": "2026-11-04T15:00:00Z",
+                  "latest": "2026-12-01T23:59:59Z"
+                }
+              },
+              "statements": [
+                {
+                  "side": "buyer",
+                  "value": "not_met",
+                  "time": "2026-11-13T10:00:00Z"
+                },
+                {
+                  "side": "seller",
+                  "value": "met",
+                  "time": "2026-11-12T12:00:00Z"
+                },
+                {
+                  "side": "seller",
+                  "value": "met",
+                  "time": null
+                },
+                {
+                  "side": "seller",
+                  "value": "met",
+                  "time": {
+                    "stamp": 14
+                  }
+                }
+              ],
+              "disputes": [
+                {
+                  "side": "buyer",
+                  "time": "2026-11-12T09:00:00Z",
+                  "seen_in_time": false,
+                  "answers": [
+                    "2026-11-12T10:00:00Z"
+                  ]
+                },
+                {
+                  "side": "buyer",
+                  "time": "2026-11-13T09:00:00Z",
+                  "seen_in_time": false,
+                  "answers": [
+                    null,
+                    {
+                      "stamp": 14
+                    }
+                  ]
+                }
+              ]
+            },
+            "statement_named_by_other": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "ruling_against": null,
+            "remedy_made": null
+          }
+        ],
+        "disputes": [
+          {
+            "row": "as_described",
+            "claimant": "buyer",
+            "outcome": "open",
+            "forum": "auto:ref"
+          },
+          {
+            "row": "as_described",
+            "claimant": "buyer",
+            "outcome": "open",
+            "forum": "auto:ref"
+          }
+        ],
+        "forums": [
+          "auto"
+        ]
+      },
+      "at": "2026-11-26T12:00:00Z",
+      "stamps": {
+        "14": "2026-11-21T09:00:00Z"
+      },
+      "rows": {
+        "as_described": "in_dispute",
         "delivered": "agreed",
         "paid_as_agreed": "agreed"
       }
@@ -2890,7 +3766,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -3098,6 +3974,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -3890,7 +4769,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -4098,6 +4977,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -4890,7 +5772,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "seller",
         "side": "acceptor",
         "agreed_at": "2026-11-01T09:45:00Z",
@@ -5098,6 +5980,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -5933,7 +6818,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -6141,6 +7026,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -6920,7 +7808,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -7128,6 +8016,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -7907,7 +8798,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "seller",
         "side": "acceptor",
         "agreed_at": "2026-11-01T09:45:00Z",
@@ -8115,6 +9006,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -8917,7 +9811,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -9127,6 +10021,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -9428,7 +10325,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -9586,7 +10483,10 @@
             "remedy_made": null
           }
         ],
-        "disputes": []
+        "disputes": [],
+        "forums": [
+          "auto"
+        ]
       },
       "at": "2026-11-05T12:00:00Z",
       "stamps": {
@@ -9890,7 +10790,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -10048,7 +10948,10 @@
             "remedy_made": null
           }
         ],
-        "disputes": []
+        "disputes": [],
+        "forums": [
+          "auto"
+        ]
       },
       "at": "2026-11-05T12:00:00Z",
       "stamps": {
@@ -10844,7 +11747,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -11064,6 +11967,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -11512,7 +12418,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -11712,6 +12618,9 @@
             "outcome": "open",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ]
       },
       "at": "2026-11-26T12:00:00Z",
@@ -12185,7 +13094,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -12379,7 +13288,10 @@
             "remedy_made": null
           }
         ],
-        "disputes": []
+        "disputes": [],
+        "forums": [
+          "auto"
+        ]
       },
       "at": "2026-11-26T12:00:00Z",
       "rows": {
@@ -12552,7 +13464,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -12687,7 +13599,10 @@
             "remedy_made": null
           }
         ],
-        "disputes": []
+        "disputes": [],
+        "forums": [
+          "auto"
+        ]
       },
       "at": "2026-11-05T12:00:00Z",
       "rows": {
@@ -12902,7 +13817,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -13048,7 +13963,10 @@
             "remedy_made": null
           }
         ],
-        "disputes": []
+        "disputes": [],
+        "forums": [
+          "auto"
+        ]
       },
       "at": "2026-11-05T12:00:00Z",
       "rows": {
@@ -13265,7 +14183,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -13421,7 +14339,10 @@
             "remedy_made": null
           }
         ],
-        "disputes": []
+        "disputes": [],
+        "forums": [
+          "auto"
+        ]
       },
       "at": "2026-11-05T12:00:00Z",
       "stamps": {
@@ -13639,7 +14560,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -13785,7 +14706,10 @@
             "remedy_made": null
           }
         ],
-        "disputes": []
+        "disputes": [],
+        "forums": [
+          "auto"
+        ]
       },
       "at": "2026-11-05T12:00:00Z",
       "rows": {
@@ -14825,7 +15749,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -15035,6 +15959,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ],
         "returns": [
           {
@@ -16151,7 +17078,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 2,
+        "v": 3,
         "role": "seller",
         "side": "acceptor",
         "agreed_at": "2026-11-01T09:45:00Z",
@@ -16361,6 +17288,9 @@
             "outcome": "for_claimant",
             "forum": "auto:ref"
           }
+        ],
+        "forums": [
+          "auto"
         ],
         "returns": [
           {

@@ -74,6 +74,9 @@ type rowSources struct {
 	// both in the order of rulings (SH §16.1).
 	rulingChallengeBy []string
 	rulingChallenges  [][]recRef
+	// disputeAnswers are, for each of disputes in the same order, the records
+	// that answer it (SH §17.1): see answersTo.
+	disputeAnswers [][]recRef
 }
 
 func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
@@ -157,6 +160,11 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 					case KindDispute:
 						in.Disputes = append(in.Disputes, rowstatus.Dispute{Side: side, Time: r.Time})
 						src.disputes = append(src.disputes, ref)
+						dd, err := Digest(r.Record)
+						if err != nil {
+							return nil, nil, fmt.Errorf("xdealv1: row inputs: the dispute's digest: %w", err)
+						}
+						src.disputeAnswers = append(src.disputeAnswers, answersTo(dd, row.ID, side, books, bookOf))
 					case KindWithdrawal:
 						in.Withdrawals = append(in.Withdrawals, rowstatus.Withdrawal{Side: side, Time: r.Time})
 						src.withdrawals = append(src.withdrawals, ref)
@@ -215,6 +223,32 @@ func challengesTo(id string, books map[string][]TimedRecord, bookOf map[string]b
 			if d, ok := bodyOf[DisputeBody](r.Record.Body); ok && d.Kind == KindChallenge && d.Ruling != nil && d.Ruling.Digest == id {
 				out = append(out, recRef{bookOf[side], i})
 			}
+		}
+	}
+	return out
+}
+
+// answersTo is the records that are a valid answer to the dispute of side with
+// record digest id on row (SH §17.1): a statement record of the other side
+// whose names.dispute is id, with at least one statement, each on row. They
+// come in the buyer's book then the seller's, each in book order. A dispute
+// is matched by its record digest, so two disputes on one row never share an
+// answer.
+func answersTo(id, row, side string, books map[string][]TimedRecord, bookOf map[string]byte) []recRef {
+	var out []recRef
+	for _, other := range []string{RoleBuyer, RoleSeller} {
+		if other == side {
+			continue
+		}
+		for i, r := range books[other] {
+			b, ok := bodyOf[StatementBody](r.Record.Body)
+			if !ok || b.Names == nil || b.Names.Dispute == nil || b.Names.Dispute.Digest != id || len(b.Statements) == 0 {
+				continue
+			}
+			if slices.ContainsFunc(b.Statements, func(it StatementItem) bool { return it.Row != row }) {
+				continue
+			}
+			out = append(out, recRef{bookOf[other], i})
 		}
 	}
 	return out

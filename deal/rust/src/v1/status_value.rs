@@ -217,6 +217,10 @@ pub struct StatusRowDispute {
     pub side: String,
     pub time: StatusTime,
     pub seen_in_time: bool,
+    /// The times of the valid answers held to this dispute (SH §17.1), in the
+    /// buyer's book then the seller's; times only. Version 3 and later.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub answers: Vec<StatusTime>,
 }
 
 /// A withdrawal's side and time.
@@ -247,8 +251,10 @@ pub struct StatusRuling {
 
 /// The status value's version. Version 2 adds each ruling's challenge_by and
 /// the times of its challenges (SH §16.1); a version 1 value carries neither,
-/// so a /7 card cannot be derived from it.
-pub const STATUS_VERSION: i64 = 2;
+/// so a /7 card cannot be derived from it. Version 3 adds the agreed forum
+/// classes and the times of each dispute's valid answers (SH §17); a version 1
+/// or 2 value carries neither, so a /8 card cannot be derived from it.
+pub const STATUS_VERSION: i64 = 3;
 
 /// A remedy's time.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -319,17 +325,29 @@ pub const OUTCOME_AGAINST_CLAIMANT: &str = "against_claimant";
 pub const OUTCOME_NO_FINDING: &str = "no_finding";
 pub const OUTCOME_WITHDRAWN: &str = "withdrawn";
 
-/// Reads a status value's version: 1, or 2 (`STATUS_VERSION`); any other is
+/// Reads a status value's version: 1, 2 or 3 (`STATUS_VERSION`); any other is
 /// refused, so a value of a later version is never read as one it is not.
 fn known_version<'de, D: serde::Deserializer<'de>>(d: D) -> Result<i64, D::Error> {
     let v = i64::deserialize(d)?;
-    if v == 1 || v == STATUS_VERSION {
+    if (1..=STATUS_VERSION).contains(&v) {
         Ok(v)
     } else {
         Err(serde::de::Error::custom(format!(
-            "a status value of version {v}: this reader knows versions 1 and {STATUS_VERSION}"
+            "a status value of version {v}: this reader knows versions 1 to {STATUS_VERSION}"
         )))
     }
+}
+
+/// The classes of an agreement's forums (SH §17.2): each forum's prefix before
+/// ":" (auto, network, rail or external), sorted, each once.
+fn forum_classes(forums: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = forums
+        .iter()
+        .map(|f| f.split_once(':').map_or(f.as_str(), |(c, _)| c).to_string())
+        .collect();
+    out.sort();
+    out.dedup();
+    out
 }
 
 /// The v1 deal book's status value (design §8.1).
@@ -350,6 +368,10 @@ pub struct StatusValue {
     pub start: StatusStart,
     pub rows: Vec<StatusRow>,
     pub disputes: Vec<StatusDispute>,
+    /// The forum classes the agreement names (SH §17.2): the prefix of each of
+    /// its forums, sorted, each once. Version 3 and later.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub forums: Vec<String>,
     #[serde(default, skip_serializing_if = "is_zero_usize")]
     pub rulings_unnamed: usize,
     /// The deal's returns, paired by `answers` (Go `StatusValue.Returns`).
@@ -503,6 +525,7 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
         start: status_start(b)?,
         rows: Vec::new(),
         disputes: Vec::new(),
+        forums: forum_classes(own.forum_list()),
         rulings_unnamed: b.rulings_unnamed,
         returns: Vec::new(),
     };
@@ -593,6 +616,7 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
                 side: d.side.clone(),
                 time: time_of(src.disputes[i]),
                 seen_in_time: d.seen_in_time,
+                answers: src.dispute_answers[i].iter().map(|a| time_of(*a)).collect(),
             });
         }
         for (i, w) in input.withdrawals.iter().enumerate() {
@@ -1237,11 +1261,37 @@ mod version_tests {
         })
     }
 
+    /// Versions 1, 2 and 3 are read; version 3 carries forums and per-dispute
+    /// answers, and the older ones neither (SH §17).
+    #[test]
+    fn versions_one_to_three_are_known() {
+        for v in [1, 2, 3] {
+            // The fixture is not a whole value, so it fails later, on a missing
+            // member, never on its version.
+            let err = serde_json::from_value::<StatusValue>(value(v))
+                .expect_err("a value with no start")
+                .to_string();
+            assert!(!err.contains("status value of version"), "{err}");
+        }
+    }
+
+    #[test]
+    fn forum_classes_are_prefixes_sorted_once() {
+        let f = |xs: &[&str]| -> Vec<String> {
+            forum_classes(&xs.iter().map(|x| x.to_string()).collect::<Vec<_>>())
+        };
+        assert!(f(&[]).is_empty());
+        assert_eq!(
+            f(&["rail:x", "auto:twin", "auto:other", "external:y"]),
+            ["auto", "external", "rail"]
+        );
+    }
+
     /// A status value of a version this reader does not know is refused, never
     /// read as one it is not (evidencebook#2189).
     #[test]
     fn an_unknown_status_version_is_refused() {
-        for v in [0, 3, 99, -1] {
+        for v in [0, 4, 99, -1] {
             let got = serde_json::from_value::<StatusValue>(value(v));
             let err = got
                 .expect_err("a version this reader does not know")

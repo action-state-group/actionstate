@@ -128,7 +128,6 @@ func TestStatusVectors(t *testing.T) {
 		StatusRecord{Record: challenge(int64(len(base.Counterpart))+2, "2026-11-15T09:00:00Z", label("no such ruling")), RecordID: label("buyer challenge of nothing"), Time: KnownTime("2026-11-15T09:00:00Z")})
 	add("challenges", chal, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z"})
 	ch := cases[len(cases)-1].Status
-	require.Equal(t, 2, StatusVersion)
 	for _, r := range ch.Rows {
 		if r.ID != "as_described" {
 			continue
@@ -145,6 +144,56 @@ func TestStatusVectors(t *testing.T) {
 				assert.Empty(t, ru.Challenges, "no challenge made")
 			}
 		}
+	}
+
+	// Answers (SH §17.1, status value version 3): each dispute carries the
+	// times of the valid answers held to it, matched by the dispute's record
+	// digest, so two disputes on one row never share an answer; the agreement's
+	// forum classes are the status value's.
+	ans := base
+	ans.Own = statusBooksOf(t, a, "appendix-a/buyer-book", nil)[:3]
+	ans.Counterpart = statusBooksOf(t, a, "appendix-a/seller-book", nil)[:3]
+	ans.CaseBook = nil
+	mkDispute := func(seq int64, at string) Record {
+		db := journalBlock(TypeDispute, at, true)
+		db.Seq = seq
+		return Record{Block: db, Body: &DisputeBody{Kind: KindDispute, Row: "as_described", Forum: fxForum}}
+	}
+	d1, d2 := mkDispute(4, "2026-11-12T09:00:00Z"), mkDispute(5, "2026-11-13T09:00:00Z")
+	dg1, err := Digest(d1)
+	require.NoError(t, err)
+	dg2, err := Digest(d2)
+	require.NoError(t, err)
+	answer := func(seq int64, at, dispute string, items ...StatementItem) Record {
+		r := stmtRecord(seq, "", items...)
+		r.Block.At = at
+		ref := RefTo(dispute)
+		r.Body.(*StatementBody).Names = &StatementNames{Dispute: &ref}
+		return r
+	}
+	ans.Own = append(ans.Own,
+		StatusRecord{Record: d1, RecordID: label("buyer dispute 1"), Time: KnownTime("2026-11-12T09:00:00Z")},
+		StatusRecord{Record: d2, RecordID: label("buyer dispute 2"), Time: KnownTime("2026-11-13T09:00:00Z")},
+		// The disputing side's own statement naming its dispute is no answer.
+		StatusRecord{Record: answer(6, "2026-11-13T10:00:00Z", dg1, item("as_described", ValueNotMet)), RecordID: label("buyer names own dispute"), Time: KnownTime("2026-11-13T10:00:00Z")})
+	ans.Counterpart = append(ans.Counterpart,
+		StatusRecord{Record: answer(4, "2026-11-12T10:00:00Z", dg1, item("as_described", ValueMet)), RecordID: label("seller answers 1"), Time: KnownTime("2026-11-12T10:00:00Z")},
+		StatusRecord{Record: answer(5, "2026-11-12T11:00:00Z", dg1, item("delivered", ValueMet)), RecordID: label("seller answer, wrong row"), Time: KnownTime("2026-11-12T11:00:00Z")},
+		StatusRecord{Record: answer(6, "2026-11-12T12:00:00Z", dg1, item("as_described", ValueMet), item("delivered", ValueMet)), RecordID: label("seller answer, one item off the row"), Time: KnownTime("2026-11-12T12:00:00Z")},
+		StatusRecord{Record: answer(7, "2026-11-12T13:00:00Z", dg1), RecordID: label("seller answer, no statement"), Time: KnownTime("2026-11-12T13:00:00Z")},
+		StatusRecord{Record: answer(8, "2026-11-20T09:00:00Z", dg2, item("as_described", ValueMet)), RecordID: label("seller answers 2, untimed"), Time: NoTime},
+		StatusRecord{Record: answer(9, "2026-11-21T09:00:00Z", dg2, item("as_described", ValueMet)), RecordID: label("seller answers 2, stamped"), Time: StampTime(14)})
+	add("answers", ans, "2026-11-26T12:00:00Z", map[uint64]string{14: "2026-11-21T09:00:00Z"})
+	ansCase := cases[len(cases)-1].Status
+	require.Equal(t, 3, StatusVersion)
+	assert.Equal(t, []string{"auto"}, ansCase.Forums)
+	for _, r := range ansCase.Rows {
+		if r.ID != "as_described" {
+			continue
+		}
+		require.Len(t, r.Input.Disputes, 2)
+		assert.Equal(t, []StatusTime{KnownTime("2026-11-12T10:00:00Z")}, r.Input.Disputes[0].Answers, "only the other side's valid answer by digest")
+		assert.Equal(t, []StatusTime{NoTime, StampTime(14)}, r.Input.Disputes[1].Answers)
 	}
 
 	// counterparty_class (AAC standard-history §7, evidencebook#1349): the
