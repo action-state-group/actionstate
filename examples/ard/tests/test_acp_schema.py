@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """evidencebook#2053: what the demo's ACP seller and buyer put on the wire, checked against the extension's own schema
-(``fixtures/acp/acp-extension-v1.json``, with the UCP extension's shapes it references), as agent-action-capsule's
+(``acp/schemas/acp-extension-v1.json``, with the UCP extension's shapes it references), as agent-action-capsule's
 ``check_acp_extension_examples.py`` checks the note's example. The only exceptions are the addresses: the demo serves over HTTP on this
 computer and the card pointer's address is the demo's ``urn:ard:`` form, where the schema asks for ``https://``. Those are rewritten to
 an HTTPS address, and nothing else is. ACP's own published schema is checked when ``$AAC_CHECKOUT`` names a checkout that holds it."""
@@ -17,7 +17,7 @@ from referencing import Registry, Resource
 from _acp_world import CARD, TERMS_DOC, World
 from acp import evidence
 
-FIX = Path(__file__).parent / "fixtures" / "acp"
+FIX = Path(__file__).parent.parent / "acp" / "schemas"
 OURS = json.loads((FIX / "acp-extension-v1.json").read_text())
 THEIRS = json.loads((FIX / "ucp-extension-v1.json").read_text())
 REG = Registry().with_resources([(s["$id"], Resource.from_contents(s)) for s in (OURS, THEIRS)])

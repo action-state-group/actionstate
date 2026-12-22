@@ -8,9 +8,11 @@ not the HTTPS ones the extension's schema asks for, and the terms are the seller
 from __future__ import annotations
 
 import base64
+import functools
 import json
 import re
 import secrets
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from cryptography.exceptions import InvalidSignature
@@ -86,7 +88,7 @@ def verify(record: dict, signature, profile: dict) -> str:
     if not isinstance(signature, dict) or signature.get("alg") != "EdDSA" or not isinstance(signature.get("kid"), str):
         raise BadSignature("the record carries no EdDSA signature")
     entry = next((k for k in profile["keys"] if k.get("kid") == signature["kid"]), None)
-    if signature["kid"] not in profile["config"]["record_kids"] or entry is None:
+    if signature["kid"] not in profile["config"]["record_kids"] or entry is None or entry.get("kty") != "OKP":  # the demo checks Ed25519 only
         raise KeyNotListed(f"the record's key {signature['kid']!r} is not one of the profile's record keys")
     try:
         pub = ed25519.Ed25519PublicKey.from_public_bytes(ap2.b64u_decode(entry["x"]))
@@ -104,63 +106,67 @@ def evidence_profile(keys: list[dict], terms: dict, card_forms: list[str]) -> di
             "config": {"record_kids": [k["kid"] for k in keys], "card_forms": list(card_forms), "sealed_terms": dict(terms)}}
 
 
-def _uri_ok(u) -> bool:
-    """An absolute address: the schema asks for ``https://``, and the demo's own HTTP address is the one exception (module doc)."""
-    if not isinstance(u, str) or any(c.isspace() for c in u):
-        return False
+# The extension's own JSON Schemas (``schemas/``, unmodified copies from agent-action-capsule at e9dbfe3f, README there) decide what a
+# profile and a session's member are; nothing here restates them. jsonschema comes with the demo's ``mcp`` pin.
+_SCHEMAS = Path(__file__).parent / "schemas"
+_LOCAL = re.compile(r"^http://(127\.0\.0\.1|localhost|\[::1\])(?=[:/]|$)")
+
+
+def _https(x):
+    """The demo's own addresses (HTTP on this computer, or ``urn:ard:``) as HTTPS ones, the one exception to the schemas (module doc);
+    any other address is left as it is and fails the schemas' ``^https://``."""
+    if isinstance(x, dict):
+        return {k: _https(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_https(v) for v in x]
+    if isinstance(x, str):
+        if _LOCAL.match(x):
+            return "https://" + x[len("http://"):]
+        if x.startswith("urn:ard:"):
+            return "https://buyer.example/" + x[len("urn:ard:"):].replace(":", "/")
+    return x
+
+
+@functools.lru_cache(maxsize=None)
+def _validator(name: str):
+    import jsonschema
+    from referencing import Registry, Resource
+    docs = [json.loads((_SCHEMAS / f).read_text()) for f in ("acp-extension-v1.json", "ucp-extension-v1.json")]
+    registry = Registry().with_resources([(d["$id"], Resource.from_contents(d)) for d in docs])
+    formats = jsonschema.FormatChecker(formats=())
+
+    @formats.checks("uri", raises=ValueError)
+    def _uri(value):  # the schemas' ``format: uri`` (jsonschema ships no checker without an extra package): an address that parses
+        p = urlsplit(value)
+        if not p.scheme or (p.scheme in ("http", "https") and not p.hostname):
+            raise ValueError(value)
+        p.port  # noqa: B018 - a malformed port raises ValueError
+        return True
+    return jsonschema.Draft202012Validator({"$ref": f"{docs[0]['$id']}#/$defs/{name}"}, registry=registry, format_checker=formats)
+
+
+def _check(name: str, instance, what: str) -> None:
     try:
-        p = urlsplit(u)
-        host, port = p.hostname, p.port  # a malformed host or port raises ValueError
-    except ValueError:
-        return False
-    if p.scheme == "https":
-        return bool(host)
-    return p.scheme == "http" and host in ("127.0.0.1", "localhost", "::1")  # the demo's own address
+        first = next(iter(sorted(_validator(name).iter_errors(_https(instance)), key=lambda e: list(map(str, e.absolute_path)))), None)
+    except Exception as exc:  # noqa: BLE001 - an instance the validator cannot even walk is not valid
+        raise ProfileError(f"{what} does not check ({type(exc).__name__})") from None
+    if first is not None:
+        raise ProfileError(f"{what} does not match the extension's schema: {'/'.join(map(str, first.absolute_path)) or '<root>'}: "
+                           f"{first.message[:100]}")
 
 
-def _terms_ref_ok(t) -> bool:
-    """The extension's ``terms_ref``: exactly these members (the demo's http addresses aside, see the module doc)."""
-    return (isinstance(t, dict) and set(t) == {"type", "digest_alg", "digest", "uri", "document_uri"}
-            and t["type"] == "agent-action-capsule" and t["digest_alg"] == "SHA-256"
-            and isinstance(t["digest"], str) and HEX64.fullmatch(t["digest"]) is not None
-            and _uri_ok(t["uri"]) and _uri_ok(t["document_uri"]))
-
-
-X_KEY = re.compile(r"[A-Za-z0-9_-]{43}")
-
-
-def _record_key_ok(k) -> bool:
-    """The extension's ``record_key`` for an Ed25519 key: exactly these members, no private one (the demo uses no ML-DSA key)."""
-    return (isinstance(k, dict) and {"kid", "kty", "crv", "x"} <= set(k) <= {"kid", "kty", "crv", "x", "use", "alg", "key_ops"}
-            and isinstance(k["kid"], str) and bool(k["kid"]) and k["kty"] == "OKP" and k["crv"] == "Ed25519"
-            and isinstance(k["x"], str) and X_KEY.fullmatch(k["x"]) is not None
-            and k.get("use", "sig") == "sig" and k.get("alg", "EdDSA") in ("EdDSA", "Ed25519")
-            and ("key_ops" not in k or (isinstance(k["key_ops"], list) and all(isinstance(o, str) for o in k["key_ops"]))))
+def check_member(link) -> dict:
+    """A session's ``evidence_link`` against the extension's ``session_member`` schema, or ProfileError."""
+    _check("session_member", link, "the evidence_link")
+    return link
 
 
 def check_profile(doc, url: str | None = None) -> dict:
-    """``doc`` as the profile it must be, or ProfileError. ``url`` (when given) is checked to carry the 128-bit token."""
-    if not isinstance(doc, dict) or set(doc) != {"type", "keys", "config"} or doc["type"] != "evidence-profile/1":
-        raise ProfileError("not an evidence-profile/1 with exactly type, keys and config")
-    keys, cfg = doc["keys"], doc["config"]
-    if not isinstance(keys, list) or not keys or not all(_record_key_ok(k) for k in keys):
-        raise ProfileError("keys is a non-empty list of public Ed25519 record keys (OKP, no private member)")  # no ML-DSA key in the demo
-    if not isinstance(cfg, dict) or not set(cfg) <= {"record_kids", "card_forms", "sealed_terms", "history_card", "evidence_requests"}:
-        raise ProfileError("config holds record_kids, card_forms, sealed_terms, history_card and evidence_requests only")
-    kids = cfg.get("record_kids")
-    if (not isinstance(kids, list) or not kids or not all(isinstance(k, str) and k for k in kids) or len(set(kids)) != len(kids)
-            or not set(kids) <= {k["kid"] for k in keys}):
+    """``doc`` as the evidence profile it must be (the extension's ``evidence_profile`` schema), or ProfileError. What a schema cannot
+    say is checked here: ``record_kids`` name entries of ``keys``, and ``url`` (when given) carries the 128-bit token."""
+    _check("evidence_profile", doc, "the evidence profile")
+    if not set(doc["config"]["record_kids"]) <= {k["kid"] for k in doc["keys"]}:
         raise ProfileError("record_kids names entries of keys")
-    if not _terms_ref_ok(cfg.get("sealed_terms")):
-        raise ProfileError("config.sealed_terms is a terms reference")
-    hc, er = cfg.get("history_card"), cfg.get("evidence_requests")
-    if (("history_card" in cfg and (not isinstance(hc, dict) or set(hc) != {"form", "uri"} or not isinstance(hc["form"], str)
-                                    or not hc["form"] or not _uri_ok(hc["uri"])))
-            or ("evidence_requests" in cfg and (not isinstance(er, dict) or set(er) != {"uri"} or not _uri_ok(er["uri"])))):
-        raise ProfileError("history_card is a form and a uri, evidence_requests a uri")  # the demo's http addresses aside
-    forms = cfg.get("card_forms", [])
-    if not isinstance(forms, list) or not all(isinstance(f, str) and f for f in forms) or len(set(forms)) != len(forms):
-        raise ProfileError("card_forms is a list of distinct form names")
     if url is not None and not PROFILE_PATH.fullmatch(urlsplit(url).path):
         raise ProfileError("the profile's address does not carry a 128-bit random token")
     return doc

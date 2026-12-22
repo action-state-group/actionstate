@@ -75,7 +75,7 @@ def test_a_profile_on_another_origin_is_not_this_sellers():
 def _elsewhere(s):
     if isinstance(s, dict) and "evidence_link" in s:
         s = copy.deepcopy(s)
-        s["evidence_link"]["profile"] = s["evidence_link"]["profile"].replace(ORIGIN, "evil.example")
+        s["evidence_link"]["profile"] = s["evidence_link"]["profile"].replace("http://" + ORIGIN, "https://evil.example")
     return s
 
 
@@ -106,8 +106,7 @@ def test_a_terms_file_that_is_not_the_one_the_session_names_is_refused_and_a_mis
     (lambda s: s.update(totals=[{"type": "total", "amount": 1}]), "totals 1 cents"),
     (lambda s: s["line_items"][0].update(quantity=5), "line is not what was asked"),
     (lambda s: s.pop("capabilities"), "does not declare"),
-    (lambda s: s["evidence_link"].pop("terms"), "no profile, no deal id or no terms"),
-    (lambda s: s["evidence_link"].update(deal_id="deal-x"), "no profile, no deal id or no terms"),
+    (lambda s: s["evidence_link"].pop("terms"), "evidence_link"),
 ])
 def test_a_session_that_is_not_what_was_asked_for_is_refused(change, message):
     w = World()

@@ -17,7 +17,6 @@ from acp import evidence
 from ucp import shopper as ucp_shopper
 
 Call = Callable[[str, dict], dict]
-DEAL = re.compile(r"deal-[0-9a-f]{12,32}")
 FIXED = ("profile", "deal_id", "terms")  # fixed from the first response the session can be completed from (note section 5)
 
 
@@ -73,10 +72,12 @@ def _check_declaration(s: dict) -> None:
 
 def _check_member(s: dict) -> dict:
     link = s.get("evidence_link")
-    if not isinstance(link, dict) or not set(link) <= {"profile", "deal_id", "terms", "buyer_card"}:
+    if not isinstance(link, dict):
         raise Refused("the session carries no evidence_link")
-    if not isinstance(link.get("profile"), str) or not DEAL.fullmatch(str(link.get("deal_id"))) or not evidence._terms_ref_ok(link.get("terms")):
-        raise Refused("the evidence_link names no profile, no deal id or no terms reference")
+    try:
+        evidence.check_member(link)  # the extension's own schema: the profile, the deal id, the terms reference, a card echo
+    except evidence.ProfileError as exc:
+        raise Refused(f"the session's {exc}") from None
     return link
 
 
