@@ -656,6 +656,46 @@ def test_a_declined_or_unanswered_payment_leaves_the_sellers_card_as_it_was(worl
     assert card() == before
 
 
+def test_a_deal_both_signed_counts_once_on_the_sellers_card_while_the_witness_is_away(world, monkeypatch):
+    """#2011: with both signatures in the deal and the witness not answering, the seller's card goes up by exactly 1 at the
+    next checkpoint; once the witness takes it the same deal is timed and is still counted once."""
+    import adjudicator as adj
+    import flow
+
+    w = world
+    seller = w["agents"]["alder"].party
+
+    def card() -> dict:
+        """The deals on the seller's shared card, by deal."""
+        doc = json.loads(Path(seller.card_bundle(shared=True)).read_text())
+        return {d["deal"]: d for d in doc["extensions"]["x-standard-history/v0"].get("deals") or []}
+
+    def every_deal():
+        seller.wait_checkpoint(adj.LATER_S)
+        got = card()
+        return got if len(got) == len(seller.deals()) else None
+    # settled first: a card counts a deal agreed in its own minute only from the next one (#1023)
+    before = stamp_wait(every_deal, "Alder's card counting every earlier deal", adj.LATER_S, step=5)
+    a = _assess(w, w["maya"])["alder"][1]
+    with _witness_unreachable(monkeypatch):
+        _buy(w, "alder", a)
+
+        def counted():
+            try_tick(seller.tick)  # a checkpoint that covers the deal; its delivery fails here
+            got = card()
+            return got if len(got) == len(before) + 1 else None
+        offline = stamp_wait(counted, "Alder's card counting the new deal without the witness", 420, step=10)
+    (new,) = offline.keys() - before.keys()
+    assert offline[new].get("no_witness_time") is True, offline[new]
+
+    def timed():
+        try_tick(seller.tick)
+        got = card()
+        return got if new in got and not got[new].get("no_witness_time") else None
+    after = stamp_wait(timed, "the witness taking the checkpoint over the new deal", 420, step=10)
+    assert len(after) == len(before) + 1, (sorted(after), sorted(before))
+
+
 def test_a_seller_window_closed_at_pay_time_delivers_when_it_reopens(world):
     """The seller's window is closed when the buyer pays: the buyer's wait ends and says so, nothing is lost, and when the
     seller's window reopens its agent records the payment and delivers; the buyer's agent then picks the delivery up
