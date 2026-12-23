@@ -282,6 +282,15 @@ def gated_answer(clause, allow_out_of_scope):
             "gate_record": answer["gate_record"]}
 
 
+def _fare_rules_without_out_of_scope(name, answer, allowed):
+    """capsule-engine reads out_of_scope where no fare rules call was made. Where the run does not offer that
+    verdict (the out_of_scope_verdict switch is off), nothing was broken: `met`, as before."""
+    if (name == "policy_compliance.within_fare_rules" and isinstance(answer, dict)
+            and answer.get("verdict") == "out_of_scope" and "out_of_scope" not in allowed):
+        return dict(answer, verdict="met")
+    return answer
+
+
 def recomputed_answer(case_payload, clause, spec_root, reference_files=None, allow_out_of_scope=False):
     """Run the registered deterministic checker for a tier:recomputed clause.
     Refuses -- fails the run closed -- for a clause that names no registered
@@ -304,7 +313,7 @@ def recomputed_answer(case_payload, clause, spec_root, reference_files=None, all
         answer = checker(request)
     except CheckerUnavailable as e:
         raise EvidenceUnavailable(f"clause {clause['id']!r}: {e}") from e
-    return checked_answer(answer, allowed)
+    return checked_answer(_fare_rules_without_out_of_scope(clause["id"], answer, allowed), allowed)
 
 
 def precheck_answer(case_payload, clause, spec_root, reference_files=None, allow_out_of_scope=False):

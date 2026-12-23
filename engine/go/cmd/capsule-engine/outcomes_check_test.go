@@ -12,7 +12,7 @@ func TestOutcomesCheck(t *testing.T) {
 	if code := run([]string{"outcomes", "check"}, strings.NewReader(request), &out, &errs); code != 0 {
 		t.Fatalf("exit %d: %s", code, errs.String())
 	}
-	if !strings.HasPrefix(out.String(), `{"verdict":"met",`) {
+	if !strings.HasPrefix(out.String(), `{"verdict":"out_of_scope",`) {
 		t.Fatalf("got %s", out.String())
 	}
 }
