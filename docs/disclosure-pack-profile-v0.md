@@ -118,7 +118,8 @@ authentication, never from what the requester declares.
   only a requester whose signed request the transport authenticated is answered
   it, and a member lists it only while the responder answers it.
 - `standard_history/5` and `standard_history/6` are both the commerce card: a
-  member may list either or both, and a reader takes either as the card. The
+  member may list either or both, and listing either turns the card on. They stay
+  separate tokens: a member that lists only one promises only that one. The
   default still lists `standard_history/5`. A reader that predates `/6` refuses
   a member that lists it; it never skips the token.
 - A token outside its tier's ceiling is refused. Each tier also answers what the
