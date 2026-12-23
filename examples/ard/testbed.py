@@ -54,7 +54,7 @@ SCREENS = ("witness", "rail", "catalog", "countersigner")
 #: A screen's window title where the role's name alone would say too little once its heading scrolls away.
 TITLES = {"countersigner": "Countersigner (testbed, not independent)"}
 WITNESSES = ("public", "local", "off")
-RAILS = ("fake",)  # a rail that moves real money stays behind the RUNBOOK's real-rail steps
+RAILS = ("ucp", "fake")  # a rail that moves real money stays behind the RUNBOOK's real-rail steps
 #: capsule-anchor at the release Action State's hosted witness runs (v0.1.4: Cloud Run capsule-witness, label
 #: git-sha=78a69853bc83, read 2026-11-26, evidencebook-skills#371), and the commit whose ci/local-witness/start.sh
 #: starts it (capsule-anchor#219: a certificate Go accepts also from LibreSSL, evidencebook#2846). The testbed's own pins: CI and scripts/skills-check.sh follow capsule-anchor main instead,
@@ -265,7 +265,7 @@ def open_screen(role: str, env: dict[str, str]) -> None:
     """One window of the testbed's tmux session (:data:`TMUX_SESSION`) running ``watch.py <role>``, named for the role."""
     if not shutil.which("tmux"):
         raise Stop("tmux is not installed, and the testbed's screens run in it: brew install tmux, then run this again")
-    keep = ("ARD_HOME",)
+    keep = ("ARD_HOME", "ARD_RAIL")  # the screens word the amounts and the catalog for the run's rail
     exports = "".join(f"export {k}={shlex.quote(env[k])}; " for k in keep if env.get(k))
     cmd = f"{exports}exec {shlex.quote(_python())} {shlex.quote(str(HERE / 'watch.py'))} {role}"
     _new_window(TITLES.get(role, role.capitalize() + " (testbed)"), cmd, f"the {role} screen")
@@ -495,7 +495,7 @@ def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
         elif c["witness"] == "off":
             witness = {"ARD_WITNESS": "off"}
             write_env(witness_env_file(), witness)
-        env = run_env(witness)
+        env = {**run_env(witness), "ARD_RAIL": c["rail"]}  # the seed, the screens and the windows are one run
         if subprocess.run([_python(), str(HERE / "demo.py"), "seed", "--rail", c["rail"]], env=env).returncode != 0:
             raise Stop("seed failed (it says why above)")
         # the countersign upgrade's countersigner (countersigner.py, evidencebook-skills#383): after the seed, which makes
@@ -555,8 +555,8 @@ def reopen(c: dict) -> int:
             raise Stop("the testbed's local witness is no longer running, and the records already made name it: run "
                        "testbed.py up again (it resets and seeds)", "not_set_up")
     if c.get("agents") == "cli":
-        return open_agents_cli(run_env(witness), c["rail"], refresh=False)
-    return open_windows(run_env(witness), c["rail"])
+        return open_agents_cli({**run_env(witness), "ARD_RAIL": c["rail"]}, c["rail"], refresh=False)
+    return open_windows({**run_env(witness), "ARD_RAIL": c["rail"]}, c["rail"])
 
 
 def down(say=print, ask=input, cli: bool = False) -> int:
