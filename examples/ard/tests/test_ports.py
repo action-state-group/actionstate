@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
@@ -48,7 +49,8 @@ def test_two_stages_serve_at_once_each_on_its_own_ports(tmp_path):
     env = {k: v for k, v in os.environ.items() if k != "ARD_SCENARIO"}
     stages = [subprocess.Popen([sys.executable, str(HERE / "stage.py"), str(tmp_path / str(base))], stdin=subprocess.DEVNULL,
                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
-                               env={**env, "ARD_STAGE_PORT": str(base), "ARD_WITNESS": "off", "ARD_TRANSPORT": "mcp"})
+                               env={**env, "ARD_STAGE_PORT": str(base), "ARD_WITNESS": "off", "ARD_TRANSPORT": "mcp",
+                                   "PYTHONFAULTHANDLER": "1"})
               for base in bases]
     try:
         for base, stage in zip(bases, stages):
@@ -68,4 +70,8 @@ def test_two_stages_serve_at_once_each_on_its_own_ports(tmp_path):
         for stage in stages:
             stage.terminate()
         for stage in stages:
-            stage.wait(30)
+            try:
+                stage.wait(30)
+            except subprocess.TimeoutExpired:  # say where it stands (evidencebook#2755): faulthandler dumps on SIGABRT
+                stage.send_signal(signal.SIGABRT)
+                raise AssertionError(f"a stage did not stop on SIGTERM:\n{stage.communicate(timeout=30)[1]}") from None
