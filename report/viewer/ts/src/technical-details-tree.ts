@@ -39,6 +39,8 @@ export function rungRow<N>(
   h: TreeFactory<N>,
   rung: {
     readonly number: number;
+    /** The number drawn, where it differs from the rung's own. */
+    readonly shown?: number;
     readonly statuses: readonly RungStatus[];
     readonly open?: boolean;
     readonly title: string;
@@ -59,7 +61,7 @@ export function rungRow<N>(
       h(
         "summary",
         {},
-        h("span", { class: "td-rn" }, String(rung.number)),
+        h("span", { class: "td-rn" }, String(rung.shown ?? rung.number)),
         h(
           "span",
           { class: "td-t" },
@@ -129,6 +131,8 @@ const RUNGS = 11;
 export interface ReportedDetails<N> {
   /** A word of the record pages' pack (`record.*`, `technical.*`). */
   readonly t: (key: string) => string;
+  /** A rung this page's kind has nothing to say about: left out, and the rows after it keep consecutive numbers. */
+  readonly omit?: number;
   /** A rung's command and note, if the pack in use has them. */
   readonly check: (number: number) => RungCheck;
   readonly voice: "own" | "shared";
@@ -174,10 +178,12 @@ export function reportedTechnicalDetails<N>(
       d.t(key),
     );
   const rungs: N[] = [];
-  for (let n = 1; n <= RUNGS; n++)
+  for (let n = 1; n <= RUNGS; n++) {
+    if (n === d.omit) continue;
     rungs.push(
       rungRow(h, {
         number: n,
+        shown: rungs.length + 1,
         statuses: ["NOT_CHECKED"],
         title: d.t(`record.rung.${n}.title`),
         sub:
@@ -197,6 +203,7 @@ export function reportedTechnicalDetails<N>(
         ],
       }),
     );
+  }
   const foot = ["order", "status", "sdk"].map((key) =>
     h(
       "p",
