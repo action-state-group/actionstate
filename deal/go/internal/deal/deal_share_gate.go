@@ -438,11 +438,11 @@ var gateTimestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.
 
 // gateBeforeTime and gateAfterTime are what may stand beside a timestamp that
 // is a time: a space, with the brackets, quotes and punctuation of a sentence
-// between. Joined to anything else it may be part of an identifier
+// between, or the quotes of a JSON member ({"at":"..."}). Joined to anything else it may be part of an identifier
 // ("ORD_2026-12-23T00:05:09Z", "ORD[2026-12-23T00:05:09Z]").
 var (
-	gateBeforeTime = regexp.MustCompile(`(?:^|\s)["'(\[{<]*$`)
-	gateAfterTime  = regexp.MustCompile(`^["')\]}>.,;:!?]*(?:$|\s)`)
+	gateBeforeTime = regexp.MustCompile(`(?:^|\s)["'(\[{<]*$|":"$`)
+	gateAfterTime  = regexp.MustCompile(`^["')\]}>.,;:!?]*(?:$|\s)|^"[,}]`)
 )
 
 // gateWithoutTimestamps is t with each whole, valid timestamp that stands
@@ -454,8 +454,16 @@ var (
 func gateWithoutTimestamps(t string) string {
 	var b strings.Builder
 	last := 0
+	// before is the few bytes ahead of a timestamp, marked when cut short, so
+	// that a long text is not read again for each one.
+	before := func(at int) string {
+		if at > 8 {
+			return "x" + t[at-8:at]
+		}
+		return t[:at]
+	}
 	for _, loc := range gateTimestamp.FindAllStringIndex(t, -1) {
-		if _, err := time.Parse(time.RFC3339, t[loc[0]:loc[1]]); err != nil || !gateBeforeTime.MatchString(t[:loc[0]]) || !gateAfterTime.MatchString(t[loc[1]:]) {
+		if _, err := time.Parse(time.RFC3339, t[loc[0]:loc[1]]); err != nil || !gateBeforeTime.MatchString(before(loc[0])) || !gateAfterTime.MatchString(t[loc[1]:]) {
 			continue
 		}
 		b.WriteString(t[last:loc[0]])
