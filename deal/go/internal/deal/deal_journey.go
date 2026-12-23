@@ -315,9 +315,11 @@ func typedSite(words, domain string) bool {
 }
 
 // switchesSite says whether note is the user switching to another website: their words are its name
-// alone. No other words are read for consent: a yes, however put, chooses no website.
+// alone, and after a Hold card the name that card showed. No other words are read for consent: a yes,
+// however put, chooses no website. A third website is shown on its own card first.
 func (s *dealState) switchesSite(note dealIntent) bool {
-	return note.Who != nil && s.otherSite(note.Who.Domain) && typedSite(note.Verbatim, note.Who.Domain)
+	return note.Who != nil && s.otherSite(note.Who.Domain) && typedSite(note.Verbatim, note.Who.Domain) &&
+		(s.shownSite == "" || typedSite(note.Verbatim, s.shownSite))
 }
 
 // otherSite says whether domain is another website than the leg's first contact.
@@ -353,13 +355,13 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 				ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words"},
 			}
 		}
-		// After a Hold card, every switch to another website needs its name, the card's or a third.
+		// After a Hold card, a switch needs the name that card showed.
 		if s.leg && s.shownSite != "" && s.otherSite(note.Who.Domain) && !elsewhere {
 			w := cli.BuiltinWording()
-			say := w.Line("card.next.type_site", cli.V{"domain": note.Who.Domain})
+			say := w.Line("card.next.type_site", cli.V{"domain": s.shownSite})
 			return m, &rulesRefusal{
 				error: cli.InputError("after a Hold card a switch to another website is recorded only from its name alone: ask the user to type only " +
-					note.Who.Domain + " to go on there, or say no"),
+					s.shownSite + " to go on there, or say no"),
 				reason: say, requirement: "input",
 				ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words"},
 			}

@@ -118,6 +118,8 @@ func TestTheShopLinesFollowASwitch(t *testing.T) {
 	to("cup Shop", "cup.example")
 	assert.Contains(t, card("Cup Traders", "cup.example"), "Your order was with cup Shop. This checkout is on the same website, cup.example")
 	assert.Contains(t, card("cup Shop", "cups.example"), "Your order was with cup Shop at cup.example.")
+	// The last card named cups.example, so a switch back needs a card that names pen.example first.
+	card("pen Shop", "pen.example")
 	to("pen Shop", "pen.example")
 	assert.Contains(t, card("Pen Traders", "pen.example"), "Your order was with pen Shop. This checkout is on the same website, pen.example")
 	assert.Contains(t, card("pen Shop", "pens.example"), "Your order was with pen Shop at pen.example.")
@@ -463,4 +465,23 @@ func TestAHoldAfterTheShopsMoveIsOnTheNewWebsite(t *testing.T) {
 	input := writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"recourse":{"rail":"card","refundable":true}}`)
 	dealRun(t, "check", "--deal", moved, "--input", input)
 	assert.Equal(t, "pause", dealRun(t, "check", "--deal", open("other.example"), "--input", input)["verdict"])
+}
+
+// Only the name the Hold card showed switches: a third website is checked, and so shown, first (#2789).
+func TestOnlyTheShownNameSwitches(t *testing.T) {
+	dealFixture(t)
+	id := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"Pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000,"allowed":["pay"]}}`))["deal_id"].(string)
+	pay := func(site string) {
+		dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"`+site+`"},"recourse":{"rail":"card","refundable":true}}`))
+	}
+	switchTo := func(site string) (string, error) {
+		return invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"`+site+`","who":{"name":"Pen Shop","domain":"`+site+`"}}`))
+	}
+	pay("other.example")
+	out, err := switchTo("third.example")
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error()+out, "type only other.example")
+	pay("third.example")
+	_, err = switchTo("third.example")
+	require.NoError(t, err)
 }
