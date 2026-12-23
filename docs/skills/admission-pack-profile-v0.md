@@ -274,7 +274,7 @@ yet (§6). The rule ships with its own conformance pack,
 `conformance-vectors/admission/v0/packs/history-or-stake.yaml` in
 capsule-engine.
 
-**From a `standard_history/1`, `/3` or `/5` card.** These served cards carry
+**From a `standard_history/1`, `/3`, `/5` or `/6` card.** These served cards carry
 per-band counts; `/5` is the commerce card (AAC `spec/standard-history-v0.md`
 §4, §5.3, §11, §14). capsule-engine's `StandardHistoryCounts`,
 `StandardHistory3Counts` and `StandardHistory5Counts` read a verified card's
@@ -299,7 +299,7 @@ conservative direction: the card does not say which side failed, and counting
 it against the counterparty can only lower an earned band, never raise one.
 
 It is the track record the baseline and Muse packs read at T1 (Steven's ruling
-on #385): their `band-history` row asks for a `standard_history/5` card and
+on #385): their `band-history` row asks for a `standard_history/6` card and
 reads its bands this way, with `k` 10, `max_adverse_permille` 100 and
 `step_decades` 0. The earned band is the highest decade that qualifies. A
 band qualifies on its own; bands are not added across decades. So a qualifying
@@ -331,7 +331,7 @@ card-level, across all bands, since `/1` carries no disputes per band. It is a
 counterparty that were decided against it, in deals with anyone, out of those
 decided (#280). Our own book holds only deals we were in, so without it a
 first-time buyer never sees that a seller lost a dispute to another buyer.
-From a `standard_history/1`, `/3` or `/5` card the count is
+From a `standard_history/1`, `/3`, `/5` or `/6` card the count is
 `disputes.received.by_outcome.against`, and the denominator is the received
 disputes decided: `for + against + split + no_finding`. Open and withdrawn
 disputes are not decided. A `split` is not counted as lost. The `raised`
@@ -356,7 +356,8 @@ its received disputes without `decided` (§5), the row reads `not_read` with
 `{open, of}` without `decided`.
 
 The baseline and Muse packs ask for the one commerce card at T1,
-`standard_history/5` (Steven's ruling on #385: `/3` until `/5` shipped; `served_summary/1` is no longer
+`standard_history/6` (the one commerce card, asg-agent-team-ethan#465: `/5` plus counts by row kind, returns
+and deliveries; a `/5` card is still read; `served_summary/1` is no longer
 asked, Steven, 2026-11-25, Q6, #380). That card carries the tally, so their
 `card.disputes_against` row has no `on_unread`: a verified card with no tally
 limits, as a shown loss does. This ends #281's interim, under which the packs
