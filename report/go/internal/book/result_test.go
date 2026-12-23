@@ -338,6 +338,13 @@ func TestResultBuildNamesAMissingRecordInOnePinnedLine(t *testing.T) {
 	assert.Equal(t, want, line(gone))
 	// A missing record beside a summary.
 	assert.Equal(t, want, line(summary, gone))
+	// One claim citing two missing records is named once, and two claims in
+	// document order.
+	first, second := testClaim("cal-b", "met", gone, strings.Repeat("d", 64)), testClaim("cal-a", "met", gone)
+	first["type"], second["type"] = "calibration", "calibration"
+	_, _, err = runResultBuild(t, b.profile, resultDoc(first, second))
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, cli.SafeError(err), "2 claim(s) cite a record that is not in this book (claims[0], claims[1])")
 	// Another finding beside it is not explained by the missing record.
 	for _, got := range []string{line(gone, other), line(summary, other)} {
 		assert.NotEqual(t, want, got)
@@ -345,7 +352,7 @@ func TestResultBuildNamesAMissingRecordInOnePinnedLine(t *testing.T) {
 	}
 	// Another claim's missing summary does not follow from this one's record.
 	rating := publishCapsuleWith(t, b.profile, b.key, "cal-rating", `{"record_version":"human-rating/v1","record_id":"hr-1"}`)
-	first, second := testClaim("cal-1", "met", gone), testClaim("cal-2", "met", rating)
+	first, second = testClaim("cal-1", "met", gone), testClaim("cal-2", "met", rating)
 	first["type"], second["type"] = "calibration", "calibration"
 	_, _, err = runResultBuild(t, b.profile, resultDoc(first, second))
 	require.ErrorIs(t, err, cli.ErrInput)

@@ -7,8 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
@@ -211,7 +209,7 @@ func checkResultInBook(ctx context.Context, book *evidencebook.Book, artifacts c
 		return resultDocument{}, err
 	}
 	checked, err := checkResult(doc, contract, records)
-	if claims := claimsMissingRecords(err); len(claims) > 0 {
+	if claims := claimsMissingRecords(doc, err); len(claims) > 0 {
 		return checked, cli.Hint(err, missingRecordRefusal(claims))
 	}
 	return checked, err
@@ -238,15 +236,15 @@ func missingRecordRefusal(claims []int) string {
 // missingRecordFinding is a gate finding of a citation no supplied record
 // answers; noSummaryFinding is what then follows for a calibration claim.
 var (
-	missingRecordFinding = regexp.MustCompile(`^claims\[(\d+)\](?: cites [0-9a-f.]+, which|\.close\.close_ref) names no record among the records supplied; `)
-	noSummaryFinding     = regexp.MustCompile(`^claims\[(\d+)\] cites 0 `)
+	missingRecordFinding = regexp.MustCompile(`^(claims\[\d+\])(?: cites [0-9a-f.]+, which|\.close\.close_ref) names no record among the records supplied; `)
+	noSummaryFinding     = regexp.MustCompile(`^(claims\[\d+\]) cites 0 `)
 )
 
 // claimsMissingRecords is the claims, in document order, that lack a record,
 // when every finding of the refusal is a missing record or follows from one of
 // the same claim's; else none, since the book lacking a record does not then
 // explain the refusal.
-func claimsMissingRecords(err error) []int {
+func claimsMissingRecords(doc map[string]interface{}, err error) []int {
 	var refused *evidenceresult.Error
 	if !errors.As(err, &refused) || refused.Schema {
 		return nil
@@ -265,14 +263,14 @@ func claimsMissingRecords(err error) []int {
 			return nil
 		}
 	}
-	claims := make([]int, 0, len(missing))
-	for text := range missing {
-		index, err := strconv.Atoi(text)
-		if err != nil {
-			return nil
+	// A position is the claim's own in the document, never read out of a
+	// finding's text.
+	all, _ := doc["claims"].([]interface{})
+	var claims []int
+	for index := range all {
+		if missing[fmt.Sprintf("claims[%d]", index)] {
+			claims = append(claims, index)
 		}
-		claims = append(claims, index)
 	}
-	slices.Sort(claims)
 	return claims
 }
