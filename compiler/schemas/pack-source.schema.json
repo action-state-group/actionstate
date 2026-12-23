@@ -1601,6 +1601,11 @@
           "minLength": 1,
           "pattern": "\\S"
         },
+        "code_checks": {
+          "description": "The ruleset id prefix whose code checks answer this pack's rules first, such as asg/everyday/. Absent: every judged rule is the judge's.",
+          "type": "string",
+          "pattern": "\\S"
+        },
         "switches": {
           "type": "object",
           "additionalProperties": {
@@ -1793,6 +1798,10 @@
                     },
                     "rule_half": {
                       "type": "boolean"
+                    },
+                    "on_code_not_applicable": {
+                      "description": "For a rule_half criterion: what a code check's \"does not apply\" means. skip: the whole rule does not apply. judge: the code part counts as met and the judge still decides its part.",
+                      "enum": ["judge", "skip"]
                     },
                     "judge_input_refs": {
                       "type": "array",

@@ -265,6 +265,36 @@ class OutOfScopeMeans(unittest.TestCase):
                 self.assertTrue(any("out_of_scope_means" in i for i in issues), issues)
 
 
+class CodeCheckMembers(unittest.TestCase):
+    """code_checks and on_code_not_applicable (#2875)."""
+
+    def _source(self, **crit):
+        source = minimal_source()
+        source["checks"][0]["criteria"][0].update(crit)
+        return source
+
+    def test_both_are_carried_and_absent_writes_nothing(self):
+        compiled = build_compiled_json(minimal_source(), "examples/test-pack")
+        self.assertNotIn("code_checks", compiled)
+        self.assertNotIn("on_code_not_applicable", compiled["clauses"][0])
+        source = self._source(rule_half=True, on_code_not_applicable="skip")
+        source["code_checks"] = "asg/everyday/"
+        self.assertEqual(validate_source(source), [])
+        compiled = build_compiled_json(source, "examples/test-pack")
+        self.assertEqual((compiled["code_checks"], compiled["clauses"][0]["on_code_not_applicable"]),
+                         ("asg/everyday/", "skip"))
+
+    def test_refusals(self):
+        for crit, want in (({"rule_half": True, "on_code_not_applicable": "no"}, "must be one of ['judge', 'skip']"),
+                           ({"on_code_not_applicable": "skip"}, "is for a rule_half criterion")):
+            issues = validate_source(self._source(**crit))
+            self.assertTrue(any(want in i for i in issues), issues)
+        for value in ("", " ", 1):
+            source = self._source()
+            source["code_checks"] = value
+            self.assertIn("code_checks must be a non-empty string", validate_source(source))
+
+
 class Switches(unittest.TestCase):
     def test_no_switches_block_compiles_with_no_switches_key_at_all(self):
         # A pack source without switches compiles with no "switches" and no

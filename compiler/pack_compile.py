@@ -521,6 +521,9 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
         if isinstance(v, str) and ("@" in v or re.search(r"\s", v)):
             issues.append(f"{key} must not contain '@' or whitespace (used verbatim in contract_ref: <pack_id>@<pack_version>)")
 
+    # The rulesets whose code checks answer this pack's rules first (#2875), a ruleset id prefix.
+    if "code_checks" in source and (not isinstance(source["code_checks"], str) or not source["code_checks"].strip()):
+        issues.append("code_checks must be a non-empty string")
     switches = source.get("switches")
     if switches is not None:
         if not isinstance(switches, dict):
@@ -639,6 +642,14 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
                               f"got {crit['measurability']!r}")
             if "rule_half" in crit and not isinstance(crit["rule_half"], bool):
                 issues.append(f"{cwhere}.rule_half must be a boolean")
+            # What a code check's "does not apply" means for a rule_half row (#2875): `skip`, the whole rule does
+            # not apply; `judge`, the code part counts as met and the judge still decides its own part.
+            if "on_code_not_applicable" in crit:
+                if crit["on_code_not_applicable"] not in ("judge", "skip"):
+                    issues.append(f"{cwhere}.on_code_not_applicable must be one of ['judge', 'skip'], "
+                                  f"got {crit['on_code_not_applicable']!r}")
+                if not crit.get("rule_half"):
+                    issues.append(f"{cwhere}.on_code_not_applicable is for a rule_half criterion")
             if "scope_note" in crit and (not isinstance(crit["scope_note"], str) or not crit["scope_note"].strip()):
                 issues.append(f"{cwhere}.scope_note must be a non-empty string")
             # Presentation-only row text for the report card, when it must say
@@ -1002,6 +1013,8 @@ def build_clauses(source):
                 clause["measurability"] = crit["measurability"]
             if crit.get("rule_half"):
                 clause["rule_half"] = True
+            if crit.get("on_code_not_applicable"):
+                clause["on_code_not_applicable"] = crit["on_code_not_applicable"]
             if crit.get("scope_note"):
                 clause["scope_note"] = crit["scope_note"]
             if crit.get("recompute_precheck"):
@@ -1093,6 +1106,8 @@ def build_compiled_json(source, out_rel):
         compiled["switches"] = dict(source["switches"])
     if source.get("switches_note"):
         compiled["switches_note"] = source["switches_note"]
+    if source.get("code_checks"):
+        compiled["code_checks"] = source["code_checks"]
     if "judge_batch" in source:
         compiled["judge_batch"] = bool(source["judge_batch"])
     if source.get("judge_batch_note"):
