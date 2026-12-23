@@ -70,6 +70,9 @@ func ownPack(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("the copy would not load: %w", err)
 	}
+	if copied.Digest == source.Digest {
+		return errors.New("the copy would be the source itself: give another --id or other names")
+	}
 	f, err := os.OpenFile(*out, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return err
@@ -116,15 +119,17 @@ func withRoots(src []byte, id string, roots map[string]*packList) ([]byte, error
 	if err := dec.Decode(&def); err != nil {
 		return nil, err
 	}
-	trust, ok := def["trust_roots"].(map[string]any)
-	if !ok {
-		trust = map[string]any{}
-		def["trust_roots"] = trust
-	}
+	// A source without trust_roots gains the member only with a list to put in it.
+	trust, _ := def["trust_roots"].(map[string]any)
 	for list, names := range roots {
-		if len(*names) > 0 {
-			trust[list] = []string(*names)
+		if len(*names) == 0 {
+			continue
 		}
+		if trust == nil {
+			trust = map[string]any{}
+			def["trust_roots"] = trust
+		}
+		trust[list] = []string(*names)
 	}
 	def["pack_id"] = id
 	def["pack_version"] = id[strings.LastIndex(id, "/")+1:]
