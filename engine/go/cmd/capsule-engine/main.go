@@ -1,9 +1,10 @@
 // Command capsule-engine runs capsule-engine's Go evaluators for callers that
-// are not Go. It has three commands:
+// are not Go. It has four commands:
 //
 //	capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]
 //	capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]
 //	capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps PERIODS] < external-check-input.json
+//	capsule-engine outcomes check < request.json
 //
 // (The Python package's console script is also named capsule-engine; its
 // live-pack verbs, such as `packs validate`, are there, because the live
@@ -75,7 +76,8 @@ const exitUnusable = 2
 
 const usage = "usage: capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]" +
 	" | capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]" +
-	" | capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id]"
+	" | capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id]" +
+	" | capsule-engine outcomes check"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
@@ -102,6 +104,8 @@ func dispatch(args []string, stdin io.Reader, stdout io.Writer) error {
 	switch {
 	case len(args) >= 2 && args[0] == "guard" && args[1] == "check":
 		return guardCheck(args[2:], stdin, stdout)
+	case len(args) >= 2 && args[0] == "outcomes" && args[1] == "check":
+		return outcomesCheck(args[2:], stdin, stdout)
 	case len(args) >= 2 && args[0] == "admission" && (args[1] == "evaluate" || args[1] == "validate"):
 	default:
 		return errUsage
