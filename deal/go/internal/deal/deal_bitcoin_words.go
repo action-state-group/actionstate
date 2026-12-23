@@ -127,6 +127,29 @@ func resolveBitcoin(line string) string {
 	return strings.NewReplacer(moneyMarkOpen, "", moneyMarkClose, "").Replace(line)
 }
 
+// marksNeedMsat reports whether an amount marked in any of texts is not a
+// whole number of sat.
+func marksNeedMsat(texts ...string) bool {
+	thousand := big.NewInt(1000)
+	for _, text := range texts {
+		for _, m := range moneyMark.FindAllStringSubmatch(text, -1) {
+			if n, ok := new(big.Int).SetString(m[1], 10); ok && new(big.Int).Rem(n, thousand).Sign() != 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// resolveBitcoinBeside says line's marked amounts in the unit they share with
+// those of beside, a line set next to it (#2868).
+func resolveBitcoinBeside(line, beside string) string {
+	if marksNeedMsat(beside) {
+		line = sealedFromMarks(line)
+	}
+	return resolveBitcoin(line)
+}
+
 // resolveBitcoinAsk is a card with each of its lines resolved.
 func resolveBitcoinAsk(a cli.Ask) cli.Ask {
 	a.Question, a.Facts, a.Terms = resolveBitcoin(a.Question), resolveBitcoin(a.Facts), resolveBitcoin(a.Terms)

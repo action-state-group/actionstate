@@ -253,3 +253,25 @@ func TestHeldCardAmountTakesTheUnitOfTheLimitItSays(t *testing.T) {
 		}
 	}
 }
+
+// The unit is read from the amounts, never from the card's words: a rail or a
+// payee that holds "msat" or a NUL changes neither the unit nor the text.
+func TestHeldCardUnitIsNotReadFromItsText(t *testing.T) {
+	price, cap := int64(2000), int64(3000)
+	state := dealState{who: dealWho{Name: "Kestrel\x00Print", Domain: "kestrel.test"}, intent: dealIntent{MaxTotalMinor: &cap},
+		terms: dealTerms{Currency: msatCurrency}}
+	state.open.Terms.Currency = msatCurrency
+	snap := dealSnapshot{Action: "pay", AmountMinor: &price, Recourse: &dealRecourse{Rail: "custom msat"}}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}, {ID: "proceed"}}}
+	w := cli.BuiltinWording()
+	labelOptions(w, &r, snap, state)
+	card := checkCard(w, state, snap, r, nil)
+	for _, line := range []string{card.Question, r.Options[1].Label} {
+		if !strings.Contains(line, "2 sat") {
+			t.Errorf("%q is not in sat", line)
+		}
+	}
+	if !strings.Contains(card.Question, "kestrel.test") {
+		t.Errorf("the question is cut: %q", card.Question)
+	}
+}
