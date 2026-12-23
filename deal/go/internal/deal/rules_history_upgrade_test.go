@@ -48,12 +48,24 @@ func TestAV1CheckReadsEarlierV0Acts(t *testing.T) {
 			// An act whose time cannot be read is left out, and said so.
 			if !books {
 				withSession(t, func(s *dealSession) {
-					_, err := s.db.ExecContext(t.Context(), `UPDATE deal_steps SET local=json_set(local,'$.at','never') WHERE deal_id=? AND json_extract(local,'$.act') IS NOT NULL`, dealID)
+					_, err := s.db.ExecContext(t.Context(), `CREATE TEMP TABLE kept AS SELECT * FROM deal_steps`)
+					require.NoError(t, err)
+					_, err = s.db.ExecContext(t.Context(), `CREATE TABLE kept_steps AS SELECT * FROM kept`)
+					require.NoError(t, err)
+					_, err = s.db.ExecContext(t.Context(), `UPDATE deal_steps SET local=json_set(local,'$.at','never') WHERE deal_id=? AND json_extract(local,'$.act') IS NOT NULL`, dealID)
 					require.NoError(t, err)
 				})
 				history, scope = check()
 				assert.Empty(t, history)
 				assert.Equal(t, false, scope["complete"])
+				// Put the time back, so the next case starts from a readable act.
+				withSession(t, func(s *dealSession) {
+					_, err := s.db.ExecContext(t.Context(), `UPDATE deal_steps SET local=(SELECT local FROM kept_steps k WHERE k.deal_id=deal_steps.deal_id AND k.n=deal_steps.n)`)
+					require.NoError(t, err)
+				})
+				history, scope = check()
+				require.Len(t, history, 1)
+				assert.Equal(t, true, scope["complete"])
 			}
 
 			// The act's deal can no longer be opened: the history says so.

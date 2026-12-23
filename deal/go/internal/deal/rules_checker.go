@@ -1331,20 +1331,10 @@ func (s *dealSession) openToRead(ctx context.Context, dealID string) (err error)
 	if err = s.db.QueryRowContext(ctx, `SELECT deal_key FROM deal_keys WHERE deal_id=?`, dealID).Scan(&s.dkey); err != nil {
 		return err
 	}
+	// Only the capsule store is read, so the deal's book is not opened: opening
+	// one commits its pending records.
 	s.dp = s.p
 	s.dp.LogID = dealLogID(dealID)
-	if x, ok := s.index.(shelfDealIndex); ok {
-		legacy, err := x.isLegacy(ctx, dealID)
-		if err != nil {
-			return err
-		}
-		if !legacy {
-			if s.book, err = s.shelf.Open(ctx, s.dp.LogID); err != nil {
-				return err
-			}
-			s.onBook = true
-		}
-	}
 	s.t, err = openOwnedTarget(ctx, s.dp, cli.UseRead, s)
 	return err
 }
