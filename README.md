@@ -20,7 +20,7 @@ Requires Go 1.27 or newer. In a new directory:
 
 ```bash
 go mod init example.com/demo
-go get github.com/action-state-group/capsule-evidence/go/store@latest
+go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0
 ```
 
 ## Guide
@@ -36,7 +36,7 @@ Want to contribute? Start with the [contributor jump-start](docs/contributing/ju
 ## Use
 
 Save this as `main.go` in that directory and run `go run .` (it ran as written
-in a fresh `golang` container against the latest release):
+against `capsule-evidence/go` v0.11.0):
 
 ```go
 package main
@@ -158,7 +158,7 @@ is x402 (the payer's signed transfer authorization, the settlement response,
 and an optional payee receipt):
 
 ```bash
-go run github.com/action-state-group/capsule-evidence/go/cmd/capsule-adapt@latest adapt x402 -policy trust-policy.json exchange.http
+go run github.com/action-state-group/capsule-evidence/go/cmd/capsule-adapt@v0.11.0 adapt x402 -policy trust-policy.json exchange.http
 ```
 
 The ACP adapter (`adapt acp`) reads the Agentic Commerce Protocol's checkout
