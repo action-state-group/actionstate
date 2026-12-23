@@ -86,7 +86,7 @@ if you want to.
 
 The script checks the tools above, clones this repository into
 `~/outcome-report/evidencebook-skills` (or moves that checkout to the current
-`main`), installs `capsulectl` into `~/.local/bin` and its book plugin and capsule-cli's own
+`main`), installs `capsulectl` and `capsule-engine` (the pack's code checks) into `~/.local/bin` and its book plugin and capsule-cli's own
 plugins (`judge`, `contract`, `result` and the rest, each checked against its release's
 `SHA256SUMS`) where capsulectl loads plugins from, `~/.local/lib/capsulectl/plugins`, with
 [`install_capsulectl.sh`](install_capsulectl.sh) and makes the checkout's own
@@ -94,11 +94,13 @@ Python environment, `.venv`, with the packages the scripts import (`pyyaml`,
 `rfc8785`, `jsonschema`, `jevals`). The default set-up installs the latest
 release, checks each download against the release's `SHA256SUMS`, and stops,
 installing nothing, if GitHub cannot say which release is the latest or no published capsule-cli
-release has a judge built for that release's capsulectl core.
+release has a judge built for that release's capsulectl core. The path for a
+release from before the company releases (`capsulectl/v*`) does not install
+`capsule-engine`.
 
 With `--main`, the set-up resolves evidencebook at its
 current `origin/main`, builds `capsulectl` (from capsule-evidence's `main`), its book plugin (with
-the page of the viewer in evidencebook's `report/viewer/`) and evidencebook's own plugins (`judge`, `contract`,
+the page of the viewer in evidencebook's `report/viewer/`), `capsule-engine` (from `engine/go`) and evidencebook's own plugins (`judge`, `contract`,
 `result` and the rest, installed in `~/.local/lib/capsulectl/plugins`) from it
 instead of installing a release, and records
 the commits in `~/outcome-report/resolved.txt`. A main that cannot be fetched or
