@@ -78,11 +78,11 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
     expect(host.L2.textContent + host.L2.textContent).not.toContain("paid_as_agreed");
   });
 
-  it("#429: a term id the pack does not word is shown as it is, in the id's own type", async () => {
+  it("#429, #2822: a term id the pack does not word reads as words, its raw id on the element only", async () => {
     const { host } = await page((c) => ({ ...c, rows: [{ ...c.rows[0], id: "on_time" }] }));
     const cell = terms(host.L2)[0][0];
-    expect(cell.textContent).toBe("on_time");
-    expect(cell.querySelector('[data-row-id="on_time"]').className).toBe("cv-mono");
+    expect(cell.textContent).toBe("on time");
+    expect(cell.querySelector('[data-row-id="on_time"]').className).toBe("cv-receipt-word");
   });
 
   it("#429: the receipt's own stylesheet goes in once, scoped to a receipt, as the manifest's third pin", async () => {

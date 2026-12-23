@@ -332,12 +332,13 @@ describe("the formatters a value's text comes from", () => {
       "second",
       "shell",
       "short",
+      "spaced",
       "tail",
       "text",
       "token",
       "trim",
       "utc_minutes",
-    ]);
+        ]);
     expect([...core.DERIVATIONS].sort()).toEqual([
       "book",
       "count",
