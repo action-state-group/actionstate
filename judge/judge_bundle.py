@@ -548,28 +548,40 @@ class CommandJudge:
 
 
 def code_checks(bundle):
-    """(closed, {rule number as a string: entry}) from the bundle's code-check extension, or None for a bundle
-    without one (an older bundle). A malformed extension is refused: a code answer is never guessed."""
+    """(closed, {rule number as a string: entry}) from the bundle's code-check extension, or None where no code
+    check was supplied: a bundle without the extension (an older one), or one no Everyday check ran for
+    (ruleset_id null, rules empty). A malformed extension is refused: a code answer is never guessed."""
     extensions = bundle.get("extensions")
-    value = extensions.get(CODE_CHECKS_EXTENSION) if isinstance(extensions, dict) else None
-    if value is None:
+    if not isinstance(extensions, dict) or CODE_CHECKS_EXTENSION not in extensions:
         return None
+    value = extensions[CODE_CHECKS_EXTENSION]
     rules = value.get("rules") if isinstance(value, dict) else None
     if not isinstance(rules, list) or not isinstance(value.get("closed"), bool):
         raise BadInput(f"{CODE_CHECKS_EXTENSION} needs `closed` (true or false) and a `rules` list")
+    ruleset = value.get("ruleset_id")
+    if ruleset is None and not rules:
+        return None
+    if not isinstance(ruleset, str) or not ruleset.startswith("asg/everyday/"):
+        raise BadInput(f"{CODE_CHECKS_EXTENSION}: ruleset_id {ruleset!r} is not an asg/everyday ruleset")
+    held = {r.get("capsule_id") for r in _bundle_records(bundle) if isinstance(r, dict)}
     by_rule = {}
     for entry in rules:
-        if (not isinstance(entry, dict) or not isinstance(entry.get("rule"), int)
-                or entry.get("answer") not in (*CODE_VERDICTS, *CODE_OPEN) or str(entry["rule"]) in by_rule):
+        rule, answer = (entry.get("rule"), entry.get("answer")) if isinstance(entry, dict) else (None, None)
+        if not isinstance(rule, int) or answer not in (*CODE_VERDICTS, *CODE_OPEN) or str(rule) in by_rule:
             raise BadInput(f"{CODE_CHECKS_EXTENSION}: a rules entry is malformed or repeats a rule: {entry!r}")
-        by_rule[str(entry["rule"])] = entry
+        if answer != "not_run":
+            if not str(entry.get("rule_id", "")).startswith(f"r{rule:02d}-"):
+                raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule} names no rule_id of its own: {entry!r}")
+            if entry.get("record") not in held:
+                raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule} rests on a record the bundle does not hold")
+        by_rule[str(rule)] = entry
     return value["closed"], by_rule
 
 
 def code_answer(entry):
-    record = f", verdict record {entry['record']}" if entry.get("record") else ""
     return {"verdict": CODE_VERDICTS[entry["answer"]],
-            "rationale": f"answered by the code check: {entry['answer']} ({entry.get('rule_id')}{record})"}
+            "rationale": f"answered by the code check: {entry['answer']} ({entry['rule_id']})",
+            "record": entry["record"]}
 
 
 def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope, backend=None, command=None):
@@ -686,7 +698,10 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # before-the-irreversible-step rule every other refusal in this module
     # follows.
     input_refs = declared_input_refs(clauses)
-    if not input_refs:
+    checks = code_checks(bundle)
+    if checks is not None and capsule_id:
+        raise BadInput("--capsule-id narrows the run to one record; the code checks' answers are the whole deal's")
+    if checks is None and not input_refs:
         raise BadInput(
             f"no clause selected by rule_ids={rule_ids!r} declares judge_input_refs "
             f"(capsule-engine's own normalized action-field vocabulary for "
@@ -712,9 +727,9 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     if command is None:
         judge_model_id = jev_judge.sealed_model_id(judge_model_id, backend)
     allow = allows_out_of_scope(pack)
-    checks = code_checks(bundle)
     coded, open_deal = {}, False
-    if checks is not None:
+    # A withheld or declared-incomplete bundle answers nothing, by code check or judge (judge_bundle()).
+    if checks is not None and not is_withheld(bundle) and not declares_incomplete(bundle):
         closed, by_rule = checks
         for c in clauses:
             entry = by_rule.get(str(c.get("rule_id")))
@@ -774,11 +789,13 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # they read, and carry the pin.
     abstained = [cid for cid in all_criteria if not (actually_judged and cid in selected_ids)]
     report_digests = {cid: [citation] for cid in abstained}
+    report_digests.update({cid: [a["record"]] for cid, a in coded.items()})
     if actually_judged:
         report_digests.update({cid: target_ids for cid in selected_ids})
-        # The pin covers the rows sent. Where none of those declares a field, the selection's declared fields stand.
-        pin, pin_digest = build_judge_pin(judge_model_id, declared_input_refs(clauses_asked) or input_refs,
-                                          clauses_asked, allow, command)
+        # The pin covers the rows sent. Where none of those declares a field, it is every field a row of the pack
+        # declares, so the pack and the sidecar still recompute it.
+        refs = declared_input_refs(clauses_asked) or declared_input_refs(select_clauses(pack, None))
+        pin, pin_digest = build_judge_pin(judge_model_id, refs, clauses_asked, allow, command)
         judge_pin_digests = {cid: pin_digest for cid in selected_ids}
         judge_pins = {cid: pin for cid in selected_ids}
     else:

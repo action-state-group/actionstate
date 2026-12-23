@@ -116,7 +116,10 @@ refused as bad input.
 
 A deal's own bundle may carry `x-deal-code-checks/v0` (actionstate#2875): `closed`, and one entry per rule of the
 Everyday ruleset with its `rule` number, `rule_id`, `answer` (`pass`, `fail`, `not_applicable`, `not_evaluable` or
-`not_run`) and the `record` it rests on. `judge_bundle.py` then claims a rule the code checks answered (`pass`,
+`not_run`), the `record` of the bundle it rests on, the `ruleset_id` (`asg/everyday/…`). `judge_bundle.py` then claims a rule the code checks answered (`pass`,
 `fail`, `not_applicable`) as `tier: recomputed`, with that answer, and never sends it to the judge. The rest it
 judges only when `closed` is true: a judge never answers before payment. A bundle without the extension is judged
-as before, and the script says no code check was supplied.
+as before, and the script says no code check was supplied; so is one with `ruleset_id` null and no rules. A code
+answer cites its record as evidence. A withheld or declared-incomplete bundle answers nothing, and `--capsule-id`
+is refused on a bundle with code checks. Where no row sent to the judge declares a field, the pin's `input_refs`
+is every field a row of the pack declares.
