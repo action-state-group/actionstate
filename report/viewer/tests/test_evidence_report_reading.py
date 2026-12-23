@@ -144,11 +144,11 @@ def test_a_citation_check_at_depth_0_says_it_covers_nothing():
     bundle, check = case("witnessed")
     assert check.closure_depth == 0
     page = render_report_html(bundle, check)
-    row = item(page, "The file states a citation depth of 0, so it need not carry any record that its records cite.")
+    row = item(page, "Records can point to other records. This file does not promise to include them, so there is nothing to check here.")
     assert row.startswith('<li class="none">') and "<strong>Covers nothing.</strong>" in row
     assert html.escape(Check("graph_closure", "pass").plain) not in page
     assert (
-        "Any record this file&#x27;s records cite. The file states a citation depth of 0, so it need not carry them."
+        "Any record this file&#x27;s records point to. The file does not promise to include them."
         in page
     )
     assert "step(s)" not in page

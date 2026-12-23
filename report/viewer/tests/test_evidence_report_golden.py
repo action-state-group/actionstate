@@ -75,3 +75,17 @@ def test_prose_breaks_between_words(case):
     page = (GOLDENS / case / "page.html").read_text(encoding="utf-8")
     assert "word-break:break-all" not in page
     assert "dd{margin:0;overflow-wrap:anywhere}" in page
+
+
+_CONFIRMED = "In short: every record here is signed and unchanged since it was signed."
+_UNCONFIRMED = "In short: not everything in this file could be confirmed; the marks above show what was."
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_the_last_line_says_signed_and_unchanged_only_when_both_checks_passed(case):
+    result = frozen_check(json.loads((GOLDENS / case / "check.json").read_text(encoding="utf-8")))
+    page = (GOLDENS / case / "page.html").read_text(encoding="utf-8")
+    passed = {c.name for c in result.checks if c.status == "pass"}
+    confirmed = result.ok and {"records", "signatures"} <= passed
+    assert (_CONFIRMED in page) == confirmed
+    assert (_UNCONFIRMED in page) == (not confirmed)

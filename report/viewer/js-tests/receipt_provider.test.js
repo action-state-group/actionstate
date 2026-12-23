@@ -189,6 +189,25 @@ describe("the provider's receipt: a failed or dispatched exchange (#465)", () =>
     expect(page.rows).toBe(page.model.payments.length);
   });
 
+  // #2511: the closing line leaves out the payments part with none listed, the model part when the exchange was not served.
+  it("closes without the parts the exchange does not have", async () => {
+    // These cases carry no strict claims, so the signature row is set as passed before drawing.
+    const closing = async (label) => {
+      const lib = loadScript("provider");
+      const { context, env } = caseInputs(byName(label));
+      const module = lib.api.createModule("provider", env);
+      const model = await module.buildModel(context);
+      model.trust.rows.find((r) => r.key === "producer_signatures").state = "passed";
+      const doc = lib.document;
+      const host = { L0: doc.createElement("div"), L1: doc.createElement("div"), L2: doc.createElement("div"), depth: "L0" };
+      module.render(model, host, {});
+      return host.L0.querySelector('[data-provider="closing"]')?.textContent ?? null;
+    };
+    const HEAD = "This page shows that this node signed these records. It does not show ";
+    expect(await closing("failed-no-payment")).toBe(`${HEAD}that these are all the records the node has.`);
+    expect(await closing("failed-timeout")).toBe(`${HEAD}that the payments arrived, or that these are all the records the node has.`);
+  });
+
   it("a dispatched exchange says no response was recorded, and names no reason", async () => {
     for (const label of ["effect-dispatched", "dispatched-reason-ignored"]) {
       const page = await draw(label);

@@ -229,8 +229,8 @@ def _check_item(c: Any, check: EvidenceFileCheck) -> str:
     code fails more than one check (one cause, not several)."""
     if _covers_nothing(c, check):
         status, plain = "none", (
-            "The file states a citation depth of 0, so it need not carry any record that its records cite. "
-            "This check has nothing to check."
+            "Records can point to other records. This file does not promise to include them, so there is "
+            "nothing to check here."
         )
     else:
         status, plain = c.status, c.plain
@@ -314,9 +314,26 @@ def _cannot_show(check: EvidenceFileCheck) -> str:
     return "It cannot show that " + "; or that ".join(claims) + "." if claims else ""
 
 
+def _closing(check: EvidenceFileCheck) -> str:
+    """The page's last line: what it shows and what it does not. The first
+    form only when the records and signatures checks both passed and nothing
+    on the page failed; a sound file with no witness receipt still gets it."""
+    passed = {c.name for c in check.checks if c.status == "pass"}
+    confirmed = check.ok and {"records", "signatures"} <= passed and not any(_record_fails(r) for r in check.records)
+    shows = (
+        "every record here is signed and unchanged since it was signed."
+        if confirmed
+        else "not everything in this file could be confirmed; the marks above show what was."
+    )
+    return _e(
+        f"In short: {shows} This page does not show who holds the signing key or whether what the records "
+        "say is true."
+    )
+
+
 def _not_cited(depth: int) -> str:
     if depth == 0:
-        return _e("Any record this file's records cite. The file states a citation depth of 0, so it need not carry them.")
+        return _e("Any record this file's records point to. The file does not promise to include them.")
     return f"Anything cited more than {depth} step{'s' if depth != 1 else ''} back from the newest record."
 
 
@@ -469,7 +486,7 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Evidence report</title><style>{_CSS}</style></head><body><main>
 <h1>Evidence report</h1>
-<div class="muted">Checked offline from the file alone. Root record <code>{_e(_short(check.root, 16))}</code>.</div>
+<div class="muted">The result of checking one evidence file: a set of records and any signatures on them. Checked offline from the file alone. Root record <code>{_e(_short(check.root, 16))}</code>.</div>
 <div class="verdict {status}"><strong>{_e(headline)}</strong></div>
 {_meaning(check)}<h2>What was checked</h2><ul class="checks">{"".join(checks_html)}</ul>
 <h2>About this file</h2><dl>{facts_html}</dl>
@@ -479,6 +496,7 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
 <h2>What this file does not show</h2><ul>{"".join(f"<li>{x}</li>" for x in not_shown)}</ul>
 <h2>Check it yourself</h2><p><code>{rerun}</code>, or open the file in any
 evidence-bundle/v2 verifier. Anyone can check it; no account is needed.</p>
+<p>{_closing(check)}</p>
 </main></body></html>
 """
 

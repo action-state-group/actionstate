@@ -26,7 +26,7 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertic
 th{color:var(--muted);font-weight:600}
 </style></head><body><main>
 <h1>Evidence report</h1>
-<div class="muted">Checked offline from the file alone. Root record <code></code>.</div>
+<div class="muted">The result of checking one evidence file: a set of records and any signatures on them. Checked offline from the file alone. Root record <code></code>.</div>
 <div class="verdict fail"><strong>This is not an evidence file this report can read (no evidence-bundle/v2 kind).</strong></div>
 <h2>What was checked</h2><ul class="checks"><li class="fail"><span class="mark">✗</span><div><strong>Fails.</strong> At least one record does not match its own id.<div class="find">Verifier code: not_an_evidence_bundle_v2.</div></div></li></ul>
 <h2>About this file</h2><dl><dt>File</dt><dd>f.json</dd><dt>Records</dt><dd>0</dd><dt>Checkpoint</dt><dd><strong>no signed checkpoint</strong>: log, positions and time are unproven</dd><dt>File digest</dt><dd><code></code></dd></dl>
@@ -36,4 +36,5 @@ th{color:var(--muted);font-weight:600}
 <h2>What this file does not show</h2><ul><li>That these records are in any committed log, or that none were left out between them.</li><li>Whether any answer was right. The file shows what was recorded, not that it was correct.</li><li>Who holds the signing key. A key shows that one holder signed; naming the holder needs a directory or a witness.</li></ul>
 <h2>Check it yourself</h2><p><code>capsule-evidence verify --bundle f.json</code>, or open the file in any
 evidence-bundle/v2 verifier. Anyone can check it; no account is needed.</p>
+<p>In short: not everything in this file could be confirmed; the marks above show what was. This page does not show who holds the signing key or whether what the records say is true.</p>
 </main></body></html>

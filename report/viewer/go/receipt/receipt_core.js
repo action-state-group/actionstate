@@ -8445,6 +8445,10 @@
         d.el("p", { "data-provider": "exchange-record" }, [w("provider.exchange_record") + " ", mono(V(model.exchange_id, S.exchange_id, "prefix16"))]),
         kit.drilldown(w("provider.received_count", { count: VD("ref_count", String(model.payments.length), model.payments.map(function (p) { return p.sources && p.sources.capsule_id; })) }), [table], true),
       ];
+    // The closing line (#2511): only where this page checked the node's one key signed the records; it leaves out the
+    // payments where none is listed and the model where the exchange was not served.
+    var signed = model.trust && model.trust.producer.one && model.trust.rows.some(function (r) { return r.key === "producer_signatures" && r.state === "passed"; });
+    var closing = !signed ? null : d.el("p", { "data-provider": "closing" }, [WW("provider.closing" + (model.payments.length ? "" : "_unpaid") + (served ? "" : "_unserved"), {}, by)]);
     var l0 = d.el("div", { "data-level": "L0" }, [
       sharedCarrier(drawCarrier) ? null : d.el("h2", {}, [WW(served ? "provider.title" : "provider.title_asked", {}, by)]),
       d.el("div", { class: "cv-provider-receipt", "data-module": moduleId("provider") }, [
@@ -8456,7 +8460,7 @@
         // How a reader can trust this record (#832): after what it records, above the record ids and payment hashes,
         // since nothing but plain words stands above a trust section (#556 V5).
         drawProviderTrust(doc, model),
-      ].concat(records)),
+      ].concat(records, [closing])),
     ]);
     // The re-check block (#531) sits where the deal receipts put theirs, the end of L1.
     var check = new Drawer(doc, "L0", false).recheck(model, model.exchange_id, "provider", model.sources && model.sources.exchange_id);

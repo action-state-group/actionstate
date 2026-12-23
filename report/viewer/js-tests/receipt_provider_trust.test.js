@@ -173,9 +173,15 @@ describe("the provider receipt's trust section (#832)", () => {
     const p = await draw();
     const producer = p.section.querySelector("[data-trust-producer]");
     expect(producer.getAttribute("data-trust-producer")).toBe("one");
-    expect(producer.textContent).toBe(`Made by this node, signed with its key ${KEY}.`);
+    expect(producer.textContent).toBe(`Made by this node and signed with its own key, ${KEY}. This file does not say who runs the node.`);
     expect(p.row("countersigned")).toBeNull();
     expect(p.section.querySelector('[data-trust-fact="countersigned"]').textContent).toBe("No countersignature");
+  });
+
+  it("closes with what the page shows and does not, only over the node's own checked key", async () => {
+    const closing = async (opts) => (await draw(opts)).section.parentElement.querySelector('[data-provider="closing"]')?.textContent ?? null;
+    expect(await closing()).toBe("This page shows that this node signed these records. It does not show that the payments arrived, that the model served was the one named, or that these are all the records the node has.");
+    expect(await closing({ edit: (b) => { b.extensions["producer-key/v1"].public_key = "ff".repeat(32); } })).toBeNull();
   });
 
   it("keys that do not agree are each named, and no row says this node's key", async () => {
