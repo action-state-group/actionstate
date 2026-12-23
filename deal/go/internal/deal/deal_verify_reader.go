@@ -256,8 +256,11 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 		c.Flags().String(stampProofFlag, "", "With --bundle on your own copy: the proof file deal checkpoint proof wrote for it; the copy's x-deal-v1 or x-deal-v0 entry reports witnessed (verified, failed, or withheld when no --witness-directory is given), which never changes the verdict")
 		c.RunE = func(c *cobra.Command, args []string) error {
 			bundle, _ := c.Flags().GetString("bundle")
-			if err := missingBundle(c, bundle); err != nil {
-				return err
+			// With a second input the core says to give one; that comes first.
+			if !otherVerifyInput(c) {
+				if err := missingBundle(c, bundle); err != nil {
+					return err
+				}
 			}
 			proofPath, _ := c.Flags().GetString(stampProofFlag)
 			csDir, _ := c.Flags().GetString(countersignDirectoryFlag)
@@ -351,9 +354,16 @@ func missingBundle(c *cobra.Command, bundle string) error {
 	} else {
 		list = "`capsulectl --profile " + profile + " deal list` shows its deals; `capsulectl profile list` shows the other profiles"
 	}
+	out := "--bundle"
+	if strings.HasSuffix(strings.ToLower(bundle), ".html") {
+		out = "--html"
+	}
+	// Quoted for a shell, so a path with spaces stays one argument.
+	quoted := "'" + strings.ReplaceAll(bundle, "'", `'\''`) + "'"
 	return cli.Hint(cli.ErrInput, "input file not found: "+bundle+
-		". If `deal report` wrote it, write it again with `capsulectl --profile "+profile+" deal report --deal ID --bundle "+bundle+
-		"`, naming the profile that holds the deal; "+list)
+		". If `deal report` wrote it, write it again with `capsulectl --profile "+profile+" deal report --deal ID "+out+" "+quoted+
+		"`, naming the profile that holds the deal. That writes your own private copy: if the missing file was a copy "+
+		"for someone else, add the same --share and --to it was written with. "+list)
 }
 
 // dealVerifyOwnInput answers the two uses of verify the core cannot (evidencebook#1128).
