@@ -300,10 +300,10 @@ func TestAPayeeFromAnotherWebsiteKeepsTheCardTruthfulAndTheSwitchOpen(t *testing
 }
 
 func TestWordsNameAWebsiteAsAnAddress(t *testing.T) {
-	for _, words := range []string{"switch to newpen.example", "go to https://NewPen.example/cart.", "换到newpen.example吧", "use (newpen.example)"} {
+	for _, words := range []string{"switch to newpen.example", "go to https://NewPen.example/cart.", "换到newpen.example吧", "use (newpen.example)", "switch to https://newpen.example:8443/cart", "换到 newpen.example。"} {
 		assert.True(t, namesSite(words, "newpen.example"), words)
 	}
-	for _, words := range []string{"keep https://pen.example/orders/newpen.example", "pen.example/newpen.example", "a@newpen.example", "newpen.example.pen.example", "ok go on"} {
+	for _, words := range []string{"keep https://pen.example/orders/newpen.example", "pen.example/newpen.example", "a@newpen.example", "newpen.example.pen.example", "keep https://énewpen.example/cart", "ok go on"} {
 		assert.False(t, namesSite(words, "newpen.example"), words)
 	}
 }

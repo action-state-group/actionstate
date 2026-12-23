@@ -302,8 +302,11 @@ func termsEqual(a, b dealTerms) bool {
 // written out, never a part of another address's path.
 func namesSite(words, domain string) bool {
 	return slices.ContainsFunc(strings.FieldsFunc(words, func(r rune) bool {
-		// Anything no address is written with ends one, Chinese words included.
-		return r > unicode.MaxASCII || (!unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune(".-_/:?#@=&%", r))
+		// Chinese words and wide punctuation end an address; another letter stays part of it.
+		if r > unicode.MaxASCII {
+			return unicode.Is(unicode.Han, r) || unicode.IsPunct(r) || unicode.IsSpace(r)
+		}
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune(".-_/:?#@=&%", r)
 	}), func(w string) bool {
 		if _, rest, ok := strings.Cut(w, "://"); ok {
 			w = rest
@@ -312,7 +315,11 @@ func namesSite(words, domain string) bool {
 			w = w[:i]
 		}
 		// An email address is not the user naming its website.
-		return !strings.Contains(w, "@") && sameSite(strings.Trim(w, ".-:"), domain)
+		if strings.Contains(w, "@") {
+			return false
+		}
+		host, _, _ := strings.Cut(w, ":")
+		return sameSite(strings.Trim(host, ".-"), domain)
 	})
 }
 
