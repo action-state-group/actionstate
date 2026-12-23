@@ -10,8 +10,8 @@ added later that cites a fold or wicket definition carries that definition's
 digest in the file, as a pack's ``fold_ref`` does, and the loader refuses a
 digest that no longer matches; the ruleset's digest then covers what it cites.
 
-Input and output are capsule-cli's schemas, vendored from the v0.1.0-rc22
-release (``schemas/vendor/README.md``). The result is validated before it is
+The input schema is a copy of the deal profile's own, and the result schema is
+capsule-cli's from its v0.1.0-rc22 release (``schemas/vendor/README.md``). The result is validated before it is
 printed, and a finding carries only the members the vendored result schema
 lists: capsulectl refuses any other, so capsule-cli#257's ``limit_source`` and
 ``profile_digest`` are printed once that schema is re-vendored with them.
