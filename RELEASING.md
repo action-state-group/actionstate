@@ -32,11 +32,13 @@ registry). The old names get a final pointer release each (see "Final releases o
    `changelog.d/` fragments, commits with a sign-off and pushes `release/company-v<V>`. It tags and
    publishes nothing.
 2. **The viewer, once per release.** The same `company` run also moves the viewer's own version stamp
-   (`viewerVersion` in `report/viewer/ts/src/viewer-build.ts`) and regenerates the receipt goldens that embed it,
-   and refreshes the viewer page runtime from the branch's own `ts/` (`CAPSULE_VIEWER_RELEASE=<V>
-   scripts/pageruntime.sh --write` from `report/viewer`), so the commit that gets the tag ships the runtime built
-   from its own source (nothing refreshes it after a viewer merge). The page-runtime rules, `go-release-check.sh`
-   and `--print-pin` are in [report/viewer/RELEASING.md](report/viewer/RELEASING.md).
+   (`viewerVersion` in `report/viewer/ts/src/viewer-build.ts`, read back by phase 0) and redraws the receipt
+   goldens that embed it (`report/viewer/scripts/regen-goldens.sh`), so the release commit needs no hand edits.
+   Refreshing the viewer page runtime from the branch's own `ts/` (`CAPSULE_VIEWER_RELEASE=<V>
+   scripts/pageruntime.sh --write` from `report/viewer`, which needs a clean committed tree) is not yet part of
+   that run: until it is, a release that publishes the Go viewer module does it by hand on the release branch
+   (open item on #1628). The page-runtime rules, `go-release-check.sh` and `--print-pin` are in
+   [report/viewer/RELEASING.md](report/viewer/RELEASING.md).
 3. **Review and merge.** Open the pull request from the run summary yourself (a pull request opened by the
    workflow would not start CI). Its dry run (below) runs on it when it touches the release machinery. The
    merge commit is the release commit; merging tags and publishes nothing, because no company package is in
