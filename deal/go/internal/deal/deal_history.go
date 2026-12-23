@@ -61,6 +61,11 @@ func dealHistoryCommand() *cobra.Command {
 				return cli.InputError("--html " + html + " already exists: it names a new file")
 			}
 		}
+		// Refused before anything is sealed: each History is recorded, and one
+		// that is never written must not be (evidencebook#2781).
+		if _, statErr := os.Lstat(out); statErr == nil {
+			return cli.InputError(out + " exists: --out names a new file")
+		}
 		seen := map[string]bool{}
 		for _, id := range ids {
 			if saleIDPattern.MatchString(id) {
