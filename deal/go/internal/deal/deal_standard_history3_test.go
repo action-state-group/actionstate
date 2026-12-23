@@ -178,7 +178,7 @@ func TestAnExplicitV1CardNeedsTheNewLayout(t *testing.T) {
 	assert.Contains(t, err.Error(), "new layout")
 }
 
-func TestTheCardDerivationIsOneOfTheThree(t *testing.T) {
+func TestAnUnknownCardDerivationIsRefused(t *testing.T) {
 	dealFixture(t)
 	err := dealRunErr(t, "standard-history", "card", "--derivation", "standard_history/2", "--out", filepath.Join(t.TempDir(), "c.json"))
 	require.Error(t, err)
