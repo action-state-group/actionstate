@@ -13,6 +13,18 @@ The recorded runs are a book of agent interactions, read through the Capsule CLI
 (e.g. a customer-service task set) is first **backfilled** into a book as Capsules and then judged
 the same way.
 
+## Setup
+
+The scripts here are Python (3.11 or later) and need their libraries (`rfc8785`, `pyyaml`, `jsonschema` and the
+Jev judge client among them). From a checkout of this repository:
+
+```
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r scripts/skills-requirements.txt
+```
+
+Without it, `python3 judge/run_case_set.py --help` stops with `No module named 'rfc8785'`.
+
 ## Contents
 
 - [`examples/quickstart/RUNBOOK.md`](../../examples/quickstart/RUNBOOK.md) — zero to a verified outcome
