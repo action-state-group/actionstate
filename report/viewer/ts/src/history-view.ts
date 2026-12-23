@@ -5048,18 +5048,21 @@ function drawCardParts(f: CardFrame): CardParts {
           : null,
         el("span", null, ...label),
         row.reason === undefined ? null : el("span", null, row.reason),
-        " ",
-        el(
-          "code",
-          { class: "cvh-code" },
-          m === undefined
-            ? code.replace(/_/gu, " ")
-            : markedDerived(
-                "checkcode",
-                ["input:/machine/verify/checks"],
-                code.replace(/_/gu, " "),
-              ),
-        ),
+        // A badge row has no check of the verifier's to name: its key is not words for a reader.
+        code.startsWith("badge_") ? null : " ",
+        code.startsWith("badge_")
+          ? null
+          : el(
+              "code",
+              { class: "cvh-code" },
+              m === undefined
+                ? code.replace(/_/gu, " ")
+                : markedDerived(
+                    "checkcode",
+                    ["input:/machine/verify/checks"],
+                    code.replace(/_/gu, " "),
+                  ),
+            ),
       ),
     );
   // The trust rows of the badges "Both sides signed" and "Countersigned" (V6): the same list the badges read.
@@ -5247,6 +5250,8 @@ function drawCardParts(f: CardFrame): CardParts {
               )
             : say("card.not_proven.true", { name: nameV }),
       ),
+      // The card layout draws these items in one line: the space keeps the sentences apart.
+      " ",
       el(
         "li",
         null,
@@ -5257,6 +5262,7 @@ function drawCardParts(f: CardFrame): CardParts {
               name === undefined ? {} : { name: nameV },
             ),
       ),
+      " ",
       el("li", null, say("card.not_proven.outside")),
     ),
   );
