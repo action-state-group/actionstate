@@ -369,12 +369,13 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
 
     def both_witnessed():
         flow.enter_rulings(w["home"], w["maya"], "buyer", "kestrel", lambda *_: None)
-        read[:] = sorted({x["words"] for x in w["adj"].entries(_fresh(w, deal.deal_id))})
-        return read == ["entered"]
+        rows = w["adj"].entries(_fresh(w, deal.deal_id))
+        read[:] = sorted(x["words"] for x in rows)
+        return len(rows) == 2 and all(x["state"] == "entered" for x in rows)  # both sides, time-stamped (#1787's words)
     stamp_wait(both_witnessed, "both parties' entries of the ruling", adj.LATER_S, step=5,
                detail=lambda: f"The adjudicator's entry check read {read}" + (
                    f": {pt.WITNESS_NAME} had not stamped every book sent with an entry yet."
-                   if any("not witnessed" in x for x in read) else "."))
+                   if any("not time-stamped yet" in x for x in read) else "."))
 
     # #458: the witness's screen after a run with both agreements and the ruling, whose stamps capsulectl cuts inside
     # `deal agree` and `deal ruling` and a later tick delivers: every line names whose book, and where capsulectl
