@@ -5,9 +5,9 @@ and every process on the machine. ``python _ports.py`` prints one base (scripts/
 from __future__ import annotations
 
 import fcntl
+import os
 import random
 import socket
-import tempfile
 from pathlib import Path
 
 #: The base, the two sellers' sites and their two MCP endpoints, in both scenarios (reset.SELLER_PORT_OFFSETS, MCP_PORT_OFFSETS).
@@ -17,11 +17,15 @@ OFFSETS = (0, 10, 11, 20, 21)
 LOW, SINGLES, TOP, BLOCK = 20000, 28000, 32768, 32
 #: The claims this process holds until it ends, by the number claimed.
 _HELD: dict = {}
+#: The claim files, one folder per user for every run on the machine: not TMPDIR, which is one job's own (and which the
+#: repository's check refuses to find files left in).
+CLAIMS = Path("/tmp") / f"ard-test-ports-{os.getuid()}"
 
 
 def _claim(number: int, offsets: tuple[int, ...]) -> bool:
     """Take ``number`` for this process, if no test run holds it and every port ``number + offset`` is free now."""
-    lock = open(Path(tempfile.gettempdir()) / f"ard-test-port-{number}.lock", "a")
+    CLAIMS.mkdir(mode=0o700, exist_ok=True)
+    lock = open(CLAIMS / str(number), "a")
     held = []
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
