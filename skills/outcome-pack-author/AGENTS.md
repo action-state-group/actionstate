@@ -110,9 +110,10 @@ its own.
 
 `BOOK` is the profile the person named. If they named none, run `capsulectl profile list`, then
 `capsulectl profile show NAME` for each, and use the only one that can publish (a local store, not
-read-only, with a signing key). If more than one can, stop and ask which. If none can, stop: say that no profile
-can publish the record, and ask the person to set one up (`capsulectl profile create`). Do not create a profile or
-a key yourself, and do not run the compiler without the record.
+read-only, with a signing key). If more than one can, stop and ask which. If none can, stop: tell the person that no
+profile here can publish the record, and ask them to set one up with `capsulectl profile create` (a local store, not
+read-only, with a signing key). Do not create a profile or a key yourself, and do not run the compiler without the
+record.
 
 ```sh
 python3 judge/skill_action.py --profile BOOK --skill outcome-pack-author --action pack-validate \
