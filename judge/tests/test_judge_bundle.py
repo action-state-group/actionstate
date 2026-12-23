@@ -1517,7 +1517,7 @@ class OwnModelJudgeCommand(CliRun):
                              "--judge-model-id", "m", "--out", str(out))
             self.assertEqual(proc.returncode, 0, proc.stderr)
             sent.append((self.tmp / "calls.order").read_text())
-            pins.append(sorted({c["judge_pin_digest"] for c in judged_claims(json.loads(out.read_text()))}))
+            pins.append(sorted({c["x-judge-pin"]["pin_digest"] for c in judged_claims(json.loads(out.read_text()))}))
         self.assertEqual(sent[0], sent[1])
         self.assertEqual(pins[0], pins[1])
 
