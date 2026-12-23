@@ -1543,6 +1543,107 @@ class OwnModelJudgeCommand(CliRun):
                 self.assertFalse((self.tmp / "r.json").exists())
 
 
+def checked_bundle(closed, **answers):
+    bundle = disclosed_bundle(FACTS)
+    bundle["extensions"] = {**(bundle.get("extensions") or {}), judge_bundle.CODE_CHECKS_EXTENSION: {
+        "closed": closed, "ruleset_id": "asg/everyday/0.3.10",
+        "rules": [{"rule": int(n[1:]), "rule_id": f"r{int(n[1:]):02d}-x", "answer": a, "record": CAPSULE_ID}
+                  for n, a in answers.items()]}}
+    return bundle
+
+
+class CodeCheckAnswersFirst(CliRun):
+    """actionstate#2875: the code check answers first; the judge only what it could not, and only after the fact."""
+
+    def _judged(self, bundle, rules="2,8,24"):
+        out = self.tmp / "r.json"
+        script = self.tmp / "judge_cmd.py"
+        script.write_text(COMMAND_JUDGE)
+        proc = self._run(bundle, "--rule-ids", rules, "--judge-cmd", f"{sys.executable} {script} all {self.tmp / 'calls'}",
+                         "--judge-model-id", "m", "--out", str(out))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        order = self.tmp / "calls.order"
+        sent = order.read_text() if order.exists() else ""
+        return sent, json.loads(out.read_text())
+
+    def _claim(self, result, rule):
+        clause = next(c["id"] for c in compiled_pack()["clauses"] if c["rule_id"] == rule)
+        return next(c for c in result["claims"] if c["requirement_ref"] == clause)
+
+    def test_a_code_answer_is_kept_and_never_sent_to_the_judge(self):
+        sent, result = self._judged(checked_bundle(True, r2="pass", r8="not_evaluable", r24="not_run"))
+        coded = self._claim(result, "2")
+        self.assertEqual((coded["verdict"], coded["x-rationale"]),
+                         ("met", "answered by the code check: pass (r02-x)"))
+        self.assertEqual([e["digest"] for e in coded["evidence"]], [CAPSULE_ID])
+        self.assertNotIn("pin_digest", coded.get("x-judge-pin") or {})
+        self.assertEqual(len(sent.split()), 2)
+        self.assertNotIn(coded["requirement_ref"], sent.split())
+        for rule in ("8", "24"):
+            self.assertEqual(self._claim(result, rule)["x-rationale"], "own model")
+        sidecar = json.loads((self.tmp / "r.judge.json").read_text())
+        self.assertEqual(sidecar["judged_selection"]["rule_ids"], ["8", "24"])
+
+    def test_fail_and_not_applicable_are_the_code_checks_too(self):
+        sent, result = self._judged(checked_bundle(True, r2="fail", r8="not_applicable"), "2,8")
+        self.assertEqual(sent, "")
+        self.assertEqual([self._claim(result, r)["verdict"] for r in ("2", "8")], ["not_met", "out_of_scope"])
+
+    def test_an_open_deal_is_not_judged(self):
+        sent, result = self._judged(checked_bundle(False, r2="pass", r8="not_evaluable"), "2,8")
+        self.assertEqual(sent, "")
+        self.assertEqual(self._claim(result, "8")["verdict"], "not_evaluable")
+        self.assertEqual(self._claim(result, "8")["x-rationale"], judge_bundle.REASON_DEAL_OPEN)
+
+    def test_an_older_bundle_is_judged_and_says_no_code_check_was_supplied(self):
+        out = self.tmp / "r.json"
+        proc = self._run(disclosed_bundle(FACTS), "--rule-ids", "2", "--out", str(out))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("no code check was supplied", proc.stderr)
+
+    def test_a_rule_with_no_declared_field_left_alone_or_answered_alone(self):
+        sent, result = self._judged(checked_bundle(True, r2="pass", r24="not_run"), "2,24")
+        self.assertEqual(len(sent.split()), 1)
+        self.assertIn("pin_digest", self._claim(result, "24")["x-judge-pin"])
+        (self.tmp / "calls.order").unlink()
+        sent, result = self._judged(checked_bundle(True, r24="fail"), "24")
+        self.assertEqual((sent, self._claim(result, "24")["verdict"]), ("", "not_met"))
+
+    def test_a_bundle_that_answers_nothing_takes_no_code_answer(self):
+        bundle = checked_bundle(True, r2="pass")
+        bundle["completeness"] = {**(bundle.get("completeness") or {}), "records_mode": "declared_incomplete"}
+        _, result = self._judged(bundle, "2")
+        self.assertEqual(self._claim(result, "2")["verdict"], "not_evaluable")
+        proc = self._run(checked_bundle(True, r2="pass"), "--capsule-id", CAPSULE_ID, "--out", str(self.tmp / "n.json"))
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+
+    def test_an_open_deal_with_no_check_run_is_still_not_judged(self):
+        bundle = disclosed_bundle(FACTS)
+        bundle["extensions"] = {judge_bundle.CODE_CHECKS_EXTENSION: {"closed": False, "ruleset_id": None, "rules": []}}
+        sent, result = self._judged(bundle, "2")
+        self.assertEqual((sent, self._claim(result, "2")["verdict"]), ("", "not_evaluable"))
+
+    def test_another_pack_takes_no_everyday_answer_for_its_rule_numbers(self):
+        other = dict(compiled_pack(), contract_ref="asg/other-rules@0.1.0")
+        document = judge_bundle.run(other, checked_bundle(True, r2="pass"), ["2"], None, "jev-1.13.0", GENERATED_AT,
+                                    backend=fixed_backend("not_met"))
+        claim = self._claim(document, "2")
+        self.assertEqual((claim["tier"], claim["verdict"]), ("judged", "not_met"))
+
+    def test_a_malformed_extension_writes_no_result(self):
+        entry = {"rule": 8, "rule_id": "r08-x", "answer": "pass", "record": CAPSULE_ID}
+        everyday = {"closed": True, "ruleset_id": "asg/everyday/0.3.10"}
+        for bad in (None, {"closed": "yes", "rules": []}, {**everyday, "rules": [{"rule": 8, "answer": "maybe"}]},
+                    {**everyday, "rules": [{**entry, "record": "b" * 64}]},
+                    {**everyday, "rules": [{**entry, "rule_id": "r09-x"}]},
+                    {**everyday, "ruleset_id": "asg/seller/0.1.6", "rules": [entry]}):
+            bundle = disclosed_bundle(FACTS)
+            bundle["extensions"] = {judge_bundle.CODE_CHECKS_EXTENSION: bad}
+            proc = self._run(bundle, "--out", str(self.tmp / "r.json"))
+            self.assertEqual(proc.returncode, 1, proc.stderr)
+            self.assertFalse((self.tmp / "r.json").exists())
+
+
 class CliSmoke(unittest.TestCase):
     """End-to-end CLI runs against the real compiled pack, JEV_JUDGE_BACKEND=mock."""
 

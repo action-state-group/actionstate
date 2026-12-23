@@ -261,6 +261,25 @@ capsulectl. Follow them; never make up your own narration of a step.
   counterparty --to NAME --bundle FILE`), never the user's own. It is the
   only copy to make for someone else: other audiences are for disputes, run
   by a person, not the agent.
+- **Judged rows come only with a report the user asked for, on a settled
+  deal.** Judge only when the report says `settled: true`, never before a
+  payment, when the user has named the model that judges, and from a checkout
+  of this repository (without one, say nothing about judging). In the
+  checkout, with a new empty directory for this run (`dir=$(mktemp -d)`),
+  write the copy and judge that file and no other:
+  `deal report --deal ID --bundle $dir/keep.bundle.json` (if it fails, stop), then
+  `python3 judge/judge_bundle.py --bundle $dir/keep.bundle.json --pack packs/everyday-rules/compiled/compiled.json --generated-at NOW --judge-cmd "python3 judge/judges/cli_judge.py --cli claude --model MODEL" --judge-model-id claude-cli:MODEL --out $dir/judged.json`
+  (`NOW` as `2026-01-31T12:00:00Z`; for a Codex login, `--cli codex` and
+  `codex-cli:MODEL`). It runs on the user's own login. After the report's own
+  rows, under "How a model judged this deal", list the rows of
+  `$dir/judged.json`: under "The model's answers" only a row whose
+  `x-judge-pin` has a `pin_digest`, with its verdict (Met, Not met, Could not
+  tell, Does not apply); under "Answered by code checks" a row whose `tier` is
+  `recomputed`, with its verdict; under "Not judged" every other, with its
+  `x-rationale` and no verdict. A judged row never changes the report's rows,
+  the deal's outcome or any sealed record. If the command fails, give the
+  report as it is and say: "The model couldn't judge this deal. Your report is
+  complete without it."
 - **"Show my deals" comes from the record, never from memory.** Run `deal
   list --json` and say each deal's `say`, one per line, in the order
   listed. For one deal, find it in the same list by its `say` and
