@@ -6,6 +6,8 @@
     "layout.grouping": "groups",
     "report.regulation": "UK Financial Conduct Authority Handbook: PRIN, DISP, COBS, CONC and SYSC (selected provisions)",
     "report.rubric_version": "0.1",
+    "groups.kicker": "UK FCA Handbook obligations report",
+    "page.title": "UK FCA Handbook obligations report",
     "report.quality_protocol": "blind-v2",
     "report.quality_cadence": "weekly",
     "report.quality_note": "Blind re-grades: the weekly check, when it is run, draws a few judged results from each verdict for the rater the user designates to grade again. The rater does not see the judge's answer. Recomputed results are not sampled.",
