@@ -122,6 +122,16 @@
       "label": "example"
     },
     {
+      "path": "packs/claims-outcomes",
+      "id": "claims-outcomes",
+      "version": "0.1.0",
+      "scope": "after_the_fact",
+      "definition_digest": "823031a90c06e7ce878b445816c1af98500ba49d62c454c363e131541efa4ec1",
+      "source": "packs/claims-outcomes/pack-source.yaml",
+      "compiled": "packs/claims-outcomes/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/coffee-beans-sale",
       "id": "coffee-beans-sale",
       "version": "0.1.2",

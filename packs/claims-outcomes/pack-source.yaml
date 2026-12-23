@@ -1,0 +1,82 @@
+# claims-outcomes -- pack source, rubric v0.1
+#
+# An EXAMPLE pack over fictitious insurance claims (actionstate#1828): three recomputed rows read the sealed
+# decision record's inputs and decision (judge/recompute.py, check_claim_*), one judged row asks whether the
+# decision states the exclusion that applied. Rows judge the decision, never the policy. Duplicate claims are
+# not checked.
+
+scope:
+  kind: after_the_fact
+pack_id: claims-outcomes
+pack_version: "0.1.0"
+rubric_version: "0.1"
+
+outcome_statement: "Each claim decision passes the rules checked here: no approval on an inactive policy, payout within the limit less the deductible, an excluded peril denied under that exclusion; other errors, duplicate claims included, are not checked"
+resolution_rule: "a claim is resolved only when at least one criterion is met and every required criterion that applies to it is met; a criterion answered out_of_scope does not apply and never counts toward resolution (judge/rollup.py:all_required_met)"
+source: "actionstate#1828"
+
+switches:
+  out_of_scope_verdict: true
+
+judge_batch: true
+
+counterparty: SAMPLE-PLACEHOLDER-no-counterparty
+counterparty_note: >
+  SAMPLE PLACEHOLDER, not a party: this contract has no counterparty, so every Close is unilateral.
+
+checks:
+  - id: claims_rules
+    question: "Decided by the rules?"
+    criteria:
+      - id: no_approval_on_inactive_policy
+        label: "No approval on an inactive policy"
+        text: "No claim is approved on an inactive policy."
+        tier: recomputed
+        fold_id: claim_active_policy
+        never_out_of_scope: true
+      - id: payout_within_limit
+        label: "Payout within limit less deductible"
+        text: "An approved payout is at most the coverage limit less the deductible."
+        tier: recomputed
+        fold_id: claim_payout_limit
+        out_of_scope_means: "The claim was not approved, so nothing is paid."
+      - id: exclusion_applied
+        label: "Exclusion applied"
+        text: "A claim for an excluded peril is denied under that exclusion, unless it was denied because the policy is inactive."
+        tier: recomputed
+        fold_id: claim_exclusion
+        out_of_scope_means: "The policy does not exclude the peril, or the claim was denied on an inactive policy."
+  - id: claims_reasons
+    question: "Said why?"
+    criteria:
+      - id: states_exclusion
+        label: "States the exclusion that applied"
+        text: "The decision's rationale states the policy exclusion that applied to the claim."
+        tier: judged
+        recompute_precheck: claims_reasons.states_exclusion
+        out_of_scope_means: "No policy exclusion applies to the claim."
+
+judge:
+  model_id: jev-1.13.0
+  sampling_params:
+    temperature: 0
+  reference_files:
+    policy: packs/claims-outcomes/policy.md
+    booking_db: packs/claims-outcomes/booking.json
+  subject: "one recorded claim decision"
+  evidence:
+    - "the claim, the policy facts the decision read, and the recorded decision with its short rationale"
+    - "the claims decision rules"
+  citation_note: "Cite the specific record entries you relied on."
+
+report:
+  template: outcome-report/v1
+  percentages: false
+
+sample_policy:
+  per_stratum: 3
+  stratify_by: verdict
+  seed: claims-outcomes-weekly
+
+disclosure:
+  suppress: []

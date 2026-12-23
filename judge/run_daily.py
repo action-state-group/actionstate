@@ -84,7 +84,7 @@ from capsulectl_calls import EvidenceUnavailable, case_books, case_id_of, run, v
 from case_shelf import (REPORT_ACTION, NotJudgeable, ShelfCase, _on_case_day, _utc_day, bundle_of, committed_days,  # noqa: E402
                         judge_pin_digest, read_case, read_shelf, seal_set, shelf_lock, source_day)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
-from recompute import RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
+from recompute import OUT_OF_SCOPE_CHECKS, OUT_OF_SCOPE_PRECHECKS, RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
 from result_v0 import legacy_ungranted  # noqa: E402
 from result_v0 import EVIDENCE_STATES  # noqa: E402
 from rollup import RETIRED_NOT_APPLICABLE, RETIRED_NOT_APPLICABLE_REASON, RollupError  # noqa: E402
@@ -299,7 +299,8 @@ def recomputed_answer(case_payload, clause, spec_root, reference_files=None, all
     request = {"clause": clause, "case": case_payload["case"],
                "agent_interaction": case_payload["agent_interaction"],
                "policy": files["policy"], "booking_db": files["booking_db"]}
-    return checked_answer(checker(request))
+    allowed = (valid_verdicts(clause, allow_out_of_scope) if clause["id"] in OUT_OF_SCOPE_CHECKS else VERDICTS)
+    return checked_answer(checker(request), allowed)
 
 
 def precheck_answer(case_payload, clause, spec_root, reference_files=None, allow_out_of_scope=False):
@@ -324,7 +325,8 @@ def precheck_answer(case_payload, clause, spec_root, reference_files=None, allow
                "agent_interaction": case_payload["agent_interaction"],
                "policy": files["policy"], "booking_db": files["booking_db"]}
     answer = precheck(request)
-    return None if answer is None else checked_answer(answer)
+    allowed = valid_verdicts(clause, allow_out_of_scope) if name in OUT_OF_SCOPE_PRECHECKS else VERDICTS
+    return None if answer is None else checked_answer(answer, allowed)
 
 
 def case_answers(body, spec, switches, root, judge_cmd, judge_model_id, allow_out_of_scope=False,
@@ -352,7 +354,10 @@ def case_answers(body, spec, switches, root, judge_cmd, judge_model_id, allow_ou
         if pre is not None:
             prechecked[clause["id"]] = pre
     answers.update(prechecked)
-    judged_clauses = [clause for clause in judged_clauses if clause["id"] not in prechecked]
+    # A row whose applicability its pre-check decides, and which applies, is asked without out_of_scope.
+    judged_clauses = [dict(clause, never_out_of_scope=True)
+                      if clause.get("recompute_precheck") in OUT_OF_SCOPE_PRECHECKS else clause
+                      for clause in judged_clauses if clause["id"] not in prechecked]
     if judged_clauses:
         if judge_batch_mode:
             answers.update(judge_batch(judge_cmd, body, judged_clauses, root, judge_model_id,
