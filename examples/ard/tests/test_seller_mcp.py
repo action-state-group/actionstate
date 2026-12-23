@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A seller's MCP endpoint and the buyer's link to it, over real HTTP on 127.0.0.1 (no network, no capsulectl): what a
 buyer puts, lists, gets and withdraws, and what it never touches."""
+import logging
 import json
 import os
 import threading
@@ -574,8 +575,15 @@ def test_an_allowance_read_that_fails_is_retried_once_and_never_taken_for_an_ans
     assert lk.allowance("kestrel") == full
 
 
-def test_many_endpoints_started_at_once_each_hold_their_own_port(tmp_path):
+def test_many_endpoints_started_at_once_each_hold_their_own_port(tmp_path, monkeypatch):
     """evidencebook#2192: a port picked, let go and bound later can be taken by another start in between."""
+    made = logging.Handler.__init__
+
+    def slow(self, *args, **kwargs):  # widens the gap in which another setup can flush a handler not yet finished
+        made(self, *args, **kwargs)
+        time.sleep(0.005)
+
+    monkeypatch.setattr(logging.Handler, "__init__", slow)
     ends = [seller_mcp.SellerEndpoint(tmp_path / str(n), "alder", require_signature=False) for n in range(12)]
     errors: list[Exception] = []
 
