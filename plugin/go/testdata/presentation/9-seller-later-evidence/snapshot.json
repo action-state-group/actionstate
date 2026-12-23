@@ -48,6 +48,7 @@
     "bbe4b647848697a4a08a4d9c6642cda0db18cfa87aced0bd176d8fa8d452654a",
     "cc35bf2d1eaaa9f0329b575af30b230c4e651f01485afec65abe788bec299e81",
     "cc40714b854d126c43fb34394dfc77ad244bfc6e1ebc19ceafe72eef75b64d0d",
+    "cc6e2fe769d69983d683dcb56c1115aed622c375630a45092821422043ead715",
     "cd3e76da74d88b616a103d72f2caf740d9811403bca1fbbdd48ab262c780e36d",
     "cdd3bf1fea5d2d666b425776480760259938e5968422e86b05e7fcdca92bed2f",
     "d3f66ec5516831cd63ac6abbd7730133ceb80eb2e77f4abf9d93da6cd60f7623",
@@ -57,8 +58,7 @@
     "e9fc04ebae917a5ec62ae378f2ff4653c7c76063016133d93fe0955dc4c66a25",
     "ee6c18fc484f2f99cb7b63d8b9c01640d94551f3096f9599c8212b6704eaf290",
     "f8617912ef67c2ecef4048262f9439d3c7629661f0f60f80b1563759b071a406",
-    "fa37d3b9694a232a90b2e6357c7a22d488d8e4070ee7708cf96fc82ddca27cc7",
-    "fa5e44798bba65b09a42e7875c2acf8c8b02231024d7eb022dee5ff079ef2298"
+    "fa37d3b9694a232a90b2e6357c7a22d488d8e4070ee7708cf96fc82ddca27cc7"
   ],
   "text": [
     "Incomplete",
@@ -1031,7 +1031,7 @@
     "Witness",
     "This page did not check whether a witness vouched for this log",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.43.0 plus unreleased changes at a7ee557ced98, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.43.1 at 0ed94052d102, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -1040,7 +1040,7 @@
     "This page's words: wording pack",
     "capsuleviewer.receipt.wording.en/v1",
     ", sha256",
-    "fa5e44798bba65b09a42e7875c2acf8c8b02231024d7eb022dee5ff079ef2298",
+    "cc6e2fe769d69983d683dcb56c1115aed622c375630a45092821422043ead715",
     ".",
     "Offers and what they replaced",
     "Step",
