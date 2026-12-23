@@ -1,0 +1,1 @@
+- Report page: the line saying what the page's check of the seals does not show is in view beside Evidence status, without opening Details.

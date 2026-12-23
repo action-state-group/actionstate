@@ -1182,7 +1182,9 @@ function detailsOf(bar: HTMLElement): HTMLElement[] {
       next.hasAttribute("data-witness-notice") ||
       next.hasAttribute("data-banner-checked"))
   ) {
-    found.push(next);
+    // What the check of the seals shows and does not show stays in view beside
+    // the line (#2434, contract-report-layout.md): it never folds.
+    if (!next.hasAttribute("data-banner-checked")) found.push(next);
     next = next.nextElementSibling;
   }
   return found;

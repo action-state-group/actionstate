@@ -90,17 +90,20 @@ it("the Outcomes report's one compact evidence-status line replaces the banner, 
   // The detail is folded until the line's own button opens it, and folds again.
   const toggle = bar.querySelector<HTMLButtonElement>(".cv-status-toggle")!;
   const folded = (): boolean[] =>
-    [
-      ...page.querySelectorAll<HTMLElement>(
-        "[data-banner-detail], [data-banner-checked]",
-      ),
-    ].map((node) => node.hidden === true);
+    [...page.querySelectorAll<HTMLElement>("[data-banner-detail]")].map(
+      (node) => node.hidden === true,
+    );
+  // What the check does not show is in view beside the line, with no click.
+  const limit = (): boolean =>
+    page.querySelector<HTMLElement>("[data-banner-checked]")!.hidden;
+  expect(limit()).toBe(false);
   expect(folded().every(Boolean)).toBe(true);
   toggle.click();
   expect(folded().some(Boolean)).toBe(false);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
   toggle.click();
   expect(folded().every(Boolean)).toBe(true);
+  expect(limit()).toBe(false);
   // The evaluation is the one placeholder judge, or points to Evidence.
   expect(items[2]).toMatch(
     /^Evaluation (Mock judge|Stand-in judge|Named under Evidence)/u,
