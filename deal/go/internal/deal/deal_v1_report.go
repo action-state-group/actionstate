@@ -229,6 +229,12 @@ func runV1Report(c *cobra.Command) (err error) {
 				return errors.Join(failed, err)
 			}
 		}
+		// Only a report that writes no file may be marked for a rerun: with a
+		// file, the rerun signs with the holder's key, and a shared copy is
+		// also put on record (evidencebook#2793; Sherlock).
+		if notCheckpointed(err) && out == "" && !shared {
+			return cli.HintActions(errReportNotYet{}, cli.SafeError(failed), "deal report")
+		}
 		return failed
 	}
 	if err := s.reportIndependence(ctx, c, d, &snap.Report); err != nil {
@@ -611,6 +617,13 @@ func spokenInterval(d time.Duration) string {
 }
 
 // v1ReportError says in plain words why a report could not be computed.
+// errReportNotYet is the pending class of a report that waits only for the
+// next checkpoint: exit 4, and the same command can succeed later.
+type errReportNotYet struct{}
+
+func (errReportNotYet) Error() string        { return "the report is waiting for the next checkpoint" }
+func (errReportNotYet) Is(target error) bool { return target == cli.ErrPending }
+
 func v1ReportError(dealID string, p cli.Profile, err error) error {
 	msg := err.Error()
 	switch {

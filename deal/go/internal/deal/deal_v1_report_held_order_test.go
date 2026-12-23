@@ -189,19 +189,31 @@ func TestAPriceFindingIsNoSpendingLimit(t *testing.T) {
 	assert.Len(t, o["reasons"], 2)
 }
 
-// The holder's own page is built whatever words the host put on a button, and
-// carries no held order, which it does not draw.
-func TestTheOwnPageCarriesNoHeldOrder(t *testing.T) {
+// The holder's own page carries the held order beside its bundle, for the viewer
+// to draw, whatever words the host put on a button: they stay text. A page of a
+// copy made for someone else carries none of it.
+func TestOnlyTheOwnPageCarriesTheHeldOrder(t *testing.T) {
 	usePluginVerify(t)
-	dealID, check, card := heldDeal(t, "escalate", "")
-	decide(t, dealID, check, "hold", card, `{"hold":"Don't __TITLE_SLOT__","proceed":"Buy anyway"}`)
+	dealID, check, card := heldDeal(t, "escalate", weeklyFinding)
+	decide(t, dealID, check, "hold", card, `{"hold":"Don't __TITLE_SLOT__ </script><img src=x>","proceed":"Buy anyway"}`)
 	file := filepath.Join(t.TempDir(), "own.html")
 	dealRun(t, "report", "--deal", dealID, "--html", file)
-	page := mustRead(t, file)
-	drawn, ok := pageBundleText(string(page))
+	page := string(mustRead(t, file))
+	drawn, ok := pageBundleText(page)
 	require.True(t, ok, "the page carries its bundle")
 	assert.NotContains(t, drawn, v1HeldOrdersExtension)
-	assert.Equal(t, "VALID", pageVerifyReport(t, page)["verdict"])
+	assert.Contains(t, page, `"held_orders":[{`)
+	assert.Contains(t, page, "heldOrders: capsulectlDealPage.held_orders")
+	assert.Contains(t, page, `"value":9000`)
+	assert.Contains(t, page, `Don't \u005f\u005fTITLE_SLOT\u005f\u005f \u003c/script\u003e\u003cimg src=x\u003e`)
+	assert.NotContains(t, page, "<img src=x>")
+	assert.Equal(t, "VALID", pageVerifyReport(t, []byte(page))["verdict"])
+
+	shared := filepath.Join(t.TempDir(), "audit.json")
+	dealRun(t, "report", "--deal", dealID, "--share", "audit", "--to", "an auditor", "--bundle", shared)
+	copyPage := filepath.Join(t.TempDir(), "audit.html")
+	dealRun(t, "report", "--copy", shared, "--html", copyPage)
+	assert.NotContains(t, string(mustRead(t, copyPage)), "held_orders")
 }
 
 // The page's report is of the bundle the page carries (#2844): a page of a
