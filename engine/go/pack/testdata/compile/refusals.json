@@ -923,9 +923,8 @@
   "name": "capsulectl cannot run",
   "edits": [],
   "stub": null,
-  "prefix": true,
   "issues": [
-   "cannot run {capsulectl} to list the report cards"
+   "cannot run {capsulectl} to list the report cards ([Errno 2] No such file or directory: '{capsulectl}'): put a capsulectl with the book plugin on PATH or set CAPSULECTL"
   ]
  },
  {
@@ -966,6 +965,296 @@
   "stub": "echo '{\"Cards\":[\"settlement\"]}'",
   "issues": [
    "{capsulectl} book report cards listed no report cards: {\"Cards\":[\"settlement\"]}"
+  ]
+ },
+ {
+  "name": "no judge model",
+  "edits": [
+   [
+    "  model_id: jev-1.13.0\n",
+    "  model_id: ''\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.model_id must be a non-empty string"
+  ]
+ },
+ {
+  "name": "sampling_params",
+  "edits": [
+   [
+    "  sampling_params:\n    temperature: 0\n",
+    "  sampling_params: 1\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.sampling_params must be a mapping"
+  ]
+ },
+ {
+  "name": "min_confidence text",
+  "edits": [
+   [
+    "  model_id: jev-1.13.0\n",
+    "  model_id: jev-1.13.0\n  min_confidence: high\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.min_confidence must be a number in (0, 1], or absent; got 'high'"
+  ]
+ },
+ {
+  "name": "min_confidence boolean",
+  "edits": [
+   [
+    "  model_id: jev-1.13.0\n",
+    "  model_id: jev-1.13.0\n  min_confidence: true\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.min_confidence must be a number in (0, 1], or absent; got True"
+  ]
+ },
+ {
+  "name": "min_confidence above one",
+  "edits": [
+   [
+    "  model_id: jev-1.13.0\n",
+    "  model_id: jev-1.13.0\n  min_confidence: 1.5\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.min_confidence must be a number in (0, 1], or absent; got 1.5"
+  ]
+ },
+ {
+  "name": "min_confidence zero",
+  "edits": [
+   [
+    "  model_id: jev-1.13.0\n",
+    "  model_id: jev-1.13.0\n  min_confidence: 0.0\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.min_confidence must be a number in (0, 1], or absent; got 0.0"
+  ]
+ },
+ {
+  "name": "reference_files members",
+  "edits": [
+   [
+    "  model_id: jev-1.13.0\n",
+    "  model_id: jev-1.13.0\n  reference_files: {policy: a}\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.reference_files must name exactly 'policy' and 'booking_db'"
+  ]
+ },
+ {
+  "name": "reference_files empty path",
+  "edits": [
+   [
+    "  model_id: jev-1.13.0\n",
+    "  model_id: jev-1.13.0\n  reference_files: {policy: '', booking_db: 1}\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.reference_files.booking_db must be a non-empty path",
+   "judge.reference_files.policy must be a non-empty path"
+  ]
+ },
+ {
+  "name": "reference_files outside",
+  "edits": [
+   [
+    "  model_id: jev-1.13.0\n",
+    "  model_id: jev-1.13.0\n  reference_files: {policy: /a, booking_db: 'b/../c'}\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.reference_files.booking_db must be relative to the repo root with no '..': 'b/../c'",
+   "judge.reference_files.policy must be relative to the repo root with no '..': '/a'"
+  ]
+ },
+ {
+  "name": "judge fields named apart",
+  "edits": [
+   [
+    "  citation_note:",
+    "  x_citation_note:"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.subject/evidence/citation_note must be named together or not at all (named only ['evidence', 'subject']); omit all three to use the legacy wording"
+  ]
+ },
+ {
+  "name": "judge subject",
+  "edits": [
+   [
+    "  subject:",
+    "  subject: ''\n  x_subject:"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.subject must be a non-empty string: what the judge is given one of per request (e.g. 'one recorded conversation', 'one disclosed evidence bundle')"
+  ]
+ },
+ {
+  "name": "judge evidence",
+  "edits": [
+   [
+    "  evidence:",
+    "  evidence: []\n  x_evidence:"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.evidence must be a non-empty list of non-empty strings naming what the judge is given to decide from"
+  ]
+ },
+ {
+  "name": "judge citation note",
+  "edits": [
+   [
+    "  citation_note:",
+    "  citation_note: 1\n  x_citation_note:"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "judge.citation_note must be a non-empty string: what the judge should cite, in this pack's own evidence vocabulary (turns and tool results, disclosed bundle records, ...)"
+  ]
+ },
+ {
+  "name": "unknown template",
+  "edits": [
+   [
+    "template: outcome-report/v1",
+    "template: other/v1"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "report.template 'other/v1' is not a known template; known: ['eu-ai-act-obligations-report/v2', 'outcome-report/v1']"
+  ]
+ },
+ {
+  "name": "percentages",
+  "edits": [
+   [
+    "percentages: false",
+    "percentages: 1"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "report.percentages must be a boolean"
+  ]
+ },
+ {
+  "name": "report with another setting",
+  "edits": [
+   [
+    "  template: outcome-report/v1\n",
+    "  template: outcome-report/v1\n  price: 1\n  card: x\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "report.card is not a report setting (known: ['template', 'percentages']); anything beyond presenting outcomes belongs to a product that consumes the report",
+   "report.price is not a report setting (known: ['template', 'percentages']); anything beyond presenting outcomes belongs to a product that consumes the report"
+  ]
+ },
+ {
+  "name": "ask on a judged row",
+  "edits": [
+   [
+    "        tier: judged\n",
+    "        tier: judged\n        ask: {derivation: ''}\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "checks[0].criteria[0].ask must be exactly {derivation: <name>}"
+  ]
+ },
+ {
+  "name": "recompute_precheck on a judged row",
+  "edits": [
+   [
+    "        tier: judged\n",
+    "        tier: judged\n        recompute_precheck: 1\n"
+   ]
+  ],
+  "pack": "everyday-rules",
+  "issues": [
+   "checks[0].criteria[0].recompute_precheck must be a non-empty string"
+  ]
+ },
+ {
+  "name": "the page refuses the words",
+  "edits": [],
+  "pack": "everyday-rules",
+  "stub": "echo \"$5: a key the page does not read\" >&2; exit 1",
+  "issues": [
+   "wording.en.json: wording.en.json: a key the page does not read"
+  ]
+ },
+ {
+  "name": "the wording check says nothing",
+  "edits": [],
+  "pack": "everyday-rules",
+  "stub": "exit 4",
+  "issues": [
+   "wording.en.json: exited 4 with no message"
+  ]
+ },
+ {
+  "name": "the wording check is killed",
+  "edits": [],
+  "pack": "everyday-rules",
+  "stub": "kill -TERM $$",
+  "issues": [
+   "wording.en.json: exited -15 with no message"
+  ]
+ },
+ {
+  "name": "capsulectl is killed",
+  "edits": [],
+  "stub": "kill -KILL $$",
+  "issues": [
+   "{capsulectl} book report cards listed no report cards: exited -9 with no message"
+  ]
+ },
+ {
+  "name": "a capsulectl without the wording check",
+  "edits": [],
+  "pack": "everyday-rules",
+  "stub": "echo usage",
+  "issues": [
+   "{capsulectl} has no `capsulectl book report check-wording` (it printed no check result): use capsulectl v0.1.15 or later, on PATH or through CAPSULECTL"
+  ]
+ },
+ {
+  "name": "no capsulectl for the wording check",
+  "edits": [],
+  "pack": "everyday-rules",
+  "stub": null,
+  "issues": [
+   "cannot run {capsulectl} to check the wording pack ([Errno 2] No such file or directory: '{capsulectl}'): the pack check is `capsulectl book report check-wording`, so put a capsulectl that has it on PATH or set CAPSULECTL"
   ]
  }
 ]

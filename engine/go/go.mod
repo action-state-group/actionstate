@@ -7,6 +7,7 @@ require (
 	github.com/action-state-group/capsule-evidence/go v0.8.0
 	github.com/action-state-group/checkpointed-local-log/go v0.6.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
+	golang.org/x/text v0.41.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -20,5 +21,4 @@ require (
 	github.com/kr/text v0.2.0 // indirect
 	github.com/veraison/go-cose v1.3.0 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	golang.org/x/text v0.41.0 // indirect
 )
