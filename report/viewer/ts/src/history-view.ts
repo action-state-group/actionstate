@@ -1056,6 +1056,7 @@ interface ReadDeal {
   readonly band:
     | { readonly currency: string; readonly decade: number }
     | undefined;
+  readonly role?: "bought" | "provided" | undefined;
   readonly otherSide:
     | {
         readonly side: "buyer" | "seller";
@@ -1206,6 +1207,7 @@ function readRow(
   v: Json,
   path: string,
   ownerPage: boolean,
+  nodeOwner: boolean,
 ): ReadDeal | undefined {
   // The H2 checkpoint row is gone (#657): say so once, not once per member it lacks.
   if (isObj(v) && v["kind"] === "checkpoint") {
@@ -1237,6 +1239,7 @@ function readRow(
       "value_band",
       "counterparty",
       "receipt",
+      "role",
     ],
     [
       "kind",
@@ -1262,13 +1265,22 @@ function readRow(
     "counterparty",
     "receipt",
   ])
-    if (m in o && !ownerPage)
+    // A node's owner list also names who each exchange was with and links its receipt (#2914).
+    if (
+      m in o &&
+      !ownerPage &&
+      !(nodeOwner && (m === "counterparty" || m === "receipt"))
+    )
       r.refuse(
         `${path}.${m}`,
         "is only for the owner's own page, not a picked selection",
       );
+  // One node's list holds what it bought and what it sold, so its owner's rows say which.
+  if ("role" in o && !nodeOwner)
+    r.refuse(`${path}.role`, "is only for a node's own page, read by its owner");
+  const named = ownerPage || nodeOwner;
   const receiptFile =
-    "receipt" in o && ownerPage
+    "receipt" in o && named
       ? r.string(o["receipt"], `${path}.receipt`, 160)
       : undefined;
   if (receiptFile !== undefined && !FILE_HTML.test(receiptFile))
@@ -1360,8 +1372,12 @@ function readRow(
     floor,
     receipt: receiptFile,
     counterparty:
-      "counterparty" in o && ownerPage
+      "counterparty" in o && named
         ? r.string(o["counterparty"], `${path}.counterparty`, 200)
+        : undefined,
+    role:
+      "role" in o && nodeOwner
+        ? r.oneOf(o["role"], `${path}.role`, ["bought", "provided"] as const)
         : undefined,
     opened: r.time(o["opened_at"], `${path}.opened_at`) ?? EPOCH,
     openedKnown: "opened_at" in o,
@@ -6644,6 +6660,7 @@ export function buildHistoryView(
         row,
         `input.rows[${i}]`,
         reader === "owner" && !isNode && !picked,
+        reader === "owner" && isNode,
       );
       if (read) rows.push(read);
     });
@@ -6759,7 +6776,7 @@ export function buildHistoryView(
         (x) =>
           x.otherSide !== undefined ||
           x.band !== undefined ||
-          x.counterparty !== undefined,
+          (x.counterparty !== undefined && !isNode),
       ) ||
       checks.some((c) => c.ranBy !== undefined)) &&
     !rows.some((x) => x.sample || x.result !== undefined)
@@ -7673,6 +7690,9 @@ function drawRowsPage(
   if (drawRows) {
     const items = rows.map((x) => {
       const detail = [
+        ...(x.role !== undefined
+          ? [say(x.role === "bought" ? "card.row.bought" : "card.row.sold")]
+          : []),
         x.outcomeWord ?? inputText(`${x.at}/outcome`, x.outcome),
         ...(x.amount !== undefined
           ? [rowAmount(x)!]
@@ -7687,8 +7707,26 @@ function drawRowsPage(
           "p",
           { class: "cvh-row-title" },
           x.askedWord ?? inputText(`${x.at}/asked`, x.asked),
+          ...(x.counterparty !== undefined
+            ? [" · ", inputText(`${x.at}/counterparty`, x.counterparty)]
+            : []),
         ),
         el("p", { class: "cvh-row-detail" }, detail),
+        x.receipt !== undefined
+          ? el(
+              "p",
+              { class: "cvh-row-detail" },
+              el(
+                "a",
+                {
+                  class: "cvh-link",
+                  href: x.receipt,
+                  "data-history": "receipt",
+                },
+                say("card.row.receipt"),
+              ),
+            )
+          : null,
         el(
           "ul",
           { class: "cvh-stamps" },
