@@ -77,7 +77,10 @@ case "$1 $2 $4" in "install --prefix @action-state-group/capsule-viewer@"*)  # t
   printf '#!/bin/sh\necho words\n' >"$3/node_modules/.bin/capsule-viewer-words"; chmod +x "$3/node_modules/.bin/capsule-viewer-words" ;;
 esac
 case "$1 $2 $4" in "pack --ignore-scripts "*) : >"$4/words.tgz" ;; "install --prefix "*/words.tgz)
-  mkdir -p "$3/node_modules/.bin"; printf '#!/bin/sh\necho main-words\n' >"$3/node_modules/.bin/capsule-viewer-words"; chmod +x "$3/node_modules/.bin/capsule-viewer-words" ;;
+  # the package carries a release's version number; $STUB_DIR/stop-words-install fails it after the files are written
+  mkdir -p "$3/node_modules/.bin" "$3/node_modules/@action-state-group/capsule-viewer"
+  printf '{"version": "%s"}' "$(cat "$STUB_DIR/words-version" 2>/dev/null)" >"$3/node_modules/@action-state-group/capsule-viewer/package.json"; printf '#!/bin/sh\necho main-words\n' >"$3/node_modules/.bin/capsule-viewer-words"; chmod +x "$3/node_modules/.bin/capsule-viewer-words"
+  [ ! -f "$STUB_DIR/stop-words-install" ] || exit 1 ;;
 esac
 if [ "$1 $2" = "run build" ] && [ -d ../../../.git ]; then mkdir -p dist
   printf 'script-%s' "$(cat ../../../.git/HEAD-stub)" >dist/history-view.iife.js
@@ -1109,15 +1112,18 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
 def test_main_builds_the_viewers_words_command_from_the_checkout_never_from_npm(mainmac):
     mac = mainmac
     shutil.rmtree(mac.demo / "viewer-words", ignore_errors=True)
+    (mac.stubs / "words-version").write_text(VIEWER_VERSION)
+    (mac.stubs / "stop-words-install").write_text("")
+    assert mac.run(None, "--main").returncode != 0
+    assert (mac.demo / "viewer-words" / "built-from").read_text() == ""
+    release = mac.run()
+    assert release.returncode == 0 and "Installing the viewer's words command" in release.stdout, release.stdout + release.stderr
+    (mac.stubs / "stop-words-install").unlink()
+    shutil.rmtree(mac.demo / "viewer-words")
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
     installs = lambda: [c for c in mac.calls() if c.startswith("npm install") and "/viewer-words " in c]
     assert [c.endswith("/dist/viewer-words/words.tgz") for c in installs()] == [True], mac.calls()
-    (mac.demo / "viewer-words" / "built-from").write_text("")  # a main run stopped during the install
-    release = mac.run()
-    assert release.returncode == 0 and "Installing the viewer's words command" in release.stdout, release.stdout + release.stderr
-    assert not (mac.demo / "viewer-words" / "built-from").exists()
-    assert mac.run(None, "--main").returncode == 0
     again = mac.run(None, "--main")
     assert again.returncode == 0 and "words command: already built" in again.stdout, again.stdout + again.stderr
     assert not installs()
