@@ -55,6 +55,8 @@ type cardFacts struct {
 	// withinCap is the amount the person gave for this purchase ("$50") when the total is within it and a
 	// lower per-order limit is the one over (withinCap function); "" otherwise.
 	withinCap string
+	// limitShown is that the card's facts say "within your" or "over your" a limit (limitShown).
+	limitShown bool
 	// notAsked says what the user asked for beside what this is, or "" when
 	// the check found no such difference.
 	notAsked string
@@ -221,6 +223,12 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			if key == "card.why.limit_failed" {
 				key, v = limitFailedKey(f)
 			}
+			// Beside a limit the card shows, "your rules" means the rest of them (Sherlock on
+			// evidencebook#2756).
+			if key == "card.why.rules_not_checked" && f.limitShown && hasRule(r, "rules_not_checked") {
+				key = "card.why.rules_not_checked.rest"
+			}
+
 			// Said from the rules' finding alone, for a seller the deal memory knows, it claims no more than the
 			// finding proves (#1857, Sherlock2's words): a profile-wide finding found no payment in the history
 			// window; a per-deal one (r02 and r06 keyed by deal) cannot tell whether an earlier deal was paid.
@@ -953,7 +961,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r)
@@ -1190,6 +1198,14 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		parts = append(parts, w.Line("card.facts.over", limitValues(broken)))
 	}
 	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), " · ")
+}
+
+// limitShown is whether cardFactsLine says the total is within or over a limit.
+func limitShown(state dealState, snap dealSnapshot, r dealCheckResult, terms dealTerms, sameCur bool, broken []limitSaid) bool {
+	if snap.AmountMinor == nil && (terms.PriceMinor == nil || snap.Action != "commit" && snap.Action != "pay") {
+		return false // no facts line
+	}
+	return len(broken) > 0 || state.intent.MaxTotalMinor != nil && (sameCur || hasRule(r, "over_limit"))
 }
 
 // pickPausedOn reports whether the check paused on the pick of field.
