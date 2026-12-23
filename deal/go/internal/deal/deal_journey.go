@@ -347,10 +347,27 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		// Another website takes no yes (#2789), so the user's own switch to it is the way on,
 		// whatever else the two share.
 		elsewhere := s.switchesSite(note)
+		// An order the retail admission holds cannot move to another website: a new order does.
+		if s.leg && s.admitted && s.otherSite(note.Who.Domain) {
+			w := cli.BuiltinWording()
+			say := w.Line("card.next.type_new_order", cli.V{"domain": note.Who.Domain})
+			return m, &rulesRefusal{
+				error: cli.InputError("this deal is admitted for one shop, so it does not move to " + note.Who.Domain +
+					": ask the user to type that name, then start a new offer there; its check asks them before anything is paid"),
+				reason: say, requirement: "input",
+				ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words"},
+			}
+		}
 		// After a Hold card, every switch to another website needs its name, the card's or a third.
 		if s.leg && s.shownSite != "" && s.otherSite(note.Who.Domain) && !elsewhere {
-			return m, cli.InputError("after a Hold card a switch to another website is recorded only from words that hold its name: ask the user to type " +
-				note.Who.Domain + " to go on there, or say no")
+			w := cli.BuiltinWording()
+			say := w.Line("card.next.type_site", cli.V{"domain": note.Who.Domain})
+			return m, &rulesRefusal{
+				error: cli.InputError("after a Hold card a switch to another website is recorded only from words that hold its name: ask the user to type " +
+					note.Who.Domain + " to go on there, or say no"),
+				reason: say, requirement: "input",
+				ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words"},
+			}
 		}
 		if s.leg && !elsewhere && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
 			return m, cli.InputError("intent.who names the merchant already in play (as it first appeared, or with details it changed since): leave who out, or name the one the user switched to")

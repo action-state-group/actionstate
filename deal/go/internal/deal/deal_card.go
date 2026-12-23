@@ -1033,6 +1033,9 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	}
 	if heldOffSite(state, r) {
 		key := "card.next.switch_site"
+		if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleAdmissionNotCovering }) {
+			key = "card.next.new_order_site"
+		}
 		if snap.Action != "pay" {
 			key += "_commit"
 		}

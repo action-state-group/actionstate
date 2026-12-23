@@ -1206,10 +1206,12 @@ type dealState struct {
 	switched  string
 	// switchedCheck is the latest pay, commit or sign check since the switch: only its yes ends the ask.
 	switchedCheck string
-	route         dealWho
-	routeSet      bool
-	routeCouldnt  bool
-	options       []dealOptionShown
+	// admitted is set once the retail admission covers this deal: it is for one shop.
+	admitted     bool
+	route        dealWho
+	routeSet     bool
+	routeCouldnt bool
+	options      []dealOptionShown
 	// chose is the item the agent chose in this leg under the user's
 	// delegation, and legStarted whether a journey record started a leg
 	// (the way to pay is then the leg's own, adopted on approval).
@@ -1314,6 +1316,8 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 					}
 				}
 			}
+		case "admission":
+			s.admitted = s.admitted || (e.Admission != nil && e.Admission.AdmitDigest != "")
 		case "acceptance":
 			// A cancel calls off only the acceptances before it: the
 			// buyer accepting again makes the deal live again.
@@ -1893,6 +1897,14 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 
 	if s.switched != "" && isPointOfPayment(snap.Action) {
 		add("who", ruleSwitchedSite, "domain", "You switched to "+s.switched)
+	}
+
+	// A new order on a website an earlier card held asks too, until a yes there (#2789): the hold
+	// is read from the book, so no order can leave it out.
+	if s.memory != nil && s.switched == "" && s.open.Intent.PartyRole != dealRoleSeller && isPointOfPayment(snap.Action) {
+		if on := s.memory.heldOn(shopDomain(s, snap)); on != "" && !slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == "domain" }) {
+			add("who", ruleSwitchedSite, "domain", "A payment on "+shopDomain(s, snap)+" was held on "+on+" and you have not said yes to paying there")
+		}
 	}
 
 	// Who is this, to the user? The first dealing with a counterparty is a
