@@ -770,6 +770,14 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
                            "so a not_evaluable claim has no record to cite")
     if unselected and citation is None:
         raise no_citation
+    # A rule only a code check decides (#2875) is claimed without the judge. Uncited by a check, it cites the
+    # abstention's record, or with no root the first record held; a bundle with neither is refused before the judge.
+    switches = pack.get("switches") or {}
+    code_only = [c for c in pack["clauses"] if effective_tier(c, switches) == "recomputed"] if prefix else []
+    held = [r["capsule_id"] for r in _bundle_records(bundle) if isinstance(r, dict) and r.get("capsule_id")]
+    code_citation = citation if capsule_id else citation or next(iter(held), None)
+    if code_only and code_citation is None:
+        raise no_citation
     # A pin over a stand-in backend's answer names the stand-in, never only the
     # operator's (real-looking) model id: jev_judge.sealed_model_id().
     if command is None:
@@ -830,11 +838,8 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
             answers[cid] = {**answers[cid], "rationale": f"code check: {entry['answer']}; {answers[cid]['rationale']}"}
     answers.update(not_evaluable_answers(unselected, REASON_NOT_SELECTED))
     answers.update(coded)
-    # A rule only a code check decides (#2875) is claimed from that check's answer and never sent to the judge.
-    code_only = []
-    if prefix:
-        switches = pack.get("switches") or {}
-        code_only = [c for c in pack["clauses"] if effective_tier(c, switches) == "recomputed"]
+    # What each code-only rule's check answered.
+    if code_only:
         # A withheld or declared-incomplete bundle answers nothing, and says so for these rows too.
         shut = (REASON_PAYLOAD_WITHHELD if is_withheld(bundle)
                 else REASON_BUNDLE_INCOMPLETE if declares_incomplete(bundle) else None)
@@ -851,8 +856,6 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
                                   "evidence_state": "INSUFFICIENT"}
             else:
                 coded.update(not_evaluable_answers([c], REASON_CODE_NOT_RUN))
-        if code_only and len(cited) < len(code_only) and citation is None:
-            raise no_citation
         answers.update({c["id"]: coded[c["id"]] for c in code_only})
     all_clauses = list(clauses) + unselected + code_only
     # A judge that was handed the records and answered not_evaluable states no more: the evaluation found the
@@ -878,6 +881,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # they read, and carry the pin.
     abstained = [cid for cid in all_criteria if not (actually_judged and cid in selected_ids)]
     report_digests = {cid: [citation] for cid in abstained}
+    report_digests.update({c["id"]: [code_citation] for c in code_only})
     report_digests.update({cid: [a["record"]] for cid, a in coded.items() if "record" in a})
     if actually_judged:
         report_digests.update({cid: target_ids for cid in selected_ids})

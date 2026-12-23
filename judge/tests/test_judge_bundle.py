@@ -1653,6 +1653,14 @@ class CodeCheckAnswersFirst(CliRun):
                                               backend=fixed_backend("met"))
         self.assertEqual(self._claim(document, "8")["verdict"], "met")
 
+    def test_a_bundle_with_no_root_still_claims_every_rule(self):
+        bundle = disclosed_bundle(FACTS, root=CAPSULE_ID)
+        del bundle["root"]
+        document, _ = judge_bundle.run_judged(full_pack(), bundle, None, None, "m", GENERATED_AT,
+                                              backend=fixed_backend("met"))
+        self.assertEqual(len(document["claims"]), 27)
+        self.assertTrue(all(c["evidence"] for c in document["claims"]))
+
     def test_every_rule_gets_one_claim_and_a_code_only_rule_reaches_no_model(self):
         pack = full_pack()
         code_only = {c["id"]: int(c["rule_id"]) for c in pack["clauses"] if c["tier"] == "recomputed"}
