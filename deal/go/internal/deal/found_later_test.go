@@ -204,11 +204,17 @@ func TestFoundLaterUpdates(t *testing.T) {
 		"another amount":   {changed(paid, func(r *foundRecord) { r.AmountMinor = &amount }), ""},
 		"another shop":     {changed(paid, func(r *foundRecord) { r.MerchantDomain = "other.example" }), "the shop differs"},
 		"another currency": {changed(paid, func(r *foundRecord) { r.Currency = "EUR" }), "the currency differs"},
-		"no currency":      {changed(paid, func(r *foundRecord) { r.AmountMinor, r.AmountKind, r.Currency = nil, "", "" }), "the currency differs"},
+		"no currency now":  {changed(paid, func(r *foundRecord) { r.AmountMinor, r.AmountKind, r.Currency = nil, "", "" }), "the currency differs"},
 	} {
 		if got := unknown.mayUpdate(c.next); got != c.want {
 			t.Errorf("%s: %q", name, got)
 		}
+	}
+
+	// A row first listed with no amount takes the one learned later.
+	bare := changed(unknown, func(r *foundRecord) { r.AmountMinor, r.AmountKind, r.Currency = nil, "", "" })
+	if got := bare.mayUpdate(paid); got != "" {
+		t.Error(got)
 	}
 
 	later := changed(declined, func(r *foundRecord) { r.FoundAt = "2026-12-30T00:00:00Z" })

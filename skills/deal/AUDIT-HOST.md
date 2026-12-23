@@ -180,15 +180,15 @@ capsulectl --profile deal deal found-later show --source muse_stripe_link --id l
 
 `add` seals one `pay` row of the same file as its own kind of record, never as
 a deal, and prints its card. A `failed`, `declined` or `expired` row is refused
-when any deal step matches it by the matching rule above. A row recorded as
-outcome not known or approval seen is updated by adding it again once the list
-shows another outcome, at the same shop and in the same currency; the card then
-says when it changed. `--source` is `muse_stripe_link` or
+when any deal step matches it by the matching rule above. `--source` is `muse_stripe_link` or
 `goose_activity`. A row this audit matches to a deal step is refused
 (`--from`, `--to` and `--window` as above, with the same defaults: give the
 period the audit that listed the row used). A `deal check` of the same payment at the same shop from longer before is named on the
 record, and the card says it may have been for this purchase. The same row
-again changes nothing; the same id with other content is refused. A
+again changes nothing. A row recorded as outcome not known or approval seen
+that the list now shows with another outcome is added again: a second record,
+at the same shop and in the same currency, and the card says when it changed.
+Any other change under the same id is refused. A
 `muse_stripe_link` row must be `observed: approval`, with `amount_kind:
 ceiling` when it has an amount. The record stays in the user's own store: no
 History, copy or export carries it. `list` gives every card and the line that

@@ -89,13 +89,24 @@ func TestFoundLaterCommands(t *testing.T) {
 	lines := noted["card"].(map[string]any)["lines"].([]any)
 	assert.Contains(t, lines[len(lines)-1], "An earlier deal check, on ")
 
+	// An update names the earlier check of what it now says: another amount
+	// is not what buyerChecked checked.
+	unknownRow := strings.Replace(strings.Replace(checked, `"failed"`, `"unknown"`, 1), "found-888", "found-999", 1)
+	noted, err = add(rows(unknownRow), "found-999")
+	require.NoError(t, err)
+	require.NotNil(t, noted["record"].(map[string]any)["earlier_check"])
+	paidLess := strings.Replace(strings.Replace(unknownRow, `"unknown"`, `"succeeded"`, 1), "4500", "627", 1)
+	noted, err = add(rows(paidLess), "found-999")
+	require.NoError(t, err)
+	assert.Nil(t, noted["record"].(map[string]any)["earlier_check"])
+
 	_, err = add(rows(`{"id":"s1","at":"2027-03-01T18:00:00Z","tool":"sign","action":"sign","status":"succeeded"}`), "s1")
 	require.ErrorContains(t, err, "only a payment")
 
 	listed, err := run("list")
 	require.NoError(t, err)
-	assert.Equal(t, "2 attempts found later", listed["say"])
-	assert.Len(t, listed["found"], 2)
+	assert.Equal(t, "1 approval and 2 attempts found later", listed["say"])
+	assert.Len(t, listed["found"], 3)
 	shown, err := run("show", "--source", "muse_stripe_link", "--id", "found-777")
 	require.NoError(t, err)
 	assert.Equal(t, declined["record_id"], shown["record_id"])
