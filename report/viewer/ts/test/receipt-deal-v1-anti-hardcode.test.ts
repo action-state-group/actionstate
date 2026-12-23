@@ -252,16 +252,12 @@ describe("the formatters a value's text comes from", () => {
     expect(f["asset"]!("nope")).toBe("-");
   });
   it("owed: what a report's term owes, in its own currency, never converted", () => {
-    expect(f["owed"]!({ amount_minor: 6000, currency: "USD" })).toBe(
-      "$60.00",
-    );
+    expect(f["owed"]!({ amount_minor: 6000, currency: "USD" })).toBe("$60.00");
     expect(f["owed"]!({ amount_minor: 6000 })).toBe("-");
     expect(f["owed"]!("nope")).toBe("-");
   });
   it("price: an offer's terms' price in its own currency, never converted", () => {
-    expect(f["price"]!({ price_minor: 6000, currency: "USD" })).toBe(
-      "$60.00",
-    );
+    expect(f["price"]!({ price_minor: 6000, currency: "USD" })).toBe("$60.00");
     expect(f["price"]!({ price_minor: 1500, currency: "BTC" })).toBe(
       "1,500 msat",
     );
