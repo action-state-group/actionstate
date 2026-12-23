@@ -755,7 +755,7 @@ esac
         self.assertEqual(len(re.findall(r"(?m)^get -modfile=.* github.com/action-state-group/capsule-evidence/capsulectl@main$",
                                         (self.dir / "go.log").read_text())), 1)
         for line in self.builds():
-            self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}} GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
+            self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}}-main GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
         # the copy is what go edits: the checkout's go.mod is never named
         self.assertNotIn(str(self.dir / "root" / "plugin" / "go" / "go.mod"), (self.dir / "go.log").read_text())
 
