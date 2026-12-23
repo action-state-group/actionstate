@@ -19,6 +19,8 @@ var (
 	compileMeasurable  = []string{"declared_not_measured", "measured"}
 	compileReqTiers    = []string{"informational", "must_have"}
 	compileEvaluators  = []string{"inference_deals"}
+	compileOnCodeFail  = []string{"judge"}
+	compileOnCodeNA    = []string{"judge", "rule_not_applicable"}
 	periodPolicyKeys   = []string{"epoch", "length_s", "min_length_s", "floor", "suppression"}
 	compileInputFields = []string{"amount_minor", "cited_mandate_capsule_id", "counterparty_account_ref", "currency",
 		"equivalence_key", "model_id", "outgoing_content", "provider", "rail", "recurrence", "target"}
@@ -82,8 +84,8 @@ func scopeIssues(source *pyMap) issueList {
 	return issues
 }
 
-// validateSource is every issue found. A source outside what this compiler
-// writes is one "not supported" issue, so it never writes a partial pack.
+// validateSource is every issue found. A source of another scope is one "not
+// supported" issue.
 func validateSource(v any) issueList {
 	source, ok := v.(*pyMap)
 	if !ok {
@@ -95,9 +97,6 @@ func validateSource(v any) issueList {
 	if kind := source.get("scope").(*pyMap).get("kind").(string); kind != "after_the_fact" {
 		return issueList{fmt.Sprintf("scope.kind %s is not supported by the Go compiler: use compiler/pack_compile.py", pyRepr(kind))}
 	}
-	if why := unsupported(source); why != "" {
-		return issueList{why}
-	}
 
 	var issues issueList
 	for _, key := range []string{"pack_id", "pack_version", "rubric_version", "outcome_statement", "resolution_rule", "counterparty"} {
@@ -108,6 +107,12 @@ func validateSource(v any) issueList {
 	for _, key := range []string{"pack_id", "pack_version"} {
 		if s, ok := source.get(key).(string); ok && refForbidden.MatchString(s) {
 			issues.add("%s must not contain '@' or whitespace (used verbatim in contract_ref: <pack_id>@<pack_version>)", key)
+		}
+	}
+
+	if source.has("code_check_ruleset") {
+		if id, ok := str(source.get("code_check_ruleset")); !ok || !strings.HasSuffix(id, "/") {
+			issues.add("code_check_ruleset must be a non-empty string ending in '/'")
 		}
 	}
 
@@ -167,8 +172,8 @@ func validateSource(v any) issueList {
 	}
 	// The words the page will read, checked only for an otherwise valid source.
 	if source.get("evaluator") == nil {
-		if err := checkWording(wordingPack(source)); err != nil {
-			return issueList{err.Error()}
+		if issues := wordingIssues(source); len(issues) > 0 {
+			return issues
 		}
 	}
 	return claimIssues(source)
@@ -313,6 +318,25 @@ func validateCriterion(source, switches, crit *pyMap, at string, seenRules map[s
 		issues.add("%s.measurability must be one of %s, got %s", at, pyRepr(compileMeasurable), pyRepr(crit.get("measurability")))
 	}
 	boolean("rule_half")
+	if crit.has("on_code_not_applicable") {
+		if v := crit.get("on_code_not_applicable"); !oneOfValue(v, compileOnCodeNA) {
+			issues.add("%s.on_code_not_applicable must be one of %s, got %s", at, pyRepr(compileOnCodeNA), pyRepr(v))
+		} else if crit.get("rule_half") != true {
+			issues.add("%s.on_code_not_applicable is for a rule_half criterion", at)
+		}
+	} else if crit.get("rule_half") == true && source.has("code_check_ruleset") {
+		// No silent default: the pack says what a code check's does-not-apply means.
+		issues.add("%s.on_code_not_applicable is required on a rule_half criterion when the pack sets code_check_ruleset", at)
+	}
+	boolean("asks_first")
+	nonEmpty("asked_about")
+	if crit.has("on_code_fail") {
+		if v := crit.get("on_code_fail"); !oneOfValue(v, compileOnCodeFail) {
+			issues.add("%s.on_code_fail must be one of %s, got %s", at, pyRepr(compileOnCodeFail), pyRepr(v))
+		} else if crit.get("rule_half") != true {
+			issues.add("%s.on_code_fail is for a rule_half criterion", at)
+		}
+	}
 	for _, key := range []string{"scope_note", "card_label", "card_detail", "register_note"} {
 		nonEmpty(key)
 	}
@@ -473,7 +497,7 @@ func validateReport(source *pyMap, issues *issueList) {
 		return
 	}
 	if source.get("evaluator") == nil {
-		validateTemplate(report, issues)
+		validateTemplate(source, report, issues)
 		return
 	}
 	cards, err := reportCards()

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"math/big"
 	"regexp"
 	"slices"
 	"strconv"
@@ -94,12 +95,43 @@ func or(v, alt any) any {
 var (
 	yamlNull      = regexp.MustCompile(`^(?:~|null|Null|NULL|)$`)
 	yamlBool      = regexp.MustCompile(`^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$`)
-	yamlDecimal   = regexp.MustCompile(`^[-+]?(?:0|[1-9][0-9]*)$`)
-	yamlOtherInt  = regexp.MustCompile(`^[-+]?(?:0b[0-1_]+|0[0-7_]+|0x[0-9a-fA-F_]+|[1-9][0-9_]*(?::[0-5]?[0-9])*)$`)
+	yamlInt       = regexp.MustCompile(`^[-+]?(?:0b[0-1_]+|0[0-7_]+|(?:0|[1-9][0-9_]*)|0x[0-9a-fA-F_]+|[1-9][0-9_]*(?::[0-5]?[0-9])+)$`)
 	yamlFloat     = regexp.MustCompile(`^(?:[-+]?(?:[0-9][0-9_]*)\.[0-9_]*(?:[eE][-+][0-9]+)?|\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$`)
 	yamlDateOnly  = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
-	yamlTimestamp = regexp.MustCompile(`^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}(?:(?:[Tt]|[ \t]+)[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+][0-9]{1,2}(?::[0-9]{2})?))?)?$`)
+	yamlTimestamp = regexp.MustCompile(`^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}(?:[Tt]|[ \t]+)[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+][0-9]{1,2}(?::[0-9]{2})?))?$`)
 )
+
+// pyYAMLInt is PyYAML's reading of a YAML 1.1 integer: binary, octal (a leading
+// 0), hexadecimal or base 60, with underscores anywhere. false when it does not
+// fit 64 bits.
+func pyYAMLInt(s string) (int64, bool) {
+	digits := strings.ReplaceAll(s, "_", "")
+	sign := ""
+	if digits[0] == '-' || digits[0] == '+' {
+		sign, digits = digits[:1], digits[1:]
+	}
+	base := 10
+	switch {
+	case strings.HasPrefix(digits, "0b"):
+		base, digits = 2, digits[2:]
+	case strings.HasPrefix(digits, "0x"):
+		base, digits = 16, digits[2:]
+	case strings.Contains(digits, ":"):
+		total := new(big.Int)
+		for _, part := range strings.Split(digits, ":") {
+			n, ok := new(big.Int).SetString(part, 10)
+			if !ok {
+				return 0, false
+			}
+			total.Add(total.Mul(total, big.NewInt(60)), n)
+		}
+		digits = total.String()
+	case len(digits) > 1 && digits[0] == '0':
+		base = 8
+	}
+	i, err := strconv.ParseInt(sign+digits, base, 64)
+	return i, err == nil
+}
 
 // parseSource reads a pack source's YAML.
 func parseSource(text []byte) (any, error) {
@@ -182,14 +214,12 @@ func fromNode(n *yaml.Node, open map[*yaml.Node]bool) (any, error) {
 		case yamlBool.MatchString(s):
 			l := strings.ToLower(s)
 			return l == "yes" || l == "true" || l == "on", nil
-		case yamlDecimal.MatchString(s):
-			i, err := strconv.ParseInt(s, 10, 64)
-			if err != nil {
+		case yamlInt.MatchString(s):
+			i, ok := pyYAMLInt(s)
+			if !ok {
 				return nil, unsupported("an integer this large")
 			}
 			return i, nil
-		case yamlOtherInt.MatchString(s):
-			return nil, unsupported("the integer form " + s)
 		case yamlFloat.MatchString(s):
 			f, err := strconv.ParseFloat(s, 64)
 			if err != nil || math.IsInf(f, 0) || math.IsNaN(f) || strings.ContainsAny(s, "_:") {

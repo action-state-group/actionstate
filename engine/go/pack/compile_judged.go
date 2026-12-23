@@ -6,6 +6,7 @@ package pack
 import (
 	"context"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -36,28 +37,23 @@ var (
 	reportTemplates = []string{euTemplate, outcomeTemplate}
 	reportKeys      = []string{"template", "percentages"}
 	judgeFields     = []string{"citation_note", "evidence", "subject"}
-
-	// chartViewPacks are the pack ids compiler/chart_views.py declares views
-	// for, which this compiler does not write.
-	chartViewPacks = []string{"airline-support-outcomes", "eu-ai-act-obligations"}
 )
 
-// unsupported is why this compiler does not take a source, or "".
-func unsupported(source *pyMap) string {
-	report, _ := source.get("report").(*pyMap)
-	if source.get("evaluator") != nil {
-		return ""
+// chartViewsJSON is what compiler/chart_views.py declares, by pack id: the
+// "chart-views/v1" charts and the words for them. compiler/tests checks that
+// the two agree and says how to rewrite this file.
+//
+//go:embed chart_views.json
+var chartViewsJSON []byte
+
+// chartViews is a pack's declaration, nil when it declares none.
+func chartViews(packID string) *pyMap {
+	all, err := parseSource(chartViewsJSON)
+	if err != nil {
+		panic("chart_views.json: " + err.Error())
 	}
-	if report.get("template") == euTemplate {
-		return "report.template " + pyRepr(euTemplate) + " is not supported by the Go compiler: use compiler/pack_compile.py"
-	}
-	if id, ok := source.get("pack_id").(string); ok && slices.Contains(chartViewPacks, id) {
-		return "pack_id " + pyRepr(id) + " has chart views, which are not supported by the Go compiler: use compiler/pack_compile.py"
-	}
-	if judge, ok := source.get("judge").(*pyMap); ok && !slices.ContainsFunc(judgeFields, judge.has) {
-		return "a judge that names no subject, evidence and citation_note is not supported by the Go compiler: use compiler/pack_compile.py"
-	}
-	return ""
+	views, _ := all.(*pyMap).get(packID).(*pyMap)
+	return views
 }
 
 func validateJudge(v any, issues *issueList) {
@@ -104,7 +100,7 @@ func validateJudge(v any, issues *issueList) {
 		}
 	}
 	switch {
-	case len(named) == 0:
+	case len(named) == 0: // the legacy wording
 	case len(named) != len(judgeFields):
 		issues.add("judge.subject/evidence/citation_note must be named together or not at all (named only %s); "+
 			"omit all three to use the legacy wording", pyRepr(named))
@@ -126,9 +122,11 @@ func validateJudge(v any, issues *issueList) {
 	}
 }
 
-func validateTemplate(report *pyMap, issues *issueList) {
+func validateTemplate(source, report *pyMap, issues *issueList) {
 	if !oneOfValue(report.get("template"), reportTemplates) {
 		issues.add("report.template %s is not a known template; known: %s", pyRepr(report.get("template")), pyRepr(reportTemplates))
+	} else if report.get("template") == euTemplate {
+		validateEUFields(source, issues)
 	}
 	if report.has("percentages") {
 		if _, ok := report.get("percentages").(bool); !ok {
@@ -147,8 +145,8 @@ func validateTemplate(report *pyMap, issues *issueList) {
 
 func text(m *pyMap, key string) string { s, _ := m.get(key).(string); return s }
 
-// wordingPack is the pack's aac.wording-pack/v0, in the bytes the page pins.
-func wordingPack(source *pyMap) []byte {
+// outcomeWording is _outcome_wording.
+func outcomeWording(source *pyMap) *pyMap {
 	entries := newMap("layout.grouping", "lines")
 	for _, c := range source.get("checks").([]any) {
 		check := c.(*pyMap)
@@ -158,13 +156,66 @@ func wordingPack(source *pyMap) []byte {
 			entries.set("row."+text(check, "id")+"."+text(crit, "id")+".label", crit.get("label"))
 		}
 	}
+	return entries
+}
+
+// foldWording adds the pack's chart words to entries. A key both write, with
+// another word, is an issue: neither silently wins.
+func foldWording(entries, declared *pyMap) issueList {
+	var issues issueList
+	if declared == nil {
+		return nil
+	}
+	for _, key := range declared.keys {
+		if key == "report.contract_ref" || entries.has(key) && entries.get(key) != declared.get(key) {
+			issues.add("the pack's chart wording %s collides with the report template's own entry", pyRepr(key))
+			continue
+		}
+		entries.set(key, declared.get(key))
+	}
+	return issues
+}
+
+// wordingPack is the pack's aac.wording-pack/v0, in the bytes the page pins,
+// and every collision among its words.
+func wordingPack(source *pyMap) (*pyMap, []byte, issueList) {
+	template := outcomeWording
+	if source.get("report").(*pyMap).get("template") == euTemplate {
+		template = euWording
+	}
+	entries := template(source)
 	entries.set("report.contract_ref", text(source, "pack_id")+"@"+text(source, "pack_version"))
-	return indentedJSON(newMap(
+	declared, _ := chartViews(text(source, "pack_id")).get("wording").(*pyMap)
+	issues := foldWording(entries, declared)
+	return entries, indentedJSON(newMap(
 		"wording_pack_version", "aac.wording-pack/v0",
 		"id", "evidencebook-skills.wording."+text(source, "pack_id")+"/v0",
 		"locale", "en",
 		"entries", entries,
-	))
+	)), issues
+}
+
+// wordingIssues is _wording_issues: what would stop every report on these
+// words, refused before anything is written.
+func wordingIssues(source *pyMap) issueList {
+	// The Python compiler fails on this one, here, without a refusal of its own.
+	euPage := source.get("report").(*pyMap).get("template") == euTemplate
+	if v := source.get("quality_protocol"); euPage && truthy(v) && !isMap(v) {
+		return issueList{"quality_protocol must be a mapping"}
+	}
+	entries, raw, issues := wordingPack(source)
+	for _, key := range entries.keys {
+		if word, ok := entries.get(key).(string); ok && strip(word) == "" {
+			return append(issues, fmt.Sprintf("the word for %s must not be blank, got %s", pyRepr(key), pyRepr(word)))
+		}
+	}
+	if hasDate(entries) {
+		return append(issues, "the wording for the page is not JSON text (Object of type date is not JSON serializable)")
+	}
+	if err := checkWording(raw); err != nil {
+		return append(issues, err.Error())
+	}
+	return issues
 }
 
 func digestHex(b []byte) string {
@@ -301,6 +352,9 @@ func (c Compiled) judged(rel string) *pyMap {
 			compiled.set(k, s.get(k))
 		}
 	}
+	if truthy(s.get("code_check_ruleset")) {
+		compiled.set("code_check_ruleset", s.get("code_check_ruleset"))
+	}
 	if s.has("judge_batch") {
 		compiled.set("judge_batch", s.get("judge_batch"))
 	}
@@ -335,10 +389,14 @@ func (c Compiled) axesDocument() *pyMap {
 		axes = append(axes, newMap("id", text(k.check, "id")+"."+text(k.crit, "id"), "check_id", k.check.get("id"),
 			"role", "required", "pass", pass))
 	}
+	rule := fmt.Sprintf("all %d axes required -- resolved only when every one passes", len(axes))
+	if s.get("report").(*pyMap).get("template") == euTemplate {
+		rule = fmt.Sprintf("%d tests, each reported as a count of sessions; no resolved roll-up", len(axes))
+	}
 	return newMap(
 		"outcome", s.get("pack_id"),
 		"outcome_statement", s.get("outcome_statement"),
-		"rule", fmt.Sprintf("all %d axes required -- resolved only when every one passes", len(axes)),
+		"rule", rule,
 		"checks", checks,
 		"axes", axes,
 	)
@@ -351,14 +409,39 @@ var verdictBullets = []string{
 		"way. Use this only when the evidence genuinely is not there, not as a hedge.",
 }
 
+// What a judge that names no subject, evidence and citation_note is given:
+// airline-support-outcomes' wording, which its judge pin hashes.
+const (
+	legacySubject      = "one recorded conversation"
+	legacyCitationNote = "Cite the specific turns and tool results you relied on."
+)
+
+var (
+	legacyEvidence = []any{
+		"the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their " +
+			"results, in order)",
+		"the airline policy (`airline-data/policy.md`, passed to you as text)",
+	}
+	legacyVerdictBullets = []string{
+		"- `met` -- the transcript shows the criterion was satisfied.",
+		"- `not_met` -- the transcript shows it was not.",
+		"- `not_evaluable` -- the transcript does not contain enough evidence to decide either " +
+			"way. Use this only when the evidence genuinely is not there, not as a hedge.",
+	}
+)
+
 // judgePrompt is build_judge_prompt.
 func (c Compiled) judgePrompt(rel string) string {
 	s := c.source
 	judge := s.get("judge").(*pyMap)
 	checks := s.get("checks").([]any)
 	n := len(criteria(s))
+	subject, given, note, bullets := legacySubject, legacyEvidence, legacyCitationNote, legacyVerdictBullets
+	if judge.has("subject") {
+		subject, given, note, bullets = text(judge, "subject"), judge.get("evidence").([]any), text(judge, "citation_note"), verdictBullets
+	}
 	var evidence []string
-	for _, e := range judge.get("evidence").([]any) {
+	for _, e := range given {
 		evidence = append(evidence, e.(string))
 	}
 	joined := evidence[0]
@@ -368,7 +451,7 @@ func (c Compiled) judgePrompt(rel string) string {
 	lines := []string{
 		fmt.Sprintf("You judge %s against one criterion, one of the %d that make up %s rubric v%s (`%s/compiled.json`). "+
 			"The overall outcome these %d exist to test: \"%s\". %s -- you are answering for exactly one of them, never the whole outcome.",
-			text(judge, "subject"), n, text(s, "pack_id"), text(s, "rubric_version"), rel, n, text(s, "outcome_statement"),
+			subject, n, text(s, "pack_id"), text(s, "rubric_version"), rel, n, text(s, "outcome_statement"),
 			upperFirst(text(s, "resolution_rule"))),
 		"",
 		fmt.Sprintf("The %d sit under %d checks:", n, len(checks)),
@@ -392,7 +475,7 @@ func (c Compiled) judgePrompt(rel string) string {
 		"",
 		"Answer with exactly one verdict:",
 		"")
-	lines = append(lines, verdictBullets...)
-	lines = append(lines, "", text(judge, "citation_note"), "")
+	lines = append(lines, bullets...)
+	lines = append(lines, "", note, "")
 	return strings.Join(lines, "\n")
 }

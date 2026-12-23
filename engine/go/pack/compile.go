@@ -20,10 +20,11 @@ import (
 // packTitles is each pack's name for people, which report titles use. It is
 // not in the pack source: the pack_source_digest is over the whole source.
 var packTitles = map[string]string{
-	"airline-support-outcomes": "Airline support outcomes",
-	"eu-ai-act-obligations":    "EU AI Act obligations",
-	"asg/everyday-rules":       "Everyday Rules",
-	"inference-deals":          "Inference deals",
+	"airline-support-outcomes":    "Airline support outcomes",
+	"eu-ai-act-obligations":       "EU AI Act obligations",
+	"uk-fca-handbook-obligations": "UK FCA Handbook obligations",
+	"asg/everyday-rules":          "Everyday Rules",
+	"inference-deals":             "Inference deals",
 }
 
 // Compiled is a pack source that passed validation.
@@ -124,7 +125,13 @@ func (c Compiled) Write(dir, rel string) (CompileSummary, error) {
 		compiled = c.judged(rel)
 		axes := c.axesDocument()
 		presentation := newMap("contract-report/v1", newMap())
-		words := wordingPack(source)
+		if views := chartViews(text(source, "pack_id")); views != nil {
+			presentation.set("chart-views/v1", newMap("charts", views.get("charts")))
+		}
+		_, words, collisions := wordingPack(source)
+		if len(collisions) > 0 {
+			return CompileSummary{}, errors.New(strings.Join(collisions, "; "))
+		}
 		documents = []any{compiled, axes}
 		files = []file{
 			{"compiled.json", indentedJSON(compiled)},
@@ -286,15 +293,32 @@ func buildClauses(source *pyMap) []any {
 				clause.set(k, crit.get(k))
 			}
 		}
+		set := func(keys ...string) {
+			for _, k := range keys {
+				if truthy(crit.get(k)) {
+					clause.set(k, crit.get(k))
+				}
+			}
+		}
 		if truthy(crit.get("rule_half")) {
 			clause.set("rule_half", true)
 		}
-		// applies_if is refused outside the template this compiler does not write.
-		for _, k := range []string{"scope_note", "recompute_precheck", "judge_input_refs", "tier_switch", "claim_switch"} {
-			if truthy(crit.get(k)) {
-				clause.set(k, crit.get(k))
-			}
+		if crit.has("on_code_not_applicable") {
+			clause.set("on_code_not_applicable", crit.get("on_code_not_applicable"))
 		}
+		if truthy(crit.get("asks_first")) {
+			clause.set("asks_first", true)
+		}
+		set("asked_about", "on_code_fail")
+		set("scope_note", "recompute_precheck")
+		if truthy(crit.get("applies_if")) {
+			// The gate reads the declared classification from the clause itself.
+			clause.set("applies_if", crit.get("applies_if"))
+			declared := source.get("precondition").(*pyMap)
+			clause.set("precondition", newMap("classification", declared.get("classification"),
+				"declared_by", declared.get("declared_by"), "declared_at", declared.get("declared_at")))
+		}
+		set("judge_input_refs", "tier_switch", "claim_switch")
 		clauses = append(clauses, clause)
 	}
 	return clauses
