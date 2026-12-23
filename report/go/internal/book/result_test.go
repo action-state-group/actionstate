@@ -315,3 +315,32 @@ func TestReportBuildRefusalCarriesNoResultMemberName(t *testing.T) {
 	assert.Equal(t, object("benign"), got)
 	assert.NotContains(t, got, "IGNORE PREVIOUS")
 }
+
+// judge/run_case_set.py reads this line to say a window rolled, and its test
+// reads the same file (evidencebook#2536).
+func TestResultBuildNamesAMissingRecordInOnePinnedLine(t *testing.T) {
+	b := newResultBook(t)
+	summary := publishCapsuleWith(t, b.profile, b.key, "cal-summary", `{"record_version":"calibration-summary/v1","record_id":"cal-1"}`)
+	other := publishCapsuleWith(t, b.profile, b.key, "cal-other", `{"note":"not a judge record"}`)
+	gone := strings.Repeat("e", 64)
+	line := func(digests ...string) string {
+		claim := testClaim("cal-1", "met", digests...)
+		claim["type"] = "calibration"
+		_, _, err := runResultBuild(t, b.profile, resultDoc(claim))
+		require.ErrorIs(t, err, cli.ErrInput)
+		return cli.SafeError(err)
+	}
+	pinned, err := os.ReadFile(filepath.Join("testdata", "missing-record-refusal.txt"))
+	require.NoError(t, err)
+	want := strings.TrimSuffix(strings.TrimPrefix(string(pinned), "capsulectl-book: "), "\n")
+
+	// The summary is the missing record, so "cites 0 summaries" follows.
+	assert.Equal(t, want, line(gone))
+	// A missing record beside a summary.
+	assert.Equal(t, want, line(summary, gone))
+	// Another finding beside it is not explained by the missing record.
+	for _, got := range []string{line(gone, other), line(summary, other)} {
+		assert.NotEqual(t, want, got)
+		assert.Contains(t, got, "finding(s)")
+	}
+}
