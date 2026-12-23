@@ -170,6 +170,17 @@ def amounts(*minors: int) -> list[str]:
     return [pt.money(m) for m in minors] if pt.CURRENCY != "BTC" else feeds.amounts(*minors)
 
 
+def limit_figures(limits) -> tuple[int, ...]:
+    """The person's set limits, whose unit the lines of one search take (Sherlock a56238a7, evidencebook#1783)."""
+    return tuple(x for x in (limits.per_order, limits.weekly) if x is not None) if limits else ()
+
+
+def search_price(price_msat: int, limits) -> str:
+    """A price in the list, the pick line or the payment question of a search, in the unit her limit is set in."""
+    beside = limit_figures(limits)
+    return amounts(price_msat, *beside)[0] if beside else msat(price_msat)
+
+
 def paid_line(invoice_msat: int, fee_msat: int | None, status: str, real: bool, who: str = "") -> str:
     """Maya's payment line: the invoice and its fee stand side by side, so in one unit (:func:`feeds.amounts`)."""
     invoice = msat(invoice_msat) if fee_msat is None else amounts(invoice_msat, fee_msat)[0]
@@ -357,7 +368,7 @@ def within_limit(price_msat: int, limits: Limits, cap_msat: int | None = None) -
     if limits.per_order is None:
         return " No per-order limit of yours; your 7-day total is checked at payment." if limits.weekly is not None else ""
     week = "your 7-day total is checked at payment." if limits.weekly is not None else "your total over 7 days isn't checked."
-    beside = [limits.per_order, price_msat] + ([cap_msat] if cap_msat else [])  # the line's amounts: one unit
+    beside = [*limit_figures(limits), price_msat] + ([cap_msat] if cap_msat else [])  # the search's amounts: one unit
     return f" Within your limit of {amounts(*beside)[0]} for one order; {week}"
 
 
@@ -372,7 +383,7 @@ def over_limit_line(a: Assessment, limits: Limits) -> str:
     step does instead; the sealed assessment stays GO, and the payment step asks her, which is the one gate."""
     if a.verdict != "GO" or limits.per_order is None or a.price_msat <= limits.per_order:  # over fails only, as the check does
         return ""
-    price, limit = amounts(a.price_msat, limits.per_order)
+    price, limit = amounts(a.price_msat, *limit_figures(limits))[:2]  # the per-order limit is the first set one
     return (f"{OVER_LIMIT_PREFIX}: this seller's history supports the order, but {price} is over your limit of "
             f"{limit} for one order, so the order would wait for your OK at payment.")  # Sherlock2's words (action-state-group/evidencebook#1843)
 
@@ -543,13 +554,15 @@ def _holder(ev: Evidence) -> str | None:
 VERDICT_WORDS = {"GO": "Good to buy", "LIMIT": "Small orders only", "NO": "Not from this seller"}
 
 
-def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None = None, limit_msat: int | None = None) -> str:
-    """One line: the decision and why, for this seller and this price (Sherlock2's wording, #285)."""
+def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None = None, limit_msat: int | None = None,
+                  limits: Limits | None = None) -> str:
+    """One line: the decision and why, for this seller and this price (Sherlock2's wording, #285). ``limits`` set the unit
+    (:func:`search_price`)."""
     if a.verdict == "GO":
         beside = [ceiling_msat_for_tier] if ceiling_msat_for_tier else []
         if limit_msat is not None:  # :func:`within_limit` follows on the same line: one unit for all of them
             beside.append(limit_msat)
-        price, *said = amounts(a.price_msat, *beside)
+        price, *said = amounts(a.price_msat, *beside, *limit_figures(limits))
         cap = said[0] if ceiling_msat_for_tier else ""
         within = f" (allows deals under {cap})" if cap else ""
         return f"Good to buy: {price} is within this pack's limit for it{within}"
@@ -564,22 +577,22 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
     if a.verdict == "LIMIT" and "disputes-against" in a.reasons:
         cap = ""
         if a.cap_msat:
-            under, price = amounts(a.cap_msat, a.price_msat)
+            under, price = amounts(a.cap_msat, a.price_msat, *limit_figures(limits))[:2]
             cap = f" At this limit the pack allows deals under {under} only, so no deal opens at {price}."
         counted = wording.received_disputes(card, _holder(ev))  # the card's words, as its page draws them (#829)
         said = f". Its card says: {counted} This" if counted else "; this"
         return f"Small orders only: a dispute about this seller was decided against them{said} pack limits any lost dispute.{cap}"
     if a.verdict == "LIMIT" and a.cap_msat is not None:
         why = "; " + ", ".join(a.reasons) if a.reasons else ""
-        under, price = amounts(a.cap_msat, a.price_msat)
+        under, price = amounts(a.cap_msat, a.price_msat, *limit_figures(limits))[:2]
         return f"Small orders only: this history supports deals under {under}; the {price} price is not under that{why}"
     return f"{VERDICT_WORDS.get(a.verdict, a.verdict)}: see the assessment rows"
 
 
-def limit_outcome(a: Assessment) -> str:
+def limit_outcome(a: Assessment, limits: Limits | None = None) -> str:
     """What a pick of a seller that is not GO shows: nothing opens and nothing is paid."""
     if a.verdict == "LIMIT" and a.cap_msat:
-        price, under = amounts(a.price_msat, a.cap_msat)
+        price, under = amounts(a.price_msat, a.cap_msat, *limit_figures(limits))[:2]
         return (f"Small orders only: {price} is at or over this seller's limit (deals under {under}); "
                 "no deal opens and nothing is paid")
     return f"{VERDICT_WORDS.get(a.verdict, a.verdict)}: no deal opens and nothing is paid"
@@ -655,10 +668,10 @@ def reason_lines(reasons: list[str]) -> list[str]:
     return [r[:1].upper() + r[1:] for r in reasons]
 
 
-def picked_line(name: str, price_msat: int) -> str:
+def picked_line(name: str, price_msat: int, limits: Limits | None = None) -> str:
     """What the screen says once the pick is sealed, with the assessments, before any payment. It names nobody as who
     picked: the record says whether the person or their agent did (``buyer.seal_pick``)."""
-    return f"The pick of {name} at {msat(price_msat)} is saved, with what was checked about each seller, before any payment."
+    return f"The pick of {name} at {search_price(price_msat, limits)} is saved, with what was checked about each seller, before any payment."
 
 
 def rules_approved(over_limit: bool = True) -> str:

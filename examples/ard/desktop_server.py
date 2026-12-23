@@ -1151,8 +1151,9 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         _commit_search(s, found, ask, seen.use)
     if seen.lines:
         print("\n".join(seen.lines))
+    set_limits = limits.sealed(s.maya)  # the list's prices take the unit her limit is set in (#1783)
     for e in found:
-        price = screens.msat(e["offer"]["price_msat"]) if "offer" in e else "?"
+        price = screens.search_price(e["offer"]["price_msat"], set_limits) if "offer" in e else "?"
         print(f"found: {e['name']:18} {price:>10}   {'listing checks out' if 'commitment' in e else 'listing refused: ' + e['problem']}")
         # the search's own checks are not shown in her chat (#332, Sherlock2)
         if e.get("hosted"):  # what a hosted seller is, once, beside its listing (the twin's wording; it never reached her chat before)
@@ -1328,7 +1329,7 @@ def ard_assess() -> None:
         line = screens.over_limit_line(a, limit)
         if not line:
             fits = screens.within_limit(a.price_msat, limit, ceiling) if a.verdict == "GO" else ""
-            line = f"{screens.decision_line(a, ev, ceiling, limit.per_order if fits else None)}{'.' if fits else ''}{fits}"
+            line = f"{screens.decision_line(a, ev, ceiling, limit.per_order if fits else None, limit)}{'.' if fits else ''}{fits}"
         print(f"  {e['name']:18} {line}")
         caution = ""
         if a.verdict == "GO" and screens.open_disputes_line(e["name"], ev.card):  # only a card with one open
@@ -1466,11 +1467,11 @@ def ard_pick(seller: str, said: str = "") -> None:
     # asked before the pick line, which never sits above a refusal (#757)
     problem = buyer.hosted_problem(s.home, s.maya, key, keys[key]) if a.verdict == "GO" else None
     if not problem:
-        print(screens.picked_line(SELLERS[key]["label"], a.price_msat))
+        print(screens.picked_line(SELLERS[key]["label"], a.price_msat, limits.sealed(s.maya)))
     if a.verdict != "GO":
         if said and how_named == 1:  # a misspelling taken as her pick of the one seller it is close to: say whom (#572)
             print(f"Going with {SELLERS[key]['label']}.")
-        print(screens.limit_outcome(a))
+        print(screens.limit_outcome(a, limits.sealed(s.maya)))
         return
     # A hosted seller that will refuse this payment (another build, or its deal allowance used up) says so here, in
     # place of the pick line: the line promises the payment question, and a refusal never asks it (#701). ard_pay keeps
@@ -1487,7 +1488,7 @@ def ard_pick(seller: str, said: str = "") -> None:
     # One line, one plain statement and no question: the payment's own dialog is the one confirmation, never a chat
     # question first (evidencebook-skills#584; Sherlock2's what answer, buzz event 6b761ae6a5b6498665a7d5d49a2ba49bea1f32e1d2a7080774bab258353f1e4e, which also merge the misspelling's "Going with X." of
     # #572 into it). No tool name (#362) and no rail: that lives only in the dialog.
-    print(f"Going with {SELLERS[key]['label']} at {screens.msat(a.price_msat)}.")
+    print(f"Going with {SELLERS[key]['label']} at {screens.search_price(a.price_msat, limits.sealed(s.maya))}.")
     # The payment is asked in this call: a question that waited for a second tool call never appeared when the agent
     # ended its turn after the pick (evidencebook-skills#1133). It pays exactly what this call read and sealed.
     _pay(s, key, gen, a, seller_key, request, said)
@@ -1803,7 +1804,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
     name = SELLERS[key]["label"]
     shared = f"{SELLERS['alder']['label']} and {SELLERS['kestrel']['label']}"
     words = _RAIL_WORDS[0].format(shared=shared) if _real() else _RAIL_WORDS[1]
-    summary = f"Pay {name} {screens.msat(a.price_msat)} {words}."
+    summary = f"Pay {name} {screens.search_price(a.price_msat, limits.sealed(s.maya))} {words}."
     with s.pay_lock:
         answer: dict = {}
 

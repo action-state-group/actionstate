@@ -11,6 +11,7 @@ import os
 
 import subprocess
 import threading
+import types
 
 import pytest
 
@@ -648,6 +649,20 @@ def test_the_reasons_layouts_first_price_takes_the_unit_of_the_figures_it_stands
     held = limits.read({"verdict": "pause", "rules": _rules(*caps, NEW_MERCHANT, limit=set_.per_order, weekly=set_.weekly)}, set_)
     _, text = screens.hold_question("badges", 2000, held.limits, held.reasons, held.over_limit, "Alder", None, held.compared)
     assert text.startswith("badges from Alder for 2,000 msat. ")
+
+
+@pytest.mark.parametrize("limit, said, within", [(3000, "2 sat", "3 sat"), (2500, "2,000 msat", "2,500 msat")],
+                         ids=["a limit in sat", "a limit in msat"])
+def test_the_list_and_the_assessment_take_the_unit_of_her_limit(limit, said, within):
+    """#1783 (Sherlock a56238a7): the list's price and the assessment's amounts are in the unit her limit is set in."""
+    import limits
+    set_ = limits.Limits(limit, limit)
+    assert screens.search_price(2000, set_) == said
+    assert f"Within your limit of {within} for one order" in screens.within_limit(2000, set_)
+    a = types.SimpleNamespace(verdict="GO", price_msat=2000)
+    assert screens.decision_line(a, None, 10000, set_.per_order, set_).startswith(f"Good to buy: {said} is within")
+    under = limits.Limits(per_order=1500)
+    assert "but 2,000 msat is over your limit of 1,500 msat" in screens.over_limit_line(a, under)
 
 
 def test_the_limit_is_read_from_the_sealed_check():
