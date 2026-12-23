@@ -21,12 +21,17 @@ const (
 // heldDeal is a no-layer deal whose pay check the stub rules checker holds with findings.
 func heldDeal(t *testing.T, verdict, findings string) (dealID, check, card string) {
 	t.Helper()
-	dealID = noLayerAgreed(t)
+	return holdPay(t, noLayerAgreed(t), verdict, findings)
+}
+
+// holdPay has the stub rules checker hold dealID's pay check with findings.
+func holdPay(t *testing.T, dealID, verdict, findings string) (string, string, string) {
+	t.Helper()
 	stub := homeStub(t, "held-rules", checkerPrints(verdict, findings))
 	trustRoots(t, stub)
 	pinChecker(t, map[string]any{"command": []string{stub}})
 	pay := `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"payment_ref":"` + strings.Repeat("ab", 32) + `"}`
-	check, card = pausedV1Check(t, dealID, pay)
+	check, card := pausedV1Check(t, dealID, pay)
 	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
 	return dealID, check, card
 }
@@ -113,13 +118,20 @@ func TestAnUncheckedOnlyHoldAndAnAnswerWithNoLabel(t *testing.T) {
 // No copy made for someone else, no withheld form and no page of one carries it
 // (Sherlock: pause reasons and limit figures are the person's private terms).
 func TestNoSharedCopyCarriesAHeldOrder(t *testing.T) {
-	dealID, check, card := heldDeal(t, "escalate", weeklyFinding)
+	// The agreement names an adjudicator, so every kind of copy can be made.
+	withAdjudicator := noLayerAgreedWith(t, func(o string) string {
+		named := strings.Replace(o, `"adjudicator": null`, `"adjudicator": {"key_id": "adjudicator-key", "rules_digest": "`+strings.Repeat("b", 64)+`", "rules_url": "https://rules.test/r"}`, 1)
+		named = strings.Replace(named, `"forums": []`, `"forums": ["auto:twin"]`, 1)
+		require.NotEqual(t, o, named)
+		return named
+	})
+	dealID, check, card := holdPay(t, withAdjudicator, "escalate", weeklyFinding)
 	decide(t, dealID, check, "proceed", card, `{"hold":"Don't buy","proceed":"Buy anyway"}`)
 	list := held(t, dealID)
 	require.Len(t, list, 1)
 	assert.Equal(t, map[string]any{"choice": "proceed", "label": "Buy anyway"}, list[0].(map[string]any)["answer"])
 
-	for _, share := range []string{"counterparty", "audit"} {
+	for _, share := range []string{"counterparty", "adjudicator", "audit"} {
 		path := filepath.Join(t.TempDir(), share+".json")
 		got := dealRun(t, "report", "--deal", dealID, "--share", share, "--to", "the other side", "--bundle", path)
 		assert.NotContains(t, got, "held_orders", share)

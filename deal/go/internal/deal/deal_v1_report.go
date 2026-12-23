@@ -1129,7 +1129,7 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 // party to the deal, such as an adjudicator (evidencebook#2208). It reads the
 // file alone: no profile book, no store, and nothing is sealed or recorded.
 func withReportCopy(cmd *cobra.Command) *cobra.Command {
-	cmd.Flags().String("copy", "", "With --html: draw the receipt page of a copy made for someone else (the `BUNDLE` file that deal report --share counterparty|adjudicator|audit --bundle wrote). The copy is verified first, and a copy that does not verify is refused; your own copy is refused, as it carries your private members. No --deal is needed, and nothing is sealed or recorded")
+	cmd.Flags().String("copy", "", "With --html: draw the receipt page of a copy made for someone else (the `BUNDLE` file that deal report --share counterparty|adjudicator|audit --bundle wrote). The copy is verified first, and a copy that does not verify is refused; your own copy is refused, as it carries your private details. No --deal is needed, and nothing is sealed or recorded")
 	run := cmd.RunE
 	cmd.RunE = func(c *cobra.Command, args []string) error {
 		if c.Flags().Changed("copy") {
@@ -1213,9 +1213,9 @@ func v1CopyNote(bundle []byte, audience string) string {
 	}
 	switch audience {
 	case dealprofile.AudienceAdjudicator:
-		return "This is " + holder + "'s copy, made for an adjudicator, who is not a party to the deal."
+		return "This is " + holder + "'s copy, made for an adjudicator."
 	case dealprofile.AudienceAudit:
-		return "This is " + holder + "'s copy, made for an outside reader, who is not a party to the deal."
+		return "This is " + holder + "'s copy, made for an outside reader."
 	}
 	return "This is " + holder + "'s copy, made for " + other + "."
 }
@@ -1240,7 +1240,7 @@ func v1CopyOf(ctx context.Context, bundle []byte) (audience, dealID string, repo
 		return "", "", nil, cli.InputError("--copy carries a party's private held orders, which no copy made for someone else does; nothing is written")
 	}
 	if audience == dealprofile.AudienceKeep {
-		return "", "", nil, cli.InputError("--copy is a party's own copy, which carries its private members: give the copy made for you (`deal report --share ...`); nothing is written")
+		return "", "", nil, cli.InputError("--copy is a party's own copy, which carries its private details: give the copy made for you (`deal report --share ...`); nothing is written")
 	}
 	raw, err := selfVerifyReport(ctx, bundle, nil, "", nil)
 	if err != nil {

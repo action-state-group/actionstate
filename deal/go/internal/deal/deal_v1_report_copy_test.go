@@ -74,7 +74,7 @@ func TestAReaderGetsTheReceiptPageOfACopyMadeForThem(t *testing.T) {
 		assert.Equal(t, "pass", v1EntryOf(t, report)["status"])
 		assert.Equal(t, map[string]string{
 			"counterparty": "This is the buyer's copy, made for the seller.",
-			"audit":        "This is the buyer's copy, made for an outside reader, who is not a party to the deal.",
+			"audit":        "This is the buyer's copy, made for an outside reader.",
 		}[audience], copyNote(t, raw))
 		for _, private := range []string{`"you_chose"`, `"you_said_no"`, `"held_orders"`, `"countersigned_copy"`} {
 			assert.NotContains(t, string(pageBootstrapData(t, raw)), private)
@@ -178,7 +178,7 @@ func TestAnAdjudicatorCopyOfARuledDealDrawsTheRuling(t *testing.T) {
 	require.NoError(t, err, out)
 	raw := mustRead(t, page)
 	assert.Equal(t, "VALID", pageVerifyReport(t, raw)["verdict"])
-	assert.Equal(t, "This is the buyer's copy, made for an adjudicator, who is not a party to the deal.", copyNote(t, raw))
+	assert.Equal(t, "This is the buyer's copy, made for an adjudicator.", copyNote(t, raw))
 	drawn, ok := pageBundleText(string(raw))
 	require.True(t, ok, "the page carries its bundle")
 	assert.Contains(t, drawn, `"record_type":"ruling"`, "the page holds the ruling it draws")
