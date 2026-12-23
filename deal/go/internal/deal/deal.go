@@ -1224,18 +1224,27 @@ func createRecordKey(dir string) (string, error) {
 	return doc.COSEKey, nil
 }
 
-// removeNewStore removes what a failed `deal init` made in dir: the database
-// when there was none before it, the record key, and the seeds. signing.seed
-// goes last: while it is there, no other deal init can write into dir.
-func removeNewStore(dir string, hadStore bool) error {
-	var names []string
-	if !hadStore {
-		names = []string{"deal.db", "deal.db-wal", "deal.db-shm", "deal.db.deal.lock"}
+// absentStoreFiles are the files `deal init` may make in dir that are not
+// there now, in the order a failed init removes them: signing.seed goes last,
+// because while it is there no other deal init can write into dir.
+func absentStoreFiles(dir string) ([]string, error) {
+	var absent []string
+	for _, name := range []string{"deal.db", "deal.db-wal", "deal.db-shm", "deal.db.deal.lock", recordkey.File, recordkey.SeedFile, "checkpoint.seed", "signing.seed"} {
+		path := filepath.Join(dir, name)
+		if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+			absent = append(absent, path)
+		} else if err != nil {
+			return nil, err
+		}
 	}
-	names = append(names, recordkey.File, recordkey.SeedFile, "checkpoint.seed", "signing.seed")
-	for _, name := range names {
-		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
-			// What is left keeps signing.seed, and so the directory, taken.
+	return absent, nil
+}
+
+// removeNewStore removes what a failed `deal init` made. It stops at the
+// first failure, so what is left keeps signing.seed, and the directory, taken.
+func removeNewStore(paths []string) error {
+	for _, path := range paths {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 	}
@@ -1285,13 +1294,17 @@ func dealInitCommand() *cobra.Command {
 				return err
 			}
 		}
-		_, err = os.Lstat(filepath.Join(dir, "deal.db"))
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
+		if recordKey == recordkey.Algorithm {
+			if _, err = os.Lstat(filepath.Join(dir, "deal.db")); err == nil {
+				return cli.InputError(filepath.Join(dir, "deal.db") + " already exists, and a store's record key is fixed when it is created: pass another --dir for an ML-DSA-65 store")
+			} else if !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
 		}
-		hadStore := err == nil
-		if hadStore && recordKey == recordkey.Algorithm {
-			return cli.InputError(filepath.Join(dir, "deal.db") + " already exists, and a store's record key is fixed when it is created: pass another --dir for an ML-DSA-65 store")
+		// What a failure may remove: only what is not there yet.
+		made, err := absentStoreFiles(dir)
+		if err != nil {
+			return err
 		}
 		// The directory's History card settings may already belong to another
 		// database (evidencebook#1608): refuse before anything is written.
@@ -1328,7 +1341,7 @@ func dealInitCommand() *cobra.Command {
 		saved := false
 		defer func() {
 			if !saved {
-				err = errors.Join(err, removeNewStore(dir, hadStore))
+				err = errors.Join(err, removeNewStore(made))
 			}
 		}()
 		// The store's record key is fixed here, with the store.

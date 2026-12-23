@@ -510,6 +510,13 @@ func TestDealInitMakesAnMLDSARecordKey(t *testing.T) {
 	}
 	require.NoError(t, init("unsaved", dir, "--record-key", "ml-dsa-65", "--window", "day"))
 
+	// A file that was there before the failed run stays.
+	dir = t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "deal.db-wal"), []byte("kept"), 0o600))
+	require.Error(t, init("wal", dir, "--materiality", filepath.Join(dir, "none.json")))
+	assert.FileExists(t, filepath.Join(dir, "deal.db-wal"))
+	assert.NoFileExists(t, filepath.Join(dir, "signing.seed"))
+
 	// A seed alone is refused, and kept.
 	dir = t.TempDir()
 	_, err = recordkey.Create(dir)
