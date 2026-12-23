@@ -580,6 +580,7 @@ export function withVerifierReport(
   dealOffer?: unknown,
   counterpartyHalfPage?: CounterpartyHalfFinding,
   counterpartyHalfLines?: CounterpartyHalfLines,
+  heldOrders?: unknown,
 ): VerifiedBundleContext {
   if (reading.profile === DEAL_V0) return withDealV0Report(context, reading);
   const extensions = [
@@ -634,6 +635,9 @@ export function withVerifierReport(
       // (dealOffer), unchecked: the receipt module checks it against the
       // copy's own sealed agreement before drawing its item (#461).
       ...(dealOffer === undefined ? {} : { deal_offer: dealOffer }),
+      // The orders a check paused, as the holder's page maker gave them (heldOrders, #2395): the holder's own unsigned
+      // note, drawn on their own copy only.
+      ...(heldOrders === undefined ? {} : { held_orders: heldOrders }),
     },
   ] as unknown as VerifiedBundleContext["verification"]["extensions"];
   return {

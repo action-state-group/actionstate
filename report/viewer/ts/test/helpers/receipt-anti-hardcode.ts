@@ -626,6 +626,19 @@ export function check<I = Inputs>(
             values[0].filter((v) => isObj(v) && v[member!] === value).length,
           );
         }
+        // What was already spent before a held order (#2395): the total with it, less the order's own amount.
+        if (how === "window_days")
+          want = /#(\d+)d$/u.exec(String(values[0]))?.[1] ?? null;
+        if (how === "money" || how === "spent") {
+          const minor =
+            how === "money"
+              ? (values[0] as number)
+              : (values[0] as number) - (values[1] as number);
+          want = core.FORMATS["owed"]!({
+            amount_minor: minor,
+            currency: values[values.length - 1],
+          });
+        }
         if (how === "tally") {
           // The check rows of the trust section the page drew in the state `data-where` names.
           const [, state] = (el.getAttribute("data-where") ?? "").split("=");

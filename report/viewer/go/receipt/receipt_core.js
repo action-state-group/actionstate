@@ -709,6 +709,7 @@
       out.countersigned = reportedCountersigned(v);
       out.countersigned_copy = reportedCountersignedCopy(v);
       out.deal_offer = reportedEntry(v, "deal_offer");
+      out.held_orders = reportedEntry(v, "held_orders");
     }
     // The x-deal-v0 modules: capsulectl's report of the holder's own book's
     // witness time and its countersign rung, only when the page was given
@@ -2456,7 +2457,8 @@
     });
     var offer = holderOffer(steps, book, v.assurance.deal_offer);
     var seller = sellerOf(steps, book, str(get(get(book.agreement, "record"), "capsule_id")));
-    return {
+    var held = keep ? heldOrders(v.assurance.held_orders) : [];
+    var model = {
       deal_id: or(str(get(content, "deal_id")), ""),
       audience: cut,
       as_of: or(str(get(content, "as_of")), ""),
@@ -2556,6 +2558,32 @@
         countersigned_copy: { checked: "countersigned_copy" },
       },
     };
+    if (held.length) model.held = held;
+    return model;
+  }
+  // The holder's own orders a check paused (#2395): what the page's maker passed as `heldOrders`, from the holder's
+  // journal and signed by nothing, so it is never drawn as signed or checked. A figure is drawn only when the order
+  // broke one spending limit and nothing else; an entry with no reason is not drawn.
+  function heldOrders(listed) {
+    var whole = function (n) { return Number.isSafeInteger(n) && n >= 0; };
+    var text = function (t) { return typeof t === "string" ? t : ""; };
+    return seq(listed).map(function (raw, i) {
+      var o = map(raw);
+      var at = function (member) { return { report: "held_orders", path: "/" + i + "/" + member }; };
+      var reasons = seq(o.reasons).map(function (r, k) { return { value: text(r), src: at("reasons/" + k) }; }).filter(function (r) { return r.value !== ""; });
+      var limits = seq(o.limits).map(map), one = limits.length === 1 && reasons.length === 1 ? limits[0] : null;
+      // A spending window is "#<N>d", usually 7 days.
+      var window = one === null ? null : /#([1-9][0-9]*)d$/.exec(text(one.id));
+      var kind = one === null ? null : /#per_purchase$/.test(text(one.id)) ? "order" : window ? "week" : null;
+      var figures = null;
+      if (kind !== null && whole(one.limit) && whole(one.value) && /^[A-Z]{3}$/.test(text(o.currency))) {
+        var spent = kind === "week" && whole(o.amount_minor) && o.amount_minor <= one.value ? one.value - o.amount_minor : null;
+        figures = { kind: kind, days: window ? Number(window[1]) : null, days_src: window ? at("limits/0/id") : null, limit: { value: one.limit, src: at("limits/0/limit") }, total: { value: one.value, src: at("limits/0/value") }, spent: spent, amount_src: at("amount_minor"), currency: { value: o.currency, src: at("currency") } };
+      }
+      var answered = isMap(o.answer) && text(o.answer.choice) !== "";
+      var label = !answered ? null : text(o.answer.label) !== "" ? { value: o.answer.label, src: at("answer/label") } : { value: o.answer.choice, src: at("answer/choice") };
+      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label };
+    }).filter(function (h) { return h.reasons.length > 0; });
   }
   // A record with its time (`timestamp`) and a leg's observed time (`settlement.observed_at`) left out, for a copy or
   // a page that shows no record time (u219, u238, u239).
@@ -3980,7 +4008,10 @@
     return d.el("span", Object.assign({ "data-src": "field", "data-ptr": sourceRef(src), "data-fmt": fmt }, attrs || {}), [FORMATS[fmt](value)]);
   }
   // The closed list of values the viewer works out from its sources; the test recomputes each from them.
+  //   window_days: the N of the "#<N>d" its one source ends with;
   //   key_words: the last member name of its one source, spaced;
+  //   money: the amount its first source gives, in the currency its second gives;
+  //   spent: a total (first source) less an order's own amount (second), in the currency the third gives;
   //   count: how many sources it lists (each must resolve);
   //   length: how many items the one array it names holds;
   //   count_where: how many items of the one array it names have `data-where` (member=value);
@@ -3993,7 +4024,7 @@
   //   tally: how many check rows the page drew in the state `data-where` names (state=<s>), within the fold the number labels (the passed fold leaves out the other side's half, #733);
   //   opposite: on a pack node, the other party's role word: the agreement's own role (the source) is buyer or
   //     seller, and the node's key names the other one.
-  var DERIVATIONS = ["key_words", "count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
+  var DERIVATIONS = ["money", "spent", "window_days", "key_words", "count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
   function derivedNode(d, how, text, srcs, attrs) {
     if (DERIVATIONS.indexOf(how) < 0) throw new Error("no derivation " + how);
     return d.el("span", Object.assign({ "data-src": "field", "data-derive": how, "data-ptr": srcs.map(sourceRef).join(" ") }, attrs || {}), [String(text)]);
@@ -6785,7 +6816,8 @@
     // The count is the whole line (Sherlock2 ruled the lede out, #713 step 6b): "3 steps".
     head.push(this.note(w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count })));
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
-    if (!steps.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([this.note(w("deal.steps.none"))]));
+    var held = own ? seq(model.held) : [];
+    if (!steps.length && !held.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([this.note(w("deal.steps.none"))]));
     var list = d.el("ol", { class: "cv-rcpt-steps" }, steps.map(function (step, i) {
       var who = self.whoOf(model, step);
       // A step whose signer matches no key of the deal has no book: "withheld" only where its contents are, else "unknown".
@@ -6801,9 +6833,32 @@
         ]),
       ]);
     }));
+    // Held orders sit among the steps by their time (#2395); they are no record, so the step count leaves them out.
+    held.forEach(function (h) {
+      var next = steps.findIndex(function (s) { var t = vof(s.time); return t !== null && validUtcTime(t) && validUtcTime(h.at.value) && Date.parse(t) > Date.parse(h.at.value); });
+      var before = next < 0 ? null : list.querySelector('[data-step="' + (next + 1) + '"]');
+      self.heldEntries(h).forEach(function (entry) { list.insertBefore(entry, before); });
+    });
     return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([list]));
   };
-
+  // A held order as two entries: the pause, with its reasons and its one limit's figures, and the answer.
+  P.heldEntries = function (h) {
+    var d = this.d, self = this, f = h.figures;
+    var days = f !== null && f.kind === "week" ? derivedNode(d, "window_days", String(f.days), [f.days_src]) : null;
+    var line = function (key, node, attrs) { return d.el("p", attrs || {}, [w(key, days === null ? { amount: node } : { amount: node, days: days.cloneNode(true) })]); };
+    var money = function (part, f) { return derivedNode(d, "money", formatAmount(part.value, f.currency.value), [part.src, f.currency.src]); };
+    var body = [d.el("strong", {}, [w("deal.held.title")])];
+    if (validUtcTime(h.at.value)) body.push(d.el("span", { class: "cv-rcpt-step__time" }, [self.v1Time(h.at.value, h.at.src)]));
+    h.reasons.forEach(function (r) { body.push(d.el("p", { "data-held-reason": "" }, [self.val(r.value, r.src)])); });
+    if (f !== null && f.kind === "week") {
+      if (f.spent !== null) body.push(line("deal.held.spent", derivedNode(d, "spent", formatAmount(f.spent, f.currency.value), [f.total.src, f.amount_src, f.currency.src])));
+      body.push(line("deal.held.with", money(f.total, f)), line("deal.held.limit.week", money(f.limit, f)));
+    } else if (f !== null) body.push(line("deal.held.order", money(f.total, f)), line("deal.held.limit.order", money(f.limit, f)));
+    body.push(this.note(w("deal.held.note")));
+    var answer = h.label === null ? d.el("p", {}, [w("deal.held.none")]) : d.el("p", { "data-held-answer": h.label.value }, [w("deal.held.chose", { label: this.val(h.label.value, h.label.src) })]);
+    var entry = function (which, children) { return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--holder", "data-held": which }, children); };
+    return [entry("pause", body), entry("answer", [answer])];
+  };
   var PROOF_ROWS = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
   // One command of a "Check it yourself" block: a note saying what it runs on, then the command, marked
   // `[data-verify-command]` (what: "page" or "download").

@@ -347,10 +347,13 @@ describe("the formatters a value's text comes from", () => {
       "key_words",
       "leaves",
       "length",
+      "money",
       "named",
       "opposite",
       "ordinal",
+      "spent",
       "tally",
+      "window_days",
     ]);
   });
 });

@@ -5938,6 +5938,12 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly dealOffer?: unknown;
   /**
+   * On the holder's own x-deal-v1 page: the orders a check paused (`{check_id, at, action, result, reasons, limits,
+   * amount_minor, currency, answer}` each), from the holder's journal and signed by nothing (#2395). Drawn as the
+   * holder's own note; never on a shared copy.
+   */
+  readonly heldOrders?: unknown;
+  /**
    * The exact command that checks this file outside the page, shown when
    * this viewer cannot verify it (see {@link renderUnableToVerify}).
    */
@@ -7043,8 +7049,13 @@ export function drawYouChose(
     (youChose === undefined && youSaidNo !== true)
   )
     return;
+  // An answer the timeline already shows is not said a second time under the headline (#2395, #2385).
+  const shown = [...root.querySelectorAll<HTMLElement>("[data-held-answer]")];
   const phrases = (youChose ?? []).filter(
-    (phrase): phrase is string => typeof phrase === "string" && phrase !== "",
+    (phrase): phrase is string =>
+      typeof phrase === "string" &&
+      phrase !== "" &&
+      !shown.some((e) => phrase === `you chose ${e.dataset["heldAnswer"]}`),
   );
   const headline = root.querySelector<HTMLElement>("[data-headline]");
   if (headline === null) return;
@@ -7804,6 +7815,7 @@ async function drawVerifiedContext(
           options.dealOffer,
           counterpartyHalfPage ?? undefined,
           counterpartyHalfResult?.lines,
+          copyOf(options) === "shared" ? undefined : options.heldOrders,
         )
       : context;
   const verdictLine =
