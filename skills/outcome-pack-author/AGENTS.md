@@ -22,7 +22,8 @@ fix the source and compile again, never patch `compiled.json`, `axes.json` or a 
 
 This is also the skill for two example packs, `eu-ai-act-obligations` (EU AI Act obligations) and
 `buzz-moderation-rules` (Buzz moderation rules, which names no judge yet). The
-[Outcome Pack quickstart](../../examples/quickstart/RUNBOOK.md) walks a whole run from set-up to report.
+[Outcome Pack quickstart](../../examples/quickstart/RUNBOOK.md) walks a whole run, from set-up to report, with the
+airline support outcomes pack and the EU AI Act obligations pack; it does not cover the Buzz pack.
 
 ## Step 1: draft the source
 
