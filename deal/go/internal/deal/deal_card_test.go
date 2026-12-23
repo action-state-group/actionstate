@@ -593,3 +593,15 @@ func TestAFailedLimitSurvivesTwoHigherReasons(t *testing.T) {
 	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
 	assert.Contains(t, strings.Join(got, " | "), "$50 7-day limit", "%q", got)
 }
+
+// A per-order rules limit over beside the deal's cap is said in the cap's
+// line only: two higher reasons do not drop that line.
+func TestAPerOrderLimitAloneSurvivesTwoHigherReasons(t *testing.T) {
+	w := cli.BuiltinWording()
+	per := dealRulesFinding{ID: "r05-spending-limits#per_purchase", Verdict: "fail", Reason: "over the limit you set", Limit: json.RawMessage("2500"), Value: json.RawMessage("3200")}
+	f := cardFacts{limit: limitSaid{"$25 per-order limit", true}}
+	r := dealCheckResult{Rules: &dealRules{Status: "evaluated", Verdict: "escalate", Findings: []dealRulesFinding{per}},
+		Differences: []dealDifference{{Rule: "payee_or_contact_changed"}, {Rule: "pay_before_seeing"}, {Rule: "over_limit"}, {Rule: "rules_escalate"}}}
+	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
+	assert.Contains(t, strings.Join(got, " | "), "$25 per-order limit", "%q", got)
+}
