@@ -39,6 +39,12 @@ repository runs there, over its own copy of the set.
 | `report/go/testdata/book-form-bundle.json` | a book-form Result-root bundle as `disclose` writes it | Evidence Bundle v2; Evidence Result v0 | this repository's `report/go/scripts/bookdemo/testdata/own-capsule-bundle.json`, byte for byte | `ExampleSealPage` |
 | `report/go/testdata/incomplete-payload-bundle.json` | a payload-form bundle with no checkpoint or producer signatures | Evidence Bundle v2 | this repository's `report/go/internal/book/testdata/result/result-root-bundle.sealed.json`, byte for byte | `report/report_test.go` (`TestBuildRendersNothingForAnIncompleteBundle`) |
 
+## Sets held in capsule-evidence
+
+| Path | What it is | Owning spec | Pinned commit | Read by |
+|---|---|---|---|---|
+| capsule-evidence `go/store/testdata/doctor/` | doctor cases: a book as a scenario and the findings both implementations give, plus probe cases for the two checkpoint ask forms; only Go has disclosure-pack rows, `off` probe states, `setting_*` rows and the `standard_history/1` compare summary; only Rust has host-verified controller binding and commitment results and facts that were not supplied; see its README | Go `Book.Doctor`; Controller Binding v0; `draft-mih-agent-evidence-request-05` (history card) | capsule-evidence `2ef62bc740237eb0aecbf31deb8ca82faede2258`, findings written by `TestDoctorSharedCases` | `go/store/doctor_test.go`; `rust/capsule-emit-store/src/doctor/tests.rs` |
+
 ## Checked in CI from other repositories
 
 CI also runs sets it does not vendor, at the agent-action-capsule commits pinned
