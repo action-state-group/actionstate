@@ -136,6 +136,8 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
 - `deal-view-$V.tar.gz`, the files of the receipt modules `capsulectl-deal`
   offers `capsulectl presentation build` (capsule-viewer's x-deal-v0 receipt
   modules);
+- `actionstate-view-$V.tar.gz` (releases after v0.44.0), the file of the page
+  module `capsulectl-actionstate` offers (`capsulectl-actionstate.d/`);
 - `deal-skill-$V.tar.gz`, the `skills/deal` tree, which is the one agent
   skill for both plugins' commands that an agent's host reads. The commands below do not need it, and
   [actionstate.ai/install](https://actionstate.ai/install) places it for an agent;
@@ -215,8 +217,9 @@ capsulectl plugin install "./capsulectl-actionstate-$V-$P"   # optional; skip it
 # beside the launchers (standard-history-module/ and capsulectl-deal.d/):
 tar -xzf "standard-history-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
 tar -xzf "deal-view-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
-# Only if you installed capsulectl-actionstate: no archive carries its page module's
-# folder (capsulectl-actionstate.d/), so this command writes it beside the launcher:
+# Only if you installed capsulectl-actionstate: releases after v0.44.0 carry its page module's folder
+# (capsulectl-actionstate.d/) in actionstate-view-$V.tar.gz, unpacked like the other archives; for
+# v0.44.0 and earlier, this command writes it beside the launcher:
 capsulectl actionstate presentation install
 ```
 
