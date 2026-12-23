@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   amountText,
   bandFloorText,
+  comparedAmountTexts,
   grouped,
 } from "../src/amount-format.generated.js";
 
@@ -18,7 +19,14 @@ const vectors = JSON.parse(
 ) as {
   amount: [string, string, number, string][];
   band: [string, number, string][];
+  compared: [string[], string[]][];
 };
+
+describe("comparedAmountTexts: one unit for the amounts a line compares", () => {
+  it.each(vectors.compared)("%j is %j", (msats, want) => {
+    expect(comparedAmountTexts(msats)).toEqual(want);
+  });
+});
 
 describe("amountText: one exact form", () => {
   it.each(vectors.amount)(
