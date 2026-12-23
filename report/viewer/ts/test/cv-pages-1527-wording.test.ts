@@ -27,7 +27,7 @@ describe("the History view's sharing and entry-count words (#1527)", () => {
           "in this node's sealed log",
         );
     expect(words["chain.entry.meaning"]).toContain(
-      "every entry the node sealed",
+      "Each entry is one thing the node sealed",
     );
   });
   it("the title and the technical-details heading name the node's key a signing key, never a bare node (item 3)", () => {

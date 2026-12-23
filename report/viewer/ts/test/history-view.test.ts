@@ -302,7 +302,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const row = d.querySelector('[data-trust-row="chain"]');
     // The trust block comes first, so the chain row is the first mention and carries the full name (#1282, #607).
     expect(row?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by a witness your directory lists as its own (witness.agentactioncapsule.org). The count covers every entry the node sealed up to its latest checkpoint, not only deals, so it is not a number of deals and it can differ from a count of records.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by a witness your directory lists as its own (witness.agentactioncapsule.org). Each entry is one thing the node sealed up to its latest checkpoint, a deal or anything else. So this is not a number of deals, and it can differ from a count of records.",
     );
     expect(row?.getAttribute("data-state")).toBe("reported");
     expect(d.querySelectorAll('[data-history="rows"]').length).toBe(0);
@@ -311,7 +311,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const d = document.createElement("div");
     d.innerHTML = html(exch());
     expect(d.querySelector('[data-trust-row="chain"]')?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC. The count covers every entry the node sealed up to its latest checkpoint, not only deals, so it is not a number of deals and it can differ from a count of records.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC. Each entry is one thing the node sealed up to its latest checkpoint, a deal or anything else. So this is not a number of deals, and it can differ from a count of records.",
     );
     expect(chainRow(exch())).toBeDefined();
   });
@@ -358,7 +358,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const base =
       "127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC";
     const meaning =
-      ". The count covers every entry the node sealed up to its latest checkpoint, not only deals, so it is not a number of deals and it can differ from a count of records.";
+      ". Each entry is one thing the node sealed up to its latest checkpoint, a deal or anything else. So this is not a number of deals, and it can differ from a count of records.";
     expect(row({ state: "failed" })).toEqual({
       text: `✗ failed: ${base} · the witness's time-stamp didn't verify${meaning}`,
       state: "failed",
