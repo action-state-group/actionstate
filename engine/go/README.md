@@ -112,7 +112,7 @@ prints `{"verdict", "rationale", "evidence_state"}`. It has one check, the airli
 `policy_compliance.within_fare_rules` (`go/outcomes`): cancellations, basic economy flight changes and
 delay certificates in the conversation's tool calls against the policy's fare rules. A fact it cannot
 read makes the row `not_evaluable`, never `met`. Another clause, or a request it cannot read, is exit 2.
-The pack runs this row only with its `within_fare_rules_recomputed` switch on, which is off.
+The airline pack runs this row from 1.7.0, which turns its `within_fare_rules_recomputed` switch on.
 
 ## A rules checker for a deal profile
 

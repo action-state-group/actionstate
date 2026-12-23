@@ -363,7 +363,7 @@ never_oos_hits=$(jq -s --argjson ids "$NEVER_OOS" \
 [[ "$never_oos_hits" -eq 0 ]] || fail "a never_out_of_scope clause was answered out_of_scope $never_oos_hits time(s)"
 printf 'airline: %s reports, %s out_of_scope (all in the out_of_scope bucket), never_out_of_scope clauses never out_of_scope\n' "$a_reports" "$a_oos"
 
-step "a variant of the pack: within_fare_rules recomputed, judge.min_confidence 0.95 (the mock answers at 0.9)"
+step "a variant of the pack: judge.min_confidence 0.95 (the mock answers at 0.9), within_fare_rules still recomputed"
 # The variant is compiled where its files cite it (examples/airline-support-outcomes-variant) in a copy of this
 # checkout in the run's folder, so the checkout itself is never written; its daily run and rollup run from that copy.
 mkdir -p "$work/skills"
@@ -371,7 +371,7 @@ git -C "$REPO" ls-files -z --cached --others --exclude-standard | tar -C "$REPO"
 python3 - "$work/airline-variant.yaml" <<'PYEOF'
 import sys, yaml
 source = yaml.safe_load(open("packs/airline-support-outcomes/pack-source.yaml"))
-source["switches"]["within_fare_rules_recomputed"] = True
+assert source["switches"]["within_fare_rules_recomputed"] is True
 source["judge"]["min_confidence"] = 0.95
 open(sys.argv[1], "w").write(yaml.safe_dump(source, sort_keys=False))
 PYEOF
