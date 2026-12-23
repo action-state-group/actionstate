@@ -1,0 +1,1 @@
+- `judge/judge_bundle.py` takes `--judge-cmd` (with `--judge-model-id`), so the person's own pinned model judges a deal's bundle and the Result names it. Such a run writes a `judge-sidecar/v2` sidecar (actionstate#2876).

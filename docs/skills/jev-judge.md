@@ -90,6 +90,13 @@ run) commits to a payload member the bundle does not carry, suppressed or withhe
 `out_of_scope` answer is recorded `not_evaluable` instead: the situation may have arisen in
 what the judge did not see (`partly_withheld` in judge/judge_bundle.py).
 
+A run with `judge_bundle.py --judge-cmd CMD --judge-model-id ID` is judged by that command instead (for your own
+model, `python3 judge/judges/cli_judge.py --cli claude --model MODEL`), and its sidecar is `judge-sidecar/v2`: the
+same keys, with `instruction_template_digest` the one the command reports for `disclosed_facts` and
+`judge_source_sha256` null, since the command's source is not this repository's to hash. Its pin's
+`prompt_template_hash` is the SHA-256 of the sorted-key JSON of `instruction_template_digest`, `questions` (the
+clauses sent, sorted by id, as `request_clauses` writes them) and `allow_out_of_scope`.
+
 ## Failure behaviour
 
 Every failure is a refusal, never a guessed verdict: an unknown
