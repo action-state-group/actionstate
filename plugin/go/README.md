@@ -221,8 +221,8 @@ capsulectl actionstate presentation install
 Without that last command `capsulectl plugin ls` lists the actionstate launcher's
 page module under `refused` ("missing_file capsulectl-actionstate.d/rules-wording.json").
 
-`gh attestation` needs gh 2.49 or later (Ubuntu 24.04's packaged gh, 2.45,
-has no `attestation` command). Without it, `SHA256SUMS` is the only check
+These commands need gh 2.51 or later, for `--signer-workflow` (Ubuntu 24.04's
+packaged gh, 2.45, has no `attestation` command). Without it, `SHA256SUMS` is the only check
 (capsule-cli's README says which check applies).
 
 `capsulectl plugin install` names a plugin by its handshake, not by the file

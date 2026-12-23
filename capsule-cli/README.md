@@ -235,14 +235,14 @@ attestation up on GitHub, which needs `gh` signed in.
 
 Which check applies (`gh auth status` tells signed in from not):
 
-`gh attestation` first shipped in GitHub CLI v2.49.0; an older `gh` (Ubuntu
-24.04's packaged `gh` is 2.45) has no `attestation` command, so read it as
-"not installed" below, or install a current `gh` from
+The commands here use `gh attestation verify --signer-workflow`, which needs
+GitHub CLI v2.51.0 or later. Read an older `gh` (Ubuntu 24.04's packaged `gh`,
+2.45, has no `attestation` command at all) as "not installed" below, or install a current `gh` from
 [cli.github.com](https://cli.github.com).
 
 | `gh` | What to run |
 |---|---|
-| not installed, or older than v2.49.0 | Compare your binary with `SHA256SUMS`. `SHA256SUMS` comes from the release itself, so it catches a damaged download, not a replaced one. |
+| not installed, or older than v2.51.0 | Compare your binary with `SHA256SUMS`. `SHA256SUMS` comes from the release itself, so it catches a damaged download, not a replaced one. |
 | installed, not signed in | Never sign in for this. Use `--bundle` (`v0.1.0-rc4` and later); for `v0.1.0-rc3`, the SHA-256 is the only check. |
 | installed and signed in | `--bundle` (preferred, same as above), or without it: `gh attestation verify capsulectl-$V-$OS-$ARCH --repo action-state-group/capsule-evidence --signer-workflow action-state-group/capsule-evidence/.github/workflows/capsulectl-release.yml` |
 
