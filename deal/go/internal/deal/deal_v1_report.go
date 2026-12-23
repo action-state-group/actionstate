@@ -51,6 +51,8 @@ func v1ReportFlagRefusal(c *cobra.Command) error {
 	switch {
 	case f.Changed("html") && (f.Changed("out") || f.Changed("bundle") || f.Changed("withheld")):
 		return cli.InputError("--html writes your own copy's receipt page; it does not take --out, --bundle or --withheld")
+	case (f.Changed("judged") || f.Changed("judged-pack")) && !(f.Changed("judged") && f.Changed("judged-pack") && f.Changed("html")):
+		return cli.InputError("--judged takes --judged-pack and --html: the judged rows go on your own receipt page")
 	case f.Changed("guest-run") && !f.Changed("html"):
 		return cli.InputError("--guest-run says what your --html page offers; use it with --html")
 	case f.Changed("witness-directory") && !f.Changed("html"):
@@ -122,6 +124,37 @@ func v1DealOfFlag(c *cobra.Command) (bool, error) {
 	}
 	defer s.close()
 	return s.isV1Deal(c.Context(), dealID)
+}
+
+// v1JudgedSection is the judged section --judged asks for on this page's
+// bundle, nil without the flag.
+func v1JudgedSection(c *cobra.Command, bundle []byte) (map[string]interface{}, error) {
+	if !c.Flags().Changed("judged") {
+		return nil, nil
+	}
+	judged, _ := c.Flags().GetString("judged")
+	result, err := cli.ReadInput(judged)
+	if err != nil {
+		return nil, err
+	}
+	path, _ := c.Flags().GetString("judged-pack")
+	pack, err := cli.ReadInput(path)
+	if err != nil {
+		return nil, err
+	}
+	b, err := cli.DecodeBundleJSON(bundle)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(b)
+	if err != nil {
+		return nil, err
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, err
+	}
+	return judgedSection(m, result, pack)
 }
 
 // runV1Report is `deal report` on an x-deal-v1 deal.
@@ -409,7 +442,11 @@ func runV1Report(c *cobra.Command) (err error) {
 					countersigned = v1CountersignedCopy(countersign)
 				}
 				guestRun, _ := c.Flags().GetBool("guest-run")
-				page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
+				judged, err := v1JudgedSection(c, bundle)
+				if err != nil {
+					return err
+				}
+				page, err := v1ReportPageJudged(ctx, judged, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
 				if err != nil {
 					return err
 				}
