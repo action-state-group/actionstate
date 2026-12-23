@@ -64,6 +64,12 @@ func TestAdmissionPack(t *testing.T) {
 	}
 
 	other := filepath.Join(dir, "other.json")
+	// A source without trust_roots, copied with no list named, gains none.
+	bare, err := withRoots([]byte(`{"pack_id":"a/b/1.0.0","pack_version":"1.0.0"}`), "mine/b/2.0.0", map[string]*packList{"witnesses": {}})
+	if err != nil || string(bare) != `{"pack_id":"mine/b/2.0.0","pack_version":"2.0.0"}` {
+		t.Errorf("%s %v", bare, err)
+	}
+
 	for name, c := range map[string]struct {
 		args []string
 		want string
@@ -73,6 +79,7 @@ func TestAdmissionPack(t *testing.T) {
 		"a placeholder given": {[]string{"--from", shared, "--id", "mine/rules/1.0.0", "--witness", "placeholder-witness", "--out", other}, "not a name"},
 		"an empty name":       {[]string{"--from", shared, "--id", "mine/rules/1.0.0", "--witness", "", "--out", other}, "not a name"},
 		"a bad id":            {[]string{"--from", shared, "--id", "rules", "--out", other}, "would not load"},
+		"the source itself":   {[]string{"--from", own, "--id", "mine/rules/1.0.0", "--out", other}, "the source itself"},
 		"no source":           {[]string{"--id", "mine/rules/1.0.0", "--out", other}, "required"},
 	} {
 		t.Run(name, func(t *testing.T) {
