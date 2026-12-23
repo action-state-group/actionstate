@@ -343,4 +343,11 @@ func TestResultBuildNamesAMissingRecordInOnePinnedLine(t *testing.T) {
 		assert.NotEqual(t, want, got)
 		assert.Contains(t, got, "finding(s)")
 	}
+	// Another claim's missing summary does not follow from this one's record.
+	rating := publishCapsuleWith(t, b.profile, b.key, "cal-rating", `{"record_version":"human-rating/v1","record_id":"hr-1"}`)
+	first, second := testClaim("cal-1", "met", gone), testClaim("cal-2", "met", rating)
+	first["type"], second["type"] = "calibration", "calibration"
+	_, _, err = runResultBuild(t, b.profile, resultDoc(first, second))
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, cli.SafeError(err), "3 finding(s)")
 }
