@@ -2465,7 +2465,7 @@ func dealCheckCommand() *cobra.Command {
 					snap.Who = &dealWho{}
 				}
 				// A new shop name is who the yes is for, never the stored payee, repeated or not.
-				if n := renamedCheckout(state, snap.Who); n != "" && (snap.Who.Payee == "" || !newName(state.open.Who, snap.Who.Payee)) {
+				if n := renamedCheckout(state, snap.Who); n != "" {
 					snap.Who.Payee = n
 				}
 				if snap.Who.Payee == "" {

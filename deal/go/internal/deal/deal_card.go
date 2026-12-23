@@ -681,6 +681,8 @@ type siteMove struct {
 	// shop's own name or payee, which a copied checkout would also give).
 	kind                                string
 	oldName, oldDomain, name, newDomain string
+	// otherPayee is set on a renamed shop whose payee is a third one: the payee switch is said too.
+	otherPayee bool
 }
 
 // foldedName is a name compared ignoring case and extra spaces.
@@ -785,29 +787,35 @@ func renamedShop(state dealState, snap dealSnapshot, r dealCheckResult) *siteMov
 	if snap.Who != nil {
 		now = overlayWho(now, *snap.Who)
 	}
-	// Another payee than both the order's and the new name is a payee switch, said as one.
 	n := now.Name
-	if foldedName(now.Domain) != foldedName(held.Domain) || !newName(held, n) ||
-		(newName(held, now.Payee) && foldedName(now.Payee) != foldedName(n)) {
+	if foldedName(now.Domain) != foldedName(held.Domain) || !newName(held, n) {
 		return nil
 	}
-	return &siteMove{kind: "renamed", oldName: cli.FirstNonEmpty(held.Name, held.Payee), name: n, newDomain: now.Domain}
+	return &siteMove{kind: "renamed", oldName: cli.FirstNonEmpty(held.Name, held.Payee), name: n, newDomain: now.Domain,
+		otherPayee: newName(held, now.Payee) && !sameID("payee", now.Payee, n)}
 }
 
-// newName is a name that is neither the shop's name nor its payee, ignoring case and spaces.
+// newName is a name that is neither the shop's name nor its payee, compared as the rules compare
+// identities, so a company suffix, case or spaces make no new name.
 func newName(held dealWho, n string) bool {
-	return foldedName(n) != "" && foldedName(n) != foldedName(held.Name) && foldedName(n) != foldedName(held.Payee)
+	return foldedName(n) != "" && !sameID("payee", n, held.Name) && !sameID("payee", n, held.Payee)
 }
 
-// renamedCheckout is the name a checkout on the order's own website gives for the shop when it is a
-// new one, and "" otherwise: such a check that names no payee is about paying that name (#2732).
+// renamedCheckout is the new name an order's own website gives the shop, on this check or in an
+// earlier change, when the check is about paying that name (#2732); "" when the name is not new or
+// the payee is a third one.
 func renamedCheckout(state dealState, who *dealWho) string {
 	held := state.open.Who
-	if who == nil || state.open.Intent.PartyRole == dealRoleSeller || held.Domain == "" || !newName(held, who.Name) ||
-		foldedName(cli.FirstNonEmpty(who.Domain, state.who.Domain)) != foldedName(held.Domain) {
+	now := state.who
+	if who != nil {
+		now = overlayWho(now, *who)
+	}
+	if state.open.Intent.PartyRole == dealRoleSeller || held.Domain == "" || !newName(held, now.Name) ||
+		foldedName(now.Domain) != foldedName(held.Domain) ||
+		(newName(held, now.Payee) && !sameID("payee", now.Payee, now.Name)) {
 		return ""
 	}
-	return who.Name
+	return now.Name
 }
 
 // nameChanged and contactChanged split the payee-or-contact difference by what changed.
@@ -839,7 +847,10 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	payee, where, siteMoved := cardWho(state, snap)
 	if siteMoved == nil {
 		if m := renamedShop(state, snap, r); m != nil {
-			siteMoved, payee, where = m, m.name, " ("+m.newDomain+")"
+			siteMoved = m
+			if !m.otherPayee {
+				payee, where = m.name, " ("+m.newDomain+")"
+			}
 		}
 	}
 
@@ -929,8 +940,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 			// The line says the payee changed, so the plain line for that gives its place to the next
 			// reason: a checkout the rules did not admit keeps saying so.
 			changed := w.Line("card.why.payee_changed", nil)
-			if siteMoved.kind == "renamed" && slices.ContainsFunc(r.Differences, contactChanged) {
-				// A contact changed too: the plain line stays for it.
+			if siteMoved.kind == "renamed" && (siteMoved.otherPayee || slices.ContainsFunc(r.Differences, contactChanged)) {
+				// A contact or a third payee changed too: the plain line stays for it.
 				changed = ""
 			}
 			ask.Why = append([]string{moved}, slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })...)
