@@ -110,7 +110,7 @@ func TestSourceDigest(t *testing.T) {
 }
 
 func TestParseSourceRefusesWhatItCannotReproduce(t *testing.T) {
-	for _, text := range []string{"a: !!str 1", "1: a", "a: 1\na: 2", "a: 012", "a: 1:30", "a: 2026-01-01 10:00:00",
+	for _, text := range []string{"a: !!str 1", "1: a", "a: 1\na: 2", "a: 2026-01-01 10:00:00",
 		"a: .inf", "a: 2026-02-30", "a: 0000-01-01", "a: 1\n---\n[", "a: &x [*x]", "<<: {a: 1}", "a: 1\n---\nb: 2"} {
 		if _, err := parseSource([]byte(text)); err == nil {
 			t.Errorf("%q was read", text)
@@ -172,6 +172,17 @@ func TestCompileQualityProtocolNotAMapping(t *testing.T) {
 	_, issues, err := ValidateSource([]byte(source))
 	if err != nil || len(issues) != 1 || issues[0] != "quality_protocol must be a mapping" {
 		t.Errorf("issues %q, err %v", issues, err)
+	}
+}
+
+func TestParseSourceIntegersAsPyYAMLReadsThem(t *testing.T) {
+	v, err := parseSource([]byte("a: [012, -0b1_1, +0x1F, 1:30, 1_000, 0, 08, 2026-1-2]\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []any{int64(10), int64(-3), int64(31), int64(90), int64(1000), int64(0), "08", "2026-1-2"}
+	if got := v.(*pyMap).get("a").([]any); !slices.Equal(got, want) {
+		t.Errorf("got %v", got)
 	}
 }
 
