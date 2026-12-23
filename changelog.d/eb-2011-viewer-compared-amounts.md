@@ -1,1 +1,0 @@
-capsule-viewer: `capsule-viewer-words amount` takes `--msat` more than once and prints the amounts one a line, all in one unit: whole sat only if every amount is a whole sat, otherwise msat for all (#1783).

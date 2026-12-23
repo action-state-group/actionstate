@@ -1,1 +1,0 @@
-- The `actionstate-deal` crate's license field now names the BSD-3-Clause and MPL-2.0 parts (the public suffix lookup and its tables).

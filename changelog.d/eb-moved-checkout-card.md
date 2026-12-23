@@ -1,1 +1,0 @@
-- capsulectl-deal: when a checkout names another website than the deal holds, the pay card names the new website alone (or with a different name or payee the checkout gives, never the old shop's name beside it) and says, with the reason for the stop, that the order was with the old shop at the old website and that the new name is not confirmed (#2690).

@@ -1,1 +1,0 @@
-- A verified report page names our own hosted witness "Action State's witness": the witness directory row decided by its key carries `witness_name`, while `witness` keeps the row's name.

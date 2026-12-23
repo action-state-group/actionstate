@@ -4,6 +4,8 @@
 
 - `row_status` moved out of this deprecated crate into the crate `evidencebook-deal` (`evidencebook_deal::row_status`, evidencebook#2061). The module, its vector tests and the `row-status` interop binary follow it with no change in behavior; `evidencebook` now only re-exports `capsule-evidence-store`, so `evidencebook::row_status` is gone from the next release. The released 0.0.27 still carries it.
 
+- The store dependency is `capsule-evidence-store` 0.0.4, which no longer carries the `standard_history/1` derivation or a built-in staple card check (`Responder.standard_history` and `StapleCheck::card_form_checked` are gone, and the store's `check_staple` passes no `/1` or `/3` card without a checker). It takes `capsule-evidence-artifact` 0.0.7, `checkpointed-local-log` 0.9 and `agent-action-capsule` 0.18. `evidencebook-deal` remains the home of the derivation and of the card checks; the temporary comparison with the store's copy is dropped (evidencebook#1624).
+
 ## 0.0.27 (2026-12-17)
 
 - The unpublished crates move `agent-action-capsule`: the interop crate to 0.17.0 (was 0.12.0) and `evidencebook-deal` to 0.20.0 (was 0.13.0). The `evidencebook` crate itself has no such dependency and needed no source change (evidencebook#1149).

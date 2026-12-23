@@ -1,1 +1,0 @@
-- `deal respond --help` says under `--requester` who the copy is shared with, and that the flag is required on a deal (#2657).

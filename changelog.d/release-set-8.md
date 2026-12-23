@@ -1,1 +1,0 @@
-- Release set 8: the `capsule-viewer` TypeScript entry is 0.43.1, so a release set-up installs a `capsule-viewer-words` that compares two amounts in one unit.
