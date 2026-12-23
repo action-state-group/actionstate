@@ -181,7 +181,7 @@ func TestDealAskedVsDidBooking(t *testing.T) {
 		"$760 · on the card rail · refundable · over your $400 per-order limit\n"+
 		"Saying yes also agrees to a price of $760 (was $380) and a check-out date of Oct 7, 2026 (was Oct 5, 2026).\n"+
 		"Why I'm asking: it's over your $400 per-order limit. It's not what you asked for (check out: you asked for Oct 5, 2026, but this is Oct 7, 2026).\n"+
-		"Good to know: I chose double room, 2 nights for you.", check["card"])
+		"Good to know: free cancellation until October 1 (not checked).", check["card"])
 	assert.Equal(t, "Not what you asked: check_out 2026-10-05 → 2026-10-07\n"+
 		"Over your limit of $400.00 ($760.00)", differenceTexts(check))
 	assert.Equal(t, "dates 2026-10-03 · place Tokyo", attributeWords(check, "asked_attributes"))
@@ -194,7 +194,7 @@ func TestDealAskedVsDidBooking(t *testing.T) {
 	assert.Equal(t, "PAUSED FOR YOU\n"+
 		"Cancel your order with Example Hotel Shinjuku (hotel.example): double room, 2 nights?\n"+
 		"Why I'm asking: it's not what you asked for (you asked to pay or to confirm a commitment, not to cancel).\n"+
-		"Good to know: I chose double room, 2 nights for you.", cancel["card"])
+		"Good to know: free cancellation until October 1 (not checked).", cancel["card"])
 	assert.Equal(t, "You didn't ask for this: cancelling", differenceTexts(cancel))
 	assert.Equal(t, "dates 2026-10-03 · place Tokyo · check out 2026-10-05", attributeWords(cancel, "asked_attributes"))
 	assert.Equal(t, "item double room, 2 nights", attributeWords(cancel, "picked_by_agent"))
@@ -389,7 +389,7 @@ func TestDealRefundabilityChangePauses(t *testing.T) {
 		"$380 · on the card rail · not refundable · within your $400 per-order limit\n"+
 		"Saying yes also agrees to no refunds (was refunds allowed).\n"+
 		"Why I'm asking: the way to get your money back changed.\n"+
-		"Good to know: I chose double room, 2 nights for you.", check["card"])
+		"Good to know: free cancellation until October 1 (not checked).", check["card"])
 	assert.Equal(t, "No longer refundable (agreed as refundable)", differenceTexts(check))
 	assert.Equal(t, "dates 2026-10-03 · place Tokyo · check out 2026-10-05", attributeWords(check, "asked_attributes"))
 	assert.Equal(t, "item double room, 2 nights", attributeWords(check, "picked_by_agent"))
