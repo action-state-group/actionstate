@@ -1,0 +1,1 @@
+- The ARD testbed's local witness starts on a Mac with `/usr/bin/openssl` (LibreSSL): its certificate is one Go accepts (#2846).
