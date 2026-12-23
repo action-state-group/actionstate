@@ -11,6 +11,23 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.43.1 (2026-12-22)
+
+The first npm release from `action-state-group/actionstate`, tagged `report/viewer/ts/v0.43.1`. Changes to the viewer since 0.43.0:
+
+- A History file's delivery lines hold whether the holder was the buyer or the seller: "Deliveries with no buyer's confirmation" (#2715).
+- The deal receipt takes `approvalNotes`, whole sentences from the producer, drawn as text under its heading (#2711).
+- "You said no" on a declined deal, the holder's own witness by name, words for a failed payment, and "none final yet" where no deal is final (#2695).
+- A receipt whose shop signed nothing reads "Signed by your agent only", waits for no answer from it and names no dispute window (#2666, #2678).
+- The words command says compared amounts in one unit (#2709).
+- A receipt says a ruling is final only when the History card would (#2590), shows a provisional ruling with its record digest (#2556) and names a second agreement of the other side (#2243).
+- A receipt has an unsealed state for deals read before deals were sealed (#2488) and one line for the deal terms pack (action-state-group/capsule-viewer#1647).
+- At `closure_depth` 0 the page says linked records were not followed, and unchecked rungs say what was not checked (#2504, #2546, #2579).
+- History pages: totals, file tallies and status line on the card (#2451, #2483), section numbering and own-witness wording (#2508), x-deal-v1 deals and paid deals on request (#2571, #2577).
+- The Outcomes report opens on its outcome with one evidence-status line (#2423, #2446); Status and Group controls inside Conversations (#2490).
+- The sealed page opens on Summary and a not-carried case says so (#2532); the case-set notice lists the rules no carried case shows failed, and those none shows met (#2491).
+- The Go page emitter embeds a deflate-packed bundle (#2495); a late stylesheet cannot hide the frame (#2476).
+
 ## ts 0.43.0 and go 0.43.0 (2026-12-20)
 
 Both state viewer 0.43.0: `ts/v0.43.0`, then `go/v0.43.0` on the commit that ships its page runtime. Everything merged to main after ts 0.42.0. A shared copy of a report page says its times in named UTC again, as 0.41.0 did, and its "The checks ran on" line is named UTC too (#1630, #1640); a History deal row's host-formatted money string is refused by name (#1618, breaking, hence the minor version). The pull requests in this release:
