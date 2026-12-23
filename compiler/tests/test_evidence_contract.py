@@ -38,7 +38,7 @@ SCHEMA = REPO_ROOT / "vectors/skills/capsule-engine/evidence-contract-v0.json"
 # boundary, row EC): capsule-engine's file at 773ae9e, by SHA-256.
 SCHEMA_SHA256 = "6b969610e6f120a9f5b98555aa5045644c62665f14075bb83fb9e78bab21b770"
 # A disclosure pack compiles to the policy member a holder signs, not to a contract (#949).
-NO_CONTRACT = {REPO_ROOT / "packs/ard-demo-disclosure/pack-source.yaml"}
+NO_CONTRACT = {REPO_ROOT / f"packs/{name}/pack-source.yaml" for name in ("ard-demo-disclosure", "mesh-default-disclosure")}
 PACK_SOURCES = [p for p in sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")) if p not in NO_CONTRACT]
 SOURCES = PACK_SOURCES + sorted(REPO_ROOT.glob("compiler/specs/*.yaml"))
 

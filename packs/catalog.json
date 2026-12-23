@@ -192,6 +192,16 @@
       "label": "example"
     },
     {
+      "path": "packs/mesh-default-disclosure",
+      "id": "mesh-default-disclosure",
+      "version": "0.1.0",
+      "scope": "disclosure",
+      "definition_digest": "beb061e3b3eea91ffc857c4638722448203a72d40535abd612ef3b15bffac499",
+      "source": "packs/mesh-default-disclosure/pack-source.yaml",
+      "compiled": "packs/mesh-default-disclosure/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/sticker-sale",
       "id": "sticker-sale",
       "version": "0.1.2",
