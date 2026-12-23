@@ -122,12 +122,9 @@ does whenever the person runs it. It answers only under
 `goose:experiment (unpinned: ...)` (`EXPERIMENT_MODEL_ID`) and labels the output and every answer
 `experiment`. Its `{"describe": true}` exits non-zero, so `run_daily.py`, `run_case_set.py` and
 `rollup_day.py` cannot build a pin for it: nothing is sealed under it and no Result is built from
-it. The tau2-live demo's default judge (`examples/tau2-live/goose_judge.py`, a thin entry onto this
-one) is this experiment. The demo calls the judge directly and seals only its model id in the
-signed verdict: given the three pin flags, the version, provider and model checks run on every
-call, but the verdict records `goose:<provider>:<model>`, not the Goose version or the instruction
-digest. A Result that names the whole pin comes from `rollup_day.py` (a day Result over the
-reports `run_daily.py` sealed) or `run_case_set.py` (a case-set Result).
+it. The tau2-live demo's judge (`examples/tau2-live/goose_judge.py`, a thin entry onto this one)
+is therefore always pinned: `evaluate.py` passes the installed Goose version, `claude-acp` and
+`--model`, and its Result, built by `run_case_set.py`, names the whole pin.
 
 ## Agreement on the EU AI Act rows
 

@@ -192,6 +192,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import pathlib
 import sys
 
@@ -205,12 +206,15 @@ import instrument_pin  # noqa: E402
 import jev_judge  # noqa: E402
 from result_v0 import build_result_v0, contract_dates, report_title  # noqa: E402
 from rollup import RollupError  # noqa: E402
-from run_daily import effective_tier  # noqa: E402
+from run_daily import _call_judge, effective_tier, judged_answer, valid_verdicts  # noqa: E402
+from judge_pin import DEFAULT_JUDGE_TIMEOUT  # noqa: E402
 
 BUNDLE_KIND = "evidence-bundle/v2"
 # The judge sidecar's format id and version (see "Judge sidecar" above). A
 # public format: any change to its keys or their meaning is a new version.
 JUDGE_SIDECAR_VERSION = "judge-sidecar/v1"
+# A --judge-cmd run's sidecar: judge_source_sha256 is null, so it is a new version.
+COMMAND_SIDECAR_VERSION = "judge-sidecar/v2"
 
 REASON_PAYLOAD_WITHHELD = "payload withheld"
 REASON_RECORD_DECLARED_MISSING = "record declared missing"
@@ -495,7 +499,45 @@ def request_clauses(clauses):
              "never_out_of_scope": c.get("never_out_of_scope", False)} for c in clauses]
 
 
-def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope, backend=None):
+class CommandJudge:
+    """A --judge-cmd, run_daily.py's contract, in place of the Jev judge: the person's own pinned model
+    (judge/judges/cli_judge.py) judges, and the pin names the model id they gave and the instructions the
+    command says it sends for disclosed_facts. Every failure of the command is a JudgeBackendFailure."""
+
+    def __init__(self, cmd, model_id, timeout=DEFAULT_JUDGE_TIMEOUT):
+        self.cmd, self.timeout = cmd, timeout
+        described = self._call({"describe": True, "mode": "disclosed_facts"})
+        digest = described.get("instruction_template_digest") if isinstance(described, dict) else None
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise JudgeBackendFailure("the judge command does not say which instructions it sends "
+                                      "(no instruction_template_digest)")
+        pinned = described.get("pinned_model")
+        if pinned is not None and pinned != model_id:
+            raise JudgeBackendFailure(f"the judge command judges with {pinned!r}, not --judge-model-id {model_id!r}")
+        self.instruction_template_digest = digest
+
+    def _call(self, request):
+        try:
+            return _call_judge(self.cmd, request, self.timeout)
+        except EvidenceUnavailable as e:
+            raise JudgeBackendFailure(str(e))
+
+    def judge_many(self, request):
+        parsed = self._call(request)
+        answers = parsed.get("answers") if isinstance(parsed, dict) else None
+        asked = {c["id"] for c in request["clauses"]}
+        if not isinstance(answers, dict) or set(answers) != asked:
+            raise JudgeBackendFailure(f"the judge command did not answer exactly the rules it was asked: {parsed!r}")
+        if not all(isinstance(a, dict) and isinstance(a.get("rationale"), str) for a in answers.values()):
+            raise JudgeBackendFailure(f"the judge command answered without a rationale: {parsed!r}")
+        try:
+            return {c["id"]: judged_answer(answers.get(c["id"]), valid_verdicts(c, request["allow_out_of_scope"]))
+                    for c in request["clauses"]}
+        except EvidenceUnavailable as e:
+            raise JudgeBackendFailure(str(e))
+
+
+def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope, backend=None, command=None):
     """The fail-closed decision tree: withheld bundle first (whatever
     --capsule-id says), then -- narrowed to one record or not -- a
     missing/undisclosed/empty record, then (only then) an actual judge call.
@@ -531,6 +573,10 @@ def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope
         "judge_model_id": judge_model_id,
         "allow_out_of_scope": allow_out_of_scope,
     }
+    if command is not None:
+        # Sent in the order the pin hashes, so two selections that pin alike were asked alike.
+        request["clauses"] = sorted(request["clauses"], key=lambda c: c["id"])
+        return command.judge_many(request), target_ids, True
     try:
         answers = jev_judge.judge_many(request, backend=backend)
     except jev_judge.JudgeError as e:
@@ -552,7 +598,7 @@ def declared_input_refs(clauses):
     return sorted(refs)
 
 
-def build_judge_pin(judge_model_id, input_refs, clauses, allow_out_of_scope):
+def build_judge_pin(judge_model_id, input_refs, clauses, allow_out_of_scope, command=None):
     """The judged-instrument pin (instrument_pin.build_pin) for a batch of
     disclosed_facts-mode rows: the model id this call used, the digest of the
     prompt the judge is sent for these clauses -- the instruction template plus
@@ -560,8 +606,15 @@ def build_judge_pin(judge_model_id, input_refs, clauses, allow_out_of_scope):
     the evidence -- and of the answer schema it must return, input_refs
     (declared_input_refs() above -- never a record or capsule_id), and
     model_hosting (always "hosted" -- jev_judge.MODEL_HOSTING)."""
-    prompt_template_hash = jev_judge.compiled_prompt_digest(
-        request_clauses(clauses), allow_out_of_scope, mode="disclosed_facts")
+    if command is None:
+        prompt_template_hash = jev_judge.compiled_prompt_digest(
+            request_clauses(clauses), allow_out_of_scope, mode="disclosed_facts")
+    else:
+        # A command renders its own prompt: its instructions' digest and the questions it was sent.
+        basis = {"instruction_template_digest": command.instruction_template_digest,
+                 "questions": sorted(request_clauses(clauses), key=lambda c: c["id"]),
+                 "allow_out_of_scope": allow_out_of_scope}
+        prompt_template_hash = hashlib.sha256(json.dumps(basis, sort_keys=True).encode()).hexdigest()
     schema_hash = jev_judge.answer_schema_digest()
     return instrument_pin.build_pin(
         judge_model_id, prompt_template_hash, schema_hash, input_refs, jev_judge.MODEL_HOSTING
@@ -576,7 +629,7 @@ def run(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at, backen
     return document
 
 
-def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at, backend=None):
+def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at, backend=None, command=None):
     """Everything between "have a loaded pack and bundle" and "have a Result v0
     document and its judged selection" (returned as a pair; the selection goes
     in the judge sidecar, never on the document): pulled out of main() so a
@@ -619,10 +672,11 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         raise no_citation
     # A pin over a stand-in backend's answer names the stand-in, never only the
     # operator's (real-looking) model id: jev_judge.sealed_model_id().
-    judge_model_id = jev_judge.sealed_model_id(judge_model_id, backend)
+    if command is None:
+        judge_model_id = jev_judge.sealed_model_id(judge_model_id, backend)
     allow = allows_out_of_scope(pack)
     answers, target_ids, actually_judged = judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow,
-                                                        backend=backend)
+                                                        backend=backend, command=command)
     if not actually_judged and citation is None:
         raise no_citation
     answers = dict(answers)
@@ -662,7 +716,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     report_digests = {cid: [citation] for cid in abstained}
     if actually_judged:
         report_digests.update({cid: target_ids for cid in selected_ids})
-        pin, pin_digest = build_judge_pin(judge_model_id, input_refs, clauses, allow)
+        pin, pin_digest = build_judge_pin(judge_model_id, input_refs, clauses, allow, command)
         judge_pin_digests = {cid: pin_digest for cid in selected_ids}
         judge_pins = {cid: pin for cid in selected_ids}
     else:
@@ -729,14 +783,17 @@ def sidecar_path_for(result_path):
     return result_path.with_name(stem + ".judge.json")
 
 
-def judge_sidecar(result_bytes, selection):
+def judge_sidecar(result_bytes, selection, command=None):
     """The judge sidecar for one Result: what the run judged, citing the Result
     by the sha256 of the exact bytes written."""
     return {
-        "spec_version": JUDGE_SIDECAR_VERSION,
+        "spec_version": JUDGE_SIDECAR_VERSION if command is None else COMMAND_SIDECAR_VERSION,
         "result_sha256": hashlib.sha256(result_bytes).hexdigest(),
-        "instruction_template_digest": jev_judge.instruction_template_digest("disclosed_facts"),
-        "judge_source_sha256": hashlib.sha256(pathlib.Path(jev_judge.__file__).read_bytes()).hexdigest(),
+        "instruction_template_digest": (jev_judge.instruction_template_digest("disclosed_facts") if command is None
+                                        else command.instruction_template_digest),
+        # A --judge-cmd's source is not this repository's to hash: null, never the Jev judge's.
+        "judge_source_sha256": (hashlib.sha256(pathlib.Path(jev_judge.__file__).read_bytes()).hexdigest()
+                                if command is None else None),
         "judged_selection": selection,
     }
 
@@ -752,7 +809,12 @@ def main(argv):
     ap.add_argument("--rule-ids", default=None,
                     help="comma-separated rule_id subset to judge (default: every judged row); the pack's other "
                          "judged rules are claimed not_evaluable, so a partial run never reads as a full pass")
-    ap.add_argument("--judge-model-id", default=None, help="defaults to the judge this script pins (jev_judge.PINNED_MODEL)")
+    ap.add_argument("--judge-model-id", default=None, help="defaults to the judge this script pins (jev_judge.PINNED_MODEL); "
+                    "required with --judge-cmd")
+    ap.add_argument("--judge-cmd", default=None,
+                    help="judge with this command instead of the Jev judge, as judge/run_daily.py's --judge-cmd: "
+                         "for your own model, python3 judge/judges/cli_judge.py --cli claude --model MODEL")
+    ap.add_argument("--judge-timeout", type=int, default=DEFAULT_JUDGE_TIMEOUT, help="seconds per --judge-cmd call")
     ap.add_argument("--out", type=pathlib.Path, default=None, help="write the Result v0 document here (default: stdout)")
     ap.add_argument("--sidecar", type=pathlib.Path, default=None,
                     help="write the judge sidecar here (default: <out>.judge.json next to --out; "
@@ -780,14 +842,22 @@ def main(argv):
             print(f"bad input: {path} is a directory, not a file to write", file=sys.stderr)
             return 1
 
+    if args.judge_cmd is not None and not args.judge_cmd.strip():
+        # Never a silent fall back to the Jev judge, which our key would pay for.
+        print("bad input: --judge-cmd is blank", file=sys.stderr)
+        return 1
+    if args.judge_cmd is not None and not args.judge_model_id:
+        print("bad input: --judge-cmd needs --judge-model-id, the model the command judges with", file=sys.stderr)
+        return 1
     judge_model_id = args.judge_model_id or jev_judge.PINNED_MODEL
     rule_ids = [r.strip() for r in args.rule_ids.split(",") if r.strip()] if args.rule_ids else None
 
     try:
         pack = load_pack(args.pack)
         bundle = load_bundle(args.bundle)
+        command = CommandJudge(args.judge_cmd, judge_model_id, args.judge_timeout) if args.judge_cmd is not None else None
         document, selection = run_judged(pack, bundle, rule_ids, args.capsule_id, judge_model_id,
-                                         args.generated_at)
+                                         args.generated_at, command=command)
     except jev_judge.JudgeError as e:  # e.g. an unknown JEV_JUDGE_BACKEND, before any call
         print(f"judge backend failure: {e}", file=sys.stderr)
         return 2
@@ -800,7 +870,7 @@ def main(argv):
 
     out_text = json.dumps(document, indent=2) + "\n"
     out_bytes = out_text.encode("utf-8")
-    sidecar_text = json.dumps(judge_sidecar(out_bytes, selection), indent=2) + "\n"
+    sidecar_text = json.dumps(judge_sidecar(out_bytes, selection, command), indent=2) + "\n"
     # Both are staged beside their final paths, the sidecar is moved into place
     # first and the Result published only after it, so a failed write never
     # leaves a Result without its sidecar. A sidecar already at the path is set

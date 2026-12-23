@@ -199,7 +199,7 @@ def main() -> None:
         run(p.parse_args())
     except (KeyboardInterrupt, RuntimeError, subprocess.TimeoutExpired, records.RecordError) as err:
         # Every turn said so far is already sealed; the case is marked as not complete,
-        # so evaluate.py and report.py refuse it unless told otherwise.
+        # so evaluate.py and deal_report.py refuse it unless told otherwise.
         status = "stopped" if isinstance(err, KeyboardInterrupt) else "error"
         if CURRENT_CASE:
             records.set_status(CURRENT_CASE[0], status, None if status == "stopped" else str(err))

@@ -11,6 +11,7 @@ import os
 
 import subprocess
 import threading
+import types
 
 import pytest
 
@@ -262,18 +263,18 @@ def test_a_case_reads_the_silent_sellers_own_record_from_the_buyers_held_copy(tm
     names = flow.case_names(case)
     c = flow.case_view(case, names)
     assert c.row == "delivered" and c.answered == {"buyer": "2026-11-25T10:00:05Z"}
-    assert c.deciding == ["Maya's statement on the row: not met",
+    assert c.deciding == ["Maya's statement on the delivery: not met",
                           "Kestrel Print's own signed delivery record: 150 of 200 badges"]
     lines = flow.case_lines(c, names)
-    assert ("  Kestrel Print: no answer yet (its own copy of its book not received; its records here come from the copy "
-            "Maya holds)") in lines
+    assert ("  Kestrel Print: no answer yet (the records shown here come from "
+            "Maya's copy)") in lines
     c.signed.discard("seller")
     assert "  Kestrel Print: no answer yet" in flow.case_lines(c, names)
     assert not [x for x in lines if "demo" in x.lower()]
     # #1146: the silent seller's own statement, held by the buyer, stays the seller's and says whose copy it comes from
     case["answers"] = {"buyer": {"file": _answer(tmp_path, "buyer", [], [stmt]), "at": "2026-11-25T10:00:05Z"}}
     held = flow.case_view(case, names)
-    assert held.deciding == ["Kestrel Print's statement on the row (signed, from Maya's copy): not met"]
+    assert held.deciding == ["Kestrel Print's statement on the delivery (signed, from Maya's copy): not met"]
     assert any("Kestrel Print: no answer yet" in x for x in flow.case_lines(held, names))
     c.ruling = {"against": "seller", "value": "not_met", "ruling": "ab" * 32}
     assert flow.case_lines(c, names)[1] == "  ruling recorded: not met, against Kestrel Print (ruling abababab…)"
@@ -648,6 +649,34 @@ def test_the_reasons_layouts_first_price_takes_the_unit_of_the_figures_it_stands
     held = limits.read({"verdict": "pause", "rules": _rules(*caps, NEW_MERCHANT, limit=set_.per_order, weekly=set_.weekly)}, set_)
     _, text = screens.hold_question("badges", 2000, held.limits, held.reasons, held.over_limit, "Alder", None, held.compared)
     assert text.startswith("badges from Alder for 2,000 msat. ")
+
+
+@pytest.mark.parametrize("limit, said, within", [(3000, "2 sat", "3 sat"), (2500, "2,000 msat", "2,500 msat")],
+                         ids=["a limit in sat", "a limit in msat"])
+def test_the_list_and_the_assessment_take_the_unit_of_her_limit(limit, said, within):
+    """#1783 (Sherlock a56238a7): the list's price and the assessment's amounts are in the unit her limit is set in."""
+    import limits
+    set_ = limits.Limits(limit, limit)
+    assert screens.search_price(2000, set_) == said
+    assert f"Within your limit of {within} for one order" in screens.within_limit(2000, set_)
+    a = types.SimpleNamespace(verdict="GO", price_msat=2000)
+    assert screens.decision_line(a, None, 10000, set_.per_order, set_).startswith(f"Good to buy: {said} is within")
+    assert screens.paid_line(2000, None, "paid", False, limits=set_).startswith(f"invoice {said}")
+    import feeds
+    feeds.count_in(limit)  # the purchase in hand: every later amount takes its unit
+    assert screens.limit_question("weekly", 3000)[1].startswith(
+        "Set your 7-day limit to 3 sat?" if limit == 3000 else "Set your 7-day limit to 3,000 msat?")
+    under = limits.Limits(per_order=1500)
+    assert "but 2,000 msat is over your limit of 1,500 msat" in screens.over_limit_line(a, under)
+
+
+def test_a_fee_and_a_one_limit_hold_take_the_unit_of_both_limits():
+    """#1783: a zero fee beside the invoice, and a hold over one limit of two, stay in the limits' unit."""
+    import limits
+    said = screens.paid_line(2000, 0, "paid", False, limits=limits.Limits(per_order=2500))
+    assert said.startswith("invoice 2,000 msat") and "(fee 0 msat)" in said
+    _, text = screens.hold_question("badges", 2000, {"per_order": (1000, 2000)}, [], True, compared=(1000, 4500, 1000, 2000))
+    assert "for 2,000 msat" in text and "This order: 2,000 msat" in text
 
 
 def test_the_limit_is_read_from_the_sealed_check():

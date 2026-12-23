@@ -79,7 +79,7 @@
 # judge command; a --judge-cmd of your own brings its own credentials).
 # --judge-cmd defaults to judge/judges/jev_judge.py. --judge-model-id, when
 # given, wins; otherwise the pack's own judge.model_id is used. A judged pack
-# with no judge.model_id (packs/tau2-airline-policy, packs/tau2-outcomes) needs
+# with no judge.model_id (packs/tau2-airline-policy) needs
 # --judge-model-id: with the default judge command that is jev-1.13.0 (the only
 # id it accepts on a live backend); a --judge-cmd of your own names its own
 # model. Without it report.sh stops before anything is judged.
@@ -154,7 +154,7 @@
 # (capsule-viewer#1044). compiler/published_contracts.py handoff checks it before anything is judged
 # or sealed and refuses a contract whose requirements or tiers differ from the compiled pack, a pack
 # that marks a rule informational with none published, and a capsulectl whose build has no
-# --contract when the pack marks one; with none published (tau2-outcomes, tau2-airline-policy, everyday-rules), or
+# --contract when the pack marks one; with none published (tau2-airline-policy, everyday-rules), or
 # such a capsulectl and no informational rule (a notice says so), the page is built untiered.
 set -euo pipefail
 
@@ -561,7 +561,7 @@ except jev_judge.JudgeError as e:
   # is shown with its verdict and never decides (capsule-viewer#1044). Checked here, before anything is judged
   # or sealed: a contract that disagrees with the compiled pack, a pack that marks a rule informational with no
   # contract published, or a capsulectl whose build has no --contract when the pack marks one, is refused. A
-  # pack with none published (tau2-outcomes, tau2-airline-policy, everyday-rules) builds untiered, as before. A case shelf's
+  # pack with none published (tau2-airline-policy, everyday-rules) builds untiered, as before. A case shelf's
   # page is built by run_case_set.py, which checks the same again before it reads the shelf.
   CONTRACT_JSON=$(python3 "$REPO/compiler/published_contracts.py" handoff --spec "$SPEC" --capsulectl "$CAPSULECTL" \
     --snapshot-dir "$WORK") \

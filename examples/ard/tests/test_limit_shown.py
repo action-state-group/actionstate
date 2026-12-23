@@ -158,7 +158,7 @@ def test_only_a_seller_that_can_be_paid_gets_the_limit_words(monkeypatch, capsys
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "own": buyer.Own()})())
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: f"{a.verdict}: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None, limits=None: f"{a.verdict}: line")
     out = ds.ard_assess()  # the tool returns what it printed
     one = next(line for line in out.splitlines() if "Seller One" in line)
     two = next(line for line in out.splitlines() if "Seller Two" in line)
@@ -231,7 +231,7 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "own": buyer.Own()})())
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: f"{a.verdict}: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None, limits=None: f"{a.verdict}: line")
     out = ds.ard_assess()
     assert "Kestrel Print's card says: Disputes received from other parties, across all counted deals: 1 (1 still open)." in out
     lines = out.splitlines()
@@ -286,7 +286,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     monkeypatch.setattr(ds, "_window_running", lambda e: True)  # the sellers' windows are open
     a = types.SimpleNamespace(verdict="GO", tier=None, price_msat=5000, reasons=[], cap_msat=None, own=buyer.Own())
     monkeypatch.setattr(buyer, "assess", lambda *args: a)
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: "GO: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None, limits=None: "GO: line")
     import re
     assert not re.search(r"\d{2,}|\d\s*msat", ds.ard_set_limit.__doc__)  # the tool's words carry no amount (#331); "7 days" is a period
 
@@ -452,7 +452,7 @@ def _held_pay(monkeypatch, how, hold=True, approved=False, other="GO"):
     held = limits.Held(reasons=["over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order",
                                 "no earlier payment to this merchant from this profile",
                                 "the payment is not refundable"], limits={"weekly": (2000, 3000)})
-    s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(notes=lambda kind: []), home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
                               rail=None, ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
                               assessed={"alder": types.SimpleNamespace(price_msat=2000), **({"kestrel": types.SimpleNamespace(
                                   price_msat=1000, verdict=other)} if other else {})}, asked=[])
@@ -770,7 +770,7 @@ def test_the_window_marks_the_buttons_shown_only_when_a_dialog_was_answered(monk
         ask(q)
         asked.append(q.shown)
         return None
-    s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(notes=lambda kind: []), home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
                               rail=None, ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
                               assessed={"alder": types.SimpleNamespace(price_msat=2000)}, asked=[], deals=[])
     monkeypatch.setattr(ds, "session", lambda: s)
@@ -800,3 +800,108 @@ def test_every_amount_of_an_assessment_line_is_in_one_unit():
     a = types.SimpleNamespace(verdict="GO", price_msat=1500)
     ev = buyer.Evidence("kestrel", card=None)
     assert screens.decision_line(a, ev, 100000, 10000) == "Good to buy: 1,500 msat is within this pack's limit for it (allows deals under 100,000 msat)"
+
+
+def test_a_replaced_limit_keeps_the_purchases_unit(monkeypatch):
+    """#1783: her limit of 1,500 msat replaced by 3,000 msat stays in msat, asked and then said: one unit, never back."""
+    import types
+
+    import desktop_server as ds
+    import pack as packs
+
+    rin = Book()
+    limits.seal(rin, 1500, "Set your per-order limit to 1,500 msat?\nAnswer: Set limit", limits.PER_ORDER)
+    s = types.SimpleNamespace(maya=rin, pay_lock=threading.Lock(), log=[], pack=packs.starting())
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    asked = []
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or "yes")
+    out = ds.ard_set_limit(3000)
+    assert asked[0].startswith("Set your per-order limit to 3,000 msat?"), asked
+    assert "Your spending limit: 3,000 msat for any one order." in out, out
+
+
+def test_a_kept_limit_sets_the_unit_of_the_next_question(monkeypatch):
+    """#1783: she keeps 1,500 msat per order (No to 3,000), so the 7-day question for 6,000 msat is asked in msat."""
+    import types
+
+    import desktop_server as ds
+    import pack as packs
+
+    rin = Book()
+    limits.seal(rin, 1500, "Set your per-order limit to 1,500 msat?\nAnswer: Set limit", limits.PER_ORDER)
+    s = types.SimpleNamespace(maya=rin, pay_lock=threading.Lock(), log=[], pack=packs.starting())
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    asked, replies = [], iter([ds.NO, "yes"])
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or next(replies))
+    ds.ard_set_limit(3000, 6000)
+    assert asked[1].startswith("Set your 7-day limit to 6,000 msat?"), asked
+
+
+def test_one_unit_holds_through_the_questions_and_the_offer_after_a_declined_limit(monkeypatch):
+    """#1783, the tester's run: 1,500 and 3,000 msat named, both declined: the 7-day question and a later line of one
+    amount (the offer sent) stay in msat."""
+    import types
+
+    import desktop_server as ds
+    import pack as packs
+    import party as pt
+
+    rin = Book()
+    s = types.SimpleNamespace(maya=rin, pay_lock=threading.Lock(), log=[], pack=packs.starting())
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    asked = []
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or ds.NO)
+    ds.ard_set_limit(1500, 3000)
+    assert asked[1].startswith("Set your 7-day limit to 3,000 msat?"), asked
+    assert pt.money(1000) == "1,000 msat"
+
+
+def test_a_standing_limit_and_the_sellers_prices_hold_the_unit(monkeypatch):
+    """#1783: 2,000 msat stands, 1,500 is declined, the next question stays in msat; so do two prices with no limit."""
+    import types
+
+    import desktop_server as ds
+    import pack as packs
+    import party as pt
+
+    rin = Book()
+    limits.seal(rin, 2000, "Set your per-order limit to 2 sat?\nAnswer: Set limit", limits.PER_ORDER)
+    s = types.SimpleNamespace(maya=rin, pay_lock=threading.Lock(), log=[], pack=packs.starting())
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    asked = []
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or ds.NO)
+    ds.ard_set_limit(1500, 3000)
+    assert asked[1].startswith("Set your 7-day limit to 3,000 msat?"), asked
+    import feeds
+    feeds._PURCHASE = ()
+    feeds.count_in(1000, 1500)
+    assert (pt.money(1000), pt.money(3000)) == ("1,000 msat", "3,000 msat")
+
+
+def test_a_search_that_names_no_limit_keeps_the_unit_of_the_declined_ones(monkeypatch):
+    """#1783, the Desktop run: 1,500 and 3,000 msat declined, then a new search with no limit named: its prices and the
+    payment's stay in msat, though each price is a whole number of sats."""
+    import types
+
+    import desktop_server as ds
+    import pack as packs
+
+    rin = Book()
+    s = types.SimpleNamespace(maya=rin, pack=packs.starting(), log=[], deals=[], declined={}, picked={}, ask="", home=None,
+                              pay_lock=threading.Lock(), evidence={}, assessed={}, keys={},
+                              entries=[{"id": "alder", "name": "Seller Two", "commitment": {"key_id": "k"},
+                                        "offer": {"price_msat": 1000}}])
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    monkeypatch.setattr(ds, "_window_running", lambda e: True)
+    monkeypatch.setattr(ds.ard, "lookup", lambda *args: s.entries)
+    monkeypatch.setattr(buyer, "record_search", lambda *args: None)
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": ds.NO)
+    ds.ard_set_limit(1500, 3000)
+    out = ds.ard_find_sellers("Rin here: 30 lanyards by Monday.")
+    assert "1,000 msat" in out and "1 sat" not in out, out
+    assert screens.search_price(1000, limits.sealed(rin)) == "1,000 msat"

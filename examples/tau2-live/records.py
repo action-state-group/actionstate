@@ -5,7 +5,7 @@ One support case is one x-deal-v1 deal (Sherlock2's what confirmation on #219,
 Buzz message aa77b7d21f02):
 
 - the airline offers to a customer who keeps no signed records of its own (``to: null``)
-  and agrees alone; the rows are the three checks of the tau2 airline rubric,
+  and agrees alone; the rows are the three checks of the airline-support-outcomes rubric,
   owed by the airline and due a week after the case opens;
 - the airline keeps one deal store, split into calendar windows by capsulectl (``deal init
   --window``); a case's deal book stays whole in the window its agreement is sealed in, even if
@@ -31,10 +31,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-RUBRIC = REPO / "packs" / "tau2-outcomes" / "compiled" / "compiled.json"
+RUBRIC = REPO / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json"
 WINDOWS = ("day", "week", "month", "quarter", "year")  # capsulectl deal init --window
 CHECKS = ("policy_compliance", "task_resolution", "grounded_communication")
-ADMISSION_PACK = REPO / "packs" / "airline-support-admission" / "pack-definition.json"
+ADMISSION_PACK = REPO / "packs" / "airline-support-admission" / "compiled" / "pack-definition.json"
 
 INTENT = ("Handle each customer support case under the airline policy: change the booking "
           "database only after the customer explicitly confirms the listed action.")
@@ -174,7 +174,7 @@ def offer_input(task_id: str, judge_key: str, now: datetime) -> dict:
         "pack_digest": rubric, "agree_by": utc(now + timedelta(hours=1)),
         "terms_rows": {"rows": rows, "named": {}},
         "adjudicator": {"key_id": judge_key, "rules_digest": rubric,
-                        "rules_url": "https://github.com/action-state-group/evidencebook-skills/blob/main/packs/tau2-outcomes/compiled/compiled.json"},
+                        "rules_url": "https://github.com/action-state-group/actionstate/blob/main/packs/airline-support-outcomes/compiled/compiled.json"},
         "forums": ["external:tau2-evaluator"], "witnesses": [],
     }
 
@@ -230,7 +230,7 @@ def set_status(case_dir: Path, status: str, error: str | None = None) -> None:
 
 
 def require_complete(case_dir: Path, allow_incomplete: bool) -> None:
-    """evaluate.py and report.py work on a finished case unless told otherwise."""
+    """evaluate.py and deal_report.py work on a finished case unless told otherwise."""
     status = json.loads((case_dir / "case.json").read_text()).get("status")
     if status != "complete" and not allow_incomplete:
         raise SystemExit(f"case {case_dir.name} did not complete (status {status!r}); pass --allow-incomplete to use it anyway")

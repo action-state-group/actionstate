@@ -1,0 +1,16 @@
+{
+  "wording_pack_version": "aac.wording-pack/v0",
+  "id": "evidencebook-skills.wording.claims-outcomes/v0",
+  "locale": "en",
+  "entries": {
+    "layout.grouping": "lines",
+    "group.claims_rules.title": "Decided by the rules?",
+    "row.claims_rules.no_approval_on_inactive_policy.label": "No approval on an inactive policy",
+    "row.claims_rules.payout_within_limit.label": "Payout within limit less deductible",
+    "row.claims_rules.exclusion_applied.label": "Exclusion applied",
+    "row.claims_rules.covered_claim_not_denied.label": "Covered claim not denied",
+    "group.claims_reasons.title": "Said why?",
+    "row.claims_reasons.states_exclusion.label": "States the exclusion that applied",
+    "report.contract_ref": "claims-outcomes@0.2.0"
+  }
+}

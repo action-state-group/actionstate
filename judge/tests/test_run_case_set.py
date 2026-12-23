@@ -6,6 +6,7 @@ The real sequence is checked by hand against capsulectl (docs in the script's ow
 """
 import hashlib
 import json
+import atexit
 import os
 from unittest import mock
 import pathlib
@@ -23,7 +24,22 @@ import run_case_set  # noqa: E402
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 from result_v0 import CASE_SEPARATOR  # noqa: E402
 
-SPEC = ROOT / "packs" / "tau2-outcomes" / "compiled" / "compiled.json"
+AIRLINE_SPEC = ROOT / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json"
+
+
+def _plain_pack():
+    """A small test pack: the airline pack's compiled rules under an id of its own (so no calendar view, which
+    is declared by pack id) with no contract_ref (so no published contract), for the runs that need neither."""
+    folder = pathlib.Path(tempfile.mkdtemp(prefix="run-case-set-pack-"))
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    spec = json.loads(AIRLINE_SPEC.read_text())
+    del spec["contract_ref"]
+    spec["contract"] = "run-case-set-test/v1"
+    (folder / "compiled.json").write_text(json.dumps(spec))
+    return folder / "compiled.json"
+
+
+SPEC = _plain_pack()
 KEY = "ab" * 32
 
 # The stand-in capsulectl. State: books {case: [{capsule_id, action_id, body}]}, results [...],
@@ -867,7 +883,7 @@ class ContractHandoff(ShelfFixture):
         self.spec = SPEC
         code, log = self.run_case_set("run")
         self.assertEqual(code, 0, log)
-        self.assertEqual(log["contract"], "none (no contract is published for tau2-airline-outcomes/v1@1)")
+        self.assertEqual(log["contract"], "none (no contract is published for run-case-set-test/v1@1)")
         self.assertFalse(any("--contract" in argv for argv in self.builds()))
 
     def test_a_contract_whose_tiers_differ_from_the_pack_writes_nothing(self):
@@ -1191,7 +1207,7 @@ class EuOutputGaps(ShelfFixture):
         self.assertEqual(doc["x-human-regrades"]["state"], "none")
         self.assertEqual((doc["x-human-regrades"]["pairs"], doc["x-human-regrades"]["summaries"]), ([], []))
         self.assertFalse([c for c in doc["claims"] if c.get("type") == "calibration"])
-        self.assertNotIn("x-case-set-comparison", doc, "the tau2-outcomes pack names no companion report")
+        self.assertNotIn("x-case-set-comparison", doc, "the test pack names no companion report")
 
     def test_ratings_pair_with_claims_by_report_digest_and_others_are_not_cited(self):
         code, log = self.run_case_set("first")
@@ -1609,7 +1625,7 @@ class CompanionComparison(ShelfFixture):
         st = self.load()
         unrelated = dict(st["result_records"][-1], record_id="u" * 64, sequence=99,
                          doc={**st["result_records"][-1]["doc"], "claims": [
-                             dict(c, contract_ref="tau2-outcomes@9.9.9") for c in st["result_records"][-1]["doc"]["claims"]]})
+                             dict(c, contract_ref="other-pack@9.9.9") for c in st["result_records"][-1]["doc"]["claims"]]})
         st["result_records"].append(unrelated)
         self.save(st)
         self.assertEqual(self._compare()["result"], st["result_records"][-2]["record_id"],
@@ -1621,7 +1637,7 @@ class CompanionComparison(ShelfFixture):
         for n in range(6):
             st["result_records"].append(dict(st["result_records"][0], record_id=f"{n}" * 64, sequence=100 + n,
                                              doc={**st["result_records"][0]["doc"], "claims": [
-                                                 dict(c, contract_ref="tau2-outcomes@1") for c in st["result_records"][0]["doc"]["claims"]]}))
+                                                 dict(c, contract_ref="other-pack@1") for c in st["result_records"][0]["doc"]["claims"]]}))
         before = len(st.get("disclosed", []))
         self.save(st)
         self.assertEqual(self._compare()["result"], bound)

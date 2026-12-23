@@ -257,6 +257,7 @@ func evaluate(packs []*admission.Pack, inputPath, admitPath string, stdin io.Rea
 	if err != nil {
 		return err
 	}
+	warnPlaceholders(os.Stderr, packs, d)
 	_, err = stdout.Write(out)
 	return err
 }

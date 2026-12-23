@@ -1842,6 +1842,27 @@ if [[ "$(paste -sd ' ' "$pr/sleeps")" == "15 45" ]]; then printf 'ok   pip-insta
 fi
 rm -rf "$pr"
 
+# Main keeps only the newest waiting skills and engine run, so neither may select main's tests from a push's diff: a
+# dropped run's changes would go unchecked (evidencebook#2505).
+for wf in skills engine; do
+  file=$here/../workflows/$wf.yml
+  if grep -qF "group: $wf-\${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref || github.run_id }}" "$file" \
+    && ! grep -q 'github\.event\.before' <(grep -v '^ *#' "$file"); then
+    printf 'ok   main queue: %s.yml queues main by ref and selects nothing by a push diff\n' "$wf"
+  else
+    printf 'FAIL main queue: %s.yml\n' "$wf"; fails=$((fails + 1))
+  fi
+done
+
+# The check scripts sweep left-over work folders only in a parent of their own, never the shared temp folder (#2866).
+for f in pre-push skills-check; do
+  if grep -q '^parent=\${[a-z]*%/\*}/ebck-\$(id -u)$' "$here/../../scripts/$f.sh" && grep -q 'tmp=$(mktemp -d "$parent/r\.XXXXXX")' "$here/../../scripts/$f.sh"; then
+    printf 'ok   work folders: %s.sh keeps them in the checks own parent\n' "$f"
+  else
+    printf 'FAIL work folders: %s.sh\n' "$f"; fails=$((fails + 1))
+  fi
+done
+
 if ((fails)); then
   printf '%d failed\n' "$fails"
   exit 1

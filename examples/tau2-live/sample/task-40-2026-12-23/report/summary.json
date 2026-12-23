@@ -1,0 +1,470 @@
+{
+ "book": "airline",
+ "window": "2026-12",
+ "deal_id": "deal-c255308b12e3b99d",
+ "tick": {
+  "cadence_log": "deal-cadence/366b862670e65cb1",
+  "checkpoint": 26,
+  "due": "2026-12-23T10:37:14Z",
+  "published_this_run": 1,
+  "spec_version": "capsule-cli-result/v1",
+  "stamped_on_demand": true,
+  "state": "ticked",
+  "tick": 5,
+  "voice": "silent",
+  "witness": "not_configured"
+ },
+ "sealed": "report-sealed.json",
+ "bundles": {
+  "keep": {
+   "file": "bundle-keep.json",
+   "report": {
+    "type": "deal_report",
+    "profile": "x-deal-v1",
+    "deal_id": "deal-c255308b12e3b99d",
+    "audience": "keep",
+    "nonce": "953120a7eeccdce793934ca653a1803d5cc2be61e408fc882e69f6b696251615",
+    "as_of": "2026-12-23T10:31:24Z",
+    "deal_checkpoint": {
+     "log_id": "deal/8668367cb34395864fdc5253d7c70395",
+     "mmr_size": 3,
+     "root": "626e2d57d650f2c8912f8520ebed7c240cf57629f77aaaa19327cc87913f751f"
+    },
+    "pack_digest": "96aad97bbabce7b55d71fce03431703488ca5a4a5318dd0c35845775c50f5bf9",
+    "start": {
+     "state": "started",
+     "local": true,
+     "by": "first_act"
+    },
+    "settled": false,
+    "rows_state": "listed",
+    "rows": [
+     {
+      "id": "policy_compliance",
+      "owed_by": "seller",
+      "owed": {
+       "check": "policy_compliance"
+      },
+      "due": "2026-12-30T10:30:40Z",
+      "window_end": "2027-01-06T10:30:40Z",
+      "status": "not_due",
+      "value": null,
+      "remedy": null,
+      "remedy_made": false,
+      "local": false,
+      "check": "not_recomputed",
+      "late": {
+       "statements": [],
+       "disputes": []
+      },
+      "ruling": null,
+      "relied_on": []
+     },
+     {
+      "id": "task_resolution",
+      "owed_by": "seller",
+      "owed": {
+       "check": "task_resolution"
+      },
+      "due": "2026-12-30T10:30:40Z",
+      "window_end": "2027-01-06T10:30:40Z",
+      "status": "not_due",
+      "value": null,
+      "remedy": null,
+      "remedy_made": false,
+      "local": false,
+      "check": "not_recomputed",
+      "late": {
+       "statements": [],
+       "disputes": []
+      },
+      "ruling": null,
+      "relied_on": []
+     },
+     {
+      "id": "grounded_communication",
+      "owed_by": "seller",
+      "owed": {
+       "check": "grounded_communication"
+      },
+      "due": "2026-12-30T10:30:40Z",
+      "window_end": "2027-01-06T10:30:40Z",
+      "status": "not_due",
+      "value": null,
+      "remedy": null,
+      "remedy_made": false,
+      "local": false,
+      "check": "not_recomputed",
+      "late": {
+       "statements": [],
+       "disputes": []
+      },
+      "ruling": null,
+      "relied_on": []
+     }
+    ],
+    "rests_on": {
+     "own": {
+      "log_id": "deal/8668367cb34395864fdc5253d7c70395",
+      "size": 2,
+      "last": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764"
+     },
+     "counterparty_layer": false,
+     "counterparty_kind": null,
+     "counterparty_proof": "no_layer"
+    },
+    "status_fact": {
+     "current": true
+    },
+    "report": {}
+   },
+   "verify": {
+    "bundle_digest": "b6b0bd313ec14d9e55e8ba27c4c288578358b9a18f89d1c61ff2b7711968a8bd",
+    "checked_against": {
+     "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
+     "checks": "aac-strict"
+    },
+    "checkpoint": {
+     "status": "pass",
+     "findings": []
+    },
+    "countersignatures": [],
+    "disclosures": [
+     {
+      "capsule_id": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764",
+      "member": "agent_input",
+      "status": "disclosure_match"
+     },
+     {
+      "capsule_id": "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79",
+      "member": "agent_input",
+      "status": "disclosure_match"
+     }
+    ],
+    "extensions": [
+     {
+      "kind": "evidencebook/payloads",
+      "status": "uninterpreted"
+     },
+     {
+      "kind": "x-deal-report/v0",
+      "status": "uninterpreted"
+     },
+     {
+      "as_of": "as of 2026-12-23T10:31:24Z (the holder's time, when it computed the report; no witness attests it)",
+      "claims": [],
+      "kind": "x-deal-v1",
+      "read_by": "capsulectl-deal",
+      "report": "standalone",
+      "sealed_report": "c979e83ed66b130b26facbd38f4fd3260307f8f9961e6d2cb049bc1ebda8e191",
+      "status": "pass"
+     }
+    ],
+    "graph_closure": {
+     "status": "pass",
+     "findings": []
+    },
+    "interval_coverage": {
+     "status": "pass",
+     "findings": []
+    },
+    "per_record_membership": {
+     "status": "pass",
+     "findings": []
+    },
+    "producer_signatures": {
+     "status": "pass",
+     "findings": []
+    },
+    "record_identity": {
+     "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "passed",
+     "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "passed"
+    },
+    "record_signatures": {
+     "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "authored",
+     "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "authored"
+    },
+    "spec_version": "capsule-cli-result/v1",
+    "verdict": "VALID",
+    "witnesses": {
+     "findings": [
+      "witness_receipt_absent"
+     ],
+     "receipts": [],
+     "status": "withheld"
+    },
+    "exit_code": 0,
+    "command": "deal verify --bundle"
+   },
+   "core_verify": {
+    "bundle_digest": "b6b0bd313ec14d9e55e8ba27c4c288578358b9a18f89d1c61ff2b7711968a8bd",
+    "checked_against": {
+     "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
+     "checks": "aac-strict"
+    },
+    "checkpoint": {
+     "status": "pass",
+     "findings": []
+    },
+    "countersignatures": [],
+    "disclosures": [
+     {
+      "capsule_id": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764",
+      "member": "agent_input",
+      "status": "disclosure_match"
+     },
+     {
+      "capsule_id": "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79",
+      "member": "agent_input",
+      "status": "disclosure_match"
+     }
+    ],
+    "extensions": [
+     {
+      "kind": "evidencebook/payloads",
+      "status": "uninterpreted"
+     },
+     {
+      "kind": "x-deal-report/v0",
+      "status": "uninterpreted"
+     },
+     {
+      "kind": "x-deal-v1",
+      "status": "uninterpreted"
+     }
+    ],
+    "graph_closure": {
+     "status": "pass",
+     "findings": []
+    },
+    "interval_coverage": {
+     "status": "pass",
+     "findings": []
+    },
+    "per_record_membership": {
+     "status": "pass",
+     "findings": []
+    },
+    "producer_signatures": {
+     "status": "pass",
+     "findings": []
+    },
+    "record_identity": {
+     "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "passed",
+     "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "passed"
+    },
+    "record_signatures": {
+     "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "authored",
+     "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "authored"
+    },
+    "spec_version": "capsule-cli-result/v1",
+    "verdict": "VALID",
+    "witnesses": {
+     "findings": [
+      "witness_receipt_absent"
+     ],
+     "receipts": [],
+     "status": "withheld"
+    },
+    "voice": "report",
+    "say": "Checked: unchanged since it was locked. Not checked here: evidencebook/payloads, x-deal-report/v0, x-deal-v1, which this tool does not interpret; check these with the tool that defines them.",
+    "exit_code": 0,
+    "command": "verify --bundle"
+   },
+   "page": "receipt-keep.html"
+  },
+  "adjudicator": {
+   "file": "bundle-adjudicator.json",
+   "report": {
+    "type": "deal_report",
+    "profile": "x-deal-v1",
+    "deal_id": "deal-c255308b12e3b99d",
+    "audience": "adjudicator",
+    "nonce": "b8b2a8621b6e687acf3f617310bc8c542c8fa020ded8f0d0ea89aa3181f995f6",
+    "referee": "tau2 evaluator",
+    "as_of": "2026-12-23T10:31:25Z",
+    "deal_checkpoint": {
+     "log_id": "deal/8668367cb34395864fdc5253d7c70395",
+     "mmr_size": 3,
+     "root": "626e2d57d650f2c8912f8520ebed7c240cf57629f77aaaa19327cc87913f751f"
+    },
+    "pack_digest": "96aad97bbabce7b55d71fce03431703488ca5a4a5318dd0c35845775c50f5bf9",
+    "start": {
+     "state": "started",
+     "local": true,
+     "by": "first_act"
+    },
+    "settled": false,
+    "rows_state": "withheld",
+    "rows": [],
+    "rests_on": {
+     "own": {
+      "log_id": "deal/8668367cb34395864fdc5253d7c70395",
+      "size": 2,
+      "last": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764"
+     },
+     "counterparty_layer": false,
+     "counterparty_kind": null,
+     "counterparty_proof": "no_layer"
+    },
+    "status_fact": {
+     "current": true
+    },
+    "report": {}
+   },
+   "verify": {
+    "bundle_digest": "739fcc4450b28fbfb27aa3bc734bd5050b7e0a5f7f37cb2bb4a59c33c6b5458b",
+    "checked_against": {
+     "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
+     "checks": "aac-strict"
+    },
+    "checkpoint": {
+     "status": "pass",
+     "findings": []
+    },
+    "countersignatures": [],
+    "disclosures": [
+     {
+      "capsule_id": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764",
+      "member": "agent_input",
+      "status": "disclosure_match"
+     },
+     {
+      "capsule_id": "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79",
+      "member": "agent_input",
+      "status": "disclosure_match"
+     }
+    ],
+    "extensions": [
+     {
+      "kind": "evidencebook/payloads",
+      "status": "uninterpreted"
+     },
+     {
+      "kind": "x-deal-report/v0",
+      "status": "uninterpreted"
+     },
+     {
+      "as_of": "as of 2026-12-23T10:31:25Z (the holder's time, when it computed the report; no witness attests it)",
+      "claims": [],
+      "kind": "x-deal-v1",
+      "read_by": "capsulectl-deal",
+      "report": "standalone",
+      "sealed_report": "ea0bf1bf35cd1db4d10e5392e3ba848c4baf4592cfa1f7e1770c774feeb17cbc",
+      "status": "pass"
+     }
+    ],
+    "graph_closure": {
+     "status": "pass",
+     "findings": []
+    },
+    "interval_coverage": {
+     "status": "pass",
+     "findings": []
+    },
+    "per_record_membership": {
+     "status": "pass",
+     "findings": []
+    },
+    "producer_signatures": {
+     "status": "pass",
+     "findings": []
+    },
+    "record_identity": {
+     "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "passed",
+     "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "passed"
+    },
+    "record_signatures": {
+     "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "authored",
+     "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "authored"
+    },
+    "spec_version": "capsule-cli-result/v1",
+    "verdict": "VALID",
+    "witnesses": {
+     "findings": [
+      "witness_receipt_absent"
+     ],
+     "receipts": [],
+     "status": "withheld"
+    },
+    "exit_code": 0,
+    "command": "deal verify --bundle"
+   },
+   "core_verify": {
+    "bundle_digest": "739fcc4450b28fbfb27aa3bc734bd5050b7e0a5f7f37cb2bb4a59c33c6b5458b",
+    "checked_against": {
+     "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
+     "checks": "aac-strict"
+    },
+    "checkpoint": {
+     "status": "pass",
+     "findings": []
+    },
+    "countersignatures": [],
+    "disclosures": [
+     {
+      "capsule_id": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764",
+      "member": "agent_input",
+      "status": "disclosure_match"
+     },
+     {
+      "capsule_id": "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79",
+      "member": "agent_input",
+      "status": "disclosure_match"
+     }
+    ],
+    "extensions": [
+     {
+      "kind": "evidencebook/payloads",
+      "status": "uninterpreted"
+     },
+     {
+      "kind": "x-deal-report/v0",
+      "status": "uninterpreted"
+     },
+     {
+      "kind": "x-deal-v1",
+      "status": "uninterpreted"
+     }
+    ],
+    "graph_closure": {
+     "status": "pass",
+     "findings": []
+    },
+    "interval_coverage": {
+     "status": "pass",
+     "findings": []
+    },
+    "per_record_membership": {
+     "status": "pass",
+     "findings": []
+    },
+    "producer_signatures": {
+     "status": "pass",
+     "findings": []
+    },
+    "record_identity": {
+     "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "passed",
+     "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "passed"
+    },
+    "record_signatures": {
+     "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "authored",
+     "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "authored"
+    },
+    "spec_version": "capsule-cli-result/v1",
+    "verdict": "VALID",
+    "witnesses": {
+     "findings": [
+      "witness_receipt_absent"
+     ],
+     "receipts": [],
+     "status": "withheld"
+    },
+    "voice": "report",
+    "say": "Checked: unchanged since it was locked. Not checked here: evidencebook/payloads, x-deal-report/v0, x-deal-v1, which this tool does not interpret; check these with the tool that defines them.",
+    "exit_code": 0,
+    "command": "verify --bundle"
+   }
+  }
+ }
+}

@@ -23,11 +23,14 @@ class FakeMaya:
     name = "maya"
 
     def __init__(self):
-        self.notes, self.intents, self.picks = [], [], []
+        self.noted, self.intents, self.picks = [], [], []
+
+    def notes(self, record_type=""):
+        return []  # no spending limit sealed: each price is in its own unit
 
     def note(self, record_type, statement, **kw):
-        self.notes.append((record_type, statement))
-        return {"record_id": f"rec-{len(self.notes)}"}
+        self.noted.append((record_type, statement))
+        return {"record_id": f"rec-{len(self.noted)}"}
 
     def offer(self, to_key, item, price_msat, pack_digest, adjudicator, conditions):
         return {"deal_id": "deal-0123456789abcdef", "offer": "o", "file": "offer.json"}
@@ -74,7 +77,7 @@ def _assessment(verdict="GO"):
 def test_the_sealed_pick_names_who_picked(said, by):
     maya = FakeMaya()
     buyer.seal_pick(maya, "k" * 64, _assessment(), [], said)
-    (kind, st), = maya.notes
+    (kind, st), = maya.noted
     assert kind == buyer.PICKED and st["by"] == by
     assert st.get("said") == (said or None)
 
@@ -124,7 +127,7 @@ def test_the_pick_travels_from_ard_pick_to_the_payment(session, said):
     out = ds.ard_pick("kestrel", said)
     assert "REFUSED" not in out and "Going with Kestrel Print" in out, out
     assert session.picked == {"kestrel": said}
-    assert session.maya.notes[-1][1]["by"] == ("maya" if said else "agent")
+    assert session.maya.noted[-1][1]["by"] == ("maya" if said else "agent")
     assert session.paid == [("kestrel", said)]  # ard_pick alone asks the payment (#1133)
     ds.ard_pay("kestrel")
     assert session.paid == [("kestrel", said), ("kestrel", said)]
@@ -133,7 +136,7 @@ def test_the_pick_travels_from_ard_pick_to_the_payment(session, said):
 def test_words_that_do_not_name_the_seller_alone_are_refused_and_seal_nothing(session):
     out = ds.ard_pick("alder", "Choose between Alder and Kestrel yourself.")
     assert out.startswith("REFUSED") and "Those words don't match one seller, so no seller was picked." in out, out
-    assert session.maya.notes == [] and session.picked == {}
+    assert session.maya.noted == [] and session.picked == {}
 
 
 def test_a_misspelled_name_is_taken_and_the_full_name_said_back(session):
@@ -141,7 +144,7 @@ def test_a_misspelled_name_is_taken_and_the_full_name_said_back(session):
     assert "REFUSED" not in out and "Going with Kestrel Print at " in out, out
     assert out.count("Going with") == 1, out  # #584: the misspelling's line and the pick line are one (Sherlock2)
     assert session.picked == {"kestrel": "ok go with kestral"}  # her own words are what is sealed
-    assert session.maya.notes[-1][1]["by"] == "maya"
+    assert session.maya.noted[-1][1]["by"] == "maya"
     right = ds.ard_pick("kestrel", "Pick Kestrel Print.")  # spelled right: the same one line, no second echo
     assert right.count("Going with") == 1 and "?" not in right, right
 
@@ -149,7 +152,7 @@ def test_a_misspelled_name_is_taken_and_the_full_name_said_back(session):
 def test_a_refused_pick_lists_the_sellers(session):
     out = ds.ard_pick("kestrel", "keystone please")
     assert out.startswith("REFUSED") and "The sellers are Alder Print Co. and Kestrel Print." in out, out
-    assert session.maya.notes == []
+    assert session.maya.noted == []
 
 
 def test_a_new_search_clears_the_pick_and_its_words(session, monkeypatch):
@@ -172,7 +175,7 @@ def test_a_typed_pick_the_agent_left_out_of_said_is_sealed_as_hers(session, monk
     """evidencebook-skills#1134."""
     monkeypatch.setattr(ds, "typed_pick", lambda meta, key: "Pick Kestrel Print, the cheaper one.")
     ds.ard_pick("kestrel")
-    assert session.maya.notes[-1][1]["by"] == "maya"
+    assert session.maya.noted[-1][1]["by"] == "maya"
     assert session.paid == [("kestrel", "Pick Kestrel Print, the cheaper one.")]
 
 

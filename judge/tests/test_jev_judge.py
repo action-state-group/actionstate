@@ -69,7 +69,7 @@ class JudgeFunction(unittest.TestCase):
         # mixed-verdict case for judge/rollup.py's combine()/check_verdicts().
         # Checked across all nine real clauses (not just two, which a 1-in-3 hash
         # collision could pass by luck): at least one pair must differ.
-        compiled = json.loads((ROOT / "packs" / "tau2-outcomes" / "compiled" / "compiled.json").read_text())
+        compiled = json.loads((ROOT / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json").read_text())
         backend = jevals.MockBackend(fn=jev_judge._mock_fn)
         verdicts = {
             clause["id"]: jev_judge.judge(dict(SAMPLE_REQUEST, clause=clause), backend=backend)["verdict"]

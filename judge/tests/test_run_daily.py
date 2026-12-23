@@ -20,7 +20,7 @@ from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 from judge_pin import describe_judge, pin_input  # noqa: E402
 from run_daily import (_judge_request, build_report, checked_answer, effective_claim,  # noqa: E402
                        effective_tier, judge, judge_batch, judge_reference_files, recomputed_answer,
-                       valid_verdicts, VERDICTS, VERDICTS_WITH_OOS)
+                       valid_verdicts, DEFAULT_REFERENCE_FILES, VERDICTS, VERDICTS_WITH_OOS)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WITHIN_FARE_RULES = {
@@ -148,11 +148,13 @@ class ReferenceFiles(unittest.TestCase):
         request = _judge_request(self.CASE_PAYLOAD, ROOT, "m", False)
         self.assertEqual((request["policy"], request["booking_db"]), (files["policy"], files["booking_db"]))
 
-    def test_every_shipped_compiled_contract_keeps_the_airline_files(self):
+    def test_every_shipped_compiled_contract_reads_the_policy_file_it_names_and_it_is_shipped(self):
         for compiled in sorted(ROOT.glob("packs/*/compiled/compiled.json")):
             spec = json.loads(compiled.read_text())
-            self.assertEqual(judge_reference_files(spec, ROOT)["policy"], str(ROOT / "examples" / "airline-data" / "policy.md"),
-                             compiled)
+            named = (spec.get("judge") or {}).get("reference_files") or DEFAULT_REFERENCE_FILES
+            policy = judge_reference_files(spec, ROOT)["policy"]
+            self.assertEqual(policy, str(ROOT / named["policy"]), compiled)
+            self.assertTrue(pathlib.Path(policy).is_file(), compiled)
 
     def test_named_files_reach_the_judge_and_the_checker_requests(self):
         spec = {"judge": {"reference_files": {"policy": "examples/backfill/README.md", "booking_db": "README.md"}}}

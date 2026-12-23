@@ -1,6 +1,6 @@
 ---
 name: everyday-rules
-description: Check, recompile and run the Everyday Rules pack, the example pack that judges the 13 semantic rows of the Everyday Rules set against one evidence bundle. Use when someone asks to validate, change or recompile packs/everyday-rules, or to judge a bundle against its rows.
+description: Check, recompile and run the Everyday Rules pack, the supported pack that judges the 13 semantic rows of the Everyday Rules set against one evidence bundle. Use when someone asks to validate, change or recompile packs/everyday-rules, or to judge a bundle against its rows.
 ---
 # Everyday Rules pack
 
@@ -8,8 +8,8 @@ description: Check, recompile and run the Everyday Rules pack, the example pack 
 > adjudicating; the agent skills teach only five verbs (check, record, ask, verify, show). This skill keeps the
 > pack's commands.
 
-`packs/everyday-rules` is an example pack (whether it becomes a supported one is open under
-evidencebook-skills#192). `pack-source.yaml` is the source, `compiled/` is what the compiler writes from it, and
+`packs/everyday-rules` is a supported pack whose judged rows run after the fact only
+(actionstate#1842): never offer them as a check before or during an act. `pack-source.yaml` is the source, `compiled/` is what the compiler writes from it, and
 `fixtures/cases.json` holds hand-written labelled cases for all 13 rows (2, 8, 9, 10, 11, 12, 14, 21, 22, 24, 25,
 26, 27). The pack's own README is `packs/everyday-rules/README.md`. The general procedure for drafting and judging
 an outcome pack is [`outcome-pack-author`](../outcome-pack-author/SKILL.md), and the nightly run is

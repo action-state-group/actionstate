@@ -65,6 +65,7 @@ import live_pack
 import pack_compile
 import report_spec
 from published_contracts import ROOT, PublishedContractError
+from recompute import OUT_OF_SCOPE_CHECKS
 from published_contracts import published_path as _published_path
 from result_v0 import legacy_ungranted
 from run_daily import effective_claim, effective_tier
@@ -75,8 +76,9 @@ def grants_out_of_scope(clause, switches, contract_ref=None, evaluator=None):
     `out_of_scope_allowed`: the pack's out_of_scope_verdict switch is on, the clause is
     not never_out_of_scope, and the row can answer out_of_scope: it is judged once its
     tier_switch is applied, answered by the pack's `evaluator` (which answers every row
-    itself, out_of_scope included), or gated by the declared precondition (`applies_if`,
-    recompute.applies_gate). A checker row's answers stay met/not_met/not_evaluable
+    itself, out_of_scope included), gated by the declared precondition (`applies_if`,
+    recompute.applies_gate), or a checker row that may answer it (recompute.OUT_OF_SCOPE_CHECKS).
+    Every other checker row's answers stay met/not_met/not_evaluable
     (run_daily.recomputed_answer), so it gets no member. These are exactly the rows whose
     evidence_rule lists out_of_scope among its answers. A contract version published
     before recomputed rows were granted (result_v0.legacy_ungranted, #798) keeps its
@@ -88,7 +90,7 @@ def grants_out_of_scope(clause, switches, contract_ref=None, evaluator=None):
         return False
     if effective_tier(clause, switches) == "judged":
         return True
-    if not (evaluator or clause.get("applies_if")):
+    if not (evaluator or clause.get("applies_if") or clause.get("id") in OUT_OF_SCOPE_CHECKS):
         return False
     if contract_ref is None:
         # Which version the row belongs to decides its grant; never guessed.
@@ -217,8 +219,8 @@ def from_pack(source, base_dir=None):
                 else:
                     # A checker's answer is held to met/not_met/not_evaluable
                     # (run_daily.recomputed_answer); out_of_scope is the declared-precondition
-                    # gate's answer only (recompute.applies_gate).
-                    rule.append(_answers(oos and gated))
+                    # gate's answer (recompute.applies_gate) or a checker's in OUT_OF_SCOPE_CHECKS.
+                    rule.append(_answers(oos and (gated or clause["id"] in OUT_OF_SCOPE_CHECKS)))
                     if gated:
                         rule.append(GATE_SENTENCE)
                 req["evidence_rule"] = "\n".join(rule)

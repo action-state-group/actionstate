@@ -127,7 +127,7 @@ def _assess(monkeypatch, own, verdict="GO"):
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: types.SimpleNamespace(
         verdict=verdict, tier=None, price_msat=price, reasons=[], cap_msat=10, own=own))
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: f"{a.verdict}: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None, limits=None: f"{a.verdict}: line")
     return ds.ard_assess()
 
 

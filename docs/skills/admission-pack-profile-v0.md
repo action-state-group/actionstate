@@ -274,13 +274,13 @@ yet (§6). The rule ships with its own conformance pack,
 `conformance-vectors/admission/v0/packs/history-or-stake.yaml` in
 capsule-engine.
 
-**From a `standard_history/1`, `/3` or `/5` card.** These served cards carry
-per-band counts; `/5` is the commerce card (AAC `spec/standard-history-v0.md`
-§4, §5.3, §11, §14). capsule-engine's `StandardHistoryCounts`,
-`StandardHistory3Counts` and `StandardHistory5Counts` read a verified card's
+**From a `standard_history/1`, `/3`, `/5` or `/6` card.** These served cards carry
+per-band counts; `/6` is the commerce card (AAC `spec/standard-history-v0.md`
+§4, §5.3, §11, §14, §15). capsule-engine's `StandardHistoryCounts`,
+`StandardHistory3Counts`, `StandardHistory5Counts` and `StandardHistory6Counts` read a verified card's
 `bands` into the card input, each refusing the others' cards; the `bands` and
-`disputes` members of a `/3` or `/5` card are §4's, read the same way. Under
-`/5` they also count shop purchases paid up front. The artifact must be the
+`disputes` members of a `/3`, `/5` or `/6` card are §4's, read the same way. Under
+`/5` and `/6` they also count shop purchases paid up front. The artifact must be the
 JCS of the card, as that spec's §3 says; bytes that are not exactly the JCS of
 their own parse are refused, so every evaluator reads one card one way:
 
@@ -299,7 +299,7 @@ conservative direction: the card does not say which side failed, and counting
 it against the counterparty can only lower an earned band, never raise one.
 
 It is the track record the baseline and Muse packs read at T1 (Steven's ruling
-on #385): their `band-history` row asks for a `standard_history/5` card and
+on #385): their `band-history` row asks for a `standard_history/6` card and
 reads its bands this way, with `k` 10, `max_adverse_permille` 100 and
 `step_decades` 0. The earned band is the highest decade that qualifies. A
 band qualifies on its own; bands are not added across decades. So a qualifying
@@ -331,7 +331,7 @@ card-level, across all bands, since `/1` carries no disputes per band. It is a
 counterparty that were decided against it, in deals with anyone, out of those
 decided (#280). Our own book holds only deals we were in, so without it a
 first-time buyer never sees that a seller lost a dispute to another buyer.
-From a `standard_history/1`, `/3` or `/5` card the count is
+From a `standard_history/1`, `/3`, `/5` or `/6` card the count is
 `disputes.received.by_outcome.against`, and the denominator is the received
 disputes decided: `for + against + split + no_finding`. Open and withdrawn
 disputes are not decided. A `split` is not counted as lost. The `raised`
@@ -348,7 +348,7 @@ can never lead to a NO; the Go reader keeps their total apart as
 with only provisional rulings reads 0 of 0. A `standard_history/8` card (§17;
 #2551) is read as a `/7` card: the seller tallies it adds (`unanswered`,
 `agreed_forums`) are not read here.
-A `/4` or `/6` card is not read. The count and denominator are
+A `/4` card is not read. The count and denominator are
 recorded whether the row passes or not, so the decision always shows them.
 When the card is verified but carries no dispute tally, or the input gives
 its received disputes without `decided` (§5), the row reads `not_read` with
@@ -356,7 +356,8 @@ its received disputes without `decided` (§5), the row reads `not_read` with
 `{open, of}` without `decided`.
 
 The baseline and Muse packs ask for the one commerce card at T1,
-`standard_history/5` (Steven's ruling on #385: `/3` until `/5` shipped; `served_summary/1` is no longer
+`standard_history/6` (the one commerce card, asg-agent-team-ethan#465: `/5` plus counts by row kind, returns
+and deliveries; a `/5` card is still read; `served_summary/1` is no longer
 asked, Steven, 2026-11-25, Q6, #380). That card carries the tally, so their
 `card.disputes_against` row has no `on_unread`: a verified card with no tally
 limits, as a shown loss does. This ends #281's interim, under which the packs
@@ -681,7 +682,7 @@ Added after the first v0 compile (#79, #87, capsule-engine#273):
 - **The per-band ladder** with k and a step-up (§3.1; Reference v3 §3A.14,
   item 26). The evaluator reads it. No served card carries per-band counts of
   corroborated, net-settled subjects yet. The baseline and Muse packs use it on
-  a `standard_history/5` card's decided deals (§3.1, #385), with Steven's `k`
+  a `standard_history/6` card's decided deals (§3.1, #385), with Steven's `k`
   and adverse share and no step-up.
 - **Rails in `trust_roots`** (§3.2), pinned by adapter declaration id plus
   digest (AAC#406).

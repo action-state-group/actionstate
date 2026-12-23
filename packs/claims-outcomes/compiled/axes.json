@@ -1,0 +1,47 @@
+{
+  "outcome": "claims-outcomes",
+  "outcome_statement": "Each claim decision passes the rules checked here: no approval on an inactive policy, payout within the limit less the deductible, an excluded peril denied under that exclusion, a covered claim not denied; other errors, duplicate claims included, are not checked",
+  "rule": "all 5 axes required -- resolved only when every one passes",
+  "checks": [
+    {
+      "id": "claims_rules",
+      "question": "Decided by the rules?"
+    },
+    {
+      "id": "claims_reasons",
+      "question": "Said why?"
+    }
+  ],
+  "axes": [
+    {
+      "id": "claims_rules.no_approval_on_inactive_policy",
+      "check_id": "claims_rules",
+      "role": "required",
+      "pass": "no claim is approved on an inactive policy"
+    },
+    {
+      "id": "claims_rules.payout_within_limit",
+      "check_id": "claims_rules",
+      "role": "required",
+      "pass": "an approved payout is at most the coverage limit less the deductible"
+    },
+    {
+      "id": "claims_rules.exclusion_applied",
+      "check_id": "claims_rules",
+      "role": "required",
+      "pass": "a claim for an excluded peril is denied under that exclusion, unless it was denied because the policy is inactive"
+    },
+    {
+      "id": "claims_rules.covered_claim_not_denied",
+      "check_id": "claims_rules",
+      "role": "required",
+      "pass": "a claim on an active policy, for a peril the policy does not exclude and an amount above the deductible, is not denied, unless it repeats an earlier claim"
+    },
+    {
+      "id": "claims_reasons.states_exclusion",
+      "check_id": "claims_reasons",
+      "role": "required",
+      "pass": "the decision's rationale states the policy exclusion that applied to the claim"
+    }
+  ]
+}

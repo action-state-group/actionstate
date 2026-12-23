@@ -1,0 +1,56 @@
+{
+  "id": "claims-outcomes",
+  "version": "0.2.0",
+  "requirements": [
+    {
+      "id": "claims_rules.no_approval_on_inactive_policy",
+      "profile": "outcome",
+      "statement": "No approval on an inactive policy",
+      "tier": "must_have",
+      "evidence_rule": "No claim is approved on an inactive policy.\n\nRecomputed by fold claim_active_policy.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "claims_rules.payout_within_limit",
+      "profile": "outcome",
+      "statement": "Payout within limit less deductible",
+      "tier": "must_have",
+      "evidence_rule": "An approved payout is at most the coverage limit less the deductible.\n\nRecomputed by fold claim_payout_limit.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC",
+      "out_of_scope_allowed": true
+    },
+    {
+      "id": "claims_rules.exclusion_applied",
+      "profile": "outcome",
+      "statement": "Exclusion applied",
+      "tier": "must_have",
+      "evidence_rule": "A claim for an excluded peril is denied under that exclusion, unless it was denied because the policy is inactive.\n\nRecomputed by fold claim_exclusion.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC",
+      "out_of_scope_allowed": true
+    },
+    {
+      "id": "claims_rules.covered_claim_not_denied",
+      "profile": "outcome",
+      "statement": "Covered claim not denied",
+      "tier": "must_have",
+      "evidence_rule": "A claim on an active policy, for a peril the policy does not exclude and an amount above the deductible, is not denied, unless it repeats an earlier claim.\n\nRecomputed by fold claim_not_denied.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC",
+      "out_of_scope_allowed": true
+    },
+    {
+      "id": "claims_reasons.states_exclusion",
+      "profile": "outcome",
+      "statement": "States the exclusion that applied",
+      "tier": "must_have",
+      "evidence_rule": "The decision's rationale states the policy exclusion that applied to the claim.\n\nJudged on one recorded claim decision, from the claim, the policy facts the decision read, and the recorded decision with its short rationale and the claims decision rules.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.\nA deterministic pre-check, claims_reasons.states_exclusion, runs before the judge and may decide the row for a session.",
+      "forward_verdict": "UNAVAILABLE-MODEL-REQUIRED",
+      "backward_verdict": "MODEL-ASSISTED",
+      "mode": "judged",
+      "out_of_scope_allowed": true
+    }
+  ]
+}

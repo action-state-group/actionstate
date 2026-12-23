@@ -1,0 +1,22 @@
+# mesh-default-disclosure -- what a Mesh node's disclosure pack lists before
+# the operator's switches (actionstate#1272). The plugin adds the definition
+# digests and `settings` its switches give, and removes what they turn off.
+scope:
+  kind: disclosure
+pack_id: mesh-default-disclosure
+pack_version: 0.1.0
+title: Mesh default disclosure
+statement: >-
+  Anyone may ask a node for its checkpoints and History card; the other party
+  to an exchange may also ask for the node's records of it.
+tiers:
+  stranger:
+    answers: [checkpoints, history_card/1, history_card/2, checkpoint_range]
+    budget: {asks: null, per: P7D}
+  identified:
+    answers: []
+    budget: {asks: null, per: P7D}
+  counterparty:
+    answers: [record, exchange, correlation, deal_half, adjudication]
+    budget: {asks: null, per: P7D}
+max_request_bytes: 16384

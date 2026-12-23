@@ -384,7 +384,7 @@ class Handoff(unittest.TestCase):
                 tiered[ref] = raw is not None
         self.assertTrue(tiered["airline-support-outcomes@1.6.1"])
         self.assertTrue(tiered["eu-ai-act-obligations@0.5.5"])
-        self.assertFalse(tiered["tau2-airline-outcomes/v1@1"])
+        self.assertFalse(tiered["tau2-airline-policy/v1@1"])
         self.assertFalse(tiered["asg/everyday-rules@0.2.0"])
 
     def test_result_v0_resolves_the_ref_the_same_way(self):

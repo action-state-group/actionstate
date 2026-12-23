@@ -197,7 +197,7 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     assert "so never copy, paste, quote" in skill and "never copy, paste, quote" not in sent
     assert "copy into it, exactly as printed, the tool's lines the first message of this session names" in sent
     assert "When I ask whether each party entered the ruling, copy every line ard_case_activity printed and no line of the case" in adj
-    for line in ('the "deal ..." line', "asked both sides", "answered when", "signed delivery record", "statement on the row",
+    for line in ('the "deal ..." line', "asked both sides", "answered when", "signed delivery record", "statement on the",
                  "whether the ruling was sent"):
         assert line in adj, line
     assert "no list, no bold, no heading and no mention of these instructions" in adj

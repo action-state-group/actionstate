@@ -1005,6 +1005,49 @@ The capsule-viewer now lives in `report/viewer/`, imported from `action-state-gr
 
 - `deal report --html`: the page of a deal that had a held order no longer reads "This record can't be trusted"; the held orders are taken out before the page's check report is made, so both speak of the same bytes (actionstate#2844).
 
+- The shared admission packs now say that their trusted names are placeholders to replace: a README in each pack folder,
+  and one line from `capsule-engine admission evaluate` when a witness or controller row fails under one (#1799).
+
+- The demo airline admission pack now has a source, `packs/airline-support-admission/pack-source.yaml`. Its compiled `pack-definition.json` moved to `packs/airline-support-admission/compiled/`; its bytes and digest are unchanged.
+
+- The tau2 live demo judges with the `airline-support-outcomes` pack and gives an Evidence Result with its report
+  page, built and checked through the same path as every other case set (actionstate#1803). `evaluate.py` now takes
+  `--model` (or `--judge mock`), judges only a case whose offer cites that pack's digest, and needs the judge plugin;
+  `deal_report.py` replaces `report.py` for the airline's sealed deal report. The second pack `tau2-outcomes` and the
+  `tau2-evaluation/v0` record are removed.
+
+- The tau2 live demo's committed sample is a case recorded under the `airline-support-outcomes` pack, with the
+  evaluator's Evidence Result from a pinned Goose judge, its report page and its bundle (actionstate#1803).
+
+- CI: `skills` and `engine` keep one running and one waiting run on main instead of one per push; a main push now checks
+  everything (the engine's race on every package, the hosted image build), so a replaced run leaves nothing unchecked
+  (evidencebook#2505).
+
+- The quickstart set-up (`examples/quickstart/setup.sh`) clones with `--filter=blob:none`, so it no longer downloads every old
+  file version (1.6 GB to about 140 MB here); git fetches one if asked (actionstate#2710).
+
+- The two shared admission packs (1.4.0) ask for a `standard_history/6` History card, the card a book builds by default;
+  a `/5` card is still read (#2829).
+
+- `scripts/skills-check.sh` and `scripts/pre-push.sh` keep their work folders in a folder of their own, so a start no
+  longer reads the whole user temporary folder; the skills check also checks its settings first (evidencebook#2866).
+
+- New example pack `packs/claims-outcomes`, over fictitious insurance claims: whether each claim decision follows the policy's rules, from its sealed decision record. Three rows are recomputed (no approval on an inactive policy, payout within the limit less the deductible, an excluded peril denied under that exclusion) and one is judged (the decision states the exclusion that applied). The payout and exclusion rows answer "out of scope" where they do not arise, never "met". Duplicate claims are not checked (actionstate#1828).
+
+- `asg/everyday-rules` is listed as a supported pack. Its judged rows run after the fact only: the catalog check fails if the pack takes a live scope, and a live check that asks for it is refused (actionstate#1842).
+
+- The `buy-with-evidence` skill no longer picks an admission pack for a person who has none. It says so at the first turn, may still search and show each seller's verified History card, and gives no assessment or recommendation and places no order or payment until the person gives it a pack. This is the deal skill's rule for the same person (actionstate#2003).
+
+- `packs/claims-outcomes` 0.2.0 adds a fourth recomputed row, "Covered claim not denied": a claim on an active policy, for a peril it does not exclude and an amount above the deductible, is not denied. A denial as a duplicate is "Could not decide"; a claim that is not covered is out of scope (actionstate#2854).
+
+- `judge/judge_bundle.py` takes `--judge-cmd` (with `--judge-model-id`), so the person's own pinned model judges a deal's bundle and the Result names it. Such a run writes a `judge-sidecar/v2` sidecar (actionstate#2876).
+
+- The ARD testbed's local witness starts on a Mac with `/usr/bin/openssl` (LibreSSL): its certificate is one Go accepts (#2846).
+
+### Added
+
+- **Mesh default disclosure (actionstate#1272).** `packs/mesh-default-disclosure/` is the disclosure pack a Mesh node's signed policy starts from: the registered answers and budget window of each tier. The capsules plugin pins its compiled member; what a node signs under its settings is unchanged.
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:

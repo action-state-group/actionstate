@@ -126,25 +126,43 @@ def viewer_says(what: str, *args: str) -> str:
     return _VIEWER_SAID[args]
 
 
+#: The figures this agent has met (the sellers' prices and the person's limits, typed or set), whose unit every bitcoin
+#: amount it says takes (evidencebook#1783).
+_PURCHASE: tuple[int, ...] = ()
+
+
+def count_in(*figures: int) -> None:
+    """Say every later amount in the unit ``figures`` take together with it and with the earlier ones: they are never
+    dropped, a later search included, so the unit the person met never changes back."""
+    global _PURCHASE
+    _PURCHASE = tuple(dict.fromkeys((*_PURCHASE, *figures)))
+
+
 def money(minor: int) -> str:
     """An amount for a person to read: the viewer's words for bitcoin (``1 sat``, ``1,500 msat``) or, on the dollar run,
     ``$10.00`` for cents."""
-    return f"${minor // 100:,}.{minor % 100:02d}" if _dollar_run() else viewer_says(f"the amount of {minor:,} msat", "amount", "--msat", str(minor))
+    if _dollar_run():
+        return f"${minor // 100:,}.{minor % 100:02d}"
+    if _PURCHASE:
+        return amounts(minor)[0]
+    return viewer_says(f"the amount of {minor:,} msat", "amount", "--msat", str(minor))
 
 
 def amounts(*minors: int) -> list[str]:
     """Bitcoin amounts one line compares, each as a person reads it, all in one unit: the viewer's rule
-    (``capsule-viewer-words amount --msat A --msat B``). On the dollar run each is :func:`money`'s."""
+    (``capsule-viewer-words amount --msat A --msat B``), in the unit of the figures met too (:func:`count_in`). On the
+    dollar run each is :func:`money`'s."""
     if _dollar_run():
         return [money(m) for m in minors]
     what = "the amounts of " + " and ".join(f"{m:,} msat" for m in minors)
-    args = ("amount", *(a for m in minors for a in ("--msat", str(m))))
+    compared = (*minors, *_PURCHASE)
+    args = ("amount", *(a for m in compared for a in ("--msat", str(m))))
     said = viewer_says(what, *args).split("\n")
-    if len(said) != len(minors):  # a failure, one sentence: it stands in each amount's place
+    if len(said) != len(compared):  # a failure, one sentence: it stands in each amount's place
         why = said[0] if said[0].startswith("The viewer's words") else f"The viewer's words command printed {len(said)} lines, so {what} cannot be shown."
         _VIEWER_SAID.pop(args, None)  # not an answer: the next ask runs the command again
         return [why] * len(minors)
-    return said
+    return said[:len(minors)]
 
 
 def catalog_lines(products: dict[str, dict[str, dict]], label: Callable[[str], str]) -> list[str]:

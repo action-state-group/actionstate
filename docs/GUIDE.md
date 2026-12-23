@@ -342,7 +342,8 @@ score.
 
 **What the builder writes.** The pack's rows and thresholds: which properties a
 deal of which value needs, the per-band ladder, the trust roots and the ask
-budget. `admission-baseline@1` is the baseline.
+budget. `admission-baseline@1` is the baseline, shipped with placeholder trust roots to
+replace before use ([its README](../packs/admission-baseline/README.md)).
 
 **What the evaluator computes.** `admission.Evaluate` gives the deal's value band
 and tier, whether the card is fresh as of the caller's clock, each row's count

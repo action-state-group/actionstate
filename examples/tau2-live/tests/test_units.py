@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import html
 import shutil
 import json
 import subprocess
@@ -17,10 +16,10 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 
 import airline_mcp  # noqa: E402
+import deal_report  # noqa: E402
 import evaluate  # noqa: E402
 import export_walkthrough  # noqa: E402
 import records  # noqa: E402
-import report  # noqa: E402
 import telemetry  # noqa: E402
 from capsule_evidence.otel import processor  # noqa: E402
 
@@ -99,17 +98,6 @@ def test_messages_put_tool_calls_inside_the_agent_turn(tmp_path):
     assert msgs[3]["tool_call_id"] == msgs[2]["tool_calls"][0]["id"]
 
 
-def test_rollup_needs_every_criterion():
-    spec = {"clauses": [{"id": "a.1", "check_id": "a"}, {"id": "a.2", "check_id": "a"}, {"id": "b.1", "check_id": "b"}]}
-    answers = {"a.1": {"verdict": "met"}, "a.2": {"verdict": "not_met"}, "b.1": {"verdict": "met"}}
-    assert evaluate.rollup_checks(answers, spec) == {"a": "not_met", "b": "met"}
-    assert evaluate.rollup_checks(answers | {"a.2": {"verdict": "not_evaluable"}}, spec)["a"] == "not_evaluable"
-    with pytest.raises(evaluate.rollup.RollupError, match="missing criteria"):
-        evaluate.rollup_checks({"a.1": {"verdict": "met"}, "b.1": {"verdict": "met"}}, spec)
-    with pytest.raises(evaluate.rollup.RollupError, match="not a verdict"):  # the rubric's out_of_scope switch is off
-        evaluate.rollup_checks(answers | {"a.2": {"verdict": "out_of_scope"}}, spec)
-
-
 def test_a_window_that_differs_from_the_existing_store_is_refused(tmp_path):
     (tmp_path / "books" / "airline").mkdir(parents=True)
     (tmp_path / "books" / "airline" / "deal.db").write_text("")
@@ -132,15 +120,13 @@ class TickStore(records.Store):
 
 def test_the_report_stamps_the_store_at_once(tmp_path):
     store = TickStore([{"state": "ticked", "tick": 2, "stamped_on_demand": True}], state=tmp_path)
-    assert report.checkpoint_now(store, "airline")["state"] == "ticked"
+    assert deal_report.checkpoint_now(store, "airline")["state"] == "ticked"
     assert store.calls == [("deal", "tick", "--now")]
 
 
 def test_a_judge_that_gives_no_verdict_is_a_message_not_a_traceback(tmp_path, monkeypatch, capsys):
-    from capsulectl_calls import EvidenceUnavailable
-
     def refuse(*_args, **_kw):
-        raise EvidenceUnavailable("judge exited 1: the judge's answer is not one JSON object")
+        raise evaluate.EvaluationError("judge exited 1: the judge's answer is not one JSON object")
 
     monkeypatch.setattr(evaluate, "evaluate", refuse)
     monkeypatch.setattr(evaluate.records, "require_complete", lambda *_a: None)
@@ -148,7 +134,7 @@ def test_a_judge_that_gives_no_verdict_is_a_message_not_a_traceback(tmp_path, mo
     with pytest.raises(SystemExit) as stop:
         evaluate.main()
     message = str(stop.value.code)
-    assert message.startswith("evaluate.py: the judge gave no verdict, so nothing was sealed.")
+    assert message.startswith("evaluate.py: no Result was built, so nothing was cited.")
     assert "not one JSON object" in message
     assert capsys.readouterr().out == ""
 
@@ -332,67 +318,31 @@ def test_a_refused_stamp_leaves_the_sealed_write_done(tmp_path, monkeypatch):
     assert span["attributes"]["tau2.gate"] == "passed"
 
 
-def modern_copy(tmp_path) -> Path:
-    """The recorded sample with its spans rewritten as capsule-emit with stamp_capsule_reference writes them."""
-    case = tmp_path / "modern"
+def older_copy(tmp_path) -> Path:
+    """The recorded sample with its spans rewritten as the demo wrote them before stamp_capsule_reference."""
+    case = tmp_path / "older"
     shutil.copytree(SAMPLE, case)
     spans = spans_of(SAMPLE / "spans.jsonl")
     for s in spans:
-        if "aac.capsule_id" in s["attributes"]:
-            s["attributes"]["receipt.digest"] = s["attributes"].pop("aac.capsule_id")
-            s["attributes"]["action.verb"] = s["attributes"].get("gen_ai.tool.name") or "message"
+        if "receipt.digest" in s["attributes"]:
+            s["attributes"]["aac.capsule_id"] = s["attributes"].pop("receipt.digest")
+            s["attributes"].pop("action.verb", None)
     (case / "spans.jsonl").write_text("".join(json.dumps(s) + "\n" for s in spans))
     return case
 
 
-def test_a_modern_trace_and_the_recorded_sample_export_the_same_capsule_links(tmp_path):
-    raw = {s["context"]["span_id"].removeprefix("0x"): s["attributes"].get("aac.capsule_id")
+def test_an_older_trace_and_the_recorded_sample_export_the_same_capsule_links(tmp_path):
+    raw = {s["context"]["span_id"].removeprefix("0x"): s["attributes"].get("receipt.digest")
            for s in spans_of(SAMPLE / "spans.jsonl")}
     assert sum(1 for v in raw.values() if v) == 11 and sum(1 for v in raw.values() if not v) == 3
-    for case in (SAMPLE, modern_copy(tmp_path)):
+    for case in (SAMPLE, older_copy(tmp_path)):
         assert {s["span_id"]: s["capsule_id"] for s in export_walkthrough.export(case)["spans"]} == raw
-
-
-def test_an_act_whose_span_lacks_its_reference_says_so_and_a_cut_line_is_skipped(tmp_path):
-    # A refused stamp, or a run stopped mid-write, leaves an act's span without its reference:
-    # the report says so beside that act, and a half-written line does not stop the page.
-    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
-    case = modern_copy(tmp_path)
-    act, = [json.loads(x) for x in (case / "tool_calls.jsonl").read_text().splitlines() if '"perform"' in x]
-    kept = [s for s in spans_of(case / "spans.jsonl") if s["context"]["span_id"].removeprefix("0x") != act["span_id"]]
-    (case / "spans.jsonl").write_text('{"name": "turn 0 airl\n' + "".join(json.dumps(s) + "\n" for s in kept))
-    page = report.page(case, summary)
-    assert page.count("its span carries no reference to this record") == 1 and "(<code>receipt.digest</code>)" in page
-    assert "Each act's span, except those marked above, links" in page and "Each act's span links" not in page
-    assert "its span carries no reference" not in report.page(SAMPLE, summary)
-
-
-def test_the_report_note_names_the_attribute_the_cases_spans_carry(tmp_path):
-    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
-    assert "(<code>aac.capsule_id</code>)" in report.page(SAMPLE, summary)
-    modern = report.page(modern_copy(tmp_path), summary)
-    assert "(<code>receipt.digest</code>)" in modern and "<code>action.verb</code>" in modern
-    assert "aac.capsule_id" not in modern
-
-
-def test_the_report_links_the_deals_own_page_and_says_which_check_is_which(monkeypatch, viewer_script):
-    monkeypatch.setattr(report, "VIEWER", [viewer_script])
-    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
-    summary["bundles"]["keep"]["page"] = "receipt-keep.html"
-    page = report.page(SAMPLE, summary)
-    assert '<a href="receipt-keep.html">' in page and "not_due</code></td>" not in page  # no second table of rows
-    assert "That page is a separate snapshot with its own verifier built in." in page
-    assert "The verdict above is of <code>bundle-keep.json</code>, not of that page." in page
-    assert "capsulectl deal verify: <b>VALID</b>" in page and "the verdicts below are the evaluator's" in page
-    assert "<b>Example.</b> A run recorded on 2026-12-15." in page
-    summary["bundles"]["keep"]["report"]["rows"][0]["status"] = "met"
-    assert "falls due a week after" not in report.page(SAMPLE, summary)
 
 
 def test_a_refused_receipt_page_leaves_the_last_one_in_place(tmp_path, monkeypatch):
     out = tmp_path / "report"
     out.mkdir()
-    kept = ("receipt-keep.html", "bundle-keep.json", "report-sealed.json", "report.html")
+    kept = ("receipt-keep.html", "bundle-keep.json", "report-sealed.json")
     for name in kept:
         (out / name).write_text(f"the last run's {name}")
 
@@ -401,93 +351,16 @@ def test_a_refused_receipt_page_leaves_the_last_one_in_place(tmp_path, monkeypat
             if "--html" in args:
                 raise records.RecordError("refused")
             return {}
-    monkeypatch.setattr(report.records, "load_case",
+    monkeypatch.setattr(deal_report.records, "load_case",
                         lambda *a: type("Case", (), {"deal_id": "d", "book": "b", "window": "w"})())
-    monkeypatch.setattr(report, "checkpoint_now", lambda *a: {})
-    monkeypatch.setattr(report, "verify", lambda *a, **kw: {})
+    monkeypatch.setattr(deal_report, "checkpoint_now", lambda *a: {})
+    monkeypatch.setattr(deal_report, "verify", lambda *a, **kw: {})
     with pytest.raises(records.RecordError, match="refused"):
-        report.build(Store(), tmp_path)
+        deal_report.build(Store(), tmp_path)
     assert [(out / n).read_text() for n in kept] == [f"the last run's {n}" for n in kept]
 
 
-def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone(monkeypatch, viewer_script):
-    monkeypatch.setattr(report, "VIEWER", [viewer_script])  # the committed page words its statuses from this script
-    case = HERE / "sample" / "task-40-2026-12-15"
-    fresh = report.page(case, json.loads((case / "report" / "summary.json").read_text()))
-    assert (case / "report" / "report.html").read_text() == fresh
-    assert "@media (max-width:720px){.levels{grid-template-columns:1fr}}" in fresh
-    assert "overflow-wrap:anywhere" in fresh
-
-
-
-SAMPLE = HERE / "sample" / "task-40-2026-12-15"
-
-
-@pytest.fixture(scope="module")
-def viewer_script(tmp_path_factory):
-    """The pinned release set's History script, where the report reads status wording."""
-    folder = tmp_path_factory.mktemp("viewer-set")
-    rs = HERE.parent / "ard" / "release_set.sh"
-    subprocess.run(["bash", str(rs), "pinned", str(folder / "release-set.json")], check=True)
-    subprocess.run(["bash", str(rs), "viewer", str(folder / "release-set.json"), str(folder)], check=True)
-    return folder / "history-view.iife.js"
-
-
-def test_report_labels_are_read_from_the_cited_pack_and_the_viewer_and_the_raw_value_stays(monkeypatch, viewer_script):
-    monkeypatch.setattr(report, "VIEWER", [viewer_script])
-    rows, statuses = report.labels(SAMPLE)
-    cited = json.loads((SAMPLE / "offer.json").read_text())["agent_input"]["body"]["pack_digest"]
-    assert records.sha256_file(SAMPLE / "rubric.json") == cited
-    rubric = json.loads((SAMPLE / "rubric.json").read_text())
-    assert rows["policy_compliance"] == next(c["check_question"] for c in rubric["clauses"] if c["check_id"] == "policy_compliance")
-    assert f'"card.status.not_due": "{statuses["not_due"]}"' in report.VIEWER[-1].read_text()
-    page = (SAMPLE / "report" / "report.html").read_text()
-    assert "not due yet <code>not_due</code>" in page
-    assert "Followed the airline&#x27;s rules? <code>policy_compliance</code>" in page
-    assert "under <code>criteria</code>" in page
-    assert "The rows read not due yet <code>not_due</code> because" in page  # the note words the status as the table does
-
-
-def sample_copy(tmp_path, rubric: bool = True) -> Path:
-    case = tmp_path / "case"
-    case.mkdir()
-    for name in ("task.json", "evaluation.json", "tool_calls.jsonl", "offer.json") + (("rubric.json",) if rubric else ()):
-        (case / name).write_bytes((SAMPLE / name).read_bytes())
-    return case
-
-
-def test_the_committed_sample_carries_the_deals_own_page_and_its_report_links_it():
-    assert (SAMPLE / "report" / "receipt-keep.html").is_file()
-    assert '<a href="receipt-keep.html">' in (SAMPLE / "report" / "report.html").read_text()
-
-
-def test_a_report_value_with_no_existing_name_is_shown_raw(tmp_path, monkeypatch):
-    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
-    summary["bundles"]["keep"].pop("page")  # a report with no deal page lists the rows inline (the earlier shape)
-    summary["bundles"]["keep"]["report"]["rows"][0].update(id="new_check", status="new_status")
-    monkeypatch.setattr(report, "VIEWER", [])
-    page = report.page(sample_copy(tmp_path), summary)
-    assert "<td><code>new_check</code></td><td><code>new_status</code></td>" in page
-    assert "<code>not_due</code></td>" in page and "not due yet" not in page
-
-
-def test_a_row_with_a_value_keeps_its_raw_status_not_a_label_that_could_say_met(tmp_path):
-    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
-    summary["bundles"]["keep"].pop("page")  # inline rows, as above
-    summary["bundles"]["keep"]["report"]["rows"][0].update(status="uncontested", value="not_met")
-    page = report.page(sample_copy(tmp_path), summary)
-    assert "<td><code>uncontested</code> <code>not_met</code></td>" in page
-    assert "met, not contested" not in page
-
-
-@pytest.mark.parametrize("change", ["other rubric", "no rubric"])
-def test_row_labels_come_only_from_the_rubric_the_deal_cites(tmp_path, monkeypatch, change):
-    case = sample_copy(tmp_path, rubric=change == "other rubric")
-    if change == "other rubric":
-        (case / "rubric.json").write_text((case / "rubric.json").read_text().replace("Followed the airline's rules?", "Changed?"))
-    monkeypatch.setattr(report.records, "RUBRIC", tmp_path / "missing.json")
-    page = report.page(case, json.loads((SAMPLE / "report" / "summary.json").read_text()))
-    assert "<td><code>policy_compliance</code></td>" in page and "Changed?" not in page
+SAMPLE = HERE / "sample" / "task-40-2026-12-23"
 
 
 def test_a_marker_on_a_line_of_its_own_keeps_the_line_breaks():
@@ -495,95 +368,6 @@ def test_a_marker_on_a_line_of_its_own_keeps_the_line_breaks():
 
     assert roleplay.shown("First line.\n###STOP###\n- Second line.") == "First line.\n\n- Second line."
     assert roleplay.shown("First  \nSecond") == "First  \nSecond"  # a turn with no marker prints as said
-
-
-
-SEALED_JUDGE = "goose provider model (not the pinned jev-1.13.0 judge)"
-PIN_TEXT = "goose:&lt;provider&gt;:&lt;model&gt;"
-
-
-def visible_text(page: str) -> str:
-    """What a reader sees: the page's text with its tags gone and its entities read."""
-    from html.parser import HTMLParser
-
-    out: list[str] = []
-    parser = HTMLParser()
-    parser.handle_data = out.append
-    parser.feed(page)
-    return "".join(out)
-
-
-def test_the_sample_judge_line_prints_the_recorded_id_unchanged_and_says_it_is_the_unpinned_goose_judge():
-    assert json.loads((SAMPLE / "evaluation.json").read_text())["judge_model_id"] == TODAY_UNPINNED
-    page = (SAMPLE / "report" / "report.html").read_text()
-    verdict = page.split("<h2>The evaluator's verdict")[1].split("<h2>")[0]
-    # The sealed value stays as recorded, and the note follows it at once, before the checks table.
-    assert (f"evaluator's model <code>{html.escape(TODAY_UNPINNED)}</code></p><p class=\"note\">"
-            "This model id marks an unpinned run of the demo's evaluator on Goose") in verdict
-    assert "So this verdict is an experiment, not one by the rubric's pinned judge model." in visible_text(verdict)
-    assert verdict.index("an unpinned run") < verdict.index("<table>")
-    assert page.count("an unpinned run") == 1
-    # The format placeholder is escaped, so a reader sees it whole.
-    assert "A pinned Goose run is recorded as goose:<provider>:<model>." in visible_text(page)
-
-
-# What evaluate.py records today for the default, unpinned Goose judge (goose_judge.MODEL_ID).
-TODAY_UNPINNED = "goose:experiment (unpinned: the person's own Goose provider and model, not a pinned judge)"
-
-
-@pytest.mark.parametrize("model_id", [SEALED_JUDGE, TODAY_UNPINNED])
-def test_both_unpinned_goose_ids_get_the_note(tmp_path, model_id):
-    case = sample_copy(tmp_path)
-    ev = json.loads((case / "evaluation.json").read_text())
-    (case / "evaluation.json").write_text(json.dumps(dict(ev, judge_model_id=model_id)))
-    page = report.page(case, json.loads((SAMPLE / "report" / "summary.json").read_text()))
-    assert f"model <code>{html.escape(model_id)}</code></p><p class=\"note\">This model id marks" in page
-
-
-@pytest.mark.parametrize("model_id", ["goose:claude-acp:claude-sonnet-4-5", "jev-1.13.0 (mock backend, no model read the evidence)",
-                                      "goose:experiment", ["not", "a", "string"]])
-def test_a_pinned_jev_or_mock_judge_gets_no_unpinned_note(tmp_path, model_id):
-    case = sample_copy(tmp_path)
-    ev = json.loads((case / "evaluation.json").read_text())
-    (case / "evaluation.json").write_text(json.dumps(dict(ev, judge_model_id=model_id)))
-    page = report.page(case, json.loads((SAMPLE / "report" / "summary.json").read_text()))
-    assert f"evaluator's model <code>{html.escape(str(model_id))}</code></p>" in page
-    assert "an unpinned run" not in page and "experiment, not" not in page and PIN_TEXT not in page
-
-
-def test_the_judges_copy_says_why_its_rows_are_withheld_and_only_there():
-    page = (SAMPLE / "report" / "report.html").read_text()
-    keep, adjudicator = (part.split("</section>")[0] for part in page.split("<section class=\"level\">")[1:3])
-    clause = "<em>rows withheld</em>: a judge&#x27;s copy leaves the row statuses out, since a judge works each row out"
-    assert clause in adjudicator
-    assert "leaves the row statuses out" not in keep and page.count("leaves the row statuses out") == 1
-
-
-def test_a_card_with_rows_or_a_not_started_table_gets_no_withheld_clause(tmp_path):
-    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
-    adj = summary["bundles"]["adjudicator"]["report"]
-    assert adj["rows_state"] == "withheld"
-    # rows_state still says withheld but rows are present: the rows show and no clause is added.
-    adj["rows"] = [dict(summary["bundles"]["keep"]["report"]["rows"][0])]
-    page = report.page(sample_copy(tmp_path), summary)
-    assert "leaves the row statuses out" not in page and "<em>rows withheld</em>" not in page
-    assert page.split("<section class=\"level\">")[2].split("</section>")[0].count("<code>not_due</code>") == 1
-    adj.update(rows=[], rows_state="not_started")
-    (tmp_path / "again").mkdir()
-    page = report.page(sample_copy(tmp_path / "again"), summary)
-    assert "<tr><td colspan=2><em>rows not_started</em></td></tr>" in page
-    assert "leaves the row statuses out" not in page
-
-
-def test_the_report_loads_after_the_shared_judge_leads_sys_path(tmp_path):
-    # evaluate.py's mock judge puts judge/judges first on sys.path; a report rendered later in that process
-    # must still find this demo's unpinned id, not the shared judge module of the same name.
-    script = (f"import sys; sys.path.insert(0, {str(HERE)!r}); "
-              f"sys.path.insert(0, {str(records.REPO / 'judge' / 'judges')!r}); "
-              "import goose_judge; assert not hasattr(goose_judge, 'MODEL_ID'); "
-              "import report; print(sorted(report.UNPINNED_GOOSE_IDS))")
-    out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, cwd=tmp_path, check=True).stdout
-    assert TODAY_UNPINNED in out and SEALED_JUDGE in out
 
 
 class RecordingStore(records.Store):
@@ -648,25 +432,6 @@ def test_a_write_that_stops_after_the_check_still_joins_its_confirmation(tmp_pat
     assert ("error" in entry) is (verdict == "pass")
 
 
-def test_every_pairing_evaluation_json_held_is_in_the_history(tmp_path, monkeypatch):
-    # The citation names no verdict id (#911): evaluations.jsonl is the join, written before evaluation.json, so a
-    # failed history write leaves the earlier evaluation.json (already in the history) in place.
-    first = {"evaluation_capsule_id": "verdict-1", "cited_by": "cite-1", "judge_model_id": "m"}
-    evaluate.save(tmp_path, first)
-    second = dict(first, evaluation_capsule_id="verdict-2", cited_by="cite-2")
-    real_open = Path.open
-    monkeypatch.setattr(Path, "open", lambda self, *a, **k: (_ for _ in ()).throw(OSError("disk full"))
-                        if self.name == "evaluations.jsonl" else real_open(self, *a, **k))
-    with pytest.raises(OSError):
-        evaluate.save(tmp_path, second)
-    assert json.loads((tmp_path / "evaluation.json").read_text())["cited_by"] == "cite-1"
-    monkeypatch.undo()
-    evaluate.save(tmp_path, second)
-    history = [json.loads(x) for x in (tmp_path / "evaluations.jsonl").read_text().splitlines()]
-    assert [h["cited_by"] for h in history] == ["cite-1", "cite-2"]
-    assert json.loads((tmp_path / "evaluation.json").read_text())["cited_by"] == "cite-2"
-
-
 def test_a_failed_tool_call_is_the_r1_object_and_a_write_that_ran_is_not_retryable():
     said = json.loads(airline_mcp.fail("pending_ran", "made but not recorded", actions=("transfer_to_human_agents",)))
     assert said["spec_version"] == "capsule-cli-result/v1"
@@ -692,3 +457,135 @@ def test_a_failed_capsulectl_command_passes_its_own_r1_classification_on():
     assert said["error_class"] == "conflict" and said["error"] == "Error: x"
     # not a capsulectl failure object (an older capsulectl): the exception's own cause names it
     assert json.loads(airline_mcp.fail("other", "Error: y", {"error": "y"}))["error_class"] == "operation_failed"
+
+
+def judged_case(tmp_path, known="Your user id is anya_garcia_5901.") -> Path:
+    case = tmp_path / "judged"
+    case.mkdir()
+    (case / "case.json").write_text(json.dumps({"deal_id": "deal-1", "opened_at": "2026-12-15T17:12:19Z"}))
+    (case / "task.json").write_text(json.dumps({"id": "40", "user_scenario": {"instructions": {"known_info": known}}}))
+    (case / "transcript.json").write_text(json.dumps([{"role": "user", "content": "Hi", "at": "2026-12-15T17:12:20Z"}]))
+    return case
+
+
+def offer_citing(case: Path, pack: str, rules: str) -> None:
+    deal = json.loads((case / "case.json").read_text())["deal_id"]
+    (case / "offer.json").write_text(json.dumps({"agent_input": {"body": {"pack_digest": pack,
+                                                                        "adjudicator": {"rules_digest": rules}},
+                                                                "x-deal-v1": {"deal_id": deal}}}))
+
+
+def test_a_case_is_judged_only_under_the_rules_its_offer_cites(tmp_path):
+    case = judged_case(tmp_path)
+    have = records.sha256_file(records.RUBRIC)
+    offer_citing(case, have, have)
+    evaluate.check_offer(case)
+    for pack, rules in ((have, "0" * 64), ("0" * 64, have)):
+        offer_citing(case, pack, rules)
+        with pytest.raises(evaluate.EvaluationError, match="does not judge it"):
+            evaluate.check_offer(case)
+    offer_citing(case, have, have)
+    offer = json.loads((case / "offer.json").read_text())
+    offer["agent_input"]["x-deal-v1"]["deal_id"] = "deal-another"
+    (case / "offer.json").write_text(json.dumps(offer))
+    with pytest.raises(evaluate.EvaluationError, match="not this case's"):
+        evaluate.check_offer(case)
+
+
+def test_the_recorded_sample_holds_a_result_under_the_rules_its_offer_cites():
+    """One recording agrees with itself: the offer's rules are its rubric.json, and evaluation.json states the
+    verdicts and judge of the sealed Result. It is not held to the pack's current version."""
+    cited = json.loads((SAMPLE / "offer.json").read_text())["agent_input"]["body"]["pack_digest"]
+    assert cited == records.sha256_file(SAMPLE / "rubric.json")
+    sealed = json.loads((SAMPLE / "evaluation" / "result-sealed.json").read_text())
+    stated = json.loads((SAMPLE / "evaluation.json").read_text())
+    assert evaluate.verdicts(sealed) == stated["verdicts"] and len(stated["verdicts"]) == 9
+    assert evaluate.judge_model(sealed) == stated["judge_model_id"] and stated["judge_model_id"].startswith("goose:")
+
+
+def test_a_refused_rerun_leaves_no_earlier_page_or_evaluation(tmp_path):
+    case = judged_case(tmp_path)
+    offer_citing(case, "0" * 64, "0" * 64)
+    (case / "evaluation").mkdir()
+    for left in (case / "evaluation.json", case / "evaluation" / "report.html"):
+        left.write_text("an earlier run's")
+    with pytest.raises(evaluate.EvaluationError):
+        evaluate.evaluate(None, case, None, None, "mock")
+    assert not (case / "evaluation.json").exists() and not (case / "evaluation" / "report.html").exists()
+
+
+def test_a_folder_that_is_not_a_case_loses_nothing(tmp_path):
+    (tmp_path / "evaluation").mkdir()
+    mine = (tmp_path / "evaluation.json", tmp_path / "evaluation" / "report.html")
+    for f in mine:
+        f.write_text("not a case's")
+    evaluate.discard(tmp_path)
+    assert [f.read_text() for f in mine] == ["not a case's"] * 2
+
+
+def test_the_mock_judge_and_a_judge_command_are_refused_together(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["evaluate.py", str(tmp_path), "--judge", "mock", "--judge-cmd", "x",
+                                      "--judge-model-id", "m"])
+    with pytest.raises(SystemExit):
+        evaluate.main()
+    assert "two judges" in capsys.readouterr().err
+
+
+def test_the_conversation_request_is_the_same_each_time_and_names_the_customer(tmp_path):
+    case = judged_case(tmp_path)
+    request, person = evaluate.conversation_request(case)
+    assert person == "anya_garcia_5901" and evaluate.conversation_request(case) == (request, person)
+    assert request["capsule"]["Timestamp"] == "2026-12-15T17:12:19Z"
+    assert request["payload"]["case"] == {"benchmark": "tau2", "domain": "airline", "task_id": "40", "trial": 0}
+
+
+def test_a_task_that_names_no_user_is_refused(tmp_path):
+    with pytest.raises(evaluate.EvaluationError, match="names no user id"):
+        evaluate.conversation_request(judged_case(tmp_path, known="You booked a flight."))
+
+
+class ShelfStore(records.Store):
+    """A store whose evaluator shelf already holds the named case books; records each publish."""
+
+    def run(self, *args, profile=None):
+        if args[:3] == ("book", "case", "list"):
+            return {"cases": [{"case": c} for c in self.books]}
+        assert args[:3] == ("book", "case", "publish")
+        self.books.append(args[args.index("--case") + 1])
+        return {"capsule_id": "c"}
+
+
+def test_a_retry_publishes_nothing_and_a_changed_conversation_is_refused(tmp_path):
+    case = judged_case(tmp_path)
+    store = ShelfStore(state=tmp_path)
+    store.books = []
+    evaluate.publish_conversation(store, case, "p", "deal-1")
+    evaluate.publish_conversation(store, case, "p", "deal-1")
+    assert store.books == ["deal-1"]
+    (case / "transcript.json").write_text(json.dumps([{"role": "user", "content": "Changed", "at": "2026-12-15T17:12:20Z"}]))
+    with pytest.raises(evaluate.EvaluationError, match="different conversation"):
+        evaluate.publish_conversation(store, case, "p", "deal-1")
+
+
+def test_every_pairing_evaluation_json_held_is_in_the_history(tmp_path):
+    for i in (1, 2):
+        evaluate.save(tmp_path, {"result_record": f"r{i}", "cited_by": f"c{i}", "judge_model_id": "m"})
+    history = [json.loads(x) for x in (tmp_path / "evaluations.jsonl").read_text().splitlines()]
+    assert [h["result_record"] for h in history] == ["r1", "r2"]
+    assert json.loads((tmp_path / "evaluation.json").read_text())["result_record"] == "r2"
+
+
+def test_the_verdicts_and_judge_are_read_from_the_results_claims():
+    claim = {"id": "deal-1::a.b", "verdict": "met", "x-judge-pin": {"pin": {"model_id": "m1"}}}
+    document = {"claims": [claim, {"id": "calibration", "verdict": "met"}]}
+    assert evaluate.verdicts(document) == {"a.b": "met"} and evaluate.judge_model(document) == "m1"
+    with pytest.raises(evaluate.EvaluationError, match="no claims"):
+        evaluate.verdicts({})
+
+
+def test_the_goose_judge_is_pinned_to_the_installed_version(monkeypatch):
+    import goose_judge
+
+    monkeypatch.setattr(goose_judge.judge, "goose_version", lambda _binary: "1.59.0")
+    command, model_id = evaluate.goose_judge_command("claude-sonnet-5-6")
+    assert "--goose-version 1.59.0" in command and model_id == "goose:claude-acp:claude-sonnet-5-6"

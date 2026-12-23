@@ -320,6 +320,33 @@ job_unit() {
         self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
         self.assertIn("CHECK_CACHE_MB must be a number", run.stderr)
 
+    def test_the_sweep_reads_only_the_checks_own_folder(self):
+        def leftover(parent):  # as a killed run leaves it: a lease no process holds
+            folder = pathlib.Path(tempfile.mkdtemp(prefix="left.", dir=parent))
+            (folder / ".eb-run-lease").write_text("")
+            self.addCleanup(shutil.rmtree, folder, True)
+            return folder
+
+        self.run_check()
+        parent = pathlib.Path((self.dir / "runner-tmp").read_text().strip()).parent
+        self.assertEqual(parent.name, f"ebck-{os.getuid()}")
+        parent.mkdir(mode=0o700, exist_ok=True)  # removed with the run that left it empty
+        mine, other = leftover(parent), leftover(parent.parent)
+        self.run_check()
+        self.assert_gone(mine)
+        self.assert_kept(other / ".eb-run-lease")  # outside the check's folder: never looked at
+
+    def test_a_run_that_ends_leaves_nothing_in_the_temp_folder(self):
+        root = self.dir / "temp-root"  # as on Linux, where mktemp follows TMPDIR: a stand-in, for macOS too
+        stand_in = self.dir / "stand-in" / "mktemp"
+        root.mkdir()
+        stand_in.parent.mkdir()
+        stand_in.write_text(f'#!/bin/sh\n[ "$1" = -du ] && {{ echo "{root}/probe"; exit 0; }}\nexec {shutil.which("mktemp")} "$@"\n')
+        stand_in.chmod(0o755)
+        self.run_check(PATH=f"{stand_in.parent}{os.pathsep}{self.env['PATH']}")
+        self.assertEqual(pathlib.Path((self.dir / "runner-tmp").read_text().strip()).parent.parent, root)
+        self.assertEqual(list(root.iterdir()), [], "the run left something behind")
+
     def test_the_next_run_removes_a_killed_runs_work_folder_and_not_a_live_runs(self):
         killed = self.start(HOLD="1")
         self.wait_for(self.dir / "job-done")
@@ -358,12 +385,12 @@ class PrePushSweep(unittest.TestCase):
         aside = pathlib.Path(tempfile.mkdtemp())  # outside the checkout, which must stay clean
         self.addCleanup(shutil.rmtree, aside, True)
         root = aside / "temp-root"
-        dead = root / "gone"
+        dead = root / f"ebck-{os.getuid()}" / "gone"
         dead.mkdir(parents=True)
         (dead / ".eb-run-lease").write_text("a check run holds this folder\n")
         stand_in = aside / "stand-in" / "mktemp"
         stand_in.parent.mkdir()
-        stand_in.write_text(f'#!/bin/sh\nexec {shutil.which("mktemp")} -d "{root}/tmp.XXXXXXXX"\n')
+        stand_in.write_text(f'#!/bin/sh\n[ "$1" = -du ] && {{ echo "{root}/probe"; exit 0; }}\nexec {shutil.which("mktemp")} "$@"\n')
         stand_in.chmod(0o755)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PRE_PUSH_", "ASG_CHECK_", "GIT_"))}
         env["PATH"] = f"{stand_in.parent}{os.pathsep}{env['PATH']}"

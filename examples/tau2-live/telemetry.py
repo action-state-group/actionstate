@@ -38,7 +38,7 @@ CAPSULE_REFERENCE_ATTRIBUTE: str = (_processor.RECEIPT_DIGEST_ATTRIBUTE if _STAM
                                     else _processor.REVERSE_JOIN_ATTRIBUTE)
 
 #: Every attribute a span of this demo may carry its reference in, newest first: traces written with
-#: capsule-emit 0.18.0, the recorded sample's among them, carry ``aac.capsule_id``.
+#: capsule-emit 0.18.0 carry ``aac.capsule_id``.
 CAPSULE_REFERENCE_ATTRIBUTES = ("receipt.digest", "aac.capsule_id")
 
 #: Set on a span whose stamp capsule-emit refused; the record it names is sealed all the same.

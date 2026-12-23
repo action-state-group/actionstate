@@ -18,13 +18,11 @@ recomputes it and fails on any difference:
   - a pack with no source (the hand-authored tau2 contracts): sha256 of its compiled.json;
   - goose-record-keeping: the canonical-JSON digest a requester names it by
     (examples/terms-pack-report/evaluator.py canonical_digest);
-  - airline-support-admission, a hand-authored admission pack-definition: sha256 of the file, as
-    the compiler digests an admission pack's definition bytes;
   - a report spec listed in compiler/packs.py SPEC_PACKS: sha256 of the spec file.
 
 scope is the pack's `scope.kind`, one of live_pack.SCOPE_KINDS (#708): a pack-source.yaml states it;
-the packs with no source (tau2-outcomes, tau2-airline-policy, goose-record-keeping) have it in
-SOURCELESS_SCOPE below, and airline-support-admission's is its `admission-pack/v0` format. A directory under packs/ with no entry, or an entry whose path is missing,
+the packs with no source (tau2-airline-policy, goose-record-keeping) have it in
+SOURCELESS_SCOPE below. A directory under packs/ with no entry, or an entry whose path is missing,
 fails too.
 """
 import argparse
@@ -39,6 +37,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+import admission_pack  # noqa: E402
 import pack_compile  # noqa: E402
 import packs as packs_module  # noqa: E402
 
@@ -46,12 +45,15 @@ CATALOG = ROOT / "packs" / "catalog.json"
 FORMAT = "terms-pack-catalog/v1"
 LABELS = ("supported", "example")
 # Packs with no pack-source.yaml: the compiled contract (or pack document) is the artifact.
-COMPILED_ONLY = ("tau2-outcomes", "tau2-airline-policy")
+COMPILED_ONLY = ("tau2-airline-policy",)
 # The scope.kind of the packs with no pack-source.yaml to state it (the compiled contracts and the
 # record-keeping pack.json, whose canonical digest a requester names it by, carry no scope field).
-SOURCELESS_SCOPE = {"tau2-outcomes": "after_the_fact", "tau2-airline-policy": "after_the_fact",
+SOURCELESS_SCOPE = {"tau2-airline-policy": "after_the_fact",
                     "goose-record-keeping": "after_the_fact"}
-PACK_DOCUMENT = {"goose-record-keeping": "pack.json", "airline-support-admission": "pack-definition.json"}
+# Packs whose judged rows run after the fact only, so a live flow never claims a judgment it did not make
+# (Steven's condition for Everyday Rules as a supported pack, actionstate#1842).
+AFTER_THE_FACT_ONLY = ("packs/everyday-rules",)
+PACK_DOCUMENT = {"goose-record-keeping": "pack.json"}
 
 
 def sha256_file(path):
@@ -76,6 +78,8 @@ def _derive_from_source(root, directory, problems):
     text = source_path.read_text()
     source = pack_compile.load_source(text)
     issues = pack_compile.validate_source(source, directory)
+    if admission_pack.is_admission(source):
+        issues = admission_pack.text_issues(text) + issues  # what `pack_compile.py compile` also refuses
     if issues:
         problems.append(f"{_rel(source_path, root)} does not validate: {issues}")
         return None
@@ -122,10 +126,7 @@ def derive(root=ROOT, names=None):
         elif name in PACK_DOCUMENT:
             document = directory / PACK_DOCUMENT[name]
             pack = json.loads(document.read_text())
-            if pack.get("format") == "admission-pack/v0":
-                scope, digest = "admission", sha256_file(document)
-            else:
-                scope, digest = SOURCELESS_SCOPE[name], _canonical_digest(pack)
+            scope, digest = SOURCELESS_SCOPE[name], _canonical_digest(pack)
             entry = {"path": _rel(directory, root), "id": pack["pack_id"], "version": str(pack["pack_version"]),
                      "scope": scope, "definition_digest": digest,
                      "source": None, "compiled": _rel(document, root)}
@@ -162,6 +163,10 @@ def check(catalog, facts, problems):
         if set(entry) != {"path", "id", "version", "scope", "definition_digest", "label", "source", "compiled"}:
             problems.append(f"{key}: fields are {sorted(entry)}")
     derived = {f["path"]: f for f in facts}
+    for key in AFTER_THE_FACT_ONLY:
+        scope = derived.get(key, {}).get("scope", "after_the_fact")
+        if scope != "after_the_fact":
+            problems.append(f"{key}: scope is {scope!r}, but its judged rows run after the fact only (actionstate#1842)")
     for key in sorted(derived.keys() - seen.keys()):
         problems.append(f"{key} is a pack with no catalog entry")
     for key in sorted(seen.keys() - derived.keys()):

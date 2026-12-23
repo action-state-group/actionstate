@@ -54,7 +54,7 @@ def test_her_yes_sends_the_dispute_once(maya, monkeypatch, observed, record):
     monkeypatch.setattr(buyer, "take_delivery", lambda home, m, deal: observed)
     asked, disputed = [], []
 
-    def dispute(home, m, deal, say):
+    def dispute(home, m, deal):
         disputed.append(deal.deal_id)
         m.note(flow.CASE, {"deal_id": deal.deal_id})
     monkeypatch.setattr(buyer, "dispute", dispute)
@@ -166,7 +166,7 @@ def test_a_dispute_says_the_payment_was_met_only_when_it_went_through(tmp_path, 
     monkeypatch.setattr(buyer.adj, "send_dispute", lambda *a, **k: None)
     if leg:
         buyer.wire.path(tmp_path, KESTREL.seller, KESTREL.deal_id, "paid").write_text("{}")
-    buyer.dispute(tmp_path, m, KESTREL, lambda *_: None)
+    buyer.dispute(tmp_path, m, KESTREL)
     assert m.statements == [(KESTREL.deal_id, rows)]
 
 

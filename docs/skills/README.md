@@ -38,7 +38,8 @@ Without it, `python3 judge/run_case_set.py --help` stops with `No module named '
 - [`docs/skills/retired-evaluation-records.md`](retired-evaluation-records.md) — the
   `case-evaluation/v1` and `evaluation-summary/v1` records of the retired agent-run evaluation
   bundles.
-- **Supported Terms Packs** (three; every other pack in `packs/` is an example):
+- **Supported Terms Packs** (four; every other pack in `packs/` is an example):
+  `everyday-rules` (13 judged rows, run after the fact only: no live flow can ask for one),
   `inference-deals` (a Mesh node's paid exchanges, recomputed with no model),
   `sticker-sale` (a seller's three sticker-sale rows, recomputed with no model) and
   the `agent-activity-starter` report spec
@@ -80,6 +81,8 @@ Without it, `python3 judge/run_case_set.py --help` stops with `No module named '
   the judge was sent.
   `buzz-moderation-rules` is six community rules that give a human moderator advice on one
   reported message; it blocks nothing, and no judge is chosen or has been run for it.
+  [`claims-outcomes`](../../packs/claims-outcomes/README.md) is an example over fictitious insurance claims: three
+  rows recomputed from each sealed decision record and one judged row; it does not check duplicate claims.
   `inference-deals` (a Mesh node's come-through terms, card `settlement`) is a
   deterministic pack: it names an `evaluator` instead of a judge, compiles to
   `compiled.json` alone under `packs/inference-deals/compiled/`, and
@@ -128,7 +131,10 @@ Without it, `python3 judge/run_case_set.py --help` stops with `No module named '
   counterparty, giving GO, ASK, LIMIT or NO. It compiles to its Evidence
   Contract and `pack-definition.json`, the JCS artifact capsule-engine's
   evaluator pins and reads (committed in `compiled/`). Its `fixtures/cases.json`
-  are run there. It is not a report pack. `admission-muse-buyer` is the same
+  are run there. It is not a report pack. As shipped it trusts only placeholder names, so every real
+  counterparty whose deal needs a History card (tier T1 and up) gets LIMIT at best, never GO: before you use it (or
+  `admission-muse-buyer`), put your own names in its `trust_roots` and recompile it in place in a checkout of
+  this repository, as its [README](../../packs/admission-baseline/README.md) says. `admission-muse-buyer` is the same
   profile for a Muse buyer: no platform rows, and the person's own settled deals
   lift a merchant that served no card to GO in T1 only (profile §4.1).
 - [`compiler/contracts/`](../../compiler/contracts/) — published Evidence Contracts, one file per
