@@ -97,14 +97,17 @@ func judgedSection(b map[string]interface{}, result, pack []byte) (map[string]in
 		}
 		for _, e := range c.Evidence {
 			if !held[e.Digest] {
-				return nil, cli.InputError("--judged was not made from this bundle: judge the file --from-bundle names")
+				return nil, cli.InputError("--judged was not made from this bundle: judge the file `deal report --bundle` writes for this deal")
 			}
 		}
 		by := judgedByNone
 		switch {
 		case c.Tier == "recomputed":
 			by = judgedByCode
-		case c.Pin.Digest != "":
+		case c.Pin.Digest != "" && c.Pin.Pin.Model != "":
+			if model != "" && model != c.Pin.Pin.Model {
+				return nil, cli.InputError("--judged has rows judged by more than one model: " + model + " and " + c.Pin.Pin.Model)
+			}
 			by, model = judgedByModel, c.Pin.Pin.Model
 		}
 		rows = append(rows, map[string]interface{}{"label": labels[c.Requirement], "verdict": c.Verdict, "answered_by": by, "rationale": c.Rationale})

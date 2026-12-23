@@ -2881,6 +2881,9 @@ func dealReportCommand() *cobra.Command {
 		} else if v1 {
 			return runV1Report(c)
 		}
+		if c.Flags().Changed("judged") || c.Flags().Changed("judged-pack") {
+			return cli.InputError("--judged puts judged rows on an x-deal-v1 deal's receipt page; an x-deal-v0 deal takes none")
+		}
 		if c.Flags().Changed("terms-pack") {
 			return cli.InputError("--terms-pack checks the terms pack an x-deal-v1 deal's signed offer names; an x-deal-v0 deal has none")
 		}

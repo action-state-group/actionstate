@@ -24,7 +24,7 @@ func judgedClaim(id, tier, record, extra string) string {
 func TestAJudgedRowIsNamedByWhoAnsweredIt(t *testing.T) {
 	b := judgedBundle()
 	result := `{"claims":[` + judgedClaim("a.one", "judged", "abc", `,"x-judge-pin":{"pin_digest":"d","pin":{"model_id":"claude-cli:m"}}`) +
-		`,` + judgedClaim("a.two", "recomputed", "abc", "") + `,` + judgedClaim("a.three", "judged", "abc", `,"x-judge-pin":{"rule_id":"3"}`) + `]}`
+		`,` + judgedClaim("a.two", "recomputed", "abc", "") + `,` + judgedClaim("a.three", "judged", "abc", `,"x-judge-pin":{"pin_digest":"d","rule_id":"3"}`) + `]}`
 	section, err := judgedSection(b, []byte(result), []byte(judgedPackJSON))
 	require.NoError(t, err)
 	assert.Equal(t, "claude-cli:m", section["model"])
@@ -40,6 +40,8 @@ func TestJudgedRowsOfAnotherBundleOrPackAreRefused(t *testing.T) {
 		"another bundle": `{"claims":[` + judgedClaim("a.one", "judged", "other", "") + `]}`,
 		"another row":    `{"claims":[` + judgedClaim("a.nine", "judged", "abc", "") + `]}`,
 		"no claims":      `{"claims":[]}`,
+		"two models": `{"claims":[` + judgedClaim("a.one", "judged", "abc", `,"x-judge-pin":{"pin_digest":"d","pin":{"model_id":"m1"}}`) +
+			`,` + judgedClaim("a.two", "judged", "abc", `,"x-judge-pin":{"pin_digest":"e","pin":{"model_id":"m2"}}`) + `]}`,
 		"not json":       `x`,
 	} {
 		section, err := judgedSection(judgedBundle(), []byte(result), []byte(judgedPackJSON))

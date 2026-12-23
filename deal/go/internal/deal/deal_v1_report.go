@@ -129,10 +129,10 @@ func v1DealOfFlag(c *cobra.Command) (bool, error) {
 // v1JudgedSection is the judged section --judged asks for on this page's
 // bundle, nil without the flag.
 func v1JudgedSection(c *cobra.Command, bundle []byte) (map[string]interface{}, error) {
-	judged, _ := c.Flags().GetString("judged")
-	if judged == "" {
+	if !c.Flags().Changed("judged") {
 		return nil, nil
 	}
+	judged, _ := c.Flags().GetString("judged")
 	result, err := cli.ReadInput(judged)
 	if err != nil {
 		return nil, err
