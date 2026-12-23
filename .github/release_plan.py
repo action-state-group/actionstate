@@ -306,8 +306,9 @@ def set_version(repo: Path, entry: dict, version: str, lockfiles: set[str]) -> N
 
 
 INSTALL_DOCS = ("README.md", "docs/GUIDE.md")
-INSTALL_PIN = re.compile(r"(go get\s+github\.com/action-state-group/actionstate/(?:report/go|deal/go/agentact))@(\S+)")
-INSTALL_VERSION = re.compile(r"v(?:0\.0\.0-[0-9]{14}-[0-9a-f]{12}|[0-9]+\.[0-9]+\.[0-9]+)")
+INSTALL_PIN = re.compile(r"(go get\s+github\.com/action-state-group/actionstate/(?:report/go|deal/go/agentact))@(\S*)")
+INSTALL_VERSION = re.compile(
+    r"v(?:0\.0\.0-[0-9]{14}-[0-9a-f]{12}|(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))")
 PSEUDO_SENTENCE = "The version is a commit on `main` until the first actionstate release; it then becomes that release's tag."
 
 

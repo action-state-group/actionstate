@@ -1361,10 +1361,18 @@ def test_prepare_refuses_a_pin_it_cannot_rewrite_or_none(mini):
     guide.unlink()
     with pytest.raises(rp.PlanError, match="no install pin"):  # no pin at all (here no file)
         rp.rewrite_install_pins(mini, "1.1.0")
-    for bad in ("v1.2.3-rc.1", "v0.1.1-0.20261223035900-0dd8dab7db06", "latest", "main"):
+    for bad in ("v1.2.3-rc.1", "v0.1.1-0.20261223035900-0dd8dab7db06", "latest", "main", "v01.2.3", ""):
         guide.write_text(f"go get github.com/action-state-group/actionstate/report/go@{bad}\n")
         with pytest.raises(rp.PlanError, match="neither a pseudo-version nor a release tag"):
             rp.rewrite_install_pins(mini, "1.1.0")
+
+
+def test_an_empty_pin_next_to_a_good_one_is_refused(mini):
+    (mini / "docs/GUIDE.md").write_text(
+        "go get github.com/action-state-group/actionstate/report/go@\n"
+        "go get github.com/action-state-group/actionstate/deal/go/agentact@v1.0.0\n")
+    with pytest.raises(rp.PlanError, match="neither a pseudo-version nor a release tag"):
+        rp.rewrite_install_pins(mini, "1.1.0")
 
 
 def test_install_pins_tolerate_spacing_a_missing_final_newline_and_a_repeat(mini):
