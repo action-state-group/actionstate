@@ -404,6 +404,8 @@ type dealRemoteResult struct {
 }
 
 type dealCheckResult struct {
+	// Site is the website a payment check was held or asked about for being another one (#2789).
+	Site        string           `json:"site,omitempty"`
 	Action      string           `json:"action"`
 	Snapshot    string           `json:"snapshot"`
 	Verdict     string           `json:"verdict"`
@@ -1905,6 +1907,10 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		if on := s.memory.heldOn(shopDomain(s, snap)); on != "" && !slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == "domain" }) {
 			add("who", ruleSwitchedSite, "domain", "A payment on "+shopDomain(s, snap)+" was held on "+on+" and you have not said yes to paying there")
 		}
+	}
+
+	if isPointOfPayment(snap.Action) && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == "domain" }) {
+		r.Site = shopDomain(s, snap)
 	}
 
 	// Who is this, to the user? The first dealing with a counterparty is a
