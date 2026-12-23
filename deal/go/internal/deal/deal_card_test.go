@@ -583,3 +583,13 @@ func TestARenamedCheckoutKeepsTheFailedLimitLine(t *testing.T) {
 	assert.Contains(t, strings.Join(c.Why, " | "), "7-day limit", "%q", c.Why)
 	assert.Contains(t, c.Why[0], "same website")
 }
+
+// Two reasons that stop a payment leave the cap's line no place: the failed
+// limit it would name is still said.
+func TestAFailedLimitSurvivesTwoHigherReasons(t *testing.T) {
+	w := cli.BuiltinWording()
+	f := cardFacts{limit: limitSaid{"$35 per-order limit", true}, brokenLimit: []limitSaid{{"$50 7-day limit", true}}}
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "payee_or_contact_changed"}, {Rule: "pay_before_seeing"}, {Rule: "over_limit"}, {Rule: "rules_escalate"}}}
+	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
+	assert.Contains(t, strings.Join(got, " | "), "$50 7-day limit", "%q", got)
+}
