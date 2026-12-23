@@ -727,7 +727,7 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		for _, g := range []string{given.Name, given.Payee} {
 			for _, k := range []string{held.Name, held.Payee} {
 				if foldedName(g) != "" && foldedName(g) == foldedName(k) {
-					m.kind, m.name = "same", g
+					m.kind, m.name = "same", k
 				}
 			}
 		}
