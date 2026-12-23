@@ -41,6 +41,12 @@ func TestASameSiteWithAnotherNameAsksAboutThatName(t *testing.T) {
 	assert.Equal(t, plain, c.Why[0], "a switched payee is said as a payee change")
 	assert.Equal(t, "Pay $43.20 to M. Torres (pen.example): desk lamp?", c.Question)
 
+	code := dealDifference{Question: "safety", Rule: "verification_code_request", Text: "x"}
+	c = card(dealWho{Name: "Pen Traders", Payee: "M. Torres"}, name, code)
+	require.Len(t, c.Why, 2)
+	assert.Equal(t, line, c.Why[0])
+	assert.NotEqual(t, plain, c.Why[1], "a code request is not pushed off the card")
+
 	c = card(dealWho{Name: "Pen Traders", Payee: "M. Torres"}, name)
 	assert.Equal(t, []string{line, plain}, c.Why, "a new name and a third payee are both said")
 	assert.Equal(t, "Pay $43.20 to M. Torres (pen.example): desk lamp?", c.Question)
@@ -72,12 +78,13 @@ func yesToARenamedShop(t *testing.T, repeated string) {
 	dealFixture(t)
 	opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))
 	id := opened["deal_id"].(string)
+	who := `,"who":{"name":"Pen Traders","domain":"pen.example"` + repeated + `}`
 	if repeated == "noted" {
 		// The rename was noted before the check, which then names no one.
-		repeated = ""
+		who = ""
 		dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"checkout page","who":{"name":"Pen Traders"}}`))
 	}
-	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"name":"Pen Traders","domain":"pen.example"`+repeated+`},"recourse":{"rail":"card","refundable":true}}`))
+	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320`+who+`,"recourse":{"rail":"card","refundable":true}}`))
 	assert.Contains(t, check["card"], "to Pen Traders (pen.example)")
 	assert.Contains(t, check["card"], "Your order was with pen Shop.")
 	yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")

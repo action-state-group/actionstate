@@ -944,7 +944,16 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 				// A contact or a third payee changed too: the plain line stays for it.
 				changed = ""
 			}
-			ask.Why = append([]string{moved}, slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })...)
+			rest := slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })
+			if changed == "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return stopRules[d.Rule] && d.Rule != "payee_or_contact_changed" }) {
+				// The line above already says the shop differs: a scam warning comes before the
+				// plain line, which the two places would otherwise give it up for.
+				plain := w.Line("card.why.payee_changed", nil)
+				if i := slices.Index(rest, plain); i >= 0 {
+					rest = append(slices.Delete(rest, i, i+1), plain)
+				}
+			}
+			ask.Why = append([]string{moved}, rest...)
 			if len(ask.Why) > 2 {
 				ask.Why = ask.Why[:2]
 			}
