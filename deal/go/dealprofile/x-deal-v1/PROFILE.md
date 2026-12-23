@@ -463,10 +463,16 @@ the digest could try each likely content against it.
   `not_run`), `record` (a record of the same bundle for the judged half to cite: its root, since a
   check is private to the holder's journal) and `verdict` (the digest of the check's `verdict`
   record, a name only); both are null for `not_run`. Only a
-  check whose action went ahead counts, one that passed or one the answer to which let it
-  proceed, and only checks under the newest one's definition digest. Several findings of a rule
+  check whose action went ahead or was allowed counts (it passed, the person's answer let it
+  proceed, or an act or telling of its action followed with no authorization), and only checks under the newest one's definition digest. Several findings of a rule
   answer as `fail` over `not_evaluable` over `pass` over `not_applicable`; a rule the rules
   declare they do not measure, a limit left unchecked and a rule no finding names are `not_run`.
+  A `fail` entry, and no other, also has `approval`: `given` (the person said yes to that very
+  action and nothing of it went ahead without that yes), `missing` (an act or telling followed
+  the check with no authorization: no yes before it, a yes to something else, a later yes, or a
+  no) or `unknown` (the check did not ask). Over several failing checks of a rule, `missing`
+  stands over `unknown` over `given`, and `verdict` names that check's record. What was done
+  outside the deal's records is not seen.
   It is unsigned, and no counterparty, adjudicator or audit copy carries it.
 
   The `rules_check_input` record is on the holder's private rules book, `deal/<deal_id>/rules`.

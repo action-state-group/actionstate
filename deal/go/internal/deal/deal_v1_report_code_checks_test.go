@@ -23,7 +23,7 @@ func answeredRule(id, verdict string) dealRulesFinding {
 }
 
 func allowedCheck(check string) sealedEvent {
-	return sealedEvent{Event: dealEvent{Kind: "approval", Approval: &dealApproval{Check: check, Proceed: true}}}
+	return sealedEvent{Event: dealEvent{Kind: "approval", Approval: &dealApproval{Check: check, Proceed: true, Approver: "user"}}}
 }
 
 func answersOf(c v1CodeChecks) map[string]string {
@@ -71,6 +71,49 @@ func TestCodeChecksWithNoEverydayCheck(t *testing.T) {
 	raw, err := json.Marshal(v1CodeChecksOf([]sealedEvent{other}, false))
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"closed":false,"ruleset_id":null,"definition_digest":null,"rules":[]}`, string(raw))
+}
+
+// A failed rule says whether the person said yes to that very action before it
+// (evidencebook#2875): anything else that went ahead is "missing".
+func TestCodeChecksSayWhetherTheYesWasThere(t *testing.T) {
+	check := func(id, action, verdict string) sealedEvent {
+		se := ranRules(id, verdict, "d", answeredRule("r04-a", "fail"))
+		se.Event.Check.Action = action
+		return se
+	}
+	held := check("c", "commit", "pause")
+	yes := func(id, to string, proceed bool) sealedEvent {
+		return sealedEvent{CapsuleID: id, Event: dealEvent{Kind: "approval",
+			Approval: &dealApproval{Check: to, Proceed: proceed, Approver: "user"}}}
+	}
+	act := func(authorizedBy string) sealedEvent {
+		return sealedEvent{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "commit", AuthorizedBy: authorizedBy}}}
+	}
+	for name, c := range map[string]struct {
+		events []sealedEvent
+		want   string
+	}{
+		"a yes to that action, before it":     {[]sealedEvent{held, yes("y", "c", true), act("y")}, "given"},
+		"allowed, not yet done":               {[]sealedEvent{held, yes("y", "c", true)}, "given"},
+		"a yes to something else":             {[]sealedEvent{held, yes("y", "other", true), act("")}, "missing"},
+		"a yes only after it":                 {[]sealedEvent{held, act(""), yes("y", "c", true)}, "missing"},
+		"a no, then done anyway":              {[]sealedEvent{held, yes("n", "c", false), act("")}, "missing"},
+		"a second action on one yes":          {[]sealedEvent{held, yes("y", "c", true), act("y"), act("")}, "missing"},
+		"a check that failed but never asked": {[]sealedEvent{check("c", "commit", "pass"), act("c")}, "unknown"},
+		"the worst of two checks stands": {[]sealedEvent{held, yes("y", "c", true), act("y"),
+			check("c2", "commit", "pause"), act("")}, "missing"},
+		"held and nothing done":    {[]sealedEvent{held}, ""},
+		"refused and nothing done": {[]sealedEvent{held, yes("n", "c", false)}, ""},
+	} {
+		got := v1CodeChecksOf(c.events, false)
+		if c.want == "" {
+			assert.Empty(t, got.Rules, name)
+			continue
+		}
+		require.Len(t, got.Rules, 1, name)
+		assert.Equal(t, "fail", got.Rules[0].Answer, name)
+		assert.Equal(t, c.want, got.Rules[0].Approval, name)
+	}
 }
 
 // The holder's own bundle of a deal the everyday rules checked lists every

@@ -42,6 +42,9 @@ type v1CodeCheck struct {
 	Answer  string  `json:"answer"`
 	Record  *string `json:"record"`
 	Verdict *string `json:"verdict"`
+	// Approval, on a fail only, says whether the person said yes to the action
+	// the rule failed on: "given", "missing" or "unknown".
+	Approval string `json:"approval,omitempty"`
 }
 
 const everydayRuleset = "asg/everyday/"
@@ -52,19 +55,55 @@ var everydayRuleID = regexp.MustCompile(`^r([0-9]{2})-`)
 // stands.
 var codeAnswerRank = map[string]int{"not_run": 0, "not_applicable": 1, "pass": 2, "not_evaluable": 3, "fail": 4}
 
-// v1CodeChecksOf folds the everyday rules' findings of the deal's checks. Only
-// a check whose action went ahead counts: one that passed, or one the answer to
-// which let it proceed. A check that held an action nobody then allowed is not
-// the deal's fail. Checks under different versions of the rules are not mixed:
-// the newest one's definition digest is read, and no other.
-func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
-	out := v1CodeChecks{Closed: settled, Rules: []v1CodeCheck{}}
-	allowed := map[string]bool{}
+// approvalRank orders a rule's failing actions: the worst one stands.
+var approvalRank = map[string]int{"given": 1, "unknown": 2, "missing": 3}
+
+// checkApprovals says, for every check whose action went ahead or was allowed
+// to, what the journal holds of the person's yes to it. An act or a telling
+// follows the latest check of its action. "missing": one followed with no
+// authorization, so no yes to that very action was on record before it (a
+// refusal, a later yes, changed details). "given": the person allowed the
+// check, and nothing went ahead without it. "unknown": the check did not ask.
+// A check that held an action nothing then recorded or allowed is not listed.
+func checkApprovals(events []sealedEvent) map[string]string {
+	out := map[string]string{}
+	latest := map[string]string{} // action -> its latest check
+	missing := map[string]bool{}
 	for _, se := range events {
-		if a := se.Event.Approval; se.Event.Kind == "approval" && a != nil && a.Proceed && a.Reason == "" {
-			allowed[a.Check] = true
+		action, authorized := "", ""
+		switch ev := se.Event; {
+		case ev.Kind == "check" && ev.Check != nil:
+			latest[ev.Check.Action] = se.CapsuleID
+			if ev.Check.Verdict == "pass" {
+				out[se.CapsuleID] = "unknown"
+			}
+		case ev.Kind == "approval" && ev.Approval != nil:
+			if a := ev.Approval; a.Proceed && a.Reason == "" && a.Approver == "user" {
+				out[a.Check] = "given"
+			}
+		case ev.Kind == "act" && ev.Act != nil:
+			action, authorized = ev.Act.Action, ev.Act.AuthorizedBy
+		case ev.Kind == "disclosure" && ev.Disclosure != nil:
+			action, authorized = ev.Disclosure.action(), ev.Disclosure.AuthorizedBy
+		}
+		if check := latest[action]; action != "" && check != "" && authorized == "" {
+			missing[check] = true
 		}
 	}
+	for check := range missing {
+		out[check] = "missing"
+	}
+	return out
+}
+
+// v1CodeChecksOf folds the everyday rules' findings of the deal's checks. Only
+// a check whose action went ahead or was allowed counts (checkApprovals): a
+// check that held an action nobody then took or allowed is not the deal's fail.
+// Checks under different versions of the rules are not mixed: the newest one's
+// definition digest is read, and no other.
+func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
+	out := v1CodeChecks{Closed: settled, Rules: []v1CodeCheck{}}
+	approvals := checkApprovals(events)
 	var ran, ahead []sealedEvent
 	for _, se := range events {
 		ck := se.Event.Check
@@ -73,7 +112,7 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 			continue
 		}
 		ran = append(ran, se)
-		if ck.Verdict == "pass" || allowed[se.CapsuleID] {
+		if approvals[se.CapsuleID] != "" {
 			ahead = append(ahead, se)
 		}
 	}
@@ -123,8 +162,13 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 				answer = "not_run"
 			}
 			// "unchecked" and any word not ranked here answer nothing.
-			if codeAnswerRank[answer] > codeAnswerRank[c.Answer] {
-				c.Answer, c.Verdict = answer, &verdict
+			approval := ""
+			if answer == "fail" {
+				approval = approvals[se.CapsuleID]
+			}
+			if codeAnswerRank[answer] > codeAnswerRank[c.Answer] ||
+				answer == c.Answer && approvalRank[approval] > approvalRank[c.Approval] {
+				c.Answer, c.Verdict, c.Approval = answer, &verdict, approval
 			}
 			byID[ruleID] = c
 		}
