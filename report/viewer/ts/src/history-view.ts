@@ -1022,6 +1022,8 @@ interface ReadDeal {
   /** The deal's receipt page beside this one, where the reader can open it; else the row is plain (#685). */
   readonly receipt: string | undefined;
   readonly opened: Instant;
+  /** Whether `opened` is the card's own opening time, not the agreement's standing in for it. */
+  readonly openedKnown?: boolean;
   readonly last: Instant;
   readonly record: string;
   readonly signed: Slot;
@@ -1347,6 +1349,7 @@ function readRow(
         ? r.string(o["counterparty"], `${path}.counterparty`, 200)
         : undefined,
     opened: r.time(o["opened_at"], `${path}.opened_at`) ?? EPOCH,
+    openedKnown: "opened_at" in o,
     last: r.time(o["last_at"], `${path}.last_at`) ?? EPOCH,
     record: r.string(o["record"], `${path}.record`, 200) ?? "",
     signed:
@@ -2664,6 +2667,7 @@ function cardOwnerPage(f: {
       counterparty: x?.counterparty,
       receipt: x?.receipt,
       opened: x?.opened ?? d.agreed,
+      openedKnown: x?.opened !== undefined,
       last: x?.last ?? d.agreed,
       record,
       signed: d.bothHalves
@@ -8927,8 +8931,10 @@ function drawRowsPage(
                 ]
               : []),
             " · ",
-            // The date is when the deal was opened, not when it was agreed, so it says which (#2838).
-            say("row.opened", { at: minuteV(x.opened) }),
+            // A date the card gives as the opening says so (#2838); one that stands in for it is left bare.
+            x.openedKnown
+              ? say("row.opened", { at: minuteV(x.opened) })
+              : timeEl(x.opened),
             ...(x.sample
               ? [
                   " · ",

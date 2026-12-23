@@ -681,3 +681,21 @@ describe("the open row's line says how many sides have stated (#2838)", () => {
     expect(added("no_statement", ONE)).toBe(0);
   });
 });
+
+describe("the deal row's date (#2838)", () => {
+  it("says Opened for the card's own opening time, and nothing where the card gives none", () => {
+    const meta = (input: Json): string[] => {
+      const div = document.createElement("div");
+      expect(renderHistoryView(input, div)).toBe(true);
+      return [...div.querySelectorAll(".cvh-deal-when")].map(
+        (e) => e.textContent ?? "",
+      );
+    };
+    // owner-deals-run gives each row's opening time; card-yours gives none, so its rows show the agreement's time bare.
+    const own = meta(clone(cases["owner-deals-run"]!));
+    expect(own.some((t) => t.includes("Opened "))).toBe(true);
+    const card = meta({ ...clone(cases["card-yours"]!), page: "deals" });
+    expect(card.length).toBeGreaterThan(0);
+    expect(card.some((t) => t.includes("Opened "))).toBe(false);
+  });
+});
