@@ -351,3 +351,11 @@ func TestResultBuildNamesAMissingRecordInOnePinnedLine(t *testing.T) {
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, cli.SafeError(err), "3 finding(s)")
 }
+
+// The line names the claims lacking a record by position, the first five.
+func TestMissingRecordRefusalNamesClaimsByPosition(t *testing.T) {
+	assert.Equal(t, "the Result does not cross-check: 2 claim(s) cite a record that is not in this book (claims[0], claims[3])",
+		missingRecordRefusal([]int{0, 3}))
+	assert.Equal(t, "the Result does not cross-check: 7 claim(s) cite a record that is not in this book (claims[0], claims[1], claims[2], claims[3], claims[4] and 2 more)",
+		missingRecordRefusal([]int{0, 1, 2, 3, 4, 5, 6}))
+}

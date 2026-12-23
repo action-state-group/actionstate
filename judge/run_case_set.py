@@ -945,7 +945,8 @@ _OTHER_BOOK_REFUSALS = (
     # An older capsulectl prints the gate's finding; a newer one counts findings, and says this line when all
     # of them are a missing record (report/go/internal/book/resultrecords.go missingRecordRefusal).
     re.compile(r"cites \S+, which names no record among the records supplied"),
-    re.compile(r"the Result does not cross-check: a claim cites a record that is not in this book\Z"),
+    re.compile(r"the Result does not cross-check: \d+ claim\(s\) cite a record that is not in this book "
+               r"\(claims\[\d+\](?:, claims\[\d+\])*(?: and \d+ more)?\)\Z"),
 )
 
 
