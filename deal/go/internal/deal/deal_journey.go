@@ -298,15 +298,20 @@ func termsEqual(a, b dealTerms) bool {
 	return errA == nil && errB == nil && string(ja) == string(jb)
 }
 
-// typedSite says whether words are the website domain and nothing else, apart from surrounding
-// spaces, quotes and end punctuation. A refusal that names the site cannot be told from consent
-// without understanding its language, so no other words count; a question mark is not trimmed.
+// typedSite says whether words are the website domain and nothing else, apart from capitals,
+// surrounding spaces, quotes and end punctuation, and a leading "https://" or "www.". A refusal that
+// names the site cannot be told from consent without understanding its language, so no other words
+// count; a question mark is not trimmed. The host is compared as written: another subdomain of the
+// same site is another name.
 func typedSite(words, domain string) bool {
-	said := strings.TrimFunc(words, func(r rune) bool {
-		return unicode.IsSpace(r) || strings.ContainsRune("\"'`“”‘’「」『』.!。！,，;；", r)
-	})
-	// The domain comparison reads an address's host, so anything an address adds is refused here.
-	return !strings.ContainsFunc(said, unicode.IsSpace) && !strings.ContainsAny(said, "?？/#@:") && sameSite(said, domain)
+	host := func(v string) string {
+		v = strings.ToLower(strings.TrimFunc(v, func(r rune) bool {
+			return unicode.IsSpace(r) || strings.ContainsRune("\"'`“”‘’「」『』.!。！,，;；", r)
+		}))
+		return strings.TrimPrefix(strings.TrimPrefix(v, "https://"), "www.")
+	}
+	shown := host(domain)
+	return shown != "" && host(words) == shown
 }
 
 // switchesSite says whether note is the user switching to another website: their words are its name
