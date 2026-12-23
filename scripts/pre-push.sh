@@ -297,7 +297,7 @@ if touches '^(engine|vectors/engine|compiler)/'; then
   step "engine check" "CHECK_BASE=${base:-origin/main} bash engine/scripts/check.sh --light"
 fi
 # The skills tree's own light check, which reads the changed paths itself against the same base.
-if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills)/|^scripts/skills-'; then
+if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills)/|^scripts/(skills-|run-tmp\.py$)'; then
   step "skills check" "CHECK_BASE=${base:-origin/main} bash scripts/skills-check.sh --light$( ((keep_going)) && echo ' --keep-going')"
 fi
 # The viewer (report/viewer, evidencebook#1629): its own light check, which reads the changed paths itself against the same base
@@ -368,7 +368,7 @@ area() {
     rust*) echo '^(rust|deal/rust)/' ;;
     python*) echo '^(python|deal/python)/' ;;
     engine*) echo '^(engine|vectors/engine)/' ;;
-    'skills check') echo '^(compiler|judge|packs|skills|examples)/|^scripts/skills-' ;;
+    'skills check') echo '^(compiler|judge|packs|skills|examples)/|^scripts/(skills-|run-tmp\.py$)' ;;
     viewer*) echo '^report/viewer/' ;;
   esac
 }

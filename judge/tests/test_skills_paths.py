@@ -17,6 +17,7 @@ READ_BY_JOBS = [
     "compiler/pack_compile.py",  # the hosted image copies the repository and imports the compiler
     "packs/catalog.json",
     "README.md",  # judge/tests/test_case_evaluation.py
+    "scripts/run-tmp.py",  # skills-check.sh: the work folders' leases (evidencebook#2724)
     "scripts/skills-check.sh",
     "scripts/skills-requirements.txt",
     "engine/python/pyproject.toml",

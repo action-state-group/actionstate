@@ -353,16 +353,27 @@ class PrePushSweep(unittest.TestCase):
         for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--no-gpg-sign", "-m", "x"],
                      ["update-ref", "refs/remotes/origin/main", "HEAD"]):
             subprocess.run(git + args, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
-        dead = pathlib.Path(subprocess.check_output(["mktemp", "-d"], text=True).strip())  # where the script's own goes
-        self.addCleanup(shutil.rmtree, dead, True)
+        # A temp root of this test's own, so that no other run's sweep reaches the folder first: macOS mktemp ignores
+        # TMPDIR, so a stand-in on PATH makes the script's folder there.
+        aside = pathlib.Path(tempfile.mkdtemp())  # outside the checkout, which must stay clean
+        self.addCleanup(shutil.rmtree, aside, True)
+        root = aside / "temp-root"
+        dead = root / "gone"
+        dead.mkdir(parents=True)
         (dead / ".eb-run-lease").write_text("a check run holds this folder\n")
+        stand_in = aside / "stand-in" / "mktemp"
+        stand_in.parent.mkdir()
+        stand_in.write_text(f'#!/bin/sh\nexec {shutil.which("mktemp")} -d "{root}/tmp.XXXXXXXX"\n')
+        stand_in.chmod(0o755)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PRE_PUSH_", "ASG_CHECK_", "GIT_"))}
+        env["PATH"] = f"{stand_in.parent}{os.pathsep}{env['PATH']}"
         run = subprocess.run(["bash", str(repo / "scripts" / "pre-push.sh")], cwd=repo, env=env, capture_output=True,
                              text=True, stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertFalse(dead.exists(), run.stdout + run.stderr)
         self.assertIn(f"{dead.name}, left by a run that is gone", run.stdout)
         self.assertNotIn("not swept", run.stderr)
+        self.assertEqual(list(root.iterdir()), [], "the run left its own folder")
 
 
 class Sweep(unittest.TestCase):
@@ -397,6 +408,14 @@ class Sweep(unittest.TestCase):
         for kept in (live / "sub" / "file", unmarked / "sub" / "file", self.root / "linked", self.root / "a-file"):
             self.assertTrue(os.path.lexists(kept), f"{kept} was removed")
         self.assertEqual(run.stdout, f"removed {dead}, left by a run that is gone\n")
+
+    def test_a_lease_that_is_no_file_marks_nothing_and_the_sweep_goes_on(self):
+        odd = self.folder("odd", lease=False)
+        (odd / ".eb-run-lease").mkdir()
+        dead = [self.folder(f"dead{i}") for i in range(4)]  # whichever order the root is listed in, some follow it
+        self.sweep()
+        self.assertTrue((odd / "sub" / "file").exists())
+        self.assertEqual([d for d in dead if d.exists()], [])
 
     def test_a_lease_that_is_a_symlink_marks_nothing(self):
         other, aim = self.folder("other"), self.folder("aim", lease=False)

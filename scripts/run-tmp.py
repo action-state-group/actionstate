@@ -46,18 +46,22 @@ def sweep(root):
             fd = os.open(os.path.join(folder, LEASE), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         except OSError:  # no lease, gone, or not ours to read
             continue
-        with os.fdopen(fd) as lease:
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                continue
             try:
-                if not stat.S_ISREG(os.fstat(fd).st_mode):
-                    continue
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError:  # its run is live
+                continue
+            if not os.fstat(fd).st_nlink:  # another sweep removed it between the open and the lock
                 continue
             try:
                 remove(folder)
                 print(f"removed {folder}, left by a run that is gone", flush=True)
             except OSError as e:
                 print(f"could not remove {folder}: {e}", file=sys.stderr)
+        finally:
+            os.close(fd)
 
 
 if __name__ == "__main__":
