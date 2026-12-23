@@ -102,6 +102,10 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if err != nil {
 		return err
 	}
+	// After the record is read, so the message says whether the rules were approved only when that is known.
+	if fault := payablePinFault(checker.Pin); fault != "" {
+		return s.refusedOrder(ctx, d, "retail.refused.unpayable_pin_admit", unpayablePinStop(fault, approval != ""))
+	}
 	events, err := s.v1Events(ctx, dealID)
 	if err != nil {
 		return err

@@ -431,8 +431,8 @@ func TestNoCardButtonIsARawOptionID(t *testing.T) {
 	labelOptions(w, r, dealSnapshot{Action: offerAction, AmountMinor: &amount}, dealState{})
 	assert.Equal(t, "Send offer", r.Options[0].Label)
 	vals := cli.V{"payee": "Example Buyer", "amount": "$20"}
-	assert.Equal(t, "Send Example Buyer an offer of $20?", cardQuestion(w, dealSnapshot{Action: offerAction}, vals))
-	assert.Equal(t, "Send Example Buyer an offer?", cardQuestion(w, dealSnapshot{Action: offerAction}, cli.V{"payee": "Example Buyer"}))
+	assert.Equal(t, "Send Example Buyer an offer of $20?", cardQuestion(w, dealSnapshot{Action: offerAction}, vals, true))
+	assert.Equal(t, "Send Example Buyer an offer?", cardQuestion(w, dealSnapshot{Action: offerAction}, cli.V{"payee": "Example Buyer"}, true))
 }
 
 // --html never goes unsaid: on a deferred email the result says why there

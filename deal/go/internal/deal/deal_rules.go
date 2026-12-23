@@ -1979,6 +1979,11 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleRepresentationMissing }) {
 		return
 	}
+	// A seller's commit whose selling rules could not be checked cannot be approved: no yes sells the
+	// same item twice (#2680).
+	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleSellerCommitUnchecked }) {
+		return
+	}
 	// A checkout the retail admission does not cover cannot be approved
 	// past: the agent starts a new offer (design section 8).
 	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleAdmissionNotCovering }) {

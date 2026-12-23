@@ -103,6 +103,11 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 		if action == "pay" && amount == "" {
 			action = "other"
 		}
+		if state.open.Intent.PartyRole == dealRoleSeller {
+			if text := w.Line("say.approval.proceed."+action+".seller", nil); text != "" {
+				return line(text)
+			}
+		}
 		if text := w.Line("say.approval.proceed."+action, cli.V{"amount": amount}); text != "" {
 			return line(text)
 		}

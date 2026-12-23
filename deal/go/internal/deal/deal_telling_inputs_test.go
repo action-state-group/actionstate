@@ -224,7 +224,7 @@ func TestADeniedShareAfterALeakNeverSaysFirstTime(t *testing.T) {
 	r := dealCheckResult{Verdict: "deny", Differences: diffs("rules_deny", "first_disclosure"),
 		Recipient: &dealRecipient{Name: "Shop", FirstTime: true, Unapproved: []string{"email"}}}
 	card := checkCard(w, state, snap, r, nil)
-	want := cardDenial(w, snap, cli.V{"payee": "Shop", "where": " (redbubble.com)", "what": "email", "item": "", "amount": "", "description": ""})
+	want := cardDenial(w, snap, cli.V{"payee": "Shop", "where": " (redbubble.com)", "what": "email", "item": "", "amount": "", "description": ""}, false)
 	assert.Equal(t, want, card.Question, "the deny question wins")
 	assert.NotContains(t, card.Question, "already went")
 	assert.NotContains(t, strings.ToLower(strings.Join(append([]string{card.Question}, card.Why...), " ")), "first time")

@@ -2534,7 +2534,7 @@ func dealCheckCommand() *cobra.Command {
 			// disclosed record) and the profile's recent acts. One verdict and
 			// one prompt with the check's own differences.
 			rules := dealRules{Status: "not_configured"}
-			var notice, unavailable, earlier string
+			var notice, unavailable, earlier, commitRefusedCause string
 			if len(s.p.RulesChecker.Command) > 0 {
 				input, history, err := s.rulesInput(ctx, snapped.CapsuleID, events)
 				if err != nil {
@@ -2572,8 +2572,15 @@ func dealCheckCommand() *cobra.Command {
 				}
 			}
 			result.Rules = &rules
-			result.Differences = append(result.Differences, rulesDifferences(&rules)...)
 			words, _ := cli.ActiveWording(s.p)
+			ruleDiffs := rulesDifferences(&rules)
+			if refusal, cause := sellerCommitRefusal(words, snap.Action, dealRole(events), &rules); refusal != nil {
+				// The refusal replaces "your rules were not checked": it says what is stopped, and no yes goes past it.
+				ruleDiffs = slices.DeleteFunc(ruleDiffs, func(d dealDifference) bool { return d.Rule == "rules_not_checked" || d.Rule == "rules_not_evaluable" })
+				ruleDiffs = append(ruleDiffs, *refusal)
+				commitRefusedCause = cause
+			}
+			result.Differences = append(result.Differences, ruleDiffs...)
 			// A deal admitted under a retail pack: the checkout is evaluated
 			// again, and one the admission does not cover is held.
 			coverage := admissionCoverage(words, events, snap, s.currentDenyList(ctx))
@@ -2640,6 +2647,12 @@ func dealCheckCommand() *cobra.Command {
 			out["differences"] = result.Differences
 			out["unverified"] = result.Unverified
 			out["asked_attributes"] = result.Asked
+			if commitRefusedCause != "" {
+				// For the agent, never the person's text: how the refusal is cleared. The checker is pinned
+				// again only with the person's yes (a changed checker may be tampering).
+				out["refused"] = map[string]any{"rule": ruleSellerCommitUnchecked, "cause": commitRefusedCause,
+					"re_pin": "deal pin --rules-checker FILE (profile update --rules-checker FILE for a check plugin)", "re_pin_needs": "the person's yes"}
+			}
 			out["picked_by_agent"] = result.Picked
 			if len(result.Unattributed) > 0 {
 				out["picked_unattributed"] = result.Unattributed

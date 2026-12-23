@@ -89,5 +89,5 @@ func TestV1YouChoseSkipsWhatThePersonDidNotChoose(t *testing.T) {
 		ev(dealApproval{Check: "c", Choice: "proceed", Approver: "user", Reason: "stale", ShownOptions: map[string]string{"proceed": "Late"}}),
 		ev(dealApproval{Check: "none", Choice: "confirm_limits", Approver: "user"}),
 	}
-	assert.Equal(t, []string{"you chose Buy anyway"}, v1YouChose(events))
+	assert.Equal(t, []string{"you chose Buy anyway"}, v1YouChose(events, false))
 }

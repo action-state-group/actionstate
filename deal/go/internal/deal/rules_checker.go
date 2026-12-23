@@ -666,6 +666,42 @@ func declaredRulesLine(ids []string) string {
 
 var numberedRule = regexp.MustCompile(`^[a-z]{0,3}[0-9]{1,4}$`)
 
+// ruleSellerCommitUnchecked is the hold on a seller's commit whose selling rules could not be checked
+// (#2680): a sale's one rule that stops the same item being sold twice (s11) did not run, so no yes
+// is offered. Offers keep the pause; declining a buyer or closing a thread is not a commit.
+const ruleSellerCommitUnchecked = "seller_commit_unchecked"
+
+// sellerCommitRefusal is the difference that refuses a seller's commit when its rules were not
+// checked, for every cause (a changed or unavailable checker, a timeout, a refusal, an unreadable
+// answer, a changed ruleset) and when the checker ran but could not evaluate the one-commitment
+// rule. It is nil for any other action or role, and for a profile with no checker (not configured).
+// cause is "" when the checker ran. Pins with and without a protocol take the same path.
+func sellerCommitRefusal(w cli.Wording, action, role string, r *dealRules) (d *dealDifference, cause string) {
+	if action != "commit" || role != dealRoleSeller || r == nil {
+		return nil, ""
+	}
+	say := func(key string, v cli.V) *dealDifference {
+		return &dealDifference{Question: "safety", Rule: ruleSellerCommitUnchecked, Text: w.Line(key, v)}
+	}
+	switch r.Status {
+	case "not_evaluated":
+		switch r.Cause {
+		case "checker_changed":
+			return say("card.deny.commit.unchecked_checker", nil), r.Cause
+		case "ruleset_changed":
+			return say("card.deny.commit.unchecked_ruleset", nil), r.Cause
+		}
+		return say("card.deny.commit.unchecked_other", cli.V{"reason": strings.TrimSuffix(strings.TrimSuffix(strings.TrimSpace(strings.TrimSuffix(r.Reason, rePinHint)), "."), ";")}), r.Cause
+	case "evaluated":
+		for _, f := range r.Findings {
+			if f.Verdict == "not_evaluable" && strings.Contains(f.ID, "s11-one-commitment-per-sale") {
+				return say("card.deny.commit.unchecked_rule", nil), "rule_not_evaluated"
+			}
+		}
+	}
+	return nil, ""
+}
+
 // rePinHint ends a sealed not-checked reason that a re-pin fixes.
 const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile update --rules-checker FILE for a check plugin)"
 

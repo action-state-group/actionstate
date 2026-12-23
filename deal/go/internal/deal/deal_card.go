@@ -48,6 +48,8 @@ type cardReason struct {
 // cardFacts are the values the reasons are said with.
 type cardFacts struct {
 	floor, picked string
+	// seller is whether the signer sells in this deal: the card names the other side a buyer.
+	seller bool
 	// limit is the per-order limit that binds when the deal has one.
 	limit limitSaid
 	// withinCap is the amount the person gave for this purchase ("$50") when the total is within it and a
@@ -228,7 +230,16 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 					key = "card.why.first_payment"
 				}
 			}
-			text = w.Line(key, v)
+			if f.seller {
+				// The side that sells deals with a buyer: "this seller" would name the signer.
+				if seller := w.Line(key+".seller", v); seller != "" {
+					text = seller
+				} else {
+					text = w.Line(key, v)
+				}
+			} else {
+				text = w.Line(key, v)
+			}
 		}
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
@@ -663,11 +674,78 @@ func shopDomain(state dealState, snap dealSnapshot) string {
 	return state.who.Domain
 }
 
+// siteMove says how a check's website differs from the one the deal holds (#2690): what the new
+// site's checkout names, which the card says beside the reason for the stop.
+type siteMove struct {
+	// kind is "nothing" (no name or payee), "other" (a different name or payee) or "same" (the deal's
+	// shop's own name or payee, which a copied checkout would also give).
+	kind                                string
+	oldName, oldDomain, name, newDomain string
+}
+
+// foldedName is a name compared ignoring case and extra spaces.
+func foldedName(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+
 // cardWho is who the action goes to: the payee (or name) the check saw,
-// and the site in brackets.
-func cardWho(state dealState, snap dealSnapshot) (payee, where string) {
+// and the site in brackets. moved is set when the check's site is not the one the deal holds: what
+// the deal stored about the shop is then never said of the new site. With no name or payee, or a
+// name or payee that is the stored shop's own (a copy), the card names the new site alone; only a
+// different name or payee is said beside it.
+func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *siteMove) {
 	who := state.who
+	// The shop the order is with is the one the deal opened with: a website an earlier change or
+	// evidence step moved the deal's own who to is the new site, never the one ordered from.
+	held := state.open.Who
+	if held.Domain == "" {
+		held = state.who
+	}
+	newDomain := state.who.Domain
+	// Only the checkout's own words are its claim: the names the deal holds, an earlier change's
+	// included, do not say what this website calls itself.
+	var given dealWho
 	if snap.Who != nil {
+		if snap.Who.Domain != "" {
+			newDomain = snap.Who.Domain
+		}
+		if snap.Who.Name != "" {
+			given.Name = snap.Who.Name
+		}
+		// A check that names the payee has the deal's own payee filled in beside it (the call copies
+		// it onto the snapshot), so a payee equal to the opening's says nothing the checkout said.
+		// The call copies the deal's current payee, which an earlier change may have replaced.
+		copied := slices.ContainsFunc([]string{held.Payee, held.Name, state.who.Payee, state.who.Name}, func(k string) bool {
+			return foldedName(k) == foldedName(snap.Who.Payee)
+		})
+		if snap.Who.Payee != "" && !copied {
+			given.Payee = snap.Who.Payee
+		}
+	}
+	// A share that names its recipient asks about that recipient, not the deal's website.
+	disclosing := namedRecipient(snap.DisclosingTo) && snap.Recipient != nil
+	if !disclosing && held.Domain != "" && newDomain != "" && foldedName(newDomain) != foldedName(held.Domain) {
+		m := &siteMove{oldName: cli.FirstNonEmpty(held.Name, held.Payee, "the shop"), oldDomain: held.Domain, newDomain: newDomain}
+		for _, g := range []string{given.Name, given.Payee} {
+			for _, k := range []string{held.Name, held.Payee} {
+				if foldedName(g) != "" && foldedName(g) == foldedName(k) {
+					m.kind, m.name = "same", k
+				}
+			}
+		}
+		switch {
+		case m.kind == "same":
+		case given.Name == "" && given.Payee == "":
+			m.kind = "nothing"
+		default:
+			m.kind = "other"
+		}
+		if m.kind != "other" {
+			return newDomain, "", m
+		}
+		who = dealWho{Domain: newDomain, Name: given.Name, Payee: given.Payee}
+		m.name = cli.FirstNonEmpty(given.Payee, given.Name)
+		moved = m
+	}
+	if snap.Who != nil && moved == nil {
 		if snap.Who.Name != "" {
 			who.Name = snap.Who.Name
 		}
@@ -691,7 +769,7 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string) {
 	if who.Domain != "" {
 		where = " (" + who.Domain + ")"
 	}
-	return payee, where
+	return payee, where, moved
 }
 
 // checkCard builds the card a paused or denied check shows.
@@ -711,7 +789,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	limitCur := cli.FirstNonEmpty(state.intent.Asked.Currency, state.open.Terms.Currency, currency)
 	limitMoney := func(v int64) string { return markedMoney(v, limitCur) }
 	sameCur := strings.EqualFold(limitCur, currency)
-	payee, where := cardWho(state, snap)
+	payee, where, siteMoved := cardWho(state, snap)
+
 	item := shortTitle(terms.Item)
 	amount := ""
 	if snap.AmountMinor != nil {
@@ -738,7 +817,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	ask := cli.Ask{Tag: cardTag(w, r, state.open.Demo)}
 	vals := cli.V{"amount": amount, "payee": payee, "where": where, "item": item,
 		"what": disclosureWords(w, snap.Disclosing), "description": snap.Description}
-	ask.Question = cardQuestion(w, snap, vals)
+	seller := state.open.Intent.PartyRole == dealRoleSeller
+	ask.Question = cardQuestion(w, snap, vals, seller)
 	// A seller's cancel on a sale's thread with a live acceptance records
 	// that the buyer backed out: the user confirms that, not a cancellation
 	// with a merchant.
@@ -753,7 +833,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	if r.Verdict == "deny" {
 		// A deny takes no yes: it says what will not happen, and why it
 		// stopped (u245: "will not do it and will not ask").
-		ask.Question, ask.WhyKey = cardDenial(w, snap, vals), "card.why.label_stopped"
+		ask.Question, ask.WhyKey = cardDenial(w, snap, vals, seller), "card.why.label_stopped"
 	}
 	broken, _ := brokenLimit(r.Rules, money, overCap)
 	ask.Facts = cardFactsLine(w, state, snap, r, terms, money, limitMoney, sameCur, limit.mine, broken)
@@ -771,7 +851,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r)
@@ -785,6 +865,20 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		}
 		ask.GoodToKnow = strings.TrimSpace(strings.Join(extra, " ") + sep + ask.GoodToKnow)
 	}
+	if siteMoved != nil {
+		// What matters most is that this is not the website they ordered from: said with the reason
+		// for the stop, ahead of the others (Sherlock, #2690).
+		moved := w.Line("card.who.moved."+siteMoved.kind, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": siteMoved.newDomain, "name": siteMoved.name})
+		if moved != "" {
+			// The line says the payee changed, so the plain line for that gives its place to the next
+			// reason: a checkout the rules did not admit keeps saying so.
+			changed := w.Line("card.why.payee_changed", nil)
+			ask.Why = append([]string{moved}, slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })...)
+			if len(ask.Why) > 2 {
+				ask.Why = ask.Why[:2]
+			}
+		}
+	}
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
@@ -793,7 +887,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// What changed is the hold's own text: the card says it, and --summary
 	// keeps the card (design section 8).
 	for _, d := range r.Differences {
-		if d.Rule == ruleAdmissionNotCovering {
+		if d.Rule == ruleAdmissionNotCovering || d.Rule == ruleSellerCommitUnchecked {
 			// Hold is the only option, so no yes adopts the changed terms:
 			// the card does not say one would.
 			ask.Next, ask.Terms = d.Text, ""
@@ -851,8 +945,23 @@ func paid(events []sealedEvent) bool {
 	})
 }
 
-// cardQuestion is the headline as a question: verb, what, to whom, why.
-func cardQuestion(w cli.Wording, snap dealSnapshot, v cli.V) string {
+// sellerVariants puts, ahead of each key, its seller's wording ("<key>.seller"): the same action
+// reads differently from the side that sells ("Accept the order from X", not "Confirm your order
+// with X"). The side is the signer's role in the deal (the opening's party_role), never the profile.
+func sellerVariants(keys []string, seller bool) []string {
+	if !seller {
+		return keys
+	}
+	out := make([]string, 0, 2*len(keys))
+	for _, k := range keys {
+		out = append(out, k+".seller")
+	}
+	return append(out, keys...)
+}
+
+// cardQuestion is the headline as a question: verb, what, to whom, why. seller is whether the
+// signer sells in this deal.
+func cardQuestion(w cli.Wording, snap dealSnapshot, v cli.V, seller bool) string {
 	if rp := snap.Representing; snap.Action == representAction && rp != nil {
 		key := "card.question.represent"
 		if rp.AttributedTo == attributedToUser {
@@ -871,7 +980,7 @@ func cardQuestion(w cli.Wording, snap dealSnapshot, v cli.V) string {
 	if v["item"] == "" {
 		keys = append(keys, base+".no_item")
 	}
-	for _, key := range append(keys, base) {
+	for _, key := range sellerVariants(append(keys, base), seller) {
 		if _, ok := w.Entries[key]; ok {
 			return w.Line(key, v)
 		}
@@ -1317,6 +1426,11 @@ func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state de
 				key += ".anyway"
 			}
 			label = w.Line(key, cli.V{"amount": amount})
+			if state.open.Intent.PartyRole == dealRoleSeller {
+				if seller := w.Line(key+".seller", cli.V{"amount": amount}); seller != "" {
+					label = seller
+				}
+			}
 		}
 		if label == "" {
 			label = o.ID
@@ -1418,7 +1532,7 @@ func hasRule(r dealCheckResult, rule string) bool {
 }
 
 // cardDenial is what a deny says will not happen.
-func cardDenial(w cli.Wording, snap dealSnapshot, v cli.V) string {
+func cardDenial(w cli.Wording, snap dealSnapshot, v cli.V, seller bool) string {
 	if rp := snap.Representing; snap.Action == representAction && rp != nil {
 		return w.Line("card.deny.represent", cli.V{"buyer": strings.TrimSpace(v["payee"])})
 	}
@@ -1430,7 +1544,7 @@ func cardDenial(w cli.Wording, snap dealSnapshot, v cli.V) string {
 	case snap.Action == "share_contact" && v["what"] == "":
 		keys = append(keys, base+".details")
 	}
-	for _, key := range append(keys, base) {
+	for _, key := range sellerVariants(append(keys, base), seller) {
 		if _, ok := w.Entries[key]; ok {
 			return w.Line(key, v)
 		}
