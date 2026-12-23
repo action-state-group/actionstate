@@ -16,13 +16,14 @@ const core = RECEIPT_CORE as {
 };
 
 /** The mesh payer fixture, its model given an agreed price and a close time. */
-async function cards(): Promise<Map<string, string>> {
+async function cards(inject = true): Promise<Map<string, string>> {
   const real = core.createModule.bind(core);
   vi.spyOn(core, "createModule").mockImplementation((kind, env) => {
     const mod = real(kind, env);
     const build = mod["buildModel"].bind(mod);
     mod["buildModel"] = async (context: unknown) => {
       const m = await build(context);
+      if (!inject) return m;
       m.mesh_payment = true;
       m.headline.amount = "not_present";
       m.headline.state = "closed";
@@ -65,6 +66,21 @@ async function cards(): Promise<Map<string, string>> {
 afterEach(() => vi.restoreAllMocks());
 
 describe("the payment card's amount and date (#2909)", () => {
+  it("reads the close time from the close record itself", async () => {
+    const card = await cards(false);
+    const said = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(new Date("2026-09-21T14:14:00Z"));
+    expect(card.get("Where it stands")?.replace(/\s+/gu, " ")).toBe(
+      `Closed ${said.replace(/\s+/gu, " ")}`,
+    );
+  });
+
   it("says the agreed amount, and closed with the close record's time, with no date row", async () => {
     const card = await cards();
     expect(card.get("Amount agreed")).toBe("1,000 msat");

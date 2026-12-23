@@ -5695,7 +5695,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // place of any dispute window, and never shows a row's window_end as a deadline (Sherlock's ruling, Buzz 4009dd0a).
   // The buyer agreed to an order of a shop that keeps no records, and nothing has happened since (#2903, Sherlock): no
   // agreement of the shop's will come, so the page does not say "Not started". The report's value stays not_started.
-  P.termsOnly = function (model) { return model.shop_unsigned === true && vof(model.agreement).state === "not_started"; };
+  P.termsOnly = function (model) { return model.shop_unsigned === true && model.role === "buyer" && vof(model.agreement).state === "not_started"; };
   P.rowsNote = function (model) {
     var key = "deal.rows." + model.rows_state;
     if (model.rows_state === "not_started" && this.termsOnly(model))

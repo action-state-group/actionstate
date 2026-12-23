@@ -1257,6 +1257,7 @@ function readRow(
     r.refuse(`${path}.kind`, "must be the page's kind, deal");
   // #681: what the owner's page says about this run and this holder's side. A node page or a copy made to send has no
   // such members; they are refused there, not ignored.
+  // A node's owner list also names who each exchange was with and links its receipt (#2914).
   for (const m of [
     "sample",
     "result",
@@ -1265,7 +1266,6 @@ function readRow(
     "counterparty",
     "receipt",
   ])
-    // A node's owner list also names who each exchange was with and links its receipt (#2914).
     if (
       m in o &&
       !ownerPage &&
@@ -1277,7 +1277,10 @@ function readRow(
       );
   // One node's list holds what it bought and what it sold, so its owner's rows say which.
   if ("role" in o && !nodeOwner)
-    r.refuse(`${path}.role`, "is only for a node's own page, read by its owner");
+    r.refuse(
+      `${path}.role`,
+      "is only for a node's own page, read by its owner",
+    );
   const named = ownerPage || nodeOwner;
   const receiptFile =
     "receipt" in o && named
@@ -6660,7 +6663,7 @@ export function buildHistoryView(
         row,
         `input.rows[${i}]`,
         reader === "owner" && !isNode && !picked,
-        reader === "owner" && isNode,
+        reader === "owner" && isNode && audienceKind === "private",
       );
       if (read) rows.push(read);
     });

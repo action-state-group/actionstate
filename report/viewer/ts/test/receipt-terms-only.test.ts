@@ -18,7 +18,11 @@ const core = RECEIPT_CORE as {
 };
 
 /** The shop-unsigned fixture, read by a model that says nothing has started yet. */
-async function draw(unsigned: boolean, extra: object = {}): Promise<string> {
+async function draw(
+  unsigned: boolean,
+  extra: object = {},
+  role: string | null = "buyer",
+): Promise<string> {
   vi.restoreAllMocks();
   const real = core.createModule.bind(core);
   vi.spyOn(core, "createModule").mockImplementation((kind, env) => {
@@ -31,6 +35,7 @@ async function draw(unsigned: boolean, extra: object = {}): Promise<string> {
       m.rows_state = "not_started";
       m.settled = false;
       m.shop_unsigned = unsigned;
+      m.role = role;
       return m;
     };
     return mod;
@@ -68,6 +73,14 @@ describe("a shop with no records and only the buyer's agreement (#2903)", () => 
     expect(page).toContain("The buyer agreed to this order's terms.");
     expect(page).not.toContain("You agreed to this order's terms.");
     expect(page).not.toMatch(/not started/iu);
+  });
+
+  it("claims no buyer's agreement where the record names no buyer", async () => {
+    for (const role of ["seller", null]) {
+      const page = await draw(true, {}, role);
+      expect(page).not.toContain("agreed to this order's terms");
+      expect(page).not.toContain("Terms recorded, no payment result yet");
+    }
   });
 
   it("keeps today's words where the other side can still agree", async () => {

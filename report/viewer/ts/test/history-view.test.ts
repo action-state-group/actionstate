@@ -1771,6 +1771,15 @@ describe("a node's own list of exchanges, read by its owner (#2914)", () => {
     }
   });
 
+  it("refuses them for an owner reader of a page that is not private", () => {
+    for (const kind of ["anyone", "shared"]) {
+      const input = owned(MEMBERS);
+      input["audience"] =
+        kind === "shared" ? { kind, for: "node-b" } : { kind };
+      expect(drawn(input).querySelector("[data-history='row']")).toBeNull();
+    }
+  });
+
   it("refuses a receipt that is not a plain page name, and an unknown role", () => {
     for (const [name, value] of [
       ["receipt", "https://example.test/a.html"],

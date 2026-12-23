@@ -5699,7 +5699,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // place of any dispute window, and never shows a row's window_end as a deadline (Sherlock's ruling, Buzz 4009dd0a).
   // The buyer agreed to an order of a shop that keeps no records, and nothing has happened since (#2903, Sherlock): no
   // agreement of the shop's will come, so the page does not say "Not started". The report's value stays not_started.
-  P.termsOnly = function (model) { return model.shop_unsigned === true && vof(model.agreement).state === "not_started"; };
+  P.termsOnly = function (model) { return model.shop_unsigned === true && model.role === "buyer" && vof(model.agreement).state === "not_started"; };
   P.rowsNote = function (model) {
     var key = "deal.rows." + model.rows_state;
     if (model.rows_state === "not_started" && this.termsOnly(model))
@@ -8996,7 +8996,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "57f617a997a37dbab8bda3741be52ba880534a6b3f8dd294e3fdd6c23eeaef59",
+      "script_sha256": "3a5f09738953393f904913d641e69bd205ee18e4306774224620808869d62bdd",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9043,7 +9043,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3fae8b1fc345e192d46d74e0b8d564aff789de7825bd08081265eb7950c279f4",
+      "script_sha256": "bd533d1b0aecd0ae07f877238d05ae5527383643b64a407bf0454b9b33839d7a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9089,7 +9089,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6c96047a3d7e231170e9d5b6d519cc8755d078ccd78cb583e1c5f054282af55c",
+      "script_sha256": "9516aba5c81d6749c7e8172770af7a5077f476a089c43f0cb70687dcc8ec21a0",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9137,7 +9137,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "cdd33cd9a3e010fdfb710b8a12aec99be51e1cae44bbfc110e6132a4fc4eb9ad",
+      "script_sha256": "157af97d1dd49a736eab1ebc3652cc12cba5b37b213856e50226c3a2909f6a0a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9179,7 +9179,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "318b5d74fbc630b28edd5e980d4b6e3b053f185a67aac8f38b3e77c277b5b75d",
+      "script_sha256": "baeb3c7f9f773399e90ac647ad376a5eb113afe3d34d50fa4841b50c18d940b1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

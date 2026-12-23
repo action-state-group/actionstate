@@ -7146,7 +7146,14 @@ export function drawJudged(
   receipt: ReceiptCore | undefined,
   judged: unknown,
 ): void {
-  if (receipt?.dealV1 !== true || typeof judged !== "object" || judged === null)
+  // The holder's own page only, by what the receipt itself says of the copy, never the caller's word alone.
+  if (
+    receipt?.dealV1 !== true ||
+    receipt.ownPage !== true ||
+    receipt.shared ||
+    typeof judged !== "object" ||
+    judged === null
+  )
     return;
   const { model, rows } = judged as { model?: unknown; rows?: unknown };
   const headline = root.querySelector<HTMLElement>("[data-headline]");

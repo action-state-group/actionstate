@@ -26,7 +26,10 @@ const json = (name: string): Obj =>
     ),
   ) as Obj;
 
-async function page(copy: string): Promise<HTMLElement> {
+async function page(
+  copy: string,
+  trusted = copy !== "keep-copy",
+): Promise<HTMLElement> {
   const registry = createPresentationRegistry();
   for (const module of receiptModules()) registry.register(module);
   const root = document.createElement("main");
@@ -36,16 +39,23 @@ async function page(copy: string): Promise<HTMLElement> {
     registry,
     verifierReport: json(`${copy}.verify.json`),
     judged: JUDGED,
-    ...(copy === "keep-copy" ? {} : { trust: { copy: "shared" } }),
+    ...(trusted ? { trust: { copy: "shared" } } : {}),
   } as never);
   return root;
 }
 
 describe("the judged section on each copy (#2876)", () => {
-  it("is on the holder's own page", async () => {
-    expect((await page("keep-copy")).querySelector("[data-judged]")).not.toBe(
-      null,
+  it("is on the holder's own page, and changes no headline", async () => {
+    const own = await page("keep-copy");
+    expect(own.querySelector("[data-judged]")).not.toBe(null);
+    expect(own.querySelector("[data-headline]")!.textContent).not.toContain(
+      "Met",
     );
+  });
+
+  it("is not on a copy made to send even when the caller does not say it is shared", async () => {
+    const shared = await page("counterparty-copy", false);
+    expect(shared.querySelector("[data-judged]")).toBeNull();
   });
 
   it("is not on a copy made for the other side", async () => {

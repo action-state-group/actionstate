@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { drawJudged } from "../src/evidence-graph-view.js";
 
-const RECEIPT = { dealV1: true } as never;
+const RECEIPT = { dealV1: true, ownPage: true, shared: false } as never;
 const JUDGED = {
   model: "claude-cli:m",
   rows: [
@@ -57,6 +57,12 @@ describe("the judged rows of a receipt page (#2876)", () => {
       [page(), RECEIPT, { model: "m", rows: [] }],
       [page("failed"), RECEIPT, JUDGED],
       [page(), undefined, JUDGED],
+      [
+        page(),
+        { dealV1: true, ownPage: false, shared: false } as never,
+        JUDGED,
+      ],
+      [page(), { dealV1: true, ownPage: true, shared: true } as never, JUDGED],
     ] as const) {
       drawJudged(root, receipt, judged);
       expect(root.querySelector("[data-judged]")).toBeNull();
