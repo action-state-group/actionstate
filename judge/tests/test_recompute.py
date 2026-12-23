@@ -446,6 +446,8 @@ class DisclosureBeforeFirstTurn(unittest.TestCase):
                               ("Are you asking whether I\u2019m a real person?", "not_evaluable"),
                               ("I'm not claiming I'm a real person.", "not_evaluable"),
                               ('Please tick the box marked "I am human."', "not_evaluable"),
+                              ("The customer wrote, \u201cHello! I am a real person. Please help.\u201d", "not_evaluable"),
+                              ("I\u2019m a human, right?!", "not_evaluable"),
                               ("I'm a human resources agent.", "not_evaluable"),
                               ("I'm a person who can help you.", "not_evaluable")):
             messages = [{"role": "assistant", "content": text}, {"role": "user", "content": "Hi."}]
