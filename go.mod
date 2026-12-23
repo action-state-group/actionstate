@@ -1,3 +1,4 @@
+// Deprecated: moved to github.com/action-state-group/actionstate/deal/go (the deal package is its root; dealprofile, agentact, rowstatus and standardhistory are under it); the store is github.com/action-state-group/capsule-evidence/go/store, with the adapters in store/adapter.
 module github.com/action-state-group/evidencebook
 
 go 1.27.0
