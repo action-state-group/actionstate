@@ -67,3 +67,11 @@ def test_the_page_is_the_frozen_page(case):
     if UPDATE:
         golden.write_text(page, encoding="utf-8")
     assert page == golden.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_prose_breaks_between_words(case):
+    """A phone wraps a sentence between words; only a token too long for the line is cut."""
+    page = (GOLDENS / case / "page.html").read_text(encoding="utf-8")
+    assert "word-break:break-all" not in page
+    assert "dd{margin:0;overflow-wrap:anywhere}" in page
