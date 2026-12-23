@@ -1,6 +1,7 @@
 """actionstate#1803: policy_compliance.within_fare_rules moved from Python to capsule-engine
 (engine/go/outcomes). The engine must give the verdict and evidence state the Python rules give, on the
-recorded tau2 airline conversations and on tampered copies of them. The Python reference is composed here
+recorded tau2 airline conversations and on tampered copies of them. On input outside ordinary JSON, or a form
+of time the engine does not read, it may answer not_evaluable instead, never met or not_met. The Python reference is composed here
 from the rule helpers judge/recompute.py still has for airline_rules.allowed_action_rules.
 
 Needs the engine: CAPSULE_ENGINE, built from engine/go.
@@ -77,6 +78,24 @@ NAMED = {
     "certificate past float range": certificate_case(10**310 + 50),
     **{f"booked at {t}": cancel_case({"created_at": t}) for t in TIMES},
 }
+
+
+def certificate_after(content):
+    """One $100 certificate after a tool result whose content is this text."""
+    return [{"role": "tool", "tool_call_id": "g", "content": content}, *certificate_case(100)]
+
+
+# Outside what both languages read alike: the engine may only say not_evaluable where it differs.
+OUTSIDE = {
+    "NaN in a tool result": certificate_after('{"passengers": [{}, {}], "x": NaN}'),
+    "a number past Python's digit limit": cancel_case({"cabin": "business", "x": "DIGITS"}),
+    "lone surrogate ids": cancel_case({"cabin": "business"}, call_id="\ud800", result_id="\ud801"),
+    "nested past the limit": certificate_after('{"passengers": [{}, {}], "x": ' + "[" * 600 + "]" * 600 + "}"),
+    "an infinite amount": certificate_case(float("inf")),
+    **{f"booked at {t}": cancel_case({"created_at": t}) for t in
+       ["2024-05-15T14:30.5", "2024-05-15T14.5", "2024-05-15T1430,7"]},
+}
+OUTSIDE["a number past Python's digit limit"][-1]["content"] = '{"cabin": "business", "x": ' + "1" * 4301 + "}"
 
 
 def python_rules(request):
@@ -196,6 +215,14 @@ class EngineMatchesThePythonRules(unittest.TestCase):
         for interaction in (1, "x", [], 0, None):
             with self.subTest(agent_interaction=interaction):
                 self.same(repr(interaction), dict(_request([]), agent_interaction=interaction))
+
+    def test_input_outside_ordinary_json_is_never_decided_otherwise(self):
+        for name, messages in OUTSIDE.items():
+            with self.subTest(name):
+                request = _request(messages)
+                engine, rules = engine_rules(request), python_rules(request)
+                if engine != rules:
+                    self.assertEqual(engine[0], "not_evaluable", f"{name}: engine {engine}, Python {rules}")
 
     def test_tampered_copies(self):
         rng, cases, seen = random.Random(SEED), recorded(), set()

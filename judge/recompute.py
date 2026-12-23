@@ -292,7 +292,12 @@ def check_within_fare_rules(request):
     {"verdict", "rationale"}, with "evidence_state" on a not_evaluable one."""
     binary = os.environ.get("CAPSULE_ENGINE") or "capsule-engine"
     try:
-        proc = subprocess.run([binary, "outcomes", "check"], input=json.dumps(request, default=str),
+        payload = json.dumps(request, default=str, allow_nan=False)
+    except (ValueError, RecursionError) as e:  # NaN, Infinity or a number past the digit limit: not JSON
+        return {"verdict": "not_evaluable", "rationale": f"within_fare_rules checker error: {type(e).__name__}: {e}",
+                "evidence_state": "UNKNOWN"}
+    try:
+        proc = subprocess.run([binary, "outcomes", "check"], input=payload,
                               capture_output=True, text=True, timeout=CHECK_TIMEOUT)
         if proc.returncode != 0:
             raise CheckerUnavailable(f"{binary} outcomes check exited {proc.returncode}: {proc.stderr.strip()[:400]} "

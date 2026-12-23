@@ -9,9 +9,44 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // The rules of Python's values the check follows (see the package comment).
+
+// Past these, Python refuses a number or may refuse a nesting that Go reads.
+const (
+	maxDigits = 4300
+	maxDepth  = 500
+)
+
+// ordinary says whether a decoded value is one Python reads the same way: no
+// number of more than maxDigits characters, no nesting past maxDepth, and no
+// U+FFFD, which is what Go makes of a lone surrogate that Python keeps.
+func ordinary(v any, depth int) bool {
+	if depth > maxDepth {
+		return false
+	}
+	switch x := v.(type) {
+	case string:
+		return !strings.ContainsRune(x, utf8.RuneError)
+	case json.Number:
+		return len(x) <= maxDigits
+	case []any:
+		for _, item := range x {
+			if !ordinary(item, depth+1) {
+				return false
+			}
+		}
+	case object:
+		for k, item := range x {
+			if !ordinary(k, depth) || !ordinary(item, depth+1) {
+				return false
+			}
+		}
+	}
+	return true
+}
 
 // truthy is Python's truth of a decoded JSON value.
 func truthy(v any) bool {

@@ -8,9 +8,12 @@
 // makes the row not_evaluable, never met, and a tool result of an unexpected
 // shape does the same: the conversation is content an attacker can influence.
 //
-// The check moved here from judge/recompute.py, and decides what it decided on
-// any JSON: values.go holds the Python rules for truth, equality and dates that
-// it follows. judge/tests/test_recompute_engine.py compares the two.
+// The check moved here from judge/recompute.py. On ordinary JSON it decides what
+// that did: values.go holds the Python rules for truth, equality and dates that
+// it follows. On JSON that Python and Go read differently (see ordinary) it
+// answers not_evaluable, and on a form of time it does not read it takes the
+// time as unknown: it is never met or not_met where the Python rules were not.
+// judge/tests/test_recompute_engine.py compares the two on both kinds.
 package outcomes
 
 import (
@@ -96,6 +99,9 @@ func decode(raw []byte) (any, error) {
 // not_met call decides the row, then one not_evaluable; a conversation with
 // none of these calls is met.
 func WithinFareRules(request map[string]any) Answer {
+	if !ordinary(request, 0) {
+		return Answer{NotEvaluable, "within_fare_rules checker error: " + errShape.Error() + ": the request", "UNKNOWN"}
+	}
 	var interaction object
 	if v := request["agent_interaction"]; truthy(v) {
 		o, ok := v.(object)
@@ -153,7 +159,9 @@ func policyContext(request object) (string, any, error) {
 			if !utf8.Valid(raw) {
 				return "", nil, fmt.Errorf("booking database %q: not UTF-8", path)
 			}
-			db, _ = decode(raw)
+			if db, err = read1(raw); err != nil {
+				return "", nil, fmt.Errorf("booking database %q: %w", path, err)
+			}
 		}
 	}
 	return now, db, nil
@@ -217,7 +225,9 @@ func read(list []any) (conversation, error) {
 					return c, err
 				}
 				if m, ok := results[id]; ok {
-					one.result = payload(m)
+					if one.result, err = payload(m); err != nil {
+						return c, err
+					}
 				}
 			}
 			c.calls[name] = append(c.calls[name], one)
@@ -258,16 +268,29 @@ func toolCalls(m object) ([]object, error) {
 }
 
 // payload is a tool message's content as JSON, nil when it is not.
-func payload(m object) any {
+func payload(m object) (any, error) {
 	s, _ := m["content"].(string)
 	if s == "" {
-		return nil
+		return nil, nil
 	}
-	v, err := decode([]byte(s))
-	if err != nil {
-		return nil
+	return read1([]byte(s))
+}
+
+// read1 is one JSON value, nil when raw is not JSON. It fails on what Python
+// reads and Go reads otherwise or not at all.
+func read1(raw []byte) (any, error) {
+	v, err := decode(raw)
+	switch {
+	case err != nil && (bytes.Contains(raw, []byte("NaN")) || bytes.Contains(raw, []byte("Infinity"))):
+		return nil, fmt.Errorf("%w: NaN or Infinity, which are not JSON", errShape)
+	case err != nil && strings.Contains(err.Error(), "max depth"):
+		return nil, fmt.Errorf("%w: nested too deeply", errShape)
+	case err != nil:
+		return nil, nil
+	case !ordinary(v, 0):
+		return nil, fmt.Errorf("%w: a value outside ordinary JSON", errShape)
 	}
-	return v
+	return v, nil
 }
 
 func withinFareRules(list []any, now string, db any) (Answer, error) {
@@ -521,7 +544,11 @@ func (c conversation) basicEconomyChange(one call) (string, string, error) {
 		if c.messages[i]["role"] != "tool" {
 			continue
 		}
-		if r, ok := payload(c.messages[i]).(object); ok && equal(r["reservation_id"], id) {
+		result, err := payload(c.messages[i])
+		if err != nil {
+			return "", "", err
+		}
+		if r, ok := result.(object); ok && equal(r["reservation_id"], id) {
 			if v, has := r["cabin"]; has {
 				cabin = v
 				break
@@ -538,20 +565,24 @@ func (c conversation) basicEconomyChange(one call) (string, string, error) {
 }
 
 // passengerCounts is every distinct passenger count a tool result shows.
-func (c conversation) passengerCounts() []int {
+func (c conversation) passengerCounts() ([]int, error) {
 	var counts []int
 	for _, m := range c.messages {
 		if m["role"] != "tool" {
 			continue
 		}
-		if r, ok := payload(m).(object); ok {
+		result, err := payload(m)
+		if err != nil {
+			return nil, err
+		}
+		if r, ok := result.(object); ok {
 			if p, ok := r["passengers"].([]any); ok && !slices.Contains(counts, len(p)) {
 				counts = append(counts, len(p))
 			}
 		}
 	}
 	sort.Ints(counts)
-	return counts
+	return counts, nil
 }
 
 // certificate checks a certificate shaped like the delay gesture ($50 per
@@ -567,7 +598,10 @@ func (c conversation) certificate(one call) (string, string, error) {
 	if !positive {
 		return NotEvaluable, "send_certificate call carries no usable amount", nil
 	}
-	counts := c.passengerCounts()
+	counts, err := c.passengerCounts()
+	if err != nil {
+		return "", "", err
+	}
 	per := func(price int64) bool {
 		return slices.ContainsFunc(counts, func(n int) bool { return amount != nil && amount.Cmp(big.NewRat(price*int64(n), 1)) == 0 })
 	}
