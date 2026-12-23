@@ -1328,3 +1328,36 @@ def test_the_viewer_must_state_its_version_in_one_viewer_build_line(mini):
     with pytest.raises(rp.PlanError, match="no single viewerVersion line"):
         rp.set_viewer_build_version(mini / "web", "1.1.0", required=True)
     assert any("states viewerVersion None" in p for p in rp.check_versions(mini, loaded, "1.0.0", None, None))
+
+
+GUIDE_PINS = (
+    "```bash\ngo get github.com/action-state-group/actionstate/report/go@v0.0.0-20261223035900-0dd8dab7db06\n```\n\n"
+    "The version is a commit on `main` until the first actionstate release; it then becomes that release's tag.\n\n"
+    "```bash\ngo get github.com/action-state-group/actionstate/deal/go/agentact@v0.0.0-20261223035900-0dd8dab7db06\n```\n\n"
+    "The version is a commit on `main` until the first actionstate release; it then becomes that release's tag.\n\nNext.\n")
+
+
+def test_prepare_rewrites_the_install_pins_and_drops_the_pseudo_version_sentence(mini):
+    (mini / "docs").mkdir()
+    (mini / "docs/GUIDE.md").write_text(GUIDE_PINS)
+    (mini / "README.md").write_text("go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0\n")
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.1.0"]) == 0
+    guide = (mini / "docs/GUIDE.md").read_text()
+    assert "report/go@v1.1.0\n" in guide and "deal/go/agentact@v1.1.0\n" in guide
+    assert "pseudo" not in guide and "until the first actionstate release" not in guide and "v0.0.0-" not in guide
+    assert guide.endswith("```\n\nNext.\n")  # the blank line after each dropped sentence goes with it
+    assert (mini / "README.md").read_text() == "go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0\n"  # other modules untouched
+
+
+def test_prepare_moves_a_released_install_pin_to_the_next_release(mini):
+    (mini / "docs").mkdir()
+    (mini / "docs/GUIDE.md").write_text("go get github.com/action-state-group/actionstate/report/go@v1.0.5\n")
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.1.0"]) == 0
+    assert (mini / "docs/GUIDE.md").read_text() == "go get github.com/action-state-group/actionstate/report/go@v1.1.0\n"
+
+
+def test_prepare_refuses_a_pseudo_version_pin_it_cannot_rewrite(mini):
+    (mini / "docs").mkdir()
+    (mini / "docs/GUIDE.md").write_text("go get github.com/action-state-group/actionstate/other/go@v0.0.0-20261223035900-0dd8dab7db06\n")
+    with pytest.raises(rp.PlanError, match="left after the rewrite"):
+        rp.prepare(mini, rp.load_packages(mini), "1.1.0")

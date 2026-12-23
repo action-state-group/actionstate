@@ -1,0 +1,1 @@
+`release_plan.py prepare` rewrites the install pins of `report/go` and `deal/go/agentact` in `README.md` and `docs/GUIDE.md` to the release's tag and drops the sentence that explains the pseudo-version (#1628).

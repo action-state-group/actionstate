@@ -305,6 +305,32 @@ def set_version(repo: Path, entry: dict, version: str, lockfiles: set[str]) -> N
             release.replace_lock_version(repo / lockfile, name, current, version)
 
 
+INSTALL_DOCS = ("README.md", "docs/GUIDE.md")
+INSTALL_PIN = re.compile(
+    r"(go get github\.com/action-state-group/actionstate/(?:report/go|deal/go/agentact))@v(?:0\.0\.0-[0-9]{14}-[0-9a-f]{12}|[0-9]+\.[0-9]+\.[0-9]+)")
+PSEUDO_SENTENCE = "The version is a commit on `main` until the first actionstate release; it then becomes that release's tag.\n"
+
+
+def rewrite_install_pins(repo: Path, version: str) -> list[str]:
+    """The install lines of README.md and docs/GUIDE.md that pin report/go and deal/go/agentact name the release:
+    a pseudo-version (a commit on main, before the first release) or the last release's tag becomes v<version>, and the
+    sentence that explains the pseudo-version goes. Returns what changed; a pin left on a pseudo-version is an error."""
+    changes = []
+    for name in INSTALL_DOCS:
+        path = repo / name
+        if not path.exists():
+            continue
+        text = path.read_text()
+        new = INSTALL_PIN.sub(lambda m: f"{m.group(1)}@v{version}", text)
+        new = new.replace("\n" + PSEUDO_SENTENCE + "\n", "\n").replace(PSEUDO_SENTENCE, "")
+        if new != text:
+            path.write_text(new)
+            changes.append(f"{name}: install pins -> v{version}")
+        if PSEUDO_SENTENCE.strip() in new or re.search(r"@v0\.0\.0-[0-9]{14}-[0-9a-f]{12}", new):
+            raise PlanError(f"{name}: a pseudo-version install pin or its explaining sentence is left after the rewrite")
+    return changes
+
+
 def prepare(repo: Path, packages: dict, version: str) -> list[str]:
     """`prepare V`: raise every company manifest to V. The candidate checks run first (every manifest below V,
     V is not the core's), and every manifest is read back after, so a package the edit missed fails here and
@@ -321,6 +347,7 @@ def prepare(repo: Path, packages: dict, version: str) -> list[str]:
             continue
         changes.append(f"{name}: {manifest_version(repo, entry)} -> {version}")
         set_version(repo, entry, version, lockfiles)
+    changes += rewrite_install_pins(repo, version)
     problems = check_versions(repo, packages, version, None, None)
     if problems:
         raise PlanError("after the edit: " + "; ".join(problems))
