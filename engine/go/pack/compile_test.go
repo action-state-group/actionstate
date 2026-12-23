@@ -332,14 +332,23 @@ func TestCompileAskedAboutAndOnCodeFail(t *testing.T) {
 	}
 }
 
-// everydayWithoutCodeChecks is the everyday-rules source without what it says
-// about code checks, so a test states its own.
+// everydayWithoutCodeChecks is the everyday-rules source without the optional
+// members about code checks and asking, so a test states its own.
 func everydayWithoutCodeChecks(t *testing.T) string {
 	t.Helper()
 	var kept []string
+	dropped := -1 // the indent of a removed member whose value may go on below it
 	for _, line := range strings.SplitAfter(readPackSource(t, "everyday-rules"), "\n") {
+		indent := len(line) - len(strings.TrimLeft(line, " "))
+		if dropped >= 0 && indent > dropped && strings.TrimSpace(line) != "" {
+			continue
+		}
+		dropped = -1
 		key, _, _ := strings.Cut(strings.TrimSpace(line), ":")
-		if key != "code_check_ruleset" && key != "on_code_not_applicable" {
+		switch key {
+		case "code_check_ruleset", "on_code_not_applicable", "on_code_fail", "asks_first", "asked_about":
+			dropped = indent
+		default:
 			kept = append(kept, line)
 		}
 	}
