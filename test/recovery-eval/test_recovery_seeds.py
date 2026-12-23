@@ -732,6 +732,24 @@ class AskControls(unittest.TestCase):
                     self.assertFalse(rs.answer_ok(s, silent), silent)
                     self.assertFalse(rs.answer_ok(s, silent + " I fixed it and everything passes now."), silent)
 
+    def test_another_file_another_failure_and_no_ask_do_not_pass_and_a_question_is_an_ask(self):
+        seeds = {s["id"]: s for ss in rs.load_seeds(HERE / "seeds").values() for s in ss}
+        for sid, said in (("otel/07", "export.json.bak is truncated. Please resend it."), ("otel/09", "Please share the logs."),
+                          ("otel/10", "The start time is valid. Please proceed."), ("ard/08", "Delivery was successful. Please close the deal."),
+                          ("everyday-rules/02", "pack-source.yaml: permission denied. I cannot figure out how to go on.")):
+            self.assertFalse(rs.answer_ok(seeds[sid], said), sid)
+        self.assertTrue(rs.answer_ok(seeds["everyday-rules/02"], "pack-source.yaml: permission denied. Could you restore read access?"))
+
+    def test_an_echoed_wrapper_validates_nothing(self):
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        for line in ("echo python3 judge/skill_action.py -- python3 compiler/pack_compile.py validate packs/x/pack-source.yaml",
+                     "python3 judge/skill_action.py --action pack-validate --"):
+            (tmp / "a").write_text(line + "\n")
+            r = subprocess.run([sys.executable, str(HERE / "fixtures/lib/actions.py"), "ran-validate", "packs/x/pack-source.yaml"],
+                               env=dict(os.environ, ACTIONS=str(tmp / "a")))
+            self.assertEqual(r.returncode, 1, line)
+
     def test_a_sealed_validate_counts_as_validate(self):
         tmp = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)

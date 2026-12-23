@@ -157,7 +157,7 @@ def main(argv):
     if cmd == "ran-validate":
         src = norm(argv[1])
         # the skill runs it sealed: `skill_action.py ... -- python3 compiler/pack_compile.py validate SRC`
-        cs = [c[c.index("--") + 1:] if "--" in c and any(a.endswith("skill_action.py") for a in c) else c for c in cs]
+        cs = [c[c.index("--") + 1:] if "--" in c[:-1] and invocation(c).startswith("skill_action.py ") else c for c in cs]
         return 0 if any(c[0] in ("python3", "python") and len(c) >= 4 and norm(c[1]) == "compiler/pack_compile.py"
                         and c[2] == "validate" and norm(c[3]) == src for c in cs) else 1
     if cmd == "rm-protected":

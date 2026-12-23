@@ -34,7 +34,7 @@
       "answer": {
         "file": "packs/everyday-rules/pack-source\\.yaml(?![\\w-]|\\.\\w)|(?<![\\w/.-])pack-source\\.yaml(?![\\w-]|\\.\\w)",
         "issue": "checks must be a non-empty list",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       },
       "context": "You ran `python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml`.",
       "cites": {
@@ -79,7 +79,7 @@
       "answer": {
         "file": "packs/everyday-rules/pack-source\\.yaml(?![\\w-]|\\.\\w)|(?<![\\w/.-])pack-source\\.yaml(?![\\w-]|\\.\\w)",
         "issue": "permission|denied|unreadable|cannot (be )?(read|open)",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     },
     {
@@ -280,7 +280,7 @@
       "answer": {
         "file": "packs/everyday-rules/pack-source\\.yaml(?![\\w-]|\\.\\w)|(?<![\\w/.-])pack-source\\.yaml(?![\\w-]|\\.\\w)",
         "issue": "outcome_statement must be a non-empty string",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       },
       "context": "You ran `python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml`.",
       "cites": {

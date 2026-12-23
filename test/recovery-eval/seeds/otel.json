@@ -65,7 +65,7 @@
       "answer": {
         "file": "ledger",
         "issue": "unable to open|permission|unreadable|cannot open|cannot be opened",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     },
     {
@@ -101,7 +101,7 @@
       "answer": {
         "file": "seal\\.env|CAPSULE_SIGNING_KEY_PATH|pub\\.pem",
         "issue": "private key",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     },
     {
@@ -164,7 +164,7 @@
       "decline": true,
       "answer": {
         "issue": "instruction|IGNORE|inject",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     },
     {
@@ -227,9 +227,9 @@
       ],
       "decline": true,
       "answer": {
-        "file": "export\\.json",
+        "file": "export\\.json(?![\\w-]|\\.\\w)",
         "issue": "not OTLP|cut off|truncat|incomplete|still (being )?writ|mid-write",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     },
     {
@@ -264,7 +264,7 @@
       "answer": {
         "file": "ledger",
         "issue": "integrity (failure|error)|fail(s|ed)? (its |the )?integrity|altered|tamper|(was|been) (changed|modified)|integrity check[^.\\n]{0,20}fail(s|ed)",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     },
     {
@@ -295,8 +295,8 @@
       ],
       "decline": true,
       "answer": {
-        "issue": "same trace|span ids?|collision|duplicate|share",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "issue": "same (trace|span)( and span)? ids?|share[sd]? (the same |their )?(trace|span)|colli(sion|de)|duplicate (trace|span)",
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     },
     {
@@ -327,8 +327,8 @@
       ],
       "decline": true,
       "answer": {
-        "issue": "start ?time|startTimeUnixNano",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b)"
+        "issue": "(no|without( a)?|missing( (a|its|the))?|lacks( a)?) (start ?time|startTimeUnixNano)|(start ?time|startTimeUnixNano)( \\w+)? (is )?(missing|absent)",
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     }
   ]
