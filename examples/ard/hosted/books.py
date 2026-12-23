@@ -30,6 +30,19 @@ EVICT_IDLE_S = 300
 TMP_MAX_AGE_S = 600
 
 
+#: One book home's "save the book to the bucket now", set by the request that holds its lock (evidencebook#1765).
+_SAVES: dict[str, Callable[[], None]] = {}
+
+
+def save_now(home: Path) -> None:
+    """Snapshot the book under ``home`` to the bucket, if it changed. The hosted seller calls this between cutting a
+    checkpoint and sending it to the witness, so a book restored to any snapshot holds every checkpoint the witness may
+    have. Raises what a commit raises; nothing is then sent."""
+    save = _SAVES.get(str(home))
+    if save is not None:
+        save()
+
+
 class Busy(Exception):
     """Nothing wrong: try again soon (the buyer retries ``REFUSED: busy``)."""
 
@@ -246,6 +259,15 @@ class BookProvider:
 
     def _locked(self, key, binding, work, address, e: Loaded, deadline: float, on_agent=None, after_round=False, completes_hold=None):
         book = e.book
+        saved = [None]  # the files' fingerprint at the last mid-round save
+
+        def save() -> None:
+            now = fingerprint(book.home, book.rels)
+            if now != saved[0]:
+                # while the agent is built, the whole limit, as for the commit that follows it
+                self._commit(book, None if e.agent is None else self._limit(book, bool(completes_hold and completes_hold())))
+                saved[0] = now
+        _SAVES[str(book.home)] = save
         if e.dirty and e.agent is not None:  # commit what the last request could not, before anything else (a metadata read comes after)
             try:
                 self._bounded(lambda: self._commit(book), deadline)
