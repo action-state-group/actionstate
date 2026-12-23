@@ -1,0 +1,1 @@
+- `plugin/go/README.md` opens with one install block for `actionstate/v0.44.0` that pastes into bash or zsh, and the release-set check names the repository `actionstate` (#2662).
