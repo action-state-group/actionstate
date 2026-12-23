@@ -409,7 +409,9 @@ func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []stri
 	// shown[verdict][contract, requirement]: false until a carried case shows
 	// it. Two contracts may name one requirement id, each with its examples.
 	shown := map[string]map[[2]string]bool{"not_met": {}, "met": {}}
+	contracts := map[string]bool{}
 	for _, claim := range doc.Claims {
+		contracts[claim.Contract] = true
 		rule, rules := claim.Requirement, shown[claim.Verdict]
 		if rule == "" || rules == nil {
 			continue
@@ -425,11 +427,18 @@ func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []stri
 		var out []string
 		for key, ok := range shown[verdict] {
 			if !ok {
-				out = append(out, key[1])
+				// Over several contracts the id alone does not say which
+				// requirement, so it carries its contract, and no one
+				// contract's statement is put on it.
+				if len(contracts) > 1 {
+					out = append(out, fmt.Sprintf("%s (%s)", key[1], key[0]))
+				} else {
+					out = append(out, key[1])
+				}
 			}
 		}
 		slices.Sort(out)
-		return slices.Compact(out)
+		return out
 	}
 	return uncovered("not_met"), uncovered("met"), nil
 }
