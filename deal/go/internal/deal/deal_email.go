@@ -240,7 +240,7 @@ func dealAssuranceRung(b, producer map[string]interface{}) map[string]any {
 			witnesses, cadence = mark.own, map[string]interface{}{}
 		default:
 			witnesses, cadence = nil, producer
-			if state, _ = producer["state"].(string); state != "witnessed" {
+			if state, _ = producer["state"].(string); state != "witnessed" && mark.state != "" {
 				state = mark.state
 			}
 		}

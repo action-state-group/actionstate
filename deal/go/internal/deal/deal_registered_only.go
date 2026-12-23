@@ -99,23 +99,25 @@ type copyReceipts struct {
 // returns producer, marked when some receipt does not count.
 func (s *dealSession) markCopyReceipts(b, producer map[string]interface{}) (map[string]interface{}, error) {
 	type carried struct {
-		fromChain  bool
-		checkpoint map[string]interface{}
-		entries    interface{}
+		// earlier: the receipts cover an earlier checkpoint only, so they
+		// say nothing of where the current one stands.
+		fromChain, earlier bool
+		checkpoint         map[string]interface{}
+		entries            interface{}
 	}
 	var held []carried
 	if chain := CadenceChainOf(b); chain != nil {
 		inner, _ := chain["cadence"].(map[string]interface{})
 		cp, _ := inner["checkpoint"].(map[string]interface{})
-		held = append(held, carried{true, cp, inner["witnesses"]})
+		held = append(held, carried{true, chain["extent"] == "part", cp, inner["witnesses"]})
 	}
 	cp, _ := b["checkpoint"].(map[string]interface{})
-	held = append(held, carried{false, cp, cp["witnesses"]})
+	held = append(held, carried{false, false, cp, cp["witnesses"]})
 
 	var directory witness.Directory
 	loaded := false
 	var mark copyReceipts
-	total, verified := 0, false
+	total, current, verified := 0, 0, false
 	for _, h := range held {
 		// As a reader gets it: numbers as json.Number.
 		raw, err := json.Marshal(h.entries)
@@ -127,6 +129,9 @@ func (s *dealSession) markCopyReceipts(b, producer map[string]interface{}) (map[
 			continue
 		}
 		total += len(entries)
+		if !h.earlier {
+			current += len(entries)
+		}
 		if !loaded {
 			if directory, err = pinnedWitnessDirectory(s.p); err != nil {
 				return nil, err
@@ -148,7 +153,7 @@ func (s *dealSession) markCopyReceipts(b, producer map[string]interface{}) (map[
 				if r.Status != witness.StatusPass {
 					continue
 				}
-				verified = true
+				verified = verified || !h.earlier
 				switch {
 				case r.Continuity == witness.ContinuityNotAsserted:
 				case h.fromChain:
@@ -162,9 +167,11 @@ func (s *dealSession) markCopyReceipts(b, producer map[string]interface{}) (map[
 	if total == len(mark.chain)+len(mark.own) {
 		return producer, nil
 	}
-	mark.state = "unverified"
-	if verified {
+	switch {
+	case verified:
 		mark.state = stateRegisteredOnly
+	case current > 0:
+		mark.state = "unverified"
 	}
 	marked := map[string]interface{}{copyReceiptsKey: mark}
 	for k, v := range producer {

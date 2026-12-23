@@ -194,7 +194,7 @@ func TestV1StatusOfAStampWithNoContinuity(t *testing.T) {
 		checkpointStatusOf(t, h.dealID)["witness"])
 	// A newer stamp of the same checkpoint, still waiting, does not hide it.
 	clockAt(t, cli.Clock().Add(2*time.Hour))
-	dealRun(t, "tick")
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	assert.Equal(t, "registered_only", checkpointStatusOf(t, h.dealID)["witness"].(map[string]any)["state"])
 }
 
@@ -252,6 +252,17 @@ func TestACopysOwnReceiptIsCheckedBeforeItReadsWitnessed(t *testing.T) {
 	noProof := receipt(endpoint, hostedReceiptWithNoProof(t, entry, key, at))
 	asserted := receipt(endpoint, mintReceipt(t, entry, key, statement))
 	forged := receipt(endpoint, mintReceipt(t, entry, stranger, statement))
+
+	// A chain that covers an earlier checkpoint by a registration only says
+	// nothing of the current one: the holder's own state stands.
+	part := readBundle(t, path)
+	part["extensions"] = map[string]any{DealParentWitnessExtension: map[string]any{"earlier": map[string]any{},
+		"parent": map[string]any{"checkpoint": map[string]any{"cose": cp["cose"]}, "witnesses": []any{noProof}}}}
+	withSession(t, func(s *dealSession) {
+		producer, err := s.markCopyReceipts(part, map[string]interface{}{"state": "scheduled"})
+		require.NoError(t, err)
+		assert.Equal(t, "scheduled", dealAssurance(part, producer)["witness_state"])
+	})
 
 	for _, c := range []struct {
 		name     string
