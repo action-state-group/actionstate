@@ -90,15 +90,13 @@ class Stage:
         self.discovery = None
         try:
             import dnsaid
-            # a dispute's files go by the adjudicator's own endpoint, wherever the sellers run (evidencebook#1770)
-            if wire.transport() == "mcp":
-                from seller_mcp import AdjudicatorEndpoint
+            # on the hosted path the sellers run elsewhere: no local seller endpoint is started (nor its port taken)
+            if wire.transport() == "mcp" and dnsaid.sellers() != "hosted":
+                from seller_mcp import AdjudicatorEndpoint, SellerEndpoint
+                # a dispute's files go by the adjudicator's own endpoint (evidencebook#1770); a hosted run has no disputes
                 e = AdjudicatorEndpoint(self.home, lambda: link.registered(self.home), adjudicator_port())
                 self.endpoints.append(e)
                 e.start()
-            # on the hosted path the sellers run elsewhere: no local seller endpoint is started (nor its port taken)
-            if wire.transport() == "mcp" and dnsaid.sellers() != "hosted":
-                from seller_mcp import SellerEndpoint
                 for n in SELLERS:
                     e = SellerEndpoint(self.home, n, MCP_PORTS[n],
                                        origin_get=lambda path, n=n: self.discovery.sellers[n].get(path),
@@ -177,9 +175,8 @@ def stage_up() -> bool:
             if "query.text" in json.loads(r.read()).get("error", ""):
                 import dnsaid
                 # a stage from before the sellers had MCP endpoints is not this one (on the hosted path no seller endpoint is started)
-                if wire.transport() == "mcp":
-                    hosted = dnsaid.sellers() == "hosted"
-                    for port in (adjudicator_port(), *(() if hosted else MCP_PORTS.values())):
+                if wire.transport() == "mcp" and dnsaid.sellers() != "hosted":
+                    for port in (adjudicator_port(), *MCP_PORTS.values()):
                         try:
                             socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
                         except OSError:
