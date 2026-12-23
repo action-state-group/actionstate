@@ -182,3 +182,27 @@ func TestAPaymentCheckedWithNoPayeeCoversNoNamedOne(t *testing.T) {
 	named := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Someone Else","amount_minor":400}`))
 	assert.Equal(t, "the payee differs from the one checked", named["reason"])
 }
+
+// A name noted with another website says nothing of a third payee, or of a third website.
+func TestANameFromElsewhereKeepsThePayeeWarningAndNeverNamesTheRecipient(t *testing.T) {
+	for _, c := range []struct{ name, who, recipient string }{
+		{"a third payee named", `{"domain":"pen.example","payee":"M. Torres"}`, "pen Shop"},
+		{"a third website", `{"domain":"checkout.example"}`, "pen Shop"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dealFixture(t)
+			opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))
+			id := opened["deal_id"].(string)
+			dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"a message","who":{"name":"Other Traders","domain":"other.example"}}`))
+			check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":`+c.who+`,"recourse":{"rail":"card","refundable":true}}`))
+			recipient, ok := check["recipient"].(map[string]any)
+			require.True(t, ok)
+			assert.Equal(t, c.recipient, recipient["name"])
+			if c.name == "a third payee named" {
+				assert.Contains(t, check["card"], "to M. Torres (pen.example)")
+				assert.Contains(t, check["card"], "This payment is to M. Torres.")
+				assert.Contains(t, check["card"], "The payee or contact changed since you first talked.")
+			}
+		})
+	}
+}

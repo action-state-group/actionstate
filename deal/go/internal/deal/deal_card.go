@@ -805,7 +805,7 @@ func nameFromElsewhere(state dealState, snap dealSnapshot, r dealCheckResult, pa
 		!newName(state.legFirst, n) || !slices.ContainsFunc(r.Differences, nameChanged) {
 		return nil
 	}
-	return &siteMove{kind: "elsewhere", name: n, newDomain: state.nameSite}
+	return &siteMove{kind: "elsewhere", name: n, newDomain: state.nameSite, otherPayee: newName(state.legFirst, payee)}
 }
 
 // sameSite compares two websites as the identity rules do (case, a trailing dot).

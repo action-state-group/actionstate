@@ -1659,6 +1659,23 @@ var actionNames = map[string]string{
 	"offer": "making an offer", representAction: "telling the buyer something about the sale",
 }
 
+// answeredName is what a check's answer calls its recipient, name unless that was recorded with
+// another website: then the website's recorded name, and with none the payee the check binds.
+func answeredName(s dealState, snap dealSnapshot, name, domain string) string {
+	if namedRecipient(snap.DisclosingTo) || (snap.Who != nil && snap.Who.Name != "") {
+		return name
+	}
+	return cli.FirstNonEmpty(recordedName(s, domain), boundPayee(snap), name)
+}
+
+// boundPayee is the payee a payment check binds a yes to, "" for another check.
+func boundPayee(snap dealSnapshot) string {
+	if snap.Action != "pay" || snap.Who == nil {
+		return ""
+	}
+	return snap.Who.Payee
+}
+
 // evaluateDeal answers the four questions for snap against the sealed state:
 // Asked? Same who? Same terms? Checked claims, and a way back? Differences
 // from the first three and from the safety rules pause; unverified claims and
@@ -1826,13 +1843,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if s.memory != nil {
 		receiver, keys := checkRecipient(snap, who, s.open.Channel)
 		r.Recipient = &dealRecipient{Name: recipientName(receiver), FirstTime: s.memory.firstTime(keys)}
-		// A name recorded with another website is not this recipient's: the card does not call them
-		// it, and nor does the answer.
-		if !namedRecipient(snap.DisclosingTo) && (snap.Who == nil || snap.Who.Name == "") {
-			if n := recordedName(s, receiver.Domain); n != "" {
-				r.Recipient.Name = n
-			}
-		}
+		r.Recipient.Name = answeredName(s, snap, r.Recipient.Name, receiver.Domain)
 		r.Recipient.NewProfile = s.memory.newProfile() && !s.memory.newProfileNoted
 		for _, class := range sortedClasses(snap.Disclosing) {
 			if s.memory.toldBefore(keys, class) != "" {
