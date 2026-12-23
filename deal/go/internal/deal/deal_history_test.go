@@ -1315,21 +1315,26 @@ func TestAPaidDealInAHistory(t *testing.T) {
 			say        string
 		}{
 			{"one of several paid", 3, []string{"a"}, nil, "One of the deals you picked has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?"},
-			{"several paid", 3, []string{"a", "b"}, nil, "2 of the deals you picked have a payment on record. The file for Sam would show each one's amount and payment reference. Do you want me to include them?"},
-			{"every one paid", 2, []string{"a", "b"}, nil, "2 of the deals you picked have a payment on record. The file for Sam would show each one's amount and payment reference. Do you want me to include them?"},
+			{"several paid", 3, []string{"a", "b"}, nil, "2 of the deals you picked have a payment on record. The file for Sam would show the amount and payment reference of each one. Do you want me to include them?"},
+			{"every one paid", 2, []string{"a", "b"}, nil, "2 of the deals you picked have a payment on record. The file for Sam would show the amount and payment reference of each one. Do you want me to include them?"},
 			{"a shop's order among others", 2, nil, []string{"a"}, shopSay + rest},
-			{"a shop's order before a paid deal", 2, []string{"b"}, []string{"a"}, shopSay + rest},
+			{"a shop's order before a paid deal", 2, []string{"b"}, []string{"a"}, shopSay + rest + " One of the deals you picked has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?"},
+			{"a shop's order, a paid deal and another", 3, []string{"b"}, []string{"a"}, shopSay + rest + " One of the deals you picked has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?"},
 			{"only shops' orders", 2, nil, []string{"a", "b"}, "I can't put 2 of the deals you picked in a file for someone else, because their payment references name the shop. No file was written."},
 		} {
 			var r *rulesRefusal
 			require.ErrorAs(t, s.refusedHistory("Sam", tc.picked, tc.paid, tc.shop), &r, tc.name)
 			assert.Equal(t, tc.say, r.reason, tc.name)
-			if assert.Equal(t, len(tc.shop) == 0, r.ask != nil, tc.name); r.ask != nil {
+			if assert.Equal(t, len(tc.paid) > 0, r.ask != nil, tc.name); r.ask != nil {
 				no := "No file was written. I can make it without those deals if you want."
-				if len(tc.paid) == tc.picked {
+				if len(tc.paid)+len(tc.shop) == tc.picked {
 					no = "No file was written."
 				}
 				assert.Equal(t, no, r.ask.HoldSay, tc.name)
+				assert.Equal(t, tc.say, r.ask.Question, tc.name)
+				if len(tc.shop) > 0 {
+					assert.ErrorContains(t, r, "Leave out a.", tc.name)
+				}
 			}
 		}
 		assert.NoError(t, s.refusedHistory("Sam", 2, nil, nil))

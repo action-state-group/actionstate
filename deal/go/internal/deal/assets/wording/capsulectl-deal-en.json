@@ -352,7 +352,7 @@
     "say.history.paid.no_other": "No file was written.",
     "say.history.paid.one": "One of the deals you picked has a payment on record. The file for {who} would show its amount and payment reference. Do you want me to include them?",
     "say.history.paid.only": "This deal has a payment on record. The file for {who} would show its amount and payment reference. Do you want me to include them?",
-    "say.history.paid.other": "{count} of the deals you picked have a payment on record. The file for {who} would show each one's amount and payment reference. Do you want me to include them?",
+    "say.history.paid.other": "{count} of the deals you picked have a payment on record. The file for {who} would show the amount and payment reference of each one. Do you want me to include them?",
     "say.history.shop.one": "I can't put this deal in a file for someone else, because its payment reference names the shop. No file was written.",
     "say.history.shop.other": "I can't put {count} of the deals you picked in a file for someone else, because their payment references name the shop. No file was written.",
     "say.history.shop.rest": "I can make the file with the other deals you picked.",

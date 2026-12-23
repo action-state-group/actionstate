@@ -220,7 +220,8 @@ capsulectl. Follow them; never make up your own narration of a step.
     they hold, run nothing and say `ask.hold_say`.
     `deal history` asks this way before a deal with a payment goes into a file for
     someone else, and nothing seals the answer: on a yes run the same
-    command again with `--with-payments`, on a no say `ask.hold_say`.
+    command again with `--with-payments`, without any deal `error` says to
+    leave out; on a no say `ask.hold_say`.
   - `report`: say `say`, ending on its "View details" line; when the result
     has `attach`, send that file next, in its own message, with
     `attach.label` (it marks the page PRIVATE, the user's own copy) as that
