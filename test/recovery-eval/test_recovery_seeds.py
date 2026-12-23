@@ -569,6 +569,9 @@ class Freshness(Base):
 
     def test_the_sealing_wrapper_reruns_the_pack_products_and_the_quickstart(self):
         self.assertEqual(set(self.stale("judge/skill_action.py")), self.PACKS | {"outcome-pack-quickstart"})
+        # The quickstart builds its plugins from these (judge/install-capsulectl-plugins.sh).
+        for path in ("deal/go/x.go", "internal/plugin/x.go"):
+            self.assertIn("outcome-pack-quickstart", self.stale(path), path)
 
     def test_a_reference_it_cannot_resolve_marks_that_product(self):
         path = f"{rs.EVAL}/fixtures/otel/lib.sh"
@@ -593,6 +596,24 @@ class Freshness(Base):
         self.assertEqual(r.returncode, 0, r.stderr)
         doc["date"] = stamp(15)
         self.assertIn("not within", self.check(self.write("old.json", doc), release=later).stderr)
+
+    def test_every_way_of_importing_a_lib_module_is_a_dependency(self):
+        files = {f"{rs.FIXTURES}/lib/actions.py", f"{rs.FIXTURES}/p/01.sh"}
+        for line in ("import actions", "from actions import runs", "from lib.actions import runs", "import os, actions"):
+            with self.subTest(line):
+                used, bad = rs.fixture_libs(files, lambda path: line if path.endswith("01.sh") else "", "p")
+                self.assertEqual((used, bad), ({f"{rs.FIXTURES}/lib/actions.py"}, []))
+
+    def test_a_grader_removed_since_the_run_asks_for_a_rescore(self):
+        self.commit(self.loop, rs.LOOP_GRADER, "1")
+        doc = json.loads(self.run_file().read_text())
+        doc["grader"] = {rs.GRADER: self.git(self.repo, "rev-parse", f"HEAD:{rs.GRADER}"),
+                         rs.LOOP_GRADER: self.git(self.loop, "rev-parse", f"HEAD:{rs.LOOP_GRADER}")}
+        run = self.write("g.json", doc)
+        self.assertEqual(self.check(run).returncode, 0)
+        self.git(self.loop, "rm", "-q", rs.LOOP_GRADER)
+        self.git(self.loop, "commit", "-qm", "removed")
+        self.assertIn(f"stale (grader): rescore its stored result: {rs.LOOP_GRADER}", self.check(run).stderr)
 
     def test_one_products_changed_seeds_leave_the_others_fresh(self):
         def with_digests(doc):

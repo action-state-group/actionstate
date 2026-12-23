@@ -76,6 +76,8 @@
       "examples/airline-data",
       "judge",
       "compiler",
+      "deal/go",
+      "internal/plugin",
       "plugin/go",
       "report/go",
       "packs/airline-support-outcomes",

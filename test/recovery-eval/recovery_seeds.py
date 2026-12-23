@@ -411,7 +411,7 @@ def fixture_libs(files, read, product):
         for lib in libs:
             name = lib.rsplit("/", 1)[1]
             mentioned = re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w-])", text) or name.endswith(".py") and re.search(
-                rf"(?m)^\s*(?:import\s+(?:[\w.]+\s*,\s*)*|from\s+){re.escape(name[:-3])}\b", text)
+                rf"(?m)^\s*(?:from|import)\b[^\n]*\b{re.escape(name[:-3])}\b", text)
             if mentioned:
                 used.add(lib)
                 queue.append(lib)
@@ -461,7 +461,7 @@ def stale_grader(doc, repo, release, loop_repo, loop_ref):
     scored = doc.get("grader")
     if not isinstance(scored, dict):  # an older result: the grader of the commit it ran at, and no loop grader
         scored = {GRADER: _git(repo, "rev-parse", f"{doc['evidencebook_sha']}:{GRADER}")}
-    return sorted(k for k in now if scored.get(k) != now[k])
+    return sorted(k for k in {*now, *scored} if scored.get(k) != now.get(k))  # a removed grader counts too
 
 
 def _run(path):
