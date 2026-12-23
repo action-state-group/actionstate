@@ -84,7 +84,7 @@ export const HISTORY_VIEW_MANIFEST: PresentationManifest = Object.freeze({
   executable: {
     carrier: "core-runtime",
     style_sha256: [
-      "dc61a1bca4a411ab0fc76be27829d61b4e8e69d68374754ee785089defaea3e3",
+      "1d8e50f408e902fae24ff0381795f4f8357f6893cc617db01e49265d990bcfc4",
     ],
   },
 }) as PresentationManifest;
