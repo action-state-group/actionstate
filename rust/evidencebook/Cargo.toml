@@ -21,7 +21,7 @@ path = "src/lib.rs"
 # The store: this crate re-exports it. The published crate;
 # capsule-evidence-artifact is the published 0.0.7 wherever this workspace names
 # it, so there is one artifact `Store` trait.
-capsule-evidence-store = "0.0.4"
+capsule-evidence-store = "0.0.5"
 
 [features]
 default = []
@@ -35,7 +35,7 @@ all-features = true
 [dev-dependencies]
 # The shelf lock tests (feature `shelf`).
 capsule-evidence-artifact = { version = "0.0.7", features = ["sqlite"] }
-checkpointed-local-log = "0.9.0"
+checkpointed-local-log = "0.13.0"
 rusqlite = { version = "0.40", features = ["bundled"] }
 ed25519-dalek = "2"
 tempfile = "3"
