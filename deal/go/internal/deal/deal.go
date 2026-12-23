@@ -1333,17 +1333,17 @@ func dealInitCommand() *cobra.Command {
 		// The two seeds, written with O_EXCL above, keep a second deal init
 		// out of this directory from here on, so what is absent now is this
 		// run's to remove, as the seeds are.
-		made, err := absentStoreFiles(dir)
-		if err != nil {
-			return err
-		}
-		made = append(made, filepath.Join(dir, "checkpoint.seed"), filepath.Join(dir, "signing.seed"))
+		seeds := []string{filepath.Join(dir, "checkpoint.seed"), filepath.Join(dir, "signing.seed")}
+		var made []string
 		saved := false
 		defer func() {
 			if !saved {
-				err = errors.Join(err, removeNewStore(made))
+				err = errors.Join(err, removeNewStore(append(made, seeds...)))
 			}
 		}()
+		if made, err = absentStoreFiles(dir); err != nil {
+			return err
+		}
 		// The store's record key is fixed here, with the store.
 		var recordCOSEKey string
 		if recordKey == recordkey.Algorithm {
