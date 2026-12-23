@@ -138,6 +138,24 @@ def test_a_book_restored_from_between_the_phases_gets_the_receipt_and_goes_on(tm
 
 
 @NEEDS_WITNESS
+def test_a_checkpoint_whose_save_failed_never_reached_the_witness(tmp_path, monkeypatch):
+    home, snapshot = tmp_path / "home", tmp_path / "snapshot"
+    seller = _agreed(home, monkeypatch)
+    shutil.copytree(seller.dir, snapshot, symlinks=True)
+
+    def fail():
+        raise bk.CommitFailed("the book could not be saved")
+    monkeypatch.setitem(bk._SAVES, str(seller.dir.parent), fail)
+    seller.note("intent", {"verbatim": "cut, then not saved", "asked": {}})
+    with pytest.raises(bk.CommitFailed):
+        server.two_phase(seller, "stamp")
+    restored = _lose_and_restore(seller, snapshot)  # the lost checkpoint is in no save
+    restored.note("intent", {"verbatim": "the restored book's own", "asked": {}})
+    after = restored.run("tick", "--now")
+    assert after["delivered"] and not _refused(after), after  # so the witness never had it
+
+
+@NEEDS_WITNESS
 def test_a_book_restored_from_before_the_cut_is_refused(tmp_path, monkeypatch):
     """The control: without the save between the phases, the same loss is the 409 of evidencebook#1765."""
     home, snapshot = tmp_path / "home", tmp_path / "snapshot"
