@@ -46,7 +46,7 @@ func TestOwnWitnessNameIsDecidedByTheRowsKey(t *testing.T) {
 // The directory written for pinned witnesses marks a row as ours only when
 // every key it lists is our hosted witness's.
 func TestPinnedDirectoryMarksOurWitnessByKey(t *testing.T) {
-	ours, theirs := "https://ours.example", "https://theirs.example"
+	ours, theirs := "https://ours.example:8443", "https://theirs.example"
 	raw, err := directoryJSONOf([][2]string{{ours, DealDefaultWitnessKey}, {theirs, strings.Repeat("a1", 32)}})
 	require.NoError(t, err)
 	var got struct {
@@ -57,7 +57,7 @@ func TestPinnedDirectoryMarksOurWitnessByKey(t *testing.T) {
 	for _, row := range got.Witnesses {
 		if row["endpoint"] == ours {
 			assert.Equal(t, true, row["own_witness"])
-			assert.Equal(t, row["name"], row["own_witness_domain"])
+			assert.Equal(t, "ours.example", row["own_witness_domain"], "the domain carries no port")
 		} else {
 			assert.NotContains(t, row, "own_witness")
 		}
