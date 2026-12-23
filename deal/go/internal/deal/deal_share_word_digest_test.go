@@ -83,3 +83,12 @@ func TestAnEncodedFieldInsideDecodedTextIsStillRead(t *testing.T) {
 	inner := `{"checkpoint":{"cose":"0oRY` + strings.Repeat("Qx7k", 12) + `+mall/` + strings.Repeat("Qx7k", 12) + `Qx"}}`
 	assert.Error(t, gateCheck([]byte(inner), nil, nil, []string{"Mall"}, nil, 1))
 }
+
+// Inside a well-formed checkpoint.cose the decoded text is binary and is not read, before #2856 or
+// after. The search for a word's own encodings still reads the field as it stands.
+func TestAWordsEncodingInsideTheCoseStillRefuses(t *testing.T) {
+	cose := base64.StdEncoding.EncodeToString(append([]byte{0xd2, 0x84, 0x00}, "example mall"...))
+	require.Contains(t, cose, base64.RawStdEncoding.EncodeToString([]byte("example mall"))) // at byte 3, so the encodings align
+	require.True(t, gateEncodedField([]string{"checkpoint", "cose"}, cose))
+	assert.Error(t, gateCheck([]byte(`{"checkpoint":{"cose":"`+cose+`"}}`), nil, nil, []string{"example mall"}, nil, 0))
+}
