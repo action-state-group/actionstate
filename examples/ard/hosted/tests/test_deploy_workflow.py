@@ -203,7 +203,7 @@ INSTALL = WF.parents[2] / "examples" / "ard" / "hosted" / "install_release.sh"
 CORE_STAND_IN = '#!/bin/bash\necho "$@" >> "$HOME/core-calls"\n'
 
 
-def run_install(tmp_path, core, digest_of_core=None, company=False, launchers=()):
+def run_install(tmp_path, core, digest_of_core=None, company=False, launchers=(), book_and_deal=True):
     """install_release.sh against a stand-in set and stand-in GitHub: a fake curl that serves files by URL (and logs each URL),
     a fake git, and the core the set names. ``core`` is capsule-cli (sets 1 to 5) or capsule-evidence-capsulectl (from set 6).
     Returns the run, the URLs fetched and the record the image would hold."""
@@ -217,7 +217,8 @@ def run_install(tmp_path, core, digest_of_core=None, company=False, launchers=()
     files = {f"{core_url}/capsulectl-{cv}-linux-amd64": CORE_STAND_IN}
     ctl_tag = f"actionstate/{v}" if company else f"capsulectl/{v}"
     ctl = f"{host}/{'actionstate' if company else 'evidencebook'}/releases/download/{ctl_tag}"
-    for name in (f"capsulectl-book-{v}-linux-amd64", f"capsulectl-deal-{v}-linux-amd64", f"capsule-engine-{v}-linux-amd64"):
+    core_launchers = (f"capsulectl-book-{v}-linux-amd64", f"capsulectl-deal-{v}-linux-amd64") if book_and_deal else ()
+    for name in (*core_launchers, f"capsule-engine-{v}-linux-amd64"):
         files[f"{ctl}/{name}"] = "#!/bin/bash\necho x\n"
     for name in launchers:
         files[f"{ctl}/capsulectl-{name}-{v}-linux-amd64"] = "#!/bin/bash\necho x\n"
@@ -275,6 +276,13 @@ def test_the_image_installs_every_launcher_a_company_set_lists(tmp_path, company
     calls = (plug.parents[2] / "core-calls").read_text().splitlines()
     assert [c.rsplit("/", 1)[1] for c in calls if c.startswith("plugin install ")] == [
         f"capsulectl-{name}-v1.2.3-linux-amd64" for name in installed]
+
+
+def test_a_company_set_listing_no_launcher_stops_the_build(tmp_path):
+    run, urls, record, _ = run_install(tmp_path, "capsule-evidence-capsulectl", company=True, launchers=(), book_and_deal=False)
+    assert run.returncode != 0
+    assert "lists no launcher for linux-amd64" in run.stderr
+    assert not record
 
 
 def test_a_core_that_does_not_match_the_digest_the_set_lists_stops_the_build(tmp_path):

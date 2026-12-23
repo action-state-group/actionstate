@@ -55,10 +55,14 @@ fetch "$CORE_URL" "$CORE" "capsulectl-$CORE_V-$PLATFORM"
 # lists for this platform. An older set has the book and deal plugins only.
 LAUNCHERS=(book deal)
 case $TAG in actionstate/*)
-  read -ra LAUNCHERS <<<"$(python3 -I -c 'import json,re,sys
+  names=$(python3 -I -c 'import json,re,sys
 assets = json.load(open(sys.argv[1]))["components"]["capsulectl"]["assets"]
 pat = re.compile("capsulectl-([a-z]+)-" + re.escape(sys.argv[2] + "-" + sys.argv[3]) + "$")
-print(" ".join(sorted(m.group(1) for m in map(pat.match, assets) if m)))' "$D/release-set.json" "$V" "$PLATFORM")" ;;
+names = sorted(m.group(1) for m in map(pat.match, assets) if m)
+if not names:
+    sys.exit("the release set lists no launcher for " + sys.argv[3])
+print(" ".join(names))' "$D/release-set.json" "$V" "$PLATFORM")  # a failure here stops the build: no image without them
+  read -ra LAUNCHERS <<<"$names" ;;
 esac
 PLUGIN_FILES=()
 for p in "${LAUNCHERS[@]}"; do PLUGIN_FILES+=("capsulectl-$p-$V-$PLATFORM"); done
