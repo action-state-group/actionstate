@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 import _e2ewitness
+import _ports
 from _stampwait import stamp_wait, try_tick
 
 pytestmark = pytest.mark.skipif(os.environ.get("ARD_E2E") != "1" or not all(
@@ -59,7 +60,7 @@ def _payloads(bundle) -> list[dict]:
 
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
-    os.environ.setdefault("ARD_STAGE_PORT", "47681")
+    os.environ.setdefault("ARD_STAGE_PORT", str(_ports.free_base()))  # never a fixed port (evidencebook#2533)
     import adjudicator as adj
     import finder
     import flow
@@ -1074,12 +1075,16 @@ def test_scenario_b_end_to_end():
     if os.environ.get("ARD_SCENARIO") == "b":
         pytest.skip("the outer run of scenario B: test_scenario_b_story is the story")
     here = Path(__file__).resolve()
-    # the stage's ports are read when stage.py is imported, before the story runs: set here, never the demo's own 47481
-    env = {**os.environ, "ARD_SCENARIO": "b", "ARD_ROLE": "becket", "ARD_RAIL": "fake",
-           "ARD_STAGE_PORT": os.environ.get("ARD_STAGE_PORT_B", "47781")}
-    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-s",
-                        f"{here}::test_scenario_b_story"], cwd=here.parents[1], env=env, stdin=subprocess.DEVNULL,
-                       capture_output=True, text=True, timeout=1800)
+    # the stage's ports are read when stage.py is imported, before the story runs: chosen here, free ones, never the demo's
+    # own 47481; another process may take one between the choice and the stage's bind, so that run is made again (#2533)
+    for _ in range(3):
+        env = {**os.environ, "ARD_SCENARIO": "b", "ARD_ROLE": "becket", "ARD_RAIL": "fake",
+               "ARD_STAGE_PORT": str(_ports.free_base())}
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-s",
+                            f"{here}::test_scenario_b_story"], cwd=here.parents[1], env=env, stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True, timeout=1800)
+        if r.returncode == 0 or not ("is in use" in r.stdout or "did not start on port" in r.stdout):
+            break
     assert r.returncode == 0 and " passed" in r.stdout, r.stdout[-6000:] + r.stderr[-3000:]
 
 

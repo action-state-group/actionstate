@@ -4,6 +4,7 @@ terminal on a fresh Mac does not have on its PATH."""
 from __future__ import annotations
 
 import threading
+import types
 from pathlib import Path
 
 import pytest
@@ -63,3 +64,23 @@ def test_with_no_runnable_capsulectl_the_party_refuses_saying_so(mac, mode):
         _stub(installed, "installed", mode)
     with pytest.raises(party.Refused, match="capsulectl is not installed: install capsulectl .* or set CAPSULECTL"):
         p.core("profile")
+
+
+def test_admit_keeps_a_decided_deal_and_raises_every_other_refusal():
+    """evidencebook#2589: only "this deal is already decided" is a retry; a decision another deal used is a refusal."""
+    refusals = iter([None, "deal d1 already has an admission decision, ab12, and a deal has only one",
+                     "this capsule-engine output is already used by admit ab12, and an output can admit one deal only"])
+
+    def run(*args):
+        why = next(refusals)
+        if why:
+            raise party.Refused(why)
+        return {"admit": "ab12"}
+
+    fake = types.SimpleNamespace(run=run, write=lambda name, doc: name, admitted={})
+    assert party.Party.admit(fake, "d1", {"n": 1}) == "ab12"
+    assert party.Party.admit(fake, "d1", {"n": 2}) == ""  # the sealed decision stands
+    with pytest.raises(party.Refused, match="already used"):
+        party.Party.admit(fake, "d2", {"n": 1})
+    assert fake.admitted == {"d1": {"n": 1}}
+    assert party.Party.used_elsewhere(fake, {"n": 1}, "d2") and not party.Party.used_elsewhere(fake, {"n": 1}, "d1")

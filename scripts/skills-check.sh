@@ -705,30 +705,10 @@ hosted_image_cleanup() {
   ((${#left[@]} == 0)) || { echo "hosted-image: could not remove ${left[*]}" >&2; return 1; }
 }
 
-# stage_port: a free ARD_STAGE_PORT for the demo's end-to-end test. It serves the registry on that port and the
-# two sellers on port+10 and port+11; its default (47681) is shared by every checkout on this machine, so a second
-# run at the same time (another clone's check, a lane's own run) would fail with "Address already in use".
+# stage_port: a free ARD_STAGE_PORT for the demo's end-to-end test (examples/ard/tests/_ports.py: the registry, both
+# sellers' sites and MCP endpoints, so a second run on this machine never fails with "Address already in use").
 stage_port() {
-  python3 - <<'PY'
-import random, socket
-for _ in range(200):
-    base = random.randrange(20000, 60000)
-    socks = []
-    try:
-        for port in (base, base + 10, base + 11):
-            s = socket.socket()
-            socks.append(s)
-            s.bind(("127.0.0.1", port))
-    except OSError:
-        continue
-    finally:
-        for s in socks:
-            s.close()
-    print(base)
-    break
-else:
-    raise SystemExit("no free ARD_STAGE_PORT")
-PY
+  python3 examples/ard/tests/_ports.py
 }
 
 # The witness ard-demo's end-to-end test stamps on, here as in CI's local leg (evidencebook-skills#371, #378):

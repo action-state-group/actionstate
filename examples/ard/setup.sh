@@ -784,7 +784,8 @@ main() {
                  say "  --real-rail  also check for Rust, which the real rail needs"
                  say "  --main       Action State's own runs: build evidencebook (with its viewer) and capsule-engine (and capsulectl from capsule-evidence) from their main"
                  say "  --update     with --main: only resolve main again, rebuild what moved and record it (no Goose or witness step)"; return 0 ;;
-      *) stop "unknown option $arg (the options are --real-rail, --main and --update)." ;;
+      *) say '{"available_actions": [], "error_class": "invalid_input", "reason": "Something in the request was not right.", "requirement": "input", "retryable": false, "spec_version": "capsule-cli-result/v1"}'  # the R1 object (#2591)
+         stop "unknown option $arg (the options are --real-rail, --main and --update)." ;;
     esac
   done
   [ "$UPDATE_ONLY" = 0 ] || [ "$MAIN_MODE" = 1 ] || stop "--update is for --main only: a release set-up has nothing to follow."

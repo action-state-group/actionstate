@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Callable
 
 import httpsig
+import r1
 import wire
 from party import Refused
 
@@ -70,10 +71,18 @@ async def _call(url: str, tool: str, args: dict, private=None) -> str:
         r = await c.call_tool(tool, args)
     # raised after the client has closed: an exception inside its task group would reach the caller as a group
     text = "".join(getattr(b, "text", "") for b in r.content)
+    # a seller's failure object (evidencebook#2469): only whether to retry is read from it, never its words
+    said = r1.read(getattr(r, "structured_content", None) or getattr(r, "structuredContent", None))
     if getattr(r, "is_error", False) or getattr(r, "isError", False):
         raise RuntimeError(text or f"{tool} failed")  # the endpoint broke: not a refusal, so retried
-    if text.startswith(BUSY):  # a hosted seller that is serving another request or at its allowance: nothing is wrong, try again
-        raise RuntimeError(text)  # not a refusal: retried like an endpoint that is down
+    if said is not None:
+        if said["retryable"]:
+            raise RuntimeError(BUSY)
+        raise Refused(text.removeprefix("REFUSED:").strip() or "the seller refused the request")
+    # a seller from before the object: a hosted one serving another request or at its allowance is retried like an
+    # endpoint that is down, not a refusal
+    if text.startswith(BUSY):
+        raise RuntimeError(text)
     if text.startswith("REFUSED:"):
         raise Refused(text[len("REFUSED:"):].strip())
     return text

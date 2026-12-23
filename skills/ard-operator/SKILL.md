@@ -41,21 +41,19 @@ the main run.
 
 ## Failures
 
-None of these prints an R1 failure object: each prints plain text and sets the exit code below. R1 for the
-demo's MCP tools is [actionstate#2469](https://github.com/action-state-group/actionstate/issues/2469); the CLIs' own
-text failures are [actionstate#2591](https://github.com/action-state-group/actionstate/issues/2591).
+Each prints its plain text, then the R1 failure object (`capsule-cli-result/v1`) as the last line of stdout, and
+exits with the code below. The object holds fixed words only; the text says what happened.
 
 | Failure | What you get | Do |
 |---|---|---|
-| `demo.py` with no command | the help, exit 2 | pick `seed`, `run` or `reset` |
-| A needed variable is unset (`demo.py seed`, `run`) | one block naming each missing variable and what it is, exit 1 | export the paths the block names, as the RUNBOOK's "In every terminal" gives them, and run again |
-| `open-windows.py` without its variables | the missing ones named on stderr, exit 2 | the same |
-| `setup.sh` with an unknown option | `Set-up stopped: unknown option ...`, exit 1 | use `--real-rail`, `--main` or `--update` |
-| `countersigner.py up` before `seed` | `no party yet for ...: run demo.py seed first`, exit 1 | `demo.py seed`, then `up` again |
-| The stage's ports are taken (`demo.py run`) | `The demo's local stage could not start ...`, exit 2 | another demo is running: close it, or `demo.py reset` and then `demo.py seed` (reset deletes the home, so `run` needs the seed again) |
-| No seller could be assessed (`demo.py run`) | `no seller could be assessed: no deal opens and nothing is paid`, exit 2 | if the seed's card time has not come, wait for it; otherwise read the lines printed above it for the refusal |
-| `testbed.py reopen` after its local witness stopped | `testbed: the testbed's local witness is no longer running ...`, exit 2 | `testbed.py up` (it resets and seeds) |
-| Ctrl-C during `demo.py run` | `interrupted: ...` (the deals so far are kept; in a hosted run's lookup, `interrupted: nothing was started`), exit 130; while the run waits for a ruling's stamp it may first print `stopped without the ruling's stamp` | `demo.py reset`, then `demo.py seed`, to start over |
+| A needed variable is unset (`demo.py seed`, `run`) | one block naming each missing variable and what it is, exit 1; `error_class` `not_set_up` | export the paths the block names, as the RUNBOOK's "In every terminal" gives them, and run again |
+| `open-windows.py` without its variables | the missing ones named on stderr, exit 2; `error_class` `not_set_up` | the same |
+| `setup.sh` with an unknown option | `Set-up stopped: unknown option ...`, exit 1; `error_class` `invalid_input` | use `--real-rail`, `--main` or `--update` |
+| `countersigner.py up` before `seed` | `no party yet for ...: run demo.py seed first`, exit 1; `error_class` `not_set_up` | `demo.py seed`, then `up` again |
+| The stage's ports are taken (`demo.py run`) | `The demo's local stage could not start ...`, exit 2; `error_class` `conflict` | another demo is running: close it, or `demo.py reset` and then `demo.py seed` (reset deletes the home, so `run` needs the seed again) |
+| No seller could be assessed (`demo.py run`) | `no seller could be assessed: no deal opens and nothing is paid`, exit 2; `error_class` `refused` | if the seed's card time has not come, wait for it; otherwise read the lines printed above it for the refusal |
+| `testbed.py reopen` after its local witness stopped | `testbed: the testbed's local witness is no longer running ...`, exit 2; `error_class` `not_set_up` | `testbed.py up` (it resets and seeds) |
+| Ctrl-C during `demo.py run` | `interrupted: ...` (the deals so far are kept; in a hosted run's lookup, `interrupted: nothing was started`), exit 130; while the run waits for a ruling's stamp it may first print `stopped without the ruling's stamp`; `error_class` `operation_failed` | `demo.py reset`, then `demo.py seed`, to start over |
 
 ## Never
 

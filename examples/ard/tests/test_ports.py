@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: Apache-2.0
+"""evidencebook#2533: two runs on one machine never collide on the stage's ports."""
+from __future__ import annotations
+
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+import _ports
+import reset
+
+HERE = Path(__file__).resolve().parents[1]
+
+
+def test_the_allocator_covers_every_port_the_stage_listens_on(monkeypatch):
+    monkeypatch.setenv("ARD_STAGE_PORT", "30000")
+    assert sorted(p - 30000 for p in reset.demo_ports()) == list(_ports.OFFSETS)
+
+
+@pytest.mark.parametrize("offset", _ports.OFFSETS)
+def test_a_base_with_any_one_port_taken_is_passed_over(monkeypatch, offset):
+    first = _ports.free_base()
+    with socket.socket() as held:
+        held.bind(("127.0.0.1", first + offset))
+        second = _ports.free_base()
+        while {second + o for o in _ports.OFFSETS} & {first + o for o in _ports.OFFSETS}:
+            second = _ports.free_base()
+        bases = iter([first, second])
+        monkeypatch.setattr(_ports.random, "randrange", lambda *a: next(bases))
+        assert _ports.free_base() == second
+
+
+@pytest.mark.skipif(not (os.environ.get("CAPSULECTL_DEAL") and os.environ.get("ARD_EVIDENCEBOOK")),
+                    reason="the stage needs capsulectl-deal and an evidencebook checkout")
+def test_two_stages_serve_at_once_each_on_its_own_ports(tmp_path):
+    bases = [_ports.free_base()]
+    while len(bases) < 2:
+        base = _ports.free_base()
+        if not {base + o for o in _ports.OFFSETS} & {bases[0] + o for o in _ports.OFFSETS}:
+            bases.append(base)
+    env = {k: v for k, v in os.environ.items() if k != "ARD_SCENARIO"}
+    stages = [subprocess.Popen([sys.executable, str(HERE / "stage.py"), str(tmp_path / str(base))], stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+                               env={**env, "ARD_STAGE_PORT": str(base), "ARD_WITNESS": "off", "ARD_TRANSPORT": "mcp"})
+              for base in bases]
+    try:
+        for base, stage in zip(bases, stages):
+            deadline = time.monotonic() + 60
+            while True:
+                assert stage.poll() is None, stage.stderr.read()
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{base}/adjudicator/rules", timeout=1) as r:
+                        assert r.status == 200
+                    break
+                except OSError:
+                    assert time.monotonic() < deadline, "the stage did not start"
+                    time.sleep(0.2)
+            for offset in _ports.OFFSETS:
+                socket.create_connection(("127.0.0.1", base + offset), timeout=2).close()
+    finally:
+        for stage in stages:
+            stage.terminate()
+        for stage in stages:
+            stage.wait(30)

@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
+import r1
 
 import demo
 
@@ -45,7 +46,9 @@ def test_no_assessable_seller_ends_the_run_with_a_plain_line(tmp_path, monkeypat
 
     assert demo.main(["run", *(["--hosted"] if hosted else [])]) == 2
 
-    assert "no seller could be assessed: no deal opens and nothing is paid" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "no seller could be assessed: no deal opens and nothing is paid" in out
+    assert out.strip().splitlines()[-1] == r1.text(r1.failure("refused"))
     assert len(asked) == 1 and "assess both" in asked[0]  # the pause before the assessment, none to pick a seller
     assert closed == [True]
     assert reads == [hosted] * sum("commitment" in e for e in entries)

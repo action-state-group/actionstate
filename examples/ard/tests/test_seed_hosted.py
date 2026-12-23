@@ -4,6 +4,7 @@ import os
 import re
 
 import pytest
+import r1
 
 
 @pytest.mark.parametrize("flags, called", [([], "seed"), (["--hosted"], "seed_hosted")])
@@ -46,7 +47,7 @@ def test_an_unseeded_run_names_the_seed_of_its_own_path(monkeypatch, capsys, tmp
     monkeypatch.setenv("ARD_HOME", str(tmp_path))  # empty: no profile for Maya
     monkeypatch.setenv("ARD_SELLERS", "local")  # cmd_run sets it for --hosted: setenv first so the test restores it
     assert demo.main(["run", *flags]) == 2
-    assert capsys.readouterr().out.strip() == says
+    assert capsys.readouterr().out.strip() == f"{says}\n{r1.text(r1.failure('not_set_up'))}"
     assert not any(tmp_path.iterdir())  # the refusal made no folder (PR 681's hand run)
 
 
@@ -75,7 +76,8 @@ def test_an_interrupted_run_names_the_seed_of_its_own_path(monkeypatch, capsys, 
     monkeypatch.setattr(demo.pay, "from_env", lambda rail: None)
     monkeypatch.setenv("ARD_SELLERS", "local")
     assert demo.main(["run", *flags, "--home", str(tmp_path)]) == 130
-    assert says in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert says in out and out.strip().splitlines()[-1] == r1.text(r1.failure("other"))
 
 
 @pytest.mark.parametrize("sellers, says", [("local", "run `python demo.py seed` first"), ("hosted", "run `python demo.py seed --hosted` first")])

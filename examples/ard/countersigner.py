@@ -434,10 +434,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import _paths
+    import r1
 
     try:
         _paths.setup()
     except _paths.SetupError as exc:
+        r1.say("not_set_up")
         sys.exit(str(exc))
     import party as pt
     ADJUDICATOR, BUYER, SELLERS = _cast_names()
@@ -445,10 +447,12 @@ def main(argv: list[str] | None = None) -> int:
     parties = [pt.Party(home, n) for n in (BUYER, *SELLERS, ADJUDICATOR)]
     missing = [p.name for p in parties if not p.exists]
     if missing:
+        r1.say("not_set_up")
         sys.exit(f"no party yet for {', '.join(missing)}: run `demo.py seed` first")
     try:
         got = start(d, parties, say=print)
     except CountersignerError as exc:
+        r1.say("other")
         sys.exit(str(exc))
     print(f"the demo's countersigner listens on {got['ARD_COUNTERSIGN_URL']}, admitting "
           f"{', '.join(p.name for p in parties)}")

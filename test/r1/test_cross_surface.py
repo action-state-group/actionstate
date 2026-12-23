@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""One failure, one object, on the CLI and MCP (HTTP follows, evidencebook#2430, REQUIREMENT.md R1).
+"""One failure, one object, on the CLI, MCP and HTTP (evidencebook#2430, #2469, REQUIREMENT.md R1).
 
 The same kind of failure (a request whose input is not right) is seeded on the CLI and the MCP servers and the R1 fields of what
 each one answers are compared for equality: the real ``capsulectl`` command line (built from the capsule-evidence
 commit the CI job pins; ``CAPSULECTL`` names the binary) and the MCP servers of this repository (the goose loop, the
-tau2 airline, capsule-engine's, whose tools are plain functions so its ``mcp<2.0`` pin does not meet this job's ``mcp==2.3.0``). The HTTP leg, the countersign router, is the follow-up of evidencebook#2469.
+tau2 airline, capsule-engine's, whose tools are plain functions so its ``mcp<2.0`` pin does not meet this job's ``mcp==2.3.0``). The HTTP leg is the ARD demo's surfaces.
 Each object is also validated against ``#/$defs/failure`` of the published schema, whose sha256 is pinned
 here, and the helper's fixed reasons are compared with the wording pack of that same capsulectl.
 
@@ -12,11 +12,13 @@ Run by ``.github/workflows/r1-surfaces.yml``; it is skipped (not passed) when ``
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -87,6 +89,55 @@ def tau2_failure() -> dict:
     return json.loads(airline_mcp.fail(airline_mcp.cause_of(err), f"Error: {err}"))
 
 
+def ard_failures() -> dict[str, dict]:
+    """The same bad input on each of the ARD demo's surfaces (evidencebook#2469): the sellers' endpoint and the hosted
+    limits (a request too large), the stand-in registry (a search with no text) and a window tool's step."""
+    os.environ.setdefault("ARD_EVIDENCEBOOK", str(ROOT))
+    for d in (ROOT / "examples" / "ard", ROOT / "examples" / "ard" / "hosted"):
+        if str(d) not in sys.path:
+            sys.path.insert(0, str(d))
+    import desktop_server
+    import discovery
+    import hostlimits
+    import seller_mcp
+
+    def http(app) -> dict:
+        sent: list[dict] = []
+
+        async def send(message):
+            sent.append(message)
+
+        async def receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        asyncio.run(app({"type": "http", "path": "/mcp", "method": "POST", "client": ("10.0.0.1", 1),
+                         "headers": [(b"content-length", b"1000000000")]}, receive, send))
+        assert sent[0]["status"] == 413
+        return json.loads(sent[1]["body"])
+
+    registry = discovery.StandInRegistry([])
+    try:
+        with urllib.request.urlopen(urllib.request.Request(registry.url, data=b"{}"), timeout=10) as r:
+            search = json.loads(r.read())
+    finally:
+        registry.close()
+
+    def bad_input() -> None:
+        raise ValueError("bad input")
+
+    desktop_server._own_stdout()
+    job = desktop_server._Job()
+    desktop_server._run_job(job, bad_input, (), {}, None, None)
+    return {"seller endpoint": http(seller_mcp._Signed(None)), "hosted limits": http(hostlimits.IpLimits(None)),
+            "registry search": search, "window tool": job.failure}
+
+
+def test_every_ard_surface_answers_the_clis_object():
+    cli = cli_failure()
+    for surface, obj in ard_failures().items():
+        assert r1(obj) == r1(cli), surface
+
+
 def test_the_same_failure_is_the_same_object_on_the_cli_and_every_mcp_server():
     cli, goose, tau2, engine = cli_failure(), goose_failure(), tau2_failure(), engine_failure()
     passed_on, printed = goose_cli_failure()
@@ -104,7 +155,7 @@ def test_each_surface_object_validates_against_the_published_schema():
     schema = json.loads(schema_path.read_text())
     failure_schema = {**schema["$defs"]["failure"], "$defs": schema["$defs"]}
     failure_schema["allOf"] = [{k: v for k, v in schema.items() if k != "$defs"}]
-    for obj in (cli_failure(), goose_failure(), goose_cli_failure()[0], tau2_failure(), engine_failure()):
+    for obj in (cli_failure(), goose_failure(), goose_cli_failure()[0], tau2_failure(), engine_failure(), *ard_failures().values()):
         jsonschema.validate(obj, failure_schema)
 
 

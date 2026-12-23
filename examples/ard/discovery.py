@@ -20,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 
 import ard
+import r1
 
 #: The registry's media type for a referral or itself (ARD §5.3.2's example).
 REGISTRY_TYPE = "application/ai-registry+json"
@@ -31,12 +32,15 @@ def _handler(get: Callable[[str], bytes | None], post: Callable[[str, bytes], by
             pass
 
         def _send(self, body: bytes | None) -> None:
-            self.send_response(200 if body is not None else 404)
+            status = 200 if body is not None else 404
+            if body is None:  # the R1 object (evidencebook#2469): there is no such page
+                body = r1.text(r1.failure("input", error="no such page")).encode()
+            self.send_response(status)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body or b"{}")))
+            self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(body if body is not None else b"{}")
+            self.wfile.write(body)
 
         def do_GET(self) -> None:  # noqa: N802
             self._send(get(self.path.split("?")[0]))
@@ -102,8 +106,11 @@ class StandInRegistry:
         try:
             req = json.loads(body or b"{}")
             text = req["query"]["text"]
+            if not isinstance(text, str):
+                raise TypeError("query.text is not text")
         except (ValueError, KeyError, TypeError):
-            return json.dumps({"error": "a search names query.text (ARD v0.91 §5.3.2)"}).encode()
+            # the R1 object; ``error`` is what stage.stage_up reads to know its own registry
+            return r1.text(r1.failure("input", error="a search names query.text (ARD v0.91 §5.3.2)")).encode()
         words = {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 2}
         results = []
         for origin in self.origins:

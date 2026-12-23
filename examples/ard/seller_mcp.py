@@ -48,6 +48,7 @@ from typing import Callable
 from urllib.parse import urlsplit
 
 import httpsig
+import r1
 import wire
 from party import Refused
 from acp import evidence as acp_evidence
@@ -316,6 +317,7 @@ class SellerEndpoint:
 
     def app(self):
         from mcp.server import MCPServer
+        from mcp.types import CallToolResult, TextContent
 
         # WARNING: the server's logging setup is the process's, and at INFO it prints a line for every HTTP request, on the
         # screen of whoever runs the demo
@@ -330,7 +332,13 @@ class SellerEndpoint:
                 try:
                     return fn(*args, **kw)
                 except Refused as exc:
-                    return f"{REFUSED} {exc}"
+                    said = f"{REFUSED} {exc}"  # first and as before: an older buyer reads only this
+                    busy = str(exc).startswith("busy")  # a hosted seller that cannot take the call now (hosted/endpoint.py)
+                    obj = r1.failure("refused", retryable=True) if busy else r1.of(exc)
+                    # one text block as before (an older buyer joins every block into the reason it shows), and the object
+                    # in the structured result, where a buyer that knows it looks
+                    return CallToolResult(content=[TextContent(type="text", text=said)],
+                                          structured_content={"result": said, "failure": obj})
             return run
 
         @server.tool()
@@ -437,10 +445,10 @@ class _Signed:
         return h in ("127.0.0.1", "localhost", "[::1]") or h.startswith(("127.0.0.1:", "localhost:", "[::1]:"))
 
     @staticmethod
-    async def _refuse(send, status: int, why: str) -> None:
-        payload = why.encode()
+    async def _refuse(send, status: int, why: str, cause: str = "input") -> None:
+        payload = r1.text(r1.failure(cause, error=why)).encode()  # the R1 object; ``why`` is fixed words, never the request's
         await send({"type": "http.response.start", "status": status,
-                    "headers": [(b"content-type", b"text/plain"), (b"content-length", str(len(payload)).encode())]})
+                    "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(payload)).encode())]})
         await send({"type": "http.response.body", "body": payload})
 
     async def __call__(self, scope, receive, send):
@@ -470,7 +478,7 @@ class _Signed:
         try:
             key = httpsig.verify(scope["method"], target, body, headers)
         except httpsig.BadSignature as exc:
-            return await self._refuse(send, 401, f"not signed: {exc}")
+            return await self._refuse(send, 401, "not signed", "refused")
         sent = False
 
         async def replay():

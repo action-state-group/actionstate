@@ -313,6 +313,8 @@ class Party:
         self.ctl = Ctl(self.dir, self.profile)
         self.node = gn.Node(self.dir, self.profile, "ard-demo@v2", self.ctl)
         self._lock = threading.RLock()
+        #: The decision this party sealed for each deal (:meth:`admit`): a decision admits one deal only.
+        self.admitted: dict[str, dict] = {}
 
     # -- set-up -----------------------------------------------------------------------------
 
@@ -554,13 +556,21 @@ class Party:
         return self.run("receive", str(file), *(["--out", out] if out else []))
 
     def admit(self, deal_id: str, decision: dict) -> str:
-        """Seal capsule-engine's admitting decision for the deal (``deal admit``); a retry finds it."""
+        """Seal capsule-engine's admitting decision for the deal (``deal admit``). A retry that decided again finds the deal
+        already decided, and ``deal agree`` uses that decision; every other refusal is raised, a decision another deal used
+        among them (evidencebook#2589)."""
         try:
-            return self.run("admit", "--deal", deal_id, "--input", self.write("admit.json", decision))["admit"]
+            sealed = self.run("admit", "--deal", deal_id, "--input", self.write("admit.json", decision))["admit"]
         except Refused as exc:
-            if "already" not in str(exc):
+            if "already has an admission decision" not in str(exc):
                 raise
             return ""
+        self.admitted[deal_id] = decision
+        return sealed
+
+    def used_elsewhere(self, decision: dict, deal_id: str = "") -> bool:
+        """Whether ``decision`` was already sealed for a deal other than ``deal_id``."""
+        return any(d == decision for other, d in self.admitted.items() if other != deal_id)
 
     def intent(self, deal_id: str, words: str, kind: str, allowed: list[str], limit_msat: int | None,
                who: str, refundable: bool = False, rail: str = "lightning", domain: str = "", profile_id: str = "",
