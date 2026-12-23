@@ -1295,7 +1295,7 @@ func dealInitCommand() *cobra.Command {
 		}
 		if recordKey == recordkey.Algorithm {
 			if _, err = os.Lstat(filepath.Join(dir, "deal.db")); err == nil {
-				return cli.InputError(filepath.Join(dir, "deal.db") + " already exists, and a store's record key is fixed when it is created: pass another --dir for an ML-DSA-65 store")
+				return cli.InputError("this directory already holds a store, and a store's record key is fixed when it is created: pass another --dir to make an ML-DSA-65 store")
 			} else if !errors.Is(err, os.ErrNotExist) {
 				return err
 			}
@@ -1405,7 +1405,7 @@ func dealInitCommand() *cobra.Command {
 		}
 		saved = true
 		if recordCOSEKey != "" {
-			fmt.Fprintf(dealNoticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, back it up and do not share it (losing it leaves the store readable but not writable). Its public key was added to profile %s's trusted_cose_keys. To let someone else check the records, give them the key from `capsulectl book record-key export --profile %s --out FILE`, which they pass as --candidate-key-file FILE.\n", recordkey.SeedFile, dir, name, name)
+			fmt.Fprintf(dealNoticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, back it up and do not share it (losing it means no new records can be signed). Its public key was added to profile %s's trusted_cose_keys. To let someone else check a bundle, give them the public key, the cose_key value in %s, which they pass as `capsulectl verify --bundle FILE --trusted-cose-key <cose_key>`.\n", recordkey.SeedFile, dir, name, filepath.Join(dir, recordkey.File))
 		}
 		unlock, err := lockDealStore(dbPath)
 		if err != nil {
@@ -1489,7 +1489,7 @@ func dealInitCommand() *cobra.Command {
 	cmd.Flags().String("signing-key-file", "", "Keep an existing signing key (a PKCS#8 PEM or a 64-hex seed) instead of making one, so its key id stays; the key is copied into --dir as a hex seed. Stop writing to the earlier home first: one key, one live store")
 	cmd.Flags().String("checkpoint-key-file", "", "Keep an existing checkpoint signing key (a PKCS#8 PEM or a 64-hex seed) instead of making one; copied into --dir as a hex seed. Stop the earlier home's checkpointing first: one key, one live store")
 	cmd.Flags().Bool("no-witness", false, "Do not configure the default public witness; deals are sealed on this device only")
-	cmd.Flags().String("record-key", recordKeyEd25519, "The key the store's records are signed with: ed25519 (the profile's signing key) or ml-dsa-65 (a new key kept in --dir as record-mldsa65.seed). Fixed when the store is created")
+	cmd.Flags().String("record-key", recordKeyEd25519, "The key the store's records are signed with: ed25519 (the profile's signing key) or ml-dsa-65 (a new key kept in --dir as record-mldsa65.seed). Fixed when the store is created.")
 	cmd.Flags().String("window", "none", "Split the store's journal into windows: day, week (ISO, from Monday), month, quarter or year, calendar periods in UTC, or none. Each deal's book stays whole, placed in the window its agreement is sealed in. Fixed when the store is created; it cannot change later")
 	cmd.Flags().String("materiality", "", "A materiality predicate (a materiality-predicate/v0 JSON file, or builtin:neutral) for this profile's checks to evaluate, pinned by its digest; without one, every attribute the agent picks pauses the check")
 	return cmd
