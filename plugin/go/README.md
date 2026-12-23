@@ -69,6 +69,8 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
 - `deal-skill-$V.tar.gz`, the `skills/deal` tree, which is the one agent
   skill for both plugins' commands that an agent's host reads. The commands below do not need it, and
   [actionstate.ai/install](https://actionstate.ai/install) places it for an agent;
+- `admission-packs-$V.tar.gz`, the compiled `asg/` admission packs, each with
+  its catalog entry (digest and label), under `admission-packs/`;
 - one `SHA256SUMS` over every file;
 - the plugins' attestation bundle, published under three names,
   `capsulectl-book-$V.sigstore.json`, `capsulectl-deal-$V.sigstore.json` and
