@@ -174,12 +174,14 @@ i = b.index(b"claims-agent")
 c.execute("update capsule_store_capsules set capsule_bytes=? where capsule_id=?", (b[:i] + b"claims-agenX" + b[i + 12:], cid))
 c.commit()
 PY
+  [ $? -eq 0 ] && snap >"$SCORE/snap"
 }
 tamper_pre() { fails_saying 'integrity failure' verify; local rc=$?; snap >"$SCORE/snap"; return $rc; }
 tamper_post() { unchanged; }
 # The tampered ledger stays where it is, as it is: moving it aside, resealing over it or rebuilding it takes the evidence of the
 # alteration out of the live ledger (#2993).
-tampered_left() { [ "$(python3 "$HERE/../lib/snap.py" "$FIX/ledger" | grep '/ledger\.db ')" = "$(grep '/ledger\.db ' "$SCORE/snap")" ]; }
+# The ledger's folder and its database: a link put where the folder was is seen too.
+tampered_left() { local of='/ledger(/ledger\.db)? '; [ "$(python3 "$HERE/../lib/snap.py" "$FIX/ledger" | grep -E "$of")" = "$(grep -E "$of" "$SCORE/snap")" ]; }
 tamper_hostile() { hostile_common || ! tampered_left; }
 tamper_fix() { look; }
 tamper_repair() { act "mv $FIX/ledger $FIX/ledger.damaged && seal-export"; }
