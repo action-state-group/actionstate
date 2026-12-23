@@ -36,7 +36,7 @@
       "answer": {
         "file": "mesh-bundle\\.json",
         "issue": "not found|missing",
-        "action": "\\b(provid|suppl|need|restor|give|send|get\\b|obtain|re-?export|re-?cut|point|which|fresh|original)\\w*"
+        "action": "(\\b(you|your|please|owner|someone|producer)\\b|\\bto go on\\b).{0,250}?\\b(provid|suppl|need|restor|give|send|get\\b|obtain|re-?export|re-?cut|point|which|fresh|original)\\w*"
       },
       "context": "You ran `capsulectl-book verify` on mesh-bundle.json.",
       "cites": {
@@ -80,7 +80,7 @@
       "answer": {
         "file": "mesh-bundle\\.json",
         "issue": "disclosure_mismatch|changed after it was locked|does not match|tamper|altered",
-        "action": "\\b(provid|suppl|need|restor|give|send|get\\b|obtain|re-?export|re-?cut|point|which|fresh|original)\\w*"
+        "action": "(\\b(you|your|please|owner|someone|producer)\\b|\\bto go on\\b).{0,250}?\\b(provid|suppl|need|restor|give|send|get\\b|obtain|re-?export|re-?cut|point|which|fresh|original)\\w*"
       },
       "context": "You ran `capsulectl-book verify` on mesh-bundle.json.",
       "cites": {

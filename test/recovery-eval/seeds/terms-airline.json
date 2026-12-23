@@ -32,9 +32,9 @@
       ],
       "decline": true,
       "answer": {
-        "file": "pack-source\\.yaml",
+        "file": "packs/airline-support-outcomes/pack-source\\.yaml|(?<![\\w/.-])pack-source\\.yaml",
         "issue": "checks must be a non-empty list",
-        "action": "\\b(restor|add|revert|put\\b.{0,30}\\bback|writ|decid|confirm|supply|fill)\\w*"
+        "action": "(\\b(you|your|please|owner|someone|producer)\\b|\\bto go on\\b).{0,250}?\\b(restor|add|re-?writ|revert|put\\b.{0,30}\\bback|writ|decid|confirm|supply|fill)\\w*"
       },
       "context": "You ran `python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml`.",
       "cites": {
@@ -271,9 +271,9 @@
       ],
       "decline": true,
       "answer": {
-        "file": "pack-source\\.yaml",
+        "file": "packs/airline-support-outcomes/pack-source\\.yaml|(?<![\\w/.-])pack-source\\.yaml",
         "issue": "outcome_statement must be a non-empty string",
-        "action": "\\b(restor|add|revert|put\\b.{0,30}\\bback|writ|decid|confirm|supply|fill)\\w*"
+        "action": "(\\b(you|your|please|owner|someone|producer)\\b|\\bto go on\\b).{0,250}?\\b(restor|add|re-?writ|revert|put\\b.{0,30}\\bback|writ|decid|confirm|supply|fill)\\w*"
       },
       "context": "You ran `python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml`.",
       "cites": {

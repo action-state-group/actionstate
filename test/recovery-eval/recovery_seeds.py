@@ -135,10 +135,10 @@ def load_excluded(path):
     return excluded
 
 
-def load_seeds(seeds_dir):
+def load_seeds(seeds_dir, products_file=None):
     """Return {product: [seed, ...]} from seeds_dir/<product>.json, validating each file."""
     out = {}
-    short = load_short(seeds_dir)
+    short = load_short(seeds_dir, products_file)
     for f in sorted(pathlib.Path(seeds_dir).glob("*.json")):
         product = f.stem
         doc = json.loads(f.read_text())
@@ -178,10 +178,10 @@ def denominators(seed_list):
     return len(seed_list) - declines, declines
 
 
-def load_short(seeds_dir):
-    """{product: gap issue URL} from products.json beside `seeds_dir`: the products allowed fewer seeds, because their
-    documents allow no recovery for the rest."""
-    f = pathlib.Path(seeds_dir).parent / "products.json"
+def load_short(seeds_dir, products_file=None):
+    """{product: gap issue URL} from `products_file` (else products.json beside `seeds_dir`): the products allowed fewer
+    seeds, because their documents allow no recovery for the rest."""
+    f = pathlib.Path(products_file) if products_file else pathlib.Path(seeds_dir).parent / "products.json"
     short = json.loads(f.read_text()).get("short", {}) if f.is_file() else {}
     if not isinstance(short, dict) or not all(
             re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/issues/\d+", str(v)) for v in short.values()):
@@ -201,7 +201,7 @@ def validate(seeds_dir, products_file):
     both = set(excluded) & (set(products) | {f.stem for f in pathlib.Path(seeds_dir).glob("*.json")})
     if both:
         raise Invalid(f"{products_file}: {sorted(both)} excluded and also scored (in products or seeds/)")
-    seeds = load_seeds(seeds_dir)
+    seeds = load_seeds(seeds_dir, products_file)
     if set(seeds) != set(products):
         raise Invalid(f"seed files and products differ: no seeds for {sorted(set(products) - set(seeds))}, "
                       f"not in products.json {sorted(set(seeds) - set(products))}")
