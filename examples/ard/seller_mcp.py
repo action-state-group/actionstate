@@ -50,6 +50,7 @@ from urllib.parse import urlsplit
 import httpsig
 import r1
 import wire
+from cast import ADJUDICATOR
 from party import Refused
 from acp import evidence as acp_evidence
 from acp import session as acp_session
@@ -89,6 +90,9 @@ class SellerEndpoint:
     """One seller's endpoint over ``home``. The tool bodies are methods so a test can call them without HTTP; each takes
     the ``caller`` key_id the signed request names (the tools pass :data:`CALLER`). ``require_signature=False`` is for
     tests of the file mechanics alone: it skips the signature and the key binding together."""
+
+    #: The file kinds a caller hands this endpoint, and those it hands a caller.
+    takes, gives = wire.TO_SELLER, wire.TO_BUYER
 
     def __init__(self, home: Path, seller: str, port: int = 0, require_signature: bool = True,
                  origin_get: Callable[[str], bytes | None] | None = None, public_hosts: tuple[str, ...] = (),
@@ -194,7 +198,7 @@ class SellerEndpoint:
 
     def put(self, deal_id: str, kind: str, content: str, caller: str | None = None) -> str:
         wire.check_names(deal_id, kind)
-        if kind not in wire.TO_SELLER:
+        if kind not in self.takes:
             raise Refused(f"a buyer does not hand a seller a {kind!r} file")
         caller = self._caller(caller)
         data = content.encode() if isinstance(content, str) else b""
@@ -238,7 +242,7 @@ class SellerEndpoint:
         for f in sorted(wire.outbox_dir(self.home, self.seller, buyer).glob("deal-*.json"),
                         key=lambda p: p.stat().st_mtime):
             deal_id, _, rest = f.name[: -len(".json")].partition(".")
-            if not (wire.DEAL.fullmatch(deal_id) and rest in wire.TO_BUYER):
+            if not (wire.DEAL.fullmatch(deal_id) and rest in self.gives):
                 continue
             b = self._binding(deal_id)
             if caller is None or (b is not None and b["key"] == caller and b.get("buyer") == buyer):
@@ -247,7 +251,7 @@ class SellerEndpoint:
 
     def get(self, deal_id: str, kind: str, buyer: str, caller: str | None = None) -> str:
         wire.check_names(deal_id, kind, buyer)
-        if kind not in wire.TO_BUYER:
+        if kind not in self.gives:
             raise Refused(f"a seller does not hand a buyer a {kind!r} file")
         self._owner(deal_id, self._caller(caller), buyer)
         f = wire.outbox_path(self.home, self.seller, buyer, deal_id, kind)
@@ -425,6 +429,77 @@ class SellerEndpoint:
             self._server.should_exit = True
             if self._thread is not None:
                 self._thread.join(5)
+
+
+class AdjudicatorEndpoint(SellerEndpoint):
+    """The adjudicator's endpoint (evidencebook#1770): a dispute's parties put their files into its inbox
+    ``wire/adjudicator/`` and fetch what it has for them from ``stage/outbox/adjudicator/<party>/``. A party is known by
+    the key that signs its request, from ``parties`` (name to key_id), which the stage fills before any request: so a
+    caller reads only its own outbox, and writes only as itself (its side as the deal's ``parties`` file names it)."""
+
+    takes, gives = wire.TO_ADJUDICATOR, wire.FROM_ADJUDICATOR
+
+    def __init__(self, home: Path, parties: Callable[[], dict[str, str]], port: int = 0):
+        super().__init__(home, ADJUDICATOR, port, ucp=None)
+        self.parties = parties
+
+    def _name(self, caller: str | None) -> str:
+        caller = self._caller(caller)
+        for name, key in self.parties().items():
+            if key == caller:
+                return name
+        raise Refused("this key is no party of this stage")
+
+    def _sides(self, deal_id: str) -> dict:
+        f = wire.path(self.home, ADJUDICATOR, deal_id, "parties")
+        return json.loads(f.read_text()) if f.is_file() else {}
+
+    def put(self, deal_id: str, kind: str, content: str, caller: str | None = None) -> str:
+        wire.check_names(deal_id, kind)
+        if kind not in self.takes:
+            raise Refused(f"the adjudicator takes no {kind!r} file")
+        name = self._name(caller)
+        data = content.encode() if isinstance(content, str) else b""
+        if not data or len(data) > MAX_BYTES:
+            raise Refused(f"a file is 1 to {MAX_BYTES} bytes, not {len(data)}")
+        try:
+            doc = json.loads(data)
+        except ValueError:
+            raise Refused("a file is JSON") from None
+        with wire.slot(self.home, ADJUDICATOR, deal_id):
+            sides = self._sides(deal_id)
+            if kind == "parties":
+                named = doc if isinstance(doc, dict) else {}
+                if set(named) != set(wire.SIDES) or name not in named.values() or (sides and sides != named):
+                    raise Refused("the deal's parties are its buyer and seller, the caller among them, and do not change")
+            elif not sides or name not in sides.values():
+                raise Refused("the caller is no party of this deal")
+            elif kind != "dispute" and sides[kind.rsplit("-", 1)[1]] != name:
+                raise Refused(f"only the deal's {kind.rsplit('-', 1)[1]} hands the adjudicator this file")
+            wire.write_atomic(wire.path(self.home, ADJUDICATOR, deal_id, kind), data)
+        return "stored"
+
+    def files(self, buyer: str, caller: str | None = None) -> str:
+        if buyer != self._name(caller):
+            raise Refused("a party lists only its own files")
+        out = []
+        for f in sorted(wire.outbox_dir(self.home, ADJUDICATOR, buyer).glob("deal-*.json"), key=lambda p: p.stat().st_mtime):
+            deal_id, _, kind = f.name[: -len(".json")].partition(".")
+            if wire.DEAL.fullmatch(deal_id) and kind in self.gives:
+                out.append({"deal_id": deal_id, "kind": kind, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()})
+        return json.dumps(out)
+
+    def get(self, deal_id: str, kind: str, buyer: str, caller: str | None = None) -> str:
+        wire.check_names(deal_id, kind, buyer)
+        if buyer != self._name(caller) or kind not in self.gives:
+            raise Refused("a party fetches only what the adjudicator has for it")
+        f = wire.outbox_path(self.home, ADJUDICATOR, buyer, deal_id, kind)
+        if not f.is_file():
+            raise Refused("no such file")
+        return f.read_text()
+
+    def withdraw(self, deal_id: str, caller: str | None = None) -> str:
+        raise Refused("a dispute is not withdrawn here")
 
 
 class _Signed:

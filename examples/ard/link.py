@@ -26,6 +26,7 @@ from typing import Callable
 import httpsig
 import r1
 import wire
+from cast import ADJUDICATOR
 from party import Refused
 
 CALL_S = 20  # one tool call to an endpoint on this computer
@@ -165,7 +166,7 @@ class SellerLink:
         wire.check_names(deal_id, name=seller)
         for kind, _data in files:
             wire.check_names(deal_id, kind)
-            if kind not in wire.TO_SELLER:
+            if kind not in (wire.TO_ADJUDICATOR if seller == ADJUDICATOR else wire.TO_SELLER):
                 raise Refused(f"a buyer does not hand a seller a {kind!r} file")
         names = []
         with self._flushing(seller):  # the whole batch becomes visible at once: no flusher sends part of it
