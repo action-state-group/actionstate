@@ -150,6 +150,15 @@ def hand_to_buyer(home: Path, seller: str, to: str, deal_id: str, kind: str, fil
     return dest
 
 
+def hand_json(home: Path, seller: str, to: str, deal_id: str, kind: str, doc: dict) -> Path:
+    """:func:`hand_to_buyer` for a document: into ``seller``'s outbox over MCP, into ``to``'s folder on the wire."""
+    if transport() == "wire":
+        return send_json(home, to, deal_id, kind, doc)
+    dest = outbox_path(home, seller, to, deal_id, kind)
+    write_atomic(dest, json.dumps(doc).encode())
+    return dest
+
+
 @contextlib.contextmanager
 def slot(home: Path, seller: str, deal_id: str):
     """One deal's offer slot at a seller, held while the seller claims the offer or the buyer withdraws it, so exactly

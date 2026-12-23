@@ -78,3 +78,33 @@ def test_a_party_reads_only_its_own_outbox(tmp_path, endpoint):
             endpoint.get(DEAL, "ruling", buyer, IDS["maya"])
     with pytest.raises(Refused):
         endpoint.files("alder", IDS["maya"])
+
+
+def test_a_dispute_and_its_ruling_travel_by_the_endpoint_with_no_folder_shared(tmp_path, endpoint, monkeypatch):
+    monkeypatch.setattr(link, "adjudicators", {})
+    for name in ("maya", "alder"):
+        link.use_adjudicator(tmp_path, name, endpoint.url, KEYS[name])
+    assert link.registered(tmp_path) == {n: IDS[n] for n in ("maya", "alder")}
+    dispute = tmp_path / "dispute.json"
+    dispute.write_text("{}")
+    import adjudicator as adj
+    adj.send_dispute(tmp_path, dispute, DEAL, "maya", "alder")
+    assert [d for d, _ in wire.pending(tmp_path, "adjudicator", "dispute")] == [DEAL]
+    assert link.adjudicator_has(tmp_path, "maya", DEAL, "dispute") and not link.adjudicator_has(tmp_path, "alder", DEAL, "dispute")
+    wire.hand_to_buyer(tmp_path, "adjudicator", "alder", DEAL, "ruling", dispute)
+    wire.hand_json(tmp_path, "adjudicator", "maya", DEAL, "adjrequest", {"n": 1})
+    link.from_adjudicator("alder")
+    link.from_adjudicator("maya")
+    assert wire.path(tmp_path, "alder", DEAL, "ruling").read_text() == "{}"
+    assert wire.path(tmp_path, "maya", DEAL, "adjrequest").is_file()
+    assert not wire.path(tmp_path, "maya", DEAL, "ruling").exists()
+
+
+def test_the_first_key_a_name_gives_is_kept_and_the_folder_transport_registers_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(link, "adjudicators", {})
+    link.use_adjudicator(tmp_path, "maya", "http://127.0.0.1:1/mcp", KEYS["maya"])
+    link.use_adjudicator(tmp_path, "maya", "http://127.0.0.1:1/mcp", KEYS["eve"])
+    assert link.registered(tmp_path) == {"maya": IDS["maya"]}
+    monkeypatch.setenv("ARD_TRANSPORT", "wire")
+    link.use_adjudicator(tmp_path, "alder", "http://127.0.0.1:1/mcp", KEYS["alder"])
+    assert "alder" not in link.adjudicators and "alder" not in link.registered(tmp_path)
