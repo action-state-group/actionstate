@@ -914,6 +914,23 @@ describe("a card that leaves deals out (input.incomplete, #2597)", () => {
     return (div.textContent ?? "").replace(/\s+/gu, " ");
   };
 
+  const seal = (name: string, extra: Json = {}): string | null => {
+    const div = document.createElement("div");
+    renderHistoryView({ ...clone(cases[name]!), page: "deals", ...extra }, div);
+    return (
+      div
+        .querySelector('[data-history="hero"] [data-seal]')
+        ?.getAttribute("data-seal") ?? null
+    );
+  };
+
+  it("draws no Done seal, and keeps the waiting and not-as-agreed seals", () => {
+    expect(seal("card-yours-final-terms")).toBe("done");
+    expect(seal("card-yours-final-terms", { incomplete: true })).toBeNull();
+    expect(seal("card-yours-v1", { incomplete: true })).toBe("waiting");
+    expect(seal("card-yours", { incomplete: true })).toBe("not_as_agreed");
+  });
+
   it("counts the card's deals and drops the Done seal line", () => {
     expect(deals("card-yours-final-terms")).toContain(
       "Every deal went as agreed",
