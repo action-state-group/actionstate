@@ -395,12 +395,12 @@ func TestTheCardSaysWhichOfThePayeeAndContactChanged(t *testing.T) {
 	}
 }
 
-func TestWordsThatOnlyAgree(t *testing.T) {
-	for _, words := range []string{"yes", "Yes, please.", "ok go ahead", "sure, do it", "好的", "可以吧"} {
-		assert.True(t, onlyAgrees(words), words)
+func TestWordsThatChooseAWebsite(t *testing.T) {
+	for _, words := range []string{"yes", "Yes, please.", "Absolutely.", "ok go ahead", "好的", "可以吧"} {
+		assert.False(t, meansSwitch(words, "newpen.example"), words)
 	}
-	for _, words := range []string{"yes, the new site is fine", "switch to newpen.example", "换到新网站"} {
-		assert.False(t, onlyAgrees(words), words)
+	for _, words := range []string{"yes, the new site is fine", "use newpen.example", "switch to it", "换到那个网站"} {
+		assert.True(t, meansSwitch(words, "newpen.example"), words)
 	}
 }
 
@@ -419,10 +419,11 @@ func TestOnlyTheSwitchChecksYesEndsItsAsk(t *testing.T) {
 	assert.Equal(t, "pause", dealRun(t, "check", "--deal", id, "--input", writeJSON(t, input))["verdict"])
 }
 
-// "Yes, please" switches to no other website, whatever the two shops share.
-func TestAnAgreeingAnswerSwitchesToNoOtherWebsite(t *testing.T) {
+// Agreeing to a Hold card switches to no website, whatever the two shops share.
+func TestAnAgreeingAnswerSwitchesToNoHeldWebsite(t *testing.T) {
 	dealFixture(t)
 	id := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"Pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))["deal_id"].(string)
-	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Yes, please","who":{"name":"Other Traders","domain":"other.example"}}`))
+	dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"other.example"},"recourse":{"rail":"card","refundable":true}}`))
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Absolutely.","who":{"name":"Other Traders","domain":"other.example"}}`))
 	require.Error(t, err, out)
 }
