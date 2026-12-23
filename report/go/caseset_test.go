@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -16,8 +17,12 @@ import (
 
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	emit "github.com/action-state-group/capsule-evidence/go"
+	"github.com/action-state-group/capsule-evidence/go/artifact"
+	artifactjsonl "github.com/action-state-group/capsule-evidence/go/artifact/jsonl"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/fxamacker/cbor/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -63,6 +68,26 @@ type caseFixture struct {
 	clock   time.Time
 	// root overrides the record a case bundle is rooted at (by seq).
 	root uint64
+	// identity signs the case books' records when set.
+	identity *emit.SigningIdentity
+}
+
+// newMLDSACaseFixture is newCaseFixture whose case books' records an
+// ML-DSA-65 key signs; the profile book stays on Ed25519. It returns the
+// public COSE_Key a checker needs.
+func newMLDSACaseFixture(t *testing.T) (*caseFixture, cosekey.Key) {
+	t.Helper()
+	private, err := mldsa.NewPrivateKey(mldsa.MLDSA65(), bytes.Repeat([]byte{9}, 32))
+	require.NoError(t, err)
+	identity, err := emit.NewMLDSA65SigningIdentity(private)
+	require.NoError(t, err)
+	mode, err := cbor.CoreDetEncOptions().EncMode()
+	require.NoError(t, err)
+	encoded, err := mode.Marshal(map[int]any{1: 7, 3: -49, -1: []byte(identity.PublicKey())})
+	require.NoError(t, err)
+	key, err := cosekey.Parse(encoded)
+	require.NoError(t, err)
+	return newCaseFixtureWith(t, 2, 2, &identity), key
 }
 
 func newCaseFixture(t *testing.T) *caseFixture { return newCaseFixtureKeyed(t, 2, 2) }
@@ -70,6 +95,11 @@ func newCaseFixture(t *testing.T) *caseFixture { return newCaseFixtureKeyed(t, 2
 // newCaseFixtureKeyed signs the profile book's checkpoints with the key of
 // profileSeed and the case shelf's with shelfSeed; the holder's is seed 2.
 func newCaseFixtureKeyed(t *testing.T, profileSeed, shelfSeed byte) *caseFixture {
+	t.Helper()
+	return newCaseFixtureWith(t, profileSeed, shelfSeed, nil)
+}
+
+func newCaseFixtureWith(t *testing.T, profileSeed, shelfSeed byte, identity *emit.SigningIdentity) *caseFixture {
 	t.Helper()
 	ctx := t.Context()
 	dir := t.TempDir()
@@ -79,8 +109,16 @@ func newCaseFixtureKeyed(t *testing.T, profileSeed, shelfSeed byte) *caseFixture
 	now := func() time.Time { f.clock = f.clock.Add(time.Second); return f.clock }
 	originals, err := evidencebook.OpenOriginalsFile(ctx, filepath.Join(dir, "case-originals.jsonl"), "case-test", signer.PublicKey())
 	require.NoError(t, err)
+	if identity != nil {
+		f.identity = identity
+		path := filepath.Join(dir, "case-originals-mldsa.jsonl")
+		trusted, err := artifactjsonl.New(path, "case-test", []ed25519.PublicKey{signer.PublicKey()}, artifact.TrustMLDSA(identity.PublicKey()))
+		require.NoError(t, err)
+		require.NoError(t, trusted.Init(ctx))
+		originals = evidencebook.SyncedFile(trusted, path)
+	}
 	f.shelf, err = evidencebook.OpenSQLiteShelf(ctx, evidencebook.ShelfConfig{
-		Path: filepath.Join(dir, "cases.db"), Operator: "tau2-demo", Signer: signer, CheckpointKey: caseKey(shelfSeed), Originals: originals, Now: now,
+		Path: filepath.Join(dir, "cases.db"), Operator: "tau2-demo", Signer: signer, CheckpointKey: caseKey(shelfSeed), Originals: originals, Now: now, RecordIdentity: identity,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = f.shelf.Release() })
@@ -118,6 +156,9 @@ func (f *caseFixture) writeCase(spec caseSpec) *evidencebook.Book {
 	require.NoError(t, err)
 	identity, err := emit.NewEd25519SigningIdentity(caseKey(1))
 	require.NoError(t, err)
+	if f.identity != nil {
+		identity = *f.identity
+	}
 	for i, mode := range spec.capsules {
 		at := f.clock.Add(-time.Hour)
 		input := emit.Input{ActionID: spec.id + "/row-" + string(rune('a'+i)), ActionType: emit.ActionTypeFYI, Operator: "tau2-demo", Developer: "capsulectl-backfill", Timestamp: f.clock}
@@ -1142,8 +1183,66 @@ func TestACaseBundleStatementThatDisagreesWithItsSetEntryIsAFinding(t *testing.T
 		"no payload no proof": {RecordID: "rec-a", Statement: body},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, findings := checkCaseBundleRecord(entry, record, holderKeyID())
+			_, findings := checkCaseBundleRecord(entry, record, holderKeyID(), nil)
 			assert.Contains(t, joinAll(findings), "case case-a's case_bundle states log-a at 4 records, not the log-a at 3 the set lists")
 		})
 	}
+}
+
+// zeroedSignature rewrites the signature of one record of a case bundle (the
+// last one carried) and restates its digest, as a holder who sealed such a
+// bundle would. id receives that record's capsule id.
+func zeroedSignature(t *testing.T, id *string) func(*CaseBundleStatement, *[]byte) {
+	return func(st *CaseBundleStatement, raw *[]byte) {
+		var bundle map[string]any
+		decoder := json.NewDecoder(bytes.NewReader(*raw))
+		decoder.UseNumber()
+		require.NoError(t, decoder.Decode(&bundle))
+		records := bundle["records"].([]any)
+		require.Greater(t, len(records), 1)
+		record := records[len(records)-1].(map[string]any)
+		record["signature"] = strings.Repeat("0", len(record["signature"].(string)))
+		*id = record["capsule_id"].(string)
+		out, err := json.Marshal(bundle)
+		require.NoError(t, err)
+		verified, err := evidencebook.VerifyBundle(out)
+		require.NoError(t, err, "the bundle verifier judges no signature without a key")
+		*raw, st.BundleDigest = out, verified.Digest
+	}
+}
+
+// The case bundles' record signatures are checked, not only their structure
+// (actionstate#2213).
+func TestACaseSetsRecordSignaturesAreChecked(t *testing.T) {
+	specs := []caseSpec{{id: "case-a", capsules: []emit.ProvenanceModeValue{emit.ProvenanceModeBackfilled}}}
+	// check also runs Build, which must refuse the page exactly when the set
+	// check finds something.
+	check := func(t *testing.T, f *caseFixture, edit func(*CaseBundleStatement, *[]byte), keys []cosekey.Key) CaseSetCoverage {
+		set := f.sealSet(specs, CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, edit)
+		bundle := f.resultBundle(caseResult(t, set.set, set.citedAll(), true), append(set.citedAll(), set.set))
+		coverage, err := VerifyCaseSet(bundle, CaseSetOptions{CheckpointKey: holderKeyID(), ProducerKeys: keys})
+		require.NoError(t, err)
+		_, err = Build(bundle, View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}, ProducerKeys: keys})
+		if len(coverage.Findings) == 0 {
+			require.NoError(t, err)
+		} else {
+			require.ErrorContains(t, err, coverage.Findings[0])
+		}
+		return coverage
+	}
+	t.Run("invalid signature", func(t *testing.T) {
+		var id string
+		coverage := check(t, newCaseFixture(t), zeroedSignature(t, &id), nil)
+		assert.Contains(t, joinAll(coverage.Findings), "case case-a: record "+id+"'s signature is invalid")
+	})
+	t.Run("ML-DSA without the key", func(t *testing.T) {
+		f, _ := newMLDSACaseFixture(t)
+		coverage := check(t, f, nil, nil)
+		assert.Regexp(t, `case case-a: record [0-9a-f]{64}'s signature could not be checked`, joinAll(coverage.Findings))
+	})
+	t.Run("ML-DSA with the key", func(t *testing.T) {
+		f, key := newMLDSACaseFixture(t)
+		coverage := check(t, f, nil, []cosekey.Key{key})
+		assert.Empty(t, coverage.Findings)
+	})
 }

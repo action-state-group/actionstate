@@ -374,11 +374,11 @@ func keysOf(m map[string]any) []string {
 	return keys
 }
 
-// A report over case books has no ML-DSA window records to check, so
-// `report coverage` refuses --candidate-key-file there instead of ignoring it
-// (evidencebook#1355).
-func TestReportCoverageRefusesACandidateKeyFileOnACaseSet(t *testing.T) {
-	p := caseSetProfile(t)
+// A case set of an ML-DSA store is checked under the public COSE_Key of
+// --candidate-key-file, and is not called covered without it
+// (actionstate#2213).
+func TestReportCoverageChecksAnMLDSACaseSetUnderTheCandidateKey(t *testing.T) {
+	p := caseSetProfileKeyed(t, "ml-dsa-65")
 	sealed, err := sealSet(t, p)
 	require.NoError(t, err)
 	built, _, err := runResultBuild(t, p, caseSetResult(t, sealed, sealed.Cases, false))
@@ -388,7 +388,18 @@ func TestReportCoverageRefusesACandidateKeyFileOnACaseSet(t *testing.T) {
 	require.NoError(t, err, out)
 	holderKey, err := holderCheckpointKey(p)
 	require.NoError(t, err)
-	out, err = invoke(t, "", "report", "coverage", "--bundle", bundlePath, "--holder-checkpoint-key", holderKey, "--candidate-key-file", filepath.Join(t.TempDir(), "missing.cbor"))
+	out, err = invoke(t, "", "report", "coverage", "--bundle", bundlePath, "--holder-checkpoint-key", holderKey)
 	require.Error(t, err, out)
-	assert.Contains(t, err.Error(), "--candidate-key-file applies to a report over a holder's windows")
+	assert.Contains(t, err.Error(), "signature could not be checked")
+
+	require.NotEmpty(t, p.TrustedCOSEKeys)
+	keys, err := cli.ParseCOSEKeys(p.TrustedCOSEKeys)
+	require.NoError(t, err)
+	raw, err := hex.DecodeString(coseKeyHex(t, keys[0].Pub))
+	require.NoError(t, err)
+	keyFile := filepath.Join(t.TempDir(), "record-key.cbor")
+	require.NoError(t, os.WriteFile(keyFile, raw, 0o600))
+	out, err = invoke(t, "", "report", "coverage", "--bundle", bundlePath, "--holder-checkpoint-key", holderKey, "--candidate-key-file", keyFile)
+	require.NoError(t, err, out)
+	assert.Contains(t, out, `"covered":true`)
 }

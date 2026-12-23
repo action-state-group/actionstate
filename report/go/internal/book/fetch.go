@@ -18,7 +18,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
+
+	report "github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -395,12 +397,12 @@ func (s fetchSelection) asks(c pageCase) bool {
 // nor fetched is not checked. failed is set when the set check found
 // anything or a reply failed verification, open when a case asked for was
 // refused, not answered or not checked.
-func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, origin *url.URL, allowPrivate bool, keys evidencebook.ResponderKeys) (result fetchResult, failed, open bool, err error) {
+func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, origin *url.URL, allowPrivate bool, keys evidencebook.ResponderKeys, producerKeys []cosekey.Key) (result fetchResult, failed, open bool, err error) {
 	lines := make([]fetchCase, len(trusted.cases))
 	for i, pc := range trusted.cases {
 		lines[i] = fetchCase{Case: pc.entry.Case, Record: pc.entry.Record}
 	}
-	before, err := report.VerifyCaseSet(trusted.bundle, report.CaseSetOptions{CheckpointKey: keys.Checkpoint})
+	before, err := report.VerifyCaseSet(trusted.bundle, report.CaseSetOptions{CheckpointKey: keys.Checkpoint, ProducerKeys: producerKeys})
 	if err != nil {
 		return fetchResult{}, false, false, refused(fmt.Errorf("the page's case set does not check, so nothing is fetched: %w", err))
 	}
@@ -434,7 +436,7 @@ func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, or
 			}
 		}
 	}
-	coverage, err := report.VerifyCaseSet(trusted.bundle, report.CaseSetOptions{CheckpointKey: keys.Checkpoint, Fetched: fetched})
+	coverage, err := report.VerifyCaseSet(trusted.bundle, report.CaseSetOptions{CheckpointKey: keys.Checkpoint, Fetched: fetched, ProducerKeys: producerKeys})
 	if err != nil {
 		return fetchResult{}, false, false, refused(fmt.Errorf("the page's case set does not check: %w", err))
 	}
@@ -545,6 +547,10 @@ func reportFetchCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
+		producerKeys, err := candidateKeys(c)
+		if err != nil {
+			return err
+		}
 		trusted, err := trustPage(page, checkpointKey)
 		if err != nil {
 			return err
@@ -561,7 +567,7 @@ func reportFetchCommand() *cobra.Command {
 		// Each exchange is bounded by the client's own timeout; the command's
 		// context only cancels.
 		keys := evidencebook.ResponderKeys{Signer: strings.ToLower(responderKey), Checkpoint: strings.ToLower(checkpointKey)}
-		result, failed, open, err := fetchCases(c.Context(), trusted, fetchSelection{cases: wanted, all: all}, origin, allowPrivate, keys)
+		result, failed, open, err := fetchCases(c.Context(), trusted, fetchSelection{cases: wanted, all: all}, origin, allowPrivate, keys, producerKeys)
 		if err != nil {
 			return err
 		}
@@ -584,6 +590,7 @@ func reportFetchCommand() *cobra.Command {
 	f.String("endpoint", "", "The holder's origin (https://host): its /.well-known/evidence-manifest names the request URL")
 	f.StringArray("page-case", nil, "A case the page lists, by case id or record id (repeat for each)")
 	f.Bool("all", false, "Fetch every case the page lists but does not carry (carried cases are always checked from the page)")
+	f.StringArray("candidate-key-file", nil, "A public COSE_Key file (CBOR) of the ML-DSA key that signed records of the page or of a fetched case, obtained from the holder; without it such a record is not checked (repeatable). An Ed25519 record needs none")
 	f.Bool("allow-private-network", false, "Reach loopback, private and link-local hosts and plain http, such as a `book serve` on this machine")
 	return cmd
 }

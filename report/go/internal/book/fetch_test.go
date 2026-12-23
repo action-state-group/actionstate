@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net"
@@ -18,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/actionstate/report/go"
+	report "github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	store "github.com/action-state-group/capsule-evidence/go/store"
@@ -44,7 +45,7 @@ func fetchOmittedWith(t *testing.T, cp casePage, endpoint string, sel fetchSelec
 	origin, err := url.Parse(endpoint)
 	require.NoError(t, err)
 	keys := evidencebook.ResponderKeys{Signer: responderKey, Checkpoint: cp.checkpointKey}
-	return fetchCases(context.Background(), trusted, sel, origin, allowPrivate, keys)
+	return fetchCases(context.Background(), trusted, sel, origin, allowPrivate, keys, nil)
 }
 
 // partialBundle is the page's Result disclosed with the named cases' bundles
@@ -547,7 +548,7 @@ func TestAFetchChecksTheSetBeforeAsking(t *testing.T) {
 	origin, err := url.Parse(srv.URL)
 	require.NoError(t, err)
 	_, _, _, err = fetchCases(context.Background(), trusted, fetchSelection{all: true}, origin, true,
-		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey})
+		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "nothing is fetched")
 	assert.Zero(t, hits.Load(), "nothing is sent")
@@ -578,4 +579,28 @@ func TestAFetchStoppedByTheSetKeepsWhatItChecked(t *testing.T) {
 	assert.Equal(t, fetchNotChecked, got[1].Line)
 	assert.Equal(t, fetchCarried, got[2].Line)
 	assert.Equal(t, []string{same, "the Result reads backfill-only"}, rest, "the not-carried case's own copy of the finding is kept")
+}
+
+// An ML-DSA store's page is fetched from only under the record key the
+// caller was given (actionstate#2213).
+func TestReportFetchChecksAnMLDSAPageUnderTheCandidateKey(t *testing.T) {
+	cp := sealedCasePageKeyed(t, "ml-dsa-65")
+	// The holder answers nothing here: what is checked is the page itself.
+	srv := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(srv.Close)
+	args := []string{"report", "fetch", "--page", cp.page, "--checkpoint-key", cp.checkpointKey, "--responder-key", cp.responderKey,
+		"--endpoint", srv.URL, "--all", "--allow-private-network"}
+	out, err := invoke(t, "", args...)
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "signature could not be checked")
+
+	keys, err := cli.ParseCOSEKeys(cp.p.TrustedCOSEKeys)
+	require.NoError(t, err)
+	raw, err := hex.DecodeString(coseKeyHex(t, keys[0].Pub))
+	require.NoError(t, err)
+	keyFile := filepath.Join(t.TempDir(), "record-key.cbor")
+	require.NoError(t, os.WriteFile(keyFile, raw, 0o600))
+	out, err = invoke(t, "", append(args, "--candidate-key-file", keyFile)...)
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "carried, checked here")
 }
