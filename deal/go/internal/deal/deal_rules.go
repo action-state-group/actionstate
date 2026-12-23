@@ -2154,13 +2154,20 @@ func isSaidNo(field string) bool {
 
 // saidNoTo says a no to action still stands, an answer other than proceed
 // with no yes to a check made after it, and which kind; "" when none does.
-func saidNoTo(events []sealedEvent, action string) string {
+// Only a no to this very step is worded as their stopping this.
+func saidNoTo(events []sealedEvent, snap *dealSnapshot) string {
+	action, snapshot, same := snap.Action, map[string]*dealSnapshot{}, false
 	// at is each check of action by its place; lastNo the place of the latest no.
 	at, lastNo, kind := map[string]int{}, -1, ""
 	for i, se := range events {
 		switch a := se.Event.Approval; {
+		case se.Event.Kind == "snapshot":
+			snapshot[se.CapsuleID] = se.Event.Snapshot
 		case se.Event.Kind == "check" && se.Event.Check != nil && se.Event.Check.Action == action:
 			at[se.CapsuleID] = i
+			if s := snapshot[se.Event.Check.Snapshot]; s != nil {
+				snapshot[se.CapsuleID] = s
+			}
 		case se.Event.Kind != "approval" || a == nil || a.Choice == "confirm_limits":
 		default:
 			made, ok := at[a.Check]
@@ -2168,6 +2175,8 @@ func saidNoTo(events []sealedEvent, action string) string {
 			case !ok:
 			case !a.Proceed:
 				lastNo, kind = i, saidOther
+				s := snapshot[a.Check]
+				same = s != nil && sameStep(s, snap)
 				if a.Choice == "hold" && !actedSince(events[:i], a.Check) && !checkActedOn(events[:i], a.Check) {
 					kind = saidStopped
 				}
@@ -2178,6 +2187,9 @@ func saidNoTo(events []sealedEvent, action string) string {
 				kind = saidLateYes
 			}
 		}
+	}
+	if !same && kind != "" {
+		return saidOther
 	}
 	return kind
 }
@@ -2253,9 +2265,11 @@ func actedSince(events []sealedEvent, check string) bool {
 	return false
 }
 
-// sameStep says two checks were of one step.
+// sameStep says two checks were of one step. A payment reference names the
+// payment; without one, the terms and description tell steps apart.
 func sameStep(a, b *dealSnapshot) bool {
-	return a.Action == b.Action && a.PaymentRef == b.PaymentRef && a.Description == b.Description && reflect.DeepEqual(a.Terms, b.Terms) &&
+	return a.Action == b.Action && a.PaymentRef == b.PaymentRef &&
+		(a.PaymentRef != "" || a.Description == b.Description && reflect.DeepEqual(a.Terms, b.Terms)) &&
 		(a.AmountMinor == nil) == (b.AmountMinor == nil) && (a.AmountMinor == nil || *a.AmountMinor == *b.AmountMinor)
 }
 

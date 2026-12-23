@@ -190,20 +190,26 @@ func TestTheCardAfterALateYesSaysItDidNotCount(t *testing.T) {
 // The kind of no, which the card words: a call-first answer and a no after it
 // had gone are not called stopped.
 func TestSaidNoToTellsTheKind(t *testing.T) {
-	check := sealedEvent{CapsuleID: "c", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "share_contact", Verdict: "pause"}}}
+	snap := &dealSnapshot{Action: "share_contact"}
+	shot := sealedEvent{CapsuleID: "s", Event: dealEvent{Kind: "snapshot", Snapshot: snap}}
+	check := sealedEvent{CapsuleID: "c", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "share_contact", Verdict: "pause", Snapshot: "s"}}}
 	answer := func(id, choice string) sealedEvent {
 		return sealedEvent{CapsuleID: id, Event: dealEvent{Kind: "approval",
 			Approval: &dealApproval{Check: "c", Choice: choice, Proceed: choice == "proceed", Approver: "user"}}}
 	}
-	assert.Equal(t, saidStopped, saidNoTo([]sealedEvent{check, answer("n", "hold")}, "share_contact"))
-	assert.Equal(t, saidOther, saidNoTo([]sealedEvent{check, answer("v", "verify_contact")}, "share_contact"))
-	assert.Equal(t, saidLateYes, saidNoTo([]sealedEvent{check, answer("n", "hold"), answer("y", "proceed")}, "share_contact"))
-	assert.Equal(t, saidOther, saidNoTo([]sealedEvent{check, answer("v", "verify_contact"), answer("y", "proceed")}, "share_contact"))
-	assert.Equal(t, "", saidNoTo([]sealedEvent{check, answer("y", "proceed")}, "share_contact"))
+	assert.Equal(t, saidStopped, saidNoTo([]sealedEvent{shot, check, answer("n", "hold")}, snap))
+	assert.Equal(t, saidOther, saidNoTo([]sealedEvent{shot, check, answer("v", "verify_contact")}, snap))
+	assert.Equal(t, saidLateYes, saidNoTo([]sealedEvent{shot, check, answer("n", "hold"), answer("y", "proceed")}, snap))
+	assert.Equal(t, saidOther, saidNoTo([]sealedEvent{shot, check, answer("v", "verify_contact"), answer("y", "proceed")}, snap))
+	assert.Equal(t, "", saidNoTo([]sealedEvent{shot, check, answer("y", "proceed")}, snap))
+	other := &dealSnapshot{Action: "share_contact", Description: "another"}
+	assert.Equal(t, saidOther, saidNoTo([]sealedEvent{shot, check, answer("n", "hold")}, other), "another step is not said to have been stopped")
 }
 
-// Two commits told apart by their terms only are not one step.
+// Two commits told apart by their terms only are not one step; one payment
+// reference is one payment whatever its description.
 func TestSameStepReadsTheTerms(t *testing.T) {
+	assert.True(t, sameStep(&dealSnapshot{Action: "pay", PaymentRef: "h", Description: "a"}, &dealSnapshot{Action: "pay", PaymentRef: "h"}))
 	lamp := &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "lamp"}}
 	chair := &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "chair"}}
 	assert.False(t, sameStep(lamp, chair))
