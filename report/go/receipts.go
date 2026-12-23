@@ -10,6 +10,7 @@ import (
 	"io"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
@@ -168,13 +169,20 @@ type checkedReceipts struct {
 	// states are the deals that have a receipt state (carried, held or not
 	// closed), by deal.
 	states map[string]string
+	// positions are the deals only a claim id names, by that claim's
+	// position: a refusal names them so.
+	positions map[string]int
 }
 
 // dealOf is a claim's deal, as Receipts describes it: the one subject the
 // records it cites are members of, by the bundle's verified records, else
 // its id's part before "::". A claim citing members of two subjects is
 // refused, and so is a deal the page could not look up ("__proto__").
-func dealOf(claim evidenceresult.Claim, records []evidencebook.PeerRecord) (string, bool, error) {
+//
+// fromID says the deal was cut out of the claim id, which is the Result
+// file's text, so no refusal repeats it (evidencebook#2796): a refusal names
+// the claim by its position.
+func dealOf(claim evidenceresult.Claim, records []evidencebook.PeerRecord) (deal string, fromID, ok bool, err error) {
 	var subjects []string
 	for _, id := range claim.Evidence {
 		for _, subject := range evidencebook.SubjectsOfRecord(records, id) {
@@ -183,24 +191,40 @@ func dealOf(claim evidenceresult.Claim, records []evidencebook.PeerRecord) (stri
 			}
 		}
 	}
-	deal := ""
 	switch len(subjects) {
 	case 0:
 		at := strings.Index(claim.ID, "::")
 		if at <= 0 {
-			return "", false, nil
+			return "", false, false, nil
 		}
-		deal = claim.ID[:at]
+		deal, fromID = claim.ID[:at], true
 	case 1:
 		deal = subjects[0]
 	default:
 		sort.Strings(subjects)
-		return "", false, refusef("receipts: claim %q cites members of more than one subject (%s), so its deal is ambiguous", claim.ID, strings.Join(subjects, ", "))
+		return "", false, false, refusef("receipts: claims[%d] cites members of more than one subject (%s), so its deal is ambiguous", claim.Index, strings.Join(subjects, ", "))
 	}
 	if deal == "__proto__" {
-		return "", false, refusef("receipts: claim %q belongs to the deal %q, which a page cannot carry a receipt for", claim.ID, deal)
+		return "", false, false, refusef("receipts: claims[%d] belongs to the deal %q, which a page cannot carry a receipt for", claim.Index, "__proto__")
 	}
-	return deal, true, nil
+	return deal, fromID, true, nil
+}
+
+// nameDeal is how a refusal names a deal: the subject the bundle's records
+// name it by, or else the position of the claim whose id names it.
+func (c checkedReceipts) nameDeal(deal string) string {
+	if position, ok := c.positions[deal]; ok {
+		return fmt.Sprintf("named by claims[%d]", position)
+	}
+	return deal
+}
+
+// quoteDeal is nameDeal with a subject quoted.
+func (c checkedReceipts) quoteDeal(deal string) string {
+	if _, ok := c.positions[deal]; ok {
+		return c.nameDeal(deal)
+	}
+	return strconv.Quote(deal)
 }
 
 // requireStates refuses a deal of the page that has no receipt state, naming
@@ -211,7 +235,7 @@ func (c checkedReceipts) requireStates() error {
 	for _, deal := range c.deals {
 		if _, ok := c.states[deal]; !ok && !c.accepted[deal] && !seen[deal] {
 			seen[deal] = true
-			name := deal
+			name := c.nameDeal(deal)
 			for _, r := range c.refused[deal] {
 				name += fmt.Sprintf(" (the node refused the receipt of exchange %s: %s)", r.Exchange, r.Refused)
 			}
@@ -285,13 +309,21 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 		recordsOf[key][record] = true
 	}
 	deals := make(map[string]string)
+	positions := make(map[string]int)
+	bySubject := make(map[string]bool)
 	for _, claim := range claims {
-		deal, ok, err := dealOf(claim, records)
+		deal, fromID, ok, err := dealOf(claim, records)
 		if err != nil {
 			return checkedReceipts{}, err
 		}
 		if !ok {
 			continue
+		}
+		if !fromID {
+			bySubject[deal] = true
+			delete(positions, deal)
+		} else if _, seen := positions[deal]; !seen && !bySubject[deal] {
+			positions[deal] = claim.Index
 		}
 		deals[claim.ID] = deal
 		for _, id := range claim.Evidence {
@@ -304,7 +336,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 	if len(deals) == 0 {
 		return checkedReceipts{}, refusef("receipts: no claim of the Result has a deal (cites a member of a subject, or has an id of the form <deal>::<requirement>), so there is nothing to carry")
 	}
-	out := checkedReceipts{texts: make(map[string]string), deals: deals}
+	out := checkedReceipts{texts: make(map[string]string), deals: deals, positions: positions}
 	// seenKey and seenRecord say which entry named a key and a cited record, so
 	// one exchange given twice, by the same key or by its record id and its
 	// payload id, is refused. state is each deal's receipt, as a string two
@@ -341,7 +373,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 		seenKey[r.Exchange] = true
 		for record := range recordsOf[r.Exchange] {
 			if prior, dup := seenRecord[record]; dup {
-				return checkedReceipts{}, refusef("receipts: %q and %q name the same exchange record %q (its record id and its payload capsule id), so deal %q would carry it twice", prior, r.Exchange, record, deal)
+				return checkedReceipts{}, refusef("receipts: %q and %q name the same exchange record %q (its record id and its payload capsule id), so deal %s would carry it twice", prior, r.Exchange, record, out.quoteDeal(deal))
 			}
 			seenRecord[record] = r.Exchange
 		}
@@ -352,14 +384,14 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			}
 		}
 		if states != 1 {
-			return checkedReceipts{}, refusef("receipts: the receipt of %q (deal %q) must either carry its bundle, be held by the share policy, be not closed, have no deal sealed, or be refused, and exactly one of them", r.Exchange, deal)
+			return checkedReceipts{}, refusef("receipts: the receipt of %q (deal %s) must either carry its bundle, be held by the share policy, be not closed, have no deal sealed, or be refused, and exactly one of them", r.Exchange, out.quoteDeal(deal))
 		}
 		// Neither is a receipt state: they are settled once every entry is read,
 		// so a state from another exchange of the deal wins in any order.
 		if r.NoDeal {
 			rank := slices.Index(noDealReasons, r.Reason)
 			if rank < 0 {
-				return checkedReceipts{}, refusef("receipts: the no-deal entry of %q (deal %q) gives the reason %q, which is not one of missed, paid, served and no_invoice", r.Exchange, deal, r.Reason)
+				return checkedReceipts{}, refusef("receipts: the no-deal entry of %q (deal %s) gives the reason %q, which is not one of missed, paid, served and no_invoice", r.Exchange, out.quoteDeal(deal), r.Reason)
 			}
 			if best, ok := noDeal[deal]; !ok || rank < best {
 				noDeal[deal] = rank
@@ -381,27 +413,27 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			// their bundle digests are (the evaluator's rule,
 			// inference_deals.py receipt_digests), whatever their spacing,
 			// member order or countersignatures.
-			if err := checkReceiptBundleWithKeys(deal, r, manifests, keys); err != nil {
+			if err := checkReceiptBundleWithKeys(out.quoteDeal(deal), r, manifests, keys); err != nil {
 				return checkedReceipts{}, err
 			}
 			if receipts.Gate != nil {
 				if err := receipts.Gate([]byte(r.Bundle)); err != nil {
-					return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %q does not pass the caller's check, so it is not carried: %s", deal, cli.SafeError(err))
+					return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %s does not pass the caller's check, so it is not carried: %s", out.quoteDeal(deal), cli.SafeError(err))
 				}
 			}
 			value, err := cli.DecodeBundleJSON([]byte(r.Bundle))
 			if err != nil {
-				return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %q does not decode: %s", deal, cli.SafeError(err))
+				return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %s does not decode: %s", out.quoteDeal(deal), cli.SafeError(err))
 			}
 			digest, err := aacbundle.BundleDigest(value)
 			if err != nil {
-				return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %q has no digest: %s", deal, cli.SafeError(err))
+				return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %s has no digest: %s", out.quoteDeal(deal), cli.SafeError(err))
 			}
 			signature = "bundle " + digest
 		}
 		if prior, dup := state[deal]; dup {
 			if prior != signature {
-				return checkedReceipts{}, refusef("receipts: deal %q has receipts that differ (%q is %s, %q is %s), so which one the page carries is ambiguous", deal, via[deal], prior, r.Exchange, signature)
+				return checkedReceipts{}, refusef("receipts: deal %s has receipts that differ (%q is %s, %q is %s), so which one the page carries is ambiguous", out.quoteDeal(deal), via[deal], prior, r.Exchange, signature)
 			}
 			continue
 		}
@@ -424,7 +456,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 		}
 		for deal := range citedBy[id] {
 			if _, ok := state[deal]; ok {
-				return checkedReceipts{}, refusef("receipts: the accepted refused receipt %q is of deal %q, which has a receipt state", id, deal)
+				return checkedReceipts{}, refusef("receipts: the accepted refused receipt %q is of deal %s, which has a receipt state", id, out.quoteDeal(deal))
 			}
 		}
 		acceptedEntries[id] = true
@@ -493,24 +525,25 @@ func isReceiptModule(id string) bool {
 // it passes the page gate (the verdict a deal page is written under) and a
 // module the page carries takes it.
 func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest) error {
-	return checkReceiptBundleWithKeys(deal, r, modules, nil)
+	return checkReceiptBundleWithKeys(strconv.Quote(deal), r, modules, nil)
 }
 
-// checkReceiptBundleWithKeys is checkReceiptBundle with the caller's ML-DSA keys.
+// checkReceiptBundleWithKeys is checkReceiptBundle with the caller's ML-DSA keys;
+// deal is the deal as a refusal names it.
 func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.Manifest, keys []cosekey.Key) error {
 	value, err := cli.DecodeBundleJSON([]byte(r.Bundle))
 	if err != nil {
-		return refusef("receipts: the receipt bundle of deal %q does not decode: %s", deal, cli.SafeError(err))
+		return refusef("receipts: the receipt bundle of deal %s does not decode: %s", deal, cli.SafeError(err))
 	}
 	scan, err := scanReceipt([]byte(r.Bundle))
 	if err != nil || scan.HasRepeat {
 		// The decoded value keeps the last of two members of one name, and the
 		// page carries the text as written: a check on the value alone could
 		// not see the first (evidencebook#1174).
-		return refusef("receipts: the receipt bundle of deal %q repeats a member (%q) or is not one JSON value, so what the page carries could differ from what was checked", deal, scan.Repeated)
+		return refusef("receipts: the receipt bundle of deal %s repeats a member (%q) or is not one JSON value, so what the page carries could differ from what was checked", deal, scan.Repeated)
 	}
 	if scan.Opening {
-		return refusef("receipts: the receipt bundle of deal %q carries the buyer's opening (the seller's name and the buyer's own limits), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
+		return refusef("receipts: the receipt bundle of deal %s carries the buyer's opening (the seller's name and the buyer's own limits), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
 	}
 	if scan.HeldOrders {
 		return refusef("receipts: the receipt bundle of deal %q carries the holder's held orders (their own limits and answers), which only their own stand-alone copy may carry, so it is not carried in a settlement report", deal)
@@ -518,10 +551,10 @@ func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.M
 	verified, err := receiptPageVerdict(value, keys)
 	var unsigned unsignedRecordError
 	if errors.As(err, &unsigned) {
-		return refusef("receipts: the receipt bundle of deal %q is not carried: %s", deal, unsigned)
+		return refusef("receipts: the receipt bundle of deal %s is not carried: %s", deal, unsigned)
 	}
 	if err != nil {
-		return refusef("receipts: the receipt bundle of deal %q does not pass the page gate, so it is not carried: %s", deal, cli.SafeError(err))
+		return refusef("receipts: the receipt bundle of deal %s does not pass the page gate, so it is not carried: %s", deal, cli.SafeError(err))
 	}
 	// The page resolves a module exactly this way (capsule-viewer's spec
 	// section 4.3 over the carried manifests, for every audience and the
@@ -552,7 +585,7 @@ func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.M
 		}
 		why = "the page's runtime refuses a module that would draw it (" + strings.Join(reasons, ", ") + ")"
 	}
-	return refusef("receipts: the receipt bundle of deal %q is not one the page's receipt modules (%s) draw: %s", deal, strings.Join(ids, ", "), why)
+	return refusef("receipts: the receipt bundle of deal %s is not one the page's receipt modules (%s) draw: %s", deal, strings.Join(ids, ", "), why)
 }
 
 // receiptScan is what scanReceipt finds in a receipt's text.

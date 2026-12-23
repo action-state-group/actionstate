@@ -145,7 +145,7 @@ func TestAReceiptWithARecordNotSignedByItsProducerIsRefused(t *testing.T) {
 			grade:  envelope.Unclaimed,
 			record: 1,
 			refusal: func(id string) string {
-				return `receipts: the receipt bundle of deal "d1" is not carried: record ` + id + ` is not signed by its producer`
+				return `receipts: the receipt bundle of deal named by claims[0] is not carried: record ` + id + ` is not signed by its producer`
 			},
 		},
 		"no key for the signature": {
@@ -153,13 +153,15 @@ func TestAReceiptWithARecordNotSignedByItsProducerIsRefused(t *testing.T) {
 			grade:  envelope.Unchecked,
 			record: 2,
 			refusal: func(id string) string {
-				return `receipts: the receipt bundle of deal "d1" is not carried: record ` + id + ` has a signature that cannot be checked here, because the key it names is not available`
+				return `receipts: the receipt bundle of deal named by claims[0] is not carried: record ` + id + ` has a signature that cannot be checked here, because the key it names is not available`
 			},
 		},
 		"invalid signature": {
-			change:  func(r map[string]interface{}) { r["signature"] = strings.Repeat("A", len(r["signature"].(string))) },
-			grade:   envelope.Invalid,
-			refusal: func(string) string { return `receipts: the receipt bundle of deal "d1" does not pass the page gate` },
+			change: func(r map[string]interface{}) { r["signature"] = strings.Repeat("A", len(r["signature"].(string))) },
+			grade:  envelope.Invalid,
+			refusal: func(string) string {
+				return `receipts: the receipt bundle of deal named by claims[0] does not pass the page gate`
+			},
 		},
 	}
 	for name, c := range cases {
