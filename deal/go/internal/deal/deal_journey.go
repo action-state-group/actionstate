@@ -324,7 +324,7 @@ func namesSite(words, domain string) bool {
 }
 
 // switchWords are how an answer talks about the website it switches to without naming it.
-var switchWords = []string{"site", "switch", "网站", "网址", "换", "切换"}
+var switchWords = []string{"site", "switch", "url", "link", "网站", "网址", "链接", "换", "切换"}
 
 // meansSwitch says whether words choose the website domain: they name it, or speak of the site or of
 // switching. Agreeing alone, however it is put, chooses no website.
@@ -360,9 +360,10 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		// Another website takes no yes (#2789), so the user's own switch to it is the way on,
 		// whatever else the two share.
 		elsewhere := s.switchesSite(note)
-		// Nor does agreeing to a Hold card switch to the website it held, whatever the two share.
-		if s.leg && s.heldSite(note.Who.Domain) && !meansSwitch(note.Verbatim, note.Who.Domain) {
-			return m, cli.InputError("the user's words only agree: a switch to the website the card held is recorded from words that name it or say to switch")
+		// Nor does agreeing to a Hold card switch to any other website, the card's or a third.
+		if s.leg && s.shownSite != "" && note.Who.Domain != "" && s.legFirst.Domain != "" && !sameSite(note.Who.Domain, s.legFirst.Domain) &&
+			!meansSwitch(note.Verbatim, note.Who.Domain) {
+			return m, cli.InputError("the user's words only agree: after a Hold card a switch to another website is recorded from words that name it or say to switch")
 		}
 		if s.leg && !elsewhere && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
 			return m, cli.InputError("intent.who names the merchant already in play (as it first appeared, or with details it changed since): leave who out, or name the one the user switched to")
