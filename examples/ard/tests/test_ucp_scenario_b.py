@@ -363,7 +363,7 @@ def test_a_return_names_the_deals_own_item_not_the_one_asked_about_since(monkeyp
     monkeypatch.setattr(ds, "_b_products", {"sparrow": "dock-usb4"})
     monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4", "label": "Sparrow Refurb"})
     monkeypatch.setattr(ds.seller_b, "catalog", lambda: {"sparrow": {"laptop-x1-used": {"title": "Used laptop"}, "dock-usb4": {"title": "Dock"}}})
-    monkeypatch.setattr(ds.buyer_b, "return_item", lambda home, maya, d, item, cond, say: seen.append(item) or "r")
+    monkeypatch.setattr(ds.buyer_b, "return_item", lambda home, maya, d, item, who, cond, say: seen.append(item) or "r")
     ds.ard_return_item.__wrapped__("Sparrow", "used") if hasattr(ds.ard_return_item, "__wrapped__") else ds.ard_return_item("Sparrow", "used")
     assert seen == ["Used laptop"]
 
