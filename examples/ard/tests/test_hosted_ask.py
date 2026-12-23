@@ -14,7 +14,6 @@ import http.client
 import json
 import uuid
 import os
-import socket
 import subprocess
 import sys
 import threading
@@ -27,6 +26,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hosted"))
 import books as bk  # noqa: E402
 import evidence_http as eh  # noqa: E402
+import _ports  # noqa: E402
 import httpsig  # noqa: E402
 import state  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey  # noqa: E402
@@ -74,7 +74,7 @@ class Seller:
         state.Book(self.store, SELLER, seed).publish_base()
         self.seed_text = (seed / SELLER / "deal" / "signing.seed").read_text().strip()
         self.key_id = party.key_id
-        self.port = _free_port()
+        self.port = _ports.free_port()
         self.origin = f"http://127.0.0.1:{self.port}"
         self.clock = time.time
         self.start("inst1")
@@ -131,12 +131,6 @@ class Seller:
         key = key or httpsig.private_from_seed(self.seed_text)
         path = location + "/decline"
         return self.http("POST", path, b"{}", {"Content-Type": "application/json", **httpsig.sign(key, "POST", self.origin + path, b"{}")})
-
-
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 @pytest.fixture
