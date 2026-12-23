@@ -100,6 +100,8 @@ base="$(git -C "$repo" rev-parse HEAD)"
 check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed with an unmoved pin"; }
 grep -q "did not move" "$work/out" || fail "--pin-pr did not say the pin is unmoved"
 pin_mods "$prep" "move the pin"
+for m in report deal; do sed -i.bak '1s|^|// require github.com/x/y/report/viewer/go v0.0.0-20260101000000-000000000000\n|' "$repo/$m/go/go.mod"; rm -f "$repo/$m/go/go.mod.bak"; done
+commit_all "the old requirement kept in a comment"
 check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed a pin-only change with a matching ts/"; }
 grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr did not check the matching ts/"
 echo 'export const afterThePrep = 1;' >> "$repo/ts/src/browser.ts"
