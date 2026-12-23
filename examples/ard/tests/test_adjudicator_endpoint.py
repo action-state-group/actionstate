@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The adjudicator's MCP endpoint (evidencebook#1770): who puts what, who reads what."""
 import json
+import os
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -137,6 +138,8 @@ def test_a_ruling_is_not_fetched_past_a_basis_that_failed(tmp_path, endpoint, mo
     alder = client(tmp_path, endpoint, "alder")
     wire.hand_json(tmp_path, "adjudicator", "alder", DEAL, "basis", {"row": "r"})
     wire.hand_json(tmp_path, "adjudicator", "alder", DEAL, "ruling", {})
+    for kind in ("basis", "ruling"):  # the same file time, or the ruling older: the basis is still listed first
+        os.utime(wire.outbox_path(tmp_path, "adjudicator", "alder", DEAL, kind), (1, 1) if kind == "ruling" else (2, 2))
     real = link._call
 
     async def failing(url, tool, args, private=None):

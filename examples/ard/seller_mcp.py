@@ -483,7 +483,11 @@ class AdjudicatorEndpoint(SellerEndpoint):
         if buyer != self._name(caller):
             raise Refused("a party lists only its own files")
         out = []
-        for f in sorted(wire.outbox_dir(self.home, ADJUDICATOR, buyer).glob("deal-*.json"), key=lambda p: p.stat().st_mtime):
+
+        def order(f: Path) -> tuple:  # by kind as FROM_ADJUDICATOR lists them (a basis before its ruling), then by age
+            kind = f.name[: -len(".json")].partition(".")[2]
+            return (self.gives.index(kind) if kind in self.gives else len(self.gives), f.stat().st_mtime)
+        for f in sorted(wire.outbox_dir(self.home, ADJUDICATOR, buyer).glob("deal-*.json"), key=order):
             deal_id, _, kind = f.name[: -len(".json")].partition(".")
             if wire.DEAL.fullmatch(deal_id) and kind in self.gives:
                 out.append({"deal_id": deal_id, "kind": kind, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()})

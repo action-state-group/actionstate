@@ -488,6 +488,16 @@ def to_adjudicator(home: Path, me: str, deal_id: str, kind: str, file: str | Pat
     return routes.put_file(ADJUDICATOR, deal_id, kind, file)
 
 
+def batch_to_adjudicator(home: Path, me: str, deal_id: str, files: list[tuple[str, bytes]]) -> bool:
+    """:func:`to_adjudicator` for files that belong together, in order, all queued before any is sent."""
+    routes = _link_to_adjudicator(me)
+    if routes is None:
+        for kind, data in files:
+            wire.write_atomic(wire.path(home, ADJUDICATOR, deal_id, kind), data)
+        return True
+    return routes.put_batch(ADJUDICATOR, deal_id, files)
+
+
 def adjudicator_has(home: Path, me: str, deal_id: str, kind: str) -> bool:
     """Whether the adjudicator has this file of ``me``'s: the party's own receipt, never a look into its folder."""
     routes = _link_to_adjudicator(me)
