@@ -288,6 +288,9 @@ func TestAPayeeFromAnotherWebsiteKeepsTheCardTruthfulAndTheSwitchOpen(t *testing
 	t.Run("the user switches to a website already noted", func(t *testing.T) {
 		id := open(t, `{"name":"Pen Shop","domain":"pen.example","email":"a@pen.example"}`)
 		note(t, id, `{"domain":"newpen.example"}`)
+		// The shop's move is not the user's switch: words that do not name the website are refused.
+		out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"ok go on","who":{"name":"Pen Shop","domain":"newpen.example","email":"a@pen.example"}}`))
+		assert.Error(t, err, out)
 		dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"switch to newpen.example","who":{"name":"Pen Shop","domain":"newpen.example","email":"a@pen.example"}}`))
 		check := pay(t, id, `{"domain":"newpen.example"}`)
 		options, err := json.Marshal(check["options"])
