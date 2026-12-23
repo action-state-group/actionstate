@@ -7,9 +7,19 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  createPresentationRegistry,
+  renderEvidenceGraph,
+} from "../src/evidence-graph-view.js";
 import { RECEIPT_CORE } from "../src/receipt-core.generated.js";
-import { ARD_RUN, drawPage } from "./helpers/receipt-deal-v1-pages.js";
+import { receiptModules } from "../src/receipt.js";
+import {
+  ARD_RUN,
+  drawPage,
+  read,
+  type Fixture,
+} from "./helpers/receipt-deal-v1-pages.js";
 
 type Obj = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const recordDigest = (
@@ -29,8 +39,9 @@ const core = RECEIPT_CORE as {
 async function edited(
   edit: (m: Obj) => void,
   editBundle: (b: Obj) => void = () => {},
+  source: Obj = run("kestrel-ruled").bundle() as Obj,
 ): Promise<Element> {
-  const bundle = run("kestrel-ruled").bundle() as Obj;
+  const bundle = source;
   editBundle(bundle);
   const mod = core.createModule("deal", {
     verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
@@ -67,11 +78,26 @@ const run = (name: string) => {
   if (f === undefined) throw new Error(`no fixture ${name}`);
   return f;
 };
+/** Both parties' own copies of one ARD two-party replay, taken after the ruling (examples/ard, tests/testdata/ard-run/README.md). */
+const replay = (side: "buyer" | "seller"): Fixture => ({
+  name: `ard-run/kestrel-replay-${side}`,
+  bundle: () => read("..", "ard-run", `kestrel-replay-${side}.bundle.json`),
+  report: () => read("..", "ard-run", `kestrel-replay-${side}.verify.json`),
+});
 const text = (e: Element | null): string =>
   (e?.textContent ?? "").replace(/\s+/gu, " ").trim();
 const lines = (root: ParentNode): Element[] => [
   ...root.querySelectorAll("[data-ruling-line]"),
 ];
+
+const ZONE = process.env["TZ"];
+beforeAll(() => {
+  process.env["TZ"] = "America/Chicago";
+});
+afterAll(() => {
+  if (ZONE === undefined) delete process.env["TZ"];
+  else process.env["TZ"] = ZONE;
+});
 
 describe("the ruling line (#1632)", () => {
   it("says adjudicated, outcome, forum in words with its code, the record digest and the recourse agreed", async () => {
@@ -253,5 +279,78 @@ describe("the ruling line (#1632)", () => {
     expect(
       (got["kestrel-ruled / agreement withheld"] as { line: string }).line,
     ).toMatch(/ · Recourse agreed: not in this copy$/u);
+  });
+
+  it("draws the seller's own copy with the same line and full ruling digest as the buyer's copy of the same run", async () => {
+    const sides = ["buyer", "seller"] as const;
+    const seen: Record<string, Obj> = {};
+    for (const side of sides) {
+      const bundle = replay(side).bundle() as Obj;
+      const report = bundle["extensions"]["x-deal-report/v0"]["agent_input"];
+      let role: unknown;
+      await edited(
+        (m) => {
+          role = m["role"];
+        },
+        () => {},
+        bundle,
+      );
+      const root = await drawPage(replay(side), null);
+      const [line, ...more] = lines(root);
+      expect(more).toHaveLength(0);
+      seen[side] = {
+        role,
+        deal: report["deal_id"],
+        book: report["rests_on"]["own"]["log_id"],
+        line: text(line!),
+        digest: line!
+          .querySelector("[data-ruling-digest]")!
+          .getAttribute("data-ruling-digest"),
+      };
+    }
+    const { buyer, seller } = seen as Record<"buyer" | "seller", Obj>;
+    expect([buyer["role"], seller["role"]]).toEqual(["buyer", "seller"]);
+    expect(seller["deal"]).toBe(buyer["deal"]);
+    expect(seller["book"]).not.toBe(buyer["book"]);
+    expect(seller["digest"]).toMatch(/^[0-9a-f]{64}$/u);
+    expect(seller["digest"]).toBe(buyer["digest"]);
+    expect(seller["line"]).toBe(buyer["line"]);
+  });
+
+  it("ruled-seller-copy.html is what the seller's own page draws now", async () => {
+    const GOLDEN = resolve(
+      process.cwd(),
+      "test",
+      "goldens",
+      "receipt",
+      "ruled-seller-copy.html",
+    );
+    document.head.innerHTML = "";
+    document.body.innerHTML = "";
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("div");
+    root.id = "app";
+    document.body.append(root);
+    const seller = replay("seller");
+    await renderEvidenceGraph(seller.bundle(), root, undefined, {
+      depth: "L2",
+      registry,
+      verifierReport: seller.report(),
+    });
+    const styles = [...document.head.querySelectorAll("style")]
+      .map((e) => e.outerHTML)
+      .join("");
+    const shell = /<style>([\s\S]*?)<\/style>/u.exec(
+      readFileSync(resolve(process.cwd(), "src", "emitter-shell.html"), "utf8"),
+    )![1]!;
+    // The record rows' group name counts the draws in this process (#693).
+    const html =
+      `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title><style>${shell}</style>${styles}</head><body>${root.outerHTML}</body></html>\n`.replace(
+        /-records-\d+/gu,
+        "-record",
+      );
+    if (process.env["UPDATE_GOLDENS"] === "1") writeFileSync(GOLDEN, html);
+    expect(html).toBe(readFileSync(GOLDEN, "utf8"));
   });
 });
