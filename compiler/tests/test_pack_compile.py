@@ -952,10 +952,21 @@ class UnreadableSource(unittest.TestCase):
         got = json.loads(out.getvalue())
         self.assertEqual(code, 1)
         self.assertFalse(got["valid"])
+        self.assertIn("stop and report it", got["issues"][1])
         self.assertIs(got["retryable"], True)
         self.assertEqual(got["available_actions"], [{"action": "pack_compile.py validate"}])
         self.assertEqual(got["spec_version"], "capsule-cli-result/v1")
         self.assertNotIn("held.yaml", out.getvalue())
+
+    def test_an_output_folder_it_may_not_write_is_a_plain_stop(self):
+        source = REPO_ROOT / "packs" / "airline-support-outcomes" / "pack-source.yaml"
+        out = io.StringIO()
+        with mock.patch.object(pack_compile, "validate_source", return_value=[]), \
+                mock.patch.object(pack_compile, "resolve_out_dir", return_value=(pathlib.Path("out/x"), "out/x")), \
+                mock.patch.object(pack_compile, "write_compiled", side_effect=PermissionError(13, "Permission denied")), \
+                contextlib.redirect_stdout(out), self.assertRaises(PermissionError):
+            pack_compile.main(["compile", str(source), "--out", "out/x"])
+        self.assertNotIn("retryable", out.getvalue())
 
     def test_a_missing_source_is_not_marked(self):
         with self.assertRaises(FileNotFoundError):

@@ -1384,7 +1384,8 @@ def unreadable_source(cmd):
     helper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helper)
     return helper.failure("other", retryable=True, actions=[f"pack_compile.py {cmd}"], valid=False,
-                          issues=["the pack source could not be read: permission denied"])
+                          issues=["the pack source could not be read: permission denied",
+                                  "If it fails the same way again, stop and report it: the file's permissions need fixing."])
 
 
 def main(argv):
