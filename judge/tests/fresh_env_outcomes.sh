@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Fresh-environment test for the outcomes adjudicator on a case shelf (evidencebook-skills#833): the nine
-# jev-judged clauses of a small test pack (the airline pack's compiled rules under an id of its own, with its
+# clauses of a small test pack (the airline pack's compiled rules under an id of its own, with its
 # switches off and no published contract, made in the work folder), judge/judges/jev_judge.py as the --judge-cmd and
 # judge/rollup_day.py's all-required rollup, end to end with a clean HOME, over all 50 trial-0 claude-3-7-sonnet
 # airline tickets, each imported as its own case book with its conversation replayed onto one ended day.
 #
 # judge/tests/fresh_env.sh's sibling: that one covers the single-clause contract and the weekly-blind-expert skill; this
 # one the daily skill judging all nine clauses at 50 cases, every capsule verifying and every bundle passing.
+#
+# The fare rules row is read by capsule-engine before the judge in both packs.
 #
 # Then the compiled airline-support-outcomes pack (packs/airline-support-outcomes/compiled) runs on a second
 # profile, through the paths the test pack never takes: out_of_scope answers (the pack's out_of_scope_verdict
@@ -392,7 +394,7 @@ below=$(jq -s '[.[] | select(.criterion_verdicts) | .criterion_verdicts | to_ent
                 | select(.key != "policy_compliance.within_fare_rules" and .value != "not_evaluable")] | length' \
   "$work/airline/rollup-variant"/tau2_*.json)
 [[ "$below" -eq 0 ]] || fail "min_confidence 0.95: $below judged verdict(s) taken despite the mock's 0.9 confidence"
-printf 'variant: every judged clause not_evaluable below min_confidence; base reports excluded by pin\n'
+printf 'variant: every judged clause not_evaluable below min_confidence; base reports excluded by pin or, engine-decided, by pack source\n'
 
 step "the base pack's rollup again: the variant's reports are excluded by pin and by pack_source_digest"
 rollup airline "$AIRLINE_SPEC" "$work/airline/rollup-base-again" >"$work/airline-rollup-base-again.json"
