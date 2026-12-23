@@ -12,6 +12,9 @@
 //   capsule-viewer-words disclosure --key shared_operator
 //       prints the page's sentence for a report's ruling.independence token (deal.disclosure.adjudicator);
 //       no token, an empty one or an unknown one is an error (exit 2), never silence: a host with no token does not call it
+//   capsule-viewer-words text --key deal.NAME [--set NAME=VALUE ...]
+//       prints one of the deal receipt's sentences with its blanks filled, so a host never copies it (actionstate#1783);
+//       a key the page does not have, a blank left unfilled or a value the sentence has no blank for is an error (exit 2)
 //   capsule-viewer-words amount --msat N [--msat N ...]
 //       prints an amount of bitcoin the way the page does ("1,500 sat" for a whole sat, else "1,500 msat")
 //   capsule-viewer-words amount --value N [--value N ...] --code USD --scale 2
@@ -30,6 +33,7 @@ const USAGE =
   "       capsule-viewer-words counts --reader owner|recipient --of N --not-met N --open N [--window]\n" +
   "       capsule-viewer-words time --zone ZONE (--ms EPOCH_MS | --iso RFC3339)\n" +
   "       capsule-viewer-words disclosure --key shared_operator\n" +
+  "       capsule-viewer-words text --key deal.NAME [--set NAME=VALUE ...]\n" +
   "       capsule-viewer-words amount --msat N [--msat N ...]\n" +
   "       capsule-viewer-words amount --value N [--value N ...] --code CUR --scale PLACES";
 
@@ -178,6 +182,38 @@ export async function run(argv: readonly string[]): Promise<string> {
     ];
     if (text === undefined)
       throw new Error("the viewer has no words for shared_operator");
+    return text;
+  }
+  if (command === "text") {
+    // --set may be given more than once, one value per blank of the sentence.
+    only(command, positional, named, new Set(), ["key", "set"]);
+    if (rest.filter((a) => a === "--key").length > 1)
+      throw new Error("text: --key given twice");
+    const key = need(named, "key");
+    const all = (RECEIPT_CORE as { WORDS: Record<string, string> }).WORDS;
+    if (!key.startsWith("deal.") || !Object.hasOwn(all, key))
+      throw new Error(`--key ${key} is not a sentence of the deal receipt`);
+    const values = new Map<string, string>();
+    for (const pair of rest.filter((_, i) => rest[i - 1] === "--set")) {
+      const at = pair.indexOf("=");
+      const name = pair.slice(0, at);
+      if (at < 1 || at === pair.length - 1 || values.has(name))
+        throw new Error("--set takes NAME=VALUE, each name once");
+      values.set(name, pair.slice(at + 1));
+    }
+    const used = new Set<string>();
+    const text = (all[key] as string).replace(
+      /\{([a-z_]+)\}/g,
+      (_, name: string) => {
+        const value = values.get(name);
+        if (value === undefined)
+          throw new Error(`${key} needs --set ${name}=...`);
+        used.add(name);
+        return value;
+      },
+    );
+    for (const name of values.keys())
+      if (!used.has(name)) throw new Error(`${key} has no {${name}}`);
     return text;
   }
   if (command === "amount") {
