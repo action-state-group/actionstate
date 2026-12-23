@@ -59,3 +59,27 @@ func TestAShortWordOutsideTheSignedFieldsStillRefuses(t *testing.T) {
 		assert.Error(t, gateCheck([]byte(data), nil, nil, []string{"Mall"}, nil, 0), name)
 	}
 }
+
+// Exactly those two values are emptied, where they stand, also in a page's text.
+func TestOnlyTheTwoEncodedFieldsAreEmptied(t *testing.T) {
+	cose := "0oRYQx7k"
+	payload := base64.RawURLEncoding.EncodeToString([]byte(`{"a":1}`))
+	bundle := `{"checkpoint":{"cose":"` + cose + `","root":"` + cose + `"},"extensions":{"evidencebook/payloads":{"d":"` + payload + `"},` +
+		`"other":{"d":"` + payload + `"}},"note":"` + cose + `"}`
+	want := `{"checkpoint":{"cose":"","root":"` + cose + `"},"extensions":{"evidencebook/payloads":{"d":""},` +
+		`"other":{"d":"` + payload + `"}},"note":"` + cose + `"}`
+	assert.Equal(t, want, string(gateWithoutEncodedFields([]byte(bundle))))
+	page := func(b string) string {
+		return `<p>` + cose + `</p> <script>window.__BUNDLE__ = ` + b + `;</script> <p>` + payload + `</p>`
+	}
+	assert.Equal(t, page(want), string(gateWithoutEncodedFields([]byte(page(bundle)))))
+	// A repeated key: each value is judged on its own.
+	twice := `{"checkpoint":{"cose":"the mall","cose":"` + cose + `"}}`
+	assert.Equal(t, `{"checkpoint":{"cose":"the mall","cose":""}}`, string(gateWithoutEncodedFields([]byte(twice))))
+}
+
+// A bundle inside a payload keeps its fields: what they encode may be past the depth the gate decodes.
+func TestAnEncodedFieldInsideDecodedTextIsStillRead(t *testing.T) {
+	inner := `{"checkpoint":{"cose":"0oRY` + strings.Repeat("Qx7k", 12) + `+mall/` + strings.Repeat("Qx7k", 12) + `Qx"}}`
+	assert.Error(t, gateCheck([]byte(inner), nil, nil, []string{"Mall"}, nil, 1))
+}

@@ -294,7 +294,11 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		}
 	}
 	// Whole words are not read in the signed fields' encoded bytes (gateWithoutEncodedFields).
-	clean := gateWithoutEncodedFields(data)
+	// Only in the copy itself: the decoding that reads a payload's own text stops at a fixed depth.
+	clean := data
+	if depth == 0 {
+		clean = gateWithoutEncodedFields(data)
+	}
 	wordText := []byte(strings.ToLower(foldText(string(clean))))
 	for _, w := range words {
 		low := strings.ToLower(foldText(w))
@@ -1111,41 +1115,78 @@ func gateIndex(page, needle []byte) int {
 // chosen by name, never by how a value looks: every other field is read whole. data is a bundle, or a page's
 // text that holds one (dealGateText).
 func gateWithoutEncodedFields(data []byte) []byte {
-	raw := data
+	at, raw := 0, data
 	const start = "window.__BUNDLE__ = "
 	if i := bytes.Index(data, []byte(start)); i >= 0 {
 		if j := bytes.Index(data[i:], []byte(";</script>")); j >= 0 {
-			raw = data[i+len(start) : i+j]
+			at, raw = i+len(start), data[i+len(start):i+j]
 		}
 	}
-	var bundle struct {
-		Checkpoint struct {
-			COSE string `json:"cose"`
-		} `json:"checkpoint"`
-		Extensions struct {
-			Payloads map[string]json.RawMessage `json:"evidencebook/payloads"`
-		} `json:"extensions"`
-	}
-	if json.Unmarshal(raw, &bundle) != nil {
+	if !json.Valid(raw) {
 		return data
 	}
-	var drop []string
-	if b, err := gateBase64(bundle.Checkpoint.COSE); err == nil && len(b) > 2 && b[0] == 0xd2 && b[1] == 0x84 {
-		drop = append(drop, bundle.Checkpoint.COSE)
-	}
-	for _, m := range bundle.Extensions.Payloads {
-		var p string
-		if json.Unmarshal(m, &p) != nil {
-			continue
+	// Each field is emptied where it stands, and nowhere else: the same string under another name is read.
+	var spans [][2]int
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	var walk func(path []string)
+	walk = func(path []string) {
+		t, err := dec.Token()
+		if err != nil {
+			return
 		}
-		if b, err := gateBase64(p); err == nil && json.Valid(b) {
-			drop = append(drop, p)
+		switch t {
+		case json.Delim('{'):
+			for dec.More() {
+				k, err := dec.Token()
+				if err != nil {
+					return
+				}
+				key, _ := k.(string)
+				walk(append(slices.Clip(path), key))
+			}
+			_, _ = dec.Token()
+		case json.Delim('['):
+			for dec.More() {
+				walk(append(slices.Clip(path), "[]"))
+			}
+			_, _ = dec.Token()
+		default:
+			v, ok := t.(string)
+			if !ok || !gateEncodedField(path, v) {
+				return
+			}
+			// A base64 value holds nothing JSON escapes, so it stands in the text as it reads.
+			end := at + int(dec.InputOffset()) - 1
+			if begin := end - len(v); begin >= 0 && string(data[begin:end]) == v {
+				spans = append(spans, [2]int{begin, end})
+			}
 		}
 	}
-	for _, v := range drop {
-		data = bytes.ReplaceAll(data, []byte(`"`+v+`"`), []byte(`""`))
+	walk(nil)
+	var out []byte
+	last := 0
+	for _, s := range spans {
+		out = append(out, data[last:s[0]]...)
+		last = s[1]
 	}
-	return data
+	return append(out, data[last:]...)
+}
+
+// gateEncodedField reports whether v, at path in a bundle, is one of the two encoded fields and is what it says.
+func gateEncodedField(path []string, v string) bool {
+	cose := slices.Equal(path, []string{"checkpoint", "cose"})
+	payload := len(path) == 3 && path[0] == "extensions" && path[1] == "evidencebook/payloads"
+	if !cose && !payload {
+		return false
+	}
+	b, err := gateBase64(v)
+	if err != nil {
+		return false
+	}
+	if cose {
+		return len(b) > 2 && b[0] == 0xd2 && b[1] == 0x84
+	}
+	return json.Valid(b)
 }
 
 // gateBase64 reads v as base64 of either alphabet, padded or not.
