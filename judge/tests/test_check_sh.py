@@ -21,7 +21,7 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CHECK = ROOT / "scripts" / "skills-check.sh"
 FAST = ["unit", "hosted-unit", "hosted-image", "admission-engine", "live-engine", "report-grades", "obligations-report",
-        "obligations-outcomes", "obligations-guide", "terms-studio-v1", "contracts", "neutrality", "release-set",
+        "obligations-outcomes", "obligations-guide", "obligations-guide-eu", "terms-studio-v1", "contracts", "neutrality", "release-set",
         "ard-demo-unit", "tau2-live-unit"]
 HOSTED_SKIP = "hosted-image: skipped (no change under examples/ard outside its tests, as in CI)"
 E2E = ["ard-demo", "tau2-live"]
@@ -77,7 +77,8 @@ class Selection(unittest.TestCase):
 
     # which part of skills.yml's obligations-report-part, and so which check.sh job, runs each script
     SCRIPTS = {"obligations-report": ["fresh_env_obligations", "fresh_env"],
-               "obligations-outcomes": ["fresh_env_outcomes"], "obligations-guide": ["quickstart_guide"]}
+               "obligations-outcomes": ["fresh_env_outcomes"], "obligations-guide": ["quickstart_guide"],
+               "obligations-guide-eu": ["quickstart_guide"]}
 
     def test_each_script_runs_in_one_part_and_one_job(self):
         # Each part's step is run with stand-in scripts: it runs its own scripts, and fails when any one of them does.
@@ -91,7 +92,7 @@ class Selection(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             tests = pathlib.Path(d) / "judge" / "tests"
             tests.mkdir(parents=True)
-            for script in (s for scripts in self.SCRIPTS.values() for s in scripts):
+            for script in {s for scripts in self.SCRIPTS.values() for s in scripts}:
                 (tests / f"{script}.sh").write_text(f'echo {script} >>ran\n[[ "${{FAIL:-}}" != {script} ]]\n')
             for step, (part, scripts) in zip(steps, self.SCRIPTS.items()):
                 self.assertNotIn("continue-on-error", step)
@@ -106,6 +107,11 @@ class Selection(unittest.TestCase):
                     self.assertEqual(ran.read_text().split(), scripts, part)
                 for script in scripts:
                     self.assertIn(f"bash judge/tests/{script}.sh", body)
+        # the guide's two parts: CI's step and check.sh's job each name their own pack (actionstate#2710)
+        for step, part in zip(steps[2:], ("airline", "eu")):
+            job = "job_obligations_guide" + ("_eu" if part == "eu" else "")
+            for text in (step["run"], check.split(f"\n{job}() {{", 1)[1].split("\n}\n", 1)[0]):
+                self.assertIn(f"bash judge/tests/quickstart_guide.sh --main --part {part}\n", text + "\n")
 
     def test_an_unknown_argument_is_refused(self):
         run = subprocess.run([str(CHECK), "--fast"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
@@ -613,15 +619,15 @@ class Light(Stubbed):
         self.assertEqual(self.runs("scripts/skills-requirements.txt"),
                          self.ALWAYS + ["unit-touched: runs (every module)", "report-grades: runs",
                                         "obligations-report: runs", "obligations-outcomes: runs",
-                                        "obligations-guide: runs"])
+                                        "obligations-guide: runs", "obligations-guide-eu: runs"])
 
     def test_each_obligations_script_takes_its_own_job(self):
         for path, jobs in (("judge/tests/fresh_env_obligations.sh", ["obligations-report"]),
                            ("judge/tests/fresh_env.sh", ["obligations-report"]),
                            ("judge/tests/fresh_env_outcomes.sh", ["obligations-outcomes"]),
-                           ("judge/tests/quickstart_guide.sh", ["obligations-guide"]),
+                           ("judge/tests/quickstart_guide.sh", ["obligations-guide", "obligations-guide-eu"]),
                            ("judge/tests/stub_judge.py", ["obligations-report"]),
-                           ("judge/tests/stub_rater.py", ["obligations-report", "obligations-guide"])):
+                           ("judge/tests/stub_rater.py", ["obligations-report", "obligations-guide", "obligations-guide-eu"])):
             with self.subTest(path=path):
                 self.setUp()
                 self.assertEqual(self.runs(path), self.ALWAYS + [f"{j}: runs" for j in jobs])
