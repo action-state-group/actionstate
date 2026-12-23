@@ -323,7 +323,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     assert "not due yet" not in before, before
 
     # the dispute; the adjudicator asks both sides for their books; each answers in full; the ruling
-    buyer.dispute(w["home"], w["maya"], deal, lambda *_: None)
+    buyer.dispute(w["home"], w["maya"], deal)
     case = _case(w, w["maya"], deal.deal_id, 2)
     names = flow.case_names(case)
     assert names == {"buyer": "Maya", "seller": "Kestrel Print"}
@@ -757,7 +757,7 @@ def test_a_silent_seller_is_read_from_the_records_it_signed_that_the_buyer_holds
     deal, shipped = _buy(w, "alder", a, second)
     assert shipped == "200 of 200 badges"
     w["agents"]["alder"].stop()  # silent from here on
-    buyer.dispute(w["home"], second, deal, lambda *_: None)
+    buyer.dispute(w["home"], second, deal)
     case = _case(w, second, deal.deal_id, 1, seconds=60)
     view = flow.case_view(case, flow.case_names(case))
     assert set(view.answered) == {"buyer"}

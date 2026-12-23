@@ -69,7 +69,7 @@ def test_a_dispute_against_a_hosted_seller_is_refused_in_plain_words(tmp_path, m
     monkeypatch.setattr(link, "hosted", lambda me, seller: seller == "alder")
     deal = SimpleNamespace(me="maya", seller="alder", deal_id="deal-00000001")
     with pytest.raises(pt.Refused, match="The guest run does not include disputes: this is a demo seller."):
-        buyer.dispute(tmp_path, Maya(), deal, lambda line: None)
+        buyer.dispute(tmp_path, Maya(), deal)
 
 
 def test_a_hosted_card_is_read_through_the_endpoint_not_the_stage(tmp_path, monkeypatch):

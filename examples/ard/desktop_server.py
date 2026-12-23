@@ -2060,7 +2060,7 @@ def ard_dispute(seller: str, deal: str = "") -> None:
     how = "yes" if gate_off() else dialog_answer("Dispute this delivery", text, "Dispute")
     if how != "yes":
         raise RuntimeError(f"{not_yes(how, DISPUTE_NOT_YES)}, so nothing was sent in your name.")
-    buyer.dispute(s.home, s.maya, target, print)
+    buyer.dispute(s.home, s.maya, target)
     print(screens.DISPUTE_RAISED.format(seller=name))
     with s.pay_lock:  # read again: a delivery record can arrive while the dialog waits (Codex on #464)
         observed = buyer.take_delivery(s.home, s.maya, target)

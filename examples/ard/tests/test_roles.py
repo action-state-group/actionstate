@@ -166,7 +166,7 @@ def test_a_dispute_says_the_payment_was_met_only_when_it_went_through(tmp_path, 
     monkeypatch.setattr(buyer.adj, "send_dispute", lambda *a, **k: None)
     if leg:
         buyer.wire.path(tmp_path, KESTREL.seller, KESTREL.deal_id, "paid").write_text("{}")
-    buyer.dispute(tmp_path, m, KESTREL, lambda *_: None)
+    buyer.dispute(tmp_path, m, KESTREL)
     assert m.statements == [(KESTREL.deal_id, rows)]
 
 
