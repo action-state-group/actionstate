@@ -682,6 +682,12 @@ func TestEntryWords(t *testing.T) {
 	name := pinnedWitnessNameOf(pins, strings.Repeat("b", 64))
 	assert.Equal(t, "witness.example", name)
 	assert.Equal(t, "cc", pinnedWitnessNameOf(pins, "cc"))
+	ours := [][2]string{{DealDefaultWitness, DealDefaultWitnessKey}}
+	assert.Equal(t, "Action State's witness", pinnedWitnessNameOf(ours, strings.ToUpper(DealDefaultWitnessKey)))
+	assert.Equal(t, "witness.agentactioncapsule.org", pinnedWitnessHostOf(ours, DealDefaultWitnessKey), "JSON keeps the host")
+	// another key on our host is another witness
+	fake := [][2]string{{DealDefaultWitness, strings.Repeat("c", 64)}}
+	assert.Equal(t, "witness.agentactioncapsule.org", pinnedWitnessNameOf(fake, strings.Repeat("c", 64)))
 
 	at := "2026-11-25T18:16:32Z"
 	for _, c := range []struct {

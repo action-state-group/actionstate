@@ -27,7 +27,7 @@ def test_maya_opens_her_kestrel_receipt_after_the_ruling_before_ordering_again()
     step = _run(13)
     page, order = step.index("Show your receipt."), step.index("Order 200 more badges.")
     assert page < order
-    assert "Didn't go as agreed" in step and "Ruled: Delivery not met" in step
+    assert "Didn't go as agreed" in step and "Provisionally ruled: Delivery not met" in step
 
 
 def test_before_you_type_gives_no_time_bound_and_says_what_to_do_when_a_card_cannot_be_read():

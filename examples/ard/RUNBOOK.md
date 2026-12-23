@@ -263,7 +263,7 @@ Show my History card.
 Show your receipt.
 ```
 
-**Expect:** a receipt page for Kestrel with "Ruled: Delivery not met" and "Didn't go as agreed" beside it.
+**Expect:** a receipt page for Kestrel with "Provisionally ruled: Delivery not met" and "Didn't go as agreed" beside it.
 
 Then, in Maya's window:
 
@@ -381,7 +381,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 
 1. In Maya's window, do Run 7: type `Only 150 arrived. Dispute the delivery.` and answer Dispute. Then, in the adjudicator's window, type `Show me the case.` **Expect:** first the line "Reading the case. This can take about a minute.", then, up to about a minute later, the agent's visible reply, not only the tool block, shows "Not ruled yet: the adjudicator rules once both sides have answered, or 2 minutes after asking, on the answers in by then.", with "Maya answered at …", "Kestrel Print: no answer yet" and "Kestrel Print's statement on the row (signed, from Maya's copy): not met". If Maya has not answered yet, wait a minute and ask again.
 2. Two minutes after the "asked both sides" time, ask again. **Expect:** the visible reply shows "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", Kestrel Print still "no answer yet", and "Sent to both parties; each enters it in its own records." If it says "Not sent to the parties yet" instead, ask once more.
-3. In Maya's window type `Show your receipt.` **Expect:** the page of Run 13: "Ruled: Delivery not met" with "Didn't go as agreed".
+3. In Maya's window type `Show your receipt.` **Expect:** the page of Run 13: "Provisionally ruled: Delivery not met" with "Didn't go as agreed".
 4. Open Kestrel's window again (the script refuses while Goose runs, so print the link and open it). If it asks, click Trust and Execute; it shows no prompt when Goose already trusts this recipe:
 
    ```

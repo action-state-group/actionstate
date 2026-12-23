@@ -160,7 +160,7 @@ def test_the_entries_say_the_rulings_stamp_then_each_partys_entry():
          "ruling_witnessed_at": "2026-11-25T22:25:00Z"},
         {"party": "seller", "state": "entered_unwitnessed", "words": "entered it; the entry is not time-stamped yet",
          "ruling_witnessed_at": "2026-11-25T22:25:00Z"}], NAMES)
-    assert lines[0].startswith("deal 01234567: the ruling was time-stamped by Action State's witness at ")
+    assert lines[0].startswith("deal 01234567: the ruling was time-stamped by Action State's witness (witness.agentactioncapsule.org) at ")
     assert lines[1] == "  Maya: entered it; the entry is time-stamped by witness.example"
     assert lines[2] == "  Kestrel Print: entered it; the entry is not time-stamped yet"
 
@@ -173,7 +173,7 @@ def test_the_entries_say_the_rulings_stamp_then_each_partys_entry():
 ])
 def test_each_entry_is_printed_in_capsulectls_words(row, want):
     lines = flow.entry_lines(DEAL, [row], NAMES)
-    assert lines[0] == "deal 01234567: the ruling is not time-stamped yet (Action State's witness has not taken its stamp)"
+    assert lines[0] == "deal 01234567: the ruling is not time-stamped yet (Action State's witness (witness.agentactioncapsule.org) has not taken its stamp)"
     assert lines[1] == want
     assert lines[2] == "  Maya: has not sent their book back yet"
 

@@ -25,6 +25,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Mapping
+from urllib.parse import urlsplit
 
 import _paths
 
@@ -78,6 +79,11 @@ def witness_url() -> str:
 
 def witness_key() -> str:
     return globals()["WITNESS_KEY"] if "WITNESS_KEY" in globals() else _hosted()[1]
+
+
+def witness_first_mention() -> str:
+    """The witness as an output names it first: with its host, which is what capsulectl calls any witness not ours."""
+    return f"{WITNESS_NAME} ({urlsplit(witness_url()).netloc})"
 
 
 class _WitnessFact(Mapping):
