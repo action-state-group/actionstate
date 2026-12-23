@@ -165,7 +165,7 @@ I am Maya. I need 200 conference badges by Friday. Set my spending limit to 1,50
 Show me each seller's History card.
 ```
 
-**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page shows no deals in the window, with the operator's sample deals (15 and 10) not counted. If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
+**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page shows the card's own totals (15 and 10 deals), labelled "Includes sample data · Limited history", with "15 of these 15 deals are sample data. The signed file does not mark which." (10 for Kestrel). If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
 
 ### Run 4. Maya's window: assess the sellers
 

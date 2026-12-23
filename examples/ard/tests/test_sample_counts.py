@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""A card's sample deals are counted one way everywhere (#814, #816), and two tool texts (#813, #818).
+"""A card's sample deals are said one way everywhere (#814, #816), and two tool texts (#813, #818).
 
 #816: Maya's chat said "11 deals, 1 didn't go as agreed" for Kestrel's card while her received card page said 1 deal,
-1 not met, plus 10 sample deals. Both now take the split from ``pages.real_counts``, the page's own rule (the seed's
-held-from time and the held count).
+1 not met, plus 10 sample deals. Both count the card's own totals and add the page's one sample line (Sherlock's ruling
+on evidencebook#2422: samples are labelled, never subtracted); ``pages.real_counts`` (the seed's held-from time and the held
+count) decides for both whether the line says how many they are.
 #814: a seller's own count line names its sample deals and who made them, so a two-sentence answer that repeats the
 count says it too.
 #818: opening a seller's card as a page names ard_show_history, never ard_assess, as the step before it.
@@ -23,13 +24,14 @@ import flow
 import pages
 import screens
 import wording
-import wording
 from cast import HELD_FROM
 
 from test_received_card_page import CARD, SAMPLE_KEY, verified
 
 AS_OF = "2026-12-03T08:00:00Z"
 T = pages._epoch(AS_OF)
+TAIL = "the signed file does not mark which)"
+MAY = "(this history may include sample data; the signed file does not mark which deals)"
 
 
 def card(of=11, held=10, dnh=1, undecided=0, against=1):
@@ -75,27 +77,25 @@ def test_the_page_says_the_samples_held_exactly_when_the_rule_splits_the_card(he
 
 # -- the words: screens.card_line -----------------------------------------------------------------------
 
-def test_the_reported_eleven_deal_card_counts_its_one_real_deal_and_the_samples_apart():
+def test_the_reported_eleven_deal_card_counts_the_cards_totals_and_names_its_samples():
     real = pages.real_counts(card(), AS_OF, 10, T)
     assert screens.card_line(card(), samples=(10, real)) == (
-        "1 deal, 1 didn't go as agreed (plus the operator's 10 sample deals, not counted). "
+        f"11 deals, 1 didn't go as agreed (10 of these 11 deals are sample data; {TAIL}. "
         "Disputes received from other parties, across all counted deals: 1 (1 ruled against them).")
     # the name the page gives the holder, or "them" (#829)
     assert screens.card_line(card(), samples=(10, real), holder="Kestrel Print").endswith("1 (1 ruled against Kestrel Print).")
 
 
-def test_an_older_card_with_a_sample_count_and_no_outcome_counts_says_no_count():
-    """As the page: no deal count and no outcome counts, only that they are not shown and why."""
+def test_a_card_that_cannot_be_split_keeps_its_totals_and_says_only_that_it_may_hold_samples():
     assert screens.card_line(card(), samples=(10, None)) == (
-        "Outcome counts not shown: this history includes the operator's 10 sample deals. "
-        "Dispute counts not shown: this history includes sample deals.")  # Sherlock2, ops u571 point 2
-    assert "11 deals" not in screens.card_line(card(), samples=(10, None))
+        f"11 deals, 1 didn't go as agreed {MAY}. "
+        "Disputes received from other parties, across all counted deals: 1 (1 ruled against them).")
 
 
-def test_a_card_of_samples_only_says_no_deals_yet_and_the_samples():
+def test_a_card_of_samples_only_counts_them_and_names_them():
     c = card(of=10, held=10, dnh=0, against=0)
     assert screens.card_line(c, samples=(10, pages.real_counts(c, AS_OF, 10, T))) == (
-        "No deals in the window (plus the operator's 10 sample deals, not counted), and no disputes.")
+        f"10 deals, every one went as agreed (10 of these 10 deals are sample data; {TAIL}.")
 
 
 def test_a_sellers_own_count_names_its_samples_and_who_made_them():
@@ -122,9 +122,27 @@ def test_without_a_sample_count_the_line_is_todays(samples):
         "(1 ruled against them).")
 
 
-def test_the_words_are_wordings():
-    assert wording.sample_deals_not_counted(1) == "(plus the operator's 1 sample deal, not counted)"
-    assert wording.outcomes_not_shown(1).endswith("includes the operator's 1 sample deal")
+def test_the_sample_clause_says_the_pages_two_sentences():
+    """The viewer's own strings, so a change to them in this checkout fails here: the same words, inside the count's
+    sentence."""
+    page = json.loads((pathlib.Path(__file__).resolve().parents[3]
+                       / "report/viewer/ts/src/wording/history-view.en.json").read_text())
+    said = {k: v for k, v in _strings(page) if k.startswith("card.sample.")}
+
+    def clause(text):
+        first, second = text.rstrip(".").split(". ")
+        return f"({first[0].lower() if first.startswith('This') else first[0]}{first[1:]}; {second[0].lower()}{second[1:]})"
+    assert wording.sample_clause(10, 11, True) == clause(said["card.sample.of"].format(n=10, of=11))
+    assert wording.sample_clause(1, 11, True) == clause(said["card.sample.of.one"].format(n=1, of=11))
+    assert wording.sample_clause(10, 11, False) == clause(said["card.sample.may"])
+
+
+def _strings(node):
+    for k, v in node.items():
+        if isinstance(v, dict):
+            yield from _strings(v)
+        else:
+            yield k, v
 
 
 # -- where the count comes from: desktop_server._samples ------------------------------------------------
@@ -166,21 +184,20 @@ def _history(monkeypatch, tmp_path, entry, marker=str(T - 3600), deals=(), keys=
 
 def test_marys_chat_counts_a_seeded_sellers_card_as_her_page_does(monkeypatch, tmp_path):
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"})
-    assert "History card: 1 deal, 1 didn't go as agreed (plus the operator's 10 sample deals, not counted)." in out, out
-    assert "11 deals" not in out
+    assert f"History card: 11 deals, 1 didn't go as agreed (10 of these 11 deals are sample data; {TAIL}." in out, out
     assert "across all counted deals: 1 (1 ruled against them)." in out, out  # no deal of hers ties a name to the key
 
 
-def test_marys_chat_shows_no_total_of_a_hosted_card_that_still_holds_the_samples(monkeypatch, tmp_path):
-    """#1056: the hosted card page shows no totals, so the chat shows none either."""
+def test_marys_chat_counts_a_hosted_card_that_still_holds_the_samples_as_its_page_does(monkeypatch, tmp_path):
+    """The hosted card page shows the card's totals and that it may include sample data, so the chat says the same."""
     import dnsaid
     import link
     monkeypatch.delenv(dnsaid.ENV_DOMAIN, raising=False)
     monkeypatch.setattr(link, "hosted", lambda me, seller: True)
     monkeypatch.setitem(globals(), "card", lambda base=card: {**base(), "window": {"all": True}})  # the card still holds them
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print", "hosted": True}, sellers="hosted")
-    assert "History card: Outcome counts not shown: this history includes the operator's 10 sample deals." in out, out
-    assert "11 deals" not in out and "guests' deals" not in out and "Not final yet" not in out
+    assert f"History card: 11 deals, 1 didn't go as agreed {MAY}." in out, out
+    assert "guests' deals" not in out and "These are the seller's own counts." in out and "Not final yet" in out, out
 
 
 AGED = {"as_of": {"first_checkpoint_time": "2026-12-03T06:52:00Z", "anchor_time": "2027-03-03T06:52:01Z"},
@@ -211,8 +228,8 @@ def test_the_terminal_run_prints_a_hosted_card_as_the_chat_does(monkeypatch, cap
     run.entries = [{"id": "kestrel", "name": "Kestrel Print", "hosted": True, "offer": {"price_msat": 1}}]
     run.assess("step")
     out = capsys.readouterr().out
-    assert ("Outcome counts not shown" in out) is hidden, out
-    assert ("11 deals" in out) is not hidden and ("guests' deals" in out) is not hidden, out
+    assert ("may include sample data" in out) is hidden, out
+    assert "11 deals" in out and ("guests' deals" in out) is not hidden, out
     assert ("sample deals are older than the card's window" in out) is not hidden, out
 
 
@@ -222,14 +239,14 @@ def test_marys_chat_names_the_holder_when_her_deal_ties_the_name_to_the_signing_
     assert f"1 (1 ruled against {pages.seller_label('kestrel')})." in out, out
     # the page names no holder of a card with a second signing key: neither does the chat
     two = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"}, deals=[deal], keys=(SAMPLE_KEY, "another key"))
-    assert "ruled against them" in two and "sample deals" not in two, two  # and no samples counted, as the page counts none
+    assert "ruled against them" in two and "sample data" not in two, two  # and no samples counted, as the page counts none
     other = types.SimpleNamespace(seller="kestrel", seller_key="someone else")
     assert "ruled against them" in _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"}, deals=[other])
 
 
-def test_marys_chat_says_no_count_for_a_card_older_than_the_seeds_held_from_time(monkeypatch, tmp_path):
+def test_marys_chat_names_no_number_of_samples_for_a_card_older_than_the_seeds_held_from_time(monkeypatch, tmp_path):
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"}, marker=str(T + 60))
-    assert "History card: Outcome counts not shown: this history includes the operator's 10 sample deals" in out and "11 deals" not in out
+    assert f"History card: 11 deals, 1 didn't go as agreed {MAY}." in out, out
 
 
 def test_a_sellers_one_undecided_deal_beside_its_samples_says_it_is_not_final():
@@ -242,7 +259,7 @@ def test_a_sellers_one_undecided_deal_beside_its_samples_says_it_is_not_final():
 
 def test_a_hosted_sellers_card_keeps_todays_count(monkeypatch, tmp_path):
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print", "hosted": True})
-    assert "History card: 11 deals, 1 didn't go as agreed." in out and "plus 10 sample deals" not in out
+    assert "History card: 11 deals, 1 didn't go as agreed." in out and "sample data" not in out
 
 
 # -- a seller's own card (#814) ---------------------------------------------------------------------------
@@ -339,7 +356,7 @@ def test_a_fetched_card_opens_with_the_page_line_alone(monkeypatch, tmp_path):
 
 def test_marys_card_says_its_sample_deals_once(monkeypatch, tmp_path):
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"})
-    assert "(plus the operator's 10 sample deals, not counted)" in out and "Its first 10 deals" not in out, out
+    assert out.count("sample data") == 1 and "Its first 10 deals" not in out, out
     assert "These are the seller's own counts." in out
 
 

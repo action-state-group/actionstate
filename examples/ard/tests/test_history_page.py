@@ -842,12 +842,12 @@ def test_a_report_of_another_shape_sends_no_unreadable_word_and_never_fails_the_
     assert word in (None, "waiting")
 
 
-def test_the_released_script_shows_the_real_ruled_against_deal_of_a_received_card_and_keeps_its_samples_apart(
+def test_the_released_script_counts_a_received_cards_totals_and_labels_its_sample_deals(
         monkeypatch, tmp_path):
     """The vendored script drawing the demo's own page model of a real card from a hand run, as Maya received it after the
-    ruling: 10 sample deals and 1 real deal, disputed and ruled against (PR 792's hand run P1). On a card as of the seed's
-    held-from time or later the page says the real deal did not go as agreed and shows the samples as a tile of their own,
-    counted nowhere; on an older card it shows no outcome counts; without the count it called all 11 real."""
+    ruling: 10 sample deals and 1 real deal, disputed and ruled against. The page counts the card's own totals and labels
+    the samples (Sherlock's ruling on evidencebook#2422): with the split it says how many they are, on an older card only
+    that there may be some, and without the count nothing of samples."""
     import hashlib
     import pathlib
     card = pathlib.Path(__file__).parent / "fixtures" / "kestrel-card-ruled-against.json"
@@ -869,15 +869,10 @@ def test_the_released_script_shows_the_real_ruled_against_deal_of_a_received_car
         (tmp_path / tag).mkdir()
         drawn[tag] = _drawn_text(view, tmp_path / tag)
     held = drawn["held"]
-    # the pinned viewer (set 6) words the count "1 deal , 1 didn't go as agreed" in one line; v0.43.0 (set 7, capsule-viewer#2422)
-    # says "1 deal" and the outcome in a tile of its own: the viewer owns its words, so either is the page saying the same count
-    assert "Didn't go as agreed" in held and ("1 deal , 1 didn't go as agreed" in held
-                                              or ("Didn't go as agreed 1 deal" in held and re.search(r"(?<!\d)0 Met 1 Not met", held))), held
-    # capsule-viewer#1378 starts the tile with a capital; only that letter may differ between the pinned viewer and main.
-    assert re.search(r"10 [Ss]ample deals, not counted above", held) and "11 deals" not in held
-    assert "Outcome counts not shown" not in held
-    assert "Outcome counts not shown: this history includes sample deals." in drawn["older"] and "11 deals" not in drawn["older"]
-    assert "11 deals , 1 didn't go as agreed" in drawn["without"] and "sample deals" not in drawn["without"].lower()
+    assert "10 of 11 counted deals met their terms , 1 didn't go as agreed" in held, held
+    assert "10 of these 11 deals are sample data. The signed file does not mark which." in held, held
+    assert "10 of 11 counted deals" in drawn["older"] and "may include sample data" in drawn["older"], drawn["older"]
+    assert "10 of 11 counted deals" in drawn["without"] and "sample data" not in drawn["without"].lower()
 
 
 def test_a_history_page_body_has_no_margin_so_no_white_frame_shows_around_the_paper(monkeypatch, tmp_path):
@@ -901,6 +896,10 @@ def test_a_history_page_body_has_no_margin_so_no_white_frame_shows_around_the_pa
                           f"--user-data-dir={tmp_path / 'profile'}", "--dump-dom", page.as_uri()],
                          capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout
     assert re.search(r'data-margin="0px"', dom), dom[:300]
+
+
+SEPARATE = (" These are separate tallies in the signed file: one deal can carry several disputes, and this page does not "
+            "match disputes to deals.")
 
 
 def _drawn_disputes_line(view, tmp_path) -> str | None:
@@ -963,10 +962,11 @@ def test_the_chat_words_a_received_cards_disputes_as_the_vendored_page_draws_the
     if drawn is None:
         assert tally["received"]["of"] == 0 and "isputes" not in chat, chat
     else:
-        assert chat.endswith(" " + drawn), (drawn, chat)
+        # the page adds how to read its two tallies, a sentence about the page itself; the counts are the same
+        assert drawn.endswith(SEPARATE) and chat.endswith(" " + drawn.removesuffix(SEPARATE)), (drawn, chat)
     if tag == "several":
         assert drawn == ("Disputes received from other parties, across all counted deals: 1,239 (1,000 ruled against Kestrel "
-                         "Print, 200 still open, 30 ruled for Kestrel Print, 4 split, 5 withdrawn).")
+                         "Print, 200 still open, 30 ruled for Kestrel Print, 4 split, 5 withdrawn)." + SEPARATE)
 
 
 def test_the_card_page_names_the_viewer_that_drew_it(tmp_path, monkeypatch):

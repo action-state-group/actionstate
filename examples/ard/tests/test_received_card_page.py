@@ -14,6 +14,7 @@ import pytest
 
 import pages
 import screens
+import wording
 
 KEY = "ab" * 32
 
@@ -315,13 +316,11 @@ def test_a_hosted_sellers_opened_page_says_it_includes_sample_deals_and_shows_no
     dom = _drawn_dom(page, tmp_path)
     text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", re.search(r"<body>(.*)</body>", dom, re.S).group(1)
                                          .split("<script", 1)[0])).split())
-    assert "Outcome counts not shown: this history includes sample deals." in text, text
-    # the viewer words the count by release (0.33 "10 sample deals", 0.40.0 a "10 Sample deals" figure): the count is what is pinned
-    assert re.search(r"10 sample deals", text, re.I) and "not counted above" not in text
-    assert "Deals counted" not in text and "11 deals" not in text and "Disputes received" not in text
+    assert "This history may include sample data. The signed file does not mark which deals." in text, text
+    assert "Includes sample data" in text and "11 counted deals" in text and "Disputes received" in text, text
 
 
-# -- #1056: the chat shows no outcome total of a hosted card exactly when its page shows none --------------
+# -- #1056: the chat and the page say the same of a hosted card's samples ----------------------------------
 
 def hosted_read(tmp_path, **kw):
     """The same bundle the page is built from, read the way Maya's chat reads it (flow.fetch_card)."""
@@ -362,12 +361,12 @@ def test_another_deployments_seller_has_no_sample_count(monkeypatch, tmp_path):
     assert pages.hosted_chat_samples(hosted_read(tmp_path), "kestrel") == (None, "other")
 
 
-def test_a_hosted_card_line_with_samples_says_no_total_and_no_note_on_other_deals(tmp_path):
+def test_a_hosted_card_line_with_samples_says_its_totals_and_that_it_may_hold_samples(tmp_path):
     line = screens.card_line(hosted_read(tmp_path).card, samples=(10, None))
-    assert line.startswith("Outcome counts not shown: this history includes the operator's 10 sample deals.")
-    assert "11 deals" not in line
+    assert "11 deals" in line and "(this history may include sample data; the signed file does not mark which deals)" in line, line
     signed = screens.signed_line("Kestrel Print", "kestrel", True, hosted=True, own_deal=True, counted=True, samples="hidden")
-    assert signed == f"Signed by Kestrel Print and {screens.WITNESS_LINE}"
+    assert signed == (f"Signed by Kestrel Print and {screens.WITNESS_LINE} These are the seller's own counts. "
+                      f"{wording.HOSTED_NOT_FINAL_NOTE}")
 
 
 # -- #813: before any deal, the name from the seller's ARD listing -----------------------------------------
@@ -422,7 +421,9 @@ def test_after_a_deal_the_name_from_mayas_own_record_wins(monkeypatch, tmp_path)
     got = drawn_card(monkeypatch, tmp_path, listing=("Kestrel Listed", SAMPLE_KEY), deals=deals("kestrel", SAMPLE_KEY))
     assert got["heading"] == "History · Kestrel Print" and got["tab"] == got["heading"]
     assert "ARD listing" not in got["text"] and "Kestrel Listed" not in got["text"]
-    assert got["signer"] is None  # a card headed by Maya's own record draws no signer line
+    # viewer 0.43.1 says under the heading that the name is Maya's record's, not the signed card's
+    assert got["signer"] == (f"{PLAIN_SIGNER}. The signed card does not carry the name Kestrel Print; "
+                             "that comes from this page's own record.")
 
 
 def test_the_page_model_gives_the_listings_key_with_its_name_and_only_with_it():
@@ -473,23 +474,20 @@ def test_a_card_that_does_not_verify_under_one_key_gets_no_listing_name(tmp_path
 
 # -- #828: one card, one count, on the page and in the chat -----------------------------------------------
 
-@pytest.mark.parametrize("outcomes, words", [
-    ({"held": 11, "did_not_hold": 0}, "1 deal, and it went as agreed"),
-    ({"held": 10, "did_not_hold": 1}, "1 deal, 1 didn't go as agreed")], ids=["went as agreed", "didn't"])
-def test_the_chat_counts_a_one_deal_card_in_the_pages_words(monkeypatch, tmp_path, outcomes, words):
+@pytest.mark.parametrize("outcomes, headline", [
+    ({"held": 11, "did_not_hold": 0}, "11 of 11 counted deals met their terms"),
+    ({"held": 10, "did_not_hold": 1}, "10 of 11 counted deals met their terms")], ids=["went as agreed", "didn't"])
+def test_the_chat_counts_a_card_with_samples_as_its_page_does(monkeypatch, tmp_path, outcomes, headline):
     import screens
     got = drawn_card(monkeypatch, tmp_path, listing=None, outcomes=outcomes)
     doc = json.loads(CARD.read_text())
     card = doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"]
     card["outcomes"].update(outcomes)
     real = pages.real_counts(card, doc["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"], 10, HELD_BEFORE)
-    # the viewer owns its words: the pinned one (set 6) counts in one line, v0.43.0 (set 7, capsule-viewer#2422) says "1 deal"
-    # with the outcome in a tile of its own; the chat's line below keeps the count either way
-    page = got["counts"].rstrip(".")
-    # v0.43.0's outcome tiles carry the counts ("1Met0Not met" in the page text; the label is always there): check the numbers, not the label
-    tiles = "0Met1Not met" if "didn't" in words else "1Met0Not met"  # the page text joins a tile's number and label
-    assert page == words or (page == "1 deal" and words.startswith("1 deal") and re.search(rf"(?<!\d){tiles}", got["text"])), (page, got["text"])
-    assert screens.card_line(card, samples=(10, real)).startswith(f"{words} (plus the operator's 10 sample deals")
+    line = screens.card_line(card, samples=(10, real))
+    sample = "10 of these 11 deals are sample data. The signed file does not mark which."
+    assert headline in got["text"] and sample in got["text"], got["text"]
+    assert line.startswith("11 deals") and "(10 of these 11 deals are sample data; the signed file does not mark which)" in line, line
 
 
 @pytest.mark.parametrize("records", [[None], "x", {"a": 1}, None, [{"key_id": ["unhashable"]}], [{"key_id": {}}]],

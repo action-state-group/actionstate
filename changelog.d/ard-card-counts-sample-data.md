@@ -1,0 +1,1 @@
+- The ARD chat's line for another party's History card counts what its page counts: the signed card's own totals, followed by the page's one line about sample data, instead of taking the operator's sample deals out. A holder's own card still counts its deals apart from the samples, as its own page does.

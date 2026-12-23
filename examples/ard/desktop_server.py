@@ -1333,7 +1333,7 @@ def ard_assess() -> None:
         caution = ""
         if a.verdict == "GO" and screens.open_disputes_line(e["name"], ev.card):  # only a card with one open
             samples, _, holder = _card_basis(e, ev, buyer.agreed_deals(s.maya, s.deals))
-            caution = screens.open_disputes_line(e["name"], ev.card, holder, bool(samples) and samples[1] is None)
+            caution = screens.open_disputes_line(e["name"], ev.card, holder)
         if caution:
             print(f"  {'':18} {caution}")
         if a.own.stated_not_met:  # whatever the verdict: it moves neither the card's count nor the assessment (#1074)

@@ -175,9 +175,11 @@ def test_a_reopened_window_keeps_the_hosted_endpoints_discovery_verified(tmp_pat
 
 
 def test_a_hosted_sellers_signed_line_says_whose_the_counts_are_once_it_shows_them():
-    """#1056: with the totals hidden nothing is said of them; once the samples have left the window, the line names them."""
+    """#1056: while the card may hold samples the line says only that the counts are the seller's and what "not final
+    yet" is; once the samples have left the window, it names them."""
     hidden = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, counted=True, samples="hidden")
-    assert hidden == f"Signed by Alder Print Co. and {screens.WITNESS_LINE}"
+    assert hidden.startswith(f"Signed by Alder Print Co. and {screens.WITNESS_LINE} These are the seller's own counts. ")
+    assert "sample deals" not in hidden and "guests' deals" not in hidden
     line = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, samples="aged")
     assert line.startswith("Signed by Alder Print Co. and time-stamped") and "These are the seller's own counts." in line
     assert ("These counts are guests' deals with this demo seller, yours included once you have made one; "

@@ -99,7 +99,7 @@ The limit stays in Becket's window: no seller's window shows it in any run.
 Show me each seller's History card.
 ```
 
-**Expect:** each seller's History card page opens in your browser, with no deals in the window and the operator's sample deals (15 and 10) not counted.
+**Expect:** each seller's History card page opens in your browser, with the card's own totals (15 and 10 deals) and the line that they are sample data.
 
 ### Run 3. Becket's window: assess both sellers
 

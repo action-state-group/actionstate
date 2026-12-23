@@ -1761,7 +1761,6 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
         broken(bad)
         assert wording.received_disputes(bad, None) == "" and "Disputes" not in screens.card_line(bad), bad
     assert wording.received_disputes(card(), None) == "" and wording.received_disputes({}, None) == ""
-    assert wording.received_disputes(good, None, unsplit=True) == wording.DISPUTES_NOT_SHOWN
     zero = card(of=0, held=0)
     zero["disputes"]["received"] = [1]  # no deals counted and a received member of another shape: no crash, no count
     assert screens.card_line(zero) == "No deals in the window, and no disputes."
@@ -1776,12 +1775,11 @@ def test_the_limit_line_names_the_seller_as_the_card_line_does_where_she_dealt_w
 
 
 def test_the_go_caution_words_the_card_as_its_history_line_does():
-    """#936: the same holder's name, and nothing where the History line withholds the dispute counts."""
+    """#936: the same holder's name, and the same counts on a card that may hold sample deals."""
     named = screens.open_disputes_line("Kestrel Print", card(open_=1), "Kestrel Print")
     assert wording.received_disputes(card(open_=1), "Kestrel Print") in named
     assert wording.received_disputes(card(open_=1), "Kestrel Print") in screens.card_line(card(open_=1), holder="Kestrel Print")
-    assert screens.open_disputes_line("Kestrel Print", card(open_=1), unsplit=True) == ""
-    assert wording.DISPUTES_NOT_SHOWN in screens.card_line(card(open_=1), samples=(10, None))
+    assert wording.received_disputes(card(open_=1), None) in screens.card_line(card(open_=1), samples=(10, None))
 
 
 def test_the_skills_say_a_limit_as_the_tool_gives_it_and_the_registry_and_card_as_sherlock_worded():
