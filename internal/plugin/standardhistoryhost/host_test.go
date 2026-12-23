@@ -317,7 +317,7 @@ func TestCardCheckerAnswersBySHSection6(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, store.CardNotChecked, verdict.State)
 	assert.NotContains(t, StandardHistoryCardTokens, "standard_history/2")
-	assert.NotContains(t, StandardHistoryCardTokens, "standard_history/6")
+	assert.Contains(t, StandardHistoryCardTokens, "standard_history/6")
 }
 
 func TestDoctorStandardHistoryCompare(t *testing.T) {

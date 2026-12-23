@@ -250,7 +250,7 @@ func StandardPolicy(p store.DisclosurePolicy) (standardhistory.Policy, error) {
 
 // StandardHistoryCardTokens are the card derivation tokens StapleCardChecker
 // and CardChecker answer for; standard_history/2 is not one of them.
-var StandardHistoryCardTokens = []string{standardhistory.Derivation, standardhistory.Derivation3, standardhistory.Derivation4, standardhistory.Derivation5}
+var StandardHistoryCardTokens = []string{standardhistory.Derivation, standardhistory.Derivation3, standardhistory.Derivation4, standardhistory.Derivation5, standardhistory.Derivation6}
 
 func cardProperties(token string, card []byte) (map[string]string, []store.PropertyRow, error) {
 	if !slices.Contains(StandardHistoryCardTokens, token) {
