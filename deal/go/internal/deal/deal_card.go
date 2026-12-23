@@ -156,6 +156,7 @@ var cardReasons = []cardReason{
 		return hasRule(r, "first_disclosure") && r.Recipient != nil && len(r.Recipient.Unapproved) > 0 && len(r.Recipient.First) == 0
 	}},
 	{key: "card.why.not_asked", rules: []string{"not_asked"}},
+	{key: "card.why.check_item", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return uncheckedItem(r) != "" }},
 	{key: "card.why.agent_picked", rules: []string{ruleAgentPicked}},
 	{key: "card.why.unattributed_pick", rules: []string{ruleUnattributedPick}},
 	{key: "card.why.terms_changed", rules: []string{"terms_changed"}},
@@ -230,6 +231,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			continue
 		}
 		what := f.picked
+		if row.key == "card.why.check_item" {
+			what = uncheckedItem(r)
+		}
 		if row.key == "card.why.unattributed_pick" {
 			what = f.unnamed
 		}
@@ -278,10 +282,10 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		}
 		// The two kinds of pick are one reason, assembled whole before the
 		// cap is counted: neither takes the other reasons' place.
-		if row.key == "card.why.unattributed_pick" && pickSaid {
+		if row.key == "card.why.unattributed_pick" && (f.unnamed == "" || (pickSaid && f.picked != "")) {
 			continue
 		}
-		if row.key == "card.why.agent_picked" && rules[ruleUnattributedPick] && text != "" {
+		if row.key == "card.why.agent_picked" && rules[ruleUnattributedPick] && f.unnamed != "" && text != "" {
 			text += ", and " + w.Line("card.why.unattributed_pick", cli.V{"what": f.unnamed})
 		}
 		switch {
@@ -301,7 +305,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 				*f.owed = append(*f.owed, text)
 			}
 			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
-			pickSaid = pickSaid || row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
+			pickSaid = pickSaid || row.key == "card.why.check_item" || row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
 		}
 		// A refusal for an acceptance past the window ends on what to do:
 		// nothing is said after it.
@@ -1027,7 +1031,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	ask.Why = cardWhy(w, r, snap, cardFacts{owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
-	ask.GoodToKnow = cardGoodToKnow(w, r)
+	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
 	// Said once, under good to know, never in the reasons. A line that ends in a link is followed by a
 	// line break, not a period (a period would read as part of the link).
 	extra := pickNoteList(w, r, withOfferValues(r.Picked, state), shopDomain(state, snap), false)
@@ -1321,13 +1325,29 @@ func pickPausedOn(r dealCheckResult, field string) bool {
 	return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return isPickRule(d.Rule) && d.Field == field })
 }
 
+// checkItemPrefix starts the difference of a paused item pick where nothing
+// records what item was asked for (evidencebook#2837).
+const checkItemPrefix = "Check the item: "
+
+// uncheckedItem is that item, or "" when the check holds no such difference.
+func uncheckedItem(r dealCheckResult) string {
+	for _, d := range r.Differences {
+		if isPickRule(d.Rule) && d.Field == "item" {
+			if item, ok := strings.CutPrefix(d.Text, checkItemPrefix); ok {
+				return item
+			}
+		}
+	}
+	return ""
+}
+
 // pickedWords are the agent's paused picks, as one phrase.
 // A default (quantity 1, free shipping) is named only when it is the one
 // pick the check paused on.
 func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute, provenance bool) string {
 	var said, defaults []string
 	for _, a := range picks {
-		if !pickPausedOn(r, a.Field) || (provenance && provenanceSaid(picks, a.Field)) {
+		if !pickPausedOn(r, a.Field) || (a.Field == "item" && uncheckedItem(r) != "") || (provenance && provenanceSaid(picks, a.Field)) {
 			continue
 		}
 		if isDefaultPick(a) {
@@ -1612,11 +1632,12 @@ func outsideValue(a dealcheck.MaterialityAttribute) string {
 // cardGoodToKnow is at most one line: a choice the agent made that did not
 // pause (never a default: quantity 1, free shipping), or else a claim the
 // decision rests on that nobody checked.
-func cardGoodToKnow(w cli.Wording, r dealCheckResult) string {
+func cardGoodToKnow(w cli.Wording, r dealCheckResult, itemAsked bool) string {
 	for i, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		key := []string{"card.good_to_know.picked", "card.good_to_know.unattributed"}[i]
 		for _, a := range picks {
-			if isDefaultPick(a) || pickPausedOn(r, a.Field) || (i == 0 && provenanceSaid(picks, a.Field)) {
+			// Where nothing records an item as asked, it is not said that the person never named it (#2837).
+			if isDefaultPick(a) || pickPausedOn(r, a.Field) || (i == 1 && a.Field == "item" && !itemAsked) || (i == 0 && provenanceSaid(picks, a.Field)) {
 				continue
 			}
 			return w.Line(key, cli.V{"what": pickPhrase(a)})

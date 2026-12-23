@@ -1817,7 +1817,15 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 				continue
 			}
 			if s.materiality.IsMaterial(a) {
-				if unknown {
+				// With no item in what was recorded as asked, the person may
+				// still have named it: the check claims nothing (#2837).
+				if a.Field == "item" && strings.TrimSpace(intent.Asked.Item) == "" {
+					rule := ruleAgentPicked
+					if unknown {
+						rule = ruleUnattributedPick
+					}
+					add("asked", rule, a.Field, checkItemPrefix+a.Value)
+				} else if unknown {
 					add("asked", "unattributed_pick", a.Field, "I have no record that you named "+pickPhrase(a))
 				} else {
 					add("asked", "agent_picked", a.Field, "I picked "+pickPhrase(a)+", which you didn't name")

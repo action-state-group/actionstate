@@ -90,10 +90,10 @@ func TestTheCardTagNamesWhatKindOfStopItIs(t *testing.T) {
 func TestDefaultsAreNotPicks(t *testing.T) {
 	w := cli.BuiltinWording()
 	r := dealCheckResult{Picked: []dealcheck.MaterialityAttribute{{Field: "quantity", Label: "quantity", Value: "1"}, {Field: "conditions.shipping", Label: "shipping", Value: "Free shipping"}}}
-	assert.Empty(t, cardGoodToKnow(w, r))
+	assert.Empty(t, cardGoodToKnow(w, r, true))
 	r.Picked = append(r.Picked, dealcheck.MaterialityAttribute{Field: "item", Label: "item", Value: "Fawn Sticker"})
-	assert.Equal(t, "I chose Fawn Sticker for you.", cardGoodToKnow(w, r))
-	assert.Equal(t, "Listed at $3.00 (not checked).", cardGoodToKnow(w, dealCheckResult{Unverified: []string{"Listed at $3.00"}}))
+	assert.Equal(t, "I chose Fawn Sticker for you.", cardGoodToKnow(w, r, true))
+	assert.Equal(t, "Listed at $3.00 (not checked).", cardGoodToKnow(w, dealCheckResult{Unverified: []string{"Listed at $3.00"}}, true))
 }
 
 // cardOf is a check's card as the user reads it, then its buttons.
