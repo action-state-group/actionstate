@@ -54,7 +54,8 @@ func TestTheCardCollapsesReasons(t *testing.T) {
 		{"both kinds of pick are one reason", dealCheckResult{Differences: diffs("agent_picked", "unattributed_pick", "rules_escalate"), Recipient: firstTime}, pay, []string{"I picked 200 conference badges, which you didn't name, and I have no record that you named size small", "your rules ask for your OK on this", "first time dealing with this seller"}},
 		{"both kinds of pick are whole as the second reason", dealCheckResult{Differences: diffs("payee_or_contact_changed", "agent_picked", "unattributed_pick")}, pay, []string{"the payee or contact changed since you first talked", "I picked 200 conference badges, which you didn't name, and I have no record that you named size small"}},
 		{"at most two", dealCheckResult{Differences: diffs("payee_or_contact_changed", "pay_before_seeing", "over_limit", "not_asked")}, pay, []string{"the payee or contact changed since you first talked", "you haven't seen the item yet"}},
-		{"the rules lead beside changed terms on a rail with no way back", dealCheckResult{Differences: diffs("terms_changed", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"your rules ask for your OK on this", "first time dealing with this seller", "the terms changed since you agreed", "money paid this way can't be pulled back"}},
+		{"a changed payee comes first on a rail with no way back", dealCheckResult{Differences: diffs("payee_or_contact_changed", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"the payee or contact changed since you first talked", "your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
+		{"changed terms stay above the rules on a rail with no way back", dealCheckResult{Differences: diffs("terms_changed", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"the terms changed since you agreed", "your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
 		{"a changed way back", dealCheckResult{Differences: diffs("recourse_changed")}, pay, []string{"the way to get your money back changed"}},
 		{"a rail with no way back, as agreed", dealCheckResult{Differences: diffs("irreversible_rail")}, pay, []string{"money paid this way can't be pulled back"}},
 		{"the rules are named on a rail with no way back", dealCheckResult{Differences: diffs("irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
@@ -604,4 +605,21 @@ func TestAPerOrderLimitAloneSurvivesTwoHigherReasons(t *testing.T) {
 		Differences: []dealDifference{{Rule: "payee_or_contact_changed"}, {Rule: "pay_before_seeing"}, {Rule: "over_limit"}, {Rule: "rules_escalate"}}}
 	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
 	assert.Contains(t, strings.Join(got, " | "), "$25 per-order limit", "%q", got)
+}
+
+// With a changed website, the login-or-code line stays on a rail with no way
+// back, as it does on any other.
+func TestARenamedCheckoutKeepsTheCodeRequestOnARailWithNoWayBack(t *testing.T) {
+	w := cli.BuiltinWording()
+	amount := int64(4320)
+	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "pen Shop"}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	who := dealWho{Name: "Pen Traders", Domain: "pen.example", Payee: "M. Torres"}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}, {ID: "proceed"}},
+		Differences: []dealDifference{{Question: "safety", Rule: "payee_or_contact_changed", Field: "name", Text: "x"}, {Question: "safety", Rule: "verification_code_request", Text: "x"}, {Rule: "irreversible_rail"}, {Rule: "rules_escalate"}}}
+	c := checkCard(w, state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &who, Recourse: &dealRecourse{Rail: "lightning"}}, r, nil)
+	code, ask, rail := w.Line("card.why.credentials_requested", nil), w.Line("card.why.rules_ask", nil), w.Line("card.why.no_protection", nil)
+	require.Contains(t, c.Why, code, "%q", c.Why)
+	assert.Less(t, slices.Index(c.Why, code), slices.Index(c.Why, ask), "%q", c.Why)
+	assert.NotContains(t, c.Why, rail, "two higher reasons leave the rail line no place, as before")
 }
