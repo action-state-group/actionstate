@@ -2,6 +2,7 @@ package deal
 
 import (
 	"encoding/json"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"strings"
 	"testing"
 	"time"
@@ -162,6 +163,71 @@ func TestFoundLaterSaysHowToFindTheCharge(t *testing.T) {
 		if got != c.want {
 			t.Errorf("%s: %q", name, lines)
 		}
+	}
+}
+
+// Only a row that is not final is updated, to another outcome, at the same
+// shop and in the same currency; the card then names the first outcome.
+func TestFoundLaterUpdates(t *testing.T) {
+	record := func(source, observed, status string) foundRecord {
+		kind := "ceiling"
+		if source == foundSourceGoose && status == "succeeded" && observed == "action" {
+			kind = "charged"
+		}
+		return testFoundRecord(source, observed, status, kind)
+	}
+	unknown := record(foundSourceGoose, "action", "unknown")
+	seen := record(foundSourceGoose, "approval", "succeeded")
+	paid := record(foundSourceGoose, "action", "succeeded")
+	declined := record(foundSourceGoose, "action", "declined")
+	failed := record(foundSourceGoose, "action", "failed")
+	expired := record(foundSourceGoose, "action", "expired")
+	all := []foundRecord{unknown, seen, paid, declined, failed, expired}
+	for _, from := range all {
+		for _, to := range all {
+			open := from.standing() == unknown.standing() || from.standing() == seen.standing()
+			want := open && to.standing() != from.standing() && to.standing() != unknown.standing()
+			if got := from.mayUpdate(to) == ""; got != want {
+				t.Errorf("%s to %s: %v", from.standing(), to.standing(), got)
+			}
+		}
+	}
+	changed := func(r foundRecord, f func(*foundRecord)) foundRecord {
+		f(&r)
+		return r
+	}
+	amount := int64(940)
+	for name, c := range map[string]struct {
+		next foundRecord
+		want string
+	}{
+		"another amount":   {changed(paid, func(r *foundRecord) { r.AmountMinor = &amount }), ""},
+		"another shop":     {changed(paid, func(r *foundRecord) { r.MerchantDomain = "other.example" }), "the shop differs"},
+		"another currency": {changed(paid, func(r *foundRecord) { r.Currency = "EUR" }), "the currency differs"},
+		"no currency":      {changed(paid, func(r *foundRecord) { r.AmountMinor, r.AmountKind, r.Currency = nil, "", "" }), "the currency differs"},
+	} {
+		if got := unknown.mayUpdate(c.next); got != c.want {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+
+	later := changed(declined, func(r *foundRecord) { r.FoundAt = "2026-12-30T00:00:00Z" })
+	entries, err := foundEntries([]foundRecord{unknown, seen, later}, make([]evidencebook.Record, 3))
+	if err != nil || len(entries) != 1 {
+		t.Fatal(entries, err)
+	}
+	lines := entries[0].card().Lines
+	want := "Updated Dec 30, 2026. First recorded Dec 22, 2026 as outcome not known."
+	if lines[2] != "Not paid (declined)" || lines[3] != want {
+		t.Errorf("%q", lines)
+	}
+	// A charge not known still says how to find it out, after the update line.
+	entries, err = foundEntries([]foundRecord{unknown, seen}, make([]evidencebook.Record, 2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lines = entries[0].card().Lines; !strings.HasPrefix(lines[3], "Updated ") || !strings.HasPrefix(lines[4], "To see if you were charged") {
+		t.Errorf("%q", lines)
 	}
 }
 

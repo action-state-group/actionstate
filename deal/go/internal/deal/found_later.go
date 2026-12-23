@@ -287,6 +287,85 @@ func (r foundRecord) card() foundCard {
 	}
 }
 
+// standing is where the card says the payment stands.
+func (r foundRecord) standing() string {
+	switch kind := r.kind(); {
+	case kind == foundPurchase:
+		return "paid"
+	case kind == foundApproval:
+		return "approval seen"
+	case r.Status == "unknown":
+		return "outcome not known"
+	}
+	return r.Status
+}
+
+// mayUpdate says why next may not be sealed after r for the same row, "" when
+// it may: only a row that was not final changes, to another standing, never
+// back to not known, at the same shop and in the same currency. The amount may
+// change.
+func (r foundRecord) mayUpdate(next foundRecord) string {
+	from, to := r.standing(), next.standing()
+	switch {
+	case from != "outcome not known" && from != "approval seen":
+		return "it was recorded as " + from + ", which is final"
+	case to == from:
+		return "only a new outcome is recorded"
+	case to == "outcome not known":
+		return "a known outcome does not go back to not known"
+	case next.MerchantDomain != r.MerchantDomain:
+		return "the shop differs"
+	case r.Currency != "" && next.Currency != r.Currency:
+		return "the currency differs"
+	}
+	return ""
+}
+
+// foundEntry is what one row of a host's list has been recorded as: the first
+// record and the latest, which counts.
+type foundEntry struct {
+	first, latest foundRecord
+	recordID      string // of latest
+}
+
+// card is the latest record's card; once updated it says so after the status.
+func (e foundEntry) card() foundCard {
+	card := e.latest.card()
+	if e.first.standing() == e.latest.standing() {
+		return card
+	}
+	// validate has parsed both.
+	day := func(at string) string {
+		t, _ := time.Parse(time.RFC3339, at)
+		return t.UTC().Format("Jan 2, 2006")
+	}
+	line := "Updated " + day(e.latest.FoundAt) + ". First recorded " + day(e.first.FoundAt) + " as " + e.first.standing() + "."
+	card.Lines = slices.Insert(card.Lines, 3, line)
+	return card
+}
+
+// foundEntries folds the log's records, oldest first, into one entry a row, in
+// the order the rows were first recorded. A later record that may not follow
+// the one before it is an error.
+func foundEntries(records []foundRecord, sealed []evidencebook.Record) ([]foundEntry, error) {
+	entries := []foundEntry{}
+	at := map[[2]string]int{}
+	for i, r := range records {
+		key := [2]string{r.Source, r.SourceID}
+		n, ok := at[key]
+		if !ok {
+			at[key] = len(entries)
+			entries = append(entries, foundEntry{first: r, latest: r, recordID: sealed[i].RecordID})
+			continue
+		}
+		if why := entries[n].latest.mayUpdate(r); why != "" {
+			return nil, fmt.Errorf("%w: record %s of %s may not follow the one before it: %s", cli.ErrConflict, sealed[i].RecordID, foundLaterLogID, why)
+		}
+		entries[n].latest, entries[n].recordID = r, sealed[i].RecordID
+	}
+	return entries, nil
+}
+
 // foundCountLine counts each kind, a zero count left out; "" when there is
 // nothing.
 func foundCountLine(records []foundRecord) string {
@@ -386,18 +465,18 @@ func foundLaterRow(records []dealExecutionRecord, approvals []dealHostApproval, 
 // foundRecordsOf reads the found-later log, verified as the shelf opens it. A
 // record there of another type, or one the decoder refuses, is an error,
 // never skipped. A store that has none holds no log: it is not created.
-func (s *dealSession) foundRecordsOf(ctx context.Context) ([]foundRecord, []evidencebook.Record, error) {
+func (s *dealSession) foundRecordsOf(ctx context.Context) ([]foundEntry, error) {
 	books, err := s.shelf.Books(ctx)
 	if err != nil || !slices.Contains(books, foundLaterLogID) {
-		return nil, nil, err
+		return []foundEntry{}, err
 	}
 	book, err := s.shelf.Open(ctx, foundLaterLogID)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	stored, err := book.Query(ctx, evidencebook.Filter{})
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	sort.Slice(stored, func(i, j int) bool { return stored[i].Seq < stored[j].Seq })
 	records, sealed := []foundRecord{}, []evidencebook.Record{}
@@ -406,11 +485,11 @@ func (s *dealSession) foundRecordsOf(ctx context.Context) ([]foundRecord, []evid
 			continue
 		}
 		if st.Header.RecordType != foundLaterRecordType || st.Header.EpistemicType != evidencebook.ProducerClaim {
-			return nil, nil, fmt.Errorf("%w: record %s of %s is not a %s record", cli.ErrConflict, st.RecordID, foundLaterLogID, foundLaterRecordType)
+			return nil, fmt.Errorf("%w: record %s of %s is not a %s record", cli.ErrConflict, st.RecordID, foundLaterLogID, foundLaterRecordType)
 		}
 		r, err := decodeFoundRecord(st.Header.Statement)
 		if err != nil {
-			return nil, nil, fmt.Errorf("%w: record %s of %s: %v", cli.ErrConflict, st.RecordID, foundLaterLogID, err)
+			return nil, fmt.Errorf("%w: record %s of %s: %v", cli.ErrConflict, st.RecordID, foundLaterLogID, err)
 		}
 		records, sealed = append(records, r), append(sealed, st)
 	}
@@ -419,15 +498,15 @@ func (s *dealSession) foundRecordsOf(ctx context.Context) ([]foundRecord, []evid
 	if n := len(sealed); n > 0 {
 		covered, err := book.CheckpointCovers(ctx, sealed[n-1].Seq)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		if !covered {
 			if _, err = book.Checkpoint(ctx); err != nil {
-				return nil, nil, err
+				return nil, err
 			}
 		}
 	}
-	return records, sealed, nil
+	return foundEntries(records, sealed)
 }
 
 // sameFound reports whether two records say the same of a row, whenever each
@@ -439,58 +518,61 @@ func sameFound(a, b foundRecord) bool {
 	return errX == nil && errY == nil && string(x) == string(y)
 }
 
-// sealFoundRecord seals r once per source and id, under a checkpoint. A run
+// sealFoundRecord seals r under a checkpoint: the row's first record, or an
+// update of it (mayUpdate). The same content again seals nothing, and a run
 // that was interrupted after the append is completed by running it again.
-func (s *dealSession) sealFoundRecord(ctx context.Context, r foundRecord) (_ foundRecord, recordID string, existing bool, _ error) {
-	fail := func(err error) (foundRecord, string, bool, error) { return foundRecord{}, "", false, err }
+func (s *dealSession) sealFoundRecord(ctx context.Context, r foundRecord) (_ foundEntry, existing bool, _ error) {
+	fail := func(err error) (foundEntry, bool, error) { return foundEntry{}, false, err }
 	if err := r.validate(); err != nil {
 		return fail(cli.InputError("this row cannot be recorded as found later: " + err.Error()))
 	}
-	records, sealed, err := s.foundRecordsOf(ctx)
+	entries, err := s.foundRecordsOf(ctx)
 	if err != nil {
 		return fail(err)
+	}
+	// foundRecordsOf has covered whatever was appended before.
+	entry := foundEntry{first: r, latest: r}
+	for _, have := range entries {
+		if have.latest.Source != r.Source || have.latest.SourceID != r.SourceID {
+			continue
+		}
+		// An earlier check noted before stays as noted.
+		if have.latest.EarlierCheck != nil {
+			r.EarlierCheck = have.latest.EarlierCheck
+		}
+		if sameFound(have.latest, r) {
+			return have, true, nil
+		}
+		if why := have.latest.mayUpdate(r); why != "" {
+			return fail(fmt.Errorf("%w: row %s is already recorded as found later with other content: %s", cli.ErrConflict, r.SourceID, why))
+		}
+		if err := r.validate(); err != nil {
+			return fail(cli.InputError("this row cannot be recorded as found later: " + err.Error()))
+		}
+		entry = foundEntry{first: have.first, latest: r}
+		break
 	}
 	book, err := s.shelf.Open(ctx, foundLaterLogID)
 	if err != nil {
 		return fail(err)
 	}
-	var record evidencebook.Record
-	for i, have := range records {
-		if have.Source != r.Source || have.SourceID != r.SourceID {
-			continue
-		}
-		// An earlier check noted when it was first found stays as noted.
-		r.EarlierCheck = have.EarlierCheck
-		if !sameFound(have, r) {
-			return fail(fmt.Errorf("%w: row %s is already recorded as found later with other content", cli.ErrConflict, r.SourceID))
-		}
-		r, record, existing = have, sealed[i], true
-		break
-	}
-	if !existing {
-		statement, err := json.Marshal(r)
-		if err != nil {
-			return fail(err)
-		}
-		record, err = book.Append(ctx, evidencebook.Entry{RecordType: foundLaterRecordType, EpistemicType: evidencebook.ProducerClaim, Statement: statement})
-		if err != nil {
-			return fail(err)
-		}
-	}
-	covered, err := book.CheckpointCovers(ctx, record.Seq)
+	statement, err := json.Marshal(entry.latest)
 	if err != nil {
 		return fail(err)
 	}
-	if !covered { // the record just appended
-		if _, err = book.Checkpoint(ctx); err != nil {
-			return fail(err)
-		}
+	record, err := book.Append(ctx, evidencebook.Entry{RecordType: foundLaterRecordType, EpistemicType: evidencebook.ProducerClaim, Statement: statement})
+	if err != nil {
+		return fail(err)
 	}
-	return r, record.RecordID, existing, nil
+	if _, err = book.Checkpoint(ctx); err != nil {
+		return fail(err)
+	}
+	entry.recordID = record.RecordID
+	return entry, false, nil
 }
 
-func foundOutput(r foundRecord, recordID string) map[string]any {
-	return map[string]any{"record_id": recordID, "record": r, "card": r.card()}
+func foundOutput(e foundEntry) map[string]any {
+	return map[string]any{"record_id": e.recordID, "record": e.latest, "card": e.card()}
 }
 
 func dealFoundLaterCommand() *cobra.Command {
@@ -507,7 +589,11 @@ func dealFoundLaterAddCommand() *cobra.Command {
 matches to no deal step: --from, --to and --window are audit-host's, with its
 defaults. Give the period the audit that listed the row used: which row a deal
 step accounts for depends on it. The record claims no offer, agreement,
-seller or approval of yours, and is kept in your own store only.`, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+seller or approval of yours, and is kept in your own store only.
+
+A row recorded as outcome not known or approval seen is updated by adding it
+again once the list shows another outcome, at the same shop and in the same
+currency: the earlier record stays, and the card says when it changed.`, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		path, _ := c.Flags().GetString("executions")
 		id, _ := c.Flags().GetString("id")
 		source, _ := c.Flags().GetString("source")
@@ -538,11 +624,11 @@ seller or approval of yours, and is kept in your own store only.`, Args: cli.NoA
 			if err != nil {
 				return err
 			}
-			r, recordID, existing, err := s.sealFoundRecord(ctx, foundRecordOf(row, source, cli.Clock(), earlier))
+			entry, existing, err := s.sealFoundRecord(ctx, foundRecordOf(row, source, cli.Clock(), earlier))
 			if err != nil {
 				return err
 			}
-			out := foundOutput(r, recordID)
+			out := foundOutput(entry)
 			out["existing"] = existing
 			return cli.Output(c, out)
 		})
@@ -559,15 +645,15 @@ seller or approval of yours, and is kept in your own store only.`, Args: cli.NoA
 func dealFoundLaterListCommand() *cobra.Command {
 	return &cobra.Command{Use: "list", Short: "Every purchase, approval and attempt recorded as found later, with how many of each", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
-			records, sealed, err := s.foundRecordsOf(ctx)
+			entries, err := s.foundRecordsOf(ctx)
 			if err != nil {
 				return err
 			}
-			found := []map[string]any{}
-			for i, r := range records {
-				found = append(found, foundOutput(r, sealed[i].RecordID))
+			found, latest := []map[string]any{}, []foundRecord{}
+			for _, e := range entries {
+				found, latest = append(found, foundOutput(e)), append(latest, e.latest)
 			}
-			return cli.Output(c, map[string]any{"found": found, "say": foundCountLine(records)})
+			return cli.Output(c, map[string]any{"found": found, "say": foundCountLine(latest)})
 		})
 	}}
 }
@@ -580,13 +666,13 @@ func dealFoundLaterShowCommand() *cobra.Command {
 			return cli.InputError("--source and --id are required")
 		}
 		return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
-			records, sealed, err := s.foundRecordsOf(ctx)
+			entries, err := s.foundRecordsOf(ctx)
 			if err != nil {
 				return err
 			}
-			for i, r := range records {
-				if r.Source == source && r.SourceID == id {
-					return cli.Output(c, foundOutput(r, sealed[i].RecordID))
+			for _, e := range entries {
+				if e.latest.Source == source && e.latest.SourceID == id {
+					return cli.Output(c, foundOutput(e))
 				}
 			}
 			return cli.InputError("nothing is recorded as found later for " + source + " " + id)

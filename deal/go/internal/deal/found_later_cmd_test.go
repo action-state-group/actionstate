@@ -62,8 +62,23 @@ func TestFoundLaterCommands(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, true, again["existing"])
 	assert.Equal(t, first["record_id"], again["record_id"])
-	_, err = add(rows(row("found-777", `,"status":"declined"`)), "found-777")
-	require.ErrorContains(t, err, "other content")
+	_, err = add(rows(row("found-777", `,"status":"unknown"`)), "found-777")
+	require.ErrorContains(t, err, "other content: a known outcome does not go back to not known")
+	_, err = add(rows(strings.Replace(row("found-777", `,"status":"declined"`), "foundmarker.example", "other.example", 1)), "found-777")
+	require.ErrorContains(t, err, "the shop differs")
+	// An approval seen is not final: the refusal of the payment is recorded
+	// beside it, and counts.
+	declined, err := add(rows(row("found-777", `,"status":"declined"`)), "found-777")
+	require.NoError(t, err)
+	assert.Equal(t, false, declined["existing"])
+	assert.NotEqual(t, first["record_id"], declined["record_id"])
+	assert.Equal(t, "Purchase attempt found later", declined["card"].(map[string]any)["title"])
+	updated := declined["card"].(map[string]any)["lines"].([]any)
+	assert.Equal(t, "Not paid (declined)", updated[2])
+	day := cli.Clock().UTC().Format("Jan 2, 2006")
+	assert.Equal(t, "Updated "+day+". First recorded "+day+" as approval seen.", updated[3])
+	_, err = add(file, "found-777")
+	require.ErrorContains(t, err, "it was recorded as declined, which is final")
 
 	// buyerChecked's check of the same payment, long before: recorded, and said.
 	checked := `{"id":"found-888","at":"2027-03-01T18:00:00Z","tool":"link","action":"pay","status":"failed","observed":"approval","amount_minor":4500,"amount_kind":"ceiling","currency":"USD","merchant_domain":"kettle.example"}`
@@ -79,11 +94,11 @@ func TestFoundLaterCommands(t *testing.T) {
 
 	listed, err := run("list")
 	require.NoError(t, err)
-	assert.Equal(t, "1 approval and 1 attempt found later", listed["say"])
+	assert.Equal(t, "2 attempts found later", listed["say"])
 	assert.Len(t, listed["found"], 2)
 	shown, err := run("show", "--source", "muse_stripe_link", "--id", "found-777")
 	require.NoError(t, err)
-	assert.Equal(t, first["record_id"], shown["record_id"])
+	assert.Equal(t, declined["record_id"], shown["record_id"])
 	_, err = run("show", "--source", "goose_activity", "--id", "found-777")
 	require.ErrorContains(t, err, "nothing is recorded")
 
@@ -150,19 +165,35 @@ func TestFoundLaterInterruptedAndForeignRecords(t *testing.T) {
 		covered, err := book.CheckpointCovers(t.Context(), left.Seq)
 		require.NoError(t, err)
 		require.False(t, covered)
-		shown, _, err := s.foundRecordsOf(t.Context())
+		shown, err := s.foundRecordsOf(t.Context())
 		require.NoError(t, err)
 		assert.Len(t, shown, 1)
 		covered, err = book.CheckpointCovers(t.Context(), left.Seq)
 		require.NoError(t, err)
 		require.True(t, covered)
-		_, recordID, existing, err := s.sealFoundRecord(t.Context(), want)
+		entry, existing, err := s.sealFoundRecord(t.Context(), want)
 		require.NoError(t, err)
 		assert.True(t, existing)
-		assert.Equal(t, left.RecordID, recordID)
+		assert.Equal(t, left.RecordID, entry.recordID)
 
-		appendRaw(s, "note", map[string]any{})
-		_, _, err = s.foundRecordsOf(t.Context())
+		// A second record that may not follow the first is reported too.
+		other := want
+		other.MerchantDomain = "other.example"
+		appendRaw(s, foundLaterRecordType, other)
+		_, err = s.foundRecordsOf(t.Context())
+		require.ErrorContains(t, err, "may not follow the one before it: only a new outcome is recorded")
+	})
+}
+
+// A record of another type in the log is reported, never skipped.
+func TestFoundLaterForeignRecord(t *testing.T) {
+	buyerChecked(t, v1LnHash)
+	withSession(t, func(s *dealSession) {
+		book, err := s.shelf.Open(t.Context(), foundLaterLogID)
+		require.NoError(t, err)
+		_, err = book.Append(t.Context(), evidencebook.Entry{RecordType: "note", EpistemicType: evidencebook.ProducerClaim, Statement: []byte(`{}`)})
+		require.NoError(t, err)
+		_, err = s.foundRecordsOf(t.Context())
 		require.ErrorContains(t, err, "is not a found_later record")
 	})
 }
