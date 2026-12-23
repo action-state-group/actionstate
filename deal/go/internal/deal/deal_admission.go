@@ -127,6 +127,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		}
 		return s.sealAdmission(ctx, c, dealID, *ev)
 	}
+	// The retail rules are a buyer's: a sale has no limit of theirs to hold
+	// it to, and approving them would not decide it (evidencebook#2780).
+	if dealRole(events) == dealRoleSeller {
+		return s.refusedByRules("retail.refused.selling", p.ID+" is for purchases: deal "+dealID+" is a sale (party_role seller), so it is not admitted under it")
+	}
 	if approval == "" {
 		key := "retail.refused.not_approved"
 		// One given before no longer stands: withdrawn, or no longer checked
