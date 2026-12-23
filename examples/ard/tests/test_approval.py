@@ -491,17 +491,17 @@ def test_the_search_s_limit_dialogs_by_typed_reply_ask_one_amount_at_a_time_and_
     real = ds._run_job
     monkeypatch.setattr(ds, "_run_job", lambda job, fn, a, k, c, tok: real(job, fn, a, k, ctx, tok))
     first = ard_test_search_limit()
-    assert first.startswith("found: Seller Two") and "Set your per-order limit to 2,000 msat" in first
+    assert first.startswith("found: Seller Two") and "Set your per-order limit to 2 sat" in first
     assert "type exactly: Set limit" in first and "sealed:" not in first and "7-day" not in first
     record.typed("chat-1", "set limit to 2000")
     assert 'Your reply was: "set limit to 2000"' in ds.ard_confirm()
     record.typed("chat-1", "Set limit.")
     second = ds.ard_confirm()  # the first yes seals the per-order limit only; the 7-day limit is asked next
-    assert "Set your 7-day limit to 3,000 msat" in second and "type exactly: Set limit" in second
+    assert "Set your 7-day limit to 3 sat" in second and "type exactly: Set limit" in second
     assert "sealed:" not in second and "No reply from the person yet" in ds.ard_confirm()  # the first reply is not this one's
     record.typed("chat-1", "Set limit")
     out = ds.ard_confirm()
-    assert "Your spending limits: 2,000 msat for any one order; 3,000 msat in total over 7 days" in out
+    assert "Your spending limits: 2 sat for any one order; 3 sat in total over 7 days" in out
     assert "'per_order': (2000, " in out and "'weekly': (3000, " in out
     assert "Answered by a typed reply in the chat: Set limit." in out and "Answer: Set limit" in out
 
@@ -642,7 +642,7 @@ def test_the_first_pick_asks_the_payment_question_and_a_no_pays_nothing(monkeypa
     monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: None)
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
     out = call_typed_tool(monkeypatch, lambda: ds.ard_pick("alder"))
-    assert "Going with Alder Print Co. at 2,000 msat." in out and "type exactly: Pay" in out, out
+    assert "Going with Alder Print Co. at 2 sat." in out and "type exactly: Pay" in out, out
     record.typed("chat-1", "Cancel")
     assert "Say if you want to order from Alder Print Co. again" in ds.ard_confirm()
 

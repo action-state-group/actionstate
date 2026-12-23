@@ -26,6 +26,7 @@ sys.path.insert(0, str(HERE))
 import adjudicator as adj  # noqa: E402
 import ard  # noqa: E402
 import feeds  # noqa: E402
+import link  # noqa: E402
 import reset  # noqa: E402
 import wire  # noqa: E402
 from cast import SCENARIO, SELLERS, listings_b  # noqa: E402
@@ -50,6 +51,15 @@ CATALOG_PATH = re.compile(r"/catalog/([a-z0-9-]+)/([a-z0-9-]+)\.json")
 
 #: The catalog stand-in's origin: the stage serves it beside the registry, and the buyer checks offers only there.
 CATALOG_ORIGIN = f"http://127.0.0.1:{HTTP_PORT}"
+
+
+def adjudicator_port() -> int:
+    """The adjudicator's MCP port beside the stage's own, read at each call; a stage on port 0 (a test) takes any."""
+    return HTTP_PORT + reset.ADJUDICATOR_PORT_OFFSET if HTTP_PORT else 0
+
+
+def adjudicator_url() -> str:
+    return f"http://127.0.0.1:{adjudicator_port()}/mcp"
 
 
 def catalog_url(seller: str, product: str) -> str:
@@ -82,7 +92,11 @@ class Stage:
             import dnsaid
             # on the hosted path the sellers run elsewhere: no local seller endpoint is started (nor its port taken)
             if wire.transport() == "mcp" and dnsaid.sellers() != "hosted":
-                from seller_mcp import SellerEndpoint
+                from seller_mcp import AdjudicatorEndpoint, SellerEndpoint
+                # a dispute's files go by the adjudicator's own endpoint (evidencebook#1770); a hosted run has no disputes
+                e = AdjudicatorEndpoint(self.home, lambda: link.registered(self.home), adjudicator_port())
+                self.endpoints.append(e)
+                e.start()
                 for n in SELLERS:
                     e = SellerEndpoint(self.home, n, MCP_PORTS[n],
                                        origin_get=lambda path, n=n: self.discovery.sellers[n].get(path),
@@ -162,7 +176,7 @@ def stage_up() -> bool:
                 import dnsaid
                 # a stage from before the sellers had MCP endpoints is not this one (on the hosted path no seller endpoint is started)
                 if wire.transport() == "mcp" and dnsaid.sellers() != "hosted":
-                    for port in MCP_PORTS.values():
+                    for port in (adjudicator_port(), *MCP_PORTS.values()):
                         try:
                             socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
                         except OSError:

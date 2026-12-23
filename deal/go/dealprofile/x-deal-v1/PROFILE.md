@@ -437,7 +437,8 @@ the digest could try each likely content against it.
   `alone_deny: true`. A verdict whose rules deny asks only then, and `alone_deny` appears only
   then. It binds what the verdict read by digest, never by
   content, and is read, like `nonce`, beside v0's closed `body_verdict`, never inside it. A
-  verdict is a journal record, so it is in no deal-book copy, shared copy or adjudicator copy. A
+  verdict is a journal record, so it is in no deal-book copy, shared copy or adjudicator copy
+  (the holder's own report says what paused an order; see "Held orders" below). A
   reader that predates the member refuses a verdict that carries it: Go, Rust and Python read it
   from the same release (evidencebook#666).
   `rules_input` (evidencebook#1379): optional lowercase hex, the record id of the
@@ -446,6 +447,13 @@ the digest could try each likely content against it.
   `received_history`. It is read beside v0's closed `body_verdict`, never inside it, and like
   every verdict member it is in no copy of the deal. A reader that predates the member refuses a
   verdict that carries it: Go, Rust and Python read it from the same release.
+
+  **Held orders.** The holder's own report (`deal report`, and its stand-alone keep `--bundle`,
+  under the bundle extension `x-deal-held-orders/v0`) lists each order a check paused: the
+  reasons, the spending limits exceeded and the person's answer, read from the holder's journal
+  (evidencebook#2107). It is unsigned: no reader shows it as signed or checked. No counterparty,
+  adjudicator or audit copy carries it, nor does a keep copy carried inside a settlement report
+  (u553), which `report.checkReceiptBundle` refuses.
 
   The `rules_check_input` record is on the holder's private rules book, `deal/<deal_id>/rules`.
   That book is never part of a copy of the deal, and nothing that shares a deal reads it. The

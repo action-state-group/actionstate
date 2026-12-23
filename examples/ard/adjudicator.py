@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import party as pt
+import link
 import wire
 from cast import ADJUDICATOR, SCENARIO
 
@@ -323,7 +324,7 @@ class Adjudicator:
                     continue
                 parties = json.loads(wire.path(self.home, ADJUDICATOR, deal_id, "parties").read_text())
                 for side in ("buyer", "seller"):
-                    wire.send_json(self.home, parties[side], deal_id, "adjrequest", request_for(deal_id))
+                    wire.hand_json(self.home, ADJUDICATOR, parties[side], deal_id, "adjrequest", request_for(deal_id))
                 wire.send_json(self.home, ADJUDICATOR, deal_id, "asked", {"at": _now(), **parties})
                 asked.append(deal_id)
         return asked
@@ -532,8 +533,10 @@ class Adjudicator:
             again = self.rule(case, record["row"], record["value"], record["against"],
                               decided_by=record.get("decided_by", ""), answers=record.get("answers"),
                               ordered=record.get("remedy"))
+            basis = {k: record.get(k, "") for k in ("row", "value", "against", "decided_by")}
             for side in ("buyer", "seller"):
-                wire.send(self.home, case["parties"][side], case["deal_id"], "ruling", again["file"])
+                wire.hand_json(self.home, ADJUDICATOR, case["parties"][side], case["deal_id"], "basis", basis)  # first
+                wire.hand_to_buyer(self.home, ADJUDICATOR, case["parties"][side], case["deal_id"], "ruling", again["file"])
             self._send_binding(case)
             wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "ruling-sent", {"at": _now()})
             if stamped:
@@ -546,10 +549,11 @@ class Adjudicator:
         a hosted seller is not the operator's party, and only a party the operator runs carries the shared-operator claim."""
         buyer = case["parties"]["buyer"]
         seed = Path(self.home).expanduser() / buyer / "deal" / "signing.seed"
-        dest = wire.path(self.home, buyer, case["deal_id"], "binding")
+        dest = (wire.path(self.home, buyer, case["deal_id"], "binding") if wire.transport() == "wire" else
+                wire.outbox_path(self.home, ADJUDICATOR, buyer, case["deal_id"], "binding"))
         if dest.exists() or not seed.is_file():
             return
-        wire.send_json(self.home, buyer, case["deal_id"], "binding", binding_record(self.key_file, seed))
+        wire.hand_json(self.home, ADJUDICATOR, buyer, case["deal_id"], "binding", binding_record(self.key_file, seed))
 
     def entries(self, case: dict, deadline: float | None = None) -> list[dict]:
         """Whether each party entered the ruling, from the copies they sent back after entering it
@@ -572,9 +576,12 @@ class Adjudicator:
 # -- what a party does with the adjudicator ---------------------------------------------------------
 
 def send_dispute(home: Path, dispute_file: Path, deal_id: str, buyer: str, seller: str) -> None:
-    """A party hands its dispute to the adjudicator, with who the deal's buyer and seller are on the stage."""
-    wire.send_json(home, ADJUDICATOR, deal_id, "parties", {"buyer": buyer, "seller": seller})
-    wire.send(home, ADJUDICATOR, deal_id, "dispute", dispute_file)
+    """The buyer hands its dispute to the adjudicator, with who the deal's buyer and seller are on the stage. Refused when
+    the endpoint has not taken both (they stay queued and go on a later sync)."""
+    named = json.dumps({"buyer": buyer, "seller": seller}).encode()
+    # one batch, in this order: the endpoint takes a dispute only of a named deal
+    if not link.batch_to_adjudicator(home, buyer, deal_id, [("parties", named), ("dispute", Path(dispute_file).read_bytes())]):
+        raise pt.Refused("the adjudicator's endpoint has not taken the dispute yet; it goes on the next sync")
 
 
 def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[str]:
@@ -583,6 +590,7 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
     the stage publishes; capsulectl answers only when that key is the adjudicator the deal's agreement names (the request
     itself carries no signature). Returns the deals answered now."""
     done = []
+    link.from_adjudicator(me)
     for deal_id, f in wire.pending(home, me, "adjrequest"):
         mark = p.dir / "handled" / f"{deal_id}.adjanswer"
         again = mark.parent / f"{deal_id}.adjanswer.again"  # answer_again: the book changed since an answer began (Codex on #1920)
@@ -625,8 +633,9 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
             mark.touch()  # a refusal is final for that request: it is not tried again every round
             continue
         if offer:  # before the answer, so the adjudicator never has an answer still waiting for its offer
-            wire.send(home, ADJUDICATOR, deal_id, f"offer-{side}", offer)
-        wire.send(home, ADJUDICATOR, deal_id, f"answer-{side}", out)
+            link.to_adjudicator(home, me, deal_id, f"offer-{side}", offer)
+        if not link.to_adjudicator(home, me, deal_id, f"answer-{side}", out):
+            continue  # queued, not taken yet: not said as sent; answered again on a later round
         say(books_sent_line(deal_id, bool(offer)))  # before the mark: a stop between the two never loses the line
         mark.parent.mkdir(exist_ok=True)
         mark.touch()
@@ -665,12 +674,11 @@ def _signed_offer(p: pt.Party, deal_id: str, wait: float = 0) -> str | None:
 def _send_offer_late(home: Path, p: pt.Party, deal_id: str, side: str, say) -> None:
     """For a request answered without the offer (before the offer was sent at all, or when the copy could not be made):
     send it once. A request that was refused has no answer at the adjudicator and gets nothing."""
-    if (not wire.path(home, ADJUDICATOR, deal_id, f"answer-{side}").is_file()
-            or wire.path(home, ADJUDICATOR, deal_id, f"offer-{side}").is_file()):
+    if (not link.adjudicator_has(home, p.name, deal_id, f"answer-{side}")
+            or link.adjudicator_has(home, p.name, deal_id, f"offer-{side}")):
         return
     offer = _signed_offer(p, deal_id, wait=12)
-    if offer:
-        wire.send(home, ADJUDICATOR, deal_id, f"offer-{side}", offer)
+    if offer and link.to_adjudicator(home, p.name, deal_id, f"offer-{side}", offer):
         say(f"the signed offer of deal {deal_id[5:13]} sent to the adjudicator")
 
 
@@ -681,13 +689,20 @@ def books_sent_line(deal_id: str, offer: bool = True) -> str:
     return f"the adjudicator asked for your books of deal {deal_id[5:13]}: sent in full ({what})"
 
 
+def _hand(home: Path, me: str, deal_id: str, kind: str, file: str | Path) -> None:
+    """Hand the adjudicator a file, or raise: a queued file is not yet its, so nothing is recorded as sent and the
+    caller's next round tries again."""
+    if not link.to_adjudicator(home, me, deal_id, kind, file):
+        raise pt.Refused(f"the adjudicator's endpoint has not taken the {kind} yet")
+
+
 def send_book(home: Path, p: pt.Party, deal_id: str, side: str, say) -> Path:
     """After entering a ruling, send the adjudicator this party's copy (``deal report --share adjudicator``) so it can read
     the entry (``deal ruling entries``), with the stamp proof of the checkpoint it rests on. Returns the copy sent."""
     copy = p.bundle(deal_id, "adjudicator", "the deal's adjudicator", wait=30)
-    wire.send(home, ADJUDICATOR, deal_id, f"book-{side}", copy)
+    _hand(home, p.name, deal_id, f"book-{side}", copy)
     proof = p.proof(deal_id, copy)
-    wire.send(home, ADJUDICATOR, deal_id, f"proof-{side}", proof)
+    _hand(home, p.name, deal_id, f"proof-{side}", proof)
     say("your book, with the ruling entered, sent to the adjudicator"
         + ("" if _receipts(proof) or not pt.witnessed() else
            f"; not time-stamped yet ({pt.WITNESS_NAME} has not taken its stamp)"))  # a fact, no promise (#685)
@@ -742,8 +757,8 @@ def send_proof_once_witnessed(home: Path, p: pt.Party, deal_id: str, copy: Path,
         if _receipts(proof):
             # the book and its own proof go together every time, so a retry after a half-sent pair never leaves the
             # adjudicator one copy's proof beside another copy's book
-            wire.send(home, ADJUDICATOR, deal_id, f"book-{side}", c)
-            wire.send(home, ADJUDICATOR, deal_id, f"proof-{side}", proof)
+            _hand(home, p.dir.name, deal_id, f"book-{side}", c)
+            _hand(home, p.dir.name, deal_id, f"proof-{side}", proof)
             # the party's log, not the person's screen: this is background bookkeeping that finishes after the run
             # reads as over, and a line after the last answer looked like something was still to do (#1902)
             p.log(f"your book of deal {deal_id[5:13]}, with the ruling entered, is now time-stamped by "

@@ -25,7 +25,7 @@ func assertEmptyOwnCard(t *testing.T, derivation string) (own string) {
 	t.Helper()
 	dir := t.TempDir()
 	own = filepath.Join(dir, "own.json")
-	dealRun(t, "standard-history", "card", "--derivation", derivation, "--out", own)
+	writeCard(t, derivation, false, own)
 	raw, err := os.ReadFile(own)
 	require.NoError(t, err)
 	assert.True(t, strings.Contains(string(raw), `"deals":[]`), "the own copy's bytes carry an empty array")
@@ -37,7 +37,7 @@ func assertEmptyOwnCard(t *testing.T, derivation string) (own string) {
 	assert.Empty(t, deals)
 
 	shared := filepath.Join(dir, "shared.json")
-	dealRun(t, "standard-history", "card", "--derivation", derivation, "--out", shared, "--shared")
+	writeCard(t, derivation, true, shared)
 	assert.NotContains(t, shBlock(t, readBundle(t, shared)), "deals", "no deal entry leaves in the shared copy")
 	return own
 }
@@ -86,7 +86,7 @@ func TestTheShippedModuleDrawsAV1CardWithADeal(t *testing.T) {
 			_, deals := cardUnder(t, h, h.seller, time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), derivation)
 			require.Len(t, deals, 1)
 			own := filepath.Join(t.TempDir(), "own.json")
-			dealRun(t, "standard-history", "card", "--derivation", derivation, "--out", own)
+			writeCard(t, derivation, false, own)
 			entries, ok := shBlock(t, readBundle(t, own))["deals"].([]any)
 			require.True(t, ok, "the own copy carries its deal entries")
 			require.Len(t, entries, 1)

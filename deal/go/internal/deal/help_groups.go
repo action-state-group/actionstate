@@ -66,6 +66,7 @@ var dealHelpGroup = map[string]string{
 
 	"init":                 "expert",
 	"audit-host":           "expert",
+	"found-later":          "expert",
 	"tick":                 "expert",
 	"set-version":          "expert",
 	"pin":                  "expert", // the user's policy pins: materiality, legacy checker

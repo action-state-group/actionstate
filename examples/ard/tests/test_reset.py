@@ -390,11 +390,11 @@ def test_another_homes_stage_from_this_checkout_is_refused_not_stopped(mac, tmp_
         _done(theirs)
 
 
-def test_the_demo_ports_are_the_five_the_stage_listens_on(monkeypatch):
+def test_the_demo_ports_are_the_six_the_stage_listens_on(monkeypatch):
     monkeypatch.setenv("ARD_STAGE_PORT", "30000")
-    assert reset.demo_ports() == [30000, 30010, 30011, 30020, 30021]
+    assert reset.demo_ports() == [30000, 30010, 30011, 30020, 30021, 30022]
     monkeypatch.setenv("ARD_STAGE_PORT", "31000")  # read at each call, never at import
-    assert reset.demo_ports() == [31000, 31010, 31011, 31020, 31021]
+    assert reset.demo_ports() == [31000, 31010, 31011, 31020, 31021, 31022]
 
 
 @needs_lsof

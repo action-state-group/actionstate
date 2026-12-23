@@ -8,6 +8,9 @@
 #
 #   judge/tests/quickstart_guide.sh [LOG_FILE]
 #   judge/tests/quickstart_guide.sh --main [LOG_FILE]
+#   either form, then --part airline|eu (before LOG_FILE): the set-up and backfill, then the airline pack alone (with step 3's
+#   compile) or the EU pack alone (its report, the weekly check, the rated report). CI and scripts/skills-check.sh run the
+#   two parts as two jobs, so neither takes 10 minutes (actionstate#2710); with no --part, both run.
 #
 # --main (evidencebook-skills#1007) first sets up from the runbook's own set-up, `setup.sh --main`, in this run's HOME,
 # then runs the guide from the checkout it made, with the capsulectl and plugin it built from current main (no CAPSULECTL
@@ -25,6 +28,12 @@ set -euo pipefail
 
 MAIN=0
 if [[ "${1:-}" == --main ]]; then MAIN=1; shift; fi
+PART=all
+if [[ "${1:-}" == --part ]]; then
+  PART=${2:-}
+  [[ "$PART" == airline || "$PART" == eu ]] || { echo "--part takes airline or eu" >&2; exit 2; }
+  shift 2
+fi
 CTL=${CAPSULECTL:-}
 [[ "$MAIN" == 1 || -n "$CTL" ]] || { echo "set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin" >&2; exit 1; }
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -123,6 +132,7 @@ export PATH="$venv/bin:$PATH"
 mkdir -p "$work/w"
 cd "$work/w"
 
+if [[ "$PART" != eu ]]; then  # part airline
 step "step 3: compile the airline pack; the committed compiled/ files must not change"
 # --out must be inside the repo, so this compiles in place, as the guide does, and git says whether anything changed
 # the compile asks capsulectl's own wording check (compiler/wording_pack.py), so it gets the one this run built or installed
@@ -131,6 +141,7 @@ CAPSULECTL="$CTL" python3 "$REPO/compiler/pack_compile.py" compile "$REPO/packs/
 git -C "$REPO" diff --exit-code --stat -- packs/airline-support-outcomes/compiled \
   || fail "compiling the unmodified airline pack source changed its committed compiled/ files"
 echo "compiled files unchanged"
+fi
 
 step "step 6: keys, profile, a store with one book and no window"
 "$CTL" key generate --output producer.seed >producer.json
@@ -440,12 +451,15 @@ DAY=2025-06-05
 
 AIRLINE=$REPO/packs/airline-support-outcomes/compiled/compiled.json
 EU=$REPO/packs/eu-ai-act-obligations/compiled/compiled.json
+if [[ "$PART" != eu ]]; then  # part airline
 run_pack airline-report "$AIRLINE" "$DAY" "$DAY" 50 selected
 grep -q "Could not decide" "$work/airline-report.txt" || fail "airline report: the page has no could-not-decide tally"
 grep -qE "(^|[^0-9])0 (evaluations|rule checks) with an unknown result" "$work/airline-report.txt" || fail "airline report: the page does not say how many evaluations are unknown"
 grep -q "of 50" "$work/airline-report.txt" || fail "airline report: the page does not count its 50 conversations"
 echo "airline report page: 50 case lines, tallies drawn"
+fi
 
+if [[ "$PART" != airline ]]; then  # part eu
 run_pack eu-report "$EU" "$DAY" "$DAY" 50 none
 # regrades DIR: the sealed Result's x-human-regrades as "<state> <pairs>"
 regrades() { jq -r '."x-human-regrades" | "\(.state) \(.pairs | length)"' "$1/work/result-sealed.json"; }
@@ -530,5 +544,6 @@ grep -q "Could not be checked The first message in these conversations is a fixe
 n=$(jq '.clauses | length' "$EU")
 grep -q "checked against $n requirements" "$work/eu-rated.txt" || fail "eu rated report: the page does not state the pack's $n requirements"
 echo "eu rated report page: 50 case lines, could-not-be-checked rows drawn"
+fi
 
-printf '\nQUICKSTART-GUIDE: PASS (log: %s; capsulectl %s)\n' "$log" "$("$CTL" --version)"
+printf '\nQUICKSTART-GUIDE: PASS (part: %s; log: %s; capsulectl %s)\n' "$PART" "$log" "$("$CTL" --version)"

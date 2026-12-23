@@ -1,5 +1,6 @@
 """Thin helpers the two exercise scripts share: call capsulectl, read its JSON."""
 
+import concurrent.futures
 import datetime
 import hashlib
 import json
@@ -125,6 +126,29 @@ def payload(capsulectl, profile, capsule_id):
         if artifact.get("name") == "payload":
             return artifact.get("content")
     return None
+
+
+# How many `get` processes read a list of capsules at once (run_weekly.OWN_READ_WORKERS, case_shelf.READ_WORKERS).
+READ_WORKERS = 8
+
+
+def payloads(capsulectl, profile, capsule_ids):
+    """`payload` of each capsule, in the given order, read READ_WORKERS at a time (evidencebook#2710): a `get`
+    only reads, so concurrent reads change nothing. A failed read is raised, the earliest in list order when several
+    fail, and no read starts after a failure."""
+    stop = threading.Event()
+
+    def read(capsule_id):
+        if stop.is_set():
+            return None
+        try:
+            return payload(capsulectl, profile, capsule_id)
+        except BaseException:
+            stop.set()
+            raise
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=READ_WORKERS) as pool:
+        return list(pool.map(read, capsule_ids))
 
 
 def provenance_mode_of(capsulectl, profile, capsule_id):

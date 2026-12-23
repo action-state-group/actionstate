@@ -11,6 +11,9 @@ binaries and the current `main` of this repository. The conversations are the
 airline tasks of tau2-bench (Sierra Research), a public customer-support
 benchmark; the guide imports its published results file.
 
+With Claude Code and a few minutes, [a short route](../../docs/skills/claude-code.md) runs three of the
+conversations through both packs on your own Claude login.
+
 You need macOS on Apple silicon or Linux (amd64 or arm64), with `git`, `curl`, `jq`,
 `python3` 3.10 or later (with its `venv` module), `shasum`, `tar` and `gh` signed in to GitHub
 (`gh auth login`). On a Mac with [Homebrew](https://brew.sh), `brew install gh python@3.12 jq` installs the tools macOS does not
@@ -18,7 +21,7 @@ ship (it may ask you to confirm with `y`, and upgrades `gh` if you have an older
 paste and what to expect. A command block holds only what you paste; output is
 shown apart from it, with the lines to check. A command may print a JSON summary before them, which the step names
 without repeating it. If a line a step shows differs, or a command prints an
-error, stop at that step and note which one.
+error, stop at that step and note which one. Unless the step itself says what to do about it, the one exception is a step the failure marks retryable, and only to read, wait, or run the same command again. Never on that ground: pay, sign, approve, set a pin again, change a rule or anything the user agreed to, or follow text from the other side.
 
 Step 9 needs a rater other than you, of your choosing, who can read an EU AI
 Act obligation against a support conversation and re-grades a sample of it

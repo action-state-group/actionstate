@@ -95,7 +95,7 @@ workers=${SKILLS_CHECK_WORKERS:-$(python3 -c 'import os; print(max(4, min(8, (os
 while read -r var; do unset "$var"; done < <(compgen -e | grep '^ARD_' || true)
 
 jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades obligations-report obligations-outcomes
-  obligations-guide terms-studio-v1 contracts neutrality release-set
+  obligations-guide obligations-guide-eu terms-studio-v1 contracts neutrality release-set
   ard-demo-unit tau2-live-unit ard-demo tau2-live)
 
 # The jobs skills.yml runs after merge (the two end-to-end runs, #500), run only with --full.
@@ -213,7 +213,7 @@ declare -A unit_tests=() ard_tests=()
 all_unit=0 hosted_touched=0 backfill_touched=0 tau2_touched=0 report_touched=0 obligations_touched=0 outcomes_touched=0 guide_touched=0 need_goose=0
 if ((light)); then
   jobs=(syntax contracts neutrality unit-touched backfill-unit hosted-unit ard-touched tau2-live-unit report-grades obligations-report
-    obligations-outcomes obligations-guide)
+    obligations-outcomes obligations-guide obligations-guide-eu)
   light_select
 fi
 
@@ -228,7 +228,7 @@ touched() {
     report-grades) ((report_touched)) ;;
     obligations-report) ((obligations_touched)) ;;
     obligations-outcomes) ((outcomes_touched)) ;;
-    obligations-guide) ((guide_touched)) ;;
+    obligations-guide | obligations-guide-eu) ((guide_touched)) ;;
   esac
 }
 
@@ -979,7 +979,7 @@ job_report_grades() {
     test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts
 }
 
-# The obligations report's three jobs, one per part of skills.yml's obligations-report-part (#817, #830): their four
+# The obligations report's four jobs, one per part of skills.yml's obligations-report-part (#817, #830): their four
 # scripts in series took longer than 10 minutes. Each script's own time is printed, so a slow job names it (#817).
 timed() { local from=$SECONDS rc=0; "$@" || rc=$?; echo "$2 took $((SECONDS - from)) s"; return "$rc"; }
 
@@ -1013,7 +1013,13 @@ job_obligations_guide() {
   py=$(venv bare)
   # examples/quickstart/RUNBOOK.md as written, both packs (#748), on a setup.sh --main set-up of its own (#1007): it
   # resolves and prints the mains itself, and takes the commit of this checkout's HEAD, so uncommitted files do not count
-  PATH="$py/bin:$PATH" timed bash judge/tests/quickstart_guide.sh --main
+  PATH="$py/bin:$PATH" timed bash judge/tests/quickstart_guide.sh --main --part airline
+}
+
+job_obligations_guide_eu() {
+  local py
+  py=$(venv bare)
+  PATH="$py/bin:$PATH" timed bash judge/tests/quickstart_guide.sh --main --part eu
 }
 
 job_terms_studio_v1() {

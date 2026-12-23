@@ -142,10 +142,10 @@ def test_the_deal_agreed_line_reads_the_offer_kept(tmp_path):
     f = flow.wire.path(tmp_path, "kestrel", KESTREL.deal_id, "offer")
     f.write_text(json.dumps({"agent_input": {"body": {"terms": {"item": "200 conference badges"},
                                                       "terms_rows": {"rows": [{"owed": {"amount_minor": 1000}}]}}}}))
-    assert s._terms(KESTREL.deal_id) == "1,000 msat for 200 conference badges"
+    assert s._terms(KESTREL.deal_id) == "1 sat for 200 conference badges"
     assert s._terms("deal-0000000000000000") == "the buyer's order"
     # #1898 F12: the line's time is when the buyer's agreement arrived, and it says so (Sherlock2's words)
-    assert s._agreed_line(KESTREL.deal_id) == ("deal agreed: 1,000 msat for 200 conference badges, now signed by both: "
+    assert s._agreed_line(KESTREL.deal_id) == ("deal agreed: 1 sat for 200 conference badges, now signed by both: "
                                                f"the buyer's agreement has arrived (deal {KESTREL.deal_id[5:13]})")
 
 

@@ -15,19 +15,20 @@ from pathlib import Path
 import pytest
 
 import limits
+import buyer
 import screens
 
 
 def test_a_set_limit_is_shown_as_the_person_set_it():
     assert screens.limit_line(limits.Limits(2000, 3000), [10, 1000]) == (
-        "Your spending limits: 2,000 msat for any one order; 3,000 msat in total over 7 days. Each payment is checked "
+        "Your spending limits: 2 sat for any one order; 3 sat in total over 7 days. Each payment is checked "
         "against them.")
     # the two limits are separate amounts, and one not set says so (#562)
     assert screens.limit_line(limits.Limits(per_order=2000), [10, 1000]) == (
-        "Your spending limit: 2,000 msat for any one order. You haven't set a 7-day limit, so your total over 7 days isn't "
+        "Your spending limit: 2 sat for any one order. You haven't set a 7-day limit, so your total over 7 days isn't "
         "checked.")
     assert screens.limit_line(limits.Limits(weekly=3000), [10, 1000]) == (
-        "Your spending limit: 3,000 msat in total over 7 days. You haven't set a per-order limit, so a single order isn't "
+        "Your spending limit: 3 sat in total over 7 days. You haven't set a per-order limit, so a single order isn't "
         "checked against a limit of yours.")
 
 
@@ -39,7 +40,7 @@ def test_no_limit_names_every_limit_of_the_pack_from_the_pack():
 
 @pytest.mark.parametrize("price,want", [
     (2999, " Within your limit of 3,000 msat for one order; your 7-day total is checked at payment."),
-    (3000, " Within your limit of 3,000 msat for one order; your 7-day total is checked at payment."),  # over fails only
+    (3000, " Within your limit of 3 sat for one order; your 7-day total is checked at payment."),  # over fails only
 ])
 def test_each_price_is_read_against_the_limit_for_one_order(price, want):
     assert screens.within_limit(price, limits.Limits(3000, 5000)) == want
@@ -48,8 +49,8 @@ def test_each_price_is_read_against_the_limit_for_one_order(price, want):
 
 @pytest.mark.parametrize("set_,price,want", [
     # Sherlock2's lines by which limits are set (#562): the line claims nothing the checker does not do
-    (limits.Limits(2000, 3000), 1000, " Within your limit of 2,000 msat for one order; your 7-day total is checked at payment."),
-    (limits.Limits(per_order=2000), 1000, " Within your limit of 2,000 msat for one order; your total over 7 days isn't checked."),
+    (limits.Limits(2000, 3000), 1000, " Within your limit of 2 sat for one order; your 7-day total is checked at payment."),
+    (limits.Limits(per_order=2000), 1000, " Within your limit of 2 sat for one order; your total over 7 days isn't checked."),
     (limits.Limits(weekly=3000), 1000, " No per-order limit of yours; your 7-day total is checked at payment."),
     (limits.Limits(weekly=3000), 9000, " No per-order limit of yours; your 7-day total is checked at payment."),
     (limits.Limits(), 1000, ""),
@@ -157,7 +158,7 @@ def test_only_a_seller_that_can_be_paid_gets_the_limit_words(monkeypatch, capsys
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "own": buyer.Own()})())
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None: f"{a.verdict}: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: f"{a.verdict}: line")
     out = ds.ard_assess()  # the tool returns what it printed
     one = next(line for line in out.splitlines() if "Seller One" in line)
     two = next(line for line in out.splitlines() if "Seller Two" in line)
@@ -179,8 +180,9 @@ def test_a_go_over_her_per_order_limit_is_not_good_to_buy_1229(verdict, price, s
     line = screens.over_limit_line(a, set_)
     assert bool(line) is over
     if over:
-        assert line == (f"Needs your OK: this seller's history supports the order, but {screens.msat(price)} is over your "
-                        f"limit of {screens.msat(set_.per_order)} for one order, so the order would wait for your OK at payment.")
+        said, limit = screens.amounts(price, set_.per_order)
+        assert line == (f"Needs your OK: this seller's history supports the order, but {said} is over your "
+                        f"limit of {limit} for one order, so the order would wait for your OK at payment.")
         assert "Good to buy" not in line
     assert "Needs your OK" not in "".join(screens.VERDICT_WORDS.values())  # her limit, not a fourth verdict of the pack's
 
@@ -229,7 +231,7 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "own": buyer.Own()})())
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None: f"{a.verdict}: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: f"{a.verdict}: line")
     out = ds.ard_assess()
     assert "Kestrel Print's card says: Disputes received from other parties, across all counted deals: 1 (1 still open)." in out
     lines = out.splitlines()
@@ -239,7 +241,7 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
 
 
 @pytest.mark.parametrize("limit,want", [(limits.Limits(2000, 4500), "Your spending limits: 2,000 msat for any one order; 4,500 msat in total over 7 days"),
-                                        (limits.Limits(per_order=2000), "Your spending limit: 2,000 msat for any one order. You haven't set a 7-day limit"),
+                                        (limits.Limits(per_order=2000), "Your spending limit: 2 sat for any one order. You haven't set a 7-day limit"),
                                         (limits.Limits(), "No spending limit is set yet, so only this pack's limits apply")])
 def test_the_limit_tool_says_her_limit_and_opens_no_page(monkeypatch, limit, want):
     """The buyer's first turn (#1011): the limit alone, from the sealed record, for a buyer outside the demo cast."""
@@ -284,7 +286,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     monkeypatch.setattr(ds, "_window_running", lambda e: True)  # the sellers' windows are open
     a = types.SimpleNamespace(verdict="GO", tier=None, price_msat=5000, reasons=[], cap_msat=None, own=buyer.Own())
     monkeypatch.setattr(buyer, "assess", lambda *args: a)
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None: "GO: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: "GO: line")
     import re
     assert not re.search(r"\d{2,}|\d\s*msat", ds.ard_set_limit.__doc__)  # the tool's words carry no amount (#331); "7 days" is a period
 
@@ -626,7 +628,7 @@ def test_a_second_limit_that_cannot_be_saved_still_says_what_stands(monkeypatch)
     monkeypatch.setattr(limits, "seal", seal)
     out = ds.ard_set_limit(2000, 3000)
     assert out.startswith("REFUSED: your answer for the 7-day limit could not be saved, so it was not set. Your spending "
-                          "limit: 2,000 msat for any one order.")
+                          "limit: 2 sat for any one order.")
     assert limits.sealed(rin) == limits.Limits(per_order=2000)  # the first yes stands, and the line says so
 
 
@@ -790,3 +792,11 @@ def test_the_terminal_marks_the_buttons_shown_only_without_auto(monkeypatch, aut
     q = buyer.Question("Approve this payment", "text", "Pay", "Cancel")
     assert demo.Script.answer(types.SimpleNamespace(auto=auto), q) == "yes"
     assert q.shown is shown
+
+
+def test_every_amount_of_an_assessment_line_is_in_one_unit():
+    """The pack's cap, the price and her limit share a line, so one unit (#1783): a price of 1,500 msat makes all msat."""
+    assert screens.within_limit(1500, limits.Limits(10000, 20000), 100000).startswith(" Within your limit of 10,000 msat ")
+    a = types.SimpleNamespace(verdict="GO", price_msat=1500)
+    ev = buyer.Evidence("kestrel", card=None)
+    assert screens.decision_line(a, ev, 100000, 10000) == "Good to buy: 1,500 msat is within this pack's limit for it (allows deals under 100,000 msat)"

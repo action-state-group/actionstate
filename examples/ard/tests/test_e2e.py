@@ -468,7 +468,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         "badges shipped). ")
     # a reopened Kestrel window shows this deal's events again, from the lines it kept (#457, re-entry; #1194)
     earlier = "\n".join(w["agents"]["kestrel"].kept())
-    for line in ("deal agreed: ", "paid: the buyer says it paid 1,000 msat",
+    for line in ("deal agreed: ", "paid: the buyer says it paid 1 sat",
                  "shipped to the buyer: 150 of 200 badges (your delivery record says so, and says the "
                  "delivery was not met)", f"dispute received: the buyer disputed the delivery of deal {deal.deal_id[5:13]}",
                  f"the adjudicator asked for your books of deal {deal.deal_id[5:13]}: sent in full"):
@@ -947,6 +947,40 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     assert f"within your {said} per-order limit" in q.text and "over your" not in q.text
 
 
+@pytest.mark.parametrize("over", [("per_order",), ("weekly",), ("per_order", "weekly")], ids=["per-order", "7-day", "both"])
+def test_the_held_questions_first_price_takes_the_unit_of_its_reasons(world, over):
+    """#1783: the dialog the flow puts up (capsulectl's findings, then limits.read, then the question) says every amount
+    in msat when a limit is no whole sat, its first line's price too."""
+    import buyer
+    import finder
+    import flow
+    import limits
+    import party as pt
+    import pay
+    import screens
+
+    w = world
+    w["agents"]["alder"].stop()  # an earlier test may have closed its window: open it again
+    w["agents"]["alder"] = flow.SellerAgent(w["home"], "alder")
+    new = pt.Party(w["home"], f"unit-buyer-{len(over)}-{over[0].replace(chr(95), chr(45))}").create("person")
+    finder.attach(w["home"], new)
+    a = _assess(w, new)["alder"][1]
+    assert a.verdict == "GO"
+    under = a.price_msat * 3 // 4  # no whole sat for Alder's 2,000 msat: 1,500 msat
+    assert under % 1000
+    for period in limits.PERIODS:
+        limit = under if period in over else a.price_msat * 10
+        limits.seal(new, limit, f"Set your spending limit to {limit:,} msat?\nAnswer: Set limit", period)
+    asked = []
+    assert buyer.open_and_pay(w["home"], new, "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
+                              "Pay (test)", lambda q: asked.append(q) or "no", lambda *_: None, simulated=True,
+                              picked="Pick Alder Print Co.") is None
+    dialog = asked[-1].text.split(screens.CARD_HEAD)[0]
+    first = dialog.split("\n")[0]
+    assert f" for {a.price_msat:,} msat" in first, first
+    assert " sat" not in dialog.replace("msat", ""), dialog
+
+
 def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
     """evidencebook-skills#933 and #935: a draft cancelled after Don't buy or a timeout is not an earlier dealing, so the
     next ask of the same seller gives the same reason line; after one sent deal with it the clause is gone."""
@@ -1201,7 +1235,7 @@ def test_scenario_b_story(tmp_path_factory):
             said = "I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop."
             assert "Pass the person's words" in tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")  # not the dock's
             out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used", said)
-            assert "Sparrow Refurb offers: price (msat) 8,490" in out and "battery at least (%) 85" in out
+            assert "Sparrow Refurb offers: price 8,490 msat" in out and "battery at least (%) 85" in out
             assert f"It read the buyer's History card: {live}." in out, out
             assert "asking its owner" in tool(ds.ard_counter, "Sparrow", warranty_days=90, battery_min_pct=90)
             answers[:] = ["no"]

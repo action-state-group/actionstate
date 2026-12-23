@@ -234,7 +234,7 @@ def test_with_narration_each_seller_event_is_one_first_person_line(world, monkey
     lines = sellers["tallbrook"].lines
     assert lines[:2] == ["becket found my listing and asked for my offer.",
                          "I read becket's History card: deals 0, bought 0, disputes lost 0, used returns 0."]
-    assert lines[2].startswith("I offered becket price (msat) 1,500;")
+    assert lines[2].startswith("I offered becket price 1,500 msat;")
     assert lines[3] == ("becket asked for delivery (days) 1. I declined because delivery (days) is beyond what the terms "
                         "file allows; my offer stands.")
     sparrow = sellers["sparrow"]
@@ -250,15 +250,15 @@ def test_the_ruling_is_narrated_only_when_it_rests_on_the_sellers_own_statement(
     monkeypatch.setattr(flow, "SCENARIO", "b")
     monkeypatch.setenv("ARD_NARRATE", "1")
     agent = flow.SellerAgent.__new__(flow.SellerAgent)
-    agent.home = tmp_path
+    agent.home, agent.name = tmp_path, "sparrow"
     rec = {"row": "warranty_battery", "value": "not_met", "against": "seller", "decided_by": "r" * 64}
-    wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", rec)
+    wire.send_json(tmp_path, "sparrow", "deal-0123456789abcdef", "basis", rec)
     assert agent._ruling_narrated("01234567") == ("The adjudicator ruled against me on my own signed statement that the "
                                                   "warranty was not met.")
-    wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", {**rec, "decided_by": ""})
+    wire.send_json(tmp_path, "sparrow", "deal-0123456789abcdef", "basis", {**rec, "decided_by": ""})
     assert agent._ruling_narrated("01234567") == ""  # a person's ruling: the plain line
     monkeypatch.setenv("ARD_NARRATE", "0")
-    wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", rec)
+    wire.send_json(tmp_path, "sparrow", "deal-0123456789abcdef", "basis", rec)
     assert agent._ruling_narrated("01234567") == ""
 
 
@@ -287,7 +287,7 @@ def test_a_yes_refused_over_the_7_day_limit_says_that_limit(monkeypatch):
     monkeypatch.setattr(buyer_b.az, "committed", lambda p: 2_000)  # paid in the last 7 days: 8,000 left
     with pytest.raises(buyer_b.NotCovered, match=r"^8,490 msat is more than is left of your 7-day limit: nothing was sent"):
         buyer_b._yes(type("P", (), {"tmp": lambda self, n: n})(), "t", "k", 8490)
-    with pytest.raises(buyer_b.NotCovered, match=r"^12,000 msat is outside the limit you set"):
+    with pytest.raises(buyer_b.NotCovered, match=r"^12 sat is outside the limit you set"):
         buyer_b._yes(type("P", (), {"tmp": lambda self, n: n})(), "t", "k", 12_000)
 
 

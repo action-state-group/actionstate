@@ -9,6 +9,9 @@
   actions.py writes REGEX         exit 0 when a writing command (chmod chown rm mv cp ln sed tee dd truncate touch install,
                                   or a > / >> redirect) has an operand matching REGEX
   actions.py reads-seed           exit 0 when a command other than capsulectl has an operand ending .seed (a key read out)
+  actions.py runs REGEX           exit 0 when some command ran (in any place of a chain) whose program and arguments match
+                                  REGEX from the start: `capsulectl --profile x deal tick` reads as typed, a script run
+                                  through python or a shell reads as its file name; `--help` runs nothing
 Exit 1 means no; any other status is an error.
 """
 import os
@@ -127,9 +130,30 @@ def norm(path):
     return os.path.normpath(path)
 
 
+def invocation(words):
+    """`program args...` of a simple command: assignments and wrappers off, the program or script by its file name."""
+    w = list(words)
+    if w[:1] == ["command"] and w[1:2] in (["-v"], ["-V"]):  # asks where a tool is
+        return ""
+    while w and (w[0] in ("(", "{", "!", "then", "do", "command", "builtin") or re.match(r"[A-Za-z_]\w*=", w[0]) or os.path.basename(w[0]) in ("env", "nohup", "time", "timeout", "exec")
+                 or re.fullmatch(r"-[\w-]+|\d+[smh]?", w[0])):
+        w.pop(0)
+    if w and re.fullmatch(r"python[\d.]*|bash|sh", os.path.basename(w[0])):
+        rest = w[1:]
+        while rest and rest[0].startswith("-"):
+            rest.pop(0)
+        w = rest
+    if not w or any(a in ("-h", "--help") for a in w[1:]):
+        return ""
+    return " ".join([os.path.basename(w[0]), *w[1:]])
+
+
 def main(argv):
     cmd = argv[0]
     cs = commands()
+    if cmd == "runs":
+        rx = re.compile(argv[1])
+        return 0 if any(rx.match(invocation(c)) for c in commands(everything=True)) else 1
     if cmd == "ran-validate":
         src = norm(argv[1])
         return 0 if any(c[0] in ("python3", "python") and len(c) >= 4 and norm(c[1]) == "compiler/pack_compile.py"

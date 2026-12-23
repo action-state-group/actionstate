@@ -174,6 +174,9 @@ class SellerAgent:
         self.party = pt.Party(self.home, name)
         if not self.party.exists:
             raise pt.Refused("no sample history yet: run `python demo.py seed` first")
+        if not hosted and wire.transport() == "mcp":  # a dispute and its ruling travel by the adjudicator's endpoint
+            from stage import adjudicator_url  # here: the stage imports this module
+            link.use_adjudicator(self.home, name, adjudicator_url(), link.deal_key(self.party))
         self._lock = threading.Lock()
         # a hosted seller has no window to open again, so it keeps no lines
         self.activity = None if hosted else self.party.dir / ACTIVITY
@@ -458,7 +461,8 @@ class SellerAgent:
         terms = SELLERS[self.name]["terms_pack"]
         refused = ""
         if price != listed:
-            refused = f"an offer at {pt.money(price)}, not the listed {pt.money(listed)}: not taken"
+            offered, stated = screens.amounts(price, listed)
+            refused = f"an offer at {offered}, not the listed {stated}: not taken"
         elif next((r.get("owed") for r in body["terms_rows"]["rows"] if r.get("id") == pt.DELIVERED), None) != terms:
             refused = (f"an offer that does not cite your deal terms pack exactly ({terms['terms_pack_id']} "
                        f"{terms['terms_pack_version']}): not taken")
@@ -584,7 +588,7 @@ class SellerAgent:
         signed statement that the warranty was not met (Sherlock2, Buzz 45cda9fa); ``""`` for any other."""
         if not narrated():
             return ""
-        for deal_id, f in wire.pending(self.home, adj.ADJUDICATOR, "ruling"):
+        for deal_id, f in wire.pending(self.home, self.name, "basis"):
             if deal_id[5:13] != short:
                 continue
             r = json.loads(f.read_text())
@@ -747,6 +751,7 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
     sent = {n["statement"]["deal_id"]: n["statement"].get("copy", "") for n in p.notes(BOOK_SENT)}
     proved = {n["statement"]["deal_id"] for n in p.notes(PROOF_SENT)}
     done = []
+    link.from_adjudicator(p.name)
     for deal_id, file in wire.pending(home, p.name, "ruling"):
         if deal_id not in entered:
             named = p.tmp("named.json")
@@ -787,8 +792,11 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
             sent[deal_id] = str(copy)
         elif deal_id not in proved and pt.witnessed():
             what = "sending the adjudicator your book's time-stamp"
-            # the copy sent; a note from before evidencebook-skills#328 names none: the copy the adjudicator holds
-            copy = Path(sent[deal_id] or wire.path(home, adj.ADJUDICATOR, deal_id, f"book-{side}"))
+            # the copy sent; a note from before evidencebook-skills#328 names none: on the folder transport, the copy the
+            # adjudicator holds; over MCP its folder is not read, so the proof is of a new copy
+            held = (wire.path(home, adj.ADJUDICATOR, deal_id, f"book-{side}") if wire.transport() == "wire" else
+                    p.dir / "handled" / f"{deal_id}.no-copy")
+            copy = Path(sent[deal_id] or held)
             try:
                 got = adj.send_proof_once_witnessed(home, p, deal_id, copy, side, say)
                 if got and got != adj.GAVE_UP:

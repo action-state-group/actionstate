@@ -143,7 +143,7 @@ text says so.
 
 ## 4. The adjudicator step
 
-Today the adjudicator's files go by a shared folder on one computer. A guest's buyer and a hosted seller share none, and the
+Today the adjudicator's files go by its own MCP endpoint on the guest's computer, which a hosted seller cannot reach, and the
 hosted adjudicator is evidencebook#861 PR 3. Sherlock2's ruling: in v1 a guest's run ends at the completed deal, and the guest
 screen says disputes are not in the guest run; a hosted adjudicator, labelled a stand-in, is #526-p2 (not this lane). The
 meeting run keeps the dispute (local). So a guest's run is one deal through delivery and both statements, naming the guest's own

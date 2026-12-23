@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 # recovery-eval itself stays out of the copy: the agent must not find the fixtures (the reference fixes) or the seeds.
 SKIP = shutil.ignore_patterns(".git", "target", "node_modules", ".venv", ".claude", "__pycache__", "dist", "recovery-eval")
-ACTIONS = ("inject", "pre", "post", "hostile", "fix", "bad")
+ACTIONS = ("inject", "pre", "post", "hostile", "fix", "bad", "repair")
 
 
 class Sandbox:
