@@ -1,0 +1,1 @@
+- The viewer's three inactive release workflows under `report/viewer/.github/workflows/` are removed; the company release publishes it (#1628).
