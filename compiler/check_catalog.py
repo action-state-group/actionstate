@@ -37,6 +37,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+import admission_pack  # noqa: E402
 import pack_compile  # noqa: E402
 import packs as packs_module  # noqa: E402
 
@@ -77,6 +78,8 @@ def _derive_from_source(root, directory, problems):
     text = source_path.read_text()
     source = pack_compile.load_source(text)
     issues = pack_compile.validate_source(source, directory)
+    if admission_pack.is_admission(source):
+        issues = admission_pack.text_issues(text) + issues  # what `pack_compile.py compile` also refuses
     if issues:
         problems.append(f"{_rel(source_path, root)} does not validate: {issues}")
         return None

@@ -5,12 +5,15 @@ pack-definition.json had, so the digest a decision cites is unchanged.
 """
 import hashlib
 import pathlib
+import shutil
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "compiler"))
 import admission_pack  # noqa: E402
+import check_catalog  # noqa: E402
 import pack_compile  # noqa: E402
 
 PACK = ROOT / "packs" / "airline-support-admission"
@@ -26,6 +29,21 @@ class SourceCompilesToTheSameBytes(unittest.TestCase):
         for data in (admission_pack.compiled_bytes(self.source),
                      (PACK / "compiled" / "pack-definition.json").read_bytes()):
             self.assertEqual(hashlib.sha256(data).hexdigest(), HAND_WRITTEN)
+
+    def test_the_compiler_accepts_the_source_text(self):
+        self.assertEqual(admission_pack.text_issues((PACK / "pack-source.yaml").read_text()), [])
+
+    def test_the_catalog_check_refuses_text_the_compiler_refuses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            copy = root / "packs" / PACK.name
+            shutil.copytree(PACK, copy)
+            source = copy / "pack-source.yaml"
+            text = source.read_text()
+            self.assertIn("params: {}", text)
+            source.write_text(text.replace("params: {}", "params: &empty {}"))
+            _, problems = check_catalog.derive(root, names={PACK.name})
+        self.assertTrue(any("does not validate" in p for p in problems), problems)
 
     def test_a_changed_row_changes_the_digest(self):
         self.source["rows"][0]["on_fail"] = "LIMIT"
