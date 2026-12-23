@@ -36,6 +36,12 @@ TO_SELLER = ("from", "offer", "agree", "ref", "paid", "statement", "dispute", "n
 TO_BUYER = ("agree", "received", "act", "statement", "named", "answer", "return-received")
 
 
+#: What a dispute's parties and the adjudicator's endpoint carry (evidencebook#1770), by the party's side where both send one.
+SIDES = ("buyer", "seller")
+TO_ADJUDICATOR = ("parties", "dispute", *(f"{k}-{s}" for k in ("answer", "offer", "book", "proof") for s in SIDES))
+FROM_ADJUDICATOR = ("adjrequest", "ruling", "binding")
+
+
 def transport() -> str:
     return "wire" if os.environ.get(TRANSPORT_ENV, "mcp") == "wire" else "mcp"
 
