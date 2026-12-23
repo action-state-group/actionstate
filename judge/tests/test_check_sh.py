@@ -107,6 +107,11 @@ class Selection(unittest.TestCase):
                     self.assertEqual(ran.read_text().split(), scripts, part)
                 for script in scripts:
                     self.assertIn(f"bash judge/tests/{script}.sh", body)
+        # the guide's two parts: CI's step and check.sh's job each name their own pack (actionstate#2710)
+        for step, part in zip(steps[2:], ("airline", "eu")):
+            job = "job_obligations_guide" + ("_eu" if part == "eu" else "")
+            for text in (step["run"], check.split(f"\n{job}() {{", 1)[1].split("\n}\n", 1)[0]):
+                self.assertIn(f"bash judge/tests/quickstart_guide.sh --main --part {part}\n", text + "\n")
 
     def test_an_unknown_argument_is_refused(self):
         run = subprocess.run([str(CHECK), "--fast"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)

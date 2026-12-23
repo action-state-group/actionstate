@@ -32,7 +32,7 @@ class Payloads(unittest.TestCase):
         got = self.read([str(i) for i in range(30)], fake_run)
         self.assertEqual(got, [{"n": i} for i in range(30)])
 
-    def test_the_first_failed_read_is_raised_and_no_read_starts_after_it(self):
+    def test_a_failed_read_is_raised_and_no_read_starts_after_it(self):
         started = []
 
         def fake_run(ctl, *args):
@@ -42,6 +42,20 @@ class Payloads(unittest.TestCase):
         with self.assertRaises(capsulectl_calls.EvidenceUnavailable):
             self.read([str(i) for i in range(200)], fake_run)
         self.assertLess(len(started), 200)
+
+    def test_of_two_failed_reads_the_earlier_in_list_order_is_raised(self):
+        barrier, second_failed = threading.Barrier(2, timeout=10), threading.Event()
+
+        def fake_run(ctl, *args):
+            barrier.wait()
+            if args[-1] == "0":
+                second_failed.wait(10)  # read 1 fails first in time
+                raise capsulectl_calls.EvidenceUnavailable("read 0")
+            second_failed.set()
+            raise capsulectl_calls.EvidenceUnavailable("read 1")
+
+        with self.assertRaisesRegex(capsulectl_calls.EvidenceUnavailable, "read 0"):
+            self.read(["0", "1"], fake_run)
 
 
 if __name__ == "__main__":

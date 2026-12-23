@@ -134,7 +134,8 @@ READ_WORKERS = 8
 
 def payloads(capsulectl, profile, capsule_ids):
     """`payload` of each capsule, in the given order, read READ_WORKERS at a time (evidencebook#2710): a `get`
-    only reads, so concurrent reads change nothing. The first failed read is raised, and no read starts after it."""
+    only reads, so concurrent reads change nothing. A failed read is raised, the earliest in list order when several
+    fail, and no read starts after a failure."""
     stop = threading.Event()
 
     def read(capsule_id):
