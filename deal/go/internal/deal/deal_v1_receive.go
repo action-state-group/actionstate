@@ -69,6 +69,9 @@ Needs the deal store in the new layout (deal set-version x-deal-v1 --migrate).`,
 				if out, _ := c.Flags().GetString("out"); out != "" {
 					return cli.InputError("--out goes with a ruling file, not a copy: receive the ruling itself with --out to write the statement naming it")
 				}
+				if ref, _ := c.Flags().GetString("item-ref"); ref != "" {
+					return cli.InputError("--item-ref goes with a buyer's offer to you, not a copy")
+				}
 				// A copy (deal report --share ... --bundle): take the
 				// records it carries for the rows, rulings included, so a
 				// ruling the other side received reaches you too (PROFILE §5).
@@ -187,6 +190,11 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 	itemRef, _ := c.Flags().GetString("item-ref")
 	if itemRef != "" && !buyersOffer(info) {
 		return cli.InputError("--item-ref goes with a buyer's offer to you: you are selling")
+	}
+	if itemRef != "" {
+		if err := s.refuseAnotherItemRef(ctx, info.dealID, itemRef); err != nil {
+			return err
+		}
 	}
 	res, rerr := receiveFromStore(ctx, s.shelf, push.Record, push.StampProof)
 	out := map[string]any{}

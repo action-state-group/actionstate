@@ -7,14 +7,17 @@ When the user knows which single item a sale is of, give it a reference:
 REF` on a buyer's offer to them. Once they have approved one buyer's commit,
 a commit to another buyer for the same reference is refused. Give the same
 reference only for the same single item (several of a kind get one each), and
-a new one when they relist. It stays on their device. With none, the check is
-unchanged.
+a new one when they relist. A deal's reference cannot be changed. It stays on
+their device. With none, the check is unchanged.
 
 ## Sale
 
 The user sells one item. On x-deal-v1 each buyer sends an offer: keep each
 with `deal receive`, run admission on the buyer you agree with, and agree to
-that offer ([Purchase](purchase.md#purchase), steps 4 to 6, with the user as the seller). Decline
+that offer ([Purchase](purchase.md#purchase), steps 4 to 6, with the user as the seller). If the
+sale has an item reference, first run `deal check` with `"action": "commit"`
+on that buyer's deal and get the user's approval ([Purchase](purchase.md#purchase), step 8): on a
+deny, do not agree. Decline
 every other buyer's offer with `deal offer decline OFFER --out FILE` and
 send each its file. A sale's listings and buyer threads were x-deal-v0 only,
 and no new one starts: a sale opened before goes on only through its buyer

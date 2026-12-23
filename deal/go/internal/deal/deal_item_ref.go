@@ -32,20 +32,58 @@ func dealItemRefDigest(ref string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// The two kinds of reference are hashed apart, so no name the seller gives
+// can match the one standing for a deal with none.
+func itemRefDigest(ref string) string { return dealItemRefDigest("given/" + ref) }
+
 // noItemRefDigest stands for the item of a deal with no reference in a history
 // sent beside a reference: it matches no reference and no other deal, so that
 // deal's acceptance is neither this item's nor unknown.
 func noItemRefDigest(dealID string) string {
-	return dealItemRefDigest("evidencebook/no-item-ref/v1/" + dealID)
+	return dealItemRefDigest("none/" + dealID)
 }
 
-// setItemRef keeps a deal's reference.
+// setItemRef keeps a deal's reference. It is set once: the same one again is
+// accepted, another is refused, since an acceptance already given stands for
+// the item named first.
 func (s *dealSession) setItemRef(ctx context.Context, dealID, ref string) error {
-	if _, err := s.db.ExecContext(ctx, dealItemRefsSchema); err != nil {
+	if err := s.refuseAnotherItemRef(ctx, dealID, ref); err != nil {
 		return err
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO deal_item_refs (deal_id, ref) VALUES (?, ?) ON CONFLICT(deal_id) DO UPDATE SET ref=excluded.ref`, dealID, dealItemRefDigest(ref))
+	_, err := s.db.ExecContext(ctx, `INSERT INTO deal_item_refs (deal_id, ref) VALUES (?, ?) ON CONFLICT(deal_id) DO NOTHING`, dealID, itemRefDigest(ref))
 	return err
+}
+
+// refuseAnotherItemRef refuses a reference for a deal that has another one.
+func (s *dealSession) refuseAnotherItemRef(ctx context.Context, dealID, ref string) error {
+	held, ok, err := s.itemRefOf(ctx, dealID)
+	if err == nil && ok && held != itemRefDigest(ref) {
+		return cli.InputError("deal " + dealID + " already has another item reference, which cannot be changed")
+	}
+	return err
+}
+
+// itemRefOf is one deal's stored reference, and whether it has one.
+func (s *dealSession) itemRefOf(ctx context.Context, dealID string) (string, bool, error) {
+	if _, err := s.db.ExecContext(ctx, dealItemRefsSchema); err != nil {
+		return "", false, err
+	}
+	var ref string
+	err := s.db.QueryRowContext(ctx, `SELECT ref FROM deal_item_refs WHERE deal_id=?`, dealID).Scan(&ref)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return ref, true, readableItemRef(dealID, ref)
+}
+
+func readableItemRef(dealID, ref string) error {
+	if b, err := hex.DecodeString(ref); err != nil || len(b) != sha256.Size {
+		return cli.InputError("the item reference of deal " + dealID + " cannot be read, so whether this item is already sold is not known")
+	}
+	return nil
 }
 
 // itemRefs is every stored reference by deal id. One that cannot be read
@@ -65,8 +103,8 @@ func (s *dealSession) itemRefs(ctx context.Context) (_ map[string]string, err er
 		if err := rows.Scan(&deal, &ref); err != nil {
 			return nil, err
 		}
-		if b, e := hex.DecodeString(ref); e != nil || len(b) != sha256.Size {
-			return nil, cli.InputError("the item reference of deal " + deal + " cannot be read, so whether this item is already sold is not known")
+		if err := readableItemRef(deal, ref); err != nil {
+			return nil, err
 		}
 		refs[deal] = ref
 	}
@@ -138,13 +176,14 @@ func offerParties(signer string, r xdealv1.Record) [2]string {
 // when it is an earlier offer this one counters. A deal with no reference
 // sends nothing, as before there were references.
 func (s *dealSession) setCheckItemRef(ctx context.Context, dealID string, input map[string]interface{}, history []interface{}, sent map[string]sentAct) error {
+	// With none for this deal the check is as it was, whatever else is stored.
+	ref, ok, err := s.itemRefOf(ctx, dealID)
+	if err != nil || !ok {
+		return err
+	}
 	refs, err := s.itemRefs(ctx)
 	if err != nil {
 		return err
-	}
-	ref, ok := refs[dealID]
-	if !ok {
-		return nil
 	}
 	chain, err := s.counterChain(ctx, dealID)
 	if err != nil {
@@ -183,8 +222,9 @@ func (s *dealSession) setCheckItemRef(ctx context.Context, dealID string, input 
 		}
 		record["item_ref"] = item
 	}
-	// A commit the seller approved holds the item before anything is done on
-	// it: no act records it yet, so it is given as one.
+	// A commit the seller approved holds the item from then on, before
+	// anything is done on it and after its acts leave the history: it is
+	// given as an act.
 	for _, deal := range slices.Sorted(maps.Keys(holding)) {
 		record, err := s.acceptedCommitRecord(ctx, deal)
 		if err != nil {
@@ -200,8 +240,9 @@ func (s *dealSession) setCheckItemRef(ctx context.Context, dealID string, input 
 	return nil
 }
 
-// acceptedCommitRecord is the history record of a deal's approved commit that
-// no act has used yet; nil when it has none. A deal that cannot be read
+// acceptedCommitRecord is the history record of a deal's approved commit,
+// whether or not an act has used it: the acts age out of the history, and the
+// item stays held. nil when it has none. A deal that cannot be read
 // refuses the check.
 func (s *dealSession) acceptedCommitRecord(ctx context.Context, dealID string) (map[string]interface{}, error) {
 	events, err := s.v1StoredEvents(ctx, dealID)
@@ -221,7 +262,7 @@ func (s *dealSession) acceptedCommitRecord(ctx context.Context, dealID string) (
 			approval = i
 		}
 	}
-	if approval < 0 || usedAuthorizations(events)[events[approval].CapsuleID] {
+	if approval < 0 {
 		return nil, nil
 	}
 	amount := int64(0)

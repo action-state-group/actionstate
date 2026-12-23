@@ -79,7 +79,7 @@ func newItemRefSale(t *testing.T) (*itemRefSale, v1Side, v1Side) {
 // What the rules checker is given for a second buyer's commit, by the
 // references the seller gave (evidencebook#2654).
 func TestASellersItemRefReachesTheCommitCheck(t *testing.T) {
-	ref := dealItemRefDigest("lamp-1")
+	ref := itemRefDigest("lamp-1")
 	for _, tc := range []struct {
 		name, first, second string
 		held                bool
@@ -94,7 +94,7 @@ func TestASellersItemRefReachesTheCommitCheck(t *testing.T) {
 			w.commit(t, first)
 			second, _, file := w.buyerOffer(t, b, tc.second)
 			current, history := w.commit(t, second)
-			assert.Equal(t, dealItemRefDigest(tc.second), current)
+			assert.Equal(t, itemRefDigest(tc.second), current)
 			// The first buyer's accepted commit, before anything is done on it,
 			// is given only when it holds this item.
 			assert.Equal(t, tc.held, slices.Contains(history, ref) && current == ref, "%v", history)
@@ -121,32 +121,71 @@ func TestASellersCommitWithNoItemRefSendsNone(t *testing.T) {
 	}
 }
 
-// A declined offer frees its item; a stored reference that cannot be read
-// refuses; a counter-offer's chain is the same renegotiation.
-func TestAnItemRefIsFreedByADeclineAndRefusesUnreadable(t *testing.T) {
-	ref := dealItemRefDigest("lamp-1")
+// An offer the seller declines, or the buyer withdraws, frees its item. A
+// stored reference that cannot be read refuses a check that has one, and no
+// other.
+func TestAnItemRefIsFreedAndRefusesUnreadable(t *testing.T) {
+	ref := itemRefDigest("lamp-1")
+	for _, end := range []string{"decline", "cancel"} {
+		t.Run(end, func(t *testing.T) {
+			w, a, b := newItemRefSale(t)
+			first, offer, _ := w.buyerOffer(t, a, "lamp-1")
+			w.commit(t, first)
+			second, _, _ := w.buyerOffer(t, b, "lamp-1")
+			_, history := w.commit(t, second)
+			require.Contains(t, history, ref)
+			file := filepath.Join(t.TempDir(), end+".json")
+			if end == "decline" {
+				w.seller.act(t)
+				dealRun(t, "offer", "decline", offer, "--out", file)
+			} else {
+				a.act(t)
+				dealRun(t, "offer", "cancel", offer, "--out", file)
+				w.seller.act(t)
+				dealRun(t, "receive", file)
+			}
+			_, history = w.commit(t, second)
+			assert.NotContains(t, history, ref)
+		})
+	}
+	t.Run("unreadable", func(t *testing.T) {
+		w, a, b := newItemRefSale(t)
+		first, _, _ := w.buyerOffer(t, a, "lamp-1")
+		second, _, _ := w.buyerOffer(t, b, "lamp-1")
+		third, _, _ := w.buyerOffer(t, newV1Side(t), "")
+		w.seller.act(t)
+		withSession(t, func(s *dealSession) {
+			_, err := s.db.ExecContext(t.Context(), `UPDATE deal_item_refs SET ref='torn' WHERE deal_id=?`, first)
+			require.NoError(t, err)
+		})
+		assert.Contains(t, v1Err(t, "check", "--deal", second, "--input", writeJSON(t, v1SellerCommit)), "cannot be read")
+		current, _ := w.commit(t, third)
+		assert.Empty(t, current)
+	})
+}
+
+// A reference is set once, and an act on the approved commit does not take its
+// acceptance out of the history.
+func TestAnItemRefCannotBeChangedAndItsAcceptanceStays(t *testing.T) {
 	w, a, b := newItemRefSale(t)
-	first, offer, _ := w.buyerOffer(t, a, "lamp-1")
+	first, _, file := w.buyerOffer(t, a, "lamp-1")
+	assert.Contains(t, v1Err(t, "receive", file, "--item-ref", "lamp-2"), "cannot be changed")
+	dealRun(t, "receive", file, "--item-ref", "lamp-1")
 	w.commit(t, first)
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), first)
+		require.NoError(t, err)
+		approval := events[len(events)-1]
+		require.NotNil(t, approval.Event.Approval)
+		_, err = s.storeV1(t.Context(), first, s.v1LocalStep(first, events, dealEvent{Kind: "act", Act: &dealAct{Action: "commit", AuthorizedBy: approval.CapsuleID}}, approval.Event.At, strings.Repeat("ab", 32)))
+		require.NoError(t, err)
+		record, err := s.acceptedCommitRecord(t.Context(), first)
+		require.NoError(t, err)
+		require.NotNil(t, record)
+	})
 	second, _, _ := w.buyerOffer(t, b, "lamp-1")
 	_, history := w.commit(t, second)
-	require.Contains(t, history, ref)
-	withSession(t, func(s *dealSession) {
-		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_versions SET state='declined' WHERE deal_id=?`, first)
-		require.NoError(t, err)
-		freed, err := s.itemRefFreed(t.Context(), first)
-		require.NoError(t, err)
-		assert.True(t, freed, offer)
-	})
-	_, history = w.commit(t, second)
-	assert.NotContains(t, history, ref)
-	withSession(t, func(s *dealSession) {
-		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_item_refs SET ref='torn' WHERE deal_id=?`, first)
-		require.NoError(t, err)
-		_, err = s.itemRefs(t.Context())
-		assert.ErrorContains(t, err, "cannot be read")
-	})
-	assert.Contains(t, v1Err(t, "check", "--deal", second, "--input", writeJSON(t, v1SellerCommit)), "cannot be read")
+	assert.Contains(t, history, itemRefDigest("lamp-1"))
 }
 
 func TestItemRefGoesOnlyWithTheSellersSide(t *testing.T) {
@@ -174,12 +213,12 @@ func TestASellersCounterOfferIsTheSameRenegotiation(t *testing.T) {
 	res := dealRun(t, "offer", "--input", writeJSON(t, counter), "--counter-to", offer, "--item-ref", "lamp-1", "--out", file)
 	sent := string(mustRead(t, file))
 	assert.NotContains(t, sent, "lamp-1")
-	assert.NotContains(t, sent, dealItemRefDigest("lamp-1"))
+	assert.NotContains(t, sent, itemRefDigest("lamp-1"))
 	withSession(t, func(s *dealSession) {
 		refs, err := s.itemRefs(t.Context())
 		require.NoError(t, err)
 		deal := res["deal_id"].(string)
-		assert.Equal(t, dealItemRefDigest("lamp-1"), refs[deal])
+		assert.Equal(t, itemRefDigest("lamp-1"), refs[deal])
 		chain, err := s.counterChain(t.Context(), deal)
 		require.NoError(t, err)
 		assert.Equal(t, map[string]bool{first: true}, chain, "not %s, another buyer's", other)
