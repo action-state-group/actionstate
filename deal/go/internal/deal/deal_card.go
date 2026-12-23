@@ -725,7 +725,7 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 	}
 	// A share that names its recipient asks about that recipient, not the deal's website.
 	disclosing := namedRecipient(snap.DisclosingTo) && snap.Recipient != nil
-	if !disclosing && held.Domain != "" && newDomain != "" && foldedName(newDomain) != foldedName(held.Domain) {
+	if !disclosing && held.Domain != "" && newDomain != "" && !sameSite(newDomain, held.Domain) {
 		m := &siteMove{oldName: cli.FirstNonEmpty(held.Name, held.Payee, "the shop"), oldDomain: held.Domain, newDomain: newDomain}
 		for _, g := range []string{given.Name, given.Payee} {
 			for _, k := range []string{held.Name, held.Payee} {
@@ -747,6 +747,9 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		who = dealWho{Domain: newDomain, Name: given.Name, Payee: given.Payee}
 		m.name = cli.FirstNonEmpty(given.Payee, given.Name)
 		moved = m
+	}
+	if moved == nil {
+		who.Name = recordedName(state, shopDomain(state, snap))
 	}
 	if snap.Who != nil && moved == nil {
 		if snap.Who.Name != "" {
@@ -785,16 +788,41 @@ func renamedShop(state dealState, snap dealSnapshot, r dealCheckResult) *siteMov
 	if state.open.Intent.PartyRole == dealRoleSeller || disclosing || held.Domain == "" || !slices.ContainsFunc(r.Differences, nameChanged) {
 		return nil
 	}
-	now := state.who
-	if snap.Who != nil {
-		now = overlayWho(now, *snap.Who)
-	}
-	n := now.Name
-	if foldedName(now.Domain) != foldedName(held.Domain) || !newName(held, n) {
+	now, n := siteName(state, snap.Who)
+	if !sameSite(now.Domain, held.Domain) || !newName(held, n) {
 		return nil
 	}
 	return &siteMove{kind: "renamed", oldName: cli.FirstNonEmpty(held.Name, held.Payee), name: n, newDomain: now.Domain,
 		otherPayee: newName(held, now.Payee) && !sameID("payee", now.Payee, n)}
+}
+
+// sameSite compares two websites as the identity rules do (case, a trailing dot).
+func sameSite(a, b string) bool { return sameID("domain", a, b) }
+
+// recordedName is the shop's name the deal holds for a website: the latest one, when its record was
+// of that website or named none; else the first contact's on its own website; else "". A name
+// recorded with another website is never said of this one.
+func recordedName(state dealState, domain string) string {
+	switch {
+	case domain == "" || state.nameSite == "" || sameSite(state.nameSite, domain):
+		return state.who.Name
+	case sameSite(state.legFirst.Domain, domain):
+		return state.legFirst.Name
+	}
+	return ""
+}
+
+// siteName is who a check is about, over what the deal holds, and the shop's name for that website:
+// the check's own, else the recorded one.
+func siteName(state dealState, who *dealWho) (dealWho, string) {
+	now := state.who
+	if who != nil {
+		now = overlayWho(now, *who)
+	}
+	if who != nil && who.Name != "" {
+		return now, who.Name
+	}
+	return now, recordedName(state, now.Domain)
 }
 
 // newName is a name that is neither the shop's name nor its payee, compared as the rules compare
@@ -808,16 +836,13 @@ func newName(held dealWho, n string) bool {
 // the payee is a third one.
 func renamedCheckout(state dealState, who *dealWho) string {
 	held := state.legFirst
-	now := state.who
-	if who != nil {
-		now = overlayWho(now, *who)
-	}
-	if state.open.Intent.PartyRole == dealRoleSeller || held.Domain == "" || !newName(held, now.Name) ||
-		foldedName(now.Domain) != foldedName(held.Domain) ||
-		(newName(held, now.Payee) && !sameID("payee", now.Payee, now.Name)) {
+	now, n := siteName(state, who)
+	if state.open.Intent.PartyRole == dealRoleSeller || held.Domain == "" || !newName(held, n) ||
+		!sameSite(now.Domain, held.Domain) ||
+		(newName(held, now.Payee) && !sameID("payee", now.Payee, n)) {
 		return ""
 	}
-	return now.Name
+	return n
 }
 
 // nameChanged and contactChanged split the payee-or-contact difference by what changed.

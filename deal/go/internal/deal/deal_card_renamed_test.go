@@ -121,3 +121,28 @@ func TestTheShopLinesFollowASwitch(t *testing.T) {
 	assert.Contains(t, card("Pen Traders", "pen.example"), "Your order was with pen Shop. This checkout is on the same website, pen.example")
 	assert.Contains(t, card("pen Shop", "pens.example"), "Your order was with pen Shop at pen.example.")
 }
+
+// A website is compared as the identity rules compare it: letter case and a trailing dot make no
+// other site.
+func TestATrailingDotIsTheSameSite(t *testing.T) {
+	dealFixture(t)
+	opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))
+	id := opened["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"name":"Pen Traders","domain":"PEN.example."},"recourse":{"rail":"card","refundable":true}}`))
+	assert.Contains(t, check["card"], "This checkout is on the same website")
+	assert.NotContains(t, check["card"], "This checkout is at")
+	yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Pen Traders","amount_minor":4320}`))
+	assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
+}
+
+// A name noted with another website is not said of the order's own, and binds nothing there.
+func TestANameFromAnotherSiteIsNotSaidOfThisOne(t *testing.T) {
+	dealFixture(t)
+	opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))
+	id := opened["deal_id"].(string)
+	dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"a message","who":{"name":"Other Traders","domain":"other.example"}}`))
+	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"pen.example"},"recourse":{"rail":"card","refundable":true}}`))
+	assert.NotContains(t, check["card"], "Other Traders")
+	assert.Contains(t, check["card"], "to pen Shop (pen.example)")
+}

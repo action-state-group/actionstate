@@ -1195,8 +1195,10 @@ type dealState struct {
 	// labelling the user's moves (the leg's, or the latest recommended or
 	// couldnt one), routeCouldnt whether the agent last could not go on
 	// with it, and options the latest shortlist shown.
-	leg          bool
-	legFirst     dealWho
+	leg      bool
+	legFirst dealWho
+	// nameSite is the website of the record who.Name came from; "" when it gave none.
+	nameSite     string
 	route        dealWho
 	routeSet     bool
 	routeCouldnt bool
@@ -1238,6 +1240,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 	s := dealState{words: o.Intent.Verbatim, open: o, intent: o.Intent, agreed: o.Terms, who: o.Who, terms: o.Terms, recourse: o.Recourse, agreedRecourse: o.Recourse, claims: slices.Clone(o.Claims), whoSource: map[string]string{}}
 	if o.Who != (dealWho{}) {
 		s.leg, s.legFirst, s.route, s.routeSet = true, o.Who, o.Who, true
+		s.nameSite = o.Who.Domain
 	}
 	var lastSnapshot *dealSnapshot
 	// lastRuleInputs is the rule inputs version lastSnapshot was sealed
@@ -1443,6 +1446,9 @@ func (s *dealState) overlayWho(w dealWho, source string) {
 		}
 	}
 	s.who = overlayWho(s.who, w)
+	if w.Name != "" {
+		s.nameSite = s.who.Domain
+	}
 }
 
 type whoField struct{ key, label, value string }

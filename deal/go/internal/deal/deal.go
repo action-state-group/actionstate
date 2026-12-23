@@ -2459,7 +2459,7 @@ func dealCheckCommand() *cobra.Command {
 				}
 				payee := state.who.Payee
 				if payee == "" {
-					payee = state.who.Name
+					_, payee = siteName(state, snap.Who)
 				}
 				if snap.Who == nil {
 					snap.Who = &dealWho{}
