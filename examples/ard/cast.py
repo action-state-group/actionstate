@@ -227,6 +227,8 @@ BACKFILL_RETURNS = 1 if _B else 0
 #: every payment his key made in the window (capsule-engine's spend.weekly fold), so a run's first orders would read as
 #: 7,000 msat over what the person spent (#1818's end-to-end run: 16,990 msat where the run paid 9,990).
 BACKFILL_ITEM, BACKFILL_PRICE_MSAT = "Sample purchase", 0
+#: The sample seller's name as the backfilled buyer seals it, so his History rows name it (evidencebook#2653).
+BACKFILL_SELLER = "Sample seller"
 
 
 def sample_seller(buyer: str) -> str:
