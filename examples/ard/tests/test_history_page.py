@@ -983,7 +983,10 @@ def test_the_card_page_names_the_viewer_that_drew_it(tmp_path, monkeypatch):
     monkeypatch.setattr(pages, "main_viewer_dir", lambda: main_dir)
     assert pages.viewer_label() == "this page's code: capsule-viewer History script, evidencebook aaaaaaa, sha256 " + "b" * 12
     monkeypatch.setattr(pages, "viewer_script", lambda: "")
-    assert pages.html.escape(pages.viewer_label()) in pages.history_page({"rows": []}, "t")
+    page = pages.history_page({"rows": []}, "t")
+    assert pages.html.escape(pages.viewer_label()) in page
+    # drawn, the line moves to the end of the view so it takes the view's column; undrawn, it stays on the page (#2786)
+    assert '<p id="ard-code"' in page and "getElementById('ard-code');if(r)" in page and "r.append(c)" in page
 
 
 def test_the_viewer_label_does_not_fail_a_page_when_the_origin_is_unrecorded(tmp_path, monkeypatch):

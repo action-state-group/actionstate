@@ -348,6 +348,10 @@ def history_page(view_input: dict, title: str, lag: str | None = None) -> str:
     note = ("var root=document.getElementById('history').firstElementChild,p=document.createElement('p');"
             f"p.id='ard-lag';p.className='cvh-wide';p.style.margin='0';p.textContent={_script_json(lag)};"
             "(root||document.getElementById('history')).prepend(p);") if lag else ""
+    # the line naming the page's code goes to the end of the drawn view, so it takes the view's column (#2786); it stays
+    # where it is in the page when nothing is drawn
+    foot = ("var r=document.getElementById('history').firstElementChild,c=document.getElementById('ard-code');"
+            "if(r){c.className='cvh-wide';c.style.margin='0';r.append(c);}")
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'\">"
@@ -355,12 +359,12 @@ def history_page(view_input: dict, title: str, lag: str | None = None) -> str:
         f"<title>{html.escape(title)}</title><style>body{{margin:0}}</style></head><body>"
         "<div id=\"history\"></div>"
         "<noscript>This page draws its History with capsule-viewer's script; allow scripts for this file.</noscript>"
-        f"<p style=\"margin:8px 16px;font:12px system-ui,sans-serif;color:#666\">{html.escape(viewer_label())}</p>"
+        f"<p id=\"ard-code\" style=\"margin:8px 16px;font:12px system-ui,sans-serif;color:#666\">{html.escape(viewer_label())}</p>"
         f"<script>{viewer_script()}</script>"
         f"<script type=\"application/json\" id=\"history-input\">{_script_json(view_input)}</script>"
         "<script>(function(){var s=document.createElement('style');s.textContent=HistoryView.historyViewStyles;"
         "document.head.appendChild(s);HistoryView.renderHistoryView(JSON.parse("
-        f"document.getElementById('history-input').textContent),document.getElementById('history'){overlay});{note}}})();</script>"
+        f"document.getElementById('history-input').textContent),document.getElementById('history'){overlay});{note}{foot}}})();</script>"
         "</body></html>\n")
 
 
