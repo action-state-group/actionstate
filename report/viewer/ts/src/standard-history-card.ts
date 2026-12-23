@@ -43,17 +43,29 @@ const DERIVATION_5 = "standard_history/5";
 // /6 is /5 with counts by kind added: returns by who recorded them, condition claims lost, deliveries by who confirmed
 // them, and the rows whose kind the deal does not state (SH 15).
 const DERIVATION_6 = "standard_history/6";
+// /7 is /6 with each dispute's ruling counted as provisional or final, a loss counted only once final (SH 16).
+const DERIVATION_7 = "standard_history/7";
+// /8 is /7 with two seller tallies, `unanswered` and `agreed_forums`, over the deals the holder provided (SH 17).
+const DERIVATION_8 = "standard_history/8";
+// Tokens whose card carries the counts by kind (SH 15).
+function kinded(d: unknown): boolean {
+  return d === DERIVATION_6 || d === DERIVATION_7 || d === DERIVATION_8;
+}
+// Tokens that split a ruled dispute into provisional and final (SH 16).
+function finalitied(d: unknown): boolean {
+  return d === DERIVATION_7 || d === DERIVATION_8;
+}
 export function shelf(d: unknown): boolean {
   return (
     d === DERIVATION_3 ||
     d === DERIVATION_4 ||
     d === DERIVATION_5 ||
-    d === DERIVATION_6
+    kinded(d)
   );
 }
 // Tokens whose card counts a shop purchase paid up front (SH 14, 15).
 function countsAll(d: unknown): boolean {
-  return d === DERIVATION_5 || d === DERIVATION_6;
+  return d === DERIVATION_5 || kinded(d);
 }
 
 /** The six card properties of SH 6, in order. */
@@ -88,7 +100,22 @@ const DISPUTE_OUTCOMES = [
   "no_finding",
   "withdrawn",
 ];
+// SH 16.2: a /7 or /8 card's by_outcome parts; open and withdrawn are not split.
+const DISPUTE_OUTCOMES_7 = ["open", "withdrawn"].concat(
+  ["for", "against", "split", "no_finding"].flatMap((o) => [
+    `${o}_provisional`,
+    `${o}_final`,
+  ]),
+);
+function outcomesOf(derivation: unknown): string[] {
+  return finalitied(derivation) ? DISPUTE_OUTCOMES_7 : DISPUTE_OUTCOMES;
+}
+const FINALITIES = ["provisional", "final", "none"];
 const FORUMS = ["auto", "network", "rail", "external"];
+// SH 17.1: a /8 dispute's answer as of the card's time.
+const ANSWERS = ["answered", "waiting", "unanswered", "withdrawn"];
+// SH 17.3: the deals naming no forum, then each forum class; a deal naming several is in each.
+const AGREED_FORUM_PARTS = ["none"].concat(FORUMS);
 const NOT_COUNTED_3 = ["shop_preauth", "no_witness_time"];
 const ROW_STATUSES = [
   "not_reached",
@@ -183,12 +210,18 @@ function talliesOf(derivation: string): [string, string[]][] {
     derivation === DERIVATION_3 ? [["not_counted", NOT_COUNTED_3]] : [],
     rest,
     countsAll(derivation) ? [["shop_preauth", ["count"]]] : [],
-    derivation === DERIVATION_6
+    kinded(derivation)
       ? [
           ["returns", RETURN_PARTS],
           ["condition_claims", ["lost"]],
           ["deliveries", DELIVERY_PARTS],
           ["kind_not_stated", ["count"]],
+        ]
+      : [],
+    derivation === DERIVATION_8
+      ? [
+          ["unanswered", ["count", "waiting"]],
+          ["agreed_forums", AGREED_FORUM_PARTS],
         ]
       : [],
   );
@@ -214,7 +247,7 @@ function membersOf(derivation: string): string[] {
       "not_honoured",
       "local_times",
     ]);
-  if (derivation === DERIVATION_6)
+  if (kinded(derivation))
     return base.concat([
       "unpriced",
       "coverage_start",
@@ -226,6 +259,7 @@ function membersOf(derivation: string): string[] {
       "condition_claims",
       "deliveries",
       "kind_not_stated",
+      ...(derivation === DERIVATION_8 ? ["unanswered", "agreed_forums"] : []),
     ]);
   if (derivation === DERIVATION_5)
     return base.concat([
@@ -490,7 +524,7 @@ function decade(amount: Json): number | null {
 function checkRow(ref: string, row: Json, derivation: string): void {
   const bad = (what: string) =>
     new InputError(`deal ${ref}: ${what} ${JSON.stringify(row)}`);
-  const six = derivation === DERIVATION_6;
+  const six = kinded(derivation);
   if (!isObj(row) || !subset(keys(row), six ? ROW_MEMBERS_6 : ROW_MEMBERS))
     throw bad("malformed row result");
   if (!has(OWED_BY, row.owed_by) || !has(ROW_STATUSES, row.status))
@@ -531,14 +565,16 @@ function checkEntry(deal: Json, derivation: string): void {
       keys(deal),
       derivation === DERIVATION_3
         ? ENTRY_MEMBERS_3
-        : derivation === DERIVATION_6
-          ? ENTRY_MEMBERS_6
-          : ENTRY_MEMBERS_4,
+        : derivation === DERIVATION_8
+          ? ENTRY_MEMBERS_6.concat(["forums"])
+          : kinded(derivation)
+            ? ENTRY_MEMBERS_6
+            : ENTRY_MEMBERS_4,
     )
   )
     throw new InputError(
-      derivation === DERIVATION_6
-        ? `deal ${deal.deal}: a member a /6 entry does not have`
+      kinded(derivation)
+        ? `deal ${deal.deal}: a member a ${derivation} entry does not have`
         : `deal ${deal.deal}: a member a /3 or /4 entry does not have`,
     );
   time(deal.agreed_at);
@@ -598,7 +634,42 @@ function checkEntry(deal: Json, derivation: string): void {
       throw new InputError(
         `deal ${deal.deal}: malformed dispute ${JSON.stringify(d)}`,
       );
-  if (derivation === DERIVATION_6) {
+  if (finalitied(derivation))
+    // SH 16.2: finality is none exactly for an open or withdrawn dispute.
+    for (const d of deal.disputes)
+      if (
+        !has(FINALITIES, d.finality) ||
+        (d.finality === "none") !==
+          (d.outcome === "open" || d.outcome === "withdrawn")
+      )
+        throw new InputError(
+          `deal ${deal.deal}: dispute finality ${JSON.stringify(d)}`,
+        );
+  if (derivation === DERIVATION_8) {
+    // SH 17.1: every dispute states its answer; a withdrawn one never waits for one.
+    for (const d of deal.disputes)
+      if (
+        !has(ANSWERS, d.answer) ||
+        (d.answer === "withdrawn" && d.outcome !== "withdrawn") ||
+        (d.answer === "waiting" && d.outcome === "withdrawn")
+      )
+        throw new InputError(
+          `deal ${deal.deal}: dispute answer ${JSON.stringify(d)}`,
+        );
+    // SH 17.2: the forum classes the agreement names, sorted, each once.
+    const forums = deal.forums;
+    if (
+      !Array.isArray(forums) ||
+      !forums.every(
+        (f: Json, i: number) =>
+          has(FORUMS, f) && (i === 0 || forums[i - 1] < f),
+      )
+    )
+      throw new InputError(
+        `deal ${deal.deal}: forums ${JSON.stringify(forums)}`,
+      );
+  }
+  if (kinded(derivation)) {
     for (const d of deal.disputes)
       if (!has(ROW_KINDS, d.row_kind))
         throw new InputError(
@@ -740,12 +811,12 @@ function counts(
   for (const side of SIDES)
     disputes[side] = {
       of: 0,
-      by_outcome: zero(DISPUTE_OUTCOMES),
+      by_outcome: zero(outcomesOf(derivation)),
       by_forum: zero(FORUMS),
     };
   for (const deal of deals) {
     checkEntry(deal, derivation);
-    if (derivation === DERIVATION_6 && deal.role === "bought") {
+    if (kinded(derivation) && deal.role === "bought") {
       // SH 15.3: a return counts by its own time, so a deal agreed before the window is read for its returns too; a
       // return with no time is in the window (SH 11.1).
       for (const x of deal.returns) {
@@ -781,7 +852,7 @@ function counts(
       t["shop_preauth"].of += 1;
       if (shop) t["shop_preauth"].count += 1;
     }
-    if (derivation === DERIVATION_6) {
+    if (kinded(derivation)) {
       for (const row of deal.rows) {
         t["kind_not_stated"].of += 1;
         if (row.kind === "not_stated") t["kind_not_stated"].count += 1;
@@ -797,7 +868,24 @@ function counts(
       for (const x of deal.disputes)
         if (x.side === "raised" && x.row_kind === "condition") {
           t["condition_claims"].of += 1;
-          if (x.outcome === "against") t["condition_claims"].lost += 1;
+          // SH 16.3: a loss still provisional is not yet a loss.
+          if (
+            x.outcome === "against" &&
+            (!finalitied(derivation) || x.finality === "final")
+          )
+            t["condition_claims"].lost += 1;
+        }
+    }
+    if (derivation === DERIVATION_8 && deal.role === "provided") {
+      // SH 17.3: the seller tallies, over the deals the holder provided.
+      t["agreed_forums"].of += 1;
+      if (deal.forums.length === 0) t["agreed_forums"].none += 1;
+      for (const f of deal.forums) t["agreed_forums"][f] += 1;
+      for (const x of deal.disputes)
+        if (x.side === "received") {
+          t["unanswered"].of += 1;
+          if (x.answer === "unanswered") t["unanswered"].count += 1;
+          else if (x.answer === "waiting") t["unanswered"].waiting += 1;
         }
     }
     let result = deal.outcome;
@@ -850,7 +938,11 @@ function counts(
       const tally = disputes[x.side];
       tally.of += 1;
       tally.by_outcome.of += 1;
-      tally.by_outcome[x.outcome] += 1;
+      tally.by_outcome[
+        finalitied(derivation) && x.finality !== "none"
+          ? `${x.outcome}_${x.finality}`
+          : x.outcome
+      ] += 1;
       tally.by_forum.of += 1;
       tally.by_forum[x.forum] += 1;
     }
@@ -948,7 +1040,8 @@ function cardForm(card: Json, derivation: string): boolean {
       return false;
     if (own(d, "of") && !isNumber(d.of)) return false;
     return (
-      tallyForm(d.by_outcome, DISPUTE_OUTCOMES) && tallyForm(d.by_forum, FORUMS)
+      tallyForm(d.by_outcome, outcomesOf(card.derivation)) &&
+      tallyForm(d.by_forum, FORUMS)
     );
   });
 }
@@ -1022,6 +1115,18 @@ function denominator(card: Json, derivation: string): boolean {
         return false;
     } else if (name === "condition_claims") {
       if (big(t.lost) > big(t.of)) return false;
+    } else if (name === "unanswered") {
+      // SH 17.3: answered and withdrawn disputes are in neither part.
+      if (big(t.count) + big(t.waiting) > big(t.of)) return false;
+    } else if (name === "agreed_forums") {
+      // SH 17.3: the classes do not partition `of`: a deal may name several.
+      const named = big(t.of) - big(t.none);
+      if (
+        named < 0n ||
+        FORUMS.some((f) => big(t[f]) > named) ||
+        sum(FORUMS, (f) => t[f]) < named
+      )
+        return false;
     } else if (!partitions(t, parts)) return false;
   }
   const counted = big(card.in_window.counted);
@@ -1041,7 +1146,7 @@ function denominator(card: Json, derivation: string): boolean {
     return false;
   // SH 15.3: a condition claim the holder raised is one of its raised disputes.
   if (
-    derivation === DERIVATION_6 &&
+    kinded(derivation) &&
     own(card.disputes.raised, "of") &&
     big(card.condition_claims.of) > big(card.disputes.raised.of)
   )
@@ -1080,11 +1185,30 @@ function denominator(card: Json, derivation: string): boolean {
     )
       return false;
   }
+  // SH 16.3: a loss counted is a final one the raised disputes hold.
+  if (
+    finalitied(derivation) &&
+    big(card.condition_claims.lost) >
+      big(card.disputes.raised.by_outcome.against_final)
+  )
+    return false;
+  // SH 17.3: agreed_forums counts the deals provided; unanswered, disputes received, none with no deal provided.
+  if (derivation === DERIVATION_8) {
+    const provided = big(card.roles.provided);
+    const received = card.disputes.received;
+    if (
+      !own(received, "of") ||
+      big(card.agreed_forums.of) !== provided ||
+      big(card.unanswered.of) > big(received.of) ||
+      (provided === 0n && big(card.unanswered.of) !== 0n)
+    )
+      return false;
+  }
   return SIDES.every((side) => {
     const d = card.disputes[side];
     if (!own(d, "of")) return false;
     if (
-      !partitions(d.by_outcome, DISPUTE_OUTCOMES) ||
+      !partitions(d.by_outcome, outcomesOf(derivation)) ||
       !partitions(d.by_forum, FORUMS)
     )
       return false;
@@ -1125,6 +1249,8 @@ export function checkCard(
         DERIVATION_4,
         DERIVATION_5,
         DERIVATION_6,
+        DERIVATION_7,
+        DERIVATION_8,
       ],
       derivation,
     )

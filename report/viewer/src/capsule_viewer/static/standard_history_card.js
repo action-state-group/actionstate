@@ -79,9 +79,14 @@
   // /6 is /5 with counts by kind added: returns by who recorded them, condition claims lost, deliveries by who confirmed
   // them, and the rows whose kind the deal does not state (SH 15).
   var DERIVATION_6 = "standard_history/6";
-  function shelf(d) { return d === DERIVATION_3 || d === DERIVATION_4 || d === DERIVATION_5 || d === DERIVATION_6; }
+  // /7 is /6 with each dispute's ruling provisional or final (SH 16); /8 is /7 with two seller tallies (SH 17).
+  var DERIVATION_7 = "standard_history/7";
+  var DERIVATION_8 = "standard_history/8";
+  function kinded(d) { return d === DERIVATION_6 || d === DERIVATION_7 || d === DERIVATION_8; }
+  function finalitied(d) { return d === DERIVATION_7 || d === DERIVATION_8; }
+  function shelf(d) { return d === DERIVATION_3 || d === DERIVATION_4 || d === DERIVATION_5 || kinded(d); }
   // Tokens whose card counts a shop purchase paid up front (SH 14, 15).
-  function countsAll(d) { return d === DERIVATION_5 || d === DERIVATION_6; }
+  function countsAll(d) { return d === DERIVATION_5 || kinded(d); }
   var PROPERTIES = ["card_form", "counts_integral", "denominator", "window_from_policy", "as_of", "counts_recompute"];
   var COUNTERPARTY_CLASSES = ["person_agent", "business_agent", "shop_preauth"];
   var NOT_COUNTED = "shop_preauth";
@@ -92,7 +97,14 @@
   var HAPPENED = ["stamped_by_both", "receipt_only", "no_record"];
   var SIDES = ["raised", "received"];
   var DISPUTE_OUTCOMES = ["open", "for", "against", "split", "no_finding", "withdrawn"];
+  // SH 16.2: a /7 or /8 card's by_outcome parts; open and withdrawn are not split.
+  var DISPUTE_OUTCOMES_7 = ["open", "withdrawn", "for_provisional", "for_final", "against_provisional", "against_final", "split_provisional", "split_final", "no_finding_provisional", "no_finding_final"];
+  function outcomesOf(d) { return finalitied(d) ? DISPUTE_OUTCOMES_7 : DISPUTE_OUTCOMES; }
+  var FINALITIES = ["provisional", "final", "none"];
   var FORUMS = ["auto", "network", "rail", "external"];
+  var ANSWERS = ["answered", "waiting", "unanswered", "withdrawn"];
+  // SH 17.3: the deals naming no forum, then each forum class; a deal naming several is in each.
+  var AGREED_FORUM_PARTS = ["none"].concat(FORUMS);
   var NOT_COUNTED_3 = ["shop_preauth", "no_witness_time"];
   var ROW_STATUSES = ["not_reached", "not_due", "no_statement", "waiting", "uncontested", "agreed_so_far", "agreed", "in_disagreement", "in_dispute", "ruled"];
   var VALUED = ["waiting", "uncontested", "agreed_so_far", "agreed", "ruled"];
@@ -132,14 +144,15 @@
     var rest = [["remedied", ["count"]], ["not_honoured", ["count"]], ["local_times", ["count"]]];
     // /4 has no not_counted tally: shop purchases are all it leaves out, and in_window.not_counted already says so (SH 12).
     return BASE_TALLIES.concat(derivation === DERIVATION_3 ? [["not_counted", NOT_COUNTED_3]] : [], rest, countsAll(derivation) ? [["shop_preauth", ["count"]]] : [],
-      derivation === DERIVATION_6 ? [["returns", RETURN_PARTS], ["condition_claims", ["lost"]], ["deliveries", DELIVERY_PARTS], ["kind_not_stated", ["count"]]] : []);
+      kinded(derivation) ? [["returns", RETURN_PARTS], ["condition_claims", ["lost"]], ["deliveries", DELIVERY_PARTS], ["kind_not_stated", ["count"]]] : [],
+      derivation === DERIVATION_8 ? [["unanswered", ["count", "waiting"]], ["agreed_forums", AGREED_FORUM_PARTS]] : []);
   }
   function membersOf(derivation) {
     var base = ["derivation", "holder_kind", "controller_class", "anchor", "since", "window", "policy", "bands", "disputes"]
       .concat(BASE_TALLIES.map(function (t) { return t[0]; }));
     if (derivation === DERIVATION) return base;
     if (derivation === DERIVATION_4) return base.concat(["unpriced", "coverage_start", "remedied", "not_honoured", "local_times"]);
-    if (derivation === DERIVATION_6) return base.concat(["unpriced", "coverage_start", "remedied", "not_honoured", "local_times", "shop_preauth", "returns", "condition_claims", "deliveries", "kind_not_stated"]);
+    if (kinded(derivation)) return base.concat(["unpriced", "coverage_start", "remedied", "not_honoured", "local_times", "shop_preauth", "returns", "condition_claims", "deliveries", "kind_not_stated"], derivation === DERIVATION_8 ? ["unanswered", "agreed_forums"] : []);
     if (derivation === DERIVATION_5) return base.concat(["unpriced", "coverage_start", "remedied", "not_honoured", "local_times", "shop_preauth"]);
     return derivation === DERIVATION_3 ? base.concat(["unpriced", "coverage_start", "not_counted", "remedied", "not_honoured", "local_times"]) : base.concat(["unpriced"]);
   }
@@ -251,7 +264,7 @@
   // SH 11.2: a row result, with value and remedy exactly where the status carries them, and local only as true.
   function checkRow(ref, row, derivation) {
     var bad = function (what) { return new InputError("deal " + ref + ": " + what + " " + JSON.stringify(row)); };
-    var six = derivation === DERIVATION_6;
+    var six = kinded(derivation);
     if (!isObj(row) || !subset(keys(row), six ? ROW_MEMBERS_6 : ROW_MEMBERS)) throw bad("malformed row result");
     if (!has(OWED_BY, row.owed_by) || !has(ROW_STATUSES, row.status)) throw bad("malformed row result");
     // SH 15.2: under /6 a row result also carries its kind and whose statements its status rests on.
@@ -268,7 +281,7 @@
     if (!isObj(deal)) throw new InputError("a deal entry is not an object");
     if (typeof deal.deal !== "string" || !deal.deal) throw new InputError("deal entry without a deal reference");
     var v3 = shelf(derivation);
-    if (v3 && !subset(keys(deal), derivation === DERIVATION_3 ? ENTRY_MEMBERS_3 : derivation === DERIVATION_6 ? ENTRY_MEMBERS_6 : ENTRY_MEMBERS_4)) throw new InputError("deal " + deal.deal + ": a member a " + (derivation === DERIVATION_6 ? "/6" : "/3 or /4") + " entry does not have");
+    if (v3 && !subset(keys(deal), derivation === DERIVATION_3 ? ENTRY_MEMBERS_3 : derivation === DERIVATION_8 ? ENTRY_MEMBERS_6.concat(["forums"]) : kinded(derivation) ? ENTRY_MEMBERS_6 : ENTRY_MEMBERS_4)) throw new InputError("deal " + deal.deal + ": a member a " + (kinded(derivation) ? derivation.slice(-2) : "/3 or /4") + " entry does not have");
     time(deal.agreed_at);
     if (own(deal, "counterparty_class") && !has(COUNTERPARTY_CLASSES, deal.counterparty_class)) {
       throw new InputError("unknown counterparty_class: " + JSON.stringify(deal.counterparty_class));
@@ -295,7 +308,7 @@
         throw new InputError("deal " + deal.deal + ": malformed dispute " + JSON.stringify(d));
       }
     });
-    if (derivation === DERIVATION_6) {
+    if (kinded(derivation)) {
       deal.disputes.forEach(function (d) {
         if (!has(ROW_KINDS, d.row_kind)) throw new InputError("deal " + deal.deal + ": dispute row_kind " + JSON.stringify(d));
       });
@@ -356,10 +369,10 @@
     var bands = {};
     var order = [];
     var disputes = {};
-    SIDES.forEach(function (side) { disputes[side] = { of: 0, by_outcome: zero(DISPUTE_OUTCOMES), by_forum: zero(FORUMS) }; });
+    SIDES.forEach(function (side) { disputes[side] = { of: 0, by_outcome: zero(outcomesOf(derivation)), by_forum: zero(FORUMS) }; });
     deals.forEach(function (deal) {
       checkEntry(deal, derivation);
-      if (derivation === DERIVATION_6 && deal.role === "bought") {
+      if (kinded(derivation) && deal.role === "bought") {
         // SH 15.3: a return counts by its own time, so a deal agreed before the window is read for its returns too; a
         // return with no time is in the window (SH 11.1).
         deal.returns.forEach(function (x) {
@@ -392,7 +405,18 @@
         t.shop_preauth.of += 1;
         if (shop) t.shop_preauth.count += 1;
       }
-      if (derivation === DERIVATION_6) {
+      // SH 16.2: finality is none exactly for an open or withdrawn dispute.
+    if (finalitied(derivation)) deal.disputes.forEach(function (d) {
+      if (!has(FINALITIES, d.finality) || (d.finality === "none") !== (d.outcome === "open" || d.outcome === "withdrawn")) throw new InputError("deal " + deal.deal + ": dispute finality " + JSON.stringify(d));
+    });
+    if (derivation === DERIVATION_8) {
+      // SH 17.1, 17.2: every dispute states its answer; the deal names its forum classes, sorted, each once.
+      deal.disputes.forEach(function (d) {
+        if (!has(ANSWERS, d.answer) || (d.answer === "withdrawn" && d.outcome !== "withdrawn") || (d.answer === "waiting" && d.outcome === "withdrawn")) throw new InputError("deal " + deal.deal + ": dispute answer " + JSON.stringify(d));
+      });
+      if (!Array.isArray(deal.forums) || !deal.forums.every(function (f, i) { return has(FORUMS, f) && (i === 0 || deal.forums[i - 1] < f); })) throw new InputError("deal " + deal.deal + ": forums " + JSON.stringify(deal.forums));
+    }
+    if (kinded(derivation)) {
         deal.rows.forEach(function (row) {
           t.kind_not_stated.of += 1;
           if (row.kind === "not_stated") t.kind_not_stated.count += 1;
@@ -404,8 +428,21 @@
         deal.disputes.forEach(function (x) {
           if (x.side === "raised" && x.row_kind === "condition") {
             t.condition_claims.of += 1;
-            if (x.outcome === "against") t.condition_claims.lost += 1;
+            // SH 16.3: a loss still provisional is not yet a loss.
+            if (x.outcome === "against" && (!finalitied(derivation) || x.finality === "final")) t.condition_claims.lost += 1;
           }
+        });
+      }
+      if (derivation === DERIVATION_8 && deal.role === "provided") {
+        // SH 17.3: the seller tallies, over the deals the holder provided.
+        t.agreed_forums.of += 1;
+        if (deal.forums.length === 0) t.agreed_forums.none += 1;
+        deal.forums.forEach(function (f) { t.agreed_forums[f] += 1; });
+        deal.disputes.forEach(function (x) {
+          if (x.side !== "received") return;
+          t.unanswered.of += 1;
+          if (x.answer === "unanswered") t.unanswered.count += 1;
+          else if (x.answer === "waiting") t.unanswered.waiting += 1;
         });
       }
       var result = deal.outcome;
@@ -444,7 +481,7 @@
         var tally = disputes[x.side];
         tally.of += 1;
         tally.by_outcome.of += 1;
-        tally.by_outcome[x.outcome] += 1;
+        tally.by_outcome[finalitied(derivation) && x.finality !== "none" ? x.outcome + "_" + x.finality : x.outcome] += 1;
         tally.by_forum.of += 1;
         tally.by_forum[x.forum] += 1;
       });
@@ -502,7 +539,7 @@
       var d = disputes[side];
       if (!isObj(d) || !subset(["by_outcome", "by_forum"], keys(d)) || !subset(keys(d), ["of", "by_outcome", "by_forum"])) return false;
       if (own(d, "of") && !isNumber(d.of)) return false;
-      return tallyForm(d.by_outcome, DISPUTE_OUTCOMES) && tallyForm(d.by_forum, FORUMS);
+      return tallyForm(d.by_outcome, outcomesOf(card.derivation)) && tallyForm(d.by_forum, FORUMS);
     });
   }
 
@@ -556,12 +593,19 @@
         if (!partitions(t, RETURN_PARTS.slice(0, 3)) || big(t.used_both) + big(t.condition_differs) > big(t.both)) return false;
       } else if (name === "condition_claims") {
         if (big(t.lost) > big(t.of)) return false;
+      } else if (name === "unanswered") {
+        // SH 17.3: answered and withdrawn disputes are in neither part.
+        if (big(t.count) + big(t.waiting) > big(t.of)) return false;
+      } else if (name === "agreed_forums") {
+        // SH 17.3: the classes do not partition `of`: a deal may name several.
+        var named = big(t.of) - big(t.none);
+        if (named < big(0) || FORUMS.some(function (f) { return big(t[f]) > named; }) || sum(FORUMS, function (f) { return t[f]; }) < named) return false;
       } else if (!partitions(t, tallies[i][1])) return false;
     }
     var counted = big(card.in_window.counted);
     if (["class_missing", "outcomes", "roles", "happened"].some(function (n) { return big(card[n].of) !== counted; })) return false;
     // SH 15.3: a condition claim the holder raised is one of its raised disputes.
-    if (derivation === DERIVATION_6 && own(card.disputes.raised, "of") && big(card.condition_claims.of) > big(card.disputes.raised.of)) return false;
+    if (kinded(derivation) && own(card.disputes.raised, "of") && big(card.condition_claims.of) > big(card.disputes.raised.of)) return false;
     if (countsAll(derivation)) {
       // SH 14: every deal in the window is counted, and a shop purchase carries a class, so it is not in class_missing.
       if (big(card.in_window.not_counted) !== 0n || big(card.shop_preauth.of) !== counted || big(card.shop_preauth.count) + big(card.class_missing.count) > counted) return false;
@@ -580,10 +624,17 @@
       var dnh = big(card.outcomes.did_not_hold);
       if (["remedied", "not_honoured"].some(function (n) { return big(card[n].of) !== dnh; }) || big(card.remedied.count) + big(card.not_honoured.count) > dnh) return false;
     }
+    // SH 16.3: a loss counted is a final one the raised disputes hold.
+    if (finalitied(derivation) && big(card.condition_claims.lost) > big(card.disputes.raised.by_outcome.against_final)) return false;
+    // SH 17.3: agreed_forums counts the deals provided; unanswered, disputes received, none with no deal provided.
+    if (derivation === DERIVATION_8) {
+      var provided = big(card.roles.provided), received = card.disputes.received;
+      if (!own(received, "of") || big(card.agreed_forums.of) !== provided || big(card.unanswered.of) > big(received.of) || (provided === big(0) && big(card.unanswered.of) !== big(0))) return false;
+    }
     return SIDES.every(function (side) {
       var d = card.disputes[side];
       if (!own(d, "of")) return false;
-      if (!partitions(d.by_outcome, DISPUTE_OUTCOMES) || !partitions(d.by_forum, FORUMS)) return false;
+      if (!partitions(d.by_outcome, outcomesOf(derivation)) || !partitions(d.by_forum, FORUMS)) return false;
       return big(d.by_outcome.of) === big(d.of) && big(d.by_forum.of) === big(d.of);
     });
   }
@@ -598,7 +649,7 @@
   // `derivation` is the token the card is checked under (standard_history/1 when omitted).
   function checkCard(cardIn, policy, asOf, deals, derivation) {
     if (derivation === undefined) derivation = DERIVATION;
-    if (!has([DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5, DERIVATION_6], derivation)) throw new InputError("not a standard_history token: " + JSON.stringify(derivation));
+    if (!has([DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7, DERIVATION_8], derivation)) throw new InputError("not a standard_history token: " + JSON.stringify(derivation));
     // A card nested deeper than the shared 128-level limit reads as no card.
     var parsed = !nestedTooDeep(cardIn);
     var card = parsed ? cardIn : null;
