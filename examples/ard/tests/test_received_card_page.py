@@ -95,6 +95,17 @@ def test_the_browser_title_names_the_seller_only_when_the_heading_does(monkeypat
     assert "Alder Print Co." not in plain
 
 
+def test_a_received_pages_time_is_its_cards_not_the_time_it_was_drawn(monkeypatch, tmp_path):
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps(BUNDLE))
+    maya = types.SimpleNamespace(name="maya", verify=lambda *a, **k: verified(BUNDLE))
+    seen = {}
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setattr(pages, "history_page", lambda view, title, lag=None: seen.update(view) or "page")
+    pages.received_card_page(maya, types.SimpleNamespace(file=f, signer=KEY), "alder", deals())
+    assert seen["built_at"] == BUNDLE["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"]
+
+
 @pytest.mark.parametrize("over, why", [
     ({"verdict": "INVALID"}, "an INVALID card's key id is only what its file claims"),
     ({"producer_signatures": {"status": "fail"}}, "its producer signature did not pass"),

@@ -805,6 +805,15 @@ def real_counts(card: dict, anchor_time, n: int, held_from: float) -> dict | Non
     return {**o, "of": o["of"] - n, "held": held - n}
 
 
+def _card_time(card: Path) -> str:
+    """The time of the records a received card shows, its own ``as_of``: the page prints ``built_at`` as that
+    (history-view.md), so never the later time it was drawn (#2597). A file with no such time gets now."""
+    try:
+        return json.loads(card.read_text())["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_deals: int | None = None,
                        listing: tuple | None = None, hosted: bool = False,
                        on_drawn: Callable[[dict], None] | None = None) -> Path:
@@ -821,7 +830,7 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
     view = received_card_input(read.file, out, seller=seller, deals=deals,
                                sample_deals=((sample_deals, read.signer, held_from)
                                              if sample_deals and (hosted or held_from is not None) else None),
-                               built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), listing=listing)
+                               built_at=_card_time(read.file), listing=listing)
     if on_drawn and out["verdict"] == "VALID" and (out.get("producer_signatures") or {}).get("status") == "pass":
         on_drawn(json.loads(view["machine"]["text"]))
     named, listed = view["holder"].get("name"), view["holder"].get("listed_name")
