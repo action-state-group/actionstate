@@ -218,7 +218,7 @@ capsulectl. Follow them; never make up your own narration of a step.
     `ask.reply` is `"words"`, there is no yes button: the answer is the
     user's own words, sealed with `--choice confirm_limits --said`. If
     they hold, run nothing and say `ask.hold_say`.
-    `deal history` asks this way before a paid deal goes into a file for
+    `deal history` asks this way before a deal with a payment goes into a file for
     someone else, and nothing seals the answer: on a yes run the same
     command again with `--with-payments`, on a no say `ask.hold_say`.
   - `report`: say `say`, ending on its "View details" line; when the result

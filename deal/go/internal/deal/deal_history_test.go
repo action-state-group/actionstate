@@ -1198,19 +1198,19 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		assert.Equal(t, r["say"], r["reason"])
 		return r
 	}
-	const shopSay = "I can't put this deal in a file for someone else, because its payment reference names the shop and the order. No file was written."
+	const shopSay = "I can't put this deal in a file for someone else, because its payment reference names the shop. No file was written."
 	written := func(t *testing.T, id string, args ...string) string {
 		t.Helper()
 		_, _, err := history(t, append([]string{"--deal", id}, args...)...)
 		require.Error(t, err)
 		r := refused(t, "--deal", id)
 		assert.Equal(t, "ask", r["voice"])
-		assert.Equal(t, "This deal was paid. The file for Sam would show its amount and payment reference. Do you want me to include them?", r["say"])
+		assert.Equal(t, "This deal has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?", r["say"])
 		ask := r["ask"].(map[string]any)
 		assert.Equal(t, r["say"], ask["question"])
 		assert.Equal(t, "words", ask["reply"])
 		assert.Equal(t, []any{}, ask["options"])
-		assert.Equal(t, "No file was written. I can make it without the paid deals if you want.", ask["hold_say"])
+		assert.Equal(t, "No file was written.", ask["hold_say"], "no other deal is left")
 		assert.Contains(t, err.Error(), "deal "+id+" records a payment: a History carries each payment's amount and payment reference; no file is written. Tell the holder what the file would carry, and pass --with-payments only after they say yes.")
 		path, summary, err := history(t, append([]string{"--deal", id, "--with-payments"}, args...)...)
 		require.NoError(t, err)
@@ -1314,16 +1314,23 @@ func TestAPaidDealInAHistory(t *testing.T) {
 			paid, shop []string
 			say        string
 		}{
-			{"one of several paid", 3, []string{"a"}, nil, "One of the deals you picked was paid. The file for Sam would show its amount and payment reference. Do you want me to include them?"},
-			{"several paid", 3, []string{"a", "b"}, nil, "2 of the deals you picked were paid. The file for Sam would show each one's amount and payment reference. Do you want me to include them?"},
+			{"one of several paid", 3, []string{"a"}, nil, "One of the deals you picked has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?"},
+			{"several paid", 3, []string{"a", "b"}, nil, "2 of the deals you picked have a payment on record. The file for Sam would show each one's amount and payment reference. Do you want me to include them?"},
+			{"every one paid", 2, []string{"a", "b"}, nil, "2 of the deals you picked have a payment on record. The file for Sam would show each one's amount and payment reference. Do you want me to include them?"},
 			{"a shop's order among others", 2, nil, []string{"a"}, shopSay + rest},
 			{"a shop's order before a paid deal", 2, []string{"b"}, []string{"a"}, shopSay + rest},
-			{"only shops' orders", 2, nil, []string{"a", "b"}, "I can't put 2 of the deals you picked in a file for someone else, because their payment references name the shop and the order. No file was written."},
+			{"only shops' orders", 2, nil, []string{"a", "b"}, "I can't put 2 of the deals you picked in a file for someone else, because their payment references name the shop. No file was written."},
 		} {
 			var r *rulesRefusal
 			require.ErrorAs(t, s.refusedHistory("Sam", tc.picked, tc.paid, tc.shop), &r, tc.name)
 			assert.Equal(t, tc.say, r.reason, tc.name)
-			assert.Equal(t, len(tc.shop) == 0, r.ask != nil, tc.name)
+			if assert.Equal(t, len(tc.shop) == 0, r.ask != nil, tc.name); r.ask != nil {
+				no := "No file was written. I can make it without those deals if you want."
+				if len(tc.paid) == tc.picked {
+					no = "No file was written."
+				}
+				assert.Equal(t, no, r.ask.HoldSay, tc.name)
+			}
 		}
 		assert.NoError(t, s.refusedHistory("Sam", 2, nil, nil))
 	})

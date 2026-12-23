@@ -271,13 +271,16 @@ func (s *dealSession) refusedHistory(recipient string, picked int, paid, shop []
 	case picked == 1:
 		key = "say.history.paid.only"
 	}
-	say := w.Line(key, who)
+	say, no := w.Line(key, who), "say.history.paid.no"
+	if n == picked {
+		no = "say.history.paid.no_other" // no other deal is left for a file
+	}
 	return &rulesRefusal{
 		error:  cli.InputError(msg + ": a History carries each payment's amount and payment reference; no file is written. Tell the holder what the file would carry, and pass --with-payments only after they say yes."),
 		reason: say, requirement: historyRequirement,
 		// The answer is the person's own words and no command seals it: a yes
 		// runs this command again with --with-payments, a no says HoldSay.
-		ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words", HoldSay: w.Line("say.history.paid.no", nil)},
+		ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words", HoldSay: w.Line(no, nil)},
 	}
 }
 

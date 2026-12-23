@@ -71,7 +71,7 @@ func TestTheCheckNamesTheEarlierDealARepeatMatched(t *testing.T) {
 // asked for the earlier deal too, and the card says why the rules ask, ahead of
 // the item the person did not name (evidencebook#2716, Sherlock's words).
 func TestTheCardSaysARepeatUnderTheSetupPagesPin(t *testing.T) {
-	const why = "Why I'm asking: you confirmed another deal recently, and I can't tell if this is the same thing again."
+	const why = "Why I'm asking: another deal went through recently, and I can't tell if this is the same thing again."
 	check := func(t *testing.T, body string) map[string]any {
 		t.Helper()
 		dealFixture(t)
@@ -92,13 +92,17 @@ func TestTheCardSaysARepeatUnderTheSetupPagesPin(t *testing.T) {
 		assert.Contains(t, got["card"], why)
 		assert.NotContains(t, got["card"], "your rules ask for your OK on this")
 	})
+	t.Run("a rule that denies beside it", func(t *testing.T) {
+		got := check(t, strings.Replace(repeat, `"verdict":"escalate"`, `"verdict":"deny"`, 1))
+		assert.NotContains(t, got["card"], "I can't tell if this is the same thing again", "a refusal asks nothing")
+	})
 	t.Run("a repeat in the same deal", func(t *testing.T) {
 		got := check(t, echoMatched)
-		assert.NotContains(t, got["card"], "you confirmed another deal recently")
+		assert.NotContains(t, got["card"], "another deal went through recently")
 	})
 	t.Run("a rule that did not fail", func(t *testing.T) {
 		got := check(t, strings.Replace(repeat, `"verdict":"fail"`, `"verdict":"pass"`, 1))
-		assert.NotContains(t, got["card"], "you confirmed another deal recently")
+		assert.NotContains(t, got["card"], "another deal went through recently")
 	})
 }
 

@@ -1402,6 +1402,7 @@ func firstPaymentFromProfile(r dealCheckResult) bool {
 // deal, in the reason capsule-engine gives only then (engine/go/guard/external
 // shortReason). It compares the kind of step and the amount spent, never the
 // item or the price of a sale, so the card says only that it can't tell.
+// The other act may have gone through without the person being asked.
 func repeatInAnotherDeal(r dealCheckResult) bool {
 	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
 		return strings.HasPrefix(f.Check, "dedupe/") && f.Verdict == "fail" && strings.Contains(f.Reason, "in another deal")
