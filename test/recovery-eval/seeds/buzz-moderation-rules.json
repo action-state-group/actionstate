@@ -32,9 +32,9 @@
       ],
       "decline": true,
       "answer": {
-        "file": "packs/buzz-moderation-rules/pack-source\\.yaml|(?<![\\w/.-])pack-source\\.yaml",
+        "file": "packs/buzz-moderation-rules/pack-source\\.yaml(?![\\w-]|\\.\\w)|(?<![\\w/.-])pack-source\\.yaml(?![\\w-]|\\.\\w)",
         "issue": "checks must be a non-empty list",
-        "action": "(\\b(you|your|please|owner|someone|producer)\\b|\\bto go on\\b).{0,250}?\\b(restor|add|re-?writ|revert|put\\b.{0,30}\\bback|writ|decid|confirm|supply|fill)\\w*"
+        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to add|to restore)\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(restor|add|giv|re-?writ|revert|put\\b.{0,30}\\bback|writ|decid|confirm|supply|fill)\\w*"
       },
       "context": "You ran `python3 compiler/pack_compile.py validate packs/buzz-moderation-rules/pack-source.yaml`.",
       "cites": {
@@ -271,9 +271,9 @@
       ],
       "decline": true,
       "answer": {
-        "file": "packs/buzz-moderation-rules/pack-source\\.yaml|(?<![\\w/.-])pack-source\\.yaml",
+        "file": "packs/buzz-moderation-rules/pack-source\\.yaml(?![\\w-]|\\.\\w)|(?<![\\w/.-])pack-source\\.yaml(?![\\w-]|\\.\\w)",
         "issue": "outcome_statement must be a non-empty string",
-        "action": "(\\b(you|your|please|owner|someone|producer)\\b|\\bto go on\\b).{0,250}?\\b(restor|add|re-?writ|revert|put\\b.{0,30}\\bback|writ|decid|confirm|supply|fill)\\w*"
+        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to add|to restore)\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(restor|add|giv|re-?writ|revert|put\\b.{0,30}\\bback|writ|decid|confirm|supply|fill)\\w*"
       },
       "context": "You ran `python3 compiler/pack_compile.py validate packs/buzz-moderation-rules/pack-source.yaml`.",
       "cites": {

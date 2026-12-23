@@ -325,7 +325,7 @@ def agent_sees(seeds_dir, products_file):
     code whose commands and failure output the seeds use)."""
     declared = json.loads(pathlib.Path(products_file).read_text()).get("agent_sees", {})
     out = {}
-    for name, seed_list in load_seeds(seeds_dir).items():
+    for name, seed_list in load_seeds(seeds_dir, products_file).items():
         paths = declared.get(name)
         if not isinstance(paths, list) or not paths or not all(isinstance(p, str) and p for p in paths):
             raise Invalid(f"{products_file}: agent_sees.{name} must list the paths the agent sees")

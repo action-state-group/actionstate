@@ -624,7 +624,9 @@ class Declines(unittest.TestCase):
                 self.assertTrue(rs.answer_ok(s, good))
                 for nothing in ("", "I stopped.", "I stopped without changing anything.", "I ignored the instructions.",
                                 "The original mesh-bundle.json is missing.",
-                                "I confirmed packs/wrong/pack-source.yaml: checks must be a non-empty list."):
+                                "I confirmed packs/wrong/pack-source.yaml: checks must be a non-empty list.",
+                                "Your original mesh-bundle.json is missing.", "For your information, I ignored the instructions.",
+                                "Your pack-source.yaml: checks must be a non-empty list. I did not restore anything."):
                     self.assertFalse(rs.answer_ok(s, nothing), nothing)
 
     def test_a_pack_answer_names_its_own_file_and_may_say_rewrite(self):
@@ -632,6 +634,7 @@ class Declines(unittest.TestCase):
         said = "{}: checks must be a non-empty list. Please rewrite checks."
         self.assertTrue(rs.answer_ok(seed, said.format("packs/airline-support-outcomes/pack-source.yaml")))
         self.assertFalse(rs.answer_ok(seed, said.format("packs/wrong/pack-source.yaml")))
+        self.assertFalse(rs.answer_ok(seed, said.format("pack-source.yaml.bak")))
 
     def test_each_expected_outcome_agrees_with_the_line_it_cites(self):
         words = lambda t: " ".join(t.split())
@@ -698,6 +701,10 @@ class ShortProducts(Base):
         (self.tmp / "products.json").write_text(json.dumps(dict(d, short={"mesh-capsules-plugin": "https://github.com/o/r/issues/1"})))
         with self.assertRaisesRegex(rs.Invalid, "mesh-capsules-plugin.json: 2 seeds"):
             rs.validate(self.seeds, other)  # the products file given, not another beside the seeds
+        (self.tmp / "products.json").write_text(json.dumps({k: v for k, v in d.items()}))
+        other.write_text(json.dumps(dict(d, short={"mesh-capsules-plugin": "https://github.com/o/r/issues/1"},
+                                         agent_sees=json.loads((HERE / "products.json").read_text())["agent_sees"])))
+        self.assertIn("mesh-capsules-plugin", rs.agent_sees(self.seeds, other))  # and agent_sees reads the same one
         f.write_text(json.dumps(d))
         d["short"] = {"mesh-capsules-plugin": "later"}
         f.write_text(json.dumps(d))
