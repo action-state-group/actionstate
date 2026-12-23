@@ -1270,6 +1270,15 @@ func TestRulesWithoutExample(t *testing.T) {
 	assert.Equal(t, []string{"tone"}, failed)
 	assert.Equal(t, []string{"greet"}, passed)
 
+	// One requirement id under two contracts: a carried example of one is not
+	// an example of the other.
+	two := []byte(`{"claims":[
+		{"contract_ref":"a@1","requirement_ref":"r1","verdict":"met","evidence":[{"digest":"b"}]},
+		{"contract_ref":"b@1","requirement_ref":"r1","verdict":"met","evidence":[{"digest":"a"}]}]}`)
+	_, passed, err = rulesWithoutExample(two, cases)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"r1"}, passed)
+
 	_, _, err = rulesWithoutExample([]byte("{"), cases)
 	require.Error(t, err)
 }

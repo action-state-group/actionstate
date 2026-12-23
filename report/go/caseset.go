@@ -391,6 +391,7 @@ func resultEvidence(result []byte) (map[string]int, error) {
 func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []string, err error) {
 	var doc struct {
 		Claims []struct {
+			Contract    string `json:"contract_ref"`
 			Requirement string `json:"requirement_ref"`
 			Verdict     string `json:"verdict"`
 			Evidence    []struct {
@@ -405,8 +406,9 @@ func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []stri
 	for _, line := range cases {
 		carried[line.Record] = !line.NotCarried
 	}
-	// shown[verdict][rule]: false until a carried case shows it.
-	shown := map[string]map[string]bool{"not_met": {}, "met": {}}
+	// shown[verdict][contract, requirement]: false until a carried case shows
+	// it. Two contracts may name one requirement id, each with its examples.
+	shown := map[string]map[[2]string]bool{"not_met": {}, "met": {}}
 	for _, claim := range doc.Claims {
 		rule, rules := claim.Requirement, shown[claim.Verdict]
 		if rule == "" || rules == nil {
@@ -414,19 +416,20 @@ func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []stri
 		}
 		for _, e := range claim.Evidence {
 			if isCarried, listed := carried[e.Digest]; listed {
-				rules[rule] = rules[rule] || isCarried
+				key := [2]string{claim.Contract, rule}
+				rules[key] = rules[key] || isCarried
 			}
 		}
 	}
 	uncovered := func(verdict string) []string {
 		var out []string
-		for rule, ok := range shown[verdict] {
+		for key, ok := range shown[verdict] {
 			if !ok {
-				out = append(out, rule)
+				out = append(out, key[1])
 			}
 		}
 		slices.Sort(out)
-		return out
+		return slices.Compact(out)
 	}
 	return uncovered("not_met"), uncovered("met"), nil
 }
