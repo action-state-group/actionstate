@@ -290,7 +290,7 @@ def test_any_unreadable_request_is_a_json_rpc_invalid_params_error_over_mcp():
 
 def test_ucp_endpoints_started_at_once_each_hold_their_own_port():
     """evidencebook#2835: the server is handed the bound socket, and a start on a held port leaves nothing running."""
-    import seller
+    from ucp import seller
 
     eps = [seller.UcpEndpoint("alder", catalog.catalogs()["alder"]).start() for _ in range(4)]
     try:

@@ -103,3 +103,16 @@ def test_book_serve_that_never_starts_is_reported(tmp_path):
 
     with pytest.raises(SystemExit, match="exit 2"):
         server.start_serve_on_a_free_port(Cases(), tmp_path)
+
+
+def test_book_serve_that_never_answers_is_not_waited_for_again(tmp_path):
+    calls = []
+
+    class Cases:
+        def start_serve(self, home, port):
+            calls.append(port)
+            raise SystemExit("book serve did not answer its manifest within 120 s")
+
+    with pytest.raises(SystemExit, match="did not answer"):
+        server.start_serve_on_a_free_port(Cases(), tmp_path)
+    assert len(calls) == 1

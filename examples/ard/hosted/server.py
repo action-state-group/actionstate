@@ -290,7 +290,8 @@ def start_serve_on_a_free_port(cases, home: Path, tries: int = 3):
         try:
             return cases.start_serve(home, port), port
         except SystemExit as err:
-            if not left:
+            # Only a serve that stopped may have lost its port; one that never answered is reported at once.
+            if not left or "stopped at start" not in str(err):
                 raise
             print(f"{err}; trying another port", flush=True)
 
