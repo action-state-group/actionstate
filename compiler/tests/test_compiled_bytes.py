@@ -5,8 +5,8 @@ The compiler is a command, so the Go compiler is held to the same bytes as the P
     PACK_COMPILER="path/to/compiler" PACK_COMPILER_PACKS="inference-deals,everyday-rules" \\
         python3 -m unittest discover -s compiler/tests -p 'test_compiled_bytes.py'
 
-PACK_COMPILER is run as `$PACK_COMPILER compile <source> --out <dir>` in a copy of the tree, so what it writes
-cites the committed paths and the checkout is never written to. Unset, it is the Python compiler.
+PACK_COMPILER is run as `$PACK_COMPILER compile <source> --out <dir>` in a copy of the tree, with an absolute
+<dir> inside the copy, so what it writes cites the committed paths. The committed bytes are read before it runs. Unset, it is the Python compiler.
 PACK_COMPILER_PACKS limits the packs to the ones a compiler already claims; unset, every pack with a source.
 """
 import os
@@ -30,6 +30,7 @@ def files(directory):
 class CompiledBytes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.committed = {name: files(ROOT / "packs" / name / "compiled") for name in SOURCES}
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         cls.tree = pathlib.Path(tmp.name)
@@ -46,6 +47,7 @@ class CompiledBytes(unittest.TestCase):
         if not given:
             return SOURCES
         names = [n.strip() for n in given.split(",") if n.strip()]
+        self.assertTrue(names, "PACK_COMPILER_PACKS names no pack")
         self.assertEqual([n for n in names if n not in SOURCES], [], "PACK_COMPILER_PACKS names no such pack")
         return names
 
@@ -57,12 +59,12 @@ class CompiledBytes(unittest.TestCase):
         for name in self.names():
             with self.subTest(name):
                 compiled = self.tree / "packs" / name / "compiled"
-                shutil.rmtree(compiled, ignore_errors=True)
+                shutil.rmtree(compiled)
                 run = subprocess.run(
-                    self.command() + ["compile", f"packs/{name}/pack-source.yaml", "--out", f"packs/{name}/compiled"],
+                    self.command() + ["compile", f"packs/{name}/pack-source.yaml", "--out", str(compiled)],
                     cwd=self.tree, capture_output=True, text=True, timeout=300)
                 self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-                want, got = files(ROOT / "packs" / name / "compiled"), files(compiled)
+                want, got = self.committed[name], files(compiled)
                 self.assertEqual(sorted(got), sorted(want))
                 self.assertEqual([f for f in want if got[f] != want[f]], [])
 
