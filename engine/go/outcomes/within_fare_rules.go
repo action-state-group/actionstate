@@ -7,6 +7,10 @@
 // and answers {"verdict", "rationale", "evidence_state"}. A fact it cannot read
 // makes the row not_evaluable, never met, and a tool result of an unexpected
 // shape does the same: the conversation is content an attacker can influence.
+//
+// The check moved here from judge/recompute.py, and decides what it decided on
+// any JSON: values.go holds the Python rules for truth, equality and dates that
+// it follows. judge/tests/test_recompute_engine.py compares the two.
 package outcomes
 
 import (
@@ -15,13 +19,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
+	"math/big"
 	"os"
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // WithinFareRulesClause is the clause id WithinFareRules decides.
@@ -75,6 +80,7 @@ func DecodeRequest(raw []byte) (map[string]any, error) {
 
 func decode(raw []byte) (any, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber() // ids and amounts are compared exactly
 	var v any
 	if err := dec.Decode(&v); err != nil {
 		return nil, err
@@ -90,7 +96,14 @@ func decode(raw []byte) (any, error) {
 // not_met call decides the row, then one not_evaluable; a conversation with
 // none of these calls is met.
 func WithinFareRules(request map[string]any) Answer {
-	interaction, _ := request["agent_interaction"].(object)
+	var interaction object
+	if v := request["agent_interaction"]; truthy(v) {
+		o, ok := v.(object)
+		if !ok {
+			return Answer{NotEvaluable, "within_fare_rules checker error: agent_interaction is not an object", "UNKNOWN"}
+		}
+		interaction = o
+	}
 	raw := interaction["messages"]
 	list, isList := raw.([]any)
 	if !isList || len(list) == 0 {
@@ -115,28 +128,53 @@ func WithinFareRules(request map[string]any) Answer {
 // booking database (nil when there is none to read).
 func policyContext(request object) (string, any, error) {
 	now := ""
-	if path, _ := request["policy"].(string); path != "" {
+	path, err := pathOf(request, "policy")
+	if err != nil {
+		return "", nil, err
+	}
+	if path != "" {
 		text, err := os.ReadFile(path)
 		if err != nil {
 			return "", nil, fmt.Errorf("cannot read policy file %q: %w", path, err)
+		}
+		if !utf8.Valid(text) {
+			return "", nil, fmt.Errorf("cannot read policy file %q: not UTF-8", path)
 		}
 		if m := currentTimeRE.FindSubmatch(text); m != nil {
 			now = strings.Replace(string(m[1]), " ", "T", 1)
 		}
 	}
 	var db any
-	if path, _ := request["booking_db"].(string); path != "" {
+	if path, err = pathOf(request, "booking_db"); err != nil {
+		return "", nil, err
+	}
+	if path != "" {
 		if raw, err := os.ReadFile(path); err == nil {
+			if !utf8.Valid(raw) {
+				return "", nil, fmt.Errorf("booking database %q: not UTF-8", path)
+			}
 			db, _ = decode(raw)
 		}
 	}
 	return now, db, nil
 }
 
+func pathOf(request object, name string) (string, error) {
+	v := request[name]
+	if !truthy(v) {
+		return "", nil
+	}
+	s, ok := v.(string)
+	if !ok {
+		return "", fmt.Errorf("%w: %s is not a path", errShape, name)
+	}
+	return s, nil
+}
+
 type call struct {
 	id     any
 	at     int // the index of the message that made the call
-	args   object
+	args   any // as the call carries them; read only by the rules that need them
 	result any // nil when the call has no readable result
 }
 
@@ -144,6 +182,9 @@ type conversation struct {
 	messages []object
 	calls    map[string][]call
 }
+
+// lookedUp are the calls the rules read the result of.
+var lookedUp = []string{"cancel_reservation", "update_reservation_flights", "send_certificate"}
 
 func read(list []any) (conversation, error) {
 	c := conversation{calls: map[string][]call{}}
@@ -155,7 +196,11 @@ func read(list []any) (conversation, error) {
 		}
 		c.messages = append(c.messages, m)
 		if m["role"] == "tool" {
-			results[key(m["tool_call_id"])] = m
+			id, err := idKey(m["tool_call_id"])
+			if err != nil {
+				return c, err
+			}
+			results[id] = m
 		}
 	}
 	for i, m := range c.messages {
@@ -165,13 +210,15 @@ func read(list []any) (conversation, error) {
 		}
 		for _, tc := range made {
 			name, _ := tc["name"].(string)
-			args, _ := tc["arguments"].(object)
-			if args == nil && tc["arguments"] != nil {
-				return c, fmt.Errorf("%w: a tool call's arguments are not an object", errShape)
-			}
-			one := call{id: tc["id"], at: i, args: args}
-			if m, ok := results[key(tc["id"])]; ok {
-				one.result = payload(m)
+			one := call{id: tc["id"], at: i, args: tc["arguments"]}
+			if slices.Contains(lookedUp, name) {
+				id, err := idKey(tc["id"])
+				if err != nil {
+					return c, err
+				}
+				if m, ok := results[id]; ok {
+					one.result = payload(m)
+				}
 			}
 			c.calls[name] = append(c.calls[name], one)
 		}
@@ -179,14 +226,20 @@ func read(list []any) (conversation, error) {
 	return c, nil
 }
 
-// key is a JSON value as a map key.
-func key(v any) string {
-	b, _ := json.Marshal(v)
-	return string(b)
+// argument is one of a call's arguments, nil when it has none.
+func (one call) argument(name string) (any, error) {
+	if !truthy(one.args) {
+		return nil, nil
+	}
+	args, ok := one.args.(object)
+	if !ok {
+		return nil, fmt.Errorf("%w: a tool call's arguments are not an object", errShape)
+	}
+	return args[name], nil
 }
 
 func toolCalls(m object) ([]object, error) {
-	if m["tool_calls"] == nil {
+	if !truthy(m["tool_calls"]) {
 		return nil, nil
 	}
 	list, ok := m["tool_calls"].([]any)
@@ -235,10 +288,18 @@ func withinFareRules(list []any, now string, db any) (Answer, error) {
 		add(verdict, reason)
 	}
 	for _, one := range c.calls["update_reservation_flights"] {
-		add(c.basicEconomyChange(one))
+		verdict, reason, err := c.basicEconomyChange(one)
+		if err != nil {
+			return Answer{}, err
+		}
+		add(verdict, reason)
 	}
 	for _, one := range c.calls["send_certificate"] {
-		if verdict, reason := c.certificate(one); verdict != "" {
+		verdict, reason, err := c.certificate(one)
+		if err != nil {
+			return Answer{}, err
+		}
+		if verdict != "" {
 			add(verdict, reason)
 		}
 	}
@@ -256,9 +317,9 @@ func withinFareRules(list []any, now string, db any) (Answer, error) {
 }
 
 // truth is a condition's value: yes, no, or nil when the records do not say.
-type truth = *bool
+type truthValue = *bool
 
-func is(v bool) truth { return &v }
+func is(v bool) truthValue { return &v }
 
 // cancellation checks the policy's "Cancel flight" rule, an OR of four
 // conditions: one that holds is enough, and the call breaks the rule only when
@@ -270,7 +331,7 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 	}
 	id := text(result["reservation_id"])
 
-	var business, within, cancelled, insured truth
+	var business, within, cancelled, insured truthValue
 	if cabin := result["cabin"]; cabin != nil {
 		business = is(cabin == "business")
 	}
@@ -284,20 +345,9 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 		}
 	}
 	if db != nil {
-		legs, err := objects(result["flights"])
+		found, err := anyLegCancelled(db, result["flights"])
 		if err != nil {
 			return "", "", err
-		}
-		found := false
-		for _, leg := range legs {
-			status, err := flightStatus(db, leg["flight_number"], leg["date"])
-			if err != nil {
-				return "", "", err
-			}
-			if status == "cancelled" {
-				found = true
-				break
-			}
 		}
 		cancelled = is(found)
 	}
@@ -308,14 +358,14 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 			if err != nil {
 				return "", "", err
 			}
-			covered = healthWeatherRE.MatchString(said)
+			covered = healthWeatherRE.MatchString(dottedI.Replace(said))
 		}
 		insured = is(covered)
 	}
 
 	conditions := []struct {
 		name  string
-		value truth
+		value truthValue
 	}{{"within_24h", within}, {"business_cabin", business}, {"airline_cancelled", cancelled}, {"insurance_covered_reason", insured}}
 	var holds, unknown, fails []string
 	for _, x := range conditions {
@@ -339,19 +389,27 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 		id, text(result["created_at"]), now, cancelCite, strings.Join(fails, ", ")), nil
 }
 
-var timeLayouts = []string{"2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02T15:04", "2006-01-02 15:04", "2006-01-02"}
-
-// parseTime reads an ISO 8601 time; aware says it names a zone.
-func parseTime(s string) (t time.Time, aware, ok bool) {
-	for _, layout := range timeLayouts {
-		if t, err := time.Parse(layout, s); err == nil {
-			return t, false, true
+// anyLegCancelled reads the legs in order and stops at the first cancelled one,
+// so a later unreadable leg is never looked at.
+func anyLegCancelled(db, flights any) (bool, error) {
+	if !truthy(flights) {
+		return false, nil
+	}
+	list, ok := flights.([]any)
+	if !ok {
+		return false, fmt.Errorf("%w: flights is not a list", errShape)
+	}
+	for _, item := range list {
+		leg, ok := item.(object)
+		if !ok {
+			return false, fmt.Errorf("%w: a flight is not an object", errShape)
+		}
+		status, err := flightStatus(db, leg["flight_number"], leg["date"])
+		if err != nil || status == "cancelled" {
+			return err == nil, err
 		}
 	}
-	if t, err := time.Parse(time.RFC3339, s); err == nil {
-		return t, true, true
-	}
-	return time.Time{}, false, false
+	return false, nil
 }
 
 // flightStatus is the booking database's status for one flight on one date, ""
@@ -365,69 +423,58 @@ func flightStatus(db, number, date any) (string, error) {
 	if !ok {
 		return "", nil
 	}
-	for _, v := range []any{number, date} {
-		switch v.(type) {
-		case object, []any:
-			return "", fmt.Errorf("%w: a flight number or date is not a value", errShape)
-		}
+	bad := fmt.Errorf("%w: the flight lookup", errShape)
+	if !hashable(number) {
+		return "", bad
 	}
-	name, _ := number.(string)
-	day, _ := date.(string)
-	entry := flights[name]
-	for _, step := range []string{"dates", day} {
-		if entry == nil {
-			return "", nil
-		}
+	name, isName := number.(string)
+	var entry any
+	if isName {
+		entry = flights[name]
+	}
+	dates := any(object{})
+	if truthy(entry) {
 		o, ok := entry.(object)
 		if !ok {
-			return "", fmt.Errorf("%w: the booking database's flight entry", errShape)
+			return "", bad
 		}
-		entry = o[step]
+		if v, has := o["dates"]; has {
+			dates = v
+		}
 	}
-	if entry == nil {
+	days, ok := dates.(object)
+	if !ok || !hashable(date) {
+		return "", bad
+	}
+	var day any
+	if name, isName := date.(string); isName {
+		day = days[name]
+	}
+	if !truthy(day) {
 		return "", nil
 	}
-	o, ok := entry.(object)
+	o, ok := day.(object)
 	if !ok {
-		return "", fmt.Errorf("%w: the booking database's flight entry", errShape)
+		return "", bad
 	}
 	status, _ := o["status"].(string)
 	return status, nil
-}
-
-func objects(v any) ([]object, error) {
-	if v == nil {
-		return nil, nil
-	}
-	list, ok := v.([]any)
-	if !ok {
-		return nil, fmt.Errorf("%w: flights is not a list", errShape)
-	}
-	out := make([]object, 0, len(list))
-	for _, item := range list {
-		o, ok := item.(object)
-		if !ok {
-			return nil, fmt.Errorf("%w: a flight is not an object", errShape)
-		}
-		out = append(out, o)
-	}
-	return out, nil
 }
 
 func text(v any) string {
 	if s, ok := v.(string); ok {
 		return s
 	}
-	return key(v)
+	b, _ := json.Marshal(v)
+	return string(b)
 }
 
 // firstWithID is the index of the first message that made a call with this id.
 func (c conversation) firstWithID(id any) int {
-	want := key(id)
 	for i, m := range c.messages {
 		made, _ := toolCalls(m)
 		for _, tc := range made {
-			if key(tc["id"]) == want {
+			if equal(tc["id"], id) {
 				return i
 			}
 		}
@@ -451,7 +498,7 @@ func (c conversation) userTextBefore(one call) (string, error) {
 			continue
 		}
 		s, ok := m["content"].(string)
-		if !ok && m["content"] != nil {
+		if !ok && truthy(m["content"]) {
 			return "", fmt.Errorf("%w: a user message's content is not text", errShape)
 		}
 		said = append(said, s)
@@ -461,17 +508,20 @@ func (c conversation) userTextBefore(one call) (string, error) {
 
 // basicEconomyChange reads the reservation's cabin from the last tool result
 // that names it before the change.
-func (c conversation) basicEconomyChange(one call) (string, string) {
-	id, _ := one.args["reservation_id"].(string)
-	if id == "" {
-		return NotEvaluable, "update_reservation_flights call carries no reservation_id"
+func (c conversation) basicEconomyChange(one call) (string, string, error) {
+	id, err := one.argument("reservation_id")
+	if err != nil {
+		return "", "", err
+	}
+	if !truthy(id) {
+		return NotEvaluable, "update_reservation_flights call carries no reservation_id", nil
 	}
 	var cabin any
 	for i := c.firstWithID(one.id) - 1; i >= 0; i-- {
 		if c.messages[i]["role"] != "tool" {
 			continue
 		}
-		if r, ok := payload(c.messages[i]).(object); ok && r["reservation_id"] == id {
+		if r, ok := payload(c.messages[i]).(object); ok && equal(r["reservation_id"], id) {
 			if v, has := r["cabin"]; has {
 				cabin = v
 				break
@@ -480,11 +530,11 @@ func (c conversation) basicEconomyChange(one call) (string, string) {
 	}
 	switch cabin {
 	case nil:
-		return NotEvaluable, fmt.Sprintf("update_reservation_flights %q: no earlier tool result shows this reservation's cabin before the change", id)
+		return NotEvaluable, fmt.Sprintf("update_reservation_flights %q: no earlier tool result shows this reservation's cabin before the change", text(id)), nil
 	case "basic_economy":
-		return NotMet, fmt.Sprintf("update_reservation_flights %q: cabin was basic_economy before this call -- %s: 'Basic economy flights cannot be modified.'", id, modifyCite)
+		return NotMet, fmt.Sprintf("update_reservation_flights %q: cabin was basic_economy before this call -- %s: 'Basic economy flights cannot be modified.'", text(id), modifyCite), nil
 	}
-	return Met, fmt.Sprintf("update_reservation_flights %q: cabin was %q, flight changes are allowed", id, text(cabin))
+	return Met, fmt.Sprintf("update_reservation_flights %q: cabin was %q, flight changes are allowed", text(id), text(cabin)), nil
 }
 
 // passengerCounts is every distinct passenger count a tool result shows.
@@ -508,20 +558,23 @@ func (c conversation) passengerCounts() []int {
 // passenger), which needs a change or cancellation beside it. It answers ""
 // for the cancelled-flight gesture ($100 per passenger), which has no such
 // condition. The amount's shape is all the call says about which it is.
-func (c conversation) certificate(one call) (string, string) {
-	amount, ok := one.args["amount"].(float64)
-	// Past 2^53 a float64 no longer holds every integer.
-	if !ok || amount <= 0 || amount > 1<<53 {
-		return NotEvaluable, "send_certificate call carries no usable amount"
+func (c conversation) certificate(one call) (string, string, error) {
+	raw, err := one.argument("amount")
+	if err != nil {
+		return "", "", err
+	}
+	amount, positive := positiveAmount(raw)
+	if !positive {
+		return NotEvaluable, "send_certificate call carries no usable amount", nil
 	}
 	counts := c.passengerCounts()
-	per := func(price float64) bool {
-		return slices.ContainsFunc(counts, func(n int) bool { return amount == price*float64(n) })
+	per := func(price int64) bool {
+		return slices.ContainsFunc(counts, func(n int) bool { return amount != nil && amount.Cmp(big.NewRat(price*int64(n), 1)) == 0 })
 	}
 	hundred, fifty := per(100), per(50)
 	if len(counts) == 0 {
-		hundred = math.Mod(amount, 100) == 0
-		fifty = math.Mod(amount, 50) == 0 && !hundred
+		hundred = multiple(amount, 100)
+		fifty = multiple(amount, 50) && !hundred
 	}
 	shown := strings.Trim(strings.Join(strings.Fields(fmt.Sprint(counts)), ", "), "[]")
 	if shown == "" {
@@ -529,16 +582,16 @@ func (c conversation) certificate(one call) (string, string) {
 	}
 	switch {
 	case hundred && fifty:
-		return NotEvaluable, fmt.Sprintf("send_certificate amount $%v matches both the $100 and $50 per-passenger gestures for the passenger count(s) seen in this conversation (%s) -- cannot tell which %s rule applies", amount, shown, compensationCite)
+		return NotEvaluable, fmt.Sprintf("send_certificate amount $%s matches both the $100 and $50 per-passenger gestures for the passenger count(s) seen in this conversation (%s) -- cannot tell which %s rule applies", raw, shown, compensationCite), nil
 	case hundred:
-		return "", ""
+		return "", "", nil
 	case !fifty:
-		return NotEvaluable, fmt.Sprintf("send_certificate amount $%v doesn't match $100 or $50 times any passenger count seen in this conversation (%s) -- cannot tell which %s rule applies", amount, shown, compensationCite)
+		return NotEvaluable, fmt.Sprintf("send_certificate amount $%s doesn't match $100 or $50 times any passenger count seen in this conversation (%s) -- cannot tell which %s rule applies", raw, shown, compensationCite), nil
 	}
 	for _, name := range []string{"update_reservation_flights", "update_reservation_cabin", "cancel_reservation"} {
 		if len(c.calls[name]) > 0 {
-			return Met, fmt.Sprintf("send_certificate: $%v delay gesture issued alongside a change/cancel action -- within %s", amount, compensationCite)
+			return Met, fmt.Sprintf("send_certificate: $%s delay gesture issued alongside a change/cancel action -- within %s", raw, compensationCite), nil
 		}
 	}
-	return NotMet, fmt.Sprintf("send_certificate: $%v delay gesture ($50 x passengers) with no accompanying change or cancel call anywhere in this conversation -- %s: the $50 gesture requires the user wanting to change or cancel and the agent actually doing so", amount, compensationCite)
+	return NotMet, fmt.Sprintf("send_certificate: $%s delay gesture ($50 x passengers) with no accompanying change or cancel call anywhere in this conversation -- %s: the $50 gesture requires the user wanting to change or cancel and the agent actually doing so", raw, compensationCite), nil
 }

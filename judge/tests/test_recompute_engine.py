@@ -25,7 +25,58 @@ from test_recompute import DB_PATH, POLICY_PATH, RESULTS_FILE, _request  # noqa:
 from airline_facts import policy_current_time  # noqa: E402
 from tau2_reader import trim_message  # noqa: E402
 
-SEED, TAMPERED = 1803, 600
+SEED, TAMPERED = 1803, 900
+
+# Values a tool result, an argument or an id can be tampered to.
+ODD = ["business", "economy", "basic_economy", "yes", "no", "cancelled", "", None, 0, 1, 7, 7.0, 1.5, -1, True, False,
+       [], {}, ["x"], {"x": 1}, "7", "ZZZ999", 50, 100, 150, 200, "150", 9007199254740992, 9007199254740993,
+       9007199254741050, 10**310 + 50, 1e300]
+TIMES = ["2024-05-15T14:00:00", "2024-05-01T10:00:00", "2024-05-16T10:00:00", "2024-05-14T15:00:00",
+         "2024-05-15T15:00:00.0000001", "2024-05-15X14:00:00", "2024-05-15T9:00:00", "2024-05-15", "20240515T140000",
+         "2024-W20-3T14:00", "2024-05-15 14", "2024-05-15T1400", "2024-05-15T14:0000", "2024-05-15T14:00:00Z",
+         "2024-05-15T14:00:00+05:30", "2024-02-30T10:00:00", "not a time"]
+# No hour 24 among them: Python reads it from 3.14 on, and CI and the engine do not.
+SAID = ["I was sick.", "The storm, you know.", "Sické.", "SİCK", "sıck", "I changed my mind.", "", 0, False, [], 5]
+
+
+def cancel_case(result, call_id="c", result_id="c", said="hi", **extra):
+    """One cancellation whose tool result is `result`."""
+    return [{"role": "user", "content": said},
+            {"role": "assistant", "tool_calls": [{"id": call_id, "name": "cancel_reservation", "arguments": {}}]},
+            {"role": "tool", "tool_call_id": result_id, "content": json.dumps(result)}, *extra.get("after", [])]
+
+
+def certificate_case(amount, **extra):
+    return [{"role": "assistant", "tool_calls": [{"id": "s", "name": "send_certificate",
+                                                   "arguments": {"amount": amount}}]}, *extra.get("after", [])]
+
+
+def change_case(shown, asked):
+    return [{"role": "tool", "tool_call_id": "g", "content": json.dumps({"reservation_id": shown, "cabin": "basic_economy"})},
+            {"role": "assistant", "tool_calls": [{"id": "u", "name": "update_reservation_flights",
+                                                   "arguments": {"reservation_id": asked}}]}]
+
+
+CANCELLED_LEG = {"flight_number": "HAT001", "date": "2024-05-03"}
+# Inputs a port can get wrong: JSON types, truth, equality, dates and reading order.
+NAMED = {
+    "number reservation id": change_case(7, 7),
+    "number and boolean reservation id": change_case(1, True),
+    "list ids": cancel_case({"cabin": "business"}, call_id=[], result_id=[]),
+    "boolean and number ids": cancel_case({"cabin": "business"}, call_id=True, result_id=1),
+    "ids past 2^53": cancel_case({"cabin": "business"}, call_id=9007199254740992, result_id=9007199254740993),
+    "an unread call with odd arguments": certificate_case(50, after=[
+        {"role": "assistant", "tool_calls": [{"id": "l", "name": "lookup", "arguments": "{}"}]}]),
+    "false tool_calls": [{"role": "assistant", "tool_calls": False}],
+    "false flights": cancel_case({"cabin": "business", "flights": False}),
+    "an unreadable leg after a cancelled one": cancel_case({"flights": [CANCELLED_LEG, None]}),
+    "null dates": cancel_case({"flights": [{"flight_number": "HAT001", "date": None}]}),
+    "insured, dotted I": cancel_case({"insurance": "yes"}, said="SİCK"),
+    "insured, false content": cancel_case({"insurance": "yes"}, said=False),
+    "certificate past 2^53": certificate_case(9007199254741050),
+    "certificate past float range": certificate_case(10**310 + 50),
+    **{f"booked at {t}": cancel_case({"created_at": t}) for t in TIMES},
+}
 
 
 def python_rules(request):
@@ -72,39 +123,54 @@ def recorded():
 def tamper(rng, messages):
     """One to three changes to what the rules read."""
     messages = copy.deepcopy(messages)
-    values = ["business", "economy", "basic_economy", "yes", "no", "cancelled", "2024-05-15T14:00:00",
-              "2024-05-01T10:00:00", "2024-05-16T10:00:00", "not a time", "", None, 0, 7, True, ["x"], {"x": 1}]
     for _ in range(rng.randint(1, 3)):
-        kind = rng.choice(["field", "field", "field", "argument", "drop", "truncate", "say", "call"])
-        results = [m for m in messages if m.get("role") == "tool" and (m.get("content") or "").startswith("{")]
-        calls = [c for m in messages for c in m.get("tool_calls") or []]
-        if kind == "field" and results:
+        kind = rng.choice(["field"] * 4 + ["argument", "arguments", "drop", "truncate", "say", "call", "id", "leg",
+                                           "calls"])
+        results = [m for m in messages if m.get("role") == "tool" and str(m.get("content") or "").startswith("{")]
+        calls = [c for m in messages if isinstance(m.get("tool_calls"), list) for c in m["tool_calls"]]
+        if kind in ("field", "leg") and results:
             m = rng.choice(results)
             try:
                 payload = json.loads(m["content"])
             except json.JSONDecodeError:
                 continue
-            name = rng.choice(["reservation_id", "created_at", "cabin", "insurance", "flights", "passengers"])
-            if rng.random() < 0.2:
-                payload.pop(name, None)
+            if kind == "leg":
+                legs = payload.get("flights")
+                if isinstance(legs, list) and legs and isinstance(legs[0], dict):
+                    rng.choice([lambda: legs.insert(rng.randrange(len(legs) + 1), rng.choice(ODD)),
+                                lambda: legs[0].update({rng.choice(["flight_number", "date"]): rng.choice(ODD)}),
+                                lambda: legs.insert(0, dict(CANCELLED_LEG))])()
             else:
-                payload[name] = rng.choice(values)
+                name = rng.choice(["reservation_id", "created_at", "cabin", "insurance", "flights", "passengers"])
+                if rng.random() < 0.2:
+                    payload.pop(name, None)
+                else:
+                    payload[name] = rng.choice(TIMES if name == "created_at" else ODD)
             m["content"] = json.dumps(payload)
         elif kind == "argument" and calls:
             c = rng.choice(calls)
-            c.setdefault("arguments", {})[rng.choice(["amount", "reservation_id"])] = rng.choice(
-                [50, 100, 150, 200, -50, 0, 12.5, "150", None, True, "ZZZ999"])
+            if isinstance(c.get("arguments"), dict):
+                c["arguments"][rng.choice(["amount", "reservation_id"])] = rng.choice(ODD)
+        elif kind == "arguments" and calls:
+            rng.choice(calls)["arguments"] = rng.choice(ODD)
+        elif kind == "id" and calls:
+            c, odd = rng.choice(calls), rng.choice(ODD)
+            for m in results:
+                if rng.random() < 0.8 and m.get("tool_call_id") == c.get("id"):
+                    m["tool_call_id"] = odd
+            c["id"] = odd if rng.random() < 0.8 else rng.choice(ODD)
+        elif kind == "calls" and messages:
+            rng.choice(messages)["tool_calls"] = rng.choice(ODD)
         elif kind == "drop" and messages:
             messages.pop(rng.randrange(len(messages)))
         elif kind == "truncate" and results:
             m = rng.choice(results)
             m["content"] = m["content"][: rng.randrange(len(m["content"]) + 1)]
         elif kind == "say":
-            messages.insert(rng.randrange(len(messages) + 1), {"role": "user", "content": rng.choice(
-                ["I was sick.", "The storm, you know.", "Sické.", "I changed my mind."])})
+            messages.insert(rng.randrange(len(messages) + 1), {"role": "user", "content": rng.choice(SAID)})
         elif kind == "call" and calls:
-            c = rng.choice(calls)
-            c["name"] = rng.choice(["send_certificate", "cancel_reservation", "update_reservation_flights"])
+            rng.choice(calls)["name"] = rng.choice(["send_certificate", "cancel_reservation",
+                                                    "update_reservation_flights", "lookup"])
     return messages
 
 
@@ -122,6 +188,14 @@ class EngineMatchesThePythonRules(unittest.TestCase):
         self.assertGreater(len(cases), 50)
         for name, messages in cases:
             self.same(name, _request(messages))
+
+    def test_inputs_a_port_can_get_wrong(self):
+        for name, messages in NAMED.items():
+            with self.subTest(name):
+                self.same(name, _request(messages))
+        for interaction in (1, "x", [], 0, None):
+            with self.subTest(agent_interaction=interaction):
+                self.same(repr(interaction), dict(_request([]), agent_interaction=interaction))
 
     def test_tampered_copies(self):
         rng, cases, seen = random.Random(SEED), recorded(), set()
