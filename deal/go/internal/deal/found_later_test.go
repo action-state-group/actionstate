@@ -37,8 +37,9 @@ func TestFoundLaterCardPerStatus(t *testing.T) {
 			t.Fatal(err)
 		}
 		card := r.card()
+		n := len(card.Lines)
 		if card.Title != c.title || card.Lines[0] != "Shop: stickers.example" || card.Lines[1] != c.amount || card.Lines[2] != c.shown ||
-			card.Lines[4] != c.date+"Oct 3, 2026 · found Dec 22, 2026" || !strings.Contains(card.Lines[7], c.standing) {
+			card.Lines[n-4] != c.date+"Oct 3, 2026 · found Dec 22, 2026" || !strings.Contains(card.Lines[n-1], c.standing) {
 			t.Errorf("%s %s %s: %q %q", c.source, c.observed, c.status, card.Title, card.Lines)
 		}
 	}
@@ -65,7 +66,7 @@ func TestFoundLaterCardAmountsAndEarlierCheck(t *testing.T) {
 	}
 	card := r.card()
 	want := "An earlier deal check, on Oct 1, 2026, may have been for this purchase. I can't tell. This only records what Muse's list shows."
-	if card.Lines[0] != "Shop: not known" || card.Lines[1] != "Amount not known" || card.Lines[7] != want {
+	if card.Lines[0] != "Shop: not known" || card.Lines[1] != "Amount not known" || card.Lines[len(card.Lines)-1] != want {
 		t.Errorf("%q", card.Lines)
 	}
 }
@@ -122,6 +123,43 @@ func TestAuditHostPrintsThePeriodWithItsFractions(t *testing.T) {
 	period := auditHostActions(nil, nil, nil, from, to, time.Minute)["period"].(map[string]any)
 	if period["from"] != "2026-10-03T00:00:00.5Z" || period["to"] != "2026-10-03T12:00:00.75Z" {
 		t.Error(period)
+	}
+}
+
+// The line after the status says how to find an unknown charge out.
+func TestFoundLaterSaysHowToFindTheCharge(t *testing.T) {
+	const (
+		muse   = "To see if you were charged, check your card statement or your Link account."
+		goose  = "To see if you were charged, check the account you pay from."
+		howFar = "To see how much you were charged, check the account you pay from."
+	)
+	noAmount := func(r foundRecord) foundRecord {
+		r.AmountMinor, r.AmountKind, r.Currency = nil, "", ""
+		return r
+	}
+	for name, c := range map[string]struct {
+		record foundRecord
+		want   string
+	}{
+		"muse approval seen":     {testFoundRecord(foundSourceMuse, "approval", "succeeded", "ceiling"), muse},
+		"muse outcome not known": {testFoundRecord(foundSourceMuse, "approval", "unknown", "ceiling"), muse},
+		"muse failed, no amount": {noAmount(testFoundRecord(foundSourceMuse, "approval", "failed", "ceiling")), muse},
+		"goose approval seen":    {testFoundRecord(foundSourceGoose, "approval", "succeeded", "ceiling"), goose},
+		"goose failed":           {testFoundRecord(foundSourceGoose, "action", "failed", "listed"), goose},
+		"purchase, a ceiling":    {testFoundRecord(foundSourceGoose, "action", "succeeded", "ceiling"), howFar},
+		"purchase, no amount":    {noAmount(testFoundRecord(foundSourceGoose, "action", "succeeded", "charged")), howFar},
+		"purchase, charged":      {testFoundRecord(foundSourceGoose, "action", "succeeded", "charged"), ""},
+		"declined":               {testFoundRecord(foundSourceMuse, "approval", "declined", "ceiling"), ""},
+		"expired":                {testFoundRecord(foundSourceGoose, "action", "expired", "listed"), ""},
+	} {
+		lines := c.record.card().Lines
+		got := ""
+		if strings.HasPrefix(lines[3], "To see ") {
+			got = lines[3]
+		}
+		if got != c.want {
+			t.Errorf("%s: %q", name, lines)
+		}
 	}
 }
 

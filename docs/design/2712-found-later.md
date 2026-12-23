@@ -30,7 +30,9 @@ The statement, `found-later/v0`, has a closed set of members:
 | `earlier_check` | optional: `deal_id`, `step`, `at` of the latest earlier `deal check` of the same action, amount, currency and shop |
 
 There is no member for an item, a refund, an offer, a seller, a signature or
-an approval by the person. The title and lines are derived, never stored.
+an approval by the person. The title and lines are derived, never stored. Among them: a card whose charge
+is not known (not one that is declined or expired) says after its status where
+to find it out.
 
 ## What a reader checks
 

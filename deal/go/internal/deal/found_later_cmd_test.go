@@ -71,7 +71,8 @@ func TestFoundLaterCommands(t *testing.T) {
 	require.NoError(t, err)
 	earlier := noted["record"].(map[string]any)["earlier_check"].(map[string]any)
 	assert.Equal(t, h.dealID, earlier["deal_id"])
-	assert.Contains(t, noted["card"].(map[string]any)["lines"].([]any)[7], "An earlier deal check, on ")
+	lines := noted["card"].(map[string]any)["lines"].([]any)
+	assert.Contains(t, lines[len(lines)-1], "An earlier deal check, on ")
 
 	_, err = add(rows(`{"id":"s1","at":"2027-03-01T18:00:00Z","tool":"sign","action":"sign","status":"succeeded"}`), "s1")
 	require.ErrorContains(t, err, "only a payment")

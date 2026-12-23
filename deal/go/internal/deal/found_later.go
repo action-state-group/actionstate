@@ -264,18 +264,25 @@ func (r foundRecord) card() foundCard {
 	if kind == foundApproval {
 		dated = "Approved "
 	}
+	lines := []string{"Shop: " + shop, amount, status}
+	// Where the charge is not known, say how to find it out.
+	switch {
+	case r.Status == "declined" || r.Status == "expired", r.AmountKind == "charged" && r.AmountMinor != nil:
+	case kind == foundPurchase:
+		lines = append(lines, "To see how much you were charged, check the account you pay from.")
+	case r.Source == foundSourceMuse:
+		lines = append(lines, "To see if you were charged, check your card statement or your Link account.")
+	default:
+		lines = append(lines, "To see if you were charged, check the account you pay from.")
+	}
 	return foundCard{
 		Title: title,
-		Lines: []string{
-			"Shop: " + shop,
-			amount,
-			status,
+		Lines: append(lines,
 			"Item: not known",
-			dated + date(r.SourceAt) + " · found " + date(r.FoundAt),
-			"Seen in " + list,
+			dated+date(r.SourceAt)+" · found "+date(r.FoundAt),
+			"Seen in "+list,
 			"Refundable: not known",
-			standing,
-		},
+			standing),
 		Details: []string{host + "'s id: " + r.SourceID},
 	}
 }
@@ -487,13 +494,13 @@ func foundOutput(r foundRecord, recordID string) map[string]any {
 }
 
 func dealFoundLaterCommand() *cobra.Command {
-	group := &cobra.Command{Use: "found-later", Short: "Payments in the host's own list that were never agreed through a deal, recorded afterwards", Args: cli.NoArgs}
+	group := &cobra.Command{Use: "found-later", Short: "Purchases, approvals and attempts in the host's own list that match no deal, recorded afterwards", Args: cli.NoArgs}
 	group.AddCommand(dealFoundLaterAddCommand(), dealFoundLaterListCommand(), dealFoundLaterShowCommand())
 	return group
 }
 
 func dealFoundLaterAddCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "add", Short: "Record one payment row of the host's list as found later (signs)", Long: `Record one payment row of the host's list as found later.
+	cmd := &cobra.Command{Use: "add", Short: "Record one pay row of the host's list as found later (signs)", Long: `Record one pay row of the host's list as found later.
 
 --executions is the file deal audit-host reads (skills/deal/AUDIT-HOST.md), and
 --id one of its rows. Only a payment can be recorded, and only one audit-host
@@ -550,7 +557,7 @@ seller or approval of yours, and is kept in your own store only.`, Args: cli.NoA
 }
 
 func dealFoundLaterListCommand() *cobra.Command {
-	return &cobra.Command{Use: "list", Short: "Every payment recorded as found later, with how many of each kind", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	return &cobra.Command{Use: "list", Short: "Every purchase, approval and attempt recorded as found later, with how many of each", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 			records, sealed, err := s.foundRecordsOf(ctx)
 			if err != nil {
@@ -566,7 +573,7 @@ func dealFoundLaterListCommand() *cobra.Command {
 }
 
 func dealFoundLaterShowCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "show", Short: "One payment recorded as found later", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "show", Short: "One record found later", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		source, _ := c.Flags().GetString("source")
 		id, _ := c.Flags().GetString("id")
 		if source == "" || id == "" {
