@@ -286,10 +286,10 @@ class Ladder(unittest.TestCase):
             band = rows["band-history"]
             self.assertEqual((band["check"], band["params"], band["from"], band["on_fail"], band["ask"]),
                              ("card.band_history_or_stake", {"k": 10, "step_decades": 0, "max_adverse_permille": 100},
-                              "T1", "LIMIT", {"derivation": "standard_history/3"}))
+                              "T1", "LIMIT", {"derivation": "standard_history/5"}))
             # One commerce card answers every T1 card row that asks.
             asks = {r["ask"]["derivation"] for r in rows.values() if r["source"] == "card" and "ask" in r}
-            self.assertEqual(asks, {"standard_history/3"})
+            self.assertEqual(asks, {"standard_history/5"})
             self.assertNotIn("on_unread", rows["disputes-against"])
             # A card's bands are in its SR assetCode: BTC for a Lightning deal (profile §3.1).
             self.assertEqual(load(text)["accept"]["BTC"], {"band": "sat", "scale": 8})
@@ -340,7 +340,7 @@ class Baseline(unittest.TestCase):
 
     def test_compiles_to_a_contract(self):
         contract = ec.from_pack(load(baseline_text()))
-        self.assertEqual(ec.contract_ref(contract), "asg/admission_baseline/1.2.0@1.2.0")
+        self.assertEqual(ec.contract_ref(contract), "asg/admission_baseline/1.3.0@1.3.0")
         self.assertEqual([r["id"] for r in contract["requirements"]],
                          [r["id"] for r in load(baseline_text())["rows"]])
         judged = [r for r in contract["requirements"] if r["id"] == "adjacent-domain"]
@@ -795,7 +795,7 @@ class Refusals(unittest.TestCase):
 
     def test_ids_with_a_trailing_newline(self):
         self.assertRefused("  - id: attestation\n", "  - id: \"attestation\\n\"\n", "id must be lowercase")
-        self.assertRefused("pack_id: asg/admission_baseline/1.2.0", "pack_id: \"asg/admission_baseline/1.2.0\\n\"",
+        self.assertRefused("pack_id: asg/admission_baseline/1.3.0", "pack_id: \"asg/admission_baseline/1.3.0\\n\"",
                            "is not owner/name/version")
 
     def test_a_rail_pin_with_an_uppercase_digest(self):
