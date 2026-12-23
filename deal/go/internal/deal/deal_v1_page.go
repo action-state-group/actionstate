@@ -96,10 +96,15 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 	if err != nil {
 		return nil, err
 	}
-	// The page draws no held order, so it carries none (evidencebook#2107): the
-	// member holds the host's free text, which the emitter refuses when it
-	// spells one of its placeholders. It is unsigned, so the verdict is the same.
+	// What held each order leaves the page's bundle and goes to your own page as
+	// data beside it (evidencebook#2395): the member holds the host's free text,
+	// which the emitter refuses in a bundle that spells one of its placeholders,
+	// and the bootstrap escapes it. It is unsigned, so the verdict is the same.
+	var heldOrders any
 	if exts, ok := b["extensions"].(map[string]interface{}); ok {
+		if member, ok := exts[v1HeldOrdersExtension].(map[string]interface{}); ok {
+			heldOrders = member["held_orders"]
+		}
 		delete(exts, v1HeldOrdersExtension)
 	}
 	boot := map[string]any{"verifier_report": json.RawMessage(report), "verify_command": verifyCommand}
@@ -119,6 +124,12 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 			boot["you_said_no"] = true
 			youChoseOption += ", youSaidNo: capsulectlDealPage.you_said_no"
 		}
+	}
+	// The held orders, their reasons and figures and your answer (the viewer's heldOrders
+	// option): private terms, so your own copy only, and only when one was held.
+	if own && heldOrders != nil {
+		boot["held_orders"] = heldOrders
+		youChoseOption += ", heldOrders: capsulectlDealPage.held_orders"
 	}
 	// How the rules were approved and how the order was admitted, as whole sentences this side worded
 	// (the viewer draws each as text and chooses nothing); added only when there is one, so every other
