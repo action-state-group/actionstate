@@ -1190,8 +1190,11 @@ func TestAPaidDealInAHistory(t *testing.T) {
 	// refused runs a refused history and returns its printed result.
 	refused := func(t *testing.T, args ...string) map[string]any {
 		t.Helper()
-		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "history", "--to", "Sam", "--out", filepath.Join(t.TempDir(), "h.json")}, args...)...)
+		path := filepath.Join(t.TempDir(), "h.json")
+		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "history", "--to", "Sam", "--out", path}, args...)...)
 		require.Error(t, err)
+		_, statErr := os.Lstat(path)
+		assert.ErrorIs(t, statErr, os.ErrNotExist, "nothing written")
 		var r map[string]any
 		require.NoError(t, json.Unmarshal([]byte(out), &r), out)
 		assert.Equal(t, historyRequirement, r["requirement"])
@@ -1332,6 +1335,10 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		path, _, err := history(t, "--deal", paidID, "--with-payments")
 		require.NoError(t, err)
 		assert.True(t, carriesLeg(t, path, paidID))
+		assert.NotContains(t, historyExt(readHistory(t, path))["deals"], shopID)
+		raw, err := os.ReadFile(path)
+		require.NoError(t, err)
+		assert.NotContains(t, string(raw), "kettle.example")
 	})
 	t.Run("the words count the picked deals", func(t *testing.T) {
 		dealFixture(t)

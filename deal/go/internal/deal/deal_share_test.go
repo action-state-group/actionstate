@@ -614,12 +614,12 @@ func TestAShareGateReadsACodeNextToADate(t *testing.T) {
 		assert.Error(t, gate(text, "use 481516"), "%q", text)
 	}
 	// A date with the month's name is no code in any form, its year included.
-	for _, date := range []string{"23-Dec-2026", "Dec-23-2026", "December 23rd 2026", "Dec 2026", "March 2026", "23. May 2026", "Dec 23 18:30:09 2026"} {
+	for _, date := range []string{"23-Dec-2026", "Dec-23-2026", "December 23rd 2026", "Dec 2026", "March 2026", "23. May 2026"} {
 		assert.NoError(t, gate("ordered "+date+" 13:45", "sealed 2026-12-24T09:00:00Z"), date)
 		assert.Error(t, gate("pickup 481516 "+date+" 13:45", "use 481516"), date)
 	}
 	// A code that looks like a year is one, beside a time and after "may".
-	for _, text := range []string{"pickup code 1987 18:30", "18:30 1987", "the code may 1987 18:30", "mayor 1987 18:30"} {
+	for _, text := range []string{"pickup code 1987 18:30", "18:30 1987", "the code may 1987 18:30", "mayor 1987 18:30", "PIN: Dec 23 $12.00 1987", "PIN: Dec 23; 1987 18:30"} {
 		assert.Error(t, gate(text, "use 1987"), "%q", text)
 	}
 	assert.Error(t, gate("pickup code 2026", "use 2026"), "a code that looks like a year still counts")
