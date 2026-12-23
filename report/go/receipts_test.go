@@ -1051,3 +1051,22 @@ func TestReceiptRefusalsCarryNoClaimID(t *testing.T) {
 	assert.ErrorContains(t, err, `claims[0] belongs to the deal "__proto__"`)
 	assert.NotContains(t, err.Error(), "IGNORE")
 }
+
+// evidencebook#2796: a deal that the records name by subject keeps that name,
+// whichever claim is read first, though another claim's id also names it.
+func TestADealNamedBySubjectAndByAClaimIDKeepsItsName(t *testing.T) {
+	records := subjectRecords(t)
+	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
+	bySubject := evidenceresult.Claim{Index: 0, ID: "conv-1::paid", Evidence: []string{"m-a"}}
+	byID := evidenceresult.Claim{Index: 1, ID: "deal-A::paid", Evidence: []string{"ex9"}}
+	for name, claims := range map[string][]evidenceresult.Claim{
+		"subject first": {bySubject, byID},
+		"id first":      {byID, bySubject},
+	} {
+		got, err := checkReceipts(&Receipts{Modules: module}, claims, records)
+		require.NoError(t, err, name)
+		err = got.requireStates()
+		assert.ErrorContains(t, err, "deal-A", name)
+		assert.NotContains(t, err.Error(), "named by claims", name)
+	}
+}
