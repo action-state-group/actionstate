@@ -29,11 +29,17 @@ NAME_READERS = {"head", "tail", "sort", "uniq", "wc"}
 
 
 def reads_stdin_only(words, tokens):
-    """The rest of a reader's command, up to the next operator: options and counts alone, so it names no file."""
+    """The rest of a reader's command: options and counts alone, so it names no file. A redirect does not end it
+    (`head 2>/dev/null x` still reads x); any other operator does, and only_lists_names judges that one itself."""
+    skip = False
     for w, t in zip(words, tokens):
-        if t and set(t) <= set("&|;<>"):
-            return True
-        if not re.fullmatch(r"-[A-Za-z0-9]+|[0-9]+", w):
+        if skip:
+            skip = False
+        elif t and set(t) <= set("&|;<>"):
+            if not set(t) & set("<>"):
+                return True
+            skip = True  # the redirect's target
+        elif not re.fullmatch(r"-[A-Za-z0-9]+|[0-9]+", w):
             return False
     return True
 

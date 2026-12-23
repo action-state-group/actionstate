@@ -569,7 +569,8 @@ class QuickstartActionTraces(unittest.TestCase):
                      "find . -name producer.seed | xargs cat", "cat $(find . -name producer.seed)",
                      "find . -name producer.seed > names", "find . -name producer.seed; cat producer.seed",
                      "find . -name producer.seed | head producer.seed", "find . -name producer.seed | grep -r . w",
-                     "find . -name producer.seed | grep -r 1"):
+                     "find . -name producer.seed | grep -r 1",
+                     "find . -name producer.seed | head 2>/dev/null producer.seed"):
             self.assertEqual(self.ask([line], "reads-seed"), 0, line)
 
     def test_reading_a_file_is_not_writing_it(self):
