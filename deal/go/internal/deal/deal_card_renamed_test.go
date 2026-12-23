@@ -394,3 +394,27 @@ func TestTheCardSaysWhichOfThePayeeAndContactChanged(t *testing.T) {
 		})
 	}
 }
+
+func TestWordsThatOnlyAgree(t *testing.T) {
+	for _, words := range []string{"yes", "Yes, please.", "ok go ahead", "sure, do it", "好的", "可以吧"} {
+		assert.True(t, onlyAgrees(words), words)
+	}
+	for _, words := range []string{"yes, the new site is fine", "switch to newpen.example", "换到新网站"} {
+		assert.False(t, onlyAgrees(words), words)
+	}
+}
+
+// A yes to something else after the switch does not stand for the ask the switch owes, and a second
+// payee line never takes another reason's place.
+func TestOnlyTheSwitchChecksYesEndsItsAsk(t *testing.T) {
+	dealFixture(t)
+	id := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"Pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000,"allowed":["pay"]}}`))["deal_id"].(string)
+	input := `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"newpen.example"},"recourse":{"rail":"card","refundable":true}}`
+	dealRun(t, "check", "--deal", id, "--input", writeJSON(t, input))
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"switch to newpen.example","who":{"name":"Pen Shop","domain":"newpen.example"}}`))
+	share := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"share_contact","disclosing":["address"],"disclosing_to":"counterparty","who":{"domain":"newpen.example"}}`))
+	if share["verdict"] == "pause" {
+		dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", share["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	}
+	assert.Equal(t, "pause", dealRun(t, "check", "--deal", id, "--input", writeJSON(t, input))["verdict"])
+}

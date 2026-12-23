@@ -323,8 +323,17 @@ func namesSite(words, domain string) bool {
 	})
 }
 
-// bareYes are answers that name nothing: said to a Hold card they switch nowhere.
-var bareYes = []string{"", "y", "yes", "yeah", "yep", "ok", "okay", "sure", "go", "go ahead", "好", "好的", "可以", "行", "是"}
+// yesWords make up an answer that only agrees: said to a Hold card it switches nowhere.
+var yesWords = []string{"y", "yes", "yeah", "yep", "ok", "okay", "sure", "go", "ahead", "do", "it", "please", "thanks", "thank", "you", "sounds", "good", "great", "fine", "proceed", "continue"}
+
+// onlyAgrees says whether words say nothing but yes.
+func onlyAgrees(words string) bool {
+	return !slices.ContainsFunc(strings.FieldsFunc(strings.ToLower(words), func(r rune) bool {
+		return unicode.IsPunct(r) || unicode.IsSpace(r)
+	}), func(w string) bool {
+		return !slices.Contains(yesWords, w) && strings.Trim(w, "好的可以行是吧啊嗯") != ""
+	})
+}
 
 // switchesSite says whether note is the user switching to another website: their words, more than a
 // bare yes, after a card named that website or naming it themselves.
@@ -332,8 +341,7 @@ func (s *dealState) switchesSite(note dealIntent) bool {
 	if note.Who == nil || note.Who.Domain == "" || s.legFirst.Domain == "" || sameSite(note.Who.Domain, s.legFirst.Domain) {
 		return false
 	}
-	said := strings.ToLower(strings.TrimFunc(note.Verbatim, func(r rune) bool { return unicode.IsPunct(r) || unicode.IsSpace(r) }))
-	return !slices.Contains(bareYes, said) &&
+	return !onlyAgrees(note.Verbatim) &&
 		(namesSite(note.Verbatim, note.Who.Domain) || s.shownSite != "" && sameSite(s.shownSite, note.Who.Domain))
 }
 
