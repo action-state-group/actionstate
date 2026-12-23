@@ -122,6 +122,11 @@ var cardReasons = []cardReason{
 		return len(f.brokenLimit) > 0 && (!hasRule(r, "over_limit") || f.askedOver)
 	}},
 	{key: "card.why.under_floor", rules: []string{"under_floor"}},
+	// Ahead of what the agent picked: it is why the rules asked, and what the
+	// person can answer (Sherlock, evidencebook#2716).
+	{key: "card.why.repeat", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return hasRule(r, "rules_escalate") && repeatInAnotherDeal(r)
+	}},
 	{key: "card.why.representation_missing", rules: []string{ruleRepresentationMissing}},
 	{key: "card.why.admission_not_covering", rules: []string{ruleAdmissionNotCovering}},
 	{key: "card.why.attributed_claim", rules: []string{ruleAttributedClaim}},
@@ -188,7 +193,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// whose reason the pick takes the place of (evidencebook#953).
 		// The deal's own cap (over_limit) is a limit said too when the rules' first-payee finding failed:
 		// the ARD demo's per-order limit is that cap (evidencebook#1857).
-		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, limitFailedLine(w, f)) && !(capSaid && firstPayeeFailed(r)) {
+		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, w.Line("card.why.repeat", nil)) && !slices.Contains(why, limitFailedLine(w, f)) && !(capSaid && firstPayeeFailed(r)) {
 			continue
 		}
 		what := f.picked
@@ -1390,6 +1395,16 @@ func firstPayeeFailed(r dealCheckResult) bool {
 func firstPaymentFromProfile(r dealCheckResult) bool {
 	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
 		return strings.HasPrefix(f.Check, "counterparty_seen_before/") && f.Verdict == "fail" && strings.HasSuffix(f.Reason, "from this profile")
+	})
+}
+
+// repeatInAnotherDeal is whether a dedupe finding failed on an act of another
+// deal, in the reason capsule-engine gives only then (engine/go/guard/external
+// shortReason). It compares the kind of step and the amount spent, never the
+// item or the price of a sale, so the card says only that it can't tell.
+func repeatInAnotherDeal(r dealCheckResult) bool {
+	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		return strings.HasPrefix(f.Check, "dedupe/") && f.Verdict == "fail" && strings.Contains(f.Reason, "in another deal")
 	})
 }
 

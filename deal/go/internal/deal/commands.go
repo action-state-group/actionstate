@@ -5,6 +5,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"strings"
 )
 
 // Vendor is what both first-party plugins name in their metadata.
@@ -19,13 +20,29 @@ var DealMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: [
 
 // DealCommands are capsulectl-deal's own commands: `capsulectl deal ...`.
 func DealCommands() []*cobra.Command {
-	return setHelpGroups(withCheckAdapter(dealCommands())).Commands()
+	return quoteCommandsInUsage(setHelpGroups(withCheckAdapter(dealCommands()))).Commands()
+}
+
+// quoteCommandsInUsage writes a command a flag's help quotes in backticks with
+// single quotes: pflag prints the first text in backticks as the name of the
+// flag's value ("--deal deal list", evidencebook#2715). One word in backticks
+// is such a name on purpose and stays.
+func quoteCommandsInUsage(c *cobra.Command) *cobra.Command {
+	c.LocalFlags().VisitAll(func(f *pflag.Flag) {
+		if parts := strings.Split(f.Usage, "`"); len(parts) > 2 && strings.Contains(parts[1], " ") {
+			f.Usage = strings.ReplaceAll(f.Usage, "`", "'")
+		}
+	})
+	for _, sub := range c.Commands() {
+		quoteCommandsInUsage(sub)
+	}
+	return c
 }
 
 // DealGroup is the deal commands under one `deal` command, as the core tree
 // holds a plugin's: what tests run `deal ...` against.
 func DealGroup() *cobra.Command {
-	return setHelpGroups(withCheckAdapter(dealCommands()))
+	return quoteCommandsInUsage(setHelpGroups(withCheckAdapter(dealCommands())))
 }
 
 // dealCommands' own request, respond and compose: a deal profile's copies.
