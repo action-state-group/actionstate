@@ -322,3 +322,6 @@ def test_the_old_identity_check_names_a_release_built_under_the_old_name() -> No
     # Not the newest capsulectl release: v0.1.21 was built after the rename and names the new repository.
     assert "old=capsulectl/v0.1.19\n" in step and "gh release list" not in step
     assert "--repo action-state-group/evidencebook " in step
+    # The newest earlier release (never a draft, never this one) is checked under the current name.
+    step = text.split("- name: Verify the newest earlier release")[1].split("- name: Publish the GitHub release")[0]
+    assert "--exclude-drafts" in step and '.tagName != \\"$TAG\\"' in step and '--repo "$GITHUB_REPOSITORY" --signer-workflow' in step

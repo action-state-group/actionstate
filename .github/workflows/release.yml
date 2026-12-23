@@ -689,6 +689,18 @@ jobs:
           gh release download "$old" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/old" -p "capsulectl-book-$ver-linux-amd64" -p "capsulectl-book-$ver.sigstore.json"
           gh attestation verify "$RUNNER_TEMP/old/capsulectl-book-$ver-linux-amd64" --bundle "$RUNNER_TEMP/old/capsulectl-book-$ver.sigstore.json" \
             --repo action-state-group/evidencebook --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml
+      - name: Verify the newest earlier release with the current identity
+        # Releases built after the rename name the repository as it is now.
+        run: |
+          old=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 200 --json tagName \
+            --jq "[.[] | select((.tagName | startswith(\"actionstate/v\")) and .tagName != \"$TAG\")][0].tagName // empty")
+          [ -n "$old" ] || old=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 200 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("capsulectl/v"))][0].tagName // empty')
+          ver="${old##*/}"
+          mkdir -p "$RUNNER_TEMP/earlier"
+          gh release download "$old" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/earlier" -p "capsulectl-book-$ver-linux-amd64" -p "capsulectl-book-$ver.sigstore.json"
+          gh attestation verify "$RUNNER_TEMP/earlier/capsulectl-book-$ver-linux-amd64" --bundle "$RUNNER_TEMP/earlier/capsulectl-book-$ver.sigstore.json" \
+            --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
       - name: Publish the GitHub release
         # Immutable from here: a defect is fixed by the next version. A published release that matched the rebuild is left as it is.
         if: needs.launchers.outputs.action != 'skip'
