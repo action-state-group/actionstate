@@ -12,7 +12,7 @@ import (
 func TestASameSiteWithAnotherNameAsksAboutThatName(t *testing.T) {
 	amount := int64(4320)
 	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "pen Shop", Phone: "+1 555 0100"}
-	state := dealState{open: dealOpen{Who: opened}, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
 	name := dealDifference{Question: "safety", Rule: "payee_or_contact_changed", Field: "name", Text: "x"}
 	phone := dealDifference{Question: "safety", Rule: "payee_or_contact_changed", Field: "phone", Text: "x"}
 	const line = "Your order was with pen Shop. This checkout is on the same website, pen.example, but says it's Pen Traders. I can't tell whether they're the same shop."
@@ -58,10 +58,14 @@ func TestASameSiteWithAnotherNameAsksAboutThatName(t *testing.T) {
 // Only a new name, on the order's own website, stands as the payee a check is about.
 func TestARenamedCheckoutIsThePayeeChecked(t *testing.T) {
 	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "Pen Holdings"}
-	state := dealState{open: dealOpen{Who: opened}, who: opened}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened}
 	assert.Equal(t, "Pen Traders", renamedCheckout(state, &dealWho{Name: "Pen Traders"}))
-	changed := dealState{open: state.open, who: dealWho{Name: "Pen Traders", Domain: "pen.example", Payee: "Pen Holdings"}}
+	changed := dealState{open: state.open, legFirst: opened, who: dealWho{Name: "Pen Traders", Domain: "pen.example", Payee: "Pen Holdings"}}
 	assert.Equal(t, "Pen Traders", renamedCheckout(changed, nil), "a rename noted before the check")
+	// After a switch to another shop, that shop is the one compared with: its own payee is no rename.
+	switched := dealWho{Name: "Cup Shop", Domain: "pen.example", Payee: "Market Payments"}
+	after := dealState{open: state.open, legFirst: switched, who: switched}
+	assert.Empty(t, renamedCheckout(after, &dealWho{Payee: "Market Payments"}))
 	for _, who := range []*dealWho{nil, {}, {Name: " PEN  shop"}, {Name: "pen holdings"}, {Name: "pen Shop LLC"}, {Name: "Pen Traders", Payee: "M. Torres"}, {Name: "Pen Traders", Domain: "other.example"}} {
 		assert.Empty(t, renamedCheckout(state, who), "%+v", who)
 	}
@@ -95,4 +99,25 @@ func yesToARenamedShop(t *testing.T, repeated string) {
 	assert.Equal(t, "the payee differs from the one checked", third["reason"])
 	paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Pen Traders","amount_minor":4320}`))
 	assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
+}
+
+// After the user switches shop, both lines compare with the shop switched to, and after a switch
+// back with the first shop again.
+func TestTheShopLinesFollowASwitch(t *testing.T) {
+	dealFixture(t)
+	opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))
+	id := opened["deal_id"].(string)
+	card := func(name, domain string) string {
+		check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"name":"`+name+`","domain":"`+domain+`"},"recourse":{"rail":"card","refundable":true}}`))
+		return check["card"].(string)
+	}
+	to := func(name, domain string) {
+		dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"use `+name+`","who":{"name":"`+name+`","domain":"`+domain+`"}}`))
+	}
+	to("cup Shop", "cup.example")
+	assert.Contains(t, card("Cup Traders", "cup.example"), "Your order was with cup Shop. This checkout is on the same website, cup.example")
+	assert.Contains(t, card("cup Shop", "cups.example"), "Your order was with cup Shop at cup.example.")
+	to("pen Shop", "pen.example")
+	assert.Contains(t, card("Pen Traders", "pen.example"), "Your order was with pen Shop. This checkout is on the same website, pen.example")
+	assert.Contains(t, card("pen Shop", "pens.example"), "Your order was with pen Shop at pen.example.")
 }

@@ -695,9 +695,10 @@ func foldedName(s string) string { return strings.ToLower(strings.Join(strings.F
 // different name or payee is said beside it.
 func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *siteMove) {
 	who := state.who
-	// The shop the order is with is the one the deal opened with: a website an earlier change or
-	// evidence step moved the deal's own who to is the new site, never the one ordered from.
-	held := state.open.Who
+	// The shop the order is with is the one the current leg began with, as the identity rules compare
+	// it: the shop the user switched to after a switch. A website a later change or evidence step
+	// moved the deal's own who to is the new site, never the one ordered from.
+	held := state.legFirst
 	if held.Domain == "" {
 		held = state.who
 	}
@@ -775,10 +776,11 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 }
 
 // renamedShop is the same website giving another name than the shop the order is with (#2732): the
-// card asks for a yes to that name, never to the stored one. Nil unless the rules found the name
-// changed, and nil without a website both share.
+// card asks for a yes to that name, never to the stored one. The shop is the current leg's first
+// contact, as in cardWho. Nil unless the rules found the name changed, and nil without a website
+// both share.
 func renamedShop(state dealState, snap dealSnapshot, r dealCheckResult) *siteMove {
-	held := state.open.Who
+	held := state.legFirst
 	disclosing := namedRecipient(snap.DisclosingTo) && snap.Recipient != nil
 	if state.open.Intent.PartyRole == dealRoleSeller || disclosing || held.Domain == "" || !slices.ContainsFunc(r.Differences, nameChanged) {
 		return nil
@@ -805,7 +807,7 @@ func newName(held dealWho, n string) bool {
 // earlier change, when the check is about paying that name (#2732); "" when the name is not new or
 // the payee is a third one.
 func renamedCheckout(state dealState, who *dealWho) string {
-	held := state.open.Who
+	held := state.legFirst
 	now := state.who
 	if who != nil {
 		now = overlayWho(now, *who)

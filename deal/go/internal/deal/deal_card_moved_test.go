@@ -77,7 +77,7 @@ func TestACheckOnTheSameSiteSaysNothingOfAMove(t *testing.T) {
 func TestAMovedWebsiteFromAnEarlierStepAndANamelessOrderAreSaidToo(t *testing.T) {
 	amount := int64(4320)
 	opened := dealWho{Name: "Lamp Shop", Domain: "lamps.example"}
-	state := dealState{open: dealOpen{Who: opened}, who: dealWho{Name: "Lamp Shop", Domain: "other.example"}, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: dealWho{Name: "Lamp Shop", Domain: "other.example"}, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
 	snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Domain: "other.example"}}
 	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}}}
 	card := checkCard(cli.BuiltinWording(), state, snap, r, nil)
@@ -86,7 +86,7 @@ func TestAMovedWebsiteFromAnEarlierStepAndANamelessOrderAreSaidToo(t *testing.T)
 	assert.Equal(t, "Your order was with Lamp Shop at lamps.example. This checkout is at other.example and names no shop, so I can't tell whether it's the same shop.", card.Why[0],
 		"the name still stored on the moved deal is the old shop's, not one the checkout gave")
 
-	nameless := dealState{open: dealOpen{Who: dealWho{Domain: "stickers.example"}}, who: dealWho{Domain: "stickers.example"}, terms: dealTerms{Item: "sticker", Currency: "USD"}}
+	nameless := dealState{open: dealOpen{Who: dealWho{Domain: "stickers.example"}}, legFirst: dealWho{Domain: "stickers.example"}, who: dealWho{Domain: "stickers.example"}, terms: dealTerms{Item: "sticker", Currency: "USD"}}
 	card = checkCard(cli.BuiltinWording(), nameless, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Domain: "other.example"}}, r, nil)
 	require.NotEmpty(t, card.Why)
 	assert.Equal(t, "Your order was with the shop at stickers.example. This checkout is at other.example and names no shop, so I can't tell whether it's the same shop.", card.Why[0])
@@ -97,7 +97,7 @@ func TestAMovedWebsiteFromAnEarlierStepAndANamelessOrderAreSaidToo(t *testing.T)
 func TestTheDealsOwnPayeeCopiedOntoTheCheckIsNotTheCheckoutsClaim(t *testing.T) {
 	amount := int64(4320)
 	opened := dealWho{Name: "rug Shop", Domain: "rug.example"}
-	state := dealState{open: dealOpen{Who: opened}, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
 	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}}}
 	card := checkCard(cli.BuiltinWording(), state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: "Other Lamps", Domain: "new.example", Payee: "rug Shop"}}, r, nil)
 	assert.Equal(t, "Pay $43.20 to Other Lamps (new.example): desk lamp?", card.Question)
@@ -111,6 +111,7 @@ func TestTheDealsOwnPayeeCopiedOntoTheCheckIsNotTheCheckoutsClaim(t *testing.T) 
 func TestACopiedPayeeAndANamedRecipientAreNotTheOtherWebsitesClaim(t *testing.T) {
 	state := dealState{}
 	state.open.Who = dealWho{Name: "lamp Shop", Domain: "lamps.example"}
+	state.legFirst = state.open.Who
 	state.who = dealWho{Name: "lamp Shop", Domain: "lamps.example", Payee: "Lamp Shop LLC"}
 	_, _, moved := cardWho(state, dealSnapshot{Action: "pay", Who: &dealWho{Domain: "other.example", Payee: "Lamp Shop LLC"}})
 	require.NotNil(t, moved)
@@ -134,7 +135,7 @@ func TestACopiedPayeeAndANamedRecipientAreNotTheOtherWebsitesClaim(t *testing.T)
 func TestAMovedCheckoutIsQuotedAsItNamedItself(t *testing.T) {
 	amount := int64(4320)
 	opened := dealWho{Name: "Lamp Shop", Domain: "lamps.example", Payee: "Lamp Shop Ltd"}
-	state := dealState{open: dealOpen{Who: opened}, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
 	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}}}
 	card := checkCard(cli.BuiltinWording(), state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: "Lamp Shop Ltd", Domain: "other.example"}}, r, nil)
 	require.NotEmpty(t, card.Why)
