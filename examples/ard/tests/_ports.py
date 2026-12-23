@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A free ``ARD_STAGE_PORT`` for a test run (evidencebook#2533): the stage listens on the base, and both sellers' sites and
 MCP endpoints and the adjudicator's beside it (:func:`reset.demo_ports`), so all six must be free. A fixed default is shared by every checkout
-and every process on the machine. ``python _ports.py`` prints one base (scripts/skills-check.sh)."""
+and every process on the machine. The claim lasts as long as the test process that takes it."""
 from __future__ import annotations
 
 import fcntl
@@ -64,7 +64,3 @@ def free_port(tries: int = 200) -> int:
         if _claim(port, (0,)):
             return port
     raise RuntimeError("no free port")
-
-
-if __name__ == "__main__":
-    print(free_base())

@@ -733,7 +733,6 @@ job_hosted_image() {
   sha=$(git rev-parse HEAD)
   tag=ard-hosted-check-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
   py=$(venv hosted-smoke cryptography "mcp==2.3.0")
-  port=$(stage_port)
   # The job runs in its own subshell, so this trap fires when the job ends, a TERM from the runner included; the
   # names are written into it now. A cleanup that leaves any of it fails the job.
   trap "hosted_image_cleanup '$tag' '$TMPDIR' || exit 1" EXIT
@@ -741,7 +740,7 @@ job_hosted_image() {
   # --force-rm: a failed step's container goes too, which no image tag would lead the cleanup to.
   docker build --no-cache --force-rm --build-arg "DEMO_SHA=$sha" -f examples/ard/hosted/Dockerfile -t "$tag" . | tee "$TMPDIR/build.log"
   # smoke.sh names its volume after its own process id: kept for the cleanup.
-  PATH="$py/bin:$PATH" SMOKE_PORT="$port" examples/ard/hosted/smoke.sh "$tag" "$sha" &
+  PATH="$py/bin:$PATH" examples/ard/hosted/smoke.sh "$tag" "$sha" &
   echo $! >"$TMPDIR/smoke.pid"
   wait $!
 }
@@ -771,12 +770,6 @@ hosted_image_cleanup() {
   done
   rm -f "$2/smoke.pid" "$2/build.log"
   ((${#left[@]} == 0)) || { echo "hosted-image: could not remove ${left[*]}" >&2; return 1; }
-}
-
-# stage_port: a free ARD_STAGE_PORT for the demo's end-to-end test (examples/ard/tests/_ports.py: the registry, both
-# sellers' sites and MCP endpoints, so a second run on this machine never fails with "Address already in use").
-stage_port() {
-  python3 examples/ard/tests/_ports.py
 }
 
 # The witness ard-demo's end-to-end test stamps on, here as in CI's local leg (evidencebook-skills#371, #378):
@@ -937,8 +930,7 @@ print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))[
   key=$(sed -n 's/^public-key=//p' <<<"$outs")
   ca=$(sed -n 's/^ca-bundle=//p' <<<"$outs")
   log=$(sed -n 's/^log=//p' <<<"$outs")
-  port=$(stage_port)
-  HOME="$home" ARD_E2E=1 ARD_STAGE_PORT="$port" ARD_VIEWER_MAIN="$vm" ARD_TEST_VIEWER_WORDS="$words" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+  HOME="$home" ARD_E2E=1 ARD_VIEWER_MAIN="$vm" ARD_TEST_VIEWER_WORDS="$words" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
     CAPSULECTL="$core" ARD_COUNTERSIGN_PYTHON="$cpy/bin/python" \
     ARD_E2E_WITNESS_URL="$url" ARD_E2E_WITNESS_KEY="$key" SSL_CERT_FILE="$ca" \
     HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 \
