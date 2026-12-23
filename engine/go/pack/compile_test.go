@@ -199,19 +199,19 @@ func TestCompileOnCodeNotApplicable(t *testing.T) {
 	}
 	source = strings.Replace(source, "        rule_half: true\n", "", -1)
 	for member, want := range map[string]string{
-		"        rule_half: true\n        on_code_not_applicable: never\n": "must be one of ['judge', 'skip'], got 'never'",
-		"        on_code_not_applicable: skip\n":                           "is for a rule_half criterion",
+		"        rule_half: true\n        on_code_not_applicable: never\n": "must be one of ['judge', 'rule_not_applicable'], got 'never'",
+		"        on_code_not_applicable: rule_not_applicable\n":            "is for a rule_half criterion",
 	} {
 		if _, issues := compile(member); len(issues) != 1 || !strings.Contains(issues[0], want) {
 			t.Errorf("%q: issues %q", member, issues)
 		}
 	}
-	c, issues := compile("        rule_half: true\n        on_code_not_applicable: skip\n")
+	c, issues := compile("        rule_half: true\n        on_code_not_applicable: rule_not_applicable\n")
 	if len(issues) != 0 {
 		t.Fatalf("issues %q", issues)
 	}
 	clause := buildClauses(c.source)[0].(*pyMap)
-	if clause.get("on_code_not_applicable") != "skip" || clause.keys[slices.Index(clause.keys, "on_code_not_applicable")-1] != "rule_half" {
+	if clause.get("on_code_not_applicable") != "rule_not_applicable" || clause.keys[slices.Index(clause.keys, "on_code_not_applicable")-1] != "rule_half" {
 		t.Errorf("clause keys %v", clause.keys)
 	}
 	c, _ = compile("")
@@ -220,21 +220,34 @@ func TestCompileOnCodeNotApplicable(t *testing.T) {
 	}
 }
 
-func TestCompileCodeChecks(t *testing.T) {
+func TestCompileCodeCheckRuleset(t *testing.T) {
 	stubCapsulectl(t, cardsStub)
-	source := readPackSource(t, "everyday-rules")
-	for _, member := range []string{"code_checks: ''\n", "code_checks: 1\n"} {
-		_, issues, err := ValidateSource([]byte(source + member))
-		if err != nil || len(issues) != 1 || issues[0] != "code_checks must be a non-empty string" {
-			t.Errorf("%q: issues %q, err %v", member, issues, err)
+	source := strings.ReplaceAll(readPackSource(t, "everyday-rules"), "        rule_half: true\n", "")
+	issuesOf := func(text string) (Compiled, []string) {
+		c, issues, err := ValidateSource([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c, issues
+	}
+	for _, member := range []string{"code_check_ruleset: ''\n", "code_check_ruleset: 1\n", "code_check_ruleset: asg/everyday\n"} {
+		_, issues := issuesOf(source + member)
+		if len(issues) != 1 || issues[0] != "code_check_ruleset must be a non-empty string ending in '/'" {
+			t.Errorf("%q: issues %q", member, issues)
 		}
 	}
-	c, issues, err := ValidateSource([]byte(source + "code_checks: asg/everyday/\n"))
-	if err != nil || len(issues) != 0 {
-		t.Fatalf("issues %q, err %v", issues, err)
+	const first = "        tier: judged\n"
+	half := strings.Replace(source, first, first+"        rule_half: true\n", 1)
+	_, issues := issuesOf(half + "code_check_ruleset: asg/everyday/\n")
+	if len(issues) != 1 || !strings.HasSuffix(issues[0], "is required on a rule_half criterion when the pack sets code_check_ruleset") {
+		t.Errorf("a rule_half row that says nothing: issues %q", issues)
+	}
+	c, issues := issuesOf(source + "code_check_ruleset: asg/everyday/\n")
+	if len(issues) != 0 {
+		t.Fatalf("issues %q", issues)
 	}
 	keys := c.judged("packs/x/compiled").keys
-	if i := slices.Index(keys, "code_checks"); i < 0 || keys[i+1] != "judge_batch" {
+	if i := slices.Index(keys, "code_check_ruleset"); i < 0 || keys[i+1] != "judge_batch" {
 		t.Errorf("compiled keys %v", keys)
 	}
 }

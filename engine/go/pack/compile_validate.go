@@ -19,7 +19,7 @@ var (
 	compileMeasurable  = []string{"declared_not_measured", "measured"}
 	compileReqTiers    = []string{"informational", "must_have"}
 	compileEvaluators  = []string{"inference_deals"}
-	compileOnCodeNA    = []string{"judge", "skip"}
+	compileOnCodeNA    = []string{"judge", "rule_not_applicable"}
 	periodPolicyKeys   = []string{"epoch", "length_s", "min_length_s", "floor", "suppression"}
 	compileInputFields = []string{"amount_minor", "cited_mandate_capsule_id", "counterparty_account_ref", "currency",
 		"equivalence_key", "model_id", "outgoing_content", "provider", "rail", "recurrence", "target"}
@@ -109,9 +109,9 @@ func validateSource(v any) issueList {
 		}
 	}
 
-	if source.has("code_checks") {
-		if _, ok := str(source.get("code_checks")); !ok {
-			issues.add("code_checks must be a non-empty string")
+	if source.has("code_check_ruleset") {
+		if id, ok := str(source.get("code_check_ruleset")); !ok || !strings.HasSuffix(id, "/") {
+			issues.add("code_check_ruleset must be a non-empty string ending in '/'")
 		}
 	}
 
@@ -323,6 +323,9 @@ func validateCriterion(source, switches, crit *pyMap, at string, seenRules map[s
 		} else if crit.get("rule_half") != true {
 			issues.add("%s.on_code_not_applicable is for a rule_half criterion", at)
 		}
+	} else if crit.get("rule_half") == true && source.has("code_check_ruleset") {
+		// No silent default: the pack says what a code check's does-not-apply means.
+		issues.add("%s.on_code_not_applicable is required on a rule_half criterion when the pack sets code_check_ruleset", at)
 	}
 	for _, key := range []string{"scope_note", "card_label", "card_detail", "register_note"} {
 		nonEmpty(key)
