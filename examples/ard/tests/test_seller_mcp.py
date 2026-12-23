@@ -415,6 +415,7 @@ def test_the_stage_starts_its_endpoints_before_its_registry_and_closes_every_one
     monkeypatch.setattr(stage, "HTTP_PORT", 0)
     monkeypatch.setattr(stage, "SELLER_PORTS", {"alder": 0, "kestrel": 0})
     monkeypatch.setattr(stage, "MCP_PORTS", {"alder": 0, "kestrel": 0})
+    monkeypatch.setattr(stage, "ADJUDICATOR_PORT", 0)
 
     class Adj:
         def __init__(self, home): pass
@@ -430,13 +431,14 @@ def test_the_stage_starts_its_endpoints_before_its_registry_and_closes_every_one
     monkeypatch.setattr(seller_mcp.SellerEndpoint, "start", start)
     with pytest.raises(RuntimeError, match="port taken"):
         stage.Stage(tmp_path)
-    [alder] = started  # the first endpoint was started, and is closed again
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", alder.port))  # its port is free
+    adjudicator, alder = started  # the two started before the failure are closed again
+    for e in (adjudicator, alder):
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", e.port))  # its port is free
     monkeypatch.setattr(seller_mcp.SellerEndpoint, "start", real_start)
     st = stage.Stage(tmp_path)  # started in order, then the registry: a registry that answers has its endpoints
     try:
-        assert len(st.endpoints) == 2 and all(e._server.started for e in st.endpoints)
+        assert len(st.endpoints) == 3 and all(e._server.started for e in st.endpoints)
     finally:
         st.close()
 
