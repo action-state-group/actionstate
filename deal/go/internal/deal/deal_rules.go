@@ -2188,10 +2188,9 @@ func yesTakenBack(events []sealedEvent, i int) bool {
 		switch {
 		case a.Choice == "confirm_limits":
 		case a.Proceed:
-			// A yes that was not applied allowed nothing.
-			if a.Reason == "" {
-				allowed[a.Check] = true
-			}
+			// Any yes on record counts, applied or not, as the library's
+			// refusal reads it.
+			allowed[a.Check] = true
 		case !refused[a.Check]:
 			// Only the first no takes the yes back: saying it again changes
 			// nothing decided since.

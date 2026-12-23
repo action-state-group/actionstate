@@ -2165,7 +2165,9 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 		case answered && a.Choice == "proceed":
 			a.Reason = approvalAnswered
 		case a.Choice != "proceed": // a no is always the current answer (actionstate#2969)
-		case changed:
+		// A card made before a yes was taken back authorizes nothing, so
+		// a yes to it is not applied either.
+		case changed, a.Choice == "proceed" && yesTakenBack(events, i):
 			a.Reason = approvalChanged
 		}
 		// The record says what the user chose. A stale answer cannot authorize

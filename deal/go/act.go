@@ -319,9 +319,6 @@ func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdeal
 	// since taken back, was in force (it may rest on the terms that yes
 	// adopted).
 	after, allowed, refused := false, map[string]bool{}, map[string]bool{}
-	// A yes counts only while its check's verdict is still the last thing
-	// sealed: a yes given after the details changed was not applied.
-	verdict := ""
 	for _, r := range journal {
 		d, err := xdealv1.Digest(r)
 		if err != nil {
@@ -330,12 +327,7 @@ func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdeal
 		if d == check {
 			after = true
 		}
-		if r.Block.RecordType == xdealv1.TypeVerdict {
-			verdict = d
-			continue
-		}
 		if r.Block.RecordType != xdealv1.TypeApproval {
-			verdict = ""
 			continue
 		}
 		proceed, limits, err := xdealv1.ApprovalAnswer(r)
@@ -349,9 +341,9 @@ func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdeal
 			switch {
 			case ref.Rel != "approves":
 			case proceed:
-				if ref.Digest == verdict {
-					allowed[ref.Digest] = true
-				}
+				// Any yes on record counts, applied or not: refusing costs a
+				// new question, and passing could move money.
+				allowed[ref.Digest] = true
 			case ref.Digest == own:
 				return &NotAuthorizedError{Err: ErrAnsweredNo}
 			case !refused[ref.Digest]:

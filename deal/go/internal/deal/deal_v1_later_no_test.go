@@ -96,19 +96,34 @@ func TestANoSaidAgainLeavesTheNewYes(t *testing.T) {
 	require.NoError(t, second.send(t))
 }
 
-// A yes that was never applied takes nothing with it when a no follows, and a
-// first no given after another check is still applied.
-func TestAYesNotAppliedTakesNothingBack(t *testing.T) {
+// A first no given after another check is still applied, and a card made
+// before a yes was taken back is not said to be OK'd.
+func TestAnOlderCardAfterANoIsNotOKd(t *testing.T) {
 	h := everydayBuyer(t)
 	pinEverydayLimits(t, 7000, 10000)
 	first := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	first.answer(t, "proceed", "yes to the first")
 	second := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
-	stale := first.answer(t, "proceed", "yes to the first")
-	require.NotEqual(t, "", stale["reason"])
-	second.answer(t, "proceed", "yes, this one")
 	no := first.answer(t, "hold", "no to the first")
 	assert.Equal(t, "", no["reason"])
-	require.NoError(t, second.send(t))
+	late := second.answer(t, "proceed", "yes to the second")
+	assert.Equal(t, false, late["proceed"], "%v", late)
+	require.ErrorContains(t, second.send(t), answeredNo)
+}
+
+// An evidence note between the check and its yes does not hide that yes from a
+// later no.
+func TestANoStillTakesBackAYesGivenAfterEvidence(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 10000)
+	first := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the delivery","source":"agent"}`))
+	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
+	first.answer(t, "proceed", "yes")
+	second := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	second.answer(t, "proceed", "yes to this one")
+	first.answer(t, "hold", "no to the first")
+	require.ErrorContains(t, second.send(t), answeredNo)
 }
 
 // A repeated yes still pays.
