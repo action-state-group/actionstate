@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   btcAmountsAsMsat,
   caseInputs,
+  dollarsAsRuled,
   KINDS,
   levelNodes,
   loadScript,
@@ -99,6 +100,20 @@ describe("the parity exception (btcAmountsAsMsat) rewrites only whole amounts in
     expect(btcAmountsAsMsat('<a title="1 sat">keep</a>')).not.toBe(
       btcAmountsAsMsat('<a title="1,000 msat">keep</a>'),
     );
+  });
+});
+
+describe("the parity exception reads the twin's dollar amounts in the ruled form", () => {
+  it.each([
+    ["200.00 USD", "$200.00"],
+    ["1,234.5 USD", "$1,234.50"],
+    ["-5 USD", "-$5.00"],
+    ["7 × 10^-2 USD", "$0.07"],
+    ["$200.00", "$200.00"],
+    ["200.00 USDC", "200.00 USDC"],
+    ["5 JPY", "5 JPY"],
+  ])("%s reads %s", (twin, ruled) => {
+    expect(dollarsAsRuled(twin)).toBe(ruled);
   });
 });
 

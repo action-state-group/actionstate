@@ -354,13 +354,30 @@ export function v1Extension(report, sealed = "rep-1") {
 const SAT_AMOUNT = /(?<![\d.,])(-?)(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,]) sat\b/g;
 const group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const satAsMsat = (text) => text.replace(SAT_AMOUNT, (_m, sign, n) => `${sign}${group(BigInt(n.replace(/,/g, "")) * 1000n)} msat`);
-export function btcAmountsAsMsat(x) {
-  if (typeof x === "string") return x.replace(/>([^<]*)</g, (_m, text) => `>${satAsMsat(text)}<`);
+/**
+ * The second named exception (#1783, Sherlock's ruling): the twin says a US dollar amount "200.00 USD" (a provider's
+ * "7 × 10^-2 USD"), the receipt now says "$200.00", never with fewer than two decimals. The twin's form is read as the
+ * ruled one, so dollar amounts are compared by value.
+ */
+const USD_AMOUNT = /(?<![\d.,])(-?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?: × 10\^-(\d+))? USD\b/g;
+export const dollarsAsRuled = (text) => text.replace(USD_AMOUNT, (_m, sign, whole, part = "", scale) => {
+  let digits = whole.replace(/,/g, "") + part;
+  let places = scale === undefined ? part.length : Number(scale);
+  for (; places < 2; places += 1) digits += "0";
+  digits = digits.padStart(places + 1, "0");
+  return `${sign}$${group(digits.slice(0, digits.length - places))}.${digits.slice(digits.length - places)}`;
+});
+/** `x` with `say` applied to each string value of a model (never a key), or to the text between the tags of canonical HTML. */
+const inText = (x, say) => {
+  if (typeof x === "string") return x.replace(/>([^<]*)</g, (_m, text) => `>${say(text)}<`);
   const walk = (v) => {
-    if (typeof v === "string") return satAsMsat(v);
+    if (typeof v === "string") return say(v);
     if (Array.isArray(v)) return v.map(walk);
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, val]) => [k, walk(val)]));
     return v;
   };
   return walk(x);
-}
+};
+export const btcAmountsAsMsat = (x) => inText(x, satAsMsat);
+/** For the twin's side only, so a script that fell back to the old dollar form still differs. */
+export const twinDollarsAsRuled = (x) => inText(x, dollarsAsRuled);

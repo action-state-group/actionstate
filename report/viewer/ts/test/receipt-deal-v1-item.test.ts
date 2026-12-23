@@ -93,7 +93,7 @@ describe("#461: the item from the holder's own sealed offer, on a page", () => {
     expect(
       withOffer.querySelector("[data-tile='item'] .cv-rcpt-card__note")
         ?.textContent,
-    ).toBe("Quantity: 200 · Total: 60.00 USD");
+    ).toBe("Quantity: 200 · Total: $60.00");
     expect(without.querySelector("[data-tile='item']")).toBeNull();
     withOffer.querySelector("[data-tile='item']")?.remove();
     // The agreement's opened step states the item and the price from the same offer (#691 item 5).

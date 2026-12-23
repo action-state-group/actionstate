@@ -41,7 +41,8 @@ const receipt = (name: string): Obj =>
 /** The first-screen fields of a receipt (#556 V1): the item or other side, the amount, the outcome sentence. */
 const OUTCOME =
   /\b(met|not met|ruled|not evaluable|incomplete|verified|declined|settled|paid|signed)\b/iu;
-const AMOUNT = /\b\d[\d,.]*\s?(msat|sat|USD|EUR|usd|eur)\b/u;
+// US dollars read "$200.00" (#1783); other currencies follow the figure.
+const AMOUNT = /(\$\d|\b\d[\d,.]*\s?(msat|sat|EUR|eur)\b)/u;
 
 const R1_KEEP: Record<string, MustSee> = {
   "other-party": { selector: '[data-surface="party"]' },

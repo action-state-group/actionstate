@@ -50,9 +50,10 @@ capsule-viewer-words counts --reader owner|recipient --of N --not-met N --open N
 capsule-viewer-words time --zone IANA_ZONE (--ms EPOCH_MS | --iso RFC3339)
 capsule-viewer-words disclosure --key shared_operator
 capsule-viewer-words amount --msat N [--msat N ...]
+capsule-viewer-words amount --value N [--value N ...] --code CUR --scale PLACES
 ```
 
-`disclosure --key shared_operator` prints the page's sentence for a report's `ruling.independence` token `shared_operator`; with no `--key`, an empty one or any other key it is an error (exit 2), never silence, so a host whose report has no token does not call it. `amount --msat N` (N whole digits, no sign or leading zero, any length) prints an amount of bitcoin as the page does: a whole sat as "1,500 sat", anything else as "1,500 msat", never both. Given `--msat` more than once, it prints the amounts one a line, in the order given, all in one unit: whole sat only if every amount is a whole sat, otherwise msat for all; ask for the amounts a line compares in one call. A bad call exits 2 with a message on stderr.
+`disclosure --key shared_operator` prints the page's sentence for a report's `ruling.independence` token `shared_operator`; with no `--key`, an empty one or any other key it is an error (exit 2), never silence, so a host whose report has no token does not call it. `amount --msat N` (N whole digits, no sign or leading zero, any length) prints an amount of bitcoin as the page does: a whole sat as "1,500 sat", anything else as "1,500 msat", never both. Given `--msat` more than once, it prints the amounts one a line, in the order given, all in one unit: whole sat only if every amount is a whole sat, otherwise msat for all; ask for the amounts a line compares in one call. `amount --value N --code CUR --scale PLACES` prints an amount of any other currency as the page does (`--value 20000 --code USD --scale 2` is "$200.00"), one line for each `--value`; BTC goes by `--msat`. A bad call exits 2 with a message on stderr.
 
 ## Tuning the contract-report module's words
 

@@ -18,7 +18,7 @@ describe("what a term owes", () => {
     const owed = [...row.querySelectorAll(".cv-rcpt-field")].find(
       (field) => field.querySelector("dt")?.textContent === "Owed",
     );
-    expect(owed?.querySelector("dd")?.textContent).toBe("60.00 USD");
+    expect(owed?.querySelector("dd")?.textContent).toBe("$60.00");
     expect(root.querySelector('[data-tile="amount"]')).toBeNull();
   });
 

@@ -869,10 +869,16 @@ function amountText(value /*: string */, code /*: string */, scale /*: number */
       return grouped(msat) + " msat";
     }
   }
-  if (scale === 0) return grouped(value) + " " + code;
-  var padded = value;
-  while (padded.length < scale + 1) padded = "0" + padded;
-  return grouped(padded.slice(0, padded.length - scale)) + "." + padded.slice(padded.length - scale) + " " + code;
+  // A US dollar amount reads "$200.00", as the pay card says it; any other currency keeps its code (#1783).
+  // Dollars always show their cents, whatever scale counts them.
+  if (code === "USD") while (scale < 2) { value += "0"; scale += 1; }
+  var figure = grouped(value);
+  if (scale !== 0) {
+    var padded = value;
+    while (padded.length < scale + 1) padded = "0" + padded;
+    figure = grouped(padded.slice(0, padded.length - scale)) + "." + padded.slice(padded.length - scale);
+  }
+  return code === "USD" ? "$" + figure : figure + " " + code;
 }
 
 /** The amounts, in msat, that one line compares, one unit per compared line (#1783): whole sats only if every one is a whole sat. */
@@ -1398,8 +1404,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var scale = Math.pow(10, exponent);
     var whole = Math.floor(abs / scale);
     var part = abs % scale;
-    if (!exponent) return sign + groupThousands(whole) + " " + currency;
-    return sign + groupThousands(whole) + "." + String(part).padStart(exponent, "0") + " " + currency;
+    var figure = groupThousands(whole) + (exponent ? "." + String(part).padStart(exponent, "0") : "");
+    // As amountText says a US dollar amount (#1783).
+    return currency === "USD" ? sign + "$" + figure : sign + figure + " " + currency;
   }
 
   function fact(name, value, kind) { return { name: name, value: value, kind: kind || "token" }; }
@@ -2282,10 +2289,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (value === null || !/^-?\d+$/.test(value) || code === null || code === "" || scale === null || scale < 0 || scale > 255) {
       return [value, code, scale === null ? null : "scale " + scale].filter(function (x) { return x !== null; }).join(" ") || "-";
     }
-    if (!scale) return value + " " + code;
     var sign = value.charAt(0) === "-" ? "-" : "";
     var digits = value.replace("-", "").padStart(scale + 1, "0");
-    return sign + digits.slice(0, digits.length - scale) + "." + digits.slice(digits.length - scale) + " " + code;
+    var whole = digits.slice(0, digits.length - scale), part = scale ? "." + digits.slice(digits.length - scale) : "";
+    // As amountText says a US dollar amount (#1783); another currency is shown as recorded.
+    if (code === "USD") return sign + amountText(value.replace("-", ""), "USD", scale);
+    return scale ? sign + whole + part + " " + code : value + " " + code;
   }
 
   // One leg, as its record states it: the settlement member's names and values, the record id, and the side
@@ -7917,6 +7926,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // Only scale 11 is counted in msat (and summed into the total); another scale is shown as sealed, as the provider's twin
     // does (the receipt of an exchange served is its record's own words).
     if (code === "BTC" && scale === 11) return { text: amountText(value, "BTC", 11), msat: value };
+    // A US dollar amount reads "$200.00" on every page (#1783).
+    if (code === "USD") return { text: amountText(value, "USD", scale), msat: null };
     return { text: value + " × 10^-" + scale + " " + code, msat: null };
   }
 

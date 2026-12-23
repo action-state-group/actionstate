@@ -86,6 +86,54 @@ describe("amount", () => {
       "3 sat\n4 sat",
     );
   });
+  it.each(vectors.amount.filter(([, code]) => code !== "BTC"))(
+    "%s %s at scale %s is %s",
+    async (value, code, scale, want) => {
+      expect(
+        await run([
+          "amount",
+          "--value",
+          value,
+          "--code",
+          code,
+          "--scale",
+          String(scale),
+        ]),
+      ).toBe(want);
+    },
+  );
+  it("prints a currency's amounts one a line, in the page's words", async () => {
+    expect(
+      await run([
+        "amount",
+        "--value",
+        "20000",
+        "--value",
+        "5",
+        "--code",
+        "USD",
+        "--scale",
+        "2",
+      ]),
+    ).toBe("$200.00\n$0.05");
+  });
+  it("refuses a bad currency call", async () => {
+    const usd = ["--code", "USD", "--scale", "2"];
+    for (const [args, message] of [
+      [["--value", "1.5", ...usd], /whole number/],
+      [["--value", "1"], /--code is required/],
+      [["--value", "1", "--code", "USD"], /--scale is required/],
+      [["--value", "1", "--code", "usd", "--scale", "2"], /currency code/],
+      [["--value", "1", "--code", "BTC", "--scale", "11"], /currency code/],
+      [["--value", "1", "--code", "USD", "--scale", "19"], /0 to 18/],
+      [["--value", "1", "--msat", "1", ...usd], /never both/],
+      [["--value", "1", "--code", "EUR", ...usd], /given once/],
+      [usd, /--value is required/],
+    ] as const)
+      await expect(run(["amount", ...args]), args.join(" ")).rejects.toThrow(
+        message,
+      );
+  });
   it("refuses anything but whole digits", async () => {
     for (const bad of ["", "-1", "1.5", "0001", "1e3", " 1", "abc"])
       await expect(run(["amount", "--msat", bad]), bad).rejects.toThrow(

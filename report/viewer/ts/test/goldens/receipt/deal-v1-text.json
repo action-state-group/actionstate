@@ -7639,7 +7639,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -8843,7 +8843,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -10047,7 +10047,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -16694,7 +16694,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -18132,7 +18132,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -19558,7 +19558,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -19855,7 +19855,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "Quantity: 200 · Total: 60.00 USD"
+    "text": "Quantity: 200 · Total: $60.00"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -20458,7 +20458,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Price60.00 USD"
+    "text": "Price$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -21089,7 +21089,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -22527,7 +22527,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -23953,7 +23953,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -25464,7 +25464,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -26902,7 +26902,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -28328,7 +28328,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -29944,7 +29944,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -31503,7 +31503,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -33046,7 +33046,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -33355,7 +33355,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -34013,7 +34013,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -34029,7 +34029,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -34695,7 +34695,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -34890,7 +34890,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -35208,7 +35208,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -35846,7 +35846,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -35858,7 +35858,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -36493,7 +36493,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -36688,7 +36688,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -36986,7 +36986,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -37624,7 +37624,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -37636,7 +37636,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -38271,7 +38271,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -38466,7 +38466,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -46833,7 +46833,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -47491,7 +47491,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -47507,7 +47507,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -48165,7 +48165,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -48360,7 +48360,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -48678,7 +48678,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -49316,7 +49316,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -49328,7 +49328,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -49955,7 +49955,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -50150,7 +50150,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -50448,7 +50448,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -51086,7 +51086,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -51098,7 +51098,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -51725,7 +51725,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -51920,7 +51920,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -52241,7 +52241,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -52899,7 +52899,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -52915,7 +52915,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -53573,7 +53573,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -53768,7 +53768,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -54086,7 +54086,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -54724,7 +54724,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -54736,7 +54736,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -55363,7 +55363,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -55558,7 +55558,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -55856,7 +55856,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -56494,7 +56494,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -56506,7 +56506,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -57133,7 +57133,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -57328,7 +57328,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -57649,7 +57649,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "44.00 USD"
+    "text": "$44.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -58307,7 +58307,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 44.00 USD"
+    "text": "Payment recorded as settled: $44.00"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -58323,7 +58323,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment44.00 USD"
+    "text": "Payment$44.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -58981,7 +58981,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 44.00 USD "
+    "text": "Payment recorded as settled: $44.00 "
    },
    {
     "at": ".cv-mono",
@@ -59176,7 +59176,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -59494,7 +59494,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "44.00 USD"
+    "text": "$44.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -60132,7 +60132,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 44.00 USD"
+    "text": "Payment recorded as settled: $44.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -60144,7 +60144,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment44.00 USD"
+    "text": "Payment$44.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -60771,7 +60771,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 44.00 USD "
+    "text": "Payment recorded as settled: $44.00 "
    },
    {
     "at": ".cv-mono",
@@ -60966,7 +60966,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -61264,7 +61264,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "44.00 USD"
+    "text": "$44.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -61902,7 +61902,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 44.00 USD"
+    "text": "Payment recorded as settled: $44.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -61914,7 +61914,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment44.00 USD"
+    "text": "Payment$44.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -62541,7 +62541,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 44.00 USD "
+    "text": "Payment recorded as settled: $44.00 "
    },
    {
     "at": ".cv-mono",
@@ -62736,7 +62736,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -64620,7 +64620,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -66427,7 +66427,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -68214,7 +68214,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -70098,7 +70098,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -71905,7 +71905,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -73692,7 +73692,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -74009,7 +74009,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "Quantity: 1 · Total: 45.00 USD"
+    "text": "Quantity: 1 · Total: $45.00"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -74017,7 +74017,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -74628,7 +74628,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Price45.00 USD"
+    "text": "Price$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -74679,7 +74679,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -74695,7 +74695,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -75353,7 +75353,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -75548,7 +75548,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed45.00 USD"
+    "text": "Owed$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -75568,7 +75568,7 @@
    },
    {
     "at": "data-term-payment=2fe18b0e61c1041c8fb279f0c31d4e564013475597f797df69673babc03d9777",
-    "text": "Payment recorded as settled: 45.00 USD · "
+    "text": "Payment recorded as settled: $45.00 · "
    },
    {
     "at": ".cv-mono",
@@ -75870,7 +75870,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -76508,7 +76508,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -76520,7 +76520,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -77147,7 +77147,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -77342,7 +77342,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed45.00 USD"
+    "text": "Owed$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -77362,7 +77362,7 @@
    },
    {
     "at": "data-term-payment=2fe18b0e61c1041c8fb279f0c31d4e564013475597f797df69673babc03d9777",
-    "text": "Payment recorded as settled: 45.00 USD · "
+    "text": "Payment recorded as settled: $45.00 · "
    },
    {
     "at": ".cv-mono",
@@ -77644,7 +77644,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "45.00 USD"
+    "text": "$45.00"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -78282,7 +78282,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 45.00 USD"
+    "text": "Payment recorded as settled: $45.00"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -78294,7 +78294,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment45.00 USD"
+    "text": "Payment$45.00"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -78921,7 +78921,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 45.00 USD "
+    "text": "Payment recorded as settled: $45.00 "
    },
    {
     "at": ".cv-mono",
@@ -79116,7 +79116,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed45.00 USD"
+    "text": "Owed$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -79136,7 +79136,7 @@
    },
    {
     "at": "data-term-payment=2fe18b0e61c1041c8fb279f0c31d4e564013475597f797df69673babc03d9777",
-    "text": "Payment recorded as settled: 45.00 USD · "
+    "text": "Payment recorded as settled: $45.00 · "
    },
    {
     "at": ".cv-mono",
@@ -79453,7 +79453,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "Quantity: 1 · Total: 45.00 USD"
+    "text": "Quantity: 1 · Total: $45.00"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -80022,7 +80022,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Price45.00 USD"
+    "text": "Price$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -80713,7 +80713,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed45.00 USD"
+    "text": "Owed$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -80981,7 +80981,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "Quantity: 1 · Total: 45.00 USD"
+    "text": "Quantity: 1 · Total: $45.00"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -81550,7 +81550,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Price45.00 USD"
+    "text": "Price$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -82241,7 +82241,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed45.00 USD"
+    "text": "Owed$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -82509,7 +82509,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "Quantity: 1 · Total: 45.00 USD"
+    "text": "Quantity: 1 · Total: $45.00"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -83078,7 +83078,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Price45.00 USD"
+    "text": "Price$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -83769,7 +83769,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed45.00 USD"
+    "text": "Owed$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -85281,7 +85281,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed45.00 USD"
+    "text": "Owed$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -86793,7 +86793,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed45.00 USD"
+    "text": "Owed$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -88305,7 +88305,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed45.00 USD"
+    "text": "Owed$45.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -89967,7 +89967,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -91633,7 +91633,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -93299,7 +93299,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -101190,7 +101190,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -102679,7 +102679,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",
@@ -104156,7 +104156,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed60.00 USD"
+    "text": "Owed$60.00"
    },
    {
     "at": ".cv-rcpt-field",

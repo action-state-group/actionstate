@@ -1,0 +1,1 @@
+capsule-viewer: a US dollar amount reads "$200.00" on the receipt and History pages and from `capsule-viewer-words amount --value N --code USD --scale 2`; other currencies keep their code (#1783). Pages already saved keep their words.
