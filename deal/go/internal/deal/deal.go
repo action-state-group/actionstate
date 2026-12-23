@@ -2461,6 +2461,8 @@ func dealCheckCommand() *cobra.Command {
 				if payee == "" {
 					_, payee = siteName(state, snap.Who)
 				}
+				// With no name recorded for this website a yes still binds the first contact's.
+				payee = cli.FirstNonEmpty(payee, state.legFirst.Payee, state.legFirst.Name)
 				if snap.Who == nil {
 					snap.Who = &dealWho{}
 				}

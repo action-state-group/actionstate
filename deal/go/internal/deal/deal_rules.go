@@ -2211,6 +2211,10 @@ func actMismatch(events []sealedEvent, snapshotID string, act dealAct) string {
 		} else if act.AmountMinor != nil && snap.AmountMinor != nil && *act.AmountMinor != *snap.AmountMinor {
 			return "the amount differs from the one checked"
 		}
+		// A payment checked with no payee covers no named one.
+		if act.Payee != "" && snap.Action == "pay" && (snap.Who == nil || snap.Who.Payee == "") {
+			return "the payee differs from the one checked"
+		}
 		if act.Payee != "" && snap.Who != nil && snap.Who.Payee != "" && !sameID("payee", act.Payee, snap.Who.Payee) {
 			return "the payee differs from the one checked"
 		}

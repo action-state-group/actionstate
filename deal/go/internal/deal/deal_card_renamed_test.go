@@ -146,3 +146,29 @@ func TestANameFromAnotherSiteIsNotSaidOfThisOne(t *testing.T) {
 	assert.NotContains(t, check["card"], "Other Traders")
 	assert.Contains(t, check["card"], "to pen Shop (pen.example)")
 }
+
+// A check that names only another website still binds a payee, the first contact's, and the card
+// does not say that name is the new website's.
+func TestACheckNamingOnlyAnotherSiteStillBindsAPayee(t *testing.T) {
+	dealFixture(t)
+	opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))
+	id := opened["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"other.example"},"recourse":{"rail":"card","refundable":true}}`))
+	assert.Contains(t, check["card"], "This checkout is at other.example and names no shop")
+	assert.Contains(t, check["card"], "to other.example:")
+	yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	wrong := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Someone Else","amount_minor":4320}`))
+	assert.Equal(t, "the payee differs from the one checked", wrong["reason"])
+	paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"pen Shop","amount_minor":4320}`))
+	assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
+}
+
+// A payment checked with no payee at all covers no named one.
+func TestAPaymentCheckedWithNoPayeeCoversNoNamedOne(t *testing.T) {
+	dealFixture(t)
+	opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"domain":"stickers.example"},"terms":{"item":"sticker","price_minor":400,"currency":"USD"},"intent":{"verbatim":"buy a sticker","max_total_minor":500}}`))
+	id := opened["deal_id"].(string)
+	dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":400,"authorized_max_minor":400,"recourse":{"rail":"card","refundable":true}}`))
+	named := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Someone Else","amount_minor":400}`))
+	assert.Equal(t, "the payee differs from the one checked", named["reason"])
+}
