@@ -38,6 +38,7 @@ import {
   type Session,
   type SessionTest,
   type TierReading,
+  type TestVerdict,
 } from "./compliance.js";
 import type { CompliancePresentation } from "./compliance-presentation.js";
 import { COMPLIANCE_CSS } from "./compliance-styles.js";
@@ -1954,6 +1955,41 @@ function renderSession(
   return item;
 }
 
+/**
+ * A person's re-grade on the judged row it re-graded (actionstate#1551): the judge's grade, then the person's, both
+ * labelled, one line per accepted pair of `x-human-regrades`. Only the two grades: the rating's body is not read here.
+ */
+function regradeRows(
+  test: Session["tests"][number],
+  model: ComplianceModel,
+  w: Words,
+): HTMLElement[] {
+  const judged = judgedOf(test.reportState, test.judgePinDigest, test.tier);
+  return (model.statements.regrades?.pairs ?? [])
+    .filter((pair) => pair.claimId === test.claim?.id)
+    .map((pair) => {
+      const judge = ruleWord(pair.judge, judged, w).word;
+      const line = el(
+        "div",
+        "regrade",
+        pair.person === undefined
+          ? w.t(
+              pair.uncompared === "unreadable"
+                ? "groups.eu.judge.row.unreadable"
+                : "groups.eu.judge.row.withheld",
+              { judge },
+            )
+          : w.t("groups.eu.judge.row", {
+              judge,
+              // RATING_LABELS holds only these four.
+              person: ruleWord(pair.person as TestVerdict, "yes", w).word,
+            }),
+      );
+      line.dataset.regradeRow = "";
+      return line;
+    });
+}
+
 function sessionBody(
   session: Session,
   model: ComplianceModel,
@@ -1994,6 +2030,7 @@ function sessionBody(
     if (test.verdict === "not_yet_in_force")
       h.append(laterNote(test, w, "span"));
     box.append(h);
+    box.append(...regradeRows(test, model, w));
     if (test.rationale !== undefined)
       box.append(
         el(
