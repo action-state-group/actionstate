@@ -658,6 +658,8 @@ def mini(tmp_path):
     }
     (tmp_path / ".github").mkdir()
     (tmp_path / ".github/company-packages.json").write_text(json.dumps(packages))
+    (tmp_path / "docs").mkdir()  # prepare also moves the install pins of the docs
+    (tmp_path / "docs/GUIDE.md").write_text("go get github.com/action-state-group/actionstate/report/go@v1.0.0\n")
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True)
     subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"], cwd=tmp_path, check=True)
@@ -1328,3 +1330,57 @@ def test_the_viewer_must_state_its_version_in_one_viewer_build_line(mini):
     with pytest.raises(rp.PlanError, match="no single viewerVersion line"):
         rp.set_viewer_build_version(mini / "web", "1.1.0", required=True)
     assert any("states viewerVersion None" in p for p in rp.check_versions(mini, loaded, "1.0.0", None, None))
+
+
+GUIDE_PINS = (
+    "```bash\ngo get github.com/action-state-group/actionstate/report/go@v0.0.0-20261223035900-0dd8dab7db06\n```\n\n"
+    "The version is a commit on `main` until the first actionstate release; it then becomes that release's tag.\n\n"
+    "```bash\ngo get github.com/action-state-group/actionstate/deal/go/agentact@v0.0.0-20261223035900-0dd8dab7db06\n```\n\n"
+    "The version is a commit on `main` until the first actionstate release; it then becomes that release's tag.\n\nNext.\n")
+
+
+def test_prepare_rewrites_the_install_pins_and_drops_the_pseudo_version_sentence(mini):
+    (mini / "docs/GUIDE.md").write_text(GUIDE_PINS)
+    (mini / "README.md").write_text("go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0\n")
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.1.0"]) == 0
+    guide = (mini / "docs/GUIDE.md").read_text()
+    assert "report/go@v1.1.0\n" in guide and "deal/go/agentact@v1.1.0\n" in guide
+    assert "pseudo" not in guide and "until the first actionstate release" not in guide and "v0.0.0-" not in guide
+    assert guide.endswith("```\n\nNext.\n")  # the blank line after each dropped sentence goes with it
+    assert (mini / "README.md").read_text() == "go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0\n"  # other modules untouched
+
+
+def test_prepare_moves_a_released_install_pin_to_the_next_release(mini):
+    (mini / "docs/GUIDE.md").write_text("go get github.com/action-state-group/actionstate/report/go@v1.0.5\n")
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.1.0"]) == 0
+    assert (mini / "docs/GUIDE.md").read_text() == "go get github.com/action-state-group/actionstate/report/go@v1.1.0\n"
+
+
+def test_prepare_refuses_a_pin_it_cannot_rewrite_or_none(mini):
+    guide = mini / "docs/GUIDE.md"
+    guide.unlink()
+    with pytest.raises(rp.PlanError, match="no install pin"):  # no pin at all (here no file)
+        rp.rewrite_install_pins(mini, "1.1.0")
+    for bad in ("v1.2.3-rc.1", "v0.1.1-0.20261223035900-0dd8dab7db06", "latest", "main", "v01.2.3", ""):
+        guide.write_text(f"go get github.com/action-state-group/actionstate/report/go@{bad}\n")
+        with pytest.raises(rp.PlanError, match="neither a pseudo-version nor a release tag"):
+            rp.rewrite_install_pins(mini, "1.1.0")
+
+
+def test_an_empty_pin_next_to_a_good_one_is_refused(mini):
+    (mini / "docs/GUIDE.md").write_text(
+        "go get github.com/action-state-group/actionstate/report/go@\n"
+        "go get github.com/action-state-group/actionstate/deal/go/agentact@v1.0.0\n")
+    with pytest.raises(rp.PlanError, match="neither a pseudo-version nor a release tag"):
+        rp.rewrite_install_pins(mini, "1.1.0")
+
+
+def test_install_pins_tolerate_spacing_a_missing_final_newline_and_a_repeat(mini):
+    guide = mini / "docs/GUIDE.md"
+    guide.write_text("go get  github.com/action-state-group/actionstate/report/go@v1.0.5\n\n" + rp.PSEUDO_SENTENCE)  # no final newline
+    assert rp.rewrite_install_pins(mini, "1.1.0") == ["docs/GUIDE.md: install pins -> v1.1.0"]
+    assert guide.read_text() == "go get  github.com/action-state-group/actionstate/report/go@v1.1.0\n"
+    assert rp.rewrite_install_pins(mini, "1.1.0") == []  # the same release twice changes nothing
+    (mini / "README.md").write_text("go get github.com/action-state-group/actionstate/deal/go/agentact@v0.0.0-20261223035900-0dd8dab7db06\n")
+    rp.rewrite_install_pins(mini, "1.2.0")  # a second release moves both files
+    assert "@v1.2.0" in guide.read_text() and "@v1.2.0" in (mini / "README.md").read_text()

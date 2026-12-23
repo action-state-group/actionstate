@@ -305,6 +305,51 @@ def set_version(repo: Path, entry: dict, version: str, lockfiles: set[str]) -> N
             release.replace_lock_version(repo / lockfile, name, current, version)
 
 
+INSTALL_DOCS = ("README.md", "docs/GUIDE.md")
+INSTALL_PIN = re.compile(r"(go get\s+github\.com/action-state-group/actionstate/(?:report/go|deal/go/agentact))@(\S*)")
+INSTALL_VERSION = re.compile(
+    r"v(?:0\.0\.0-[0-9]{14}-[0-9a-f]{12}|(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))")
+PSEUDO_SENTENCE = "The version is a commit on `main` until the first actionstate release; it then becomes that release's tag."
+
+
+def rewrite_install_pins(repo: Path, version: str) -> list[str]:
+    """The install lines of README.md and docs/GUIDE.md that pin report/go and deal/go/agentact name the release:
+    a pseudo-version (a commit on main, before the first release) or the last release's tag becomes v<version>, and the
+    sentence that explains the pseudo-version goes with the blank line after it. A pin in any other form, or no pin at
+    all, is an error: the docs must not ship pointing at the wrong version."""
+    changes, found = [], 0
+    for name in INSTALL_DOCS:
+        path = repo / name
+        if not path.exists():
+            continue
+        text = path.read_text()
+
+        def pin(match: re.Match) -> str:
+            if not INSTALL_VERSION.fullmatch(match.group(2)):
+                raise PlanError(f"{name}: the install pin {match.group(2)!r} is neither a pseudo-version nor a release tag")
+            return f"{match.group(1)}@v{version}"
+
+        new = INSTALL_PIN.sub(pin, text)
+        found += len(INSTALL_PIN.findall(text))
+        lines, kept, skip_blank = new.split("\n"), [], False
+        for line in lines:
+            if line.strip() == PSEUDO_SENTENCE:
+                skip_blank = True
+                continue
+            if skip_blank and line.strip() == "":
+                skip_blank = False
+                continue
+            skip_blank = False
+            kept.append(line)
+        new = "\n".join(kept)
+        if new != text:
+            path.write_text(new)
+            changes.append(f"{name}: install pins -> v{version}")
+    if not found:
+        raise PlanError(f"no install pin of report/go or deal/go/agentact found in {', '.join(INSTALL_DOCS)}")
+    return changes
+
+
 def prepare(repo: Path, packages: dict, version: str) -> list[str]:
     """`prepare V`: raise every company manifest to V. The candidate checks run first (every manifest below V,
     V is not the core's), and every manifest is read back after, so a package the edit missed fails here and
@@ -321,6 +366,7 @@ def prepare(repo: Path, packages: dict, version: str) -> list[str]:
             continue
         changes.append(f"{name}: {manifest_version(repo, entry)} -> {version}")
         set_version(repo, entry, version, lockfiles)
+    changes += rewrite_install_pins(repo, version)
     problems = check_versions(repo, packages, version, None, None)
     if problems:
         raise PlanError("after the edit: " + "; ".join(problems))
