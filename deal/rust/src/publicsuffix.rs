@@ -6,9 +6,11 @@
 //! for byte (the version the Go module requires; they hold
 //! publicsuffix.org's list at git revision
 //! d6c92f1bbb7433e5db7b8405c25d4035fb8ff376), and the lookup is a port of
-//! its `list.go`. Both are under the Go authors' BSD-3-Clause license,
-//! `vendor/x-net-publicsuffix/LICENSE`. Moving the Go module to another
-//! x/net version means replacing these files with that version's.
+//! its `list.go`. The port is under the Go authors' BSD-3-Clause license,
+//! `vendor/x-net-publicsuffix/LICENSE`; the tables are built from the Public
+//! Suffix List, which is under MPL-2.0 (the crate's README). Moving the Go
+//! module to another x/net version means replacing these files with that
+//! version's.
 
 const TEXT: &str = include_str!("../vendor/x-net-publicsuffix/text");
 const NODES: &[u8] = include_bytes!("../vendor/x-net-publicsuffix/nodes");

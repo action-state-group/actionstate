@@ -24,3 +24,21 @@ which the `evidencebook` crate carried until evidencebook#2061.
 ```rust
 use actionstate_deal as deal;
 ```
+
+## License
+
+Apache-2.0, except the public suffix lookup, which the crate takes from
+golang.org/x/net v0.65.0:
+
+- `src/publicsuffix.rs` (a port of `publicsuffix/list.go`) is under the Go
+  authors' BSD-3-Clause license, `vendor/x-net-publicsuffix/LICENSE`.
+- The tables in `vendor/x-net-publicsuffix/` (`text`, `nodes`, `children`) are
+  x/net's build of the Public Suffix List, which is under MPL-2.0. The list's
+  header reads:
+
+  > This Source Code Form is subject to the terms of the Mozilla Public
+  > License, v. 2.0. If a copy of the MPL was not distributed with this
+  > file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  Its source, at the revision the tables were built from:
+  https://github.com/publicsuffix/list/blob/d6c92f1bbb7433e5db7b8405c25d4035fb8ff376/public_suffix_list.dat

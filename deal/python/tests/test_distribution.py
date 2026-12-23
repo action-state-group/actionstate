@@ -15,9 +15,9 @@ def test_the_distribution_does_not_require_capsule_evidencebook() -> None:
 
 
 def test_the_distribution_carries_both_license_texts() -> None:
-    # standard_history_card.py is BSD-3-Clause; the rest is Apache-2.0.
+    # standard_history_card.py is BSD-3-Clause, the public suffix tables are MPL-2.0; the rest is Apache-2.0.
     dist = importlib.metadata.distribution("actionstate-deal")
-    assert dist.metadata["License-Expression"] == "Apache-2.0 AND BSD-3-Clause"
+    assert dist.metadata["License-Expression"] == "Apache-2.0 AND BSD-3-Clause AND MPL-2.0"
     # The metadata names each license file the build put in the dist-info's licenses folder.
     shipped = set(dist.metadata.get_all("License-File") or [])
     assert {"LICENSE", "LICENSE-BSD-3-Clause"} <= shipped

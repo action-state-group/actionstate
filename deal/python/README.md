@@ -61,3 +61,21 @@ v1.check_agreement(agreement_json, offer_json, held_acceptor_agreement_id)
 A record is read as Go's `encoding/json` reads it into the profile's types, through a table of
 those types that `dealprofile/xdealv1`'s `TestTypesTable` writes by reflection. The CI
 differential check (`test/interop/deal-v1`) compares it with Go on random records.
+
+## License
+
+Apache-2.0, except:
+
+- `actionstate_deal/standard_history_card.py` is under Action State's BSD-3-Clause license,
+  `LICENSE-BSD-3-Clause`.
+- `actionstate_deal/publicsuffix.py` (a port of `publicsuffix/list.go` from golang.org/x/net) is
+  under the Go authors' BSD-3-Clause license, `actionstate_deal/_data/publicsuffix/LICENSE`.
+- The tables in `actionstate_deal/_data/publicsuffix/` (`text`, `nodes`, `children`) are x/net's
+  build of the Public Suffix List, which is under MPL-2.0. The list's header reads:
+
+  > This Source Code Form is subject to the terms of the Mozilla Public
+  > License, v. 2.0. If a copy of the MPL was not distributed with this
+  > file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  Its source, at the revision the tables were built from:
+  https://github.com/publicsuffix/list/blob/d6c92f1bbb7433e5db7b8405c25d4035fb8ff376/public_suffix_list.dat
