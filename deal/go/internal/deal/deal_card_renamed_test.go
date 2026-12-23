@@ -439,6 +439,7 @@ func TestANewOrderOnAHeldWebsiteAsks(t *testing.T) {
 	next := open("other.example")
 	check := pay(next, "other.example")
 	assert.Equal(t, "pause", check["verdict"])
+	assert.Contains(t, check["card"], "ou haven't said yes to paying on this website yet")
 	paid := dealRun(t, "note", "--deal", next, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Pen Shop","amount_minor":4320}`))
 	assert.Equal(t, true, paid["unchecked"], "nothing is paid on silence")
 	assert.Equal(t, "pause", pay(open("other.example"), "other.example")["verdict"])

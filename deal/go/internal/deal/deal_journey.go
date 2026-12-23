@@ -351,6 +351,10 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		if s.leg && s.admitted && s.otherSite(note.Who.Domain) {
 			w := cli.BuiltinWording()
 			say := w.Line("card.next.type_new_order", cli.V{"domain": note.Who.Domain})
+			// Once they have typed the name there is nothing more to ask them.
+			if namesSite(note.Verbatim, note.Who.Domain) {
+				say = w.Line("card.next.starting_new_order", cli.V{"domain": note.Who.Domain})
+			}
 			return m, &rulesRefusal{
 				error: cli.InputError("this deal is admitted for one shop, so it does not move to " + note.Who.Domain +
 					": ask the user to type that name, then start a new offer there; its check asks them before anything is paid"),
