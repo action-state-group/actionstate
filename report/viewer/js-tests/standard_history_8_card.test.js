@@ -101,3 +101,16 @@ describe("an entry outside the window", () => {
     expect(() => api.checkCard(clone(c.card), c.policy, c.as_of, [...deals, old], c.derivation)).toThrow(/forums/u);
   });
 });
+
+describe("a card of a version this page does not know", () => {
+  it("says so, and that no check failed", () => {
+    const loaded = load();
+    const card = { ...clone(SHELL.card), derivation: "standard_history/9" };
+    const model = loaded.api.buildModelSync(contextOf({ ...SHELL, card }, { withDeals: false }));
+    expect(model.state).toBe("unknown_version");
+    const out = text(renderAll(loaded, JSON.parse(JSON.stringify(model))));
+    expect(out).toContain("This page can't read this card's version");
+    expect(out).toContain("No check has failed.");
+    expect(out).not.toContain("Failed:");
+  });
+});

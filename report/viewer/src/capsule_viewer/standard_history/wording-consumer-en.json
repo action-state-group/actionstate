@@ -118,6 +118,8 @@
     "refused.lead": "This card fails a check a standard card must pass, so none of its counts is shown.",
     "refused.failed": "What failed:",
     "refused.item": "Failed: {check}",
+    "unknown_version.title": "This page can't read this card's version",
+    "unknown_version.lead": "This History card uses a version this page doesn't know, so its counts are not shown. No check has failed.",
     "unreadable.title": "This History card can't be read",
     "unreadable.lead": "What travels beside the card can't be read, so none of its counts is shown.",
     "unverified.title": "This History card did not verify",

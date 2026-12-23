@@ -2168,9 +2168,11 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   const derivation = card["derivation"];
   if (
     typeof derivation !== "string" ||
-    !/^standard_history\/[1-8]$/u.test(derivation)
+    !/^standard_history\/[1-9][0-9]*$/u.test(derivation)
   )
     return bad("its card is not a standard_history card");
+  if (!/^standard_history\/[1-8]$/u.test(derivation))
+    return bad(BASE["card.module.unknown_version"]!);
   // Under /5 the card's own check (standard-history-card.ts, SH 14) holds what `verify` does not read: every deal in
   // the window is counted (`in_window.not_counted` is 0) and `shop_preauth` is a tally of them. A card that fails it
   // is refused here, never drawn as a passing card.
@@ -3542,6 +3544,7 @@ export interface ModuleFrame {
     | "card"
     | "refused"
     | "unreadable"
+    | "unknown_version"
     | "unverified"
     | "signature_failed";
   readonly signature: {

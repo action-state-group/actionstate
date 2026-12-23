@@ -153,3 +153,16 @@ describe("a History card's Technical details (#2685, #2688)", () => {
     );
   });
 });
+
+describe("a card of a version this page does not know", () => {
+  it("is refused as unknown, not as a failed card", () => {
+    const card = {
+      ...vectorCard(8, "seller-tallies"),
+      derivation: "standard_history/9",
+    };
+    const built = buildHistoryView(page(card).input);
+    expect(built.ok ? [] : built.reasons).toEqual([
+      "input.machine.text: This page can't read this card's version. This History card uses a version this page doesn't know, so its counts are not shown. No check has failed.",
+    ]);
+  });
+});

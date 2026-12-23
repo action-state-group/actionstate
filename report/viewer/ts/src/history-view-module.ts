@@ -146,6 +146,7 @@ export type HistoryViewState =
   | "card"
   | "refused"
   | "unreadable"
+  | "unknown_version"
   | "unverified"
   | "signature_failed";
 
@@ -212,7 +213,10 @@ const checked = <T>(
   value: T,
 ): Sourced<T> => ({ value, src: { checked: check } });
 
-type Read = Exclude<CardReading, { state: "unverified" | "unreadable" }>;
+type Read = Exclude<
+  CardReading,
+  { state: "unverified" | "unreadable" | "unknown_version" }
+>;
 
 async function signatureOf(context: unknown): Promise<CardSignature> {
   try {
@@ -316,7 +320,11 @@ export async function buildHistoryViewModel(
     // Derived by the card's reading (whether the block carries deal entries), not a member it points at.
     src: { checked: "card_check" },
   };
-  if (read.state === "unverified" || read.state === "unreadable")
+  if (
+    read.state === "unverified" ||
+    read.state === "unreadable" ||
+    read.state === "unknown_version"
+  )
     return {
       state: read.state,
       copy,

@@ -204,6 +204,6 @@ describe("a /6 card in the page", () => {
   });
   it("a /9 card is not drawn as a card", () => {
     const m = modelOf(contextOf(first, { editCard: (c) => { c.derivation = "standard_history/9"; } }));
-    expect(m.state).toBe("refused");
+    expect(m.state).toBe("unknown_version");
   });
 });

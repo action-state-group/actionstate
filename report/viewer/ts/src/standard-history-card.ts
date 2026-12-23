@@ -1502,7 +1502,7 @@ interface Base {
 
 /** The model before the signature, witness and registration steps. */
 export type CardReading =
-  | (Base & { readonly state: "unverified" | "unreadable" })
+  | (Base & { readonly state: "unverified" | "unreadable" | "unknown_version" })
   | (Base & {
       readonly state: "refused";
       readonly held: Held;
@@ -1535,6 +1535,25 @@ function noneChecked(): CardProperties {
   return none;
 }
 
+/** Whether the root record discloses a standard_history card of a version this page does not know. */
+function unknownVersion(ctx: Json): boolean {
+  let card: Json;
+  try {
+    card = rootCard(ctx);
+  } catch (err) {
+    if (!(err instanceof StandardHistoryInputError)) throw err;
+    return false;
+  }
+  const d = isObj(card) ? card["derivation"] : undefined;
+  return (
+    typeof d === "string" &&
+    /^standard_history\/[1-9][0-9]*$/u.test(d) &&
+    d !== DERIVATION &&
+    !shelf(d) &&
+    d !== DERIVATION_2
+  );
+}
+
 /**
  * The card a verified context carries, read with the Python module's rules
  * (`buildModelSync`): `unverified` (the context fails the verification gate),
@@ -1550,6 +1569,13 @@ export function readStandardHistory(
   const ownCopy = isObj(b) && own(b, "deals");
   if (!cardBundleVerified(ctx && ctx.verification))
     return { state: "unverified", own: ownCopy, properties: noneChecked() };
+  // A version this page does not know is not a failed card: it is not read at all (SH §16, §17).
+  if (unknownVersion(ctx))
+    return {
+      state: "unknown_version",
+      own: ownCopy,
+      properties: noneChecked(),
+    };
   let inputs: Block;
   let card: Json;
   let properties: CardProperties;
