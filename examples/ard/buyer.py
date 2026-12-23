@@ -41,6 +41,9 @@ ASSESSED = "ard_assessment"
 PICKED = "ard_pick"
 CARD_RECEIVED = "ard_card_received"
 DEAL_OPENED = "ard_deal_opened"
+#: Said when Maya's book holds a ruling and the key that made it cannot be read from her agreement (#2526).
+UNREAD_ADJUDICATOR = ("Your records hold a ruling on this seller, and I could not read from your agreement who made it, "
+                      "so I did not assess them")
 DEAL_WITHDRAWN = "ard_deal_withdrawn"  # the offer was taken back and the seller confirmed (or knew nothing of it): the deal is over
 LISTING_CHECKED = "ard_listing_checked"  # one per seller a search found: what was fetched and checked (#345)
 #: What the operator fills in for the rows the card cannot answer: the controller the pack's trust roots name, and the
@@ -91,7 +94,7 @@ class Own:
     """What Maya's own book holds about a seller, read from capsulectl's reports of her deals with it."""
     deals: int = 0
     settled: int = 0
-    rulings: list[dict] = field(default_factory=list)  # [{"deal_id", "at", "adverse", "row", "value"}]
+    rulings: list[dict] = field(default_factory=list)  # [{"deal_id", "adjudicator", "at", "adverse", "row", "value"}]
     #: deals whose delivery row is still open inside its window on the seller's own signed "not met" and nothing else
     #: (#1074): the card counts such a deal "not final yet" and the assessment does not move; the buyer is only told
     stated_not_met: list[str] = field(default_factory=list)
@@ -212,6 +215,7 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
             own.stated_not_met += _stated_after_checkpoint(maya, d["deal_id"])
             continue
         report = rep.get("report", rep)
+        adjudicator = ""  # read once, and only for a deal with a final ruling
         own.settled += 1 if report.get("settled") else 0
         for row in report.get("rows", []):
             if _seller_states_not_met(maya, d["deal_id"], row):
@@ -219,10 +223,34 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
             r = row.get("ruling")
             if r and r.get("final"):
                 # the ruling's time is when the witness stamped it; until then, when Maya's records last changed
-                own.rulings.append({"deal_id": d["deal_id"], "at": stamped.get(d["deal_id"]) or d.get("last_record_at", ""),
-                                    "row": row["id"],
+                adjudicator = adjudicator or _agreed_adjudicator(maya, d["deal_id"])
+                own.rulings.append({"deal_id": d["deal_id"], "adjudicator": adjudicator,
+                                    "at": stamped.get(d["deal_id"]) or d.get("last_record_at", ""), "row": row["id"],
                                     "value": r.get("value"), "adverse": r.get("against") == "seller"})
     return own
+
+
+def _agreed_adjudicator(maya: pt.Party, deal_id: str) -> str:
+    """The key id of the adjudicator Maya's agreement for ``deal_id`` names, read from her own copy of the deal: a ruling
+    counts in her book only if that adjudicator signed it. ``""`` when it cannot be read (:func:`check_rulings_named`)."""
+    bundle = getattr(maya, "bundle", None)  # a test's stand-in party has none
+    if bundle is None:
+        return ""
+    try:
+        copy = json.loads(Path(bundle(deal_id)).read_text())
+        key = copy["extensions"]["x-deal-v1"]["book"]["agreement"]["payload"]["body"]["adjudicator"]["key_id"]
+    except (pt.Refused, OSError, ValueError, KeyError, TypeError) as exc:
+        maya.log(f"the adjudicator of {deal_id} could not be read from her agreement: {exc}")
+        return ""
+    return key if isinstance(key, str) else ""
+
+
+def check_rulings_named(own: Own, pack: Pack) -> None:
+    """A pack that lists adjudicators counts only a ruling fed with a listed key, so one fed with none would read an adverse
+    ruling as none: under such a pack an unread key stops the assessment (#2526)."""
+    listed = json.loads(pack.path.read_text()).get("trust_roots", {}).get("adjudicators")
+    if listed and any(not r.get("adjudicator") for r in own.rulings):
+        raise pt.Refused(UNREAD_ADJUDICATOR)
 
 
 def _stated_after_checkpoint(maya: pt.Party, deal_id: str) -> list[str]:
@@ -269,7 +297,9 @@ def inputs(ev: Evidence, price_msat: int, own: Own, now: datetime) -> dict:
             "platform": {"release_attestation": "valid", "owner_signed": True}, "card": c,
             "selection": {"state": "unanswered", "unanswered_disputes": []},
             "own": {"exchanges": own.deals, "settled": own.settled, "held_halves": 0, "conflicting": 0,
-                    "verdicts": [{"at": v["at"], "adverse": v["adverse"]} for v in own.rulings if v["at"]]},
+                    "verdicts": [{"at": v["at"], "adverse": v["adverse"],
+                                  **({"final": True, "adjudicator": v["adjudicator"]} if v.get("adjudicator") else {})}
+                                 for v in own.rulings if v["at"]]},
             "operator": {"deny_listed": False, "allow_listed": True}, "subject": ev.seller,
             "vouches": [], "judged": {}, "asks": {}, "asks_made": 0}
 
@@ -279,6 +309,7 @@ def assess(maya: pt.Party, ev: Evidence, seller_key: str, price_msat: int, pack:
     and seal the decision in Maya's book as an ``ard_assessment`` note citing the card she read."""
     now = datetime.now(timezone.utc)
     own = own_history(maya, seller_key)
+    check_rulings_named(own, pack)
     refs = {"asks": [], "answers": [], "card_digest": card_digest(ev.card or {})}
     d = pt.decide(pack.path, inputs(ev, price_msat, own, now), refs)
     tier = d.get("tier")
