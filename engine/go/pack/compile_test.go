@@ -220,6 +220,25 @@ func TestCompileOnCodeNotApplicable(t *testing.T) {
 	}
 }
 
+func TestCompileCodeChecks(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	source := readPackSource(t, "everyday-rules")
+	for _, member := range []string{"code_checks: ''\n", "code_checks: 1\n"} {
+		_, issues, err := ValidateSource([]byte(source + member))
+		if err != nil || len(issues) != 1 || issues[0] != "code_checks must be a non-empty string" {
+			t.Errorf("%q: issues %q, err %v", member, issues, err)
+		}
+	}
+	c, issues, err := ValidateSource([]byte(source + "code_checks: asg/everyday/\n"))
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("issues %q, err %v", issues, err)
+	}
+	keys := c.judged("packs/x/compiled").keys
+	if i := slices.Index(keys, "code_checks"); i < 0 || keys[i+1] != "judge_batch" {
+		t.Errorf("compiled keys %v", keys)
+	}
+}
+
 // No source reaches this: the template writes none of the chart words' keys.
 func TestFoldWordingCollision(t *testing.T) {
 	entries := newMap("report.contract_ref", "a@1", "calendar.x", "same", "calendar.y", "one")
