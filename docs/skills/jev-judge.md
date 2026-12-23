@@ -119,7 +119,8 @@ Everyday ruleset with its `rule` number, `rule_id`, `answer` (`pass`, `fail`, `n
 `not_run`), the `record` of the bundle it rests on, the `ruleset_id` (`asg/everyday/…`). `judge_bundle.py` then claims a rule the code checks answered (`pass`,
 `fail`, `not_applicable`) as `tier: recomputed`, with that answer, and never sends it to the judge. The rest it
 judges only when `closed` is true: a judge never answers before payment. A bundle without the extension is judged
-as before, and the script says no code check was supplied; so is one with `ruleset_id` null and no rules. A code
+as before, and the script says no code check was supplied; it says the same of one with `ruleset_id` null and no
+rules, where `closed` still holds. Only `asg/everyday-rules` reads the extension. A code
 answer cites its record as evidence. A withheld or declared-incomplete bundle answers nothing, and `--capsule-id`
 is refused on a bundle with code checks. Where no row sent to the judge declares a field, the pin's `input_refs`
 is every field a row of the pack declares.

@@ -230,6 +230,8 @@ REASON_DEAL_OPEN = "not judged: the deal is not closed, and a judge never answer
 # actionstate#2875: the holder's own bundle carries what the code checks answered, one entry per rule of the
 # Everyday ruleset ({"rule", "rule_id", "answer", "record"}), and whether the deal is closed.
 CODE_CHECKS_EXTENSION = "x-deal-code-checks/v0"
+# The only pack whose rows are the Everyday ruleset's: a rule number of another pack means another rule.
+CODE_CHECKED_PACK = "asg/everyday-rules@"
 # A code answer and the verdict it is claimed as; a judged answer never replaces one.
 CODE_VERDICTS = {"pass": "met", "fail": "not_met", "not_applicable": "out_of_scope"}
 # The answers a judge may fill in, after the fact only: the code check could not say, or none measures the rule.
@@ -548,9 +550,9 @@ class CommandJudge:
 
 
 def code_checks(bundle):
-    """(closed, {rule number as a string: entry}) from the bundle's code-check extension, or None where no code
-    check was supplied: a bundle without the extension (an older one), or one no Everyday check ran for
-    (ruleset_id null, rules empty). A malformed extension is refused: a code answer is never guessed."""
+    """(closed, {rule number as a string: entry}) from the bundle's code-check extension, or None for a bundle
+    without it (an older one). Where no Everyday check ran (ruleset_id null, rules empty) there is no entry, and
+    `closed` still holds. A malformed extension is refused: a code answer is never guessed."""
     extensions = bundle.get("extensions")
     if not isinstance(extensions, dict) or CODE_CHECKS_EXTENSION not in extensions:
         return None
@@ -560,7 +562,7 @@ def code_checks(bundle):
         raise BadInput(f"{CODE_CHECKS_EXTENSION} needs `closed` (true or false) and a `rules` list")
     ruleset = value.get("ruleset_id")
     if ruleset is None and not rules:
-        return None
+        return value["closed"], {}
     if not isinstance(ruleset, str) or not ruleset.startswith("asg/everyday/"):
         raise BadInput(f"{CODE_CHECKS_EXTENSION}: ruleset_id {ruleset!r} is not an asg/everyday ruleset")
     held = {r.get("capsule_id") for r in _bundle_records(bundle) if isinstance(r, dict)}
@@ -698,7 +700,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # before-the-irreversible-step rule every other refusal in this module
     # follows.
     input_refs = declared_input_refs(clauses)
-    checks = code_checks(bundle)
+    checks = code_checks(bundle) if str(pack.get("contract_ref")).startswith(CODE_CHECKED_PACK) else None
     if checks is not None and capsule_id:
         raise BadInput("--capsule-id narrows the run to one record; the code checks' answers are the whole deal's")
     if checks is None and not input_refs:
@@ -935,7 +937,8 @@ def main(argv):
         pack = load_pack(args.pack)
         bundle = load_bundle(args.bundle)
         command = CommandJudge(args.judge_cmd, judge_model_id, args.judge_timeout) if args.judge_cmd is not None else None
-        if code_checks(bundle) is None:
+        supplied = (code_checks(bundle) if str(pack.get("contract_ref")).startswith(CODE_CHECKED_PACK) else None)
+        if str(pack.get("contract_ref")).startswith(CODE_CHECKED_PACK) and not (supplied and supplied[1]):
             print("note: no code check was supplied with this bundle; every row is the judge's", file=sys.stderr)
         document, selection = run_judged(pack, bundle, rule_ids, args.capsule_id, judge_model_id,
                                          args.generated_at, command=command)

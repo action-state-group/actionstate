@@ -1617,6 +1617,19 @@ class CodeCheckAnswersFirst(CliRun):
         proc = self._run(checked_bundle(True, r2="pass"), "--capsule-id", CAPSULE_ID, "--out", str(self.tmp / "n.json"))
         self.assertEqual(proc.returncode, 1, proc.stderr)
 
+    def test_an_open_deal_with_no_check_run_is_still_not_judged(self):
+        bundle = disclosed_bundle(FACTS)
+        bundle["extensions"] = {judge_bundle.CODE_CHECKS_EXTENSION: {"closed": False, "ruleset_id": None, "rules": []}}
+        sent, result = self._judged(bundle, "2")
+        self.assertEqual((sent, self._claim(result, "2")["verdict"]), ("", "not_evaluable"))
+
+    def test_another_pack_takes_no_everyday_answer_for_its_rule_numbers(self):
+        other = dict(compiled_pack(), contract_ref="asg/other-rules@0.1.0")
+        document = judge_bundle.run(other, checked_bundle(True, r2="pass"), ["2"], None, "jev-1.13.0", GENERATED_AT,
+                                    backend=fixed_backend("not_met"))
+        claim = self._claim(document, "2")
+        self.assertEqual((claim["tier"], claim["verdict"]), ("judged", "not_met"))
+
     def test_a_malformed_extension_writes_no_result(self):
         entry = {"rule": 8, "rule_id": "r08-x", "answer": "pass", "record": CAPSULE_ID}
         everyday = {"closed": True, "ruleset_id": "asg/everyday/0.3.10"}
