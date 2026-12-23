@@ -106,23 +106,23 @@ func windowCommands() *cobra.Command {
 				return err
 			}
 		}
-		created := false
+		var made []string
 		if recordKey != "" {
 			var err error
-			if created, err = applyRecordKey(p, recordKey); err != nil {
+			if made, err = applyRecordKey(p, recordKey); err != nil {
 				return err
 			}
 		}
 		// A store that is not created leaves its record key open: the key
 		// files this run made go with it.
-		fail := func(err error) error { return errors.Join(err, undoRecordKey(p, created)) }
+		fail := func(err error) error { return errors.Join(err, undoRecordKey(p, made)) }
 		if raw == "none" {
 			// One JSONL book for the whole history, as store init made
 			// before new stores were windowed.
 			if err := initJSONLBook(c.Context(), p); err != nil {
 				return fail(err)
 			}
-			if err := finishRecordKey(p, created); err != nil {
+			if err := finishRecordKey(p, made); err != nil {
 				return err
 			}
 			if recordKey == "" {
@@ -136,7 +136,7 @@ func windowCommands() *cobra.Command {
 			}
 			return fail(err)
 		}
-		if err := finishRecordKey(p, created); err != nil {
+		if err := finishRecordKey(p, made); err != nil {
 			return err
 		}
 		if recordKey == "" {

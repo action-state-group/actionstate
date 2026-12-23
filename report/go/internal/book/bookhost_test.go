@@ -206,6 +206,12 @@ func TestAnInitOverAnOrphanSeedRefusesUntilTheKeyIsNamed(t *testing.T) {
 	kept, err := os.ReadFile(filepath.Join(p.Connection.Database, recordkey.SeedFile))
 	require.NoError(t, err)
 	assert.Equal(t, seed, kept)
+	// The finished key is trusted like a new one, so the first write works.
+	stored, err := cli.LoadProfile(p.Name)
+	require.NoError(t, err)
+	require.Len(t, stored.TrustedCOSEKeys, 1)
+	_, err = appendOne(t, stored, "first")
+	require.NoError(t, err)
 }
 
 // A store init that makes an ML-DSA key lists it in the profile, so the first
