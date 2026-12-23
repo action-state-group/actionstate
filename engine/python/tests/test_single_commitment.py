@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """seller.single_commitment/1.0.0: one sale, several buyer threads, one
-acceptance. Once an acceptance is sealed for a task authority and an item,
-a commitment for the same task authority and item fails unless it cites
-that acceptance AND is addressed to the same counterparty. The outcome never
-names the acceptance, the item or a counterparty: a checker result can reach
+acceptance. Once an acceptance is sealed for an item, a commitment for the
+same item fails unless it cites that acceptance AND is addressed to the same
+counterparty, or is in the acceptance's own deal. The outcome never names the
+acceptance, the item or a counterparty: a checker result can reach
 a buyer's copy, and any of them would link two buyers' threads.
 
 The two-thread reference vector (tests/fixtures/single-commitment/
