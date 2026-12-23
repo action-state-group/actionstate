@@ -314,12 +314,14 @@ def _cannot_show(check: EvidenceFileCheck) -> str:
     return "It cannot show that " + "; or that ".join(claims) + "." if claims else ""
 
 
-def _closing(check: EvidenceFileCheck) -> str:
+def _closing(check: EvidenceFileCheck, carried: int) -> str:
     """The page's last line: what it shows and what it does not. The first
     form only when the records and signatures checks both passed and nothing
-    on the page failed; a sound file with no witness receipt still gets it."""
+    on the page failed, and every record the file carries has its own result,
+    intact and signed; a sound file with no witness receipt still gets it."""
     passed = {c.name for c in check.checks if c.status == "pass"}
-    confirmed = check.ok and {"records", "signatures"} <= passed and not any(_record_fails(r) for r in check.records)
+    each = len(check.records) == carried and all(r.identity_ok and r.signature == "authored" for r in check.records)
+    confirmed = check.ok and {"records", "signatures"} <= passed and each
     shows = (
         "every record here is signed and unchanged since it was signed."
         if confirmed
@@ -404,7 +406,9 @@ def render_report_html(
 
 def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory: Any = None) -> str:
     status, headline = _overall(check)
-    records = [r for r in (bundle.get("records") if isinstance(bundle, dict) else None) or [] if isinstance(r, dict)]
+    listed = (bundle.get("records") if isinstance(bundle, dict) else None) or []
+    carried = len(listed)
+    records = [r for r in listed if isinstance(r, dict)]
     by_id = {str(r.get("capsule_id")): r for r in records}
     checkpoint = check.checkpoint
     seqs = [r.seq for r in check.records if r.seq is not None]
@@ -496,7 +500,7 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
 <h2>What this file does not show</h2><ul>{"".join(f"<li>{x}</li>" for x in not_shown)}</ul>
 <h2>Check it yourself</h2><p><code>{rerun}</code>, or open the file in any
 evidence-bundle/v2 verifier. Anyone can check it; no account is needed.</p>
-<p>{_closing(check)}</p>
+<p>{_closing(check, carried)}</p>
 </main></body></html>
 """
 
