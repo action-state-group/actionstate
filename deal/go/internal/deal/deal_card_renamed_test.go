@@ -417,6 +417,32 @@ func TestAnAgreeingAnswerSwitchesToNoHeldWebsite(t *testing.T) {
 	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Absolutely.","who":{"name":"Other Traders","domain":"other.example"}}`))
 	require.Error(t, err, out)
 	assert.Contains(t, err.Error()+out, "type other.example")
+	var refusal *rulesRefusal
+	require.ErrorAs(t, err, &refusal)
+	assert.Equal(t, "Type other.example to go on there, or say no.", refusal.reason)
 	out, err = invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Yes","who":{"name":"Third Traders","domain":"third.example"}}`))
 	require.Error(t, err, "a third website: "+out)
+}
+
+// A new order on a website an earlier card held asks before paying, even inside the limit and even
+// though nothing links it but the website; a yes there ends that, and silence pays nothing (#2789).
+func TestANewOrderOnAHeldWebsiteAsks(t *testing.T) {
+	dealFixture(t)
+	open := func(site string) string {
+		return dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"Pen Shop","domain":"`+site+`"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000,"allowed":["pay"]}}`))["deal_id"].(string)
+	}
+	pay := func(id, site string) map[string]any {
+		return dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"`+site+`"},"recourse":{"rail":"card","refundable":true}}`))
+	}
+	held := open("pen.example")
+	pay(held, "other.example")
+	next := open("other.example")
+	check := pay(next, "other.example")
+	assert.Equal(t, "pause", check["verdict"])
+	paid := dealRun(t, "note", "--deal", next, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Pen Shop","amount_minor":4320}`))
+	assert.Equal(t, true, paid["unchecked"], "nothing is paid on silence")
+	assert.Equal(t, "pause", pay(open("other.example"), "other.example")["verdict"])
+	dealRun(t, "note", "--deal", next, "--kind", "approval", "--check", pay(next, "other.example")["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	last := pay(open("other.example"), "other.example")
+	assert.Equal(t, "pass", last["verdict"], last["differences"])
 }
