@@ -62,6 +62,7 @@ def _ep(ds, name):
 
 def test_find_then_buy_places_a_simulated_order_after_a_yes(desk, monkeypatch):
     monkeypatch.setenv("ARD_APPROVAL", "none")
+    monkeypatch.setenv("ARD_RAIL", "ucp")
     shown = desk.ard_ucp_find("badges")
     assert "Kestrel" in shown and "Alder" in shown and "simulated" in shown
     out = desk.ard_ucp_buy("kestrel", 2)
@@ -208,3 +209,11 @@ def test_a_window_that_cannot_be_checked_is_not_ordered_from(tmp_path, monkeypat
     (tmp_path / ".desktop-kestrel.lock").write_text("")
     assert ds._window_running({"id": "kestrel"}) is True  # the ARD search keeps a seller it cannot check
     assert ds._window_running({"id": "kestrel"}, strict=True) is False  # a purchase does not
+
+
+def test_an_msat_runs_rail_screen_is_not_given_a_dollar_order(desk, monkeypatch):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    monkeypatch.setenv("ARD_RAIL", "fake")
+    desk.ard_ucp_find("badges")
+    assert "Ordered 1" in desk.ard_ucp_buy("kestrel", 1)
+    assert not desk.feeds.path(desk.session().home, "rail").exists()

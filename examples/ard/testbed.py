@@ -362,6 +362,8 @@ def open_agents_cli(env: dict[str, str], rail: str, refresh: bool, say=print) ->
     """Start the agents that are not running as goose command line sessions, Maya last, each a window of the testbed's tmux
     session. 0 once they all run after :data:`START_WAIT_S`, else 1 with the ones that ended (their windows go with them)."""
     ow = _open_windows_module()
+    if problem := ow.rail_problem(home(), rail):  # as the Desktop windows: a history in the other currency reads as none
+        raise Stop(problem, "not_set_up")
     try:
         commands = ow.cli_commands(rail, env, state_dir() / "agents", refresh=refresh)
     except ow.ConfigError as e:
@@ -468,6 +470,9 @@ def main_resolved_by_set_up(now: float | None = None) -> bool:
 
 def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
     cli = c.get("agents") == "cli"
+    # the seed, the screens and the windows are one run, on the config's rail; in this process too, since the modules it
+    # loads for a command line run (cast's catalog) read the rail when they are imported
+    os.environ["ARD_RAIL"] = c["rail"]
     # testbed.sh's set-up has just resolved and built main (evidencebook-skills#542): only this run's reset is told so
     # (a testbed.sh from #543 exports the flag itself: take it out of this environment, so only the marker, which that
     # file's set-up also leaves, says so for this run's reset and nothing started later inherits it)
@@ -495,7 +500,7 @@ def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
         elif c["witness"] == "off":
             witness = {"ARD_WITNESS": "off"}
             write_env(witness_env_file(), witness)
-        env = {**run_env(witness), "ARD_RAIL": c["rail"]}  # the seed, the screens and the windows are one run
+        env = run_env(witness)
         if subprocess.run([_python(), str(HERE / "demo.py"), "seed", "--rail", c["rail"]], env=env).returncode != 0:
             raise Stop("seed failed (it says why above)")
         # the countersign upgrade's countersigner (countersigner.py, evidencebook-skills#383): after the seed, which makes
@@ -545,6 +550,7 @@ def stop_screens(h: Path) -> None:
 def reopen(c: dict) -> int:
     """The agents again, on the witness ``up`` started (``witness.env``), or the hosted one: the Goose Desktop windows, or
     with ``agents: cli`` the goose sessions that are not running (on the same Goose root, home and witness)."""
+    os.environ["ARD_RAIL"] = c["rail"]
     witness = read_env(witness_env_file())
     if witness.get("ARD_WITNESS") == "local":
         try:
@@ -555,8 +561,8 @@ def reopen(c: dict) -> int:
             raise Stop("the testbed's local witness is no longer running, and the records already made name it: run "
                        "testbed.py up again (it resets and seeds)", "not_set_up")
     if c.get("agents") == "cli":
-        return open_agents_cli({**run_env(witness), "ARD_RAIL": c["rail"]}, c["rail"], refresh=False)
-    return open_windows({**run_env(witness), "ARD_RAIL": c["rail"]}, c["rail"])
+        return open_agents_cli(run_env(witness), c["rail"], refresh=False)
+    return open_windows(run_env(witness), c["rail"])
 
 
 def down(say=print, ask=input, cli: bool = False) -> int:

@@ -20,6 +20,13 @@ import feeds  # noqa: E402
 import testbed  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _rail_left_as_found(monkeypatch):
+    """``up`` and ``reopen`` set the run's rail in this process: it is put back after each test."""
+    monkeypatch.setenv("ARD_RAIL", "x")
+    monkeypatch.delenv("ARD_RAIL")
+
+
 def _cfg(tmp_path, text):
     f = tmp_path / "testbed.yaml"
     f.write_text(text)
@@ -803,6 +810,8 @@ def _fake_windows(monkeypatch, running, died=()):
 
 
 class _Ow:
+    rail_problem = staticmethod(lambda home, rail: "")  # the history agrees with the rail
+
     """Stands in for open-windows.py: one command per role."""
     class ConfigError(Exception):
         pass
@@ -1219,3 +1228,13 @@ def test_the_dollar_runs_catalog_screen_is_the_sellers_own_ucp_catalog(monkeypat
     assert "each seller's own UCP catalog" in feeds.heading("catalog")
     monkeypatch.setenv("ARD_RAIL", "fake")
     assert "stand-in" in feeds.heading("catalog")
+
+
+def test_a_command_line_reopen_on_another_currencys_history_is_refused(tmp_path, monkeypatch):
+    """evidencebook#1747: with two rails to choose from, the history's and the windows' must agree on the command line too."""
+    import cast
+
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    (tmp_path / cast.SEED_RAIL).write_text("fake")
+    with pytest.raises(testbed.Stop, match="made on the fake rail"):
+        testbed.open_agents_cli({}, "ucp", refresh=False, say=lambda *_: None)
