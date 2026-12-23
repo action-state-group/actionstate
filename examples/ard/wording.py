@@ -36,15 +36,16 @@ DEAL_STILL_OPEN = "still open to dispute"
 DISPUTE_DAYS = 7
 
 
-#: The one line a card with sample deals carries beside its counts, in the History page's words (capsule-viewer
+#: What a card with sample deals carries beside its counts, in the History page's words (capsule-viewer
 #: ``card.sample.of`` / ``card.sample.may``; Sherlock's ruling on evidencebook#2422, H4 and H5): the counts are the signed
-#: card's own totals, sample deals labelled, never subtracted.
-def sample_line(n: int, of: int, split: bool) -> str:
+#: card's own totals, sample deals labelled, never subtracted. In a chat it stands inside the count's own sentence: an agent
+#: that repeats the count drops a sentence of its own (the hand run of evidencebook#2766; #814).
+def sample_clause(n: int, of: int, split: bool) -> str:
     """``split``: the page is given how the ``n`` sample deals went (pages.real_counts is not None), so it says how many of
     the ``of`` they are; without it, only that there may be some."""
     if not split:
-        return "This history may include sample data. The signed file does not mark which deals."
-    return f"{n} of these {of} deals {'is' if n == 1 else 'are'} sample data. The signed file does not mark which."
+        return "(this history may include sample data; the signed file does not mark which deals)"
+    return f"({n} of these {of} deals {'is' if n == 1 else 'are'} sample data; the signed file does not mark which)"
 
 
 #: A holder's own card page (the deals page) counts the deals made in this run and keeps the operator's sample deals in

@@ -363,7 +363,7 @@ def test_another_deployments_seller_has_no_sample_count(monkeypatch, tmp_path):
 
 def test_a_hosted_card_line_with_samples_says_its_totals_and_that_it_may_hold_samples(tmp_path):
     line = screens.card_line(hosted_read(tmp_path).card, samples=(10, None))
-    assert "11 deals" in line and "This history may include sample data. The signed file does not mark which deals." in line, line
+    assert "11 deals" in line and "(this history may include sample data; the signed file does not mark which deals)" in line, line
     signed = screens.signed_line("Kestrel Print", "kestrel", True, hosted=True, own_deal=True, counted=True, samples="hidden")
     assert signed == (f"Signed by Kestrel Print and {screens.WITNESS_LINE} These are the seller's own counts. "
                       f"{wording.HOSTED_NOT_FINAL_NOTE}")
@@ -487,7 +487,7 @@ def test_the_chat_counts_a_card_with_samples_as_its_page_does(monkeypatch, tmp_p
     line = screens.card_line(card, samples=(10, real))
     sample = "10 of these 11 deals are sample data. The signed file does not mark which."
     assert headline in got["text"] and sample in got["text"], got["text"]
-    assert line.startswith("11 deals") and sample in line, line
+    assert line.startswith("11 deals") and "(10 of these 11 deals are sample data; the signed file does not mark which)" in line, line
 
 
 @pytest.mark.parametrize("records", [[None], "x", {"a": 1}, None, [{"key_id": ["unhashable"]}], [{"key_id": {}}]],

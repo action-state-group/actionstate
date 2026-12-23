@@ -215,8 +215,8 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     :func:`pages.real_counts` of the card, when they can be split out, else None. The line counts as the page of the same
     reader does:
 
-    * another reader's (the received card page): the card's own totals, then the page's one sample line
-      (:func:`wording.sample_line`; Sherlock's ruling on evidencebook#2422: labelled, never subtracted);
+    * another reader's (the received card page): the card's own totals, with the page's one sample line inside that
+      sentence (:func:`wording.sample_clause`; Sherlock's ruling on evidencebook#2422: labelled, never subtracted);
     * ``own`` (the holder's deals page): the real deals only, then the samples as a count of their own; with ``real`` None,
       no count, only that it is not shown and why.
 
@@ -231,7 +231,7 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     if samples and samples[0] > 0:
         n, real = samples
         if not own:
-            sample = " " + wording.sample_line(n, o["of"], real is not None)
+            sample = " " + wording.sample_clause(n, o["of"], real is not None)
         elif real is None:  # the dispute counts mix sample and real deals too: withheld, or nothing when none was received
             return f"{wording.outcomes_not_shown(n)}." + (f" {wording.DISPUTES_NOT_SHOWN}" if line else "")
         else:
@@ -243,10 +243,10 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
         tallies = [t if isinstance(t, dict) else {} for t in (ds.get("received"), ds.get("raised"))]
         if not any(t.get("of", 0) or any((t.get("by_outcome") if isinstance(t.get("by_outcome"), dict) else {}).values())
                    for t in tallies):
-            return f"{counted}{plus}, and no disputes." + sample
+            return f"{counted}{plus}{sample}, and no disputes."
     else:
         counted = counts_line(o, own).rstrip(".")  # the viewer's line, whole; the caller adds the sentence's own full stop
-    return f"{counted}{plus}.{sample}" + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
+    return f"{counted}{plus}{sample}." + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
 
 
 #: The remedy a ruling against the seller carries here: none, since every deal is agreed as not refundable (each side's

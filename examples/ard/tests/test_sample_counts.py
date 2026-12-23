@@ -30,8 +30,8 @@ from test_received_card_page import CARD, SAMPLE_KEY, verified
 
 AS_OF = "2026-12-03T08:00:00Z"
 T = pages._epoch(AS_OF)
-TAIL = "The signed file does not mark which."
-MAY = "This history may include sample data. The signed file does not mark which deals."
+TAIL = "the signed file does not mark which)"
+MAY = "(this history may include sample data; the signed file does not mark which deals)"
 
 
 def card(of=11, held=10, dnh=1, undecided=0, against=1):
@@ -80,7 +80,7 @@ def test_the_page_says_the_samples_held_exactly_when_the_rule_splits_the_card(he
 def test_the_reported_eleven_deal_card_counts_the_cards_totals_and_names_its_samples():
     real = pages.real_counts(card(), AS_OF, 10, T)
     assert screens.card_line(card(), samples=(10, real)) == (
-        f"11 deals, 1 didn't go as agreed. 10 of these 11 deals are sample data. {TAIL} "
+        f"11 deals, 1 didn't go as agreed (10 of these 11 deals are sample data; {TAIL}. "
         "Disputes received from other parties, across all counted deals: 1 (1 ruled against them).")
     # the name the page gives the holder, or "them" (#829)
     assert screens.card_line(card(), samples=(10, real), holder="Kestrel Print").endswith("1 (1 ruled against Kestrel Print).")
@@ -88,14 +88,14 @@ def test_the_reported_eleven_deal_card_counts_the_cards_totals_and_names_its_sam
 
 def test_a_card_that_cannot_be_split_keeps_its_totals_and_says_only_that_it_may_hold_samples():
     assert screens.card_line(card(), samples=(10, None)) == (
-        f"11 deals, 1 didn't go as agreed. {MAY} "
+        f"11 deals, 1 didn't go as agreed {MAY}. "
         "Disputes received from other parties, across all counted deals: 1 (1 ruled against them).")
 
 
 def test_a_card_of_samples_only_counts_them_and_names_them():
     c = card(of=10, held=10, dnh=0, against=0)
     assert screens.card_line(c, samples=(10, pages.real_counts(c, AS_OF, 10, T))) == (
-        f"10 deals, every one went as agreed. 10 of these 10 deals are sample data. {TAIL}")
+        f"10 deals, every one went as agreed (10 of these 10 deals are sample data; {TAIL}.")
 
 
 def test_a_sellers_own_count_names_its_samples_and_who_made_them():
@@ -122,14 +122,19 @@ def test_without_a_sample_count_the_line_is_todays(samples):
         "(1 ruled against them).")
 
 
-def test_the_sample_line_is_one_of_the_pages_two_sentences():
-    """The viewer's own strings, so a change to them in this checkout fails here."""
+def test_the_sample_clause_says_the_pages_two_sentences():
+    """The viewer's own strings, so a change to them in this checkout fails here: the same words, inside the count's
+    sentence."""
     page = json.loads((pathlib.Path(__file__).resolve().parents[3]
                        / "report/viewer/ts/src/wording/history-view.en.json").read_text())
     said = {k: v for k, v in _strings(page) if k.startswith("card.sample.")}
-    assert wording.sample_line(10, 11, True) == said["card.sample.of"].format(n=10, of=11)
-    assert wording.sample_line(1, 11, True) == said["card.sample.of.one"].format(n=1, of=11)
-    assert wording.sample_line(10, 11, False) == said["card.sample.may"]
+
+    def clause(text):
+        first, second = text.rstrip(".").split(". ")
+        return f"({first[0].lower() if first.startswith('This') else first[0]}{first[1:]}; {second[0].lower()}{second[1:]})"
+    assert wording.sample_clause(10, 11, True) == clause(said["card.sample.of"].format(n=10, of=11))
+    assert wording.sample_clause(1, 11, True) == clause(said["card.sample.of.one"].format(n=1, of=11))
+    assert wording.sample_clause(10, 11, False) == clause(said["card.sample.may"])
 
 
 def _strings(node):
@@ -179,7 +184,7 @@ def _history(monkeypatch, tmp_path, entry, marker=str(T - 3600), deals=(), keys=
 
 def test_marys_chat_counts_a_seeded_sellers_card_as_her_page_does(monkeypatch, tmp_path):
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"})
-    assert f"History card: 11 deals, 1 didn't go as agreed. 10 of these 11 deals are sample data. {TAIL}" in out, out
+    assert f"History card: 11 deals, 1 didn't go as agreed (10 of these 11 deals are sample data; {TAIL}." in out, out
     assert "across all counted deals: 1 (1 ruled against them)." in out, out  # no deal of hers ties a name to the key
 
 
@@ -191,7 +196,7 @@ def test_marys_chat_counts_a_hosted_card_that_still_holds_the_samples_as_its_pag
     monkeypatch.setattr(link, "hosted", lambda me, seller: True)
     monkeypatch.setitem(globals(), "card", lambda base=card: {**base(), "window": {"all": True}})  # the card still holds them
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print", "hosted": True}, sellers="hosted")
-    assert f"History card: 11 deals, 1 didn't go as agreed. {MAY}" in out, out
+    assert f"History card: 11 deals, 1 didn't go as agreed {MAY}." in out, out
     assert "guests' deals" not in out and "These are the seller's own counts." in out and "Not final yet" in out, out
 
 
@@ -241,7 +246,7 @@ def test_marys_chat_names_the_holder_when_her_deal_ties_the_name_to_the_signing_
 
 def test_marys_chat_names_no_number_of_samples_for_a_card_older_than_the_seeds_held_from_time(monkeypatch, tmp_path):
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"}, marker=str(T + 60))
-    assert f"History card: 11 deals, 1 didn't go as agreed. {MAY}" in out, out
+    assert f"History card: 11 deals, 1 didn't go as agreed {MAY}." in out, out
 
 
 def test_a_sellers_one_undecided_deal_beside_its_samples_says_it_is_not_final():
