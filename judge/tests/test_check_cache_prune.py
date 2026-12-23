@@ -336,6 +336,17 @@ job_unit() {
         self.assert_gone(mine)
         self.assert_kept(other / ".eb-run-lease")  # outside the check's folder: never looked at
 
+    def test_a_run_that_ends_leaves_nothing_in_the_temp_folder(self):
+        root = self.dir / "temp-root"  # as on Linux, where mktemp follows TMPDIR: a stand-in, for macOS too
+        stand_in = self.dir / "stand-in" / "mktemp"
+        root.mkdir()
+        stand_in.parent.mkdir()
+        stand_in.write_text(f'#!/bin/sh\n[ "$1" = -du ] && {{ echo "{root}/probe"; exit 0; }}\nexec {shutil.which("mktemp")} "$@"\n')
+        stand_in.chmod(0o755)
+        self.run_check(PATH=f"{stand_in.parent}{os.pathsep}{self.env['PATH']}")
+        self.assertEqual(pathlib.Path((self.dir / "runner-tmp").read_text().strip()).parent.parent, root)
+        self.assertEqual(list(root.iterdir()), [], "the run left something behind")
+
     def test_the_next_run_removes_a_killed_runs_work_folder_and_not_a_live_runs(self):
         killed = self.start(HOLD="1")
         self.wait_for(self.dir / "job-done")

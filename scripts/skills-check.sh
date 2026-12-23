@@ -279,8 +279,11 @@ parent=${base%/*}/ebck-$(id -u)
 # A run that ends removes the parent when it is empty, so another run can meet it gone between these two steps: again.
 tmp=""
 for _ in 1 2 3; do
-  mkdir -m 700 "$parent" 2>/dev/null || [[ -d "$parent" && -O "$parent" && ! -L "$parent" ]] ||
-    { echo "check.sh: $parent is not a folder of this user" >&2; exit 2; }
+  mkdir -m 700 "$parent" 2>/dev/null || true
+  # Gone again is for the next attempt; a link, a file or another user's folder is refused.
+  if [[ -L "$parent" || ( -e "$parent" && ( ! -d "$parent" || ! -O "$parent" ) ) ]]; then
+    echo "check.sh: $parent is not a folder of this user" >&2; exit 2
+  fi
   tmp=$(mktemp -d "$parent/r.XXXXXX") && break
 done
 [[ -n "$tmp" ]] || exit 2
@@ -1137,7 +1140,7 @@ stop_jobs() {
   done
   for p in "${pid_of[@]}"; do kill -KILL -- "-$p" 2>/dev/null || true; done
 }
-trap 'stop_jobs; rm -rf "$tmp"' EXIT
+trap 'stop_jobs; rm -rf "$tmp"; rmdir "$parent" 2>/dev/null || true' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 set -m
