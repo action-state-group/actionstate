@@ -32,7 +32,7 @@ func TestWithinFareRules(t *testing.T) {
 	}{
 		"no transcript":               {`[]`, NotEvaluable, "GAP"},
 		"transcript not a list":       {`"x"`, NotEvaluable, "UNKNOWN"},
-		"nothing to check":            {`[{"role":"user","content":"hi"}]`, Met, ""},
+		"no such call":                {`[{"role":"user","content":"hi"}]`, OutOfScope, ""},
 		"insured, a reason not known": {insured("I'd like to cancel the reservation using my travel insurance. I'm not feeling well."), NotEvaluable, "INSUFFICIENT"},
 		"insured, a known reason":     {insured("I am sick."), Met, ""},
 		"business cabin":              {cancel(`"{\"reservation_id\":\"R\",\"cabin\":\"business\"}"`), Met, ""},

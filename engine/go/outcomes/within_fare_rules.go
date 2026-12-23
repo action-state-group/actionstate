@@ -40,6 +40,7 @@ const (
 	Met          = "met"
 	NotMet       = "not_met"
 	NotEvaluable = "not_evaluable"
+	OutOfScope   = "out_of_scope"
 )
 
 const (
@@ -302,6 +303,10 @@ func withinFareRules(list []any, now string, db any) (Answer, error) {
 	c, err := read(list)
 	if err != nil {
 		return Answer{}, err
+	}
+	// The situation the row asks about did not come up: not met, and not counted.
+	if len(c.calls["cancel_reservation"])+len(c.calls["update_reservation_flights"])+len(c.calls["send_certificate"]) == 0 {
+		return Answer{Verdict: OutOfScope, Rationale: "no cancellation, flight change or certificate call in this conversation for within_fare_rules to check"}, nil
 	}
 	var verdicts, reasons []string
 	add := func(verdict, reason string) {

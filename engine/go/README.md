@@ -122,8 +122,10 @@ and `check-wording` (`$CAPSULECTL`, else `PATH`).
 prints `{"verdict", "rationale", "evidence_state"}`. It has one check, the airline pack's
 `policy_compliance.within_fare_rules` (`go/outcomes`): cancellations, basic economy flight changes and
 delay certificates in the conversation's tool calls against the policy's fare rules. A fact it cannot
-read makes the row `not_evaluable`, never `met`. Another clause, or a request it cannot read, is exit 2.
-The pack runs this row only with its `within_fare_rules_recomputed` switch on, which is off.
+read makes the row `not_evaluable`, never `met`. A conversation with no cancellation, flight change or
+certificate call reads `out_of_scope`. Another clause, or a request it cannot read, is exit 2.
+The airline pack runs this row from 1.7.0 as the pre-check of its judged row: the judge answers only what
+reads `not_evaluable`.
 
 ## A rules checker for a deal profile
 
