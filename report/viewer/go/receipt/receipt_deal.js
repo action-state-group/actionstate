@@ -8057,7 +8057,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   function providerPair(amount, beside) {
     var one = providerAmount(amount), other = providerAmount(beside);
     if (one === null) return null;
-    // Zero keeps its one ruled form, "0 sat" (capsule-viewer#844).
+    // Zero keeps its one ruled form, in sat (capsule-viewer#844).
     return one.msat === null || one.msat === "0" || other === null || other.msat === null ? one.text : comparedAmountTexts([one.msat, other.msat])[0];
   }
 
