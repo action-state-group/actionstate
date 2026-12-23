@@ -304,7 +304,10 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		b := []byte(w)
 		for _, enc := range []string{hex.EncodeToString(b), base64.StdEncoding.EncodeToString(b), base64.RawStdEncoding.EncodeToString(b),
 			base64.URLEncoding.EncodeToString(b), base64.RawURLEncoding.EncodeToString(b)} {
-			if at := gateIndex(text, []byte(strings.ToLower(enc))); len(enc) >= 8 && at >= 0 {
+			if len(enc) < 8 {
+				continue
+			}
+			if at := gateIndex(text, []byte(strings.ToLower(enc))); at >= 0 {
 				gateRefused("encoded word", enc, gateAround(text, at, at+len(enc)))
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
@@ -323,7 +326,10 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		b := []byte(w)
 		for _, enc := range []string{hex.EncodeToString(b), base64.StdEncoding.EncodeToString(b), base64.RawStdEncoding.EncodeToString(b),
 			base64.URLEncoding.EncodeToString(b), base64.RawURLEncoding.EncodeToString(b)} {
-			if at := gateIndex(text, []byte(strings.ToLower(enc))); len(enc) >= 8 && at >= 0 {
+			if len(enc) < 8 {
+				continue
+			}
+			if at := gateIndex(text, []byte(strings.ToLower(enc))); at >= 0 {
 				gateRefused("encoded place word", enc, gateAround(text, at, at+len(enc)))
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
