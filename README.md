@@ -20,7 +20,7 @@ Requires Go 1.27 or newer. In a new directory:
 
 ```bash
 go mod init example.com/demo
-go get github.com/action-state-group/capsule-evidence/go/store@latest
+go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0
 ```
 
 ## Guide
@@ -36,7 +36,7 @@ Want to contribute? Start with the [contributor jump-start](docs/contributing/ju
 ## Use
 
 Save this as `main.go` in that directory and run `go run .` (it ran as written
-in a fresh `golang` container against the latest release):
+against `capsule-evidence/go` v0.11.0):
 
 ```go
 package main
@@ -158,7 +158,7 @@ is x402 (the payer's signed transfer authorization, the settlement response,
 and an optional payee receipt):
 
 ```bash
-go run github.com/action-state-group/capsule-evidence/go/cmd/capsule-adapt@latest adapt x402 -policy trust-policy.json exchange.http
+go run github.com/action-state-group/capsule-evidence/go/cmd/capsule-adapt@v0.11.0 adapt x402 -policy trust-policy.json exchange.http
 ```
 
 The ACP adapter (`adapt acp`) reads the Agentic Commerce Protocol's checkout
@@ -210,7 +210,7 @@ corpus's own test. It does the same for a run that files each step under
   ([`python/`](python/), imported as `evidencebook`) implements the book
   and the evidence request interaction on both sides of it: asking,
   receiving and responding, with the same records, checkpoints and reply
-  octets as this module. It is on PyPI: `pip install capsule-evidencebook`.
+  octets as this module. It is on PyPI: `pip install capsule-evidencebook==0.1.0`.
 - **The engine:** [`engine/`](engine/) (Go, Python and Rust) evaluates a pack
   against records, live as a guard and after the fact as admission. It was
   capsule-engine, imported here with its history (evidencebook#1291); its
