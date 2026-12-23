@@ -175,8 +175,8 @@ class SellerAgent:
         if not self.party.exists:
             raise pt.Refused("no sample history yet: run `python demo.py seed` first")
         if not hosted and wire.transport() == "mcp":  # a dispute and its ruling travel by the adjudicator's endpoint
-            from stage import ADJUDICATOR_URL  # here: the stage imports this module
-            link.use_adjudicator(self.home, name, ADJUDICATOR_URL, link.deal_key(self.party))
+            from stage import adjudicator_url  # here: the stage imports this module
+            link.use_adjudicator(self.home, name, adjudicator_url(), link.deal_key(self.party))
         self._lock = threading.Lock()
         # a hosted seller has no window to open again, so it keeps no lines
         self.activity = None if hosted else self.party.dir / ACTIVITY
@@ -792,8 +792,11 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
             sent[deal_id] = str(copy)
         elif deal_id not in proved and pt.witnessed():
             what = "sending the adjudicator your book's time-stamp"
-            # the copy sent; a note from before evidencebook-skills#328 names none: the proof is then of a new copy
-            copy = Path(sent[deal_id] or p.dir / "handled" / f"{deal_id}.no-copy")
+            # the copy sent; a note from before evidencebook-skills#328 names none: on the folder transport, the copy the
+            # adjudicator holds; over MCP its folder is not read, so the proof is of a new copy
+            held = (wire.path(home, adj.ADJUDICATOR, deal_id, f"book-{side}") if wire.transport() == "wire" else
+                    p.dir / "handled" / f"{deal_id}.no-copy")
+            copy = Path(sent[deal_id] or held)
             try:
                 got = adj.send_proof_once_witnessed(home, p, deal_id, copy, side, say)
                 if got and got != adj.GAVE_UP:

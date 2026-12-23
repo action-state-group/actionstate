@@ -415,7 +415,6 @@ def test_the_stage_starts_its_endpoints_before_its_registry_and_closes_every_one
     monkeypatch.setattr(stage, "HTTP_PORT", 0)
     monkeypatch.setattr(stage, "SELLER_PORTS", {"alder": 0, "kestrel": 0})
     monkeypatch.setattr(stage, "MCP_PORTS", {"alder": 0, "kestrel": 0})
-    monkeypatch.setattr(stage, "ADJUDICATOR_PORT", 0)
 
     class Adj:
         def __init__(self, home): pass

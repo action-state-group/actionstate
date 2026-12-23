@@ -101,7 +101,7 @@ def find(home: Path, maya, text: str = stage.QUERY, d: dnsaid.Decision | None = 
 
     def use() -> None:
         link.install(me, routes)
-        link.use_adjudicator(home, me, stage.ADJUDICATOR_URL, key)
+        link.use_adjudicator(home, me, stage.adjudicator_url(), key)
 
     def ard_get(seller: str, path: str) -> bytes:
         if routes is None:
@@ -149,4 +149,4 @@ def attach(home: Path, maya) -> None:
     endpoints = {**stage.MCP_URLS, **(_remembered(maya) if dnsaid.sellers() == "hosted" else {})}
     key = link.deal_key(maya) if wire.transport() == "mcp" else None
     link.use(home, maya.name, endpoints.get, key)
-    link.use_adjudicator(home, maya.name, stage.ADJUDICATOR_URL, key)
+    link.use_adjudicator(home, maya.name, stage.adjudicator_url(), key)
