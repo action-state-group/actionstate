@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -111,13 +112,16 @@ func trustRecordKey(p cli.Profile) error {
 		if err != nil {
 			return err
 		}
-		// Decoded from the bytes compared below, not loaded again: a second
-		// read could see another version that the comparison never would.
-		var stored cli.Profile
-		decoder := yaml.NewDecoder(bytes.NewReader(before))
-		decoder.KnownFields(true)
-		if err = decoder.Decode(&stored); err != nil || stored.Name != p.Name {
-			return cli.InputError("the profile file " + path + " could not be read back: see `capsulectl profile show`")
+		// LoadProfile applies the core's checks (owner-only regular file,
+		// one document). It is a second read, so what it loaded must be what
+		// the compared bytes say: the file may have changed and changed back.
+		stored, err := cli.LoadProfile(p.Name)
+		if err != nil {
+			return err
+		}
+		var compared cli.Profile
+		if err = yaml.Unmarshal(before, &compared); err != nil || !reflect.DeepEqual(compared, stored) {
+			continue
 		}
 		if slices.Contains(stored.TrustedCOSEKeys, doc.COSEKey) {
 			return nil
