@@ -4,30 +4,62 @@ MCP endpoints beside it (:func:`reset.demo_ports`), so all five must be free. A 
 and every process on the machine. ``python _ports.py`` prints one base (scripts/skills-check.sh)."""
 from __future__ import annotations
 
+import fcntl
 import random
 import socket
+import tempfile
+from pathlib import Path
 
 #: The base, the two sellers' sites and their two MCP endpoints, in both scenarios (reset.SELLER_PORT_OFFSETS, MCP_PORT_OFFSETS).
 OFFSETS = (0, 10, 11, 20, 21)
+#: Stage bases are multiples of BLOCK below SINGLES, and single ports lie from SINGLES to TOP: all below the ports Linux
+#: (32768 up) and macOS (49152 up) hand out to outgoing connections, so none is taken between the pick and the bind.
+LOW, SINGLES, TOP, BLOCK = 20000, 28000, 32768, 32
+#: The claims this process holds until it ends, by the number claimed.
+_HELD: dict = {}
+
+
+def _claim(number: int, offsets: tuple[int, ...]) -> bool:
+    """Take ``number`` for this process, if no test run holds it and every port ``number + offset`` is free now."""
+    lock = open(Path(tempfile.gettempdir()) / f"ard-test-port-{number}.lock", "a")
+    held = []
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        for offset in offsets:
+            s = socket.socket()
+            held.append(s)
+            s.bind(("127.0.0.1", number + offset))
+    except OSError:
+        lock.close()
+        return False
+    finally:
+        for s in held:
+            s.close()
+    _HELD[number] = lock
+    return True
+
+
+def release(number: int) -> None:
+    """Give a claim back (the port tests themselves)."""
+    _HELD.pop(number).close()
 
 
 def free_base(tries: int = 200) -> int:
-    """A base whose five ports are all free now, below the range the system hands out to outgoing connections."""
+    """A stage base whose ports are all free now and that no other test run is handed while this process lives."""
     for _ in range(tries):
-        base = random.randrange(20000, 45000)
-        held = []
-        try:
-            for offset in OFFSETS:
-                s = socket.socket()
-                held.append(s)
-                s.bind(("127.0.0.1", base + offset))
-        except OSError:
-            continue
-        finally:
-            for s in held:
-                s.close()
-        return base
+        base = random.randrange(LOW // BLOCK, SINGLES // BLOCK) * BLOCK
+        if _claim(base, OFFSETS):
+            return base
     raise RuntimeError("no free ARD_STAGE_PORT")
+
+
+def free_port(tries: int = 200) -> int:
+    """One port for a server a test starts itself, held the same way."""
+    for _ in range(tries):
+        port = random.randrange(SINGLES, TOP)
+        if _claim(port, (0,)):
+            return port
+    raise RuntimeError("no free port")
 
 
 if __name__ == "__main__":
