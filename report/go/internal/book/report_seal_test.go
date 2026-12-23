@@ -52,6 +52,14 @@ func editedPage(t *testing.T, page, old, replacement string) string {
 	return out
 }
 
+// editedBundlePage writes a copy of page with its embedded bundle edited.
+func editedBundlePage(t *testing.T, page, old, replacement string) string {
+	t.Helper()
+	out := filepath.Join(t.TempDir(), "edited.html")
+	require.NoError(t, os.WriteFile(out, editBundle(t, mustRead(t, page), old, replacement), 0o600))
+	return out
+}
+
 func TestReportSealMatchesTheUntouchedPage(t *testing.T) {
 	p, bundle := sealedBookBundle(t)
 	built, page, err := runReportBuild(t, bundle, "--card", "outcome", "--profile", p.Name, "--seal")
@@ -108,10 +116,7 @@ func TestReportCheckReportsAFailedEvidenceVerificationApartFromTheSeal(t *testin
 	// A change inside the embedded bundle is a different bundle: no seal for
 	// it, and the evidence is what fails.
 	raw := mustRead(t, page)
-	i := strings.Index(string(raw), jsonElementOpen)
-	require.NotEqual(t, -1, i)
-	j := i + strings.Index(string(raw[i:]), "\"records\"")
-	broken := append(append([]byte{}, raw[:j]...), append([]byte("\"recordz\""), raw[j+len("\"records\""):]...)...)
+	broken := editBundle(t, raw, `"records"`, `"recordz"`)
 	out := filepath.Join(t.TempDir(), "broken.html")
 	require.NoError(t, os.WriteFile(out, broken, 0o600))
 	result, err := checkPageFile(t, p, out)
@@ -170,7 +175,7 @@ func TestReportCheckRefusesAFileThatIsNotAReportPage(t *testing.T) {
 
 	_, page, err := runReportBuild(t, bundle, "--card", "outcome")
 	require.NoError(t, err)
-	_, err = checkPageFile(t, p, editedPage(t, page, jsonElementOpen+"{", jsonElementOpen+"["))
+	_, err = checkPageFile(t, p, editedBundlePage(t, page, "{", "["))
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, cli.SafeError(err), "--page is not a report page: the page embeds no Evidence Bundle: the embedded text is not JSON")
 }
@@ -192,7 +197,7 @@ func TestReportCheckJudgesTheEmbeddedSignatures(t *testing.T) {
 	record := reportEmbeddedBundle(t, string(mustRead(t, page)))["records"].([]interface{})[0].(map[string]interface{})
 	sig := record["signature"].(string)
 	flipped := sig[:len(sig)-1] + map[bool]string{true: "1", false: "0"}[sig[len(sig)-1] == '0']
-	result, err := checkPageFile(t, p, editedPage(t, page, sig, flipped))
+	result, err := checkPageFile(t, p, editedBundlePage(t, page, sig, flipped))
 	require.ErrorIs(t, err, cli.ErrBundleInvalid)
 	assert.Equal(t, 1, cli.ExitCode(err))
 	assert.Equal(t, "INVALID", result.Verification)

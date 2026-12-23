@@ -118,6 +118,9 @@ var (
 // Accessibility, phone-width and print layout are browser checks. A Go build
 // cannot run them on each page; they are capsule-viewer's renderer tests, and
 // the page records the runtime digest they covered (CoreRuntimeSHA256).
+// packedDataType is the type of the viewer's packed bundle element.
+const packedDataType = "application/x-aac-bundle-deflate"
+
 func checkPage(html string, charts []json.RawMessage) error {
 	if err := checkSecurity(html); err != nil {
 		return err
@@ -210,7 +213,10 @@ func checkSecurity(page string) error {
 			if _, ok := attrs["src"]; ok {
 				return refusal("page check failed: a script loads from a source outside the page; nothing was written")
 			}
-			if strings.EqualFold(strings.TrimSpace(attrs["type"]), "application/json") {
+			// The bundle's data element, plain or packed (the viewer's
+			// Options.Pack): a type a browser never runs. The loader that
+			// reads it is a script like any other, pinned below.
+			if strings.EqualFold(strings.TrimSpace(attrs["type"]), "application/json") || attrs["type"] == packedDataType {
 				continue
 			}
 			// The tokenizer yields a script's body as one text token.
