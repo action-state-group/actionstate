@@ -30,7 +30,8 @@ got=$(tar -tzf "$archive" | LC_ALL=C sort)
 
 tar -xzf "$archive" -C "$tmp"
 packs=$tmp/admission-packs
-[[ "$(jq -S . "$packs/catalog.json")" == "$want" ]] || fail "the archive's catalog.json is not the repository's entries"
+stated=$(jq -S . "$packs/catalog.json") || fail "the archive's catalog.json is not JSON"
+[[ "$stated" == "$want" ]] || fail "the archive's catalog.json is not the repository's entries"
 while read -r id dir digest; do
   source=$(jq -r --arg id "$id" '.packs[] | select(.id == $id) | .compiled' "$ROOT/packs/catalog.json")
   cmp "$packs/$dir/pack-definition.json" "$ROOT/$source/pack-definition.json" || fail "$id differs from the repository's compiled pack"

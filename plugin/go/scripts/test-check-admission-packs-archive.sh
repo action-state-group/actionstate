@@ -36,5 +36,8 @@ fresh; jq --arg d "$first" '(.packs[] | select(.compiled == $d) | .path) = "pack
 cp "$tmp/c" "$tmp/x/admission-packs/catalog.json"
 refused "a repository path kept" "not the repository's entries" admission-packs
 
+fresh; echo INVALID >> "$tmp/x/admission-packs/catalog.json"
+refused "a catalog that is not JSON" "is not JSON" admission-packs
+
 fresh; echo ' ' >> "$tmp/x/admission-packs/$first/pack-definition.json"
 refused "changed pack bytes" "differs from the repository's compiled pack" admission-packs
