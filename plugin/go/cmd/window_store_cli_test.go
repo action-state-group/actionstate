@@ -59,7 +59,7 @@ func buildInstalledCapsulectl(t *testing.T) string {
 	dir := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "plugins"), 0o700))
 	for _, b := range []struct{ module, out, pkg string }{
-		{".", filepath.Join(dir, "capsulectl"), "github.com/action-state-group/capsule-cli/cmd/capsulectl"},
+		{".", filepath.Join(dir, "capsulectl"), "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl"},
 		{"../../../deal/go", filepath.Join(dir, "plugins", "capsulectl-deal"), "./cmd/capsulectl-deal"},
 		{"../../../report/go", filepath.Join(dir, "plugins", "capsulectl-book"), "./cmd/capsulectl-book"},
 	} {
