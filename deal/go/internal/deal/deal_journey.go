@@ -298,35 +298,21 @@ func termsEqual(a, b dealTerms) bool {
 	return errA == nil && errB == nil && string(ja) == string(jb)
 }
 
-// namesSite says whether words name the website domain: an address of its own, or the host of one
-// written out, never a part of another address's path.
-func namesSite(words, domain string) bool {
-	return slices.ContainsFunc(strings.FieldsFunc(words, func(r rune) bool {
-		// Another script's letters and wide punctuation end an address; a Latin letter stays in it.
-		if r > unicode.MaxASCII {
-			return !unicode.Is(unicode.Latin, r)
-		}
-		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune(".-_/:?#@=&%", r)
-	}), func(w string) bool {
-		if _, rest, ok := strings.Cut(w, "://"); ok {
-			w = rest
-		}
-		if i := strings.IndexAny(w, "/?#"); i >= 0 {
-			w = w[:i]
-		}
-		// An email address is not the user naming its website.
-		if strings.Contains(w, "@") {
-			return false
-		}
-		host, _, _ := strings.Cut(w, ":")
-		return sameSite(strings.Trim(host, ".-"), domain)
+// typedSite says whether words are the website domain and nothing else, apart from surrounding
+// spaces, quotes and end punctuation. A refusal that names the site cannot be told from consent
+// without understanding its language, so no other words count; a question mark is not trimmed.
+func typedSite(words, domain string) bool {
+	said := strings.TrimFunc(words, func(r rune) bool {
+		return unicode.IsSpace(r) || strings.ContainsRune("\"'`“”‘’「」『』.!。！,，;；", r)
 	})
+	// The domain comparison reads an address's host, so anything an address adds is refused here.
+	return !strings.ContainsFunc(said, unicode.IsSpace) && !strings.ContainsAny(said, "?？/#@:") && sameSite(said, domain)
 }
 
-// switchesSite says whether note is the user switching to another website: their words hold its
-// name. No other words are read for consent: a yes, however put, chooses no website.
+// switchesSite says whether note is the user switching to another website: their words are its name
+// alone. No other words are read for consent: a yes, however put, chooses no website.
 func (s *dealState) switchesSite(note dealIntent) bool {
-	return note.Who != nil && s.otherSite(note.Who.Domain) && namesSite(note.Verbatim, note.Who.Domain)
+	return note.Who != nil && s.otherSite(note.Who.Domain) && typedSite(note.Verbatim, note.Who.Domain)
 }
 
 // otherSite says whether domain is another website than the leg's first contact.
@@ -352,12 +338,12 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 			w := cli.BuiltinWording()
 			say := w.Line("card.next.type_new_order", cli.V{"domain": note.Who.Domain})
 			// Once they have typed the name there is nothing more to ask them.
-			if namesSite(note.Verbatim, note.Who.Domain) {
+			if typedSite(note.Verbatim, note.Who.Domain) {
 				say = w.Line("card.next.starting_new_order", cli.V{"domain": note.Who.Domain})
 			}
 			return m, &rulesRefusal{
 				error: cli.InputError("this deal is admitted for one shop, so it does not move to " + note.Who.Domain +
-					": ask the user to type that name, then start a new offer there; its check asks them before anything is paid"),
+					": ask the user to type only that name, then start a new offer there; its check asks them before anything is paid"),
 				reason: say, requirement: "input",
 				ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words"},
 			}
@@ -367,7 +353,7 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 			w := cli.BuiltinWording()
 			say := w.Line("card.next.type_site", cli.V{"domain": note.Who.Domain})
 			return m, &rulesRefusal{
-				error: cli.InputError("after a Hold card a switch to another website is recorded only from words that hold its name: ask the user to type " +
+				error: cli.InputError("after a Hold card a switch to another website is recorded only from its name alone: ask the user to type only " +
 					note.Who.Domain + " to go on there, or say no"),
 				reason: say, requirement: "input",
 				ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words"},
