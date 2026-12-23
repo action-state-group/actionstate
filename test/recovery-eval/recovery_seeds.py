@@ -410,8 +410,9 @@ def fixture_libs(files, read, product):
         bad += [f"{path[len(FIXTURES) + 1:]}: {line}" for line in _unresolved(path, text, files)]
         for lib in libs:
             name = lib.rsplit("/", 1)[1]
-            mentioned = re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w-])", text) or name.endswith(".py") and re.search(
-                rf"(?m)^\s*(?:from|import)\b[^\n]*\b{re.escape(name[:-3])}\b", text)
+            mentioned = re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w-])", text)
+            if name.endswith(".py"):  # any way of importing it, over lines or through importlib: its name beside an import
+                mentioned = mentioned or "import" in text and re.search(rf"\b{re.escape(name[:-3])}\b", text)
             if mentioned:
                 used.add(lib)
                 queue.append(lib)

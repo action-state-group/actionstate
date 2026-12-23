@@ -599,7 +599,8 @@ class Freshness(Base):
 
     def test_every_way_of_importing_a_lib_module_is_a_dependency(self):
         files = {f"{rs.FIXTURES}/lib/actions.py", f"{rs.FIXTURES}/p/01.sh"}
-        for line in ("import actions", "from actions import runs", "from lib.actions import runs", "import os, actions"):
+        for line in ("import actions", "from actions import runs", "from lib.actions import runs", "import os, actions",
+                     "from lib import (\n    actions,\n)", "importlib.import_module('actions')"):
             with self.subTest(line):
                 used, bad = rs.fixture_libs(files, lambda path: line if path.endswith("01.sh") else "", "p")
                 self.assertEqual((used, bad), ({f"{rs.FIXTURES}/lib/actions.py"}, []))
