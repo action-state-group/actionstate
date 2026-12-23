@@ -837,3 +837,23 @@ def test_a_declined_limit_does_not_set_the_unit_of_the_next_question(monkeypatch
     monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or next(replies))
     ds.ard_set_limit(3000, 6000)
     assert asked[1].startswith("Set your 7-day limit to 6,000 msat?"), asked
+
+
+def test_one_unit_holds_through_the_questions_and_the_offer_after_a_declined_limit(monkeypatch):
+    """#1783, the tester's run: 1,500 and 3,000 msat named, both declined: the 7-day question and a later line of one
+    amount (the offer sent) stay in msat."""
+    import types
+
+    import desktop_server as ds
+    import pack as packs
+    import party as pt
+
+    rin = Book()
+    s = types.SimpleNamespace(maya=rin, pay_lock=threading.Lock(), log=[], pack=packs.starting())
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    asked = []
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or ds.NO)
+    ds.ard_set_limit(1500, 3000)
+    assert asked[1].startswith("Set your 7-day limit to 3,000 msat?"), asked
+    assert pt.money(1000) == "1,000 msat"

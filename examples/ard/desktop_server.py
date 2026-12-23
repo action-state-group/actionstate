@@ -61,6 +61,7 @@ import ard  # noqa: E402
 import buyer  # noqa: E402
 import buyer_b  # noqa: E402
 import dnsaid  # noqa: E402
+import feeds  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
 import link  # noqa: E402
@@ -1154,6 +1155,7 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
     sealed = limits.sealed(s.maya)
     # the list's prices take the unit her limit is set in, or the one this ask is about to set (#1783)
     set_limits = limits.Limits(**{p: sealed.get(p) if sealed.get(p) is not None else proposed.get(p) for p in limits.PERIODS})
+    _count_in_limits(s, proposed)
     for e in found:
         price = screens.search_price(e["offer"]["price_msat"], set_limits) if "offer" in e else "?"
         print(f"found: {e['name']:18} {price:>10}   {'listing checks out' if 'commitment' in e else 'listing refused: ' + e['problem']}")
@@ -1200,6 +1202,19 @@ def _proposed(per_order_msat: int | None, weekly_msat: int | None) -> dict[str, 
     for amount in got.values():
         limits.check_amount(amount)
     return got
+
+
+def _count_in_limits(s: Session, proposed: dict[str, int], answered: tuple[str, ...] = ()) -> None:
+    """One unit through the purchase (evidencebook#1783): the one the person's limits take, typed or set. Until a limit's
+    question is answered, the amount this ask names stands for it; once answered, the set one, and the named one where
+    they declined and none is set: they typed it."""
+    sealed = limits.sealed(s.maya)
+    figures = []
+    for period in limits.PERIODS:
+        named, kept = proposed.get(period), sealed.get(period)
+        first, then = (kept, named) if period in answered else (named, kept)
+        figures.append(first if first is not None else then)
+    feeds.count_in(*(a for a in figures if a is not None))
 
 
 #: What the search says when she has no spending limit and her ask named no amount, written to the person because the
@@ -1369,13 +1384,8 @@ def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) 
         for period in limits.PERIODS:
             if period not in amounts or (after_search and limits.sealed(s.maya).get(period) is not None):
                 continue  # set while this call waited for the lock
-            # her other limit, as it stands once answered, else as this call still proposes it; the limit this question
-            # replaces no longer sets the unit
-            sealed = limits.sealed(s.maya)
-            later = limits.PERIODS[limits.PERIODS.index(period) + 1:]
-            others = tuple(a for p in limits.PERIODS if p != period
-                           for a in [amounts.get(p, sealed.get(p)) if p in later else sealed.get(p)] if a is not None)
-            title, text = screens.limit_question(period, amounts[period], others)
+            _count_in_limits(s, amounts, limits.PERIODS[:limits.PERIODS.index(period)])
+            title, text = screens.limit_question(period, amounts[period])
             how = "yes" if gate_off() else dialog_answer(title, text, screens.LIMIT_YES)
             if how != "yes":
                 name, standing = screens.LIMIT_NAMES[period], limits.sealed(s.maya).get(period)
@@ -1390,6 +1400,7 @@ def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) 
                 _log(f"sealing the {period} limit: {exc!r}")
                 failed = f"your answer for the {screens.LIMIT_NAMES[period]} could not be saved, so it was not set"
                 break
+        _count_in_limits(s, amounts, limits.PERIODS)
     finally:
         s.pay_lock.release()
     if failed:

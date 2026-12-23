@@ -177,6 +177,16 @@ def _the_runs_rail_and_sellers_are_restored():
 
 
 @pytest.fixture(autouse=True)
+def _no_purchase_in_hand():
+    """The unit of one test's purchase (feeds.count_in) is not the next test's."""
+    import feeds
+
+    feeds.count_in()
+    yield
+    feeds.count_in()
+
+
+@pytest.fixture(autouse=True)
 def _login_home_is_home(monkeypatch):
     """reset finds Goose's own files under the login user's home from the password database (#1126), which a test's ``HOME``
     does not move: here it follows ``HOME``, so a test that moves ``HOME`` keeps reset out of the person's own Goose."""
