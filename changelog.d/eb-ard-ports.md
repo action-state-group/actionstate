@@ -1,0 +1,1 @@
+- The ARD demo's UCP endpoints, countersigner and hosted cases server no longer lose a port between picking and binding it (#2835).
