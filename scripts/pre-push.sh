@@ -116,7 +116,22 @@ if [[ ! "$deal_shards" =~ ^[1-9][0-9]*$ ]]; then
   exit 2
 fi
 
-tmp=$(mktemp -d) || exit 2
+# A parent of the checks' own (skills-check.sh uses it too), so the sweep below reads only check folders, not the
+# whole temp folder every process of the user shares (evidencebook#2866).
+scratch=$(mktemp -du) || exit 2
+parent=${scratch%/*}/ebck-$(id -u)
+# A run that ends removes the parent when it is empty, so another run can meet it gone between these two steps: again.
+tmp=""
+for _ in 1 2 3; do
+  mkdir -m 700 "$parent" 2>/dev/null || true
+  # A link, a file or another user's folder is refused; one gone again (another run removed it) is for the next attempt.
+  if [[ -L "$parent" || ! -d "$parent" || ! -O "$parent" ]]; then
+    [[ -L "$parent" || -e "$parent" ]] || continue
+    echo "$parent is not a folder of this user" >&2; exit 2
+  fi
+  tmp=$(mktemp -d "$parent/r.XXXXXX") && break
+done
+[[ -n "$tmp" ]] || exit 2
 changed=$tmp/changed changed_z=$tmp/changed.z
 # Each step runs in the background in its own process group and the script waits
 # for it with `wait`, which a signal interrupts; a stopped run stops the step and
@@ -129,6 +144,7 @@ cleanup() {
     wait "$pid" 2> /dev/null
   fi
   rm -rf "$tmp"
+  rmdir "$parent" 2> /dev/null || true
 }
 trap cleanup EXIT
 trap 'exit 130' INT

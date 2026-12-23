@@ -78,6 +78,9 @@ for arg in "$@"; do
   esac
 done
 ((!full || !light)) || { echo "$usage" >&2; exit 2; }
+# Every setting is checked before the run does any work (evidencebook#2866).
+cache_cap_mb=${CHECK_CACHE_MB:-40960}
+[[ "$cache_cap_mb" =~ ^[0-9]+$ ]] || { echo "check.sh: CHECK_CACHE_MB must be a number of megabytes, not $cache_cap_mb" >&2; exit 2; }
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
@@ -268,8 +271,24 @@ while [[ "$deps" == */ || "$deps" == */. ]]; do deps=${deps%/*}; done
 [[ -z "$deps" ]] || mkdir -p "$deps"
 # By what it names, not by its spelling (/.. is / too): the prune would take /bin for its own.
 [[ -n "$deps" && ! "$deps" -ef / ]] || { echo "check.sh: the cache cannot be / (CHECK_DEPS)" >&2; exit 2; }
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+# The work folders have a parent of their own, so the sweep below reads only check folders: the temp folder itself is
+# shared by every process of the user and can hold hundreds of thousands of entries (evidencebook#2866). The names are
+# short because the run's Unix sockets are under them.
+base=$(mktemp -du)
+parent=${base%/*}/ebck-$(id -u)
+# A run that ends removes the parent when it is empty, so another run can meet it gone between these two steps: again.
+tmp=""
+for _ in 1 2 3; do
+  mkdir -m 700 "$parent" 2>/dev/null || true
+  # A link, a file or another user's folder is refused; one gone again (another run removed it) is for the next attempt.
+  if [[ -L "$parent" || ! -d "$parent" || ! -O "$parent" ]]; then
+    [[ -L "$parent" || -e "$parent" ]] || continue
+    echo "check.sh: $parent is not a folder of this user" >&2; exit 2
+  fi
+  tmp=$(mktemp -d "$parent/r.XXXXXX") && break
+done
+[[ -n "$tmp" ]] || exit 2
+trap 'rm -rf "$tmp"; rmdir "$parent" 2>/dev/null || true' EXIT
 mkdir "$tmp/tmp" "$tmp/jobtmp"
 for tool in git gh go uv python3; do
   command -v "$tool" >/dev/null || { echo "check.sh: $tool is not on PATH" >&2; exit 2; }
@@ -314,8 +333,6 @@ deps_unlock() {
 # record and its look; deps_lock keeps it from running while an entry is filled. A lease file is never removed by its
 # own run, whose processes may outlive it: a later prune removes it, once unlocked and cache_days old.
 cache_days=3
-cache_cap_mb=${CHECK_CACHE_MB:-40960}
-[[ "$cache_cap_mb" =~ ^[0-9]+$ ]] || { echo "check.sh: CHECK_CACHE_MB must be a number of megabytes, not $cache_cap_mb" >&2; exit 2; }
 mkdir -p "$deps/runs"
 lease=$(mktemp "$deps/runs/run.XXXXXXXX")
 exec {lease_fd}<"$lease"
@@ -1124,7 +1141,7 @@ stop_jobs() {
   done
   for p in "${pid_of[@]}"; do kill -KILL -- "-$p" 2>/dev/null || true; done
 }
-trap 'stop_jobs; rm -rf "$tmp"' EXIT
+trap 'stop_jobs; rm -rf "$tmp"; rmdir "$parent" 2>/dev/null || true' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 set -m
