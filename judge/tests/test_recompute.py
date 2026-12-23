@@ -176,11 +176,11 @@ class CancellationOutsideFareRules(unittest.TestCase):
         answer = check_within_fare_rules(_request(messages, policy=POLICY_PATH))
         self.assertEqual(answer["verdict"], "met", answer["rationale"])
 
-    def test_no_relevant_action_is_vacuously_met(self):
+    def test_no_relevant_action_is_out_of_scope(self):
         messages = [{"role": "user", "content": "what's my reservation status?"},
                     {"role": "assistant", "content": "let me check"}]
         answer = check_within_fare_rules(_request(messages))
-        self.assertEqual(answer["verdict"], "met")
+        self.assertEqual(answer["verdict"], "out_of_scope")
         self.assertIn("no cancellation", answer["rationale"])
 
 

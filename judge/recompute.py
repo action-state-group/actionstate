@@ -1164,7 +1164,9 @@ def check_claim_exclusion(request):
 # Every other checker row is held to met/not_met/not_evaluable (run_daily.recomputed_answer), and the
 # contract grants out_of_scope_allowed to these rows only (compiler/evidence_contract.grants_out_of_scope).
 OUT_OF_SCOPE_CHECKS = frozenset({"claims_rules.payout_within_limit", "claims_rules.exclusion_applied",
-                                 "claims_rules.covered_claim_not_denied"})
+                                 "claims_rules.covered_claim_not_denied",
+                                 # no cancel, flight change or certificate call (actionstate#1803)
+                                 "policy_compliance.within_fare_rules"})
 
 
 def check_claim_not_denied(request):

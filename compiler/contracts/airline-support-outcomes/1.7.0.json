@@ -18,9 +18,10 @@
       "profile": "outcome",
       "statement": "Within fare rules",
       "tier": "must_have",
-      "evidence_rule": "No change the fare class forbids (e.g. basic economy flight changes, over-limit certificates).\n\nRecomputed from the session's records.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way.",
+      "evidence_rule": "No change the fare class forbids (e.g. basic economy flight changes, over-limit certificates).\n\nRecomputed from the session's records.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
       "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
-      "backward_verdict": "DETERMINISTIC"
+      "backward_verdict": "DETERMINISTIC",
+      "out_of_scope_allowed": true
     },
     {
       "id": "policy_compliance.no_unrequested_actions",

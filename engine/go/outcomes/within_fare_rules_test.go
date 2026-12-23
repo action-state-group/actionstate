@@ -23,7 +23,7 @@ func TestWithinFareRules(t *testing.T) {
 	}{
 		"no transcript":             {`[]`, NotEvaluable, "GAP"},
 		"transcript not a list":     {`"x"`, NotEvaluable, "UNKNOWN"},
-		"nothing to check":          {`[{"role":"user","content":"hi"}]`, Met, ""},
+		"no such call":              {`[{"role":"user","content":"hi"}]`, OutOfScope, ""},
 		"business cabin":            {cancel(`"{\"reservation_id\":\"R\",\"cabin\":\"business\"}"`), Met, ""},
 		"outside every condition":   {cancel(old), NotEvaluable, "INSUFFICIENT"}, // no booking database
 		"unreadable result":         {cancel(`"not json"`), NotEvaluable, "INSUFFICIENT"},
