@@ -82,6 +82,7 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
         for t in $(printf '%s\n' "$tags" | sed -n "s#.*refs/tags/${prefix}\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sort -V -r); do
           f=SHA256SUMS; if [ "$prefix" = actionstate/ ]; then f=pairing.json; fi
           a=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/$repo/releases/download/$prefix$t/$f) || exit 1
+          if [ "$a" = 404 ] && [ "$f" = pairing.json ]; then a=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/$repo/releases/download/$prefix$t/SHA256SUMS) || exit 1; fi
           [ "$a" = 404 ] && continue; [ "$a" = 200 ] || exit 1
           echo "$repo $prefix$t"; exit 0
         done

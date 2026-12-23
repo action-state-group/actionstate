@@ -585,6 +585,7 @@ class CompanyRelease(unittest.TestCase):
 
     def test_a_tag_with_no_published_release_and_a_release_candidate_leave_the_old_path(self):
         (self.dl / "pairing.json").unlink()
+        (self.dl / "SHA256SUMS").unlink()
         (self.stub / "tags-actionstate").write_text(
             f"{EB_SHA} refs/tags/actionstate/{COMPANY}\n{EB_SHA} refs/tags/actionstate/{COMPANY}-rc1\n")
         run = self.run_install()
@@ -597,6 +598,11 @@ class CompanyRelease(unittest.TestCase):
         run = self.run_install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn(f"from release actionstate/{COMPANY}: installed", run.stdout)
+
+    def test_a_company_release_missing_its_pairing_stops_and_never_takes_the_old_path(self):
+        (self.dl / "pairing.json").unlink()
+        (self.stub / "tags-evidencebook").write_text(f"{EB_SHA} refs/tags/capsulectl/{EB}\n")
+        self.refused("could not download pairing.json")
 
     def test_a_failed_lookup_stops_and_never_takes_the_old_path(self):
         (self.stub / "offline").write_text("")

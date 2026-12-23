@@ -35,6 +35,7 @@ REL=$(
       f=SHA256SUMS; if [ "$prefix" = actionstate/ ]; then f=pairing.json; fi
       a=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/$repo/releases/download/$prefix$t/$f") \
         || { echo "could not ask GitHub about $repo $prefix$t" >&2; exit 1; }
+      if [ "$a" = 404 ] && [ "$f" = pairing.json ]; then a=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/$repo/releases/download/$prefix$t/SHA256SUMS") || exit 1; fi
       [ "$a" = 404 ] && continue
       [ "$a" = 200 ] || { echo "GitHub answered $a about $repo $prefix$t" >&2; exit 1; }
       echo "$repo $prefix$t"; exit 0
