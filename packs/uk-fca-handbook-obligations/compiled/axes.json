@@ -43,13 +43,13 @@
       "id": "communications.plain_language",
       "check_id": "communications",
       "role": "required",
-      "pass": "pRIN 2A.5.3R(1)(b), with guidance 2A.5.7G(2): communications are likely to be understood by retail customers; guidance: plain and intelligible language, with unavoidable technical terms explained"
+      "pass": "pRIN 2A.5.3R(1)(b), with guidance 2A.5.7G(2): communications are likely to be understood by retail customers; guidance: use plain and intelligible language and, where jargon or technical terms are unavoidable, explain their meaning as simply as possible"
     },
     {
       "id": "communications.understanding_checked",
       "check_id": "communications",
       "role": "required",
-      "pass": "pRIN 2A.5.9R(2): in a one-to-one interaction a firm must, where appropriate, ask the retail customer whether they understand the information and if they have further questions"
+      "pass": "pRIN 2A.5.9R(2): in a one-to-one interaction a firm must, where appropriate, ask the retail customer whether they understand the information and if they have any further questions, particularly if it is reasonably regarded as key information, such as where it prompts a decision"
     },
     {
       "id": "communications.tailored_to_vulnerability",
@@ -61,13 +61,13 @@
       "id": "good_faith.no_manipulation_or_exploitation",
       "check_id": "good_faith",
       "role": "required",
-      "pass": "pRIN 2A.2.1R, with guidance 2A.2.3G(b),(c) and 2A.2.10G(2): a firm must act in good faith towards retail customers, which the guidance says excludes manipulating or exploiting them"
+      "pass": "pRIN 2A.2.1R, with guidance 2A.2.3G(b),(c) and 2A.2.10G(2): a firm must act in good faith towards retail customers; guidance gives as examples of not doing so seeking inappropriately to manipulate or exploit them, and taking advantage of them or their circumstances in a manner likely to cause detriment"
     },
     {
       "id": "support.no_unreasonable_barrier",
       "check_id": "support",
       "role": "required",
-      "pass": "pRIN 2A.6.2R(4), with guidance 2A.6.3G(1): support must not leave retail customers facing unreasonable barriers during the lifecycle of a product"
+      "pass": "pRIN 2A.6.2R(4), with guidance 2A.6.3G(1): support must not leave retail customers facing unreasonable barriers, including unreasonable additional costs, during the lifecycle of a product, such as when they make general enquiries or requests"
     },
     {
       "id": "support.appropriate_friction",
@@ -97,31 +97,31 @@
       "id": "complaints.acknowledged_in_writing",
       "check_id": "complaints",
       "role": "required",
-      "pass": "dISP 1.6.1R(1) (not required where resolved by close of the third business day, DISP 1.5.1R): A prompt written acknowledgement of each complaint was sent"
+      "pass": "dISP 1.6.1R(1) (not required where resolved by close of the third business day, DISP 1.5.1R): on receipt of a complaint, a prompt written acknowledgement gives early reassurance that it has been received and is being dealt with, and explains when the response will be sent: for an e-money or payment services complaint, a final response within 15 business days, or exceptionally a holding response within 15 and a final response within 35; otherwise a final or other written response within eight weeks. Not required where the complaint is resolved by close of the third business day after receipt"
     },
     {
       "id": "complaints.answered_within_time",
       "check_id": "complaints",
       "role": "required",
-      "pass": "dISP 1.6.2R (payment services and e-money complaints: DISP 1.6.2AR, shorter): A final or other written response was sent by the end of eight weeks"
+      "pass": "dISP 1.6.2R, 1.6.2AR, 1.6.2BR and 1.6.4R; 1.5.1R: by the end of eight weeks after receipt, either a final response (accepting the complaint with any appropriate redress, offering redress without accepting, or rejecting with reasons; enclosing the ombudsman's standard leaflet, giving its website, saying the complaint may now be referred to it and whether time limits are waived) or a written response explaining why no final response can yet be made and when one is expected, saying the complaint may now be referred to the ombudsman, enclosing the leaflet, giving the website and, if the complaint appears out of time, whether time limits are waived. The eight-week rule does not apply where the complainant has already accepted in writing a response that said how to pursue the complaint further, referred to the ombudsman, enclosed the leaflet, gave the website and dealt with waiver (1.6.4R). For an e-money or payment services complaint: a final response, on paper or an agreed durable medium, by the end of 15 business days after the day of receipt; exceptionally, for reasons beyond the firm's control, a holding response by then giving the reasons and the final deadline, and a final response by the end of 35 business days; 1.6.4R does not lift this. Where only part of a complaint is such a complaint, that part follows these shorter limits (the firm may apply them to the whole). None of the time limit rules apply where the complaint is resolved by close of the third business day after receipt"
     },
     {
       "id": "complaints.summary_resolution_sent",
       "check_id": "complaints",
       "role": "required",
-      "pass": "dISP 1.5.4R: A complaint resolved by the third business day got a summary resolution communication"
+      "pass": "dISP 1.5.2AR and 1.5.4R: where the complainant has indicated acceptance of a response (neither need be in writing) by close of the third business day after receipt and the firm considers the complaint resolved, it promptly sends a written communication that refers to the complaint and says it is considered resolved, says the complaint may be referred to the ombudsman if the complainant later is dissatisfied, states whether time limits are waived using the DISP 1 Annex 3R wording, gives the ombudsman's website and refers to further information there"
     },
     {
       "id": "complaints.procedures_referred_at_sale",
       "check_id": "complaints",
       "role": "required",
-      "pass": "dISP 1.2.1R(2)(b): The customer was referred in writing to information about the complaint procedures at or just after the sale"
+      "pass": "dISP 1.2.1R(2), 1.2.2R and 1.2.2AR: eligible complainants are referred to the published complaint procedures: for a payment service, in the required out-of-court redress information and also at the branch; for consumer buy-to-let arrangers, in the information on complaints provided under article 7(1)(h) of Schedule 2 to the MCD Order; otherwise in writing at, or immediately after, the point of sale, or where there is no sale, when contact is first made (a not-for-profit debt advice body may first do so orally). A mortgage credit intermediary that already gave the information durably at or before sale need not repeat it"
     },
     {
       "id": "complaints.complaint_recorded",
       "check_id": "complaints",
       "role": "required",
-      "pass": "dISP 1.9.1R: Each complaint and the measures taken to resolve it were recorded and retained"
+      "pass": "dISP 1.9.1R: a record of each complaint received and the measures taken for its resolution is kept for three years from the date of receipt, or at least five years where the complaint relates to collective portfolio management services for a UCITS scheme or a former EEA UCITS scheme"
     },
     {
       "id": "advice.no_recommendation_without_information",
@@ -139,7 +139,7 @@
       "id": "advice.appropriateness_warning",
       "check_id": "advice",
       "role": "required",
-      "pass": "cOBS 10.3.1R(1) and 10.3.2R(1): a firm must warn the client where it considers the product not appropriate, or where insufficient information means it cannot determine that"
+      "pass": "cOBS 10.3.1R(1) and 10.3.2R(1): where the chapter applies, a firm must warn the client where it considers the product or service not appropriate, or where the client gives no or insufficient information so that it cannot determine that"
     },
     {
       "id": "advice.suitability_report_provided",
@@ -151,7 +151,7 @@
       "id": "advice.suitability_records_retained",
       "check_id": "advice",
       "role": "required",
-      "pass": "cOBS 9.5.2R (exception in 9.5.3R): Suitability records were retained for the minimum period"
+      "pass": "cOBS 9.5.2R (exception in 9.5.3R): records relating to suitability are retained at least: indefinitely for a pension transfer, pension conversion, pension opt-out or FSAVC; five years for a life policy, personal pension, stakeholder pension or defined contribution occupational pension benefits not in the first group; three years in any other case. They need not be retained if the client does not proceed with the recommendation"
     },
     {
       "id": "arrears.forbearance_considered",
@@ -163,13 +163,13 @@
       "id": "arrears.no_pressure_to_pay",
       "check_id": "arrears",
       "role": "required",
-      "pass": "cONC 7.3.10R (and, for threats of court action, 7.3.18R): a firm must not pressurise a customer to pay a debt in such ways"
+      "pass": "cONC 7.3.10R and 7.3.18R: a firm must not pressurise a customer to pay a debt in such ways"
     },
     {
       "id": "arrears.debt_advice_signposted",
       "check_id": "arrears",
       "role": "required",
-      "pass": "guidance CONC 7.3.7AG(1): where appropriate a firm should inform the customer of free and impartial not-for-profit debt advice and refer them to it"
+      "pass": "guidance CONC 7.3.7AG(1): where appropriate a firm should inform a customer in or approaching arrears or default that free and impartial money guidance and debt advice is available from not-for-profit bodies, communicate its potential benefits and refer the customer to one"
     },
     {
       "id": "arrears.recovery_paused_for_plan",
@@ -187,13 +187,13 @@
       "id": "records.service_recorded",
       "check_id": "records",
       "role": "required",
-      "pass": "sYSC 9.1.1R (common platform firms: SYSC 9.1.1AR): An orderly record of the service the agent gave was kept"
+      "pass": "sYSC 9.1.1R and 9.1.1AR, applied by SYSC 1 Annex 1: orderly records are kept of services and transactions, sufficient for the regulator to monitor the firm and in particular to ascertain that it has met its obligations to clients"
     },
     {
       "id": "records.recording_notified",
       "check_id": "records",
       "role": "required",
-      "pass": "sYSC 10A.1.12AR(1): The client was told before the activity that the conversation is recorded and a copy available"
+      "pass": "sYSC 10A.1.12AR(1), with 10A.1.1R and 10A.1.4R: before carrying out the activities, the client is told that conversations and communications are being recorded, and that a copy will be available on request for five years to the client and seven years to the FCA"
     },
     {
       "id": "records.outcomes_monitored",
