@@ -113,3 +113,10 @@ row with the reason `bundle declares missing records`, and no judge call or pin;
 a bundle whose completeness contradicts itself (`payloads_mode` `none` beside
 disclosed payloads, an unknown mode, a completeness that is not a mapping) is
 refused as bad input.
+
+A deal's own bundle may carry `x-deal-code-checks/v0` (actionstate#2875): `closed`, and one entry per rule of the
+Everyday ruleset with its `rule` number, `rule_id`, `answer` (`pass`, `fail`, `not_applicable`, `not_evaluable` or
+`not_run`) and the `record` it rests on. `judge_bundle.py` then claims a rule the code checks answered (`pass`,
+`fail`, `not_applicable`) as `tier: recomputed`, with that answer, and never sends it to the judge. The rest it
+judges only when `closed` is true: a judge never answers before payment. A bundle without the extension is judged
+as before, and the script says no code check was supplied.
