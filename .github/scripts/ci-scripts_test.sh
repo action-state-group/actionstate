@@ -1842,6 +1842,18 @@ if [[ "$(paste -sd ' ' "$pr/sleeps")" == "15 45" ]]; then printf 'ok   pip-insta
 fi
 rm -rf "$pr"
 
+# Main keeps only the newest waiting skills and engine run, so neither may select main's tests from a push's diff: a
+# dropped run's changes would go unchecked (evidencebook#2505).
+for wf in skills engine; do
+  file=$here/../workflows/$wf.yml
+  if grep -qF "group: $wf-\${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref || github.run_id }}" "$file" \
+    && ! grep -q 'github\.event\.before' <(grep -v '^ *#' "$file"); then
+    printf 'ok   main queue: %s.yml queues main by ref and selects nothing by a push diff\n' "$wf"
+  else
+    printf 'FAIL main queue: %s.yml\n' "$wf"; fails=$((fails + 1))
+  fi
+done
+
 if ((fails)); then
   printf '%d failed\n' "$fails"
   exit 1
