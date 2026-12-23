@@ -86,6 +86,11 @@ def offer_signer(doc: dict) -> str | None:
     return key if isinstance(key, str) else None
 
 
+#: Building an endpoint's app and config sets up logging, which is not safe in two threads at once: one setup flushes
+#: a handler the other has not finished making ("'StreamHandler' object has no attribute 'stream'").
+_LOGGING_SETUP = threading.Lock()
+
+
 class SellerEndpoint:
     """One seller's endpoint over ``home``. The tool bodies are methods so a test can call them without HTTP; each takes
     the ``caller`` key_id the signed request names (the tools pass :data:`CALLER`). ``require_signature=False`` is for
@@ -134,7 +139,7 @@ class SellerEndpoint:
         self.acp = (acp_session.Store(self.ucp, self._terms, self._origin, on_order=self._note_order,
                                       deliveries=ucp_checkout.deliveries_path(self.home, seller))
                     if self.ucp is not None else None)
-        self.port, self._server, self._thread = port, None, None
+        self.port, self._server, self._thread, self._socket = port, None, None, None
 
     def _origin(self) -> str:
         """The scheme and host the seller's own pages are named at: where the profile says its tools are, else this endpoint."""
@@ -406,18 +411,24 @@ class SellerEndpoint:
     def start(self) -> "SellerEndpoint":
         import uvicorn
 
-        if self.port == 0:  # a free port, for a test
-            with socket.socket() as s:
-                s.bind(("127.0.0.1", 0))
-                self.port = s.getsockname()[1]
-        self._server = uvicorn.Server(uvicorn.Config(self.app(), host="127.0.0.1", port=self.port, log_level="error"))
-        self._thread = threading.Thread(target=self._server.run, daemon=True)
-        self._thread.start()
-        stop = time.monotonic() + 15
-        while not self._server.started:
-            if not self._thread.is_alive() or time.monotonic() > stop:
-                raise RuntimeError(f"{self.seller}'s MCP endpoint did not start on port {self.port}")
-            time.sleep(0.02)
+        try:
+            sockets = None
+            if self.port == 0:  # a free port, for a test: the server is handed the bound socket, so no other can take it
+                self._socket = socket.socket()
+                self._socket.bind(("127.0.0.1", 0))
+                self.port, sockets = self._socket.getsockname()[1], [self._socket]
+            with _LOGGING_SETUP:
+                self._server = uvicorn.Server(uvicorn.Config(self.app(), host="127.0.0.1", port=self.port, log_level="error"))
+            self._thread = threading.Thread(target=self._server.run, kwargs={"sockets": sockets}, daemon=True)
+            self._thread.start()
+            stop = time.monotonic() + 15
+            while not self._server.started:
+                if not self._thread.is_alive() or time.monotonic() > stop:
+                    raise RuntimeError(f"{self.seller}'s MCP endpoint did not start on port {self.port}")
+                time.sleep(0.02)
+        except BaseException:
+            self.close()  # nothing holds the port after a start that failed
+            raise
         return self
 
     @property
@@ -427,8 +438,10 @@ class SellerEndpoint:
     def close(self) -> None:
         if self._server is not None:
             self._server.should_exit = True
-            if self._thread is not None:
+            if self._thread is not None and self._thread.ident is not None:  # a thread that never started cannot be joined
                 self._thread.join(5)
+        if self._socket is not None:
+            self._socket.close()
 
 
 class AdjudicatorEndpoint(SellerEndpoint):

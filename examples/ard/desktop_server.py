@@ -3015,7 +3015,7 @@ def _open_receipt_page(deal: str, seller: str = "", earlier: bool = False) -> No
 @_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)
 def ard_open_receipt_page(deal: str = "", earlier: bool = False) -> None:
     """Open your receipt for a deal as a page in the browser. Call it at once for every request for a receipt, in any
-    words, writing nothing first. Leave both inputs empty for the latest deal. `deal`: a deal number your owner gave or a
+    words, writing nothing first (except your History card's line, when the same message also asks for your card). Leave both inputs empty for the latest deal. `deal`: a deal number your owner gave or a
     tool printed, never a guess. `earlier`: true when they ask for an earlier deal and there is no such number; the answer
     then lists the numbers to choose from. Afterwards say only this tool's line."""
     _open_receipt_page(deal, earlier=earlier)
@@ -3108,14 +3108,16 @@ def _open_card_page(seller: str) -> None:
 @_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)
 def ard_open_card_page() -> None:
     """Open your own History card as a page in the browser. Call it at once for every request for your History card, in
-    any words, writing nothing first. Afterwards say only this tool's line: no summary and no counts of the card, not even
-    ones an earlier tool printed."""
+    any words. Before calling it write exactly this line and nothing else: "Making your History card. This can take up to a minute, so it includes your latest deals."
+    Afterwards say only this tool's line: no summary and no counts of the card, not even ones an earlier tool printed."""
     _open_card_page("")
 
 
 @_tool("maya")
 def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per window: a seller's has no input
-    """Open a History card as a page in the browser. With no ``seller``, Maya's own card. With ``seller`` ("alder" or
+    """Open a History card as a page in the browser. With no ``seller``, Maya's own card: only for that one, before calling,
+    write exactly this line, once: "Making your History card. This can take up to a minute, so it includes your latest deals."
+    With ``seller`` ("alder" or
     "kestrel"), that seller's published card, the one ard_show_history last fetched and checked, headed with the
     seller's name when Maya's own deal with that seller, agreed by it, names the same key, and before that with the name from its ARD
     listing, said to be not checked, when the card is signed by the key that listing's commitment names. When the tool also says

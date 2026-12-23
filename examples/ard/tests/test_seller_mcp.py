@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A seller's MCP endpoint and the buyer's link to it, over real HTTP on 127.0.0.1 (no network, no capsulectl): what a
 buyer puts, lists, gets and withdraws, and what it never touches."""
+import logging
 import json
 import os
 import threading
@@ -572,3 +573,64 @@ def test_an_allowance_read_that_fails_is_retried_once_and_never_taken_for_an_ans
     assert lk.allowance("kestrel") == link.UNSUPPORTED
     answers = iter([json.dumps(full)])
     assert lk.allowance("kestrel") == full
+
+
+def test_many_endpoints_started_at_once_each_hold_their_own_port(tmp_path, monkeypatch):
+    """evidencebook#2192: a port picked, let go and bound later can be taken by another start in between."""
+    made = logging.Handler.__init__
+
+    def slow(self, *args, **kwargs):  # widens the gap in which another setup can flush a handler not yet finished
+        made(self, *args, **kwargs)
+        time.sleep(0.005)
+
+    monkeypatch.setattr(logging.Handler, "__init__", slow)
+    ends = [seller_mcp.SellerEndpoint(tmp_path / str(n), "alder", require_signature=False) for n in range(12)]
+    errors: list[Exception] = []
+
+    def start(e):
+        try:
+            e.start()
+        except Exception as exc:  # noqa: BLE001: reported below
+            errors.append(exc)
+
+    threads = [threading.Thread(target=start, args=(e,)) for e in ends]
+    try:
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(60)
+        assert not errors and all(e._server.started for e in ends)
+        assert len({e.port for e in ends}) == len(ends)
+    finally:
+        for e in ends:
+            e.close()
+
+
+def test_the_server_is_handed_the_socket_that_picked_the_port(tmp_path, monkeypatch):
+    """Nothing is between the pick and the bind: the port is already bound when the server is made (evidencebook#2192)."""
+    import socket
+
+    import uvicorn
+
+    real, taken = uvicorn.Server.run, []
+
+    def run(server, sockets=None):
+        with socket.socket() as other:
+            try:
+                other.bind(("127.0.0.1", server.config.port))
+            except OSError:
+                taken.append(True)
+        real(server, sockets=sockets)
+
+    monkeypatch.setattr(uvicorn.Server, "run", run)
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False).start()
+    e.close()
+    assert taken == [True]
+
+
+def test_a_start_that_fails_lets_go_of_its_port(tmp_path, monkeypatch):
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False)
+    monkeypatch.setattr(e, "app", lambda: (_ for _ in ()).throw(RuntimeError("no app")))
+    with pytest.raises(RuntimeError, match="no app"):
+        e.start()
+    assert e._socket.fileno() == -1

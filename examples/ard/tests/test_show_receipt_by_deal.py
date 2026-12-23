@@ -176,8 +176,16 @@ def test_a_seller_is_told_to_call_the_page_tool_first_and_say_its_line_only():
     from pathlib import Path
 
     prompt = runpy.run_path(str(Path(ds.__file__).parent / "goose" / "open-windows.py"))["SELLER_PROMPT"]
-    assert "call the page tool before writing anything, then say only its line" in prompt
+    assert "not my History card, call the page tool before writing anything, then say only its line" in prompt
+    assert "that one line still comes once, before the first call" in prompt
     assert "no card summary and no counts" in prompt
+    # the one line written first, for the person's own History card only, is the same everywhere it is told (#2838)
+    wait = "Making your History card. This can take up to a minute, so it includes your latest deals."
+    skills = Path(ds.__file__).parents[2] / "skills"
+    for text in (prompt, Path(ds.__file__).read_text(), *((skills / s / n).read_text() for s in (
+            "sell-with-evidence", "buy-with-evidence") for n in ("SKILL.md", "AGENTS.md"))):
+        assert wait in text
+    assert wait in runpy.run_path(str(Path(ds.__file__).parent / "goose" / "open-windows.py"))["PARTIES"]["maya"]["prompt"]
     assert "so call no page tool in this first reply" in prompt  # its first turn opens no page (hand run of 81ae007)
     skill = (Path(ds.__file__).parents[2] / "skills" / "sell-with-evidence" / "SKILL.md").read_text()
     assert "remark on the name" not in skill and "name changes nothing" not in skill

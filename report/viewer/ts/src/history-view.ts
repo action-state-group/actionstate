@@ -2517,6 +2517,7 @@ function cardOwnerPage(f: {
   readonly download: { readonly text: string; readonly file: string };
   readonly dealReport: CheckStatus | undefined;
   readonly owner: ReturnType<typeof readOwnerMembers>;
+  readonly incomplete: boolean;
   readonly static: boolean;
 }): RowsPageParts {
   const say = (
@@ -2741,6 +2742,7 @@ function cardOwnerPage(f: {
     siteDemo: f.owner.siteDemo,
     disputes: f.owner.disputes,
     shareHref: f.owner.shareHref,
+    incomplete: f.incomplete,
     audienceKind: "private",
     audienceFor: undefined,
     built: f.built,
@@ -2777,7 +2779,7 @@ function buildCardPage(
   // and the deal report's check.
   const allowed: readonly string[] =
     o["page"] === "deals"
-      ? [...CARD_TOP, "disputes", "share", "deal_report"]
+      ? [...CARD_TOP, "disputes", "share", "deal_report", "incomplete"]
       : CARD_TOP;
   for (const k of Object.keys(o))
     if (!allowed.includes(k))
@@ -2873,6 +2875,12 @@ function buildCardPage(
           "not_run",
         ] as const)
       : undefined;
+  // evidencebook#2597: the holder knows the card leaves deals out, or counts one by an older state.
+  let incomplete = false;
+  if (dealsPage && "incomplete" in o) {
+    if (o["incomplete"] !== true) r.refuse("input.incomplete", "is not true");
+    else incomplete = true;
+  }
   const au = r.object(o["audience"], "input.audience", ["kind"], ["kind"]);
   const audience = au
     ? r.oneOf(au["kind"], "input.audience.kind", ["private", "shared"] as const)
@@ -3256,6 +3264,7 @@ function buildCardPage(
             ? (dealReport as CheckStatus | undefined)
             : undefined,
         owner: ownerMembers,
+        incomplete,
         static: options.static === true,
       }),
     );
@@ -6802,6 +6811,8 @@ interface RowsPageParts {
   readonly siteDemo: boolean | undefined;
   readonly disputes: { open: number; decided: number } | undefined;
   readonly shareHref: string | undefined;
+  /** The card leaves deals out (card pages only, #2597): no "all went as agreed" and the headline counts the card's deals. */
+  readonly incomplete?: boolean;
   readonly audienceKind: "private" | "shared" | "anyone";
   readonly audienceFor: string | undefined;
   readonly built: Instant;
@@ -6941,7 +6952,8 @@ function drawRowsPage(
     !isNode &&
     !picked &&
     outcome === "answered" &&
-    rows.some((x) => x.sample || x.result !== undefined);
+    (p.incomplete === true ||
+      rows.some((x) => x.sample || x.result !== undefined));
   // The layout stays off for a failed page (#793: only who ran each passed check follows `ownerNamed`, never the layout).
   const dealsMode = ownerNamed && !failed;
   // A time said inside a sentence: on the owner's layout the scripted page rewrites it into the reader's zone, named
@@ -8738,17 +8750,14 @@ function drawRowsPage(
     const realKnown = real.length > 0 && known(real);
     const ruledN = countOf2(real, "ruled_not_met");
     const against = ruledN + countOf2(real, "not_met") > 0;
+    // A card that leaves deals out counts "deals on this card", never all of the holder's (#2597).
+    const head = p.incomplete === true ? "deals.head.on_card" : "deals.head";
     const headline =
       real.length === 0
-        ? say("deals.head.none")
+        ? say(`${head}.none`)
         : realKnown
-          ? plural(
-              "deals.head",
-              real.length,
-              { what: whatOf(real, "real") },
-              realN,
-            )
-          : plural("deals.head.bare", real.length, {}, realN);
+          ? plural(head, real.length, { what: whatOf(real, "real") }, realN)
+          : plural(`${head}.bare`, real.length, {}, realN);
     const newest = real.reduce<ReadDeal | undefined>(
       (a, x) => (a === undefined || x.opened.ms > a.opened.ms ? x : a),
       undefined,
@@ -9028,7 +9037,7 @@ function drawRowsPage(
       ...real.filter((x) => x.result === "ruled_for_holder"),
     ];
     const otherRows = rows.filter((x) => x.sample || !isRuled(x));
-    const mood =
+    const sealMood =
       !realKnown || real.length === 0
         ? ""
         : ruledN > 0
@@ -9038,6 +9047,8 @@ function drawRowsPage(
             : real.some((x) => x.result === "not_evaluable")
               ? ""
               : "done";
+    // No "every deal went as agreed" over a card that leaves deals out; a waiting or not-as-agreed seal stays.
+    const mood = p.incomplete === true && sealMood === "done" ? "" : sealMood;
     dealsNext =
       shareHref !== undefined
         ? el(
@@ -9615,7 +9626,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-card .cvh-hero-line{font-size:1.5rem;line-height:1.25}.cvh-card .cvh-row{border-radius:var(--cv-radius-card)}.cvh-card .cvh-row[data-deal-state=not_as_agreed]{border-color:var(--cv-color-negative-fg);border-width:2px}
 .cvh-hero:has(>.cvh-hero-text){display:flex;gap:12px;align-items:center}.cvh-hero-text{display:grid;gap:4px}.cvh-pills{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}.cvh-pill{border:1px solid var(--cvh-line);border-radius:999px;padding:2px 10px;font-size:0.8125rem}.cvh-pill[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}.cvh-trust-rows{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:4px}.cvh-closing{margin:0;color:var(--cvh-slate);font-size:0.875rem}.cvh-trust-block{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px}
 .cvh-asof{grid-column:1/-1;margin:0;color:var(--cvh-slate);font-size:0.875rem}
-.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvh-tile{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:1.5rem;font-weight:700}.cvh-tile-label{font-size:0.8125rem;color:var(--cvh-slate)}
+.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvh-tile{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:1.5rem;font-weight:700}.cvh-tile-label{font-size:0.8125rem;color:var(--cvh-slate)}.cvh-tiles>.cvh-tile:last-child:nth-child(odd){grid-column:1/-1}
 .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:0.8125rem}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
 .cvh-trust-line{display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:0.875rem;color:var(--cvh-slate)}.cvh-trust-glyph{flex:none}.cvh-deal-when .cvh-trust-glyph{margin-right:6px;vertical-align:middle}.cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:1.0625rem}
 .cvh-panel p{margin:0 0 8px}.cvh-panel ul{margin:0;padding-left:18px}.cvh-proof-list{list-style:none;padding:0!important;display:grid;gap:8px}

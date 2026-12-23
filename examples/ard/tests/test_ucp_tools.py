@@ -18,21 +18,17 @@ def desk(tmp_path, monkeypatch):
     """The real stage (its sellers' MCP endpoints, terms served at their origins) and the desktop tools over it; Maya's book is a
     stub that holds one card bundle, since the purchase only reads her shared History card."""
     monkeypatch.setenv("ARD_TRANSPORT", "mcp")
-    import socket
-
+    import _ports
     import desktop_server as ds
     import link
     import stage
     from ucp import client
 
-    def free() -> int:
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            return sock.getsockname()[1]
-    # never the demo's own ports, nor those of another test's stage still in this process
-    monkeypatch.setattr(stage, "MCP_PORTS", {n: free() for n in stage.MCP_PORTS})
-    monkeypatch.setattr(stage, "SELLER_PORTS", {n: free() for n in stage.SELLER_PORTS})
-    monkeypatch.setattr(stage, "HTTP_PORT", free())
+    # never the demo's own ports, nor those of another test's stage still in this process; held from here until the
+    # stage binds them, so no other test worker or outgoing connection takes one in between
+    monkeypatch.setattr(stage, "MCP_PORTS", {n: _ports.free_port() for n in stage.MCP_PORTS})
+    monkeypatch.setattr(stage, "SELLER_PORTS", {n: _ports.free_port() for n in stage.SELLER_PORTS})
+    monkeypatch.setattr(stage, "HTTP_PORT", _ports.free_base())
 
     bundle = tmp_path / "card.json"
     bundle.write_text(json.dumps({"records": [{"capsule_id": "c1", "key_id": "k"}], "disclosures": {"c1": {"agent_input": {"deals": 1}}},
