@@ -241,6 +241,22 @@ describe("text", () => {
       /given twice/,
     ],
     [["text", "--key", "deal.status.ruled", "--other", "1"], /unknown --other/],
+    [
+      ["text", "--key", "deal.problem.ruled.bare", "--set", "term="],
+      /NAME=VALUE/,
+    ],
+    [
+      [
+        "text",
+        "--key",
+        "deal.problem.ruled.bare",
+        "--set",
+        "term=a",
+        "--set",
+        "term=b",
+      ],
+      /each name once/,
+    ],
   ])("refuses %j", async (argv, why) => {
     await expect(run(argv)).rejects.toThrow(why);
   });
