@@ -7158,8 +7158,8 @@ export function drawJudged(
     return;
   const name = typeof model === "string" && model !== "" ? model : "a model";
   const groups: [string, string][] = [
-    ["model", `Judged by ${name}`],
-    ["code_check", "Answered by the code checks"],
+    ["model", "The model's answers"],
+    ["code_check", "Answered by code checks"],
     ["not_judged", "Not judged"],
   ];
   const box = element("section");
@@ -7168,7 +7168,7 @@ export function drawJudged(
     element("h2", "Judged rows"),
     element(
       "p",
-      `Judged by ${name}, after the deal. These change no result and no record.`,
+      `Judged by ${name} after the deal, because you asked. This is the model's opinion. It changes no result and no record.`,
     ),
   );
   let drawn = 0;
@@ -7184,7 +7184,9 @@ export function drawJudged(
         typeof r["rationale"] === "string" && r["rationale"] !== ""
           ? ` ${r["rationale"]}`
           : "";
-      const item = element("li", `${r["label"]}: ${verdict}.${why}`);
+      // A row the model never read gets no verdict, only why (Sherlock, #2876).
+      const said = by === "not_judged" ? "." : `: ${verdict}.`;
+      const item = element("li", `${r["label"]}${said}${why}`);
       item.dataset["judgedBy"] = by;
       list.append(item);
       drawn += 1;
