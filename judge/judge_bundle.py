@@ -192,6 +192,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import pathlib
 import sys
 
@@ -212,6 +213,8 @@ BUNDLE_KIND = "evidence-bundle/v2"
 # The judge sidecar's format id and version (see "Judge sidecar" above). A
 # public format: any change to its keys or their meaning is a new version.
 JUDGE_SIDECAR_VERSION = "judge-sidecar/v1"
+# A --judge-cmd run's sidecar: judge_source_sha256 is null, so it is a new version.
+COMMAND_SIDECAR_VERSION = "judge-sidecar/v2"
 
 REASON_PAYLOAD_WITHHELD = "payload withheld"
 REASON_RECORD_DECLARED_MISSING = "record declared missing"
@@ -501,13 +504,16 @@ class CommandJudge:
     (judge/judges/cli_judge.py) judges, and the pin names the model id they gave and the instructions the
     command says it sends for disclosed_facts. Every failure of the command is a JudgeBackendFailure."""
 
-    def __init__(self, cmd, timeout=DEFAULT_JUDGE_TIMEOUT):
+    def __init__(self, cmd, model_id, timeout=DEFAULT_JUDGE_TIMEOUT):
         self.cmd, self.timeout = cmd, timeout
         described = self._call({"describe": True, "mode": "disclosed_facts"})
         digest = described.get("instruction_template_digest") if isinstance(described, dict) else None
-        if not isinstance(digest, str) or len(digest) != 64:
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise JudgeBackendFailure("the judge command does not say which instructions it sends "
                                       "(no instruction_template_digest)")
+        pinned = described.get("pinned_model")
+        if pinned is not None and pinned != model_id:
+            raise JudgeBackendFailure(f"the judge command judges with {pinned!r}, not --judge-model-id {model_id!r}")
         self.instruction_template_digest = digest
 
     def _call(self, request):
@@ -519,8 +525,11 @@ class CommandJudge:
     def judge_many(self, request):
         parsed = self._call(request)
         answers = parsed.get("answers") if isinstance(parsed, dict) else None
-        if not isinstance(answers, dict):
-            raise JudgeBackendFailure(f"the judge command returned no answers: {parsed!r}")
+        asked = {c["id"] for c in request["clauses"]}
+        if not isinstance(answers, dict) or set(answers) != asked:
+            raise JudgeBackendFailure(f"the judge command did not answer exactly the rules it was asked: {parsed!r}")
+        if not all(isinstance(a, dict) and isinstance(a.get("rationale"), str) for a in answers.values()):
+            raise JudgeBackendFailure(f"the judge command answered without a rationale: {parsed!r}")
         try:
             return {c["id"]: judged_answer(answers.get(c["id"]), valid_verdicts(c, request["allow_out_of_scope"]))
                     for c in request["clauses"]}
@@ -565,6 +574,8 @@ def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope
         "allow_out_of_scope": allow_out_of_scope,
     }
     if command is not None:
+        # Sent in the order the pin hashes, so two selections that pin alike were asked alike.
+        request["clauses"] = sorted(request["clauses"], key=lambda c: c["id"])
         return command.judge_many(request), target_ids, True
     try:
         answers = jev_judge.judge_many(request, backend=backend)
@@ -776,7 +787,7 @@ def judge_sidecar(result_bytes, selection, command=None):
     """The judge sidecar for one Result: what the run judged, citing the Result
     by the sha256 of the exact bytes written."""
     return {
-        "spec_version": JUDGE_SIDECAR_VERSION,
+        "spec_version": JUDGE_SIDECAR_VERSION if command is None else COMMAND_SIDECAR_VERSION,
         "result_sha256": hashlib.sha256(result_bytes).hexdigest(),
         "instruction_template_digest": (jev_judge.instruction_template_digest("disclosed_facts") if command is None
                                         else command.instruction_template_digest),
@@ -831,7 +842,11 @@ def main(argv):
             print(f"bad input: {path} is a directory, not a file to write", file=sys.stderr)
             return 1
 
-    if args.judge_cmd and not args.judge_model_id:
+    if args.judge_cmd is not None and not args.judge_cmd.strip():
+        # Never a silent fall back to the Jev judge, which our key would pay for.
+        print("bad input: --judge-cmd is blank", file=sys.stderr)
+        return 1
+    if args.judge_cmd is not None and not args.judge_model_id:
         print("bad input: --judge-cmd needs --judge-model-id, the model the command judges with", file=sys.stderr)
         return 1
     judge_model_id = args.judge_model_id or jev_judge.PINNED_MODEL
@@ -840,7 +855,7 @@ def main(argv):
     try:
         pack = load_pack(args.pack)
         bundle = load_bundle(args.bundle)
-        command = CommandJudge(args.judge_cmd, args.judge_timeout) if args.judge_cmd else None
+        command = CommandJudge(args.judge_cmd, judge_model_id, args.judge_timeout) if args.judge_cmd is not None else None
         document, selection = run_judged(pack, bundle, rule_ids, args.capsule_id, judge_model_id,
                                          args.generated_at, command=command)
     except jev_judge.JudgeError as e:  # e.g. an unknown JEV_JUDGE_BACKEND, before any call

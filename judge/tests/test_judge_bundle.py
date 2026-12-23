@@ -1466,13 +1466,22 @@ COMMAND_JUDGE = """
 import json, sys
 request = json.load(sys.stdin)
 if request.get("describe") is True:
-    json.dump({"instruction_template_digest": ("d" if request["mode"] == "disclosed_facts" else "t") * 64}, sys.stdout)
+    described = {"instruction_template_digest": ("d" if request["mode"] == "disclosed_facts" else "t") * 64}
+    if sys.argv[1] == "badhex":
+        described["instruction_template_digest"] = "z" * 64
+    if sys.argv[1] == "othermodel":
+        described["pinned_model"] = "another-model"
+    json.dump(described, sys.stdout)
 else:
     open(sys.argv[2], "a").write(request["judge_model_id"] + "\\n")
     ids = [c["id"] for c in request["clauses"]]
+    open(sys.argv[2] + ".order", "w").write(" ".join(ids))
     if sys.argv[1] == "short":
         ids = ids[1:]
-    json.dump({"answers": {i: {"verdict": "not_met", "rationale": "own model"} for i in ids}}, sys.stdout)
+    if sys.argv[1] == "extra":
+        ids = ids + ["not.asked"]
+    answer = {"verdict": "not_met"} if sys.argv[1] == "bare" else {"verdict": "not_met", "rationale": "own model"}
+    json.dump({"answers": {i: answer for i in ids}}, sys.stdout)
 """
 
 
@@ -1498,6 +1507,25 @@ class OwnModelJudgeCommand(CliRun):
         sidecar = json.loads((self.tmp / "r.judge.json").read_text())
         self.assertEqual(sidecar["instruction_template_digest"], "d" * 64)
         self.assertIsNone(sidecar["judge_source_sha256"])
+        self.assertEqual(sidecar["spec_version"], "judge-sidecar/v2")
+
+    def test_the_questions_are_asked_in_one_order_whatever_the_selection_order(self):
+        sent, pins = [], []
+        for rules in ("2,26", "26,2"):
+            out = self.tmp / f"{rules}.json"
+            proc = self._run(disclosed_bundle(FACTS), "--rule-ids", rules, "--judge-cmd", self._command(),
+                             "--judge-model-id", "m", "--out", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            sent.append((self.tmp / "calls.order").read_text())
+            pins.append(sorted({c["judge_pin_digest"] for c in judged_claims(json.loads(out.read_text()))}))
+        self.assertEqual(sent[0], sent[1])
+        self.assertEqual(pins[0], pins[1])
+
+    def test_a_blank_command_never_falls_back_to_the_jev_judge(self):
+        proc = self._run(disclosed_bundle(FACTS), "--judge-cmd", " ", "--out", str(self.tmp / "r.json"))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("blank", proc.stderr)
+        self.assertFalse((self.tmp / "r.json").exists())
 
     def test_a_command_without_a_model_id_is_refused_before_it_runs(self):
         proc = self._run(disclosed_bundle(FACTS), "--judge-cmd", self._command(), "--out", str(self.tmp / "r.json"))
@@ -1506,7 +1534,8 @@ class OwnModelJudgeCommand(CliRun):
         self.assertFalse((self.tmp / "r.json").exists())
 
     def test_a_command_that_fails_or_leaves_a_rule_out_writes_no_result(self):
-        for cmd in ("false", self._command("short")):
+        cmds = ["false"] + [self._command(m) for m in ("short", "extra", "bare", "badhex", "othermodel")]
+        for cmd in cmds:
             with self.subTest(cmd):
                 proc = self._run(disclosed_bundle(FACTS), "--rule-ids", "2,26", "--judge-cmd", cmd,
                                  "--judge-model-id", "m", "--out", str(self.tmp / "r.json"))
