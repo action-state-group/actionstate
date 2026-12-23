@@ -668,6 +668,15 @@ def test_the_list_and_the_assessment_take_the_unit_of_her_limit(limit, said, wit
     assert "but 2,000 msat is over your limit of 1,500 msat" in screens.over_limit_line(a, under)
 
 
+def test_a_fee_and_a_one_limit_hold_take_the_unit_of_both_limits():
+    """#1783: a zero fee beside the invoice, and a hold over one limit of two, stay in the limits' unit."""
+    import limits
+    said = screens.paid_line(2000, 0, "paid", False, limits=limits.Limits(per_order=2500))
+    assert said.startswith("invoice 2,000 msat") and "(fee 0 msat)" in said
+    _, text = screens.hold_question("badges", 2000, {"per_order": (1000, 2000)}, [], True, compared=(1000, 4500, 1000, 2000))
+    assert "for 2,000 msat" in text and "This order: 2,000 msat" in text
+
+
 def test_the_limit_is_read_from_the_sealed_check():
     import limits
     assert limits.read({"verdict": "pass", "rules": _rules(verdict="allow")}, limits.Limits(2000, 2000)) is None  # within the limit

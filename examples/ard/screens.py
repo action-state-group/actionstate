@@ -124,12 +124,12 @@ def once_per_failure(failing: set[str], line: str) -> bool:
     return True
 
 
-def fee_note(fee_msat: int | None, real: bool, invoice_msat: int | None = None) -> str:
+def fee_note(fee_msat: int | None, real: bool, invoice_msat: int | None = None, beside: tuple[int, ...] = ()) -> str:
     """The fee on Maya's payment line: on a real rail it is the routing fee her own wallet reports for the
     send. It says nothing about what the seller's wallet was credited (Maya has no record of that)."""
     if fee_msat is None:
         return ""
-    fee = msat(fee_msat) if invoice_msat is None else amounts(invoice_msat, fee_msat)[1]
+    fee = msat(fee_msat) if invoice_msat is None else amounts(invoice_msat, fee_msat, *beside)[1]
     return f" (routing fee {fee}, as her wallet reports it)" if real else f" (fee {fee})"
 
 
@@ -186,7 +186,7 @@ def paid_line(invoice_msat: int, fee_msat: int | None, status: str, real: bool, 
     """Maya's payment line: the invoice and its fee stand side by side, so in one unit (:func:`feeds.amounts`)."""
     beside = ((fee_msat,) if fee_msat is not None else ()) + limit_figures(limits)
     invoice = amounts(invoice_msat, *beside)[0] if beside else msat(invoice_msat)
-    return f"invoice {invoice}{who}: {status}{fee_note(fee_msat, real, invoice_msat)}"
+    return f"invoice {invoice}{who}: {status}{fee_note(fee_msat, real, invoice_msat, limit_figures(limits))}"
 
 
 def plural(n: int, one: str, many: str = "") -> str:
@@ -646,13 +646,13 @@ def hold_question(item: str, price_msat: int, limits: dict, reasons: list[str], 
     price = None  # the first line's price takes the figures' unit where the dialog shows figures (#1783)
     if over_limit and weekly and not per_order:  # both limits failing: the reasons layout, so neither is dropped
         cap, total = weekly
-        spent, with_order, limit, price = amounts(total - price_msat, total, cap, price_msat)
+        spent, with_order, limit, price = amounts(total - price_msat, total, cap, price_msat, *compared)[:4]
         title = "This order goes over your 7-day limit"
         figures = [f"Spent in the last 7 days: {spent}", f"With this order: {with_order}", f"Your 7-day limit: {limit}"]
         foot = HELD_FOOT
     elif over_limit and per_order and not weekly:
         cap, value = per_order
-        this, limit, price = amounts(value, cap, price_msat)
+        this, limit, price = amounts(value, cap, price_msat, *compared)[:3]
         title = "This order goes over your per-order limit"
         figures = [f"This order: {this}", f"Your per-order limit: {limit}"]
         foot = HELD_FOOT

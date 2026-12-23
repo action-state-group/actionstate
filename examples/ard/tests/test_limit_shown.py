@@ -800,3 +800,22 @@ def test_every_amount_of_an_assessment_line_is_in_one_unit():
     a = types.SimpleNamespace(verdict="GO", price_msat=1500)
     ev = buyer.Evidence("kestrel", card=None)
     assert screens.decision_line(a, ev, 100000, 10000) == "Good to buy: 1,500 msat is within this pack's limit for it (allows deals under 100,000 msat)"
+
+
+def test_a_replaced_limit_does_not_set_the_unit_of_its_own_question(monkeypatch):
+    """#1783: her only limit of 1,500 msat replaced by 3,000 msat is asked, and then said, in sat."""
+    import types
+
+    import desktop_server as ds
+    import pack as packs
+
+    rin = Book()
+    limits.seal(rin, 1500, "Set your per-order limit to 1,500 msat?\nAnswer: Set limit", limits.PER_ORDER)
+    s = types.SimpleNamespace(maya=rin, pay_lock=threading.Lock(), log=[], pack=packs.starting())
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    asked = []
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or "yes")
+    out = ds.ard_set_limit(3000)
+    assert asked[0].startswith("Set your per-order limit to 3 sat?"), asked
+    assert "Your spending limit: 3 sat for any one order." in out, out

@@ -1369,7 +1369,10 @@ def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) 
         for period in limits.PERIODS:
             if period not in amounts or (after_search and limits.sealed(s.maya).get(period) is not None):
                 continue  # set while this call waited for the lock
-            others = (*screens.limit_figures(limits.sealed(s.maya)), *(a for p, a in amounts.items() if p != period))
+            # her other limit, as it will stand: the one this question replaces no longer sets the unit
+            sealed = limits.sealed(s.maya)
+            others = tuple(a for p in limits.PERIODS if p != period
+                           for a in [amounts.get(p, sealed.get(p))] if a is not None)
             title, text = screens.limit_question(period, amounts[period], others)
             how = "yes" if gate_off() else dialog_answer(title, text, screens.LIMIT_YES)
             if how != "yes":
