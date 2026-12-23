@@ -263,6 +263,24 @@ branches do not exist, the crate `evidencebook` and the Python package are still
 Prepare and Release · Tag (which read [`.github/releases.json`](.github/releases.json)), with the changelog fragments
 folded by `python3 .github/changelog_fragments.py fold`.
 
+### After the first `actionstate/v*` release
+
+Once that release exists and its phases are green, a maintainer does these, in this window (each is a separate
+repository, so none is part of `release.yml`):
+
+1. **capsule-cli#900** (README only, head `aee850f05d102d1f790f911e3b5f6ca2985b3a0d` when reviewed; record
+   <https://github.com/action-state-group/capsule-cli/pull/900#issuecomment-7977021120>): merge it with the guarded
+   squash command naming `-R action-state-group/capsule-cli` and `--match-head-commit` with the head at merge time.
+   Its text sends readers to this repository's releases for all eight plugins, so the first company release must carry
+   contract, discover, map, settlement, judge and calibration as well as book, deal and actionstate (today
+   `plugin/go/scripts/release-build.sh` builds only those three launchers and `release-core-assets.sh` only result
+   and presentation), or the README must name which ones it carries. Check that before merging.
+2. **capsule-engine**: its corrected deprecating Go tag `go/v0.10.1`, naming `actionstate/engine/go`, and the README
+   line that still says evidencebook, through the approved brief unarchive of the repository (unarchive, push the
+   commits and the tag, archive again).
+3. **Deprecating Go finals** still owed for capsule-viewer `go/v0.43.x` and capsule-cli `v0.1.21`
+   (the `deprecate/<name>` branches above); the archive table is on evidencebook#1290.
+
 The release set, one manifest of the versions that belong together, is described in
 [docs/RELEASE-SET.md](docs/RELEASE-SET.md); its tag `release-set/vN` starts no workflow.
 
