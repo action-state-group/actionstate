@@ -298,11 +298,22 @@ func termsEqual(a, b dealTerms) bool {
 	return errA == nil && errB == nil && string(ja) == string(jb)
 }
 
-// namesSite says whether words name the website domain, as a whole address.
+// namesSite says whether words name the website domain: an address of its own, or the host of one
+// written out, never a part of another address's path.
 func namesSite(words, domain string) bool {
 	return slices.ContainsFunc(strings.FieldsFunc(words, func(r rune) bool {
-		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '.' && r != '-'
-	}), func(w string) bool { return sameSite(strings.Trim(w, ".-"), domain) })
+		// Anything no address is written with ends one, Chinese words included.
+		return r > unicode.MaxASCII || (!unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune(".-_/:?#@=&%", r))
+	}), func(w string) bool {
+		if _, rest, ok := strings.Cut(w, "://"); ok {
+			w = rest
+		}
+		if i := strings.IndexAny(w, "/?#"); i >= 0 {
+			w = w[:i]
+		}
+		// An email address is not the user naming its website.
+		return !strings.Contains(w, "@") && sameSite(strings.Trim(w, ".-:"), domain)
+	})
 }
 
 // intentMove derives an intent note's move from the state before it. A
