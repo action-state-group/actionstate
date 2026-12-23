@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { STATUS_LINE_CLASSES, STATUS_LINE_TITLE } from "../src/core-strip.js";
-import { historyViewHtml } from "../src/history-view.js";
+import { bandRange, historyViewHtml } from "../src/history-view.js";
 import { deriveHistory } from "./helpers/history-adapter.js";
 
 type Json = Record<string, unknown>;
@@ -250,5 +250,16 @@ describe("H7: signature, witness and countersignature are the compact evidence-s
         '[data-history="status-line"]',
       ),
     ).toBeNull();
+  });
+});
+
+describe("a band's range in words (#1783)", () => {
+  it("writes dollars with the sign, cents below a dollar, and another currency in units", () => {
+    expect(bandRange(1, "USD")).toBe("$10 to under $100");
+    expect(bandRange(3, "USD")).toBe("$1,000 to under $10,000");
+    expect(bandRange(-1, "USD")).toBe("$0.10 to under $1");
+    expect(bandRange(-2, "USD")).toBe("$0.01 to under $0.10");
+    expect(bandRange(1, "EUR")).toBe("10 to under 100 units");
+    expect(bandRange(null, "USD")).toBe("a zero amount");
   });
 });
