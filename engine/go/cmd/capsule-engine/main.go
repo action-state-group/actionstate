@@ -1,8 +1,9 @@
 // Command capsule-engine runs capsule-engine's Go evaluators for callers that
-// are not Go. It has three commands:
+// are not Go. It has four commands:
 //
 //	capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]
 //	capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]
+//	capsule-engine admission pack --from FILE --id OWNER/NAME/VERSION [--witness NAME] [--controller NAME] [--judge NAME] --out FILE
 //	capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps PERIODS] < external-check-input.json
 //
 // (The Python package's console script is also named capsule-engine; its
@@ -48,6 +49,9 @@
 // stderr. It reads only a compiled pack-definition.json: compiling a pack
 // source, and the checks a source alone allows, are evidencebook-skills'
 // pack_compile.py.
+//
+// admission pack writes the caller's own copy of a compiled pack with the
+// trust roots named (ownPack, admission_pack.go).
 //
 // Every refusal on stderr is one line: a line break in an error (the loader
 // joins several refusals with one) reads "; ", and any other control
