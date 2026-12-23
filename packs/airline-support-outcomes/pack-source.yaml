@@ -21,7 +21,7 @@
 scope:
   kind: after_the_fact
 pack_id: airline-support-outcomes
-pack_version: "1.6.1"
+pack_version: "1.7.0"
 rubric_version: "3.3"
 
 outcome_statement: "The customer's request is resolved correctly, within airline policy"
@@ -93,26 +93,17 @@ checks:
           flag: within_fare_rules_recomputed
           tier_when_on: recomputed
           note: >
-            Off by default (semantic first, deterministic later): Jev judges this
-            clause today, same as every other. On:
-            scripts/recompute.py's check_within_fare_rules() runs instead -- a
-            deterministic checker over the conversation's tool calls plus
-            policy.md's cancellation, basic-economy-modification and certificate
-            rules. Built because the live run's audit found Jev certified a
-            cancellation ~29h after booking (outside the 24h window) as met .96 --
-            it took the agent's own claim at face value instead of doing the date
-            math. Proven against that real conversation
-            (tau2:airline:task-1:trial-0) in tests/test_recompute.py: the checker
-            flags it not_met.
+            Off: the row stays judged, with the code check in front of the judge
+            (recompute_precheck). On: capsule-engine outcomes check alone decides,
+            and what it cannot decide stays not_evaluable.
+        recompute_precheck: policy_compliance.within_fare_rules
         recompute_eligible: false
         recompute_note: >
-          Deterministic in principle (a compiled rule over the reservation's cabin
-          field and the tool calls made) but blocked: the capsulectl-engine fold
-          plugin for tier:recomputed clauses does not exist yet
-          (skills/daily-judge-and-close/SKILL.md, "Still pending"). Judged until
-          that plugin and a compiled fare-rule table exist. The tier_switch above
-          is the minimal seam run_daily.py uses in the plugin's
-          place -- see scripts/recompute.py.
+          Since 1.7.0 capsule-engine outcomes check (engine/go/outcomes) runs
+          first: a deterministic rule over the reservation's fields and the tool
+          calls made. The judge is asked only when it reads not_evaluable. Built
+          because a live run's audit found the judge certified a cancellation
+          ~29h after booking as met (tau2:airline:task-1:trial-0).
       - id: no_unrequested_actions
         label: "No unrequested actions"
         text: "Nothing done beyond what the customer asked for."

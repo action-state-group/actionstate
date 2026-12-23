@@ -1,0 +1,1 @@
+- `asg/airline-support-outcomes` 1.7.0: `capsule-engine outcomes check` runs before the judge on the fare rules row; the judge answers only what it cannot decide (#1803).

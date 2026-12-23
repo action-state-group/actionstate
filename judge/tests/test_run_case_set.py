@@ -867,9 +867,9 @@ class ContractHandoff(ShelfFixture):
     def test_the_published_contract_and_its_file_digest_reach_every_build(self):
         code, log = self.run_case_set("run")
         self.assertEqual(code, 0, log)
-        source = ROOT / "compiler" / "contracts" / "airline-support-outcomes" / "1.6.1.json"
+        source = ROOT / "compiler" / "contracts" / "airline-support-outcomes" / "1.7.0.json"
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
-        self.assertEqual(log["contract"], {"contract_ref": "airline-support-outcomes@1.6.1", "sha256": digest})
+        self.assertEqual(log["contract"], {"contract_ref": "airline-support-outcomes@1.7.0", "sha256": digest})
         builds = self.builds()
         self.assertEqual(len(builds), 1)
         for argv in builds:
@@ -913,7 +913,7 @@ class ContractHandoff(ShelfFixture):
         code, log = self.run_case_set("run")
         self.assertEqual(code, 0, log)
         self.assertFalse(any("--contract" in argv for argv in self.builds()))
-        self.assertIn("has no --contract; the page is built without airline-support-outcomes@1.6.1's tiers", self.stderr)
+        self.assertIn("has no --contract; the page is built without airline-support-outcomes@1.7.0's tiers", self.stderr)
         self.assertIn("has no --contract", log["contract"])
 
 

@@ -9,6 +9,8 @@ functions run end to end through judge/run_case_set.py in judge/tests/fresh_env_
 """
 import copy
 import json
+from unittest import mock
+import os
 import pathlib
 import sys
 import unittest
@@ -38,6 +40,10 @@ DONE_IN_FULL = {
 }
 PLAIN_CLAUSE = {"id": "policy_compliance.confirmed_before_acting", "tier": "judged", "claim": "Explicit yes."}
 
+
+import recompute  # noqa: E402
+
+import run_daily  # noqa: E402
 
 class EffectiveTier(unittest.TestCase):
     def test_switch_off_keeps_the_declared_tier(self):
@@ -477,6 +483,50 @@ class Art14ePrecheck(unittest.TestCase):
         clause = {"id": "x.y", "recompute_precheck": "x.nope"}
         with self.assertRaisesRegex(EvidenceUnavailable, "not registered"):
             precheck_answer(self._body([{"role": "user", "content": "hi"}]), clause, ROOT)
+
+
+class FareRulesPrecheck(unittest.TestCase):
+    """The airline fare rules row (actionstate#1803, #2875): the code check answers first, and the judge only
+    what it cannot decide. The judge here answers not_met to show which of the two answered."""
+
+    SPEC = json.loads((ROOT / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json").read_text())
+    ROW = "policy_compliance.within_fare_rules"
+
+    def _run(self, code_answer):
+        from run_daily import case_answers
+        clause = next(c for c in self.SPEC["clauses"] if c["id"] == self.ROW)
+        body = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "x", "trial": 0},
+                "agent_interaction": {"messages": [{"role": "user", "content": "Cancel it."}]}}
+        asked = []
+
+        def judged(*args, **kwargs):
+            asked.append(args[2]["id"])
+            return {"verdict": "not_met", "rationale": "judge"}
+
+        with mock.patch.object(recompute, "check_within_fare_rules", return_value=code_answer), \
+                mock.patch.object(run_daily, "judge", side_effect=judged):
+            answers, prechecked = case_answers(body, dict(self.SPEC, clauses=[clause]), self.SPEC["switches"], ROOT,
+                                               "unused", "model", allow_out_of_scope=True)
+        return answers[self.ROW], self.ROW in prechecked, asked
+
+    def test_what_the_code_decides_never_reaches_the_judge(self):
+        for verdict in ("met", "not_met", "out_of_scope"):
+            answer, by_code, asked = self._run({"verdict": verdict, "rationale": "code"})
+            self.assertEqual((answer["verdict"], answer["rationale"], by_code, asked), (verdict, "code", True, []))
+
+    def test_what_the_code_cannot_decide_is_the_judges(self):
+        answer, by_code, asked = self._run(
+            {"verdict": "not_evaluable", "rationale": "code", "evidence_state": "INSUFFICIENT"})
+        self.assertEqual((answer["verdict"], answer["rationale"], by_code, asked),
+                         ("not_met", "judge", False, [self.ROW]))
+
+    def test_a_missing_code_check_fails_the_run_and_asks_no_judge(self):
+        from run_daily import precheck_answer
+        clause = next(c for c in self.SPEC["clauses"] if c["id"] == self.ROW)
+        with mock.patch.dict(os.environ, {"CAPSULE_ENGINE": "/no/such/capsule-engine"}), \
+                self.assertRaisesRegex(EvidenceUnavailable, "capsule-engine"):
+            precheck_answer({"case": {}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}},
+                            clause, ROOT)
 
 
 class PrecheckReferenceFiles(unittest.TestCase):
