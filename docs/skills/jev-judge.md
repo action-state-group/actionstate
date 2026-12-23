@@ -125,6 +125,11 @@ extension is judged as before, and the script says no code check was supplied; i
 and `--capsule-id` is refused on a bundle with code checks. Where no row sent to the judge declares a field, the
 pin's `input_refs` is every field a row of the pack declares.
 
+A row with `asks_first: true` asks the person before an action. A code `fail` there says asking was needed, and the
+entry's `approval` decides: `given` (their yes is on record) is `met`, `missing` (it went ahead without one) is
+`not_met`, `unknown` or absent is undecided. A code `pass` says no asking was needed: the rule does not apply (on a
+`rule_half` row, the code part is met).
+
 A `rule_half` row (Everyday rules 2, 11, 12 and 27) has two parts: the code check decides one, the judge the other.
 It reads `met` only when both are met, and `not_met` when either is not; a code `fail` calls no model. With no code
 answer for its part, the row is never `met`. A code `not_applicable` follows the row's `on_code_not_applicable`:

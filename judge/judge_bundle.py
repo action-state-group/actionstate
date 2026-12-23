@@ -574,6 +574,8 @@ def code_checks(bundle, prefix):
         rule, answer = (entry.get("rule"), entry.get("answer")) if isinstance(entry, dict) else (None, None)
         if not isinstance(rule, int) or answer not in (*CODE_VERDICTS, *CODE_OPEN) or str(rule) in by_rule:
             raise BadInput(f"{CODE_CHECKS_EXTENSION}: a rules entry is malformed or repeats a rule: {entry!r}")
+        if entry.get("approval", "unknown") not in ("given", "missing", "unknown"):
+            raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule}'s approval is given, missing or unknown: {entry!r}")
         if answer != "not_run":
             if not str(entry.get("rule_id", "")).startswith(f"r{rule:02d}-"):
                 raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule} names no rule_id of its own: {entry!r}")
@@ -583,13 +585,26 @@ def code_checks(bundle, prefix):
     return value["closed"], by_rule
 
 
-def half_code_part(entry, on_not_applicable):
+def code_verdict(entry, asks_first):
+    """The verdict a code check's entry gives its rule, or None when it cannot say. A rule that asks first (#2875):
+    `fail` says asking was needed, so the person's yes decides (`approval`), and `pass` says it was not."""
+    answer = entry["answer"] if entry else "not_run"
+    if not asks_first:
+        return CODE_VERDICTS.get(answer)
+    if answer == "fail":
+        return {"given": "met", "missing": "not_met"}.get(entry.get("approval"))
+    return "out_of_scope" if answer in ("pass", "not_applicable") else None
+
+
+def half_code_part(entry, clause):
     """What the code check decided of a rule_half row's own part (#2875): "met", "not_met", "skip" (the whole rule
     does not apply) or "undecided" (no check ran, or it could not say)."""
     answer = entry["answer"] if entry else "not_run"
     if answer == "not_applicable":
-        return "skip" if on_not_applicable == "rule_not_applicable" else "met"
-    return {"pass": "met", "fail": "not_met"}.get(answer, "undecided")
+        return "skip" if clause.get("on_code_not_applicable") == "rule_not_applicable" else "met"
+    if answer == "pass":
+        return "met"
+    return code_verdict(entry, clause.get("asks_first")) or "undecided"
 
 
 def both_parts(answer, part, entry):
@@ -625,9 +640,11 @@ def judged_book_digest(bundle):
                                      ensure_ascii=False).encode()).hexdigest()
 
 
-def code_answer(entry):
-    return {"verdict": CODE_VERDICTS[entry["answer"]],
-            "rationale": f"answered by the code check: {entry['answer']} ({entry['rule_id']})",
+def code_answer(entry, asks_first=False):
+    said = {"given": "; your yes is on record", "missing": "; it went ahead without your yes"}
+    tail = said.get(entry.get("approval"), "") if asks_first and entry["answer"] == "fail" else ""
+    return {"verdict": code_verdict(entry, asks_first),
+            "rationale": f"answered by the code check: {entry['answer']} ({entry['rule_id']}){tail}",
             "record": entry["record"]}
 
 
@@ -790,12 +807,12 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         for c in clauses:
             entry = by_rule.get(str(c.get("rule_id")))
             if c.get("rule_half"):
-                part = half_code_part(entry, c.get("on_code_not_applicable"))
+                part = half_code_part(entry, c)
                 if part in ("not_met", "skip"):
-                    answer = code_answer(entry)
+                    answer = code_answer(entry, c.get("asks_first") and part == "not_met")
                     coded[c["id"]] = {**answer, "rationale": answer["rationale"] + "; the judged part was not needed"}
-            elif entry is not None and entry["answer"] in CODE_VERDICTS:
-                coded[c["id"]] = code_answer(entry)
+            elif code_verdict(entry, c.get("asks_first")):
+                coded[c["id"]] = code_answer(entry, c.get("asks_first"))
         open_deal = not closed
     asked = [c for c in clauses if c["id"] not in coded]
     if prefix:
@@ -803,7 +820,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         for c in asked:
             if c.get("rule_half"):
                 entry = by_rule.get(str(c.get("rule_id")))
-                halves[c["id"]] = (half_code_part(entry, c.get("on_code_not_applicable")), entry)
+                halves[c["id"]] = (half_code_part(entry, c), entry)
     if (coded or open_deal) and citation is None:
         raise no_citation
     if not asked:
@@ -843,15 +860,14 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         # A withheld or declared-incomplete bundle answers nothing, and says so for these rows too.
         shut = (REASON_PAYLOAD_WITHHELD if is_withheld(bundle)
                 else REASON_BUNDLE_INCOMPLETE if declares_incomplete(bundle) else None)
-        cited = {}
         if shut:
             coded.update(not_evaluable_answers(code_only, shut, bool(_bundle_records(bundle))))
         for c in code_only if not shut else []:
             entry = checks[1].get(str(c.get("rule_id"))) if checks is not None else None
             answer = entry["answer"] if entry else "not_run"
-            if answer in CODE_VERDICTS:
-                coded[c["id"]], cited[c["id"]] = code_answer(entry), entry["record"]
-            elif answer == "not_evaluable":
+            if code_verdict(entry, c.get("asks_first")):
+                coded[c["id"]] = code_answer(entry, c.get("asks_first"))
+            elif answer in ("not_evaluable", "fail"):
                 coded[c["id"]] = {"verdict": "not_evaluable", "rationale": CODE_COULD_NOT_DECIDE,
                                   "evidence_state": "INSUFFICIENT"}
             else:

@@ -156,7 +156,7 @@
       "id": "asg/everyday-rules",
       "version": "0.3.0",
       "scope": "after_the_fact",
-      "definition_digest": "63e5b7abca95cd754725cd22975781776c58fd580d00d087e73edb3d2e79a9b1",
+      "definition_digest": "3b399c610b3bca97797544c7645b35cb218156f28943cb9df7cda2ee3680995e",
       "source": "packs/everyday-rules/pack-source.yaml",
       "compiled": "packs/everyday-rules/compiled",
       "label": "supported"

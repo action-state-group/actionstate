@@ -655,6 +655,10 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
             elif crit.get("rule_half") is True and "code_check_ruleset" in source:
                 issues.append(f"{cwhere}.on_code_not_applicable is required on a rule_half criterion when the pack "
                               "sets code_check_ruleset")
+            # The rule asks the person before an action (#2875): a code check's "fail" says asking was needed, and
+            # whether they said yes decides the row.
+            if "asks_first" in crit and not isinstance(crit["asks_first"], bool):
+                issues.append(f"{cwhere}.asks_first must be a boolean")
             if "scope_note" in crit and (not isinstance(crit["scope_note"], str) or not crit["scope_note"].strip()):
                 issues.append(f"{cwhere}.scope_note must be a non-empty string")
             # Presentation-only row text for the report card, when it must say
@@ -1020,6 +1024,8 @@ def build_clauses(source):
                 clause["rule_half"] = True
             if crit.get("on_code_not_applicable"):
                 clause["on_code_not_applicable"] = crit["on_code_not_applicable"]
+            if crit.get("asks_first"):
+                clause["asks_first"] = True
             if crit.get("scope_note"):
                 clause["scope_note"] = crit["scope_note"]
             if crit.get("recompute_precheck"):

@@ -1585,10 +1585,10 @@ class CodeCheckAnswersFirst(CliRun):
         return next(c for c in result["claims"] if c["requirement_ref"] == clause)
 
     def test_a_code_answer_is_kept_and_never_sent_to_the_judge(self):
-        sent, result = self._judged(checked_bundle(True, r2="not_evaluable", r8="pass", r24="not_run"))
-        coded = self._claim(result, "8")
+        sent, result = self._judged(checked_bundle(True, r2="not_evaluable", r26="pass", r24="not_run"), "2,26,24")
+        coded = self._claim(result, "26")
         self.assertEqual((coded["verdict"], coded["x-rationale"]),
-                         ("met", "answered by the code check: pass (r08-x)"))
+                         ("met", "answered by the code check: pass (r26-x)"))
         self.assertEqual([e["digest"] for e in coded["evidence"]], [CAPSULE_ID])
         self.assertNotIn("pin_digest", coded.get("x-judge-pin") or {})
         self.assertEqual(len(sent.split()), 2)
@@ -1602,9 +1602,11 @@ class CodeCheckAnswersFirst(CliRun):
         self.assertEqual(sent, "")
         self.assertEqual([self._claim(result, r)["verdict"] for r in ("2", "8")], ["not_met", "out_of_scope"])
 
-    def _half(self, rule, code, judge, closed=True, on=None):
+    def _half(self, rule, code, judge, closed=True, approval=None):
         answers = {} if code is None else {f"r{int(rule)}": code}
         bundle = checked_bundle(closed, **answers)
+        if approval:
+            bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["approval"] = approval
         asked = []
         backend = jevals.MockBackend(fn=lambda qid, q, state: asked.append(qid) or judge)
         document, _ = judge_bundle.run_judged(compiled_pack(), bundle, [rule], None, "m", GENERATED_AT,
@@ -1623,7 +1625,7 @@ class CodeCheckAnswersFirst(CliRun):
 
     def test_a_code_not_met_on_a_half_row_calls_no_model(self):
         for rule in ("2", "11", "12", "27"):
-            asked, claim = self._half(rule, "fail", "met")
+            asked, claim = self._half(rule, "fail", "met", approval="missing")
             self.assertEqual((asked, claim["verdict"]), ([], "not_met"), rule)
 
     def test_does_not_apply_skips_the_disclosure_rows_and_judges_the_others(self):
@@ -1636,6 +1638,38 @@ class CodeCheckAnswersFirst(CliRun):
         asked, claim = self._half("2", "pass", "met", closed=False)
         self.assertEqual((asked, claim["verdict"]), ([], "not_evaluable"))
         self.assertEqual(claim["x-rationale"], f"code check: pass; {judge_bundle.REASON_DEAL_OPEN}")
+
+    def _asked(self, rule, answer, approval=None):
+        bundle = {**checked_bundle(True, **{f"r{int(rule)}": answer}), "root": CAPSULE_ID}
+        if approval:
+            bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["approval"] = approval
+        asked = []
+        backend = jevals.MockBackend(fn=lambda qid, q, state: asked.append(qid) or "met")
+        document, _ = judge_bundle.run_judged(full_pack(), bundle, None, None, "m", GENERATED_AT, backend=backend)
+        clause = next(c["id"] for c in full_pack()["clauses"] if c["rule_id"] == rule)
+        claim = next(c for c in document["claims"] if c["requirement_ref"] == clause)
+        return clause in asked, claim
+
+    def test_a_rule_that_asks_first_is_decided_by_the_yes(self):
+        for answer, approval, verdict in (("fail", "given", "met"), ("fail", "missing", "not_met"),
+                                          ("fail", "unknown", "not_evaluable"), ("fail", None, "not_evaluable"),
+                                          ("pass", None, "out_of_scope")):
+            judged, claim = self._asked("16", answer, approval)
+            self.assertEqual((judged, claim["verdict"]), (False, verdict), (answer, approval))
+        self.assertEqual(self._asked("16", "fail", "given")[1]["x-rationale"],
+                         "answered by the code check: fail (r16-x); your yes is on record")
+        # A rule that does not ask keeps fail as not met.
+        self.assertEqual(self._asked("5", "fail", "given")[1]["verdict"], "not_met")
+
+    def test_a_two_part_rule_that_asks_first(self):
+        for approval, judged, verdict in (("given", True, "met"), ("missing", False, "not_met"),
+                                          ("unknown", True, "not_evaluable")):
+            asked, claim = self._half("27", "fail", "met", approval=approval)
+            self.assertEqual((bool(asked), claim["verdict"]), (judged, verdict), approval)
+
+    def test_an_unknown_approval_value_is_refused(self):
+        with self.assertRaisesRegex(judge_bundle.BadInput, "approval is given, missing or unknown"):
+            self._asked("16", "fail", "yes")
 
     def test_each_claim_names_the_book_it_judged(self):
         bundle = checked_bundle(True, r8="pass")
@@ -1675,7 +1709,7 @@ class CodeCheckAnswersFirst(CliRun):
         claims = {code_only[c["requirement_ref"]]: c for c in document["claims"] if c["requirement_ref"] in code_only}
         self.assertEqual(len(document["claims"]), 27)
         self.assertEqual({n: claims[n]["verdict"] for n in (5, 7, 13, 15, 16)},
-                         {5: "not_met", 7: "out_of_scope", 13: "met", 15: "not_evaluable", 16: "not_evaluable"})
+                         {5: "not_met", 7: "out_of_scope", 13: "out_of_scope", 15: "not_evaluable", 16: "not_evaluable"})
         self.assertEqual(claims[15]["sufficiency"], "INSUFFICIENT")
         self.assertEqual(claims[16]["x-rationale"], judge_bundle.REASON_CODE_NOT_RUN)
 
