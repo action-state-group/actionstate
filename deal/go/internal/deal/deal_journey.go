@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
@@ -297,6 +298,35 @@ func termsEqual(a, b dealTerms) bool {
 	return errA == nil && errB == nil && string(ja) == string(jb)
 }
 
+// typedSite says whether words are the website domain and nothing else, apart from capitals,
+// surrounding spaces, quotes and end punctuation, and a leading "https://" or "www.". A refusal that
+// names the site cannot be told from consent without understanding its language, so no other words
+// count; a question mark is not trimmed. The host is compared as written: another subdomain of the
+// same site is another name.
+func typedSite(words, domain string) bool {
+	host := func(v string) string {
+		v = strings.ToLower(strings.TrimFunc(v, func(r rune) bool {
+			return unicode.IsSpace(r) || strings.ContainsRune("\"'`“”‘’「」『』.!。！,，;；", r)
+		}))
+		return strings.TrimPrefix(strings.TrimPrefix(v, "https://"), "www.")
+	}
+	shown := host(domain)
+	return shown != "" && host(words) == shown
+}
+
+// switchesSite says whether note is the user switching to another website: their words are its name
+// alone, and after a Hold card the name that card showed. No other words are read for consent: a yes,
+// however put, chooses no website. A third website is shown on its own card first.
+func (s *dealState) switchesSite(note dealIntent) bool {
+	return note.Who != nil && s.otherSite(note.Who.Domain) && typedSite(note.Verbatim, note.Who.Domain) &&
+		(s.shownSite == "" || typedSite(note.Verbatim, s.shownSite))
+}
+
+// otherSite says whether domain is another website than the leg's first contact.
+func (s *dealState) otherSite(domain string) bool {
+	return domain != "" && s.legFirst.Domain != "" && !sameSite(domain, s.legFirst.Domain)
+}
+
 // intentMove derives an intent note's move from the state before it. A
 // note that changes nothing and proposes nothing is refused: the user's
 // words that change nothing (an answer, a route choice) are a message.
@@ -307,7 +337,39 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		// The merchant in play, as it first appeared or as it has changed
 		// its details since: a change of its own is its record (a change
 		// note), never the user's switch.
-		if s.leg && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
+		// Another website takes no yes (#2789), so the user's own switch to it is the way on,
+		// whatever else the two share.
+		elsewhere := s.switchesSite(note)
+		// An order the retail admission holds cannot move to another website: a new order does.
+		if s.leg && s.admitted && s.otherSite(note.Who.Domain) {
+			w := cli.BuiltinWording()
+			// The name asked for is the one the Hold card showed.
+			asked := cli.FirstNonEmpty(s.shownSite, note.Who.Domain)
+			say := w.Line("card.next.type_new_order", cli.V{"domain": asked})
+			// Once they have typed the name there is nothing more to ask them.
+			if elsewhere {
+				say = w.Line("card.next.starting_new_order", cli.V{"domain": note.Who.Domain})
+			}
+			return m, &rulesRefusal{
+				error: cli.InputError("this deal is admitted for one shop, so it does not move to " + note.Who.Domain +
+					": ask the user to type only " + asked +
+					", then start a new offer there; its check asks them before anything is paid"),
+				reason: say, requirement: "input",
+				ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words"},
+			}
+		}
+		// After a Hold card, a switch needs the name that card showed.
+		if s.leg && s.shownSite != "" && s.otherSite(note.Who.Domain) && !elsewhere {
+			w := cli.BuiltinWording()
+			say := w.Line("card.next.type_site", cli.V{"domain": s.shownSite})
+			return m, &rulesRefusal{
+				error: cli.InputError("after a Hold card a switch to another website is recorded only from its name alone: ask the user to type only " +
+					s.shownSite + " to go on there, or say no"),
+				reason: say, requirement: "input",
+				ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words"},
+			}
+		}
+		if s.leg && !elsewhere && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
 			return m, cli.InputError("intent.who names the merchant already in play (as it first appeared, or with details it changed since): leave who out, or name the one the user switched to")
 		}
 		m.LegStart = true
@@ -382,7 +444,7 @@ func (i dealIntent) validDelegation() error {
 // counterparty's.
 func (s *dealState) startLeg(who dealWho, item string, price *int64) {
 	s.leg, s.legFirst, s.who = true, who, who
-	s.nameSite = who.Domain
+	s.nameSite, s.payeeSite = who.Domain, who.Domain
 	s.whoSource = map[string]string{}
 	currency := s.open.Terms.Currency
 	s.agreed = dealTerms{Currency: currency, Item: item, PriceMinor: price}
@@ -437,6 +499,9 @@ func (s *dealState) foldIntentJourney(note dealIntent) {
 		s.chose = ""
 	}
 	if err == nil && m.LegStart {
+		if s.switchesSite(note) {
+			s.switched = note.Who.Domain
+		}
 		s.startLeg(*note.Who, item, price)
 		return
 	}

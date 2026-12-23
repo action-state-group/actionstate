@@ -1,0 +1,1 @@
+- `capsulectl deal verify --bundle` on a file that is not there says how to write it again with `deal report`, and how to list the profiles and deals (#2772).

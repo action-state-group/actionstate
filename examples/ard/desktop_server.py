@@ -2592,7 +2592,8 @@ def ard_return_item(seller: str, condition: str) -> None:
     if deal is None:
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is paid in this window. Nothing was sent.")
     try:
-        buyer_b.return_item(s.home, s.maya, deal, seller_b.catalog()[key][getattr(deal, "product", None) or _b_product(key)]["title"], condition, print)
+        buyer_b.return_item(s.home, s.maya, deal, seller_b.catalog()[key][getattr(deal, "product", None) or _b_product(key)]["title"],
+                            SELLERS[key]["label"], condition, print)
     except pt.Refused as exc:
         raise Said(f"{exc}.") from None
 

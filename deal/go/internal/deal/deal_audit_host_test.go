@@ -262,7 +262,7 @@ func TestDealCheckApprovalTextCarriesTheFindingAndWhenItGoesStale(t *testing.T) 
 		"Pay $200 to M. Torres (coastal-jet-rentals.example): jet ski rental?\n"+
 		"$200 · on the Zelle rail · not refundable\n"+
 		"Saying yes also agrees to paying by Zelle (was card) and no refunds (was refunds allowed).\n"+
-		"Why I'm asking: the payee or contact changed since you first talked. The way to get your money back changed.\n"+
+		"Why I'm asking: the payee was Coastal Jet Rentals LLC when you first talked, and is M. Torres now. The way to get your money back changed.\n"+
 		"Good to know: they have 2 jet skis for Saturday (not checked).", check["approval_text"])
 	assert.NotContains(t, check["approval_text"], "5m", "when the check goes stale is not in the prompt")
 	assert.Equal(t, check["approval_text"], check["card"], "one block: the card sealed is the text shown")

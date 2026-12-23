@@ -24,6 +24,10 @@ import (
 // share one, and one seller can write it many ways. See sameParty for how
 // two sets of identities are read as one party.
 type dealCounterpartyMemory struct {
+	// holds are the payments held on another website, and paidOn the yeses to a payment on a
+	// website, in every deal (#2789): a new order on a held website asks until a later yes.
+	holds  []siteEvent
+	paidOn []siteEvent
 	// dealt lists the other deals, each with its counterparty's identities.
 	dealt []dealPartyDeal
 	// told lists every disclosure given with authority: the recipient's
@@ -158,11 +162,30 @@ func recipientKeys(to string, w dealWho, channel string) []string {
 	return counterpartyKeys(w, channel)
 }
 
+// siteEvent is a website, the deal it was seen in and when.
+type siteEvent struct{ site, deal, at string }
+
+// heldOn is the deal whose card held a payment on site with no yes to that website since, else "".
+func (m *dealCounterpartyMemory) heldOn(site string) string {
+	var held siteEvent
+	for _, h := range m.holds {
+		if sameSite(h.site, site) && h.at >= held.at {
+			held = h
+		}
+	}
+	for _, y := range m.paidOn {
+		if held.deal != "" && sameSite(y.site, site) && y.at >= held.at {
+			return ""
+		}
+	}
+	return held.deal
+}
+
 // counterpartyMemory reads the memory from every deal in the local store.
 // dealID is the deal being checked: its own opening is not an earlier
 // dealing, but its own earlier disclosures are earlier tellings.
 func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ *dealCounterpartyMemory, err error) {
-	kinds := []string{"open", "disclosure", "check", "intent", "agent_move"}
+	kinds := []string{"open", "disclosure", "check", "intent", "agent_move", "approval"}
 	steps, err := s.index.steps(ctx, stepFilter{Kinds: kinds})
 	if err != nil {
 		return nil, err
@@ -189,6 +212,8 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	// counterparty is to that leg's, and every leg of another deal is a
 	// dealing with its counterparty (deal_journey.go).
 	leg := map[string]dealWho{}
+	// The website each held or asked check was about, by the check's id.
+	checked := map[string]string{}
 	dealtWith := func(id string, w dealWho) {
 		leg[id] = w
 		if id != dealID && w != (dealWho{}) && !unsent[id] {
@@ -202,6 +227,11 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			return nil, err
 		}
 		switch {
+		case kind == "approval" && ev.Approval != nil:
+			// The user's own yes only: a standing authority's is none.
+			if on := checked[ev.Approval.Check]; on != "" && ev.Approval.Proceed && ev.Approval.Reason == "" && ev.Approval.Approver != "standing_intent" {
+				m.paidOn = append(m.paidOn, siteEvent{site: on, deal: id, at: ev.At})
+			}
 		case kind == "open" && ev.Open != nil:
 			opened[id] = ev.Open
 			dealtWith(id, ev.Open.Who)
@@ -212,6 +242,13 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 				dealtWith(id, *ev.AgentMove.Who)
 			}
 		case kind == "check" && ev.Check != nil:
+			if on := ev.Check.Site; on != "" {
+				// A yes names its check by Capsule id, or by record digest where there is none.
+				checked[cli.FirstNonEmpty(st.CapsuleID, st.Digest)] = on
+				if slices.ContainsFunc(ev.Check.Differences, func(d dealDifference) bool { return d.Rule == "payee_or_contact_changed" && d.Field == "domain" }) {
+					m.holds = append(m.holds, siteEvent{site: on, deal: id, at: ev.At})
+				}
+			}
 			if rc := ev.Check.Recipient; rc != nil && rc.NewProfile && ev.Check.Verdict == "pause" {
 				m.newProfileNoted = true
 			}
