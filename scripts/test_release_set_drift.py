@@ -1800,3 +1800,18 @@ def test_a_company_set_without_an_archive_the_setup_downloads_fails(archive):
     d = company_doc()
     del d["components"]["capsulectl"]["assets"][f"{archive}-{COMPANY_V}.tar.gz"]
     assert any(f"must list asset {archive}-{COMPANY_V}.tar.gz" in e for e in rsd.check_set(d))
+
+
+@pytest.mark.parametrize("on_main", [True, False])
+def test_a_builder_go_mod_requiring_a_renamed_module_is_held_to_main(on_main):
+    """A commit of actionstate requires the engine at its new path (evidencebook#1294): the set still names the old one."""
+    remote = FakeRemote(SET)
+    old, new = f"{ENGINE_OLD} ".encode(), f"{ENGINE_NEW} ".encode()
+    assert old in remote.ctl_go_mod
+    remote.ctl_go_mod = remote.ctl_go_mod.replace(old, new)
+    remote.launcher_go_mod = {p: m.replace(old, new) for p, m in remote.launcher_go_mod.items()}
+    if on_main:
+        remote.ancestors.add(("action-state-group/actionstate", NEW))
+    errs = rsd._component_modules_online({k: v for k, v in SET["components"].items() if k != "capsule-cli"}, remote,
+                                         lambda m, v: ("https://github.com/action-state-group/actionstate", NEW))
+    assert (errs == []) is on_main, errs

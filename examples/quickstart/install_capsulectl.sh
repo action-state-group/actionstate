@@ -250,6 +250,16 @@ company_installed() {
   [ -d "$HOME/.local/lib/capsulectl/plugins/standard-history-module" ] || return 1
   cli_plugins_listed "${COMPANY_PLUGINS[@]}" && book_ok
 }
+# company_put: the checked files in $D, into $HOME/.local, then load-checked
+company_put() {
+  mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/capsulectl/plugins" \
+    && rm -rf "$HOME/.local/lib/capsulectl/plugins/standard-history-module" \
+    && tar -xzf "$D/dl/standard-history-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins" \
+    && install -m 755 "$D/bin/capsulectl" "$HOME/.local/bin/capsulectl" \
+    && "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | version_check_line \
+    && cli_plugins_install \
+    && book_ok
+}
 install_company() {
   local n f seen
   BASE="$ORG/actionstate/releases/download/$CAPSULECTL_TAG"
@@ -286,12 +296,11 @@ install_company() {
     seen=$("$f" cli-plugin-metadata | jq -r '.core_version // empty')
     [ "$seen" = "$CORE_V" ] || die "capsulectl-$n was built for capsulectl ${seen:-no core}, not $CORE_V; nothing was installed"
   done
-  mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/capsulectl/plugins"
-  tar -xzf "$D/dl/standard-history-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins"
-  install -m 755 "$D/dl/capsulectl-$CORE_V-$P" "$HOME/.local/bin/capsulectl"
-  "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | version_check_line
-  cli_plugins_install || die "capsulectl does not load release $CAPSULECTL_TAG's plugins just installed (capsulectl plugin ls says why)"
-  book_ok || die "capsulectl does not load the book plugin just installed at $V, or refuses its view (capsulectl plugin ls says why)"
+  install -m 755 "$D/dl/capsulectl-$CORE_V-$P" "$D/bin/capsulectl"
+  # loaded in a scratch HOME first: a release capsulectl does not load leaves the installed one as it was
+  (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; company_put) >/dev/null \
+    || die "capsulectl does not load release $CAPSULECTL_TAG's plugins; nothing was installed"
+  company_put || die "capsulectl does not load release $CAPSULECTL_TAG's plugins just installed (capsulectl plugin ls says why)"
   refused_note
   echo "capsulectl $CORE_V (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: installed. Not included: deal, actionstate"
 }

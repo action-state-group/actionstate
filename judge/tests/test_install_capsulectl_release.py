@@ -521,6 +521,16 @@ class CompanyRelease(unittest.TestCase):
         self.assertIn("Or check it yourself with gh 2.68 or later:", run.stdout)
         self.assertNotIn("could not confirm", run.stderr)
 
+    def test_a_release_capsulectl_does_not_load_leaves_the_installed_one(self):
+        (self.stub / "plugin-version-judge").write_text("v0.0.1\n")
+        keep = self.home / ".local/lib/capsulectl/plugins/capsulectl-judge"
+        write_exe(keep, "echo old\n")
+        run = self.run_install()
+        self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("nothing was installed", run.stderr)
+        self.assertIn("echo old", keep.read_text())
+        self.assertFalse((self.home / ".local/bin/capsulectl").exists())
+
     def test_a_bad_signature_stops_with_nothing_installed_and_never_falls_back(self):
         (self.stub / "bad-signature").write_text("")
         (self.stub / "tags-evidencebook").write_text(f"{EB_SHA} refs/tags/capsulectl/{EB}\n")

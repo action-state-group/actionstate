@@ -499,7 +499,7 @@ AHEAD_COMPONENTS = {"capsule-cli": ("go.mod", CLI_REQUIRES),
 LAUNCHER_MODS = ("deal/go/go.mod", "report/go/go.mod")
 
 
-def _component_modules_online(components: dict, remote: Remote) -> list[str]:
+def _component_modules_online(components: dict, remote: Remote, lister=None) -> list[str]:
     """So a set is held to this when it is cut: the go.mod at the commit it names for each such component requires every
     set module it builds with at the set's version."""
     errs: list[str] = []
@@ -543,6 +543,16 @@ def _component_modules_online(components: dict, remote: Remote) -> list[str]:
                 if name == builder or "go_module" not in c:
                     continue
                 got = gomod_version(text, c["go_module"])
+                if got is None:
+                    # A renamed module's new path has its own history (RENAMED_HOME): not the set's version, a commit on main.
+                    moved = RENAMED_MODULES.get(c["go_module"])
+                    new = gomod_version(text, moved) if moved else None
+                    if new is not None:
+                        why = ahead_error({"components": components}, {"component": builder, "module": moved}, new,
+                                          c.get("go_version") or "", remote, lister or go_origin)
+                        if why:
+                            errs.append(f"{name}: {builder} {b['commit'][:12]} requires {moved}, which {why}")
+                        continue
                 if got is None and name not in mreq:
                     continue
                 if got != c.get("go_version"):
