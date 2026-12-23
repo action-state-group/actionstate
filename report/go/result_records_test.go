@@ -62,7 +62,7 @@ func TestTheFixturesCalibrationClaimsCheckAgainstTheBundlesRecords(t *testing.T)
 	assert.Len(t, checked.Claims, 36)
 	assert.Equal(t, 4, calibrationClaims(checked.Claims))
 	_, err = resultplugin.CheckResult(root.document, "", nil)
-	assert.ErrorContains(t, err, "which names no record among the records supplied")
+	assert.Contains(t, findingsOf(t, err), "which names no record among the records supplied")
 
 	page, err := Build(mustRead(t, outcomeBundle), View{Card: "outcome"})
 	require.NoError(t, err)
@@ -78,7 +78,7 @@ func TestAWithheldCalibrationSummaryRefusesThePage(t *testing.T) {
 	_, err := Build(raw, View{Card: "outcome"})
 	require.ErrorIs(t, err, ErrRefused)
 	assert.ErrorContains(t, err, "carries a Result that cannot be rendered")
-	assert.ErrorContains(t, err, "cites 0 calibration-summary/v1 record(s)")
+	assert.ErrorContains(t, err, "the Result does not cross-check: 1 finding(s)")
 }
 
 // A shared copy that withholds a human rating still checks: Evidence Result
@@ -210,5 +210,13 @@ func TestACloseClaimIsCheckedAgainstEveryRecordTheBundleCarries(t *testing.T) {
 	}
 	value, checked = bundleOf([]string{closeID, peerID, strings.Repeat("d", 64)}, append(append([]interface{}{}, headers...), rebuttal))
 	_, err = resultplugin.CheckResult(doc, "", resultRecords(value, checked))
-	assert.ErrorContains(t, err, "asserted AGREED but the cited Close's counterparty links read CONTESTED")
+	assert.Contains(t, findingsOf(t, err), "asserted AGREED but the cited Close's counterparty links read CONTESTED")
+}
+
+// findingsOf is the gate's findings behind a refusal whose line only counts them.
+func findingsOf(t *testing.T, err error) string {
+	t.Helper()
+	var refused *evidenceresult.Error
+	require.ErrorAs(t, err, &refused)
+	return refused.Error()
 }
