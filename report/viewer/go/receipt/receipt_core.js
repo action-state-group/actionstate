@@ -1666,17 +1666,40 @@
   // settlement_eligible carries. Where the billed usage is carried too it is another record, a billed_usage one, naming
   // the same exchange and terms. null without a pointer. Anything else, or a page on which a record's signature failed,
   // is "unreadable": no figure is taken.
+  // capsules-plugin's settlement_eligible (deal_receipt.rs), as one check of the whole record: its members, its fixed
+  // values and its block. The card reads nothing of a settlement record this has not passed. The one rule not here is
+  // the host's exchange id, which a receipt does not state; the two carried records must name the same one.
   var FINAL_BLOCK_KEYS = ["v", "observed_by", "channel", "exchange_id", "event_ref", "terms_digest", "phase", "source", "amount_msat", "target_peer_id", "attempt"];
   var BILLED_BLOCK_KEYS = FINAL_BLOCK_KEYS.concat("prompt_tokens", "completion_tokens", "cached_tokens", "usage_source");
-  // The block-level rules of settlement_eligible (capsules-plugin deal_receipt.rs), for a block of one phase.
-  function eligibleBlock(block, phase, keys) {
+  var SETTLEMENT_RECORD_KEYS = ["capsule_id", "spec_version", "format_version", "canonicalization_id", "action_id", "action_type", "operator", "developer", "timestamp", "domain", "provenance", "model_attestation", "assurance", "disposition", "signature", "key_id", "chain"];
+  function eligibleSettlement(record, phase) {
+    var only = function (value, keys) { return isMap(value) && Object.keys(value).every(function (k) { return keys.indexOf(k) >= 0; }); };
     var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
     var count = function (n) { return Number.isSafeInteger(n) && n >= 0; };
-    var named = function (t) { return typeof t === "string" && t !== ""; };
-    if (!(block.v === 1 && block.observed_by === "payer" && block.channel === "payment.lifecycle.v1" && block.phase === phase)) return false;
-    if (!(named(block.exchange_id) && hex(block.event_ref) && hex(block.terms_digest) && Object.keys(block).every(function (k) { return keys.indexOf(k) >= 0; }))) return false;
-    if (block.target_peer_id !== undefined && !(named(block.target_peer_id) && block.target_peer_id.length <= 128)) return false;
-    return block.attempt === undefined || count(block.attempt);
+    var r = map(record), attested = r.model_attestation, held = map(attested).compute_attestation;
+    var block = map(map(held)["x-mesh-settlement-v1"]), assurance = map(r.assurance), disposition = r.disposition, chain = r.chain;
+    var billed = phase === "billed_usage";
+    var whole =
+      only(r, SETTLEMENT_RECORD_KEYS) && (r.references === undefined || r.references === null) &&
+      only(attested, ["model_id", "provider", "compute_attestation"]) && attested.model_id === "n/a-settlement-observation" && attested.provider === "mesh-llm" &&
+      only(held, ["x-mesh-settlement-v1", "store_nonce"]) && hex(map(held).store_nonce) &&
+      Object.keys(assurance).length === 3 && assurance.attestation_mode === "self_attested" && assurance.effect_mode === "not_applicable" &&
+      (assurance.ledger_mode === "chained" || assurance.ledger_mode === "standalone") &&
+      only(disposition, ["decision", "approver", "human_disposed", "verdict_class"]) && disposition.decision === "accept" && disposition.approver === "policy" && disposition.human_disposed === false && disposition.verdict_class === "executed" &&
+      (chain === undefined || (isMap(chain) && Object.keys(chain).length === 2 && chain.relation === "follows" && hex(chain.parent_capsule_id)));
+    if (!whole) return null;
+    var ok =
+      only(block, billed ? BILLED_BLOCK_KEYS : FINAL_BLOCK_KEYS) && block.v === 1 && block.observed_by === "payer" && block.channel === "payment.lifecycle.v1" && block.phase === phase &&
+      typeof block.exchange_id === "string" && block.exchange_id !== "" && hex(block.event_ref) && hex(block.terms_digest) &&
+      // The plugin's limit is in bytes.
+      (block.target_peer_id === undefined || (typeof block.target_peer_id === "string" && block.target_peer_id !== "" && utf8(block.target_peer_id).length <= 128)) &&
+      (block.attempt === undefined || count(block.attempt));
+    if (!ok) return null;
+    if (billed) {
+      return block.source === "provider_asserted" && block.usage_source === "provider_billed" && block.amount_msat === 0 &&
+        count(block.prompt_tokens) && count(block.completion_tokens) && (block.cached_tokens === undefined || count(block.cached_tokens)) ? block : null;
+    }
+    return block.source === "payer_asserted" && count(block.amount_msat) ? block : null;
   }
   Reader.prototype.accountedAmount = function () {
     var named = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]);
@@ -1684,18 +1707,15 @@
     if (pointer === undefined) return null;
     var unreadable = { state: "unreadable" };
     if (map(map(this.v.verification).strict_fail).signatures === true) return unreadable;
-    var blockAt = function (cid) {
+    var settled = function (cid, phase) {
       if (typeof cid !== "string" || self.v.records.indexOf(cid) < 0 || self.log(cid) === null) return null;
-      return map(map(map(map(self.headers.get(cid)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
+      return eligibleSettlement(self.headers.get(cid), phase);
     };
-    var count = function (n) { return Number.isSafeInteger(n) && n >= 0; };
-    var block = blockAt(pointer);
-    if (block === null || !eligibleBlock(block, "final_accounted", FINAL_BLOCK_KEYS) || block.source !== "payer_asserted" || !count(block.amount_msat)) return unreadable;
+    var block = settled(pointer, "final_accounted");
+    if (block === null) return unreadable;
     if (named.billed_usage !== undefined) {
-      var billed = blockAt(named.billed_usage);
-      if (billed === null || !eligibleBlock(billed, "billed_usage", BILLED_BLOCK_KEYS) || billed.source !== "provider_asserted" || billed.usage_source !== "provider_billed" || billed.amount_msat !== 0) return unreadable;
-      if (!count(billed.prompt_tokens) || !count(billed.completion_tokens) || (billed.cached_tokens !== undefined && !count(billed.cached_tokens))) return unreadable;
-      if (billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
+      var billed = settled(named.billed_usage, "billed_usage");
+      if (billed === null || billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
     }
     return { state: "stated", amount_msat: block.amount_msat, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/amount_msat") };
   };

@@ -1723,17 +1723,40 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // settlement_eligible carries. Where the billed usage is carried too it is another record, a billed_usage one, naming
   // the same exchange and terms. null without a pointer. Anything else, or a page on which a record's signature failed,
   // is "unreadable": no figure is taken.
+  // capsules-plugin's settlement_eligible (deal_receipt.rs), as one check of the whole record: its members, its fixed
+  // values and its block. The card reads nothing of a settlement record this has not passed. The one rule not here is
+  // the host's exchange id, which a receipt does not state; the two carried records must name the same one.
   var FINAL_BLOCK_KEYS = ["v", "observed_by", "channel", "exchange_id", "event_ref", "terms_digest", "phase", "source", "amount_msat", "target_peer_id", "attempt"];
   var BILLED_BLOCK_KEYS = FINAL_BLOCK_KEYS.concat("prompt_tokens", "completion_tokens", "cached_tokens", "usage_source");
-  // The block-level rules of settlement_eligible (capsules-plugin deal_receipt.rs), for a block of one phase.
-  function eligibleBlock(block, phase, keys) {
+  var SETTLEMENT_RECORD_KEYS = ["capsule_id", "spec_version", "format_version", "canonicalization_id", "action_id", "action_type", "operator", "developer", "timestamp", "domain", "provenance", "model_attestation", "assurance", "disposition", "signature", "key_id", "chain"];
+  function eligibleSettlement(record, phase) {
+    var only = function (value, keys) { return isMap(value) && Object.keys(value).every(function (k) { return keys.indexOf(k) >= 0; }); };
     var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
     var count = function (n) { return Number.isSafeInteger(n) && n >= 0; };
-    var named = function (t) { return typeof t === "string" && t !== ""; };
-    if (!(block.v === 1 && block.observed_by === "payer" && block.channel === "payment.lifecycle.v1" && block.phase === phase)) return false;
-    if (!(named(block.exchange_id) && hex(block.event_ref) && hex(block.terms_digest) && Object.keys(block).every(function (k) { return keys.indexOf(k) >= 0; }))) return false;
-    if (block.target_peer_id !== undefined && !(named(block.target_peer_id) && block.target_peer_id.length <= 128)) return false;
-    return block.attempt === undefined || count(block.attempt);
+    var r = map(record), attested = r.model_attestation, held = map(attested).compute_attestation;
+    var block = map(map(held)["x-mesh-settlement-v1"]), assurance = map(r.assurance), disposition = r.disposition, chain = r.chain;
+    var billed = phase === "billed_usage";
+    var whole =
+      only(r, SETTLEMENT_RECORD_KEYS) && (r.references === undefined || r.references === null) &&
+      only(attested, ["model_id", "provider", "compute_attestation"]) && attested.model_id === "n/a-settlement-observation" && attested.provider === "mesh-llm" &&
+      only(held, ["x-mesh-settlement-v1", "store_nonce"]) && hex(map(held).store_nonce) &&
+      Object.keys(assurance).length === 3 && assurance.attestation_mode === "self_attested" && assurance.effect_mode === "not_applicable" &&
+      (assurance.ledger_mode === "chained" || assurance.ledger_mode === "standalone") &&
+      only(disposition, ["decision", "approver", "human_disposed", "verdict_class"]) && disposition.decision === "accept" && disposition.approver === "policy" && disposition.human_disposed === false && disposition.verdict_class === "executed" &&
+      (chain === undefined || (isMap(chain) && Object.keys(chain).length === 2 && chain.relation === "follows" && hex(chain.parent_capsule_id)));
+    if (!whole) return null;
+    var ok =
+      only(block, billed ? BILLED_BLOCK_KEYS : FINAL_BLOCK_KEYS) && block.v === 1 && block.observed_by === "payer" && block.channel === "payment.lifecycle.v1" && block.phase === phase &&
+      typeof block.exchange_id === "string" && block.exchange_id !== "" && hex(block.event_ref) && hex(block.terms_digest) &&
+      // The plugin's limit is in bytes.
+      (block.target_peer_id === undefined || (typeof block.target_peer_id === "string" && block.target_peer_id !== "" && utf8(block.target_peer_id).length <= 128)) &&
+      (block.attempt === undefined || count(block.attempt));
+    if (!ok) return null;
+    if (billed) {
+      return block.source === "provider_asserted" && block.usage_source === "provider_billed" && block.amount_msat === 0 &&
+        count(block.prompt_tokens) && count(block.completion_tokens) && (block.cached_tokens === undefined || count(block.cached_tokens)) ? block : null;
+    }
+    return block.source === "payer_asserted" && count(block.amount_msat) ? block : null;
   }
   Reader.prototype.accountedAmount = function () {
     var named = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]);
@@ -1741,18 +1764,15 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (pointer === undefined) return null;
     var unreadable = { state: "unreadable" };
     if (map(map(this.v.verification).strict_fail).signatures === true) return unreadable;
-    var blockAt = function (cid) {
+    var settled = function (cid, phase) {
       if (typeof cid !== "string" || self.v.records.indexOf(cid) < 0 || self.log(cid) === null) return null;
-      return map(map(map(map(self.headers.get(cid)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
+      return eligibleSettlement(self.headers.get(cid), phase);
     };
-    var count = function (n) { return Number.isSafeInteger(n) && n >= 0; };
-    var block = blockAt(pointer);
-    if (block === null || !eligibleBlock(block, "final_accounted", FINAL_BLOCK_KEYS) || block.source !== "payer_asserted" || !count(block.amount_msat)) return unreadable;
+    var block = settled(pointer, "final_accounted");
+    if (block === null) return unreadable;
     if (named.billed_usage !== undefined) {
-      var billed = blockAt(named.billed_usage);
-      if (billed === null || !eligibleBlock(billed, "billed_usage", BILLED_BLOCK_KEYS) || billed.source !== "provider_asserted" || billed.usage_source !== "provider_billed" || billed.amount_msat !== 0) return unreadable;
-      if (!count(billed.prompt_tokens) || !count(billed.completion_tokens) || (billed.cached_tokens !== undefined && !count(billed.cached_tokens))) return unreadable;
-      if (billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
+      var billed = settled(named.billed_usage, "billed_usage");
+      if (billed === null || billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
     }
     return { state: "stated", amount_msat: block.amount_msat, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/amount_msat") };
   };
@@ -8825,7 +8845,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8f32b333634e7e012d48abee7efc646d08bbada5632c3465712782f676af5850",
+      "script_sha256": "0a03aacb65df35230bbc1dad469669700fc859b22d60e79d2ba00ce10eb274a1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8872,7 +8892,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e24ee12a1e37e9da629e24a2100fef10f0e6abf586e7afe673904e689970d3a3",
+      "script_sha256": "fa3e5fe362a5cfd8643fed518374a0e2a92c35390a7c7ad4467570e203a20a8b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8918,7 +8938,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "411705b94d65873795a5380371ce8cdbc74d0bf731d60b39f0fadf72fa8217b9",
+      "script_sha256": "fe6b1eb64078b46a5b10bc1eeae1ba1f727999b11f827a54b356b4cfcdb34cc4",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8966,7 +8986,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4153b6aa5c8201b06ac0e39549f58548fea7f2f97581341af2e012ec25ffc5e5",
+      "script_sha256": "0820ce997110553af18dcf5c83ed654b8a55991c17b9dc88dd61604683a1e3ce",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9008,7 +9028,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "777b2e799d25b1c899dc54f9da90111bf5a94721cb88110f87ced81ac55d6f30",
+      "script_sha256": "9d4b7f01c6461847e5e67a3ee8e04ecdda2bbd63dcbdfe8ea2e1b29d678b85b8",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

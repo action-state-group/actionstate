@@ -16,6 +16,8 @@ const SOURCE = "Payer's own record, not checked here";
 
 // The card from the fixture edited by *edit* after the stand-in verification: what the page does with a record it was
 // told is verified.
+const recordOf = (bundle, id) => bundle.records.find((r) => r.capsule_id === id);
+
 async function card(edit = () => {}) {
   const checked = standInContext(structuredClone(BUNDLE), {});
   const bundle = structuredClone(BUNDLE);
@@ -81,6 +83,10 @@ describe("the amount a Mesh payer's final accounting states", () => {
     expect(model.accounted?.state).toBe("unreadable");
   });
 
+  it("counts a peer id of 128 bytes", async () => {
+    expect(await card((b, f) => { f.target_peer_id = "a".repeat(128); })).toContain("1,500 sat");
+  });
+
   it("draws no card where the bundle points to no final accounting", async () => {
     expect(await sealed("deal-receipt-billed-usage")).toBeNull();
     expect(await card((b) => { delete b.extensions["x-mesh-settlement-v1"].final_accounted; })).toBeNull();
@@ -105,6 +111,12 @@ describe("the amount a Mesh payer's final accounting states", () => {
     ["an empty peer id", (b, f) => { f.target_peer_id = ""; }],
     ["a billed usage with no event reference", (b, f, u) => { delete u.event_ref; }],
     ["a billed usage with no token count", (b, f, u) => { delete u.prompt_tokens; }],
+    ["a peer id over 128 bytes", (b, f) => { f.target_peer_id = "界".repeat(43); }],
+    ["a reference on the record", (b) => { recordOf(b, POINTERS.final_accounted).references = [{}]; }],
+    ["a member the sealed record never has", (b) => { recordOf(b, POINTERS.final_accounted).note = "x"; }],
+    ["another attestation block", (b) => { recordOf(b, POINTERS.final_accounted).model_attestation.compute_attestation.other = {}; }],
+    ["another model id", (b) => { recordOf(b, POINTERS.final_accounted).model_attestation.model_id = "m"; }],
+    ["a disposition a person made", (b) => { recordOf(b, POINTERS.final_accounted).disposition.human_disposed = true; }],
     ["a pointer to no record", (b) => { b.extensions["x-mesh-settlement-v1"].final_accounted = "00".repeat(32); }],
   ])("takes no figure from %s", async (_, edit) => {
     expect(await card(edit)).toEqual(["not checked here"]);
