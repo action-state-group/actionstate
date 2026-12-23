@@ -211,3 +211,21 @@ func TestJourneyValuesShowOneUnitAndSealMsat(t *testing.T) {
 	assert.Equal(t, "3,000 msat", sealedFromMarks(vals["amount"]))
 	assert.Equal(t, "3,500 msat per-order limit", sealedFromMarks(vals["limit"]))
 }
+
+// A held card's "Pay ... to ..." and its button read in the unit of the limit
+// beside them (#2868): a whole-sat price under a limit that is not reads in msat.
+func TestCardAmountTakesTheUnitOfTheLimitBesideIt(t *testing.T) {
+	price, odd, whole := int64(2000), int64(1500), int64(1000)
+	snap := dealSnapshot{AmountMinor: &price}
+	state := dealState{}
+	state.open.Terms.Currency = msatCurrency
+	for _, c := range []struct {
+		limit *int64
+		want  string
+	}{{&odd, "2,000 msat"}, {&whole, "2 sat"}, {nil, "2 sat"}} {
+		state.intent.MaxTotalMinor = c.limit
+		if got := cardAmount(snap, state, nil); got != c.want {
+			t.Errorf("limit %v: %q, want %q", c.limit, got, c.want)
+		}
+	}
+}

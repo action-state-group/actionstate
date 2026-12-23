@@ -894,10 +894,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	}
 
 	item := shortTitle(terms.Item)
-	amount := ""
-	if snap.AmountMinor != nil {
-		amount = money(*snap.AmountMinor)
-	}
+	amount := cardAmount(snap, state, r.Rules)
 	floor := ""
 	limit := limitSaid{mine: true}
 	// The deal's own cap is the per-order limit; when the check found it over
@@ -1522,7 +1519,7 @@ func isDefaultPick(a dealcheck.MaterialityAttribute) bool {
 // pack, before the check is sealed: verb and amount, "anyway" only when a
 // limit or rule the user set is broken, and Hold.
 func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state dealState) {
-	amount := cardAmount(snap, state)
+	amount := cardAmount(snap, state, r.Rules)
 	violation := slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return violationRules[d.Rule] })
 	if _, ok := brokenLimit(r.Rules, func(v int64) string { return strconv.FormatInt(v, 10) }, false); ok {
 		violation = true
@@ -1593,12 +1590,27 @@ func promisedPay(events []sealedEvent, state dealState, snap dealSnapshot) bool 
 	return false
 }
 
-// cardAmount is the amount a check is about, in the deal's currency.
-func cardAmount(snap dealSnapshot, state dealState) string {
+// cardAmount is the amount a check is about, in the deal's currency. A
+// Lightning amount takes the unit of the limits the card sets it beside: the
+// person's own and each one the rules found broken (#2868).
+func cardAmount(snap dealSnapshot, state dealState, rules *dealRules) string {
 	if snap.AmountMinor == nil {
 		return ""
 	}
-	return spokenMoney(*snap.AmountMinor, checkCurrency(state, snap))
+	currency := checkCurrency(state, snap)
+	beside := []string{markedMoney(*snap.AmountMinor, currency)}
+	limitCur := cli.FirstNonEmpty(state.intent.Asked.Currency, state.open.Terms.Currency, currency)
+	for _, m := range []*int64{state.intent.MaxTotalMinor, state.intent.MinTotalMinor} {
+		if m != nil {
+			beside = append(beside, markedMoney(*m, limitCur))
+		}
+	}
+	broken, _ := brokenLimit(rules, func(v int64) string { return markedMoney(v, currency) }, false)
+	for _, l := range broken {
+		beside = append(beside, l.phrase)
+	}
+	said, _, _ := strings.Cut(resolveBitcoin(strings.Join(beside, "\x00")), "\x00")
+	return said
 }
 
 // listWords joins words as a sentence does: "a", "a and b", "a, b and c".
