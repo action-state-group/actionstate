@@ -1,0 +1,1 @@
+- History page: an odd last stat tile takes the whole row (#2786).
