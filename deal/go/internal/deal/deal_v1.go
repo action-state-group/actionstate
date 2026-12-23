@@ -151,11 +151,11 @@ them). Deals already open keep their version whatever this says. The
 x-deal-v0 setting stays until evidencebook#656 removes it; setting it starts
 nothing.
 
-x-deal-v1 deals need the deal store in a new layout. Moving it is one-way:
-older capsulectl builds, including one an app such as Muse or Goose bundles,
-will not open it afterwards. Going back means restoring the backup written to
-<store>.v1.bak during the move, which discards everything recorded after the
-move; deleting or moving the backup ends that way back. If the move stops
+x-deal-v1 deals need the deal store in a new layout: older capsulectl builds,
+including one an app such as Muse or Goose bundles, will not open it
+afterwards. Moving it is one-way. The backup, <store>.v1.bak, is there for the
+move itself: don't put it back. Going on from the older copy signs a second
+history, which the witness refuses and others can prove. If the move stops
 part-way, the error says why; fix that and run the same command again, which
 picks up where it stopped. x-deal-v0 never moves the store.`,
 		Args: cobra.ExactArgs(1),
@@ -192,8 +192,8 @@ picks up where it stopped. x-deal-v0 never moves the store.`,
 						return err
 					}
 					if !migrate {
-						return cli.InputError("x-deal-v1 deals need this deal store in a new layout. The move is one-way: afterwards, older capsulectl builds, including one an app such as Muse or Goose bundles, will not open the store, and going back means restoring the backup, written to " +
-							backup + " during the move (if the move stops part-way, the error says why; fix that and run the same command again, which picks up where it stopped). Your open deals keep working. Run again with --migrate to move it.")
+						return cli.InputError("x-deal-v1 deals need this deal store in a new layout. The move is one-way: afterwards older capsulectl builds, including one an app such as Muse or Goose bundles, will not open the store. A backup is written to " +
+							backup + " for the move itself; don't put it back afterwards. If the move stops part-way, the error says why; fix that and run the same command again. Your open deals keep working. Run again with --migrate to move it.")
 					}
 					// A v0 step stored without its checkpoint after a crash gets
 					// the checkpoint stamped with its own time before the

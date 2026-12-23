@@ -317,10 +317,40 @@ func TestAMissingMutationCounterFailsClosed(t *testing.T) {
 	log, err := cllsqlite.Open(p.Connection.Database, dealLogID(deals.Open))
 	require.NoError(t, err)
 	_, err = log.Append(t.Context(), cll.AppendInput{Value: []byte(strings.Repeat("s", 32)), AppendedAt: time.Now().UTC()})
-	assert.ErrorContains(t, err, "no mutation counter")
+	assert.ErrorContains(t, err, "changed outside capsulectl, and nothing can repair it yet")
 	require.NoError(t, log.Close())
 	_, err = invoke(t, "", "--profile", "deal", "deal", "tick")
-	assert.ErrorContains(t, err, "restore it from a backup")
+	assert.ErrorContains(t, err, "don't put an older copy back")
+}
+
+// A store an older release made keeps that release's trigger words, which
+// offered a backup: opening it replaces them (evidencebook#2889).
+func TestAnOlderStoresTriggersAreReworded(t *testing.T) {
+	p, deals, _ := rc16Store(t)
+	dealRun(t, "tick")
+	db, _, err := cli.SqliteConnection(p)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, db.Close()) }()
+	_, err = db.Exec(`DROP TRIGGER shelf_mutations_insert_cll_entries`)
+	require.NoError(t, err)
+	_, err = db.Exec(`CREATE TRIGGER shelf_mutations_insert_cll_entries AFTER INSERT ON cll_entries BEGIN
+	SELECT RAISE(ABORT, 'the deal store has no mutation counter: it was changed outside capsulectl; restore it from a backup') WHERE NOT EXISTS (SELECT 1 FROM shelf_mutations WHERE id = 1);
+	UPDATE shelf_mutations SET n = n + 1 WHERE id = 1;
+END`)
+	require.NoError(t, err)
+
+	dealRun(t, "tick")
+	var old int
+	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND instr(sql, 'restore it from a backup') > 0`).Scan(&old))
+	assert.Zero(t, old)
+
+	_, err = db.Exec(`DELETE FROM shelf_mutations`)
+	require.NoError(t, err)
+	log, err := cllsqlite.Open(p.Connection.Database, dealLogID(deals.Open))
+	require.NoError(t, err)
+	defer func() { require.NoError(t, log.Close()) }()
+	_, err = log.Append(t.Context(), cll.AppendInput{Value: []byte(strings.Repeat("s", 32)), AppendedAt: time.Now().UTC()})
+	assert.ErrorContains(t, err, "don't put an older copy back")
 }
 
 type storedTickLeaves struct {
