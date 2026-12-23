@@ -28,9 +28,9 @@ def test_the_allocator_covers_every_port_the_stage_listens_on(monkeypatch):
 @pytest.mark.parametrize("offset", _ports.OFFSETS)
 def test_a_base_with_any_one_port_taken_is_passed_over(monkeypatch, offset):
     first = _ports.free_base()
-    _ports.release(first)  # so that only the taken port can pass it over
     with socket.socket() as held:
         held.bind(("127.0.0.1", first + offset))
+        _ports.release(first)  # after the port is taken: only the taken port can then pass the base over
         _first_pick(monkeypatch, first // _ports.BLOCK)
         assert _ports.free_base() != first
 
