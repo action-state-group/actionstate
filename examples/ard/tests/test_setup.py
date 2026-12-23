@@ -1113,6 +1113,11 @@ def test_main_builds_the_viewers_words_command_from_the_checkout_never_from_npm(
     assert run.returncode == 0, run.stdout + run.stderr
     installs = lambda: [c for c in mac.calls() if c.startswith("npm install") and "/viewer-words " in c]
     assert [c.endswith("/dist/viewer-words/words.tgz") for c in installs()] == [True], mac.calls()
+    (mac.demo / "viewer-words" / "built-from").write_text("")  # a main run stopped during the install
+    release = mac.run()
+    assert release.returncode == 0 and "Installing the viewer's words command" in release.stdout, release.stdout + release.stderr
+    assert not (mac.demo / "viewer-words" / "built-from").exists()
+    assert mac.run(None, "--main").returncode == 0
     again = mac.run(None, "--main")
     assert again.returncode == 0 and "words command: already built" in again.stdout, again.stdout + again.stderr
     assert not installs()

@@ -594,11 +594,13 @@ install_acp() {  # step 6: the demo's own Claude Code adapter, pinned, under ~/a
 # npm install -g). The chat prints its lines instead of keeping a copy of the wording (evidencebook#1780). A release run
 # installs the npm version of the set's capsule-viewer release; a --main run builds it from the viewer in the evidencebook
 # checkout, as every other part of --main is, so it takes the arguments main's demo sends.
-words_from_main() {  # packs $VIEWER_DIR/ts and installs that; the commit it came from is written last
+words_from_main() {  # packs $VIEWER_DIR/ts and installs that; built-from exists before the install, and names the commit after it
   local pack="$DEMO/dist/viewer-words"
   rm -rf "$pack" "$DEMO/viewer-words" && mkdir -p "$pack" || return 1
   (cd "$VIEWER_DIR/ts" && npm ci --no-audit --no-fund && npm pack --ignore-scripts --pack-destination "$pack") || return 1
-  npm install --prefix "$DEMO/viewer-words" "$pack"/*.tgz \
+  # empty first: a run stopped during the install is never taken for a release's
+  mkdir -p "$DEMO/viewer-words" && : >"$DEMO/viewer-words/built-from" \
+    && npm install --prefix "$DEMO/viewer-words" "$pack"/*.tgz \
     && printf '%s\n' "$EVIDENCEBOOK_COMMIT" >"$DEMO/viewer-words/built-from"
 }
 install_words() {
