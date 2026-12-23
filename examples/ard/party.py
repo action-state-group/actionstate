@@ -137,10 +137,11 @@ CURRENCY = "USD" if os.environ.get("ARD_RAIL") == "ucp" else "BTC"
 
 
 def money(minor: int) -> str:
-    """An amount in the run's unit for a person to read: ``1,000 msat`` on the Lightning run (as ever), ``$200.00`` on the
-    dollar run, where ``minor`` is cents."""
+    """An amount in the run's unit for a person to read: the viewer's words on the Lightning run
+    (``capsule-viewer-words amount --msat``: "1 sat", "1,500 msat"), ``$200.00`` on the dollar run, where ``minor`` is
+    cents."""
     if CURRENCY == "BTC":
-        return f"{minor:,} msat"
+        return feeds.viewer_says(f"the amount of {minor:,} msat", "amount", "--msat", str(minor))
     return f"${minor // 100:,}.{minor % 100:02d}"
 
 

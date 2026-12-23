@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -95,9 +96,55 @@ def _dollar_run() -> bool:
     return os.environ.get("ARD_RAIL") == "ucp"
 
 
+#: The viewer's own command for the words a host prints (capsule-viewer#845); setup.sh installs it under ~/ard-demo.
+def viewer_words() -> Path:
+    """Where that command is: ``ARD_VIEWER_WORDS``, else the folder setup.sh installs it into (``ARD_DEMO_DIR``)."""
+    demo = Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser()  # the folder setup.sh installs into (reset.py, pages.py read it too)
+    return Path(os.environ.get("ARD_VIEWER_WORDS") or demo / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words")
+
+
+_VIEWER_SAID: dict[tuple[str, ...], str] = {}  # one run of the command per distinct ask in this process (evidencebook#1783)
+
+
+def viewer_says(what: str, *args: str) -> str:
+    """What the viewer's words command prints for ``args`` (``capsule-viewer-words ARGS``), the demo keeping no copy of it
+    (evidencebook#1780, #1783). ``what`` names the line in a failure ("the card's counts"). A command that is missing or
+    fails shows its failure in the line's place; the line is never left out. Only a printed answer is kept: the same ask is
+    one run of the command per process, a failure is tried again."""
+    done_before = _VIEWER_SAID.get(args)
+    if done_before is not None:
+        return done_before
+    try:
+        done = subprocess.run([str(viewer_words()), *args], capture_output=True, text=True, errors="replace",
+                              timeout=30, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"The viewer's words command could not run ({exc}), so {what} cannot be shown."
+    if done.returncode != 0 or not done.stdout.strip():
+        why = (done.stderr or done.stdout).strip().splitlines()[:1] or [f"exit {done.returncode}"]
+        return f"The viewer's words command failed ({why[0]}), so {what} cannot be shown."
+    _VIEWER_SAID[args] = done.stdout.strip()
+    return _VIEWER_SAID[args]
+
+
 def money(minor: int) -> str:
-    """An amount for a person to read: ``1,000 msat`` (the Lightning run, as ever) or, on the dollar run, ``$10.00`` for cents."""
-    return f"${minor // 100:,}.{minor % 100:02d}" if _dollar_run() else f"{minor:,} msat"
+    """An amount for a person to read: the viewer's words for bitcoin (``1 sat``, ``1,500 msat``) or, on the dollar run,
+    ``$10.00`` for cents."""
+    return f"${minor // 100:,}.{minor % 100:02d}" if _dollar_run() else viewer_says(f"the amount of {minor:,} msat", "amount", "--msat", str(minor))
+
+
+def amounts(*minors: int) -> list[str]:
+    """Bitcoin amounts one line compares, each as a person reads it, all in one unit: the viewer's rule
+    (``capsule-viewer-words amount --msat A --msat B``). On the dollar run each is :func:`money`'s."""
+    if _dollar_run():
+        return [money(m) for m in minors]
+    what = "the amounts of " + " and ".join(f"{m:,} msat" for m in minors)
+    args = ("amount", *(a for m in minors for a in ("--msat", str(m))))
+    said = viewer_says(what, *args).split("\n")
+    if len(said) != len(minors):  # a failure, one sentence: it stands in each amount's place
+        why = said[0] if said[0].startswith("The viewer's words") else f"The viewer's words command printed {len(said)} lines, so {what} cannot be shown."
+        _VIEWER_SAID.pop(args, None)  # not an answer: the next ask runs the command again
+        return [why] * len(minors)
+    return said
 
 
 def catalog_lines(products: dict[str, dict[str, dict]], label: Callable[[str], str]) -> list[str]:

@@ -16,6 +16,7 @@ import pytest
 
 import adjudicator as adj
 import buyer
+import feeds
 import flow
 import pack as packs
 import pages
@@ -615,9 +616,9 @@ def test_the_held_order_question_has_a_layout_for_each_hold():
     import limits
     cases = {
         "weekly only": ([WEEKLY_OVER], "This order goes over your 7-day limit",
-                        ["Spent in the last 7 days: 2,000 msat", "With this order: 3,000 msat", "Your 7-day limit: 2,000 msat"]),
+                        ["Spent in the last 7 days: 2 sat", "With this order: 3 sat", "Your 7-day limit: 2 sat"]),
         "per-order only": ([ORDER_OVER], "This order goes over your per-order limit",
-                           ["This order: 3,000 msat", "Your per-order limit: 2,000 msat"]),
+                           ["This order: 3 sat", "Your per-order limit: 2 sat"]),
         "both limits": ([WEEKLY_OVER, ORDER_OVER], screens.HELD_TITLE,
                         ["Over your 2,000 msat per-order limit",
                          "Over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order"]),
@@ -632,9 +633,21 @@ def test_the_held_order_question_has_a_layout_for_each_hold():
         got_title, text = screens.hold_question("badges", 1000, held.limits, held.reasons, held.over_limit, "Alder")
         assert got_title == title, name
         body = text.split("\n")
-        assert body[0] == "badges from Alder for 1,000 msat. Nothing has been paid yet.", name
+        assert body[0] == "badges from Alder for 1 sat. Nothing has been paid yet.", name
         assert body[1:-1] == lines, name  # every reason, each once, in capsulectl's words
         assert body[-1] == screens.HELD_FOOT == "Your answer is saved in your own records of this deal.", name
+
+
+@pytest.mark.parametrize("over", ["per-order", "7-day", "both"])
+def test_the_reasons_layouts_first_price_takes_the_unit_of_the_figures_it_stands_beside(over):
+    """What the flow puts up when another rule holds the order too: the findings, limits.read, then the question (#1783)."""
+    import limits
+    set_ = limits.Limits(1500 if over != "7-day" else 20000, 1500 if over != "per-order" else 20000)
+    caps = [_cap("per_purchase", set_.per_order, 2000, "fail" if over != "7-day" else "pass"),
+            _cap("7d", set_.weekly, 2000, "fail" if over != "per-order" else "pass")]
+    held = limits.read({"verdict": "pause", "rules": _rules(*caps, NEW_MERCHANT, limit=set_.per_order, weekly=set_.weekly)}, set_)
+    _, text = screens.hold_question("badges", 2000, held.limits, held.reasons, held.over_limit, "Alder", None, held.compared)
+    assert text.startswith("badges from Alder for 2,000 msat. ")
 
 
 def test_the_limit_is_read_from_the_sealed_check():
@@ -683,10 +696,10 @@ def test_a_held_order_names_the_limit_it_is_over_with_that_limits_own_figure():
         return held, screens.hold_question("badges", 3000, held.limits, held.reasons, held.over_limit, "Alder")
     held, (title, text) = hold(order)
     assert held.limits == {"per_order": (2000, 3000)} and title == "This order goes over your per-order limit"
-    assert "Your per-order limit: 2,000 msat" in text and "5,000" not in text
+    assert "Your per-order limit: 2 sat" in text and "5 sat" not in text
     held, (title, text) = hold(week)
     assert held.limits == {"weekly": (5000, 6000)} and title == "This order goes over your 7-day limit"
-    assert "Your 7-day limit: 5,000 msat" in text and "2,000" not in text
+    assert "Your 7-day limit: 5 sat" in text and "2 sat" not in text
     held, (title, text) = hold(order, week)
     assert title == screens.HELD_TITLE and held.limits == {"per_order": (2000, 3000), "weekly": (5000, 6000)}
     assert "over your 2,000 msat per-order limit" in text.lower() and "over your 5,000 msat 7-day limit" in text.lower()
@@ -1114,7 +1127,7 @@ def _words_stand_in(monkeypatch, tmp_path, say: str) -> Path:
     words.write_text(f"#!/bin/sh\necho \"$*\" >>'{calls}'\necho '{say}'\n")
     words.chmod(0o755)
     monkeypatch.setenv("ARD_VIEWER_WORDS", str(words))
-    monkeypatch.setattr(screens, "_VIEWER_SAID", {})
+    monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
     return calls
 
 
@@ -1130,10 +1143,21 @@ def test_times_are_the_viewers_words_in_this_macs_zone_asked_once(monkeypatch, t
     assert len(calls.read_text().splitlines()) == 1
 
 
-def test_a_missing_words_command_shows_in_place_of_a_time(monkeypatch, tmp_path):
+def test_a_bitcoin_amount_is_the_viewers_words_and_a_dollar_amount_is_not(monkeypatch, tmp_path):
+    calls = _words_stand_in(monkeypatch, tmp_path, "1 sat")
+    monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
+    assert screens.msat(1000) == "1 sat" and screens.fee_note(1000, False) == " (fee 1 sat)"
+    assert calls.read_text().splitlines() == ["amount --msat 1000"]
+    monkeypatch.setattr(screens.pt, "CURRENCY", "USD")
+    assert screens.msat(20000) == "$200.00" and len(calls.read_text().splitlines()) == 1
+
+
+def test_a_missing_words_command_shows_in_place_of_a_time_and_an_amount(monkeypatch, tmp_path):
     monkeypatch.setenv("ARD_VIEWER_WORDS", str(tmp_path / "missing"))
-    monkeypatch.setattr(screens, "_VIEWER_SAID", {})
+    monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
+    monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
     assert "so the time cannot be shown" in screens.local_time("2026-11-25T18:16:32Z")
+    assert "so the amount of 1,000 msat cannot be shown" in screens.msat(1000)
 
 
 def test_the_tool_timeout_covers_the_longest_call():
@@ -1254,7 +1278,7 @@ def test_a_stopping_seller_takes_its_rulings_only_after_its_loop_ends(monkeypatc
 def test_the_go_line_names_the_amount_not_the_tier_id():
     # PM, 2026-11-25 (#293): a person cannot act on "T2"; the amount comes from the pack's ceiling for the tier
     line = screens.decision_line(assessment("GO", price=2000), None, 10_000)  # T2: under 10,000 msat (pack-source.yaml)
-    assert line == "Good to buy: 2,000 msat is within this pack's limit for it (allows deals under 10,000 msat)"
+    assert line == "Good to buy: 2 sat is within this pack's limit for it (allows deals under 10 sat)"
     assert "T2" not in line
 
 
@@ -1790,7 +1814,7 @@ def test_the_skills_say_a_limit_as_the_tool_gives_it_and_the_registry_and_card_a
     for name in ("SKILL.md", "AGENTS.md"):
         buy = (root / "buy-with-evidence" / name).read_text()
         sell = (root / "sell-with-evidence" / name).read_text()
-        assert ("Tell the person this seller's limit exactly as the tool gives it (for example \"deals under 10,000 msat\"), "
+        assert ("Tell the person this seller's limit exactly as the tool gives it (for example \"deals under 10 sat\"), "
                 "and offer a smaller order within it or another seller.") in buy
         assert "the most it admits" not in buy
         assert ("The registry is a local stand-in, run by the operator, and the sellers' domains are local stand-ins; "
@@ -1860,3 +1884,32 @@ def test_a_ruling_date_keeps_the_words_commands_failure_whole(monkeypatch, tmp_p
     line = screens.decision_line(assessment("NO", price=2000, rulings=[{"deal_id": "deal-1234567890abcdef",
                                                                         "at": "2026-11-25T18:16:32Z", "adverse": True}]), buyer.Evidence("kestrel"), 10_000)
     assert "so the time cannot be shown" in line and "ruled The viewer's words command could not run" in line, line
+
+
+@pytest.mark.parametrize("minors, want", [
+    ((3000, 4000), ["3 sat", "4 sat"]),
+    ((3000, 3500), ["3,000 msat", "3,500 msat"]),
+    ((10000, 0), ["10 sat", "0 sat"]),
+])
+def test_compared_amounts_are_in_one_unit(monkeypatch, minors, want):
+    """A line that compares amounts says them all in one unit, whole sats only when every one is a whole sat (#1783)."""
+    monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
+    assert screens.amounts(*minors) == want
+
+
+def test_a_short_answer_of_the_words_command_is_not_kept(monkeypatch):
+    """One line for two amounts is a failure shown in each place, and the next ask runs the command again (#1783)."""
+    answers = ["2 sat", "2,000 msat\n1,500 msat"]
+    monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
+    monkeypatch.setattr(feeds.subprocess, "run", lambda *a, **k: feeds.subprocess.CompletedProcess(a, 0, answers.pop(0), ""))
+    monkeypatch.delenv("ARD_RAIL", raising=False)
+    assert all("printed 1 lines" in said for said in feeds.amounts(2000, 1500))
+    assert feeds.amounts(2000, 1500) == ["2,000 msat", "1,500 msat"]
+
+
+def test_the_held_order_questions_first_price_takes_the_figures_unit():
+    """A 2,000 msat order over a 1,500 msat limit reads in msat throughout, the first line too (#1783)."""
+    _, text = screens.hold_question("badges", 2000, {"per_order": (1500, 2000)}, [], True, "Alder")
+    assert "for 2,000 msat" in text and "This order: 2,000 msat" in text and "1,500 msat" in text and " sat" not in text
+    _, text = screens.hold_question("badges", 2000, {"weekly": (1500, 2000)}, [], True, "Alder")
+    assert "for 2,000 msat" in text and "With this order: 2,000 msat" in text and " sat" not in text

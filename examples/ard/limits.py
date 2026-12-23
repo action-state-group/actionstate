@@ -222,6 +222,8 @@ class Held:
     reasons: list[str] = field(default_factory=list)  # every finding that holds it, in capsulectl's words
     limits: dict = field(default_factory=dict)  # each failing caps finding's (limit, value): "weekly", "per_order"
     over_limit: bool = False  # every finding that holds it is a spending limit: the question shows the limit's figures
+    # every figure the reasons and the card compare the price with: her set limits and each failing caps finding's (limit, value)
+    compared: tuple[int, ...] = ()
     unchecked_only: bool = False  # no rule failed: it is held only because a rule could not be checked
 
 
@@ -313,4 +315,6 @@ def read(check: dict, limits: Limits | None) -> Held | None:
                 and isinstance(f.get("value"), int):
             out.limits[period] = (f["limit"], f["value"])
     out.over_limit = bool(out.limits) and len(out.limits) == len(held)
+    out.compared = (*(limits.get(p) for p in PERIODS if limits.get(p) is not None),
+                    *(figure for pair in out.limits.values() for figure in pair))
     return out

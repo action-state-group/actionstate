@@ -208,7 +208,7 @@ def test_the_pick_result_names_no_tool(monkeypatch):
     monkeypatch.setattr(ds, "_pay", lambda *a: None)  # the payment ard_pick goes on to is not what this reads
     out = ds.ard_pick("alder")
     assert "REFUSED" not in out and s.picked == {"alder": ""}, out
-    assert "ard_" not in out and "Going with Alder Print Co. at 2,000 msat." in out, out
+    assert "ard_" not in out and "Going with Alder Print Co. at 2 sat." in out, out
     assert "?" not in out and "Ask Maya" not in out, out  # #584: the dialog is the one confirmation, no chat question
 
 

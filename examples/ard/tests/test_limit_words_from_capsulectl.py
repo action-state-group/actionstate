@@ -59,8 +59,8 @@ def test_a_limit_alone_keeps_the_figures_layout_from_the_sealed_finding():
     assert held.over_limit and held.limits == {"weekly": (2000, 3000)}
     title, text = screens.hold_question("badges", 1000, held.limits, held.reasons, held.over_limit, "Alder")
     assert title == "This order goes over your 7-day limit"
-    assert text.split("\n")[1:4] == ["Spent in the last 7 days: 2,000 msat", "With this order: 3,000 msat",
-                                     "Your 7-day limit: 2,000 msat"]
+    assert text.split("\n")[1:4] == ["Spent in the last 7 days: 2 sat", "With this order: 3 sat",
+                                     "Your 7-day limit: 2 sat"]
 
 
 def test_a_finding_that_could_not_be_checked_stays_a_reason_shown_as_not_checked():
@@ -233,7 +233,7 @@ def test_a_history_only_pause_shows_capsulectls_words_after_buy_anyway(monkeypat
     assert len(asked) == 1
     assert [c for c, _ in sealed] == ["proceed"] and "The seller's History shows disputes it lost" in sealed[0][1]
     assert calls.index("send") < calls.index("sending") < calls.index("paid")  # sent and paid only after her yes
-    assert "REFUSED" not in out and "invoice 1,000 msat; the simulated rail paid it (no money moved): succeeded" in out
+    assert "REFUSED" not in out and "invoice 1 sat; the simulated rail paid it (no money moved): succeeded" in out
     assert "You approved this held order. Paying now." in out
     assert out.lower().count(UNCHECKED["words"].lower()) == 1 and out.lower().count(HISTORY_DENY["words"].lower()) == 1
     assert (ds.HELD_REASONS + "\nThe seller's History shows disputes it lost\n"

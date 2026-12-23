@@ -36,7 +36,7 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
    never ask about a limit before the search has run. There are two limits, each its own amount: the most for one
    order and the most over 7 days. When the ask names an amount, pass it as the search's amount for the limit it names
    (on the demo host, `ard_find_sellers` with `per_order_msat` or `weekly_msat`). When the ask names an amount with no
-   period, never choose one for the person: search without it, show the sellers, then ask one question: "Is 3,000 msat
+   period, never choose one for the person: search without it, show the sellers, then ask one question: "Is 3 sat
    the most for any one order, or your total over 7 days?" (with their own amount), and set only the limit they
    answer. Never copy one amount into the other limit. For
    each amount passed whose limit is not set, the host itself then asks them, in its own dialog, whether it is their
@@ -71,7 +71,7 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
    - **GO**: the deal may go ahead.
    - **ASK**: the pack asks the seller for the evidence it names, and you assess again on the answer.
    - **LIMIT**: the pack admits this seller only for a smaller deal (a lower tier), for example a
-     smaller order at the listed price. Tell the person this seller's limit exactly as the tool gives it (for example "deals under 10,000 msat"), and offer a smaller order within it or another seller.
+     smaller order at the listed price. Tell the person this seller's limit exactly as the tool gives it (for example "deals under 10 sat"), and offer a smaller order within it or another seller.
    - **NO**: stop.
 
    A pick the verdict does not allow pays nothing.

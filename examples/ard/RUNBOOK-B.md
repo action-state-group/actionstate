@@ -43,7 +43,7 @@ osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)
 ```
 
-**Expect:** "Sample history made in … s", and the time from which each seller's card counts it. The operator's sample deals are 15 for Tallbrook and 10 for Sparrow Refurb. Becket's 7 earlier purchases are backfilled by the operator and labelled as such. They are free sample purchases (0 msat), so they never count toward his spending limits.
+**Expect:** "Sample history made in … s", and the time from which each seller's card counts it. The operator's sample deals are 15 for Tallbrook and 10 for Sparrow Refurb. Becket's 7 earlier purchases are backfilled by the operator and labelled as such. They are free sample purchases (0 sat), so they never count toward his spending limits.
 
 ### 5. Open the four windows
 
@@ -84,10 +84,10 @@ I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10
 
 **Expect:**
 
-- A question: "Set your per-order limit to 10,000 msat? An order that costs more waits for your OK." Type **Set limit**.
-- A second question: "Set your 7-day limit to 12,000 msat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
+- A question: "Set your per-order limit to 10 sat? An order that costs more waits for your OK." Type **Set limit**.
+- A second question: "Set your 7-day limit to 12 sat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
 - Both sellers found: "found: Tallbrook 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
-- The line "Your spending limits: 10,000 msat for any one order; 12,000 msat in total over 7 days. Each payment is checked against them."
+- The line "Your spending limits: 10 sat for any one order; 12 sat in total over 7 days. Each payment is checked against them."
 
 **On `--rail ucp` (the dollar run) type the limits in dollars instead of msat**, for example "Set my spending limits to $100 for any one order and $120 in total over 7 days". The two questions and the line read "$100.00" and "$120.00" in place of the msat amounts, and the sellers are found with dollar prices (Tallbrook's is $15.00) in place of the 1,500 msat above.
 
@@ -117,13 +117,13 @@ Ask Tallbrook for its offer on the dock.
 
 **Expect:**
 
-- "Tallbrook offers: price (msat) 1,500; delivery (days) 3; returns (days) 30."
+- "Tallbrook offers: price 1,500 msat; delivery (days) 3; returns (days) 30."
 - "It read the buyer's History card: deals 7, bought 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>."
 
 Tallbrook's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
 
-**Expect in Tallbrook's window:** "offered USB4 laptop dock to Becket: price (msat) 1,500; delivery (days) 3; returns (days) 30 (per-buyer terms under the sealed terms file)".
+**Expect in Tallbrook's window:** "offered USB4 laptop dock to Becket: price 1,500 msat; delivery (days) 3; returns (days) 30 (per-buyer terms under the sealed terms file)".
 
 ### Run 5. Becket's window: Wednesday (declined)
 
@@ -133,7 +133,7 @@ Ask Tallbrook to deliver in 1 day, by Wednesday.
 
 **Expect:**
 
-- "Tallbrook declined your counter, signed. Its offer still stands: price (msat) 1,500; delivery (days) 3; returns (days) 30."
+- "Tallbrook declined your counter, signed. Its offer still stands: price 1,500 msat; delivery (days) 3; returns (days) 30."
 - "Why: delivery (days) is beyond what the terms file allows."
 - **In Tallbrook's window**, no question: "declined Becket's counter (delivery (days) is beyond what the terms file allows); the offer stands: …".
 
@@ -145,7 +145,7 @@ Ask Tallbrook to deliver in 2 days, by Thursday.
 
 **Expect:**
 
-- "Tallbrook agreed: price (msat) 1,500; delivery (days) 2; returns (days) 30. Both sides signed the agreement."
+- "Tallbrook agreed: price 1,500 msat; delivery (days) 2; returns (days) 30. Both sides signed the agreement."
 - The card rows line, "Under its owner's sealed terms file <12 characters>.", and "It agreed on your record: 7 purchases on record in the last 3 months, no disputes lost (sample history, backfilled by the demo operator)."
 - **In Tallbrook's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 purchases on record in the last 3 months, no disputes lost (sample history, backfilled by the demo operator)".
 
@@ -169,7 +169,7 @@ I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop.
 
 **Expect:**
 
-- "Sparrow Refurb offers: price (msat) 8,490; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
+- "Sparrow Refurb offers: price 8,490 msat; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
 - "It read the buyer's History card: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator)." The card now counts Run 7's purchase as well. It does so from Becket's next checkpoint, a minute at most, so a reply sooner than that still reads "deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)".
 
 ### Run 9. Becket's window: counter Sparrow Refurb
@@ -186,7 +186,7 @@ Type nothing until the question shows: it comes in Sparrow's window on its own.
 
 **Expect:** a question, "Becket's counter":
 
-> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the most your file allows: price (msat) 8,490; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
+> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the most your file allows: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
 
 Type **Yes**. The window says "You said yes: your shop sent its signed counter." and "countered Becket with your yes: …".
 
@@ -198,7 +198,7 @@ What did Sparrow Refurb answer? If it is a counter, accept it.
 
 **Expect:**
 
-- "Sparrow Refurb offers: price (msat) 8,490; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30."
+- "Sparrow Refurb offers: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30."
 - Then "Sparrow Refurb agreed: … Both sides signed the agreement."
 
 ### Run 12. Becket's window: pay Sparrow Refurb
@@ -267,7 +267,7 @@ Ask Tallbrook for its offer on the dock again.
 
 **Expect:**
 
-- "Tallbrook offers: price (msat) 1,500; delivery (days) 3; returns (days) 14."
+- "Tallbrook offers: price 1,500 msat; delivery (days) 3; returns (days) 14."
 - "It read the buyer's History card: deals 9, bought 9, disputes lost 0, used returns 2 (7 of those 9 purchases are sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>." and "Returns are free. Our terms: with 2 or more used returns in the last 3 months, we refund after inspecting the item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is sample history, backfilled by the demo operator. Terms file: <the same 12 characters>."
 - Before the return the same ask read "used returns 1" and offered 30 days.
@@ -283,7 +283,7 @@ At Run 10, type **No**, or don't answer.
 **Expect:**
 
 - **In Sparrow's window:** "Your shop declined the counter, signed; your offer stands." No counter or agreement is sent. Its activity line gives the reason "the owner didn't say yes".
-- **In Becket's window**, at Run 11: "Sparrow Refurb declined your counter, signed. Its offer still stands: price (msat) 8,490; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
+- **In Becket's window**, at Run 11: "Sparrow Refurb declined your counter, signed. Its offer still stands: price 8,490 msat; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
 
 To go on, either accept that offer as it stands ("Accept Sparrow Refurb's offer."), or counter again as in Run 9. Sparrow's terms file allows three rounds.
 

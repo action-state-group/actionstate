@@ -458,7 +458,8 @@ class SellerAgent:
         terms = SELLERS[self.name]["terms_pack"]
         refused = ""
         if price != listed:
-            refused = f"an offer at {pt.money(price)}, not the listed {pt.money(listed)}: not taken"
+            offered, stated = screens.amounts(price, listed)
+            refused = f"an offer at {offered}, not the listed {stated}: not taken"
         elif next((r.get("owed") for r in body["terms_rows"]["rows"] if r.get("id") == pt.DELIVERED), None) != terms:
             refused = (f"an offer that does not cite your deal terms pack exactly ({terms['terms_pack_id']} "
                        f"{terms['terms_pack_version']}): not taken")
