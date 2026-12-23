@@ -18,6 +18,8 @@ f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/e
 
 Action State's own team uses [a different command](#action-states-own-set-up).
 
+It first downloads and installs what the demo needs. Then it asks for your one choice:
+
 The screen shows `Type 1 or 2, then press Return:`.
 
 - With a Claude Code subscription, type **1**. If a browser page opens, sign in there. If the screen shows `Paste code here if prompted >`, paste the code the page gives.
@@ -29,7 +31,7 @@ Then, either way, a small Goose window opens (the demo's own copy, never your se
 - Click Connect to a Provider. A list of AI services appears.
 - If you typed 1: type `claude` in the search box, pick Claude Code ACP, wait for "ACP adapter found", click Continue.
 - If you typed 2: pick ChatGPT Codex and sign in, or pick your AI company and paste your key.
-- A privacy screen appears. Click Get Started.
+- A privacy screen appears. Untick "Share anonymous usage data" if you like, then click Get Started.
 - With ChatGPT only: open Settings, then Models, and pick `gpt-5.6-sol` (the AI model to use; the one Goose picks first does not work with a ChatGPT account).
 - Type `hello` in the chat. An answer means the model works.
 - Go back to where you pasted the command and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. Otherwise set-up goes on by itself.
@@ -128,10 +130,10 @@ Runs 2 to 14 are written for the main run (the dollar run, no `--rail` in steps 
 
 - A question appears in that window's chat and you answer it by typing. Maya shows the question's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
 - If your Goose draws the question as a form instead (some other providers do), pick your answer in the form and send it with the form's button.
-- You have 10 minutes to type an answer (5 minutes if it is a form). After that nothing is paid: ask for the step again. A typed question does not tell you it timed out until you type again.
+- You have 10 minutes to type an answer (5 minutes if it is a form). After that, no answer counts as no (for a payment, nothing is paid): ask for the step again. A typed question does not tell you it timed out until you type again.
 - Only your own answer counts: the window's agent cannot answer the question for you. Run these steps yourself: an agent with screen control could type an answer itself.
 - Times: the chat and your own pages show this Mac's time zone. A page that is a copy made to send to someone else, such as a seller's card that you received, shows UTC, by the viewer's design, so the same moment can read two ways.
-- A receipt or card page opens in your browser. If Maya prints a file path instead ("written (not opened): <path>"), open that path in your browser.
+- A receipt or card page opens in your browser. If Maya prints a file path instead ("written (not opened): <path>", or "written (not opened, because opening pages is turned off here): <path>"), open that path in your browser.
 
 ### Run 1. Maya's window: the opening line
 
@@ -527,11 +529,11 @@ On a Mac that already has `~/ard-demo/evidencebook-skills` (run this one instead
 ~/ard-demo/evidencebook-skills/examples/ard/setup.sh --main
 ```
 
-A checkout made before evidencebook-skills moved into evidencebook still points at the old repository, which holds no `examples/` folder: run one of the two download commands above once first. It moves the checkout's `origin` to `evidencebook` (the files and their history are carried over, with new commit ids; the folder keeps the name `evidencebook-skills` so existing checkouts and paths keep working) and updates it; the command here works after that.
+A checkout made before evidencebook-skills moved into evidencebook still points at the old repository, which holds no `examples/` folder: run the new-Mac command above once first. It moves the checkout's `origin` to `evidencebook` (the files and their history are carried over, with new commit ids; the folder keeps the name `evidencebook-skills` so existing checkouts and paths keep working) and updates it; the command here works after that.
 
 Action State's own runs add `--main` to resolve evidencebook at its current `origin/main` (the newest code in the shared repository, before release; with its viewer, the `report/viewer/` folder of that checkout, and capsule-engine, its `engine/go`), and capsulectl from capsule-evidence's `main` (the newest version of each, as it stands in its code repository, before it is released), build from them and record the commits in `~/ard-demo/resolved.txt`; a main that does not build stops the set-up and names the repository, and it never falls back to a release or an older main. `--main` also moves the `evidencebook-skills` checkout to `origin/main`, even if you checked out another ref by hand. To try a commit or a branch on `origin` before it merges, put `ARD_SKILLS_REF=<commit or branch>` directly before the command that runs `setup.sh` (before `/bin/bash "$f"` on a new Mac, before `~/ard-demo/evidencebook-skills/examples/ard/setup.sh` on the other). The set-up records that ref's commit, and the reset keeps that commit, even if the branch moves, until a set-up runs with another `ARD_SKILLS_REF` or without one. The plugins are built from a second checkout of evidencebook, at its main; to try an unmerged commit or branch there (a change to the book or deal plugins), put `ARD_EVIDENCEBOOK_REF=<commit or branch>` before the same command, with `--main`. It follows the same rules as `ARD_SKILLS_REF`, and a tester of a pull request sets both to its head.
 
-The line names evidencebook twice because the set-up keeps two checkouts of it: `evidencebook-skills` holds this runbook and the demo's files (at main), and `evidencebook` is the commit the plugins are built from (the release set's, or main with `--main`), which can differ.
+The set-up's `Set-up is done at` line names evidencebook twice because the set-up keeps two checkouts of it: `evidencebook-skills` holds this runbook and the demo's files (at main), and `evidencebook` is the commit the plugins are built from (the release set's, or main with `--main`), which can differ.
 
 ## For testers
 

@@ -494,7 +494,7 @@ def test_a_bare_python_error_is_not_shown_to_the_person(tmp_path, monkeypatch, e
     ds = pytest.importorskip("desktop_server")
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     out = ds._refusal(error)
-    assert out == "this step failed unexpectedly (the reason is in agent.log)"
+    assert out.startswith("this step stopped on an unexpected error") and "whether it finished" in out
 
 
 def test_a_half_sent_book_and_proof_go_again_as_a_pair(tmp_path, monkeypatch):

@@ -1049,8 +1049,8 @@ class Declined(Said):
 
 def _not_opened(path) -> str:
     """The words for a page that was written and not opened; with opening switched off, that nothing failed (#1890)."""
-    off = " Opening pages is turned off here, so nothing failed." if os.environ.get("ARD_OPEN_PAGES") == "0" else ""
-    return f"was written (not opened): {path}{off}"
+    off = ", because opening pages is turned off here" if os.environ.get("ARD_OPEN_PAGES") == "0" else ""
+    return f"was written (not opened{off}): {path}"
 
 
 def _refusal(exc: BaseException) -> str:
@@ -1063,7 +1063,8 @@ def _refusal(exc: BaseException) -> str:
         return text
     if isinstance(exc, LookupError):  # a bare Python error ("unknown encoding: ...", a missing key) says nothing to a person (#2448)
         _log(f"a tool failed: {exc!r}")
-        return "this step failed unexpectedly (the reason is in agent.log)"
+        return ("this step stopped on an unexpected error, so I can't say whether it finished. Check before you try it again "
+                "(the reason is in agent.log)")
     if "{" in text or len(text) > 400:  # whatever wrapped it (a tool that wraps capsulectl's refusal in a RuntimeError)
         _log(f"a tool refused: {exc!r}")
         return "this step was refused (the reason is in agent.log)"
@@ -1656,9 +1657,9 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
         mine = [f for f in _ucp_found if f.offer.seller == key]
         if not mine:
             if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out
-                raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
+                raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
             raise Said(f"Search first, then name a seller the search listed (or search again if you already ordered this). "
-                       f"Nothing was ordered. {ucp_demo.NOTE}")
+                       f"Nothing new was ordered. {ucp_demo.NOTE}")
         if product.strip():
             mine = [f for f in mine if f.offer.product_id == product.strip()]
             if not mine:
@@ -1667,7 +1668,7 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
             raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
                        f"which one, then pass its id as product. Nothing was ordered. {ucp_demo.NOTE}")
         if not _window_running({"id": key}, strict=True):  # closed since the search: nothing is sent to its endpoint
-            raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
+            raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
         try:
             got = _ucp().buy(mine[0], quantity)
         except ucp_demo.Refused as exc:
@@ -1771,9 +1772,9 @@ def ard_acp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
         mine = [f for f in _acp_found if f.offer.seller == key]
         if not mine:
             if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out
-                raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {acp_demo.NOTE}")
+                raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {acp_demo.NOTE}")
             raise Said(f"Search first, then name a seller the search listed (or search again if you already ordered this). "
-                       f"Nothing was ordered. {acp_demo.NOTE}")
+                       f"Nothing new was ordered. {acp_demo.NOTE}")
         if product.strip():
             mine = [f for f in mine if f.offer.product_id == product.strip()]
             if not mine:
@@ -1782,7 +1783,7 @@ def ard_acp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
             raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
                        f"which one, then pass its id as product. Nothing was ordered. {acp_demo.NOTE}")
         if not _window_running({"id": key}, strict=True):
-            raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {acp_demo.NOTE}")
+            raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {acp_demo.NOTE}")
         try:
             got = _acp().buy(mine[0], quantity)
         except acp_demo.Refused as exc:

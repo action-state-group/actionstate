@@ -180,7 +180,7 @@ def test_a_window_closed_after_the_search_is_refused_at_buy_time(desk, monkeypat
     desk.ard_ucp_find("badges")
     monkeypatch.setattr(desk, "_window_running", lambda entry, strict=False: entry["id"] != "kestrel")
     out = desk.ard_ucp_buy("kestrel", 2)
-    assert out.startswith("REFUSED:") and "window is not running" in out and "nothing was ordered" in out and "simulated" in out
+    assert out.startswith("REFUSED:") and "window is not running" in out and "nothing new was ordered" in out and "simulated" in out
     assert not _ep(desk, "kestrel").checkout._orders
 
 
