@@ -47,9 +47,22 @@ repository runs there, over its own copy of the set.
 
 ## Checked in CI from other repositories
 
-CI also runs sets it does not vendor, at the agent-action-capsule commits pinned
-in `.github/workflows/ci.yml`: the interop profile's conformance vectors
-and registry conformance. The workflow names each pin.
+CI also runs sets it does not vendor, from agent-action-capsule's default branch
+head at run time (each job records the commit): the interop profile's conformance
+vectors and registry conformance.
+
+The interop profile's vectors, counted at agent-action-capsule `ceeb4412453b`: 55
+under `evidence-interop/0` and 62 under `evidence-interop/1`. A responder's
+replies are run or mutated against them; the rest are skipped, and none fail.
+
+| Responder | `/0` passed, skipped | `/1` passed, skipped | Run by |
+|---|---|---|---|
+| Go | 28, 27 | 29, 33 | `ci.yml` job `interop-profile`, `test/interop/responder` |
+| Python | 20, 35 | 21, 41 | `ci.yml` job `python`, `test/interop/python-evidencebook/responder.py` |
+| Rust | 20, 35 | 21, 41 | `rust.yml` job `interop`, `rust/interop/src/bin/responder.rs` |
+
+Python and Rust also skip the 8 A2A and MCP carriage cases: they answer over the
+native binding only.
 
 ## Company-side sets (`testdata/`, moved from agent-action-capsule)
 
@@ -69,7 +82,7 @@ checksums and case count (18 sets, 607 cases) and that this table lists it; the 
 | `testdata/standard-history-v0/` | `standard_history/1` to `/8` cards, 162 | `spec/standard-history-v0.md` | `internal/plugin/standardhistory/`, `deal/python/tests/test_standard_history_v0_vectors.py` |
 | `testdata/standard-history-reader/` | the reference checks' input handling, 30 | `spec/standard-history-v0.md` §6 | `internal/plugin/standardhistory/`, `deal/python/tests/test_standard_history_reader_vectors.py` |
 | `testdata/card-registration-v0/` | card registration, 49 | `spec/standard-history-v0.md` §13 | `python/tests/test_card_registration_v0_vectors.py`, `ts/test/card-registration-vectors.test.ts`, `report/go/internal/book/card_test.go`, `go/vectors/witness/card_vectors_test.go` in capsule-evidence, `deal/rust/tests/card_registration_vectors.rs` |
-| `testdata/personal-history-basic-v0/` | Personal Agent History, Basic, 23 | `spec/personal-agent-history-profile-v0.md` | `go/vectors/personalhistorybasic/` in capsule-evidence, `test/interop/personal-history/` (the published `producer/main.go` is frozen and still imports the retired root module; the live program must reproduce `responder-run.json` byte for byte), `python/tests/test_personal_history_basic_v0_vectors.py`, `python/tests/test_personal_history_outcome_v0_vectors.py` |
+| `testdata/personal-history-basic-v0/` | Personal Agent History, Basic, 23 | `spec/personal-agent-history-profile-v0.md` | `go/vectors/personalhistorybasic/` in capsule-evidence, `test/interop/personal-history/` (the published `producer/main.go` is frozen and still imports the retired root module; the live program must reproduce `responder-run.json` byte for byte; `test/interop/python-evidencebook/personal_history.py` and `rust/interop/src/bin/personal-history.rs` reproduce it too), `python/tests/test_personal_history_basic_v0_vectors.py`, `python/tests/test_personal_history_outcome_v0_vectors.py` |
 | `testdata/personal-history-outcome-v0/` | Personal Agent History, Outcome, 29 | `spec/personal-agent-history-outcome-v0.md` | `go/vectors/personalhistoryoutcome/` in capsule-evidence, `python/tests/test_personal_history_outcome_v0_vectors.py` |
 | `testdata/inference-service-history-v0/` | inference-service history profile, 27 | `spec/inference-service-history-profile-v0.md` | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_v0_vectors.py` |
 | `testdata/inference-service-history-v0-interop-v1/` | the profile over `evidence-interop/1`, 28 | `spec/inference-service-history-profile-v0.md` | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_v0_interop_v1_vectors.py` |
