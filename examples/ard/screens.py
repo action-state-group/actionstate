@@ -626,22 +626,23 @@ def hold_question(item: str, price_msat: int, limits: dict, reasons: list[str], 
     holds the order too, it lists every reason in their place (Steven, 2026-11-23: one ask, every reason). ``rail`` is
     the payment's rail clause, such as "on the simulated rail: no money moves"."""
     weekly, per_order = limits.get("weekly"), limits.get("per_order")
+    price = None  # the first line's price takes the figures' unit where the dialog shows figures (#1783)
     if over_limit and weekly and not per_order:  # both limits failing: the reasons layout, so neither is dropped
         cap, total = weekly
-        spent, with_order, limit = amounts(total - price_msat, total, cap)
+        spent, with_order, limit, price = amounts(total - price_msat, total, cap, price_msat)
         title = "This order goes over your 7-day limit"
         figures = [f"Spent in the last 7 days: {spent}", f"With this order: {with_order}", f"Your 7-day limit: {limit}"]
         foot = HELD_FOOT
     elif over_limit and per_order and not weekly:
         cap, value = per_order
-        this, limit = amounts(value, cap)
+        this, limit, price = amounts(value, cap, price_msat)
         title = "This order goes over your per-order limit"
         figures = [f"This order: {this}", f"Your per-order limit: {limit}"]
         foot = HELD_FOOT
     else:
         title, figures, foot = HELD_TITLE, reason_lines(reasons), HELD_FOOT
     what = f"{item} from {seller}" if seller else item
-    line = f"{what} for {msat(price_msat)}" + (f", {rail}" if rail else "") + ". Nothing has been paid yet."
+    line = f"{what} for {price or msat(price_msat)}" + (f", {rail}" if rail else "") + ". Nothing has been paid yet."
     return title, "\n".join([line, *figures, foot])
 
 

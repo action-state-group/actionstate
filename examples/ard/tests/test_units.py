@@ -1893,3 +1893,11 @@ def test_a_short_answer_of_the_words_command_is_not_kept(monkeypatch):
     monkeypatch.delenv("ARD_RAIL", raising=False)
     assert all("printed 1 lines" in said for said in feeds.amounts(2000, 1500))
     assert feeds.amounts(2000, 1500) == ["2,000 msat", "1,500 msat"]
+
+
+def test_the_held_order_questions_first_price_takes_the_figures_unit():
+    """A 2,000 msat order over a 1,500 msat limit reads in msat throughout, the first line too (#1783)."""
+    _, text = screens.hold_question("badges", 2000, {"per_order": (1500, 2000)}, [], True, "Alder")
+    assert "for 2,000 msat" in text and "This order: 2,000 msat" in text and "1,500 msat" in text and " sat" not in text
+    _, text = screens.hold_question("badges", 2000, {"weekly": (1500, 2000)}, [], True, "Alder")
+    assert "for 2,000 msat" in text and "With this order: 2,000 msat" in text and " sat" not in text
