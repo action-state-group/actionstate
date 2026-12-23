@@ -817,7 +817,8 @@ func (s *dealSession) fileCheckpointState(ctx context.Context, dealID string, b 
 	if err != nil || state["state"] != "witnessed" {
 		return map[string]interface{}{"state": "not_carried"}, err
 	}
-	return state, nil
+	// The holder's own shelf is read for the receipt's claim too.
+	return s.registeredOnly(ctx, s.p, state)
 }
 
 // withReanchorDue is waiting with every row to service that is stored as

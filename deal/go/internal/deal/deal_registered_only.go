@@ -71,6 +71,11 @@ func (s *dealSession) registeredOnly(ctx context.Context, p cli.Profile, cadence
 	if chainAssertsContinuity(cadence, directory) {
 		return cadence, nil
 	}
+	// Witnessed in part: the earlier checkpoint does not count, and the
+	// current one stands at its own state.
+	if rest, ok := cadence["rest"].(map[string]interface{}); ok && cadence["extent"] == "part" {
+		return rest, nil
+	}
 	return map[string]interface{}{"state": stateRegisteredOnly, "text": registeredOnlyText}, nil
 }
 
@@ -81,9 +86,11 @@ const copyReceiptsKey = "copy_receipts"
 // copyReceipts are the receipts a copy carries that verify under the
 // profile's witness and assert continuity, and, when none does, the state to
 // show instead.
+// Each keeps what it covers: a chain's its tick and steps, the copy's own
+// checkpoint neither.
 type copyReceipts struct {
-	counting []interface{}
-	state    string
+	chain, own []interface{}
+	state      string
 }
 
 // markCopyReceipts checks the receipts b itself carries (its own checkpoint's,
@@ -92,6 +99,7 @@ type copyReceipts struct {
 // returns producer, marked when some receipt does not count.
 func (s *dealSession) markCopyReceipts(b, producer map[string]interface{}) (map[string]interface{}, error) {
 	type carried struct {
+		fromChain  bool
 		checkpoint map[string]interface{}
 		entries    interface{}
 	}
@@ -99,10 +107,10 @@ func (s *dealSession) markCopyReceipts(b, producer map[string]interface{}) (map[
 	if chain := CadenceChainOf(b); chain != nil {
 		inner, _ := chain["cadence"].(map[string]interface{})
 		cp, _ := inner["checkpoint"].(map[string]interface{})
-		held = append(held, carried{cp, inner["witnesses"]})
+		held = append(held, carried{true, cp, inner["witnesses"]})
 	}
 	cp, _ := b["checkpoint"].(map[string]interface{})
-	held = append(held, carried{cp, cp["witnesses"]})
+	held = append(held, carried{false, cp, cp["witnesses"]})
 
 	var directory witness.Directory
 	loaded := false
@@ -141,13 +149,17 @@ func (s *dealSession) markCopyReceipts(b, producer map[string]interface{}) (map[
 					continue
 				}
 				verified = true
-				if r.Continuity != witness.ContinuityNotAsserted {
-					mark.counting = append(mark.counting, entry)
+				switch {
+				case r.Continuity == witness.ContinuityNotAsserted:
+				case h.fromChain:
+					mark.chain = append(mark.chain, entry)
+				default:
+					mark.own = append(mark.own, entry)
 				}
 			}
 		}
 	}
-	if total == len(mark.counting) {
+	if total == len(mark.chain)+len(mark.own) {
 		return producer, nil
 	}
 	mark.state = "unverified"

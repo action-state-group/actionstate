@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -191,6 +192,10 @@ func TestV1StatusOfAStampWithNoContinuity(t *testing.T) {
 	})
 	assert.Equal(t, map[string]any{"state": "registered_only", "text": registeredOnlyText},
 		checkpointStatusOf(t, h.dealID)["witness"])
+	// A newer stamp of the same checkpoint, still waiting, does not hide it.
+	clockAt(t, cli.Clock().Add(2*time.Hour))
+	dealRun(t, "tick")
+	assert.Equal(t, "registered_only", checkpointStatusOf(t, h.dealID)["witness"].(map[string]any)["state"])
 }
 
 // hostedReceiptWithNoProof is a receipt as the hosted witness gave before it
@@ -266,7 +271,7 @@ func TestACopysOwnReceiptIsCheckedBeforeItReadsWitnessed(t *testing.T) {
 				assurance := dealAssurance(b, producer)
 				assert.Equal(t, c.state, assurance["witness_state"], "%v", assurance)
 				if c.state == "witnessed" {
-					assert.Len(t, producer[copyReceiptsKey].(copyReceipts).counting, 1, "only the receipt that asserts continuity")
+					assert.Len(t, producer[copyReceiptsKey].(copyReceipts).own, 1, "only the receipt that asserts continuity")
 					return
 				}
 				assert.Equal(t, "self_attested", assurance["rung"])
@@ -332,4 +337,19 @@ func TestASealedResultWithNoContinuityIsRegisteredOnly(t *testing.T) {
 	var shared map[string]any
 	require.NoError(t, json.Unmarshal([]byte(out), &shared))
 	assert.Equal(t, termsRegisteredOnly, shared["state"], "%v", shared)
+}
+
+// Witnessed in part by a registration only: the earlier checkpoint does not
+// count, and the current one reads as it stands.
+func TestARegisteredOnlyPartLeavesTheCurrentCheckpointItsOwnState(t *testing.T) {
+	dealFixture(t)
+	withSession(t, func(s *dealSession) {
+		rest := map[string]interface{}{"state": "scheduled"}
+		got, err := s.registeredOnly(context.Background(), s.p, map[string]interface{}{"state": "witnessed", "extent": "part", "rest": rest})
+		require.NoError(t, err)
+		assert.Equal(t, rest, got)
+		state, err := s.termsStateOf(context.Background(), map[string]interface{}{"state": "witnessed", "extent": "part", "rest": rest})
+		require.NoError(t, err)
+		assert.Equal(t, termsPendingWitness, state)
+	})
 }

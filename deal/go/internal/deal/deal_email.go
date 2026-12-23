@@ -233,9 +233,13 @@ func dealAssuranceRung(b, producer map[string]interface{}) map[string]any {
 	// Of the receipts a copy carries, only those markCopyReceipts checked
 	// count.
 	if mark, marked := producer[copyReceiptsKey].(copyReceipts); marked {
-		witnesses = mark.counting
-		if len(witnesses) == 0 {
-			cadence = producer
+		switch {
+		case state == "witnessed" && carried && len(mark.chain) > 0:
+			witnesses = mark.chain
+		case len(mark.own) > 0:
+			witnesses, cadence = mark.own, map[string]interface{}{}
+		default:
+			witnesses, cadence = nil, producer
 			if state, _ = producer["state"].(string); state != "witnessed" {
 				state = mark.state
 			}

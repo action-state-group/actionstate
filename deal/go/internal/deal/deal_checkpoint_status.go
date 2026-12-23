@@ -409,10 +409,13 @@ func (s *dealSession) v1WitnessStatus(ctx context.Context, agreementID string, s
 				"tick": cli.Integer(tick.N), "tick_at": tick.At.UTC().Format(time.RFC3339)}
 			return true, nil
 		}
+		// A verified registration outlasts a newer stamp of the same
+		// checkpoint that is still waiting.
+		if registered && (current == nil || current["state"] != stateRegisteredOnly) {
+			current = map[string]any{"state": stateRegisteredOnly, "text": registeredOnlyText}
+		}
 		if current == nil {
-			if registered {
-				current = map[string]any{"state": stateRegisteredOnly, "text": registeredOnlyText}
-			} else if held {
+			if held {
 				current = map[string]any{"state": "unverified"}
 			} else {
 				current = map[string]any{"state": "pending", "tick": cli.Integer(tick.N)}

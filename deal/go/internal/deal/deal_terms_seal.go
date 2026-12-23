@@ -258,7 +258,9 @@ func termsWitnessState(cadence map[string]interface{}) string {
 // (#2894). A failed check is still reported as one.
 func (s *dealSession) termsStateOf(ctx context.Context, cadence map[string]interface{}) (string, error) {
 	state := termsWitnessState(cadence)
-	if state == termsUnverified {
+	// Only a witnessed state is read for the claim: a Result still waiting
+	// stays pending, whatever covers an earlier checkpoint.
+	if state != termsWitnessed {
 		return state, nil
 	}
 	worded, err := s.registeredOnly(ctx, s.p, cadence)

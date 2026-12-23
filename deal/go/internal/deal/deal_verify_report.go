@@ -238,7 +238,7 @@ func dealReportAsOf(value map[string]interface{}, witnesses aacbundle.ClaimResul
 	switch {
 	case witnesses.Status == "fail":
 		witnessed = "its witness claim failed"
-	case anchored && witnesses.Status == "pass" && registeredOnly:
+	case anchored && witnesses.Status == "pass" && registeredOnly && chain["extent"] != "part":
 		witnessed = registeredOnlyText
 	case anchored && witnesses.Status == "pass" && chain["extent"] != "part":
 		witnessed = "witnessed"
