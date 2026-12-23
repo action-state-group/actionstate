@@ -237,14 +237,15 @@ func matchedSubcommand(arguments []string) int {
 
 // isUsageRefusal reports whether a failed run is a checker refusing its
 // arguments: the one usage line an older guard check prints, and nothing else,
-// or the usage exit (2) with a usage text, as a plugin's `check --emit` answers.
+// or the usage exit (2) with a usage text that lists `check --emit`, as a
+// plugin's `check --emit` answers.
 // The pinned command is then run as pinned, so a failure that is not about the
 // flag comes back from that run.
 func isUsageRefusal(stderr string, err error) bool {
 	text := strings.TrimSpace(stderr)
 	var exit *exec.ExitError
 	return guardCheckUsage.MatchString(text) ||
-		(errors.As(err, &exit) && exit.ExitCode() == 2 && strings.HasPrefix(text, "usage: "))
+		(errors.As(err, &exit) && exit.ExitCode() == 2 && strings.HasPrefix(text, "usage: ") && strings.Contains(text, " check --emit "))
 }
 
 // runPinnedChecker is runRulesChecker; askMatched also asks a `guard check`
