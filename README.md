@@ -210,7 +210,7 @@ corpus's own test. It does the same for a run that files each step under
   ([`python/`](python/), imported as `evidencebook`) implements the book
   and the evidence request interaction on both sides of it: asking,
   receiving and responding, with the same records, checkpoints and reply
-  octets as this module. It is on PyPI: `pip install capsule-evidencebook`.
+  octets as this module. It is on PyPI: `pip install capsule-evidencebook==0.1.0`.
 - **The engine:** [`engine/`](engine/) (Go, Python and Rust) evaluates a pack
   against records, live as a guard and after the fact as admission. It was
   capsule-engine, imported here with its history (evidencebook#1291); its

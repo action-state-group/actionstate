@@ -47,14 +47,20 @@ capsule-cli or the viewer. Add it only for path 2:
 go get github.com/action-state-group/actionstate/report/go@v0.0.0-20261223035900-0dd8dab7db06
 ```
 
+The version is a commit on `main` until the first actionstate release; it then becomes that release's tag.
+
 ## Start here: three calls
 
 Three calls cover the common case: record an act, get the report, open a
 deal. This section only points to them; each is described where it lives.
 
-`agentact.RecordAct` and `agentact.EvaluatePack` are on `main` and ship in the first release
-after v0.26.0; the v0.26.0 module does not have them. Until that release,
-`go get github.com/action-state-group/actionstate/deal/go@v0.0.0-20261223035900-0dd8dab7db06` gets them.
+`agentact.RecordAct` and `agentact.EvaluatePack` are in the `deal/go` module. To install the package:
+
+```bash
+go get github.com/action-state-group/actionstate/deal/go/agentact@v0.0.0-20261223035900-0dd8dab7db06
+```
+
+The version is a commit on `main` until the first actionstate release; it then becomes that release's tag.
 
 | Call | What it does | Where |
 |---|---|---|
