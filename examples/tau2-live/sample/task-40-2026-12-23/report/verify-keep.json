@@ -1,5 +1,5 @@
 {
- "bundle_digest": "b9af7018ec7196a87f99048ca473573b219c96ea0ec9a899715d298e57d71459",
+ "bundle_digest": "b6b0bd313ec14d9e55e8ba27c4c288578358b9a18f89d1c61ff2b7711968a8bd",
  "checked_against": {
   "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
   "checks": "aac-strict"
@@ -11,12 +11,12 @@
  "countersignatures": [],
  "disclosures": [
   {
-   "capsule_id": "48e2c3befcff4c296297956b9ec3b9943c0a4632a5b1f952cf154ce734ffe565",
+   "capsule_id": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764",
    "member": "agent_input",
    "status": "disclosure_match"
   },
   {
-   "capsule_id": "987d86504b3854a539d79c7afa5c90efb454a4785b8e51986f965a2de3bdc7d2",
+   "capsule_id": "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79",
    "member": "agent_input",
    "status": "disclosure_match"
   }
@@ -31,8 +31,13 @@
    "status": "uninterpreted"
   },
   {
+   "as_of": "as of 2026-12-23T10:31:24Z (the holder's time, when it computed the report; no witness attests it)",
+   "claims": [],
    "kind": "x-deal-v1",
-   "status": "uninterpreted"
+   "read_by": "capsulectl-deal",
+   "report": "standalone",
+   "sealed_report": "c979e83ed66b130b26facbd38f4fd3260307f8f9961e6d2cb049bc1ebda8e191",
+   "status": "pass"
   }
  ],
  "graph_closure": {
@@ -52,12 +57,12 @@
   "findings": []
  },
  "record_identity": {
-  "48e2c3befcff4c296297956b9ec3b9943c0a4632a5b1f952cf154ce734ffe565": "passed",
-  "987d86504b3854a539d79c7afa5c90efb454a4785b8e51986f965a2de3bdc7d2": "passed"
+  "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "passed",
+  "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "passed"
  },
  "record_signatures": {
-  "48e2c3befcff4c296297956b9ec3b9943c0a4632a5b1f952cf154ce734ffe565": "authored",
-  "987d86504b3854a539d79c7afa5c90efb454a4785b8e51986f965a2de3bdc7d2": "authored"
+  "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "authored",
+  "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "authored"
  },
  "spec_version": "capsule-cli-result/v1",
  "verdict": "VALID",
@@ -68,8 +73,6 @@
   "receipts": [],
   "status": "withheld"
  },
- "voice": "report",
- "say": "Checked: unchanged since it was locked. Not checked here: evidencebook/payloads, x-deal-report/v0, x-deal-v1, which this tool does not interpret; check these with the tool that defines them.",
  "exit_code": 0,
- "command": "verify --bundle"
+ "command": "deal verify --bundle"
 }
