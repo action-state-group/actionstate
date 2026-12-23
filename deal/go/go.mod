@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/action-state-group/actionstate/engine/go v0.0.0-20261223033127-babf124c58fc
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222165646-41e2e419f316
-	github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223070640-e604910cf20b
+	github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223081616-e1b25ff572a8
 	github.com/action-state-group/agent-action-capsule/go v0.32.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.22
 	github.com/action-state-group/capsule-evidence/go v0.11.0
