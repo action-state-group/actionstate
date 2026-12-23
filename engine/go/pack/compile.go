@@ -207,7 +207,7 @@ func judgeClaim(crit *pyMap) any {
 	if !truthy(question) {
 		return ruleText(crit)
 	}
-	// validateCriterion refused any of these that is not a string.
+	// claimIssues refused any of these that is not a string.
 	text := func(k string) string { s, _ := crit.get(k).(string); return strip(s) }
 	parts := []string{strip(ruleText(crit)), "", "Question: " + text("judge_question")}
 	for _, p := range []struct{ key, head string }{

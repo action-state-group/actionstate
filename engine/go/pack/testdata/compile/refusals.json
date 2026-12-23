@@ -635,6 +635,22 @@
   ]
  },
  {
+  "name": "a claim value that is not text, beside an ordinary issue",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        judge_question: true\n"
+   ],
+   [
+    "label: Paid as agreed",
+    "label: ''"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].label must be a non-empty string"
+  ]
+ },
+ {
   "name": "duplicate rule_id",
   "edits": [
    [

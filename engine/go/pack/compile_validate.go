@@ -161,6 +161,30 @@ func validateSource(v any) issueList {
 	if v := source.get("sample_policy"); v != nil && !isMap(v) {
 		issues.add("sample_policy must be a mapping")
 	}
+	if len(issues) == 0 {
+		return claimIssues(source)
+	}
+	return issues
+}
+
+// claimIssues is what goes into the claim a judge reads and is not text. The
+// Python compiler fails on it only while compiling, after its validation, so
+// these are looked for only in a source that validation accepts.
+func claimIssues(source *pyMap) issueList {
+	var issues issueList
+	for i, c := range source.get("checks").([]any) {
+		for j, k := range c.(*pyMap).get("criteria").([]any) {
+			crit := k.(*pyMap)
+			if !truthy(crit.get("judge_question")) {
+				continue
+			}
+			for _, key := range []string{"judge_question", "met_means", "not_met_means"} {
+				if _, ok := crit.get(key).(string); !ok && truthy(crit.get(key)) {
+					issues.add("checks[%d].criteria[%d].%s must be a string", i, j, key)
+				}
+			}
+		}
+	}
 	return issues
 }
 
@@ -280,15 +304,6 @@ func validateCriterion(source, switches, crit *pyMap, at string, seenRules map[s
 	}
 	if crit.has("measurability") && !oneOfValue(crit.get("measurability"), compileMeasurable) {
 		issues.add("%s.measurability must be one of %s, got %s", at, pyRepr(compileMeasurable), pyRepr(crit.get("measurability")))
-	}
-	// These go into the claim the judge reads. The Python compiler fails on a
-	// value that is not text; so is it refused here.
-	if truthy(crit.get("judge_question")) {
-		for _, key := range []string{"judge_question", "met_means", "not_met_means"} {
-			if _, ok := crit.get(key).(string); !ok && truthy(crit.get(key)) {
-				issues.add("%s.%s must be a string", at, key)
-			}
-		}
 	}
 	boolean("rule_half")
 	for _, key := range []string{"scope_note", "card_label", "card_detail", "register_note"} {
