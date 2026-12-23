@@ -1,0 +1,1 @@
+- The recovery eval's release check marks a product stale only on a change it really depends on, and names the rule (#3022).

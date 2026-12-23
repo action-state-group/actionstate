@@ -441,7 +441,9 @@ class Freshness(Base):
         for r in (self.repo, self.loop):
             r.mkdir()
             self.git(r, "init", "-q")
-        self.run_sha = self.commit(self.repo, "test/recovery-eval/sandbox.py", "1")
+        # The eval's own tree as shipped, so the staleness rules read the real fixtures and their includes.
+        shutil.copytree(HERE, self.repo / rs.EVAL, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
+        self.run_sha = self.commit(self.repo, "README", "1")
         for path in rs.RUNNER_PATHS:
             self.commit(self.loop, path + "/x" if path == "recovery-eval" else path, "1")
         self.runner = {p: self.git(self.loop, "rev-parse", f"HEAD:{p}") for p in rs.RUNNER_PATHS}
@@ -503,8 +505,8 @@ class Freshness(Base):
         changed = self.commit(self.repo, "skills/otel-capsules/SKILL.md", "new words")
         r = self.check(self.run_file(), release=changed)
         self.assertEqual(r.returncode, 1)
-        self.assertIn("otel: what the agent sees changed", r.stderr)
-        self.assertNotIn("ard: what", r.stderr)
+        self.assertIn("otel: stale (what the agent sees)", r.stderr)
+        self.assertNotIn("ard: stale (what", r.stderr)
         again = self.run_file(only="otel")
         doc = json.loads(again.read_text())
         doc["evidencebook_sha"] = changed
@@ -516,19 +518,99 @@ class Freshness(Base):
         r = self.check(release=self.commit(self.repo, "skills/deal/AGENTS.md", "new words"))
         self.assertEqual(r.returncode, 1)
         for name in ("ard", "mesh-capsules-plugin"):
-            self.assertIn(f"{name}: what the agent sees changed", r.stderr)
-        self.assertNotIn("otel: what", r.stderr)
+            self.assertIn(f"{name}: stale (what the agent sees)", r.stderr)
+        self.assertNotIn("otel: stale (what", r.stderr)
 
     def test_a_change_under_python_reruns_ard(self):
         r = self.check(release=self.commit(self.repo, "python/examples/goose/ctl.py", "x = 1"))
         self.assertEqual(r.returncode, 1)
-        self.assertIn("ard: what the agent sees changed", r.stderr)
+        self.assertIn("ard: stale (what the agent sees)", r.stderr)
 
-    def test_a_changed_eval_path_needs_a_new_run(self):
-        for path in ("test/recovery-eval/sandbox.py", "test/recovery-eval/fixtures/x.sh"):
-            r = self.check(release=self.commit(self.repo, path, "2"))
-            self.assertEqual(r.returncode, 1, path)
-            self.assertIn(path, r.stderr)
+    PACKS = {"buzz-moderation-rules", "everyday-rules", "fca-obligations", "terms-airline", "terms-eu-ai-act"}
+
+    def stale(self, path, change=lambda old: old + "\n# changed\n"):
+        """{product: its rules} the release check names after `path` changes since the run; undone afterwards."""
+        run = self.run_file()
+        f = self.repo / path
+        r = self.check(run, release=self.commit(self.repo, path, change(f.read_text() if f.exists() else "")))
+        self.git(self.repo, "reset", "-q", "--hard", self.run_sha)
+        out = {}
+        for name, rule in re.findall(r"^FAIL: ([\w-]+): stale \(([^)]*)\)", r.stderr, re.M):
+            out.setdefault(name, set()).add(rule)
+        self.assertEqual(r.returncode, 1 if out else 0, r.stderr)
+        return out
+
+    def test_each_rule_marks_exactly_the_products_that_depend_on_the_file(self):
+        every, ev = set(rs.load_products(self.products)), rs.EVAL
+        for path, rule, names in (
+            (f"{ev}/seeds/otel.json", "seeds", {"otel"}),
+            (f"{ev}/fixtures/otel/lib.sh", "fixtures", {"otel"}),
+            # quickstart.sh sources pack.sh too.
+            (f"{ev}/fixtures/lib/pack.sh", "shared fixture code", self.PACKS | {"outcome-pack-quickstart"}),
+            (f"{ev}/fixtures/lib/quickstart.sh", "shared fixture code", {"outcome-pack-quickstart"}),
+            (f"{ev}/sandbox.py", "sandbox", every),
+            (f"{ev}/fixtures/x.sh", "fixtures of no product", every),
+            (f"{ev}/fixtures/lib/unused.py", "shared fixture code no fixture references", every),
+        ):
+            with self.subTest(path):
+                self.assertEqual(self.stale(path), {n: {rule} for n in names})
+        # Run by a path in a variable (quickstart.sh's SNAP=) or directly (pack.sh), not sourced: still a dependency.
+        self.assertLessEqual({"outcome-pack-quickstart", "ard", "otel"}, set(self.stale(f"{ev}/fixtures/lib/snap.py")))
+        self.assertLessEqual(self.PACKS | {"ard", "otel"}, set(self.stale(f"{ev}/fixtures/lib/actions.py")))
+        for path in (f"{ev}/README.md", f"{ev}/selftest.py", "unrelated.txt", f"{ev}/fixtures/muse/01.sh"):
+            with self.subTest(path):
+                self.assertEqual(self.stale(path), {})
+
+    def test_products_json_marks_the_product_whose_entries_changed(self):
+        path = f"{rs.EVAL}/products.json"
+        self.assertEqual(self.stale(path, lambda old: old.replace('"packs/everyday-rules",', "")),
+                         {"everyday-rules": {"products.json"}})
+        self.assertEqual(self.stale(path, lambda old: old.replace('"source"', '"Source"')), {})
+
+    def test_the_sealing_wrapper_reruns_the_pack_products_and_the_quickstart(self):
+        self.assertEqual(set(self.stale("judge/skill_action.py")), self.PACKS | {"outcome-pack-quickstart"})
+
+    def test_a_reference_it_cannot_resolve_marks_that_product(self):
+        path = f"{rs.EVAL}/fixtures/otel/lib.sh"
+        for line in ('. "$SOMEWHERE/extra.sh"', '. "$(dirname "$0")/../lib/$name.sh"', 'LIB="$HERE/../lib"',
+                     '. "$(dirname "$0")/missing.sh"', 'source "$(dirname "$0")/../ard/lib.sh"'):
+            with self.subTest(line):
+                sha = self.commit(self.repo, path, (self.repo / path).read_text() + line + "\n")
+                doc = json.loads(self.run_file().read_text())
+                doc["evidencebook_sha"] = sha  # nothing changed since the run: the reference alone is the reason
+                r = self.check(self.write("u.json", doc), release=sha)
+                self.assertIn("otel: stale (unresolved reference)", r.stderr)
+                self.assertNotIn("ard: stale", r.stderr)
+                self.git(self.repo, "reset", "-q", "--hard", self.run_sha)
+
+    def test_a_changed_grader_asks_for_a_rescore_and_a_rescore_clears_only_that(self):
+        later = self.commit(self.repo, rs.GRADER, "# new grader\n")
+        run = self.run_file()
+        self.assertIn("ard: stale (grader): rescore its stored result", self.check(run, release=later).stderr)
+        doc = json.loads(run.read_text())
+        doc["grader"] = {rs.GRADER: self.git(self.repo, "rev-parse", f"{later}:{rs.GRADER}")}
+        r = self.check(self.write("r.json", doc), release=later)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        doc["date"] = stamp(15)
+        self.assertIn("not within", self.check(self.write("old.json", doc), release=later).stderr)
+
+    def test_one_products_changed_seeds_leave_the_others_fresh(self):
+        def with_digests(doc):
+            doc["seed_digests"] = {k: v for ss in rs.load_seeds(self.seeds, self.products).values()
+                                   for k, v in rs.seed_digests(ss).items()}
+            return doc
+
+        def problems(ran):
+            return rs.release_check(self.write("base.json", accepted), [self.write("ran.json", ran)], self.seeds,
+                                    self.products, self.run_sha, self.repo, self.loop)[1]
+
+        accepted = with_digests(result(self.seeds, self.products))
+        self.edit("otel", lambda d: d["seeds"][0].update(title="other words"))
+        ran = with_digests(result(self.seeds, self.products, evidencebook_sha=self.run_sha, runner=self.runner))
+        self.assertEqual(problems(ran),
+                         ["otel: not comparable with the baseline: its seeds differ; accept a new baseline first"])
+        ran["seed_digests"]["ard/01"] = "sha256:0"
+        self.assertIn("ard: stale (seeds): the candidate was not scored on the seeds under check", problems(ran))
 
     def test_a_changed_runner_needs_a_new_run_the_workflow_included(self):
         run = self.run_file()
