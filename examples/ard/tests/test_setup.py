@@ -1553,7 +1553,7 @@ def test_the_tau2_readme_block_has_no_comment_lines():
     assert not [l for l in block.splitlines() if l.lstrip().startswith("#") or re.search(r"\s#\s", l)], block
 
 
-def test_the_tau2_readme_installs_the_newest_engine_tag_and_records_both_versions(fresh, tmp_path):
+def test_the_tau2_readme_installs_the_releases_own_engine_and_records_both_versions(fresh, tmp_path):
     readme = (HERE.parent / "tau2-live" / "README.md").read_text()
     start = readme.index("  (\n    REL=$(for r in")
     block = readme[start:readme.index("\n", readme.index("  && export PATH", start))]
@@ -1561,23 +1561,24 @@ def test_the_tau2_readme_installs_the_newest_engine_tag_and_records_both_version
     work.mkdir()
     run = subprocess.run(["/bin/bash", "-c", block + "\necho done-rc=$?"], cwd=work, env=fresh.env, capture_output=True,
                          text=True)
-    engine = PIN["CAPSULE_ENGINE_TAG"].split("/")[1]  # go/v0.9.0 is the newest go/ tag; a go/ pre-release is ignored
     assert "done-rc=0" in run.stdout, run.stdout + run.stderr
-    assert (work / ".tools" / "resolved.txt").read_text() == f"capsulectl {CORE_V}\ncapsule-engine {engine}\n"
-    assert any(c.startswith("go install") and c.endswith(f"capsule-engine@{engine}") for c in fresh.calls())
+    assert (work / ".tools" / "resolved.txt").read_text() == f"capsulectl {CORE_V}\ncapsule-engine from capsulectl release {CORE_V}\n"
+    assert (work / ".tools" / "bin" / "capsule-engine").read_text() == _engine_body(CORE_V)
+    assert not [c for c in fresh.calls() if c.startswith("go install")]
 
 
-def test_the_tau2_readme_stops_when_the_installed_engine_is_not_the_tag(fresh, tmp_path):
+def test_the_tau2_readme_installs_nothing_when_the_engine_does_not_match_its_checksum(fresh, tmp_path):
     readme = (HERE.parent / "tau2-live" / "README.md").read_text()
     start = readme.index("  (\n    REL=$(for r in")
     block = readme[start:readme.index("\n", readme.index("  && export PATH", start))]
-    _exe(fresh.stubs / "go", 'echo "go $*" >>"$STUB_LOG"; case "$1" in install) mkdir -p "$GOBIN"; echo v0.0.1 >"$GOBIN/capsule-engine" ;; '
-         'version) echo "	mod	x	v0.0.1" ;; esac')
+    engine = fresh.release[f"capsule-engine-{CORE_V}-darwin-arm64"]
+    engine.write_text(engine.read_text() + "# changed\n")
     work = tmp_path / "tau2bad"
     work.mkdir()
     run = subprocess.run(["/bin/bash", "-c", block + "\necho done-rc=$?"], cwd=work, env=fresh.env, capture_output=True,
                          text=True)
-    assert "done-rc=0" not in run.stdout and "is not v0.9.0" in run.stdout and "PATH" not in run.stdout, run.stdout + run.stderr
+    assert "done-rc=0" not in run.stdout and "PATH" not in run.stdout, run.stdout + run.stderr
+    assert not (work / ".tools" / "bin" / "capsule-engine").exists()
 
 
 def test_the_testbed_passes_main_to_the_set_up(mainmac):
