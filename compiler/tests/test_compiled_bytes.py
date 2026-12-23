@@ -116,6 +116,22 @@ class GoCompiledBytes(CompiledBytes):
     def names(self):
         return GO_PACKS
 
+    def test_a_capsulectl_that_cannot_be_started_is_said_in_the_same_words(self):
+        bin_dir = self.tree / "unrunnable"
+        bin_dir.mkdir(exist_ok=True)
+        (bin_dir / "capsulectl").write_text("#!/bin/sh\n")
+        (bin_dir / "capsulectl").chmod(0o644)
+        env = {k: v for k, v in os.environ.items() if k != "CAPSULECTL"}
+        python = [sys.executable, str(self.tree / "compiler" / "pack_compile.py")]
+        for pack in GO_PACKS:
+            for path in (str(bin_dir), str(self.tree / "no-such-directory")):
+                with self.subTest(pack=pack, path=path):
+                    said = [subprocess.run(c + ["validate", f"packs/{pack}/pack-source.yaml"], cwd=self.tree,
+                                           env={**env, "PATH": path}, capture_output=True, text=True, timeout=300)
+                            for c in (python, [os.path.abspath(os.environ["CAPSULE_ENGINE"]), "pack"])]
+                    self.assertEqual([r.returncode for r in said], [1, 1], said[0].stderr + said[1].stderr)
+                    self.assertEqual(said[1].stdout, said[0].stdout)
+
     def test_what_neither_pack_uses_compiles_as_python_does(self):
         source = (ROOT / "packs" / "everyday-rules" / "pack-source.yaml").read_text()
         for old, new in (("  subject:", "  min_confidence: 0.5\n  reference_files: {policy: a/p.md, booking_db: a/b.json}\n  subject:"),
