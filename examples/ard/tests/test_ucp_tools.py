@@ -21,6 +21,7 @@ def desk(tmp_path, monkeypatch):
     import _ports
     import desktop_server as ds
     import link
+    import pay
     import stage
     from ucp import client
 
@@ -34,7 +35,7 @@ def desk(tmp_path, monkeypatch):
     bundle.write_text(json.dumps({"records": [{"capsule_id": "c1", "key_id": "k"}], "disclosures": {"c1": {"agent_input": {"deals": 1}}},
                                   "extensions": {"x-standard-history/v0": {"as_of": {"anchor": "a" * 64, "anchor_time": "2026-12-17T00:00:00Z"}}}}))
     maya = types.SimpleNamespace(name="maya", card_bundle=lambda shared: bundle)
-    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(maya=maya))
+    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(maya=maya, home=tmp_path, rail=pay.FakeRail()))
     monkeypatch.setattr(ds, "_ucp_demo", None)
     monkeypatch.setattr(ds, "_ucp_found", [])
     monkeypatch.setattr(ds, "_ucp_found_no", 0)
@@ -61,11 +62,16 @@ def _ep(ds, name):
 
 def test_find_then_buy_places_a_simulated_order_after_a_yes(desk, monkeypatch):
     monkeypatch.setenv("ARD_APPROVAL", "none")
+    monkeypatch.setenv("ARD_RAIL", "ucp")
     shown = desk.ard_ucp_find("badges")
     assert "Kestrel" in shown and "Alder" in shown and "simulated" in shown
     out = desk.ard_ucp_buy("kestrel", 2)
     assert "Ordered 2" in out and "matches this purchase" in out and "demo sellers" in out and "simulated" in out
     assert len(_ep(desk, "kestrel").checkout._orders) == 1
+    # evidencebook#1747: the payment rail's screen shows the order's simulated payment
+    home = desk.session().home
+    (paid,) = [json.loads(x) for x in desk.feeds.path(home, "rail").read_text().splitlines()]
+    assert (paid["kind"], paid["payee"], paid["rail"]) == ("paid", "kestrel", "simulated") and paid["amount_msat"] > 0
 
 
 def test_no_yes_orders_nothing(desk, monkeypatch):
@@ -203,3 +209,11 @@ def test_a_window_that_cannot_be_checked_is_not_ordered_from(tmp_path, monkeypat
     (tmp_path / ".desktop-kestrel.lock").write_text("")
     assert ds._window_running({"id": "kestrel"}) is True  # the ARD search keeps a seller it cannot check
     assert ds._window_running({"id": "kestrel"}, strict=True) is False  # a purchase does not
+
+
+def test_an_msat_runs_rail_screen_is_not_given_a_dollar_order(desk, monkeypatch):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    monkeypatch.setenv("ARD_RAIL", "fake")
+    desk.ard_ucp_find("badges")
+    assert "Ordered 1" in desk.ard_ucp_buy("kestrel", 1)
+    assert not desk.feeds.path(desk.session().home, "rail").exists()
