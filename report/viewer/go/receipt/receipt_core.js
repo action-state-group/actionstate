@@ -104,6 +104,8 @@
   var EXPONENT = {};
   ["BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"].forEach(function (c) { EXPONENT[c] = 0; });
   ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"].forEach(function (c) { EXPONENT[c] = 3; });
+  EXPONENT.UYI = 0;
+  EXPONENT.CLF = EXPONENT.UYW = 4;
   var MERCHANT_ROWS = ["approved", "agent_reported", "charged", "charged_on", "cancel_by", "domains", "key_size"];
   var PROVENANCES = ["seller_observed", "carrier", "buyer_confirmed"];
   var CUTS = { keep: ["keep", "counterparty"], counterparty: ["counterparty"], adjudicator: ["adjudicator"], audit: ["audit"] };
@@ -707,6 +709,7 @@
       out.countersigned = reportedCountersigned(v);
       out.countersigned_copy = reportedCountersignedCopy(v);
       out.deal_offer = reportedEntry(v, "deal_offer");
+      out.held_orders = reportedEntry(v, "held_orders");
     }
     // The x-deal-v0 modules: capsulectl's report of the holder's own book's
     // witness time and its countersign rung, only when the page was given
@@ -1360,7 +1363,11 @@
 
   function amountFact(name, minor, currency) {
     var m = int(minor), c = str(currency);
-    return m !== null && c ? fact(name, formatAmount(m, c), "amount") : null;
+    if (m === null || !c) return null;
+    var out = fact(name, formatAmount(m, c), "amount");
+    // The msat behind a bitcoin figure, for a page that sets it beside another (not a member of the fact).
+    if (c === "BTC" && m >= 0) Object.defineProperty(out, "msat", { value: String(m) });
+    return out;
   }
 
   function token(name, value) {
@@ -1656,6 +1663,64 @@
     var at = {};
     Object.keys(members).forEach(function (k) { at[k] = inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/" + k); });
     return Object.assign({ state: "stated" }, members, { sources: at });
+  };
+  // What the payer's final accounting states for the exchange (actionstate#2378): the one record
+  // extensions["x-mesh-settlement-v1"].final_accounted points to, whose block is what capsules-plugin's
+  // settlement_eligible carries. Where the billed usage is carried too it is another record, a billed_usage one, naming
+  // the same exchange and terms. null without a pointer. Anything else, or a page on which a record's signature failed,
+  // is "unreadable": no figure is taken.
+  // capsules-plugin's settlement_eligible (deal_receipt.rs), as one check of the whole record: its members, its fixed
+  // values and its block. The card reads nothing of a settlement record this has not passed. The one rule not here is
+  // the host's exchange id, which a receipt does not state; the two carried records must name the same one.
+  var FINAL_BLOCK_KEYS = ["v", "observed_by", "channel", "exchange_id", "event_ref", "terms_digest", "phase", "source", "amount_msat", "target_peer_id", "attempt"];
+  var BILLED_BLOCK_KEYS = FINAL_BLOCK_KEYS.concat("prompt_tokens", "completion_tokens", "cached_tokens", "usage_source");
+  var SETTLEMENT_RECORD_KEYS = ["capsule_id", "spec_version", "format_version", "canonicalization_id", "action_id", "action_type", "operator", "developer", "timestamp", "domain", "provenance", "model_attestation", "assurance", "disposition", "signature", "key_id", "chain"];
+  function eligibleSettlement(record, phase) {
+    var only = function (value, keys) { return isMap(value) && Object.keys(value).every(function (k) { return keys.indexOf(k) >= 0; }); };
+    var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
+    var count = function (n) { return Number.isSafeInteger(n) && n >= 0; };
+    var r = map(record), attested = r.model_attestation, held = map(attested).compute_attestation;
+    var block = map(map(held)["x-mesh-settlement-v1"]), assurance = map(r.assurance), disposition = r.disposition, chain = r.chain;
+    var billed = phase === "billed_usage";
+    var whole =
+      only(r, SETTLEMENT_RECORD_KEYS) && (r.references === undefined || r.references === null) &&
+      only(attested, ["model_id", "provider", "compute_attestation"]) && attested.model_id === "n/a-settlement-observation" && attested.provider === "mesh-llm" &&
+      only(held, ["x-mesh-settlement-v1", "store_nonce"]) && hex(map(held).store_nonce) &&
+      Object.keys(assurance).length === 3 && assurance.attestation_mode === "self_attested" && assurance.effect_mode === "not_applicable" &&
+      (assurance.ledger_mode === "chained" || assurance.ledger_mode === "standalone") &&
+      only(disposition, ["decision", "approver", "human_disposed", "verdict_class"]) && disposition.decision === "accept" && disposition.approver === "policy" && disposition.human_disposed === false && disposition.verdict_class === "executed" &&
+      (chain === undefined || (isMap(chain) && Object.keys(chain).length === 2 && chain.relation === "follows" && hex(chain.parent_capsule_id)));
+    if (!whole) return null;
+    var ok =
+      only(block, billed ? BILLED_BLOCK_KEYS : FINAL_BLOCK_KEYS) && block.v === 1 && block.observed_by === "payer" && block.channel === "payment.lifecycle.v1" && block.phase === phase &&
+      typeof block.exchange_id === "string" && block.exchange_id !== "" && hex(block.event_ref) && hex(block.terms_digest) &&
+      // The plugin's limit is in bytes.
+      (block.target_peer_id === undefined || (typeof block.target_peer_id === "string" && block.target_peer_id !== "" && utf8(block.target_peer_id).length <= 128)) &&
+      (block.attempt === undefined || count(block.attempt));
+    if (!ok) return null;
+    if (billed) {
+      return block.source === "provider_asserted" && block.usage_source === "provider_billed" && block.amount_msat === 0 &&
+        count(block.prompt_tokens) && count(block.completion_tokens) && (block.cached_tokens === undefined || count(block.cached_tokens)) ? block : null;
+    }
+    return block.source === "payer_asserted" && count(block.amount_msat) ? block : null;
+  }
+  Reader.prototype.accountedAmount = function () {
+    var named = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]);
+    var self = this, pointer = named.final_accounted;
+    if (pointer === undefined) return null;
+    var unreadable = { state: "unreadable" };
+    if (map(map(this.v.verification).strict_fail).signatures === true) return unreadable;
+    var settled = function (cid, phase) {
+      if (typeof cid !== "string" || self.v.records.indexOf(cid) < 0 || self.log(cid) === null) return null;
+      return eligibleSettlement(self.headers.get(cid), phase);
+    };
+    var block = settled(pointer, "final_accounted");
+    if (block === null) return unreadable;
+    if (named.billed_usage !== undefined) {
+      var billed = settled(named.billed_usage, "billed_usage");
+      if (billed === null || billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
+    }
+    return { state: "stated", amount_msat: block.amount_msat, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/amount_msat") };
   };
   Reader.prototype.log = function (cid) {
     var coords = map(get(map(get(this.v.memberships, cid)), "log_coordinates"));
@@ -1961,6 +2026,16 @@
     if (payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; })) model.mesh_payment = true;
     var billed = model.mesh_payment ? reader.billedUsage() : null;
     if (billed !== null) model.billed = billed;
+    var accounted = model.mesh_payment ? reader.accountedAmount() : null;
+    if (accounted !== null) model.accounted = accounted;
+    if (accounted !== null && accounted.state === "stated") {
+      // The bill and the deal's own bitcoin figures are compared by a reader, so they share one unit (#1783): whole sat
+      // only when every one is whole. Each keeps its own label; none is summed or subtracted.
+      var figures = steps.reduce(function (all, step) { return all.concat((step.facts || []).filter(function (f) { return f.msat !== undefined; })); }, []);
+      var texts = comparedAmountTexts(figures.map(function (f) { return f.msat; }).concat(String(accounted.amount_msat)));
+      figures.forEach(function (f, i) { f.value = texts[i]; });
+      accounted.text = texts[figures.length];
+    }
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
     if (reader.standalone() && v.assurance.report_checked_here === true) model.report_checked_here = true;
@@ -2070,6 +2145,18 @@
     };
   }
 
+  // What a pack's own term owes, beside its id (#2850; the design's "Row text"): its plain values as the signed row
+  // holds them. A nested value and a digest are left out; the amount is shown as money, never as `amount_minor`.
+  function owedTerms(owed) {
+    if (!isMap(owed)) return [];
+    return Object.keys(owed).filter(function (k) {
+      var v = owed[k];
+      // A plain member name only: its JSON pointer is the source the page records, and sources are space-separated.
+      if (k === "currency" || !/^[A-Za-z0-9_]+$/.test(k)) return false;
+      if (k === "amount_minor") return int(v) !== null && str(owed.currency) !== null;
+      return (typeof v === "number" || typeof v === "boolean" || (typeof v === "string" && v !== "" && !/^(sha256:)?[0-9a-f]{64}$/.test(v)));
+    });
+  }
   function dealRow(raw) {
     if (!isMap(raw)) throw new Unavailable("a row of the v1 report is not an object");
     var r = raw;
@@ -2325,7 +2412,15 @@
     var rowsState = closedWord(V1_ROWS_STATES, get(content, "rows_state"), "rows_state");
     var rawRows = get(content, "rows");
     if (!Array.isArray(rawRows)) throw new Unavailable("the v1 report's rows is not an array");
-    var rows = rawRows.map(dealRow);
+    var rows = rawRows.map(function (raw) {
+      var row = dealRow(raw);
+      var terms = word("deal.term." + row.id) === null ? owedTerms(get(raw, "owed")) : [];
+      if (terms.length) {
+        row.owed_terms = terms;
+        row.owed_values = get(raw, "owed");
+      }
+      return row;
+    });
     // Each row's and each relied_on entry's place in the sealed report, for the drawer's source tags (#488).
     rows.forEach(function (row, i) {
       row.src = inRecord(sealed[0], "/agent_input/rows/" + i);
@@ -2362,7 +2457,8 @@
     });
     var offer = holderOffer(steps, book, v.assurance.deal_offer);
     var seller = sellerOf(steps, book, str(get(get(book.agreement, "record"), "capsule_id")));
-    return {
+    var held = keep ? heldOrders(v.assurance.held_orders) : [];
+    var model = {
       deal_id: or(str(get(content, "deal_id")), ""),
       audience: cut,
       as_of: or(str(get(content, "as_of")), ""),
@@ -2462,6 +2558,35 @@
         countersigned_copy: { checked: "countersigned_copy" },
       },
     };
+    if (held.length) model.held = held;
+    return model;
+  }
+  // The holder's own orders a check paused (#2395): what the page's maker passed as `heldOrders`, from the holder's
+  // journal and signed by nothing, so it is never drawn as signed or checked. A figure is drawn only when the order
+  // broke one spending limit and nothing else; an entry with no reason is not drawn.
+  function heldOrders(listed) {
+    var whole = function (n) { return Number.isSafeInteger(n) && n >= 0; };
+    var text = function (t) { return typeof t === "string" ? t : ""; };
+    return seq(listed).map(function (raw, i) {
+      // Only an order a check paused is drawn; anything else the list carries is no pause.
+      var o = map(raw);
+      var at = function (member) { return { report: "held_orders", path: "/" + i + "/" + member }; };
+      var reasons = seq(o.reasons).map(function (r, k) { return { value: text(r), src: at("reasons/" + k) }; }).filter(function (r) { return r.value !== ""; });
+      var limits = seq(o.limits).map(map), one = limits.length === 1 && reasons.length === 1 ? limits[0] : null;
+      // A spending window is "#<N>d", usually 7 days.
+      var window = one === null ? null : /#([1-9][0-9]{0,3})d$/.exec(text(one.id));
+      var kind = one === null ? null : /#per_purchase$/.test(text(one.id)) ? "order" : window ? "week" : null;
+      var figures = null;
+      if (kind !== null && whole(one.limit) && whole(one.value) && one.value > one.limit && /^[A-Z]{3}$/.test(text(o.currency))) {
+        var spent = kind === "week" && whole(o.amount_minor) && o.amount_minor <= one.value ? one.value - o.amount_minor : null;
+        figures = { kind: kind, days: window ? Number(window[1]) : null, days_src: window ? at("limits/0/id") : null, limit: { value: one.limit, src: at("limits/0/limit") }, total: { value: one.value, src: at("limits/0/value") }, spent: spent, amount_src: at("amount_minor"), currency: { value: o.currency, src: at("currency") } };
+      }
+      var answered = isMap(o.answer) && text(o.answer.choice) !== "";
+      var label = !answered ? null : text(o.answer.label) !== "" ? { value: o.answer.label, src: at("answer/label") } : { value: o.answer.choice, src: at("answer/choice") };
+      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label,
+        // Only an answer the host showed a label for has a "you chose" line of its own to leave out.
+        labelled: answered && text(o.answer.label) !== "" };
+    }).filter(function (h, i) { return h.reasons.length > 0 && map(seq(listed)[i]).result === "pause"; });
   }
   // A record with its time (`timestamp`) and a leg's observed time (`settlement.observed_at`) left out, for a copy or
   // a page that shows no record time (u219, u238, u239).
@@ -3860,6 +3985,8 @@
       if (Array.isArray(v)) return v.map(String).join(", ");
       return String(v);
     },
+    // A term id with no words of its own, read as words.
+    spaced: function (v) { return String(v).replace(/_/g, " "); },
     // A verification outcome as the kit says it ("Verified"), and the same inside a sentence ("verified").
     disclosure: function (v) { return own(DISCLOSURE_STATES, v) ? DISCLOSURE_STATES[v][0] : String(v); },
     outcome: function (v) { return own(VERIFICATION_OUTCOMES, v) ? VERIFICATION_OUTCOMES[v][0] : String(v); },
@@ -3884,6 +4011,10 @@
     return d.el("span", Object.assign({ "data-src": "field", "data-ptr": sourceRef(src), "data-fmt": fmt }, attrs || {}), [FORMATS[fmt](value)]);
   }
   // The closed list of values the viewer works out from its sources; the test recomputes each from them.
+  //   window_days: the N of the "#<N>d" its one source ends with;
+  //   key_words: the last member name of its one source, spaced;
+  //   money: the amount its first source gives, in the currency its second gives;
+  //   spent: a total (first source) less an order's own amount (second), in the currency the third gives;
   //   count: how many sources it lists (each must resolve);
   //   length: how many items the one array it names holds;
   //   count_where: how many items of the one array it names have `data-where` (member=value);
@@ -3896,7 +4027,7 @@
   //   tally: how many check rows the page drew in the state `data-where` names (state=<s>), within the fold the number labels (the passed fold leaves out the other side's half, #733);
   //   opposite: on a pack node, the other party's role word: the agreement's own role (the source) is buyer or
   //     seller, and the node's key names the other one.
-  var DERIVATIONS = ["count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
+  var DERIVATIONS = ["money", "spent", "window_days", "key_words", "count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
   function derivedNode(d, how, text, srcs, attrs) {
     if (DERIVATIONS.indexOf(how) < 0) throw new Error("no derivation " + how);
     return d.el("span", Object.assign({ "data-src": "field", "data-derive": how, "data-ptr": srcs.map(sourceRef).join(" ") }, attrs || {}), [String(text)]);
@@ -4474,6 +4605,11 @@
     var key = billed.cached_tokens === undefined ? "l0.billed.count" : "l0.billed.count.cached";
     return { label: w("l0.billed"), value: this.d.el("span", { "data-billed": "" }, [w(key, said)]), note: w("l0.billed.source") };
   };
+  // The amount the payer's final accounting states, always labelled as the payer's own record.
+  P.accountedCard = function (accounted) {
+    if (accounted.state !== "stated") return { label: w("l0.accounted"), value: w("verify.mesh.not_checked") };
+    return { label: w("l0.accounted"), value: this.d.el("span", { "data-accounted": "" }, [VS(accounted.text, accounted.source)]), note: w("l0.accounted.source") };
+  };
   P.headline = function (model) {
     var h = model.headline;
     var state = h.state ? this.enumText("state", h.state, h.sources && h.sources.state) : w("l0.state.missing");
@@ -4489,6 +4625,7 @@
     var cards = [{ label: w("l0.item"), value: itemLabel !== null ? itemLabel : this.part(h.item, null, h.part_steps && h.part_steps.item) }];
     if (h.amount !== "not_present") cards.push({ label: w("l0.amount"), value: this.part(h.amount, null, h.part_steps && h.part_steps.amount) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
+    if (model.accounted !== undefined) cards.push(this.accountedCard(model.accounted));
     cards.push({ label: w("l0.state"), value: state });
     return [dealType, this.kit.metricGrid(cards)];
   };
@@ -5364,6 +5501,8 @@
   // is a pack node whose `data-ptr` is where the token was read, or a value node.
   P.token = function (prefix, value, src) {
     var text = word(prefix + "." + value);
+    // A pack's own term has no words here and a row carries no name: its id, spaced, never the raw id (#2822).
+    if (text === null && prefix === "deal.term") return tagging !== null && src ? this.val(value, src, "spaced") : String(value).replace(/_/g, " ");
     if (tagging !== null && src) {
       if (text === null) return this.val(value, src, "text");
       var node = w(prefix + "." + value);
@@ -5453,8 +5592,19 @@
   P.termName = function (id, src) {
     // A row the record names by no term id (a dispute's cited statements carry only digests): nothing to say.
     if (id === "") return this.d.el("span", { class: "cv-mono", "data-row-id": id });
-    if (word("deal.term." + id) === null) return this.d.el("span", { class: "cv-mono", "data-row-id": id }, [this.val(id, src)]);
+    if (word("deal.term." + id) === null) return this.d.el("span", { class: "cv-receipt-word", "data-row-id": id }, [this.val(id, src, "spaced")]);
     return this.d.el("span", { class: "cv-receipt-word", "data-row-id": id, title: id }, [this.token("deal.term", id, src)]);
+  };
+  P.owedBeside = function (row) {
+    if (!row.owed_terms) return [];
+    var d = this.d, self = this, parts = [];
+    row.owed_terms.forEach(function (k, i) {
+      if (i) parts.push(", ");
+      var src = at(row.src, "/owed/" + k);
+      if (k === "amount_minor") parts.push(self.val(row.owed, at(row.src, "/owed"), "owed"));
+      else parts.push(derivedNode(d, "key_words", k.replace(/_/g, " "), [src]), " ", self.val(row.owed_values[k], src, "token"));
+    });
+    return [d.el("span", { "data-owed-terms": "" }, [" ("].concat(parts, [")"]))];
   };
   P.sideWord = function (side, src) { return this.d.el("span", { class: "cv-receipt-word", "data-side": side }, [this.token("deal.side", side, src)]); };
   P.dealHeadline = function (model) {
@@ -5649,7 +5799,7 @@
         });
       });
       out.push(d.el("details", { class: "td-term", "data-td-term": row.id }, [
-        d.el("summary", {}, [d.el("span", { class: "td-t" }, [self.termName(row.id, at(row.src, "/id"))]), d.el("span", {}, [self.sideWord(row.owed_by, at(row.src, "/owed_by"))]),
+        d.el("summary", {}, [d.el("span", { class: "td-t" }, [self.termName(row.id, at(row.src, "/id"))].concat(self.owedBeside(row))), d.el("span", {}, [self.sideWord(row.owed_by, at(row.src, "/owed_by"))]),
           d.el("span", { "data-row-status": row.status, "data-row-shown": shownStatus(model, row), "data-row-term": row.id }, model.shop_unsigned && shownStatus(model, row) === "waiting" ? [] : [self.statusLabel(model, row)])]),
         d.el("div", { class: "td-rb" }, [self.fields(facts)].concat(paid, [d.el("p", { class: "cv-rcpt-sub" }, [w("deal.section.basis")]), basis.length ? d.el("ul", { class: "cv-rcpt-list" }, basis) : self.note(w("deal.basis.none"))])),
       ]));
@@ -5966,7 +6116,11 @@
       return { mood: null, line: "paid_only" };
     }
     // An adjudicator's copy withholds the terms' statuses: say so, never "Terms:" with nothing after it.
-    if (model.rows_state === "withheld") return { mood: null, line: "withheld" };
+    // Where the steps show a ruling, the line says that one is shown and what is not (#2822).
+    if (model.rows_state === "withheld") {
+      var ruled = seq(model.sealed_steps).some(function (s) { var r = vof(s.ruling); return r !== null && !!r.row && r.value !== null; });
+      return { mood: null, line: ruled ? "withheld.ruled" : "withheld" };
+    }
     // A payment the copy records as failed: no "Nothing is due yet" over it; the line says what the record shows.
     if (paymentFailed(model)) return { mood: null, line: "payment_failed" };
     // One status every term shares, said in plain words; mixed statuses are counted (termsTally).
@@ -6665,7 +6819,8 @@
     // The count is the whole line (Sherlock2 ruled the lede out, #713 step 6b): "3 steps".
     head.push(this.note(w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count })));
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
-    if (!steps.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([this.note(w("deal.steps.none"))]));
+    var held = own ? seq(model.held) : [];
+    if (!steps.length && !held.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([this.note(w("deal.steps.none"))]));
     var list = d.el("ol", { class: "cv-rcpt-steps" }, steps.map(function (step, i) {
       var who = self.whoOf(model, step);
       // A step whose signer matches no key of the deal has no book: "withheld" only where its contents are, else "unknown".
@@ -6681,9 +6836,32 @@
         ]),
       ]);
     }));
+    // Held orders sit among the steps by their time (#2395); they are no record, so the step count leaves them out.
+    held.forEach(function (h) {
+      var next = steps.findIndex(function (s) { var t = vof(s.time); return t !== null && validUtcTime(t) && validUtcTime(h.at.value) && Date.parse(t) > Date.parse(h.at.value); });
+      var before = next < 0 ? null : list.querySelector('[data-step="' + (next + 1) + '"]');
+      self.heldEntries(h).forEach(function (entry) { list.insertBefore(entry, before); });
+    });
     return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([list]));
   };
-
+  // A held order as two entries: the pause, with its reasons and its one limit's figures, and the answer.
+  P.heldEntries = function (h) {
+    var d = this.d, self = this, f = h.figures;
+    var days = f !== null && f.kind === "week" ? derivedNode(d, "window_days", String(f.days), [f.days_src]) : null;
+    var line = function (key, node, attrs) { return d.el("p", attrs || {}, [w(key, days === null ? { amount: node } : { amount: node, days: days.cloneNode(true) })]); };
+    var money = function (part, f) { return derivedNode(d, "money", formatAmount(part.value, f.currency.value), [part.src, f.currency.src]); };
+    var body = [d.el("strong", {}, [w("deal.held.title")])];
+    if (validUtcTime(h.at.value)) body.push(d.el("span", { class: "cv-rcpt-step__time" }, [self.v1Time(h.at.value, h.at.src)]));
+    h.reasons.forEach(function (r) { body.push(d.el("p", { "data-held-reason": "" }, [self.val(r.value, r.src)])); });
+    if (f !== null && f.kind === "week") {
+      if (f.spent !== null) body.push(line("deal.held.spent", derivedNode(d, "spent", formatAmount(f.spent, f.currency.value), [f.total.src, f.amount_src, f.currency.src])));
+      body.push(line("deal.held.with", money(f.total, f)), line("deal.held.limit.week", money(f.limit, f)));
+    } else if (f !== null) body.push(line("deal.held.order", money(f.total, f)), line("deal.held.limit.order", money(f.limit, f)));
+    body.push(this.note(w("deal.held.note")));
+    var answer = h.label === null ? d.el("p", {}, [w("deal.held.none")]) : d.el("p", h.labelled ? { "data-held-answer": h.label.value } : {}, [w("deal.held.chose", { label: this.val(h.label.value, h.label.src) })]);
+    var entry = function (which, children) { return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--holder", "data-held": which }, children); };
+    return [entry("pause", body), entry("answer", [answer])];
+  };
   var PROOF_ROWS = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
   // One command of a "Check it yourself" block: a note saying what it runs on, then the command, marked
   // `[data-verify-command]` (what: "page" or "download").
@@ -7336,7 +7514,9 @@
     // challenge deadline, only where the ruling states one (#1586).
     var ruledRows = rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null; });
     var ruledDeal = rows.some(function (r) { return r.status === "ruled"; });
-    if (closing !== null && !failed && !this.noDispute(model) && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
+    // Where the top line already gives this date ("Either side can dispute a term until ..."), no tile says it again (#2786).
+    var saidAbove = closing !== null && verdict !== null && (verdict.line === "going" || (verdict.line === "other_not_met" && !this.guestRun)) && verdict.until === closing.end;
+    if (closing !== null && !saidAbove && !failed && !this.noDispute(model) && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
     if (ruledRows.length && !failed && !this.noDispute(model)) {
       var offered = offeredRuling(ruledRows, statusMs);
       var deadlineRow = offered !== undefined && offered.challenge_by !== null ? offered : null;
@@ -7878,6 +8058,16 @@
     return { text: value + " × 10^-" + scale + " " + code, msat: null };
   }
 
+  // One row's two bitcoin amounts, the amount received and the fee for receiving it, read in one unit: both in sat when
+  // each is a whole sat, else both in msat (comparedAmountTexts). `beside` is the other amount; `beside` or `amount` not
+  // a bitcoin one leaves `amount` as it reads alone.
+  function providerPair(amount, beside) {
+    var one = providerAmount(amount), other = providerAmount(beside);
+    if (one === null) return null;
+    // Zero keeps its one ruled form, in sat (capsule-viewer#844).
+    return one.msat === null || one.msat === "0" || other === null || other.msat === null ? one.text : comparedAmountTexts([one.msat, other.msat])[0];
+  }
+
   var ISO_OFFSET = /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?([Zz]|[+-]\d{2}(?::?\d{2})?)$/;
   // provider._utc: a time with its offset (RFC 3339, seconds optional, the
   // offset as +05, +0500 or +05:00), as the same instant in UTC
@@ -7974,13 +8164,24 @@
       var fee = providerAmount(get(settlement, "receive_fee"));
       total = total !== null && received !== null && received.msat !== null ? addDigits(total, received.msat) : null;
       var id = pyText(get(leg, "capsule_id"));
-      var payment = { capsule_id: id, payment_hash: paymentHash(settlement), received: received && received.text, fee: fee && fee.text };
+      var shown = {
+        received: providerPair(get(settlement, "received"), get(settlement, "receive_fee")),
+        fee: providerPair(get(settlement, "receive_fee"), get(settlement, "received")),
+      };
+      var payment = { capsule_id: id, payment_hash: paymentHash(settlement), received: shown.received, fee: shown.fee };
+      // An amount that reads as it does alone is derived from its own member; one said in the row's unit, from both.
+      var amountSource = function (member, beside, alone) {
+        var own = inRecord(id, "/record/settlement/" + member);
+        return alone === null || shown[member === "received" ? "received" : "fee"] === alone.text
+          ? { derived: "provider_amount", from: [own] }
+          : { derived: "provider_pair", from: [own, inRecord(id, "/record/settlement/" + beside)] };
+      };
       // A leg's amounts are its record's settlement members, formatted by providerAmount.
       payment.sources = sourcesOf(payment, {
         capsule_id: inRecord(id, "/record/capsule_id"),
         payment_hash: inRecord(id, "/record/settlement/payment_ref/value"),
-        received: { derived: "provider_amount", from: [inRecord(id, "/record/settlement/received")] },
-        fee: { derived: "provider_amount", from: [inRecord(id, "/record/settlement/receive_fee")] },
+        received: amountSource("received", "receive_fee", received),
+        fee: amountSource("receive_fee", "received", fee),
       });
       return payment;
     });
@@ -8169,8 +8370,10 @@
       });
       var summaryLine = d.el("p", { class: "cv-rcpt-lede", "data-trust-summary": "" }, summary.reduce(function (acc, n, i) { return i ? acc.concat([" · ", n]) : [n]; }, []));
       var p = trust.producer;
+      var signing = (trust.rows.find(function (r) { return r.key === "producer_signatures"; }) || {}).state;
       var producer = p.one
-        ? w(T + "producer.one", { key: mono(p.keys[0].value, p.keys[0].at) })
+        // "Made by this node" only over a passed signature check; a failed one and one that did not run each say so (#2902).
+        ? w(T + "producer.one" + (signing === "passed" ? "" : signing === "failed" ? "_failed" : "_unchecked"), { key: mono(p.keys[0].value, p.keys[0].at) })
         : !p.keys.length ? w(T + "producer.none")
         : w(T + "producer.keys", { keys: dr.joined(p.keys.map(function (k) { return mono(k.value, k.at); }), "comma") });
       return d.el("section", { class: "cv-rcpt-panel", "data-surface": "trust", "data-section": "trust" }, [
@@ -8244,6 +8447,10 @@
         d.el("p", { "data-provider": "exchange-record" }, [w("provider.exchange_record") + " ", mono(V(model.exchange_id, S.exchange_id, "prefix16"))]),
         kit.drilldown(w("provider.received_count", { count: VD("ref_count", String(model.payments.length), model.payments.map(function (p) { return p.sources && p.sources.capsule_id; })) }), [table], true),
       ];
+    // The closing line (#2511): only where this page checked the node's one key signed the records; it leaves out the
+    // payments where none is listed and the model where the exchange was not served.
+    var signed = model.trust && model.trust.producer.one && model.trust.rows.some(function (r) { return r.key === "producer_signatures" && r.state === "passed"; });
+    var closing = !signed ? null : d.el("p", { "data-provider": "closing" }, [WW("provider.closing" + (model.payments.length ? "" : "_unpaid") + (served ? "" : "_unserved"), {}, by)]);
     var l0 = d.el("div", { "data-level": "L0" }, [
       sharedCarrier(drawCarrier) ? null : d.el("h2", {}, [WW(served ? "provider.title" : "provider.title_asked", {}, by)]),
       d.el("div", { class: "cv-provider-receipt", "data-module": moduleId("provider") }, [
@@ -8255,7 +8462,7 @@
         // How a reader can trust this record (#832): after what it records, above the record ids and payment hashes,
         // since nothing but plain words stands above a trust section (#556 V5).
         drawProviderTrust(doc, model),
-      ].concat(records)),
+      ].concat(records, [closing])),
     ]);
     // The re-check block (#531) sits where the deal receipts put theirs, the end of L1.
     var check = new Drawer(doc, "L0", false).recheck(model, model.exchange_id, "provider", model.sources && model.sources.exchange_id);
@@ -8602,6 +8809,7 @@
     shownRows: shownRows,
     bandFloorText: bandFloorText,
     providerAmount: providerAmount,
+    providerPair: providerPair,
     providerUtc: providerUtc,
     plainTime: plainTime,
     localTimes: localTimes,

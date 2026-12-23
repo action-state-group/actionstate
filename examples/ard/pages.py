@@ -859,8 +859,9 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     bundle, not_stated, stale = _own_card(p)
     doc = json.loads(bundle.read_text())
     newer = _newer_than_card(doc)
-    if newer:  # agreed in the minute the card's time was cut to (#2597): one checkpoint after that minute counts them
-        bundle, not_stated, stale, doc = _card_after_minute(p, newer, (bundle, not_stated, stale, doc))
+    late = _after_card(doc, newer, ruled)
+    if late:  # in the minute the card's time was cut to (#2597, #2904): one checkpoint after that minute counts them
+        bundle, not_stated, stale, doc = _card_after_minute(p, max(late), (bundle, not_stated, stale, doc))
         newer = _newer_than_card(doc)
     ext = doc["extensions"]["x-standard-history/v0"]
     out = p.verify(bundle, report_on_fail=True)
@@ -932,16 +933,25 @@ def _newer_than_card(doc: dict) -> list[str]:
         return []
 
 
-def _card_after_minute(p: pt.Party, newer: list[str], first: tuple) -> tuple:
-    """A checkpoint taken after the minute of the newest of ``newer`` and the card as of it; ``first`` (bundle, not
-    stated, maybe stale, doc) stands when the witness takes no stamp."""
-    entries = first[3]["extensions"]["x-standard-history/v0"]["deals"]
-    newest = max(_when(d["agreed_at"]).timestamp() for d in entries if d["deal"] in newer)
+def _after_card(doc: dict, newer: list[str], ruled: dict[str, str]) -> list[float]:
+    """The times of what the card's time leaves out only by its cut to the minute or before: the deals in ``newer`` and
+    each ruling in ``ruled`` entered after it."""
+    import flow
+    ext = doc["extensions"]["x-standard-history/v0"]
+    at = ext["as_of"].get("anchor_time", "")
+    times = [d["agreed_at"] for d in ext.get("deals") or [] if d["deal"] in newer]
+    times += [entered for entered in ruled.values() if flow.later(entered, at)]
+    return [_when(t).timestamp() for t in times]
+
+
+def _card_after_minute(p: pt.Party, newest: float, first: tuple) -> tuple:
+    """A checkpoint taken after the minute of ``newest`` and the card as of it; ``first`` (bundle, not stated, maybe
+    stale, doc) stands when the witness takes no stamp."""
     time.sleep(min(max(math.floor(newest / 60) * 60 + 60 - time.time(), 0), 61))
     try:
         p.wait_checkpoint(pt.STAMP_WAIT_S)
     except pt.Refused as exc:
-        p.log(f"stamp for the newer deals of the card page: {exc!r}")
+        p.log(f"stamp after the minute for the card page: {exc!r}")
         return first
     bundle, not_stated, stale = _own_card(p)
     return bundle, not_stated, stale, json.loads(bundle.read_text())

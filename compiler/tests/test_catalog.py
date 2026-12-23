@@ -3,7 +3,9 @@
 The check is compiler/check_catalog.py; this runs it in the `unit` job (`python -m unittest discover`),
 which is the CI job that fails a pull request whose catalog and packs disagree.
 """
+import contextlib
 import copy
+import io
 import json
 import os
 import pathlib
@@ -12,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
@@ -33,6 +36,24 @@ class CatalogMatchesThePacks(unittest.TestCase):
 
     def test_the_command_exits_zero(self):
         self.assertEqual(check_catalog.main([]), 0)
+
+    def test_an_error_that_regenerating_keeps_does_not_name_the_command(self):
+        catalog = copy.deepcopy(CATALOG)
+        catalog["packs"][0]["label"] = "stable"
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "catalog.json"
+            path.write_text(json.dumps(catalog))
+            with mock.patch.object(check_catalog, "CATALOG", path), contextlib.redirect_stderr(err):
+                self.assertEqual(check_catalog.main([]), 1)
+        self.assertIn("label 'stable'", err.getvalue())
+        self.assertNotIn("regenerate with", err.getvalue())
+
+    def test_a_stale_catalog_names_the_command_that_regenerates_it(self):
+        err = io.StringIO()
+        with mock.patch.object(check_catalog, "derive", return_value=([], [])), contextlib.redirect_stderr(err):
+            self.assertEqual(check_catalog.main([]), 1)
+        self.assertIn("regenerate with `python3 compiler/check_catalog.py --write`", err.getvalue())
 
     def test_labels_are_the_readmes_supported_list_and_everything_else_is_an_example(self):
         for entry in CATALOG["packs"]:

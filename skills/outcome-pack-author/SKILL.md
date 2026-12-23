@@ -48,7 +48,8 @@ Resolve, deriving first:
   (`<check>.<criterion>`) is already a key of `RECOMPUTE_CHECKS` in `judge/recompute.py`, because
   the checker is chosen by that id and a `fold_id` alone does not make it run. Any other
   `recomputed` criterion stops the draft: tell the person, never downgrade it to `judged` and
-  never invent a checker. One judged criterion, one claim.
+  never invent a checker. Putting back the tier a committed source already has, where your own
+  uncommitted edit changed it, is not a downgrade. One judged criterion, one claim.
 - **The pack's own fields**: copy the shape of `packs/airline-support-outcomes/pack-source.yaml`, whose
   comments explain each field. `pack_id`, `pack_version`, `rubric_version`, `outcome_statement`,
   `resolution_rule`, `counterparty` (a marked placeholder when the pack has none; `capsulectl book close`
@@ -105,7 +106,11 @@ script recomputes only if there are any. Any count you give (checks, criteria) i
 
 Check every draft and every later edit before it goes on. Run the check through
 `judge/skill_action.py`, which seals its record (see "Every action seals a record"), never `validate` on
-its own:
+its own.
+
+`BOOK` is the profile the person named. If they named none, run `capsulectl profile list`, then
+`capsulectl profile show NAME` for each, and use the only one that can publish (a local store, not
+read-only, with a signing key). If none or more than one can, stop and ask which.
 
 ```sh
 python3 judge/skill_action.py --profile BOOK --skill outcome-pack-author --action pack-validate \
@@ -116,6 +121,10 @@ python3 judge/skill_action.py --profile BOOK --skill outcome-pack-author --actio
 It prints `{"valid": bool, "issues": [...]}` with every issue. A failing validation stops everything
 downstream. If your own draft broke it, fix the draft and validate again; if the person's edit did,
 report the `issues[]` verbatim. Never read an offending field loosely to get past it.
+
+When your own uncommitted edit broke a source that is already committed, `git diff HEAD --
+packs/NAME/pack-source.yaml` shows what you changed: put the broken lines back to what the committed
+ones say. Never write wording, an id, a tier or a version of your own in their place.
 
 The check, like the compile in Step 2, asks capsulectl's own wording check (`capsulectl book report
 check-wording`, capsulectl v0.1.15 or later), so it needs the capsulectl the later steps use: `$CAPSULECTL`,
@@ -131,6 +140,9 @@ an `--out` outside the repository or one segment deep):
 python3 compiler/pack_compile.py compile packs/NAME/pack-source.yaml --out packs/NAME/compiled
 python3 compiler/evidence_contract.py compile packs/NAME/pack-source.yaml
 ```
+
+`packs/catalog.json` records each pack's digest, so refresh it after a compile with
+`python3 compiler/check_catalog.py --write` (without `--write` it only checks).
 
 Then judge, with the command for where the runs are. Case books on a profile's shelf (`capsulectl book case
 list --profile BOOK` lists them):

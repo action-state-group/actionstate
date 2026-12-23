@@ -61,6 +61,20 @@ on stdout and one line on stderr. The decision is about one counterparty and is 
 command prints it to the caller's stdout and exports nothing. `cmd/capsule-engine` tests it over
 every shared vector.
 
+To name your own trust roots without the pack compiler, write a copy of a compiled pack under an
+id of your own:
+
+```bash
+capsule-engine admission pack --from packs/admission-baseline/compiled/pack-definition.json \
+  --id you/rules/1.0.0 --witness NAME --controller NAME --out pack.json
+```
+
+`--witness`, `--controller` and `--judge` are repeatable and each replaces that list; a list you do
+not name is copied, and one that still holds a `placeholder-` name is said on stderr. An `asg/` id
+and an existing `--out` are refused. The copy's `definition_digest` differs from the source's;
+stdout gives both. It approves nothing, and no released command yet writes the evaluator's input
+from a History card.
+
 With `--admit FILE`, stdout also holds `admit`, the decision as the body of an x-deal-v1 `admit`
 record for the caller to seal in its own journal (evidencebook `dealprofile/x-deal-v1/PROFILE.md`,
 `admit`; capsule-engine#303), and `admits_deal`. The file holds what only the caller has:
@@ -89,6 +103,15 @@ pack: compiling a `pack-source.yaml` stays with evidencebook-skills' `pack_compi
 the canonical definition, not over the file's bytes. On every command
 here a refusal is one line: line breaks in an error read `; `, and other control characters are
 escaped.
+
+## Compiling a pack source
+
+`capsule-engine pack validate SOURCE` and `capsule-engine pack compile SOURCE --out DIR` are
+`compiler/pack_compile.py`'s verbs in Go (actionstate#2877). So far they read a deterministic
+after_the_fact source (`inference-deals`) and refuse any other. They write the same bytes and report
+the same issues as the Python compiler (`compiler/tests/test_compiled_bytes.py`). Run them from the
+repository root, which `DIR` must be inside. The report card is checked by asking
+`capsulectl book report cards` (`$CAPSULECTL`, else `PATH`).
 
 ## A recomputed outcome row
 

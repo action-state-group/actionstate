@@ -278,21 +278,35 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
     say(f"{seller}: base published (sample history {SAMPLE_DEALS[seller]} deals)")
 
 
+def start_serve_on_a_free_port(cases, home: Path, tries: int = 3):
+    """``book serve`` on a free port of this machine, and that port. Serve takes a number, not a socket, so another
+    process can take it first (evidencebook#2835): a serve that stops at start is tried again on another port; one
+    that never answers is reported at once."""
+    import socket
+
+    for left in reversed(range(tries)):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        try:
+            return cases.start_serve(home, port), port
+        except SystemExit as err:
+            # Only a serve that stopped may have lost its port; one that never answered is reported at once.
+            if not left or "stopped at start" not in str(err):
+                raise
+            print(f"{err}; trying another port", flush=True)
+
+
 def serve_cases(store: state.ObjectStore, root: Path, port: int) -> None:
     """The hosted cases endpoint (evidencebook#2125, DESIGN.md 10): restore the cases book, start ``book serve`` on this
     machine, and serve the limited front (:mod:`cases`) on ``port``. If serve stops, the process stops, and Cloud Run
     starts a new instance."""
-    import socket
-
     import cases
     import uvicorn
 
     home = root / "cases"
     cases.restore(store, home)
-    with socket.socket() as sock:  # a free port on this machine for serve
-        sock.bind(("127.0.0.1", 0))
-        inner = sock.getsockname()[1]
-    child = cases.start_serve(home, inner)
+    child, inner = start_serve_on_a_free_port(cases, home)
     threading.Thread(target=lambda: (child.wait(), print(f"book serve stopped (exit {child.returncode})", flush=True),
                                      os._exit(3)), daemon=True).start()
     ledger = cases.allowance_store(os.environ["ARD_HOSTED_BUCKET"]) if isinstance(store, state.GcsStore) else store

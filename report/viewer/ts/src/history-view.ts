@@ -1022,6 +1022,8 @@ interface ReadDeal {
   /** The deal's receipt page beside this one, where the reader can open it; else the row is plain (#685). */
   readonly receipt: string | undefined;
   readonly opened: Instant;
+  /** Whether `opened` is the card's own opening time, not the agreement's standing in for it. */
+  readonly openedKnown?: boolean;
   readonly last: Instant;
   readonly record: string;
   readonly signed: Slot;
@@ -1347,6 +1349,7 @@ function readRow(
         ? r.string(o["counterparty"], `${path}.counterparty`, 200)
         : undefined,
     opened: r.time(o["opened_at"], `${path}.opened_at`) ?? EPOCH,
+    openedKnown: "opened_at" in o,
     last: r.time(o["last_at"], `${path}.last_at`) ?? EPOCH,
     record: r.string(o["record"], `${path}.record`, 200) ?? "",
     signed:
@@ -2325,6 +2328,8 @@ function cardRowLine(
   ) => string,
   // The owner page's own-term line reads the holder's rows alone, a subset the page's marks name (#843).
   rowsKey = "rows",
+  // How many terms the deal has: the caller's own count where `d.terms` is a subset of them.
+  total = d.terms?.length ?? 0,
 ): { readonly line: string; readonly mood: string } {
   let line: string;
   let mood = "";
@@ -2418,7 +2423,9 @@ function cardRowLine(
       const has = (st: string): boolean => t.some((x) => x.status === st);
       line = say(
         has("waiting")
-          ? "card.row.open.waiting"
+          ? total > 1
+            ? "card.row.open.waiting.many"
+            : "card.row.open.waiting"
           : has("agreed_so_far")
             ? "card.row.open.contest"
             : has("no_statement")
@@ -2604,6 +2611,7 @@ function cardOwnerPage(f: {
       settled,
       say,
       "page_rows",
+      d.terms?.length,
     ).line;
     // A deal that is not met says the term that decided it; their ruling met is then said beside it.
     const theirMetBeside = result === "not_met";
@@ -2649,6 +2657,7 @@ function cardOwnerPage(f: {
               false,
               say,
               "holder_rows",
+              d.terms?.length,
             ).line
           : undefined,
       theirWords: theirWords.length > 0 ? theirWords : undefined,
@@ -2665,6 +2674,7 @@ function cardOwnerPage(f: {
       counterparty: x?.counterparty,
       receipt: x?.receipt,
       opened: x?.opened ?? d.agreed,
+      openedKnown: x?.opened !== undefined,
       last: x?.last ?? d.agreed,
       record,
       signed: d.bothHalves
@@ -8048,7 +8058,8 @@ function drawRowsPage(
                         ? say("trust.lead.not-checked")
                         : say(`trust.state.${badgeStates[k]}`),
                       // The bare mark and its fraction read "○ 0 of 2" (Sherlock2); a state word keeps its dot.
-                      badgeStates[k] === "not-checked" ? " " : " · ",
+                      // The dot stays with the state word: a narrow stamp breaks after it, never before it (actionstate#2816).
+                      badgeStates[k] === "not-checked" ? " " : "\u00a0· ",
                       // The fraction never breaks across lines (#872 item 6).
                       el(
                         "span",
@@ -8935,7 +8946,10 @@ function drawRowsPage(
                 ]
               : []),
             " · ",
-            timeEl(x.opened),
+            // A date the card gives as the opening says so (#2838); one that stands in for it is left bare.
+            x.openedKnown
+              ? say("row.opened", { at: minuteV(x.opened) })
+              : timeEl(x.opened),
             ...(x.sample
               ? [
                   " · ",

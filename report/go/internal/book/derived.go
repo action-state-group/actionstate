@@ -203,6 +203,24 @@ func readResultInput(c *cobra.Command, path string) ([]byte, error) {
 	return raw, nil
 }
 
+// candidateKeys reads the public COSE_Keys of --candidate-key-file.
+func candidateKeys(c *cobra.Command) ([]cosekey.Key, error) {
+	var keys []cosekey.Key
+	paths, _ := c.Flags().GetStringArray("candidate-key-file")
+	for _, path := range paths {
+		octets, err := cli.ReadInput(path)
+		if err != nil {
+			return nil, err
+		}
+		key, err := cosekey.Parse(octets)
+		if err != nil {
+			return nil, cli.InputError("--candidate-key-file " + path + ": " + err.Error())
+		}
+		keys = append(keys, key)
+	}
+	return keys, nil
+}
+
 // trustedProducerKeys are the ML-DSA public keys of p's trusted_cose_keys.
 func trustedProducerKeys(p cli.Profile) ([][]byte, error) {
 	parsed, err := cli.ParseCOSEKeys(p.TrustedCOSEKeys)
@@ -395,25 +413,21 @@ func reportCoverageCommand() *cobra.Command {
 			if set, e := caseSetView(raw, holderKey, directory, false, false); e != nil {
 				return e
 			} else if set != nil {
-				if keyFiles, _ := c.Flags().GetStringArray("candidate-key-file"); len(keyFiles) > 0 {
-					return cli.InputError("--candidate-key-file applies to a report over a holder's windows, not over case books")
+				keys, e := candidateKeys(c)
+				if e != nil {
+					return e
 				}
-				return caseSetCoverageOutput(c, raw, holderKey)
+				return caseSetCoverageOutput(c, raw, holderKey, keys)
 			}
 			opts := evidencebook.CoverageOptions{CheckpointKey: holderKey}
 			// The holder's window records may be signed with ML-DSA, which an
 			// envelope does not carry: the public COSE_Keys given here resolve
 			// them, and without one such a record is not checked.
-			keyFiles, _ := c.Flags().GetStringArray("candidate-key-file")
-			for _, path := range keyFiles {
-				octets, e := cli.ReadInput(path)
-				if e != nil {
-					return e
-				}
-				key, e := cosekey.Parse(octets)
-				if e != nil {
-					return cli.InputError("--candidate-key-file " + path + ": " + e.Error())
-				}
+			keys, e := candidateKeys(c)
+			if e != nil {
+				return e
+			}
+			for _, key := range keys {
 				opts.ProducerKeys = append(opts.ProducerKeys, key.Pub)
 			}
 			if directory != "" {
@@ -432,7 +446,7 @@ func reportCoverageCommand() *cobra.Command {
 			printed := coverageResult(coverage)
 			if !printed.Covered {
 				text := findingsText(coverage.Findings)
-				if len(keyFiles) == 0 {
+				if len(keys) == 0 {
 					text = withCandidateKeyHint(text)
 				}
 				return errors.Join(cli.InputError("the report does not cover its range: "+text), cli.Output(c, printed))
@@ -447,6 +461,6 @@ func reportCoverageCommand() *cobra.Command {
 	cmd.Flags().String("bundle", "", "The report bundle `report derive --chain` wrote")
 	cmd.Flags().String("holder-checkpoint-key", "", "The holder's checkpoint key (64 hex), obtained independently of the bundle")
 	cmd.Flags().String("witness-directory", "", "A witness directory: every window's final checkpoint must then carry a receipt that verifies under it")
-	cmd.Flags().StringArray("candidate-key-file", nil, "A public COSE_Key file (CBOR) of the ML-DSA-65 or ML-DSA-87 key that signed the holder's window records, so they can be checked (repeatable). An ML-DSA record names its key only by thumbprint and carries none; without this file such a record is not checked. An Ed25519 record needs none")
+	cmd.Flags().StringArray("candidate-key-file", nil, "A public COSE_Key file (CBOR) of an ML-DSA-65 or ML-DSA-87 key that signed records in the report: the holder's window records, or the records in its case books (repeatable). An ML-DSA record names its key only by thumbprint; without this file it is not checked. An Ed25519 record needs none")
 	return cmd
 }

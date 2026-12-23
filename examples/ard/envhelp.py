@@ -35,7 +35,7 @@ VARS = (
         "/path/to/evidencebook", ("seed", "run", "windows"), "checkout"),
     Var("CAPSULECTL_DEAL", "the capsulectl-deal binary built from that checkout: every deal record is its",
         "/path/to/capsulectl-deal", ("seed", "run", "windows"), "program"),
-    Var("CAPSULE_ENGINE", "the capsule-engine binary (setup.sh installs it from the capsulectl release into ~/ard-demo/bin; --main builds it from capsule-engine main)",
+    Var("CAPSULE_ENGINE", "the capsule-engine binary (setup.sh installs it from the capsulectl release into ~/ard-demo/bin; --main builds it from engine/go of the evidencebook checkout)",
         "/path/to/capsule-engine", ("seed", "run", "windows"), "program"),
     Var("CAPSULECTL_ACTIONSTATE", "the capsulectl-actionstate launcher, the public rules check a buyer's spending limit runs through "
         "(setup.sh installs it from the capsulectl release into ~/ard-demo/bin; --main builds it with the plugins). Needed only "

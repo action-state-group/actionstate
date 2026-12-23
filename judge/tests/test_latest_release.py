@@ -110,10 +110,11 @@ class Stub:
         self.tag("evidencebook", f"capsulectl/{v}", eb or c(2))
 
     def sums(self, core, platform="darwin-arm64", v="v0.1.3"):
-        """The SHA256SUMS the stand-in serves for every capsulectl release: the core (its own version), the plugins and
-        another platform's core."""
+        """The SHA256SUMS the stand-in serves for every capsulectl release: the core (its own version), the plugins,
+        the engine and another platform's core."""
         lines = [f"{c(1)}  capsulectl-{core}-{platform}", f"{c(2)}  capsulectl-{core}-linux-amd64",
-                 f"{c(3)}  capsulectl-book-{v}-{platform}", f"{c(4)}  capsulectl-deal-{v}-{platform}"]
+                 f"{c(3)}  capsulectl-book-{v}-{platform}", f"{c(4)}  capsulectl-deal-{v}-{platform}",
+                 f"{c(5)}  capsule-engine-{v}-{platform}"]
         (self.dir / "sums").write_text("\n".join(lines) + "\n")
 
     def env(self):
@@ -316,10 +317,25 @@ class Resolution(unittest.TestCase):
             self.assertRegex(text, r"install -m 755 \S*capsulectl-v0\.1\.18-darwin-arm64 \S*bin/capsulectl\b", key)
 
     def test_tau2_live_records_the_core_version_not_the_release_version(self):
-        """The block records what it installed in .tools/resolved.txt; the stand-in cannot run its go steps, so the line is
-        checked in the text: it prints CORE_V (the core's own version), never V."""
+        """The block records what it installed in .tools/resolved.txt: CORE_V (the core's own version), never V, and the
+        release the engine came from."""
         text = (ROOT / "examples" / "tau2-live" / "README.md").read_text()
-        self.assertIn("""printf 'capsulectl %s\\ncapsule-engine %s\\n' "$CORE_V" "$E" | tee .tools/resolved.txt""", text)
+        self.assertIn("""printf 'capsulectl %s\\ncapsule-engine from %s release %s\\n' "$CORE_V" "${TAG%/*}" "$V" | tee .tools/resolved.txt""", text)
+
+    def test_tau2_live_installs_the_releases_own_engine(self):
+        """The engine is the resolved release's asset, checked against its SHA256SUMS; nothing is built from the retired
+        capsule-engine repository (#2867)."""
+        s = self.stub
+        s.release("v0.1.16")
+        s.sums("v0.1.18", v="v0.1.16")
+        self.both()
+        for key, side in self.went_on.items():
+            if key.startswith("tau2-live/"):
+                text = "\n".join(side)
+                self.assertIn("curl-download https://github.com/action-state-group/evidencebook/releases/download/capsulectl/v0.1.16/"
+                              "capsule-engine-v0.1.16-darwin-arm64", text, key)
+                self.assertRegex(text, r"shasum -a 256 -c.* :: .*capsule-engine-v0\.1\.16-darwin-arm64", key)
+                self.assertRegex(text, r"install -m 755 \S*capsule-engine-v0\.1\.16-darwin-arm64 \.tools/bin/capsule-engine", key)
 
     def test_a_core_that_fails_its_checksum_is_not_installed(self):
         s = self.stub

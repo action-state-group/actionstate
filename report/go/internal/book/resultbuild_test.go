@@ -404,7 +404,7 @@ func TestResultCrossChecksRefuseUnrecomputableHeadlines(t *testing.T) {
 	require.NoError(t, err)
 	_, err = checkResult(decodeJSONNumber(t, raw), "ec:other@1", nil)
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "does not match --contract: 2 claim(s) name another contract")
+	assert.Contains(t, cli.SafeError(err), "does not match --contract: 2 claim(s) name another contract (claims[0], claims[1])")
 	checked, err := checkResult(decodeJSONNumber(t, raw), "", nil)
 	require.NoError(t, err)
 	assert.Equal(t, testContract, checked.contractRef, "the one contract the claims name is the Result's")
@@ -611,7 +611,7 @@ func TestResultBuildRefusesHeadlinesThatDoNotCrossCheck(t *testing.T) {
 	assert.Contains(t, gateDetail(t, err), "does not cross-check: evaluated_population 7, but 1 in-force claim(s)")
 	assert.Equal(t, before, bookSize(t, b.profile))
 	_, _, err = runResultBuild(t, b.profile, resultDoc(testClaim("claim-1", "met", b.capsules[0])), "--contract", "ec:other@2")
-	assert.Contains(t, cli.SafeError(err), "does not match --contract: 1 claim(s) name another contract")
+	assert.Contains(t, cli.SafeError(err), "does not match --contract: 1 claim(s) name another contract (claims[0])")
 }
 
 // closeFixture seals a Close in the book at day1 over one exchange of day0.

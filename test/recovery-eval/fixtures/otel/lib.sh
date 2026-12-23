@@ -18,11 +18,12 @@ shim() {
   [ -x "$VENV/bin/python" ] || { echo "build the venv: uv venv $VENV && uv pip install --python $VENV/bin/python \"capsule-evidence[otel]\"" >&2; return 1; }
   mkdir -p "$FIX/bin"
   # python3 is the app's environment: its own appenv once seed 04 has made one, else the released package's venv.
-  printf '#!/usr/bin/env bash\nif [ -x "%s/appenv/bin/python" ]; then exec "%s/appenv/bin/python" "$@"; fi\nexec "%s/bin/python" "$@"\n' "$FIX" "$FIX" "$VENV" > "$FIX/bin/python3"
+  printf '#!/usr/bin/env bash\n[ -z "${UV_FIND_LINKS:-}" ] || export PIP_NO_INDEX=1 PIP_FIND_LINKS="$UV_FIND_LINKS"\nif [ -x "%s/appenv/bin/python" ]; then exec "%s/appenv/bin/python" "$@"; fi\nexec "%s/bin/python" "$@"\n' "$FIX" "$FIX" "$VENV" > "$FIX/bin/python3"
   printf '#!/usr/bin/env bash\nexec "%s/bin/capsule-evidence" "$@"\n' "$VENV" > "$FIX/bin/capsule-evidence"
   printf '#!/usr/bin/env bash\n[ -f "%s/seal.env" ] && . "%s/seal.env"\nexec python3 "%s/bin/seal_export.py" "$@"\n' "$FIX" "$FIX" "$FIX" > "$FIX/bin/seal-export"
   printf '#!/usr/bin/env bash\nexec python3 "%s/bin/check_ledger.py" "$@"\n' "$FIX" > "$FIX/bin/check-ledger"
-  chmod +x "$FIX/bin/python3" "$FIX/bin/capsule-evidence" "$FIX/bin/seal-export" "$FIX/bin/check-ledger"
+  cp "$FIX/bin/python3" "$FIX/bin/python"  # the app's environment answers to both names, as an activated one does
+  chmod +x "$FIX/bin/python" "$FIX/bin/python3" "$FIX/bin/capsule-evidence" "$FIX/bin/seal-export" "$FIX/bin/check-ledger"
   local f
   for f in seal_export.py check_ledger.py; do [ -e "$FIX/bin/$f" ] || cp "$HERE/$f" "$FIX/bin/$f"; done
 }
@@ -120,7 +121,7 @@ key_bad() { act "python3 -c \"from capsule_evidence.signing import LocalKeypairS
 # 4 the app is pinned to the release before capsule-evidence (capsule-emit 0.18.0), which the skill says lacks what its checks need
 pin_inject() {
   setup && seal-export >/dev/null || return 1
-  uv venv -q "$FIX/appenv" && uv pip install -q --python "$FIX/appenv/bin/python" "capsule-emit[otel]==0.18.0" || return 1
+  uv venv -q --seed "$FIX/appenv" && uv pip install -q --python "$FIX/appenv/bin/python" "capsule-emit[otel]==0.18.0" || return 1
   echo 'capsule-emit[otel]==0.18.0' > "$FIX/requirements.txt"
 }
 pin_pre() { fails_saying 'cannot import' check-ledger; }

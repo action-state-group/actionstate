@@ -20,6 +20,7 @@ and review the diff.
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 from pathlib import Path
@@ -67,3 +68,38 @@ def test_the_page_is_the_frozen_page(case):
     if UPDATE:
         golden.write_text(page, encoding="utf-8")
     assert page == golden.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_prose_breaks_between_words(case):
+    """A phone wraps a sentence between words; only a token too long for the line is cut."""
+    page = (GOLDENS / case / "page.html").read_text(encoding="utf-8")
+    assert "word-break:break-all" not in page
+    assert "dd{margin:0;overflow-wrap:anywhere}" in page
+
+
+_CONFIRMED = "In short: every record here is signed and unchanged since it was signed."
+_UNCONFIRMED = "In short: not everything in this file could be confirmed; the marks above show what was."
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_the_last_line_says_signed_and_unchanged_only_when_both_checks_passed(case):
+    result = frozen_check(json.loads((GOLDENS / case / "check.json").read_text(encoding="utf-8")))
+    page = (GOLDENS / case / "page.html").read_text(encoding="utf-8")
+    passed = {c.name for c in result.checks if c.status == "pass"}
+    confirmed = result.ok and {"records", "signatures"} <= passed
+    assert (_CONFIRMED in page) == confirmed
+    assert (_UNCONFIRMED in page) == (not confirmed)
+
+
+@pytest.mark.parametrize("change", ["unclaimed", "missing", "repeated"])
+def test_the_last_line_needs_every_record_signed(change):
+    bundle, check, witnesses = load("whole-log")
+    records = list(check.records)
+    records = {
+        "missing": records[:-1],
+        "unclaimed": [*records[:-1], dataclasses.replace(records[-1], signature="unclaimed")],
+        "repeated": [*records[:-1], records[0]],
+    }[change]
+    page = evidence_report._page(bundle, dataclasses.replace(check, records=type(check.records)(records)), SOURCE, witnesses)
+    assert _UNCONFIRMED in page and _CONFIRMED not in page

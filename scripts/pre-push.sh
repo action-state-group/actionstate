@@ -347,7 +347,7 @@ fi
 # by AAC's scripts/cll_source.py (its commit is printed), as ci.yml does;
 # about 3 s with npm's cache warm.
 if touches '^(testdata/(card-registration-v0|viewer-core-text)/|ts/|\.github/workflows/ci\.yml$)'; then
-  step "TS tests" "d=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && tgz=\$(python3 \"\$cll\" ts-pack \"\$d/cll\" \"\$d/cll-ts\") && python3 \"\$cll\" ts-install \"\$tgz\" && npx vitest run --minWorkers=1 --maxWorkers=$cpus test/card-registration-vectors.test.ts test/verification-states.test.ts"
+  step "TS tests" "d=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && tgz=\$(python3 \"\$cll\" ts-pack \"\$d/cll\" \"\$d/cll-ts\") && python3 \"\$cll\" ts-install \"\$tgz\" && npx vitest run --maxWorkers=$cpus test/card-registration-vectors.test.ts test/verification-states.test.ts"
 fi
 if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\.py)$'; then
   step "spec terms" "python3 spec/check-verification-display-terms.py"
@@ -361,7 +361,7 @@ if [[ "$(uname)" == Darwin ]] && touches '^test/interop/(test_)?parallel\.py$'; 
   step "interop pipe pressure" "python3 test/interop/test_parallel.py -v UnderPipeMemoryPressure"
 fi
 if touches '^\.github/[^/]*\.py$|^\.github/company-packages\.json$|(^|/)go\.mod$'; then
-  step ".github helper tests" "uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider .github/test_release.py .github/test_release_wiring.py .github/test_release_plan.py .github/scripts/test_check_crate_names.py .github/test_leak_lint.py .github/test_changelog_fragments.py"
+  step ".github helper tests" "uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider .github/test_release.py .github/test_release_wiring.py .github/test_watch_run.py .github/test_release_plan.py .github/scripts/test_check_crate_names.py .github/test_leak_lint.py .github/test_changelog_fragments.py"
 fi
 
 if touches '^(\.github/(scripts|workflows|act)/|scripts/|plugin/go/scripts/[^/]*\.sh$)'; then

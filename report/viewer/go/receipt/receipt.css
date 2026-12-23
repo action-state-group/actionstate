@@ -194,6 +194,9 @@
 [data-receipt-module] .cv-rcpt-tip[hidden] { display: none; }
 [data-receipt-module] .cv-rcpt-tip p { margin: 0 0 0.25rem; }
 [data-receipt-module] .cv-rcpt-step { border-left: 3px solid var(--cv-color-border); padding-left: 0.625rem; }
+[data-receipt-module] li.cv-rcpt-step[data-held] { padding-top: 0.4rem; padding-bottom: 0.4rem; overflow-wrap: anywhere; }
+[data-receipt-module] li.cv-rcpt-step[data-held] p { margin: 0.15rem 0; }
+[data-receipt-module] li.cv-rcpt-step[data-held] .cv-rcpt-step__time { display: block; }
 [data-receipt-module] .cv-rcpt-step--holder { border-left-color: var(--cv-color-info-fg); }
 [data-receipt-module] .cv-rcpt-step--other { border-left-color: var(--cv-color-caution-fg); }
 [data-receipt-module] .cv-rcpt-step--adjudicator { border-left-color: var(--cv-color-judged-fg); }

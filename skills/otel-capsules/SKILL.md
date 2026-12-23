@@ -107,7 +107,8 @@ its source. capsule-emit's OpenTelemetry helpers are Python only, so for an app 
 ## Step 3: apply the option
 
 For N and 1, install the release into the app's own environment, the way the app installs its
-dependencies: `capsule-evidence[otel]` (pip: `python -m pip install "capsule-evidence[otel]"`). For 2 and 3, the
+dependencies: `capsule-evidence[otel]` (pip: `python -m pip install "capsule-evidence[otel]"`, with
+`python3` where there is no `python`, and the app's own interpreter where it has one). For 2 and 3, the
 sealing script gets a Python environment of its own on a machine that can read the export file, whatever
 language the app is in; install the same `capsule-evidence[otel]` release into it. Every option names an `operator`
 (the organisation that runs the app) and a `developer` (the agent or service and its version): ask the user
@@ -330,6 +331,10 @@ And per option:
   `backfilled` (`record["provenance_mode"]["mode"]`) with `time_rung` `self_attested`, and its
   `import_batch` is the SHA-256 of the file's bytes; the report has no `failed` or `skipped_invalid` spans;
   a second run over the same file seals nothing new and leaves the ledger as it was.
+
+The release also checks a whole ledger from the command line: `capsule-evidence verify --store LEDGER`
+exits 0 when every record verifies. In option 2, when the ledger holds fewer records than the export has
+effect spans, run the sealing script again over the whole export: what is already sealed is skipped.
 
 If a check fails, fix the cause in the app's code and run again; never loosen the check.
 

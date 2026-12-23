@@ -23,7 +23,7 @@ set_number=$(sed -n 's/^release_set=\([0-9][0-9]*\)$/\1/p' "$root/release-set.pi
 [ -n "$set_number" ] || { echo "release-set.pin names no release set" >&2; exit 2; }
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
-gh release download "release-set/v$set_number" --repo action-state-group/evidencebook --pattern release-set.json --dir "$dir" \
+gh release download "release-set/v$set_number" --repo action-state-group/actionstate --pattern release-set.json --dir "$dir" \
   || { echo "cannot read the manifest of release-set/v$set_number" >&2; exit 2; }
 
 if [ ${#files[@]} -eq 0 ]; then

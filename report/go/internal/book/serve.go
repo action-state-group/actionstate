@@ -14,8 +14,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/action-state-group/actionstate/report/go"
+	report "github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	store "github.com/action-state-group/capsule-evidence/go/store"
@@ -58,7 +59,7 @@ type servedPage struct {
 // pageCases reads the case_bundle record ids the case sets of a page's
 // embedded bundle list, after the book confirms it sealed this page: a page
 // the book did not seal opens nothing.
-func pageCases(ctx context.Context, opened openedBook, path string) (servedPage, error) {
+func pageCases(ctx context.Context, opened openedBook, path string, producerKeys []cosekey.Key) (servedPage, error) {
 	page, err := cli.ReadBundleInput(path)
 	if err != nil {
 		return servedPage{}, err
@@ -66,14 +67,14 @@ func pageCases(ctx context.Context, opened openedBook, path string) (servedPage,
 	if _, err = report.InspectPage(page); err != nil {
 		return servedPage{}, refused(fmt.Errorf("--page %s: %w", path, err))
 	}
-	check, err := report.CheckPage(ctx, opened.book, page)
+	check, err := report.CheckPageWithKeys(ctx, opened.book, page, producerKeys)
 	if err != nil {
 		return servedPage{}, refused(err)
 	}
 	if opened.shelf != nil {
 		// A page sealed in an earlier window: its seal is in that window's
 		// book (evidencebook#689, #1269).
-		if check, err = checkPageInWindows(ctx, opened, page, check); err != nil {
+		if check, err = checkPageInWindowsWithKeys(ctx, opened, page, check, producerKeys); err != nil {
 			return servedPage{}, refused(err)
 		}
 	}
@@ -269,9 +270,15 @@ func serveCommand() *cobra.Command {
 		if e != nil {
 			return e
 		}
+		// A page of an ML-DSA store is checked under the store's own record
+		// key, which the profile's trusted_cose_keys name.
+		producerKeys, e := cli.ParseCOSEKeys(p.TrustedCOSEKeys)
+		if e != nil {
+			return e
+		}
 		var served []servedPage
 		for _, path := range pages {
-			page, e := pageCases(ctx, opened, path)
+			page, e := pageCases(ctx, opened, path, producerKeys)
 			if e != nil {
 				return e
 			}

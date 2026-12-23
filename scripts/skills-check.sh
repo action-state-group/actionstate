@@ -48,7 +48,8 @@
 # reads that shebang.
 #
 # At its end a run removes the cache's src/ checkouts and bin/ binaries that no run has used for 3 days
-# (cache_days, prune_cache below; evidencebook-skills#988). venv/, modfile/ and viewer-main/ stay.
+# (cache_days, prune_cache below; evidencebook-skills#988), and its modfile/ entries, each with a worktree of the viewer,
+# that no run has used for 6 hours (evidencebook#2925). venv/ and viewer-main/ stay.
 #
 # Needs: git, gh (signed in: the checkouts are action-state-group's), Go, uv (it provides Python 3.12), python3 and Google
 # Chrome (the report pages' check), openssl, Docker with its daemon running when hosted-image runs (a change under
@@ -89,8 +90,8 @@ export PYTHONPATH="$root/compiler/tests:$root/judge/tests${PYTHONPATH:+:$PYTHONP
 
 # workers: pytest-xdist processes for the unit and demo suites. CI's runner has 4 cores and uses 4; here the suites run beside
 # four other jobs and take about half the cores, at most 8 (SKILLS_CHECK_WORKERS overrides; evidencebook#2073).
-workers=${SKILLS_CHECK_WORKERS:-$(python3 -c 'import os; print(max(4, min(8, (os.cpu_count() or 8) // 2)))')}
-[[ "$workers" =~ ^[1-9][0-9]*$ ]] || { echo "check.sh: SKILLS_CHECK_WORKERS must be a positive number ($workers)" >&2; exit 2; }
+workers=${SKILLS_CHECK_WORKERS:-${ASG_GATE_CPUS:-$(python3 -c 'import os; print(max(4, min(8, (os.cpu_count() or 8) // 2)))')}}
+[[ "$workers" =~ ^[1-9][0-9]*$ ]] || { echo "check.sh: SKILLS_CHECK_WORKERS (or ASG_GATE_CPUS without it) must be a positive number, not $workers" >&2; exit 2; }
 
 # The demo's settings come from the jobs alone, as on CI's clean runner (evidencebook-skills#357): a variable this
 # shell exported (ARD_HOME, ARD_RAIL, ARD_WITNESS ...) is dropped, and each job gets fresh, empty demo folders of its own
@@ -338,7 +339,7 @@ lease=$(mktemp "$deps/runs/run.XXXXXXXX")
 exec {lease_fd}<"$lease"
 python3 -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX)' "$lease_fd"
 
-# use_entry ENTRY: record that this run takes ENTRY (src/NAME or bin/NAME), and set its last use to now.
+# use_entry ENTRY: record that this run takes ENTRY (src/NAME, bin/NAME or modfile/NAME), and set its last use to now.
 use_entry() {
   python3 - "$deps" "$1" "$lease" <<'PY'
 import fcntl, os, sys
@@ -357,7 +358,9 @@ PY
 }
 
 # prune_cache: remove each src/ directory and bin/ file unused for cache_days that no live run has taken, naming it;
-# then, while the cache holds more than cache_cap_mb, more of them, the oldest last use first (evidencebook#2724).
+# then, while the cache holds more than cache_cap_mb, more of them, the oldest last use first (evidencebook#2724). A
+# modfile/NAME goes with its NAME.viewer worktree and NAME.viewer.commit, unused for 6 hours: one is made for every
+# commit tested, and the binary built from it is cached in bin/ (evidencebook#2925).
 # A symlink is never followed or removed, nor anything under a symlinked cache root, runs/, src/ or bin/. A lease that
 # cannot be read stops the whole prune; an entry that cannot be removed is named and the rest go on. Never fails the
 # check: the subshell takes a failure to lock too, and its end releases the lock.
@@ -391,6 +394,8 @@ with open(os.path.join(deps, ".use"), "a") as lock:
                 if os.path.lexists(os.path.join(path, ".pinned")):
                     os.unlink(os.path.join(path, ".pinned"))
                 shutil.rmtree(path)
+            elif sub == "modfile":
+                drop_modfile(path)
             else:
                 os.unlink(path)
             print(f"check.sh: pruned {path} ({why})", flush=True)
@@ -398,6 +403,37 @@ with open(os.path.join(deps, ".use"), "a") as lock:
         except OSError as e:
             print(f"check.sh: could not prune {path}: {e}", file=sys.stderr)
             return False
+
+    def members(path):  # a modfile entry and what belongs to it, in the order it goes: the entry, the finished stamp, the
+        base, key = os.path.split(path)  # tree. Stopped midway, the next run finds no stamp and makes the tree again.
+        parts = [os.path.join(base, n) for n in os.listdir(base) if n.split(".", 1)[0] == key]
+        return sorted(parts, key=lambda p: (p != path, os.path.isdir(p), p))
+
+    def drop_modfile(path):
+        for part in members(path):
+            if os.path.islink(part):
+                continue
+            if not os.path.isdir(part):
+                os.unlink(part)
+                continue
+            # The viewer's worktree: its registration goes too, only one under this cache's own src/.
+            admin, pointer = "", os.path.join(part, ".git")
+            if os.path.isfile(pointer) and not os.path.islink(pointer):
+                with open(pointer) as f:
+                    admin = os.path.realpath(f.read().partition("gitdir:")[2].strip())
+            shutil.rmtree(part)
+            # A linked src/ is someone else's, and so is a registration that does not point back at this tree.
+            src = os.path.join(deps, "src")
+            own = os.path.join(os.path.realpath(deps), "src") + os.sep
+            if os.path.islink(src) or not admin.startswith(own) or os.path.basename(os.path.dirname(admin)) != "worktrees":
+                continue
+            try:
+                with open(os.path.join(admin, "gitdir")) as f:
+                    back = os.path.realpath(f.read().strip())
+            except OSError:
+                continue
+            if back == os.path.join(os.path.realpath(os.path.dirname(part)), os.path.basename(part), ".git"):
+                shutil.rmtree(admin, ignore_errors=True)
 
     def size(path):  # bytes on disk, following no link
         try:
@@ -425,11 +461,22 @@ with open(os.path.join(deps, ".use"), "a") as lock:
                 remove(path, sub, f"unused for {days} days")
             else:
                 kept.append((st.st_mtime, path, sub))
+    base = os.path.join(deps, "modfile")
+    if not os.path.islink(base) and os.path.isdir(base):
+        for key in sorted({n.split(".", 1)[0] for n in os.listdir(base)}):
+            path = os.path.join(base, key)
+            if not key or f"modfile/{key}" in used or os.path.islink(path):
+                continue
+            last = max(os.lstat(part).st_mtime for part in members(path))
+            if last < time.time() - 6 * 3600:
+                remove(path, "modfile", "unused for 6 hours")
+            else:
+                kept.append((last, path, "modfile"))
     total = size(deps)
     for _, path, sub in sorted(kept):
         if total <= cap:
             break
-        freed = size(path)
+        freed = sum(map(size, members(path))) if sub == "modfile" else size(path)
         if remove(path, sub, f"the cache was over {cap >> 20} MB"):
             total -= freed
     if total > cap:
@@ -626,9 +673,12 @@ job_unit() {
   if ((all)); then # the whole suite on four processes, as skills.yml's unit job runs it (#1072)
     py=$(engine_venv "$req" -r scripts/skills-requirements.txt pytest pytest-xdist)
     AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n "$workers" --dist loadscope compiler/tests judge/tests
-  else
-    py=$(engine_venv "$req" -r scripts/skills-requirements.txt)
-    AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" python -m unittest "$@"
+  else # the modules --light selected, spread over the workers test by test: one unittest process ran them in turn (#2873)
+    local m f files=()
+    for m in "$@"; do for f in {compiler,judge}/tests/"$m".py; do [[ ! -f "$f" ]] || files+=("$f"); done; done
+    ((${#files[@]} == $#)) || { echo "check.sh: a selected test module is not one file: $*" >&2; return 1; }
+    py=$(engine_venv "$req" -r scripts/skills-requirements.txt pytest pytest-xdist)
+    AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n "$workers" --dist worksteal "${files[@]}"
   fi
   # The full run also takes the backfill demo's tests, as skills.yml's unit job does; --light has backfill-unit for them.
   ((!all || light)) || PATH="$py/bin:$PATH" job_backfill_unit
@@ -816,6 +866,7 @@ ard_setup() {
   # keyed by the helper too: a modfile a different helper wrote (before it resolved the viewer's requirements, #1120) is never reused
   helper=$(shasum -a 256 examples/ard/main_viewer.sh | cut -c1-12)
   mods="$deps/modfile/${eb_sha:0:12}-${viewer_sha:0:12}-$helper"
+  use_entry "modfile/${mods##*/}"
   deal=$(. examples/ard/main_viewer.sh
     if [[ ! -f "$mods/go.mod" ]]; then deps_lock; [[ -f "$mods/go.mod" ]] || viewer_modfile "$eb/deal/go" "$vw" "$mods" >&2; deps_unlock; fi
     GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/deal/go" capsulectl-deal "$eb_sha-$viewer_sha-$helper" ./cmd/capsulectl-deal)

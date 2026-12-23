@@ -96,7 +96,7 @@ describe("the provider receipt's trust section on the real page (#832)", () => {
         "✓ 3 passed · 2 reported by this node · 2 not checked here",
       );
       expect(section?.querySelector("[data-trust-producer]")?.textContent).toBe(
-        "Made by this node, signed with its key 3f11aa82ed86b6c08b34322dbdd2dffaf81f890bd243c9bf33c6e66a07b3557b.",
+        "Made by this node and signed with its own key, 3f11aa82ed86b6c08b34322dbdd2dffaf81f890bd243c9bf33c6e66a07b3557b. This file does not say who runs the node.",
       );
       expect(
         [...(section?.querySelectorAll("[data-trust-fact]") ?? [])].map(

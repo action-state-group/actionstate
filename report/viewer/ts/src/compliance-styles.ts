@@ -73,6 +73,7 @@ export const COMPLIANCE_CSS =
 .cc .ck{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
 .cc .ck .h{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--navy)}
 .cc .ck .why{margin-top:4px;color:var(--ink)}
+.cc .ck .regrade{margin-top:4px;font-size:13px;color:var(--navy)}
 .cc .ck .ev{margin-top:4px;font-size:12px;color:var(--slate)}
 .cc .ck .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px}
 .cc .na{margin-top:16px;font-size:13px;color:var(--slate);background:var(--cream);border-radius:10px;padding:10px 14px}

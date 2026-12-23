@@ -1322,7 +1322,13 @@ def ard_assess() -> None:
                 s.assessed.pop(e["id"], None)
                 s.picked.pop(e["id"], None)
             continue
-        a = buyer.assess(s.maya, ev, e["commitment"]["key_id"], e["offer"]["price_msat"], p)
+        try:
+            a = buyer.assess(s.maya, ev, e["commitment"]["key_id"], e["offer"]["price_msat"], p)
+        except Exception:  # an assessment that fails leaves no earlier GO to pick or pay (#2819)
+            with _state_lock:
+                _still(s, gen, e["id"], evidence=ev, assessed=before.get(e["id"]))
+                _drop_assessment(s, e["id"])
+            raise
         with _state_lock:  # the evidence this assessment read is still the search's (another step may have fetched it again)
             _still(s, gen, e["id"], evidence=ev, assessed=before.get(e["id"]))
             s.assessed[e["id"]] = a
@@ -1624,7 +1630,7 @@ def ard_ucp_find(query: str) -> None:
         return
     for i, f in enumerate(found, 1):
         o = f.offer
-        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {ucp_demo.usd(o.amount_cents)} each")
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {feeds.dollars(o.amount_cents)} each")
     print(ucp_demo.NOTE)
 
 
@@ -1736,7 +1742,7 @@ def ard_acp_find(query: str) -> None:
         return
     for i, f in enumerate(found, 1):
         o = f.offer
-        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {acp_demo.usd(o.amount_cents)} each")
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {feeds.dollars(o.amount_cents)} each")
     print(acp_demo.NOTE)
 
 
@@ -1806,6 +1812,26 @@ def ard_pay(seller: str = "") -> None:
     _pay(s, key, gen, a, seller_key, request, picked)
 
 
+def _drop_assessment(s, key: str) -> None:
+    """Forget the seller's assessment and the pick made on it. Call with ``_state_lock`` held."""
+    s.assessed.pop(key, None)
+    s.picked.pop(key, None)
+
+
+def _assess_again(s, key: str, price_msat: int) -> None:
+    """:func:`buyer.assess_again` for the Buy just pressed; unless it says GO, the earlier assessment is forgotten."""
+    if getattr(s, "evidence", None) is None:  # a test's stand-in session, with no search to assess from
+        return
+    try:
+        buyer.assess_again(s.maya, s.evidence.get(key), key, s.keys.get(key), price_msat, s.pack)
+    except Exception as exc:  # an assessment that fails leaves no earlier GO either
+        with _state_lock:
+            _drop_assessment(s, key)
+        if isinstance(exc, pt.Refused):
+            raise Said(str(exc)) from exc
+        raise
+
+
 def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -> None:
     """Pay the seller ``key``: the question, then the deal, from the search, assessment and pick the caller read."""
     name = SELLERS[key]["label"]
@@ -1825,6 +1851,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
             if answer["how"] == "yes":  # the search, pick or assessment changed while she answered: nothing is sent or paid (#929)
                 with _state_lock:  # her Don't buy or no answer sends nothing, and is recorded and told as it was
                     _still(s, gen, key, assessed=a, picked=picked)
+                _assess_again(s, key, a.price_msat)
                 if q.held is not None:  # said before the payment it announces, not after it (evidencebook#1832)
                     print(screens.rules_approved(q.held.over_limit))
                     # the skill asks for the reasons after an approval too, and without these lines the agent left them
@@ -1936,9 +1963,19 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
               f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
         return
     guest = _guest(deal_id)
-    rows = "; ".join(receipt.row_lines(rep.get("report", rep), record=flow.delivery_record(p, deal_id), real=_real(),
-                                      guest=guest))
-    print(f"Your receipt for deal {deal_id[5:13]} now says: {rows}." + (f" {wording.HOSTED_CANNOT_DISPUTE}" if guest else ""))
+    try:
+        shown = receipt.shown_rows(p, deal_id)
+    except (pt.Refused, receipt.ReceiptError) as exc:
+        p.log(f"the receipt's rows of {deal_id} after her statement: {exc!r}")
+        print(f"Your receipt for deal {deal_id[5:13]} could not be read, so its state is not shown here: "
+              f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
+        return
+    lines = receipt.row_lines(rep.get("report", rep), shown, record=flow.delivery_record(p, deal_id), real=_real(), guest=guest)
+    print(f"Your receipt for deal {deal_id[5:13]} now says:")
+    for line in lines:
+        print(f"{line[:1].upper()}{line[1:]}.")
+    if guest:
+        print(wording.HOSTED_CANNOT_DISPUTE)
 
 
 def _guest(deal_id: str) -> bool:
@@ -2122,7 +2159,12 @@ def _b_opening(s, key: str, price_msat: int, confirming: bool = False) -> "buyer
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
     kept = s.maya.admitted.get(deal_id)  # a retry of this deal: what was sealed for it, never decided again
     if kept is None and a.price_msat != price_msat:
-        a = buyer.assess(s.maya, s.evidence[key], s.keys[key], price_msat, s.pack)
+        try:
+            a = buyer.assess(s.maya, s.evidence[key], s.keys[key], price_msat, s.pack)
+        except Exception:  # an assessment that fails leaves no earlier GO (#2819)
+            with _state_lock:
+                _drop_assessment(s, key)
+            raise
     if kept is None and a.verdict != "GO":  # Sherlock2 on #1920 (Buzz fbfa0a47): a seller that already agreed is said to have
         if confirming:
             raise Said(f"{SELLERS[key]['label']} agreed to your counter, but the assessment rules do not say Good to buy at "
@@ -2341,6 +2383,8 @@ def _pay_b(s, key: str) -> None:
         def ask(q: buyer.Question) -> str:
             how = "yes" if gate_off() else dialog_answer(q.title, q.text, q.yes, q.no)
             q.shown = how in ("yes", "no")
+            if how == "yes":
+                _assess_again(s, key, deal.price_msat)
             return how
         payment = buyer_b.pay_agreed(s.home, s.maya, deal, item, name, s.rail, summary, ask, simulated=not _real(),
                                      payee=buyer.payee(BUYER, key), rail_words=words)
@@ -2508,7 +2552,7 @@ def _ucp_order_lines(agent) -> list[str]:
                 False: " Your History card does not count this order: there is no agreement signed by both sides."
                 }.get(n.get("agreed"), "")
         via = "ACP checkout" if n.get("protocol") == "acp" else "UCP catalog"
-        out.append(f"Order placed through your {via}: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
+        out.append(f"Order placed through your {via}: {what}, {feeds.dollars(int(n.get('total', 0)))} in all, "
                    f"order {n['order_id']}. {link} The payment is simulated: no money moved. "
                    f"Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped.{card}")
     return out

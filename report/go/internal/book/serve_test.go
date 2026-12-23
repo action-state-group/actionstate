@@ -9,12 +9,14 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/action-state-group/actionstate/report/go"
+	report "github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	store "github.com/action-state-group/capsule-evidence/go/store"
@@ -41,7 +43,13 @@ type casePage struct {
 // the conversation text is withheld in every case bundle).
 func sealedCasePage(t *testing.T) casePage {
 	t.Helper()
-	p := caseSetProfile(t)
+	return sealedCasePageKeyed(t, "")
+}
+
+// sealedCasePageKeyed is sealedCasePage over a store with the given record key.
+func sealedCasePageKeyed(t *testing.T, recordKey string) casePage {
+	t.Helper()
+	p := caseSetProfileKeyed(t, recordKey)
 	sealed, err := sealSet(t, p)
 	require.NoError(t, err)
 	built, _, err := runResultBuild(t, p, caseSetResult(t, sealed, sealed.Cases, false))
@@ -73,7 +81,7 @@ func serveCases(t *testing.T, p cli.Profile, pages ...string) *httptest.Server {
 	respond, opts, err := setup.answerer(opened, p, &strings.Builder{})
 	require.NoError(t, err)
 	for _, path := range pages {
-		page, err := pageCases(ctx, opened, path)
+		page, err := pageCases(ctx, opened, path, producerKeysOf(t, p))
 		require.NoError(t, err)
 		opts.OpenPayloads = append(opts.OpenPayloads, page.cases...)
 	}
@@ -299,7 +307,7 @@ func TestServeOpensOnlyPagesTheBookSealed(t *testing.T) {
 	opened, err := openBook(context.Background(), cp.p, false)
 	require.NoError(t, err)
 	defer func() { _ = opened.release() }()
-	_, err = pageCases(context.Background(), opened, unsealed)
+	_, err = pageCases(context.Background(), opened, unsealed, nil)
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "not a page this book sealed")
 }
@@ -310,7 +318,7 @@ func TestServeWarnsWhatAPageOpens(t *testing.T) {
 	cp := sealedCasePage(t)
 	opened, err := openBook(context.Background(), cp.p, false)
 	require.NoError(t, err)
-	page, err := pageCases(context.Background(), opened, cp.page)
+	page, err := pageCases(context.Background(), opened, cp.page, nil)
 	require.NoError(t, opened.release())
 	require.NoError(t, err)
 	assert.Len(t, page.cases, 2)
@@ -387,4 +395,46 @@ func TestServeSaysWhatItsHoldDoes(t *testing.T) {
 	}
 	assert.Contains(t, serveHoldNotice("onebook", false), "stop with an error until serve stops")
 	assert.Contains(t, serveHoldNotice("weekly", true), "wait until serve stops")
+}
+
+func producerKeysOf(t *testing.T, p cli.Profile) []cosekey.Key {
+	t.Helper()
+	keys, err := cli.ParseCOSEKeys(p.TrustedCOSEKeys)
+	require.NoError(t, err)
+	return keys
+}
+
+// `book serve` opens the cases of an ML-DSA store's page, checked under the
+// store's record key, and still refuses another store's page.
+func TestServeOpensAnMLDSAStoresPageAndNoOtherStores(t *testing.T) {
+	cp := sealedCasePageKeyed(t, "ml-dsa-65")
+	other := sealedCasePageKeyed(t, "ml-dsa-65")
+	// Another store's page first: serve then holds cp's book until the test ends.
+	opened, err := openBook(context.Background(), cp.p, false)
+	require.NoError(t, err)
+	_, err = pageCases(context.Background(), opened, other.page, producerKeysOf(t, cp.p))
+	require.Error(t, err)
+	require.NoError(t, opened.release())
+
+	srv := serveCases(t, cp.p, cp.page)
+	got, failed, open, err := fetchCases(context.Background(), trustedOf(t, cp), fetchSelection{all: true}, mustURL(t, srv.URL), true,
+		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, producerKeysOf(t, cp.p))
+	require.NoError(t, err)
+	assert.False(t, failed)
+	assert.False(t, open)
+	assert.Equal(t, fetchChecked, lineOf(t, got, caseA).Line, lineOf(t, got, caseA).Detail)
+}
+
+func trustedOf(t *testing.T, cp casePage) trustedPage {
+	t.Helper()
+	trusted, err := trustBundle(cp.partial, cp.checkpointKey)
+	require.NoError(t, err)
+	return trusted
+}
+
+func mustURL(t *testing.T, raw string) *url.URL {
+	t.Helper()
+	u, err := url.Parse(raw)
+	require.NoError(t, err)
+	return u
 }

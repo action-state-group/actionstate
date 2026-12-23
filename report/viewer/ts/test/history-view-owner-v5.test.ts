@@ -543,3 +543,15 @@ describe("a deal row opens its receipt only when the input names one (#685)", ()
     expect(built.ok).toBe(false);
   });
 });
+
+// A narrow stamp wraps its state and count. The dot stays with the state, so the second line never starts with it
+// (actionstate#2816).
+describe("a stamp's state and count never break before the dot", () => {
+  it("holds the dot with the state word", () => {
+    const lines = [...pageOf(v5()).querySelectorAll(".cvh-stamp-state")]
+      .map((e) => e.textContent ?? "")
+      .filter((t) => t.includes("·"));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line).not.toMatch(/[ \n]·/u);
+  });
+});

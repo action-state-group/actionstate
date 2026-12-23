@@ -1,0 +1,1 @@
+- ARD demo: a History card opened right after a ruling counts it on the first opening (#2904).

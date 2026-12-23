@@ -74,9 +74,13 @@ describe("the guestRun option", () => {
       );
       const part = (el: HTMLElement, selector: string): string =>
         el.querySelector(selector)?.textContent ?? "";
-      expect(part(plain!, '[data-tile="challenge"]')).toContain(
-        "Either side can dispute until",
-      );
+      // The date is said once: in the top line, else on its own tile (#2786).
+      const dated = [
+        part(plain!, "[data-top-line]"),
+        part(plain!, "[data-going]"),
+        part(plain!, '[data-tile="challenge"]'),
+      ].filter((said) => /can dispute .*until/u.test(said));
+      expect(dated).toHaveLength(1);
       expect(plain!.querySelector('[data-surface="problem"]')).not.toBeNull();
       expect(guest!.querySelector('[data-tile="challenge"]')).toBeNull();
       expect(guest!.querySelector('[data-surface="problem"]')).toBeNull();

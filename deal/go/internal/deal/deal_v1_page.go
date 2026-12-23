@@ -65,7 +65,13 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 	// The page draws no held order, so it carries none (evidencebook#2107). It is
 	// taken out before anything reads the bundle, so the report and the page
 	// speak of the same bytes (#2844); a report already made over a bundle that
-	// held one is of other bytes, and is made again.
+	// held one is of other bytes, and is made again. What held each order goes to
+	// your own page as data beside the bundle (evidencebook#2395): it holds the
+	// host's free text, which the bootstrap escapes.
+	heldOrders, err := heldOrdersOf(bundle)
+	if err != nil {
+		return nil, err
+	}
 	bundle, held, err := withoutHeldOrders(bundle)
 	if err != nil {
 		return nil, err
@@ -124,6 +130,12 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 			boot["you_said_no"] = true
 			youChoseOption += ", youSaidNo: capsulectlDealPage.you_said_no"
 		}
+	}
+	// The held orders, their reasons and figures and your answer (the viewer's heldOrders
+	// option): private terms, so your own copy only, and only when one was held.
+	if own && heldOrders != nil {
+		boot["held_orders"] = heldOrders
+		youChoseOption += ", heldOrders: capsulectlDealPage.held_orders"
 	}
 	// How the rules were approved and how the order was admitted, as whole sentences this side worded
 	// (the viewer draws each as text and chooses nothing); added only when there is one, so every other
@@ -211,6 +223,25 @@ func v1CountersignedCopy(stamp dealGradeCountersign) *v1PageCountersignedCopy {
 		}
 	}
 	return &v1PageCountersignedCopy{Bundle: stamp.copy, Countersigners: rows}
+}
+
+// heldOrdersOf is the bundle's held orders, nil when it has none.
+func heldOrdersOf(bundle []byte) (any, error) {
+	var b struct {
+		Extensions map[string]json.RawMessage `json:"extensions"`
+	}
+	if err := json.Unmarshal(bundle, &b); err != nil {
+		return nil, err
+	}
+	var member struct {
+		HeldOrders json.RawMessage `json:"held_orders"`
+	}
+	if raw, ok := b.Extensions[v1HeldOrdersExtension]; !ok {
+		return nil, nil
+	} else if err := json.Unmarshal(raw, &member); err != nil || member.HeldOrders == nil {
+		return nil, err
+	}
+	return member.HeldOrders, nil
 }
 
 // withoutHeldOrders returns bundle without the holder's held orders, and

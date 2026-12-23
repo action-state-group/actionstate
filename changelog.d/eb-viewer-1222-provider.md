@@ -1,0 +1,1 @@
+- The provider's receipt reads a payment's received amount and fee in one unit: both in msat when either is not a whole sat.
