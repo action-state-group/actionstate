@@ -1,0 +1,1 @@
+`capsulectl-actionstate` now accepts the `offer` a seller's commit check carries: its engine pin moves to the commit that fixed the embedded check input schema, so a seller's commit under the retail rules pin is checked and no longer paused as "I couldn't check this against your rules" (evidencebook#2700, #2702).
