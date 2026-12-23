@@ -867,7 +867,8 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     listing = p.deals()
     joined = _joined(entries, listing, _records_of(p))  # once: the row and every detail below read the same join (#743)
     view = owner_card_input(doc, out, name=label, witnessed=witnessed,
-                            built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), file=f"{p.name}-history-card.json",
+                            # the page prints it as the time of the records it shows (history-view.md): the card's own, not the page's (#2597)
+                            built_at=ext["as_of"]["anchor_time"], file=f"{p.name}-history-card.json",
                             listing=listing, sample_before=before, joined=joined,
                             countersigns=_countersigns(p, entries, listing, before, joined),
                             deal_reports=_deal_reports(p, entries, listing, before, joined),
