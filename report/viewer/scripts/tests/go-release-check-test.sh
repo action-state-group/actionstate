@@ -118,6 +118,12 @@ done
 commit_all "a quoted module path"
 check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed on with a quoted path"; }
 grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr missed the pin moved with a quoted path"
+for m in report deal; do
+  printf 'replace github.com/x/y/report/viewer/go v0.0.1 => github.com/x/y/report/viewer/go v0.0.2\nrequire github.com/x/y/report/viewer/go v0.0.0-20260101000000-%s\n' "$prep" > "$repo/$m/go/go.mod"
+done
+commit_all "a replace line before the requirement"
+check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed after a replace line"; }
+grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr missed the pin moved after a replace line"
 check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed a pin-only change with a matching ts/"; }
 grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr did not check the matching ts/"
 echo 'export const afterThePrep = 1;' >> "$repo/ts/src/browser.ts"
