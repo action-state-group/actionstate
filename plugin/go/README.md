@@ -226,7 +226,7 @@ tar -xzf "actionstate-view-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
 capsulectl actionstate presentation install
 ```
 
-Without that last command `capsulectl plugin ls` lists the actionstate launcher's
+Without either of those two steps `capsulectl plugin ls` lists the actionstate launcher's
 page module under `refused` ("missing_file capsulectl-actionstate.d/rules-wording.json").
 
 These commands need gh 2.51 or later, for `--signer-workflow` (Ubuntu 24.04's
