@@ -656,3 +656,59 @@ describe("the owner page's result, every combination (#843)", () => {
     expect(problems.slice(0, 12)).toEqual([]);
   });
 });
+
+// #2838: the open row's own line. "waiting" is a term one side has stated; the line does not say which side, so it must
+// read true on either side's page (the term the page's holder owes, and the one the other side owes).
+describe("the open row's line says how many sides have stated (#2838)", () => {
+  const ONE = "One side has made a statement. The other hasn't yet.";
+  const NONE = "Waiting for a statement";
+  const MANY = "On at least one term, only one side has made a statement.";
+  // Other deals of the page have their own lines, so each case counts the lines deal-302 adds over a settled deal-302.
+  const count = (rows: Json[], line: string): number => {
+    const div = document.createElement("div");
+    expect(renderHistoryView(withRows(rows), div)).toBe(true);
+    return (div.textContent ?? "").split(line).length - 1;
+  };
+  const settled = [row(["agreed", "met"])];
+  it.each([
+    ["the holder owes", (status: string) => row([status, undefined])],
+    ["the other side owes", (status: string) => theirs(status)],
+  ])("for a term %s", (_, term) => {
+    const added = (status: string, line: string): number =>
+      count([term(status)], line) - count(settled, line);
+    expect(added("waiting", ONE)).toBeGreaterThan(0);
+    expect(added("waiting", "Waiting for the other side")).toBe(0);
+    expect(added("no_statement", NONE)).toBeGreaterThan(0);
+    expect(added("no_statement", ONE)).toBe(0);
+  });
+  // With more than one term, another may already have both sides' statements (Sherlock).
+  it("says at least one term where the deal has more than one", () => {
+    const two = [row(["agreed", "met"]), theirs("waiting")];
+    expect(count(two, MANY) - count(settled, MANY)).toBeGreaterThan(0);
+    expect(count(two, ONE) - count(settled, ONE)).toBe(0);
+  });
+  // The line is worded from the deal's terms, not from the subset the row's line reads.
+  it("counts every term of the deal, a term ruled on the other side included", () => {
+    const rows = [row(["waiting", "met"]), theirs("ruled", "met")];
+    expect(count(rows, ONE) - count(settled, ONE)).toBe(0);
+    expect(count(rows, MANY) - count(settled, MANY)).toBeGreaterThan(0);
+  });
+});
+
+describe("the deal row's date (#2838)", () => {
+  it("says Opened for the card's own opening time, and nothing where the card gives none", () => {
+    const meta = (input: Json): string[] => {
+      const div = document.createElement("div");
+      expect(renderHistoryView(input, div)).toBe(true);
+      return [...div.querySelectorAll(".cvh-deal-when")].map(
+        (e) => e.textContent ?? "",
+      );
+    };
+    // owner-deals-run gives each row's opening time; card-yours gives none, so its rows show the agreement's time bare.
+    const own = meta(clone(cases["owner-deals-run"]!));
+    expect(own.some((t) => t.includes("Opened "))).toBe(true);
+    const card = meta({ ...clone(cases["card-yours"]!), page: "deals" });
+    expect(card.length).toBeGreaterThan(0);
+    expect(card.some((t) => t.includes("Opened "))).toBe(false);
+  });
+});

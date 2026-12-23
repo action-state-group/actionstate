@@ -332,6 +332,7 @@ describe("the formatters a value's text comes from", () => {
       "second",
       "shell",
       "short",
+      "spaced",
       "tail",
       "text",
       "token",
@@ -343,12 +344,16 @@ describe("the formatters a value's text comes from", () => {
       "count",
       "count_where",
       "key",
+      "key_words",
       "leaves",
       "length",
+      "money",
       "named",
       "opposite",
       "ordinal",
+      "spent",
       "tally",
+      "window_days",
     ]);
   });
 });

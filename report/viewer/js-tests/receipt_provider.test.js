@@ -189,6 +189,25 @@ describe("the provider's receipt: a failed or dispatched exchange (#465)", () =>
     expect(page.rows).toBe(page.model.payments.length);
   });
 
+  // #2511: the closing line leaves out the payments part with none listed, the model part when the exchange was not served.
+  it("closes without the parts the exchange does not have", async () => {
+    // These cases carry no strict claims, so the signature row is set as passed before drawing.
+    const closing = async (label) => {
+      const lib = loadScript("provider");
+      const { context, env } = caseInputs(byName(label));
+      const module = lib.api.createModule("provider", env);
+      const model = await module.buildModel(context);
+      model.trust.rows.find((r) => r.key === "producer_signatures").state = "passed";
+      const doc = lib.document;
+      const host = { L0: doc.createElement("div"), L1: doc.createElement("div"), L2: doc.createElement("div"), depth: "L0" };
+      module.render(model, host, {});
+      return host.L0.querySelector('[data-provider="closing"]')?.textContent ?? null;
+    };
+    const HEAD = "This page shows that this node signed these records. It does not show ";
+    expect(await closing("failed-no-payment")).toBe(`${HEAD}that these are all the records the node has.`);
+    expect(await closing("failed-timeout")).toBe(`${HEAD}that the payments arrived, or that these are all the records the node has.`);
+  });
+
   it("a dispatched exchange says no response was recorded, and names no reason", async () => {
     for (const label of ["effect-dispatched", "dispatched-reason-ignored"]) {
       const page = await draw(label);
@@ -266,6 +285,25 @@ describe("the provider's receipt: payment hash, records note and the minute (#52
     const rows = [...l0.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
     expect(rows).toEqual(legs().map((leg) => [leg.settlement.payment_ref.value, leg.capsule_id.slice(0, 16), "995 msat", "5 msat"]));
     expect(rows[0][0]).toHaveLength(64);
+  });
+
+  // One row, two amounts: one unit (Sherlock, Buzz ef25118f).
+  it.each([
+    ["1500", "1000", "1,500 msat", "1,000 msat"],
+    ["2000", "1000", "2 sat", "1 sat"],
+    ["1000", "500", "1,000 msat", "500 msat"],
+    ["995", "0", "995 msat", "0 sat"],
+  ])("a row with %s msat received and a %s msat fee reads %s and %s", async (received, fee, a, b) => {
+    const { l0 } = await draw({
+      edit: (bundle) => {
+        for (const leg of bundle.records.filter((r) => r.settlement)) {
+          leg.settlement.received = { value: received, assetCode: "BTC", assetScale: 11 };
+          leg.settlement.receive_fee = { value: fee, assetCode: "BTC", assetScale: 11 };
+        }
+      },
+    });
+    const cells = [...l0.querySelectorAll("tbody tr:first-child td")].map((td) => td.textContent);
+    expect(cells.slice(2)).toEqual([a, b]);
   });
 
   it.each([

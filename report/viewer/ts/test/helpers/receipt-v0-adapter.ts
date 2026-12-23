@@ -15,6 +15,7 @@ import { PACK_BYTES, PACK_SHA256, type Obj } from "./receipt-deal-v1-pages.js";
 
 type Api = {
   formatAmount(minor: number, currency: string): string;
+  providerPair(amount: unknown, beside: unknown): string | null;
   providerAmount(a: unknown): { text: string } | null;
   providerUtc(stamp: string): string;
   recordDigest(v: unknown): string | null;
@@ -338,6 +339,8 @@ function derive(
       return isObj(got[0]) ? api.entryReaders.deadline(got[0]).text : null;
     case "provider_amount":
       return api.providerAmount(got[0])?.text ?? null;
+    case "provider_pair":
+      return api.providerPair(got[0], got[1]);
     case "cited": {
       // A step the copy does not carry, named by the report entry that cites it (its id, or its short form).
       const text = el.textContent;
@@ -541,6 +544,10 @@ const WHEN: Record<string, (state: unknown) => boolean> = {
   "provider.no_content_unpaid": unpaid,
   "provider.records_note": (v) => !unpaid(v),
   "provider.records_note_unpaid": unpaid,
+  // The closing line leaves out the payments part with no payment listed, the model part when not served (#2511).
+  "provider.closing": served,
+  "provider.closing_unserved": (v) => !served(v) && !unpaid(v),
+  "provider.closing_unpaid_unserved": unpaid,
 };
 
 /** The adapter for one page; `carrier` is how the page carried the receipt (none, "report" or "page"). */

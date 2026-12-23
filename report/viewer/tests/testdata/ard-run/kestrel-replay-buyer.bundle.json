@@ -1,0 +1,1396 @@
+{
+  "bundle_kind": "evidence-bundle/v2",
+  "bundle_version": "2",
+  "checkpoint": {
+    "cose": "0oRYmqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCAJKtRthxNfboGKG3078Elh2Rhf85MO8Z0iYx6Hk5F5Kw-iAXglZGVhbC84NTAwZTc1ZDY4MTI4OGVjMWE5MjI0ZTFiYWM0ODE2ZgJ4JWRlYWwvODUwMGU3NWQ2ODEyODhlYzFhOTIyNGUxYmFjNDgxNmagWQF5p2RraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplCGlpc3N1ZWRfYXR0MjAyNi0xMi0yM1QwNTo1NzowMFppcHJldl9zaXplB2pjb21taXRtZW50WEWCWCD4n1QhHF4DBxUPJFxUbUX6FgCJow0FE2Q8rqkOUoDXclggEhWLZ4rVIwpjrgVFUftgTpWcRcFWr1vdwQuxvGiIXblvcHJldl9jb21taXRtZW50WCOBWCD4n1QhHF4DBxUPJFxUbUX6FgCJow0FE2Q8rqkOUoDXcnFjb25zaXN0ZW5jeV9wcm9vZqVmc2l6ZV9hB2ZzaXplX2IIZ3dpdG5lc3OBgGluZXdfcGVha3OCWCD4n1QhHF4DBxUPJFxUbUX6FgCJow0FE2Q8rqkOUoDXclggEhWLZ4rVIwpjrgVFUftgTpWcRcFWr1vdwQuxvGiIXblpb2xkX3BlYWtzgVgg-J9UIRxeAwcVDyRcVG1F-hYAiaMNBRNkPK6pDlKA13JYQL_Ur15ksrY9Wqdi3v7T4Vig4npu6bmnsK_Q6Bi572Q6OJCRLYrqTfsw1NWQXl9iJ4ihL7AHyV7Knib5Q_Zn_Q0",
+    "key_id": "092ad46d87135f6e818a1b7d3bf04961d9185ff3930ef19d22631e879391792b",
+    "log_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+    "mmr_size": 8,
+    "prev_root": "f89f54211c5e0307150f245c546d45fa160089a30d0513643caea90e5280d772",
+    "prev_size": 7,
+    "root": "d0ad69677b2a014bcc03a4b7e87944d60f6e7e15734d16361397c39ca1ee926a",
+    "timestamp": "2026-12-23T05:57:00Z"
+  },
+  "completeness": {
+    "closure_depth": 2,
+    "missing": [],
+    "payloads_mode": "all",
+    "records_mode": "complete",
+    "suppressed_fields": []
+  },
+  "completeness_certificate": {
+    "body_digests": [
+      "4742c8e97311544cf6a11b96cbb819ea174365c139d5418819a74a28a43894f6",
+      "4883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f8",
+      "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725",
+      "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7",
+      "d862aee7438c775c30dd3062ea47ea9fed3dd8074d056944fa4e6aa4b60d581a"
+    ],
+    "first_seq": 1,
+    "last_seq": 5,
+    "log_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+    "memberships": {
+      "4742c8e97311544cf6a11b96cbb819ea174365c139d5418819a74a28a43894f6": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 0,
+          "peaks_left": [],
+          "peaks_right": [
+            "12158b678ad5230a63ae054551fb604e959c45c156af5bddc10bb1bc68885db9"
+          ],
+          "size": 8,
+          "v": 1,
+          "witness": [
+            "7b18c2446f511cf5f0d78a10edd1f0e402cb761257e4ae111102422d83811ab7",
+            "9aefb9835106f520541a335959394e1657d8e20a109e5a8dcd2b01cae760e0bb"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 0,
+          "log_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+          "seq": 1
+        }
+      },
+      "4883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f8": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 1,
+          "peaks_left": [],
+          "peaks_right": [
+            "12158b678ad5230a63ae054551fb604e959c45c156af5bddc10bb1bc68885db9"
+          ],
+          "size": 8,
+          "v": 1,
+          "witness": [
+            "bf7260f4866c265573ae8d708f864ffebea11dd0dc13e6616252952e861ff612",
+            "9aefb9835106f520541a335959394e1657d8e20a109e5a8dcd2b01cae760e0bb"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 1,
+          "log_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+          "seq": 2
+        }
+      },
+      "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 3,
+          "peaks_left": [],
+          "peaks_right": [
+            "12158b678ad5230a63ae054551fb604e959c45c156af5bddc10bb1bc68885db9"
+          ],
+          "size": 8,
+          "v": 1,
+          "witness": [
+            "4c998d38807fad52bcca849bb12ad2557bac2ca9767c8dd8750c6adfc4bd4414",
+            "152cc4e8d6131ccb8de4e66ddb194fb2d6a97ce134bd80e9e788a81f3117b1b8"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 3,
+          "log_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+          "seq": 4
+        }
+      },
+      "d862aee7438c775c30dd3062ea47ea9fed3dd8074d056944fa4e6aa4b60d581a": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 4,
+          "peaks_left": [
+            "f89f54211c5e0307150f245c546d45fa160089a30d0513643caea90e5280d772"
+          ],
+          "peaks_right": [],
+          "size": 8,
+          "v": 1,
+          "witness": []
+        },
+        "log_coordinates": {
+          "leaf_index": 4,
+          "log_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+          "seq": 5
+        }
+      },
+      "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 2,
+          "peaks_left": [],
+          "peaks_right": [
+            "12158b678ad5230a63ae054551fb604e959c45c156af5bddc10bb1bc68885db9"
+          ],
+          "size": 8,
+          "v": 1,
+          "witness": [
+            "ab82c5ddc22bb0e9b36c5bf1f3c01f9305c30a23809317d6e894e6a04f13a4d7",
+            "152cc4e8d6131ccb8de4e66ddb194fb2d6a97ce134bd80e9e788a81f3117b1b8"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 2,
+          "log_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+          "seq": 3
+        }
+      }
+    },
+    "range_proof": {
+      "from_index": 0,
+      "from_seq": 1,
+      "size": 8,
+      "to_index": 4,
+      "to_seq": 5,
+      "witness": []
+    },
+    "range_root": "d0ad69677b2a014bcc03a4b7e87944d60f6e7e15734d16361397c39ca1ee926a"
+  },
+  "disclosures": {
+    "4742c8e97311544cf6a11b96cbb819ea174365c139d5418819a74a28a43894f6": {
+      "agent_input": {
+        "book_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+        "committed_at": "2026-12-23T05:57:04.283827Z",
+        "epistemic_type": "producer_claim",
+        "links": [],
+        "payload_commitments": [
+          "96bd4441ceccd7683b5c3b518e461064c7807fc2820921de446a7ed55e89e055"
+        ],
+        "record_type": "deal_step",
+        "retention_state": "AVAILABLE",
+        "seq": 1,
+        "subject_ref": "deal-ae387ec930669330",
+        "v": 1
+      }
+    },
+    "4883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f8": {
+      "agent_input": {
+        "book_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+        "committed_at": "2026-12-23T05:57:04.632931Z",
+        "epistemic_type": "producer_claim",
+        "links": [
+          {
+            "target": "4742c8e97311544cf6a11b96cbb819ea174365c139d5418819a74a28a43894f6",
+            "type": "cites"
+          }
+        ],
+        "payload_commitments": [
+          "9ccc2dfb01c79886edb93cf03822b0d693df614843b6bada6138cb3e0a2e7e96"
+        ],
+        "record_type": "deal_step",
+        "retention_state": "AVAILABLE",
+        "seq": 2,
+        "subject_ref": "deal-ae387ec930669330",
+        "v": 1
+      }
+    },
+    "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7": {
+      "agent_input": {
+        "book_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+        "committed_at": "2026-12-23T05:57:05.69112Z",
+        "epistemic_type": "producer_claim",
+        "links": [
+          {
+            "target": "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725",
+            "type": "cites"
+          }
+        ],
+        "payload_commitments": [
+          "ddf141831f864aa20bba0e5bd7671b8081627682237c7a8d1d1fa096161faf2f"
+        ],
+        "record_type": "deal_step",
+        "retention_state": "AVAILABLE",
+        "seq": 4,
+        "subject_ref": "deal-ae387ec930669330",
+        "v": 1
+      }
+    },
+    "d862aee7438c775c30dd3062ea47ea9fed3dd8074d056944fa4e6aa4b60d581a": {
+      "agent_input": {
+        "book_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+        "committed_at": "2026-12-23T05:57:12.327012Z",
+        "epistemic_type": "producer_claim",
+        "links": [
+          {
+            "target": "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7",
+            "type": "cites"
+          }
+        ],
+        "payload_commitments": [
+          "da02cceddf37fca0607ba70791238fc3ac922653a133230ace2e51bd4f781bd3"
+        ],
+        "record_type": "deal_step",
+        "retention_state": "AVAILABLE",
+        "seq": 5,
+        "subject_ref": "deal-ae387ec930669330",
+        "v": 1
+      }
+    },
+    "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725": {
+      "agent_input": {
+        "book_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+        "committed_at": "2026-12-23T05:57:05.588125Z",
+        "epistemic_type": "producer_claim",
+        "links": [
+          {
+            "target": "4883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f8",
+            "type": "cites"
+          }
+        ],
+        "payload_commitments": [
+          "e8512a48e2132223c9bcc2e9f77d8b372770ae9d64b9dcb7eb72adc138e15392"
+        ],
+        "record_type": "deal_step",
+        "retention_state": "AVAILABLE",
+        "seq": 3,
+        "subject_ref": "deal-ae387ec930669330",
+        "v": 1
+      }
+    }
+  },
+  "extensions": {
+    "evidencebook/payloads": {
+      "96bd4441ceccd7683b5c3b518e461064c7807fc2820921de446a7ed55e89e055": "eyJib2R5Ijp7ImFkanVkaWNhdG9yIjp7ImtleV9pZCI6IjdjZTFlMjFmNDM4ODMzMDI0NWU3NTgxYTU5YmFjMzQ3NTllNTAyZGIzNzNkNjNiZTZjYjlhZTBkY2E1NDk3YWQiLCJydWxlc19kaWdlc3QiOiJhOTZjZDMxZWM5MTUwNjRjNjZkYzg5ZjM3OGU4ZDNiYmE5MTYxMGFkYTdiNGQ5MmI5NTZmZjBhNDBmMmMzZjM1IiwicnVsZXNfdXJsIjoiaHR0cDovLzEyNy4wLjAuMTo0Nzc5MS9hZGp1ZGljYXRvci9ydWxlcyJ9LCJhZG1pdCI6eyJkaWdlc3QiOiIyMTEwMWNjMTg4NTJkMTJhOWFkODgyY2I4OGZkNTllZjIwMWY3NzJhMjE2ZDEyZGQ1NmYxZjcwMTVlZDYyNDYyIiwiZGlnZXN0X2FsZyI6IlNIQS0yNTYiLCJ0eXBlIjoiZGVhbC1yZWNvcmQifSwiY2hlY2twb2ludF9rZXkiOiIwOTJhZDQ2ZDg3MTM1ZjZlODE4YTFiN2QzYmYwNDk2MWQ5MTg1ZmYzOTMwZWYxOWQyMjYzMWU4NzkzOTE3OTJiIiwiY291bnRlcnBhcnR5X2tleSI6IjkwZTcxMDQzM2NhYTczMjdlMmUxZTM5Njc2Nzg3YzQ4NWQ0NmViNzg5ODBjZTkwNDlkZjEwZGI4NDBlMDE1M2EiLCJjb3VudGVycGFydHlfbGF5ZXIiOnRydWUsImZvcnVtcyI6WyJleHRlcm5hbDphcmQtZGVtbyJdLCJpbnRlbnQiOnsiZGlnZXN0IjoiODU1N2Q1OGY4OGYyYThhNjYxNzZjYWVmOTQwM2FjMmQwMTY0Nzg2YmJlNzVmMTc5NWYzNThiNTQzMTM4ZDNjYSIsImRpZ2VzdF9hbGciOiJTSEEtMjU2IiwidHlwZSI6ImRlYWwtcmVjb3JkIn0sImtpbmQiOiJhZ3JlZW1lbnQiLCJvZmZlciI6eyJkaWdlc3QiOiI4MmUyM2IzMGYyODI2MmIwYWVhZmQ4ODA0Mzk4NTU1ZGQwMjk4OTc0MmZiMDg5OTBiMGZmMjg2ZmY0MjdkM2E3IiwiZGlnZXN0X2FsZyI6IlNIQS0yNTYiLCJ0eXBlIjoiZGVhbC1yZWNvcmQifSwicm9sZSI6ImJ1eWVyIiwicm93c19kaWdlc3QiOiI4NGIyZTUzODRiOTA5ZGVlOTNhMzY1NzVhNmU1NzM4YmFjZTNhOWU5MGUxMzBiZWQzMjE3YWNmMTM2N2U2M2MzIiwic2hlbGZfbG9nX2lkIjoiZGVhbC1jYWRlbmNlLzI4ZDM3NGZhMmFiNmRkODQiLCJzaWRlIjoib2ZmZXJlciIsIndpdG5lc3NlcyI6W119LCJ4LWRlYWwtdjEiOnsiYXQiOiIyMDI2LTEyLTIzVDA1OjU3OjA0WiIsImNhbm9uaWNhbGl6YXRpb24iOiJqY3MiLCJkZWFsX2lkIjoiZGVhbC1hZTM4N2VjOTMwNjY5MzMwIiwicHJvZmlsZSI6IngtZGVhbC12MSIsInJlY29yZF90eXBlIjoiYWdyZWUiLCJzZWVuIjoiYTQxM2NmNTUxZDZjZjk1ODJkOGEwZTE4ZGRjNGRjYzc2ZjQ3MTMzMjE1ZGIyZjQ4NTJhMjc4ZWFmMzdmODZkMyIsInNlcSI6MX19",
+      "9ccc2dfb01c79886edb93cf03822b0d693df614843b6bada6138cb3e0a2e7e96": "eyJib2R5Ijp7ImNoZWNrIjp7ImRpZ2VzdCI6IjFkNTMzYjUzMDg1ZGMxNjM4Mjg3ZjIxZGY3NmZmNGQ3ZGYzZjYyYzFiMWMyZjlkZGRlNzZlOTA3YjZhYjlmM2UiLCJkaWdlc3RfYWxnIjoiU0hBLTI1NiIsInR5cGUiOiJkZWFsLXJlY29yZCJ9LCJsZWciOiJwYXllciIsInJhaWwiOiJzaW11bGF0ZWQiLCJzdGF0ZW1lbnRzIjpbXX0sIngtZGVhbC12MSI6eyJhZ3JlZW1lbnRfcmVmIjp7ImRpZ2VzdCI6Ijk2YmQ0NDQxY2VjY2Q3NjgzYjVjM2I1MThlNDYxMDY0Yzc4MDdmYzI4MjA5MjFkZTQ0NmE3ZWQ1NWU4OWUwNTUiLCJkaWdlc3RfYWxnIjoiU0hBLTI1NiIsInR5cGUiOiJkZWFsLXJlY29yZCJ9LCJhdCI6IjIwMjYtMTItMjNUMDU6NTc6MDRaIiwiY2Fub25pY2FsaXphdGlvbiI6ImpjcyIsImRlYWxfaWQiOiJkZWFsLWFlMzg3ZWM5MzA2NjkzMzAiLCJwcmV2Ijp7ImRpZ2VzdCI6Ijk2YmQ0NDQxY2VjY2Q3NjgzYjVjM2I1MThlNDYxMDY0Yzc4MDdmYzI4MjA5MjFkZTQ0NmE3ZWQ1NWU4OWUwNTUiLCJkaWdlc3RfYWxnIjoiU0hBLTI1NiIsInR5cGUiOiJkZWFsLXJlY29yZCJ9LCJwcm9maWxlIjoieC1kZWFsLXYxIiwicmVjb3JkX3R5cGUiOiJzZXR0bGUiLCJzZWVuIjoiYTQxM2NmNTUxZDZjZjk1ODJkOGEwZTE4ZGRjNGRjYzc2ZjQ3MTMzMjE1ZGIyZjQ4NTJhMjc4ZWFmMzdmODZkMyIsInNlcSI6Mn19",
+      "da02cceddf37fca0607ba70791238fc3ac922653a133230ace2e51bd4f781bd3": "eyJib2R5Ijp7Im5hbWVzIjp7InJ1bGluZyI6eyJkaWdlc3QiOiI0YjdlZmQ0ZDcxYjc4ZTkzMTIyNTg5NjYyYjY3NmZmMTQwYzM1MzZjNDkxZmI1MTU1YTlhYjI5ZDUyZTcyYWIwIiwiZGlnZXN0X2FsZyI6IlNIQS0yNTYiLCJ0eXBlIjoiZGVhbC1yZWNvcmQifX0sInN0YXRlbWVudHMiOltdfSwieC1kZWFsLXYxIjp7ImFncmVlbWVudF9yZWYiOnsiZGlnZXN0IjoiOTZiZDQ0NDFjZWNjZDc2ODNiNWMzYjUxOGU0NjEwNjRjNzgwN2ZjMjgyMDkyMWRlNDQ2YTdlZDU1ZTg5ZTA1NSIsImRpZ2VzdF9hbGciOiJTSEEtMjU2IiwidHlwZSI6ImRlYWwtcmVjb3JkIn0sImF0IjoiMjAyNi0xMi0yM1QwNTo1NzoxMloiLCJjYW5vbmljYWxpemF0aW9uIjoiamNzIiwiZGVhbF9pZCI6ImRlYWwtYWUzODdlYzkzMDY2OTMzMCIsInByZXYiOnsiZGlnZXN0IjoiZGRmMTQxODMxZjg2NGFhMjBiYmEwZTViZDc2NzFiODA4MTYyNzY4MjIzN2M3YThkMWQxZmEwOTYxNjFmYWYyZiIsImRpZ2VzdF9hbGciOiJTSEEtMjU2IiwidHlwZSI6ImRlYWwtcmVjb3JkIn0sInByb2ZpbGUiOiJ4LWRlYWwtdjEiLCJyZWNvcmRfdHlwZSI6InN0YXRlbWVudCIsInNlZW4iOiJmY2U0OTYxNzA3MmE5Y2NiNjI5ZTAwZjZhZTA2ZTMzOWQ0NzJkZmUyOTkxYjg5OTRjNjFlMmNkZjJmNmExY2ZmIiwic2VxIjo1fX0",
+      "ddf141831f864aa20bba0e5bd7671b8081627682237c7a8d1d1fa096161faf2f": "eyJib2R5Ijp7ImFkanVkaWNhdG9yIjoiN2NlMWUyMWY0Mzg4MzMwMjQ1ZTc1ODFhNTliYWMzNDc1OWU1MDJkYjM3M2Q2M2JlNmNiOWFlMGRjYTU0OTdhZCIsImZvcnVtIjoiZXh0ZXJuYWw6YXJkLWRlbW8iLCJraW5kIjoiZGlzcHV0ZSIsInJvdyI6ImRlbGl2ZXJlZCIsInN0YXRlbWVudHMiOlt7ImRpZ2VzdCI6ImU4NTEyYTQ4ZTIxMzIyMjNjOWJjYzJlOWY3N2Q4YjM3Mjc3MGFlOWQ2NGI5ZGNiN2ViNzJhZGMxMzhlMTUzOTIiLCJkaWdlc3RfYWxnIjoiU0hBLTI1NiIsInR5cGUiOiJkZWFsLXJlY29yZCJ9XX0sIngtZGVhbC12MSI6eyJhZ3JlZW1lbnRfcmVmIjp7ImRpZ2VzdCI6Ijk2YmQ0NDQxY2VjY2Q3NjgzYjVjM2I1MThlNDYxMDY0Yzc4MDdmYzI4MjA5MjFkZTQ0NmE3ZWQ1NWU4OWUwNTUiLCJkaWdlc3RfYWxnIjoiU0hBLTI1NiIsInR5cGUiOiJkZWFsLXJlY29yZCJ9LCJhdCI6IjIwMjYtMTItMjNUMDU6NTc6MDVaIiwiY2Fub25pY2FsaXphdGlvbiI6ImpjcyIsImRlYWxfaWQiOiJkZWFsLWFlMzg3ZWM5MzA2NjkzMzAiLCJwcmV2Ijp7ImRpZ2VzdCI6ImU4NTEyYTQ4ZTIxMzIyMjNjOWJjYzJlOWY3N2Q4YjM3Mjc3MGFlOWQ2NGI5ZGNiN2ViNzJhZGMxMzhlMTUzOTIiLCJkaWdlc3RfYWxnIjoiU0hBLTI1NiIsInR5cGUiOiJkZWFsLXJlY29yZCJ9LCJwcm9maWxlIjoieC1kZWFsLXYxIiwicmVjb3JkX3R5cGUiOiJkaXNwdXRlIiwic2VlbiI6ImZjZTQ5NjE3MDcyYTljY2I2MjllMDBmNmFlMDZlMzM5ZDQ3MmRmZTI5OTFiODk5NGM2MWUyY2RmMmY2YTFjZmYiLCJzZXEiOjR9fQ",
+      "e8512a48e2132223c9bcc2e9f77d8b372770ae9d64b9dcb7eb72adc138e15392": "eyJib2R5Ijp7InN0YXRlbWVudHMiOlt7InJvdyI6ImRlbGl2ZXJlZCIsInZhbHVlIjoibm90X21ldCJ9LHsicm93IjoicGFpZF9hc19hZ3JlZWQiLCJ2YWx1ZSI6Im1ldCJ9XX0sIngtZGVhbC12MSI6eyJhZ3JlZW1lbnRfcmVmIjp7ImRpZ2VzdCI6Ijk2YmQ0NDQxY2VjY2Q3NjgzYjVjM2I1MThlNDYxMDY0Yzc4MDdmYzI4MjA5MjFkZTQ0NmE3ZWQ1NWU4OWUwNTUiLCJkaWdlc3RfYWxnIjoiU0hBLTI1NiIsInR5cGUiOiJkZWFsLXJlY29yZCJ9LCJhdCI6IjIwMjYtMTItMjNUMDU6NTc6MDVaIiwiY2Fub25pY2FsaXphdGlvbiI6ImpjcyIsImRlYWxfaWQiOiJkZWFsLWFlMzg3ZWM5MzA2NjkzMzAiLCJwcmV2Ijp7ImRpZ2VzdCI6IjljY2MyZGZiMDFjNzk4ODZlZGI5M2NmMDM4MjJiMGQ2OTNkZjYxNDg0M2I2YmFkYTYxMzhjYjNlMGEyZTdlOTYiLCJkaWdlc3RfYWxnIjoiU0hBLTI1NiIsInR5cGUiOiJkZWFsLXJlY29yZCJ9LCJwcm9maWxlIjoieC1kZWFsLXYxIiwicmVjb3JkX3R5cGUiOiJzdGF0ZW1lbnQiLCJzZWVuIjoiZmNlNDk2MTcwNzJhOWNjYjYyOWUwMGY2YWUwNmUzMzlkNDcyZGZlMjk5MWI4OTk0YzYxZTJjZGYyZjZhMWNmZiIsInNlcSI6M319"
+    },
+    "x-deal-report/v0": {
+      "agent_input": {
+        "as_of": "2026-12-23T05:58:56Z",
+        "audience": "keep",
+        "deal_checkpoint": {
+          "log_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+          "mmr_size": 8,
+          "root": "d0ad69677b2a014bcc03a4b7e87944d60f6e7e15734d16361397c39ca1ee926a"
+        },
+        "deal_id": "deal-ae387ec930669330",
+        "disputes": [
+          {
+            "claimant": "buyer",
+            "forum": "external:ard-demo",
+            "outcome": "for_claimant",
+            "row": "delivered"
+          }
+        ],
+        "nonce": "cbc8abc2fb3b5fde5db2a3f3761f9833ec59f20a256c0467debb193e980c26e6",
+        "pack_digest": "9aef28983015abb8f9dcf62d00d0f8cd3300073289612558e10ea690264a7999",
+        "profile": "x-deal-v1",
+        "report": {},
+        "rests_on": {
+          "counterparty": {
+            "counted": 3,
+            "fork_at": 0,
+            "last": "fce49617072a9ccb629e00f6ae06e339d472dfe2991b8994c61e2cdf2f6a1cff",
+            "log_id": "deal/c6d10c9981cfd66caea0279012a9e5af"
+          },
+          "counterparty_kind": null,
+          "counterparty_layer": true,
+          "counterparty_proof": "held",
+          "own": {
+            "last": "d862aee7438c775c30dd3062ea47ea9fed3dd8074d056944fa4e6aa4b60d581a",
+            "log_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+            "size": 5
+          }
+        },
+        "rows": [
+          {
+            "check": "not_recomputed",
+            "due": "2026-12-24T05:57:02Z",
+            "id": "paid_as_agreed",
+            "late": {
+              "disputes": [],
+              "statements": []
+            },
+            "local": true,
+            "owed": {
+              "amount_minor": 20000,
+              "currency": "USD"
+            },
+            "owed_by": "buyer",
+            "relied_on": [
+              {
+                "record": "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725",
+                "side": "buyer",
+                "time": null,
+                "witnessed": false
+              }
+            ],
+            "remedy": null,
+            "remedy_made": false,
+            "ruling": null,
+            "status": "waiting",
+            "value": "met",
+            "window_end": "2026-12-30T05:57:02Z"
+          },
+          {
+            "check": "not_recomputed",
+            "due": "2026-12-24T05:57:02Z",
+            "id": "delivered",
+            "late": {
+              "disputes": [],
+              "statements": []
+            },
+            "local": true,
+            "owed": {
+              "terms_pack_digest": "739c17399c90d9a648c7cdb92b29ab651e3c4e2dd5b78cef9cec3c981313ae5a",
+              "terms_pack_id": "ard-demo-deal-terms",
+              "terms_pack_version": "0.1.0"
+            },
+            "owed_by": "seller",
+            "relied_on": [
+              {
+                "record": "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725",
+                "side": "buyer",
+                "time": null,
+                "witnessed": false
+              },
+              {
+                "record": "fce49617072a9ccb629e00f6ae06e339d472dfe2991b8994c61e2cdf2f6a1cff",
+                "side": "seller",
+                "time": null,
+                "witnessed": false
+              },
+              {
+                "record": "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7",
+                "side": "buyer",
+                "time": null,
+                "witnessed": false
+              },
+              {
+                "record": "300d93f7095b9b4163aa035fff2bceb917ade847c3caff059e500138939fac12",
+                "side": "adjudicator",
+                "time": null,
+                "witnessed": false
+              }
+            ],
+            "remedy": "none",
+            "remedy_made": false,
+            "ruling": {
+              "against": "seller",
+              "challenge_by": "2026-12-30T05:57:11Z",
+              "digest": "4b7efd4d71b78e93122589662b676ff140c3536c491fb5155a9ab29d52e72ab0",
+              "final": true,
+              "finality": "provisional",
+              "record": "300d93f7095b9b4163aa035fff2bceb917ade847c3caff059e500138939fac12",
+              "remedy_due": null,
+              "value": "not_met"
+            },
+            "status": "ruled",
+            "value": "not_met",
+            "window_end": "2026-12-30T05:57:02Z"
+          }
+        ],
+        "rows_state": "listed",
+        "settled": false,
+        "start": {
+          "by": "acceptor_named",
+          "local": false,
+          "state": "started"
+        },
+        "status_fact": {
+          "current": false
+        },
+        "type": "deal_report"
+      },
+      "record": {
+        "action_id": "capsulectl-deal-report",
+        "action_type": "fyi",
+        "assurance": {
+          "attestation_mode": "self_attested",
+          "effect_mode": "not_applicable",
+          "ledger_mode": "standalone"
+        },
+        "canonicalization_id": "jcs",
+        "capsule_id": "9fa268719f3eb3c684544497b8949d686168e91e891206fc7e1b8cace3760c9a",
+        "developer": "capsulectl-deal",
+        "format_version": "4",
+        "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+        "model_attestation": {
+          "compute_attestation": {
+            "agent_input_digest": "d561aae9c02a98159ea8e33fd3427687d67cfd2504346c5cff194e911693fe1f"
+          }
+        },
+        "operator": "ard-maya",
+        "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a058209fa268719f3eb3c684544497b8949d686168e91e891206fc7e1b8cace3760c9a5840aeb72ddf13ba74b9e35957eb271f75096973e1c8157aae0275f66393b9cd6ef920b5c940c4a83402fe44d1eec015574d4702bcd82fc985a9cdb1c4d31b5e2802",
+        "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+        "timestamp": "2026-12-23T05:58:56Z"
+      }
+    },
+    "x-deal-v1": {
+      "book": {
+        "agreement": {
+          "header": {
+            "book_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+            "committed_at": "2026-12-23T05:57:04.283827Z",
+            "epistemic_type": "producer_claim",
+            "links": [],
+            "payload_commitments": [
+              "96bd4441ceccd7683b5c3b518e461064c7807fc2820921de446a7ed55e89e055"
+            ],
+            "record_type": "deal_step",
+            "retention_state": "AVAILABLE",
+            "seq": 1,
+            "subject_ref": "deal-ae387ec930669330",
+            "v": 1
+          },
+          "payload": {
+            "body": {
+              "adjudicator": {
+                "key_id": "7ce1e21f4388330245e7581a59bac34759e502db373d63be6cb9ae0dca5497ad",
+                "rules_digest": "a96cd31ec915064c66dc89f378e8d3bba91610ada7b4d92b956ff0a40f2c3f35",
+                "rules_url": "http://127.0.0.1:47791/adjudicator/rules"
+              },
+              "admit": {
+                "digest": "21101cc18852d12a9ad882cb88fd59ef201f772a216d12dd56f1f7015ed62462",
+                "digest_alg": "SHA-256",
+                "type": "deal-record"
+              },
+              "checkpoint_key": "092ad46d87135f6e818a1b7d3bf04961d9185ff3930ef19d22631e879391792b",
+              "counterparty_key": "90e710433caa7327e2e1e39676787c485d46eb78980ce9049df10db840e0153a",
+              "counterparty_layer": true,
+              "forums": [
+                "external:ard-demo"
+              ],
+              "intent": {
+                "digest": "8557d58f88f2a8a66176caef9403ac2d0164786bbe75f1795f358b543138d3ca",
+                "digest_alg": "SHA-256",
+                "type": "deal-record"
+              },
+              "kind": "agreement",
+              "offer": {
+                "digest": "82e23b30f28262b0aeafd8804398555dd02989742fb08990b0ff286ff427d3a7",
+                "digest_alg": "SHA-256",
+                "type": "deal-record"
+              },
+              "role": "buyer",
+              "rows_digest": "84b2e5384b909dee93a36575a6e5738bace3a9e90e130bed3217acf1367e63c3",
+              "shelf_log_id": "deal-cadence/28d374fa2ab6dd84",
+              "side": "offerer",
+              "witnesses": []
+            },
+            "x-deal-v1": {
+              "at": "2026-12-23T05:57:04Z",
+              "canonicalization": "jcs",
+              "deal_id": "deal-ae387ec930669330",
+              "profile": "x-deal-v1",
+              "record_type": "agree",
+              "seen": "a413cf551d6cf9582d8a0e18ddc4dcc76f47133215db2f4852a278eaf37f86d3",
+              "seq": 1
+            }
+          },
+          "record": {
+            "action_id": "deal/8500e75d681288ec1a9224e1bac4816f#1",
+            "action_type": "fyi",
+            "assurance": {
+              "attestation_mode": "self_attested",
+              "effect_mode": "not_applicable",
+              "ledger_mode": "standalone"
+            },
+            "canonicalization_id": "jcs",
+            "capsule_id": "4742c8e97311544cf6a11b96cbb819ea174365c139d5418819a74a28a43894f6",
+            "developer": "capsulectl-deal",
+            "evidence_time_marker": {
+              "rule": 1
+            },
+            "format_version": "4",
+            "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+            "model_attestation": {
+              "compute_attestation": {
+                "agent_input_digest": "30e6dbb5f5b23c46a1417304169f3596ec2b5269acacbb9d41812be83109e0d4"
+              }
+            },
+            "operator": "ard-maya",
+            "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a058204742c8e97311544cf6a11b96cbb819ea174365c139d5418819a74a28a43894f65840864172acf83db7409d37855f71daa89b8df91a18fc459325f43bc8e8d3acbd16e8e924e20f4e088094818e9ccd619fcceed1735a052d62d985d192e873b64702",
+            "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+            "timestamp": "2026-12-23T05:57:04.283827Z"
+          }
+        },
+        "offer": {
+          "agent_input": {
+            "body": {
+              "adjudicator": {
+                "key_id": "7ce1e21f4388330245e7581a59bac34759e502db373d63be6cb9ae0dca5497ad",
+                "rules_digest": "a96cd31ec915064c66dc89f378e8d3bba91610ada7b4d92b956ff0a40f2c3f35",
+                "rules_url": "http://127.0.0.1:47791/adjudicator/rules"
+              },
+              "agree_by": "2026-12-25T05:57:02Z",
+              "forums": [
+                "external:ard-demo"
+              ],
+              "pack_digest": "9aef28983015abb8f9dcf62d00d0f8cd3300073289612558e10ea690264a7999",
+              "role": "buyer",
+              "stated_at": "2026-12-23T05:57:02Z",
+              "terms": {
+                "currency": "USD",
+                "item": "200 conference badges, delivered by Friday",
+                "price_minor": 20000
+              },
+              "terms_rows": {
+                "named": {},
+                "rows": [
+                  {
+                    "due": {
+                      "at": "2026-12-24T05:57:02Z"
+                    },
+                    "id": "paid_as_agreed",
+                    "owed": {
+                      "amount_minor": 20000,
+                      "currency": "USD"
+                    },
+                    "owed_by": "buyer",
+                    "window_end": {
+                      "at": "2026-12-30T05:57:02Z"
+                    }
+                  },
+                  {
+                    "due": {
+                      "at": "2026-12-24T05:57:02Z"
+                    },
+                    "id": "delivered",
+                    "owed": {
+                      "terms_pack_digest": "739c17399c90d9a648c7cdb92b29ab651e3c4e2dd5b78cef9cec3c981313ae5a",
+                      "terms_pack_id": "ard-demo-deal-terms",
+                      "terms_pack_version": "0.1.0"
+                    },
+                    "owed_by": "seller",
+                    "window_end": {
+                      "at": "2026-12-30T05:57:02Z"
+                    }
+                  }
+                ]
+              },
+              "to": "90e710433caa7327e2e1e39676787c485d46eb78980ce9049df10db840e0153a",
+              "witnesses": []
+            },
+            "x-deal-v1": {
+              "at": "2026-12-23T05:57:02Z",
+              "canonicalization": "jcs",
+              "deal_id": "deal-ae387ec930669330",
+              "profile": "x-deal-v1",
+              "record_type": "propose"
+            }
+          },
+          "record": {
+            "action_id": "deal-ae387ec930669330/sent",
+            "action_type": "fyi",
+            "assurance": {
+              "attestation_mode": "self_attested",
+              "effect_mode": "not_applicable",
+              "ledger_mode": "standalone"
+            },
+            "canonicalization_id": "jcs",
+            "capsule_id": "0a225681b5d4b528e9fd638f35fb3351919d2ba7e3401b64b44e89bb89aab170",
+            "developer": "capsulectl-deal",
+            "format_version": "4",
+            "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+            "model_attestation": {
+              "compute_attestation": {
+                "agent_input_digest": "82e23b30f28262b0aeafd8804398555dd02989742fb08990b0ff286ff427d3a7"
+              }
+            },
+            "operator": "ard-maya",
+            "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a058200a225681b5d4b528e9fd638f35fb3351919d2ba7e3401b64b44e89bb89aab1705840fc1557935c9395f45c68fe9b5fc7aa323cffa7c0cd3709788f3849fe8ef6a4380cdb76589223babf6d30ea59f0510a66346591d222081ffd98a290aad6eba900",
+            "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+            "timestamp": "2026-12-23T05:57:02Z"
+          }
+        },
+        "opening": {
+          "intent": {
+            "body": {
+              "allowed": [
+                "pay"
+              ],
+              "party_role": "buyer",
+              "seller": {
+                "domain_commitment": "ff02d05377b60fd065d6ac528e8387c7b0053e58681ed1008b0b1f878e0c110b",
+                "key": "90e710433caa7327e2e1e39676787c485d46eb78980ce9049df10db840e0153a",
+                "name_commitment": "0428f8d5585cdaee80acf2945cf547950bba2a0aac8559f85673ce9189e07878"
+              },
+              "verbatim_commitment": "483ee0e47646a587efb9ef6c0f1ac5d8948ac3f7f1141f2222a28e5f78b96f0b"
+            },
+            "x-deal-v1": {
+              "at": "2026-12-23T05:57:02Z",
+              "canonicalization": "jcs",
+              "commit_alg": "sha256-jcs-nonce256",
+              "producer": {
+                "commit": "unknown",
+                "name": "capsulectl",
+                "version": "0.1.0-dev"
+              },
+              "profile": "x-deal-v1",
+              "record_type": "intent"
+            }
+          },
+          "seller": {
+            "domain": {
+              "nonce": "503fe710f4e3d0b43ce9e82d98f4bd4e2d335405a1422a3cdce557efbad6e729",
+              "text": "kestrel.test"
+            },
+            "name": {
+              "nonce": "d3d7b2836ae8b8f1157076dfd2ee3370b0b035d96dd75afb40e233193177631b",
+              "text": "Kestrel Print"
+            }
+          }
+        },
+        "relied_on": {
+          "300d93f7095b9b4163aa035fff2bceb917ade847c3caff059e500138939fac12": {
+            "header": {
+              "book_id": "case/0e3dafde1466b73cf02eb239380e086a",
+              "committed_at": "2026-12-23T05:57:11.815714Z",
+              "epistemic_type": "producer_claim",
+              "links": [],
+              "payload_commitments": [
+                "4b7efd4d71b78e93122589662b676ff140c3536c491fb5155a9ab29d52e72ab0"
+              ],
+              "record_type": "deal_step",
+              "retention_state": "AVAILABLE",
+              "seq": 1,
+              "subject_ref": "deal-ae387ec930669330",
+              "v": 1
+            },
+            "payload": {
+              "body": {
+                "against": "seller",
+                "challenge_by": "2026-12-30T05:57:11Z",
+                "final": true,
+                "forum": "external:ard-demo",
+                "keys": {
+                  "buyer": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+                  "seller": "90e710433caa7327e2e1e39676787c485d46eb78980ce9049df10db840e0153a"
+                },
+                "read": {
+                  "buyer": "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7",
+                  "seller": "591bb7788a9a06aa6363f82502018e1e6b6ddb9495ddabe0d69cad5550dd13bb"
+                },
+                "row": "delivered",
+                "rules_digest": "a96cd31ec915064c66dc89f378e8d3bba91610ada7b4d92b956ff0a40f2c3f35",
+                "sources": {
+                  "buyer": {
+                    "fork_at": 0,
+                    "held_by_seller": "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7",
+                    "own": "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7"
+                  },
+                  "seller": {
+                    "fork_at": 0,
+                    "held_by_buyer": "fce49617072a9ccb629e00f6ae06e339d472dfe2991b8994c61e2cdf2f6a1cff",
+                    "own": "591bb7788a9a06aa6363f82502018e1e6b6ddb9495ddabe0d69cad5550dd13bb"
+                  }
+                },
+                "value": "not_met"
+              },
+              "x-deal-v1": {
+                "at": "2026-12-23T05:57:11Z",
+                "canonicalization": "jcs",
+                "deal_id": "deal-ae387ec930669330",
+                "profile": "x-deal-v1",
+                "record_type": "ruling",
+                "seq": 1
+              }
+            },
+            "record": {
+              "action_id": "case/0e3dafde1466b73cf02eb239380e086a#1",
+              "action_type": "fyi",
+              "assurance": {
+                "attestation_mode": "self_attested",
+                "effect_mode": "not_applicable",
+                "ledger_mode": "standalone"
+              },
+              "canonicalization_id": "jcs",
+              "capsule_id": "300d93f7095b9b4163aa035fff2bceb917ade847c3caff059e500138939fac12",
+              "developer": "capsulectl-deal",
+              "evidence_time_marker": {
+                "rule": 1
+              },
+              "format_version": "4",
+              "key_id": "7ce1e21f4388330245e7581a59bac34759e502db373d63be6cb9ae0dca5497ad",
+              "model_attestation": {
+                "compute_attestation": {
+                  "agent_input_digest": "fc7e6bad8ef26c0ef33b2a6bb70545c6bed7615a73c19c5e0023f0e8fc66bb4e"
+                }
+              },
+              "operator": "ard-adjudicator",
+              "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458207ce1e21f4388330245e7581a59bac34759e502db373d63be6cb9ae0dca5497ad0127a05820300d93f7095b9b4163aa035fff2bceb917ade847c3caff059e500138939fac125840c3e7a7e03656e12141c69f78f456bda906aa3c98a5a0f34b537a43550def1c4c064b1748916b30eceebd6b5add151eff42361464e0f66c5b975e4312e32b540e",
+              "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+              "timestamp": "2026-12-23T05:57:11.815714Z"
+            }
+          },
+          "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7": {
+            "header": {
+              "book_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+              "committed_at": "2026-12-23T05:57:05.69112Z",
+              "epistemic_type": "producer_claim",
+              "links": [
+                {
+                  "target": "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725",
+                  "type": "cites"
+                }
+              ],
+              "payload_commitments": [
+                "ddf141831f864aa20bba0e5bd7671b8081627682237c7a8d1d1fa096161faf2f"
+              ],
+              "record_type": "deal_step",
+              "retention_state": "AVAILABLE",
+              "seq": 4,
+              "subject_ref": "deal-ae387ec930669330",
+              "v": 1
+            },
+            "payload": {
+              "body": {
+                "adjudicator": "7ce1e21f4388330245e7581a59bac34759e502db373d63be6cb9ae0dca5497ad",
+                "forum": "external:ard-demo",
+                "kind": "dispute",
+                "row": "delivered",
+                "statements": [
+                  {
+                    "digest": "e8512a48e2132223c9bcc2e9f77d8b372770ae9d64b9dcb7eb72adc138e15392",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  }
+                ]
+              },
+              "x-deal-v1": {
+                "agreement_ref": {
+                  "digest": "96bd4441ceccd7683b5c3b518e461064c7807fc2820921de446a7ed55e89e055",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "at": "2026-12-23T05:57:05Z",
+                "canonicalization": "jcs",
+                "deal_id": "deal-ae387ec930669330",
+                "prev": {
+                  "digest": "e8512a48e2132223c9bcc2e9f77d8b372770ae9d64b9dcb7eb72adc138e15392",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "profile": "x-deal-v1",
+                "record_type": "dispute",
+                "seen": "fce49617072a9ccb629e00f6ae06e339d472dfe2991b8994c61e2cdf2f6a1cff",
+                "seq": 4
+              }
+            },
+            "record": {
+              "action_id": "deal/8500e75d681288ec1a9224e1bac4816f#4",
+              "action_type": "fyi",
+              "assurance": {
+                "attestation_mode": "self_attested",
+                "effect_mode": "not_applicable",
+                "ledger_mode": "standalone"
+              },
+              "canonicalization_id": "jcs",
+              "capsule_id": "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7",
+              "developer": "capsulectl-deal",
+              "evidence_time_marker": {
+                "rule": 1
+              },
+              "format_version": "4",
+              "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+              "model_attestation": {
+                "compute_attestation": {
+                  "agent_input_digest": "62703b2725c583134d90cad2081b2c70125265b520a866c6d118dfcf1cf67902"
+                }
+              },
+              "operator": "ard-maya",
+              "references": [
+                {
+                  "digest": "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725",
+                  "digest_alg": "SHA-256",
+                  "type": "agent-action-capsule"
+                }
+              ],
+              "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a058204b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd75840804ef70bb99b7d5c851e8afd7b5bb3a9990926c1a3229e3b77d069617c175c50bce12449e13e6abc1cd15e19c9116d144bdb0fcc9f698adbd5914a2ad56e4702",
+              "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+              "timestamp": "2026-12-23T05:57:05.691120Z"
+            }
+          },
+          "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725": {
+            "header": {
+              "book_id": "deal/8500e75d681288ec1a9224e1bac4816f",
+              "committed_at": "2026-12-23T05:57:05.588125Z",
+              "epistemic_type": "producer_claim",
+              "links": [
+                {
+                  "target": "4883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f8",
+                  "type": "cites"
+                }
+              ],
+              "payload_commitments": [
+                "e8512a48e2132223c9bcc2e9f77d8b372770ae9d64b9dcb7eb72adc138e15392"
+              ],
+              "record_type": "deal_step",
+              "retention_state": "AVAILABLE",
+              "seq": 3,
+              "subject_ref": "deal-ae387ec930669330",
+              "v": 1
+            },
+            "payload": {
+              "body": {
+                "statements": [
+                  {
+                    "row": "delivered",
+                    "value": "not_met"
+                  },
+                  {
+                    "row": "paid_as_agreed",
+                    "value": "met"
+                  }
+                ]
+              },
+              "x-deal-v1": {
+                "agreement_ref": {
+                  "digest": "96bd4441ceccd7683b5c3b518e461064c7807fc2820921de446a7ed55e89e055",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "at": "2026-12-23T05:57:05Z",
+                "canonicalization": "jcs",
+                "deal_id": "deal-ae387ec930669330",
+                "prev": {
+                  "digest": "9ccc2dfb01c79886edb93cf03822b0d693df614843b6bada6138cb3e0a2e7e96",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "profile": "x-deal-v1",
+                "record_type": "statement",
+                "seen": "fce49617072a9ccb629e00f6ae06e339d472dfe2991b8994c61e2cdf2f6a1cff",
+                "seq": 3
+              }
+            },
+            "record": {
+              "action_id": "deal/8500e75d681288ec1a9224e1bac4816f#3",
+              "action_type": "fyi",
+              "assurance": {
+                "attestation_mode": "self_attested",
+                "effect_mode": "not_applicable",
+                "ledger_mode": "standalone"
+              },
+              "canonicalization_id": "jcs",
+              "capsule_id": "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725",
+              "developer": "capsulectl-deal",
+              "evidence_time_marker": {
+                "rule": 1
+              },
+              "format_version": "4",
+              "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+              "model_attestation": {
+                "compute_attestation": {
+                  "agent_input_digest": "884e47375d445b32b27473912b3ebf8a70ff303d16366c9439583b153f5dadb3"
+                }
+              },
+              "operator": "ard-maya",
+              "references": [
+                {
+                  "digest": "4883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f8",
+                  "digest_alg": "SHA-256",
+                  "type": "agent-action-capsule"
+                }
+              ],
+              "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a05820efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f567255840ec856794c8dc55e8653cf41a8286657cdd1cf1cd7fc0dd7c4df55e9238bc8fb0b9299670d0c5f6dfafda9117c78ce225edda69b9ecc1f3854f87611f1df7440a",
+              "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+              "timestamp": "2026-12-23T05:57:05.588125Z"
+            }
+          },
+          "fce49617072a9ccb629e00f6ae06e339d472dfe2991b8994c61e2cdf2f6a1cff": {
+            "header": {
+              "book_id": "deal/c6d10c9981cfd66caea0279012a9e5af",
+              "committed_at": "2026-12-23T05:57:05.18152Z",
+              "epistemic_type": "producer_claim",
+              "links": [
+                {
+                  "target": "28a5e55c12ce5e29c7309ff84b1e54ae9be4a9d7cf3e5cdb90f41824cb9614ad",
+                  "type": "cites"
+                }
+              ],
+              "payload_commitments": [
+                "307c28c94afef3435dea2840f9115f01fe8fe5eb7740d1a697887fa5f669dadb"
+              ],
+              "record_type": "deal_step",
+              "retention_state": "AVAILABLE",
+              "seq": 3,
+              "subject_ref": "deal-ae387ec930669330",
+              "v": 1
+            },
+            "payload": {
+              "body": {
+                "act": "delivered",
+                "check": {
+                  "digest": "054019a712eaf8b5da460fbf934d6def05ede280ac55a69d930d0dd73c96f33a",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "observed": "partial:badges_150_of_200",
+                "statements": [
+                  {
+                    "row": "delivered",
+                    "value": "not_met"
+                  }
+                ]
+              },
+              "x-deal-v1": {
+                "agreement_ref": {
+                  "digest": "02c25d7ef57cea6703af1330c27ab57034af8439c412e8420ffe7a47b44d9009",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "at": "2026-12-23T05:57:05Z",
+                "canonicalization": "jcs",
+                "deal_id": "deal-ae387ec930669330",
+                "prev": {
+                  "digest": "5db1910f35ae51dcf1d57992948cc041da3c11638a7fb2a1b690a3a066f46bde",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "profile": "x-deal-v1",
+                "record_type": "perform",
+                "seen": "4883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f8",
+                "seq": 3
+              }
+            },
+            "record": {
+              "action_id": "deal/c6d10c9981cfd66caea0279012a9e5af#3",
+              "action_type": "fyi",
+              "assurance": {
+                "attestation_mode": "self_attested",
+                "effect_mode": "not_applicable",
+                "ledger_mode": "standalone"
+              },
+              "canonicalization_id": "jcs",
+              "capsule_id": "fce49617072a9ccb629e00f6ae06e339d472dfe2991b8994c61e2cdf2f6a1cff",
+              "developer": "capsulectl-deal",
+              "evidence_time_marker": {
+                "rule": 1
+              },
+              "format_version": "4",
+              "key_id": "90e710433caa7327e2e1e39676787c485d46eb78980ce9049df10db840e0153a",
+              "model_attestation": {
+                "compute_attestation": {
+                  "agent_input_digest": "469cc150f64f818fc23ba965d934cd9a3243348888248522882d2c5672208a99"
+                }
+              },
+              "operator": "ard-kestrel",
+              "references": [
+                {
+                  "digest": "28a5e55c12ce5e29c7309ff84b1e54ae9be4a9d7cf3e5cdb90f41824cb9614ad",
+                  "digest_alg": "SHA-256",
+                  "type": "agent-action-capsule"
+                }
+              ],
+              "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d696404582090e710433caa7327e2e1e39676787c485d46eb78980ce9049df10db840e0153a0127a05820fce49617072a9ccb629e00f6ae06e339d472dfe2991b8994c61e2cdf2f6a1cff58401cab89b1f8332f448b8698677e06b9fbb7a08a303f08938a02ed22f429511266fec3ef9bb7c2529c8d43eda5ae34a34b6b2ffd1557882c30d3d4e5afb9b07c02",
+              "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+              "timestamp": "2026-12-23T05:57:05.181520Z"
+            }
+          }
+        }
+      },
+      "sealed_report": "9fa268719f3eb3c684544497b8949d686168e91e891206fc7e1b8cace3760c9a"
+    },
+    "x-deal-v1-counterparty-half": {
+      "bundle": {
+        "bundle_kind": "evidence-bundle/v2",
+        "bundle_version": "2",
+        "checkpoint": {
+          "cose": "0oRYmqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCUBj4XY1gM_IsVUDc9DJD31KfMlTb3jizWB4UN-vu83g-iAXglZGVhbC9jNmQxMGM5OTgxY2ZkNjZjYWVhMDI3OTAxMmE5ZTVhZgJ4JWRlYWwvYzZkMTBjOTk4MWNmZDY2Y2FlYTAyNzkwMTJhOWU1YWagWIqmZGtpbmRuY2xsLWNoZWNrcG9pbnRobG9nX3NpemUBaWlzc3VlZF9hdHQyMDI2LTEyLTIzVDA1OjU3OjAwWmlwcmV2X3NpemUAamNvbW1pdG1lbnRYI4FYIIqqeBhBd7p6OxEQKESeLhzVLBF1eWeDhoQp3fohqjYGb3ByZXZfY29tbWl0bWVudEBYQMeMb9ETgL7lxb0fXDRCv-s2PxWW9ldab5CE8LeDtH10YNs0rK0MIMFNoW3v8ady1CcfURzV8Lplpchdi0K48wQ",
+          "key_id": "94063e1763580cfc8b1550373d0c90f7d4a7cc9536f78e2cd607850dfafbbcde",
+          "log_id": "deal/c6d10c9981cfd66caea0279012a9e5af",
+          "mmr_size": 1,
+          "prev_root": "",
+          "prev_size": 0,
+          "root": "8aaa78184177ba7a3b111028449e2e1cd52c1175796783868429ddfa21aa3606",
+          "timestamp": "2026-12-23T05:57:00Z"
+        },
+        "completeness": {
+          "closure_depth": 0,
+          "missing": [],
+          "payloads_mode": "selected",
+          "records_mode": "complete",
+          "suppressed_fields": []
+        },
+        "completeness_certificate": {
+          "body_digests": [
+            "a413cf551d6cf9582d8a0e18ddc4dcc76f47133215db2f4852a278eaf37f86d3"
+          ],
+          "first_seq": 1,
+          "last_seq": 1,
+          "log_id": "deal/c6d10c9981cfd66caea0279012a9e5af",
+          "memberships": {
+            "a413cf551d6cf9582d8a0e18ddc4dcc76f47133215db2f4852a278eaf37f86d3": {
+              "inclusion_proof": {
+                "kind": "inclusion",
+                "leaf_index": 0,
+                "peaks_left": [],
+                "peaks_right": [],
+                "size": 1,
+                "v": 1,
+                "witness": []
+              },
+              "log_coordinates": {
+                "leaf_index": 0,
+                "log_id": "deal/c6d10c9981cfd66caea0279012a9e5af",
+                "seq": 1
+              }
+            }
+          },
+          "range_proof": {
+            "from_index": 0,
+            "from_seq": 1,
+            "size": 1,
+            "to_index": 0,
+            "to_seq": 1,
+            "witness": []
+          },
+          "range_root": "8aaa78184177ba7a3b111028449e2e1cd52c1175796783868429ddfa21aa3606"
+        },
+        "disclosures": {
+          "a413cf551d6cf9582d8a0e18ddc4dcc76f47133215db2f4852a278eaf37f86d3": {
+            "agent_input": {
+              "book_id": "deal/c6d10c9981cfd66caea0279012a9e5af",
+              "committed_at": "2026-12-23T05:57:03.605054Z",
+              "epistemic_type": "producer_claim",
+              "links": [],
+              "payload_commitments": [
+                "02c25d7ef57cea6703af1330c27ab57034af8439c412e8420ffe7a47b44d9009"
+              ],
+              "record_type": "deal_step",
+              "retention_state": "AVAILABLE",
+              "seq": 1,
+              "subject_ref": "deal-ae387ec930669330",
+              "v": 1
+            }
+          }
+        },
+        "extensions": {
+          "evidencebook/payloads": {
+            "02c25d7ef57cea6703af1330c27ab57034af8439c412e8420ffe7a47b44d9009": "eyJib2R5Ijp7ImFkanVkaWNhdG9yIjp7ImtleV9pZCI6IjdjZTFlMjFmNDM4ODMzMDI0NWU3NTgxYTU5YmFjMzQ3NTllNTAyZGIzNzNkNjNiZTZjYjlhZTBkY2E1NDk3YWQiLCJydWxlc19kaWdlc3QiOiJhOTZjZDMxZWM5MTUwNjRjNjZkYzg5ZjM3OGU4ZDNiYmE5MTYxMGFkYTdiNGQ5MmI5NTZmZjBhNDBmMmMzZjM1IiwicnVsZXNfdXJsIjoiaHR0cDovLzEyNy4wLjAuMTo0Nzc5MS9hZGp1ZGljYXRvci9ydWxlcyJ9LCJhZG1pdCI6eyJkaWdlc3QiOiIzYWVmOGUzYzM4ZTlkMWUzZDhiM2Q0Yzk5YTEzOTI2NmRlZjAxZWE3YTM1ZjkxZWNmNzAxYzQwOTZjNzkzYjYyIiwiZGlnZXN0X2FsZyI6IlNIQS0yNTYiLCJ0eXBlIjoiZGVhbC1yZWNvcmQifSwiY2hlY2twb2ludF9rZXkiOiI5NDA2M2UxNzYzNTgwY2ZjOGIxNTUwMzczZDBjOTBmN2Q0YTdjYzk1MzZmNzhlMmNkNjA3ODUwZGZhZmJiY2RlIiwiY291bnRlcnBhcnR5X2tleSI6IjkzNGE1ZGUzZGUzODBjZmJiNzIzYTgyYzEyZDY4ODQwMzg2ZThjZGQxMTlkMzBhZDkxOGM1M2E3MzcyYjRjNzAiLCJjb3VudGVycGFydHlfbGF5ZXIiOnRydWUsImZvcnVtcyI6WyJleHRlcm5hbDphcmQtZGVtbyJdLCJpbnRlbnQiOnsiZGlnZXN0IjoiYjAzNDc2YTgzZDVlNjNiNjM2ZWNmZDVhYTU0Y2YxMTE0NDllZjlkMDljZDhkYmVlZTMwYjE4MjgwYzlmOTNmOCIsImRpZ2VzdF9hbGciOiJTSEEtMjU2IiwidHlwZSI6ImRlYWwtcmVjb3JkIn0sImtpbmQiOiJhZ3JlZW1lbnQiLCJvZmZlciI6eyJkaWdlc3QiOiI4MmUyM2IzMGYyODI2MmIwYWVhZmQ4ODA0Mzk4NTU1ZGQwMjk4OTc0MmZiMDg5OTBiMGZmMjg2ZmY0MjdkM2E3IiwiZGlnZXN0X2FsZyI6IlNIQS0yNTYiLCJ0eXBlIjoiZGVhbC1yZWNvcmQifSwicm9sZSI6InNlbGxlciIsInJvd3NfZGlnZXN0IjoiODRiMmU1Mzg0YjkwOWRlZTkzYTM2NTc1YTZlNTczOGJhY2UzYTllOTBlMTMwYmVkMzIxN2FjZjEzNjdlNjNjMyIsInNoZWxmX2xvZ19pZCI6ImRlYWwtY2FkZW5jZS8zZTYzOWJkNDE1NGJlNzExIiwic2lkZSI6ImFjY2VwdG9yIiwid2l0bmVzc2VzIjpbXX0sIngtZGVhbC12MSI6eyJhdCI6IjIwMjYtMTItMjNUMDU6NTc6MDNaIiwiY2Fub25pY2FsaXphdGlvbiI6ImpjcyIsImRlYWxfaWQiOiJkZWFsLWFlMzg3ZWM5MzA2NjkzMzAiLCJwcm9maWxlIjoieC1kZWFsLXYxIiwicmVjb3JkX3R5cGUiOiJhZ3JlZSIsInNlZW4iOm51bGwsInNlcSI6MX19"
+          }
+        },
+        "records": [
+          {
+            "action_id": "deal/c6d10c9981cfd66caea0279012a9e5af#1",
+            "action_type": "fyi",
+            "assurance": {
+              "attestation_mode": "self_attested",
+              "effect_mode": "not_applicable",
+              "ledger_mode": "standalone"
+            },
+            "canonicalization_id": "jcs",
+            "capsule_id": "a413cf551d6cf9582d8a0e18ddc4dcc76f47133215db2f4852a278eaf37f86d3",
+            "developer": "capsulectl-deal",
+            "evidence_time_marker": {
+              "rule": 1
+            },
+            "format_version": "4",
+            "key_id": "90e710433caa7327e2e1e39676787c485d46eb78980ce9049df10db840e0153a",
+            "model_attestation": {
+              "compute_attestation": {
+                "agent_input_digest": "4915c50ede774178e6296eadffbeba8637c4659a28c6eb8ebb9398dde588a6b8"
+              }
+            },
+            "operator": "ard-kestrel",
+            "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d696404582090e710433caa7327e2e1e39676787c485d46eb78980ce9049df10db840e0153a0127a05820a413cf551d6cf9582d8a0e18ddc4dcc76f47133215db2f4852a278eaf37f86d3584075c9dff596bd47085b93eecfef968245e4a0cc2ec26f2e6a0ff30169e8c0b76c42b39dd372e96eb0be1ce7747d2c82a7b84abb724ad4bec08d4865329b4f6200",
+            "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+            "timestamp": "2026-12-23T05:57:03.605054Z"
+          }
+        ],
+        "root": "a413cf551d6cf9582d8a0e18ddc4dcc76f47133215db2f4852a278eaf37f86d3",
+        "verification": {
+          "checks": [
+            "graph_closure",
+            "interval_coverage",
+            "per_record_membership"
+          ],
+          "producer": "evidencebook"
+        }
+      },
+      "stamp_proof": {
+        "book_checkpoint": "0oRYmqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCUBj4XY1gM/IsVUDc9DJD31KfMlTb3jizWB4UN+vu83g+iAXglZGVhbC9jNmQxMGM5OTgxY2ZkNjZjYWVhMDI3OTAxMmE5ZTVhZgJ4JWRlYWwvYzZkMTBjOTk4MWNmZDY2Y2FlYTAyNzkwMTJhOWU1YWagWIqmZGtpbmRuY2xsLWNoZWNrcG9pbnRobG9nX3NpemUBaWlzc3VlZF9hdHQyMDI2LTEyLTIzVDA1OjU3OjAwWmlwcmV2X3NpemUAamNvbW1pdG1lbnRYI4FYIIqqeBhBd7p6OxEQKESeLhzVLBF1eWeDhoQp3fohqjYGb3ByZXZfY29tbWl0bWVudEBYQMeMb9ETgL7lxb0fXDRCv+s2PxWW9ldab5CE8LeDtH10YNs0rK0MIMFNoW3v8ady1CcfURzV8Lplpchdi0K48wQ=",
+        "fact": "eyJib29rX2lkIjoiYTQxM2NmNTUxZDZjZjk1ODJkOGEwZTE4ZGRjNGRjYzc2ZjQ3MTMzMjE1ZGIyZjQ4NTJhMjc4ZWFmMzdmODZkMyIsImNoZWNrcG9pbnRfc2hhMjU2IjoiOGQyNzFhODY2ZDIxMTU3MDI5YzUyNmY2YjUwNzU3MDY0MGFjN2FhYTQ3ZDg0NWJkMTFhMmM3ZDc4NWQ2ODc3NiIsImtpbmQiOiJib29rX2ZhY3QiLCJsaW5rX2NvbW1pdG1lbnQiOiI0MTU4YTFmNGFkNzVjOWY4NDU2NzI3MGY5NjZjODA5MWVjMDJlYjZlZDIyOGM5NDUyNTk2NTE5YTdlNDY3OTk4IiwibG9nX2lkIjoiZGVhbC9jNmQxMGM5OTgxY2ZkNjZjYWVhMDI3OTAxMmE5ZTVhZiIsInByZXZfZmFjdF9zaXplIjowLCJwcm9maWxlIjoieC1kZWFsLXYxIiwic2l6ZSI6MSwic3RhdHVzX2NvbW1pdG1lbnQiOiIwODJjOTYyNzUwMThmYjI1MDdkZGVlYjExN2NiYzk1MTU3MjFiNGY3ZTUzYTQzOTAxOGVhMzk0YmJlYzY1Y2E2IiwidiI6MX0=",
+        "inclusion": {
+          "kind": "cll-mmr-inclusion",
+          "proof": {
+            "kind": "inclusion",
+            "leaf_index": 48,
+            "peaks_left": [
+              "c9a8b614e845ccbc536cc90ddcf8da38e785ef107fe9a5c6d91adf17bb35bb1f",
+              "0b5fbe13a8aefcf7341a19abc034d5f9b36135484716a12c7bff6957692d51ee"
+            ],
+            "peaks_right": [],
+            "size": 97,
+            "v": 1,
+            "witness": [
+              "aa80386ea358c22b20302b979b3af41cd693a31c3979c47054dd624235747f12"
+            ]
+          },
+          "seq": 49
+        },
+        "shelf_checkpoint": "0oRYiqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCUBj4XY1gM/IsVUDc9DJD31KfMlTb3jizWB4UN+vu83g+iAXgdZGVhbC1jYWRlbmNlLzNlNjM5YmQ0MTU0YmU3MTECeB1kZWFsLWNhZGVuY2UvM2U2MzliZDQxNTRiZTcxMaBZBCmnZGtpbmRuY2xsLWNoZWNrcG9pbnRobG9nX3NpemUYYWlpc3N1ZWRfYXR0MjAyNi0xMi0yM1QwNTo1NzowMFppcHJldl9zaXplGFlqY29tbWl0bWVudFhng1ggyai2FOhFzLxTbMkN3PjaOOeF7xB/6aXG2RrfF7s1ux9YIAtfvhOorvz3NBoZq8A01fmzYTVIRxahLHv/aVdpLVHuWCAcP4Fr0ho9+szFBfhmJwjbIsIigZH7xTdEDYpEEZELNG9wcmV2X2NvbW1pdG1lbnRYq4VYIMmothToRcy8U2zJDdz42jjnhe8Qf+mlxtka3xe7NbsfWCCArZxX895HnoTLqplM9t7bmKM8xmKrxAvq8gQbtz/LVFggn4qVpLwR/kmaYwnwUnrwdPzrxV1UwOTeYtX195eYpARYID6fKACkC55rgZQwkkSBNQ+xbqp96wxnFStzmOjkdKZVWCDTj/Usw7kqGO6EJydAn7cVoNgiln7Blh0hfHzXVlcyCHFjb25zaXN0ZW5jeV9wcm9vZqVmc2l6ZV9hGFlmc2l6ZV9iGGFnd2l0bmVzc4WAgVggQlAqF+Q0rCQmOvxv8J62VXJhqYhV+4CgwSMFlrjojH6CWCBINj90+wqfKEptYQuPKLQbkl2ScWMb7XqkUoEQB83HpVgggK2cV/PeR56Ey6qZTPbe25ijPMZiq8QL6vIEG7c/y1SDWCBKEzU0arienmxOJHIElMezNJixgdLsjL5UD8nJQEw1/lggn4qVpLwR/kmaYwnwUnrwdPzrxV1UwOTeYtX195eYpARYIICtnFfz3keehMuqmUz23tuYozzGYqvEC+ryBBu3P8tUhFggExZW6HXW8gv2eVaPxqxQTzLDF18U1t/xYiX/9ddyBI5YID6fKACkC55rgZQwkkSBNQ+xbqp96wxnFStzmOjkdKZVWCCfipWkvBH+SZpjCfBSevB0/OvFXVTA5N5i1fX3l5ikBFgggK2cV/PeR56Ey6qZTPbe25ijPMZiq8QL6vIEG7c/y1RpbmV3X3BlYWtzg1ggyai2FOhFzLxTbMkN3PjaOOeF7xB/6aXG2RrfF7s1ux9YIAtfvhOorvz3NBoZq8A01fmzYTVIRxahLHv/aVdpLVHuWCAcP4Fr0ho9+szFBfhmJwjbIsIigZH7xTdEDYpEEZELNGlvbGRfcGVha3OFWCDJqLYU6EXMvFNsyQ3c+No454XvEH/ppcbZGt8XuzW7H1gggK2cV/PeR56Ey6qZTPbe25ijPMZiq8QL6vIEG7c/y1RYIJ+KlaS8Ef5JmmMJ8FJ68HT868VdVMDk3mLV9feXmKQEWCA+nygApAuea4GUMJJEgTUPsW6qfesMZxUrc5jo5HSmVVgg04/1LMO5KhjuhCcnQJ+3FaDYIpZ+wZYdIXx811ZXMghYQBReQ0uRAlHcX6SHj19L/XIYir2GV5odI+sCoTyNytIRwGT2PcHKjC2Qzq1J3f4X+iA+Nk1GOLYrfacptJ3nlwk=",
+        "status_opening": {
+          "salt": "9d40fc01a8333ea99678440f64c1bde23d9f9c09e189dd52a01f0cd4eb0db988",
+          "value": {
+            "adjudicator": {
+              "key_id": "7ce1e21f4388330245e7581a59bac34759e502db373d63be6cb9ae0dca5497ad",
+              "rules_digest": "a96cd31ec915064c66dc89f378e8d3bba91610ada7b4d92b956ff0a40f2c3f35"
+            },
+            "agreed_at": "2026-12-23T05:57:03Z",
+            "counterparty_kind": null,
+            "counterparty_layer": true,
+            "counterparty_proof_held": false,
+            "disputes": [],
+            "forums": [
+              "external"
+            ],
+            "role": "seller",
+            "rows": [
+              {
+                "id": "paid_as_agreed",
+                "input": {
+                  "parties": [
+                    "buyer",
+                    "seller"
+                  ],
+                  "row": {
+                    "due": {
+                      "at": "2026-12-24T05:57:02Z"
+                    },
+                    "id": "paid_as_agreed",
+                    "owed_by": "buyer",
+                    "window_end": {
+                      "at": "2026-12-30T05:57:02Z"
+                    }
+                  }
+                },
+                "remedy_made": null,
+                "ruling_against": null,
+                "statement_named_by_other": []
+              },
+              {
+                "id": "delivered",
+                "input": {
+                  "parties": [
+                    "buyer",
+                    "seller"
+                  ],
+                  "row": {
+                    "due": {
+                      "at": "2026-12-24T05:57:02Z"
+                    },
+                    "id": "delivered",
+                    "owed_by": "seller",
+                    "window_end": {
+                      "at": "2026-12-30T05:57:02Z"
+                    }
+                  }
+                },
+                "remedy_made": null,
+                "ruling_against": null,
+                "statement_named_by_other": []
+              }
+            ],
+            "side": "acceptor",
+            "start": {
+              "acceptor_names_offerer": false,
+              "agree_by": "2026-12-25T05:57:02Z",
+              "cancellation_named_first": false,
+              "counterpart_agreement_held": false,
+              "counterparty_layer": true,
+              "first_act": null,
+              "offerer_agreement_time": null,
+              "offerer_names_acceptor": null,
+              "same_offer_and_rows": null,
+              "side": "acceptor"
+            },
+            "v": 3,
+            "value_band": {
+              "currency": "USD",
+              "decade": 2
+            },
+            "witnesses": []
+          }
+        }
+      }
+    }
+  },
+  "records": [
+    {
+      "action_id": "deal/8500e75d681288ec1a9224e1bac4816f#1",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "4742c8e97311544cf6a11b96cbb819ea174365c139d5418819a74a28a43894f6",
+      "developer": "capsulectl-deal",
+      "evidence_time_marker": {
+        "rule": 1
+      },
+      "format_version": "4",
+      "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "30e6dbb5f5b23c46a1417304169f3596ec2b5269acacbb9d41812be83109e0d4"
+        }
+      },
+      "operator": "ard-maya",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a058204742c8e97311544cf6a11b96cbb819ea174365c139d5418819a74a28a43894f65840864172acf83db7409d37855f71daa89b8df91a18fc459325f43bc8e8d3acbd16e8e924e20f4e088094818e9ccd619fcceed1735a052d62d985d192e873b64702",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-12-23T05:57:04.283827Z"
+    },
+    {
+      "action_id": "deal/8500e75d681288ec1a9224e1bac4816f#2",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "4883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f8",
+      "developer": "capsulectl-deal",
+      "evidence_time_marker": {
+        "rule": 1
+      },
+      "format_version": "4",
+      "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "fbc62c707541a27dc34a2e6e37897e978a7e073d8f115ba3fd97ca06ae242d31"
+        }
+      },
+      "operator": "ard-maya",
+      "references": [
+        {
+          "digest": "4742c8e97311544cf6a11b96cbb819ea174365c139d5418819a74a28a43894f6",
+          "digest_alg": "SHA-256",
+          "type": "agent-action-capsule"
+        }
+      ],
+      "settlement": {
+        "amount": {
+          "assetCode": "USD",
+          "assetScale": 2,
+          "value": "20000"
+        },
+        "leg": "payer_observed",
+        "observed_at": "2026-12-23T05:57:04Z",
+        "payment_ref": {
+          "type": "acp.order_id",
+          "value": "afc31b51ebcc62bbb8c648a4599b65dfff013ef36cf50a397ff5ea959766ed4d"
+        },
+        "sealer_role": "payer",
+        "status": "settled",
+        "terms_ref": "0a225681b5d4b528e9fd638f35fb3351919d2ba7e3401b64b44e89bb89aab170",
+        "version": "0"
+      },
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a058204883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f858407a7b69b2d1986ae5da5f8a25d83d36696210b9cfc600c1b0fcd07b3eb525ac6b9f91a8e3108c4936492ef5320e05f8708b5ea2ab882efa25aa73713b1c0b5d0d",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-12-23T05:57:04.632931Z"
+    },
+    {
+      "action_id": "deal/8500e75d681288ec1a9224e1bac4816f#3",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725",
+      "developer": "capsulectl-deal",
+      "evidence_time_marker": {
+        "rule": 1
+      },
+      "format_version": "4",
+      "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "884e47375d445b32b27473912b3ebf8a70ff303d16366c9439583b153f5dadb3"
+        }
+      },
+      "operator": "ard-maya",
+      "references": [
+        {
+          "digest": "4883ccd7617e124e9f11b96d88879827ba3cdf2e200b5b30ecb11dc3c9b994f8",
+          "digest_alg": "SHA-256",
+          "type": "agent-action-capsule"
+        }
+      ],
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a05820efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f567255840ec856794c8dc55e8653cf41a8286657cdd1cf1cd7fc0dd7c4df55e9238bc8fb0b9299670d0c5f6dfafda9117c78ce225edda69b9ecc1f3854f87611f1df7440a",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-12-23T05:57:05.588125Z"
+    },
+    {
+      "action_id": "deal/8500e75d681288ec1a9224e1bac4816f#4",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7",
+      "developer": "capsulectl-deal",
+      "evidence_time_marker": {
+        "rule": 1
+      },
+      "format_version": "4",
+      "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "62703b2725c583134d90cad2081b2c70125265b520a866c6d118dfcf1cf67902"
+        }
+      },
+      "operator": "ard-maya",
+      "references": [
+        {
+          "digest": "efa1ce4db4c6d2f2c0b66fd7a7b58008fa99002adcd220e4b29f2280e6f56725",
+          "digest_alg": "SHA-256",
+          "type": "agent-action-capsule"
+        }
+      ],
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a058204b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd75840804ef70bb99b7d5c851e8afd7b5bb3a9990926c1a3229e3b77d069617c175c50bce12449e13e6abc1cd15e19c9116d144bdb0fcc9f698adbd5914a2ad56e4702",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-12-23T05:57:05.691120Z"
+    },
+    {
+      "action_id": "deal/8500e75d681288ec1a9224e1bac4816f#5",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "d862aee7438c775c30dd3062ea47ea9fed3dd8074d056944fa4e6aa4b60d581a",
+      "developer": "capsulectl-deal",
+      "evidence_time_marker": {
+        "rule": 1
+      },
+      "format_version": "4",
+      "key_id": "934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c70",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "47f68c9a5ca24b51c9422ed8c54e9fd4b2c964a9fd8dd94ca75bd4f6ec4c35d6"
+        }
+      },
+      "operator": "ard-maya",
+      "references": [
+        {
+          "digest": "4b2595c83785ca876c2d1182c384ba4773a27e69164dff5595209fa5f988fdd7",
+          "digest_alg": "SHA-256",
+          "type": "agent-action-capsule"
+        }
+      ],
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820934a5de3de380cfbb723a82c12d68840386e8cdd119d30ad918c53a7372b4c700127a05820d862aee7438c775c30dd3062ea47ea9fed3dd8074d056944fa4e6aa4b60d581a58409745d9173ce0cec2293e427d488525b8f228b5b8a1ab8602ac8964d96c010b83435399ea77ecd16fa56e8e7157c265815208d9a990b584cb2b1effdae1740c01",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-12-23T05:57:12.327012Z"
+    }
+  ],
+  "root": "d862aee7438c775c30dd3062ea47ea9fed3dd8074d056944fa4e6aa4b60d581a",
+  "verification": {
+    "checks": [
+      "graph_closure",
+      "interval_coverage",
+      "per_record_membership"
+    ],
+    "producer": "evidencebook"
+  }
+}

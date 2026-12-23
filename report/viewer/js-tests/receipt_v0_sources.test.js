@@ -99,6 +99,7 @@ const DERIVED = (api) => ({
   commitments: (value, got) => Array.isArray(value) && value.length === got.length && value.every((c, i) => c[2] === got[i]),
   distinct: (value, got) => Array.isArray(value) && [...new Set(got)].sort().join() === [...value].sort().join(),
   provider_amount: (value, got) => value === (api.providerAmount(got[0])?.text ?? null),
+  provider_pair: (value, got) => value === api.providerPair(got[0], got[1]),
   provider_utc: (value, got) => value === api.providerUtc(typeof got[0] === "string" ? got[0] : ""),
   provider_total: (value, got) => {
     let sum = 0n;
@@ -428,6 +429,29 @@ describe("the v0 and provider receipt models name each value's source (view-mode
     const fee = structuredClone(p.model);
     fee.payments[0].received = "1 msat";
     expect(problemsOf(p, fee)).toMatch(/payments\[0\]\.received: .* is not provider_amount/);
+  });
+
+  // A row read in one unit is derived from the same payment's two amounts, its own first.
+  it.each([
+    ["received", "fee", "received", "receive_fee", "1000", "1500"],
+    ["fee", "received", "receive_fee", "received", "1500", "1000"],
+  ])("derives a mixed row's %s from its own amount and the %s", async (shown, _, own, beside, received, fee) => {
+    const c = oracle.cases.find((x) => x.name === "mesh-provider-selected" && x.audience === "keep");
+    const bundle = structuredClone(readBundle(c.name));
+    for (const r of bundle.records.filter((x) => x.settlement)) {
+      r.settlement.received = { value: received, assetCode: "BTC", assetScale: 11 };
+      r.settlement.receive_fee = { value: fee, assetCode: "BTC", assetScale: 11 };
+    }
+    let m;
+    for await (const x of models([{ ...c, bundle }])) if (x.kind === "provider") m = x;
+    const source = m.model.payments[0].sources[shown];
+    expect(source.derived).toBe("provider_pair");
+    const id = m.model.payments[0].capsule_id;
+    expect(source.from).toEqual([own, beside].map((f) => ({ record: id, path: `/record/settlement/${f}` })));
+    expect(sourceProblems(m.api, m.model, m.ins)).toEqual([]);
+    const swapped = structuredClone(m.model);
+    swapped.payments[0].sources[shown].from.reverse();
+    expect(sourceProblems(m.api, swapped, m.ins).join("\n")).toMatch(/is not provider_pair/);
   });
 
   it("names a commitment whose member name holds a dot apart from a nested one", async () => {

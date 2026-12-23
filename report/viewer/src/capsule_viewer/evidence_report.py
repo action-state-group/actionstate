@@ -101,9 +101,9 @@ border-bottom:1px solid var(--line)}.mark{width:1.2em;font-weight:700;flex:none}
 .pass .mark,.mark.pass{color:var(--pass)}.withheld .mark,.mark.withheld{color:var(--withheld)}
 .fail .mark,.mark.fail{color:var(--fail)}.none .mark{color:var(--muted)}
 .why{margin-top:2px}.meaning{margin:0 0 16px}.meaning p{margin:4px 0}
-.find{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);word-break:break-all}
+.find{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);overflow-wrap:anywhere}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}dt{color:var(--muted)}
-dd{margin:0;word-break:break-all}code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+dd{margin:0;overflow-wrap:anywhere}code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600}
@@ -229,8 +229,8 @@ def _check_item(c: Any, check: EvidenceFileCheck) -> str:
     code fails more than one check (one cause, not several)."""
     if _covers_nothing(c, check):
         status, plain = "none", (
-            "The file states a citation depth of 0, so it need not carry any record that its records cite. "
-            "This check has nothing to check."
+            "Records can point to other records. This file does not promise to include them, so there is "
+            "nothing to check here."
         )
     else:
         status, plain = c.status, c.plain
@@ -314,9 +314,29 @@ def _cannot_show(check: EvidenceFileCheck) -> str:
     return "It cannot show that " + "; or that ".join(claims) + "." if claims else ""
 
 
+def _closing(check: EvidenceFileCheck, carried: list) -> str:
+    """The page's last line: what it shows and what it does not. The first
+    form only when the records and signatures checks both passed and nothing
+    on the page failed, and every record the file carries has its own result,
+    intact and signed; a sound file with no witness receipt still gets it."""
+    passed = {c.name for c in check.checks if c.status == "pass"}
+    ids = sorted(str(r.get("capsule_id")) if isinstance(r, dict) else "" for r in carried)
+    each = sorted(str(r.capsule_id) for r in check.records) == ids and all(r.identity_ok and r.signature == "authored" for r in check.records)
+    confirmed = check.ok and {"records", "signatures"} <= passed and each
+    shows = (
+        "every record here is signed and unchanged since it was signed."
+        if confirmed
+        else "not everything in this file could be confirmed; the marks above show what was."
+    )
+    return _e(
+        f"In short: {shows} This page does not show who holds the signing key or whether what the records "
+        "say is true."
+    )
+
+
 def _not_cited(depth: int) -> str:
     if depth == 0:
-        return _e("Any record this file's records cite. The file states a citation depth of 0, so it need not carry them.")
+        return _e("Any record this file's records point to. The file does not promise to include them.")
     return f"Anything cited more than {depth} step{'s' if depth != 1 else ''} back from the newest record."
 
 
@@ -387,7 +407,8 @@ def render_report_html(
 
 def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory: Any = None) -> str:
     status, headline = _overall(check)
-    records = [r for r in (bundle.get("records") if isinstance(bundle, dict) else None) or [] if isinstance(r, dict)]
+    listed = (bundle.get("records") if isinstance(bundle, dict) else None) or []
+    records = [r for r in listed if isinstance(r, dict)]
     by_id = {str(r.get("capsule_id")): r for r in records}
     checkpoint = check.checkpoint
     seqs = [r.seq for r in check.records if r.seq is not None]
@@ -469,7 +490,7 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Evidence report</title><style>{_CSS}</style></head><body><main>
 <h1>Evidence report</h1>
-<div class="muted">Checked offline from the file alone. Root record <code>{_e(_short(check.root, 16))}</code>.</div>
+<div class="muted">The result of checking one evidence file: a set of records and any signatures on them. Checked offline from the file alone. Root record <code>{_e(_short(check.root, 16))}</code>.</div>
 <div class="verdict {status}"><strong>{_e(headline)}</strong></div>
 {_meaning(check)}<h2>What was checked</h2><ul class="checks">{"".join(checks_html)}</ul>
 <h2>About this file</h2><dl>{facts_html}</dl>
@@ -479,6 +500,7 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
 <h2>What this file does not show</h2><ul>{"".join(f"<li>{x}</li>" for x in not_shown)}</ul>
 <h2>Check it yourself</h2><p><code>{rerun}</code>, or open the file in any
 evidence-bundle/v2 verifier. Anyone can check it; no account is needed.</p>
+<p>{_closing(check, listed)}</p>
 </main></body></html>
 """
 
