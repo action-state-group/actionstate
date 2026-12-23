@@ -14,10 +14,12 @@
 //       no token, an empty one or an unknown one is an error (exit 2), never silence: a host with no token does not call it
 //   capsule-viewer-words amount --msat N [--msat N ...]
 //       prints an amount of bitcoin the way the page does ("1,500 sat" for a whole sat, else "1,500 msat")
+//   capsule-viewer-words amount --value N [--value N ...] --code USD --scale 2
+//       prints an amount of any other currency the way the page does (--value counts --scale decimal places)
 
 import { readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { comparedAmountTexts } from "./amount-format.generated.js";
+import { amountText, comparedAmountTexts } from "./amount-format.generated.js";
 import { historyCountsLine } from "./history-view.js";
 import { plainTime } from "./plain-time.js";
 import { receiptModel } from "./receipt.js";
@@ -28,7 +30,8 @@ const USAGE =
   "       capsule-viewer-words counts --reader owner|recipient --of N --not-met N --open N [--window]\n" +
   "       capsule-viewer-words time --zone ZONE (--ms EPOCH_MS | --iso RFC3339)\n" +
   "       capsule-viewer-words disclosure --key shared_operator\n" +
-  "       capsule-viewer-words amount --msat N [--msat N ...]";
+  "       capsule-viewer-words amount --msat N [--msat N ...]\n" +
+  "       capsule-viewer-words amount --value N [--value N ...] --code CUR --scale PLACES";
 
 function flags(args: readonly string[]): {
   positional: string[];
@@ -179,8 +182,32 @@ export async function run(argv: readonly string[]): Promise<string> {
   }
   if (command === "amount") {
     // --msat may be given more than once: the amounts one line compares, printed one a line, all in one unit.
-    only(command, positional, named, new Set(), ["msat"]);
-    const msats = rest.filter((_, i) => rest[i - 1] === "--msat");
+    only(command, positional, named, new Set(), [
+      "msat",
+      "value",
+      "code",
+      "scale",
+    ]);
+    const given = (flag: string) => rest.filter((_, i) => rest[i - 1] === flag);
+    if (named.has("value") || named.has("code") || named.has("scale")) {
+      if (named.has("msat"))
+        throw new Error("amount takes --msat or --value, never both");
+      if (repeated.has("code") || repeated.has("scale"))
+        throw new Error("--code and --scale are given once");
+      need(named, "value");
+      const code = need(named, "code");
+      // Bitcoin goes by --msat, which keeps compared amounts in one unit.
+      if (!/^[A-Z][A-Z0-9]{2,11}$/.test(code) || code === "BTC")
+        throw new Error("--code is a currency code other than BTC");
+      const places = need(named, "scale");
+      if (!/^(?:0|[1-9]|1[0-8])$/.test(places))
+        throw new Error("--scale is a whole number from 0 to 18");
+      const values = given("--value");
+      if (!values.every((v) => /^(?:0|[1-9][0-9]*)$/.test(v)))
+        throw new Error("--value is not a whole number");
+      return values.map((v) => amountText(v, code, Number(places))).join("\n");
+    }
+    const msats = given("--msat");
     need(named, "msat");
     // The page's own check of integer digits: no sign, no leading zero, no limit (a string, never a Number).
     if (!msats.every((m) => /^(?:0|[1-9][0-9]*)$/.test(m)))
