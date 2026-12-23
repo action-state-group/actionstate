@@ -124,7 +124,7 @@ const SUMMARY = {
   counterparty_named: (named) => named,
   referee: (r) => r,
   mesh_payment: (yes) => yes,
-  closed_at: (closed) => closed.at,
+  closed_at: (closed) => closed,
   authority_sealed: (a) => `${a.blocks.length} blocks, ${a.blocks.filter((b) => !b.covered).length} uncovered`,
   after_yes: (yes) => [yes.state, yes.why, yes.act && yes.act.step.slice(0, 8), ...yes.approvers].filter((x) => x !== undefined).join(" "),
 };

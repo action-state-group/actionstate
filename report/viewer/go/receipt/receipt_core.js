@@ -2027,7 +2027,7 @@
     var closing = model.mesh_payment ? steps.find(function (s) { return s.record_type === "close"; }) : undefined;
     var closingBlock = closing === undefined || reader.payload(closing.capsule_id) === null ? null : map(get(reader.payload(closing.capsule_id), "x-deal-v0"));
     var closedAt = closingBlock === null ? "" : str(get(closingBlock, "at"));
-    if (closedAt) model.closed_at = { at: closedAt, src: inRecord(closing.capsule_id, "/agent_input/x-deal-v0/at") };
+    if (closedAt) model.closed_at = closedAt;
     var billed = model.mesh_payment ? reader.billedUsage() : null;
     if (billed !== null) model.billed = billed;
     var accounted = model.mesh_payment ? reader.accountedAmount() : null;
@@ -2054,6 +2054,7 @@
       report_checked: model.report_checked_here === true ? { checked: "report_check" } : { report: "x-deal-v0", path: "/status" },
       book_witnessed: { report: "x-deal-v0", path: "/witnessed" },
       countersign_reported: { report: "x-deal-v0", path: "/countersign" },
+      closed_at: closedAt ? inRecord(closing.capsule_id, "/agent_input/x-deal-v0/at") : null,
     });
     return model;
   }
@@ -4637,7 +4638,7 @@
     if (model.accounted !== undefined) cards.push(this.accountedCard(model.accounted));
     // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
     var closed = model.closed_at;
-    cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed.at, closed.src)]) });
+    cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed, model.sources && model.sources.closed_at)]) });
     return [dealType, this.kit.metricGrid(cards)];
   };
   // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,

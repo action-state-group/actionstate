@@ -2084,7 +2084,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var closing = model.mesh_payment ? steps.find(function (s) { return s.record_type === "close"; }) : undefined;
     var closingBlock = closing === undefined || reader.payload(closing.capsule_id) === null ? null : map(get(reader.payload(closing.capsule_id), "x-deal-v0"));
     var closedAt = closingBlock === null ? "" : str(get(closingBlock, "at"));
-    if (closedAt) model.closed_at = { at: closedAt, src: inRecord(closing.capsule_id, "/agent_input/x-deal-v0/at") };
+    if (closedAt) model.closed_at = closedAt;
     var billed = model.mesh_payment ? reader.billedUsage() : null;
     if (billed !== null) model.billed = billed;
     var accounted = model.mesh_payment ? reader.accountedAmount() : null;
@@ -2111,6 +2111,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       report_checked: model.report_checked_here === true ? { checked: "report_check" } : { report: "x-deal-v0", path: "/status" },
       book_witnessed: { report: "x-deal-v0", path: "/witnessed" },
       countersign_reported: { report: "x-deal-v0", path: "/countersign" },
+      closed_at: closedAt ? inRecord(closing.capsule_id, "/agent_input/x-deal-v0/at") : null,
     });
     return model;
   }
@@ -4694,7 +4695,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (model.accounted !== undefined) cards.push(this.accountedCard(model.accounted));
     // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
     var closed = model.closed_at;
-    cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed.at, closed.src)]) });
+    cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed, model.sources && model.sources.closed_at)]) });
     return [dealType, this.kit.metricGrid(cards)];
   };
   // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,
@@ -8996,7 +8997,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3a5f09738953393f904913d641e69bd205ee18e4306774224620808869d62bdd",
+      "script_sha256": "4e02d813deaa9f6f81f49f31fd4bbb6c1ba109af3a415e95940f74ec0e2add2a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9043,7 +9044,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "bd533d1b0aecd0ae07f877238d05ae5527383643b64a407bf0454b9b33839d7a",
+      "script_sha256": "692519375769010f8d9d35b43468198737b39cea8408e6c94ca721ff21f47820",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9089,7 +9090,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9516aba5c81d6749c7e8172770af7a5077f476a089c43f0cb70687dcc8ec21a0",
+      "script_sha256": "a2e23433b79e4bc512922d3e5b56542c7f7077fa075840a95cc02d2ba50831bf",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9137,7 +9138,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "157af97d1dd49a736eab1ebc3652cc12cba5b37b213856e50226c3a2909f6a0a",
+      "script_sha256": "270c60cc41236e8fd7e9cecc350d947ab62b4fea4893e8c97f72897f9e041b2b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9179,7 +9180,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "baeb3c7f9f773399e90ac647ad376a5eb113afe3d34d50fa4841b50c18d940b1",
+      "script_sha256": "8fa63e346f3b9da9ac6ad62f798defd59757151a5587103a8f2f47cc3335f872",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

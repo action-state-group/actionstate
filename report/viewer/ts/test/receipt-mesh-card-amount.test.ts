@@ -27,7 +27,7 @@ async function cards(inject = true): Promise<Map<string, string>> {
       m.mesh_payment = true;
       m.headline.amount = "not_present";
       m.headline.state = "closed";
-      m.closed_at = { at: "2026-12-17T18:34:55Z", src: null };
+      m.closed_at = "2026-12-17T18:34:55Z";
       const agreed = m.steps.find((s: Obj) => s.section === "authorized");
       agreed.disclosure = "disclosed";
       agreed.facts.push({ name: "price", value: "1,000 msat", kind: "amount" });
