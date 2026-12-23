@@ -12,8 +12,8 @@ github.com/action-state-group/actionstate/engine/go v0.0.0-20261223033127-babf12
 github.com/action-state-group/actionstate/engine/go v0.0.0-20261223033127-babf124c58fc/go.mod h1:/t26bp3SxRlUiJLcCkQGqyTudJgearurSWDL9Ky4c/g=
 github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222165646-41e2e419f316 h1:poGyJiBSAieBvzdAIycykymcgfz4r0qo8rDQ35hj+uw=
 github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261222165646-41e2e419f316/go.mod h1:f/dnftAQCa68I4W9QgAeiH6EjOmCUJ24IljCUQ5DTEI=
-github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223081649-48c859a41f33 h1:0hJRd6xlnAdha3ChZKwM6RAOr8M/2i1iP+0OWw/8Egs=
-github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223081649-48c859a41f33/go.mod h1:/gPTTKYUMW8r+hdeah1Kt9/szwYkEQzUhhmqJWMhdLY=
+github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223094217-11a24cce4c44 h1:uCp1/V+4sJRHIJDOGj52MLE5wLoz8aPcuN9X8CZpnpE=
+github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223094217-11a24cce4c44/go.mod h1:/gPTTKYUMW8r+hdeah1Kt9/szwYkEQzUhhmqJWMhdLY=
 github.com/action-state-group/agent-action-capsule/go v0.32.0 h1:jN9Hot89kdyMdpND8ugSSwgh96G1MwpfyFi/iMXYh6g=
 github.com/action-state-group/agent-action-capsule/go v0.32.0/go.mod h1:VZS1DEIkXNH8VU1yCb8uC46/Wsm40PHd+w8DWb0ACIE=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.22 h1:uwnhgOftWtahBJk7rOB+d9yDkN7MyiU4voEDhSVaqiQ=
