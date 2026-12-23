@@ -973,7 +973,11 @@ history"; the closing line; the zone line.
   A ruled deal's own line opens (#685): "Your side recorded the ruling against you." (or "for you"), the record's
   short id, "Other side signed the agreement · <time>, by their clock" when the row's `both_sides_signed` passed with
   a time, and the receipt link only when the row names a `receipt`. A trust row that passed, or is reported to have, also says what it does not prove.
-  The hero's Done rests on `result`, not on a per-row `settle`. Optional members of the owner page (#692, Sherlock2's door confirmation; Ethan: the viewer writes every
+  The hero's Done rests on `result`, not on a per-row `settle`. A card that leaves deals out (the holder's records hold a deal the card does
+  not count, or one it counts by an older state, evidencebook#2597) is marked by the producer with `incomplete: true`
+  (only on the deals page from a card, only `true`): the headline then says "N deals on this card: …" ("No deals on
+  this card yet" with none counted, also with no rows), and Done is not drawn; Waiting and "Didn't go as agreed" stay.
+  The producer says why in its own line at the top. Optional members of the owner page (#692, Sherlock2's door confirmation; Ethan: the viewer writes every
   word, so each carries raw data only; each is refused on any other page, and without it nothing is drawn):
   `holder.site` (the site's address) with `holder.demo` (true only when the producer says it is a demo; the page
   never infers it) draws the seller card, "<name> (you)" over "<site> · demo site, nothing proves who runs it" (without

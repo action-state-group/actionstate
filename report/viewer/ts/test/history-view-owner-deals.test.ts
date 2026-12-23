@@ -900,3 +900,74 @@ describe("sample deals on the owner page (capsule-viewer#871)", () => {
     );
   });
 });
+
+// evidencebook#2597: the holder says the card leaves deals out, so the page claims nothing about all of the holder's deals.
+describe("a card that leaves deals out (input.incomplete, #2597)", () => {
+  const deals = (name: string, extra: Json = {}): string => {
+    const div = document.createElement("div");
+    expect(
+      renderHistoryView(
+        { ...clone(cases[name]!), page: "deals", ...extra },
+        div,
+      ),
+    ).toBe(true);
+    return (div.textContent ?? "").replace(/\s+/gu, " ");
+  };
+
+  const seal = (name: string, extra: Json = {}): string | null => {
+    const div = document.createElement("div");
+    renderHistoryView({ ...clone(cases[name]!), page: "deals", ...extra }, div);
+    return (
+      div
+        .querySelector('[data-history="hero"] [data-seal]')
+        ?.getAttribute("data-seal") ?? null
+    );
+  };
+
+  it("draws no Done seal, and keeps the waiting and not-as-agreed seals", () => {
+    expect(seal("card-yours-final-terms")).toBe("done");
+    expect(seal("card-yours-final-terms", { incomplete: true })).toBeNull();
+    expect(seal("card-yours-v1", { incomplete: true })).toBe("waiting");
+    expect(seal("card-yours", { incomplete: true })).toBe("not_as_agreed");
+  });
+
+  it("counts the card's deals and drops the Done seal line", () => {
+    expect(deals("card-yours-final-terms")).toContain(
+      "Every deal went as agreed",
+    );
+    const text = deals("card-yours-final-terms", { incomplete: true });
+    expect(text).toContain("1 deal on this card: all met");
+    expect(text).not.toContain("Every deal went as agreed");
+  });
+
+  it("says several deals on this card, and keeps a waiting or not-as-agreed seal", () => {
+    const waiting = deals("card-yours-v1", { incomplete: true });
+    expect(waiting).toContain("5 deals on this card:");
+    expect(waiting).toContain("Still open: not every deal is settled yet");
+    const bad = deals("card-yours", { incomplete: true });
+    expect(bad).toContain("11 deals on this card:");
+    expect(bad).toContain("Didn't go as agreed");
+  });
+
+  it("with no deal counted says none on this card yet, not that there are none", () => {
+    const text = deals("card-yours-empty", { incomplete: true });
+    expect(text).toContain("No deals on this card yet");
+    expect(text).not.toContain("There are no deals in this store yet");
+  });
+
+  it("is only the deals page's member, and only true", () => {
+    const reasons = (input: Json): readonly string[] => {
+      const b = buildHistoryView(input);
+      return b.ok ? [] : b.reasons;
+    };
+    const own = clone(cases["card-yours"]!);
+    expect(reasons({ ...own, incomplete: true }).join("\n")).toContain(
+      "input.incomplete",
+    );
+    expect(
+      reasons({ ...own, page: "deals", incomplete: false }).join("\n"),
+    ).toContain("input.incomplete");
+    const theirs = { ...clone(cases["card-theirs"]!), incomplete: true };
+    expect(reasons(theirs).join("\n")).toContain("input.incomplete");
+  });
+});
