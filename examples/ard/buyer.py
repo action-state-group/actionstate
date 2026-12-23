@@ -330,6 +330,33 @@ def assess(maya: pt.Party, ev: Evidence, seller_key: str, price_msat: int, pack:
                       sealed["record_id"], d, own)
 
 
+class NotGoNow(pt.Refused):
+    """:func:`assess_again` no longer says what the person was shown."""
+
+
+def assess_again(maya: pt.Party, ev: Evidence | None, seller: str, seller_key: str, price_msat: int, pack: Pack) -> None:
+    """Assess the seller again from the records as they are, when the person has pressed Buy and before anything is sent
+    or paid (#2819). Only a GO is ever paid, so anything else stops the purchase: :class:`NotGoNow`, or
+    :class:`party.Refused` when the records cannot be read. A ruling that arrives between this and the payment is not
+    caught."""
+    name = SELLERS[seller]["label"]
+    if ev is None:
+        raise NotGoNow(f"I have no current assessment of {name}, so nothing was paid. Ask me to assess the sellers again.")
+    try:
+        maya.stamp()  # records after the last checkpoint leave a deal's report, and its ruling, unreadable
+        now = assess(maya, ev, seller_key, price_msat, pack)
+    except pt.Refused as exc:
+        raise pt.Refused(f"I could not check my records on {name} again, so nothing was paid. Ask me to assess "
+                         "the sellers again.") from exc
+    if now.verdict == "GO":
+        return
+    if any(r["adverse"] for r in now.own.rulings):
+        raise NotGoNow(f"A ruling against {name} reached my records after I assessed it, so nothing was paid. Ask me to "
+                       "assess the sellers again.")
+    raise NotGoNow(f"The assessment rules no longer say Good to buy for {name} at {pt.money(price_msat)}, so nothing was "
+                   "paid. Ask me to assess the sellers again.")
+
+
 def _edits(a: str, b: str) -> int:
     """The edit distance (insert, delete, replace one letter) between two words."""
     row = list(range(len(b) + 1))

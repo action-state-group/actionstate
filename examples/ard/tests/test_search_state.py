@@ -37,6 +37,9 @@ REAL_RECORD_SEARCH = buyer.record_search
 class FakeMaya:
     name = "maya"
 
+    def stamp(self):
+        return {}  # Buy assesses again, from records taken to a checkpoint (#2819)
+
     def __init__(self):
         self.notes_made = []
 
