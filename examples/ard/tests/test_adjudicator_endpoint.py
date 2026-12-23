@@ -131,3 +131,31 @@ def test_a_file_the_endpoint_did_not_take_is_not_sent(tmp_path, monkeypatch):
     f.write_text("{}")
     with pytest.raises(Refused, match="has not taken the book-buyer yet"):
         adj._hand(tmp_path, "maya", DEAL, "book-buyer", f)
+
+
+def test_a_ruling_is_not_fetched_past_a_basis_that_failed(tmp_path, endpoint, monkeypatch):
+    alder = client(tmp_path, endpoint, "alder")
+    wire.hand_json(tmp_path, "adjudicator", "alder", DEAL, "basis", {"row": "r"})
+    wire.hand_json(tmp_path, "adjudicator", "alder", DEAL, "ruling", {})
+    real = link._call
+
+    async def failing(url, tool, args, private=None):
+        if tool == "deal_get" and args["kind"] == "basis":
+            raise RuntimeError("down")
+        return await real(url, tool, args, private)
+    monkeypatch.setattr(link, "_call", failing)
+    assert alder.sync("adjudicator") == 0 and not wire.path(tmp_path, "alder", DEAL, "ruling").exists()
+    monkeypatch.setattr(link, "_call", real)
+    assert alder.sync("adjudicator") == 2
+
+
+def test_a_dispute_the_endpoint_did_not_take_is_refused_and_stays_queued(tmp_path, monkeypatch):
+    import adjudicator as adj
+    monkeypatch.setattr(link, "adjudicators", {})
+    monkeypatch.setattr(link, "FLUSH_S", 1)
+    link.use_adjudicator(tmp_path, "maya", "http://127.0.0.1:9/mcp", KEYS["maya"])  # nothing listens
+    f = tmp_path / "x.json"
+    f.write_text("{}")
+    with pytest.raises(Refused, match="has not taken the dispute yet"):
+        adj.send_dispute(tmp_path, f, DEAL, "maya", "alder")
+    assert link.adjudicators["maya"].queued("adjudicator") == 2

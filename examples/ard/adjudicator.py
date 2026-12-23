@@ -580,8 +580,9 @@ def send_dispute(home: Path, dispute_file: Path, deal_id: str, buyer: str, selle
     parties = Path(home).expanduser() / buyer / "handled" / f"{deal_id}.parties"
     parties.parent.mkdir(parents=True, exist_ok=True)
     wire.write_atomic(parties, json.dumps({"buyer": buyer, "seller": seller}).encode())
-    link.to_adjudicator(home, buyer, deal_id, "parties", parties)  # first: the endpoint takes a dispute only of a named deal
-    link.to_adjudicator(home, buyer, deal_id, "dispute", dispute_file)
+    named = link.to_adjudicator(home, buyer, deal_id, "parties", parties)  # first: the endpoint takes a dispute only of a named deal
+    if not (link.to_adjudicator(home, buyer, deal_id, "dispute", dispute_file) and named):  # both queued either way
+        raise pt.Refused("the adjudicator's endpoint has not taken the dispute yet; it goes on the next sync")
 
 
 def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[str]:

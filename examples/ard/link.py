@@ -297,6 +297,8 @@ class SellerLink:
             try:
                 body = _run(_call, url, "deal_get", {"deal_id": item["deal_id"], "kind": item["kind"], "buyer": self.me}, self.private)
             except Exception:  # noqa: BLE001
+                if seller == ADJUDICATOR:
+                    break  # in order: a ruling never arrives without the basis listed before it
                 continue
             data = body.encode()
             if dest.is_file() and dest.read_bytes() == data:
