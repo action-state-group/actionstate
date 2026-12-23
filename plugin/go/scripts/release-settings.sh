@@ -160,7 +160,10 @@ ruleset "release tags: immutable" \
   '[{"type": "update"}, {"type": "deletion"}, {"type": "non_fast_forward"}]' '[]' "$(immutable_tags_json)"
 
 if [ "$mode" = --apply ]; then
-  gh api -X PUT "repos/$REPO/immutable-releases" >/dev/null
+  # An owner-enforced setting is already on and refuses the PUT (HTTP 409); only a setting that is off is written.
+  if [ "$(gh api "repos/$REPO/immutable-releases" --jq .enabled 2>/dev/null || echo false)" != true ]; then
+    gh api -X PUT "repos/$REPO/immutable-releases" >/dev/null
+  fi
 else
   printf 'PUT repos/%s/immutable-releases\n' "$REPO"
 fi
