@@ -1,11 +1,13 @@
 // Command capsule-engine runs capsule-engine's Go evaluators for callers that
-// are not Go. It has four commands:
+// are not Go. It has these commands:
 //
 //	capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]
 //	capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]
 //	capsule-engine admission pack --from FILE --id OWNER/NAME/VERSION [--witness NAME] [--controller NAME] [--judge NAME] --out FILE
 //	capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps PERIODS] < external-check-input.json
 //	capsule-engine outcomes check < request.json
+//	capsule-engine pack validate SOURCE
+//	capsule-engine pack compile SOURCE --out DIR
 //
 // (The Python package's console script is also named capsule-engine; its
 // live-pack verbs, such as `packs validate`, are there, because the live
@@ -54,6 +56,12 @@
 // admission pack writes the caller's own copy of a compiled pack with the
 // trust roots named (ownPack, admission_pack.go).
 //
+// pack validate and pack compile are compiler/pack_compile.py's verbs for an
+// after_the_fact pack source (package pack; so far a deterministic pack), with
+// its JSON on stdout: exit 0, or 1 when the source is refused. They write the
+// same bytes as the Python compiler. --out is inside the repository root,
+// which is the current directory.
+//
 // Every refusal on stderr is one line: a line break in an error (the loader
 // joins several refusals with one) reads "; ", and any other control
 // character is escaped (oneLine).
@@ -82,7 +90,8 @@ const usage = "usage: capsule-engine admission evaluate --pack FILE [--pack FILE
 	" | capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]" +
 	" | capsule-engine admission pack --from FILE --id OWNER/NAME/VERSION [--witness NAME] [--controller NAME] [--judge NAME] --out FILE" +
 	" | capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id]" +
-	" | capsule-engine outcomes check"
+	" | capsule-engine outcomes check" +
+	" | capsule-engine pack validate SOURCE | capsule-engine pack compile SOURCE --out DIR"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
@@ -93,6 +102,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	switch {
 	case err == nil:
 		return 0
+	case errors.Is(err, errRefused):
+		return 1
 	case errors.Is(err, errUsage):
 		// The usage line is printed as it is, with no "capsule-engine:".
 		fmt.Fprintln(stderr, usage)
@@ -113,6 +124,8 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return outcomesCheck(args[2:], stdin, stdout)
 	case len(args) >= 2 && args[0] == "admission" && args[1] == "pack":
 		return ownPack(args[2:], stdout, stderr)
+	case len(args) >= 2 && args[0] == "pack" && (args[1] == "validate" || args[1] == "compile"):
+		return packCommand(args[1], args[2:], stdout)
 	case len(args) >= 2 && args[0] == "admission" && (args[1] == "evaluate" || args[1] == "validate"):
 	default:
 		return errUsage
