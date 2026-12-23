@@ -95,7 +95,7 @@ def test_an_unread_key_stops_only_a_pack_that_lists_adjudicators(tmp_path):
     maya = Maya(tmp_path, [RULED], export_fails=True)
     own = buyer.own_history(maya, "k")
     assert own.rulings[0]["adjudicator"] == "" and maya.lines
-    with pytest.raises(pt.Refused, match="could not read from your agreement"):
+    with pytest.raises(pt.Refused, match="couldn't read from your agreement"):
         buyer.check_rulings_named(own, listing(tmp_path, [LISTED]))
     buyer.check_rulings_named(own, listing(tmp_path, []))  # every final ruling counts there
     buyer.check_rulings_named(buyer.own_history(Maya(tmp_path, [RULED]), "k"), listing(tmp_path, [LISTED]))
