@@ -7,9 +7,10 @@ tables in ``_data/publicsuffix`` are golang.org/x/net v0.59.0's
 ``publicsuffix/data`` files, byte for byte (the version the Go module
 requires; publicsuffix.org's list at git revision
 d6c92f1bbb7433e5db7b8405c25d4035fb8ff376), and the lookup is a port of its
-``list.go``. Both are under the Go authors' BSD-3-Clause license
-(``_data/publicsuffix/LICENSE``). Moving the Go module to another x/net
-version means replacing these files with that version's.
+``list.go``. The port is under the Go authors' BSD-3-Clause license
+(``_data/publicsuffix/LICENSE``); the tables are built from the Public Suffix
+List, which is under MPL-2.0 (the package's README). Moving the Go module to
+another x/net version means replacing these files with that version's.
 """
 from __future__ import annotations
 
