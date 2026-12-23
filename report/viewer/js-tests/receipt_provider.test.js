@@ -18,9 +18,9 @@ describe("the provider's receipt: amounts (provider.amount_text)", () => {
     [{ value: "0995", assetCode: "BTC", assetScale: 11 }, null],
     [{ value: "7", assetCode: "USD", assetScale: -2 }, null],
     [{ value: "7", assetCode: "USD", assetScale: 300 }, null],
-    [{ value: "7", assetCode: "USD", assetScale: 255 }, "7 × 10^-255 USD"],
+    [{ value: "7", assetCode: "USD", assetScale: 255 }, "$0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007"],
     [{ value: "12", assetCode: "BTC", assetScale: 8 }, "12 × 10^-8 BTC"],
-    [{ value: "7", assetCode: "USD", assetScale: 2 }, "7 × 10^-2 USD"],
+    [{ value: "7", assetCode: "USD", assetScale: 2 }, "$0.07"],
     [{ value: "995", assetScale: 11 }, null],
     [{ value: "995", assetCode: "BTC" }, null],
     [{ value: "-5", assetCode: "BTC", assetScale: 11 }, null],
@@ -29,7 +29,7 @@ describe("the provider's receipt: amounts (provider.amount_text)", () => {
     [null, null],
     // Script only: exact past 2^53, as Python's int is.
     [{ value: "9007199254740993995", assetCode: "BTC", assetScale: 11 }, "9,007,199,254,740,993,995 msat"],
-    [{ value: "123456789012345678901234567890", assetCode: "USD", assetScale: 2 }, "123456789012345678901234567890 × 10^-2 USD"],
+    [{ value: "123456789012345678901234567890", assetCode: "USD", assetScale: 2 }, "$1,234,567,890,123,456,789,012,345,678.90"],
     [{ value: "7", assetCode: "USD", assetScale: true }, null],
     [{ value: "7", assetCode: "USD", assetScale: 2.5 }, null],
   ])("%j is %j", (amount, shown) => {

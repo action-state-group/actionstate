@@ -31,6 +31,8 @@ function amountText(value : string, code : string, scale : number) : string {
     }
   }
   // A US dollar amount reads "$200.00", as the pay card says it; any other currency keeps its code (#1783).
+  // Dollars always show their cents, whatever scale counts them.
+  if (code === "USD") while (scale < 2) { value += "0"; scale += 1; }
   var figure = grouped(value);
   if (scale !== 0) {
     var padded = value;

@@ -874,6 +874,8 @@ function amountText(value /*: string */, code /*: string */, scale /*: number */
     }
   }
   // A US dollar amount reads "$200.00", as the pay card says it; any other currency keeps its code (#1783).
+  // Dollars always show their cents, whatever scale counts them.
+  if (code === "USD") while (scale < 2) { value += "0"; scale += 1; }
   var figure = grouped(value);
   if (scale !== 0) {
     var padded = value;
@@ -2295,7 +2297,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var digits = value.replace("-", "").padStart(scale + 1, "0");
     var whole = digits.slice(0, digits.length - scale), part = scale ? "." + digits.slice(digits.length - scale) : "";
     // As amountText says a US dollar amount (#1783); another currency is shown as recorded.
-    if (code === "USD") return sign + "$" + grouped(whole) + part;
+    if (code === "USD") return sign + amountText(value.replace("-", ""), "USD", scale);
     return scale ? sign + whole + part + " " + code : value + " " + code;
   }
 
@@ -7928,6 +7930,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // Only scale 11 is counted in msat (and summed into the total); another scale is shown as sealed, as the provider's twin
     // does (the receipt of an exchange served is its record's own words).
     if (code === "BTC" && scale === 11) return { text: amountText(value, "BTC", 11), msat: value };
+    // A US dollar amount reads "$200.00" on every page (#1783).
+    if (code === "USD") return { text: amountText(value, "USD", scale), msat: null };
     return { text: value + " × 10^-" + scale + " " + code, msat: null };
   }
 
@@ -8763,7 +8767,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c2e641429377e306306e6090da28f48ce4b2a5d65df9bacceb6d2172a82dfe51",
+      "script_sha256": "e4c9fd2e21feeefcfc5a3e8acba2e842ecfb1e82575f3adc52b7ece64e744629",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8810,7 +8814,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a167ea49e71d76af0e18d8aede1f97b76ae3686a71b772a63dc205235b8e1deb",
+      "script_sha256": "a30642cde33af9aaed270ac814e319874596726d31346cfc778e533467413733",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8856,7 +8860,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2be6695ab838f3ae12073dcb6e5962d8b9326f95675adb5dfeb93c542a804204",
+      "script_sha256": "58af92b58dbbf45a6b376048aa2cc09f35861b30e404de67889a78f0b7e74204",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8904,7 +8908,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "21d1f0404f3a66120b63dee640a1f83396be916da97fd0aed525650841a96717",
+      "script_sha256": "eaabed9798ee731276695da6b850e8c96a090e96b9608e864dd2193753b66f05",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8946,7 +8950,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9bee9ab2d66f47608cd40bde244bb136b9bec1129bed1b1516581e1a28789149",
+      "script_sha256": "25a3b008543b2466015a71d09e1d2df23be5d065f8c97dd533782871006d51a8",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
