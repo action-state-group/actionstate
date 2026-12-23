@@ -32,7 +32,7 @@ import state  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey  # noqa: E402
 
 SELLER = "alder"
-CARD_REQUEST = {"coverage": {"min_freshness": 1}, "derivation": "standard_history/5", "profile": "evidence-interop/1",
+CARD_REQUEST = {"coverage": {"min_freshness": 1}, "derivation": "standard_history/6", "profile": "evidence-interop/1",
                 "subject": {"full_history": None}}
 DEAL_REQUEST = {"coverage": {"min_freshness": "2020-01-01T00:00:00Z"}, "derivation": "deal_adjudicator_copy/1", "subject": {"correlation": "deal-none"}}
 STALE_REQUEST = {**CARD_REQUEST, "coverage": {"min_freshness": "2999-01-01T00:00:00Z"}}  # asks for a freshness no card can have
@@ -253,7 +253,7 @@ def test_the_reply_of_a_signed_ask_verifies_offline_under_the_sellers_key(seller
     assert report["outcome"] == "envelope", report
     staple = tmp_path / "staple.json"
     wrap = lambda octets: {"media_type": "application/json", "octets_text": octets.decode()}  # the bytes sent and received, as they are
-    staple.write_text(json.dumps({"history": "standard_history/5", "request": wrap(rf.read_bytes()), "reply": wrap(reply)}))
+    staple.write_text(json.dumps({"history": "standard_history/6", "request": wrap(rf.read_bytes()), "reply": wrap(reply)}))
     code, verified = ctl("verify", "--history", str(staple), "--holder-key", seller.key_id)
     if code != 0:  # the whole report: a pytest assertion message is cut in the CI log (evidencebook#2088)
         pytest.fail("capsulectl verify --history exited %d:\n%s" % (code, json.dumps(verified, indent=2, sort_keys=True)))
