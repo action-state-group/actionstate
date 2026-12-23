@@ -454,6 +454,7 @@ jobs:
             plugin/go/dist/standard-history-*
             plugin/go/dist/deal-view-*
             plugin/go/dist/deal-skill-*
+            plugin/go/dist/admission-packs-*
       - name: Attach the attestation bundle
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
