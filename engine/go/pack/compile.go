@@ -308,10 +308,7 @@ func buildClauses(source *pyMap) []any {
 		if truthy(crit.get("asks_first")) {
 			clause.set("asks_first", true)
 		}
-		set("asked_about")
-		if truthy(crit.get("code_fail_to_judge")) {
-			clause.set("code_fail_to_judge", true)
-		}
+		set("asked_about", "on_code_fail")
 		set("scope_note", "recompute_precheck")
 		if truthy(crit.get("applies_if")) {
 			// The gate reads the declared classification from the clause itself.

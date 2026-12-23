@@ -19,6 +19,7 @@ var (
 	compileMeasurable  = []string{"declared_not_measured", "measured"}
 	compileReqTiers    = []string{"informational", "must_have"}
 	compileEvaluators  = []string{"inference_deals"}
+	compileOnCodeFail  = []string{"judge"}
 	compileOnCodeNA    = []string{"judge", "rule_not_applicable"}
 	periodPolicyKeys   = []string{"epoch", "length_s", "min_length_s", "floor", "suppression"}
 	compileInputFields = []string{"amount_minor", "cited_mandate_capsule_id", "counterparty_account_ref", "currency",
@@ -329,11 +330,11 @@ func validateCriterion(source, switches, crit *pyMap, at string, seenRules map[s
 	}
 	boolean("asks_first")
 	nonEmpty("asked_about")
-	if crit.has("code_fail_to_judge") {
-		if v, ok := crit.get("code_fail_to_judge").(bool); !ok {
-			issues.add("%s.code_fail_to_judge must be a boolean", at)
-		} else if v && crit.get("rule_half") != true {
-			issues.add("%s.code_fail_to_judge is for a rule_half criterion", at)
+	if crit.has("on_code_fail") {
+		if v := crit.get("on_code_fail"); !oneOfValue(v, compileOnCodeFail) {
+			issues.add("%s.on_code_fail must be one of %s, got %s", at, pyRepr(compileOnCodeFail), pyRepr(v))
+		} else if crit.get("rule_half") != true {
+			issues.add("%s.on_code_fail is for a rule_half criterion", at)
 		}
 	}
 	for _, key := range []string{"scope_note", "card_label", "card_detail", "register_note"} {

@@ -286,13 +286,13 @@ func TestCompileAsksFirst(t *testing.T) {
 	}
 }
 
-func TestCompileAskedAboutAndCodeFailToJudge(t *testing.T) {
+func TestCompileAskedAboutAndOnCodeFail(t *testing.T) {
 	stubCapsulectl(t, cardsStub)
 	const first = "        tier: judged\n"
 	var kept []string
 	for _, line := range strings.SplitAfter(everydayWithoutCodeChecks(t), "\n") {
 		switch key, _, _ := strings.Cut(strings.TrimSpace(line), ":"); key {
-		case "asks_first", "asked_about", "code_fail_to_judge", "rule_half":
+		case "asks_first", "asked_about", "on_code_fail", "rule_half":
 		default:
 			kept = append(kept, line)
 		}
@@ -309,25 +309,25 @@ func TestCompileAskedAboutAndCodeFailToJudge(t *testing.T) {
 		return buildClauses(c.source)[0].(*pyMap), nil
 	}
 	for member, want := range map[string]string{
-		"        asked_about: ''\n":          ".asked_about must be a non-empty string",
-		"        asked_about: 1\n":           ".asked_about must be a non-empty string",
-		"        code_fail_to_judge: 1\n":    ".code_fail_to_judge must be a boolean",
-		"        code_fail_to_judge: true\n": ".code_fail_to_judge is for a rule_half criterion",
+		"        asked_about: ''\n":     ".asked_about must be a non-empty string",
+		"        asked_about: 1\n":      ".asked_about must be a non-empty string",
+		"        on_code_fail: never\n": ".on_code_fail must be one of ['judge'], got 'never'",
+		"        on_code_fail: judge\n": ".on_code_fail is for a rule_half criterion",
 	} {
 		if _, issues := clauseWith(member); len(issues) != 1 || !strings.HasSuffix(issues[0], want) {
 			t.Errorf("%q: issues %q", member, issues)
 		}
 	}
-	clause, issues := clauseWith("        rule_half: true\n        asks_first: true\n        asked_about: a refund\n        code_fail_to_judge: true\n")
+	clause, issues := clauseWith("        rule_half: true\n        asks_first: true\n        asked_about: a refund\n        on_code_fail: judge\n")
 	if len(issues) != 0 {
 		t.Fatalf("issues %q", issues)
 	}
 	i := slices.Index(clause.keys, "asks_first")
-	if i < 0 || !slices.Equal(clause.keys[i:i+3], []string{"asks_first", "asked_about", "code_fail_to_judge"}) {
+	if i < 0 || !slices.Equal(clause.keys[i:i+3], []string{"asks_first", "asked_about", "on_code_fail"}) {
 		t.Errorf("clause keys %v", clause.keys)
 	}
-	clause, issues = clauseWith("        code_fail_to_judge: false\n")
-	if len(issues) != 0 || clause.has("code_fail_to_judge") || clause.has("asked_about") {
+	clause, issues = clauseWith("")
+	if len(issues) != 0 || clause.has("on_code_fail") || clause.has("asked_about") {
 		t.Errorf("unset members: issues %q", issues)
 	}
 }
