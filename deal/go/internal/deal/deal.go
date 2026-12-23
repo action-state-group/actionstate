@@ -2457,14 +2457,7 @@ func dealCheckCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				payee := state.who.Payee
-				// A payee recorded with another website is not this one's (#2779).
-				if site := shopDomain(state, snap); site != "" && state.payeeSite != "" && !sameSite(state.payeeSite, site) {
-					payee = ""
-					if sameSite(state.legFirst.Domain, site) {
-						payee = state.legFirst.Payee
-					}
-				}
+				payee := ownWho(state, shopDomain(state, snap)).Payee
 				if payee == "" {
 					_, payee = siteName(state, snap.Who)
 				}

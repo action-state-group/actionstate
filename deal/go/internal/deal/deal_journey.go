@@ -307,7 +307,10 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		// The merchant in play, as it first appeared or as it has changed
 		// its details since: a change of its own is its record (a change
 		// note), never the user's switch.
-		if s.leg && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
+		// Another website than the first contact's takes no yes (#2789), so the user's own switch
+		// to it is the way on, whatever else the two share.
+		elsewhere := note.Who.Domain != "" && s.legFirst.Domain != "" && !sameSite(note.Who.Domain, s.legFirst.Domain)
+		if s.leg && !elsewhere && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
 			return m, cli.InputError("intent.who names the merchant already in play (as it first appeared, or with details it changed since): leave who out, or name the one the user switched to")
 		}
 		m.LegStart = true
