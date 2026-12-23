@@ -107,11 +107,13 @@ escaped.
 ## Compiling a pack source
 
 `capsule-engine pack validate SOURCE` and `capsule-engine pack compile SOURCE --out DIR` are
-`compiler/pack_compile.py`'s verbs in Go (actionstate#2877). So far they read a deterministic
-after_the_fact source (`inference-deals`) and refuse any other. They write the same bytes and report
-the same issues as the Python compiler (`compiler/tests/test_compiled_bytes.py`). Run them from the
-repository root, which `DIR` must be inside. The report card is checked by asking
-`capsulectl book report cards` (`$CAPSULECTL`, else `PATH`).
+`compiler/pack_compile.py`'s verbs in Go (actionstate#2877). So far they read the after_the_fact
+sources of `inference-deals` (deterministic) and `everyday-rules` (judged, `outcome-report/v1`), and
+refuse another scope, template, a pack with chart views or a judge that names no subject. They write
+the same bytes and report the same issues as the Python compiler
+(`compiler/tests/test_compiled_bytes.py`). Run them from the repository root, which `DIR` must be
+inside. The report card and the report's words are checked by asking `capsulectl book report cards`
+and `check-wording` (`$CAPSULECTL`, else `PATH`).
 
 ## A recomputed outcome row
 

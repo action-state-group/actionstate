@@ -12,7 +12,7 @@ PACK_COMPILER_PACKS limits the packs to the ones a compiler already claims; unse
 With CAPSULE_ENGINE set (CI builds it from engine/go), the same tests also run the Go compiler,
 `$CAPSULE_ENGINE pack`, over the packs it claims.
 
-engine/go/pack/testdata/compile/refusals.json holds changes to the inference-deals source and the issues
+engine/go/pack/testdata/compile/refusals.json holds changes to a pack source (inference-deals when a case names no pack) and the issues
 `validate` reports for each: a compiler claiming that pack has `validate` too. The Go tests read the same file, so both compilers refuse with the same text.
 """
 import json
@@ -27,7 +27,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REFUSALS = ROOT / "engine" / "go" / "pack" / "testdata" / "compile" / "refusals.json"
-GO_PACKS = ["inference-deals"]
+GO_PACKS = ["everyday-rules", "inference-deals"]
 SOURCES = sorted(p.parent.name for p in (ROOT / "packs").glob("*/pack-source.yaml"))
 
 
@@ -61,15 +61,15 @@ class CompiledBytes(unittest.TestCase):
         return names
 
     def test_each_refusal_is_reported_in_the_same_words(self):
-        if "inference-deals" not in self.names():
-            self.skipTest("the cases change inference-deals, which this compiler does not claim")
-        source = (ROOT / "packs" / "inference-deals" / "pack-source.yaml").read_text()
         path = self.tree / "refused" / "pack-source.yaml"
         path.parent.mkdir(exist_ok=True)
         stub = self.tree / "refused" / "capsulectl"
         for case in json.loads(REFUSALS.read_text()):
+            pack = case.get("pack", "inference-deals")
+            if pack not in self.names():
+                continue
             with self.subTest(case["name"]):
-                text = case.get("source", source)
+                text = case.get("source", (ROOT / "packs" / pack / "pack-source.yaml").read_text())
                 for old, new in case["edits"]:
                     self.assertIn(old, text)
                     text = text.replace(old, new, 1)
@@ -117,6 +117,26 @@ class GoCompiledBytes(CompiledBytes):
 
     def names(self):
         return GO_PACKS
+
+    def test_what_neither_pack_uses_compiles_as_python_does(self):
+        source = (ROOT / "packs" / "everyday-rules" / "pack-source.yaml").read_text()
+        for old, new in (("  subject:", "  min_confidence: 0.5\n  reference_files: {policy: a/p.md, booking_db: a/b.json}\n  subject:"),
+                         ("temperature: 0\n", "temperature: 0.00001\n    name: 'd\u00e9j\u00e0 \U0001d11e'\n"),
+                         ("\njudge_batch:", "\nsample_policy: {rate: 1.5, big: 10.0}\ndisclosure: {suppress: [a]}\njudge_batch:")):
+            self.assertIn(old, source)
+            source = source.replace(old, new, 1)
+        path = self.tree / "variant" / "pack-source.yaml"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(source)
+        out = self.tree / "variant" / "compiled"
+        results = []
+        for command in ([sys.executable, str(self.tree / "compiler" / "pack_compile.py")], self.command()):
+            shutil.rmtree(out, ignore_errors=True)
+            run = subprocess.run(command + ["compile", str(path), "--out", str(out)], cwd=self.tree,
+                                 capture_output=True, text=True, timeout=300)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            results.append((run.stdout, files(out)))
+        self.assertEqual(results[1], results[0])
 
 
 if __name__ == "__main__":
