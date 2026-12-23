@@ -12,10 +12,7 @@
 #   a runtime written by the release flow (CAPSULE_VIEWER_RELEASE=<version>
 #     scripts/pageruntime.sh --write) passes, with and without --dry-run;
 #   a stale runtime paired with a hand-edited TsTree fails, because the rebuild of
-#     HEAD's ts/ does not reproduce it;
-#   --pin-pr passes a pin that did not move, a pin-only change whose ts/ matches,
-#     and any pin once the version is tagged; it refuses a ts/ changed since the
-#     pinned commit, naming that commit and the pull request to rebase.
+#     HEAD's ts/ does not reproduce it.
 # The module's own vet and tests are the Go module's job: `go` is a stub here.
 set -euo pipefail
 
@@ -90,52 +87,11 @@ sed -i.bak "s/^const TsTree = \"[0-9a-f]*\"\$/const TsTree = \"$(git -C "$repo" 
 commit_all "edit TsTree only"
 if check --dry-run "$version" >"$work/out" 2>"$work/err"; then fail "the check passed a stale runtime paired with an edited TsTree"; fi
 grep -q "is not the runtime built at" "$work/err" || { cat "$work/err" >&2; fail "the check failed for another reason on the edited TsTree"; }
-# --pin-pr: the pull request that moves the viewer pin, while a release is prepared and not tagged.
-# go.mod is read by the real go, so the stub leaves the PATH here.
-export PATH="${PATH#"$work/bin:"}"
-sed -i.bak "s/^const TsTree = \"[0-9a-f]*\"\$/const TsTree = \"$(git -C "$repo" rev-parse HEAD:./ts)\"/" "$repo/go/pageruntime/pageruntime.go"; rm -f "$repo/go/pageruntime/pageruntime.go.bak"
-git -C "$repo" commit --quiet --no-gpg-sign --allow-empty -am "the release prep commit"
-prep="$(git -C "$repo" rev-parse --short=12 HEAD)"
-pin_mods() { mkdir -p "$repo/report/go" "$repo/deal/go"; for m in report deal; do echo "require github.com/x/y/report/viewer/go v0.0.0-20260101000000-$1" > "$repo/$m/go/go.mod"; done; git -C "$repo" add report deal; commit_all "$2"; }
-pin_mods 000000000000 "the earlier pin"
-base="$(git -C "$repo" rev-parse HEAD)"
-check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed with an unmoved pin"; }
-grep -q "did not move" "$work/out" || fail "--pin-pr did not say the pin is unmoved"
-pin_mods "$prep" "move the pin"
-for m in report deal; do sed -i.bak '1s|^|// require github.com/x/y/report/viewer/go v0.0.0-20260101000000-000000000000\n|' "$repo/$m/go/go.mod"; rm -f "$repo/$m/go/go.mod.bak"; done
-commit_all "the old requirement kept in a comment"
-check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed on behind a comment"; }
-grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr missed the pin moved behind a comment"
-for m in report deal; do
-  printf 'exclude github.com/x/y/report/viewer/go v0.0.1\nrequire (\n\tgithub.com/x/y/report/viewer/go v0.0.0-20260101000000-%s\n)\n' "$prep" > "$repo/$m/go/go.mod"
-done
-commit_all "an exclude before a require block"
-check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed on after an exclude"; }
-grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr missed the pin moved after an exclude"
-for m in report deal; do
-  printf 'require "github.com/x/y/report/viewer/go" v0.0.0-20260101000000-%s\n' "$prep" > "$repo/$m/go/go.mod"
-done
-commit_all "a quoted module path"
-check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed on with a quoted path"; }
-grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr missed the pin moved with a quoted path"
-for m in report deal; do
-  printf 'replace github.com/x/y/report/viewer/go v0.0.1 => github.com/x/y/report/viewer/go v0.0.2\nrequire github.com/x/y/report/viewer/go v0.0.0-20260101000000-%s\n' "$prep" > "$repo/$m/go/go.mod"
-done
-commit_all "a replace line before the requirement"
-check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed after a replace line"; }
-grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr missed the pin moved after a replace line"
-check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed a pin-only change with a matching ts/"; }
-grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr did not check the matching ts/"
+# A ts/ changed after the runtime was built: the refusal names the file and the pull request to rebase.
+git -C "$repo" revert --no-edit --no-gpg-sign HEAD >/dev/null
 echo 'export const afterThePrep = 1;' >> "$repo/ts/src/browser.ts"
-commit_all "a viewer change after the prep merge (#77)"
-if PIN_PR="#88" check --pin-pr "$base" >"$work/out" 2>"$work/err"; then fail "--pin-pr passed a ts/ changed since the pinned commit"; fi
-grep -q "a viewer change after the prep merge (#77)" "$work/err" && grep -q "rebase #88" "$work/err" \
-  || { cat "$work/err" >&2; fail "--pin-pr did not name the change and the pull request"; }
-# HEAD's manifest moved back to a tagged version does not end the hold.
-git -C "$repo" tag actionstate/v0.0.1
-sed -i.bak "s/\"version\": \"$version\"/\"version\": \"0.0.1\"/" "$repo/ts/package.json"; rm -f "$repo/ts/package.json.bak"
-commit_all "the version moved back"
-if check --pin-pr "$base" >"$work/out" 2>"$work/err"; then fail "--pin-pr passed because HEAD's version was moved back to a tagged one"; fi
-git -C "$repo" tag "actionstate/v$version"
-check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr refused a pin after the version was tagged"; }
+commit_all "a viewer change after the prep merge"
+if check --dry-run "$version" >"$work/out" 2>"$work/err"; then fail "the check passed a ts/ changed since the runtime was built"; fi
+grep -qx '  src/browser.ts' "$work/err" && grep -q "rebase the pull request that changed report/viewer/ts" "$work/err" \
+  || { cat "$work/err" >&2; fail "the refusal did not name what differs and what to rebase"; }
 echo "go-release-check-test: ok"

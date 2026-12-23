@@ -1,1 +1,1 @@
-- A company release's viewer hold is written down in RELEASING.md, and the pull request that moves the viewer pin is refused, before anything is published, when `report/viewer/ts` changed since the pinned commit (#2840).
+- A company release's viewer hold is written down in RELEASING.md: the dry run on the pin merge commit must pass before tagging, and its refusal of a changed `report/viewer/ts` names the files and the pull request to rebase (#2840).

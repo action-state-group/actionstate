@@ -52,8 +52,11 @@ registry). The old names get a final pointer release each (see "Final releases o
    opens the hold and says so to everyone with viewer work: from that merge until the pin pull request merges, no
    pull request that changes `report/viewer/ts` merges. Merging the pin pull request ends it, and the tag goes on
    that merge commit. To keep it short, run the hand runs, the review and the full checks on the two stacked, before
-   the prep merge; afterwards change only the pin's SHA and check that the tree is equal. The pin pull request's
-   `viewer release pin` job refuses a `ts/` that changed in between.
+   the prep merge; afterwards change only the pin's SHA and check that the tree is equal.
+
+   The dry run of step 4 is used twice for this. Run it on the stacked pair before the prep merge, to catch a
+   drift early; run it again on the pin pull request's merge commit, and **tag only if it passes**. It refuses a
+   `ts/` that changed since the runtime was built, naming the files, before any tag exists.
 4. **Dry run.** `release.yml` run by hand (Actions, Run workflow, `version` = `V`) on the release branch or
    commit runs phases 0 and 1 only, with a read-only token and no environment: the plan prints every
    package's registry state, and the launchers are built and checked. Nothing is tagged or uploaded.
