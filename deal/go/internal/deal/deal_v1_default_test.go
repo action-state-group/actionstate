@@ -111,10 +111,11 @@ func TestTheCardDefaultsToStandardHistory5(t *testing.T) {
 	card := dealRun(t, "standard-history", "card", "--out", filepath.Join(t.TempDir(), "c3.json"))
 	assert.Equal(t, "standard_history/5", card["derivation"])
 
-	// /3 and /4 still build when asked
+	// /3 and /4 are no longer built
 	for _, d := range []string{"standard_history/3", "standard_history/4"} {
-		asked := dealRun(t, "standard-history", "card", "--derivation", d, "--out", filepath.Join(t.TempDir(), "ask.json"))
-		assert.Equal(t, d, asked["derivation"])
+		err := dealRunErr(t, "standard-history", "card", "--derivation", d, "--out", filepath.Join(t.TempDir(), "ask.json"))
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "No new standard_history/3 or standard_history/4 card is built")
 	}
 	assert.Contains(t, card["note"], "your x-deal-v0 deals are counted on --derivation standard_history/1")
 }

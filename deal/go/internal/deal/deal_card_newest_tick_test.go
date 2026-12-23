@@ -200,7 +200,11 @@ func TestADealTheCardListsAsLeftOutIsNamedInNeitherList(t *testing.T) {
 	failStatus(t, 100, 1)
 	clockAt(t, at.Add(3*time.Hour))
 	dealRun(t, "tick", "--now")
-	out := dealRun(t, "standard-history", "card", "--derivation", standardhistory.Derivation3, "--out", filepath.Join(t.TempDir(), "card.json"))
-	assert.NotContains(t, out, "deals_not_stated")
-	assert.NotContains(t, out, "deals_maybe_stale")
+	withSession(t, func(s *dealSession) {
+		// The builder the card verb used: only /3 leaves a deal out.
+		_, err := s.standardHistoryBundle(t.Context(), false, standardhistory.Derivation3)
+		require.NoError(t, err)
+		assert.Empty(t, s.cardNotStated)
+		assert.Empty(t, s.cardMaybeStale)
+	})
 }
