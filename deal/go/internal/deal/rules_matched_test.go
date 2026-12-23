@@ -90,7 +90,7 @@ func TestTheCardSaysARepeatUnderTheSetupPagesPin(t *testing.T) {
 `+repeat)
 		assert.Contains(t, got["rules_matched_deal"], "The earlier one, in another deal: $1.75 to sticker_shop_example, ", "%v", got)
 		assert.Contains(t, got["card"], why)
-		assert.NotContains(t, got["card"], "your rules ask for your OK on this")
+		assert.Contains(t, got["card"], "Your rules ask for your OK on this", "the repeat line removes no reason (evidencebook#2726)")
 	})
 	t.Run("a rule that denies beside it", func(t *testing.T) {
 		got := check(t, strings.Replace(repeat, `"verdict":"escalate"`, `"verdict":"deny"`, 1))
