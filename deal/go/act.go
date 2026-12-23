@@ -307,32 +307,36 @@ func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdeal
 	if err != nil {
 		return err
 	}
-	verdict, err := xdealv1.Digest(auth.Verdict)
+	check, err := xdealv1.Digest(auth.Check)
 	if err != nil {
 		return err
 	}
-	after := false
+	// A yes to any check taken back after this one was made: it may rest on
+	// that yes (terms it adopted).
+	after, allowed := false, map[string]bool{}
 	for _, r := range journal {
 		d, err := xdealv1.Digest(r)
 		if err != nil {
 			return err
 		}
-		if d == auth.ApprovalDigest {
+		if d == check {
 			after = true
 			continue
 		}
-		if !after || r.Block.RecordType != xdealv1.TypeApproval {
+		if r.Block.RecordType != xdealv1.TypeApproval {
 			continue
 		}
+		proceed, err := xdealv1.ApprovalProceeds(r)
+		if err != nil {
+			return err
+		}
 		for _, ref := range r.Block.Refs {
-			if ref.Digest != verdict {
+			if ref.Rel != "approves" {
 				continue
 			}
-			proceed, err := xdealv1.ApprovalProceeds(r)
-			if err != nil {
-				return err
-			}
-			if !proceed {
+			if proceed {
+				allowed[ref.Digest] = true
+			} else if after && allowed[ref.Digest] {
 				return &NotAuthorizedError{Err: ErrAnsweredNo}
 			}
 		}

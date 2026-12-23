@@ -45,6 +45,20 @@ func (h heldCheck) send(t *testing.T) error {
 
 const answeredNo = "answered no to this check"
 
+// A check made before a yes was taken back does not pay, whatever it was
+// answered: it may rest on that yes.
+func TestACheckMadeBeforeTheNoDoesNotPay(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 10000)
+	first := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	first.answer(t, "proceed", "yes, pay it")
+	second := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	second.answer(t, "proceed", "yes, pay this one")
+	require.NotEqual(t, first.digest, second.digest)
+	first.answer(t, "hold", "no, do not pay")
+	require.ErrorContains(t, second.send(t), answeredNo)
+}
+
 // A no after a yes stops the payment, a second yes to the same check does not
 // restore it, and a new check with a new yes does (actionstate#2969).
 func TestALaterNoStopsThePayment(t *testing.T) {
@@ -84,7 +98,7 @@ func TestANoAfterThePaymentWentSaysSo(t *testing.T) {
 	check.answer(t, "proceed", "yes, pay it")
 	require.NoError(t, check.send(t))
 	no := check.answer(t, "hold", "no, stop")
-	assert.Contains(t, no["say"], "already gone through")
+	assert.Contains(t, no["say"], "already been sent or done")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check.digest, "--status", "settled", "--out", filepath.Join(t.TempDir(), "leg.json"))
 }
 

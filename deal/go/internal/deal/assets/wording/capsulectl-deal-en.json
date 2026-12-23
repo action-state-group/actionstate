@@ -335,7 +335,7 @@
     "say.approval.confirm_limits.permission": "Got it: I can now also {action} on this errand.",
     "say.approval.hold": "OK, I've held off. Nothing was paid or shared.",
     "say.approval.limit_hold": "OK, your limits stay as they are.",
-    "say.approval.no_after_done": "Noted: you said no. That had already gone through before your answer, so this didn't stop it.",
+    "say.approval.no_after_done": "Noted: you said no. It had already been sent or done before your answer, so this didn't stop it.",
     "say.approval.not_applied.answered": "That question was already answered, so your new answer didn't authorize anything.",
     "say.approval.not_applied.changed": "Something changed after I asked, so your answer didn't authorize anything. I'll check again before going on.",
     "say.approval.not_applied.confirmed": "That change was already confirmed.",

@@ -2127,6 +2127,25 @@ func laterNo(events []sealedEvent, check string) (string, bool) {
 	return "", false
 }
 
+// yesTakenBack says a yes to some check was answered no after events[i]:
+// what was checked before that no may rest on the yes (terms it adopted), so
+// it authorizes nothing any more (actionstate#2969).
+func yesTakenBack(events []sealedEvent, i int) bool {
+	allowed := map[string]bool{}
+	for j, se := range events {
+		a := se.Event.Approval
+		if se.Event.Kind != "approval" || a == nil {
+			continue
+		}
+		if a.Proceed {
+			allowed[a.Check] = true
+		} else if j > i && allowed[a.Check] {
+			return true
+		}
+	}
+	return false
+}
+
 // checkAllowed says a yes to check is on record.
 func checkAllowed(events []sealedEvent, check string) bool {
 	return slices.ContainsFunc(events, func(se sealedEvent) bool {
@@ -2203,6 +2222,9 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 			continue
 		}
 		verdict := events[i]
+		if yesTakenBack(events, i) {
+			return "", "the person answered no to this check or one before it, after saying yes: check again and ask them, only a yes to the new check counts", "answer_was_not_proceed"
+		}
 		if sellerCommit && !sameMaterialTerms(events, acceptedOffer, verdict.Event.Check.Snapshot) {
 			return "", "the commit's terms differ from the offer the other party accepted: make that offer, and record its acceptance, before committing to it", "changed_after_acceptance"
 		}
@@ -2239,9 +2261,6 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 			}
 			if !a.Proceed {
 				return "", "the check paused and the answer was " + a.Choice, "answer_was_not_proceed"
-			}
-			if no, ok := laterNo(events[i+1:], verdict.CapsuleID); ok {
-				return "", "the person answered no to this check (" + no + "), so it authorizes nothing any more: check again and ask them, only a yes to the new check counts", "answer_was_not_proceed"
 			}
 			if used[later.CapsuleID] {
 				return "", "that approval already covered an earlier step", "approval_already_used"
@@ -2793,7 +2812,7 @@ func buildDealReport(events []sealedEvent, pin cli.ProfileRulesChecker) dealRepo
 	userApproved := map[string]bool{}
 	for _, se := range events {
 		if a := se.Event.Approval; a != nil && a.Approver == "user" && a.Proceed && a.Reason == "" && a.Limits == nil {
-			if _, no := laterNo(events, a.Check); !no {
+			if _, no := laterNo(events, a.Check); !no || checkActedOn(events, a.Check) {
 				userApproved[a.Check] = true
 			}
 		}

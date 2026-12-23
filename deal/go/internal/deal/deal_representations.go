@@ -340,8 +340,8 @@ func authorizeClaim(events []sealedEvent, c dealClaim, now time.Time) (authorize
 	used := usedAuthorizations(events)
 	// The user's own claim is authorized only by the user's own approval, in
 	// their words: never by a passing check alone.
-	if no, ok := laterNo(events[at+1:], c.Check); ok {
-		return "", "the check asked and the answer was " + no, "not_approved"
+	if yesTakenBack(events, at) {
+		return "", "the person answered no after saying yes: check again and ask them", "not_approved"
 	}
 	if ck.Verdict == "pass" && !attributed {
 		if used[c.Check] {

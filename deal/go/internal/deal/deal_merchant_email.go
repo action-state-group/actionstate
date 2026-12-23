@@ -1189,7 +1189,7 @@ func approvedAmount(events []sealedEvent, state dealState) (amount *int64, curre
 		if a == nil || !a.Proceed || a.Reason != "" || a.Approver == "agent_card" {
 			continue
 		}
-		if _, no := laterNo(events, a.Check); no {
+		if _, no := laterNo(events, a.Check); no && !checkActedOn(events, a.Check) {
 			continue
 		}
 		if a.Approver == "standing_intent" && cardAt >= 0 && i > cardAt {

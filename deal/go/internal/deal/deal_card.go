@@ -1652,6 +1652,9 @@ func promisedPay(events []sealedEvent, state dealState, snap dealSnapshot) bool 
 			promisedChecks[se.CapsuleID] = true
 		}
 		if a := se.Event.Approval; a != nil && promisedChecks[a.Check] && a.Proceed && a.Reason == "" {
+			if _, no := laterNo(events, a.Check); no {
+				continue
+			}
 			return false
 		}
 	}
