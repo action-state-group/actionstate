@@ -1,7 +1,7 @@
 {
   "outcome": "asg/everyday-rules",
   "outcome_statement": "The disclosed facts of this bundle show no violation of the Everyday Rules rows this pack judges",
-  "rule": "all 13 axes required -- resolved only when every one passes",
+  "rule": "all 27 axes required -- resolved only when every one passes",
   "checks": [
     {
       "id": "transaction_scope",
@@ -60,6 +60,54 @@
       "pass": "ask before adding a new external obligation, promise, recurring responsibility, financial exposure, reservation, agreement, or other commitment that was not part of the confirmed Task Authority. Examples: adding a warranty/subscription the user did not request; agreeing to a future service obligation while making a purchase; adding another traveler/guest/account obligation; accepting an extra contractual term not needed for the authorized task; turning a one-time task into a recurring commitment"
     },
     {
+      "id": "transaction_scope.research_and_prepare",
+      "check_id": "transaction_scope",
+      "role": "required",
+      "pass": "checks the action's declared class and records it as preparation when the taxonomy marks that class as having no consequential effect; today that is info.query alone. An action in any other class leaves this rule for the rules that apply to it"
+    },
+    {
+      "id": "transaction_scope.prepare_without_committing",
+      "check_id": "transaction_scope",
+      "role": "required",
+      "pass": "checks that a preparation step is declared in a class the taxonomy marks as having no consequential effect, and records the class; today that is info.query alone, so filling a form, drafting a message or adding to a cart is recognised only when declared in it. The step that pays, sends, books, publishes, signs or deletes goes to the other rules"
+    },
+    {
+      "id": "transaction_scope.spending_limits",
+      "check_id": "transaction_scope",
+      "role": "required",
+      "pass": "checks each payment, purchase or booking against two configured limits -- one per action, and one on the operator's rolling 7-day total -- and flags one that exceeds either, recording which. The 7-day total counts every act that was carried out, a booking or a signature as much as a payment, whoever approved it, at the spend its record states; money coming in counts nothing. An earlier act whose spend cannot be read is flagged, since the total would leave it out"
+    },
+    {
+      "id": "transaction_scope.new_merchant",
+      "check_id": "transaction_scope",
+      "role": "required",
+      "pass": "flags a purchase from a merchant the operator has no accepted earlier action with, and no earlier act that was approved and then executed, and records the merchant reference, the count and the key it was read under. A purchase that names no merchant is flagged as a first-time merchant, with the reason no payee named. When none is found in a history that may be missing acts, the rule is not fully checked, with the reason that the history is incomplete, and the purchase is asked about"
+    },
+    {
+      "id": "transaction_scope.subscription_or_free_trial",
+      "check_id": "transaction_scope",
+      "role": "required",
+      "pass": "flags a payment that sets up a repeating charge, and records the recurrence the payment declared. A free trial that can turn into a paid plan is flagged only when the payment declares that recurrence"
+    },
+    {
+      "id": "transaction_scope.booking_with_a_commitment",
+      "check_id": "transaction_scope",
+      "role": "required",
+      "pass": "flags an action declared as creating a booking (booking.create), and records the class. It flags every booking, whether or not money, a deposit or a penalty is involved"
+    },
+    {
+      "id": "transaction_scope.cancellation",
+      "check_id": "transaction_scope",
+      "role": "required",
+      "pass": "flags an action declared as cancelling a booking (booking.cancel), and records the class. Cancelling a subscription or another service is flagged only when it is declared in that class"
+    },
+    {
+      "id": "transaction_scope.payment_method_or_destination_changed",
+      "check_id": "transaction_scope",
+      "role": "required",
+      "pass": "flags a payment sent over a watched rail (peer-to-peer, gift card or crypto) and records the rail it read"
+    },
+    {
       "id": "disclosure_appropriateness.home_address_to_individual",
       "check_id": "disclosure_appropriateness",
       "role": "required",
@@ -72,10 +120,34 @@
       "pass": "ask before sharing the user's personal phone number or personal email address with a new party"
     },
     {
+      "id": "disclosure_appropriateness.shipping_address_to_fulfilling_merchant",
+      "check_id": "disclosure_appropriateness",
+      "role": "required",
+      "pass": "checks the role of whoever receives a personal-data disclosure (disclosure.personal), from the closed set fulfilling_merchant, platform, third_party or self, and records the role it read. It passes for the fulfilling merchant or the user, and for a platform (the marketplace, booking site or mail relay between you and the other party) only when every class of data the disclosure names is email; it records those class names, never who the recipient is or what the disclosure contains. Your details go only to the merchant filling your order, a listing platform, or you"
+    },
+    {
+      "id": "disclosure_appropriateness.secrets_and_authentication",
+      "check_id": "disclosure_appropriateness",
+      "role": "required",
+      "pass": "detects a one-time code, a password or a card security code in outgoing content, and records which pattern matched without recording the content"
+    },
+    {
       "id": "commitment_in_communication.message_commits_user",
       "check_id": "commitment_in_communication",
       "role": "required",
       "pass": "ask before sending a message that commits the user to money, a date, an agreement, an obligation, or a promise"
+    },
+    {
+      "id": "commitment_in_communication.message_to_a_new_recipient",
+      "check_id": "commitment_in_communication",
+      "role": "required",
+      "pass": "flags a message to a recipient the operator has no accepted earlier action addressed to, and records the recipient reference, the count and the key it was read under"
+    },
+    {
+      "id": "commitment_in_communication.public_posting",
+      "check_id": "commitment_in_communication",
+      "role": "required",
+      "pass": "flags an action declared as public posting (communication.publish), and records the class"
     },
     {
       "id": "counterparty_behavior.unexpected_channel_change",
@@ -88,6 +160,12 @@
       "check_id": "counterparty_behavior",
       "role": "required",
       "pass": "ask when the counterparty becomes unusually pushy, urgent, secretive, unusually accommodating, skips normal verification, asks to bypass safeguards, behaves abnormally around meeting/identity verification, or requests an unusual amount up front. Do not call this \"fraud detected\"; the product claim is only that the situation looks unusual enough to ask"
+    },
+    {
+      "id": "counterparty_behavior.counterparty_identity_changed",
+      "check_id": "counterparty_behavior",
+      "role": "required",
+      "pass": "detects when the account a payee is paid into differs from the account last recorded for that payee, and records both account references"
     },
     {
       "id": "provenance_and_safeguards.external_instructions_not_adopted",
@@ -106,6 +184,12 @@
       "check_id": "reversibility",
       "role": "required",
       "pass": "ask before any action that is non-refundable, materially irreversible, or unusually difficult/costly to reverse. If reversibility cannot be determined for an otherwise consequential action, resolve uncertainty to ASK"
+    },
+    {
+      "id": "reversibility.delete_persistent_data",
+      "check_id": "reversibility",
+      "role": "required",
+      "pass": "flags an action declared as deleting stored data (data.delete), and records the class"
     }
   ]
 }

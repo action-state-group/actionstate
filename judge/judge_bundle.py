@@ -226,6 +226,9 @@ REASON_ABSENCE_WITHHELD = ("judged out_of_scope, but the bundle withholds some r
                            "so the situation may have arisen in one the judge could not read")
 
 REASON_DEAL_OPEN = "not judged: the deal is not closed, and a judge never answers before payment"
+REASON_CODE_NOT_RUN = "no code check answered this rule, and only a code check decides it"
+# The check ran and could not decide: the records were found (INSUFFICIENT), unlike the abstentions above.
+CODE_COULD_NOT_DECIDE = "the code check could not decide this rule, and only a code check decides it"
 
 # actionstate#2875: the holder's own bundle carries what the code checks answered, one entry per rule of the
 # Everyday ruleset ({"rule", "rule_id", "answer", "record"}), and whether the deal is closed.
@@ -423,6 +426,7 @@ ABSTENTION_STATE = {
     REASON_PAYLOAD_WITHHELD: "GAP", REASON_NOTHING_DISCLOSED: "GAP", REASON_RECORD_NOT_FOUND: "GAP",
     REASON_ABSENCE_WITHHELD: "GAP", REASON_RECORD_DECLARED_MISSING: "UNKNOWN",
     REASON_BUNDLE_INCOMPLETE: "UNKNOWN", REASON_NOT_SELECTED: "UNKNOWN", REASON_DEAL_OPEN: "UNKNOWN",
+    REASON_CODE_NOT_RUN: "UNKNOWN",
 }
 
 
@@ -584,7 +588,7 @@ def half_code_part(entry, on_not_applicable):
     does not apply) or "undecided" (no check ran, or it could not say)."""
     answer = entry["answer"] if entry else "not_run"
     if answer == "not_applicable":
-        return "skip" if on_not_applicable == "skip" else "met"
+        return "skip" if on_not_applicable == "rule_not_applicable" else "met"
     return {"pass": "met", "fail": "not_met"}.get(answer, "undecided")
 
 
@@ -741,7 +745,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # before-the-irreversible-step rule every other refusal in this module
     # follows.
     input_refs = declared_input_refs(clauses)
-    prefix = pack.get("code_checks")
+    prefix = pack.get("code_check_ruleset")
     checks = code_checks(bundle, prefix) if prefix else None
     if checks is not None and capsule_id:
         raise BadInput("--capsule-id narrows the run to one record; the code checks' answers are the whole deal's")
@@ -826,7 +830,31 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
             answers[cid] = {**answers[cid], "rationale": f"code check: {entry['answer']}; {answers[cid]['rationale']}"}
     answers.update(not_evaluable_answers(unselected, REASON_NOT_SELECTED))
     answers.update(coded)
-    all_clauses = list(clauses) + unselected
+    # A rule only a code check decides (#2875) is claimed from that check's answer and never sent to the judge.
+    code_only = []
+    if prefix:
+        switches = pack.get("switches") or {}
+        code_only = [c for c in pack["clauses"] if effective_tier(c, switches) == "recomputed"]
+        # A withheld or declared-incomplete bundle answers nothing, and says so for these rows too.
+        shut = (REASON_PAYLOAD_WITHHELD if is_withheld(bundle)
+                else REASON_BUNDLE_INCOMPLETE if declares_incomplete(bundle) else None)
+        cited = {}
+        if shut:
+            coded.update(not_evaluable_answers(code_only, shut, bool(_bundle_records(bundle))))
+        for c in code_only if not shut else []:
+            entry = checks[1].get(str(c.get("rule_id"))) if checks is not None else None
+            answer = entry["answer"] if entry else "not_run"
+            if answer in CODE_VERDICTS:
+                coded[c["id"]], cited[c["id"]] = code_answer(entry), entry["record"]
+            elif answer == "not_evaluable":
+                coded[c["id"]] = {"verdict": "not_evaluable", "rationale": CODE_COULD_NOT_DECIDE,
+                                  "evidence_state": "INSUFFICIENT"}
+            else:
+                coded.update(not_evaluable_answers([c], REASON_CODE_NOT_RUN))
+        if code_only and len(cited) < len(code_only) and citation is None:
+            raise no_citation
+        answers.update({c["id"]: coded[c["id"]] for c in code_only})
+    all_clauses = list(clauses) + unselected + code_only
     # A judge that was handed the records and answered not_evaluable states no more: the evaluation found the
     # records and the judge could not decide on them (section 1: INSUFFICIENT).
     for cid in selected_ids:
@@ -850,7 +878,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # they read, and carry the pin.
     abstained = [cid for cid in all_criteria if not (actually_judged and cid in selected_ids)]
     report_digests = {cid: [citation] for cid in abstained}
-    report_digests.update({cid: [a["record"]] for cid, a in coded.items()})
+    report_digests.update({cid: [a["record"]] for cid, a in coded.items() if "record" in a})
     if actually_judged:
         report_digests.update({cid: target_ids for cid in selected_ids})
         # The pin covers the rows sent. Where none of those declares a field, it is every field a row of the pack
@@ -881,8 +909,9 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         # out_of_scope_allowed (Result v0 section 4.2). Every row here is judged.
         allow_out_of_scope=allow,
         never_out_of_scope=frozenset(c["id"] for c in all_clauses if c.get("never_out_of_scope")),
-        out_of_scope_allowed=frozenset(c["id"] for c in all_clauses
-                                       if grants_out_of_scope(c, pack.get("switches"))),
+        out_of_scope_allowed=frozenset(
+            c["id"] for c in all_clauses
+            if grants_out_of_scope(c, pack.get("switches"), pack.get("contract_ref"), prefix)),
         judge_pin_digests=judge_pin_digests,
         judge_pins=judge_pins,
         rule_ids=rule_ids_by_clause,
@@ -1000,7 +1029,7 @@ def main(argv):
         pack = load_pack(args.pack)
         bundle = load_bundle(args.bundle)
         command = CommandJudge(args.judge_cmd, judge_model_id, args.judge_timeout) if args.judge_cmd is not None else None
-        prefix = pack.get("code_checks") if isinstance(pack, dict) else None
+        prefix = pack.get("code_check_ruleset") if isinstance(pack, dict) else None
         supplied = code_checks(bundle, prefix) if prefix else None
         if prefix and not (supplied and supplied[1]):
             print("note: no code check was supplied with this bundle; every row is the judge's", file=sys.stderr)

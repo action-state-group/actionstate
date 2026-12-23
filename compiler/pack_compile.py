@@ -521,9 +521,11 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
         if isinstance(v, str) and ("@" in v or re.search(r"\s", v)):
             issues.append(f"{key} must not contain '@' or whitespace (used verbatim in contract_ref: <pack_id>@<pack_version>)")
 
-    # The rulesets whose code checks answer this pack's rules first (#2875), a ruleset id prefix.
-    if "code_checks" in source and (not isinstance(source["code_checks"], str) or not source["code_checks"].strip()):
-        issues.append("code_checks must be a non-empty string")
+    # The ruleset whose code checks answer this pack's rules first (#2875), a ruleset id prefix.
+    if "code_check_ruleset" in source:
+        ruleset = source["code_check_ruleset"]
+        if not isinstance(ruleset, str) or not ruleset.strip() or not ruleset.endswith("/"):
+            issues.append("code_check_ruleset must be a non-empty string ending in '/'")
     switches = source.get("switches")
     if switches is not None:
         if not isinstance(switches, dict):
@@ -642,14 +644,17 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
                               f"got {crit['measurability']!r}")
             if "rule_half" in crit and not isinstance(crit["rule_half"], bool):
                 issues.append(f"{cwhere}.rule_half must be a boolean")
-            # What a code check's "does not apply" means for a rule_half row (#2875): `skip`, the whole rule does
-            # not apply; `judge`, the code part counts as met and the judge still decides its own part.
+            # What a code check's "does not apply" means for a rule_half row (#2875): `rule_not_applicable`, the
+            # whole rule does not apply; `judge`, the code part counts as met and the judge decides its own part.
             if "on_code_not_applicable" in crit:
-                if crit["on_code_not_applicable"] not in ("judge", "skip"):
-                    issues.append(f"{cwhere}.on_code_not_applicable must be one of ['judge', 'skip'], "
+                if crit["on_code_not_applicable"] not in ("judge", "rule_not_applicable"):
+                    issues.append(f"{cwhere}.on_code_not_applicable must be one of ['judge', 'rule_not_applicable'], "
                                   f"got {crit['on_code_not_applicable']!r}")
-                if not crit.get("rule_half"):
+                elif crit.get("rule_half") is not True:
                     issues.append(f"{cwhere}.on_code_not_applicable is for a rule_half criterion")
+            elif crit.get("rule_half") is True and "code_check_ruleset" in source:
+                issues.append(f"{cwhere}.on_code_not_applicable is required on a rule_half criterion when the pack "
+                              "sets code_check_ruleset")
             if "scope_note" in crit and (not isinstance(crit["scope_note"], str) or not crit["scope_note"].strip()):
                 issues.append(f"{cwhere}.scope_note must be a non-empty string")
             # Presentation-only row text for the report card, when it must say
@@ -1106,8 +1111,8 @@ def build_compiled_json(source, out_rel):
         compiled["switches"] = dict(source["switches"])
     if source.get("switches_note"):
         compiled["switches_note"] = source["switches_note"]
-    if source.get("code_checks"):
-        compiled["code_checks"] = source["code_checks"]
+    if source.get("code_check_ruleset"):
+        compiled["code_check_ruleset"] = source["code_check_ruleset"]
     if "judge_batch" in source:
         compiled["judge_batch"] = bool(source["judge_batch"])
     if source.get("judge_batch_note"):

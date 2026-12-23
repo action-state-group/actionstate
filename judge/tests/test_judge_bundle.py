@@ -56,6 +56,12 @@ REAL_BUNDLE_PATH = ROOT / "vectors" / "skills" / "deal-bundle-jet-ski.json"
 
 
 def compiled_pack():
+    """The pack's judged rows, which most tests here are about; full_pack() has all 27."""
+    pack = full_pack()
+    return {**pack, "clauses": [c for c in pack["clauses"] if c["tier"] == "judged"]}
+
+
+def full_pack():
     source = pack_compile._strip_strings(yaml.safe_load(PACK_SOURCE.read_text()))
     compiled, _axes, _prompt, _presentation = pack_compile.compile_pack(source, "packs/everyday-rules/compiled")
     return compiled
@@ -248,7 +254,7 @@ class PackSource(unittest.TestCase):
     def test_compiles_to_thirteen_judged_clauses(self):
         pack = compiled_pack()
         self.assertEqual(len(pack["clauses"]), 13)
-        self.assertTrue(all(c["tier"] == "judged" for c in pack["clauses"]))
+        self.assertEqual(sorted(int(c["rule_id"]) for c in full_pack()["clauses"]), list(range(1, 28)))
         self.assertTrue(all(c.get("measurability") == "measured" for c in pack["clauses"]))
 
     def test_rule_half_rows_are_exactly_2_11_12_27(self):
@@ -1642,10 +1648,28 @@ class CodeCheckAnswersFirst(CliRun):
 
     def test_a_pack_that_names_no_code_checks_takes_none(self):
         pack = compiled_pack()
-        del pack["code_checks"]
+        del pack["code_check_ruleset"]
         document, _ = judge_bundle.run_judged(pack, checked_bundle(True, r8="fail"), ["8"], None, "m", GENERATED_AT,
                                               backend=fixed_backend("met"))
         self.assertEqual(self._claim(document, "8")["verdict"], "met")
+
+    def test_every_rule_gets_one_claim_and_a_code_only_rule_reaches_no_model(self):
+        pack = full_pack()
+        code_only = {c["id"]: int(c["rule_id"]) for c in pack["clauses"] if c["tier"] == "recomputed"}
+        self.assertEqual(len(code_only), 14)
+        answers = {f"r{n}": a for n, a in ((5, "fail"), (7, "not_applicable"), (13, "pass"), (15, "not_evaluable"))}
+        asked = []
+        backend = jevals.MockBackend(fn=lambda qid, q, state: asked.append(qid) or "met")
+        bundle = {**checked_bundle(True, **answers), "root": CAPSULE_ID}
+        document, _ = judge_bundle.run_judged(pack, bundle, None, None, "m", GENERATED_AT, backend=backend)
+        RESULT_SCHEMA.validate(document)
+        self.assertFalse(set(asked) & set(code_only))
+        claims = {code_only[c["requirement_ref"]]: c for c in document["claims"] if c["requirement_ref"] in code_only}
+        self.assertEqual(len(document["claims"]), 27)
+        self.assertEqual({n: claims[n]["verdict"] for n in (5, 7, 13, 15, 16)},
+                         {5: "not_met", 7: "out_of_scope", 13: "met", 15: "not_evaluable", 16: "not_evaluable"})
+        self.assertEqual(claims[15]["sufficiency"], "INSUFFICIENT")
+        self.assertEqual(claims[16]["x-rationale"], judge_bundle.REASON_CODE_NOT_RUN)
 
     def test_an_open_deal_is_not_judged(self):
         sent, result = self._judged(checked_bundle(False, r2="pass", r8="not_evaluable"), "2,8")
@@ -1745,17 +1769,19 @@ class CliSmoke(unittest.TestCase):
         proc = self._run(withheld_bundle())
         self.assertEqual(proc.returncode, 0, proc.stderr)
         document = json.loads(proc.stdout)
-        self.assertEqual(len(document["claims"]), 13)
+        self.assertEqual(len(document["claims"]), 27)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in document["claims"]))
 
     def test_rule_ids_subset_on_the_cli(self):
         proc = self._run(disclosed_bundle(FACTS), "--rule-ids", "8,26")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         document = json.loads(proc.stdout)
-        judged = {c["x-judge-pin"]["rule_id"] for c in document["claims"] if c["verdict"] != "not_evaluable"}
+        judged = {c["x-judge-pin"]["rule_id"] for c in document["claims"] if c["verdict"] != "not_evaluable"
+                  and c.get("x-judge-pin")}
         self.assertTrue(judged <= {"8", "26"})
-        others = [c for c in document["claims"] if c["x-judge-pin"]["rule_id"] not in {"8", "26"}]
-        self.assertEqual(len(others), 11)
+        rules = {c["id"]: c["rule_id"] for c in full_pack()["clauses"]}
+        others = [c for c in document["claims"] if rules[c["requirement_ref"]] not in {"8", "26"}]
+        self.assertEqual(len(others), 25)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in others))
 
     def test_malformed_rule_ids_exits_as_bad_input_not_a_backend_failure(self):
@@ -1771,7 +1797,7 @@ class CliSmoke(unittest.TestCase):
         self.assertIn("evidence-bundle/v2", proc.stderr)
 
     def test_real_multi_record_bundle_runs_end_to_end_on_the_cli(self):
-        # The mock backend's verdict is a content hash, so some of the 13
+        # The mock backend's verdict is a content hash, so some of the 27
         # clauses may land on out_of_scope (excluded from claims[] by design,
         # see result_v0.py) -- the fixed count to check is claims +
         # excluded_not_applicable, not claims alone.
@@ -1779,9 +1805,11 @@ class CliSmoke(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         document = json.loads(proc.stdout)
         self.assertTrue(document["claims"])
-        self.assertEqual(len(document["claims"]) + document["aggregate"]["coverage"]["excluded_not_applicable"], 13)
+        self.assertEqual(len(document["claims"]) + document["aggregate"]["coverage"]["excluded_not_applicable"], 27)
+        judged = {c["id"] for c in compiled_pack()["clauses"]}
         for claim in document["claims"]:
-            self.assertEqual(len(claim["evidence"]), 10)
+            # A rule only a code check decides cites the record that was asked about, never the judge's ten.
+            self.assertEqual(len(claim["evidence"]), 10 if claim["requirement_ref"] in judged else 1)
 
     def test_real_multi_record_bundle_narrowed_to_one_capsule_id_on_the_cli(self):
         bundle = real_deal_bundle()

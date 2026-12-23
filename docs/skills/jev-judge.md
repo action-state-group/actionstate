@@ -117,7 +117,7 @@ refused as bad input.
 A deal's own bundle may carry `x-deal-code-checks/v0` (actionstate#2875): `closed`, and one entry per rule of the
 ruleset with its `rule` number, `rule_id`, `answer` (`pass`, `fail`, `not_applicable`, `not_evaluable` or
 `not_run`), the `record` of the bundle it rests on, and the `ruleset_id`. A pack reads it when its source names the
-rulesets, `code_checks: "asg/everyday/"`. `judge_bundle.py` then claims a rule the code checks answered (`pass`,
+rulesets, `code_check_ruleset: "asg/everyday/"`. `judge_bundle.py` then claims a rule the code checks answered (`pass`,
 `fail`, `not_applicable`) as `tier: recomputed`, with that answer and the record it cites, and never sends it to the
 judge. The rest it judges only when `closed` is true: a judge never answers before payment. A bundle without the
 extension is judged as before, and the script says no code check was supplied; it says the same of one with
@@ -128,7 +128,7 @@ pin's `input_refs` is every field a row of the pack declares.
 A `rule_half` row (Everyday rules 2, 11, 12 and 27) has two parts: the code check decides one, the judge the other.
 It reads `met` only when both are met, and `not_met` when either is not; a code `fail` calls no model. With no code
 answer for its part, the row is never `met`. A code `not_applicable` follows the row's `on_code_not_applicable`:
-`skip` (rules 11 and 12), the rule does not apply; `judge` (rules 2 and 27), the code part counts as met and the
+`rule_not_applicable` (rules 11 and 12), the rule does not apply; `judge` (rules 2 and 27), the code part counts as met and the
 judge still decides. The claim's `x-rationale` names both parts, who decided each and which is undecided.
 
 Every claim of a run on a bundle with an `x-deal-v1` book carries `x-judged-book`, the sha256 of the book's JSON with

@@ -154,9 +154,9 @@
     {
       "path": "packs/everyday-rules",
       "id": "asg/everyday-rules",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "scope": "after_the_fact",
-      "definition_digest": "bb6660c9d1ba0714bc4aa389acd9b7b11e522969c0a9d77783c276abad959877",
+      "definition_digest": "773bbd8ef9e6710e521d97c21199bb54124f88665adb84a0ed47fc951c73cb6c",
       "source": "packs/everyday-rules/pack-source.yaml",
       "compiled": "packs/everyday-rules/compiled",
       "label": "supported"
