@@ -1,1 +1,0 @@
-- Tests: a case-set copy built with `--payloads none` is decoded recursively (nested JSON and base64) and holds no conversation email or name, and a `selected` copy holds the text, so a copy's disclosure line matches its bytes (#2416, section A).

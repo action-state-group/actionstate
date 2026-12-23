@@ -1,1 +1,0 @@
-- ARD demo: Becket's sample purchases name the seller ("Sample seller") on his History page; reseed to see it (#2653).

@@ -1,3 +1,0 @@
-### Changed
-
-- `release.yml` is the one company release, started by the tag `actionstate/vV` (not `capsulectl/v*`): it plans every company package, builds the launchers, waits for an approval in the release environment, pushes each package's tag and runs its registry publisher to the end, then attests the launchers, writes `pairing.json` and a draft release, pushes the Go module tags, verifies the exact tags and the attestations (the previous `capsulectl/v*` release with its own identity, the new one with the new), and publishes. A pull request that changes the release machinery, and a manual run, run the plan and the build only, with a read-only token (#1628).

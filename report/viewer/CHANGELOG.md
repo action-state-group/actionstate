@@ -11,6 +11,25 @@ here. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- A module stylesheet keyed to a state the core writes after the frame's last check (the counts' fill, the evidence-status line's fold, an opened record, a relabelled row) can no longer hide the verification bar, strip, counts or evidence-status line. After the last core write the page compares those parts with the module's own stylesheets (in the page, in `<head>` or adopted) on and off, and refuses the page as the frame check does: no module content, the verification checks below, a receipt that cannot be checked still reads incomplete (#2450).
+
+- The line of an unsealed deal that should have been sealed reads "It was paid, on a version that should have sealed one." (evidencebook#2481)
+
+### Changed: a deal the node sealed no deal for says so, with why where the records show it
+
+- A claim of an unsealed deal says "No receipt: this node sealed no deal for this exchange." This replaces "No receipt: this deal was read from exchange records made before deals were sealed.", which was not true of those deals; it shipped in viewer npm 0.43.1 and in the page code of capsulectl v0.1.20 and v0.1.21, where no capsulectl report set the state.
+- `receiptsUnsealed` (Go `OfflineOptions.ReceiptsUnsealed`) is now deal id to reason, not a list: `""`, `paid`, `missed`, `served`, `no_invoice` or `records_only`. `served`, `no_invoice`, `missed` and `records_only` add to or replace the sentence.
+- The unsealed deals are listed apart in up to three counted groups: paid deals this version should have sealed (marked as a problem), paid deals, and the rest. A sealed deal with no entry still says "Receipt not carried with this page" (a build fault). The report builder sets the state in a later change (#2481).
+
+### Changed
+- The README names the Go module as `github.com/action-state-group/actionstate/report/viewer/go`, and RELEASING.md describes the viewer's release as part of the company release (`report/viewer/ts/v<V>` and `report/viewer/go/v<V>`), no longer the closed capsule-viewer workflows (#1628).
+
+### Changed
+
+- ts 0.43.1, the first npm release published from this repository (`publish-ts.yml`, trusted publisher `action-state-group/actionstate`, tag `report/viewer/ts/v0.43.1`; #1628). Its `viewerVersion` and the receipt goldens that embed it move from 0.43.0 to 0.43.1. It carries what merged to `report/viewer/ts` after 0.43.0: the deal terms pack line on the receipt (#1647), the Outcomes report opening on its outcome and its compact evidence-status line (#2423, #2446), the History card's file totals, tallies and status line (#2451, #2483), the unsealed receipt state (#2488), Status and Group controls inside Conversations (#2490), the case-set notice naming the rules no carried case shows (#2491), the deflate-packed embedded bundle for the Go page emitter (#2495), the sealed page opening on Summary (#2532), the closure-depth wording (#2504, #2546, #2579), the provisional ruling with its record digest and its finality (#2556, #2604), the receipt saying final only when the History card would (#2590), and the page-clock and viewer-CI test changes (#2500, #2514, #2620).
+
 ## ts 0.43.1 (2026-12-22)
 
 The first npm release from `action-state-group/actionstate`, tagged `report/viewer/ts/v0.43.1`. Changes to the viewer since 0.43.0:

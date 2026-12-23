@@ -1,1 +1,0 @@
-- `capsulectl-deal` and `capsulectl-book` write pages with the viewer 0.43.1 (at 9be484520): your own report page shows when you approved the retail rules by a yes in chat, and the History page's delivery lines fit a buyer's history as well as a seller's (#2706, #2715).
