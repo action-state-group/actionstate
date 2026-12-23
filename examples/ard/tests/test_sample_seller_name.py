@@ -5,7 +5,6 @@ from unittest import mock
 
 import pytest
 
-import cast
 import seed
 
 
@@ -25,6 +24,6 @@ def sealed_names(monkeypatch, buyer_name: str) -> set[str]:
     return names
 
 
-@pytest.mark.parametrize("buyer, name", [("becket", cast.BACKFILL_SELLER), ("sample-buyer-tallbrook", "the seller")])
+@pytest.mark.parametrize("buyer, name", [("becket", "Sample seller"), ("sample-buyer-tallbrook", "the seller")])
 def test_the_buyer_of_a_backfilled_history_names_the_sample_seller(monkeypatch, buyer, name):
     assert sealed_names(monkeypatch, buyer) == {name}
