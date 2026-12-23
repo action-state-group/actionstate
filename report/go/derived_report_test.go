@@ -3,6 +3,7 @@
 package report_test
 
 import (
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"os"
 	"testing"
 
@@ -26,7 +27,9 @@ func TestDerivedReportBundleRendersAsTheReportPage(t *testing.T) {
 	assert.Equal(t, "VALID", page.Verdict)
 	assert.Equal(t, 5, page.Claims)
 	assert.Zero(t, page.UnsupportedClaims, "each claim cites the response record the bundle carries")
+	embedded, err := emitter.ExtractBundle(page.HTML)
+	require.NoError(t, err)
 	for _, row := range []string{"has-observation", "has-claim", "has-ruling", "has-exchange", "all-committed"} {
-		assert.Contains(t, string(page.HTML), row)
+		assert.Contains(t, string(embedded), row)
 	}
 }
