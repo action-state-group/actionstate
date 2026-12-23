@@ -695,10 +695,53 @@ class Light(Stubbed):
         self.write("judge/tests/test_\u00e9.py", "b\n")
         self.assertIn("unit-touched: runs (test_\u00e9)", self.run_light().stdout)
 
+    def run_job_unit(self, modules, pytest_exit=0):
+        """check.sh's job_unit for --light, with its setup stubbed and a python that records how pytest is started."""
+        body = CHECK.read_text().split("\njob_unit() {", 1)[1].split("\n}\n", 1)[0]
+        for name in ("compiler/tests/test_one.py", "judge/tests/test_two.py"):
+            self.write(name, "")
+        py = self.dir / "pyenv"
+        (py / "bin").mkdir(parents=True, exist_ok=True)
+        (py / "bin" / "python").write_text(f'#!/bin/sh\necho "$*"\nexit {pytest_exit}\n')
+        (py / "bin" / "python").chmod(0o755)
+        script = f"""set -e
+req_venv() {{ :; }}; main_sha() {{ :; }}; checkout() {{ :; }}; engine() {{ :; }}; build_capsulectl() {{ echo a b c; }}
+bash() {{ :; }}; engine_venv() {{ echo {py}; }}
+all_unit=0 light=1 workers=3
+job_unit() {{{body}
+}}
+job_unit {modules}
+"""
+        return subprocess.run(["bash", "-c", script], cwd=self.repo, capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL, timeout=30)
+
+    def test_the_selected_modules_run_over_the_workers_from_either_folder(self):
+        run = self.run_job_unit("test_one test_two")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("-n 3 --dist worksteal compiler/tests/test_one.py judge/tests/test_two.py", run.stdout)
+        self.assertEqual(self.run_job_unit("test_one", pytest_exit=1).returncode, 1)
+        missing = self.run_job_unit("test_one test_gone")
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn("is not one file", missing.stderr)
+
+    def test_the_workers_are_the_setting_then_the_gates_grant(self):
+        line = next(x for x in CHECK.read_text().splitlines() if x.startswith("workers="))
+
+        def workers(**env):
+            base = {k: v for k, v in os.environ.items() if k not in ("SKILLS_CHECK_WORKERS", "ASG_GATE_CPUS")}
+            return subprocess.run(["bash", "-c", line + '\necho "$workers"'], env={**base, **env}, check=True,
+                                  capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30).stdout.strip()
+
+        self.assertEqual(workers(ASG_GATE_CPUS="3"), "3")
+        self.assertEqual(workers(ASG_GATE_CPUS="3", SKILLS_CHECK_WORKERS="5"), "5")
+        self.assertIn(int(workers()), range(4, 9))
+
     def test_the_job_imports_modules_as_discover_does(self):
         # tests import each other by bare name (test_rollup_day imports test_result_v0).
         body = CHECK.read_text().split("\njob_unit() {", 1)[1].split("\n}\n", 1)[0]
-        self.assertIn('PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" python -m unittest "$@"', body)
+        light = body.split("# the modules --light selected", 1)[1]
+        self.assertIn('PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest', light)
+        self.assertIn('-n "$workers" --dist worksteal "${files[@]}"', light)
 
     def test_an_untracked_test_is_taken(self):
         self.write("judge/tests/test_new.py", "b\n")
