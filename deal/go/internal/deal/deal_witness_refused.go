@@ -25,7 +25,7 @@ const witnessRefusedText = "The witness refuses this store's later checkpoints: 
 // really witnessed earlier kept beside it. It only reads the cadence log.
 func (s *dealSession) refusalFirst(ctx context.Context, p cli.Profile, witness map[string]any) (_ map[string]any, err error) {
 	service, err := cli.ServiceID(p)
-	if err != nil || service == "" {
+	if err != nil || service == "" || p.LogID == "" { // no cadence log, nothing delivered
 		return witness, err
 	}
 	t, err := cli.OpenTarget(ctx, p, cli.UseCLLRead)
@@ -37,7 +37,7 @@ func (s *dealSession) refusalFirst(ctx context.Context, p cli.Profile, witness m
 	if err != nil {
 		return nil, err
 	}
-	if !witnessRefuses(state.Witnesses, service, p.Checkpoint.Endpoint) {
+	if !witnessRefuses(state.Witnesses, service, p.Checkpoint.Endpoint, func(w cll.WitnessState) bool { return cli.VerifyWitness(p, w) == nil }) {
 		return witness, nil
 	}
 	out := map[string]any{"state": "refused", "text": witnessRefusedText}
@@ -54,8 +54,9 @@ func (s *dealSession) refusalFirst(ctx context.Context, p cli.Profile, witness m
 // witnessRefuses is whether the latest answer that stands from service, of all
 // the cadence's deliveries, is a refusal for good as not continuing (HTTP 409).
 // A refusal still to be sent again or proved again is no such answer, and one
-// capsulectl re-anchored lets later checkpoints through.
-func witnessRefuses(rows []cll.WitnessState, service, endpoint string) bool {
+// capsulectl re-anchored lets later checkpoints through. A receipt that does
+// not verify answers nothing.
+func witnessRefuses(rows []cll.WitnessState, service, endpoint string, verifies func(cll.WitnessState) bool) bool {
 	var size uint64
 	var refused bool
 	for _, w := range rows {
@@ -63,7 +64,7 @@ func witnessRefuses(rows []cll.WitnessState, service, endpoint string) bool {
 			continue
 		}
 		switch {
-		case w.Receipt != nil:
+		case w.Receipt != nil && verifies(w):
 			size, refused = w.CheckpointSize, false
 		case cli.WitnessNotRetried(w) && cli.WitnessAnsweredStatus(w) == http.StatusConflict:
 			_, text := cli.WitnessPendingReason(w, endpoint)

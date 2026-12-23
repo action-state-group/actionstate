@@ -327,6 +327,22 @@ func TestV1CheckpointStatusFollowsTheStamps(t *testing.T) {
 	p.Checkpoint.PublicKey = hex.EncodeToString(other)
 	require.NoError(t, cli.SaveProfile(p, true))
 	assert.Equal(t, map[string]any{"state": "unverified"}, witnessOf())
+
+	p.Checkpoint.PublicKey = hex.EncodeToString(public)
+	require.NoError(t, cli.SaveProfile(p, true))
+	// The witness refuses the next one for good: said first, and the part it
+	// witnessed stays beside it (evidencebook#2894).
+	held := witnessOf()
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=not_met", "--out", filepath.Join(t.TempDir(), "r.json"))
+	clockAt(t, cli.Clock().Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	refuseLatestDelivery(t, p, "witness returned HTTP 400: "+cli.WitnessFailureBody(409)+causeRearmed+causeNotReanchored+"the witness's checkpoint is not in this log")
+	got := witnessOf()
+	assert.Equal(t, "refused", got["state"])
+	assert.Equal(t, "part", got["extent"])
+	assert.Equal(t, held["witnessed_mmr_size"], got["witnessed_mmr_size"])
+	assert.Equal(t, held["tick"], got["tick"])
+	assert.Equal(t, held["tick_at"], got["tick_at"])
 }
 
 // What else the v1 status says: not_configured without a witness, the same
@@ -404,22 +420,7 @@ func TestDealCheckpointStatusSaysTheWitnessRefuses(t *testing.T) {
 
 	*now = now.Add(2 * time.Hour)
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
-	refused := func(cause string) {
-		service, err := cli.ServiceID(p)
-		require.NoError(t, err)
-		target, err := openOwnedTarget(t.Context(), p, cli.UseCLL, &dealStoreLock{held: true})
-		require.NoError(t, err)
-		defer func() { require.NoError(t, target.Close()) }()
-		size := cadenceSize(t, p)
-		state, err := target.Log.GetWitness(t.Context(), service, size)
-		require.NoError(t, err)
-		next := state
-		next.Attempts++
-		next.Permanent = true
-		next.LastError = cause
-		next.Marks = marksFromCause(cause)
-		require.NoError(t, target.Log.CommitWitness(t.Context(), state.Attempts, next))
-	}
+	refused := func(cause string) { refuseLatestDelivery(t, p, cause) }
 	conflict := "witness returned HTTP 400: " + cli.WitnessFailureBody(409)
 	refused(conflict)
 	assert.Equal(t, "witnessed", checkpointStatusOf(t, dealID)["witness"].(map[string]any)["state"], "a first refusal is sent once more")
@@ -446,14 +447,36 @@ func TestWitnessRefuses(t *testing.T) {
 		rows []cll.WitnessState
 		want bool
 	}{
-		"nothing sent":              {nil, false},
-		"refused for good":          {[]cll.WitnessState{row(1, "", true), row(3, final, false)}, true},
-		"a later one not yet tried": {[]cll.WitnessState{row(3, final, false), row(4, "", false)}, true},
-		"a later receipt":           {[]cll.WitnessState{row(4, "", true), row(3, final, false)}, false},
-		"to be sent again":          {[]cll.WitnessState{row(3, conflict, false)}, false},
-		"re-anchored":               {[]cll.WitnessState{row(3, conflict+causeRearmed+causeReanchored, false)}, false},
-		"another witness's":         {[]cll.WitnessState{{WitnessID: "other", CheckpointSize: 3, Permanent: true, LastError: final, Marks: marksFromCause(final)}}, false},
+		"nothing sent":                         {nil, false},
+		"refused for good":                     {[]cll.WitnessState{row(1, "", true), row(3, final, false)}, true},
+		"a later one not yet tried":            {[]cll.WitnessState{row(3, final, false), row(4, "", false)}, true},
+		"a later receipt":                      {[]cll.WitnessState{row(4, "", true), row(3, final, false)}, false},
+		"a later receipt that does not verify": {[]cll.WitnessState{row(3, final, false), {WitnessID: "w", CheckpointSize: 4, Receipt: &cll.WitnessReceiptState{EntryHash: "bad"}}}, true},
+		"to be proved again":                   {[]cll.WitnessState{row(3, conflict+causeRearmed+"; the witness last accepted mmr_size 1 root "+strings.Repeat("ab", 32), false)}, false},
+		"to be sent again":                     {[]cll.WitnessState{row(3, conflict, false)}, false},
+		"re-anchored":                          {[]cll.WitnessState{row(3, conflict+causeRearmed+causeReanchored, false)}, false},
+		"another witness's":                    {[]cll.WitnessState{{WitnessID: "other", CheckpointSize: 3, Permanent: true, LastError: final, Marks: marksFromCause(final)}}, false},
 	} {
-		assert.Equal(t, c.want, witnessRefuses(c.rows, "w", DealDefaultWitness), name)
+		assert.Equal(t, c.want, witnessRefuses(c.rows, "w", DealDefaultWitness, func(w cll.WitnessState) bool { return w.Receipt.EntryHash == "" }), name)
 	}
+}
+
+// refuseLatestDelivery marks the cadence log's latest delivery as the witness
+// refusing it, with the cause capsule-cli would keep on the row.
+func refuseLatestDelivery(t *testing.T, p cli.Profile, cause string) {
+	t.Helper()
+	service, err := cli.ServiceID(p)
+	require.NoError(t, err)
+	size := cadenceSize(t, p)
+	target, err := openOwnedTarget(t.Context(), p, cli.UseCLL, &dealStoreLock{held: true})
+	require.NoError(t, err)
+	defer func() { require.NoError(t, target.Close()) }()
+	state, err := target.Log.GetWitness(t.Context(), service, size)
+	require.NoError(t, err)
+	next := state
+	next.Attempts++
+	next.Permanent = true
+	next.LastError = cause
+	next.Marks = marksFromCause(cause)
+	require.NoError(t, target.Log.CommitWitness(t.Context(), state.Attempts, next))
 }
