@@ -618,3 +618,11 @@ def test_the_server_is_handed_the_socket_that_picked_the_port(tmp_path, monkeypa
     e = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False).start()
     e.close()
     assert taken == [True]
+
+
+def test_a_start_that_fails_lets_go_of_its_port(tmp_path, monkeypatch):
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False)
+    monkeypatch.setattr(e, "app", lambda: (_ for _ in ()).throw(RuntimeError("no app")))
+    with pytest.raises(RuntimeError, match="no app"):
+        e.start()
+    assert e._socket.fileno() == -1
