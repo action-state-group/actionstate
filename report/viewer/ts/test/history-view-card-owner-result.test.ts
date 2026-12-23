@@ -656,3 +656,28 @@ describe("the owner page's result, every combination (#843)", () => {
     expect(problems.slice(0, 12)).toEqual([]);
   });
 });
+
+// #2838: the open row's own line. "waiting" is a term one side has stated; the line does not say which side, so it must
+// read true on either side's page (the term the page's holder owes, and the one the other side owes).
+describe("the open row's line says how many sides have stated (#2838)", () => {
+  const ONE = "One side has made a statement. The other hasn't yet.";
+  const NONE = "Waiting for a statement";
+  // Other deals of the page have their own lines, so each case counts the lines deal-302 adds over a settled deal-302.
+  const count = (rows: Json[], line: string): number => {
+    const div = document.createElement("div");
+    expect(renderHistoryView(withRows(rows), div)).toBe(true);
+    return (div.textContent ?? "").split(line).length - 1;
+  };
+  const settled = [row(["agreed", "met"])];
+  it.each([
+    ["the holder owes", (status: string) => row([status, undefined])],
+    ["the other side owes", (status: string) => theirs(status)],
+  ])("for a term %s", (_, term) => {
+    const added = (status: string, line: string): number =>
+      count([term(status)], line) - count(settled, line);
+    expect(added("waiting", ONE)).toBeGreaterThan(0);
+    expect(added("waiting", "Waiting for the other side")).toBe(0);
+    expect(added("no_statement", NONE)).toBeGreaterThan(0);
+    expect(added("no_statement", ONE)).toBe(0);
+  });
+});

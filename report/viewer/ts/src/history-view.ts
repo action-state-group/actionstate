@@ -8927,7 +8927,8 @@ function drawRowsPage(
                 ]
               : []),
             " · ",
-            timeEl(x.opened),
+            // The date is when the deal was opened, not when it was agreed, so it says which (#2838).
+            say("row.opened", { at: minuteV(x.opened) }),
             ...(x.sample
               ? [
                   " · ",
