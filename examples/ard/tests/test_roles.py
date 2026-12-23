@@ -54,7 +54,7 @@ def test_her_yes_sends_the_dispute_once(maya, monkeypatch, observed, record):
     monkeypatch.setattr(buyer, "take_delivery", lambda home, m, deal: observed)
     asked, disputed = [], []
 
-    def dispute(home, m, deal, say):
+    def dispute(home, m, deal):
         disputed.append(deal.deal_id)
         m.note(flow.CASE, {"deal_id": deal.deal_id})
     monkeypatch.setattr(buyer, "dispute", dispute)
