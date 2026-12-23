@@ -22,7 +22,7 @@ Sherlock2's door confirmations of 2026-12-15 and 2026-12-20 (names add no produc
 | Go package `adapter` (`acp`, `ucp`, `x402`) of the root module | capsule-evidence; the code is already there (`go/store/adapter`) and evidencebook's copies only re-export it, so step 2 deletes them and moves the imports, including those in `deal/go`'s tests; #537's text names `adapter/`, which this note corrects | confirmed by Sherlock2 (2026-12-20, https://github.com/action-state-group/evidencebook/issues/1294#issuecomment-7882969102) | covered by the root module's deprecation |
 | Command `cmd/evidencebook` of the root module | moves to capsule-evidence under a new name that contains neither `evidencebook` nor `capsulectl` and is not a fifth `capsulectl` verb (proposal: `capsule-adapt`; step 2 shows the name free and fixes capsule-evidence's `docs/store/ADAPTERS.md:3`, which says the command stays here) | confirmed in principle, name is engineering's | covered by the root module's deprecation |
 | Go packages `evidenceplan`, `inferencehistory`, `personalhistorybasic`, `personalhistoryoutcome`, `witness` (test files only) | tests move with #537; no package to rename | confirmed (2026-12-15) | none |
-| Go `.../evidencebook/capsulectl` (`capsulectl/go.mod`, `capsulectl/v*`, latest v0.1.16): holds `cmd/capsulectl-actionstate`, `internal/check`, `internal/actionstate`, release scripts, `testdata/presentation` | deal code is already in `deal/go`, report entries in `report/go`; the launcher, `internal/check` and `internal/actionstate` go to `github.com/action-state-group/actionstate/plugin/go`, tags `plugin/go/v*` (new top-level folder `plugin/`, to be added to the #1290 folder table); the command stays `capsulectl-actionstate`; the release scripts belong to the repository (#1628), not to a module | confirmed by Sherlock2 (2026-12-20), who rejected `capsulectl/go` because capsule-evidence already has a `capsulectl/` module | final deprecating release `capsulectl/v*` |
+| Go `.../evidencebook/capsulectl` (`capsulectl/go.mod`, `capsulectl/v*`; last release of this module path v0.1.19, as `capsulectl/v0.1.20` and later are built from `plugin/go`): holds `cmd/capsulectl-actionstate`, `internal/check`, `internal/actionstate`, release scripts, `testdata/presentation` | deal code is already in `deal/go`, report entries in `report/go`; the launcher, `internal/check` and `internal/actionstate` go to `github.com/action-state-group/actionstate/plugin/go`, tags `plugin/go/v*` (new top-level folder `plugin/`, to be added to the #1290 folder table); the command stays `capsulectl-actionstate`; the release scripts belong to the repository (#1628), not to a module | confirmed by Sherlock2 (2026-12-20), who rejected `capsulectl/go` because capsule-evidence already has a `capsulectl/` module | final deprecating release `capsulectl/v*` |
 | Go `.../evidencebook/deal/go` (`deal/go/go.mod`, unpublished: proxy shows only pseudo-versions) | `github.com/action-state-group/actionstate/deal/go`, tags `deal/go/v*` | ruled | none (no tag was ever cut) |
 | Go `.../evidencebook/report/go` (`report/go/go.mod`, unpublished: pseudo-versions only) | `github.com/action-state-group/actionstate/report/go`, tags `report/go/v*` | ruled | none |
 | Go `.../evidencebook/report` (module of the tags `report/v0.1.0` to `report/v0.9.0`, no longer in the tree) | same module as the row above is its successor | ruled | final deprecating release `report/v*` (see 3) |
@@ -55,7 +55,7 @@ Read from `git tag` here and the proxy; this is the set no new prefix may equal 
 |---|---|---|---|
 | `.../evidencebook` | bare `v*` | v0.1.0 to v0.27.0 (62 tags) | this repository |
 | `.../evidencebook/report` | `report/v*` | v0.1.0 to v0.9.0 | this repository |
-| `.../evidencebook/capsulectl` | `capsulectl/v*` | v0.1.0-rc23 to v0.1.16 | this repository |
+| `.../evidencebook/capsulectl` | `capsulectl/v*` | v0.1.0-rc23 to v0.1.19 | this repository |
 | `.../capsule-engine/go` | `go/v*` | to v0.10.0 | capsule-engine repository |
 | `.../capsule-viewer/go` | `go/v*` | to v0.42.0 | capsule-viewer repository |
 | `.../capsule-cli` | `v*` | to v0.1.19 | capsule-cli repository |
@@ -89,7 +89,7 @@ After the rename (step 2 evidence, each from an empty `GOMODCACHE` and `GOFLAGS=
 `GOPROXY=https://proxy.golang.org`, `GONOSUMDB` unset):
 
 - an old pinned version installs: for a command module,
-  `go install github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-actionstate@v0.1.16`
+  `go install github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-actionstate@v0.1.19`
   (a command that exists in that module today); for a library module (root, `report`,
   `capsule-engine/go`, `capsule-viewer/go`), a throwaway consumer module outside any `go.work`
   imports one package of the old pinned version and `go build ./...` passes. Versions are

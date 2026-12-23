@@ -326,14 +326,15 @@ jobs:
               test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts
 
   obligations-report-part:
-    # The eu-ai-act-obligations report path end to end, in three parts on runners of their own (evidencebook-skills#817,
+    # The eu-ai-act-obligations report path end to end, in four parts on runners of their own (evidencebook-skills#817,
     # #830: on one runner they took longer than 10 minutes). Each part is the scripts/skills-check.sh job of its name.
     # obligations-report: judge/tests/fresh_env_obligations.sh (tau2 conversations spread over the last ended month go into
     # case books, run_case_set.py judges that month's cases with the mock judge into one Result and page, and headless
     # Chrome shows its finding rows) and judge/tests/fresh_env.sh (both cron skills on case books: daily judge and Close,
     # weekly blind sample and calibration, #833). obligations-outcomes: judge/tests/fresh_env_outcomes.sh (rubric v3.2 at 50
     # cases, the airline pack's paths and report.sh's judged path). obligations-guide: examples/quickstart/RUNBOOK.md as
-    # written (judge/tests/quickstart_guide.sh --main). capsulectl and capsulectl-book are built from capsule-evidence's and
+    # written (judge/tests/quickstart_guide.sh --main --part airline), and obligations-guide-eu its EU AI Act pack (--part eu:
+    # the report, the weekly check and the rated report; on one runner with the airline pack it took 9.4 minutes, actionstate#2710). capsulectl and capsulectl-book are built from capsule-evidence's and
     # evidencebook's current main (evidencebook-skills#513), so a change to the case-book format shows here first; the
     # guide's own build also takes the viewer of that main, report/viewer (#1007, evidencebook#1629).
     # The guide is on the runbook's own set-up with --main (evidencebook-skills#1007), which builds capsulectl and the
@@ -345,7 +346,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [obligations-report, obligations-outcomes, obligations-guide]
+        part: [obligations-report, obligations-outcomes, obligations-guide, obligations-guide-eu]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -361,7 +362,7 @@ jobs:
       # still resolved and printed by the set-up itself. restore-keys: when a sibling's go.sum moves, the last cache
       # still holds what did not change (setup-go restores an exact key only).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
-        if: matrix.part == 'obligations-guide'
+        if: startsWith(matrix.part, 'obligations-guide')
         with:
           path: |
             ~/go/pkg/mod
@@ -372,7 +373,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: build capsulectl, the plugins that were capsule-cli's and the capsulectl-book plugin from main
-        if: matrix.part != 'obligations-guide'  # the guide's own set-up builds its own
+        if: ${{ !startsWith(matrix.part, 'obligations-guide') }}  # the guide's own set-up builds its own
         run: |
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
@@ -384,11 +385,11 @@ jobs:
           # judge, contract, result and the rest were capsule-cli's plugins (capsule-cli#839, evidencebook-skills#1218); they are built from this checkout
           bash judge/install-capsulectl-plugins.sh root . "$RUNNER_TEMP/bin/capsulectl" "$RUNNER_TEMP/plugins"
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
-        if: matrix.part == 'obligations-guide'
+        if: startsWith(matrix.part, 'obligations-guide')
         with:
           node-version: "22"  # the viewer's ts/ needs Node 20 or later, when its page runtime is behind
       - name: node-gyp builds against the headers in the Node install (evidencebook-skills#1078)
-        if: matrix.part == 'obligations-guide'
+        if: startsWith(matrix.part, 'obligations-guide')
         run: bash .github/scripts/use-node-headers.sh
       - name: the obligations report and the cron skills
         if: matrix.part == 'obligations-report'
@@ -409,7 +410,7 @@ jobs:
           export CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins"
           bash judge/tests/fresh_env_outcomes.sh
           echo "judge/tests/fresh_env_outcomes.sh took $SECONDS s"
-      - name: the outcome report guide as written
+      - name: the outcome report guide as written, the airline pack
         if: matrix.part == 'obligations-guide'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -417,8 +418,18 @@ jobs:
           # under act (scripts/ci-local.sh) the commit under test is a temporary merge GitHub does not have: the script's own checkout serves it
           QUICKSTART_REPO_URL: ${{ !env.ACT && format('https://github.com/{0}', github.repository) || '' }}
         run: |
-          bash judge/tests/quickstart_guide.sh --main
-          echo "judge/tests/quickstart_guide.sh --main took $SECONDS s"
+          bash judge/tests/quickstart_guide.sh --main --part airline
+          echo "judge/tests/quickstart_guide.sh --main --part airline took $SECONDS s"
+      - name: the outcome report guide as written, the EU AI Act pack
+        if: matrix.part == 'obligations-guide-eu'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUICKSTART_REF: ${{ github.sha }}
+          # under act (scripts/ci-local.sh) the commit under test is a temporary merge GitHub does not have: the script's own checkout serves it
+          QUICKSTART_REPO_URL: ${{ !env.ACT && format('https://github.com/{0}', github.repository) || '' }}
+        run: |
+          bash judge/tests/quickstart_guide.sh --main --part eu
+          echo "judge/tests/quickstart_guide.sh --main --part eu took $SECONDS s"
 
   obligations-report:
     # The required check of this name: it passes only when every part of obligations-report-part passed. always() so

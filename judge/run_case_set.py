@@ -99,7 +99,7 @@ import subject_history  # noqa: E402
 import wire_presentation  # noqa: E402
 import wording_pack  # noqa: E402
 from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
-from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, parse_rfc3339, payload,  # noqa: E402
+from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, parse_rfc3339, payload, payloads,  # noqa: E402
                               provenance_mode_of, run, seal_request)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
 from result_v0 import CASE_SEPARATOR, _digest_ref, report_title, resolve_contract_ref  # noqa: E402
@@ -791,8 +791,8 @@ def human_regrades(ctl, args, spec, document, report_of, pin, days):
     which the calendar's adjudication rows are made from (#862))."""
     # Only what the profile sealed itself (`own_capsule`), never a Capsule published into its book (#858), and
     # in log order, so the week's newest summary stands for it (calibration_records).
-    bodies = [(e["capsule_id"], payload(ctl, args.profile, e["capsule_id"])) for e in list_capsules(ctl, args.profile)
-              if e.get("record_type") == "own_capsule"]
+    own = [e["capsule_id"] for e in list_capsules(ctl, args.profile) if e.get("record_type") == "own_capsule"]
+    bodies = list(zip(own, payloads(ctl, args.profile, own)))
     log_id = run(ctl, "cll", "list", "--profile", args.profile, "--limit", "1").get("log_id")
     records = calibration_claims.calibration_records(bodies, f"{CALIBRATION_URN}:{spec['contract']}:", pin)
     claim_of = {report: claim for claim, report in report_of.items()}
