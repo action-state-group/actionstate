@@ -22,6 +22,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "judge" / "
 
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 import recompute  # noqa: E402
+import run_daily  # noqa: E402
 from judge_pin import describe_judge, pin_input  # noqa: E402
 from run_daily import (_judge_request, build_report, checked_answer, effective_claim,  # noqa: E402
                        effective_tier, judge, judge_batch, judge_reference_files, recomputed_answer,
