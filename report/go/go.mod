@@ -48,8 +48,8 @@ require (
 	github.com/action-state-group/actionstate/engine/go v0.0.0-20261223033127-babf124c58fc
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223162010-4d6333e49aa1
 	github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223094217-11a24cce4c44
-	github.com/action-state-group/agent-action-capsule/go v0.32.0
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.22
+	github.com/action-state-group/agent-action-capsule/go v0.33.0
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.24
 	github.com/action-state-group/capsule-evidence/go v0.12.0
 	github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b
 	github.com/fxamacker/cbor/v2 v2.9.0
