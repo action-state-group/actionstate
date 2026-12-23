@@ -177,3 +177,30 @@ func TestStoreInitWithoutTheFlagSaysWhichKeyAnExistingKeyFileGives(t *testing.T)
 	require.NoError(t, BookBackend{}.Init(t.Context(), p))
 	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
 }
+
+// A crash that left only the seed: an init that names no key refuses, and one
+// that names ML-DSA finishes the key from that seed.
+func TestAnInitOverAnOrphanSeedRefusesUntilTheKeyIsNamed(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	_, err := recordkey.Create(p.Connection.Database)
+	require.NoError(t, err)
+	seed, err := os.ReadFile(filepath.Join(p.Connection.Database, recordkey.SeedFile))
+	require.NoError(t, err)
+	require.NoError(t, os.Remove(filepath.Join(p.Connection.Database, recordkey.File)))
+
+	for _, args := range [][]string{{"store", "init"}, {"book", "window", "init"}} {
+		_, _, err = invokeSplit(t, append(args, "--profile", p.Name)...)
+		require.ErrorIs(t, err, cli.ErrInput, args)
+		assert.Contains(t, err.Error(), "--record-key ml-dsa-65", args)
+		assert.NoFileExists(t, shelfFile(p), args)
+		assert.NoFileExists(t, filepath.Join(p.Connection.Database, "book", "log.jsonl"), args)
+	}
+
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--record-key", "ml-dsa-65")
+	require.NoError(t, err)
+	assert.FileExists(t, filepath.Join(p.Connection.Database, recordkey.File))
+	kept, err := os.ReadFile(filepath.Join(p.Connection.Database, recordkey.SeedFile))
+	require.NoError(t, err)
+	assert.Equal(t, seed, kept)
+}

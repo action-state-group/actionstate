@@ -1,0 +1,1 @@
+- `store init` and `book window init` without `--record-key` refuse a directory that an interrupted init left with `record-mldsa65.seed` and no `record-key.json`, and say how to finish the key.

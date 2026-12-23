@@ -25,6 +25,9 @@ var _ cli.LogBackend = BookBackend{}
 
 // Init is `store init` on a book profile: the book's files, no signing.
 func (BookBackend) Init(ctx context.Context, p cli.Profile) error {
+	if err := refuseOrphanSeed(p); err != nil {
+		return err
+	}
 	if err := initBookFiles(ctx, p); err != nil {
 		return err
 	}
@@ -45,6 +48,32 @@ func (BookBackend) InitWithRecordKey(ctx context.Context, p cli.Profile, recordK
 	}
 	announceRecordKey(p, created)
 	return nil
+}
+
+// refuseOrphanSeed refuses an init that named no record key over a seed an
+// interrupted init left without its record-key.json: going on would make an
+// Ed25519 store beside a private key that no later read can use.
+func refuseOrphanSeed(p cli.Profile) error {
+	dir := p.Connection.Database
+	hasKey, err := pathExists(filepath.Join(dir, recordkey.File))
+	if err != nil {
+		return err
+	}
+	hasSeed, err := pathExists(filepath.Join(dir, recordkey.SeedFile))
+	if err != nil || hasKey || !hasSeed {
+		return err
+	}
+	seed := filepath.Join(dir, recordkey.SeedFile)
+	for _, existing := range []string{shelfFile(p), filepath.Join(dir, "book", "log.jsonl")} {
+		exists, err := pathExists(existing)
+		if err != nil {
+			return err
+		}
+		if exists {
+			return cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+seed+") without "+recordkey.File+" beside an existing store: the seed is a private key, keep it, and restore "+recordkey.File+" from a backup")
+		}
+	}
+	return cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+seed+") without "+recordkey.File+", as an interrupted init leaves it: run the init again with --record-key ml-dsa-65 to finish that key (the seed is a private key, keep it)")
 }
 
 // announceRecordKey prints the creation notice of a key applyRecordKey made,

@@ -101,6 +101,11 @@ func windowCommands() *cobra.Command {
 				return cli.Hint(cli.ErrInput, "this profile already has a book store ("+existing+"); a store's window is fixed when it is created")
 			}
 		}
+		if recordKey == "" {
+			if err := refuseOrphanSeed(p); err != nil {
+				return err
+			}
+		}
 		created := false
 		if recordKey != "" {
 			var err error
