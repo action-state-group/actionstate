@@ -132,15 +132,22 @@ describe.each([
 });
 
 describe("a History card's Technical details (#2685, #2688)", () => {
-  const technical = (name: string): string => {
+  const technical = (name: string, page?: string): string => {
     const div = document.createElement("div");
-    expect(renderHistoryView(CASES[name]!, div)).toBe(true);
+    const input = structuredClone(CASES[name]!);
+    if (page !== undefined) input.page = page;
+    expect(renderHistoryView(input, div)).toBe(true);
     return div.querySelector('[data-history="technical"]')!.textContent ?? "";
   };
 
   it("says steps and signature, and has no judgment step", () => {
-    for (const name of ["card-theirs-v6", "owner-deals-buyer"]) {
-      const text = technical(name);
+    // The last is the holder's deals page drawn from the card, as a demo builds it.
+    for (const [name, page] of [
+      ["card-theirs-v6"],
+      ["card-yours"],
+      ["card-yours", "deals"],
+    ] as const) {
+      const text = technical(name, page);
       expect(text, name).toContain("Each step assumes the one below");
       expect(text, name).toContain("Producer's signature");
       expect(text, name).not.toMatch(
