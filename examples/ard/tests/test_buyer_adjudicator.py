@@ -62,12 +62,27 @@ def test_a_final_ruling_is_fed_with_the_agreements_adjudicator(tmp_path):
     own = buyer.own_history(maya, "k")
     assert [(v["adjudicator"], v["final"], v["adverse"]) for v in verdicts(own)] == [(LISTED, True, True)] * 2
     assert maya.copies == 1  # one copy a deal, however many rows are ruled
+    assert not (tmp_path / "copy.json").exists()  # and it is not left behind
 
 
 def test_an_unruled_deal_makes_no_copy(tmp_path):
     maya = Maya(tmp_path, [{"id": pt.DELIVERED, "status": "met"}])
     assert verdicts(buyer.own_history(maya, "k")) == []
     assert maya.copies == 0
+
+
+def test_a_failed_read_is_not_tried_again_for_each_row_and_leaves_no_copy(tmp_path):
+    failing = Maya(tmp_path, [RULED, dict(RULED, id=pt.PAID)], export_fails=True)
+    assert [r["adjudicator"] for r in buyer.own_history(failing, "k").rulings] == ["", ""] and failing.copies == 1
+
+    class Unreadable(Maya):
+        def bundle(self, deal_id):
+            path = self.dir / "bad.json"
+            path.write_text("{}")
+            return path
+
+    assert buyer.own_history(Unreadable(tmp_path, [RULED]), "k").rulings[0]["adjudicator"] == ""
+    assert not (tmp_path / "bad.json").exists()
 
 
 def listing(tmp_path, adjudicators):
