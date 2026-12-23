@@ -17,8 +17,7 @@ MODULES=(plugin/go:capsulectl deal/go:deal-go report/go:report-go)
 PINNED=(github.com/action-state-group/capsule-evidence/capsulectl)
 # internal/plugin holds the plugins the launchers import and judge/go the judge and calibration launchers
 # (evidencebook#1917), so both resolve the same core. Their manifests are not among RELEASE_BUILD_MODFILES'
-# replacements, so that mode reads their own go.mod. capsulectl alone still requires
-# capsule-cli (until its pin is removed with the release), so there is nothing for it to agree with.
+# replacements, so that mode reads their own go.mod.
 CORE_ONLY=(internal/plugin:internal-plugin judge/go:judge-go)
 
 status=0

@@ -107,10 +107,10 @@ escaped.
 ## Compiling a pack source
 
 `capsule-engine pack validate SOURCE` and `capsule-engine pack compile SOURCE --out DIR` are
-`compiler/pack_compile.py`'s verbs in Go (actionstate#2877). So far they read the after_the_fact
-sources of `inference-deals` (deterministic) and `everyday-rules` (judged, `outcome-report/v1`), and
-refuse another scope, template, a pack with chart views or a judge that names no subject. They write
-the same bytes and report the same issues as the Python compiler
+`compiler/pack_compile.py`'s verbs in Go (actionstate#2877). They read after_the_fact sources,
+deterministic and judged, with either report template and a pack's chart views, and refuse another
+scope. The chart views are `compiler/chart_views.py`'s declarations, embedded as
+`pack/chart_views.json`. They write the same bytes and report the same issues as the Python compiler
 (`compiler/tests/test_compiled_bytes.py`). Run them from the repository root, which `DIR` must be
 inside. The report card and the report's words are checked by asking `capsulectl book report cards`
 and `check-wording` (`$CAPSULECTL`, else `PATH`).

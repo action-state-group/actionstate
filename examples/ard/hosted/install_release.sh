@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Install what a hosted seller image needs, the way examples/ard/setup.sh installs it for a guest, from the one release set
-# examples/release-set.pin names (evidencebook-skills#1150): capsulectl, its book and deal plugins and views and capsule-engine, each
+# examples/release-set.pin names (evidencebook-skills#1150): capsulectl, the launchers the set lists and the views and capsule-engine, each
 # file checked against the digest the set lists, and the evidencebook checkout at the set's capsulectl commit. Writes
 # ~/ard-hosted-build (what /build.json reports): the set (number and manifest digest), the versions and commits, the engine
 # asset and its digest, and the demo commit this image was built from (DEMO_SHA), nothing else.
@@ -51,15 +51,28 @@ print(json.load(open(sys.argv[1]))["components"][sys.argv[2]]["assets"][sys.argv
   done
 }
 fetch "$CORE_URL" "$CORE" "capsulectl-$CORE_V-$PLATFORM"
-fetch "$REL" capsulectl "capsulectl-book-$V-$PLATFORM" "capsulectl-deal-$V-$PLATFORM" \
-  "standard-history-$V.tar.gz" "deal-view-$V.tar.gz" "capsule-engine-$V-$PLATFORM"
-chmod 0755 "$D/capsulectl-book-$V-$PLATFORM" "$D/capsulectl-deal-$V-$PLATFORM"  # curl leaves a download unexecutable
+# A company set lists every launcher (judge and the others that were capsule-cli's too, actionstate#2456): install each one it
+# lists for this platform. An older set has the book and deal plugins only.
+LAUNCHERS=(book deal)
+case $TAG in actionstate/*)
+  names=$(python3 -I -c 'import json,re,sys
+assets = json.load(open(sys.argv[1]))["components"]["capsulectl"]["assets"]
+pat = re.compile("capsulectl-([a-z]+)-" + re.escape(sys.argv[2] + "-" + sys.argv[3]) + "$")
+names = sorted(m.group(1) for m in map(pat.match, assets) if m)
+if not names:
+    sys.exit("the release set lists no launcher for " + sys.argv[3])
+print(" ".join(names))' "$D/release-set.json" "$V" "$PLATFORM")  # a failure here stops the build: no image without them
+  read -ra LAUNCHERS <<<"$names" ;;
+esac
+PLUGIN_FILES=()
+for p in "${LAUNCHERS[@]}"; do PLUGIN_FILES+=("capsulectl-$p-$V-$PLATFORM"); done
+fetch "$REL" capsulectl "${PLUGIN_FILES[@]}" "standard-history-$V.tar.gz" "deal-view-$V.tar.gz" "capsule-engine-$V-$PLATFORM"
+for f in "${PLUGIN_FILES[@]}"; do chmod 0755 "$D/$f"; done  # curl leaves a download unexecutable
 install -m 0755 "$D/capsulectl-$CORE_V-$PLATFORM" "$BIN/capsulectl"
 install -m 0755 "$D/capsule-engine-$V-$PLATFORM" "$BIN/capsule-engine"
 tar -xzf "$D/standard-history-$V.tar.gz" -C "$PLUGINS"
 tar -xzf "$D/deal-view-$V.tar.gz" -C "$PLUGINS"
-"$BIN/capsulectl" plugin install "$D/capsulectl-book-$V-$PLATFORM"
-"$BIN/capsulectl" plugin install "$D/capsulectl-deal-$V-$PLATFORM"
+for f in "${PLUGIN_FILES[@]}"; do "$BIN/capsulectl" plugin install "$D/$f"; done
 git clone -q "$ORG/evidencebook" "$HOME/evidencebook"
 git -C "$HOME/evidencebook" checkout -q --detach "$EVIDENCEBOOK_COMMIT"
 { echo "evidencebook-skills: ${DEMO_SHA:-unknown}"; echo "release-set: $(rs_pin release_set) $(rs_pin manifest_sha256)"; echo "capsulectl: $V"; echo "$CORE: $CORE_COMMIT"; echo "evidencebook: $EVIDENCEBOOK_COMMIT"

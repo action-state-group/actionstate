@@ -154,6 +154,7 @@ func TestNoticesMatchTheSharedVectors(t *testing.T) {
 					NotCarried         int      `json:"notCarried"`
 					NoExampleFailed    []string `json:"noExampleFailed"`
 					NoExamplePassed    []string `json:"noExamplePassed"`
+					FetchEndpoint      string   `json:"fetchEndpoint"`
 					Limit              string   `json:"limit"`
 				} `json:"caseSet"`
 			} `json:"notices"`
@@ -171,7 +172,7 @@ func TestNoticesMatchTheSharedVectors(t *testing.T) {
 		}
 		if v := c.Notices.CaseSet; v != nil {
 			s := &CaseSetNotice{Selection: v.Selection, PeriodFrom: v.PeriodFrom, PeriodTo: v.PeriodTo,
-				BackfillOnly: v.BackfillOnly, SourceBackfillOnly: v.SourceBackfillOnly, Own: v.Own, NotCarried: v.NotCarried, NoExampleFailed: v.NoExampleFailed, NoExamplePassed: v.NoExamplePassed, Limit: v.Limit}
+				BackfillOnly: v.BackfillOnly, SourceBackfillOnly: v.SourceBackfillOnly, Own: v.Own, NotCarried: v.NotCarried, NoExampleFailed: v.NoExampleFailed, NoExamplePassed: v.NoExamplePassed, FetchEndpoint: v.FetchEndpoint, Limit: v.Limit}
 			for _, line := range v.Cases {
 				s.Cases = append(s.Cases, CaseSetNoticeCase{Line: line.Line, TextWithheld: line.TextWithheld, NotCarried: line.NotCarried})
 			}

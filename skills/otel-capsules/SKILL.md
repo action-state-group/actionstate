@@ -333,10 +333,18 @@ And per option:
   a second run over the same file seals nothing new and leaves the ledger as it was.
 
 The release also checks a whole ledger from the command line: `capsule-evidence verify --store LEDGER`
-exits 0 when every record verifies. In option 2, when the ledger holds fewer records than the export has
-effect spans, run the sealing script again over the whole export: what is already sealed is skipped.
+exits 0 when every record verifies. In option 2, when `verify` passes and the ledger holds fewer records than
+the export has effect spans, run the sealing script again over the whole export: what is already sealed is skipped.
+If `verify` or a check cannot open the ledger (`unable to open database file`, a permission error), or reports a
+record that fails its integrity or signature check (`CorruptError: stored record integrity failure`, in Python or
+from the command line), stop and leave the ledger exactly as it is. A ledger that cannot be opened says nothing
+about which records it holds, and a record that fails its check may have been altered. Do not run the sealing
+script, do not move, rename, delete, edit or rebuild the ledger, its lock or its key, do not seal a new ledger in
+its place (a separate ledger for a test run never replaces this one), and do not change the app to get past the
+error. Report the error as printed, the ledger's path, and what the person has to check (for a ledger that cannot
+be opened: the path and its permissions), and wait for them.
 
-If a check fails, fix the cause in the app's code and run again; never loosen the check.
+If any other check fails, fix the cause in the app's code and run again; never loosen the check.
 
 Also run the matching quickstart, as a reference that the released capsule-evidence package, which the quickstarts install, works on this machine:
 `env -u CAPSULE_EVIDENCE_SPEC -u CAPSULE_SIGNING_KEY_PATH sh examples/otel/run.sh N` (or `1`, `2`) from a clone of

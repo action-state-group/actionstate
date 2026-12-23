@@ -90,6 +90,20 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if d == nil {
 		return cli.InputError("deal " + dealID + " is not an x-deal-v1 deal this profile holds: make or receive its offer first")
 	}
+	// The retail rules are a buyer's: a sale has no limit of theirs to hold
+	// it to, and approving them would not decide it (evidencebook#2780). The
+	// deal's side says so even before its opening is recorded. The events are
+	// read as stored, so the refusal writes nothing, not even a step a stopped
+	// run left to append. An admission already under way is still finished.
+	if d.Role == dealRoleSeller {
+		stored, err := s.v1StoredEvents(ctx, dealID)
+		if err != nil {
+			return err
+		}
+		if admittingEvent(stored) == nil {
+			return s.refusedByRules("retail.refused.selling", p.ID+" is for purchases: deal "+dealID+" is a sale (this side is the seller), so it is not admitted under it")
+		}
+	}
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err

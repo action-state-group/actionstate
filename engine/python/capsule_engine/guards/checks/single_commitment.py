@@ -33,10 +33,11 @@ the missing input, and fails closed: the engine refuses
 (``CheckOutcome.fails_closed``). A decision is never inferred from an act's
 ``authority_basis``.
 
-Applies only to the configured ``commit_classes``. A commitment missing
-``task_authority_ref`` or ``item_ref`` cannot be placed in a sale, so it is
-``n/a`` naming the field, never a pass; one missing ``item_ref`` also fails
-closed, since the sale's acceptance cannot be looked up without it. A failure is an integrity failure:
+Applies only to the configured ``commit_classes``. An ``item_ref`` alone
+identifies the sale. A commitment missing it cannot be placed in a sale, so
+it is ``n/a``, never a pass: naming ``task_authority_ref`` when that is
+missing too, else naming ``item_ref`` and failing closed, since the sale's
+acceptance cannot be looked up without it. A failure is an integrity failure:
 the check is not escalatable, so the engine refuses rather than asks.
 
 The outcome carries no reference value. A checker result is sealed into a
@@ -190,7 +191,9 @@ def check_single_commitment(
     if action.action_class not in commit_classes:
         return _outcome("n/a", "the rule is not configured for this action class",
                         not_applicable_evidence(_CHECK_ID, in_scope=False))
-    if action.task_authority_ref is None:
+    # An item_ref alone identifies the sale (evidencebook#2716): only an
+    # action with neither names no sale at all.
+    if action.task_authority_ref is None and action.item_ref is None:
         return _outcome("n/a", "the action cites no task authority; the sale could not be identified",
                         not_applicable_evidence(_CHECK_ID, in_scope=True, missing_field="task_authority_ref"))
     if action.item_ref is None:
