@@ -764,28 +764,17 @@ func TestReceivedHistoryOrphanCheckpointKeyIsRefused(t *testing.T) {
 		"--checkpoint-key goes with --history")
 }
 
-// A valid history_card/1 staple, signed by the holder's own key with the
-// library's /1 card signer (Cadence.HistoryCard), is refused as /1: staples
-// are read as history_card/2 only. No checker runs, nothing is sealed.
+// A valid history_card/1 staple is refused as /1: staples are read as
+// history_card/2 only. No checker runs, nothing is sealed. The card is one
+// made by the removed /1 builder (capsule-evidence's
+// testdata/staple/cadence-history-card-1.json, first case).
 func TestReceivedHistoryRefusesAValidCard1Staple(t *testing.T) {
 	dealFixture(t)
-	now := clockAt(t, time.Date(2026, 10, 4, 18, 24, 0, 0, time.UTC))
+	clockAt(t, time.Date(2026, 10, 4, 18, 24, 0, 0, time.UTC))
 	retailDeal(t)
-	*now = now.Add(2 * time.Minute)
-	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
-	var request, reply []byte
-	withSession(t, func(s *dealSession) {
-		cadence, _, err := s.cadenceOf(t.Context())
-		require.NoError(t, err)
-		st, err := cadence.HistoryCard(t.Context(), 0)
-		require.NoError(t, err)
-		request, reply = st.Request.Octets, st.Reply.Octets
-	})
-	p, err := cli.LoadProfile("deal")
-	require.NoError(t, err)
-	key, err := cli.PrivateKey(p.Signing)
-	require.NoError(t, err)
-	holder := hex.EncodeToString(key.Public().(ed25519.PublicKey))
+	var v struct{ Holder, Request, Reply string }
+	require.NoError(t, json.Unmarshal(mustRead(t, "testdata/history-card-1.json"), &v))
+	request, reply, holder := []byte(v.Request), []byte(v.Reply), v.Holder
 	raw, err := json.Marshal(map[string]any{"history": "history_card/1",
 		"request": map[string]any{"media_type": "application/json", "octets_text": string(request)},
 		"reply":   map[string]any{"media_type": "application/json", "octets_text": string(reply)}})

@@ -74,7 +74,7 @@ After deal.open, the rest of the Deal API is package
 | deal.dispute | `Store.Dispute`, `Store.WithdrawDispute`, `Store.Challenge` | disputes a row before the agreement's adjudicator, takes the dispute back, or challenges a ruling |
 | deal.status | `Store.Status` | the deal book's status value now |
 | book.admit | capsule-engine's admission evaluation, sealed with `Store.Admit` | the decision an agreement cites |
-| book.card | `Cadence.HistoryCard` | a book's history card |
+| book.card | `Cadence.HistoryCard2` | a book's history card |
 | book.ask | `Book.Request`, then `Book.RecordResponse` | asks a counterparty for evidence and keeps its answer |
 | book.answer | `Shelf.Respond` | answers a request |
 
@@ -245,7 +245,7 @@ joining them on the deal id. Design note
 | a deal step | `dealprofile.StepCapsule` gives the Capsule of an x-deal-v0 step, which carries the deal id as its `deal_id` member, and `Book.AppendCapsule` commits it as the book's record |
 | the cadence | `Shelf.Cadence` and `Cadence.Tick` commit every book's checkpoint under one tick checkpoint at each tick |
 | `history_card/1` per log | `Book.Respond`, as in path 3: each log answers for its own stream |
-| `history_card/2` for the profile | `Cadence.HistoryCard2(ctx, n, window)` returns the cadence log's sampled card (Evidence Request -03, `history_card/2`) as of a tick as a `Staple`, which `CheckStaple` accepts for the shelf signer: the deal profile's offer staples carry it (the Mesh node's inference-service History, below, is separate). It reads only the sampled ticks, so it has no tick cap; window 0 is `DefaultHistoryWindow`. `Cadence.HistoryCard` (`history_card/1`, which lists every tick and returns `ErrOverLimit` past `DefaultMaxAnswerItems` ticks) and `Book.Staple`'s `history_card/1` and `standard_history/1` are deprecated |
+| `history_card/2` for the profile | `Cadence.HistoryCard2(ctx, n, window)` returns the cadence log's sampled card (Evidence Request -03, `history_card/2`) as of a tick as a `Staple`, which `CheckStaple` accepts for the shelf signer: the deal profile's offer staples carry it (the Mesh node's inference-service History, below, is separate). It reads only the sampled ticks, so it has no tick cap; window 0 is `DefaultHistoryWindow`. No call builds a `history_card/1` or `standard_history/1` staple: `Book.Staple` accepts `history_card/2` only |
 | a History over books at a tick | `Cadence.StandardHistoryAnchor` gives the tick's anchor and how far each book is committed; `dealprofile.StandardHistoryDeal` gives one deal entry per deal book; `DeriveStandardHistory` derives the `standard_history/1` card, and agent-action-capsule's `standardhistory.Check` checks it |
 | the Mesh node's History, in Go | `Example (Staple)` derives the period counts over the Mesh stream, embeds the stream's `history_card/1`, signs the envelope under the node's key and checks it with agent-action-capsule's `inferencehistory.Evaluate` (go v0.20.1, which reads the COSE checkpoints of a real card); the Example prints each property's verdict |
 | the Mesh node's History, in Rust | agent-action-capsule's Rust `inference_history` (crate 0.10.0, feature `inference-history`): `Definition::from_document` checks the definition, `period_counts` and `artifact` derive an `inference-service-history/0` Standard History over the stream at a period-boundary checkpoint, with the stream's `history_card/1` embedded unchanged, and `check_artifact` checks it |

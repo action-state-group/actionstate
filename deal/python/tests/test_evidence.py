@@ -146,17 +146,22 @@ def test_a_refused_reply_keeps_the_open_requests_id(responder: eb.Book) -> None:
     assert q.get(caught.value.request_id).header.record_type == eb.RECORD_TYPE_REQUEST
 
 
-def test_history_reads_a_staple(responder: eb.Book) -> None:
-    h = evidence.history(eb.staple(responder, eb.DERIVATION_HISTORY_CARD), responder.key_id)
+def _staple_vector(name: str) -> tuple[eb.Staple, str]:
+    vectors = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "staple" / "staples.json").read_text())
+    v = next(v for v in vectors if v["name"] == name)
+    return eb.Staple(eb.Message(v["request"].encode()), eb.Reply(eb.Message(v["reply"].encode()))), v["holder"]
+
+
+def test_history_reads_a_history_card_from_the_vectors() -> None:
+    staple, holder = _staple_vector("history_card/1")
+    h = evidence.history(staple, holder)
     assert h.derivation == eb.DERIVATION_HISTORY_CARD and h.properties is None
     with pytest.raises(eb.InvalidError):
-        evidence.history(eb.staple(responder, eb.DERIVATION_HISTORY_CARD), "00" * 32)
+        evidence.history(staple, "00" * 32)
 
 
 def test_history_reads_a_standard_card_from_the_vectors() -> None:
-    vectors = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "staple" / "staples.json").read_text())
-    v = next(v for v in vectors if v["name"] == "standard_history/1")
-    h = evidence.history(eb.Staple(eb.Message(v["request"].encode()), eb.Reply(eb.Message(v["reply"].encode()))), v["holder"])
+    h = evidence.history(*_staple_vector("standard_history/1"))
     assert h.derivation == eb.DERIVATION_STANDARD_HISTORY and h.properties["card_form"] == "PASS"
     assert "FAIL" not in h.properties.values()
 

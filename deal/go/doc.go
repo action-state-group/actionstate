@@ -54,7 +54,7 @@
 // local step list ([Store.Steps]).
 //
 // The design's book.card, book.ask and book.answer are the shelf's own:
-// evidencebook.Cadence.HistoryCard derives a book's card, evidencebook.Book.Request
+// evidencebook.Cadence.HistoryCard2 derives a book's card, evidencebook.Book.Request
 // asks a counterparty for evidence (and Book.RecordResponse keeps the
 // answer), and evidencebook.Shelf.Respond answers a request.
 //
