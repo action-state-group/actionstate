@@ -15,7 +15,7 @@
   "python": {"kind": "python", "name": "capsule-evidencebook", "manifest": "python/pyproject.toml", "tag_prefix": "python/v", "workflow": "publish-python.yml", "deprecate": true},
   "crates/evidencebook": {"kind": "cargo", "name": "evidencebook", "manifest": "rust/evidencebook/Cargo.toml", "workspace": "rust", "lockfile": "rust/Cargo.lock", "tag_prefix": "crates/evidencebook-v", "workflow": "publish-rust.yml", "deprecate": true},
 
-  "internal/plugin": {"kind": "go", "path": "internal/plugin", "unpublished": true, "allowed_pins": ["0e1737ab319ef21ef9245d939e27846a943889b1", "2f1866c76af9c3c1e2f181daa57df575f0b91ebd", "41e2e419f3164226cdedf8cd8c22ddf30db533aa", "addea81538be8e592c5376fe6581be8b47b0763f", "4d6333e49aa1fac23739b11b58f7762df0e903e0"]},
+  "internal/plugin": {"kind": "go", "path": "internal/plugin", "unpublished": true, "allowed_pins": ["0e1737ab319ef21ef9245d939e27846a943889b1", "2f1866c76af9c3c1e2f181daa57df575f0b91ebd", "41e2e419f3164226cdedf8cd8c22ddf30db533aa", "addea81538be8e592c5376fe6581be8b47b0763f", "4d6333e49aa1fac23739b11b58f7762df0e903e0", "55887db0becb7fcd70ca78332a93d96c75794837"]},
   "judge/go": {"kind": "go", "path": "judge/go", "unpublished": true},
   "capsule-cli": {"kind": "go", "path": "capsule-cli", "unpublished": true, "reason": "mid-import by #1917; capsule-cli keeps releasing it"},
   "judge/tests/aacverify": {"kind": "go", "path": "judge/tests/aacverify", "unpublished": true},
