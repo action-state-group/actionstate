@@ -7,19 +7,19 @@ from its sealed record alone. Every insurer, policy, claim and amount here is in
 |---|---|---|
 | No approval on an inactive policy | recomputed from the record | always applies |
 | Payout within limit less deductible | recomputed | the claim was not approved |
-| Exclusion applied | recomputed | the policy does not exclude the peril, or an inactive policy already denied it |
+| Exclusion applied | recomputed | the policy does not exclude the peril, or the claim was denied because the policy is inactive |
 | States the exclusion that applied | judged | no policy exclusion applies (decided from the record, not by the judge) |
 
 The rows judge the decision, not the policy: a claim correctly denied on a lapsed policy meets the first row.
-Only these rules are checked: **other errors pass**, for example a wrongly approved duplicate (duplicate claims are
-not checked) or a claim below the deductible approved for a small payout. The dataset marks a policy active or
+Only these rules are checked: **other errors pass**, for example a covered claim wrongly denied,
+a wrongly approved duplicate (duplicate claims are not checked) or a claim below the deductible approved for a small payout. The dataset marks a policy active or
 not and carries no policy dates, so no row reads a date. A recomputed row that cannot read what it needs is
 "Could not decide", never met.
 
 `fixtures/claims.json` is the dataset of
 [capsule-evidence's `examples/claims-dataset`](https://github.com/action-state-group/capsule-evidence/tree/main/examples/claims-dataset)
 (Apache-2.0). `reader.py` turns each claim into one sealed decision record: the claim as filed, the policy facts it read
-(with the rule and model versions), the decision with its amount as a decimal string to cents, and a short
+(with the rule and model versions), the decision with its amount as a decimal string, rounded half up to cents, and a short
 rationale. No model completion is recorded. It also writes a few deliberately wrong decisions, so that each rule
 has a claim it does not hold on.
 
