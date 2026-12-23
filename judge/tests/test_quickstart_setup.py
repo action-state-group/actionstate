@@ -378,6 +378,18 @@ class SetUp(unittest.TestCase):
                              stdin=subprocess.DEVNULL, timeout=60)
         self.assert_stopped(run, "unknown option --nightly")
 
+    def test_the_clones_leave_old_file_contents_behind(self):
+        # actionstate#2710: a full clone was most of the set-up's time on CI
+        self.siblings()
+        origins = {self.checkout: self.origin, self.home / "outcome-report" / "evidencebook": self.org / "evidencebook"}
+        for origin in origins.values():
+            git("config", "uploadpack.allowFilter", "true", cwd=origin)
+        run = self.run_main(QUICKSTART_REPO_URL=self.origin.as_uri(), QUICKSTART_ORG_URL=self.org.as_uri())
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        for checkout in origins:
+            self.assertEqual(git("config", "remote.origin.partialclonefilter", cwd=checkout), "blob:none", checkout)
+            self.assertEqual(git("rev-parse", "HEAD", cwd=checkout), self.second)
+
     # ---- --main (evidencebook-skills#1007) --------------------------------------------------------------------------
     def siblings(self, *tools):
         """The repositories --main resolves, as local stand-ins, and stand-ins for the tools it needs."""
@@ -390,7 +402,7 @@ class SetUp(unittest.TestCase):
             write_exe(self.bin / tool, "")
 
     def run_main(self, args=("--main",), **env):
-        return self.run_setup(args=args, QUICKSTART_ORG_URL=str(self.org), **env)
+        return self.run_setup(args=args, **{"QUICKSTART_ORG_URL": str(self.org), **env})
 
     @property
     def resolved(self):
