@@ -43,7 +43,8 @@ class SourceCompilesToTheSameBytes(unittest.TestCase):
             self.assertIn("params: {}", text)
             source.write_text(text.replace("params: {}", "params: &empty {}"))
             _, problems = check_catalog.derive(root, names={PACK.name})
-        self.assertTrue(any("does not validate" in p for p in problems), problems)
+        # the anchor refusal itself: without capsule-engine the pack also fails to validate, for another reason
+        self.assertTrue(any("anchors and aliases are not read" in p for p in problems), problems)
 
     def test_a_changed_row_changes_the_digest(self):
         self.source["rows"][0]["on_fail"] = "LIMIT"
