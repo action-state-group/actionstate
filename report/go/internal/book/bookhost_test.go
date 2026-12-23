@@ -306,3 +306,29 @@ func TestARecordKeyFileWithTwoDifferentKeysIsRefused(t *testing.T) {
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "cose_key is not the key")
 }
+
+// A revocation saved while an init is adding its key survives that save.
+func TestInitKeepsAProfileChangeMadeWhileItAddsItsKey(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	listAnotherCOSEKey(t, p)
+	revoked := false
+	beforeProfileRecheck = func() {
+		if revoked {
+			return
+		}
+		revoked = true
+		changed, err := cli.LoadProfile(p.Name)
+		require.NoError(t, err)
+		changed.TrustedCOSEKeys = nil
+		require.NoError(t, cli.SaveProfile(changed, true))
+	}
+	t.Cleanup(func() { beforeProfileRecheck = func() {} })
+	_, _, err := invokeSplit(t, "store", "init", "--profile", p.Name, "--record-key", "ml-dsa-65")
+	require.NoError(t, err)
+	stored, err := cli.LoadProfile(p.Name)
+	require.NoError(t, err)
+	doc, err := recordKeyDoc(p.Connection.Database)
+	require.NoError(t, err)
+	assert.Equal(t, []string{doc.COSEKey}, stored.TrustedCOSEKeys, "the revoked key stays revoked")
+}

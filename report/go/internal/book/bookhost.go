@@ -1,6 +1,7 @@
 package book
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"errors"
@@ -91,22 +92,47 @@ func finishRecordKey(p cli.Profile, made []string) error {
 }
 
 // trustRecordKey adds the store's record key, made by this run, to the
-// profile's trusted_cose_keys. Nothing listed is removed or replaced.
+// profile's trusted_cose_keys. Nothing listed is removed or replaced: no
+// profile writer takes a lock, so the profile file is read again right before
+// it is saved, and a file that changed meanwhile (a revoked key, say) gets
+// the one change applied to its new content.
 func trustRecordKey(p cli.Profile) error {
 	doc, err := recordKeyDoc(p.Connection.Database)
 	if err != nil {
 		return err
 	}
-	stored, err := cli.LoadProfile(p.Name)
+	path, err := cli.ProfilePath(p.Name)
 	if err != nil {
 		return err
 	}
-	if slices.Contains(stored.TrustedCOSEKeys, doc.COSEKey) {
-		return nil
+	for range 3 {
+		before, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		stored, err := cli.LoadProfile(p.Name)
+		if err != nil {
+			return err
+		}
+		if slices.Contains(stored.TrustedCOSEKeys, doc.COSEKey) {
+			return nil
+		}
+		stored.TrustedCOSEKeys = append(stored.TrustedCOSEKeys, doc.COSEKey)
+		beforeProfileRecheck()
+		now, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if bytes.Equal(before, now) {
+			return cli.SaveProfile(stored, true)
+		}
 	}
-	stored.TrustedCOSEKeys = append(stored.TrustedCOSEKeys, doc.COSEKey)
-	return cli.SaveProfile(stored, true)
+	return fmt.Errorf("profile %s kept changing while this run added the key", p.Name)
 }
+
+// beforeProfileRecheck lets a test change the profile between trustRecordKey's
+// read and its save.
+var beforeProfileRecheck = func() {}
 
 // announceStoreKey says, on stderr, which record key a new store uses when
 // the run named none: the key files a crashed earlier init left in the
