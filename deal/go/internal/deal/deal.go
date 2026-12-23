@@ -2162,8 +2162,9 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 			}
 		}
 		switch {
-		case answered:
+		case answered && a.Choice == "proceed":
 			a.Reason = approvalAnswered
+		case answered: // a no is always the current answer (actionstate#2969)
 		case changed:
 			a.Reason = approvalChanged
 		}

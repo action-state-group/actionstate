@@ -1257,8 +1257,15 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 	// lastRuleInputs is the rule inputs version lastSnapshot was sealed
 	// under: an approval adopts by its own check's rule.
 	var lastRuleInputs string
-	for _, se := range events[1:] {
+	for i, se := range events[1:] {
 		e := se.Event
+		// A yes the person later answered no to adopts nothing
+		// (actionstate#2969): the next check asks again.
+		if a := e.Approval; e.Kind == "approval" && a != nil && a.Proceed && a.Limits == nil {
+			if _, no := laterNo(events[i+2:], a.Check); no {
+				continue
+			}
+		}
 		switch e.Kind {
 		case "intent":
 			s.words += " " + e.Intent.Verbatim
@@ -2108,6 +2115,35 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	r.Options = append(r.Options, dealOption{ID: "proceed"})
 }
 
+// laterNo is the choice of an answer to check that does not proceed, if one is
+// on record: it takes back any yes to that check (actionstate#2969). A new
+// check asked and answered yes counts again.
+func laterNo(events []sealedEvent, check string) (string, bool) {
+	for _, se := range events {
+		if a := se.Event.Approval; se.Event.Kind == "approval" && a != nil && a.Check == check && !a.Proceed {
+			return a.Choice, true
+		}
+	}
+	return "", false
+}
+
+// checkAllowed says a yes to check is on record.
+func checkAllowed(events []sealedEvent, check string) bool {
+	return slices.ContainsFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Approval
+		return se.Event.Kind == "approval" && a != nil && a.Check == check && a.Proceed && a.Reason == ""
+	})
+}
+
+// checkActedOn says something already went ahead on a yes to check.
+func checkActedOn(events []sealedEvent, check string) bool {
+	used := usedAuthorizations(events)
+	return used[check] || slices.ContainsFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Approval
+		return se.Event.Kind == "approval" && a != nil && a.Check == check && used[se.CapsuleID]
+	})
+}
+
 // usedAuthorizations are the approvals (and, typed, DO evaluations) a sealed
 // step already relied on: one covers at most one step, an action, a
 // disclosure or a seller's representation.
@@ -2203,6 +2239,9 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 			}
 			if !a.Proceed {
 				return "", "the check paused and the answer was " + a.Choice, "answer_was_not_proceed"
+			}
+			if no, ok := laterNo(events[i+1:], verdict.CapsuleID); ok {
+				return "", "the person answered no to this check (" + no + "), so it authorizes nothing any more: check again and ask them, only a yes to the new check counts", "answer_was_not_proceed"
 			}
 			if used[later.CapsuleID] {
 				return "", "that approval already covered an earlier step", "approval_already_used"
@@ -2754,7 +2793,9 @@ func buildDealReport(events []sealedEvent, pin cli.ProfileRulesChecker) dealRepo
 	userApproved := map[string]bool{}
 	for _, se := range events {
 		if a := se.Event.Approval; a != nil && a.Approver == "user" && a.Proceed && a.Reason == "" && a.Limits == nil {
-			userApproved[a.Check] = true
+			if _, no := laterNo(events, a.Check); !no {
+				userApproved[a.Check] = true
+			}
 		}
 	}
 	agent := func(kind, text string, steps ...string) {

@@ -115,6 +115,14 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 	case "verify_contact":
 		return line(w.Line("say.approval.verify_contact", nil))
 	default:
+		// The answer itself is the last event: what went ahead before it is
+		// not said to have been stopped (actionstate#2969).
+		switch {
+		case checkActedOn(events, a.Check):
+			return line(w.Line("say.approval.no_after_done", nil))
+		case checkAllowed(events, a.Check):
+			return line(w.Line("say.approval.stopped", nil))
+		}
 		return line(w.Line("say.approval.hold", nil))
 	}
 }

@@ -896,3 +896,13 @@ func CheckNewPick(journal []Record) error {
 	}
 	return nil
 }
+
+// ApprovalProceeds says whether an approval record answers its check with
+// proceed.
+func ApprovalProceeds(r Record) (bool, error) {
+	b, ok := bodyOf[ApprovalBody](r.Body)
+	if !ok {
+		return false, stageErr(StageAuthorization, "an approval's body is not an approval")
+	}
+	return b.Proceed, nil
+}

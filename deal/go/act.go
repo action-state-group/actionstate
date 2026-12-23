@@ -290,6 +290,56 @@ func (s *Store) Authorize(ctx context.Context, dealID string, earlier []xdealv1.
 	return nil, nil
 }
 
+// ErrAnsweredNo is wrapped by the refusal of a payment or a perform whose
+// check the person answered no after the yes it rests on.
+var ErrAnsweredNo = errors.New("the person answered no to this check, so it authorizes nothing any more. To go ahead, check again and ask them: only a yes to the new check counts")
+
+// refuseAnsweredNo refuses to start the act auth authorizes when a later
+// answer to the same check does not proceed (actionstate#2969). The
+// authorization itself reads the check's first answer (PROFILE §8), so a
+// later no is read here, before anything is sent. It is not asked of a record
+// of what already happened.
+func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdealv1.ActAuthorization) error {
+	if auth == nil {
+		return nil
+	}
+	journal, err := s.DealJournal(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	verdict, err := xdealv1.Digest(auth.Verdict)
+	if err != nil {
+		return err
+	}
+	after := false
+	for _, r := range journal {
+		d, err := xdealv1.Digest(r)
+		if err != nil {
+			return err
+		}
+		if d == auth.ApprovalDigest {
+			after = true
+			continue
+		}
+		if !after || r.Block.RecordType != xdealv1.TypeApproval {
+			continue
+		}
+		for _, ref := range r.Block.Refs {
+			if ref.Digest != verdict {
+				continue
+			}
+			proceed, err := xdealv1.ApprovalProceeds(r)
+			if err != nil {
+				return err
+			}
+			if !proceed {
+				return &NotAuthorizedError{Err: ErrAnsweredNo}
+			}
+		}
+	}
+	return nil
+}
+
 // gate runs the first-act gate on a candidate act (u610, u611): the holder's
 // first act waits until the counterparty's stamp proof covers its
 // agreement. The counterparty's published evidence commitment is not held
@@ -499,7 +549,15 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 		out.Authorization = auth
 		return out, err
 	}
-	return s.sealAct(ctx, a, BookRecord{Body: body, Marks: marks}, nil, in.Before)
+	return s.sealAct(ctx, a, BookRecord{Body: body, Marks: marks}, nil, func(rec xdealv1.Record, auth *xdealv1.ActAuthorization) error {
+		if err := s.refuseAnsweredNo(ctx, dealID, auth); err != nil {
+			return err
+		}
+		if in.Before == nil {
+			return nil
+		}
+		return in.Before(rec, auth)
+	})
 }
 
 // StatementIn is a statement record's input: how one or more rows went.

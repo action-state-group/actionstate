@@ -312,6 +312,9 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	if err != nil {
 		return PaymentSent{}, err
 	}
+	if err := s.refuseAnsweredNo(ctx, dealID, auth); err != nil {
+		return PaymentSent{}, err
+	}
 	if in.Before != nil {
 		if err := in.Before(cand, auth); err != nil {
 			return PaymentSent{}, err
