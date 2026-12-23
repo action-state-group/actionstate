@@ -11,6 +11,8 @@ recomputes it and fails on any difference:
 
   - a pack with a `pack-source.yaml`: the source is compiled into a temporary directory (the
     compiled files cite their repo path, so it is passed as the logical `packs/<name>/compiled`),
+    an after_the_fact source by the Go compiler, `capsule-engine pack compile` ($CAPSULE_ENGINE,
+    else capsule-engine on PATH; actionstate#2877), the other scopes by compiler/pack_compile.py,
     the committed `compiled/` must be byte-identical and hold no other file, and
     definition_digest is the digest the compiler reports for that kind of pack: `definition_digest`
     (admission, deal), the `definition_digest` inside pack-definition.json (live), else
@@ -29,7 +31,10 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
+import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -38,6 +43,7 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import admission_pack  # noqa: E402
+import live_pack  # noqa: E402
 import pack_compile  # noqa: E402
 import packs as packs_module  # noqa: E402
 
@@ -72,29 +78,58 @@ def _rel(path, root=ROOT):
     return path.relative_to(root).as_posix()
 
 
+def _capsule_engine():
+    """The Go command's path, absolute because it is run from another directory; None when there is none."""
+    found = shutil.which(os.environ.get("CAPSULE_ENGINE") or "capsule-engine")
+    return os.path.abspath(found) if found else None
+
+
+def _go_compile(source_path, work, out_rel):
+    """(summary, refusal) of `capsule-engine pack compile`, run in `work` so that the files it writes into
+    work/out_rel cite out_rel."""
+    engine = _capsule_engine()
+    if engine is None:
+        return None, ("needs the Go compiler: set CAPSULE_ENGINE, or put capsule-engine on PATH "
+                      "(cd engine/go && go build ./cmd/capsule-engine)")
+    run = subprocess.run([engine, "pack", "compile", str(source_path.resolve()), "--out", out_rel], cwd=work,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+    if run.returncode != 0:
+        return None, f"does not compile: {run.stdout.strip() or run.stderr.strip()}"
+    return json.loads(run.stdout), None
+
+
 def _derive_from_source(root, directory, problems):
     """(facts, problems) for a pack directory holding a pack-source.yaml."""
     source_path = directory / "pack-source.yaml"
     text = source_path.read_text()
     source = pack_compile.load_source(text)
-    issues = pack_compile.validate_source(source, directory)
-    if admission_pack.is_admission(source):
-        issues = admission_pack.text_issues(text) + issues  # what `pack_compile.py compile` also refuses
-    if issues:
-        problems.append(f"{_rel(source_path, root)} does not validate: {issues}")
-        return None
+    after_the_fact = live_pack.scope_kind(source) == "after_the_fact"
+    if not after_the_fact:
+        issues = pack_compile.validate_source(source, directory)
+        if admission_pack.is_admission(source):
+            issues = admission_pack.text_issues(text) + issues  # what `pack_compile.py compile` also refuses
+        if issues:
+            problems.append(f"{_rel(source_path, root)} does not validate: {issues}")
+            return None
     out_rel = f"{_rel(directory, root)}/compiled"
     committed = directory / "compiled"
     with tempfile.TemporaryDirectory() as tmp:
-        out = pathlib.Path(tmp) / "compiled"
-        summary = pack_compile.write_compiled(source, directory, out, out_rel)
+        if after_the_fact:
+            out, command = pathlib.Path(tmp) / out_rel, "capsule-engine pack"
+            summary, refusal = _go_compile(source_path, tmp, out_rel)
+            if refusal:
+                problems.append(f"{_rel(source_path, root)} {refusal}")
+                return None
+        else:
+            out, command = pathlib.Path(tmp) / "compiled", "compiler/pack_compile.py"
+            summary = pack_compile.write_compiled(source, directory, out, out_rel)
         fresh = {p.name: p.read_bytes() for p in out.iterdir()}
         have = {p.name: p.read_bytes() for p in committed.iterdir()} if committed.is_dir() else {}
         if fresh.keys() != have.keys():
             problems.append(f"{out_rel} holds {sorted(have)}, the compiler writes {sorted(fresh)}")
         for name in sorted(fresh.keys() & have.keys()):
             if fresh[name] != have[name]:
-                problems.append(f"{out_rel}/{name} is not what `compiler/pack_compile.py compile "
+                problems.append(f"{out_rel}/{name} is not what `{command} compile "
                                 f"{_rel(source_path, root)} --out {out_rel}` writes")
         if "pack-definition.json" in fresh and source.get("scope", {}).get("kind") == "live":
             digest = json.loads(fresh["pack-definition.json"])["definition_digest"]
