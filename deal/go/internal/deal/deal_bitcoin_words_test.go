@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math/big"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -224,8 +225,30 @@ func TestCardAmountTakesTheUnitOfTheLimitBesideIt(t *testing.T) {
 		want  string
 	}{{&odd, "2,000 msat"}, {&whole, "2 sat"}, {nil, "2 sat"}} {
 		state.intent.MaxTotalMinor = c.limit
-		if got := cardAmount(snap, state, nil); got != c.want {
+		if got := cardAmount(snap, state, dealCheckResult{}); got != c.want {
 			t.Errorf("limit %v: %q, want %q", c.limit, got, c.want)
+		}
+	}
+}
+
+// A limit the card does not say has no part in the unit: the lower rules limit
+// replaces the person's 1,500 msat, so the whole card reads in sat.
+func TestCardAmountTakesNoUnitFromALimitTheCardDoesNotSay(t *testing.T) {
+	cap, price := int64(1500), int64(2000)
+	state := dealState{who: dealWho{Name: "Kestrel Print", Domain: "kestrel.test"}, intent: dealIntent{MaxTotalMinor: &cap},
+		terms: dealTerms{Currency: msatCurrency}}
+	state.open.Terms.Currency = msatCurrency
+	snap := dealSnapshot{Action: "pay", AmountMinor: &price}
+	r := dealCheckResult{Verdict: "pause", Differences: diffs("over_limit", "rules_escalate"),
+		Options: []dealOption{{ID: "hold"}, {ID: "proceed"}},
+		Rules: &dealRules{Status: "evaluated", Verdict: "escalate", Findings: []dealRulesFinding{{ID: "r#per_purchase", Verdict: "fail",
+			Limit: json.RawMessage("1000"), Value: json.RawMessage("2000")}}}}
+	w := cli.BuiltinWording()
+	labelOptions(w, &r, snap, state)
+	card := checkCard(w, state, snap, r, nil)
+	for _, line := range []string{card.Question, r.Options[1].Label, card.Facts} {
+		if !strings.Contains(line, "2 sat") || strings.Contains(line, "msat") {
+			t.Errorf("%q is not in sat", line)
 		}
 	}
 }

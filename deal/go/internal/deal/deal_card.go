@@ -894,7 +894,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	}
 
 	item := shortTitle(terms.Item)
-	amount := cardAmount(snap, state, r.Rules)
+	amount := cardAmount(snap, state, r)
 	floor := ""
 	limit := limitSaid{mine: true}
 	// The deal's own cap is the per-order limit; when the check found it over
@@ -1519,7 +1519,7 @@ func isDefaultPick(a dealcheck.MaterialityAttribute) bool {
 // pack, before the check is sealed: verb and amount, "anyway" only when a
 // limit or rule the user set is broken, and Hold.
 func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state dealState) {
-	amount := cardAmount(snap, state, r.Rules)
+	amount := cardAmount(snap, state, *r)
 	violation := slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return violationRules[d.Rule] })
 	if _, ok := brokenLimit(r.Rules, func(v int64) string { return strconv.FormatInt(v, 10) }, false); ok {
 		violation = true
@@ -1591,21 +1591,29 @@ func promisedPay(events []sealedEvent, state dealState, snap dealSnapshot) bool 
 }
 
 // cardAmount is the amount a check is about, in the deal's currency. A
-// Lightning amount takes the unit of the limits the card sets it beside: the
-// person's own and each one the rules found broken (#2868).
-func cardAmount(snap dealSnapshot, state dealState, rules *dealRules) string {
+// Lightning amount takes the unit of the limits the card says beside it
+// (#2868): the person's per-order limit, or the lower one that replaces it,
+// their floor, and each limit the card names as broken. A limit the card does
+// not say has no part in it.
+func cardAmount(snap dealSnapshot, state dealState, r dealCheckResult) string {
 	if snap.AmountMinor == nil {
 		return ""
 	}
 	currency := checkCurrency(state, snap)
 	beside := []string{markedMoney(*snap.AmountMinor, currency)}
 	limitCur := cli.FirstNonEmpty(state.intent.Asked.Currency, state.open.Terms.Currency, currency)
-	for _, m := range []*int64{state.intent.MaxTotalMinor, state.intent.MinTotalMinor} {
-		if m != nil {
-			beside = append(beside, markedMoney(*m, limitCur))
+	overCap := hasRule(r, "over_limit") && state.intent.MaxTotalMinor != nil
+	if m := state.intent.MaxTotalMinor; m != nil {
+		bound := *m
+		if overCap {
+			bound, _ = lowerPerOrder(r.Rules, bound)
 		}
+		beside = append(beside, markedMoney(bound, limitCur))
 	}
-	broken, _ := brokenLimit(rules, func(v int64) string { return markedMoney(v, currency) }, false)
+	if m := state.intent.MinTotalMinor; m != nil {
+		beside = append(beside, markedMoney(*m, limitCur))
+	}
+	broken, _ := brokenLimit(r.Rules, func(v int64) string { return markedMoney(v, currency) }, overCap)
 	for _, l := range broken {
 		beside = append(beside, l.phrase)
 	}
