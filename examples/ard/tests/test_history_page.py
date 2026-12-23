@@ -1072,6 +1072,8 @@ def test_a_deal_still_newer_than_the_card_is_said(monkeypatch, tmp_path, witness
     assert seen["lag"] == ("This card doesn't count 1 of your deals yet. It was agreed after the card was made. "
                            "Open your History card again in a few minutes.")
     assert seen["view"]["incomplete"] is True
+    # the page says its checks cover the records as of this time: the card's, never the later time the page was drawn
+    assert seen["view"]["built_at"] == "2026-11-29T10:05:00Z"
 
 
 @pytest.mark.parametrize("out, line", [
