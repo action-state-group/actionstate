@@ -109,11 +109,26 @@ class AfterTheFactPacksAreCompiledByGo(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root, pack = self.copied(tmp, "everyday-rules")
             (pack / "compiled" / "extra.txt").write_text("x")
+            # A compiler writing into the committed directory would put this back.
+            (pack / "compiled" / "judge-prompt.md").write_text("stale\n")
             before = {p.name: p.read_bytes() for p in (pack / "compiled").iterdir()}
             _, problems = check_catalog.derive(root, names=["everyday-rules"])
-            self.assertEqual(len(problems), 1, problems)
+            self.assertEqual(len(problems), 2, problems)
             self.assertIn("the compiler writes", problems[0])
+            self.assertIn("judge-prompt.md is not what", problems[1])
             self.assertEqual({p.name: p.read_bytes() for p in (pack / "compiled").iterdir()}, before)
+
+    def test_a_relative_capsulectl_is_still_found(self):
+        ctl = shutil.which(os.environ.get("CAPSULECTL") or "capsulectl")
+        self.assertIsNotNone(ctl, "set CAPSULECTL or put capsulectl on PATH")
+        with mock.patch.dict(os.environ, {"CAPSULECTL": os.path.relpath(ctl)}):
+            _, problems = check_catalog.derive(names=["everyday-rules"])
+        self.assertEqual(problems, [])
+
+    def test_a_command_that_writes_nothing_is_a_problem(self):
+        with mock.patch.dict(os.environ, {"CAPSULE_ENGINE": shutil.which("true")}):
+            _, problems = check_catalog.derive(names=["everyday-rules"])
+        self.assertIn("wrote no compiled pack and summary", "".join(problems))
 
     def test_a_refused_source_and_a_missing_command_are_problems(self):
         with tempfile.TemporaryDirectory() as tmp:
