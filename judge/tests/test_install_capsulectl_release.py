@@ -12,6 +12,7 @@ answer cli-plugin-metadata, and a capsulectl that refuses a plugin built for ano
 """
 import hashlib
 import json
+import os
 import pathlib
 import platform
 import re
@@ -419,6 +420,7 @@ class CompanyRelease(unittest.TestCase):
             files[f"capsulectl-{n}-{COMPANY}-{P}"] = ("company", "#!/bin/bash\n" +
                 f"""[ "$1" != cli-plugin-metadata ] || echo '{{"name":"{n}","version":"{COMPANY}","core_version":"{core}"}}'\n""")
         files[f"standard-history-{COMPANY}.tar.gz"] = ("company", "history\n")
+        files[f"capsule-engine-{COMPANY}-{P}"] = ("company", "#!/bin/bash\n")
         for name, (_, body) in files.items():
             (self.dl / name).write_text(body)
         (self.dl / "SHA256SUMS").write_text("x\n")
@@ -458,6 +460,7 @@ class CompanyRelease(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(self.installed(), sorted(f"capsulectl-{n}" for n in NINE))
         self.assertIn("signature checked", run.stdout)
+        self.assertTrue(os.access(self.home / ".local/bin/capsule-engine", os.X_OK))
         log = (self.stub / "log").read_text()
         self.assertNotIn("capsule-cli", log)
         self.assertNotIn("capsulectl/v", log)
