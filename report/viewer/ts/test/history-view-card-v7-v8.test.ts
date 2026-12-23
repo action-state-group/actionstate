@@ -167,6 +167,20 @@ describe("a card of a version this page does not know", () => {
   });
 });
 
+describe("the page for an unknown version", () => {
+  it("says only the two sentences, with no field name or lead-in", () => {
+    const card = {
+      ...vectorCard(8, "seller-tallies"),
+      derivation: "standard_history/9",
+    };
+    const div = document.createElement("div");
+    expect(renderHistoryView(page(card).input, div)).toBe(false);
+    expect(div.textContent).toBe(
+      "This page can't read this card's version. This History card uses a version this page doesn't know, so its counts are not shown. No check has failed.",
+    );
+  });
+});
+
 describe("an unknown version in a file that did not verify", () => {
   it("does not say that no check failed", () => {
     const card = {

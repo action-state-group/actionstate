@@ -9710,6 +9710,13 @@ function ownTechnicalNames(container: Element): void {
       node.setAttribute(attr, `${node.getAttribute(attr)}-i${n}`);
 }
 
+/** What a refused page says. A card of an unknown version says only that: no field name, no lead-in. */
+function refusalText(reasons: readonly string[]): string {
+  const unknown = BASE["card.module.unknown_version"]!;
+  if (reasons.includes(`input.machine.text: ${unknown}`)) return unknown;
+  return (BASE["refused"] ?? "").replace("{reasons}", () => reasons.join("; "));
+}
+
 /**
  * Draws the History view into `container`, replacing what it holds. A
  * refused input draws one visible refusal line and returns false.
@@ -9728,9 +9735,7 @@ export function renderHistoryView(
         el(
           "p",
           { class: "cvh-refused", "data-history": "refused" },
-          (BASE["refused"] ?? "").replace("{reasons}", () =>
-            built.reasons.join("; "),
-          ),
+          refusalText(built.reasons),
         ),
         doc,
       );
