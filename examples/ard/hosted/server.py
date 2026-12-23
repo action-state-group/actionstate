@@ -70,6 +70,11 @@ def two_phase(party, name: str, *args, **kw) -> dict:
         bk.save_now(party.dir.parent)
         if not _due_within(cut.get("due"), DUE_MARGIN_S):  # read after the save, just before the send
             out = party.run("tick") if deadline is None else party.run_by(deadline, "tick")
+            pause = os.environ.get("ARD_TEST_PAUSE", "")  # SCRATCH BRANCH ONLY: the moment to kill the seller
+            if pause and Path(pause).is_file() and out.get("delivered"):
+                Path(pause).unlink()
+                print(f"PAUSED after sending checkpoint(s) {out['delivered']}: kill this seller now", flush=True)
+                time.sleep(3600)
             return party._fed({**out, **made}, kind)
     return party._fed({**cut, **made}, kind)  # nothing sent: the next poll cuts the due one, saves and sends
 
