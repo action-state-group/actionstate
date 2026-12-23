@@ -43,6 +43,8 @@
 #   deal-view-VERSION.tar.gz, the presentation modules' files as the core
 #     reads them beside the deal launcher (capsulectl-deal.d/: capsule-viewer's
 #     x-deal-v0 receipt scripts and stylesheets), the bytes the binary embeds and its handshake states;
+#   actionstate-view-VERSION.tar.gz, the same for capsulectl-actionstate
+#     (capsulectl-actionstate.d/rules-wording.json, actionstate#3002);
 #   SHA256SUMS over all of them.
 # Every archive is deterministic (sorted entries, fixed mtime, owner 0:0,
 # gzip -n). It needs GNU tar: TAR names it, else `tar` when that is GNU tar,
@@ -197,12 +199,24 @@ go -C "$deal_dir" run ${deal_flag:+"$deal_flag"} ./scripts/dealviewfiles "$tmp/c
     --mode='u+rw,go=rX' --mtime='1970-01-01 00:00:00Z' -cf -) |
   gzip -n -9 >"$OUT/deal-view-$VERSION.tar.gz"
 
+# capsulectl-actionstate's presentation module, unpacked the same way beside that launcher (actionstate#3002): the
+# build host's launcher writes it beside itself from the bytes it embeds, as `presentation install` does for a user.
+mkdir "$tmp/actionstate-view"
+actionstate_dir=$(module_dir capsulectl-actionstate)
+actionstate_flag=$(module_modfile "$actionstate_dir")
+go -C "$actionstate_dir" build ${actionstate_flag:+"$actionstate_flag"} -o "$tmp/actionstate-view/capsulectl-actionstate" ./cmd/capsulectl-actionstate
+"$tmp/actionstate-view/capsulectl-actionstate" presentation install >/dev/null
+(cd "$tmp/actionstate-view" && { printf '%s\0' capsulectl-actionstate.d; for f in $(cd capsulectl-actionstate.d && ls | LC_ALL=C sort); do printf '%s\0' "capsulectl-actionstate.d/$f"; done; } |
+  "$TAR" --null --no-recursion -T - --format=gnu --owner=0 --group=0 --numeric-owner \
+    --mode='u+rw,go=rX' --mtime='1970-01-01 00:00:00Z' -cf -) |
+  gzip -n -9 >"$OUT/actionstate-view-$VERSION.tar.gz"
+
 cd "$OUT"
 launcher_assets=()
 for launcher in "${LAUNCHERS[@]}"; do
   for target in "${TARGETS[@]}"; do launcher_assets+=("$launcher-$VERSION-${target%/*}-${target#*/}"); done
 done
-assets=("${launcher_assets[@]}" "${engines[@]}" standard-history-"$VERSION".tar.gz deal-skill-"$VERSION".tar.gz deal-view-"$VERSION".tar.gz admission-packs-"$VERSION".tar.gz)
+assets=("${launcher_assets[@]}" "${engines[@]}" standard-history-"$VERSION".tar.gz deal-skill-"$VERSION".tar.gz deal-view-"$VERSION".tar.gz actionstate-view-"$VERSION".tar.gz admission-packs-"$VERSION".tar.gz)
 if command -v sha256sum >/dev/null; then
   sha256sum "${assets[@]}" > SHA256SUMS
 else
