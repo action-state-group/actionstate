@@ -56,7 +56,7 @@ describe.skipIf(executablePath === undefined)(
       return tab;
     }
 
-    it("every page has one closed section: 1, 2 and 3, no Terms, 11 rungs NOT_CHECKED, no sideways scroll", async () => {
+    it("every page has one closed section: 1, 2 and 3, no Terms, every rung NOT_CHECKED, no sideways scroll", async () => {
       expect(urls.length).toBe(77);
       for (const [name, url] of urls) {
         const tab = await open(url, 393);
@@ -69,13 +69,19 @@ describe.skipIf(executablePath === undefined)(
           await section.locator("h3.td-h .td-n").allTextContents(),
           name,
         ).toEqual(["1", "2", "3"]);
+        // A History card page has no verdict, so no judgment rung (#2685).
+        const rungs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+          .filter((n) => n !== 10 || !name.startsWith("History card / "))
+          .map(String);
+        const drawn = (selector: string): Promise<(string | null)[]> =>
+          section
+            .locator(selector)
+            .evaluateAll((els) => els.map((e) => e.getAttribute("data-rung")));
+        expect(await drawn("li[data-rung]"), name).toEqual(rungs);
         expect(
-          await section
-            .locator('li[data-rung][data-rung-status="NOT_CHECKED"]')
-            .count(),
+          await drawn('li[data-rung][data-rung-status="NOT_CHECKED"]'),
           name,
-        ).toBe(11);
-        expect(await section.locator("li[data-rung]").count(), name).toBe(11);
+        ).toEqual(rungs);
         expect(
           await tab.evaluate(
             () => document.documentElement.scrollWidth <= window.innerWidth,

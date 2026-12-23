@@ -54,6 +54,8 @@ const FILES = [
   "vectors-4.json",
   "vectors-5.json",
   "vectors-6.json",
+  "vectors-7.json",
+  "vectors-8.json",
 ];
 
 interface Case {
@@ -135,8 +137,8 @@ describe("vectors/standard-history-v0", () => {
       for (const c of strict) expectCase(c, true);
     });
   }
-  it("covers the 103 cases the manifest counts", () => {
-    expect(total).toBe(103);
+  it("covers the 147 cases the manifest counts", () => {
+    expect(total).toBe(147);
   });
 });
 
