@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     home = Path(os.environ.get("ARD_HOME", args.home)).expanduser()
     sys.stdout.reconfigure(line_buffering=True)
-    print(fit(feeds.HEADINGS[args.role]))
+    print(fit(feeds.heading(args.role)))
     if args.role == "catalog":
         from cast import offered_products
 

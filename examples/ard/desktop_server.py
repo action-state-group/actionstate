@@ -1663,7 +1663,15 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
                 _ucp_found = [f for f in _ucp_found if f is not mine[0]]
             raise Said(str(exc)) from None  # whole: an unknown order says so, and must not be shortened to a plain refusal
         _ucp_found = [f for f in _ucp_found if f is not mine[0]]
+    _on_rail(session(), key, got)
     print("\n".join(got.lines))
+
+
+def _on_rail(s, key: str, got: "ucp_demo.Bought") -> None:
+    """A placed UCP order's simulated payment, for the payment rail's screen (evidencebook#1747). The order's total is in US
+    cents and nothing is paid, so it is written on the dollar run only: the screen of an msat run would read cents as msat."""
+    if os.environ.get("ARD_RAIL") == "ucp":
+        feeds.payment(s.home, "paid", BUYER, key, got.purchase.total_cents, got.purchase.order_id, "simulated")
 
 
 @_tool("maya", *_B_BUYER)
@@ -2356,6 +2364,7 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
             raise Said(str(exc)) from None
         _count_order(s, agreed.deal_id, got.purchase.total_cents)  # the 7-day limit counts this order (the claim and return follow)
         deal.price_msat = got.purchase.total_cents  # cents on the dollar run
+        _on_rail(s, key, got)
         _open_deal(s, deal, key, product)
     print("\n".join(got.lines))
 
