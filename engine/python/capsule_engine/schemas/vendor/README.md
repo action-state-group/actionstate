@@ -51,5 +51,9 @@ upstream to copy byte-for-byte.
   lists, because capsulectl refuses any other. Re-vendor the result schema from a capsulectl
   release that ships capsule-cli#257 to print `limit_source` and `profile_digest`. That is a
   breaking change for capsulectl releases before it, which refuse both, so it ships in an
-  engine release that says so. The input schema is applied with every `additionalProperties: false`
+  engine release that says so. The Go engine's copy of the input schema is a different file (it is
+  the deal profile's own and has `offer`, `received_cards` and `rules_pin`, which this older copy
+  lacks; deal/go tests the Go copy equals the profile's); this one stays at rc22 because the checker
+  below opens every `additionalProperties: false`, so a member this copy lacks never refuses.
+  The input schema is applied with every `additionalProperties: false`
   dropped: a member a later capsulectl adds, at the top or inside, is no reason to refuse.

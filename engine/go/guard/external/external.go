@@ -3,8 +3,9 @@
 // `capsule-engine guard check`, which calls it, for a Go caller that must run
 // exactly the same one (for example to replay a check over a recorded input).
 //
-// The two schemas are evidencebook's public copies (dealprofile/x-deal-v0),
-// vendored byte for byte in schemas/ with schemas/PROVENANCE.json.
+// The two schemas are the deal profile's own (deal/go/dealprofile/x-deal-v0 in
+// this repository), vendored byte for byte in schemas/ with schemas/PROVENANCE.json;
+// deal/go's TestTheEnginesCopyOfTheCheckInputSchemaIsThisOne keeps the input one equal.
 package external
 
 import (
