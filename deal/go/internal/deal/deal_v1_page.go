@@ -61,7 +61,7 @@ const v1PageVerifyTimeout = 2 * time.Minute
 // With own (your own copy), each check this run made carries by and at in the
 // embedded report (stampOwnChecks), so the page can say "checked by your
 // capsulectl at <time>"; a copy for someone else carries neither.
-func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose []string, youSaidNo bool, approvalNotes []string) ([]byte, error) {
+func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose []string, youSaidNo bool, approvalNotes []string, verified ...[]byte) ([]byte, error) {
 	decoded, err := cli.DecodeBundleJSON(bundle)
 	if err != nil {
 		return nil, err
@@ -70,8 +70,12 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 		return nil, err
 	}
 	ranAt := time.Now()
-	report, err := selfVerifyReport(ctx, bundle, proof, dirPath, nil)
-	if err != nil {
+	// A caller that has already verified this bundle, to admit it, gives that
+	// report, so the page says what admitted it.
+	var report []byte
+	if len(verified) > 0 {
+		report = verified[0]
+	} else if report, err = selfVerifyReport(ctx, bundle, proof, dirPath, nil); err != nil {
 		return nil, err
 	}
 	// Your own copy names this binary as the checker of the checks it ran
@@ -91,6 +95,12 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 	module, err := receipt.Module(receipt.Deal)
 	if err != nil {
 		return nil, err
+	}
+	// The page draws no held order, so it carries none (evidencebook#2107): the
+	// member holds the host's free text, which the emitter refuses when it
+	// spells one of its placeholders. It is unsigned, so the verdict is the same.
+	if exts, ok := b["extensions"].(map[string]interface{}); ok {
+		delete(exts, v1HeldOrdersExtension)
 	}
 	boot := map[string]any{"verifier_report": json.RawMessage(report), "verify_command": verifyCommand}
 	if countersigned != nil {

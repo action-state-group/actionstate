@@ -386,6 +386,9 @@ func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.M
 	if scan.Opening {
 		return refusef("receipts: the receipt bundle of deal %q carries the buyer's opening (the seller's name and the buyer's own limits), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
 	}
+	if scan.HeldOrders {
+		return refusef("receipts: the receipt bundle of deal %q carries the holder's held orders (their own limits and answers), which only their own stand-alone copy may carry, so it is not carried in a settlement report", deal)
+	}
 	verified, err := receiptPageVerdict(value, keys)
 	var unsigned unsignedRecordError
 	if errors.As(err, &unsigned) {
@@ -436,6 +439,9 @@ type receiptScan struct {
 	// Opening says a member named opening, in any case and however its
 	// characters are escaped, sits anywhere under a member named x-deal-v1.
 	Opening bool
+	// HeldOrders says the member carrying a keep copy's held orders, which
+	// name the holder's own limits and answers, sits anywhere (evidencebook#2107).
+	HeldOrders bool
 }
 
 // scanReceipt reads a receipt's JSON text as the page carries it, token by
@@ -497,6 +503,9 @@ func scanReceipt(raw []byte) (receiptScan, error) {
 		top.keys[name], top.expect, top.name = true, false, name
 		if top.v1 && strings.EqualFold(name, "opening") {
 			out.Opening = true
+		}
+		if strings.EqualFold(name, "x-deal-held-orders/v0") {
+			out.HeldOrders = true
 		}
 	}
 }
