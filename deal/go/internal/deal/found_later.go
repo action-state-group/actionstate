@@ -545,7 +545,9 @@ func (s *dealSession) sealFoundRecord(ctx context.Context, r foundRecord) (_ fou
 			return have, true, nil
 		}
 		if why := have.latest.mayUpdate(r); why != "" {
-			return fail(fmt.Errorf("%w: row %s is already recorded as found later with other content: %s", cli.ErrConflict, r.SourceID, why))
+			// An input error: a conflict's text is replaced on the way out, and
+			// the person is to be told why.
+			return fail(cli.InputError("row " + r.SourceID + " is already recorded as found later with other content: " + why))
 		}
 		entry = foundEntry{first: have.first, latest: r, earlierID: have.recordID}
 		break

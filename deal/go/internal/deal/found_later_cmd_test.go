@@ -77,7 +77,9 @@ func TestFoundLaterCommands(t *testing.T) {
 	assert.Equal(t, "Not paid (declined)", updated[2])
 	day := cli.Clock().UTC().Format("Jan 2, 2006")
 	assert.Equal(t, "Updated "+day+". First recorded "+day+" as approval seen.", updated[3])
+	// An input error, so the reason is printed: a conflict's text is replaced.
 	_, err = add(file, "found-777")
+	require.ErrorIs(t, err, cli.ErrInput)
 	require.ErrorContains(t, err, "it was recorded as declined, which is final")
 
 	// buyerChecked's check of the same payment, long before: recorded, and said.
