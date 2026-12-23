@@ -446,3 +446,16 @@ func TestANewOrderOnAHeldWebsiteAsks(t *testing.T) {
 	last := pay(open("other.example"), "other.example")
 	assert.Equal(t, "pass", last["verdict"], last["differences"])
 }
+
+// The held website is the card's, also when a note moved it and the check named none (#2789).
+func TestAHoldAfterTheShopsMoveIsOnTheNewWebsite(t *testing.T) {
+	dealFixture(t)
+	open := func(site string) string {
+		return dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"Pen Shop","domain":"`+site+`"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000,"allowed":["pay"]}}`))["deal_id"].(string)
+	}
+	moved := open("pen.example")
+	dealRun(t, "note", "--deal", moved, "--kind", "change", "--input", writeJSON(t, `{"source":"a message","who":{"domain":"other.example"}}`))
+	input := writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"recourse":{"rail":"card","refundable":true}}`)
+	dealRun(t, "check", "--deal", moved, "--input", input)
+	assert.Equal(t, "pause", dealRun(t, "check", "--deal", open("other.example"), "--input", input)["verdict"])
+}
