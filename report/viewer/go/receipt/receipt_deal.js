@@ -2203,7 +2203,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (!isMap(owed)) return [];
     return Object.keys(owed).filter(function (k) {
       var v = owed[k];
-      if (k === "currency") return false;
+      // A plain member name only: its JSON pointer is the source the page records, and sources are space-separated.
+      if (k === "currency" || !/^[A-Za-z0-9_]+$/.test(k)) return false;
       if (k === "amount_minor") return int(v) !== null && str(owed.currency) !== null;
       return (typeof v === "number" || typeof v === "boolean" || (typeof v === "string" && v !== "" && !/^(sha256:)?[0-9a-f]{64}$/.test(v)));
     });
@@ -5618,7 +5619,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var d = this.d, self = this, parts = [];
     row.owed_terms.forEach(function (k, i) {
       if (i) parts.push(", ");
-      var src = at(row.src, "/owed/" + pointerKey(k));
+      var src = at(row.src, "/owed/" + k);
       if (k === "amount_minor") parts.push(self.val(row.owed, at(row.src, "/owed"), "owed"));
       else parts.push(derivedNode(d, "key_words", k.replace(/_/g, " "), [src]), " ", self.val(row.owed_values[k], src, "token"));
     });

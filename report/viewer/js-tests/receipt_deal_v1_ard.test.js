@@ -104,8 +104,8 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
     expect(await owedCell(PACK, { amount_minor: 1200, currency: "CLF" })).toBe("warranty battery (0.1200 CLF)");
     expect(await owedCell(PACK, { amount_minor: 1200, currency: "UYI" })).toBe("warranty battery (1,200 UYI)");
   });
-  it("#2850: a key with a slash reads as the signed row names it", async () => {
-    expect(await owedCell(PACK, { "days/year": 365 })).toBe("warranty battery (days/year 365)");
+  it("#2850: leaves out a key that is not a plain member name", async () => {
+    expect(await owedCell(PACK, { days: 30, "days/year": 365, "min pct": 80 })).toBe("warranty battery (days 30)");
   });
   it("#2850: leaves out a digest", async () => {
     expect(await owedCell(PACK, { days: 30, rules_digest: "a".repeat(64) })).toBe("warranty battery (days 30)");
