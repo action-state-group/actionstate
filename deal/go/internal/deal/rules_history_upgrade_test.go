@@ -45,6 +45,17 @@ func TestAV1CheckReadsEarlierV0Acts(t *testing.T) {
 			assert.NotNil(t, record["counterparty"])
 			assert.Equal(t, true, scope["complete"])
 
+			// An act whose time cannot be read is left out, and said so.
+			if !books {
+				withSession(t, func(s *dealSession) {
+					_, err := s.db.ExecContext(t.Context(), `UPDATE deal_steps SET local=json_set(local,'$.at','never') WHERE deal_id=? AND json_extract(local,'$.act') IS NOT NULL`, dealID)
+					require.NoError(t, err)
+				})
+				history, scope = check()
+				assert.Empty(t, history)
+				assert.Equal(t, false, scope["complete"])
+			}
+
 			// The act's deal can no longer be opened: the history says so.
 			withSession(t, func(s *dealSession) {
 				_, err := s.db.ExecContext(t.Context(), `DELETE FROM deal_keys WHERE deal_id=?`, dealID)

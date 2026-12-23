@@ -1313,9 +1313,9 @@ func (r *v0Readers) of(ctx context.Context, dealID string) *dealSession {
 		return reader
 	}
 	reader := *r.s
-	reader.t, reader.v1 = nil, false
+	reader.t, reader.book, reader.onBook, reader.legacy, reader.v1 = nil, nil, false, nil, false
 	opened := &reader
-	if err := reader.useDeal(ctx, dealID, false); err != nil {
+	if err := reader.openToRead(ctx, dealID); err != nil {
 		opened = nil
 	}
 	if r.open == nil {
@@ -1323,6 +1323,30 @@ func (r *v0Readers) of(ctx context.Context, dealID string) *dealSession {
 	}
 	r.open[dealID] = opened
 	return opened
+}
+
+// openToRead opens an x-deal-v0 deal's log for reading only: nothing is
+// finished, registered or cut on it, as useDeal does for a command on the deal.
+func (s *dealSession) openToRead(ctx context.Context, dealID string) (err error) {
+	if err = s.db.QueryRowContext(ctx, `SELECT deal_key FROM deal_keys WHERE deal_id=?`, dealID).Scan(&s.dkey); err != nil {
+		return err
+	}
+	s.dp = s.p
+	s.dp.LogID = dealLogID(dealID)
+	if x, ok := s.index.(shelfDealIndex); ok {
+		legacy, err := x.isLegacy(ctx, dealID)
+		if err != nil {
+			return err
+		}
+		if !legacy {
+			if s.book, err = s.shelf.Open(ctx, s.dp.LogID); err != nil {
+				return err
+			}
+			s.onBook = true
+		}
+	}
+	s.t, err = openOwnedTarget(ctx, s.dp, cli.UseRead, s)
+	return err
 }
 
 func (r *v0Readers) close() error {
@@ -1360,15 +1384,25 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 		v1       bool
 	}
 	var acts []act
+	// An act whose event or time cannot be read is missing from the history.
+	unread := false
 	since := cli.Clock().Add(-cli.RulesHistoryDays * 24 * time.Hour)
 	for _, st := range indexed {
 		deal, id := st.DealID, st.CapsuleID
 		var ev dealEvent
-		if json.Unmarshal([]byte(st.Local), &ev) != nil || ev.Act == nil || ev.Act.AmountMinor == nil {
+		if json.Unmarshal([]byte(st.Local), &ev) != nil {
+			unread = true
+			continue
+		}
+		if ev.Act == nil || ev.Act.AmountMinor == nil {
 			continue
 		}
 		at, e := time.Parse(time.RFC3339, ev.At)
-		if e != nil || at.Before(since) {
+		if e != nil {
+			unread = true
+			continue
+		}
+		if at.Before(since) {
 			continue
 		}
 		acts = append(acts, act{deal, id, at, false})
@@ -1388,7 +1422,7 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 		acts = append(acts, act{va.deal, va.id, va.at, true})
 	}
 	sort.SliceStable(acts, func(i, j int) bool { return acts[i].at.After(acts[j].at) })
-	scope := &dealRulesHistory{Days: cli.RulesHistoryDays, Complete: !v1Incomplete, Since: since}
+	scope := &dealRulesHistory{Days: cli.RulesHistoryDays, Complete: !v1Incomplete && !unread, Since: since}
 	if len(acts) > rulesHistoryMax {
 		acts, scope.Complete = acts[:rulesHistoryMax], false
 	}
