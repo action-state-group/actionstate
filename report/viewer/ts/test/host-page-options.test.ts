@@ -169,6 +169,7 @@ describe("host page options", () => {
         "unknown unsealed reason",
         { receiptsUnsealed: { a: "other" as never } },
       ],
+      ["unsealed as a list", { receiptsUnsealed: ["missed"] as never }],
       ["__proto__ unsealed", { receiptsUnsealed: { ["__proto__"]: "" } }],
       [
         "receipt deals with only a wrong state",
