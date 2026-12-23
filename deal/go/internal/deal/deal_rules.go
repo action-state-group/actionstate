@@ -1766,7 +1766,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// The user said no to this: only a new yes lets it go ahead
 	// (actionstate#2969), so the check never passes on its own.
 	if s.saidNo != "" {
-		add("asked", "promised_ask", s.saidNo, "You didn't go ahead with this before")
+		add("asked", "promised_ask", s.saidNo, "An earlier answer of yours wasn't a yes")
 	}
 	if snap.Action == representAction {
 		evaluateRepresentation(&r, s, snap, add)
@@ -2184,9 +2184,12 @@ func saidNoTo(events []sealedEvent, action string) string {
 				default:
 					kind = saidOther
 				}
-			// Only a yes to a check made after the no lifts it.
-			case a.Reason == "" && a.Approver != "standing_intent" && made > lastNo && !checkRefused(events, made):
-				kind = ""
+			// A yes that counts is never said not to; it lifts the no
+			// only on a check made after it.
+			case a.Reason == "" && !checkRefused(events, made):
+				if a.Approver != "standing_intent" && made > lastNo {
+					kind = ""
+				}
 			case kind == saidStopped || kind == saidLateYes:
 				kind = saidLateYes
 			case kind != "":

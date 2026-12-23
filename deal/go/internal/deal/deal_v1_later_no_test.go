@@ -209,6 +209,9 @@ func TestSaidNoToTellsTheKind(t *testing.T) {
 		"a denied card's OK":  {saidOther, []sealedEvent{check("deny"), answer("n", "hold")}},
 		"a no that came late": {saidTooLate, []sealedEvent{check("pause"), answer("y", "proceed"), act, answer("n", "hold")}},
 		"a yes":               {"", []sealedEvent{check("pause"), answer("y", "proceed")}},
+		"a valid yes to another card made before the hold": {saidStopped, []sealedEvent{check("pause"),
+			{CapsuleID: "d", Event: check("pause").Event}, answer("n", "hold"),
+			{CapsuleID: "y", Event: dealEvent{Kind: "approval", Approval: &dealApproval{Check: "d", Choice: "proceed", Proceed: true, Approver: "user"}}}}},
 	} {
 		assert.Equal(t, c.want, saidNoTo(c.events, "share_contact"), name)
 	}
