@@ -5,9 +5,8 @@ name: viewer
 # tests, the npm package in ts/, the pixel goldens, the Go module in go/ and the
 # page runtime it ships. Each job runs in report/viewer. The jobs run on every
 # push to main and on a pull request that touches the viewer's paths, and
-# `viewer result` is the one check to require. Its release workflows
-# (report/viewer/.github/workflows/) are not active here; the unified release
-# is evidencebook#1628.
+# `viewer result` is the one check to require. The viewer is released by the
+# company release (RELEASING.md, evidencebook#1628).
 
 on:
   push:
