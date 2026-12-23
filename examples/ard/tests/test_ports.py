@@ -69,9 +69,15 @@ def test_two_stages_serve_at_once_each_on_its_own_ports(tmp_path):
     finally:
         for stage in stages:
             stage.terminate()
+        stuck = []  # every stage is waited for and ended, whichever of them hangs
         for stage in stages:
             try:
                 stage.wait(30)
             except subprocess.TimeoutExpired:  # say where it stands (evidencebook#2755): faulthandler dumps on SIGABRT
                 stage.send_signal(signal.SIGABRT)
-                raise AssertionError(f"a stage did not stop on SIGTERM:\n{stage.communicate(timeout=30)[1]}") from None
+                try:
+                    stuck.append(stage.communicate(timeout=30)[1])
+                except subprocess.TimeoutExpired:
+                    stage.kill()
+                    stuck.append(stage.communicate(timeout=30)[1])
+        assert not stuck, "a stage did not stop on SIGTERM:\n" + "\n".join(stuck)
