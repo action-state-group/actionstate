@@ -181,9 +181,9 @@ def _no_purchase_in_hand():
     """The unit of one test's purchase (feeds.count_in) is not the next test's."""
     import feeds
 
-    feeds.count_in()
+    feeds.count_in(new=True)
     yield
-    feeds.count_in()
+    feeds.count_in(new=True)
 
 
 @pytest.fixture(autouse=True)

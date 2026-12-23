@@ -126,15 +126,16 @@ def viewer_says(what: str, *args: str) -> str:
     return _VIEWER_SAID[args]
 
 
-#: The figures of the purchase in hand (the person's limits, typed or set), whose unit every bitcoin amount this agent says
-#: takes (evidencebook#1783): empty outside one.
+#: The figures of the purchase in hand (the sellers' prices and the person's limits, typed or set), whose unit every bitcoin
+#: amount this agent says takes (evidencebook#1783): empty outside one.
 _PURCHASE: tuple[int, ...] = ()
 
 
-def count_in(*figures: int) -> None:
-    """Say every later amount in the unit ``figures`` take together with it; no figures, each on its own."""
+def count_in(*figures: int, new: bool = False) -> None:
+    """Say every later amount in the unit ``figures`` take together with it and with the purchase's earlier ones, so the unit
+    never changes back within a purchase; ``new`` starts another purchase with ``figures`` alone."""
     global _PURCHASE
-    _PURCHASE = tuple(figures)
+    _PURCHASE = tuple(dict.fromkeys((*(() if new else _PURCHASE), *figures)))
 
 
 def money(minor: int) -> str:
