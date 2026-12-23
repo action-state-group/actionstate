@@ -178,8 +178,11 @@ resolve_release_set() {
   RS_ROOT=$SKILLS RS_CACHE="$DEMO/release-set" PYTHON3=$PY
   mkdir -p "$DEMO"
   SET_FILE="$DEMO/release-set.json"
-  rs_release "$SET_FILE" >"$LOG" 2>&1 \
-    || stop "could not resolve the newest release set from evidencebook. Check the network, then run this again. ($(tail -n 1 "$LOG"))"
+  [ -z "${ARD_RELEASE_SET_FILE:-}" ] || say "  Using the release set in $ARD_RELEASE_SET_FILE (not the newest published one)."
+  if ! rs_release "$SET_FILE" >"$LOG" 2>&1; then
+    [ -z "${ARD_RELEASE_SET_FILE:-}" ] || stop "the release set in $ARD_RELEASE_SET_FILE could not be used. ($(tail -n 1 "$LOG"))"
+    stop "could not resolve the newest release set from evidencebook. Check the network, then run this again. ($(tail -n 1 "$LOG"))"
+  fi
   local tag
   # shellcheck disable=SC2015  # `stop` ends the script, so it runs only when one of the reads fails
   tag=$(rs_get "$SET_FILE" components.capsulectl.tag) && PLUGIN_V=${tag##*/} && PLUGIN_URL=$(plugin_release_url "$tag") \
@@ -804,6 +807,8 @@ main() {
   [ "$UPDATE_ONLY" = 0 ] || [ "$MAIN_MODE" = 1 ] || stop "--update is for --main only: a release set-up has nothing to follow."
   [ "$MAIN_MODE" = 1 ] || [ -z "${ARD_EVIDENCEBOOK_REF:-}" ] \
     || stop "ARD_EVIDENCEBOOK_REF is for --main only: a release set-up builds nothing from it. Unset it, or add --main."
+  [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_RELEASE_SET_FILE:-}" ] \
+    || stop "ARD_RELEASE_SET_FILE is for a release set-up only: --main resolves no release set. Unset it, or drop --main."
   # A set-up that fails or is stopped leaves no marker (see the end of this function); --update is the reset's own call.
   [ "$UPDATE_ONLY" = 1 ] || rm -f "$DEMO/.main-resolved"
   LOG=$(mktemp "${TMPDIR:-/tmp}/ard-setup.XXXXXX")
@@ -856,7 +861,7 @@ main() {
     CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}"
     PLUGIN_V="main-${EVIDENCEBOOK_COMMIT:0:7}"
   else
-    say "Finding the newest release set ..."
+    say "$([ -n "${ARD_RELEASE_SET_FILE:-}" ] && echo "Reading the named release set ..." || echo "Finding the newest release set ...")"
     resolve_release_set
     viewer_stage  # before the checkout moves, so a download that fails leaves the old set-up as it was
     at_commit evidencebook "$EVIDENCEBOOK_COMMIT"
