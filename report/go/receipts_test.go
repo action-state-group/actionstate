@@ -1087,3 +1087,25 @@ func TestADealNamedBySubjectIsRefusedByItsFirstClaimsPosition(t *testing.T) {
 		assert.NotContains(t, err.Error(), "IGNORE", name)
 	}
 }
+
+// One deal named by subject in one claim and by its id in another is refused
+// by the first of the two claims, whichever way that one names it.
+func TestADealIsRefusedByItsFirstClaim(t *testing.T) {
+	records := subjectRecords(t)
+	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
+	bySubject := evidenceresult.Claim{ID: "conv-1::paid", Evidence: []string{"m-a"}}
+	byID := evidenceresult.Claim{ID: "deal-A::paid", Evidence: []string{"ex9"}}
+	for name, claims := range map[string][]evidenceresult.Claim{
+		"subject first": {bySubject, byID},
+		"id first":      {byID, bySubject},
+	} {
+		claims[0].Index, claims[1].Index = 0, 1
+		got, err := checkReceipts(&Receipts{Modules: module}, claims, records)
+		require.NoError(t, err, name)
+		err = got.requireStates()
+		assert.ErrorContains(t, err, "1 deal(s)", name)
+		assert.ErrorContains(t, err, "the deal named by claims[0]", name)
+		assert.NotContains(t, err.Error(), "claims[1]", name)
+		assert.NotContains(t, err.Error(), "deal-A", name)
+	}
+}
