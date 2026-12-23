@@ -147,10 +147,6 @@ func validateRowColumns(source, crit *pyMap, at string, noCitation bool, issues 
 func validateEUFields(source *pyMap, issues *issueList) {
 	validatePrecondition(source, issues)
 	validateRetired(source, issues)
-	// The Python compiler fails on these two without a refusal of its own.
-	if v := source.get("quality_protocol"); truthy(v) && !isMap(v) {
-		issues.add("quality_protocol must be a mapping")
-	}
 	checks, _ := source.get("checks").([]any)
 	for i, c := range checks {
 		check, ok := c.(*pyMap)

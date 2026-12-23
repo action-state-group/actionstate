@@ -198,6 +198,11 @@ func wordingPack(source *pyMap) (*pyMap, []byte, issueList) {
 // wordingIssues is _wording_issues: what would stop every report on these
 // words, refused before anything is written.
 func wordingIssues(source *pyMap) issueList {
+	// The Python compiler fails on this one, here, without a refusal of its own.
+	euPage := source.get("report").(*pyMap).get("template") == euTemplate
+	if v := source.get("quality_protocol"); euPage && truthy(v) && !isMap(v) {
+		return issueList{"quality_protocol must be a mapping"}
+	}
 	entries, raw, issues := wordingPack(source)
 	for _, key := range entries.keys {
 		if word, ok := entries.get(key).(string); ok && strip(word) == "" {
