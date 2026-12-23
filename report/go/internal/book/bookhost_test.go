@@ -2,6 +2,7 @@ package book
 
 import (
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -213,11 +214,13 @@ func TestAnInitOverAnOrphanSeedRefusesUntilTheKeyIsNamed(t *testing.T) {
 func TestInitTrustsTheKeyItMadeAndExportsIt(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	p, _ := bookProfile(t, "pq")
+	listed := listAnotherCOSEKey(t, p)
 	_, _, err := invokeSplit(t, "store", "init", "--profile", p.Name, "--record-key", "ml-dsa-65")
 	require.NoError(t, err)
 	stored, err := cli.LoadProfile(p.Name)
 	require.NoError(t, err)
-	require.Len(t, stored.TrustedCOSEKeys, 1)
+	require.Len(t, stored.TrustedCOSEKeys, 2)
+	assert.Equal(t, listed, stored.TrustedCOSEKeys[0], "what was listed stays")
 	_, err = appendOne(t, stored, "first")
 	require.NoError(t, err)
 
@@ -226,7 +229,7 @@ func TestInitTrustsTheKeyItMadeAndExportsIt(t *testing.T) {
 	require.NoError(t, err)
 	raw, err := os.ReadFile(out)
 	require.NoError(t, err)
-	assert.Equal(t, stored.TrustedCOSEKeys[0], hex.EncodeToString(raw))
+	assert.Equal(t, stored.TrustedCOSEKeys[1], hex.EncodeToString(raw))
 	_, err = cosekey.Parse(raw)
 	require.NoError(t, err)
 
@@ -247,4 +250,53 @@ func TestInitTrustsTheKeyItMadeAndExportsIt(t *testing.T) {
 	assert.Empty(t, edStored.TrustedCOSEKeys)
 	_, _, err = invokeSplit(t, "book", "record-key", "export", "--profile", ed.Name, "--out", filepath.Join(t.TempDir(), "none"))
 	require.ErrorIs(t, err, cli.ErrInput)
+}
+
+// listAnotherCOSEKey puts another store's record key in p's trusted_cose_keys
+// and returns it.
+func listAnotherCOSEKey(t *testing.T, p cli.Profile) string {
+	t.Helper()
+	dir := t.TempDir()
+	_, err := recordkey.Create(dir)
+	require.NoError(t, err)
+	doc, err := recordKeyDoc(dir)
+	require.NoError(t, err)
+	p.TrustedCOSEKeys = []string{doc.COSEKey}
+	require.NoError(t, cli.SaveProfile(p, true))
+	return doc.COSEKey
+}
+
+// `book window init` adds its key beside what is listed, too.
+func TestWindowInitKeepsTheListedKeys(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	listed := listAnotherCOSEKey(t, p)
+	_, _, err := invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--record-key", "ml-dsa-65")
+	require.NoError(t, err)
+	stored, err := cli.LoadProfile(p.Name)
+	require.NoError(t, err)
+	require.Len(t, stored.TrustedCOSEKeys, 2)
+	assert.Equal(t, listed, stored.TrustedCOSEKeys[0])
+}
+
+// A record-key.json whose cose_key is not the key its public_key names is
+// neither exported nor trusted.
+func TestARecordKeyFileWithTwoDifferentKeysIsRefused(t *testing.T) {
+	dir, other := t.TempDir(), t.TempDir()
+	_, err := recordkey.Create(dir)
+	require.NoError(t, err)
+	_, err = recordkey.Create(other)
+	require.NoError(t, err)
+	doc, err := recordKeyDoc(dir)
+	require.NoError(t, err)
+	wrong, err := recordKeyDoc(other)
+	require.NoError(t, err)
+	doc.COSEKey = wrong.COSEKey
+	data, err := json.Marshal(doc)
+	require.NoError(t, err)
+	require.NoError(t, os.Remove(filepath.Join(dir, recordkey.File)))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, recordkey.File), data, 0o600))
+	_, err = recordKeyDoc(dir)
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, err.Error(), "cose_key is not the key")
 }

@@ -3,6 +3,7 @@
 package book
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
@@ -52,6 +53,12 @@ func recordKeyDoc(dir string) (recordkey.Doc, error) {
 	}
 	if err = json.Unmarshal(data, &doc); err != nil {
 		return doc, err
+	}
+	// PublicKey checked public_key alone; the COSE_Key this file also states
+	// is what gets trusted and exported, so it must be that same key.
+	keys, err := cli.ParseCOSEKeys([]string{doc.COSEKey})
+	if err != nil || !bytes.Equal(keys[0].Pub, public.Bytes()) {
+		return doc, cli.InputError(filepath.Join(dir, recordkey.File) + ": cose_key is not the key public_key names")
 	}
 	return doc, nil
 }
