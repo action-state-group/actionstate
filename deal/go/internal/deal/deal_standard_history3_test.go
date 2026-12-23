@@ -210,7 +210,8 @@ func writeOldCard(t *testing.T, derivation string, shared bool, out string) {
 	})
 }
 
-// The card verb builds no new /3 or /4 card (actionstate#2740).
+// The card verb builds no new /3 or /4 card (actionstate#2740), and its help
+// says so.
 func TestTheCardVerbBuildsNoNewV3OrV4Card(t *testing.T) {
 	dealFixture(t)
 	for _, d := range []string{standardhistory.Derivation3, standardhistory.Derivation4} {
@@ -220,6 +221,7 @@ func TestTheCardVerbBuildsNoNewV3OrV4Card(t *testing.T) {
 		assert.Contains(t, err.Error(), "No new standard_history/3 or standard_history/4 card is built")
 		assert.NoFileExists(t, out)
 	}
+	assert.Contains(t, shCardCommand().Long, "No new standard_history/3 or standard_history/4 card is built; the ones already made still verify.")
 }
 
 // DP §10's words: a row is the holder's when its owing role is the status
