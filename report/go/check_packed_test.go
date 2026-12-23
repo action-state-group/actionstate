@@ -37,6 +37,30 @@ func TestCheckPageTakesAPackedPage(t *testing.T) {
 	require.ErrorIs(t, checkPage(other, nil), ErrRefused)
 }
 
+// A sealed packed page: untouched it matches its seal, and a damaged record
+// signature inside the packed bundle is INVALID evidence with no seal.
+func TestCheckPageJudgesAPackedPage(t *testing.T) {
+	bundle, err := embeddedBundle(builtPage(t).HTML)
+	require.NoError(t, err)
+	built, err := emitter.BuildOfflineHTML(bundle, pageruntime.IIFE, emitter.OfflineOptions{Audience: "*", CoreRuntimeSHA256: pageruntime.SHA256, Pack: true})
+	require.NoError(t, err)
+	page := []byte(built)
+	book := newBook(t)
+	_, err = SealPage(t.Context(), book, page)
+	require.NoError(t, err)
+	check, err := CheckPage(t.Context(), book, page)
+	require.NoError(t, err)
+	assert.Equal(t, PageMatch, check.Outcome)
+	assert.Equal(t, "VALID", check.Verdict)
+
+	sig := bundle["records"].([]interface{})[0].(map[string]interface{})["signature"].(string)
+	flipped := sig[:len(sig)-1] + map[bool]string{true: "1", false: "0"}[sig[len(sig)-1] == '0']
+	check, err = CheckPage(t.Context(), book, editBundle(t, page, sig, flipped))
+	require.NoError(t, err)
+	assert.Equal(t, "INVALID", check.Verdict)
+	assert.Equal(t, PageNoSeal, check.Outcome)
+}
+
 // dataElement is a page's bundle element, plain or packed: its content is
 // group 2.
 var dataElement = regexp.MustCompile(`(?s)(<script type="(application/json|application/x-aac-bundle-deflate)">)(.*?)</script>`)
