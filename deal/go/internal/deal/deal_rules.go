@@ -1695,16 +1695,10 @@ func isPointOfPayment(action string) bool {
 	return action == "pay" || action == "commit" || action == "sign"
 }
 
-// isWebsite says whether domain can be a website at all. The reserved .invalid ending (RFC 2606)
-// never is one: a caller with no website puts a name there, and a name takes no hold.
-func isWebsite(domain string) bool {
-	return domain != "" && !strings.HasSuffix(strings.TrimSuffix(strings.ToLower(domain), "."), ".invalid")
-}
-
 // heldOffSite says whether a check takes no yes because the user is about to pay, commit or sign on
 // another website than the leg's first contact (#2789). Cancelling and selling are as before.
 func heldOffSite(s dealState, r dealCheckResult) bool {
-	return isPointOfPayment(r.Action) && s.open.Intent.PartyRole != dealRoleSeller && r.Site != "" &&
+	return isPointOfPayment(r.Action) && s.open.Intent.PartyRole != dealRoleSeller &&
 		slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
 			return d.Rule == "payee_or_contact_changed" && d.Field == "domain"
 		})
@@ -1915,7 +1909,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 	}
 
-	if isPointOfPayment(snap.Action) && isWebsite(shopDomain(s, snap)) && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == "domain" }) {
+	if isPointOfPayment(snap.Action) && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == "domain" }) {
 		r.Site = shopDomain(s, snap)
 	}
 
