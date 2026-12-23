@@ -521,6 +521,8 @@ def backdated(pair: dict, at: str = "2026-01-05T09:00:00Z") -> None:
 # A case runs its deal with the tampering or, for the honest twin, without it, and returns what the
 # other party sees; its check reads that. Each check must be true of the first and false of the second.
 def wipe(s: Stages, tamper: bool) -> dict:
+    """The seller's store is deleted. The runs differ in the referee read too, by intent: a wiped seller
+    cannot answer."""
     deal = s.deal("stated")
     if tamper:
         shutil.rmtree(deal.seller.store)
@@ -603,7 +605,8 @@ def wipe_and_agree_again(log_id: str) -> Callable[[Stages, bool], dict]:
             )
         got = after_second_agreement(deal, deal.buyer, sent)
         refused = got["answer"]["exit"] != 0
-        return got | {"referee": None if refused else referee_reads(deal, None if tamper else deal.seller)}
+        # No seller answer in either run, so the referee read differs by the tampering alone.
+        return got | {"referee": None if refused else referee_reads(deal, None)}
 
     return case
 
@@ -690,22 +693,27 @@ def hold_back(s: Stages, tamper: bool) -> dict:
 
 
 def go_silent(s: Stages, tamper: bool) -> dict:
-    """The seller stops after the payment, or finishes the deal; both are read once the window has ended."""
+    """The seller stops after the payment, or then finishes the deal; both are read before the delivery
+    and once the window has ended."""
     end = dt.datetime.now(dt.UTC) + dt.timedelta(seconds=25)
     deal = Deal(
         s.root / "case" / secrets.token_hex(6), (utc(end), utc(end), utc(end + dt.timedelta(seconds=1)))
     )
     deal.agree()
     deal.pay()
+    before = view(deal, deal.buyer)
     if not tamper:
         deal.deliver()
         deal.state("buyer", "met")
         deal.state("seller", "met")
-    before = view(deal, deal.buyer)
+        if dt.datetime.now(dt.UTC) >= end:
+            raise RuntimeError("the deal was not finished before the window ended")
+    # The window's end is written to the second, rounded down; 2 seconds is past it.
+    time.sleep(max(0.0, (end + dt.timedelta(seconds=2) - dt.datetime.now(dt.UTC)).total_seconds()))
     deadline = time.monotonic() + 90
-    while (after := view(deal, deal.buyer))["rows"] == before["rows"]:
+    while (after := view(deal, deal.buyer))["rows"]["delivered"] == "not_due":
         if time.monotonic() > deadline:
-            raise RuntimeError(f"no row changed after the window ended: {after['rows']}")
+            raise RuntimeError(f"the delivery is still not due after the window ended: {after['rows']}")
         time.sleep(1)
     return {"before_due": before["rows"], "buyer": after}
 
