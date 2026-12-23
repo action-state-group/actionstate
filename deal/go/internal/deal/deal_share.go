@@ -795,14 +795,14 @@ var shareKept = regexp.MustCompile(`(?i)` + scaledAmount + `|` + lightningAmount
 
 // shareTimestamp is the shape of a whole RFC 3339 time, with a fraction or an
 // offset.
-var shareTimestamp = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z\b|[+-](?:[01]\d|2[0-3]):[0-5]\d\b)`)
+var shareTimestamp = regexp.MustCompile(`(?i)\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z\b|[+-](?:[01]\d|2[0-3]):[0-5]\d\b)`)
 
 // keptLocs is where s holds a number a shared copy keeps: shareKept's, and a
 // whole, valid RFC 3339 time (evidencebook#2787).
 func keptLocs(s string) [][]int {
 	keep := shareKept.FindAllStringIndex(s, -1)
 	for _, loc := range shareTimestamp.FindAllStringIndex(s, -1) {
-		if _, err := time.Parse(time.RFC3339, s[loc[0]:loc[1]]); err == nil {
+		if _, err := time.Parse(time.RFC3339, strings.ToUpper(s[loc[0]:loc[1]])); err == nil {
 			keep = append(keep, loc)
 		}
 	}
