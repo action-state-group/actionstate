@@ -1,6 +1,9 @@
 package deal
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,8 +25,8 @@ func TestAJudgedRowIsNamedByWhoAnsweredIt(t *testing.T) {
 	b := judgedBundle()
 	result := `{"claims":[` + judgedClaim("a.one", "judged", "abc", `,"x-judge-pin":{"pin_digest":"d","pin":{"model_id":"claude-cli:m"}}`) +
 		`,` + judgedClaim("a.two", "recomputed", "abc", "") + `,` + judgedClaim("a.three", "judged", "abc", `,"x-judge-pin":{"rule_id":"3"}`) + `]}`
-	require.NoError(t, attachJudged(b, []byte(result), []byte(judgedPackJSON)))
-	section := b["extensions"].(map[string]interface{})[dealJudgedExtension].(map[string]interface{})
+	section, err := judgedSection(b, []byte(result), []byte(judgedPackJSON))
+	require.NoError(t, err)
 	assert.Equal(t, "claude-cli:m", section["model"])
 	by := []string{}
 	for _, row := range section["rows"].([]interface{}) {
@@ -39,14 +42,30 @@ func TestJudgedRowsOfAnotherBundleOrPackAreRefused(t *testing.T) {
 		"no claims":      `{"claims":[]}`,
 		"not json":       `x`,
 	} {
-		b := judgedBundle()
-		assert.Error(t, attachJudged(b, []byte(result), []byte(judgedPackJSON)), name)
-		assert.NotContains(t, b["extensions"], dealJudgedExtension, name)
+		section, err := judgedSection(judgedBundle(), []byte(result), []byte(judgedPackJSON))
+		assert.Error(t, err, name)
+		assert.Nil(t, section, name)
 	}
 }
 
 func TestNothingIsAttachedToAnOpenDeal(t *testing.T) {
 	b := map[string]interface{}{"records": []interface{}{map[string]interface{}{"capsule_id": "abc"}}, "extensions": map[string]interface{}{}}
-	err := attachJudged(b, []byte(`{"claims":[`+judgedClaim("a.one", "judged", "abc", "")+`]}`), []byte(judgedPackJSON))
+	_, err := judgedSection(b, []byte(`{"claims":[`+judgedClaim("a.one", "judged", "abc", "")+`]}`), []byte(judgedPackJSON))
 	assert.ErrorContains(t, err, "settled")
+}
+
+func TestTheJudgedSectionIsOnYourOwnPageOnly(t *testing.T) {
+	usePluginVerify(t)
+	h := agreedBoth(t, offerTo)
+	h.buyer.act(t)
+	file := filepath.Join(t.TempDir(), "keep.bundle.json")
+	dealRun(t, "report", "--deal", h.dealID, "--bundle", file)
+	bundle, err := os.ReadFile(file)
+	require.NoError(t, err)
+	judged := map[string]interface{}{"model": "claude-cli:m", "rows": []interface{}{}}
+	for own, want := range map[bool]bool{true: true, false: false} {
+		page, err := v1ReportPageJudged(t.Context(), judged, bundle, "capsulectl deal verify --bundle keep.json", nil, "", nil, false, own, nil, false, nil)
+		require.NoError(t, err)
+		assert.Equal(t, want, strings.Contains(string(page), "judged: capsulectlDealPage.judged"), "own %v", own)
+	}
 }

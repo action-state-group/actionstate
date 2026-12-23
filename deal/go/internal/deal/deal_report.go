@@ -23,11 +23,6 @@ import (
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 )
 
-// dealJudgedExtension carries, on your own receipt page only, the rows a model
-// judged over this same bundle (judge/judge_bundle.py, evidencebook#2876). It
-// is unsigned and changes no record and no outcome: the page labels it judged.
-const dealJudgedExtension = "x-deal-judged/v0"
-
 // Who answered a judged section's row.
 const (
 	judgedByModel = "model"
@@ -35,11 +30,14 @@ const (
 	judgedByNone  = "not_judged"
 )
 
-// attachJudged adds to the bundle the rows of an Evidence Result made from it.
+// judgedSection is what your own receipt page shows of the rows a model judged
+// over this same bundle (judge/judge_bundle.py, evidencebook#2876). It is page
+// data only: the bundle, its records and the report are not touched.
+//
 // The bundle's sealed report must say settled (nothing is judged before the
 // fact), the Result must be of this bundle (every claim cites a record it holds)
 // and of this pack; a row is called judged only where it carries a model's pin.
-func attachJudged(b map[string]interface{}, result, pack []byte) error {
+func judgedSection(b map[string]interface{}, result, pack []byte) (map[string]interface{}, error) {
 	var r struct {
 		Claims []struct {
 			Requirement string `json:"requirement_ref"`
@@ -66,16 +64,16 @@ func attachJudged(b map[string]interface{}, result, pack []byte) error {
 		} `json:"clauses"`
 	}
 	if err := json.Unmarshal(result, &r); err != nil || len(r.Claims) == 0 {
-		return cli.InputError("--judged is not an Evidence Result with claims")
+		return nil, cli.InputError("--judged is not an Evidence Result with claims")
 	}
 	if err := json.Unmarshal(pack, &p); err != nil || p.Ref == "" {
-		return cli.InputError("--judged-pack is not a compiled pack")
+		return nil, cli.InputError("--judged-pack is not a compiled pack")
 	}
 	exts, _ := b["extensions"].(map[string]interface{})
 	sealed, _ := exts[DealReportExtension].(map[string]interface{})
 	input, _ := sealed["agent_input"].(map[string]interface{})
 	if settled, _ := input["settled"].(bool); !settled {
-		return cli.InputError("--judged is for a settled deal: nothing is judged before the fact")
+		return nil, cli.InputError("--judged is for a settled deal: nothing is judged before the fact")
 	}
 	labels := map[string]string{}
 	for _, c := range p.Clauses {
@@ -92,14 +90,14 @@ func attachJudged(b map[string]interface{}, result, pack []byte) error {
 	rows, model := []interface{}{}, ""
 	for _, c := range r.Claims {
 		if c.Contract != p.Ref || labels[c.Requirement] == "" {
-			return cli.InputError("--judged and --judged-pack are not of one pack: " + c.Contract + " " + c.Requirement)
+			return nil, cli.InputError("--judged and --judged-pack are not of one pack: " + c.Contract + " " + c.Requirement)
 		}
 		if len(c.Evidence) == 0 {
-			return cli.InputError("--judged has a row that cites no record")
+			return nil, cli.InputError("--judged has a row that cites no record")
 		}
 		for _, e := range c.Evidence {
 			if !held[e.Digest] {
-				return cli.InputError("--judged was not made from this bundle: judge the file --from-bundle names")
+				return nil, cli.InputError("--judged was not made from this bundle: judge the file --from-bundle names")
 			}
 		}
 		by := judgedByNone
@@ -111,12 +109,7 @@ func attachJudged(b map[string]interface{}, result, pack []byte) error {
 		}
 		rows = append(rows, map[string]interface{}{"label": labels[c.Requirement], "verdict": c.Verdict, "answered_by": by, "rationale": c.Rationale})
 	}
-	extensions, _ := b["extensions"].(map[string]interface{})
-	if extensions == nil {
-		return cli.InputError("the bundle carries no extensions")
-	}
-	extensions[dealJudgedExtension] = map[string]interface{}{"contract_ref": p.Ref, "model": model, "rows": rows}
-	return nil
+	return map[string]interface{}{"contract_ref": p.Ref, "model": model, "rows": rows}, nil
 }
 
 // dealSellerExtension is the bundle extension kind every copy of a deal the
