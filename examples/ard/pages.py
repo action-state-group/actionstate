@@ -346,7 +346,7 @@ def history_page(view_input: dict, title: str, lag: str | None = None) -> str:
     whichever layout the view draws (evidencebook-skills#1160)."""
     overlay = "," + _script_json(_LISTED_OVERLAY) if view_input.get("holder", {}).get("listed_name") else ""
     note = ("var root=document.getElementById('history').firstElementChild,p=document.createElement('p');"
-            f"p.id='ard-lag';p.className='cvh-wide';p.style.margin='0';p.textContent={_script_json(lag)};"
+            f"p.id='ard-lag';p.className='cvh-wide';p.style.cssText='margin:0;padding:10px 14px;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card)';p.textContent={_script_json(lag)};"
             "(root||document.getElementById('history')).prepend(p);") if lag else ""
     # the line naming the page's code goes to the end of the drawn view, so it takes the view's column (#2786); it stays
     # where it is in the page when nothing is drawn
