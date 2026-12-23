@@ -3,7 +3,8 @@
 
 `chrome --dump-dom` writes the DOM when the page has loaded. A packed page (evidencebook#2102) unpacks its bundle
 after that, so a dump can come before anything is drawn. This drives Chrome over its debugging pipe, waits for the
-page's `__BUNDLE_READY__` (an unpacked page has none) and then for the DOM to stop growing. Exit 1 with the reason
+page's `__BUNDLE_READY__` (an unpacked page has none), for the checks to finish drawing, and then for the DOM to
+stop growing. Exit 1 with the reason
 on stderr when Chrome gives no DOM."""
 import json
 import os
@@ -15,6 +16,13 @@ import time
 READ = r"""(async () => {
   while (document.readyState !== 'complete') await new Promise(r => setTimeout(r, 100));
   await window.__BUNDLE_READY__;
+  // The page verifies before it draws; Technical details' headings are drawn after the checks run. A page that
+  // draws none (a refused bundle) is dumped as it stands after 90 s, for the caller's own checks to name.
+  for (const started = Date.now(); Date.now() - started < 90000;) {
+    if (!document.querySelector('[data-verify="checking"]') &&
+        document.querySelectorAll('[data-technical-details] h3.td-h').length >= 3) break;
+    await new Promise(r => setTimeout(r, 500));
+  }
   for (let seen = -1, same = 0; same < 4;) {
     await new Promise(r => setTimeout(r, 500));
     const now = document.documentElement.outerHTML.length;
