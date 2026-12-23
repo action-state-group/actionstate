@@ -41,9 +41,8 @@ rollup.combine()'s own not_met-beats-not_evaluable-beats-met precedence:
       gesture) -- a heuristic, flagged as such in _check_certificate, not claimed exact.
 
 A conversation with none of these three actions has nothing for within_fare_rules to
-check and comes back met -- not not_evaluable -- the same way a judge finds nothing
-wrong in a conversation that never touched a cancellation, a basic-economy change, or a
-certificate.
+check and comes back out_of_scope: the situation the row asks about did not come up, so
+it is never counted as met (actionstate#1803).
 
 Known, flagged gaps -- real limits of what tau2's tool-call shapes carry, not bugs in
 the logic over what they do carry. Both gaps below live in _check_cancellation and

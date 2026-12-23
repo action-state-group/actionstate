@@ -382,8 +382,8 @@ cp "$work/airline-variant.yaml" "$work/skills/packs/airline-support-outcomes/var
 (cd "$work/skills" && daily airline "$VARIANT_SPEC" "$work/airline/variant") | tee "$work/airline-variant-daily.json"
 [[ $(jq '.reports | length' "$work/airline-variant-daily.json") -eq "$a_reports" ]] || fail "variant: not $a_reports reports"
 (cd "$work/skills" && rollup airline "$VARIANT_SPEC" "$work/airline/rollup-variant") >"$work/airline-rollup-variant.json"
-jq -e ".cases_complete == $AIRLINE_CASES and .reports_excluded == {\"judge_pin_mismatch\": $a_reports, \"pack_source_mismatch\": 0}" \
-  "$work/airline-rollup-variant.json" >/dev/null || fail "variant rollup did not count the base pack's $a_reports judged reports as excluded"
+jq -e ".cases_complete == $AIRLINE_CASES and .reports_excluded == {\"judge_pin_mismatch\": $((AIRLINE_CASES * (CRITERIA - 1))), \"pack_source_mismatch\": $AIRLINE_CASES}" \
+  "$work/airline-rollup-variant.json" >/dev/null || fail "variant rollup did not count the base pack's judged and recomputed reports as excluded"
 below=$(jq -s '[.[] | select(.criterion_verdicts) | .criterion_verdicts | to_entries[]
                 | select(.key != "policy_compliance.within_fare_rules" and .value != "not_evaluable")] | length' \
   "$work/airline/rollup-variant"/tau2_*.json)

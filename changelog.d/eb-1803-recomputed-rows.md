@@ -1,1 +1,1 @@
-- The airline pack's recomputed `within_fare_rules` check moved from Python to `capsule-engine outcomes check` (`engine/go/outcomes`). The row's switch is still off; with it on, a run needs a `capsule-engine` built from `engine/go` (`CAPSULE_ENGINE`, else on `PATH`).
+- The airline pack's recomputed `within_fare_rules` check moved from Python to `capsule-engine outcomes check` (`engine/go/outcomes`). With the row's switch on, a run needs a `capsule-engine` built from `engine/go` (`CAPSULE_ENGINE`, else on `PATH`).

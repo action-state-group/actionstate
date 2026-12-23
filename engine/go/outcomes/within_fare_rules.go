@@ -98,7 +98,7 @@ func decode(raw []byte) (any, error) {
 // WithinFareRules decides whether a conversation's cancellations, basic economy
 // flight changes and certificates are within the policy's fare rules. One
 // not_met call decides the row, then one not_evaluable; a conversation with
-// none of these calls is met.
+// none of these calls is out_of_scope.
 func WithinFareRules(request map[string]any) Answer {
 	if !ordinary(request, 0) {
 		return Answer{NotEvaluable, "within_fare_rules checker error: " + errShape.Error() + ": the request", "UNKNOWN"}
