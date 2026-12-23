@@ -198,6 +198,7 @@ class Script:
     def assess(self, heading: str) -> dict[str, buyer.Assessment]:
         rule(heading)
         made = {}
+        self.evidence: dict = {}  # what each assessment was made from, read again at Buy
         for e in self.entries:
             ev = buyer.gather(self.home, self.maya, e, buyer.agreed_deals(self.maya, buyer.deals_from_notes(self.maya)))
             print(f"\n{e['name']}")
@@ -209,7 +210,7 @@ class Script:
             own = bool(e.get("hosted")) and "commitment" in e and buyer.has_deal_with(self.maya, e["id"], e["commitment"]["key_id"])
             print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, counted=samples is not None, listed=not ev.dealt, samples=state)}")
             a = buyer.assess(self.maya, ev, self.keys[e["id"]], e["offer"]["price_msat"], self.pack)
-            made[e["id"]] = a
+            made[e["id"]], self.evidence[e["id"]] = a, ev
             ceiling = self.pack.ceiling_msat(a.tier) if a.tier else None
             print(f"  assessment: {screens.decision_line(a, ev, ceiling)}")
         return made
@@ -228,9 +229,15 @@ class Script:
             print(screens.limit_outcome(a))
             return None
         words = "over Lightning, which moves real money" if self.real else "on the simulated rail: no money moves"
+
+        def ask(q: buyer.Question):
+            answer = self.answer(q)
+            if answer is True or answer == "yes":
+                buyer.assess_again(self.maya, self.evidence.get(key), key, self.keys[key], a.price_msat, self.pack)
+            return answer
         try:
             made = buyer.open_and_pay(self.home, self.maya, key, self.keys[key], a, self.adjudicator.named(), self.rail,
-                                      f"Pay {name} {screens.msat(a.price_msat)} {words}.", self.answer, print,
+                                      f"Pay {name} {screens.msat(a.price_msat)} {words}.", ask, print,
                                       simulated=not self.real, rail_words=words, picked=said)
         except pt.Refused as exc:
             # no agreement came back: not the seller's refusal, so no status word (#1064; as the desktop tool does)

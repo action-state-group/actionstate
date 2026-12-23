@@ -1316,7 +1316,13 @@ def ard_assess() -> None:
                 s.assessed.pop(e["id"], None)
                 s.picked.pop(e["id"], None)
             continue
-        a = buyer.assess(s.maya, ev, e["commitment"]["key_id"], e["offer"]["price_msat"], p)
+        try:
+            a = buyer.assess(s.maya, ev, e["commitment"]["key_id"], e["offer"]["price_msat"], p)
+        except Exception:  # an assessment that fails leaves no earlier GO to pick or pay (#2819)
+            with _state_lock:
+                _still(s, gen, e["id"], evidence=ev, assessed=before.get(e["id"]))
+                _drop_assessment(s, e["id"])
+            raise
         with _state_lock:  # the evidence this assessment read is still the search's (another step may have fetched it again)
             _still(s, gen, e["id"], evidence=ev, assessed=before.get(e["id"]))
             s.assessed[e["id"]] = a
@@ -1798,6 +1804,26 @@ def ard_pay(seller: str = "") -> None:
     _pay(s, key, gen, a, seller_key, request, picked)
 
 
+def _drop_assessment(s, key: str) -> None:
+    """Forget the seller's assessment and the pick made on it. Call with ``_state_lock`` held."""
+    s.assessed.pop(key, None)
+    s.picked.pop(key, None)
+
+
+def _assess_again(s, key: str, price_msat: int) -> None:
+    """:func:`buyer.assess_again` for the Buy just pressed; unless it says GO, the earlier assessment is forgotten."""
+    if getattr(s, "evidence", None) is None:  # a test's stand-in session, with no search to assess from
+        return
+    try:
+        buyer.assess_again(s.maya, s.evidence.get(key), key, s.keys.get(key), price_msat, s.pack)
+    except Exception as exc:  # an assessment that fails leaves no earlier GO either
+        with _state_lock:
+            _drop_assessment(s, key)
+        if isinstance(exc, pt.Refused):
+            raise Said(str(exc)) from exc
+        raise
+
+
 def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -> None:
     """Pay the seller ``key``: the question, then the deal, from the search, assessment and pick the caller read."""
     name = SELLERS[key]["label"]
@@ -1817,6 +1843,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
             if answer["how"] == "yes":  # the search, pick or assessment changed while she answered: nothing is sent or paid (#929)
                 with _state_lock:  # her Don't buy or no answer sends nothing, and is recorded and told as it was
                     _still(s, gen, key, assessed=a, picked=picked)
+                _assess_again(s, key, a.price_msat)
                 if q.held is not None:  # said before the payment it announces, not after it (evidencebook#1832)
                     print(screens.rules_approved(q.held.over_limit))
                     # the skill asks for the reasons after an approval too, and without these lines the agent left them
@@ -2114,7 +2141,12 @@ def _b_opening(s, key: str, price_msat: int, confirming: bool = False) -> "buyer
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
     kept = s.maya.admitted.get(deal_id)  # a retry of this deal: what was sealed for it, never decided again
     if kept is None and a.price_msat != price_msat:
-        a = buyer.assess(s.maya, s.evidence[key], s.keys[key], price_msat, s.pack)
+        try:
+            a = buyer.assess(s.maya, s.evidence[key], s.keys[key], price_msat, s.pack)
+        except Exception:  # an assessment that fails leaves no earlier GO (#2819)
+            with _state_lock:
+                _drop_assessment(s, key)
+            raise
     if kept is None and a.verdict != "GO":  # Sherlock2 on #1920 (Buzz fbfa0a47): a seller that already agreed is said to have
         if confirming:
             raise Said(f"{SELLERS[key]['label']} agreed to your counter, but the assessment rules do not say Good to buy at "
@@ -2333,6 +2365,8 @@ def _pay_b(s, key: str) -> None:
         def ask(q: buyer.Question) -> str:
             how = "yes" if gate_off() else dialog_answer(q.title, q.text, q.yes, q.no)
             q.shown = how in ("yes", "no")
+            if how == "yes":
+                _assess_again(s, key, deal.price_msat)
             return how
         payment = buyer_b.pay_agreed(s.home, s.maya, deal, item, name, s.rail, summary, ask, simulated=not _real(),
                                      payee=buyer.payee(BUYER, key), rail_words=words)
