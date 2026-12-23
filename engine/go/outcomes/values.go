@@ -48,6 +48,31 @@ func ordinary(v any, depth int) bool {
 	return true
 }
 
+// withinLimits says whether raw holds no run of more than maxDigits digits and
+// opens no more than maxDepth brackets at once. It counts inside strings too,
+// which only leaves more undecided.
+func withinLimits(raw []byte) bool {
+	digits, depth := 0, 0
+	for _, c := range raw {
+		if c >= '0' && c <= '9' {
+			if digits++; digits > maxDigits {
+				return false
+			}
+			continue
+		}
+		digits = 0
+		switch c {
+		case '[', '{':
+			if depth++; depth > maxDepth {
+				return false
+			}
+		case ']', '}':
+			depth--
+		}
+	}
+	return true
+}
+
 // truthy is Python's truth of a decoded JSON value.
 func truthy(v any) bool {
 	switch x := v.(type) {
@@ -172,11 +197,11 @@ func multiple(amount *big.Rat, of int64) bool {
 // dottedI folds the dotted and dotless I to i, as Python's case-blind match does.
 var dottedI = strings.NewReplacer("\u0130", "i", "\u0131", "i")
 
-// isoTime is what Python's datetime.fromisoformat reads: a calendar or week
-// date, then optionally any one character and a time, with or without a zone.
-var isoTime = regexp.MustCompile(`^(?:(\d{4})-(\d{2})-(\d{2})|(\d{4})(\d{2})(\d{2})|(\d{4})-W(\d{2})(?:-(\d))?|(\d{4})W(\d{2})(\d)?)` +
-	`(?:(?s:.)(?:(\d{2})(?::(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?|(\d{2})(\d{2})(?:(\d{2})(?:[.,](\d+))?)?)` +
-	`(Z|[+-](?:\d{2}(?::\d{2}(?::\d{2}(?:\.\d+)?)?)?|\d{4}(?:\d{2}(?:\.\d+)?)?))?)?$`)
+// isoTime is the plain forms of an ISO 8601 time, each of which Python's
+// datetime.fromisoformat reads the same way. It reads more forms than these; one
+// of those is an unknown time here, which leaves a row undecided at most.
+var isoTime = regexp.MustCompile(`^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2})(?::(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?)?` +
+	`(Z|[+-]\d{2}:\d{2})?)?$`)
 
 // parseTime reads an ISO 8601 time; aware says it names a zone.
 func parseTime(s string) (t time.Time, aware, ok bool) {
@@ -184,40 +209,16 @@ func parseTime(s string) (t time.Time, aware, ok bool) {
 	if m == nil {
 		return time.Time{}, false, false
 	}
-	n := func(groups ...int) int {
-		for _, g := range groups {
-			if m[g] != "" {
-				v, _ := strconv.Atoi(m[g])
-				return v
-			}
-		}
-		return 0
+	n := func(group int) int {
+		v, _ := strconv.Atoi(m[group])
+		return v
 	}
-	hour, minute, second := n(13, 17), n(14, 18), n(15, 19)
-	micro, _ := strconv.Atoi((m[16] + m[20] + "000000")[:6])
-	if hour > 23 || minute > 59 || second > 59 {
+	year, month, day, hour, minute, second := n(1), n(2), n(3), n(4), n(5), n(6)
+	micro, _ := strconv.Atoi((m[7] + "000000")[:6])
+	at := time.Date(year, time.Month(month), day, hour, minute, second, micro*1000, time.UTC)
+	// time.Date carries an out of range part over; such a time is not one.
+	if year < 1 || hour > 23 || minute > 59 || second > 59 || at.Month() != time.Month(month) || at.Day() != day {
 		return time.Time{}, false, false
 	}
-	var day time.Time
-	if year := n(7, 10); m[7] != "" || m[10] != "" {
-		week, weekday := n(8, 11), n(9, 12)
-		if m[9] == "" && m[12] == "" {
-			weekday = 1
-		}
-		// The week that holds 4 January is week 1, and weeks start on Monday.
-		jan4 := time.Date(year, 1, 4, 0, 0, 0, 0, time.UTC)
-		day = jan4.AddDate(0, 0, -(int(jan4.Weekday())+6)%7+(week-1)*7+weekday-1)
-		if y, w := day.ISOWeek(); year < 1 || y != year || w != week || weekday < 1 || weekday > 7 {
-			return time.Time{}, false, false
-		}
-	} else {
-		year, month, date := n(1, 4), n(2, 5), n(3, 6)
-		day = time.Date(year, time.Month(month), date, 0, 0, 0, 0, time.UTC)
-		if year < 1 || day.Month() != time.Month(month) || day.Day() != date {
-			return time.Time{}, false, false
-		}
-	}
-	at := day.Add(time.Duration(hour)*time.Hour + time.Duration(minute)*time.Minute +
-		time.Duration(second)*time.Second + time.Duration(micro)*time.Microsecond)
-	return at, m[21] != "", true
+	return at, m[8] != "", true
 }

@@ -14,6 +14,7 @@ import os
 import pathlib
 import random
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -33,9 +34,12 @@ ODD = ["business", "economy", "basic_economy", "yes", "no", "cancelled", "", Non
        [], {}, ["x"], {"x": 1}, "7", "ZZZ999", 50, 100, 150, 200, "150", 9007199254740992, 9007199254740993,
        9007199254741050, 10**310 + 50, 1e300]
 TIMES = ["2024-05-15T14:00:00", "2024-05-01T10:00:00", "2024-05-16T10:00:00", "2024-05-14T15:00:00",
-         "2024-05-15T15:00:00.0000001", "2024-05-15X14:00:00", "2024-05-15T9:00:00", "2024-05-15", "20240515T140000",
-         "2024-W20-3T14:00", "2024-05-15 14", "2024-05-15T1400", "2024-05-15T14:0000", "2024-05-15T14:00:00Z",
+         "2024-05-15T15:00:00.000001", "2024-05-15", "2024-05-15 14", "2024-05-15T14:00", "2024-05-15T14:00:00Z",
          "2024-05-15T14:00:00+05:30", "2024-02-30T10:00:00", "not a time"]
+# Forms only Python reads, or refuses in its own way.
+OTHER_TIMES = ["2024-05-15T15:00:00.0000001", "2024-05-15X14:00:00", "2024-05-15T9:00:00", "20240515T140000",
+               "2024-W20-3T14:00", "2024-W20-3014", "9999-W52-6", "2024-05-15T1400", "2024-05-15T14:0000",
+               "2024-05-15T14:30.5", "2024-05-15T14.5", "2024-05-15T1430,7"]
 # No hour 24 among them: Python reads it from 3.14 on, and CI and the engine do not.
 SAID = ["I was sick.", "The storm, you know.", "Sické.", "SİCK", "sıck", "I changed my mind.", "", 0, False, [], 5]
 
@@ -92,10 +96,14 @@ OUTSIDE = {
     "lone surrogate ids": cancel_case({"cabin": "business"}, call_id="\ud800", result_id="\ud801"),
     "nested past the limit": certificate_after('{"passengers": [{}, {}], "x": ' + "[" * 600 + "]" * 600 + "}"),
     "an infinite amount": certificate_case(float("inf")),
-    **{f"booked at {t}": cancel_case({"created_at": t}) for t in
-       ["2024-05-15T14:30.5", "2024-05-15T14.5", "2024-05-15T1430,7"]},
+    "a long number a later key replaces": cancel_case({"cabin": "business"}),
+    "a long number cut short": certificate_after('{"x": ' + "1" * 4301),
+    **{f"booked at {t}": cancel_case({"created_at": t, "cabin": "economy", "insurance": "no", "flights": []})
+       for t in OTHER_TIMES},
 }
 OUTSIDE["a number past Python's digit limit"][-1]["content"] = '{"cabin": "business", "x": ' + "1" * 4301 + "}"
+OUTSIDE["a long number a later key replaces"][-1]["content"] = ('{"cabin": "business", "x": ' + "1" * 4301
+                                                              + ', "x": 0}')
 
 
 def python_rules(request):
@@ -198,6 +206,12 @@ class EngineMatchesThePythonRules(unittest.TestCase):
     def same(self, name, request):
         self.assertEqual(engine_rules(request), python_rules(request),
                          f"{name}: {json.dumps(request['agent_interaction'])[:2000]}")
+
+    def test_a_policy_time_that_is_no_time_leaves_the_window_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            policy = pathlib.Path(tmp) / "policy.md"
+            policy.write_text("The current time is 2024-02-30 15:00:00 EST.\n")
+            self.same("policy time", _request(NAMED["booked at 2024-05-15T14:00:00"], policy=str(policy)))
 
     def test_the_policy_states_a_time(self):
         self.assertIsNotNone(policy_current_time(pathlib.Path(POLICY_PATH).read_text()))

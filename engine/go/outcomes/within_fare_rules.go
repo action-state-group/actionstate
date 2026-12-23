@@ -279,6 +279,11 @@ func payload(m object) (any, error) {
 // read1 is one JSON value, nil when raw is not JSON. It fails on what Python
 // reads and Go reads otherwise or not at all.
 func read1(raw []byte) (any, error) {
+	// Read off the bytes, since Python refuses these even where the value is cut
+	// short or a later key replaces it.
+	if !withinLimits(raw) {
+		return nil, fmt.Errorf("%w: a number or a nesting past Python's limits", errShape)
+	}
 	v, err := decode(raw)
 	switch {
 	case err != nil && (bytes.Contains(raw, []byte("NaN")) || bytes.Contains(raw, []byte("Infinity"))):
@@ -360,9 +365,9 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 	}
 	if created, _ := result["created_at"].(string); created != "" && now != "" {
 		from, aware, ok := parseTime(created)
-		to, _, _ := parseTime(now)
+		to, _, stated := parseTime(now)
 		// A time with a zone cannot be compared with the policy's, which has none.
-		if ok && !aware {
+		if ok && stated && !aware {
 			d := to.Sub(from)
 			within = is(d >= 0 && d <= 24*time.Hour)
 		}
