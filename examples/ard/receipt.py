@@ -9,6 +9,7 @@ row's status: every line is read from capsulectl's report."""
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 import feeds
@@ -99,6 +100,14 @@ def _text(key: str, **blanks: str) -> str:
     return feeds.viewer_says("the receipt's sentence", "text", "--key", key, *args)
 
 
+def _later(end: str | None, as_of: str | None) -> bool:
+    """Whether the window's end is after the report's time; False when either is missing or unreadable."""
+    try:
+        return datetime.fromisoformat(end.replace("Z", "+00:00")) > datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
 def row_lines(report: dict, shown: dict[str, dict], record=None, real: bool = False, guest: bool = False) -> list[str]:
     """What the chat receipt says of each term, in the viewer's words (Sherlock on evidencebook#1783): ``shown`` is
     :func:`shown_rows`; capsulectl's ``report`` gives the window, the value and the ruling the sentence names. ``record``
@@ -110,7 +119,8 @@ def row_lines(report: dict, shown: dict[str, dict], record=None, real: bool = Fa
         term = shown.get(row["id"]) or {}
         kind, words = term.get("shown", ""), term.get("words", "")
         end = row.get("window_end")
-        until = screens.local_time(end, date=True) if end and not guest else ""
+        # As the viewer: a dispute is offered only while the window is open at the report's own time.
+        until = screens.local_time(end, date=True) if not guest and _later(end, report.get("as_of")) else ""
         offer = f"{_text('deal.tile.problems')} {until}" if until else ""
         counted = row["id"] == pt.DELIVERED and record is not None and \
             (kind == "other_not_met" or kind in ("agreed_not_met", "agreed_so_far_not_met"))
@@ -123,8 +133,11 @@ def row_lines(report: dict, shown: dict[str, dict], record=None, real: bool = Fa
                     else _text("deal.top.other_not_met.nodate", term=what))
         elif kind in ("ruled", "ruled_provisional") and (row.get("ruling") or {}).get("value") == "not_met":
             suffix = ".provisional" if kind == "ruled_provisional" else ""
-            line = _text("deal.problem.ruled" + suffix, term=what, side=_text("deal.side." + row["ruling"]["against"]))
-        elif kind == "payment_recorded" and row["id"] == pt.PAID:
+            against = row["ruling"].get("against")  # null on a ruling that goes against no one side
+            line = (_text("deal.problem.ruled" + suffix, term=what, side=_text("deal.side." + against)) if against
+                    else _text("deal.problem.ruled.bare" + suffix, term=what))
+        elif kind == "payment_recorded" and row["id"] == pt.PAID and all(
+                other.get("shown") in ("no_statement", "not_due") for term_id, other in shown.items() if term_id != pt.PAID):
             line = _text("deal.top.paid_none_said")
         else:
             line = f"{what}: {words or screens.UNKNOWN_ROW}"

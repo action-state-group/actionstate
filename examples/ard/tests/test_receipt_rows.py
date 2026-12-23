@@ -12,12 +12,13 @@ import receipt
 import screens
 
 END = "2026-11-30T21:00:00Z"
+AS_OF = "2026-11-26T18:00:00Z"
 KESTREL = flow.DeliveryRecord("150 of 200 badges", True)
 SIMULATED = "Simulated payment: no money moved"
 
 
-def _lines(row_id, status, shown, words="", record=None, real=True, guest=False, **more):
-    rep = {"rows": [{"id": row_id, "status": status, **more}]}
+def _lines(row_id, status, shown, words="", record=None, real=True, guest=False, as_of=AS_OF, **more):
+    rep = {"as_of": as_of, "rows": [{"id": row_id, "status": status, **more}]}
     return receipt.row_lines(rep, {row_id: {"shown": shown, "words": words}}, record=record, real=real, guest=guest)
 
 
@@ -74,3 +75,23 @@ def test_a_simulated_payment_says_so_once():
 def test_an_unknown_row_is_named_in_words_never_by_its_id():  # #487
     lines = _lines("x_row", "in_dispute", "in_dispute", "In dispute")
     assert lines == ["another part of the deal: In dispute"]
+
+
+def test_a_closed_window_offers_no_dispute():
+    for as_of in (END, "2026-12-01T00:00:00Z", None):
+        assert _lines(pt.DELIVERED, "waiting", "other_not_met", window_end=END, as_of=as_of) == [
+            "The seller said delivery was not met"]
+
+
+@pytest.mark.parametrize("kind,said", [("ruled", "ruled"), ("ruled_provisional", "provisionally ruled")])
+def test_a_ruling_against_no_one_side_names_none(kind, said):
+    ruling = {"against": None, "value": "not_met"}
+    assert _lines(pt.DELIVERED, "ruled", kind, "Ruled", ruling=ruling) == [f"delivery: {said} not met"]
+
+
+def test_a_recorded_payment_beside_a_said_term_reads_only_that_it_is_recorded():
+    rep = {"rows": [{"id": pt.PAID, "status": "waiting"}, {"id": pt.DELIVERED, "status": "waiting", "value": "not_met"}]}
+    shown = {pt.PAID: {"shown": "payment_recorded", "words": "Payment recorded"},
+             pt.DELIVERED: {"shown": "other_not_met", "words": "Other side said not met"}}
+    assert receipt.row_lines(rep, shown, real=True) == [
+        "payment: Payment recorded", "The seller said delivery was not met"]

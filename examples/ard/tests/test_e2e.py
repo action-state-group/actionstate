@@ -318,7 +318,11 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         return buyer.own_history(w["maya"], w["keys"]["kestrel"]).stated_not_met == [deal.deal_id]
     assert _until(stated, 60, 2), "own_history never found the seller's own not-met statement"
     # the seller publishes its delivery, then its payment statement: wait for the statement to reach her book
-    _until(lambda: "payment: Waiting for you" in maya_text(), 60, 2)
+    def payment_stated() -> bool:
+        rep = receipt.read_report(w["maya"], deal.deal_id)
+        buyer.seller_statements(w["home"], w["maya"])
+        return any(r["id"] == buyer.pt.PAID and r["status"] == "waiting" for r in rep.get("report", rep)["rows"])
+    assert _until(payment_stated, 60, 2), "the seller's payment statement never reached Maya's book"
     before = maya_text()
     assert "Shipped 150 of 200 badges, said delivery was not met. Either side can dispute until " in before, before
     assert "Not due" not in before and "Simulated payment: no money moved" in before, before
