@@ -69,7 +69,7 @@ def test_the_card_line_says_the_tally_in_words():
 def test_a_partys_own_card_says_its_own_side():
     # the owner's counts line is the viewer's (#1783): its holder words, never the third party's
     open_ = screens.card_line(card(of=2, held=0, undecided=2), own=True)
-    assert open_ == "2 deals, 0 not met, 2 not final yet."
+    assert open_ == "2 deals, none final yet."
     # #715 item 3: the deal count never says "open" (the page uses it for an open deal and an open dispute); the
     # disputes sentence after it counts an open dispute as "still open"
     assert "open" not in open_.split(". Disputes")[0]
@@ -92,7 +92,7 @@ def test_a_partys_own_card_says_its_own_side():
     five["derivation"] = "standard_history/5"
     assert screens.card_line(five, own=True) == open_
     # a card read about another party keeps the third-party words
-    assert screens.card_line(card(of=2, held=0, undecided=2)).startswith("2 deals, 0 didn't go as agreed, 2 not final yet.")
+    assert screens.card_line(card(of=2, held=0, undecided=2)).startswith("2 deals, none final yet.")
 
 
 def test_a_card_with_no_deals_has_its_own_sentence():

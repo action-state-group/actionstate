@@ -179,4 +179,12 @@ describe("a deal receipt whose shop signed nothing", () => {
     }
     expect(signed).toBeGreaterThan(0);
   });
+
+  it("no 'Waiting' badge where the shop signed nothing", async () => {
+    for (const name of ["shop", "agent", "ucp"] as const) {
+      const el = await draw(unsigned(name));
+      expect(el.querySelector('[data-mood="waiting"]'), name).toBeNull();
+      expect(el.textContent, name).not.toMatch(/\bWaiting\b/u);
+    }
+  });
 });

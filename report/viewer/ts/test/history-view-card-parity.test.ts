@@ -149,6 +149,6 @@ describe("the card headline wording carries no digit of its own (#2422)", () => 
       seen += 1;
       expect(v.replace(/\{[a-z0-9_]+\}/gu, ""), k).not.toMatch(/\d/u);
     }
-    expect(seen).toBe(4);
+    expect(seen).toBe(8);
   });
 });

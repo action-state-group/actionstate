@@ -934,6 +934,36 @@ describe("what the holder chose, on their own receipt (#1438)", () => {
       ]);
     }
   });
+  it("a no on the own page still on Not started says 'You said no' and that nothing is recorded; a page past it, or a shared copy, does not", () => {
+    const own = { dealV1: true, ownPage: true, shared: false } as never;
+    const shared = { dealV1: true, ownPage: true, shared: true } as never;
+    const drawn = (line: string, receipt: never, said: boolean | undefined) => {
+      const root = document.createElement("main");
+      const headline = document.createElement("h2");
+      headline.dataset["headline"] = "";
+      headline.dataset["topLine"] = line;
+      headline.textContent = "Not started";
+      root.append(headline);
+      drawYouChose(root, receipt, [CHOSE], said);
+      return { headline: headline.textContent, lines: lines(root) };
+    };
+    expect(drawn("state.not_started", own, true)).toEqual({
+      headline: "You said no",
+      lines: ["No order or payment is recorded."],
+    });
+    // The answer is not a no: the producer's own line, as before.
+    expect(drawn("state.not_started", own, undefined)).toEqual({
+      headline: "Not started",
+      lines: [`${CHOSE} (no act or payment sealed yet)`],
+    });
+    // A page past Not started keeps its state (a later yes removes the no).
+    expect(drawn("settled", own, true)).toEqual({
+      headline: "Not started",
+      lines: [CHOSE],
+    });
+    // A shared copy shows none of it.
+    expect(drawn("state.not_started", shared, true).lines).toEqual([]);
+  });
   it("draws nothing for an explicitly shared copy, whatever list it is given", async () => {
     const shared = await page("keep-copy", json("keep-copy.verify.json"), {
       youChose: [CHOSE],

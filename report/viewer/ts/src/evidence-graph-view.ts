@@ -5902,6 +5902,12 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly youChose?: readonly string[];
   /**
+   * The person's latest answer is a no (`choice: hold`, `approver: user`) and nothing is sealed, as `deal report --html`
+   * knows it (Sherlock, Buzz 5462c23d). On the holder's own receipt still on "Not started" the headline then says "You said
+   * no" and the "you chose" lines give way to one line, "No order or payment is recorded."; a shared copy keeps "Not started".
+   */
+  readonly youSaidNo?: boolean;
+  /**
    * The deal terms pack the signed offer names, `{id, version, definition_digest}`, as evidencebook passes it through
    * `boot` (capsule-viewer#1647, Sherlock2's ruling in evidencebook#1727): present only when the offer names a pack.
    * An x-deal-v1 receipt says it on one line, on a shared copy too. Anything else (a missing or empty id or version, a
@@ -7022,20 +7028,32 @@ export function drawYouChose(
   root: HTMLElement,
   receipt: ReceiptCore | undefined,
   youChose: readonly string[] | undefined,
+  youSaidNo?: boolean,
 ): void {
   if (
     receipt?.dealV1 !== true ||
     receipt.ownPage !== true ||
     receipt.shared ||
-    youChose === undefined
+    (youChose === undefined && youSaidNo !== true)
   )
     return;
-  const phrases = youChose.filter(
+  const phrases = (youChose ?? []).filter(
     (phrase): phrase is string => typeof phrase === "string" && phrase !== "",
   );
   const headline = root.querySelector<HTMLElement>("[data-headline]");
-  if (phrases.length === 0 || headline === null) return;
+  if (headline === null) return;
   const notStarted = headline.dataset["topLine"] === "state.not_started";
+  if (youSaidNo === true && notStarted) {
+    headline.textContent = receiptWord("receipt_page.you_said_no.state");
+    const no = element("div");
+    no.dataset["youChose"] = "";
+    const said = element("p", receiptWord("receipt_page.you_said_no.line"));
+    said.dataset["youChoseLine"] = "";
+    no.append(said);
+    headline.after(no);
+    return;
+  }
+  if (phrases.length === 0) return;
   const box = element("div");
   box.dataset["youChose"] = "";
   for (const phrase of phrases) {
@@ -7160,7 +7178,11 @@ function bookWitnessLine(book: BookWitness, shared = false): HTMLElement {
   // The witness's name where the line says it, as a mention: nameWitnesses
   // decides once per page how each is said (#607).
   const mention = (): HTMLElement => {
-    const name = book.witness as string;
+    // An own witness may carry a name of its own while `witness` stays the host (Sherlock, Buzz 1e2fc1c0).
+    const name =
+      book.own === true && book.own_witness_name !== undefined
+        ? book.own_witness_name
+        : (book.witness as string);
     const node = element("span", name);
     node.dataset.witnessMention = "";
     node.dataset.witnessName = name;
@@ -8837,6 +8859,7 @@ async function drawVerifiedContext(
     root,
     receipt,
     copyOf(options) === "shared" ? undefined : options.youChose,
+    copyOf(options) === "shared" ? undefined : options.youSaidNo,
   );
   drawTermsPack(root, receipt, options.termsPack);
   const coreSlot =

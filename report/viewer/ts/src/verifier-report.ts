@@ -710,6 +710,8 @@ export type BookWitness =
       readonly own?: boolean;
       /** The domain the host's directory gives that own witness, said beside its name; none given, none said (#782). */
       readonly own_witness_domain?: string;
+      /** The name an own witness is shown by, where the producer gives one; `witness` stays the host (`witness_name`). */
+      readonly own_witness_name?: string;
       /** The x-deal-v1 entry's own words, strings only: how a time-stamp through the host's log reached the book (`via`), what fork check there was and what a prefix-only receipt covers (#1462). */
       readonly via?: string;
       readonly forkDetection?: string;
@@ -728,6 +730,7 @@ export type BookWitness =
       /** The reader's directory marks this witness as its own (see above). */
       readonly own?: boolean;
       readonly own_witness_domain?: string;
+      readonly own_witness_name?: string;
     };
 
 /**
@@ -753,10 +756,18 @@ export function bookWitnessOf(
       : {};
   // Our own witness is told by the directory's mark, never by its name (#607).
   const domain = got["own_witness_domain"];
+  const nameOf = got["witness_name"];
   const ours =
     named !== undefined && got["own_witness"] === true
       ? {
           own: true,
+          ...(typeof nameOf === "string" &&
+          nameOf.trim() !== "" &&
+          nameOf.length <= 80 &&
+          // eslint-disable-next-line no-control-regex
+          !/[\u0000-\u001f\u007f<>]/u.test(nameOf)
+            ? { own_witness_name: nameOf }
+            : {}),
           ...(typeof domain === "string" &&
           /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(domain)
             ? { own_witness_domain: domain }

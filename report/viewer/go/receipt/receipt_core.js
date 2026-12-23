@@ -615,14 +615,15 @@
     var ownMark = named !== null && got.own_witness === true;
     // The domain the host's directory gives that witness (own_witness_domain, a plain host name), said beside the name
     // and only with the mark; none given, none said (capsule-viewer#782).
+    var ownName = ownMark && typeof got.witness_name === "string" && got.witness_name.trim() !== "" && got.witness_name.length <= 80 && !/[\u0000-\u001f\u007f<>]/.test(got.witness_name) ? got.witness_name : null;
     var ownDomain = ownMark && typeof got.own_witness_domain === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(got.own_witness_domain) ? got.own_witness_domain : null;
     // The x-deal-v1 entry's own words about the answer, strings only (capsulectl deal_v1_witnessed.go): why a check was
     // withheld (reason), and for a time-stamp that went through the host's log, how (via), what fork check there was
     // (fork_detection) and what a prefix-only receipt covers (at_bounds). The frozen x-deal-v0 pages carry none (#1462, #1463).
     var told = function (k) { return extension !== EXTENSION && typeof got[k] === "string" && got[k] !== "" ? got[k] : null; };
     var more = extension === EXTENSION ? {} : { reason: told("reason"), via: told("via"), forkDetection: told("fork_detection"), atBounds: told("at_bounds"), reported: true };
-    if (got.status !== "verified") return Object.assign({ status: got.status, witness: named, independent: independent, own: ownMark, ownDomain: ownDomain }, more);
-    return Object.assign({ status: got.status, witness: named, at: got.at, independent: independent, own: ownMark, ownDomain: ownDomain }, more);
+    if (got.status !== "verified") return Object.assign({ status: got.status, witness: named, independent: independent, own: ownMark, ownDomain: ownDomain, ownName: ownName }, more);
+    return Object.assign({ status: got.status, witness: named, at: got.at, independent: independent, own: ownMark, ownDomain: ownDomain, ownName: ownName }, more);
   }
 
   // capsulectl's report of an x-deal-v0 copy, as the page's runtime hands it
@@ -5376,6 +5377,12 @@
   P.witnessMention = function (book, src) {
     var attrs = { "data-witness-mention": "", "data-witness-name": book.witness, "data-witness-own": book.own ? "true" : "false" };
     if (book.own && book.ownDomain) attrs["data-witness-domain"] = book.ownDomain;
+    // A witness the reader's directory marks as its own may carry a name of its own (`witness_name`), while `witness` stays
+    // the host the report names it by; the mark comes from the key, set by the producer (Sherlock, Buzz 1e2fc1c0).
+    if (book.own && book.ownName) {
+      attrs["data-witness-name"] = book.ownName;
+      return this.d.el("span", attrs, [this.val(book.ownName, at(src, "").path !== undefined ? Object.assign({}, src, { path: String(src.path).replace(/\/witness$/, "/witness_name") }) : src, "text")]);
+    }
     return this.d.el("span", attrs, [this.val(book.witness, src, "text")]);
   };
   // A source one step further in: a member of the value `src` names.
@@ -5416,6 +5423,7 @@
   // more (a payment recorded as settled, a side that has already said), the pack's word for that, with no source claim.
   P.statusLabel = function (model, row) {
     var shown = shownStatus(model, row);
+    if (shown === "payment_failed") return this.d.el("span", {}, validUtcTime(row.due) ? [w("deal.status.payment_failed"), " ", w("deal.status.payment_failed.due", { due: this.dateText(row.due, at(row.src, "/due")) })] : [w("deal.status.payment_failed")]);
     return shown === row.status ? this.token("deal.status", row.status, at(row.src, "/status")) : w("deal.status." + shown);
   };
   // "Terms: Both say the same so far (2 of 2)": each status the rows give, in the rows' order, with its count.
@@ -5748,6 +5756,19 @@
   function operatorRunV1(model) {
     return model.rows_state === "listed" && model.rows.some(function (r) { return r.ruling !== null && r.ruling.independence === "shared_operator"; });
   }
+  // True where the copy records a payment of its own as failed and none of its own payments as settled: the one case
+  // where it can say that nothing has been paid. A deal with another leg recorded as paid says nothing of the kind.
+  function paymentFailed(model) {
+    var legs = ownLegs(model);
+    // No payment of the copy at all (the other side's legs included) is recorded as settled: a seller's record of the same
+    // payment as settled would make "no completed payment is recorded" false.
+    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled"; });
+    return !anySettled && legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
+  }
+  // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
+  function failedTerms(model) {
+    return settledByTerm(model, "failed").map(function (t) { return t.id; });
+  }
   function paidLeg(model) {
     var leg = ownLeg(model);
     return leg !== null && leg.status === "settled" ? leg : null;
@@ -5781,18 +5802,22 @@
     return (row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && spoken(model).other[row.id] === "not_met";
   }
   // Each such term with the records of the one payment it is settled by.
-  function settledByTerm(model) {
+  function settledByTerm(model, wanted) {
     var rows = model.rows_state === "listed" ? model.rows : [];
     // Each payment the copy records as settled, once: the payer's and the payee's legs of one payment share a payment reference
     // (else the record), and each says its amount and unit.
     var payments = {};
     model.sealed_steps.forEach(function (s) {
       var leg = s.leg !== null && !s.refund ? vof(s.leg) : null;
-      if (leg === null || leg.status !== "settled") return;
+      if (leg === null || leg.status !== (wanted || "settled")) return;
+      // The failed payment is the page's own side's attempts (payer's for a buyer, payee's for a seller), read at their own scale.
+      if (wanted === "failed" && ownLegs(model).indexOf(s) < 0) return;
       var money = own(s.money, "amount") ? s.money.amount.value : own(s.money, "received") ? s.money.received.value : null;
       if (money === null || !isMap(money)) return;
       // The payment's legs may state its amount in different scales (a payer's msat, a payee's sat): each is one reading of it.
       var key = leg.payment_ref !== null ? leg.payment_ref.type + ":" + leg.payment_ref.value : "record:" + s.record;
+      // Retries of one amount are one payment (each retry has its own reference); another amount is another payment.
+      if (wanted === "failed") key = "failed:" + String(get(money, "value")) + "|" + str(get(money, "assetCode")) + "|" + int(get(money, "assetScale"));
       if (!own(payments, key)) payments[key] = { readings: [], steps: [] };
       payments[key].steps.push(s);
       payments[key].readings.push({ value: String(get(money, "value")), unit: str(get(money, "assetCode")), scale: int(get(money, "assetScale")) });
@@ -5830,6 +5855,8 @@
     // Both sides agree the term was not met: "agreed" alone reads as both agreeing all is fine (#1525).
     if (row.value === "not_met" && (row.status === "agreed" || row.status === "agreed_so_far")) return row.status === "agreed" ? "agreed_not_met" : "agreed_so_far_not_met";
     if ((row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && settledTerms(model).indexOf(row.id) >= 0) return "payment_recorded";
+    // The term a recorded failed payment was for (display only; the report's own status stays): Sherlock e86c9a96.
+    if ((row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && failedTerms(model).indexOf(row.id) >= 0) return "payment_failed";
     if (row.status === "waiting") {
       var said = spoken(model);
       if (own(said.other, row.id) && !own(said.holder, row.id)) return ownRows ? "waiting_for_you" : "waiting_for_holder";
@@ -5937,6 +5964,8 @@
     }
     // An adjudicator's copy withholds the terms' statuses: say so, never "Terms:" with nothing after it.
     if (model.rows_state === "withheld") return { mood: null, line: "withheld" };
+    // A payment the copy records as failed: no "Nothing is due yet" over it; the line says what the record shows.
+    if (paymentFailed(model)) return { mood: null, line: "payment_failed" };
     // One status every term shares, said in plain words; mixed statuses are counted (termsTally).
     var only = rows.length && rows.every(function (r) { return r.status === rows[0].status; }) ? rows[0].status : null;
     if (only !== null && own(WORDS, "deal.top.all." + only)) return { mood: null, line: "all." + only };
@@ -5951,7 +5980,8 @@
     "other_not_met", "in_dispute", "in_disagreement", "open"];
   function dealVerdict(model) {
     var v = dealVerdictBase(model);
-    if (v.mood === null && (WAITING_LINES.indexOf(v.line) >= 0 || (v.line.indexOf("all.") === 0 && v.line !== "all.agreed_not_met"))) v.mood = "waiting";
+    // A shop that signed nothing is not waited for (Sherlock, Buzz 5462c23d): no "Waiting" badge; the line says what is open.
+    if (v.mood === null && !model.shop_unsigned && (WAITING_LINES.indexOf(v.line) >= 0 || (v.line.indexOf("all.") === 0 && v.line !== "all.agreed_not_met"))) v.mood = "waiting";
     return v;
   }
   // A key's form for this copy: the seller's when the copy is a seller's, and the third person's
@@ -7360,9 +7390,10 @@
     // Due is the earliest term still to come due: never a term the copy records as settled (the payment, once paid), and
     // never one a side has already said (#680): its row says where it stands.
     var due = null;
+    var failedIds = failedTerms(model); // the failed payment's term shows no Due time; a delivery still due keeps its tile
     var settledIds = settledTerms(model), said = spoken(model);
     rows.forEach(function (r) {
-      if (settledIds.indexOf(r.id) >= 0 || own(said.holder, r.id) || own(said.other, r.id)) return;
+      if (settledIds.indexOf(r.id) >= 0 || failedIds.indexOf(r.id) >= 0 || own(said.holder, r.id) || own(said.other, r.id)) return;
       if (validUtcTime(r.due) && r.status !== "agreed" && (due === null || Date.parse(r.due) < Date.parse(due.at))) due = { at: r.due, src: at(r.src, "/due"), row: r.id };
     });
     return due !== null ? { key: "state", label: w("deal.tile.due"), value: this.timeEl(due.at, due.src), sub: null, row: due.row } : null;
