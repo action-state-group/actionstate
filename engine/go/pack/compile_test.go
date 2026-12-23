@@ -7,10 +7,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // cardsStub stands in for capsulectl: it answers `book report cards`.
-const cardsStub = `echo '{"cards":["attribution","human_role","obligation","outcome","process","quality","settlement"]}'`
+const cardsStub = `if [ "$3" = check-wording ]; then echo "{\"wording_sha256\":\"$7\"}"; exit 0; fi
+echo '{"cards":["attribution","human_role","obligation","outcome","process","quality","settlement"]}'`
 
 func stubCapsulectl(t *testing.T, script string) string {
 	t.Helper()
@@ -32,7 +34,7 @@ func readPackSource(t *testing.T, name string) string {
 }
 
 // Each case of testdata/compile/refusals.json is a change to the
-// inference-deals source and the issues the Python compiler reports for it;
+// pack's source (inference-deals when it names none) and the issues the Python compiler reports for it;
 // compiler/tests/test_compiled_bytes.py holds Python to the same file.
 func TestCompileRefusals(t *testing.T) {
 	raw, err := os.ReadFile("testdata/compile/refusals.json")
@@ -40,20 +42,22 @@ func TestCompileRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	var cases []struct {
-		Name, Append string
-		Source       *string
-		Edits        [][2]string
-		Stub         json.RawMessage
-		Prefix       bool
-		Issues       []string
+		Name, Append, Pack string
+		Source             *string
+		Edits              [][2]string
+		Stub               json.RawMessage
+		Prefix             bool
+		Issues             []string
 	}
 	if err := json.Unmarshal(raw, &cases); err != nil {
 		t.Fatal(err)
 	}
-	source := readPackSource(t, "inference-deals")
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
-			text := source
+			if c.Pack == "" {
+				c.Pack = "inference-deals"
+			}
+			text := readPackSource(t, c.Pack)
 			if c.Source != nil {
 				text = *c.Source
 			}
@@ -151,6 +155,40 @@ func TestSourceDigestKeepsAnEmptyKey(t *testing.T) {
 	}
 	if digest("checks: [{'': 1, criteria: []}]") == digest("checks: [{criteria: []}]") {
 		t.Error("the empty key was dropped")
+	}
+}
+
+func TestCompileUnsupported(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	source := readPackSource(t, "everyday-rules")
+	for change, want := range map[[2]string]string{
+		{"kind: after_the_fact", "kind: conduct"}:                                    "scope.kind 'conduct' is not supported",
+		{"template: outcome-report/v1", "template: eu-ai-act-obligations-report/v2"}: "is not supported",
+		{"pack_id: asg/everyday-rules", "pack_id: eu-ai-act-obligations"}:            "has chart views",
+		{"  subject:", "  x_subject:"}:                                               "named together",
+	} {
+		if !strings.Contains(source, change[0]) {
+			t.Fatalf("the source no longer holds %q", change[0])
+		}
+		_, issues, err := ValidateSource([]byte(strings.Replace(source, change[0], change[1], 1)))
+		if err != nil || len(issues) != 1 || !strings.Contains(issues[0], want) {
+			t.Errorf("%v: issues %q, err %v", change, issues, err)
+		}
+	}
+}
+
+func TestCompileCapsulectlTimeout(t *testing.T) {
+	old := capsulectlTimeout
+	capsulectlTimeout = 100 * time.Millisecond
+	t.Cleanup(func() { capsulectlTimeout = old })
+	for pack, want := range map[string]string{
+		"inference-deals": "cannot run", "everyday-rules": "did not answer within",
+	} {
+		stubCapsulectl(t, "exec sleep 5")
+		_, issues, err := ValidateSource([]byte(readPackSource(t, pack)))
+		if err != nil || len(issues) != 1 || !strings.Contains(issues[0], want) {
+			t.Errorf("%s: issues %q, err %v", pack, issues, err)
+		}
 	}
 }
 

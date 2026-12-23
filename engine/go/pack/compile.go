@@ -2,8 +2,9 @@ package pack
 
 // The after_the_fact half of compiler/pack_compile.py (actionstate#2877):
 // validate a pack source and write its compiled files, byte for byte what the
-// Python compiler writes. So far: a deterministic pack (one naming an
-// evaluator), whose one file is compiled.json.
+// Python compiler writes. A deterministic pack (one naming an evaluator)
+// compiles to compiled.json; a pack with a judge to six files
+// (compile_judged.go).
 
 import (
 	"crypto/sha256"
@@ -105,18 +106,47 @@ func realPath(path string) (string, error) {
 }
 
 // Write writes the compiled files into dir, whose repository-relative name is
-// rel.
+// rel. All of them are built before any is written.
 func (c Compiled) Write(dir, rel string) (CompileSummary, error) {
 	source := c.source
-	compiled := c.deterministic()
-	if hasDate(compiled) {
+	var compiled *pyMap
+	type file struct {
+		name string
+		data []byte
+	}
+	var files []file
+	var documents []any
+	if source.get("evaluator") != nil {
+		compiled = c.deterministic()
+		documents = []any{compiled}
+		files = []file{{"compiled.json", indentedJSON(compiled)}}
+	} else {
+		compiled = c.judged(rel)
+		axes := c.axesDocument()
+		presentation := newMap("contract-report/v1", newMap())
+		words := wordingPack(source)
+		documents = []any{compiled, axes}
+		files = []file{
+			{"compiled.json", indentedJSON(compiled)},
+			{"axes.json", indentedJSON(axes)},
+			{"judge-prompt.md", []byte(c.judgePrompt(rel))},
+			{"presentation.json", indentedJSON(presentation)},
+			{wordingFile, words},
+			{wordingDigestFile, []byte(digestHex(words) + "\n")},
+		}
+	}
+	if hasDate(documents) {
 		return CompileSummary{}, errors.New("an unquoted date cannot be written to compiled.json: quote it")
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return CompileSummary{}, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "compiled.json"), indentedJSON(compiled), 0o644); err != nil {
-		return CompileSummary{}, err
+	var names []string
+	for _, f := range files {
+		if err := os.WriteFile(filepath.Join(dir, f.name), f.data, 0o644); err != nil {
+			return CompileSummary{}, err
+		}
+		names = append(names, rel+"/"+f.name)
 	}
 	doc := newMap("valid", true)
 	for _, k := range []string{"pack_id", "pack_version", "rubric_version"} {
@@ -127,7 +157,7 @@ func (c Compiled) Write(dir, rel string) (CompileSummary, error) {
 	}
 	doc.set("clauses", len(compiled.get("clauses").([]any)))
 	doc.set("out", rel)
-	doc.set("files", []string{rel + "/compiled.json"})
+	doc.set("files", names)
 	return CompileSummary{doc}, nil
 }
 

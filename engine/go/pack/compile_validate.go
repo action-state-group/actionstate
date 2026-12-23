@@ -6,10 +6,7 @@ package pack
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"os"
-	"os/exec"
 	"regexp"
 	"slices"
 	"strings"
@@ -98,8 +95,8 @@ func validateSource(v any) issueList {
 	if kind := source.get("scope").(*pyMap).get("kind").(string); kind != "after_the_fact" {
 		return issueList{fmt.Sprintf("scope.kind %s is not supported by the Go compiler: use compiler/pack_compile.py", pyRepr(kind))}
 	}
-	if source.get("evaluator") == nil {
-		return issueList{"a pack with a judge is not supported by the Go compiler yet: use compiler/pack_compile.py"}
+	if why := unsupported(source); why != "" {
+		return issueList{why}
 	}
 
 	var issues issueList
@@ -143,7 +140,11 @@ func validateSource(v any) issueList {
 		checks = nil
 	}
 	validateChecks(source, switches, checks, &issues)
-	validateDeterministic(source, checks, &issues)
+	if source.get("evaluator") != nil {
+		validateDeterministic(source, checks, &issues)
+	} else {
+		validateJudge(source.get("judge"), &issues)
+	}
 	validateReport(source, &issues)
 
 	if v := source.get("reason_code_overrides"); v != nil && !isMap(v) {
@@ -161,10 +162,16 @@ func validateSource(v any) issueList {
 	if v := source.get("sample_policy"); v != nil && !isMap(v) {
 		issues.add("sample_policy must be a mapping")
 	}
-	if len(issues) == 0 {
-		return claimIssues(source)
+	if len(issues) > 0 {
+		return issues
 	}
-	return issues
+	// The words the page will read, checked only for an otherwise valid source.
+	if source.get("evaluator") == nil {
+		if err := checkWording(wordingPack(source)); err != nil {
+			return issueList{err.Error()}
+		}
+	}
+	return claimIssues(source)
 }
 
 // claimIssues is what goes into the claim a judge reads and is not text. The
@@ -465,6 +472,10 @@ func validateReport(source *pyMap, issues *issueList) {
 		issues.add("report must be a mapping")
 		return
 	}
+	if source.get("evaluator") == nil {
+		validateTemplate(report, issues)
+		return
+	}
 	cards, err := reportCards()
 	if err != nil {
 		issues.add("%s", err)
@@ -479,38 +490,21 @@ func validateReport(source *pyMap, issues *issueList) {
 // reportCards asks capsulectl ($CAPSULECTL, else PATH) for the cards a report
 // may name, as pack_compile.py does, so there is one list.
 func reportCards() ([]string, error) {
-	binary := os.Getenv("CAPSULECTL")
-	if binary == "" {
-		binary = "capsulectl"
+	binary := capsulectlBinary()
+	run := runCapsulectl(binary, "book", "report", "cards")
+	if run.timedOut || run.startErr != nil {
+		why := run.startErr
+		if run.timedOut {
+			why = context.DeadlineExceeded
+		}
+		return nil, fmt.Errorf("cannot run %s to list the report cards (%v): put a capsulectl with the book plugin on PATH or set CAPSULECTL", binary, why)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), capsulectlTimeout)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, binary, "book", "report", "cards")
-	cmd.WaitDelay = time.Second
-	var stdout, stderr strings.Builder
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
-	var exit *exec.ExitError
-	if ctx.Err() != nil || (err != nil && !errors.As(err, &exit)) {
-		return nil, fmt.Errorf("cannot run %s to list the report cards (%v): put a capsulectl with the book plugin on PATH or set CAPSULECTL", binary, errors.Join(ctx.Err(), err))
-	}
-	if err == nil {
-		if cards, ok := cardList(stdout.String()); ok {
+	if run.code == 0 {
+		if cards, ok := cardList(run.stdout); ok {
 			return cards, nil
 		}
 	}
-	detail := strip(stderr.String())
-	if detail == "" {
-		detail = strip(stdout.String())
-	}
-	if detail == "" {
-		code := 0
-		if exit != nil {
-			code = exit.ExitCode()
-		}
-		detail = fmt.Sprintf("exited %d with no message", code)
-	}
-	return nil, fmt.Errorf("%s book report cards listed no report cards: %s", binary, detail)
+	return nil, fmt.Errorf("%s book report cards listed no report cards: %s", binary, run.detail())
 }
 
 // cardList is the "cards" of capsulectl's answer: exactly that key, a
