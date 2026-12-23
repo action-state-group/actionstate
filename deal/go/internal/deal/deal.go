@@ -2626,7 +2626,7 @@ func dealCheckCommand() *cobra.Command {
 			// An earlier card promised to ask again before paying: the pay
 			// pauses for it, so the user's answer is sealed (capsule-cli#344).
 			state.promisedAsk = promisedPay(events, state, snap)
-			state.saidNo = saidNoTo(events, &snap)
+			state.saidNo = saidNoTo(events, snap.Action)
 			result := evaluateDeal(state, snap)
 			result.Materiality = predicate.Ref()
 			if result.Remote, err = dealRemoteCheck(ctx, state, snap, result); err != nil {

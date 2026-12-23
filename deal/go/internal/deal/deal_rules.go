@@ -2139,57 +2139,60 @@ func laterNo(events []sealedEvent, check string) (string, bool) {
 const yesTakenBackSaid = "the person took back a yes this check rests on, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts"
 
 // The fields marking the promised_ask difference of a check that follows a no,
-// by what the user would recognise: they stopped it; they said yes after
-// stopping it, which did not count; or anything else (a call-first answer, a
-// no after it had gone).
+// by what the user would recognise (Sherlock's lines, #2969): they stopped a
+// request; they said yes after stopping one, which did not count; they chose
+// to call first; their no came when a request had gone ahead; or anything
+// else (the OK of a denied card).
 const (
 	saidStopped = "said_no_stopped"
 	saidLateYes = "said_no_late_yes"
+	saidCalled  = "said_no_called"
+	saidTooLate = "said_no_too_late"
 	saidOther   = "said_no"
 )
 
 func isSaidNo(field string) bool {
-	return field == saidStopped || field == saidLateYes || field == saidOther
+	return slices.Contains([]string{saidStopped, saidLateYes, saidCalled, saidTooLate, saidOther}, field)
 }
 
 // saidNoTo says a no to action still stands, an answer other than proceed
 // with no yes to a check made after it, and which kind; "" when none does.
-// Only a no to this very step is worded as their stopping this.
-func saidNoTo(events []sealedEvent, snap *dealSnapshot) string {
-	action, snapshot, same := snap.Action, map[string]*dealSnapshot{}, false
+func saidNoTo(events []sealedEvent, action string) string {
 	// at is each check of action by its place; lastNo the place of the latest no.
-	at, lastNo, kind := map[string]int{}, -1, ""
+	at, denied, lastNo, kind := map[string]int{}, map[string]bool{}, -1, ""
 	for i, se := range events {
 		switch a := se.Event.Approval; {
-		case se.Event.Kind == "snapshot":
-			snapshot[se.CapsuleID] = se.Event.Snapshot
 		case se.Event.Kind == "check" && se.Event.Check != nil && se.Event.Check.Action == action:
-			at[se.CapsuleID] = i
-			if s := snapshot[se.Event.Check.Snapshot]; s != nil {
-				snapshot[se.CapsuleID] = s
-			}
+			at[se.CapsuleID], denied[se.CapsuleID] = i, se.Event.Check.Verdict == "deny"
 		case se.Event.Kind != "approval" || a == nil || a.Choice == "confirm_limits":
 		default:
 			made, ok := at[a.Check]
 			switch {
 			case !ok:
 			case !a.Proceed:
-				lastNo, kind = i, saidOther
-				s := snapshot[a.Check]
-				same = s != nil && sameStep(s, snap)
-				if a.Choice == "hold" && !actedSince(events[:i], a.Check) && !checkActedOn(events[:i], a.Check) {
+				lastNo = i
+				switch {
+				// A denied card has one button, OK: nothing was stopped.
+				case denied[a.Check]:
+					kind = saidOther
+				case actedSince(events[:i], a.Check) || checkActedOn(events[:i], a.Check):
+					kind = saidTooLate
+				case a.Choice == "verify_contact":
+					kind = saidCalled
+				case a.Choice == "hold":
 					kind = saidStopped
+				default:
+					kind = saidOther
 				}
 			// Only a yes to a check made after the no lifts it.
 			case a.Reason == "" && a.Approver != "standing_intent" && made > lastNo && !checkRefused(events, made):
 				kind = ""
 			case kind == saidStopped || kind == saidLateYes:
 				kind = saidLateYes
+			case kind != "":
+				kind = saidOther
 			}
 		}
-	}
-	if !same && kind != "" {
-		return saidOther
 	}
 	return kind
 }

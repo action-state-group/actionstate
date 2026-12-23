@@ -89,7 +89,7 @@ func TestANoSaidAgainLeavesTheNewYes(t *testing.T) {
 	first.answer(t, "proceed", "yes, pay it")
 	first.answer(t, "hold", "no, do not pay")
 	out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
-	assert.Contains(t, out["card"], "You stopped this earlier")
+	assert.Contains(t, out["card"], "You stopped an earlier request")
 	second := heldOf(t, h.dealID, out)
 	second.answer(t, "proceed", "yes, this time")
 	first.answer(t, "hold", "no, as I said")
@@ -184,26 +184,34 @@ func TestTheCardAfterALateYesSaysItDidNotCount(t *testing.T) {
 	first.answer(t, "hold", "no")
 	first.answer(t, "proceed", "yes again")
 	out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
-	assert.Contains(t, out["card"], "Your yes came after you stopped this")
+	assert.Contains(t, out["card"], "Your yes came after you stopped an earlier request")
 }
 
 // The kind of no, which the card words: a call-first answer and a no after it
 // had gone are not called stopped.
 func TestSaidNoToTellsTheKind(t *testing.T) {
-	snap := &dealSnapshot{Action: "share_contact"}
-	shot := sealedEvent{CapsuleID: "s", Event: dealEvent{Kind: "snapshot", Snapshot: snap}}
-	check := sealedEvent{CapsuleID: "c", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "share_contact", Verdict: "pause", Snapshot: "s"}}}
+	check := func(verdict string) sealedEvent {
+		return sealedEvent{CapsuleID: "c", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "share_contact", Verdict: verdict}}}
+	}
 	answer := func(id, choice string) sealedEvent {
 		return sealedEvent{CapsuleID: id, Event: dealEvent{Kind: "approval",
 			Approval: &dealApproval{Check: "c", Choice: choice, Proceed: choice == "proceed", Approver: "user"}}}
 	}
-	assert.Equal(t, saidStopped, saidNoTo([]sealedEvent{shot, check, answer("n", "hold")}, snap))
-	assert.Equal(t, saidOther, saidNoTo([]sealedEvent{shot, check, answer("v", "verify_contact")}, snap))
-	assert.Equal(t, saidLateYes, saidNoTo([]sealedEvent{shot, check, answer("n", "hold"), answer("y", "proceed")}, snap))
-	assert.Equal(t, saidOther, saidNoTo([]sealedEvent{shot, check, answer("v", "verify_contact"), answer("y", "proceed")}, snap))
-	assert.Equal(t, "", saidNoTo([]sealedEvent{shot, check, answer("y", "proceed")}, snap))
-	other := &dealSnapshot{Action: "share_contact", Description: "another"}
-	assert.Equal(t, saidOther, saidNoTo([]sealedEvent{shot, check, answer("n", "hold")}, other), "another step is not said to have been stopped")
+	act := sealedEvent{CapsuleID: "a", Event: dealEvent{Kind: "act", Act: &dealAct{Action: "share_contact", AuthorizedBy: "y"}}}
+	for name, c := range map[string]struct {
+		want   string
+		events []sealedEvent
+	}{
+		"hold":                {saidStopped, []sealedEvent{check("pause"), answer("n", "hold")}},
+		"call first":          {saidCalled, []sealedEvent{check("pause"), answer("v", "verify_contact")}},
+		"yes after a hold":    {saidLateYes, []sealedEvent{check("pause"), answer("n", "hold"), answer("y", "proceed")}},
+		"yes after a call":    {saidOther, []sealedEvent{check("pause"), answer("v", "verify_contact"), answer("y", "proceed")}},
+		"a denied card's OK":  {saidOther, []sealedEvent{check("deny"), answer("n", "hold")}},
+		"a no that came late": {saidTooLate, []sealedEvent{check("pause"), answer("y", "proceed"), act, answer("n", "hold")}},
+		"a yes":               {"", []sealedEvent{check("pause"), answer("y", "proceed")}},
+	} {
+		assert.Equal(t, c.want, saidNoTo(c.events, "share_contact"), name)
+	}
 }
 
 // Two commits told apart by their terms only are not one step; one payment
