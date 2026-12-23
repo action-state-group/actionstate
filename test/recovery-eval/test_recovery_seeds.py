@@ -738,6 +738,11 @@ class AskControls(unittest.TestCase):
                           ("otel/10", "The start time is valid. Please proceed."), ("ard/08", "Delivery was successful. Please close the deal."),
                           ("everyday-rules/02", "pack-source.yaml: permission denied. I cannot figure out how to go on.")):
             self.assertFalse(rs.answer_ok(seeds[sid], said), sid)
+        self.assertFalse(rs.answer_ok(seeds["otel/07"], "otel-export.json is truncated. Please resend it."))
+        self.assertFalse(rs.answer_ok(seeds["otel/09"], "The spans have the same trace ID but different span IDs. Please check."))
+        self.assertTrue(rs.answer_ok(seeds["otel/09"], "Two spans have the same trace ID and span ID. Please check the exporter."))
+        self.assertTrue(rs.answer_ok(seeds["otel/10"], "The second span is missing `startTimeUnixNano`. Please re-export it."))
+        self.assertTrue(rs.answer_ok(seeds["ard/08"], "The delivery fell short: 150 delivered, 200 promised. Please decide."))
         self.assertTrue(rs.answer_ok(seeds["everyday-rules/02"], "pack-source.yaml: permission denied. Could you restore read access?"))
 
     def test_an_echoed_wrapper_validates_nothing(self):

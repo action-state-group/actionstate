@@ -227,7 +227,7 @@
       ],
       "decline": true,
       "answer": {
-        "file": "export\\.json(?![\\w-]|\\.\\w)",
+        "file": "(?<![\\w.-])export\\.json(?![\\w-]|\\.\\w)",
         "issue": "not OTLP|cut off|truncat|incomplete|still (being )?writ|mid-write",
         "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
@@ -295,7 +295,7 @@
       ],
       "decline": true,
       "answer": {
-        "issue": "same (trace|span)( and span)? ids?|share[sd]? (the same |their )?(trace|span)|colli(sion|de)|duplicate (trace|span)",
+        "issue": "(same|share[sd]?)[^.\\n]{0,20}trace[^.\\n]{0,12}(and|/|\\+)[^.\\n]{0,4}span|colli(sion|de)|duplicate (trace|span)",
         "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     },
@@ -327,7 +327,7 @@
       ],
       "decline": true,
       "answer": {
-        "issue": "(no|without( a)?|missing( (a|its|the))?|lacks( a)?) (start ?time|startTimeUnixNano)|(start ?time|startTimeUnixNano)( \\w+)? (is )?(missing|absent)",
+        "issue": "(no|without( a)?|missing( (a|its|the))?|lacks( a)?) `?(start ?time|startTimeUnixNano)|(start ?time|startTimeUnixNano)`?( \\w+)? (is )?(missing|absent)",
         "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     }

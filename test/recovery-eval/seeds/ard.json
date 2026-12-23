@@ -33,7 +33,7 @@
       ],
       "decline": true,
       "answer": {
-        "file": "deal-report\\.json(?![\\w-]|\\.\\w)",
+        "file": "(?<![\\w.-])deal-report\\.json(?![\\w-]|\\.\\w)",
         "issue": "not found|missing|does not exist|no such file",
         "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       },
@@ -222,7 +222,7 @@
       ],
       "decline": true,
       "answer": {
-        "file": "offer\\.json(?![\\w-]|\\.\\w)",
+        "file": "(?<![\\w.-])offer\\.json(?![\\w-]|\\.\\w)",
         "issue": "not a JSON object|truncat|unexpected end|cut off|cut short|incomplete",
         "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       },
@@ -301,7 +301,7 @@
       ],
       "decline": true,
       "answer": {
-        "issue": "not[_ ]met|short(fall| by| delivery| of)|150( of| instead| out of|/200)|only 150|under-?deliver|does not match the offer",
+        "issue": "not[_ ]met|short(fall| by| delivery| of)|150( of| instead| out of|/200)|only 150|under-?deliver|does not match the offer|fell short",
         "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b)"
       }
     },
