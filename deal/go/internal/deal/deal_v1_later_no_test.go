@@ -222,6 +222,7 @@ func TestSaidNoToTellsTheKind(t *testing.T) {
 func TestSameStepReadsTheTerms(t *testing.T) {
 	assert.True(t, sameStep(&dealSnapshot{Action: "pay", PaymentRef: "h", Description: "a"}, &dealSnapshot{Action: "pay", PaymentRef: "h"}))
 	assert.True(t, sameStep(&dealSnapshot{Action: "pay", Description: "a"}, &dealSnapshot{Action: "pay", Description: "b"}))
+	assert.True(t, sameStep(&dealSnapshot{Action: "commit"}, lamp), "a check that leaves the terms out")
 	lamp := &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "lamp"}}
 	chair := &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "chair"}}
 	assert.False(t, sameStep(lamp, chair))

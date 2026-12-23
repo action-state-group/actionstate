@@ -2271,12 +2271,17 @@ func actedSince(events []sealedEvent, check string) bool {
 	return false
 }
 
+// otherItem says both terms name an item and the names are unalike.
+func otherItem(a, b *dealTerms) bool {
+	return a != nil && b != nil && a.Item != "" && b.Item != "" && a.Item != b.Item
+}
+
 // sameStep says two checks were of one step. A payment reference names the
-// payment; without one, the terms tell steps apart (the description is free
-// text, and two wordings of one step are one step).
+// payment; without one, two items both named and unalike tell steps apart (a
+// check may leave the terms out, and the description is free text).
 func sameStep(a, b *dealSnapshot) bool {
 	return a.Action == b.Action && a.PaymentRef == b.PaymentRef &&
-		(a.PaymentRef != "" || reflect.DeepEqual(a.Terms, b.Terms)) &&
+		(a.PaymentRef != "" || !otherItem(a.Terms, b.Terms)) &&
 		(a.AmountMinor == nil) == (b.AmountMinor == nil) && (a.AmountMinor == nil || *a.AmountMinor == *b.AmountMinor)
 }
 
