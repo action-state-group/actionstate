@@ -48,12 +48,24 @@ func ordinary(v any, depth int) bool {
 	return true
 }
 
-// withinLimits says whether raw holds no run of more than maxDigits digits and
-// opens no more than maxDepth brackets at once. It counts inside strings too,
-// which only leaves more undecided.
+// withinLimits says whether raw, read as JSON, holds no number of more than
+// maxDigits digits and opens no more than maxDepth brackets at once. What a
+// string holds counts for neither. It reads cut-short input the same way.
 func withinLimits(raw []byte) bool {
 	digits, depth := 0, 0
+	inString, escaped := false, false
 	for _, c := range raw {
+		if inString {
+			switch {
+			case escaped:
+				escaped = false
+			case c == '\\':
+				escaped = true
+			case c == '"':
+				inString = false
+			}
+			continue
+		}
 		if c >= '0' && c <= '9' {
 			if digits++; digits > maxDigits {
 				return false
@@ -62,6 +74,8 @@ func withinLimits(raw []byte) bool {
 		}
 		digits = 0
 		switch c {
+		case '"':
+			inString = true
 		case '[', '{':
 			if depth++; depth > maxDepth {
 				return false

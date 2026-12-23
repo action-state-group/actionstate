@@ -81,6 +81,8 @@ NAMED = {
     "certificate past 2^53": certificate_case(9007199254741050),
     "certificate past float range": certificate_case(10**310 + 50),
     **{f"booked at {t}": cancel_case({"created_at": t}) for t in TIMES},
+    # what a string holds is neither a nesting nor a number
+    "brackets and digits inside a string": cancel_case({"cabin": "business", "note": "\\\"" + "[" * 600 + "1" * 4301}),
 }
 
 
@@ -98,12 +100,15 @@ OUTSIDE = {
     "an infinite amount": certificate_case(float("inf")),
     "a long number a later key replaces": cancel_case({"cabin": "business"}),
     "a long number cut short": certificate_after('{"x": ' + "1" * 4301),
+    "closing brackets in a string before a deep value": cancel_case({"cabin": "business"}),
     **{f"booked at {t}": cancel_case({"created_at": t, "cabin": "economy", "insurance": "no", "flights": []})
        for t in OTHER_TIMES},
 }
 OUTSIDE["a number past Python's digit limit"][-1]["content"] = '{"cabin": "business", "x": ' + "1" * 4301 + "}"
 OUTSIDE["a long number a later key replaces"][-1]["content"] = ('{"cabin": "business", "x": ' + "1" * 4301
                                                               + ', "x": 0}')
+OUTSIDE["closing brackets in a string before a deep value"][-1]["content"] = (
+    '{"cabin": "business", "note": "' + "]" * 9998 + '", "x": ' + "[" * 9998 + "0" + "]" * 9998 + ', "x": 0}')
 
 
 def python_rules(request):
