@@ -229,8 +229,8 @@ func (r *dealExecutionRecord) validate() error {
 	if r.Action != "other" && !slices.Contains(dealConsequentialActions, r.Action) {
 		return errors.New("action must be one of " + strings.Join(dealConsequentialActions, ", ") + " or other")
 	}
-	if !slices.Contains([]string{"succeeded", "failed", "unknown"}, r.Status) {
-		return errors.New("status must be succeeded, failed or unknown")
+	if !slices.Contains([]string{"succeeded", "failed", "declined", "expired", "unknown"}, r.Status) {
+		return errors.New("status must be succeeded, failed, declined, expired or unknown")
 	}
 	if r.DealID != "" && !dealIDPattern.MatchString(r.DealID) {
 		return errors.New("deal_id is not a deal id")
@@ -316,6 +316,12 @@ func dealCoverSteps(dealID string, events []sealedEvent) []*dealCoverStep {
 	return out
 }
 
+// didNotHappen reports a row the host says did not go through: it is listed
+// under failed_attempts, not as unrecorded.
+func (r dealExecutionRecord) didNotHappen() bool {
+	return r.Status == "failed" || r.Status == "declined" || r.Status == "expired"
+}
+
 func normalDomain(d string) string {
 	return strings.TrimPrefix(strings.TrimSuffix(strings.ToLower(strings.TrimSpace(d)), "."), "www.")
 }
@@ -325,7 +331,24 @@ func normalDomain(d string) string {
 // an explicit deal id, an act must be within window of the action and a check
 // within window before it.
 func (step *dealCoverStep) covers(rec dealExecutionRecord, window time.Duration) bool {
-	if step.used || step.action != rec.Action {
+	if step.used || !step.matchesFacts(rec) {
+		return false
+	}
+	if rec.DealID != "" {
+		return rec.DealID == step.dealID
+	}
+	d := rec.at.Sub(step.at)
+	if step.kind == "check" {
+		return d >= 0 && d <= window
+	}
+	return d >= -window && d <= window
+}
+
+// matchesFacts is covers without the time window, the deal id and the step's
+// use: the same action, and the amount, currency and merchant domain wherever
+// both sides carry one.
+func (step *dealCoverStep) matchesFacts(rec dealExecutionRecord) bool {
+	if step.action != rec.Action {
 		return false
 	}
 	if rec.AmountMinor != nil && step.amount != nil {
@@ -344,14 +367,7 @@ func (step *dealCoverStep) covers(rec dealExecutionRecord, window time.Duration)
 	if rec.MerchantDomain != "" && step.domain != "" && normalDomain(rec.MerchantDomain) != normalDomain(step.domain) {
 		return false
 	}
-	if rec.DealID != "" {
-		return rec.DealID == step.dealID
-	}
-	d := rec.at.Sub(step.at)
-	if step.kind == "check" {
-		return d >= 0 && d <= window
-	}
-	return d >= -window && d <= window
+	return true
 }
 
 func (rec dealExecutionRecord) row() map[string]any {
@@ -391,7 +407,7 @@ func auditHostActions(records []dealExecutionRecord, approvals []dealHostApprova
 			other++
 			continue
 		}
-		if rec.Status == "failed" {
+		if rec.didNotHappen() {
 			failed = append(failed, rec.row())
 			continue
 		}

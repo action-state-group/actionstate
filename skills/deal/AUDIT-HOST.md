@@ -46,7 +46,7 @@ script outside this repository that writes these lines.
 | `merchant_domain` | no | The site the action was on. |
 | `reference_sha256` | no | SHA-256 (64 lowercase hex) of the order or confirmation reference, never the reference itself. |
 | `observed` | no | `action` (the default) or `approval`: the record is the host's approval of a spend for a task, not the payment itself, when the host records no payment action. |
-| `status` | yes | `succeeded`, `failed` or `unknown` (the host cannot tell). |
+| `status` | yes | `succeeded`, `failed`, `declined` (refused), `expired` (lapsed unused) or `unknown` (the host cannot tell). |
 | `deal_id` | no | The deal the agent said this belongs to, when the host recorded it. |
 
 **Metadata and digests only.** A reader passes what a tool call *was*, never
@@ -125,8 +125,9 @@ action. Every x-deal-v0 deal is verified as `deal report` verifies it before
 its steps are used. An x-deal-v1 deal's steps are read from its local records
 as stored, writing nothing; `deal report` is what verifies its book.
 
-A `failed` record is listed under `failed_attempts`, not as unrecorded: a
-failed attempt can still have had an effect, so it is shown for review. An
+A `failed`, `declined` or `expired` record is listed under
+`failed_attempts`, not as unrecorded: such an attempt can still have had an
+effect, so it is shown for review. An
 `unknown` record is treated as if it ran.
 
 ## Output
