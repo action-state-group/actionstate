@@ -246,6 +246,7 @@ company_installed() {
   got=$(sha_of "$HOME/.local/bin/capsulectl" 2>/dev/null) || return 1
   want=$(pairing_sha "capsulectl-$CORE_V-$P" core) || exit 1
   [ "$got" = "$want" ] || return 1
+  [ -x "$HOME/.local/bin/capsule-engine" ] || return 1
   got=$(sha_of "$HOME/.local/bin/capsule-engine" 2>/dev/null) || return 1
   want=$(pairing_sha "capsule-engine-$V-$P" company) || exit 1
   [ "$got" = "$want" ] || return 1

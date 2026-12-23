@@ -476,6 +476,15 @@ class CompanyRelease(unittest.TestCase):
         self.assertIn(COMPANY, (self.home / ".local/lib/capsulectl/plugins/capsulectl-judge").read_text())
         self.assertEqual(keep.read_text(), "mine\n")
 
+    def test_an_engine_that_cannot_run_is_installed_again(self):
+        self.assertEqual(self.run_install().returncode, 0)
+        engine = self.home / ".local/bin/capsule-engine"
+        engine.chmod(0o644)
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertNotIn("already installed", run.stdout)
+        self.assertTrue(os.access(engine, os.X_OK))
+
     def test_a_second_run_downloads_only_pairing_and_a_changed_plugin_is_reinstalled(self):
         self.assertEqual(self.run_install().returncode, 0)
         (self.stub / "log").write_text("")

@@ -94,7 +94,9 @@ Python environment, `.venv`, with the packages the scripts import (`pyyaml`,
 `rfc8785`, `jsonschema`, `jevals`). The default set-up installs the latest
 release, checks each download against the release's `SHA256SUMS`, and stops,
 installing nothing, if GitHub cannot say which release is the latest or no published capsule-cli
-release has a judge built for that release's capsulectl core.
+release has a judge built for that release's capsulectl core. A release from
+before the company releases (`capsulectl/v*`) carries no `capsule-engine`, so the
+set-up installs none.
 
 With `--main`, the set-up resolves evidencebook at its
 current `origin/main`, builds `capsulectl` (from capsule-evidence's `main`), its book plugin (with
