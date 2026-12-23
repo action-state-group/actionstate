@@ -1,0 +1,1 @@
+- `capsulectl-book` ships the current History card module: its page words US dollar size bands as "$10 to under $100" and says when a card leaves deals out (#1783, #2597).

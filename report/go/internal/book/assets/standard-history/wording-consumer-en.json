@@ -145,7 +145,7 @@
     "lead.level": "Level they see: Standard · {window} · snapshot {date}",
     "card.not_counted": "{n} of {of} deals in the window are not counted.",
     "size.under": "under {amount}",
-    "size.between": "{low} – {high}",
+    "size.between": "{low} to under {high}",
     "size.chip.all": "all as agreed",
     "size.chip.held": "{n} as agreed",
     "size.chip.did_not_hold": "{n} didn't",
