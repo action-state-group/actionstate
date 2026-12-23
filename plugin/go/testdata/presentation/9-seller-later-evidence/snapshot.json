@@ -54,11 +54,11 @@
     "d4fe6056880921d3ae54d82e618e6e69400e3ca594dd96ebad7eaf2b18da9bd3",
     "d7f87ff5ce266c7cd4e8349c40557ceac91ed0869a1d8aa52df2fb6fd23ef131",
     "e09315f52f193d4e0527aa11ef386a58b3c5cdf60224c4a788c11a17346e8098",
-    "e5a137317e013dd8b75c695ac9f9ba603e23bcea6fa2c7d201b1c82cce65057f",
     "e9fc04ebae917a5ec62ae378f2ff4653c7c76063016133d93fe0955dc4c66a25",
     "ee6c18fc484f2f99cb7b63d8b9c01640d94551f3096f9599c8212b6704eaf290",
     "f8617912ef67c2ecef4048262f9439d3c7629661f0f60f80b1563759b071a406",
-    "fa37d3b9694a232a90b2e6357c7a22d488d8e4070ee7708cf96fc82ddca27cc7"
+    "fa37d3b9694a232a90b2e6357c7a22d488d8e4070ee7708cf96fc82ddca27cc7",
+    "fa5e44798bba65b09a42e7875c2acf8c8b02231024d7eb022dee5ff079ef2298"
   ],
   "text": [
     "Incomplete",
@@ -1040,7 +1040,7 @@
     "This page's words: wording pack",
     "capsuleviewer.receipt.wording.en/v1",
     ", sha256",
-    "e5a137317e013dd8b75c695ac9f9ba603e23bcea6fa2c7d201b1c82cce65057f",
+    "fa5e44798bba65b09a42e7875c2acf8c8b02231024d7eb022dee5ff079ef2298",
     ".",
     "Offers and what they replaced",
     "Step",

@@ -3,7 +3,7 @@
   "engine/go": {"kind": "go", "path": "engine/go", "tag_prefix": "engine/go/v", "company": true, "allowed_pins": ["de99ebfa76c8fccd7c93cdb43062c6759e4fcde8", "b85b4a111cc502685a7e0e23195336047fbdd59f"]},
   "deal/go": {"kind": "go", "path": "deal/go", "tag_prefix": "deal/go/v", "company": true, "allowed_pins": ["c92a2d3f517d530e76bc43ef3e1a8d25adbce249", "b85b4a111cc502685a7e0e23195336047fbdd59f"]},
   "report/go": {"kind": "go", "path": "report/go", "tag_prefix": "report/go/v", "company": true},
-  "report/viewer/go": {"kind": "go", "path": "report/viewer/go", "tag_prefix": "report/viewer/go/v", "company": true, "allowed_pins": ["d3861d3b55625ab00a9d8b095ab0c29017ed9067", "41e2e419f3164226cdedf8cd8c22ddf30db533aa", "b7db2315f7f39efd4e283a282903c733acaf2b0f"]},
+  "report/viewer/go": {"kind": "go", "path": "report/viewer/go", "tag_prefix": "report/viewer/go/v", "company": true, "allowed_pins": ["d3861d3b55625ab00a9d8b095ab0c29017ed9067", "41e2e419f3164226cdedf8cd8c22ddf30db533aa", "d4248fa50963185cd8c9c5636bb05446ac110126"]},
   "plugin/go": {"kind": "go", "path": "plugin/go", "was": "capsulectl", "tag_prefix": "plugin/go/v", "company": true, "core_pin": true},
   "engine/python": {"kind": "python", "name": "capsule-engine", "manifest": "engine/python/pyproject.toml", "tag_prefix": "engine/python/v", "workflow": "publish-python.yml", "company": true, "rehearsable": true},
   "deal/python": {"kind": "python", "name": "actionstate-deal", "manifest": "deal/python/pyproject.toml", "tag_prefix": "deal/python/v", "workflow": "publish-python.yml", "company": true},
