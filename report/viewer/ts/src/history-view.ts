@@ -1782,9 +1782,21 @@ interface BandTally extends OutcomeTally {
   readonly decade: number | null;
 }
 
-/** A value band's range in units of its currency (SH 5.3): decade d is 10^d to below 10^(d+1); null is a zero amount. */
-function bandRange(decade: number | null): string {
+/**
+ * A value band's range in its currency (SH 5.3): decade d is 10^d to below 10^(d+1); null is a zero amount. US dollars
+ * read "$10 to under $100", cents below a dollar (#1783); another currency is counted in units of itself.
+ */
+function bandRange(decade: number | null, currency: string): string {
   if (decade === null) return "a zero amount";
+  if (currency === "USD") {
+    const dollars = (e: number): string =>
+      e >= 0 && e <= 15
+        ? `$${grouped(String(10 ** e))}`
+        : e < 0 && e >= -15
+          ? `$${(10 ** e).toFixed(Math.max(2, -e))}`
+          : `$10^${e}`;
+    return `${dollars(decade)} to under ${dollars(decade + 1)}`;
+  }
   const edge = (e: number): string =>
     e >= 0 && e <= 15
       ? grouped(String(10 ** e))
@@ -3843,17 +3855,25 @@ function drawCardParts(f: CardFrame): CardParts {
           obj.refs?.[`band:${i}:${k}`];
         const cur = refP("currency");
         const dec = refP("decade");
-        const range = bandRange(b.decade);
+        const range = bandRange(b.decade, b.currency);
+        // A dollar range carries its own sign, so its line names no currency apart.
+        const usd = b.currency === "USD" && b.decade !== null;
         return el(
           "li",
           { "data-history": "band" },
-          say(`card.band.${who}`, {
+          say(`card.band.${usd ? "usd." : ""}${who}`, {
             currency:
               cur === undefined
                 ? b.currency
                 : markedDerived("text", [cur], b.currency),
             range:
-              dec === undefined ? range : markedDerived("decade", [dec], range),
+              dec === undefined
+                ? range
+                : markedDerived(
+                    "decade",
+                    usd && cur !== undefined ? [dec, cur] : [dec],
+                    range,
+                  ),
             of: tn(`band:${i}:of`, b.of),
             held: tn(`band:${i}:held`, b.held),
             did_not_hold: tn(`band:${i}:did_not_hold`, b.didNotHold),
