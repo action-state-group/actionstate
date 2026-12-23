@@ -27,6 +27,8 @@ func TestACheckerThatRefusesTheMatchedFlagIsRunAsPinned(t *testing.T) {
 		{"Muse's usage text", refuses("2") + checkerPrints("allow", passFinding), "evaluated", ""},
 		{"the check itself then fails", refuses("2") + `echo "the record has no price" >&2; exit 1`, "not_evaluated", "the record has no price"},
 		{"not the usage exit", refuses("1") + checkerPrints("allow", passFinding), "not_evaluated", "usage: capsulectl actionstate"},
+		{"a usage text that is not of check --emit", `case "$*" in *--matched-capsule-id*) echo "usage: capsule-engine guard check: permission denied" >&2; exit 2 ;; esac
+` + checkerPrints("allow", passFinding), "not_evaluated", "permission denied"},
 		{"the usage exit without a usage text", `case "$*" in *--matched-capsule-id*) echo "bad input" >&2; exit 2 ;; esac
 ` + checkerPrints("allow", passFinding), "not_evaluated", "bad input"},
 	} {
