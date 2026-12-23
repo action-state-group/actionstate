@@ -335,8 +335,8 @@ def test_the_adjudicator_window_has_no_ruling_tool_and_its_case_tool_seals_nothi
 RULED = ("Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met (its record "
          "says 150 of 200 badges shipped). Against Kestrel Print. Either side may challenge it within 7 days. A challenge is "
          "recorded beside the ruling and never replaces it.")
-BOOKS = ["Maya's statement on the row: not met", "Kestrel Print's own signed delivery record: 150 of 200 badges",
-         "Kestrel Print's statement on the row: not met"]
+BOOKS = ["Maya's statement on the delivery: not met", "Kestrel Print's own signed delivery record: 150 of 200 badges",
+         "Kestrel Print's statement on the delivery: not met"]
 
 
 def view(home, monkeypatch, check: dict, rule: bool = True, answers=("buyer", "seller")):

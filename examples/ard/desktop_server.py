@@ -61,6 +61,7 @@ import ard  # noqa: E402
 import buyer  # noqa: E402
 import buyer_b  # noqa: E402
 import dnsaid  # noqa: E402
+import feeds  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
 import link  # noqa: E402
@@ -1151,8 +1152,13 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         _commit_search(s, found, ask, seen.use)
     if seen.lines:
         print("\n".join(seen.lines))
+    sealed = limits.sealed(s.maya)
+    # the list's prices take the unit her limit is set in, or the one this ask is about to set (#1783)
+    set_limits = limits.Limits(**{p: sealed.get(p) if sealed.get(p) is not None else proposed.get(p) for p in limits.PERIODS})
+    # one unit through the session: every price found and every limit, set or named (#1783)
+    feeds.count_in(*(e["offer"]["price_msat"] for e in found if "offer" in e), *screens.limit_figures(sealed), *proposed.values())
     for e in found:
-        price = screens.msat(e["offer"]["price_msat"]) if "offer" in e else "?"
+        price = screens.search_price(e["offer"]["price_msat"], set_limits) if "offer" in e else "?"
         print(f"found: {e['name']:18} {price:>10}   {'listing checks out' if 'commitment' in e else 'listing refused: ' + e['problem']}")
         # the search's own checks are not shown in her chat (#332, Sherlock2)
         if e.get("hosted"):  # what a hosted seller is, once, beside its listing (the twin's wording; it never reached her chat before)
@@ -1328,7 +1334,7 @@ def ard_assess() -> None:
         line = screens.over_limit_line(a, limit)
         if not line:
             fits = screens.within_limit(a.price_msat, limit, ceiling) if a.verdict == "GO" else ""
-            line = f"{screens.decision_line(a, ev, ceiling, limit.per_order if fits else None)}{'.' if fits else ''}{fits}"
+            line = f"{screens.decision_line(a, ev, ceiling, limit.per_order if fits else None, limit)}{'.' if fits else ''}{fits}"
         print(f"  {e['name']:18} {line}")
         caution = ""
         if a.verdict == "GO" and screens.open_disputes_line(e["name"], ev.card):  # only a card with one open
@@ -1362,7 +1368,9 @@ def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) 
         raise RuntimeError(f"{busy}, so no spending limit was set.")
     refused: list[str] = []
     failed = ""
+    # a limit named or replaced counts in the purchase's unit, a declined one too: the person typed it (#1783)
     try:
+        feeds.count_in(*screens.limit_figures(limits.sealed(s.maya)), *amounts.values())
         for period in limits.PERIODS:
             if period not in amounts or (after_search and limits.sealed(s.maya).get(period) is not None):
                 continue  # set while this call waited for the lock
@@ -1466,11 +1474,11 @@ def ard_pick(seller: str, said: str = "") -> None:
     # asked before the pick line, which never sits above a refusal (#757)
     problem = buyer.hosted_problem(s.home, s.maya, key, keys[key]) if a.verdict == "GO" else None
     if not problem:
-        print(screens.picked_line(SELLERS[key]["label"], a.price_msat))
+        print(screens.picked_line(SELLERS[key]["label"], a.price_msat, limits.sealed(s.maya)))
     if a.verdict != "GO":
         if said and how_named == 1:  # a misspelling taken as her pick of the one seller it is close to: say whom (#572)
             print(f"Going with {SELLERS[key]['label']}.")
-        print(screens.limit_outcome(a))
+        print(screens.limit_outcome(a, limits.sealed(s.maya)))
         return
     # A hosted seller that will refuse this payment (another build, or its deal allowance used up) says so here, in
     # place of the pick line: the line promises the payment question, and a refusal never asks it (#701). ard_pay keeps
@@ -1487,7 +1495,7 @@ def ard_pick(seller: str, said: str = "") -> None:
     # One line, one plain statement and no question: the payment's own dialog is the one confirmation, never a chat
     # question first (evidencebook-skills#584; Sherlock2's what answer, buzz event 6b761ae6a5b6498665a7d5d49a2ba49bea1f32e1d2a7080774bab258353f1e4e, which also merge the misspelling's "Going with X." of
     # #572 into it). No tool name (#362) and no rail: that lives only in the dialog.
-    print(f"Going with {SELLERS[key]['label']} at {screens.msat(a.price_msat)}.")
+    print(f"Going with {SELLERS[key]['label']} at {screens.search_price(a.price_msat, limits.sealed(s.maya))}.")
     # The payment is asked in this call: a question that waited for a second tool call never appeared when the agent
     # ended its turn after the pick (evidencebook-skills#1133). It pays exactly what this call read and sealed.
     _pay(s, key, gen, a, seller_key, request, said)
@@ -1803,7 +1811,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
     name = SELLERS[key]["label"]
     shared = f"{SELLERS['alder']['label']} and {SELLERS['kestrel']['label']}"
     words = _RAIL_WORDS[0].format(shared=shared) if _real() else _RAIL_WORDS[1]
-    summary = f"Pay {name} {screens.msat(a.price_msat)} {words}."
+    summary = f"Pay {name} {screens.search_price(a.price_msat, limits.sealed(s.maya))} {words}."
     with s.pay_lock:
         answer: dict = {}
 
@@ -1845,7 +1853,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
         deal, payment = made
         s.deals.append(deal)
         who = ("the simulated rail paid it (no money moved)" if not _real() else "your wallet paid it")
-        print(screens.paid_line(payment.invoice_msat, payment.fee_msat, payment.status, _real(), who=f"; {who}"))
+        print(screens.paid_line(payment.invoice_msat, payment.fee_msat, payment.status, _real(), who=f"; {who}", limits=limits.sealed(s.maya)))
         print(f"waiting for {name}'s delivery")
         try:  # still under the lock: Maya's agent does not take this delivery while the payment tool waits for it
             observed = buyer.await_delivery(s.home, s.maya, deal)
@@ -2056,7 +2064,7 @@ def ard_dispute(seller: str, deal: str = "") -> None:
     how = "yes" if gate_off() else dialog_answer("Dispute this delivery", text, "Dispute")
     if how != "yes":
         raise RuntimeError(f"{not_yes(how, DISPUTE_NOT_YES)}, so nothing was sent in your name.")
-    buyer.dispute(s.home, s.maya, target, print)
+    buyer.dispute(s.home, s.maya, target)
     print(screens.DISPUTE_RAISED.format(seller=name))
     with s.pay_lock:  # read again: a delivery record can arrive while the dialog waits (Codex on #464)
         observed = buyer.take_delivery(s.home, s.maya, target)
@@ -2765,7 +2773,7 @@ def _ask_on_arrival() -> None:
 def ard_case() -> None:
     """Show the disputes sent to this adjudicator: what the adjudicator ruled and why, or why it has not; who answered
     its request for their books (each side's agent answers on its own, with its own book and the copy it holds of the
-    other side's); and what the books show (the seller's own signed delivery record, each side's statement on the row).
+    other side's); and what the books show (the seller's own signed delivery record, each side's statement on the disputed part).
     The adjudicator rules without a person; this tool decides nothing and records nothing. Its output is the
     whole answer: the person reads it as printed."""
     a = _adjudicator()

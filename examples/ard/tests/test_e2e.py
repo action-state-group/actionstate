@@ -323,14 +323,14 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     assert "not due yet" not in before, before
 
     # the dispute; the adjudicator asks both sides for their books; each answers in full; the ruling
-    buyer.dispute(w["home"], w["maya"], deal, lambda *_: None)
+    buyer.dispute(w["home"], w["maya"], deal)
     case = _case(w, w["maya"], deal.deal_id, 2)
     names = flow.case_names(case)
     assert names == {"buyer": "Maya", "seller": "Kestrel Print"}
     view = flow.case_view(case, names)
     assert set(view.answered) == {"buyer", "seller"}
     assert "Kestrel Print's own signed delivery record: 150 of 200 badges" in view.deciding
-    assert "Kestrel Print's statement on the row: not met" in view.deciding  # beside the record's words (#416)
+    assert "Kestrel Print's statement on the delivery: not met" in view.deciding  # beside the record's words (#416)
     # the answers carry the rules digest the agreement names, so the adjudicator's guard against old rules reads one
     assert adj._rules_digests([a["file"] for a in case["answers"].values()]) == {adj.rules_digest()}
     # no person rules (#416): the adjudicator's own step checks the case and seals the ruling on Kestrel's own word,
@@ -757,7 +757,7 @@ def test_a_silent_seller_is_read_from_the_records_it_signed_that_the_buyer_holds
     deal, shipped = _buy(w, "alder", a, second)
     assert shipped == "200 of 200 badges"
     w["agents"]["alder"].stop()  # silent from here on
-    buyer.dispute(w["home"], second, deal, lambda *_: None)
+    buyer.dispute(w["home"], second, deal)
     case = _case(w, second, deal.deal_id, 1, seconds=60)
     view = flow.case_view(case, flow.case_names(case))
     assert set(view.answered) == {"buyer"}

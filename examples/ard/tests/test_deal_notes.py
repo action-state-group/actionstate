@@ -64,7 +64,7 @@ def test_no_note_about_a_deal_is_sealed_with_its_id_in_a_correlation_member(tmp_
         f.write_text("{}")
     buyer.take_delivery(tmp_path, maya, deal, refresh=False)
     buyer.close_received(tmp_path, maya, deal)
-    buyer.dispute(tmp_path, maya, deal, lambda *_: None)
+    buyer.dispute(tmp_path, maya, deal)
 
     monkeypatch.setenv("ARD_WITNESS", "public")
     ruling_arrived(tmp_path, monkeypatch)

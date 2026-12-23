@@ -175,12 +175,12 @@ def test_each_entry_is_printed_in_capsulectls_words(row, want):
     lines = flow.entry_lines(DEAL, [row], NAMES)
     assert lines[0] == "deal 01234567: the ruling is not time-stamped yet (Action State's witness (witness.agentactioncapsule.org) has not taken its stamp)"
     assert lines[1] == want
-    assert lines[2] == "  Maya: has not sent their book back yet"
+    assert lines[2] == "  Maya: has not sent its records back yet"
 
 
 def test_no_book_back_yet_says_so():
     assert flow.entry_lines(DEAL, [], NAMES) == [
-        "deal 01234567: no party has sent its book back yet; the ruling's time-stamp and each entry are not known yet"]
+        "deal 01234567: no party has sent its records back yet; the ruling's time-stamp and each entry are not known yet"]
 
 
 class Book:

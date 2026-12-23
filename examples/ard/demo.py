@@ -247,7 +247,7 @@ class Script:
 
     def dispute(self, deal: buyer.Deal) -> None:
         rule("Maya disputes the delivery")
-        buyer.dispute(self.home, self.maya, deal, print)
+        buyer.dispute(self.home, self.maya, deal)
         print(screens.DISPUTE_RAISED.format(seller=SELLERS[deal.seller]["label"]))
         rule("The adjudicator")
         print(screens.independence_line())

@@ -589,7 +589,7 @@ def _typed_pay_setup(monkeypatch, hold):
     import limits
     import screens
     held = limits.Held(reasons=["no earlier payment to this merchant from this profile"], limits={})
-    s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict), rail=None,
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(notes=lambda kind: []), home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict), rail=None,
                               ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
                               assessed={"alder": types.SimpleNamespace(price_msat=2000),
                                         "kestrel": types.SimpleNamespace(price_msat=1000, verdict="GO")})
@@ -631,18 +631,23 @@ def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_
     assert f"type exactly: {yes}" in again and "opens no dialog" not in again, again
 
 
-def test_the_first_pick_asks_the_payment_question_and_a_no_pays_nothing(monkeypatch, record):
-    """evidencebook-skills#1133: ard_pick alone, with no ard_pay, shows the pick line and the question."""
+@pytest.mark.parametrize("limit, price", [(None, "2 sat"), (2000, "2 sat"), (1500, "2,000 msat")],
+                         ids=["no limit", "a limit in sat", "a limit in msat"])
+def test_the_first_pick_asks_the_payment_question_and_a_no_pays_nothing(monkeypatch, record, limit, price):
+    """evidencebook-skills#1133: ard_pick alone, with no ard_pay, shows the pick line and the question. The pick line, the
+    "Going with" line and the question take the unit her sealed limit is set in (#1783, Sherlock a56238a7)."""
     import buyer
     no_form(monkeypatch)
     _typed_pay_setup(monkeypatch, False)
     s = ds.session()
-    s.maya, s.picked = types.SimpleNamespace(), {}
+    sealed = [] if limit is None else [{"statement": {"period": "per_order", "limit_msat": limit, "said": "Set limit"}}]
+    s.maya, s.picked = types.SimpleNamespace(notes=lambda kind: sealed), {}
     s.assessed["alder"] = types.SimpleNamespace(price_msat=2000, verdict="GO")
     monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: None)
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
     out = call_typed_tool(monkeypatch, lambda: ds.ard_pick("alder"))
-    assert "Going with Alder Print Co. at 2 sat." in out and "type exactly: Pay" in out, out
+    assert f"Going with Alder Print Co. at {price}." in out and "type exactly: Pay" in out, out
+    assert f"The pick of Alder Print Co. at {price} is saved" in out and f"Pay Alder Print Co. {price} " in out, out
     record.typed("chat-1", "Cancel")
     assert "Say if you want to order from Alder Print Co. again" in ds.ard_confirm()
 
@@ -658,7 +663,7 @@ def _held_pay_that_times_out(monkeypatch):
     monkeypatch.setattr(buyer, "open_and_pay", real)
     done = []
     s = ds.session()
-    s.maya = types.SimpleNamespace(name="maya", approve=lambda *a, **k: done.append("approve"),
+    s.maya = types.SimpleNamespace(notes=lambda kind: [], name="maya", approve=lambda *a, **k: done.append("approve"),
                                    sending=lambda *a: done.append("sending"))
     s.rail = types.SimpleNamespace(SEALED="simulated", pay_invoice=lambda inv: done.append("pay"),
                                    checked_invoice=lambda msat: types.SimpleNamespace(payment_hash="h"))
@@ -1149,7 +1154,7 @@ def test_an_assessment_another_deal_used_pays_and_seals_nothing(monkeypatch, rec
     no_form(monkeypatch)
     _typed_pay_setup(monkeypatch, False)
     s = ds.session()
-    s.maya = types.SimpleNamespace(admitted={"deal-earlier": {}}, used_elsewhere=lambda decision, deal_id="": True)
+    s.maya = types.SimpleNamespace(notes=lambda kind: [], admitted={"deal-earlier": {}}, used_elsewhere=lambda decision, deal_id="": True)
     s.assessed["alder"] = types.SimpleNamespace(price_msat=2000, verdict="GO", decision={})
     done = []
     monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: done.append("pick"))
@@ -1167,7 +1172,7 @@ def test_a_payment_that_waited_for_another_checks_the_assessment_again_under_the
     _typed_pay_setup(monkeypatch, False)
     s = ds.session()
     used = iter([False, True])  # free when the call starts, used by the time the lock is taken
-    s.maya = types.SimpleNamespace(admitted={"deal-earlier": {}}, used_elsewhere=lambda decision, deal_id="": next(used))
+    s.maya = types.SimpleNamespace(notes=lambda kind: [], admitted={"deal-earlier": {}}, used_elsewhere=lambda decision, deal_id="": next(used))
     s.assessed["alder"] = types.SimpleNamespace(price_msat=2000, verdict="GO", decision={})
     done = []
     monkeypatch.setattr(buyer, "open_and_pay", lambda *a, **k: done.append("pay"))
