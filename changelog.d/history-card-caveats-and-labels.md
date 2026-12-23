@@ -1,1 +1,0 @@
-- History card page: the sentences under "What this does not show" no longer run together, and the rows for "Both sides signed", "Witnessed" and "Countersigned" no longer print an internal name beside their label.

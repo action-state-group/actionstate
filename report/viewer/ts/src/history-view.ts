@@ -5250,8 +5250,6 @@ function drawCardParts(f: CardFrame): CardParts {
               )
             : say("card.not_proven.true", { name: nameV }),
       ),
-      // The card layout draws these items in one line: the space keeps the sentences apart.
-      " ",
       el(
         "li",
         null,
@@ -5262,7 +5260,6 @@ function drawCardParts(f: CardFrame): CardParts {
               name === undefined ? {} : { name: nameV },
             ),
       ),
-      " ",
       el("li", null, say("card.not_proven.outside")),
     ),
   );
