@@ -1,0 +1,1 @@
+- Docs: `engine/README.md` clones `actionstate` and installs `capsule-evidencebook` (`pip install -e ./python`), which `capsule_engine.mcp` imports, so `tests/test_mcp_tools.py` collects; `docs/skills/README.md` gains a Setup section (`pip install -r scripts/skills-requirements.txt`), without which the judge and report scripts stop on a missing `rfc8785` (#1290).
