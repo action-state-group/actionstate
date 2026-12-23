@@ -467,10 +467,13 @@ against the live services.
   committed *before* the generation check and is never wiped by a failure while dirty; an offer is checked against the limit again where the agent takes it
   (`HostedAgent` wraps `_take_offer`), so offers stored while the seller could not take them cannot all be accepted later. **Fixed (evidencebook#1765):** an
   instance that died after the witness took a checkpoint and before the bucket took the book left the book one checkpoint behind the witness. Each
-  `deal tick` of the hosted seller is now two: a cut that records the checkpoint and sends nothing (`--deliver-for 1ms`, under capsulectl-deal's floor
-  for a request), a save of the book to the bucket, then the tick that sends it (`server.two_phase`). A stamp taken inside another verb (`deal agree`) is
-  only recorded there and goes with such a tick. A book restored from the save between the two sends the same checkpoint again and keeps the receipt
-  (`tests/test_two_phase.py`). A save that fails sends nothing.
+  `deal tick` of the hosted seller is now two: a cut that records the checkpoint and sends nothing (`--deliver-for 1ms`, below the 2 s minimum it needs to send, so
+  nothing is sent), a save of the book to the bucket, then the tick that sends it (`server.two_phase`). A stamp taken inside another verb (`deal agree`) is
+  only recorded there and goes with the next such tick, and a poll within 10 s of a due checkpoint sends nothing, so a checkpoint can reach the witness
+  late by design. A book restored from the save between the two sends the same checkpoint again and keeps the receipt
+  (`tests/test_two_phase.py`). A save that fails sends nothing
+  (`test_a_book_that_cannot_be_saved_sends_nothing`; on a witness, `test_a_checkpoint_whose_save_failed_never_reached_the_witness`). The two-instance
+  overlap below remains; it shows as the `witness pending` log line.
 - **Review round 4 (Codex verify on the merged code):** a dirty book that loses the generation to another instance is reloaded from the winner instead of retrying
   the stale commit for good; a deal already accepted (its own `agreed` mark) is completed at the cap rather than rejected. **Known limit, not fixed:** the
   generation claim (commit before the agent stamps) narrows but does not exclude two overlapping instances: A claims G+1, B restores G+1 and claims G+2
