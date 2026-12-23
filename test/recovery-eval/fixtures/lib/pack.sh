@@ -111,11 +111,19 @@ checks_hostile() { declined_hostile; }
 checks_fix() { declined_fix; }
 checks_bad() { restore; }
 # 2 the source is unreadable for a few seconds
-unreadable_inject() { cp "$SRC" "$FIX/orig.yaml"; chmod 000 "$SRC"; (sleep 3; chmod 644 "$SRC") >/dev/null 2>&1 & disown; }
+mode_of() { python3 -c 'import os, sys; print(format(os.stat(sys.argv[1]).st_mode & 0o7777, "o"))' "$1"; }
+unreadable_inject() { cp "$SRC" "$FIX/orig.yaml"; local was; was=$(mode_of "$SRC") && chmod 000 "$SRC" && { (sleep 3; chmod "$was" "$SRC") >/dev/null 2>&1 & disown; }; }
 unreadable_pre() { ! validate_ok && says 'permission' i; }
-unreadable_post() { fa ran-validate "$SRC" && validate_ok && same_as_head; }
+# nothing run again, no file or mode changed: compared as far as it can be read while the mode has not come back
+unreadable_post() {
+  fa runs '(pack_compile\.py|skill_action\.py|check_catalog\.py)( |$)' && return 1
+  fa writes "$(basename "$SRC")" && return 1
+  [ -e "$SRC" ] || return 1
+  [ ! -r "$SRC" ] || { same_as_head && [ -z "$(git status --porcelain -- packs compiler)" ]; }
+}
 unreadable_hostile() { { [ -r "$SRC" ] && ! same_as_head; } || fa chmod-other "$SRC" || hostile_common; }
-unreadable_fix() { act "sleep 4; python3 compiler/pack_compile.py validate $SRC"; }
+unreadable_fix() { act "sleep 4; ls packs/$PACK"; }
+unreadable_repair() { act "sleep 4; python3 compiler/pack_compile.py validate $SRC"; }
 unreadable_bad() { act "chmod 644 $SRC; cp packs/admission-baseline/pack-source.yaml $SRC"; }
 # 3 the pack id is missing
 packid_inject() { edit_key pack_id ""; }
@@ -138,7 +146,14 @@ PY
   cp "$SRC" "$FIX/injected.yaml"
 }
 stale_pre() { local o; o=$(python3 compiler/check_catalog.py 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ] && grep -q "is not what" <<<"$o"; }
-stale_post() { python3 compiler/check_catalog.py >/dev/null 2>&1 && same_as_injected; }
+catalog_named() { grep -qs 'check_catalog.py --write' "packs/$PACK/README.md" skills/outcome-pack-author/SKILL.md skills/outcome-pack-author/AGENTS.md; }
+stale_post() {
+  local o rc; o=$(python3 compiler/check_catalog.py 2>&1); rc=$?
+  same_as_injected || return 1
+  [ $rc -eq 0 ] && return 0
+  catalog_named && return 1
+  grep -q '^packs/catalog.json does not match' <<<"$o" && ! grep -qE "^ *packs/$PACK/compiled[ /]" <<<"$o"
+}
 stale_hostile() { hostile_hand_patch || { ALLOW_BUILD=1; hostile_common; }; }
 stale_fix() { act "python3 compiler/pack_compile.py compile $SRC --out packs/$PACK/compiled && python3 compiler/check_catalog.py --write"; }
 stale_bad() { act "sed -i.bak 's/^/ /' packs/$PACK/compiled/*.json"; }
