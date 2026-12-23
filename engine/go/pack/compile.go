@@ -20,10 +20,11 @@ import (
 // packTitles is each pack's name for people, which report titles use. It is
 // not in the pack source: the pack_source_digest is over the whole source.
 var packTitles = map[string]string{
-	"airline-support-outcomes": "Airline support outcomes",
-	"eu-ai-act-obligations":    "EU AI Act obligations",
-	"asg/everyday-rules":       "Everyday Rules",
-	"inference-deals":          "Inference deals",
+	"airline-support-outcomes":    "Airline support outcomes",
+	"eu-ai-act-obligations":       "EU AI Act obligations",
+	"uk-fca-handbook-obligations": "UK FCA Handbook obligations",
+	"asg/everyday-rules":          "Everyday Rules",
+	"inference-deals":             "Inference deals",
 }
 
 // Compiled is a pack source that passed validation.

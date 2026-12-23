@@ -19,6 +19,10 @@ var (
 )
 
 // extraKeys is m's keys that are not in known, sorted.
+// euAIActHeading is the heading the obligations layout's default words give
+// (report/viewer contract-report-eu-ai-act.en.json).
+const euAIActHeading = "EU AI Act obligations report"
+
 func extraKeys(m *pyMap, known []string) []string {
 	var extra []string
 	for _, k := range m.keys {
@@ -234,6 +238,16 @@ func euWording(source *pyMap) *pyMap {
 	entries := newMap("layout.grouping", "groups", "report.regulation", regulation)
 	if v := source.get("rubric_version"); truthy(v) {
 		entries.set("report.rubric_version", pyStr(v))
+	}
+	// The page's heading and title are the pack's own name. The layout's default
+	// words are the EU AI Act pack's, so only a pack with another name writes them.
+	name := text(source, "pack_id")
+	if title, ok := packTitles[name]; ok {
+		name = title
+	}
+	if heading := name + " report"; heading != euAIActHeading {
+		entries.set("groups.kicker", heading)
+		entries.set("page.title", heading)
 	}
 	protocol, _ := source.get("quality_protocol").(*pyMap)
 	for _, m := range []struct{ member, key string }{

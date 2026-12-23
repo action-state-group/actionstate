@@ -29,7 +29,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 REFUSALS = ROOT / "engine" / "go" / "pack" / "testdata" / "compile" / "refusals.json"
 # Every after_the_fact pack: what `capsule-engine pack` compiles.
 GO_PACKS = ["airline-support-outcomes", "buzz-moderation-rules", "claims-outcomes", "eu-ai-act-obligations",
-            "everyday-rules", "inference-deals"]
+            "everyday-rules", "inference-deals",
+            "uk-fca-handbook-obligations"]
 # The chart views compiler/chart_views.py declares, as the Go compiler embeds them.
 CHART_VIEWS = ROOT / "engine" / "go" / "pack" / "chart_views.json"
 SOURCES = sorted(p.parent.name for p in (ROOT / "packs").glob("*/pack-source.yaml"))
