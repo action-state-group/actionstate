@@ -6,9 +6,6 @@ from __future__ import annotations
 
 import html
 import json
-import tempfile
-
-from pathlib import Path
 
 import pytest
 
@@ -376,7 +373,7 @@ def test_the_watch_says_a_ruling_entered_in_full_once(monkeypatch):
     assert said == [(new, "t")]  # said once
 
 
-def test_an_order_on_the_dollar_run_counts_against_the_7_day_limit(monkeypatch):
+def test_an_order_on_the_dollar_run_counts_against_the_7_day_limit(monkeypatch, tmp_path):
     """Sherlock on #2030 part 2: the order goes through the UCP checkout, and the person's 7-day limit still counts it."""
     import threading
     import types
@@ -387,7 +384,7 @@ def test_an_order_on_the_dollar_run_counts_against_the_7_day_limit(monkeypatch):
     monkeypatch.setattr(ds, "_ucp", lambda: stub)
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
-    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda *a: None), pay_lock=threading.Lock(), home=Path(tempfile.mkdtemp()), keys={"sparrow": "k"},
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda *a: None), pay_lock=threading.Lock(), home=tmp_path, keys={"sparrow": "k"},
                               rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
     monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
