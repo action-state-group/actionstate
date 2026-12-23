@@ -62,6 +62,17 @@ func StandardHistory5Counts(artifact []byte) ([]BandCount, *Disputes, error) {
 	return standardHistoryCounts(artifact, "standard_history/5")
 }
 
+// StandardHistory6Counts reads the same inputs from a standard_history/6 card
+// (AAC spec/standard-history-v0.md §15; evidencebook#1958), the one commerce
+// card in place of /5. Its bands and disputes members are §4's, read as
+// StandardHistoryCounts reads a /1 card's. A card of any other derivation, /5
+// included, is refused by its derivation, and the other readers refuse a /6
+// card the same way. The members /6 adds, which the ladder does not read, are
+// the verifier's card_form and denominator.
+func StandardHistory6Counts(artifact []byte) ([]BandCount, *Disputes, error) {
+	return standardHistoryCounts(artifact, "standard_history/6")
+}
+
 // StandardHistory7Counts reads the same inputs from a standard_history/7 card
 // (AAC spec/standard-history-v0.md §16; evidencebook#2196). Its bands are §4's.
 // Its disputes.received.by_outcome splits each ruling by finality (§16.2): the

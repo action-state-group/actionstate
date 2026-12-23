@@ -46,6 +46,15 @@ pub fn standard_history_5_counts(artifact: &[u8]) -> Result<(Vec<BandCount>, Dis
     counts(artifact, "standard_history/5")
 }
 
+/// standard_history.go StandardHistory6Counts: the same reading of a
+/// standard_history/6 card (AAC spec/standard-history-v0.md §15;
+/// evidencebook#1958), the one commerce card in place of /5. A card of any other
+/// derivation, /5 included, is refused by its derivation, and the other readers
+/// refuse a /6 card the same way.
+pub fn standard_history_6_counts(artifact: &[u8]) -> Result<(Vec<BandCount>, Disputes), Error> {
+    counts(artifact, "standard_history/6")
+}
+
 fn counts(artifact: &[u8], token: &str) -> Result<(Vec<BandCount>, Disputes), Error> {
     let name = format!("{token} card");
     // The artifact must be the JCS of the card (AAC standard-history-v0 §3),
