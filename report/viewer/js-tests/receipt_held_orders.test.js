@@ -66,6 +66,23 @@ describe("a held order on the holder's own receipt", () => {
     expect(entries[1].textContent).toBe("You chose <img src=x onerror=1>");
   });
 
+  it("draws nothing for an order no check paused, and no figure for a total within its limit", async () => {
+    expect((await draw([order({ result: "allow" })])).entries).toEqual([]);
+    const within = await draw([order({ limits: [limit("7d", { value: 30000 })] })]);
+    expect(within.text[0]).not.toContain("$");
+  });
+
+  it("says no window of more than four digits of days", async () => {
+    const { text } = await draw([order({ limits: [limit(`${"9".repeat(400)}d`)] })]);
+    expect(text[0]).not.toContain("days:");
+    expect(text[0]).not.toContain("$");
+  });
+
+  it("takes every figure from the entry given", async () => {
+    const { text } = await draw([order({ amount_minor: 1000, limits: [limit("14d", { limit: 1500, value: 2300 })] })]);
+    expect(text[0]).toContain("Spent in the last 14 days: $13.00 | With this order: $23.00 | Your 14-day limit: $15.00");
+  });
+
   it("draws nothing for an order never held, or on a copy that is not the holder's", async () => {
     expect((await draw(null)).entries).toEqual([]);
     const other = await draw([order()], "counterparty-copy");

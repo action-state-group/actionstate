@@ -2625,22 +2625,23 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var whole = function (n) { return Number.isSafeInteger(n) && n >= 0; };
     var text = function (t) { return typeof t === "string" ? t : ""; };
     return seq(listed).map(function (raw, i) {
+      // Only an order a check paused is drawn; anything else the list carries is no pause.
       var o = map(raw);
       var at = function (member) { return { report: "held_orders", path: "/" + i + "/" + member }; };
       var reasons = seq(o.reasons).map(function (r, k) { return { value: text(r), src: at("reasons/" + k) }; }).filter(function (r) { return r.value !== ""; });
       var limits = seq(o.limits).map(map), one = limits.length === 1 && reasons.length === 1 ? limits[0] : null;
       // A spending window is "#<N>d", usually 7 days.
-      var window = one === null ? null : /#([1-9][0-9]*)d$/.exec(text(one.id));
+      var window = one === null ? null : /#([1-9][0-9]{0,3})d$/.exec(text(one.id));
       var kind = one === null ? null : /#per_purchase$/.test(text(one.id)) ? "order" : window ? "week" : null;
       var figures = null;
-      if (kind !== null && whole(one.limit) && whole(one.value) && /^[A-Z]{3}$/.test(text(o.currency))) {
+      if (kind !== null && whole(one.limit) && whole(one.value) && one.value > one.limit && /^[A-Z]{3}$/.test(text(o.currency))) {
         var spent = kind === "week" && whole(o.amount_minor) && o.amount_minor <= one.value ? one.value - o.amount_minor : null;
         figures = { kind: kind, days: window ? Number(window[1]) : null, days_src: window ? at("limits/0/id") : null, limit: { value: one.limit, src: at("limits/0/limit") }, total: { value: one.value, src: at("limits/0/value") }, spent: spent, amount_src: at("amount_minor"), currency: { value: o.currency, src: at("currency") } };
       }
       var answered = isMap(o.answer) && text(o.answer.choice) !== "";
       var label = !answered ? null : text(o.answer.label) !== "" ? { value: o.answer.label, src: at("answer/label") } : { value: o.answer.choice, src: at("answer/choice") };
       return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label };
-    }).filter(function (h) { return h.reasons.length > 0; });
+    }).filter(function (h, i) { return h.reasons.length > 0 && map(seq(listed)[i]).result === "pause"; });
   }
   // A record with its time (`timestamp`) and a leg's observed time (`settlement.observed_at`) left out, for a copy or
   // a page that shows no record time (u219, u238, u239).
@@ -8966,7 +8967,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3ca2a4e5cfa2637442b47e0c0d9ac3c8830a287af514faf947a2532645becd32",
+      "script_sha256": "293be8b3be0c4f0f667b5b7e59bd091c588364393a4744fec26b601f29f3cc45",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9013,7 +9014,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "7300f001d32fc73ec8c649f8fac165e6487d775e67650b096015f1b8c05d65e8",
+      "script_sha256": "9def0f1554472c73bb8390ab51c9e83ea1f3b494a7429c2fbe9cbf7ea9852f7d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9059,7 +9060,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3945b234e5720a1371e69c27151ec2bbee5e9ec96c007a9e72ed5d1918d6877c",
+      "script_sha256": "a8e70ef1568583dcf6a3aa22c4d2c54e680db827f4819b495f5629d752ea6a73",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9107,7 +9108,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ae627ded0110f710e0f4e7f7c06f4d444c0b86af2eb9e20eb755463df3cadb0d",
+      "script_sha256": "9ee58063e5eefcc825553691acb1a61eb4608d8e6842ecc8c081318a327153ee",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9149,7 +9150,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "292d8d25b2c4aafaf25030deacca5a0965ecaca3c6e9a9a161d3d70909cd08cd",
+      "script_sha256": "f947759f632d432832b666615167448ab4a605bccb488ecb89eaa661c5035db6",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

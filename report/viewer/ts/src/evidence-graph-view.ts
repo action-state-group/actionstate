@@ -7051,12 +7051,15 @@ export function drawYouChose(
     return;
   // An answer the timeline already shows is not said a second time under the headline (#2395, #2385).
   const shown = [...root.querySelectorAll<HTMLElement>("[data-held-answer]")];
-  const phrases = (youChose ?? []).filter(
-    (phrase): phrase is string =>
-      typeof phrase === "string" &&
-      phrase !== "" &&
-      !shown.some((e) => phrase === `you chose ${e.dataset["heldAnswer"]}`),
-  );
+  // One line per answer the timeline shows: a second answer with the same label is still said.
+  const said = shown.map((e) => `you chose ${e.dataset["heldAnswer"]}`);
+  const phrases = (youChose ?? []).filter((phrase): phrase is string => {
+    if (typeof phrase !== "string" || phrase === "") return false;
+    const at = said.indexOf(phrase);
+    if (at === -1) return true;
+    said.splice(at, 1);
+    return false;
+  });
   const headline = root.querySelector<HTMLElement>("[data-headline]");
   if (headline === null) return;
   const notStarted = headline.dataset["topLine"] === "state.not_started";

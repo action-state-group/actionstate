@@ -21,4 +21,15 @@ describe("the you-chose line beside a held order", () => {
       ),
     ).toEqual(["you chose Hold"]);
   });
+
+  it("still says a second answer with the same words", () => {
+    const root = document.createElement("div");
+    root.innerHTML =
+      '<h2 data-headline data-top-line="settled">Settled</h2><ol><li data-held="answer"><p data-held-answer="Buy anyway">You chose Buy anyway</p></li></ol>';
+    drawYouChose(root, receipt, [
+      "you chose Buy anyway",
+      "you chose Buy anyway",
+    ]);
+    expect(root.querySelectorAll("[data-you-chose-line]")).toHaveLength(1);
+  });
 });

@@ -2568,22 +2568,23 @@
     var whole = function (n) { return Number.isSafeInteger(n) && n >= 0; };
     var text = function (t) { return typeof t === "string" ? t : ""; };
     return seq(listed).map(function (raw, i) {
+      // Only an order a check paused is drawn; anything else the list carries is no pause.
       var o = map(raw);
       var at = function (member) { return { report: "held_orders", path: "/" + i + "/" + member }; };
       var reasons = seq(o.reasons).map(function (r, k) { return { value: text(r), src: at("reasons/" + k) }; }).filter(function (r) { return r.value !== ""; });
       var limits = seq(o.limits).map(map), one = limits.length === 1 && reasons.length === 1 ? limits[0] : null;
       // A spending window is "#<N>d", usually 7 days.
-      var window = one === null ? null : /#([1-9][0-9]*)d$/.exec(text(one.id));
+      var window = one === null ? null : /#([1-9][0-9]{0,3})d$/.exec(text(one.id));
       var kind = one === null ? null : /#per_purchase$/.test(text(one.id)) ? "order" : window ? "week" : null;
       var figures = null;
-      if (kind !== null && whole(one.limit) && whole(one.value) && /^[A-Z]{3}$/.test(text(o.currency))) {
+      if (kind !== null && whole(one.limit) && whole(one.value) && one.value > one.limit && /^[A-Z]{3}$/.test(text(o.currency))) {
         var spent = kind === "week" && whole(o.amount_minor) && o.amount_minor <= one.value ? one.value - o.amount_minor : null;
         figures = { kind: kind, days: window ? Number(window[1]) : null, days_src: window ? at("limits/0/id") : null, limit: { value: one.limit, src: at("limits/0/limit") }, total: { value: one.value, src: at("limits/0/value") }, spent: spent, amount_src: at("amount_minor"), currency: { value: o.currency, src: at("currency") } };
       }
       var answered = isMap(o.answer) && text(o.answer.choice) !== "";
       var label = !answered ? null : text(o.answer.label) !== "" ? { value: o.answer.label, src: at("answer/label") } : { value: o.answer.choice, src: at("answer/choice") };
       return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label };
-    }).filter(function (h) { return h.reasons.length > 0; });
+    }).filter(function (h, i) { return h.reasons.length > 0 && map(seq(listed)[i]).result === "pause"; });
   }
   // A record with its time (`timestamp`) and a leg's observed time (`settlement.observed_at`) left out, for a copy or
   // a page that shows no record time (u219, u238, u239).
