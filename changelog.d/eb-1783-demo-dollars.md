@@ -1,0 +1,1 @@
+- The ARD demo prints its dollar amounts with the viewer's words command too, and keeps no amount format of its own (#1783).

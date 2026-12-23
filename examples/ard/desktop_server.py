@@ -1624,7 +1624,7 @@ def ard_ucp_find(query: str) -> None:
         return
     for i, f in enumerate(found, 1):
         o = f.offer
-        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {ucp_demo.usd(o.amount_cents)} each")
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {feeds.dollars(o.amount_cents)} each")
     print(ucp_demo.NOTE)
 
 
@@ -1736,7 +1736,7 @@ def ard_acp_find(query: str) -> None:
         return
     for i, f in enumerate(found, 1):
         o = f.offer
-        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {acp_demo.usd(o.amount_cents)} each")
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {feeds.dollars(o.amount_cents)} each")
     print(acp_demo.NOTE)
 
 
@@ -2515,7 +2515,7 @@ def _ucp_order_lines(agent) -> list[str]:
                 False: " Your History card does not count this order: there is no agreement signed by both sides."
                 }.get(n.get("agreed"), "")
         via = "ACP checkout" if n.get("protocol") == "acp" else "UCP catalog"
-        out.append(f"Order placed through your {via}: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
+        out.append(f"Order placed through your {via}: {what}, {feeds.dollars(int(n.get('total', 0)))} in all, "
                    f"order {n['order_id']}. {link} The payment is simulated: no money moved. "
                    f"Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped.{card}")
     return out

@@ -139,11 +139,16 @@ def count_in(*figures: int) -> None:
     _PURCHASE = tuple(dict.fromkeys((*_PURCHASE, *figures)))
 
 
+def dollars(cents: int) -> str:
+    """US cents as a person reads them, the viewer's words (``$10.00``)."""
+    return viewer_says(f"the amount of {cents:,} US cents", "amount", "--value", str(cents), "--code", "USD", "--scale", "2")
+
+
 def money(minor: int) -> str:
-    """An amount for a person to read: the viewer's words for bitcoin (``1 sat``, ``1,500 msat``) or, on the dollar run,
-    ``$10.00`` for cents."""
+    """An amount for a person to read, in the viewer's words: bitcoin (``1 sat``, ``1,500 msat``) or, on the dollar run,
+    :func:`dollars` for cents."""
     if _dollar_run():
-        return f"${minor // 100:,}.{minor % 100:02d}"
+        return dollars(minor)
     if _PURCHASE:
         return amounts(minor)[0]
     return viewer_says(f"the amount of {minor:,} msat", "amount", "--msat", str(minor))
