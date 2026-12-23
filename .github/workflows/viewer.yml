@@ -40,6 +40,8 @@ jobs:
       # Whether a pull request's changes can run a selection of the ts tests
       # (.github/scripts/viewer-ts-affected.sh); anything else runs them all.
       ts: ${{ steps.changes.outputs.ts }}
+      # Whether a pull request changes the go.mod of a module that pins the viewer.
+      pin: ${{ steps.changes.outputs.pin }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,6 +70,9 @@ jobs:
           ts=$(bash .github/scripts/viewer-ts-affected.sh classify < "$RUNNER_TEMP/changed.txt")
           [[ "$ts" == related || "$ts" == full ]]
           echo "ts=$ts" >> "$GITHUB_OUTPUT"
+          pin=false
+          if grep -qxE '(report|deal)/go/go\.mod' "$RUNNER_TEMP/changed.txt"; then pin=true; fi
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
 
 
   viewer-python:
@@ -350,12 +355,28 @@ jobs:
       - run: scripts/pageruntime-test.sh
       - run: scripts/tests/go-release-check-test.sh
 
+  # RELEASING.md's hold: between a release's prep merge and its pin pull request's merge, ts/ does not change.
+  # This is the pin pull request's check of it, before anything is tagged or published (evidencebook#2840).
+  viewer-release-pin:
+    name: viewer release pin
+    needs: [changes]
+    if: needs.changes.outputs.pin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the pinned commit, the tags and the commits since
+      - env:
+          PIN_PR: "#${{ github.event.pull_request.number }}"
+        run: report/viewer/scripts/go-release-check.sh --pin-pr HEAD^1
+
   result:
     # One result to require in branch protection: the changes job succeeded and
     # no job failed or was cancelled (a job it skipped counts as passed).
     name: viewer result
     if: always()
-    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
+    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime, viewer-release-pin]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -373,7 +394,7 @@ jobs:
     # one issue. A cancelled run is not reported.
     name: viewer red main run
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
+    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime, viewer-release-pin]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

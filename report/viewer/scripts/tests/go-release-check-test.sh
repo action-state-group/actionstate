@@ -12,7 +12,10 @@
 #   a runtime written by the release flow (CAPSULE_VIEWER_RELEASE=<version>
 #     scripts/pageruntime.sh --write) passes, with and without --dry-run;
 #   a stale runtime paired with a hand-edited TsTree fails, because the rebuild of
-#     HEAD's ts/ does not reproduce it.
+#     HEAD's ts/ does not reproduce it;
+#   --pin-pr passes a pin that did not move, a pin-only change whose ts/ matches,
+#     and any pin once the version is tagged; it refuses a ts/ changed since the
+#     pinned commit, naming that commit and the pull request to rebase.
 # The module's own vet and tests are the Go module's job: `go` is a stub here.
 set -euo pipefail
 
@@ -87,4 +90,23 @@ sed -i.bak "s/^const TsTree = \"[0-9a-f]*\"\$/const TsTree = \"$(git -C "$repo" 
 commit_all "edit TsTree only"
 if check --dry-run "$version" >"$work/out" 2>"$work/err"; then fail "the check passed a stale runtime paired with an edited TsTree"; fi
 grep -q "is not the runtime built at" "$work/err" || { cat "$work/err" >&2; fail "the check failed for another reason on the edited TsTree"; }
+# --pin-pr: the pull request that moves the viewer pin, while a release is prepared and not tagged.
+sed -i.bak "s/^const TsTree = \"[0-9a-f]*\"\$/const TsTree = \"$(git -C "$repo" rev-parse HEAD:./ts)\"/" "$repo/go/pageruntime/pageruntime.go"; rm -f "$repo/go/pageruntime/pageruntime.go.bak"
+git -C "$repo" commit --quiet --no-gpg-sign --allow-empty -am "the release prep commit"
+prep="$(git -C "$repo" rev-parse --short=12 HEAD)"
+pin_mods() { mkdir -p "$repo/report/go" "$repo/deal/go"; for m in report deal; do echo "require github.com/x/y/report/viewer/go v0.0.0-20260101000000-$1" > "$repo/$m/go/go.mod"; done; git -C "$repo" add report deal; commit_all "$2"; }
+pin_mods 000000000000 "the earlier pin"
+base="$(git -C "$repo" rev-parse HEAD)"
+check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed with an unmoved pin"; }
+grep -q "did not move" "$work/out" || fail "--pin-pr did not say the pin is unmoved"
+pin_mods "$prep" "move the pin"
+check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed a pin-only change with a matching ts/"; }
+grep -q "matches the runtime" "$work/out" || fail "--pin-pr did not check the matching ts/"
+echo 'export const afterThePrep = 1;' >> "$repo/ts/src/browser.ts"
+commit_all "a viewer change after the prep merge (#77)"
+if PIN_PR="#88" check --pin-pr "$base" >"$work/out" 2>"$work/err"; then fail "--pin-pr passed a ts/ changed since the pinned commit"; fi
+grep -q "a viewer change after the prep merge (#77)" "$work/err" && grep -q "rebase #88" "$work/err" \
+  || { cat "$work/err" >&2; fail "--pin-pr did not name the change and the pull request"; }
+git -C "$repo" tag "actionstate/v$version"
+check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr refused a pin after the version was tagged"; }
 echo "go-release-check-test: ok"

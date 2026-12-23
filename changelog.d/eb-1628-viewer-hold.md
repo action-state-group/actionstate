@@ -1,0 +1,1 @@
+- A company release's viewer hold is written down in RELEASING.md, and the pull request that moves the viewer pin is refused, before anything is published, when `report/viewer/ts` changed since the pinned commit (#2840).
