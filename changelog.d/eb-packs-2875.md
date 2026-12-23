@@ -1,0 +1,1 @@
+- `judge/judge_bundle.py` takes the code checks' answers from a deal's bundle (`x-deal-code-checks/v0`): a rule they answered keeps that answer and is not sent to the judge; the rest are judged only when the deal is closed (actionstate#2875).
