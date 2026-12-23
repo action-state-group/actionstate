@@ -187,10 +187,12 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	}
 	var why []string
 	pickSaid, capSaid, ruleAdded := false, false, false
+	ruleSaid := false
+	var ruleWhy []string
 	// A rule of the user's own that holds a payment is always named, with the
 	// first dealing beside it: another reason taking a place or ranking higher
 	// never drops it. A limit of theirs that failed already names it.
-	held := snap.Action == "pay" && rules["rules_escalate"]
+	held := snap.Action == "pay" && rules["rules_escalate"] && !rules["rules_deny"]
 	places := 0 // of the two usual reasons; the repeat line counts in neither
 	for _, row := range cardReasons {
 		applies := row.when != nil && row.when(r, snap, f)
@@ -202,7 +204,15 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		}
 		repeat := row.key == "card.why.repeat"
 		skip := (places >= 2 && !repeat) || (row.key == "card.why.rules_ask" && places > 0)
-		owed := held && (row.key == "card.why.rules_ask" && !slices.Contains(why, limitFailedLine(w, f)) || row.key == "card.why.first_dealing")
+		// The deal's cap with the rules' first-payee finding is already the rules'
+		// reason in their words (evidencebook#1857): nothing is added to it.
+		// A failed limit counts as said only if a line shown says its figure.
+		unsaid := slices.ContainsFunc(f.brokenLimit, func(l limitSaid) bool {
+			return !slices.ContainsFunc(why, func(s string) bool { return strings.Contains(s, l.phrase) })
+		})
+		limitSaidAlready := len(f.brokenLimit) > 0 && !unsaid ||
+			len(f.brokenLimit) == 0 && capSaid && (ruleLimitFailed(r) || firstPayeeFailed(r))
+		owed := held && (row.key == "card.why.rules_ask" && !limitSaidAlready || row.key == "card.why.limit_failed" && unsaid || row.key == "card.why.first_dealing")
 		if !applies || (skip && !owed) {
 			continue
 		}
@@ -285,7 +295,16 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 				places++
 			}
 			ruleAdded = ruleAdded || row.key == "card.why.rules_ask" && extra
-			if owed && f.owed != nil {
+			// A failed limit of the user's rules, or the first payment their rules
+			// found beside the deal's cap, is their rule, named.
+			limitNamed := held && (text == limitFailedLine(w, f) || row.key == "card.why.first_dealing" && capSaid && firstPayeeFailed(r))
+			ruleSaid = ruleSaid || row.key == "card.why.rules_ask" || limitNamed
+			if held && (row.key == "card.why.rules_ask" || row.key == "card.why.first_dealing") || limitNamed {
+				ruleWhy = append(ruleWhy, text)
+			}
+			// A held payment's line about a limit is the rules' too: no later cut
+			// drops it.
+			if f.owed != nil && (owed || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
 				*f.owed = append(*f.owed, text)
 			}
 			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
@@ -295,6 +314,22 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// nothing is said after it.
 		if row.key == "card.why.rules_deny.acceptance_too_old" && text != "" {
 			break
+		}
+	}
+	// On a rail with no way back, the user's rule that holds the payment leads,
+	// with the first dealing beside it, and what the rail cannot do is said last
+	// (Sherlock on evidencebook#2959). All of them survive a later cut.
+	if rail := w.Line("card.why.no_protection", nil); ruleSaid && slices.Contains(why, rail) {
+		// Without the "your rules ask" line, the limit already said leads and
+		// only the rail fact moves.
+		var lead []string
+		if slices.Contains(ruleWhy, w.Line("card.why.rules_ask", nil)) {
+			lead = slices.Clone(ruleWhy)
+		}
+		rest := slices.DeleteFunc(slices.Clone(why), func(s string) bool { return s == rail || slices.Contains(lead, s) })
+		why = append(append(lead, rest...), rail)
+		if f.owed != nil {
+			*f.owed = append(*f.owed, rail)
 		}
 	}
 	// The refusal for an old acceptance is always said: it takes the
@@ -1268,7 +1303,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	if recourse.Refundable != nil {
 		key := "card.facts.not_refundable"
 		if *recourse.Refundable {
-			key = "card.facts.refundable"
+			key = refundableKey(recourse.Rail, "card.facts.refundable")
 		}
 		parts = append(parts, w.Line(key, nil))
 	}
@@ -1788,4 +1823,23 @@ func cardDenial(w cli.Wording, snap dealSnapshot, v cli.V, seller bool) string {
 		}
 	}
 	return w.Line("card.deny.other", v)
+}
+
+// refundableKey is the line that says a payment is refundable: on a rail that
+// cannot be reversed it can only be the seller's promise, and says so
+// (Sherlock on evidencebook#2959).
+func refundableKey(rail, plain string) string {
+	if railsWithoutRecourse[normRail(rail)] {
+		return "card.facts.refundable.seller"
+	}
+	return plain
+}
+
+// ruleLimitFailed is whether a spending limit of the user's rules was exceeded:
+// beside the deal's cap, the line that says it has then named their rule.
+func ruleLimitFailed(r dealCheckResult) bool {
+	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		_, _, _, over := exceededLimit(f)
+		return over
+	})
 }
