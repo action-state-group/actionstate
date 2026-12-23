@@ -797,6 +797,16 @@ func (s *dealSession) withStaleness(ctx context.Context, assurance map[string]an
 // deal's current checkpoint and may not hold for an older file, so the file
 // says not_carried, as before, as does one whose checkpoint cannot be read.
 func (s *dealSession) fileWitnessState(ctx context.Context, dealID string, b map[string]interface{}) (map[string]interface{}, error) {
+	state, err := s.fileCheckpointState(ctx, dealID, b)
+	if err != nil {
+		return nil, err
+	}
+	return s.markCopyReceipts(b, state)
+}
+
+// fileCheckpointState is fileWitnessState before the file's own receipts are
+// checked.
+func (s *dealSession) fileCheckpointState(ctx context.Context, dealID string, b map[string]interface{}) (map[string]interface{}, error) {
 	cp, _ := b["checkpoint"].(map[string]interface{})
 	encoded, _ := cp["cose"].(string)
 	statement, err := base64.RawURLEncoding.DecodeString(encoded)

@@ -230,6 +230,17 @@ func dealAssuranceRung(b, producer map[string]interface{}) map[string]any {
 		// shelf (its tick time, its covered steps) describes it.
 		cadence = map[string]interface{}{}
 	}
+	// Of the receipts a copy carries, only those markCopyReceipts checked
+	// count.
+	if mark, marked := producer[copyReceiptsKey].(copyReceipts); marked {
+		witnesses = mark.counting
+		if len(witnesses) == 0 {
+			cadence = producer
+			if state, _ = producer["state"].(string); state != "witnessed" {
+				state = mark.state
+			}
+		}
+	}
 	sealed := "Sealed by my agent: tamper-evident against ourselves and the agent, not non-repudiation. The key that sealed it is on the agent's own device; it does not cover the agent host's own records. "
 	if len(witnesses) == 0 {
 		out := map[string]any{"rung": "self_attested", "witness_state": "not_configured"}

@@ -249,7 +249,9 @@ func (s *dealSession) dealReportBundleAt(ctx context.Context, events []sealedEve
 	// shelf position and cadence); cadence is the holder's own state, for
 	// the holder's output only.
 	extensions := map[string]interface{}{dealprofile.Profile: ext}
-	s.hostCadence = cadence
+	if s.hostCadence, err = s.markCopyReceipts(b, cadence); err != nil {
+		return nil, err
+	}
 	if standalone != nil {
 		extensions[dealprofile.ReportExtension] = standalone
 	}

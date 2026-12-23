@@ -3,23 +3,29 @@ package deal
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/checkpointed-local-log/go/witness"
+	"github.com/fxamacker/cbor/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/veraison/go-cose"
 )
 
 // A Receipt that verifies but asserts no continuity (one from before the
@@ -185,4 +191,145 @@ func TestV1StatusOfAStampWithNoContinuity(t *testing.T) {
 	})
 	assert.Equal(t, map[string]any{"state": "registered_only", "text": registeredOnlyText},
 		checkpointStatusOf(t, h.dealID)["witness"])
+}
+
+// hostedReceiptWithNoProof is a receipt as the hosted witness gave before it
+// checked continuity: its grade label and no cll-continuity.
+func hostedReceiptWithNoProof(t *testing.T, entry []byte, key ed25519.PrivateKey, iat time.Time) []byte {
+	t.Helper()
+	proof, err := cbor.Marshal([]any{int64(1), int64(0), [][]byte{}})
+	require.NoError(t, err)
+	leaf := sha256.Sum256(append([]byte{0}, entry...))
+	message := cose.NewSign1Message()
+	message.Headers.Protected.SetAlgorithm(cose.AlgorithmEdDSA)
+	message.Headers.Protected[int64(395)] = int64(1)
+	message.Headers.Protected[int64(15)] = map[any]any{int64(6): iat.Unix()}
+	message.Headers.Protected[int64(-65537)] = "countersigned-observed"
+	message.Headers.Unprotected[int64(396)] = map[any]any{int64(-1): []any{proof}}
+	message.Payload = leaf[:]
+	signer, err := cose.NewSigner(cose.AlgorithmEdDSA, key)
+	require.NoError(t, err)
+	require.NoError(t, message.Sign(rand.Reader, nil, signer))
+	message.Payload = nil
+	encoded, err := message.MarshalCBOR()
+	require.NoError(t, err)
+	return encoded
+}
+
+// A report copy is read as written, so its own checkpoint's receipts are
+// checked under the profile's witness before the report says witnessed: a
+// hosted receipt given without proof is registered only, one no pinned key
+// signed is unverified, and of mixed receipts only the one that asserts
+// continuity is named.
+func TestACopysOwnReceiptIsCheckedBeforeItReadsWitnessed(t *testing.T) {
+	public, key, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	_, stranger, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	endpoint, _ := countingWitness(t)
+	cadenceFixture(t, endpoint, public, "1h", "0s", 0)
+	id := retailDeal(t)
+	path := filepath.Join(t.TempDir(), "copy.json")
+	dealRun(t, "report", "--deal", id, "--bundle", path)
+
+	cp := readBundle(t, path)["checkpoint"].(map[string]any)
+	statement, err := base64.RawURLEncoding.DecodeString(cp["cose"].(string))
+	require.NoError(t, err)
+	record, err := checkpoint.ParseRecord(statement)
+	require.NoError(t, err)
+	entry, err := record.EntryHash()
+	require.NoError(t, err)
+	at := time.Date(2026, 10, 4, 9, 0, 0, 0, time.UTC)
+	receipt := func(url string, raw []byte) map[string]any {
+		return map[string]any{"ts_url": url, "entry_hash": hex.EncodeToString(entry), "receipt_b64": base64.StdEncoding.EncodeToString(raw),
+			"leaf_index": "0", "tree_size": json.Number("1")}
+	}
+	noProof := receipt(endpoint, hostedReceiptWithNoProof(t, entry, key, at))
+	asserted := receipt(endpoint, mintReceipt(t, entry, key, statement))
+	forged := receipt(endpoint, mintReceipt(t, entry, stranger, statement))
+
+	for _, c := range []struct {
+		name     string
+		receipts []any
+		state    string
+	}{
+		{"hosted, no proof", []any{noProof}, stateRegisteredOnly},
+		{"not the pinned key", []any{forged}, "unverified"},
+		{"mixed", []any{noProof, asserted}, "witnessed"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			b := readBundle(t, path)
+			b["checkpoint"].(map[string]any)["witnesses"] = c.receipts
+			withSession(t, func(s *dealSession) {
+				producer, err := s.markCopyReceipts(b, map[string]interface{}{"state": "not_carried"})
+				require.NoError(t, err)
+				assurance := dealAssurance(b, producer)
+				assert.Equal(t, c.state, assurance["witness_state"], "%v", assurance)
+				if c.state == "witnessed" {
+					assert.Len(t, producer[copyReceiptsKey].(copyReceipts).counting, 1, "only the receipt that asserts continuity")
+					return
+				}
+				assert.Equal(t, "self_attested", assurance["rung"])
+				assert.NotContains(t, assurance["text"], "Witnessed:")
+			})
+		})
+	}
+}
+
+// A History card from another shop whose witness file holds a hosted receipt
+// given without proof has no witnessed time: the order is limited.
+func TestAnImportedCardWithNoContinuityHasNoAge(t *testing.T) {
+	c := servedShopCard(t, standardhistory.Derivation5)
+	raw, err := os.ReadFile(c.anchor)
+	require.NoError(t, err)
+	var file map[string]any
+	require.NoError(t, json.Unmarshal(raw, &file))
+	carried := file[shAnchorWitnessExtension].(map[string]any)["witnesses"].([]any)
+	require.Len(t, carried, 1)
+	entryOf := carried[0].(map[string]any)
+	entry, err := hex.DecodeString(entryOf["entry_hash"].(string))
+	require.NoError(t, err)
+	entryOf["receipt_b64"] = base64.StdEncoding.EncodeToString(hostedReceiptWithNoProof(t, entry, c.witnessKey, *c.now))
+	raw, err = json.Marshal(file)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(c.anchor, raw, 0o600))
+	c.buyerFor(t)
+	c.publishes(t, c.signer)
+
+	res, err := admitWithCard(t, packDeal(t, 4000, 5000, v1Opening), "--card", c.answer, "--card-anchor", c.anchor)
+	require.ErrorIs(t, err, cli.ErrRefused)
+	assert.Equal(t, "LIMIT", res["verdict"], "%v", res)
+	assert.Contains(t, res["card"].(map[string]any)["reason"], registeredOnlyText)
+}
+
+// A sealed terms Result covered by a tick whose receipt asserts no
+// continuity is registered only, in the run's output and its share.
+func TestASealedResultWithNoContinuityIsRegisteredOnly(t *testing.T) {
+	public, key, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	endpoint, _ := countingWitness(t)
+	p := cadenceFixture(t, endpoint, public, "1h", "0s", 0)
+	id := dealRun(t, "open", "--input", writeJSON(t, crossPartyBuyerOpen))["deal_id"].(string)
+	dealRun(t, "close", "--deal", id, "--input", writeJSON(t, received))
+	buyer := thisDealParty(t)
+	dealFixture(t)
+	dealRun(t, "open", "--records", "typed", "--deal-id", id, "--input", writeJSON(t, sellerTyped))
+	dealRun(t, "close", "--deal", id, "--input", writeJSON(t, received))
+	seller := thisDealParty(t)
+	response := recordedCopy(t, buyer, seller, id)
+	party(t, seller.config)
+	sellerFile := discloseTo(t, id, "the buyer")
+	party(t, buyer.config)
+	summary, _, _, err := runTermsResult(t, id, response, "--openings", sellerFile)
+	require.NoError(t, err)
+	require.Equal(t, termsPendingWitness, sealedOf(t, summary)["state"])
+
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	registeredReceipt(t, p, cadenceSize(t, p), key, false)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "terms-result", "--deal", id, "--share", "counterparty", "--recipient", "the seller",
+		"--out", filepath.Join(t.TempDir(), "share.json"))
+	require.NoError(t, err, out)
+	var shared map[string]any
+	require.NoError(t, json.Unmarshal([]byte(out), &shared))
+	assert.Equal(t, termsRegisteredOnly, shared["state"], "%v", shared)
 }

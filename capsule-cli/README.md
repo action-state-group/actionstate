@@ -541,8 +541,9 @@ of no return (pay, commit, sign, share) against it. The check is advisory: it
 holds an action only where the host runs it from a pre-action hook. A deal
 profile checkpoints on a fixed schedule, its checkpoint cadence, but a card from a
 default profile reads signed, not witnessed: the default profile names no Transparency
-Service, so no witness Receipt covers the card's anchor. A holder who sets
-`checkpoint.endpoint` to a `scrapi+https://` Transparency Service gets witnessed cards. A
+Service, so no witness Receipt covers the card's anchor. A card from a profile whose
+witness is a `scrapi+https://` Transparency Service reads registered only, not witnessed:
+its receipt says the checkpoint was registered, not that it continues the earlier log. A
 cadence tick is one checkpoint of hashes, at the profile's `cadence.interval` (the
 plugin that keeps the log sets its default; its skill documents the witness cadence), whether or not anything happened, never on activity.
 `cll checkpoint cadence --wait-up-to D`, scheduled every D (D is a duration
@@ -1275,7 +1276,9 @@ All three bindings are checked: `cll` (`https://`), `rekor` (`rekor+https://`, a
 Sigstore Rekor entry under the row's ECDSA P-256 key) and `scrapi`
 (`scrapi+https://`, a SCITT COSE Receipt). The bundle draft defines no witness
 member, so only a failing receipt changes the verdict; a file without one is
-judged as before.
+judged as before. A receipt that passes says the witness registered the
+checkpoint; that it continues the earlier log is a separate claim
+(`cll-continuity`), which a `scrapi` Receipt does not make.
 
 Its verdicts agree with capsule-evidence's offline bundle verifier, given the same
 witness directory. Bundles from `capsulectl bundle` carry the checkpoint's
@@ -1647,7 +1650,9 @@ agent-action-capsule interop profile v1 §6.2.2 (`anchor_witnessed`) checks; a
 `publish` and `status` verify the Receipt with that check under
 `--checkpoint-public-key`, the service's Ed25519 key. Registration sends the
 checkpoint statement to that service, so capsulectl registers only with the
-SCRAPI witness the profile names and has no SCRAPI witness of its own.
+SCRAPI witness the profile names and has no SCRAPI witness of its own. The
+Receipt says the checkpoint was registered, not that it continues the earlier
+log.
 
 ## Output and known limitations
 
