@@ -125,7 +125,7 @@ var cardReasons = []cardReason{
 	// Ahead of what the agent picked: it is why the rules asked, and what the
 	// person can answer (Sherlock, evidencebook#2716).
 	{key: "card.why.repeat", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
-		return hasRule(r, "rules_escalate") && repeatInAnotherDeal(r)
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && repeatInAnotherDeal(r)
 	}},
 	{key: "card.why.representation_missing", rules: []string{ruleRepresentationMissing}},
 	{key: "card.why.admission_not_covering", rules: []string{ruleAdmissionNotCovering}},
@@ -168,8 +168,10 @@ var cardReasons = []cardReason{
 }
 
 // cardWhy are the card's reasons: the first two rows of the collapse table
-// that apply, each said once. A rules escalation only speaks when nothing
-// above it does.
+// that apply, each said once, plus the repeat line when it applies, which
+// takes neither place (Sherlock, evidencebook#2726): a repeat never removes a
+// reason the card would show without it. A rules escalation only speaks when
+// nothing above it does.
 func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) []string {
 	rules, questions := map[string]bool{}, map[string]bool{}
 	for _, d := range r.Differences {
@@ -177,6 +179,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	}
 	var why []string
 	pickSaid, capSaid := false, false
+	places := 0 // of the two usual reasons; the repeat line counts in neither
 	for _, row := range cardReasons {
 		applies := row.when != nil && row.when(r, snap, f)
 		for _, rule := range row.rules {
@@ -185,7 +188,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		for _, q := range row.questions {
 			applies = applies || questions[q]
 		}
-		if !applies || (row.key == "card.why.rules_ask" && len(why) > 0) {
+		repeat := row.key == "card.why.repeat"
+		if !applies || (places == 2 && !repeat) || (row.key == "card.why.rules_ask" && places > 0) {
 			continue
 		}
 		// A first dealing is said only beside the rules' own reason, never
@@ -193,7 +197,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// whose reason the pick takes the place of (evidencebook#953).
 		// The deal's own cap (over_limit) is a limit said too when the rules' first-payee finding failed:
 		// the ARD demo's per-order limit is that cap (evidencebook#1857).
-		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, w.Line("card.why.repeat", nil)) && !slices.Contains(why, limitFailedLine(w, f)) && !(capSaid && firstPayeeFailed(r)) {
+		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, limitFailedLine(w, f)) && !(capSaid && firstPayeeFailed(r)) {
 			continue
 		}
 		what := f.picked
@@ -245,15 +249,15 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		switch {
 		case text != "" && !slices.Contains(why, text):
 			why = append(why, text)
+			if !repeat {
+				places++
+			}
 			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
 			pickSaid = pickSaid || row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
 		}
 		// A refusal for an acceptance past the window ends on what to do:
 		// nothing is said after it.
 		if row.key == "card.why.rules_deny.acceptance_too_old" && text != "" {
-			break
-		}
-		if len(why) == 2 {
 			break
 		}
 	}
