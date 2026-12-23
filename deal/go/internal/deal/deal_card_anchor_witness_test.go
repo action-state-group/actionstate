@@ -51,11 +51,7 @@ func witnessV0Seller(t *testing.T) cllCard {
 func (c cllCard) card(t *testing.T, derivation string, shared bool) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "card.json")
-	args := []string{"standard-history", "card", "--derivation", derivation, "--out", path}
-	if shared {
-		args = append(args, "--shared")
-	}
-	dealRun(t, args...)
+	writeCard(t, derivation, shared, path)
 	return path
 }
 

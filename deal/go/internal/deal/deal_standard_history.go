@@ -456,8 +456,8 @@ func shCardCommand() *cobra.Command {
 		if out == "" {
 			return cli.InputError("--out is required")
 		}
-		if !slices.Contains(shCardDerivations, derivation) {
-			return cli.InputError("--derivation is " + standardhistory.Derivation6 + " (the default; as /5, plus counts by row kind, returns and deliveries), " + standardhistory.Derivation5 + " (as /4, plus shop purchases paid up front), " + standardhistory.Derivation8 + " (as /7, with the disputes received and still unanswered and the deals by the forum classes their agreements name), " + standardhistory.Derivation7 + " (as /6, with each dispute's ruling counted as provisional or final), " + standardhistory.Derivation4 + " (counts a deal with no witnessed time) or " + standardhistory.Derivation3 + " (leaves out a deal with no witnessed time) for x-deal-v1 deals, or " + standardhistory.Derivation + " for x-deal-v0 deals")
+		if !slices.Contains(shBuiltDerivations, derivation) {
+			return cli.InputError("--derivation is " + standardhistory.Derivation6 + " (the default; as /5, plus counts by row kind, returns and deliveries), " + standardhistory.Derivation5 + " (counts x-deal-v1 deals, shop purchases paid up front included), " + standardhistory.Derivation8 + " (as /7, with the disputes received and still unanswered and the deals by the forum classes their agreements name) or " + standardhistory.Derivation7 + " (as /6, with each dispute's ruling counted as provisional or final) for x-deal-v1 deals, or " + standardhistory.Derivation + " for x-deal-v0 deals. No new " + standardhistory.Derivation3 + " or " + standardhistory.Derivation4 + " card is built; the ones already made still verify")
 		}
 		p, err := cli.Selected(c)
 		if err != nil {
@@ -484,19 +484,7 @@ func shCardCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		encoded, err := json.Marshal(b)
-		if err != nil {
-			return err
-		}
-		// Decoded as the verifier decodes the file, and checked before it is written.
-		value, err := cli.DecodeBundleJSON(encoded)
-		if err != nil {
-			return err
-		}
-		if err = s.verifyProducedBundle(value, true); err != nil {
-			return err
-		}
-		if err = cli.AtomicFile(out, encoded, false); err != nil {
+		if err = s.writeCardBundle(b, out); err != nil {
 			return err
 		}
 		result := map[string]any{"out": out, "shared": shared, "derivation": derivation}
@@ -513,9 +501,26 @@ func shCardCommand() *cobra.Command {
 		return cli.Output(c, result)
 	}}
 	cmd.Flags().String("out", "", "New file for the bundle")
-	cmd.Flags().String("derivation", standardhistory.Derivation6, "standard_history/6 (the default), /8, /7, /5, /4 and /3 count x-deal-v1 deals from the shelf's book facts (/4 also counts a deal with no witnessed time; /5 counts what /4 counts plus shop purchases paid up front, and says how many it can tell were shop purchases; /6 counts what /5 counts plus its rows by kind, its returns, its condition claims and its deliveries as a seller; /7 counts what /6 counts, with each dispute's ruling as provisional or final as of the card's time, and needs deals sealed under status value version 2 or later; /8 counts what /7 counts, with the disputes received on sales that are still unanswered and the sales by the forum classes their agreements name, and needs status value version 3); standard_history/1 counts x-deal-v0 deals")
+	cmd.Flags().String("derivation", standardhistory.Derivation6, "standard_history/6 (the default), /8, /7 and /5 count x-deal-v1 deals from the shelf's book facts (/5 counts x-deal-v1 deals, shop purchases paid up front included, and says how many it can tell were shop purchases; /6 counts what /5 counts plus its rows by kind, its returns, its condition claims and its deliveries as a seller; /7 counts what /6 counts, with each dispute's ruling as provisional or final as of the card's time, and needs deals sealed under status value version 2 or later; /8 counts what /7 counts, with the disputes received on sales that are still unanswered and the sales by the forum classes their agreements name, and needs status value version 3); standard_history/1 counts x-deal-v0 deals")
 	cmd.Flags().Bool("shared", false, "The copy to send: the card, its policy and its anchor, without the deal entries it counts (your own copy has them)")
 	return cmd
+}
+
+// writeCardBundle writes the card bundle b to the new file out.
+func (s *dealSession) writeCardBundle(b map[string]interface{}, out string) error {
+	encoded, err := json.Marshal(b)
+	if err != nil {
+		return err
+	}
+	// Decoded as the verifier decodes the file, and checked before it is written.
+	value, err := cli.DecodeBundleJSON(encoded)
+	if err != nil {
+		return err
+	}
+	if err = s.verifyProducedBundle(value, true); err != nil {
+		return err
+	}
+	return cli.AtomicFile(out, encoded, false)
 }
 
 // standardHistoryCard is the card as of the newest finished tick of the
@@ -529,10 +534,10 @@ type standardHistoryCard struct {
 	// Tick is the cadence tick the card is as of: its checkpoint statement
 	// is the anchor's octets, and its receipt the witness's.
 	Tick evidencebook.CadenceTick
-	// Derivation is the card's token: standard_history/3 to /6 for a card counted
+	// Derivation is the card's token: standard_history/3 to /8 for a card counted
 	// from v1 deal books, empty for /1.
 	Derivation string
-	// Handover is the whole-shelf handover the /3 to /6 card was counted
+	// Handover is the whole-shelf handover the /3 to /8 card was counted
 	// from (a verifier's counts_recompute input, SH §11.7).
 	Handover evidencebook.Handover
 	// NotStated lists the holder's x-deal-v1 deals (ids) that have no book fact at the card's tick: a deal whose status could
@@ -804,10 +809,15 @@ func (s *dealSession) standardHistoryBundle(ctx context.Context, shared bool, de
 	return b, nil
 }
 
-// shCardDerivations are the card derivations `deal standard-history card`
-// writes; verify's anchor witness check takes exactly these
-// (cardAnchorWitnessClaim), so a derivation added here is checked there too.
-var shCardDerivations = []string{standardhistory.Derivation, standardhistory.Derivation3, standardhistory.Derivation4, standardhistory.Derivation5, standardhistory.Derivation6, standardhistory.Derivation7, standardhistory.Derivation8}
+// shBuiltDerivations are the card derivations `deal standard-history card`
+// writes.
+var shBuiltDerivations = []string{standardhistory.Derivation, standardhistory.Derivation5, standardhistory.Derivation6, standardhistory.Derivation7, standardhistory.Derivation8}
+
+// shCardDerivations are the card derivations verify's anchor witness check
+// takes (cardAnchorWitnessClaim): the ones built, so a derivation added above
+// is added here too, and /3 and /4, which are no longer built but whose cards
+// still verify.
+var shCardDerivations = append([]string{standardhistory.Derivation3, standardhistory.Derivation4}, shBuiltDerivations...)
 
 // shCardLong is the card verb's help.
 const shCardLong = `Write the History card as a bundle ` + "`verify --bundle`" + ` checks and the History page draws, as of the newest checkpoint of the profile's cadence.

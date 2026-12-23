@@ -159,7 +159,7 @@ func TestTheV4CardIsAskedForOnTheCommandLine(t *testing.T) {
 	clockAt(t, time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC))
 	dealRun(t, "tick")
 	out := filepath.Join(t.TempDir(), "card.json")
-	dealRun(t, "standard-history", "card", "--derivation", "standard_history/4", "--out", out)
+	writeOldCard(t, standardhistory.Derivation4, false, out)
 	raw, err := os.ReadFile(out)
 	require.NoError(t, err)
 	assert.Contains(t, string(raw), `"derivation":"standard_history/4"`)
@@ -168,12 +168,12 @@ func TestTheV4CardIsAskedForOnTheCommandLine(t *testing.T) {
 
 // A store in the old layout has no shelf log of facts to count: the card is
 // refused with the way forward, never built from nothing.
-func TestTheV3CardNeedsTheNewLayout(t *testing.T) {
+func TestAnExplicitV1CardNeedsTheNewLayout(t *testing.T) {
 	dealFixture(t)
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
 	clockAt(t, time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC))
 	dealRun(t, "tick")
-	err := dealRunErr(t, "standard-history", "card", "--derivation", "standard_history/3", "--out", filepath.Join(t.TempDir(), "c.json"))
+	err := dealRunErr(t, "standard-history", "card", "--derivation", "standard_history/5", "--out", filepath.Join(t.TempDir(), "c.json"))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "new layout")
 }
@@ -183,6 +183,43 @@ func TestTheCardDerivationIsOneOfTheThree(t *testing.T) {
 	err := dealRunErr(t, "standard-history", "card", "--derivation", "standard_history/2", "--out", filepath.Join(t.TempDir(), "c.json"))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "--derivation")
+}
+
+// writeCard writes the card bundle under derivation: with the card verb, or,
+// for /3 and /4, which the verb no longer builds, with the builder the verb
+// used, so the cards made before still have a test.
+func writeCard(t *testing.T, derivation string, shared bool, out string) {
+	t.Helper()
+	if derivation == standardhistory.Derivation3 || derivation == standardhistory.Derivation4 {
+		writeOldCard(t, derivation, shared, out)
+		return
+	}
+	args := []string{"standard-history", "card", "--derivation", derivation, "--out", out}
+	if shared {
+		args = append(args, "--shared")
+	}
+	dealRun(t, args...)
+}
+
+func writeOldCard(t *testing.T, derivation string, shared bool, out string) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		b, err := s.standardHistoryBundle(t.Context(), shared, derivation)
+		require.NoError(t, err)
+		require.NoError(t, s.writeCardBundle(b, out))
+	})
+}
+
+// The card verb builds no new /3 or /4 card (actionstate#2740).
+func TestTheCardVerbBuildsNoNewV3OrV4Card(t *testing.T) {
+	dealFixture(t)
+	for _, d := range []string{standardhistory.Derivation3, standardhistory.Derivation4} {
+		out := filepath.Join(t.TempDir(), "c.json")
+		err := dealRunErr(t, "standard-history", "card", "--derivation", d, "--out", out)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "No new standard_history/3 or standard_history/4 card is built")
+		assert.NoFileExists(t, out)
+	}
 }
 
 // DP §10's words: a row is the holder's when its owing role is the status
@@ -332,7 +369,7 @@ func cardFile(t *testing.T, derivation string, at time.Time) map[string]any {
 	clockAt(t, at.Add(time.Hour))
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	out := filepath.Join(t.TempDir(), "card.json")
-	dealRun(t, "standard-history", "card", "--derivation", derivation, "--out", out)
+	writeCard(t, derivation, false, out)
 	raw, err := os.ReadFile(out)
 	require.NoError(t, err)
 	var bundle struct {
