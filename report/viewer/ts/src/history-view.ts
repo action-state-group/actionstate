@@ -2128,7 +2128,11 @@ const atCard = (t: Instant | undefined, ptr: string): Instant | undefined =>
 const seg = (k: string | number): string =>
   String(k).replace(/~/gu, "~0").replace(/\//gu, "~1");
 
-function readCardObject(r: Reader, text: string): CardObject | undefined {
+function readCardObject(
+  r: Reader,
+  text: string,
+  verified: boolean,
+): CardObject | undefined {
   let doc: Json;
   try {
     doc = JSON.parse(text) as Json;
@@ -2136,11 +2140,16 @@ function readCardObject(r: Reader, text: string): CardObject | undefined {
     r.refuse("input.machine.text", "is not JSON");
     return undefined;
   }
-  return readCardDoc(r, doc);
+  return readCardDoc(r, doc, verified);
 }
 
 /** The card object from a parsed bundle (or, for the module page, the verified card set in a bundle's shape). */
-function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
+function readCardDoc(
+  r: Reader,
+  doc: Json,
+  /** The builder's verify answer for the file is VALID. */
+  verified = false,
+): CardObject | undefined {
   const bad = (why: string): undefined => {
     r.refuse("input.machine.text", why);
     return undefined;
@@ -2172,7 +2181,12 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   )
     return bad("its card is not a standard_history card");
   if (!/^standard_history\/[1-8]$/u.test(derivation))
-    return bad(BASE["card.module.unknown_version"]!);
+    // "No check has failed" is said only of a file that verified.
+    return bad(
+      verified
+        ? BASE["card.module.unknown_version"]!
+        : "its card is not a standard_history card",
+    );
   // Under /5 the card's own check (standard-history-card.ts, SH 14) holds what `verify` does not read: every deal in
   // the window is counted (`in_window.not_counted` is 0) and `shop_preauth` is a tally of them. A card that fails it
   // is refused here, never drawn as a passing card.
@@ -3193,7 +3207,10 @@ function buildCardPage(
       "is only for a passed witness check",
     );
 
-  const obj = text !== undefined ? readCardObject(r, text) : undefined;
+  const obj =
+    text !== undefined
+      ? readCardObject(r, text, verdict === "VALID")
+      : undefined;
   // A sent card that verified draws its received disputes (#900), so one whose tally does not read is refused rather
   // than drawn as if it had none; the owner's page and a card that did not verify draw no dispute line.
   if (
@@ -6129,7 +6146,13 @@ export function historyModuleCardParts(mc: ModuleCard): {
         "data-depth": depth,
         "data-kind": "deal",
         "data-perspective": mc.own ? "yours" : "theirs",
-        "data-verdict": parts.failed ? "failed" : "pass",
+        // An unknown version is not a failed card: nothing was checked.
+        "data-verdict":
+          mc.frame.state === "unknown_version"
+            ? "unchecked"
+            : parts.failed
+              ? "failed"
+              : "pass",
       },
       ...children,
     );

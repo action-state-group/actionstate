@@ -166,3 +166,18 @@ describe("a card of a version this page does not know", () => {
     ]);
   });
 });
+
+describe("an unknown version in a file that did not verify", () => {
+  it("does not say that no check failed", () => {
+    const card = {
+      ...vectorCard(8, "seller-tallies"),
+      derivation: "standard_history/9",
+    };
+    const { input } = page(card);
+    input.machine.verify.verdict = "INVALID";
+    const built = buildHistoryView(input);
+    expect(built.ok ? "" : built.reasons.join(" ")).not.toContain(
+      "No check has failed.",
+    );
+  });
+});

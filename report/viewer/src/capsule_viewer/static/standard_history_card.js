@@ -999,14 +999,14 @@
       var out = {};
       keys(m).forEach(function (k) { out[k] = m[k]; });
       out.signature = signature;
-      if (signature.status === "FAIL" && (m.state === "card" || m.state === "refused")) {
+      if (signature.status === "FAIL" && (m.state === "card" || m.state === "refused" || m.state === "unknown_version")) {
         out.state = "signature_failed";
         delete out.card;
       }
       return out;
     };
     var unchecked = function () { return set({ status: "NOT_CHECKED", key: null }); };
-    if (m.state !== "card" && m.state !== "refused") return Promise.resolve(m);
+    if (m.state !== "card" && m.state !== "refused" && m.state !== "unknown_version") return Promise.resolve(m);
     if (!EG || typeof EG.readerCardSignature !== "function") return Promise.resolve(unchecked());
     return Promise.resolve(EG.readerCardSignature(context)).then(function (r) {
       var status = r && has(["PASS", "FAIL", "NOT_PRESENT", "NOT_CHECKED"], r.status) ? r.status : "NOT_CHECKED";

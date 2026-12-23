@@ -320,6 +320,17 @@ export async function buildHistoryViewModel(
     // Derived by the card's reading (whether the block carries deal entries), not a member it points at.
     src: { checked: "card_check" },
   };
+  // A signature that does not check is said as that, whatever the card's version.
+  if (read.state === "unknown_version") {
+    const signature = await signatureOf(context);
+    if (signature.status === "FAIL")
+      return {
+        state: "signature_failed",
+        copy,
+        properties: checked("card_check", read.properties),
+        signature: checked("signature", signature),
+      };
+  }
   if (
     read.state === "unverified" ||
     read.state === "unreadable" ||
