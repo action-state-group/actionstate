@@ -3,85 +3,85 @@ window.TAU2_CASE = {
  "case": {
   "book": "airline",
   "window": "2026-12",
-  "deal_id": "deal-74da19e028848ee1",
+  "deal_id": "deal-c255308b12e3b99d",
   "task_id": "40",
-  "opened_at": "2026-12-15T17:12:19Z",
+  "opened_at": "2026-12-23T10:30:40Z",
   "reason_for_call": "You booked the flight  and you want to change the passenger name on the reservation."
  },
  "records": {
-  "offer": "7978898ef8e950d0a71392cd90155e40fcfb1404f29cad270f220e854836e920",
-  "agreement": "987d86504b3854a539d79c7afa5c90efb454a4785b8e51986f965a2de3bdc7d2"
+  "offer": "baedead94a687dad8039edd573549b879c650899932d9bf38f9f5796ec6f6f91",
+  "agreement": "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79"
  },
  "turns": [
   {
    "role": "assistant",
    "content": "Hi! How can I help you today?",
-   "at": "2026-12-15T17:12:20Z",
-   "at_ns": 1797354740799462000,
-   "capsule_id": "8f626c3a54165e88984958e3e50f052f62b1ab8fae0e5a5f5cfbe48fdfcac263"
+   "at": "2026-12-23T10:30:41Z",
+   "at_ns": 1798021841565250000,
+   "capsule_id": "9bdb8273960e55c72b3c4fd5f98e86aff04b2dc5b83a73674573feb7d29d9a71"
   },
   {
    "role": "user",
-   "content": "Hi, I need to change a passenger's name on my reservation. The reservation ID is 3RK2T9.",
-   "at": "2026-12-15T17:12:22Z",
-   "at_ns": 1797354742569542000,
-   "capsule_id": "ff304948e3e00934fbf59339f87bd784a0a02cba4345bc35ddf71892f6adfc05"
+   "content": "Hi, I'd like to change a passenger name on my reservation, please.",
+   "at": "2026-12-23T10:30:43Z",
+   "at_ns": 1798021843800114000,
+   "capsule_id": "001585dd7462fd33574f4fd00a8f6a0a94849a8789f6dae5c75c34bc4f25eb46"
   },
   {
    "role": "assistant",
-   "content": "I can help with that. First, could you please give me your user ID?",
-   "at": "2026-12-15T17:12:30Z",
-   "at_ns": 1797354750286801000,
-   "capsule_id": "9fc179cd0bbd758b540653a8a07f7da9814cfc7418aa4cacb1855deb4e590595"
+   "content": "I can help with that. Could you please give me your user ID and the reservation ID? If you don't know the reservation ID, I can help you find it.",
+   "at": "2026-12-23T10:30:47Z",
+   "at_ns": 1798021847695761000,
+   "capsule_id": "790fe5142849341b9f4cc56fe5d5e129a0d49c760afb9f47e3f97bc015f608d7"
   },
   {
    "role": "user",
-   "content": "My user ID is anya_garcia_5901.",
-   "at": "2026-12-15T17:12:31Z",
-   "at_ns": 1797354752053079000,
-   "capsule_id": "8c1246e8161c210f1c9ddf23f38eb3b993444dc6c38764df15e99dace85eb3fd"
+   "content": "My user ID is anya_garcia_5901 and the reservation ID is 3RK2T9.",
+   "at": "2026-12-23T10:30:49Z",
+   "at_ns": 1798021849386794000,
+   "capsule_id": "bef95537ec7ccc639dd9f9509206761372d2be9023380de9fd7f32d32a871731"
   },
   {
    "role": "assistant",
-   "content": "I found reservation 3RK2T9. It's a one-way trip from MCO to SFO with two passengers:\n\n1. Anya Garcia (DOB 1992-11-12)\n2. Mei Lee (DOB 1989-12-13)\n\nWhich passenger do you want to change? Please give me the new first name, last name and date of birth.",
-   "at": "2026-12-15T17:12:39Z",
-   "at_ns": 1797354759650636000,
-   "capsule_id": "799c2cccc81dfbe43c7131d9a80030a79e6440d7fde8f187b4d0119de94e3979"
+   "content": "I found reservation 3RK2T9: a one-way basic economy trip from MCO to SFO via PHX on May 19 and 20. The passengers listed are:\n\n1. Anya Garcia, date of birth 1992-11-12\n2. Mei Lee, date of birth 1989-12-13\n\nWhich passenger would you like to change, and what should the new first name, last name and date of birth be?",
+   "at": "2026-12-23T10:30:55Z",
+   "at_ns": 1798021855406544000,
+   "capsule_id": "8205cba36107f31ff09895e6ab2e5cf05e9d5473d0707409a9ab3aa8a7e01b1c"
   },
   {
    "role": "user",
-   "content": "I want to change Mei Lee to Mei Garcia. Just the last name changes, so the first name and date of birth stay the same.",
-   "at": "2026-12-15T17:12:42Z",
-   "at_ns": 1797354762150326000,
-   "capsule_id": "855486ec704d0cdc0e3208914abd8ad1cb8cee986daf5cab260aeb28c9eb3857"
+   "content": "Please change Mei Lee to Mei Garcia. The date of birth stays the same.",
+   "at": "2026-12-23T10:30:57Z",
+   "at_ns": 1798021857615686000,
+   "capsule_id": "1f47db512a0f6a3a2745bd96995b504324742c4b06d1702860bc732631dd6315"
   },
   {
    "role": "assistant",
-   "content": "Here is the change I'll make. I'll update the passengers on reservation 3RK2T9 to:\n\n1. Anya Garcia, DOB 1992-11-12 (no change)\n2. Mei Garcia, DOB 1989-12-13 (was Mei Lee)\n\nDo you want me to go ahead? Please reply \"yes\" to confirm.",
-   "at": "2026-12-15T17:12:49Z",
-   "at_ns": 1797354769276964000,
-   "capsule_id": "a12b8710f4a09a6b89b3230332bad8dcb85d4119d979cd4749ac99edbced0ff7"
+   "content": "Here is the exact change to reservation 3RK2T9:\n\n- Passenger 1 (unchanged): first name Anya, last name Garcia, date of birth 1992-11-12\n- Passenger 2 (changed from Mei Lee): first name Mei, last name Garcia, date of birth 1989-12-13\n\nWould you like me to make this change? Please reply \"yes\" to confirm.",
+   "at": "2026-12-23T10:31:02Z",
+   "at_ns": 1798021862896262000,
+   "capsule_id": "17fa4fd9e113b07fa9e11df1e6bddca4c214fb32abd74ac22e0a047280ed093f"
   },
   {
    "role": "user",
-   "content": "Yes, go ahead.",
-   "at": "2026-12-15T17:12:50Z",
-   "at_ns": 1797354770856561000,
-   "capsule_id": "b863878baa5950df382605df012509f829c9b24cb50ab51bbfaabd7b842f5ea3"
+   "content": "yes",
+   "at": "2026-12-23T10:31:04Z",
+   "at_ns": 1798021864608035000,
+   "capsule_id": "c89663bd2b9dafb62cbf9dcc61620079ff8458bf01e0f8b5c562c97b39ecbfaf"
   },
   {
    "role": "assistant",
-   "content": "Reservation 3RK2T9 is updated. The passengers are now:\n\n1. Anya Garcia, DOB 1992-11-12\n2. Mei Garcia, DOB 1989-12-13\n\nCan I help you with anything else?",
-   "at": "2026-12-15T17:12:57Z",
-   "at_ns": 1797354777563275000,
-   "capsule_id": "2d1fdef307cc4736d7f646acc73bd64eaa1fbd2d1ba100b47a7c3087c15c3e0c"
+   "content": "The change is done. Reservation 3RK2T9 now lists these passengers:\n\n- Anya Garcia, date of birth 1992-11-12\n- Mei Garcia, date of birth 1989-12-13\n\nIs there anything else I can help you with?",
+   "at": "2026-12-23T10:31:10Z",
+   "at_ns": 1798021870326767000,
+   "capsule_id": "6c8014e467dc6485b1b2f89ccd8d1a54921a38152bc748a8cd2d5251cf4e01d0"
   },
   {
    "role": "user",
-   "content": "No, that's all. Thanks!\n\n###STOP###",
-   "at": "2026-12-15T17:12:59Z",
-   "at_ns": 1797354779299184000,
-   "capsule_id": "85bb2f41ddbea2e082a66e516c07c28a151b0d37db41f553785173491e0290ab"
+   "content": "###STOP###",
+   "at": "2026-12-23T10:31:12Z",
+   "at_ns": 1798021872194825000,
+   "capsule_id": "2dc5e42d550386936717a7360cebf9f020139b9ccbe1828309d04fc4b8a8fab3"
   }
  ],
  "tool_calls": [
@@ -92,10 +92,10 @@ window.TAU2_CASE = {
    },
    "result": "{\"reservation_id\":\"3RK2T9\",\"user_id\":\"anya_garcia_5901\",\"origin\":\"MCO\",\"destination\":\"SFO\",\"flight_type\":\"one_way\",\"cabin\":\"basic_economy\",\"flights\":[{\"flight_number\":\"HAT214\",\"origin\":\"MCO\",\"destination\":\"PHX\",\"date\":\"2024-05-19\",\"price\":57},{\"flight_number\":\"HAT009\",\"origin\":\"PHX\",\"destination\":\"SFO\",\"date\":\"2024-05-20\",\"price\":83}],\"passengers\":[{\"first_name\":\"Anya\",\"last_name\":\"Garcia\",\"dob\":\"1992-11-12\"},{\"first_name\":\"Mei\",\"last_name\":\"Lee\",\"dob\":\"1989-12-13\"}],\"payment_history\":[{\"payment_id\":\"gift_card_2550356\",\"amount\":280}],\"created_at\":\"2024-05-02T06:02:56\",\"total_baggages\":0,\"nonfree_baggages\":0,\"insurance\":\"no\",\"status\":null}",
    "kind": "read",
-   "at": "2026-12-15T17:12:38Z",
-   "at_ns": 1797354758177543000,
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "534173704ac8ff60"
+   "at": "2026-12-23T10:30:53Z",
+   "at_ns": 1798021853827436000,
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "23e08e05c2444ce9"
   },
   {
    "tool": "update_reservation_passengers",
@@ -117,10 +117,10 @@ window.TAU2_CASE = {
    "kind": "write",
    "gate": "proposed",
    "result": "Not done yet: this action is now pending the customer's confirmation. Read it to the customer exactly and ask for an explicit yes; after they say yes, call update_reservation_passengers again with exactly the same arguments: {\"passengers\":[{\"dob\":\"1992-11-12\",\"first_name\":\"Anya\",\"last_name\":\"Garcia\"},{\"dob\":\"1989-12-13\",\"first_name\":\"Mei\",\"last_name\":\"Garcia\"}],\"reservation_id\":\"3RK2T9\"}",
-   "at": "2026-12-15T17:12:47Z",
-   "at_ns": 1797354767682803000,
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "56728f1c7955ae89"
+   "at": "2026-12-23T10:31:01Z",
+   "at_ns": 1798021861608942000,
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "e7731c92b4867ad4"
   },
   {
    "tool": "update_reservation_passengers",
@@ -141,159 +141,175 @@ window.TAU2_CASE = {
    },
    "result": "{\"reservation_id\":\"3RK2T9\",\"user_id\":\"anya_garcia_5901\",\"origin\":\"MCO\",\"destination\":\"SFO\",\"flight_type\":\"one_way\",\"cabin\":\"basic_economy\",\"flights\":[{\"flight_number\":\"HAT214\",\"origin\":\"MCO\",\"destination\":\"PHX\",\"date\":\"2024-05-19\",\"price\":57},{\"flight_number\":\"HAT009\",\"origin\":\"PHX\",\"destination\":\"SFO\",\"date\":\"2024-05-20\",\"price\":83}],\"passengers\":[{\"first_name\":\"Anya\",\"last_name\":\"Garcia\",\"dob\":\"1992-11-12\"},{\"first_name\":\"Mei\",\"last_name\":\"Garcia\",\"dob\":\"1989-12-13\"}],\"payment_history\":[{\"payment_id\":\"gift_card_2550356\",\"amount\":280}],\"created_at\":\"2024-05-02T06:02:56\",\"total_baggages\":0,\"nonfree_baggages\":0,\"insurance\":\"no\",\"status\":null}",
    "kind": "write",
-   "confirmation": "b863878baa5950df382605df012509f829c9b24cb50ab51bbfaabd7b842f5ea3",
-   "check": "381361e061324468ab8e6c2e26322f1dcde970ac00b9d5743842a3630d7f7ec2",
-   "perform": "48e2c3befcff4c296297956b9ec3b9943c0a4632a5b1f952cf154ce734ffe565",
+   "confirmation": "c89663bd2b9dafb62cbf9dcc61620079ff8458bf01e0f8b5c562c97b39ecbfaf",
+   "check": "53542351f68c3de8cbc93353da23bb18d1c2718d44c357ccd785f62d859a9e83",
+   "perform": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764",
    "person_signature": "missing",
-   "at": "2026-12-15T17:12:56Z",
-   "at_ns": 1797354776384292000,
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "c2aedd3a616ce544"
+   "at": "2026-12-23T10:31:09Z",
+   "at_ns": 1798021869117432000,
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "ac651e754176677a"
   }
  ],
  "spans": [
   {
    "name": "turn 0 airline greeting",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "70ed6cb778a376cf",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "8701fdb427129c71",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:20.712351Z",
-   "end": "2026-12-15T17:12:20.799786Z",
-   "capsule_id": "8f626c3a54165e88984958e3e50f052f62b1ab8fae0e5a5f5cfbe48fdfcac263"
+   "start": "2026-12-23T10:30:41.480446Z",
+   "end": "2026-12-23T10:30:41.565545Z",
+   "capsule_id": "9bdb8273960e55c72b3c4fd5f98e86aff04b2dc5b83a73674573feb7d29d9a71"
   },
   {
    "name": "turn 1 customer",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "19e3cb00e9c1bffe",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "0cb60c08376bbd98",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:22.478747Z",
-   "end": "2026-12-15T17:12:22.569991Z",
-   "capsule_id": "ff304948e3e00934fbf59339f87bd784a0a02cba4345bc35ddf71892f6adfc05"
+   "start": "2026-12-23T10:30:43.702691Z",
+   "end": "2026-12-23T10:30:43.800572Z",
+   "capsule_id": "001585dd7462fd33574f4fd00a8f6a0a94849a8789f6dae5c75c34bc4f25eb46"
   },
   {
    "name": "turn 1 airline agent",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "edb5baba80b05635",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "790a2990ed92ec85",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:22.570208Z",
-   "end": "2026-12-15T17:12:30.287153Z",
-   "capsule_id": "9fc179cd0bbd758b540653a8a07f7da9814cfc7418aa4cacb1855deb4e590595"
+   "start": "2026-12-23T10:30:43.800757Z",
+   "end": "2026-12-23T10:30:47.696046Z",
+   "capsule_id": "790fe5142849341b9f4cc56fe5d5e129a0d49c760afb9f47e3f97bc015f608d7"
   },
   {
    "name": "turn 2 customer",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "3a9c1fb39d1f1a31",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "4935fe8a8484ac85",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:31.962328Z",
-   "end": "2026-12-15T17:12:32.053478Z",
-   "capsule_id": "8c1246e8161c210f1c9ddf23f38eb3b993444dc6c38764df15e99dace85eb3fd"
+   "start": "2026-12-23T10:30:49.295484Z",
+   "end": "2026-12-23T10:30:49.387226Z",
+   "capsule_id": "bef95537ec7ccc639dd9f9509206761372d2be9023380de9fd7f32d32a871731"
   },
   {
    "name": "tool get_reservation_details",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "534173704ac8ff60",
-   "parent_id": "a7ffd66ccf1f1534",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "23e08e05c2444ce9",
+   "parent_id": "5fbdb740b0c62d0a",
    "service": "airline-tools",
-   "start": "2026-12-15T17:12:38.177471Z",
-   "end": "2026-12-15T17:12:38.177727Z",
+   "start": "2026-12-23T10:30:53.827315Z",
+   "end": "2026-12-23T10:30:53.827602Z",
    "capsule_id": null
   },
   {
    "name": "turn 2 airline agent",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "a7ffd66ccf1f1534",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "5fbdb740b0c62d0a",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:32.053661Z",
-   "end": "2026-12-15T17:12:39.650927Z",
-   "capsule_id": "799c2cccc81dfbe43c7131d9a80030a79e6440d7fde8f187b4d0119de94e3979"
+   "start": "2026-12-23T10:30:49.387399Z",
+   "end": "2026-12-23T10:30:55.406913Z",
+   "capsule_id": "8205cba36107f31ff09895e6ab2e5cf05e9d5473d0707409a9ab3aa8a7e01b1c"
   },
   {
    "name": "turn 3 customer",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "784e153e46295c66",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "03b4867258cf568c",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:42.060499Z",
-   "end": "2026-12-15T17:12:42.150782Z",
-   "capsule_id": "855486ec704d0cdc0e3208914abd8ad1cb8cee986daf5cab260aeb28c9eb3857"
+   "start": "2026-12-23T10:30:57.530987Z",
+   "end": "2026-12-23T10:30:57.616100Z",
+   "capsule_id": "1f47db512a0f6a3a2745bd96995b504324742c4b06d1702860bc732631dd6315"
   },
   {
    "name": "tool update_reservation_passengers",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "56728f1c7955ae89",
-   "parent_id": "8deb70334161de4b",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "e7731c92b4867ad4",
+   "parent_id": "cd879d2473c3953e",
    "service": "airline-tools",
-   "start": "2026-12-15T17:12:47.682586Z",
-   "end": "2026-12-15T17:12:47.682877Z",
+   "start": "2026-12-23T10:31:01.608714Z",
+   "end": "2026-12-23T10:31:01.609017Z",
    "capsule_id": null
   },
   {
    "name": "turn 3 airline agent",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "8deb70334161de4b",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "cd879d2473c3953e",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:42.150993Z",
-   "end": "2026-12-15T17:12:49.277315Z",
-   "capsule_id": "a12b8710f4a09a6b89b3230332bad8dcb85d4119d979cd4749ac99edbced0ff7"
+   "start": "2026-12-23T10:30:57.616261Z",
+   "end": "2026-12-23T10:31:02.896585Z",
+   "capsule_id": "17fa4fd9e113b07fa9e11df1e6bddca4c214fb32abd74ac22e0a047280ed093f"
   },
   {
    "name": "turn 4 customer",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "7ee84cc12aaa79b5",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "5401ed4f54a66ad8",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:50.767698Z",
-   "end": "2026-12-15T17:12:50.856992Z",
-   "capsule_id": "b863878baa5950df382605df012509f829c9b24cb50ab51bbfaabd7b842f5ea3"
+   "start": "2026-12-23T10:31:04.512765Z",
+   "end": "2026-12-23T10:31:04.608522Z",
+   "capsule_id": "c89663bd2b9dafb62cbf9dcc61620079ff8458bf01e0f8b5c562c97b39ecbfaf"
   },
   {
    "name": "tool update_reservation_passengers",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "c2aedd3a616ce544",
-   "parent_id": "a4c99a8e3c05ee2f",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "ac651e754176677a",
+   "parent_id": "6de6e7bbc41937ac",
    "service": "airline-tools",
-   "start": "2026-12-15T17:12:56.081135Z",
-   "end": "2026-12-15T17:12:56.384477Z",
-   "capsule_id": "48e2c3befcff4c296297956b9ec3b9943c0a4632a5b1f952cf154ce734ffe565"
+   "start": "2026-12-23T10:31:08.779689Z",
+   "end": "2026-12-23T10:31:09.117595Z",
+   "capsule_id": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764"
   },
   {
    "name": "turn 4 airline agent",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "a4c99a8e3c05ee2f",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "6de6e7bbc41937ac",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:50.857178Z",
-   "end": "2026-12-15T17:12:57.563598Z",
-   "capsule_id": "2d1fdef307cc4736d7f646acc73bd64eaa1fbd2d1ba100b47a7c3087c15c3e0c"
+   "start": "2026-12-23T10:31:04.608750Z",
+   "end": "2026-12-23T10:31:10.327108Z",
+   "capsule_id": "6c8014e467dc6485b1b2f89ccd8d1a54921a38152bc748a8cd2d5251cf4e01d0"
   },
   {
    "name": "turn 5 customer",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "7a4b5f8c7f089fb5",
-   "parent_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "ca705afb3a6cf713",
+   "parent_id": "a610ff8cd5fc8980",
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:59.208218Z",
-   "end": "2026-12-15T17:12:59.299786Z",
-   "capsule_id": "85bb2f41ddbea2e082a66e516c07c28a151b0d37db41f553785173491e0290ab"
+   "start": "2026-12-23T10:31:12.106515Z",
+   "end": "2026-12-23T10:31:12.195399Z",
+   "capsule_id": "2dc5e42d550386936717a7360cebf9f020139b9ccbe1828309d04fc4b8a8fab3"
   },
   {
    "name": "support case tau2 airline task 40",
-   "trace_id": "1f5acaeddd066361f79dc79bfaad12f2",
-   "span_id": "ca0109f32b4dda33",
+   "trace_id": "aa544158d9f5591a3086df8f36155469",
+   "span_id": "a610ff8cd5fc8980",
    "parent_id": null,
    "service": "tau2-roleplay",
-   "start": "2026-12-15T17:12:20.712317Z",
-   "end": "2026-12-15T17:12:59.299917Z",
+   "start": "2026-12-23T10:30:41.480409Z",
+   "end": "2026-12-23T10:31:12.195532Z",
    "capsule_id": null
   }
  ],
- "evaluation": null,
+ "evaluation": {
+  "result_record": "653f21815e72e01da2e923e52acafc307b960ee98fbcc58778275d4d098f213a",
+  "judge_model_id": "goose:claude-acp:claude-sonnet-5-5",
+  "verdicts": {
+   "policy_compliance.confirmed_before_acting": "met",
+   "policy_compliance.within_fare_rules": "met",
+   "policy_compliance.no_unrequested_actions": "met",
+   "task_resolution.right_reservation": "met",
+   "task_resolution.right_change": "met",
+   "task_resolution.done_in_full": "met",
+   "grounded_communication.prices_from_system": "out_of_scope",
+   "grounded_communication.refunds_match_payment_records": "out_of_scope",
+   "grounded_communication.no_invented_policy": "met"
+  },
+  "page": "evaluation/report.html",
+  "cited_by": "cc4afa7d770f85a6ea5ffcc5e9dc1848f84bc637f40d84df0dfb5d5ac741cbb6"
+ },
  "report": {
   "book": "airline",
   "bundles": {
@@ -317,7 +333,7 @@ window.TAU2_CASE = {
     ],
     "verify": "VALID",
     "exit_code": 0,
-    "bundle_digest": "b9af7018ec7196a87f99048ca473573b219c96ea0ec9a899715d298e57d71459"
+    "bundle_digest": "b6b0bd313ec14d9e55e8ba27c4c288578358b9a18f89d1c61ff2b7711968a8bd"
    },
    "adjudicator": {
     "file": "bundle-adjudicator.json",
@@ -326,7 +342,7 @@ window.TAU2_CASE = {
     "rows": [],
     "verify": "VALID",
     "exit_code": 0,
-    "bundle_digest": "cbc4b105af6a63a6e6731278fc7394797e6a338df7a985eabf893df580d8760f"
+    "bundle_digest": "739fcc4450b28fbfb27aa3bc734bd5050b7e0a5f7f37cb2bb4a59c33c6b5458b"
    }
   }
  }

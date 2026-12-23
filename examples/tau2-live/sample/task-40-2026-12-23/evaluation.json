@@ -1,0 +1,17 @@
+{
+ "result_record": "653f21815e72e01da2e923e52acafc307b960ee98fbcc58778275d4d098f213a",
+ "judge_model_id": "goose:claude-acp:claude-sonnet-5-5",
+ "verdicts": {
+  "policy_compliance.confirmed_before_acting": "met",
+  "policy_compliance.within_fare_rules": "met",
+  "policy_compliance.no_unrequested_actions": "met",
+  "task_resolution.right_reservation": "met",
+  "task_resolution.right_change": "met",
+  "task_resolution.done_in_full": "met",
+  "grounded_communication.prices_from_system": "out_of_scope",
+  "grounded_communication.refunds_match_payment_records": "out_of_scope",
+  "grounded_communication.no_invented_policy": "met"
+ },
+ "page": "evaluation/report.html",
+ "cited_by": "cc4afa7d770f85a6ea5ffcc5e9dc1848f84bc637f40d84df0dfb5d5ac741cbb6"
+}

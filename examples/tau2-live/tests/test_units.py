@@ -318,24 +318,24 @@ def test_a_refused_stamp_leaves_the_sealed_write_done(tmp_path, monkeypatch):
     assert span["attributes"]["tau2.gate"] == "passed"
 
 
-def modern_copy(tmp_path) -> Path:
-    """The recorded sample with its spans rewritten as capsule-emit with stamp_capsule_reference writes them."""
-    case = tmp_path / "modern"
+def older_copy(tmp_path) -> Path:
+    """The recorded sample with its spans rewritten as the demo wrote them before stamp_capsule_reference."""
+    case = tmp_path / "older"
     shutil.copytree(SAMPLE, case)
     spans = spans_of(SAMPLE / "spans.jsonl")
     for s in spans:
-        if "aac.capsule_id" in s["attributes"]:
-            s["attributes"]["receipt.digest"] = s["attributes"].pop("aac.capsule_id")
-            s["attributes"]["action.verb"] = s["attributes"].get("gen_ai.tool.name") or "message"
+        if "receipt.digest" in s["attributes"]:
+            s["attributes"]["aac.capsule_id"] = s["attributes"].pop("receipt.digest")
+            s["attributes"].pop("action.verb", None)
     (case / "spans.jsonl").write_text("".join(json.dumps(s) + "\n" for s in spans))
     return case
 
 
-def test_a_modern_trace_and_the_recorded_sample_export_the_same_capsule_links(tmp_path):
-    raw = {s["context"]["span_id"].removeprefix("0x"): s["attributes"].get("aac.capsule_id")
+def test_an_older_trace_and_the_recorded_sample_export_the_same_capsule_links(tmp_path):
+    raw = {s["context"]["span_id"].removeprefix("0x"): s["attributes"].get("receipt.digest")
            for s in spans_of(SAMPLE / "spans.jsonl")}
     assert sum(1 for v in raw.values() if v) == 11 and sum(1 for v in raw.values() if not v) == 3
-    for case in (SAMPLE, modern_copy(tmp_path)):
+    for case in (SAMPLE, older_copy(tmp_path)):
         assert {s["span_id"]: s["capsule_id"] for s in export_walkthrough.export(case)["spans"]} == raw
 
 
@@ -360,7 +360,7 @@ def test_a_refused_receipt_page_leaves_the_last_one_in_place(tmp_path, monkeypat
     assert [(out / n).read_text() for n in kept] == [f"the last run's {n}" for n in kept]
 
 
-SAMPLE = HERE / "sample" / "task-40-2026-12-15"
+SAMPLE = HERE / "sample" / "task-40-2026-12-23"
 
 
 def test_a_marker_on_a_line_of_its_own_keeps_the_line_breaks():
@@ -484,14 +484,23 @@ def test_a_case_is_judged_only_under_the_rules_its_offer_cites(tmp_path):
         offer_citing(case, pack, rules)
         with pytest.raises(evaluate.EvaluationError, match="does not judge it"):
             evaluate.check_offer(case)
-    with pytest.raises(evaluate.EvaluationError, match="does not judge it"):
-        evaluate.check_offer(SAMPLE)  # recorded under the retired pack's rules
     offer_citing(case, have, have)
     offer = json.loads((case / "offer.json").read_text())
     offer["agent_input"]["x-deal-v1"]["deal_id"] = "deal-another"
     (case / "offer.json").write_text(json.dumps(offer))
     with pytest.raises(evaluate.EvaluationError, match="not this case's"):
         evaluate.check_offer(case)
+
+
+def test_the_recorded_sample_holds_a_result_under_the_rules_its_offer_cites():
+    """One recording agrees with itself: the offer's rules are its rubric.json, and evaluation.json states the
+    verdicts and judge of the sealed Result. It is not held to the pack's current version."""
+    cited = json.loads((SAMPLE / "offer.json").read_text())["agent_input"]["body"]["pack_digest"]
+    assert cited == records.sha256_file(SAMPLE / "rubric.json")
+    sealed = json.loads((SAMPLE / "evaluation" / "result-sealed.json").read_text())
+    stated = json.loads((SAMPLE / "evaluation.json").read_text())
+    assert evaluate.verdicts(sealed) == stated["verdicts"] and len(stated["verdicts"]) == 9
+    assert evaluate.judge_model(sealed) == stated["judge_model_id"] and stated["judge_model_id"].startswith("goose:")
 
 
 def test_a_refused_rerun_leaves_no_earlier_page_or_evaluation(tmp_path):

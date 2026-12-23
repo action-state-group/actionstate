@@ -5,9 +5,8 @@
 Arguments pass through unchanged. With none, the judge runs as an experiment on the
 model your own Goose configuration names: every answer is labelled an experiment,
 the verdict record names EXPERIMENT_MODEL_ID, and no judge pin or Result can be built
-from it. Pin it with ``--provider``, ``--model`` and ``--goose-version`` (and
-``evaluate.py --judge-cmd ... --judge-model-id goose:<provider>:<model>``); see
-docs/goose-judge.md.
+from it. Pin it with ``--provider``, ``--model`` and ``--goose-version``, as
+``evaluate.py --model`` does; see docs/skills/goose-judge.md.
 """
 from __future__ import annotations
 

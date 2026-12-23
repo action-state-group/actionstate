@@ -35,7 +35,7 @@ disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills
   telemetry-binding profile's `receipt.digest` (the record's capsule id) and `action.verb` (the
   tool name for an act, `message` for a turn), set by capsule-emit's `stamp_capsule_reference`.
   With capsule-emit 0.18.0, which has no `stamp_capsule_reference`, it is `aac.capsule_id`, set
-  by `stamp_reverse_join`, as in the recorded sample. No span carries the profile's `decision`:
+  by `stamp_reverse_join`; the recorded sample carries `receipt.digest`. No span carries the profile's `decision`:
   the policy check says `pass`, which is not one of the profile's decision values (`ALLOW`,
   `DENY`, `MODIFY`, `STEP_UP`, `DEFER`). So each span carries a partial reference: it finds the
   record, but it is not a conforming profile event. The record stays in the book. Spans also
@@ -280,7 +280,7 @@ checks both. What it does not show:
   `--judge-model-id`. `--judge mock` uses that script's mock backend, a hash with no model, and the
   page says the verdicts are placeholders.
 - **A case is judged under the rules its offer cites.** A case recorded under another rules digest,
-  the committed sample among them, is refused: it has no evaluator Result here.
+  such as one recorded before the pack's version changed, is refused: it has no evaluator Result here.
 - **No counterparty copy.** The customer keeps no signed records of its own.
 - **The judge reads untrusted text.** The conversation goes to the judge as data, fenced and
   marked untrusted, but a transcript can still try to steer it. The Result's signature shows
@@ -301,6 +301,6 @@ checks both. What it does not show:
 | `deal_report.py` | The airline's sealed deal report, the two bundles, verify, and the deal's own report page (`receipt-keep.html`). |
 | `export_walkthrough.py`, `walkthrough/` | The walkthrough's data file and page. |
 | `goose_judge.py` | The judge command `evaluate.py` pins: `judge/judges/goose_judge.py`. |
-| `sample/task-40-2026-12-15/` | One recorded case from a run of the steps above, laid out as the scripts write it: the offer and agreement, the rules the offer cites (`rubric.json`), transcript, tool calls, spans, and under `report/` the sealed report, both bundles and their verify results. It was recorded under an earlier rules copy and holds no evaluator Result. `walkthrough/data.js` is exported from it. |
+| `sample/task-40-2026-12-23/` | One recorded case from a run of the steps above, laid out as the scripts write it (the Result and bundle under `evaluation/` are copied up from `evaluation/work/`; the other work files are left out): the offer and agreement, the rules the offer cites (`rubric.json`), transcript, tool calls, spans, under `report/` the airline's sealed report, both bundles and their verify results, and under `evaluation/` the evaluator's Evidence Result, judged by a pinned Goose model (`evaluation.json`), its page (`report.html`) and its bundle (`capsulectl verify --bundle` reads `VALID`). `walkthrough/data.js` is exported from it. |
 | `../../packs/airline-support-admission/pack-definition.json` | The demo admission pack: one row, the customer is not deny-listed. Demo only. |
 | `tests/` | Unit tests (`uv run --group dev pytest -q tests`). |
