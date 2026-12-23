@@ -26,6 +26,14 @@ class ThereIsNoDefaultPack(unittest.TestCase):
                 self.assertIn("With no admission pack, stop after step 3: do not assess, recommend, offer, order or pay.",
                               text)
 
+    def test_the_person_is_told_in_the_first_turn(self):
+        for name in ("SKILL.md", "AGENTS.md"):
+            with self.subTest(name):
+                text = flat(BUYER / name)
+                first = text[text.index("0. **First turn.**"):text.index("1. **Take the ask.**")]
+                self.assertIn("If the person has no admission pack, say so in this same turn", first)
+                self.assertIn("you give no assessment or recommendation and you place no order or payment", first)
+
     def test_the_deal_skill_says_the_same(self):
         self.assertIn("a buyer with none stops before the offer and is told so", flat(ROOT / "skills/deal/SKILL.md"))
 
