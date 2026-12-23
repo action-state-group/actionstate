@@ -94,15 +94,6 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if err != nil {
 		return err
 	}
-	if fault := payablePinFault(checker.Pin); fault != "" {
-		// Whether the rules were approved earlier is what the message says; unreadable counts as not.
-		approved := false
-		if entries, err := readPackEntries(s, ctx, checker); err == nil {
-			id, err := s.standingApproval(ctx, checker, entries, p)
-			approved = err == nil && id != ""
-		}
-		return s.refusedOrder(ctx, d, "retail.refused.unpayable_pin_admit", unpayablePinStop(fault, approved))
-	}
 	entries, err := readPackEntries(s, ctx, checker)
 	if err != nil {
 		return s.refusedOrder(ctx, d, "retail.refused.record_unreadable", "no retail order is admitted: "+err.Error())
@@ -110,6 +101,10 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	approval, err := s.standingApproval(ctx, checker, entries, p)
 	if err != nil {
 		return err
+	}
+	// After the record is read, so the message says whether the rules were approved only when that is known.
+	if fault := payablePinFault(checker.Pin); fault != "" {
+		return s.refusedOrder(ctx, d, "retail.refused.unpayable_pin_admit", unpayablePinStop(fault, approval != ""))
 	}
 	events, err := s.v1Events(ctx, dealID)
 	if err != nil {

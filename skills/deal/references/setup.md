@@ -119,8 +119,9 @@ approve again with `deal pack approve`.
       "--inner-pin-sha256", "SHA256_OF_INNER_PIN"], "send_payload": true,
       "approver_keys": ["PERSON_PUBLIC_KEY"]}`.
    3. Run `capsulectl --profile deal profile update --rules-checker PIN`. The
-      approval already given stands when the approver key is unchanged;
-      otherwise run `deal pack approve` again.
+      approval already given stands when the approver key is unchanged. If the
+      key changed, or the pin was refused before the rules were ever approved,
+      run `deal pack approve`.
 
 Which of your own picks (a size, a delivery option the user never named)
 pause a check is set by a materiality predicate the profile pins:

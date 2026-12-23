@@ -129,3 +129,14 @@ func TestACopiedPayeeAndANamedRecipientAreNotTheOtherWebsitesClaim(t *testing.T)
 	assert.Equal(t, " (relay.example)", where)
 	assert.Nil(t, moved)
 }
+
+// A moved checkout that names only the order's payee is quoted as it named itself, not as the shop.
+func TestAMovedCheckoutIsQuotedAsItNamedItself(t *testing.T) {
+	amount := int64(4320)
+	opened := dealWho{Name: "Lamp Shop", Domain: "lamps.example", Payee: "Lamp Shop Ltd"}
+	state := dealState{open: dealOpen{Who: opened}, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}}}
+	card := checkCard(cli.BuiltinWording(), state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: "Lamp Shop Ltd", Domain: "other.example"}}, r, nil)
+	require.NotEmpty(t, card.Why)
+	assert.Equal(t, "Your order was with Lamp Shop at lamps.example. This checkout is at other.example and also says it's Lamp Shop Ltd. I haven't confirmed that.", card.Why[0])
+}
