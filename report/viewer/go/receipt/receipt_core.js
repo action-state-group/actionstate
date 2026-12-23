@@ -2024,6 +2024,10 @@
     // own book's witness time (u219) and the countersign rung (line 9).
     // A mesh exchange is a payment, not a deal (#1356): a record came over the mesh's own channel.
     if (payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; })) model.mesh_payment = true;
+    var closing = model.mesh_payment ? steps.find(function (s) { return s.record_type === "close"; }) : undefined;
+    var closingBlock = closing === undefined || reader.payload(closing.capsule_id) === null ? null : map(get(reader.payload(closing.capsule_id), "x-deal-v0"));
+    var closedAt = closingBlock === null ? "" : str(get(closingBlock, "at"));
+    if (closedAt) model.closed_at = { at: closedAt, src: inRecord(closing.capsule_id, "/agent_input/x-deal-v0/at") };
     var billed = model.mesh_payment ? reader.billedUsage() : null;
     if (billed !== null) model.billed = billed;
     var accounted = model.mesh_payment ? reader.accountedAmount() : null;
@@ -4624,9 +4628,16 @@
     var itemLabel = typeof h.item === "object" && h.item !== null ? this.itemDigestLabel(h.item.value, h.item.src, !!model.mesh_payment) : null;
     var cards = [{ label: w("l0.item"), value: itemLabel !== null ? itemLabel : this.part(h.item, null, h.part_steps && h.part_steps.item) }];
     if (h.amount !== "not_present") cards.push({ label: w("l0.amount"), value: this.part(h.amount, null, h.part_steps && h.part_steps.amount) });
+    // A mesh payment's close carries no amount (#2909): the card says the invoiced amount the deal was agreed at, a
+    // signed term, never a figure read from prose.
+    var agreed = model.mesh_payment && h.amount === "not_present" ? model.steps.find(function (s) { return s.section === "authorized"; }) : undefined;
+    var price = agreed === undefined ? "not_present" : partOf(agreed, "price");
+    if (typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
     if (model.accounted !== undefined) cards.push(this.accountedCard(model.accounted));
-    cards.push({ label: w("l0.state"), value: state });
+    // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
+    var closed = model.closed_at;
+    cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed.at, closed.src)]) });
     return [dealType, this.kit.metricGrid(cards)];
   };
   // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,
@@ -5559,6 +5570,7 @@
   // its own ("deal.agreement.state.*"), not the deal-state words: "Started" read as the deal's outcome beside a
   // ruling (#654), and "in place" says only that the agreement exists.
   P.agreementState = function (model) {
+    if (this.termsOnly(model)) return w("deal.top.terms_recorded");
     return w("deal.agreement.state", { state: this.token("deal.agreement.state", vof(model.agreement).state, at(model.agreement.src, "/state")) });
   };
   // A row's status in words: the report's own status as a token that resolves to it, or, where the copy's records say
@@ -5614,7 +5626,7 @@
     var start = vof(model.agreement);
     if (start.by !== null) out.push(this.note(w("deal.start.by", { by: this.token("deal.start.by", start.by, at(model.agreement.src, "/by")) }), { "data-start-by": start.by }));
     if (start.local) out.push(this.note(w(this.localKey(model)), { "data-local": "start" }));
-    if (model.rows_state !== "listed") out.push(this.note(w("deal.rows." + model.rows_state), { "data-rows-state": model.rows_state }));
+    if (model.rows_state !== "listed") out.push(this.rowsNote(model));
     // Times in the reader's own zone where the page has a script (#423); the data keeps UTC.
     // On the holder's own page the line says "Your copy's own reading", and that no witness attests the time (Sherlock2, #713 step 6).
     var asOfKey = this.ownPage(model) ? "deal.as_of.own" : "deal.as_of";
@@ -5628,6 +5640,15 @@
   // zone name is ambiguous (Sherlock2, #423).
   // A deal whose shop signed nothing (the offer is to no key): the page says so once, on the holder's own page only, in
   // place of any dispute window, and never shows a row's window_end as a deadline (Sherlock's ruling, Buzz 4009dd0a).
+  // The buyer agreed to an order of a shop that keeps no records, and nothing has happened since (#2903, Sherlock): no
+  // agreement of the shop's will come, so the page does not say "Not started". The report's value stays not_started.
+  P.termsOnly = function (model) { return model.shop_unsigned === true && vof(model.agreement).state === "not_started"; };
+  P.rowsNote = function (model) {
+    var key = "deal.rows." + model.rows_state;
+    if (model.rows_state === "not_started" && this.termsOnly(model))
+      key = this.mode(model) === "keep" && model.role === "buyer" && !drawShared ? "deal.rows.terms_recorded" : "deal.rows.terms_recorded.other";
+    return this.note(w(key), { "data-rows-state": model.rows_state });
+  };
   P.noDispute = function (model) { return this.guestRun || model.shop_unsigned === true; };
   P.shopUnsignedLines = function (model) {
     if (!model.shop_unsigned) return [];
@@ -5768,7 +5789,7 @@
   P.termRows = function (model) {
     var d = this.d, self = this;
     var out = [this.note(w("summary.standalone", { status: model.report_checked === null ? this.dash() : this.val(model.report_checked, model.sources.report_checked) }), { "data-sealed": "x-deal-report" }), this.note(w("deal.report.scope"))];
-    if (model.rows_state !== "listed") return out.concat([this.note(w("deal.rows." + model.rows_state), { "data-rows-state": model.rows_state })]);
+    if (model.rows_state !== "listed") return out.concat([this.rowsNote(model)]);
     if (!model.rows.length) return out.concat([this.note(w("deal.rows.none"), { "data-rows-state": "listed" })]);
     var witnessColumns = this.ownPage(model);
     model.rows.forEach(function (row) {
@@ -6264,7 +6285,7 @@
         values.count = theirs.count;
       }
     }
-    var text = unsignedTop !== null ? w(unsignedTop) : this.say(model, key + form, values);
+    var text = unsignedTop !== null ? w(unsignedTop) : verdict.line === "state.not_started" && this.termsOnly(model) ? w("deal.top.terms_recorded") : this.say(model, key + form, values);
     var tone = verdict.mood === "done" ? "done" : verdict.mood === "not_as_agreed" ? "against" : "plain";
     var headlineAttrs = { class: "cv-rcpt-headline cv-rcpt-headline--" + tone, "data-top-line": verdict.line, "data-headline": "" };
     // The outcome the headline states, as the issue words it (V7): only where the copy's own facts give one.
