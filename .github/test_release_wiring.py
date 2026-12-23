@@ -291,3 +291,19 @@ def test_release_checks_the_viewer_page_runtime_before_approval_and_npm_is_built
     publish = (GITHUB / "workflows" / "publish-ts.yml").read_text()
     assert publish.index("go-release-check.sh --print-pin") < publish.index("CAPSULE_VIEWER_PIN_COMMIT: ${{ steps.pin.outputs.commit }}")
     assert "git rev-parse HEAD | cut" not in publish  # the bundle names the recorded commit, not the tag's
+
+
+def test_the_release_notes_are_read_from_the_tagged_commit_and_hold_no_draft_marker() -> None:
+    text = (GITHUB / "workflows" / "release.yml").read_text()
+    launchers = release_jobs()["launchers"]
+    # The notes are a string of the workflow file itself, and the draft is created by the run of the tag's own commit
+    # (checkout without a ref), so the published notes are the tagged commit's.
+    assert 'notes="' in launchers and "ref:" not in launchers.split("Check out repository")[1].split("- ")[1]
+    assert "(wording for" not in text and "wording for Sherlock" not in text
+    block = "\n".join(line.strip() for line in launchers[launchers.index('notes="'):launchers.index("flags=()")].splitlines())
+    rendered = subprocess.run(["bash", "-c", "VERSION=v0.0.0 CORE_VERSION=v0.0.0\n" + block + 'printf "%s" "$notes"'],
+                              capture_output=True, text=True, check=True).stdout
+    paragraphs = rendered.split("\n\n")
+    assert paragraphs[1].startswith("**What changes first:** a shop's History card is now version 6 (`standard_history/6`) by default.")
+    assert "`--derivation standard_history/5`" in paragraphs[1]
+    assert paragraphs[2].startswith("Install the core capsulectl-v0.0.0-OS-ARCH") and "set that pin again after this upgrade" in paragraphs[2]
