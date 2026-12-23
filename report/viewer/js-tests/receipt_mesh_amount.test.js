@@ -12,7 +12,7 @@ const BUNDLE = read("deal-receipt-final-amount.bundle.json");
 const POINTERS = BUNDLE.extensions["x-mesh-settlement-v1"];
 const blockOf = (bundle, id) =>
   bundle.records.find((r) => r.capsule_id === id).model_attestation.compute_attestation["x-mesh-settlement-v1"];
-const SOURCE = "Payer wallet's report, not checked here";
+const SOURCE = "Payer's own record, not checked here";
 
 // The card from the fixture edited by *edit* after the stand-in verification: what the page does with a record it was
 // told is verified.
@@ -31,7 +31,7 @@ async function drawn(context) {
   expect(await module.canRender(context)).toBe(true);
   const host = renderInto(lib, module, await module.buildModel(context), "L2");
   const found = [...host.L0.querySelectorAll(".cv-metric")].find(
-    (m) => m.querySelector(".cv-metric__label").textContent === "Amount accounted",
+    (m) => m.querySelector(".cv-metric__label").textContent === "Amount billed",
   );
   return found === undefined ? null : [...found.querySelectorAll("dd")].map((d) => d.textContent);
 }
@@ -44,6 +44,20 @@ describe("the amount a Mesh payer's final accounting states", () => {
     ["deal-receipt-final-other-terms", ["not checked here"]],
   ])("says %s's amount as its sealed records state it", async (name, said) => {
     expect(await sealed(name)).toEqual(said);
+  });
+
+  // The 17 msat bill beside the deal's signed 1,000 msat: one unit, each with its own label, never added up.
+  it.each([
+    ["deal-receipt-final-amount-msat", "1,000 msat", "17 msat"],
+    ["deal-receipt-final-amount", "1 sat", "1,500 sat"],
+  ])("says %s's signed price and bill in one unit", async (name, price, bill) => {
+    const lib = loadScript("unilateral");
+    const module = lib.registered[0];
+    const context = standInContext(read(`${name}.bundle.json`), { verify: read(`${name}.verify.json`) });
+    const model = await module.buildModel(context);
+    const figures = model.steps.flatMap((s) => s.facts ?? []).filter((f) => f.name === "price");
+    expect(figures.map((f) => f.value)).toEqual([price]);
+    expect(model.accounted.text).toBe(bill);
   });
 
   it("draws no card where the bundle points to no final accounting", async () => {

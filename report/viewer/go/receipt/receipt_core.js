@@ -1360,7 +1360,11 @@
 
   function amountFact(name, minor, currency) {
     var m = int(minor), c = str(currency);
-    return m !== null && c ? fact(name, formatAmount(m, c), "amount") : null;
+    if (m === null || !c) return null;
+    var out = fact(name, formatAmount(m, c), "amount");
+    // The msat behind a bitcoin figure, for a page that sets it beside another (not a member of the fact).
+    if (c === "BTC" && m >= 0) Object.defineProperty(out, "msat", { value: String(m) });
+    return out;
   }
 
   function token(name, value) {
@@ -1985,6 +1989,14 @@
     if (billed !== null) model.billed = billed;
     var accounted = model.mesh_payment ? reader.accountedAmount() : null;
     if (accounted !== null) model.accounted = accounted;
+    if (accounted !== null && accounted.state === "stated") {
+      // The bill and the deal's own bitcoin figures are compared by a reader, so they share one unit (#1783): whole sat
+      // only when every one is whole. Each keeps its own label; none is summed or subtracted.
+      var figures = steps.reduce(function (all, step) { return all.concat((step.facts || []).filter(function (f) { return f.msat !== undefined; })); }, []);
+      var texts = comparedAmountTexts(figures.map(function (f) { return f.msat; }).concat(String(accounted.amount_msat)));
+      figures.forEach(function (f, i) { f.value = texts[i]; });
+      accounted.text = texts[figures.length];
+    }
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
     if (reader.standalone() && v.assurance.report_checked_here === true) model.report_checked_here = true;
@@ -4498,11 +4510,10 @@
     var key = billed.cached_tokens === undefined ? "l0.billed.count" : "l0.billed.count.cached";
     return { label: w("l0.billed"), value: this.d.el("span", { "data-billed": "" }, [w(key, said)]), note: w("l0.billed.source") };
   };
-  // The amount the payer's final accounting states, always labelled as the payer wallet's report.
+  // The amount the payer's final accounting states, always labelled as the payer's own record.
   P.accountedCard = function (accounted) {
     if (accounted.state !== "stated") return { label: w("l0.accounted"), value: w("verify.mesh.not_checked") };
-    var said = amountText(String(accounted.amount_msat), "BTC", 11);
-    return { label: w("l0.accounted"), value: this.d.el("span", { "data-accounted": "" }, [VS(said, accounted.source)]), note: w("l0.accounted.source") };
+    return { label: w("l0.accounted"), value: this.d.el("span", { "data-accounted": "" }, [VS(accounted.text, accounted.source)]), note: w("l0.accounted.source") };
   };
   P.headline = function (model) {
     var h = model.headline;
