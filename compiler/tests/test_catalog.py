@@ -5,8 +5,10 @@ which is the CI job that fails a pull request whose catalog and packs disagree.
 """
 import copy
 import json
+import os
 import pathlib
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,7 +18,8 @@ sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import check_catalog  # noqa: E402
 
 CATALOG = json.loads((ROOT / "packs" / "catalog.json").read_text())
-SUPPORTED = {"packs/inference-deals", "packs/sticker-sale", "compiler/specs/agent-activity-starter.yaml"}
+SUPPORTED = {"packs/inference-deals", "packs/sticker-sale", "packs/everyday-rules",
+             "compiler/specs/agent-activity-starter.yaml"}
 
 
 class CatalogMatchesThePacks(unittest.TestCase):
@@ -36,9 +39,9 @@ class CatalogMatchesThePacks(unittest.TestCase):
             with self.subTest(entry["path"]):
                 self.assertEqual(entry["label"], "supported" if entry["path"] in SUPPORTED else "example")
 
-    def test_the_three_packs_the_issue_names_are_listed_as_examples(self):
+    def test_the_packs_the_issue_names_and_steven_has_not_supported_are_examples(self):
         by_path = {e["path"]: e for e in CATALOG["packs"]}
-        for name in ("eu-ai-act-obligations", "airline-support-outcomes", "everyday-rules"):
+        for name in ("eu-ai-act-obligations", "airline-support-outcomes"):
             self.assertEqual(by_path[f"packs/{name}"]["label"], "example")
 
     def test_every_pack_directory_is_listed_once(self):
@@ -53,6 +56,28 @@ class CatalogMatchesThePacks(unittest.TestCase):
         left = [p.relative_to(ROOT).as_posix() for name in ("compiled.json", "pack-definition.json")
                 for p in (ROOT / "examples").rglob(name) if "sample" not in p.parts and "node_modules" not in p.parts]
         self.assertEqual(left, [])
+
+
+class EverydayRulesRunsAfterTheFactOnly(unittest.TestCase):
+    """actionstate#1842: a live flow never claims a judgment it did not make."""
+
+    def test_a_live_scope_fails_the_check(self):
+        facts, problems = check_catalog.derive()
+        facts = [{**f, "scope": "live"} if f["path"] == "packs/everyday-rules" else f for f in facts]
+        catalog = check_catalog.build(facts, CATALOG)
+        found = check_catalog.check(catalog, facts, list(problems))
+        self.assertEqual(found, ["packs/everyday-rules: scope is 'live', but its judged rows run after the fact only "
+                                 "(actionstate#1842)"])
+
+    def test_a_live_check_that_asks_for_it_is_refused(self):
+        engine = os.environ.get("CAPSULE_ENGINE") or shutil.which("capsule-engine")
+        self.assertIsNotNone(engine, "set CAPSULE_ENGINE to a capsule-engine built from engine/go")
+        check_input = (ROOT / "engine/go/guard/external/testdata/ard-hold/input.json").read_bytes()
+        pack = next(e for e in CATALOG["packs"] if e["path"] == "packs/everyday-rules")
+        run = subprocess.run([engine, "guard", "check", "--pack", f"{pack['id']}/{pack['version']}"],
+                             input=check_input, capture_output=True)
+        self.assertEqual((run.returncode, run.stdout), (2, b""))
+        self.assertIn(b"no embedded pack has that id", run.stderr)
 
 
 class CatalogChecksFail(unittest.TestCase):

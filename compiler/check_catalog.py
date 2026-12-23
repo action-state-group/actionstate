@@ -51,6 +51,9 @@ COMPILED_ONLY = ("tau2-airline-policy",)
 # record-keeping pack.json, whose canonical digest a requester names it by, carry no scope field).
 SOURCELESS_SCOPE = {"tau2-airline-policy": "after_the_fact",
                     "goose-record-keeping": "after_the_fact"}
+# Packs whose judged rows run after the fact only, so a live flow never claims a judgment it did not make
+# (Steven's condition for Everyday Rules as a supported pack, actionstate#1842).
+AFTER_THE_FACT_ONLY = ("packs/everyday-rules",)
 PACK_DOCUMENT = {"goose-record-keeping": "pack.json", "airline-support-admission": "pack-definition.json"}
 
 
@@ -162,6 +165,10 @@ def check(catalog, facts, problems):
         if set(entry) != {"path", "id", "version", "scope", "definition_digest", "label", "source", "compiled"}:
             problems.append(f"{key}: fields are {sorted(entry)}")
     derived = {f["path"]: f for f in facts}
+    for key in AFTER_THE_FACT_ONLY:
+        scope = derived.get(key, {}).get("scope", "after_the_fact")
+        if scope != "after_the_fact":
+            problems.append(f"{key}: scope is {scope!r}, but its judged rows run after the fact only (actionstate#1842)")
     for key in sorted(derived.keys() - seen.keys()):
         problems.append(f"{key} is a pack with no catalog entry")
     for key in sorted(seen.keys() - derived.keys()):

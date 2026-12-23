@@ -159,7 +159,7 @@
       "definition_digest": "23881c8cb0d930a27ebb83ab9a093be45e1e759372685f53cc6a87a9f165190b",
       "source": "packs/everyday-rules/pack-source.yaml",
       "compiled": "packs/everyday-rules/compiled",
-      "label": "example"
+      "label": "supported"
     },
     {
       "path": "packs/goose-record-keeping",
