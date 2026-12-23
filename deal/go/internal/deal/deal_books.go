@@ -366,7 +366,7 @@ func (x shelfDealIndex) records(ctx context.Context, dealID string) ([]evidenceb
 	})
 	for _, r := range records {
 		if _, err := x.held(ctx, r); err != nil {
-			return nil, err
+			return nil, unreadableRecord(r, err)
 		}
 	}
 	return records, nil
@@ -426,9 +426,14 @@ func (x shelfDealIndex) bookSteps(ctx context.Context, dealID string) ([]indexed
 	return out, nil
 }
 
-// bookStep is one step record as the index gives it: its local event from
-// the deal_local opening, checked against the header's commitment, and the
-// step it names checked against the record's book and position.
+// unreadableRecord names the record a read failed on, so that a person can
+// act on it (evidencebook#2842). No command shows a damaged record: `get`
+// refuses it for the same reason.
+func unreadableRecord(r evidencebook.ShelfRecord, err error) error {
+	dealID, _ := dealOfBook(r.BookID)
+	return cli.Hint(err, fmt.Sprintf("record %s of deal %s cannot be read", r.RecordID, dealID))
+}
+
 func (x shelfDealIndex) bookStep(ctx context.Context, r evidencebook.ShelfRecord) (indexedStep, error) {
 	dealID, _ := dealOfBook(r.BookID)
 	if !stepOfDeal(r.Header, dealID) {
@@ -441,7 +446,7 @@ func (x shelfDealIndex) bookStep(ctx context.Context, r evidencebook.ShelfRecord
 	}
 	local, err := x.opening(ctx, r, dealprofile.LocalField)
 	if err != nil {
-		return indexedStep{}, err
+		return indexedStep{}, unreadableRecord(r, err)
 	}
 	var ev dealEvent
 	if err := cli.DecodeJSON([]byte(local), &ev); err != nil || ev.DealID != dealID {
