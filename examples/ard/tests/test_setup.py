@@ -1463,7 +1463,7 @@ def test_a_set_file_that_is_missing_or_invalid_stops_the_set_up_and_never_takes_
     if content is not None:
         path.write_text(content)
     run = mac.run(extra_env={"ARD_RELEASE_SET_FILE": str(path)})
-    assert run.returncode != 0 and "could not resolve" in run.stderr, run.stdout + run.stderr
+    assert run.returncode != 0 and f"the release set in {path} could not be used." in run.stderr, run.stdout + run.stderr
     assert not (mac.demo / "resolved.txt").exists() or _resolved(mac)["release-set"] != "2"
 
 

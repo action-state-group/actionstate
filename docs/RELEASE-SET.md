@@ -173,8 +173,9 @@ links.
 ## Running a set before it is published
 
 A set is cut after the combined flow passes from it. To run the ARD set-up from a set that is not published yet, name the file:
-`ARD_RELEASE_SET_FILE="$HOME/ard-demo/evidencebook-skills/release-set/release-set.json" ~/ard-demo/evidencebook-skills/examples/ard/setup.sh`
-(release path only; the set-up says which file it used).
+`ARD_RELEASE_SET_FILE="$HOME/next-release-set.json" ~/ard-demo/evidencebook-skills/examples/ard/setup.sh`
+(release path only; the set-up says which file it used). Keep the file outside `~/ard-demo`: the set-up moves its checkouts
+to `main` before it reads the file.
 
 ## A company release set
 

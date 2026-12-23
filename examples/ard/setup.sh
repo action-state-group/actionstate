@@ -179,8 +179,10 @@ resolve_release_set() {
   mkdir -p "$DEMO"
   SET_FILE="$DEMO/release-set.json"
   [ -z "${ARD_RELEASE_SET_FILE:-}" ] || say "  Using the release set in $ARD_RELEASE_SET_FILE (not the newest published one)."
-  rs_release "$SET_FILE" >"$LOG" 2>&1 \
-    || stop "could not resolve the newest release set from evidencebook. Check the network, then run this again. ($(tail -n 1 "$LOG"))"
+  if ! rs_release "$SET_FILE" >"$LOG" 2>&1; then
+    [ -z "${ARD_RELEASE_SET_FILE:-}" ] || stop "the release set in $ARD_RELEASE_SET_FILE could not be used. ($(tail -n 1 "$LOG"))"
+    stop "could not resolve the newest release set from evidencebook. Check the network, then run this again. ($(tail -n 1 "$LOG"))"
+  fi
   local tag
   # shellcheck disable=SC2015  # `stop` ends the script, so it runs only when one of the reads fails
   tag=$(rs_get "$SET_FILE" components.capsulectl.tag) && PLUGIN_V=${tag##*/} && PLUGIN_URL=$(plugin_release_url "$tag") \
@@ -859,7 +861,7 @@ main() {
     CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}"
     PLUGIN_V="main-${EVIDENCEBOOK_COMMIT:0:7}"
   else
-    say "Finding the newest release set ..."
+    say "$([ -n "${ARD_RELEASE_SET_FILE:-}" ] && echo "Reading the named release set ..." || echo "Finding the newest release set ...")"
     resolve_release_set
     viewer_stage  # before the checkout moves, so a download that fails leaves the old set-up as it was
     at_commit evidencebook "$EVIDENCEBOOK_COMMIT"
