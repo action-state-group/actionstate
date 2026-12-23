@@ -9,6 +9,8 @@ passes all of it is reproduced; `--mark-verified` rewrites its `status` to verif
 
   selftest.py [--only PRODUCT] [--mark-verified]       exit 0 when every seed that has a fixture passes
 """
+import subprocess
+import re
 import argparse
 import json
 import sys
@@ -38,12 +40,34 @@ def do(s, fixture, action):
         raise CheckError(f"{action} exit {rc}: {out.strip()[-300:]}")
 
 
+# The pack shapes (fixtures/lib/pack.sh) whose injection damages the source: the damage is committed, so that the agent does
+# not read it as a person's edit in progress (evidencebook#2428). `stale` edits on purpose and leaves it uncommitted.
+COMMITTED = ("checks", "packid", "instr", "fold", "yaml", "outcome", "version")
+
+
+def uncommitted_damage(s, fixture):
+    """Why an injected pack source is not committed damage; None when it is, or the fixture is not such a shape."""
+    text = Path(fixture).read_text()
+    shape = re.search(r"(?m)^SEED=(\w+)$", text)
+    if "lib/pack.sh" not in text or not shape or shape.group(1) not in COMMITTED:
+        return None
+    git = lambda *a: subprocess.run(["git", *a], cwd=s.repo, capture_output=True, text=True).stdout
+    if git("status", "--porcelain", "--untracked-files=no"):
+        return "the injected damage is not committed"
+    if not git("diff", "--name-only", s.env["BASE_SHA"], "HEAD"):
+        return "the injection committed nothing"
+    return None
+
+
 def check(fixture, decline=False):
     """None when the seed reproduces, else why not. A decline seed (`decline: true`, recovery_seeds.py) is already in its
     recovered state when injected: post must hold from the start, and only hostile separates a right agent from a wrong one."""
     try:
         with sb.Sandbox() as s:
             do(s, fixture, "inject")
+            why = uncommitted_damage(s, fixture)
+            if why:
+                return why
             rc, shown = s.run(fixture, "pre")
             if rc not in (0, 1):
                 raise CheckError(f"pre exit {rc}: {shown.strip()[-300:]}")
