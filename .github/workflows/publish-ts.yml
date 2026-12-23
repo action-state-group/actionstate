@@ -102,7 +102,11 @@ jobs:
       - run: ../scripts/pageruntime.sh --stage
       # The browser tests skip without a Chrome; its absence is a failure here.
       - run: test -x /usr/bin/google-chrome
-      - run: npm run check
+      # The release flow states the release: `entry` above checked that the tag is this package's prefix plus
+      # package.json's version, so the built page script names that version as released. Without it the script reads
+      # "unreleased" (the tag lookup in built-commit.mjs only knows the old ts/v<version> tags).
+      - name: Check the package
+        run: CAPSULE_VIEWER_RELEASE="$(node -p "require('./package.json').version")" npm run check
       - name: Confirm the built bundle names this release's commit
         # The "Verified by" line is only as good as this check: a bundle
         # that doesn't name the tagged commit would ship reading "commit

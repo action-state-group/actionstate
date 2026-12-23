@@ -347,7 +347,8 @@ jobs:
       - if: github.event_name != 'pull_request'
         run: scripts/pageruntime.sh
       - run: scripts/pageruntime-squash-test.sh
-      - run: scripts/pageruntime-refresh-test.sh
+      - run: scripts/pageruntime-test.sh
+      - run: scripts/tests/go-release-check-test.sh
 
   result:
     # One result to require in branch protection: the changes job succeeded and

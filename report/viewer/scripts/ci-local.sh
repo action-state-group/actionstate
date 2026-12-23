@@ -151,8 +151,8 @@ fi
 if touched '^scripts/pageruntime'; then
   phase "pageruntime-squash-test.sh"
   scripts/pageruntime-squash-test.sh
-  phase "pageruntime-refresh-test.sh"
-  scripts/pageruntime-refresh-test.sh
+  phase "pageruntime-test.sh"
+  scripts/pageruntime-test.sh
 fi
 if touched '^(ci/visual/|scripts/tests/visual)'; then
   phase "visual-run-memory-test.sh"

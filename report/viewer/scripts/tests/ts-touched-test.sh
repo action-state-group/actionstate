@@ -247,7 +247,7 @@ local_run ASG_CHECK_BASE="$first"
 mkdir "$repo/scripts/tests" "$repo/ci" "$repo/ci/visual"
 for t in scripts/tests/downstream-wording-check-test scripts/tests/ts-touched-test \
   scripts/tests/visual-run-memory-test scripts/tests/regen-receipt-test \
-  scripts/pageruntime-squash-test scripts/pageruntime-refresh-test ci/visual/run; do
+  scripts/pageruntime-squash-test scripts/pageruntime-test ci/visual/run; do
   printf '#!/bin/sh\n' > "$repo/$t.sh"
   chmod +x "$repo/$t.sh"
 done
@@ -266,7 +266,7 @@ for want in 'pytest -q' 'npm test -- --minWorkers=1 --maxWorkers=1' 'go test ./.
   grep -qxF -- "$want" "$tmp/suites" || fail "--full with ASG_CHECK_BASE: no '$want' in: $(cat "$tmp/suites")"
 done
 rm -r "$repo/scripts/tests" "$repo/ci" "$repo/scripts/pageruntime-squash-test.sh" \
-  "$repo/scripts/pageruntime-refresh-test.sh" "$repo/.venv/bin/python" "$bin/node"
+  "$repo/scripts/pageruntime-test.sh" "$repo/.venv/bin/python" "$bin/node"
 flags=()
 
 # HEAD itself: only what is not committed, tracked or new.

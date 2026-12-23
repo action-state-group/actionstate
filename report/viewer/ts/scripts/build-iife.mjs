@@ -16,6 +16,7 @@ import {
   builtCommitSha,
   builtIsRelease,
   pinnedCommitSha,
+  releaseStated,
 } from "./built-commit.mjs";
 
 const tsRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -86,8 +87,15 @@ async function main() {
   const commitSha =
     pin === undefined ? builtCommitSha(tsRoot) : pinnedCommitSha(pin);
   // The version is package.json's; whether this build is that release, or has
-  // changes after it, is stated from the release tag alone.
-  const unreleased = !builtIsRelease(tsRoot, commitSha, own.version);
+  // changes after it, is stated by the release flow (CAPSULE_VIEWER_RELEASE, the
+  // company tag comes after the refresh) or, for builds already published, by the
+  // release tag ts/v<version>.
+  const releaseFlag = releaseStated(
+    process.env.CAPSULE_VIEWER_RELEASE,
+    own.version,
+  );
+  const unreleased =
+    releaseFlag === "" && !builtIsRelease(tsRoot, commitSha, own.version);
 
   // Minified: the page carries this runtime in every report, and an
   // unminified one was 2.6 MB of each page (#1284). The bundled package names

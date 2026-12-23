@@ -81,13 +81,9 @@ skip).
 hashes of the styles the runtime inserts, #946) are generated, and a pull request does not commit
 them (capsule-viewer#623): CI builds a runtime from your tree for the Go and
 `ts/` tests (`scripts/pageruntime.sh --stage`), and after a merge that changed
-`ts/` the refresh is a pull request opened by `scripts/pageruntime-refresh.sh`, run
-from a person's `gh` login (it needs a `PAGERUNTIME_REFRESH_BEFORE_PUSH` that
-writes the review record; see the script's header), or by hand
-(`scripts/pageruntime.sh --write` on a clean main). It is not a workflow: GitHub
-rejects a push to main past the required checks, a dispatched run's checks do
-not count as required, and a pull request opened with `GITHUB_TOKEN` waits for a
-person to approve its runs (#623, #637). If your branch still carries them and a rebase conflicts
+`ts/` nothing is refreshed: the release flow refreshes the runtime once per
+release (`scripts/pageruntime.sh --write`), so between releases `main`'s runtime is
+older than `ts/` and the plain check still passes (RELEASING.md). If your branch still carries them and a rebase conflicts
 there, run `scripts/pageruntime.sh --reset`, `git add go/pageruntime go/emitter/runtime-style-hashes.txt`, and
 continue the rebase. Run `scripts/pageruntime.sh --stage` only to test locally,
 and never commit what it writes. Only a refresh pull request, one that

@@ -68,3 +68,21 @@ export function builtIsRelease(cwd, commit, version) {
     );
   }
 }
+
+/**
+ * The version the release flow states this build as released through
+ * CAPSULE_VIEWER_RELEASE, or "" when it does not. The company tag is pushed
+ * after the page runtime is refreshed, so no ts/v<version> tag can say it
+ * (docs/design/one-release.md 2.1); only the release flow sets the variable. A
+ * value that is not package.json's version is refused, so a build cannot state a
+ * release it is not. The tag rule of builtIsRelease stays for builds already
+ * published under it.
+ */
+export function releaseStated(value, version) {
+  if (value === undefined || value === "") return "";
+  if (value !== version)
+    throw new Error(
+      `CAPSULE_VIEWER_RELEASE is ${JSON.stringify(value)}, not package.json's version ${JSON.stringify(version)}`,
+    );
+  return value;
+}
