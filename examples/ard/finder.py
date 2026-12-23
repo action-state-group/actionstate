@@ -96,10 +96,12 @@ def find(home: Path, maya, text: str = stage.QUERY, d: dnsaid.Decision | None = 
         raise NoHostedSellers(refusal)
     endpoints = d.endpoints if d.path == "dns-aid" else stage.MCP_URLS
     me = getattr(maya, "name", BUYER)
-    routes = link.make(home, me, endpoints.get, link.deal_key(maya) if wire.transport() == "mcp" else None)
+    key = link.deal_key(maya) if wire.transport() == "mcp" else None
+    routes = link.make(home, me, endpoints.get, key)
 
     def use() -> None:
         link.install(me, routes)
+        link.use_adjudicator(home, me, adjudicator_url(), key)
 
     def ard_get(seller: str, path: str) -> bytes:
         if routes is None:
@@ -141,8 +143,15 @@ def _remembered(maya) -> dict[str, str]:
     return dict(found[-1]["statement"]["endpoints"]) if found else {}
 
 
+def adjudicator_url() -> str | None:
+    """Where a dispute's files go; None on the hosted path, which starts no adjudicator endpoint and takes no disputes."""
+    return None if dnsaid.sellers() == "hosted" else stage.adjudicator_url()
+
+
 def attach(home: Path, maya) -> None:
     """Set up Maya's link to the sellers, as soon as she has a window: on the endpoints her last discovery verified, else on the
     stage's own. A window opened again picks up what a seller sent while it was closed without a new search."""
     endpoints = {**stage.MCP_URLS, **(_remembered(maya) if dnsaid.sellers() == "hosted" else {})}
-    link.use(home, maya.name, endpoints.get, link.deal_key(maya) if wire.transport() == "mcp" else None)
+    key = link.deal_key(maya) if wire.transport() == "mcp" else None
+    link.use(home, maya.name, endpoints.get, key)
+    link.use_adjudicator(home, maya.name, adjudicator_url(), key)

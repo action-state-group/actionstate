@@ -466,12 +466,15 @@ def clear_recipe_trust(root: Path, user: Path | None = None) -> int:
 _B = os.environ.get("ARD_SCENARIO") == "b"
 SELLER_PORT_OFFSETS = {"tallbrook": 10, "sparrow": 11} if _B else {"alder": 10, "kestrel": 11}
 MCP_PORT_OFFSETS = {"tallbrook": 20, "sparrow": 21} if _B else {"alder": 20, "kestrel": 21}
+#: The adjudicator's MCP endpoint (evidencebook#1770).
+ADJUDICATOR_PORT_OFFSET = 22
 
 
 def demo_ports() -> list[int]:
     """Every port the demo's stage listens on: its own, then the seller sites and MCP endpoints beside it."""
     http = int(os.environ.get("ARD_STAGE_PORT", "47481"))
-    return [http, *(http + o for o in (*SELLER_PORT_OFFSETS.values(), *MCP_PORT_OFFSETS.values()))]
+    offsets = (*SELLER_PORT_OFFSETS.values(), *MCP_PORT_OFFSETS.values(), ADJUDICATOR_PORT_OFFSET)
+    return [http, *(http + o for o in offsets)]
 
 
 def _listeners() -> dict[int, int]:

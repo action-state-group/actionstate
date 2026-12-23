@@ -26,6 +26,7 @@ from typing import Callable
 import httpsig
 import r1
 import wire
+from cast import ADJUDICATOR
 from party import Refused
 
 CALL_S = 20  # one tool call to an endpoint on this computer
@@ -165,7 +166,7 @@ class SellerLink:
         wire.check_names(deal_id, name=seller)
         for kind, _data in files:
             wire.check_names(deal_id, kind)
-            if kind not in wire.TO_SELLER:
+            if kind not in (wire.TO_ADJUDICATOR if seller == ADJUDICATOR else wire.TO_SELLER):
                 raise Refused(f"a buyer does not hand a seller a {kind!r} file")
         names = []
         with self._flushing(seller):  # the whole batch becomes visible at once: no flusher sends part of it
@@ -296,6 +297,8 @@ class SellerLink:
             try:
                 body = _run(_call, url, "deal_get", {"deal_id": item["deal_id"], "kind": item["kind"], "buyer": self.me}, self.private)
             except Exception:  # noqa: BLE001
+                if seller == ADJUDICATOR:
+                    break  # in order: a ruling never arrives without the basis listed before it
                 continue
             data = body.encode()
             if dest.is_file() and dest.read_bytes() == data:
@@ -433,3 +436,78 @@ def deal_key(party):
     if httpsig.key_id_of(private) != party.key_id:
         raise Refused("the buyer's signing seed is not the key its records are signed under")
     return private
+
+
+# -- a dispute's files, between a party and the adjudicator (evidencebook#1770) -------------------------------------
+
+#: Each party's link to the adjudicator's endpoint, by the party's name, set by :func:`use_adjudicator`. Empty on the
+#: shared-folder transport.
+adjudicators: dict[str, SellerLink] = {}
+
+
+def _registry(home: Path) -> Path:
+    return Path(home).expanduser() / "stage" / "parties"
+
+
+def registered(home: Path) -> dict[str, str]:
+    """Each party's public key id by name, as the adjudicator's endpoint knows its callers."""
+    return {f.name: f.read_text() for f in _registry(home).glob("*") if wire.NAME.fullmatch(f.name)}
+
+
+def use_adjudicator(home: Path, me: str, url: str | None, private=None) -> None:
+    """Make ``me``'s code hand the adjudicator files by MCP, signed with ``private``, and name ``me``'s public key to
+    the endpoint before the first request (the first name kept: a key does not change within a demo's home). Nothing on
+    the ``wire`` transport, or with no ``url`` (a hosted run has no adjudicator endpoint and no disputes)."""
+    if wire.transport() == "wire" or url is None:
+        adjudicators.pop(me, None)
+        return
+    wire.check_names("deal-00000000", name=me)
+    named = _registry(home) / me
+    if private is not None and not named.exists():
+        named.parent.mkdir(parents=True, exist_ok=True)
+        wire.write_atomic(named, httpsig.key_id_of(private).encode())
+    adjudicators[me] = SellerLink(home, me, lambda _name: url, private)
+
+
+def _link_to_adjudicator(me: str) -> SellerLink | None:
+    """``me``'s link to the adjudicator; None only on the ``wire`` transport. On MCP a party with no link is refused:
+    nothing falls back to the adjudicator's folder."""
+    if wire.transport() == "wire":
+        return None
+    if me not in adjudicators:
+        raise Refused(f"{me} has no link to the adjudicator's endpoint")
+    return adjudicators[me]
+
+
+def to_adjudicator(home: Path, me: str, deal_id: str, kind: str, file: str | Path) -> bool:
+    """Hand the adjudicator a file. True when it has it; False when it stays queued (MCP only)."""
+    routes = _link_to_adjudicator(me)
+    if routes is None:
+        wire.send(home, ADJUDICATOR, deal_id, kind, file)
+        return True
+    return routes.put_file(ADJUDICATOR, deal_id, kind, file)
+
+
+def batch_to_adjudicator(home: Path, me: str, deal_id: str, files: list[tuple[str, bytes]]) -> bool:
+    """:func:`to_adjudicator` for files that belong together, in order, all queued before any is sent."""
+    routes = _link_to_adjudicator(me)
+    if routes is None:
+        for kind, data in files:
+            wire.write_atomic(wire.path(home, ADJUDICATOR, deal_id, kind), data)
+        return True
+    return routes.put_batch(ADJUDICATOR, deal_id, files)
+
+
+def adjudicator_has(home: Path, me: str, deal_id: str, kind: str) -> bool:
+    """Whether the adjudicator has this file of ``me``'s: the party's own receipt, never a look into its folder."""
+    routes = _link_to_adjudicator(me)
+    if routes is None:
+        return wire.path(home, ADJUDICATOR, deal_id, kind).is_file()
+    return routes.sent(ADJUDICATOR, deal_id, kind)
+
+
+def from_adjudicator(me: str) -> None:
+    """Fetch what the adjudicator has for ``me`` into its inbox. Nothing to do on the shared folder, nor for a party
+    that takes no disputes and so has no link (a hosted seller)."""
+    if me in adjudicators:
+        adjudicators[me].sync(ADJUDICATOR)

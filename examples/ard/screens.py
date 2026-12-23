@@ -699,7 +699,7 @@ def discovery_lines(path: str, domain: str, asked: list[str], reasons: list[str]
         return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
                 f"real: the records on {domain} and the MCP endpoints they name, which carry Maya's deal files to each "
                 "seller. Stand-ins: the sellers, their keys and signed terms, the catalog, the witness, the payment rail "
-                "and the adjudicator all run on this computer, the adjudicator's files go by a shared folder, "
+                "and the adjudicator all run on this computer, the adjudicator's files go through its own MCP endpoint, "
                 f"{domain} is a demo domain (not the sellers' own), and the endpoints are plain HTTP on 127.0.0.1"]
     if reasons and reasons[0].startswith("on your own Mac"):
         return []  # the original on-your-Mac path says nothing about DNS: no lookup is made (evidencebook-skills#552)

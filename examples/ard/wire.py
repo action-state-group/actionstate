@@ -23,7 +23,7 @@ from party import Refused
 
 #: How buyer and seller hand each other files: ``mcp`` (the default: each seller's MCP endpoint carries them,
 #: :mod:`seller_mcp` and :mod:`link`) or ``wire`` (today's shared folder, for the tests that do not exercise MCP).
-#: The adjudicator's files always go by the folder.
+#: A dispute's files go the same way: by the adjudicator's endpoint (:func:`link.use_adjudicator`), or by the folder.
 TRANSPORT_ENV = "ARD_TRANSPORT"
 
 #: What a name and a deal id look like on the wire: both become path parts, so nothing else is accepted.
@@ -34,6 +34,13 @@ DEAL = re.compile(r"deal-[0-9a-f]{8,64}")
 #: ``answer`` to the buyer.
 TO_SELLER = ("from", "offer", "agree", "ref", "paid", "statement", "dispute", "named", "ask", "counter", "accept", "claim", "return")
 TO_BUYER = ("agree", "received", "act", "statement", "named", "answer", "return-received")
+
+
+#: What a dispute's parties and the adjudicator's endpoint carry (evidencebook#1770), by the party's side where both send one.
+SIDES = ("buyer", "seller")
+TO_ADJUDICATOR = ("parties", "dispute", *(f"{k}-{s}" for k in ("answer", "offer", "book", "proof") for s in SIDES))
+#: ``basis`` is what a ruling rests on (row, value, the deciding statement), which the pushed ruling file does not carry.
+FROM_ADJUDICATOR = ("adjrequest", "basis", "ruling", "binding")
 
 
 def transport() -> str:
@@ -141,6 +148,15 @@ def hand_to_buyer(home: Path, seller: str, to: str, deal_id: str, kind: str, fil
         return send(home, to, deal_id, kind, file)
     dest = outbox_path(home, seller, to, deal_id, kind)
     write_atomic(dest, Path(file).read_bytes())
+    return dest
+
+
+def hand_json(home: Path, seller: str, to: str, deal_id: str, kind: str, doc: dict) -> Path:
+    """:func:`hand_to_buyer` for a document: into ``seller``'s outbox over MCP, into ``to``'s folder on the wire."""
+    if transport() == "wire":
+        return send_json(home, to, deal_id, kind, doc)
+    dest = outbox_path(home, seller, to, deal_id, kind)
+    write_atomic(dest, json.dumps(doc).encode())
     return dest
 
 
