@@ -5908,6 +5908,12 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly youSaidNo?: boolean;
   /**
+   * Whole sentences the producer words and chooses per copy (how the rules were approved, why a shop was admitted), as
+   * `deal report --html` hands them over (`capsulectlDealPage.approval_notes`, #2706). Each non-empty string is drawn as
+   * its own note under the heading of an x-deal-v1 receipt, own and shared copies, as text; the page words nothing.
+   */
+  readonly approvalNotes?: readonly string[];
+  /**
    * The deal terms pack the signed offer names, `{id, version, definition_digest}`, as evidencebook passes it through
    * `boot` (capsule-viewer#1647, Sherlock2's ruling in evidencebook#1727): present only when the offer names a pack.
    * An x-deal-v1 receipt says it on one line, on a shared copy too. Anything else (a missing or empty id or version, a
@@ -7067,6 +7073,41 @@ export function drawYouChose(
     box.append(line);
   }
   headline.after(box);
+}
+
+/**
+ * The producer's notes under the heading of an x-deal-v1 receipt, one paragraph per string, set as text (#2706). A failed
+ * first screen draws none: nothing there rests on a record that did not verify.
+ */
+export function drawApprovalNotes(
+  root: HTMLElement,
+  receipt: ReceiptCore | undefined,
+  approvalNotes: unknown,
+): void {
+  if (receipt?.dealV1 !== true || !Array.isArray(approvalNotes)) return;
+  const notes = approvalNotes.filter(
+    (note): note is string => typeof note === "string" && note.trim() !== "",
+  );
+  const headline = root.querySelector<HTMLElement>("[data-headline]");
+  if (
+    notes.length === 0 ||
+    headline === null ||
+    headline.dataset["topLine"] === "failed"
+  )
+    return;
+  const box = element("div");
+  box.dataset["approvalNotes"] = "";
+  for (const note of notes) {
+    const line = element("p", note);
+    line.dataset["approvalNote"] = "";
+    box.append(line);
+  }
+  // Under the heading, after the holder's choices and the terms pack where they are drawn (those keep their places).
+  const anchor =
+    root.querySelector<HTMLElement>("[data-terms-pack]") ??
+    root.querySelector<HTMLElement>("[data-you-chose]") ??
+    headline;
+  anchor.after(box);
 }
 
 /**
@@ -8862,6 +8903,7 @@ async function drawVerifiedContext(
     copyOf(options) === "shared" ? undefined : options.youSaidNo,
   );
   drawTermsPack(root, receipt, options.termsPack);
+  drawApprovalNotes(root, receipt, options.approvalNotes);
   const coreSlot =
     receipt === undefined
       ? null
