@@ -28,8 +28,9 @@ registry). The old names get a final pointer release each (see "Final releases o
 1. **Prepare.** Run [Release · Prepare](https://github.com/action-state-group/actionstate/actions/workflows/prepare-release.yml)
    on `main`, choosing `company` (and a `version` if you do not want the computed one). `V` is
    `release_plan.py plan --candidate`: above every company manifest. `prepare` refuses a version equal to the core's,
-   and only `plan` (phase 0 of the dry run and of the tag run) checks that it is above every version a registry
-   already holds, so run the dry run with that `V` before pushing the tag, which cannot be moved.
+   and only `plan` (phase 0 of the dry run and of the tag run) checks that it is above the latest version a registry
+   holds for each package that is not yet published at `V` (a version already there with the same files is resumed,
+   not refused), so run the dry run with that `V` before pushing the tag, which cannot be moved.
    It raises every company manifest and lockfile to `V` (`release_plan.py prepare`), folds the pending
    `changelog.d/` fragments, commits with a sign-off and pushes `release/company-v<V>`. It tags and
    publishes nothing.
