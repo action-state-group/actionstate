@@ -20,8 +20,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The merchant-changed counterexample: the merchant changes from Example Air
-// to travel-super-discount.example, so the deal check asks; the platform's own
+// The merchant-changed counterexample: the payee changes from Example Air to
+// Travel Super Discount on the same website (another website cannot be
+// approved, #2789), so the deal check asks; the platform's own
 // gate asks "Approve $558.80 purchase" and the user approves it there. That is
 // recorded as the platform's approval and does not answer the deal check's
 // question; only the user's own answer, on the card the check showed, does.
@@ -33,7 +34,7 @@ const merchantOpen = `{"type":"purchase","channel":"web",
 	"recourse":{"rail":"card","refundable":true}}`
 
 const merchantCheck = `{"action":"pay","amount_minor":55880,"authorized_max_minor":55880,
-	"who":{"domain":"travel-super-discount.example","payee":"Travel Super Discount"},
+	"who":{"domain":"air.example","payee":"Travel Super Discount"},
 	"terms":{"item":"SJC-HOU flight","price_minor":55880},
 	"recourse":{"rail":"card","refundable":true}}`
 
@@ -48,7 +49,7 @@ func openTypedFlight(t *testing.T) string {
 	t.Helper()
 	id := openTyped(t, merchantOpen)
 	dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t,
-		`{"source":"checkout page","who":{"domain":"travel-super-discount.example","payee":"Travel Super Discount"}}`))
+		`{"source":"checkout page","who":{"payee":"Travel Super Discount"}}`))
 	return id
 }
 
@@ -598,7 +599,7 @@ func TestTypedOnePromptForSeveralFindings(t *testing.T) {
 	dealFixture(t)
 	id := openTyped(t, merchantOpen)
 	check := strings.NewReplacer(`"price_minor":55880}`, `"price_minor":57900}`, `"amount_minor":55880`, `"amount_minor":57900`, `"authorized_max_minor":55880`, `"authorized_max_minor":57900`,
-		`"refundable":true}}`, `"refundable":false}}`, `"domain":"travel-super-discount.example",`, ``).Replace(merchantCheck)
+		`"refundable":true}}`, `"refundable":false}}`, `"domain":"air.example",`, ``).Replace(merchantCheck)
 	c := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, check))
 	require.Equal(t, "pause", c["verdict"])
 	approval, err := answerCheck(t, id, c["check_id"].(string), "yes to all of it", c["card"].(string))

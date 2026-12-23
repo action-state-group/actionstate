@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -157,20 +158,19 @@ func TestANameFromAnotherSiteIsNotSaidOfThisOne(t *testing.T) {
 	assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
 }
 
-// A check that names only another website still binds a payee, the first contact's, and the card
-// does not say that name is the new website's.
-func TestACheckNamingOnlyAnotherSiteStillBindsAPayee(t *testing.T) {
+// A check that names only another website asks about that website and takes no yes (#2789).
+func TestACheckNamingOnlyAnotherSiteTakesNoYes(t *testing.T) {
 	dealFixture(t)
 	opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))
 	id := opened["deal_id"].(string)
 	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"other.example"},"recourse":{"rail":"card","refundable":true}}`))
 	assert.Contains(t, check["card"], "This checkout is at other.example and names no shop")
 	assert.Contains(t, check["card"], "to other.example:")
-	yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
-	wrong := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Someone Else","amount_minor":4320}`))
-	assert.Equal(t, "the payee differs from the one checked", wrong["reason"])
-	paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"pen Shop","amount_minor":4320}`))
-	assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
+	options, err := json.Marshal(check["options"])
+	require.NoError(t, err)
+	assert.NotContains(t, string(options), "proceed")
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	assert.Error(t, err, out)
 }
 
 // A payment checked with no payee at all covers no named one.
@@ -205,4 +205,54 @@ func TestANameFromElsewhereKeepsThePayeeWarningAndNeverNamesTheRecipient(t *test
 			}
 		})
 	}
+}
+
+// Another website than the order's offers Hold only, with retail rules or without (#2789), and a
+// payee recorded with another website is neither shown nor bound for the order's own (#2779).
+func TestAnotherWebsiteOffersHoldOnlyAndItsPayeeStaysThere(t *testing.T) {
+	open := func(t *testing.T) string {
+		dealFixture(t)
+		opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000}}`))
+		return opened["deal_id"].(string)
+	}
+	pay := func(t *testing.T, id, who string) map[string]any {
+		return dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":`+who+`,"recourse":{"rail":"card","refundable":true}}`))
+	}
+	t.Run("a checkout on another website", func(t *testing.T) {
+		id := open(t)
+		check := pay(t, id, `{"domain":"other.example"}`)
+		assert.Equal(t, "pause", check["verdict"])
+		options, err := json.Marshal(check["options"])
+		require.NoError(t, err)
+		assert.NotContains(t, string(options), "proceed")
+		assert.Contains(t, string(options), "hold")
+	})
+	t.Run("a payee noted from another website", func(t *testing.T) {
+		id := open(t)
+		dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"a message","who":{"name":"Other Traders","payee":"Other Traders","domain":"other.example"}}`))
+		check := pay(t, id, `{"domain":"pen.example"}`)
+		assert.Contains(t, check["card"], "to pen Shop (pen.example)")
+		yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+		other := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Other Traders","amount_minor":4320}`))
+		assert.Equal(t, "the payee differs from the one checked", other["reason"])
+		paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"pen Shop","amount_minor":4320}`))
+		assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
+	})
+}
+
+// A payee switched to M. Torres after an earlier deal with hat Shop is M. Torres, first time,
+// through check, yes and the payment (#2803).
+func TestASwitchedPayeeIsTheRecipientAndFirstTimeAfterDealingWithTheShop(t *testing.T) {
+	dealFixture(t)
+	open := `{"type":"purchase","who":{"name":"hat Shop","domain":"hat.example"},"terms":{"item":"hat","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the hat","asked":{"item":"hat"},"max_total_minor":5000}}`
+	dealRun(t, "open", "--input", writeJSON(t, open))
+	id := dealRun(t, "open", "--input", writeJSON(t, open))["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"name":"hat Shop","domain":"hat.example","payee":"M. Torres"},"recourse":{"rail":"card","refundable":true}}`))
+	recipient, ok := check["recipient"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "M. Torres", recipient["name"])
+	assert.Equal(t, true, recipient["first_time"])
+	yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"M. Torres","amount_minor":4320}`))
+	assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
 }
