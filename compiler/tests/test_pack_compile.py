@@ -856,7 +856,9 @@ class CliSmoke(unittest.TestCase):
 
     def test_compile_without_a_capsulectl_writes_nothing_whether_or_not_the_out_dir_exists(self):
         source = "packs/airline-support-outcomes/pack-source.yaml"
-        with tempfile.TemporaryDirectory(dir=REPO_ROOT / "examples") as tmp:
+        # At the repository root (--out must be inside it): test_catalog scans examples/ and packs/ while other
+        # tests run (#2836).
+        with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp:
             absent = pathlib.Path(tmp) / "absent"
             existing = pathlib.Path(tmp) / "existing"
             existing.mkdir()
@@ -865,6 +867,7 @@ class CliSmoke(unittest.TestCase):
                 proc = self._run("compile", source, "--out", str(out), env=self._without_capsulectl())
                 self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
                 self.assertFalse(json.loads(proc.stdout)["valid"])
+                self.assertIn("no-such-capsulectl", proc.stdout)
             self.assertFalse(absent.exists())
             self.assertEqual(sorted(p.name for p in existing.iterdir()), ["compiled.json"])
             self.assertEqual((existing / "compiled.json").read_text(), "earlier\n")

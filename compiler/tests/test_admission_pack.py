@@ -349,16 +349,19 @@ class Baseline(unittest.TestCase):
             jsonschema.validate(contract, json.loads(SCHEMA.read_text()))
 
     def test_compile_writes_the_contract_and_the_pinned_artifact(self):
-        with tempfile.TemporaryDirectory(dir=REPO_ROOT / "packs") as tmp:
-            out = pathlib.Path(tmp).relative_to(REPO_ROOT)
+        # At the repository root (--out must be inside it): test_catalog scans examples/ and packs/ while other
+        # tests run (#2836).
+        with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp:
+            written = pathlib.Path(tmp) / "admission"
+            out = written.relative_to(REPO_ROOT)
             run = subprocess.run([sys.executable, "compiler/pack_compile.py", "compile",
                                   str(BASELINE / "pack-source.yaml"), "--out", str(out)],
                                  cwd=REPO_ROOT, capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             answer = json.loads(run.stdout)
             self.assertEqual(answer["scope"], "admission")
-            self.assertEqual(sorted(p.name for p in pathlib.Path(tmp).iterdir()), ["contract.json", "pack-definition.json"])
-            pinned = (pathlib.Path(tmp) / "pack-definition.json").read_bytes()
+            self.assertEqual(sorted(p.name for p in written.iterdir()), ["contract.json", "pack-definition.json"])
+            pinned = (written / "pack-definition.json").read_bytes()
             self.assertEqual(hashlib.sha256(pinned).hexdigest(), answer["definition_digest"])
 
     def test_the_committed_artifact_is_the_compiled_source(self):
