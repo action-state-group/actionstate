@@ -1,0 +1,1 @@
+- `examples/ard/setup.sh --main` builds `capsule-viewer-words` from the viewer in the evidencebook checkout, not from the newest npm release, which refused arguments main's demo sends.

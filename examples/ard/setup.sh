@@ -590,27 +590,38 @@ install_acp() {  # step 6: the demo's own Claude Code adapter, pinned, under ~/a
     run npm install --prefix "$DEMO/acp" "@agentclientprotocol/claude-agent-acp@$ACP_VERSION"
   fi
 }
-# install_words: the viewer's own `capsule-viewer-words` command (capsule-viewer#845), at the npm version of the set's
-# capsule-viewer release, under $DEMO/viewer-words (never npm install -g). The chat prints its lines instead of keeping a copy
-# of the wording (evidencebook#1780). A --main run resolves no release set, so it installs the newest published capsule-viewer.
+# install_words: the viewer's own `capsule-viewer-words` command (capsule-viewer#845) under $DEMO/viewer-words (never
+# npm install -g). The chat prints its lines instead of keeping a copy of the wording (evidencebook#1780). A release run
+# installs the npm version of the set's capsule-viewer release; a --main run builds it from the viewer in the evidencebook
+# checkout, as every other part of --main is, so it takes the arguments main's demo sends.
+words_from_main() {  # packs $VIEWER_DIR/ts and installs that; the commit it came from is written last
+  local pack="$DEMO/dist/viewer-words"
+  rm -rf "$pack" "$DEMO/viewer-words" && mkdir -p "$pack" || return 1
+  (cd "$VIEWER_DIR/ts" && npm ci --no-audit --no-fund && npm pack --ignore-scripts --pack-destination "$pack") || return 1
+  npm install --prefix "$DEMO/viewer-words" "$pack"/*.tgz \
+    && printf '%s\n' "$EVIDENCEBOOK_COMMIT" >"$DEMO/viewer-words/built-from"
+}
 install_words() {
   local ver="" bin="$DEMO/viewer-words/node_modules/.bin/capsule-viewer-words"
-  if [ -n "$SET_FILE" ] && [ -f "$SET_FILE" ]; then ver=$(rs_get "$SET_FILE" components.capsule-viewer-ts.npm.version 2>/dev/null) || ver=""; fi
-  if [ -z "$ver" ]; then
-    # a --main run resolves no release set (it downloads no release): it takes the newest published capsule-viewer, which npm
-    # installs once and keeps; a release run with a set that names no npm version stops
-    [ "$MAIN_MODE" = 1 ] || stop "the release set names no capsule-viewer npm version, so the viewer's words command cannot be installed."
-    if [ -x "$bin" ]; then already "the viewer's words command: already installed"; return 0; fi
-    say "  Installing the viewer's words command (the newest published capsule-viewer) into $DEMO/viewer-words ..."
-    DOING="installing capsule-viewer-words"
-    run npm install --prefix "$DEMO/viewer-words" "@action-state-group/capsule-viewer@latest"
+  if [ "$MAIN_MODE" = 1 ]; then
+    if [ -x "$bin" ] && [ "$(cat "$DEMO/viewer-words/built-from" 2>/dev/null)" = "$EVIDENCEBOOK_COMMIT" ]; then
+      already "the viewer's words command: already built (evidencebook ${EVIDENCEBOOK_COMMIT:0:7})"; return 0
+    fi
+    say "  Building the viewer's words command from evidencebook ${EVIDENCEBOOK_COMMIT:0:7} ..."
+    DOING="building capsule-viewer-words from the viewer in evidencebook (${EVIDENCEBOOK_COMMIT:0:7})"
+    run words_from_main
     return 0
   fi
-  if [ "$(jq -r .version "$DEMO/viewer-words/node_modules/@action-state-group/capsule-viewer/package.json" 2>/dev/null)" = "$ver" ] && [ -x "$bin" ]; then
+  if [ -n "$SET_FILE" ] && [ -f "$SET_FILE" ]; then ver=$(rs_get "$SET_FILE" components.capsule-viewer-ts.npm.version 2>/dev/null) || ver=""; fi
+  [ -n "$ver" ] || stop "the release set names no capsule-viewer npm version, so the viewer's words command cannot be installed."
+  # one a --main run built carries the same version number as a release, so it is installed again
+  if [ ! -f "$DEMO/viewer-words/built-from" ] && [ -x "$bin" ] \
+    && [ "$(jq -r .version "$DEMO/viewer-words/node_modules/@action-state-group/capsule-viewer/package.json" 2>/dev/null)" = "$ver" ]; then
     already "the viewer's words command: already installed ($ver)"
   else
     say "  Installing the viewer's words command $ver into $DEMO/viewer-words ..."
     DOING="installing capsule-viewer-words $ver"
+    rm -rf "$DEMO/viewer-words"
     run npm install --prefix "$DEMO/viewer-words" "@action-state-group/capsule-viewer@$ver"
   fi
 }

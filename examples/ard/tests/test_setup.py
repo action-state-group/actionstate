@@ -76,6 +76,9 @@ case "$1 $2 $4" in "install --prefix @action-state-group/capsule-viewer@"*)  # t
   printf '{"version": "%s"}' "${4##*@}" >"$3/node_modules/@action-state-group/capsule-viewer/package.json"
   printf '#!/bin/sh\necho words\n' >"$3/node_modules/.bin/capsule-viewer-words"; chmod +x "$3/node_modules/.bin/capsule-viewer-words" ;;
 esac
+case "$1 $2 $4" in "pack --ignore-scripts "*) : >"$4/words.tgz" ;; "install --prefix "*/words.tgz)
+  mkdir -p "$3/node_modules/.bin"; printf '#!/bin/sh\necho main-words\n' >"$3/node_modules/.bin/capsule-viewer-words"; chmod +x "$3/node_modules/.bin/capsule-viewer-words" ;;
+esac
 if [ "$1 $2" = "run build" ] && [ -d ../../../.git ]; then mkdir -p dist
   printf 'script-%s' "$(cat ../../../.git/HEAD-stub)" >dist/history-view.iife.js
   (cd dist && shasum -a 256 history-view.iife.js >history-view.iife.js.sha256); fi''',
@@ -1101,6 +1104,18 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
     assert (mac.demo / "bin" / "capsule-engine").read_text().strip() == MAIN_SHA["capsule-engine"]
     assert not [c for c in mac.calls() if c.startswith("curl ") and "/releases/download/" in c], "no release download"
     assert run.stdout.rstrip().endswith('Next: "In every terminal" in the RUNBOOK.')
+
+
+def test_main_builds_the_viewers_words_command_from_the_checkout_never_from_npm(mainmac):
+    mac = mainmac
+    shutil.rmtree(mac.demo / "viewer-words", ignore_errors=True)
+    run = mac.run(None, "--main")
+    assert run.returncode == 0, run.stdout + run.stderr
+    installs = lambda: [c for c in mac.calls() if c.startswith("npm install") and "/viewer-words " in c]
+    assert [c.endswith("/dist/viewer-words/words.tgz") for c in installs()] == [True], mac.calls()
+    again = mac.run(None, "--main")
+    assert again.returncode == 0 and "words command: already built" in again.stdout, again.stdout + again.stderr
+    assert not installs()
 
 
 def test_main_run_again_builds_nothing_and_a_moved_main_is_built(mainmac):
