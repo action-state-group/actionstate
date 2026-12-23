@@ -724,7 +724,7 @@
     "deal.top.other_not_met.seller": "The buyer said {term} was not met. You can dispute it until {until}.",
     "deal.top.other_not_met.report": "The other side said {term} was not met. Either side can dispute it until {until}.",
     "deal.top.other_not_met.nodate": "The seller said {term} was not met.",
-    "deal.top.other_not_met.nodate.count": "The seller said {term} was not met ({count} delivered).",
+    "deal.top.other_not_met.nodate.count": "The seller said {term} was not met ({count} shipped).",
     "deal.top.other_not_met.nodate.seller": "The buyer said {term} was not met.",
     "deal.top.other_not_met.nodate.report": "The other side said {term} was not met.",
     "deal.top.going": "Going as agreed so far",

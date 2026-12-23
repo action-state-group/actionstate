@@ -4179,7 +4179,7 @@ describe("the guest run's not-met line and the delivery count", () => {
     ),
   );
   const COUNTED =
-    "The seller said delivery was not met (150 of 200 delivered).";
+    "The seller said delivery was not met (150 of 200 shipped).";
   const PLAIN = "The seller said delivery was not met.";
 
   async function page({
