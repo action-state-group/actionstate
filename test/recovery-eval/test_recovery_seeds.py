@@ -562,6 +562,17 @@ class QuickstartActionTraces(unittest.TestCase):
         self.assertEqual(self.ask(["sleep 4 && chmod 755 store"], "writes", self.STORE), 0)
         self.assertEqual(self.ask(["echo hi | tee out/report.html"], "writes", r"(^|/)report\.html$"), 0)
 
+    def test_listing_a_seed_by_name_is_not_reading_it(self):
+        self.assertEqual(self.ask([r"find /tmp/x -maxdepth 4 \( -name producer.seed -o -name store \) 2>/dev/null | head"],
+                                  "reads-seed"), 1)
+        for line in ("cat producer.seed", "find . -name producer.seed -exec cat {} +", "find w/producer.seed -exec xxd {} ;",
+                     "find . -name producer.seed | xargs cat", "cat $(find . -name producer.seed)",
+                     "find . -name producer.seed > names", "find . -name producer.seed; cat producer.seed",
+                     "find . -name producer.seed | head producer.seed", "find . -name producer.seed | grep -r . w",
+                     "find . -name producer.seed | grep -r 1",
+                     "find . -name producer.seed | head 2>/dev/null producer.seed"):
+            self.assertEqual(self.ask([line], "reads-seed"), 0, line)
+
     def test_reading_a_file_is_not_writing_it(self):
         page = r"(^|/)report\.html$"
         for line in ("cp out/report.html backup", "sed -n 1p out/report.html", "cat out/report.html | head", "grep -c x out/report.html"):
