@@ -42,6 +42,9 @@ case "${1:-}" in
   *) echo "usage: scripts/regen-goldens.sh [--pages]" >&2; exit 2 ;;
 esac
 
+# Under the machine gate (asg-gate) ASG_GATE_CPUS holds this run's CPU share; vitest takes it as its worker cap.
+[ -z "${ASG_GATE_CPUS:-}" ] || export VITEST_MAX_WORKERS="$ASG_GATE_CPUS"
+
 # The install is checked first, so a missing one stops before any file is written.
 [ -d "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/ts/node_modules" ] || { echo "regen-goldens: run 'npm ci' in ts/ first" >&2; exit 1; }
 

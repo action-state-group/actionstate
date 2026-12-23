@@ -1,125 +1,313 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Releasing
 
-This repository releases four packages (it has no root Go module since evidencebook#1294; the store core is capsule-evidence's): the Rust crate in `rust/evidencebook/`, the Python package `capsule-evidencebook` in `python/`, the report builder, the nested
-Go module `report/go/`, and the launchers capsulectl-book and capsulectl-deal, which `capsulectl/` releases from its nested Go module and the modules `report/go/` and `deal/go/` (evidencebook#1293). They are versioned and tagged independently.
+This repository makes **one company release** for every package it publishes: one version `V`, one
+commit, one tag `actionstate/vV`. It pins a released, neutral `capsulectl` core `C` and never shares
+that core's version (`V` is never `C`; Steven's ruling u1669). The design and its reasons are in
+[docs/design/one-release.md](docs/design/one-release.md) (evidencebook#1628); this file is the
+procedure.
 
-| Package | Manifest | Changelog | Tag | Released by |
-|---|---|---|---|---|
-| Python package `capsule-evidencebook` (import `evidencebook`) | `python/pyproject.toml` | `python/CHANGELOG.md` | `python/v<version>` | `publish-python.yml`, environment `pypi` (tag rule `python/v*`) |
-| crate `evidencebook` | `rust/evidencebook/Cargo.toml` and `rust/Cargo.lock` | `rust/evidencebook/CHANGELOG.md` | `crates/evidencebook-v<version>` | `publish-rust.yml`, environment `crates-io` (tag rule `crates/*-v*`) |
-| Go module `github.com/action-state-group/actionstate/report/go` | the tag | `CHANGELOG.md` | `report/go/v<version>`, not cut until evidencebook#1294 settles the module paths | a maintainer pushing the tag; Go needs nothing else |
-| Go module `github.com/action-state-group/actionstate/plugin/go` (capsulectl-book and capsulectl-deal, built from `report/go` and `deal/go` at the same commit) | the tag | `CHANGELOG.md` | `capsulectl/v<version>` | a maintainer pushing the tag; `release.yml`, environments `capsulectl-release` and `capsulectl-release-candidate`. See [plugin/go/RELEASING.md](plugin/go/RELEASING.md) |
+A company release publishes, all at `V`:
 
-The crate releases the same way as the packages of capsule-emit,
-agent-action-capsule and checkpointed-local-log: a release is a merged version
-bump. It is listed in [`.github/releases.json`](.github/releases.json), which
-[`.github/release.py`](.github/release.py) reads. The `crates/` prefix is only
-on the Git tag; the crates.io version stays plain (`0.0.6`).
+| Package | Registry | Per-package tag | Publisher workflow, environment |
+|---|---|---|---|
+| `capsule-engine` (`engine/python`) | PyPI | `engine/python/v<V>` | `publish-python.yml`, `pypi` |
+| `actionstate-deal` (`deal/python`) | PyPI | `deal/python/v<V>` | `publish-python.yml`, `pypi` |
+| crate `capsule-engine` (`engine/rust`) | crates.io | `crates/capsule-engine-v<V>` | `publish-rust.yml`, `crates-io` |
+| crate `actionstate-deal` (`deal/rust`) | crates.io | `crates/actionstate-deal-v<V>` | `publish-rust.yml`, `crates-io` |
+| `@action-state-group/capsule-viewer` (`report/viewer/ts`) | npm | `report/viewer/ts/v<V>` | `publish-ts.yml`, `npm` |
+| the launchers, the engine command, the archives, `pairing.json` | the GitHub release | `actionstate/v<V>` | `release.yml`, `capsulectl-release` |
+| Go modules `engine/go`, `deal/go`, `report/go`, `report/viewer/go`, `plugin/go` | Go proxy | `<module dir>/v<V>` | the tag itself, pushed by `release.yml` |
 
-The release set, one manifest of the versions that belong together, is described in [docs/RELEASE-SET.md](docs/RELEASE-SET.md); its tag `release-set/vN` starts no workflow.
+The authority for what is a company package is [`.github/company-packages.json`](.github/company-packages.json);
+[`.github/release_plan.py`](.github/release_plan.py) reads it (and every manifest, every `go.mod`, every
+registry). The old names get a final pointer release each (see "Final releases of the old names").
 
-## Cutting a crate release
+## Cutting a company release
 
-1. **Prepare.** Run [Release · Prepare](https://github.com/action-state-group/evidencebook/actions/workflows/prepare-release.yml)
-   on `main`, choosing `crates/evidencebook` and `patch`, `minor` or `major`.
-   It raises the version in `Cargo.toml` and `Cargo.lock`, commits the bump
-   with a sign-off, and pushes `release/crates-evidencebook-v<version>`.
-2. **Review.** Open the pull request from the link in the run summary. Open it
-   yourself: a pull request opened by the workflow would not start CI. Move
-   the crate CHANGELOG's Unreleased entries under the new version on the same
-   branch, after `python3 .github/changelog_fragments.py fold` has folded the
-   pending `changelog.d/` fragments into it.
-3. **Merge.** [Release · Tag](https://github.com/action-state-group/evidencebook/actions/workflows/tag-release.yml)
-   runs on the merge. If the crate's version changed, it creates the tag and
-   GitHub Release on the merge commit and dispatches `publish-rust.yml` on
-   that tag.
-4. **Publish.** `publish-rust.yml` checks that the tag names this crate at its
-   `Cargo.toml` version, that the commit is on `main` and that crates.io does
-   not have the version yet, then uploads through OIDC trusted publishing from
-   the `crates-io` environment. Confirm the run and the new version on
-   crates.io.
+1. **Prepare.** Run [Release · Prepare](https://github.com/action-state-group/actionstate/actions/workflows/prepare-release.yml)
+   on `main`, choosing `company` (and a `version` if you do not want the computed one). `V` is
+   `release_plan.py plan --candidate`: above every company manifest. `prepare` refuses a version equal to the core's,
+   and only `plan` (phase 0 of the dry run and of the tag run) checks that it is above the latest version a registry
+   holds for each package that is not yet published at `V` (a version already there with the same files is resumed,
+   not refused), so run the dry run with that `V` before pushing the tag, which cannot be moved.
+   It raises every company manifest and lockfile to `V` (`release_plan.py prepare`), folds the pending
+   `changelog.d/` fragments, commits with a sign-off and pushes `release/company-v<V>`. It tags and
+   publishes nothing.
+2. **The viewer, once per release.** The same `company` run also moves the viewer's own version stamp
+   (`viewerVersion` in `report/viewer/ts/src/viewer-build.ts`, read back by phase 0) and redraws the receipt
+   goldens that embed it (`report/viewer/scripts/regen-goldens.sh`), so the release commit needs no hand edits.
+   Refreshing the viewer page runtime from the branch's own `ts/` (`CAPSULE_VIEWER_RELEASE=<V>
+   scripts/pageruntime.sh --write` from `report/viewer`, which needs a clean committed tree) is not yet part of
+   that run: until it is, a release that publishes the Go viewer module does it by hand on the release branch
+   (open item on #1628). The page-runtime rules, `go-release-check.sh` and `--print-pin` are in
+   [report/viewer/RELEASING.md](report/viewer/RELEASING.md).
+3. **Review and merge.** Open the pull request from the run summary yourself (a pull request opened by the
+   workflow would not start CI). Its dry run (below) runs on it when it touches the release machinery. The
+   merge commit is the release commit; merging tags and publishes nothing, because no company package is in
+   `.github/releases.json`, which `tag-release.yml` reads.
+4. **Dry run.** `release.yml` run by hand (Actions, Run workflow, `version` = `V`) on the release branch or
+   commit runs phases 0 and 1 only, with a read-only token and no environment: the plan prints every
+   package's registry state, and the launchers are built and checked. Nothing is tagged or uploaded.
+5. **Tag.** A maintainer pushes `actionstate/v<V>` at the merge commit (`git tag -a actionstate/v<V> <commit>
+   -m "actionstate v<V>" && git push origin actionstate/v<V>`). Only maintain and admin roles can create one,
+   and nobody can move or delete it (see "Repository settings"). A pre-release tag (with a hyphen) is for
+   the rehearsal, which this workflow does not run yet.
+6. **Approve.** A release reviewer (one of `capsulectl-release`'s reviewers, the tag's pusher included, since
+   evidencebook#1049) approves the run after checking that the tag is the version intended. A re-run of a full
+   release is started by the pusher.
+7. **A crate's first publish.** While a crate is not on crates.io at all, the approved run stops in phase 2 and
+   names it: its owner publishes the first version (see "First publish of a crate"), then the failed jobs are re-run.
+   Publishing before the tag skips that stop.
+8. **Confirm.** Read the run summary (each package's tag and publisher run), install from a clean machine
+   from the install page's text, and check that `pairing.json` names the core you meant. Post the transcript
+   on evidencebook#1628 before the release is announced.
 
-Bumping the crate version by hand in any pull request releases it the same way
-when it merges.
+### What the run does
 
-If a publish fails after the tag exists:
+`release.yml` runs these phases in order; what cannot be undone comes last.
 
-- **A transient or configuration failure** (crates.io outage, trusted
-  publisher or environment settings): fix it and re-run the failed publisher
-  run. If crates.io already accepted the version, the re-run stops there: the
-  version is released.
-- **A defect in the code or the workflow:** a re-run uses the tagged commit
-  again, so a fix merged to `main` does not reach it. Release the fix as a new
-  version.
-- **Release · Tag failed before dispatching** (no publisher run exists): re-run
-  the Release · Tag run. It accepts a tag and GitHub Release it already
-  created on the same commit and dispatches the publisher again.
-- **Release · Tag dispatched one package but not another** (it ends red with
-  `could not dispatch`): do not re-run it, since a package that already
-  published would fail its own guard. Dispatch the missed workflow by hand on
-  its tag, for example `gh workflow run publish-python.yml --ref refs/tags/python/v<version>`.
+| Phase | Job | What it does |
+|---|---|---|
+| 0 plan | `plan` | `release_plan.py plan --release --state`: every manifest equals `V`, no `replace`, the pins of the core and capsule-cli are published releases, the commit is on `main`, no Go tag on another commit, crate names free or ours, each registry's state read |
+| 1 build | `build` | vet, `scripts/release-build.sh`, the archive and engine checks and the handshake versions of the launchers |
+| approval | `approve` | the release environment's reviewers approve; nothing before it holds a write or OIDC token |
+| 2 owner bootstrap | `registries` | stops while a crate is not on crates.io at all (`release_plan.py bootstrap`) |
+| 3 registries | `registries` | for each non-Go package in the order of the packages file: refuse a tag on another commit (all of them first, before any write), push the tag, dispatch its publisher with the REST API and wait for that run; a failed publisher stops the phases after it |
+| 4 launchers | `launchers` | attest the launchers, add the core's published binaries, compare the whole set with an existing release, write and attest `pairing.json`, verify the new attestations, upload a draft release |
+| 5 Go | `go-tags` | push each Go module tag at the commit (refusing one on another commit) and fetch it through the proxy from an empty module cache |
+| 6 publish | `publish` | every package tag is on the commit; the draft holds exactly what `SHA256SUMS` lists (the manifest checked against phase 4's digest); each attested file verifies for this tag and commit; the previous `capsulectl/v*` release verifies with its own old identity; then the draft is published, and immutable from then on |
 
-## Cutting a Python release
+Each publisher also checks its own package: it compares the version with its registry before the upload (a PyPI
+file only completes a partial upload when its source check passes), and `publish-python.yml`'s `verify` job reads the
+version back from PyPI after the upload and fails unless every file PyPI serves has the sha256 of the file the run built or,
+for a file that does not rebuild byte for byte, a verified PEP 740 attestation naming this repository, the workflow and the commit.
 
-Same flow as the crate: a release is a merged version bump, and
-`publish-python.yml` uploads `python/` to PyPI through OIDC trusted publishing
-from the `pypi` environment.
+### If a run stops
 
-1. **Prepare.** Run Release · Prepare on `main`, choosing `python` and a bump.
-   It refuses the unreleased `0.1.0.dev0`: the first release, `0.1.0`, is set
-   by a pull request that edits the version by hand, which releases the same
-   way when it merges.
-2. **Review.** Run `python3 .github/changelog_fragments.py fold`, and move
-   `python/CHANGELOG.md`'s Unreleased entries under the new version. Build
-   with `python -m build python` and install the wheel in a clean venv outside
-   the repository before merging: PyPI refuses a direct reference
-   (`name @ git+...`) in `dependencies`, so every dependency of `capsule-evidencebook`
-   must be a PyPI release.
-   `deal/python` pins the core package exactly (`==`), so the same pull request
-   moves that pin.
-3. **Merge.** Release · Tag creates `python/v<version>` and dispatches
-   `publish-python.yml`, which runs `release.py check python`, builds and uploads.
-4. **Confirm.** `pip install capsule-evidencebook==<version>` in a clean venv,
-   then `python -c "import evidencebook"`.
+Re-run the failed jobs **on the same tag**, never from a new commit. Phase 0 reads each package's registry
+state and the publishers repeat it for their package:
 
-PyPI holds a version forever: a bad release is fixed by a new version. Re-running a failed publish completes a partial upload: files PyPI already holds are skipped.
+| State of a package at `V` | Action |
+|---|---|
+| absent | publish |
+| published from this commit (the source check matches) | skip |
+| published from another commit, or not comparable | refuse: a person decides; the usual answer is `V+1` |
+| PyPI: some files present | upload only the missing ones, each present file passing the source check |
 
-## Go
+The source check is per registry: crates.io's checksum or every unpacked file; PyPI's sha256 of each file (a
+differing file is accepted only with a verified attestation naming this repository, the workflow and the commit);
+npm's `dist.integrity` and `gitHead`; the GitHub release's reproducible assets and attestations. A defect in the
+code or the workflow is fixed in a new version, never by moving a tag. A leftover draft is replaced.
 
-The repository root has no Go module (evidencebook#1294), so nothing here cuts a bare `v<version>` tag. The store core is released by capsule-evidence (`github.com/action-state-group/capsule-evidence/go`); `test/interop` is unpublished; the nested modules are released as their rows above say. The deprecating final release of the old root module is tracked in `docs/design/module-paths.md`.
+A phase-0 dry run does not build the registry packages: each publisher builds and compares its own package
+before it uploads, so a package that conflicts is found when its publisher runs (evidencebook#1628 tracks
+moving that check ahead of the approval).
 
-## Safeguards
+## First publish of a crate
 
-- **Guard.** `release.py check` refuses a tag from another package, a version
-  that differs from the manifest, and a commit that is not on `main`.
-  `publish-rust.yml` additionally checks the crate list, the `Cargo.toml`
-  version, crates.io availability and crate metadata.
-- **Environments.** `crates-io` accepts deployments only from `crates/*-v*`
-  tags, so a job started from a branch or another tag cannot upload. The
-  `pypi` environment must be created, with deployments limited to `python/v*`
-  tags, before the first Python release: a first run would otherwise create it
-  with no protection rule. Create it separately from PyPI's pending publisher.
-- **Tags.** No ruleset protects `v*` or `crates/*` tags in this repository,
-  so "only an admin pushes `v*` tags" and never moving or deleting a release
-  tag are rules contributors follow, not settings GitHub enforces.
-  capsule-emit enforces both with its `release tags` and `go release tags`
-  rulesets. `capsulectl/v*` tags get two rulesets of their own once an admin
-  runs `plugin/go/scripts/release-settings.sh --apply`: only maintainers
-  create one, and nobody moves or deletes one.
-- **Immutable releases.** The same script turns on immutable releases for the
-  whole repository: once published, a release's assets, the crate's
-  releases' included, cannot be replaced or removed.
+crates.io has no pending trusted publisher, so a crate not yet on crates.io is published once by its owner.
+The plan needs the owner's crates.io login listed as `owners` in the crate's entry of
+`company-packages.json` before the release commit (it refuses a name taken by another owner).
+
+1. From a clean checkout of the release commit: `cargo publish --locked --dry-run -p <crate>` in the crate's
+   workspace (`engine/rust` for `capsule-engine`, `rust` for `actionstate-deal`), then the same without
+   `--dry-run`, with a crates.io token that may publish new crates.
+2. Post the `.crate` checksum on evidencebook#1628, then revoke the token.
+3. On crates.io, set the crate's trusted publisher: repository `action-state-group/actionstate`, workflow
+   `publish-rust.yml`, environment `crates-io`.
+4. Re-run the release workflow's failed jobs on the same tag. Phase 2 passes, and phase 3 sees the crate published
+   from this commit and skips it.
 
 ## Registry configuration
 
-crates.io's trusted publisher for `evidencebook` names this repository,
-`publish-rust.yml` and the `crates-io` environment. Renaming the workflow
-breaks publishing until crates.io is updated first. No registry token is
-stored in this repository. Tags `crates/evidencebook-v0.0.4` to `-v0.0.6` were
-pushed by hand before this flow existed.
+No registry token is stored in this repository. Trusted publishers name the workflow file and the environment, so
+**renaming a publisher workflow breaks publishing until the registry is updated first** (`publish-rust.yml`, for
+one, is named by crates.io; `release.yml` is named by the attestation identity).
 
-PyPI's trusted publisher for `capsule-evidencebook` names this repository,
-`publish-python.yml` and the `pypi` environment; the first release uses a
-PyPI pending publisher for that name. Renaming the workflow breaks publishing
-until PyPI is updated first. No registry token is stored in this repository.
+| Registry | Package | Publisher entry |
+|---|---|---|
+| crates.io | `capsule-engine`, `actionstate-deal` (and the old `evidencebook`) | `action-state-group/actionstate`, `publish-rust.yml`, `crates-io` |
+| PyPI | `capsule-engine`, `actionstate-deal` (and the old `capsule-evidencebook`) | `action-state-group/actionstate`, `publish-python.yml`, `pypi`; `actionstate-deal` starts from a pending publisher |
+| npm | `@action-state-group/capsule-viewer` | `action-state-group/actionstate`, `publish-ts.yml`, `npm` |
+
+## The launchers' release
+
+The launchers' part of the company release is the one capsulectl release a person installs
+(evidencebook#895 item 4): the `capsulectl` core and the launchers `capsulectl-book`, `capsulectl-deal` and
+`capsulectl-actionstate` at the release's own version, capsule-cli's `capsulectl-result` and
+`capsulectl-presentation`, the engine command and the archives, in one `SHA256SUMS`. The core is
+capsule-evidence's published build and the result and presentation launchers are capsule-cli's, each carried
+unchanged. The launchers stay plugins, which the core installs; nothing is compiled into the core. It is built by
+[`scripts/release-build.sh`](plugin/go/scripts/release-build.sh), so a tag can be rebuilt with the same Go version
+and compared against `SHA256SUMS`. A pushed tag or a published release never changes.
+
+### Three versions, one core pin
+
+- `vX.Y.Z`, the company release: the tag `actionstate/vX.Y.Z`, the version of the three launchers built here and of
+  the archives and the engine command;
+- the core's version `$CORE`, capsule-evidence's published `capsulectl/$CORE` release that `plugin/go/go.mod`
+  requires;
+- capsule-cli's version `$CLI`, the published release that `go.mod` requires for `capsulectl-result` and
+  `capsulectl-presentation`.
+
+What must match is the core pin: the plugin embeds the core it builds against, and the core compares the plugin's
+`core_version` with its own version (capsule-cli#326). Every launcher in the release reports exactly `$CORE`. The
+workflow refuses a `go.mod` that requires either at anything but a published release tag (and a `replace` of
+either), and [`scripts/release-core-assets.sh`](plugin/go/scripts/release-core-assets.sh) refuses a launcher whose
+handshake reports anything else and installs each launcher with the core. That script also checks each binary
+against its release's `SHA256SUMS` and attestation (capsule-evidence's `capsulectl-release.yml`, capsule-cli's
+`release.yml`), then copies the core, `capsulectl-$CORE.sigstore.json`, the result and presentation binaries and
+capsule-cli's bundle (as `capsulectl-plugins-$CLI.sigstore.json`) into the release. The release set holds the same
+pin ([docs/RELEASE-SET.md](docs/RELEASE-SET.md)).
+
+The order is: capsule-evidence `capsulectl/$CORE` and capsule-cli `$CLI` published, then the `go.mod` bump merged,
+then `actionstate/vV` tagged at the merge commit that carries the bump. A tag at a commit whose `go.mod` requires a
+pseudo-version is refused on every run and cannot be moved.
+
+The pins move in one pull request: the requirement of `capsule-evidence/capsulectl` to `$CORE` in `plugin/go/go.mod`,
+`deal/go/go.mod`, `report/go/go.mod`, `internal/plugin/go.mod` and `judge/go/go.mod`, and of capsule-cli to `$CLI` in
+`plugin/go/go.mod` alone. [`scripts/check-core-pins.sh`](plugin/go/scripts/check-core-pins.sh) checks that the
+modules agree on `$CORE`. The viewer's pin (the pages, `github.com/action-state-group/actionstate/report/viewer/go`)
+is in `deal/go/go.mod` and `report/go/go.mod` (this check does not read it) and also in `internal/plugin/go.mod` and
+`capsule-cli/go.mod`, at their own, older pseudo-versions. The History card module is the vendored copy in `report/go/internal/book/assets/standard-history`, which
+`release-build.sh` copies as it is, so when the viewer pin is bumped compare its
+`standard-history-module-vX.Y.Z.tar.gz` sha256 with `SOURCE.txt` there and refresh the files if it differs.
+
+A release's sealed deal records name it as their producer, `capsulectl-deal <version> (<commit>)`, and a shared copy
+keeps a producer only in a fixed shape, so the workflow refuses any other version: `v<n>.<n>.<n>` with at most four
+digits each, optionally followed by `-rc`, `-alpha`, `-beta` or `-dev` and up to three digits.
+
+### Release notes
+
+The release's notes text is the `notes` string in [`release.yml`](.github/workflows/release.yml) (the step "Upload the
+draft GitHub release"). The pull request that moves the pins replaces its release-specific paragraph, the one that
+starts `New since vPREV:`, where `vPREV` is the last release: what a reader of the new release gains, in plain words
+(the viewer version, what the pages now do, and for someone coming from the release before `vPREV` the core and
+capsule-cli versions), written with Sherlock. `notes` is a double-quoted shell string: use single quotes inside it
+and no backticks or double quotes. Without this step the next release repeats the previous one's lines.
+
+### What the release carries
+
+Besides the binaries: `standard-history-vX.Y.Z.tar.gz` (the History card module's files, capsule-viewer's release
+bundle vendored in `report/go`), unpacked beside the launcher so the core can read the files the handshake names;
+`deal-view-vX.Y.Z.tar.gz` (the presentation modules `capsulectl-deal` offers, written by `deal/go/scripts/dealviewfiles`),
+unpacked beside `capsulectl-deal`; `deal-skill-vX.Y.Z.tar.gz` (the `skills/deal` tree); `capsule-engine-vX.Y.Z-{os-arch}`
+(capsule-engine's command, built from the `capsule-engine/go` version `go.mod` pins; the name carries this release's
+version, and `go version -m FILE` prints the engine's); and `pairing.json` with `pairing.json.sigstore.json`. The
+workflow checks each archive against its handshake and the engine command with
+[`scripts/check-engine-assets.sh`](plugin/go/scripts/check-engine-assets.sh) before it publishes.
+
+### `pairing.json`
+
+`pairing.json` (schema `actionstate-pairing/1`, written by [`.github/release_pairing.py`](.github/release_pairing.py)
+from the build's own `SHA256SUMS` and the asset bytes) states, for a resolver, the company version, the tag and
+commit, the signer identity of the release's own assets, the neutral core it carries (version, repository, signer,
+bundle), capsule-cli's entry when its binaries are carried, and every asset with its sha256 and origin. The resolvers
+(the install page, `examples/ard/setup.sh`, the release set) move to reading it in evidencebook#1628 step 5
+(evidencebook#1297); until then none of them checks it. It has its own bundle and is not listed in itself.
+
+### Verifying a release
+
+From the downloaded assets: `sha256sum -c SHA256SUMS`, then the identities, each with no GitHub account:
+
+- the core, built by capsule-evidence: `gh attestation verify capsulectl-$CORE-OS-ARCH --bundle
+  capsulectl-$CORE.sigstore.json --repo action-state-group/capsule-evidence --signer-workflow
+  action-state-group/capsule-evidence/.github/workflows/capsulectl-release.yml`;
+- the result and presentation plugins, built by capsule-cli: the same with `--bundle capsulectl-plugins-$CLI.sigstore.json
+  --repo action-state-group/capsule-cli --signer-workflow action-state-group/capsule-cli/.github/workflows/release.yml`;
+- the launchers, the engine command and the archives, built here: `--bundle capsulectl-book-vX.Y.Z.sigstore.json
+  --repo action-state-group/actionstate --signer-workflow action-state-group/actionstate/.github/workflows/release.yml`
+  (the same bundle is also published as `capsulectl-deal-vX.Y.Z.sigstore.json` and
+  `capsulectl-actionstate-vX.Y.Z.sigstore.json`; the deal one keeps the name evidencebook-deal's releases used);
+- `pairing.json`, signed on its own: the same command with `--bundle pairing.json.sigstore.json`;
+- **an old release**, `capsulectl/v0.1.x`, keeps the identity it was signed with: `--repo action-state-group/evidencebook
+  --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml`. Every `release.yml` run verifies
+  the latest old release this way before it publishes, so a rename never silently breaks the old attestations.
+
+Every launcher's `cli-plugin-metadata` reports exactly `$CORE` as `core_version` (install the core and each
+launcher from the downloaded assets, with no mismatch override).
+
+## The Go modules
+
+A Go release is the pushed tag itself; `release.yml` pushes it in phase 5, after every registry publish, because the
+Go proxy keeps a tag for good. It refuses a tag that exists on another commit and then fetches the module through the
+proxy from an empty module cache. To check by hand, from an empty directory and module cache, through
+proxy.golang.org only, with every setting that would skip it or sum.golang.org cleared:
+
+```bash
+cd "$(mktemp -d)" && GOENV=off GOFLAGS= GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org GOPRIVATE= GONOPROXY= GONOSUMDB= GOMODCACHE="$PWD/mod" go mod download -json github.com/action-state-group/actionstate/engine/go@vX.Y.Z
+```
+
+It must succeed, which verifies the module against sum.golang.org, and its `Origin.Hash` must equal
+`git rev-parse engine/go/vX.Y.Z^{commit}` (for an annotated tag, `git ls-remote` shows the tag object first).
+A bad Go release is withdrawn only with a `retract` directive in a later version.
+
+`engine/go/CHANGELOG.md` has the version's entry (its pack and definition lists come from the diff of
+`engine/go/packs/*/PROVENANCE.json` and `portedDefinitions` since the last tag). Before the tag, `engine go` is
+green on the commit, and the Python side of the shared vectors (`engine vectors`, nightly and on a push to main when its
+inputs change) has a green run at or before it. While on v0: a new pack version, a new ported definition or an API
+change is a minor bump; a fix that brings Go into agreement with the Python reference at the same (id, digest), or any
+other fix that leaves the vectors' expected results unchanged, is a patch; a change in what an already-ported
+(id, digest) means needs a new definition version with a new digest, or a retirement in
+`engine/python/capsule_engine/guards/wickets/retired.py` on both sides.
+
+## Final releases of the old names
+
+The old names (the crate `evidencebook`, PyPI `capsule-evidencebook`, the old Go prefixes and the `capsulectl/v*`
+releases) each get one pointer release naming their successor. They are outside the company release and outside
+`release.yml`: they are cut from a protected `deprecate/<name>` branch that is not on `main`, which the normal guards
+refuse (`release.py check` and `publish-rust.yml` require the commit to be an ancestor of `main`). The PyPI and crate
+branches are cut from the old tag (`python/v0.1.0`, `crates/evidencebook-v0.0.27`), each Go branch from the base
+`docs/design/module-paths.md` section 4 names; a branch carries the copy of `release.py` and the workflow of the commit
+it is cut from, so its deprecation commit also adds the guard exception (a commit on the protected `deprecate/<name>`
+branch is accepted, any other not on `main` is not) and, for the old `capsulectl/v*` prefix, removes the push trigger
+of that tag's workflow. The per-branch tasks are listed on evidencebook#1628. `main`'s rule never changes. While those
+branches do not exist, the crate `evidencebook` and the Python package are still released the old way, by Release ·
+Prepare and Release · Tag (which read [`.github/releases.json`](.github/releases.json)). That path does not fold the
+changelog fragments: run `python3 .github/changelog_fragments.py fold` yourself on the release branch and commit its
+result before opening the pull request.
+
+### After the first `actionstate/v*` release
+
+Once that release exists and its phases are green, a maintainer does these, in this window (each is a separate
+repository, so none is part of `release.yml`):
+
+1. **capsule-cli#900** (README only, head `aee850f05d102d1f790f911e3b5f6ca2985b3a0d` when reviewed; record
+   <https://github.com/action-state-group/capsule-cli/pull/900#issuecomment-7977021120>): merge it with the guarded
+   squash command naming `-R action-state-group/capsule-cli` and `--match-head-commit` with the head at merge time.
+   Its text sends readers to this repository's releases for all eight plugins, so the first company release must carry
+   contract, discover, map, settlement, judge and calibration as well as book, deal and actionstate (today
+   `plugin/go/scripts/release-build.sh` builds only those three launchers and `release-core-assets.sh` only result
+   and presentation), or the README must name which ones it carries. Check that before merging.
+2. **capsule-engine**: its corrected deprecating Go tag `go/v0.10.1`, naming `actionstate/engine/go`, and the README
+   line that still says evidencebook, through the approved brief unarchive of the repository (unarchive, push the
+   commits and the tag, archive again).
+3. **Deprecating Go finals** still owed for capsule-viewer `go/v0.43.x` and capsule-cli `v0.1.21`
+   (the `deprecate/<name>` branches above); the archive table is on evidencebook#1290.
+
+The release set, one manifest of the versions that belong together, is described in
+[docs/RELEASE-SET.md](docs/RELEASE-SET.md); its tag `release-set/vN` starts no workflow.
+
+## Safeguards
+
+- **Guard.** `release.py check` (the old names) and `release_plan.py entry` (company packages, run by every
+  publisher) refuse a tag from another package, a version that differs from the manifest, and a commit that is not on
+  `main`.
+- **Environments.** `crates-io`, `pypi` and `npm` accept deployments only from their per-package tag prefixes, so a job
+  started from a branch or another tag cannot upload. `capsulectl-release` and `capsulectl-release-candidate` accept only
+  `actionstate/v*` and `actionstate/v*-*`, and approve the whole run.
+- **Tags.** Only maintain and admin roles can create `actionstate/v*`. Nobody can move, update or delete a company tag, a
+  package or Go module tag or an old `capsulectl/v*` tag. The release workflow pushes the per-package tags itself.
+- **Immutable releases.** Once published, a release's assets, the crate's and the launchers' included, cannot be
+  replaced or removed.
+- **Withdrawal.** A PyPI version can be yanked but never re-uploaded, crates.io likewise, npm is deprecate-only: a fix is
+  a new version.
+
+## Repository settings
+
+[`plugin/go/scripts/release-settings.sh`](plugin/go/scripts/release-settings.sh) applies the two release environments, the
+two tag rulesets and immutable releases. A repository admin runs it with `--apply`; without an argument it prints what it
+would set, and `--show` prints what GitHub holds. It derives every tag prefix from `company-packages.json` and
+`releases.json`, so a new package is covered by listing it there. Rulesets created for the old `capsulectl/v*` tags stay
+as they are.

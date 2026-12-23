@@ -11,8 +11,8 @@ pushes `actionstate/v<V>`. This file keeps what is specific to the viewer's two 
   `report/viewer/go/v<V>` by the company release's phase 5.
 
 A viewer release `V` is both, on the commit that ships the page runtime built from the same `ts/`. The runtime states `V`
-as its viewer version, so the version a report page names is the release's, and the Go module's runtime is the same
-bytes as the npm package's. The old standalone flow (Release · Prepare, Release · Tag, Release · Go in the
+as its viewer version, so the version a report page names is the release's. The design is that the Go module's runtime is the same
+bytes as the npm package's; that is not yet wired (see Publish below). The old standalone flow (Release · Prepare, Release · Tag, Release · Go in the
 capsule-viewer repository, and the `ts/v*` and `go/v*` tags) is closed: those workflows under
 `report/viewer/.github/workflows/` do not run here.
 
@@ -29,12 +29,17 @@ capsule-viewer repository, and the `ts/v*` and `go/v*` tags) is closed: those wo
    the only refresh of the release: nothing refreshes after other merges. If the refresh ships a name listed in
    `NOT_YET_SHIPPED` in `ts/test/emitter-iife.test.ts`, drop it there in the same pull request: the runtime's contract
    test fails until you do.
-3. **The check.** The company release's phase 1 runs [`scripts/go-release-check.sh`](scripts/go-release-check.sh)
-   `<version>` on the commit to tag (`--dry-run` on a release branch before it is on `main`).
-4. **Publish.** `publish-ts.yml` builds the package with the page runtime pinned to the recorded commit
-   (`go-release-check.sh --print-pin`), refuses a version npm already has, runs the same `npm run check` as CI including
-   a packed-consumer import, and uploads through OIDC trusted publishing. The Go module is a tag: the company release
-   pushes it in phase 5 and fetches it through the proxy.
+3. **The check.** [`scripts/go-release-check.sh`](scripts/go-release-check.sh) `<version>` on the commit to tag
+   (`--dry-run` on a release branch before it is on `main`). The company release's phase 1 does not run it yet
+   (open item on #1628): until it does, run it by hand on the release branch before merging.
+4. **Publish.** `publish-ts.yml` builds the package with a page runtime staged from the tag's own `ts/`
+   (`pageruntime.sh --stage`), states the release to the build (`CAPSULE_VIEWER_RELEASE` from `package.json`'s
+   version), compares a version npm already has with the rebuild (the same files skip the upload, different files are
+   refused), runs the same `npm run check` as CI including a packed-consumer
+   import, and uploads through OIDC trusted publishing. It does not yet pin the page runtime to the refreshed record
+   (`go-release-check.sh --print-pin`), so npm and the Go module can carry different runtime bytes until that
+   follow-up lands (open item on #1628). The Go module is a tag: the company release pushes it in phase 5 and
+   fetches it through the proxy.
 
 If a publish fails after the tag exists, [RELEASING.md](../../RELEASING.md) ("If a run stops") says what to re-run. A
 defect in the code or the workflow needs a new version: a re-run uses the tagged commit again.
@@ -42,7 +47,8 @@ defect in the code or the workflow needs a new version: a re-run uses the tagged
 ## Go
 
 The company release pushes `report/viewer/go/v<version>` on a `main` commit whose CI passed, after
-[`scripts/go-release-check.sh`](scripts/go-release-check.sh) `<version>` passes on it. The version is fetchable as soon
+[`scripts/go-release-check.sh`](scripts/go-release-check.sh) `<version>` passes on it (phase 1 does not run it yet;
+run it by hand, and on the release branch its `--dry-run` skips the check that the commit is on `main`). The version is fetchable as soon
 as the tag exists, so a bad release can only be withdrawn with a `retract` directive in a later version. The check
 (content, not a tag: no `ts/v<version>` tag is read) refuses the commit unless it is on
 `origin/main` (`--dry-run` skips this on a prepared branch), `pageruntime.TsTree` is

@@ -133,6 +133,14 @@ queued() { # label, race|plain, go test -timeout value
 }
 
 status=0
+# The release settings script's dry run (one-release.md 2.7): a shell check beside the Go tests, run once (shard 1)
+# by the plain pass for the plugin module, which holds the script.
+settings_test() {
+  [[ "$pass" != race && "${CAPSULE_TEST_MODULE:-plugin/go}" == plugin/go && "$shard_index" == 1 ]] || return 0
+  # A copy of this script in a fixture (ci-scripts_test.sh) has no sibling test to run.
+  [[ -f "$root/plugin/go/scripts/test-release-settings.sh" ]] || return 0
+  bash "$root/plugin/go/scripts/test-release-settings.sh"
+}
 if [[ -n "$queue" ]]; then
   if [[ "$pass" != plain ]]; then
     queued "race $shard" race "$race_timeout" || status=$?
@@ -140,6 +148,7 @@ if [[ -n "$queue" ]]; then
   if [[ "$pass" != race ]]; then
     queued "plain $shard" plain 10m || status=$?
   fi
+  settings_test || status=$?
   exit "$status"
 fi
 for m in "${modules[@]}"; do
@@ -150,4 +159,5 @@ for m in "${modules[@]}"; do
     (cd "$m" && timed "plain $shard ($m)" ${@+"$@"} ${run[@]+"${run[@]}"} -count=1 -timeout=10m "${packages[@]}") || status=$?
   fi
 done
+settings_test || status=$?
 exit "$status"

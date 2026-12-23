@@ -1,0 +1,3 @@
+### Changed
+
+- `RELEASING.md` is the one release document: the company release `actionstate/vV` (what it publishes, the cut, the phases, how to resume a stopped run, the owners' first crate publish, registry configuration, the launchers' pins and verification with the new and the old signer identity, the Go modules), and the old names' final pointer releases. `engine/RELEASING.md` and `plugin/go/RELEASING.md` are folded into it and deleted. `plugin/go/scripts/release-settings.sh` now sets the release environments to `actionstate/v*`, restricts creating `actionstate/v*` to maintainers, and makes every package and module tag prefix immutable, with `test-release-settings.sh` run by `plugin/go/scripts/test.sh` (#1628).
