@@ -53,10 +53,10 @@ func checkContract(c Contract) (checkedContract, error) {
 // the requirements the Result cites under that ref, by requirement_ref.
 func (c checkedContract) against(contracts []string, result map[string]interface{}) (map[string]string, error) {
 	if !slices.Contains(contracts, c.ref) {
-		return nil, refusef("contract %s is not one the Result cites (%v); build the page with the contract its claims name", c.ref, contracts)
+		return nil, refusef("contract %s is not one the Result cites; build the page with the contract its claims name", c.ref)
 	}
 	tiers := make(map[string]string)
-	for _, raw := range asSlice(result["claims"]) {
+	for i, raw := range asSlice(result["claims"]) {
 		claim, _ := raw.(map[string]interface{})
 		if ref, _ := claim["contract_ref"].(string); ref != c.ref {
 			continue
@@ -67,7 +67,9 @@ func (c checkedContract) against(contracts []string, result map[string]interface
 		}
 		tier, known := c.tiers[requirement]
 		if !known {
-			return nil, refusef("contract %s has no requirement %q, which the Result's claim %v cites", c.ref, requirement, claim["id"])
+			// The requirement and the claim id are the Result file's text
+			// (evidencebook#2796): the claim is named by position.
+			return nil, refusef("contract %s has no requirement that claims[%d] of the Result cites", c.ref, i)
 		}
 		tiers[requirement] = tier
 	}

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -332,7 +333,7 @@ func checkCloseClaim(ctx context.Context, book *evidencebook.Book, store recordS
 		return err
 	}
 	if claim.ClosePeer != "" && closeRecord.Header.CounterpartyRef != claim.ClosePeer {
-		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s names peer %q, but Close %s was sealed against counterparty %q", claim.Label(), claim.ClosePeer, closeRecord.RecordID, closeRecord.Header.CounterpartyRef))
+		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s names a peer other than the one Close %s was sealed against, %q", claim.Label(), closeRecord.RecordID, closeRecord.Header.CounterpartyRef))
 	}
 	closeKey, err := verifiedKeyID(ctx, store, closeRecord.RecordID)
 	if errors.Is(err, errUnverifiedSigner) {
@@ -420,7 +421,7 @@ func checkClaimPeriod(claim resultClaim, body, closeID string, c *evidencebook.C
 	claimStart, errStart := time.Parse(time.RFC3339, claim.PeriodStart)
 	claimEnd, errEnd := time.Parse(time.RFC3339, claim.PeriodEnd)
 	if errStart != nil || errEnd != nil || !claimStart.Equal(start) || !claimEnd.Equal(end) {
-		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s states %s.period %s to %s, but Close %s was sealed for %s to %s; a claim reports the period its Close sealed", claim.Label(), body, claim.PeriodStart, claim.PeriodEnd, closeID, start.Format(time.RFC3339), end.Format(time.RFC3339)))
+		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s states a %s.period other than the one Close %s was sealed for, %s to %s; a claim reports the period its Close sealed", claim.Label(), body, closeID, start.Format(time.RFC3339), end.Format(time.RFC3339)))
 	}
 	return nil
 }
@@ -472,7 +473,7 @@ func checkReconcileClaim(claim resultClaim, resolved map[string]evidencebook.Rec
 		return err
 	}
 	if closeRecord.Header.CounterpartyRef != claim.ReconcilePeer {
-		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s names peer %q, but Close %s was sealed against counterparty %q", claim.Label(), claim.ReconcilePeer, closeRecord.RecordID, closeRecord.Header.CounterpartyRef))
+		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s names a peer other than the one Close %s was sealed against, %q", claim.Label(), closeRecord.RecordID, closeRecord.Header.CounterpartyRef))
 	}
 	sealed, err := citedV1Close(claim, closeRecord)
 	if err != nil {
@@ -612,7 +613,7 @@ func resultBuildCommand() *cobra.Command {
 		// refused here, before the book is opened or any citation resolved,
 		// so this is the message its builder sees.
 		if ids := dealReconcileClaimIDs(doc); len(ids) > 0 {
-			return cli.InputError("result build does not seal a claim under " + evidencebook.DealReconcileContractRef + " (" + strings.Join(ids, ", ") + "): its evidence is in a deal store and a recorded copy, not in a book; `deal terms-result` writes that Result, and `deal terms-result --check` checks it")
+			return cli.InputError("result build does not seal a claim under " + evidencebook.DealReconcileContractRef + " (" + strconv.Itoa(len(ids)) + " claim(s)): its evidence is in a deal store and a recorded copy, not in a book; `deal terms-result` writes that Result, and `deal terms-result --check` checks it")
 		}
 		// Everything the document alone can be checked for (schema, headline
 		// cross-checks, --contract) is checked before the book is opened, so

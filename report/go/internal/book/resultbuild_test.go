@@ -569,7 +569,7 @@ func TestResultBuildRefusesACitationTheBookDoesNotHold(t *testing.T) {
 	stranger := strings.Repeat("f", 64)
 	_, _, err := runResultBuild(t, b.profile, resultDoc(testClaim("claim-1", "met", b.capsules[0], stranger)))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), `claim "claim-1" (claims[0]) cites `+stranger+" as evidence, which is not in this book")
+	assert.Contains(t, cli.SafeError(err), "claims[0] cites "+stranger+" as evidence, which is not in this book")
 	assert.Equal(t, before, bookSize(t, b.profile), "nothing appended")
 
 	// The disclosure carrier's own evidence must resolve too.
@@ -695,7 +695,7 @@ func TestResultBuildReadsCloseStateFromLinks(t *testing.T) {
 	assert.Contains(t, cli.SafeError(err), "close_state is asserted AGREED but the cited Close's counterparty links read UNILATERAL")
 
 	_, _, err = runResultBuild(t, p, resultDoc(closeClaim("close-1", "UNILATERAL", "someone-else", "", closeID)))
-	assert.Contains(t, cli.SafeError(err), `names peer "someone-else", but Close `+closeID+` was sealed against counterparty "peer-b"`)
+	assert.Contains(t, cli.SafeError(err), "names a peer other than the one Close "+closeID+` was sealed against, "peer-b"`)
 
 	_, _, err = runResultBuild(t, p, resultDoc(closeClaim("close-1", "UNILATERAL", "", "", b.capsules[0])))
 	assert.Contains(t, cli.SafeError(err), "close.close_ref "+b.capsules[0]+" is a ")
@@ -864,7 +864,7 @@ func TestResultBuildRecomputesReconcileTalliesFromTheClose(t *testing.T) {
 	assert.Contains(t, cli.SafeError(err), "tallies matched=1, but Close "+closeID+" recorded matched=0")
 
 	_, _, err = runResultBuild(t, b.profile, resultDoc(reconcileClaim("rec-1", "other", sealed, closeID)))
-	assert.Contains(t, cli.SafeError(err), `names peer "other", but Close`)
+	assert.Contains(t, cli.SafeError(err), "names a peer other than the one Close")
 	_, _, err = runResultBuild(t, b.profile, resultDoc(reconcileClaim("rec-1", "peer-b", sealed, b.capsules[0])))
 	assert.Contains(t, cli.SafeError(err), "is a reconcile claim but cites no Close record")
 }
@@ -1097,14 +1097,14 @@ func TestResultBuildChecksPeriodAndSufficiencyAgainstTheClose(t *testing.T) {
 	wrongPeriod["close"].(map[string]any)["period"] = map[string]any{"start": "2026-09-23T00:00:00Z", "end": "2026-09-24T00:00:00Z"}
 	_, _, err := runResultBuild(t, p, resultDoc(wrongPeriod))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "states close.period 2026-09-23T00:00:00Z to 2026-09-24T00:00:00Z, but Close "+closeID+" was sealed for 2026-09-24T00:00:00Z to 2026-09-25T00:00:00Z")
+	assert.Contains(t, cli.SafeError(err), "states a close.period other than the one Close "+closeID+" was sealed for, 2026-09-24T00:00:00Z to 2026-09-25T00:00:00Z")
 
 	sealed := map[string]any{"matched": 0, "a_only": 0, "b_only": 0, "conflicting": 0, "insufficient": 1, "unresolved": 0}
 	recon := reconcileClaim("rec-1", "peer-b", sealed, closeID)
 	recon["reconcile"].(map[string]any)["period"] = map[string]any{"start": "2026-09-24T00:00:00Z", "end": "2026-09-26T00:00:00Z"}
 	_, _, err = runResultBuild(t, p, resultDoc(recon))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "states reconcile.period 2026-09-24T00:00:00Z to 2026-09-26T00:00:00Z, but Close "+closeID)
+	assert.Contains(t, cli.SafeError(err), "states a reconcile.period other than the one Close "+closeID)
 
 	satisfied := reconcileClaim("rec-1", "peer-b", sealed, closeID)
 	satisfied["sufficiency"], satisfied["verdict"] = "SATISFIED", "met"
@@ -1244,7 +1244,7 @@ func TestResultBuildRefusesAReconcileClaimCitingTwoCloses(t *testing.T) {
 	before := bookSize(t, b.profile)
 	_, _, err = runResultBuild(t, b.profile, resultDoc(reconcileClaim("rec-1", "peer-b", sealed, first, second.RecordID)))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), `claim "rec-1" (claims[0]) cites 2 Close records; a reconcile claim reports exactly one Close`)
+	assert.Contains(t, cli.SafeError(err), `claims[0] cites 2 Close records; a reconcile claim reports exactly one Close`)
 	assert.Equal(t, before, bookSize(t, b.profile))
 }
 
