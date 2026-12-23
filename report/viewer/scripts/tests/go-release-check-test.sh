@@ -87,4 +87,11 @@ sed -i.bak "s/^const TsTree = \"[0-9a-f]*\"\$/const TsTree = \"$(git -C "$repo" 
 commit_all "edit TsTree only"
 if check --dry-run "$version" >"$work/out" 2>"$work/err"; then fail "the check passed a stale runtime paired with an edited TsTree"; fi
 grep -q "is not the runtime built at" "$work/err" || { cat "$work/err" >&2; fail "the check failed for another reason on the edited TsTree"; }
+# A ts/ changed after the runtime was built: the refusal names the file and the pull request to rebase.
+git -C "$repo" revert --no-edit --no-gpg-sign HEAD >/dev/null
+echo 'export const afterThePrep = 1;' >> "$repo/ts/src/browser.ts"
+commit_all "a viewer change after the prep merge"
+if check --dry-run "$version" >"$work/out" 2>"$work/err"; then fail "the check passed a ts/ changed since the runtime was built"; fi
+grep -qx '  src/browser.ts' "$work/err" && grep -q "rebase the pull request that changed report/viewer/ts" "$work/err" \
+  || { cat "$work/err" >&2; fail "the refusal did not name what differs and what to rebase"; }
 echo "go-release-check-test: ok"
