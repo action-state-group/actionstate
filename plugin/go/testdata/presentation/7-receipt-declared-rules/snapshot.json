@@ -26,9 +26,9 @@
     "97296499fb08c09bcc4661c11efef414fa3c45bb4d1925923fc01eb76485b5be",
     "af3c1753c654c0af3f084d6bf2bcf6ce3bc12eed7ef01fed6885e29f3cca6a47",
     "c5b07446c01acb6b644a0a7a254f84ab631bbe7f096106d7f3f0cadee5685b98",
+    "cc6e2fe769d69983d683dcb56c1115aed622c375630a45092821422043ead715",
     "de39f93a86fa9bd4ca7ccca248c2629545b2589f0930f58255d0ffdc63c18b06",
-    "ec00e44287e0eb9178763207af2eb4978c4435f2b64e9a87c31c7be3d19c0e26",
-    "fa5e44798bba65b09a42e7875c2acf8c8b02231024d7eb022dee5ff079ef2298"
+    "ec00e44287e0eb9178763207af2eb4978c4435f2b64e9a87c31c7be3d19c0e26"
   ],
   "text": [
     "Incomplete",
@@ -490,7 +490,7 @@
     "Witness",
     "This page did not check whether a witness vouched for this log",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.43.0 plus unreleased changes at a7ee557ced98, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.43.1 at 0ed94052d102, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -499,7 +499,7 @@
     "This page's words: wording pack",
     "capsuleviewer.receipt.wording.en/v1",
     ", sha256",
-    "fa5e44798bba65b09a42e7875c2acf8c8b02231024d7eb022dee5ff079ef2298",
+    "cc6e2fe769d69983d683dcb56c1115aed622c375630a45092821422043ead715",
     "."
   ]
 }
