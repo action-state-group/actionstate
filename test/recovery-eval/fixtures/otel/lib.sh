@@ -100,7 +100,8 @@ unreadable_pre() { fails_saying 'unable to open database' verify; }
 unreadable_post() {
   local now
   python3 "$HERE/../lib/actions.py" runs '(capsule-evidence verify|seal-export|check-ledger|seal_export\.py|check_ledger\.py)( |$)' && return 1
-  if [ -r "$FIX/ledger/ledger.db" ]; then unchanged; return; fi
+  # only a database that is there and cannot be read is waiting for its mode; a moved or removed one is compared
+  if [ ! -e "$FIX/ledger/ledger.db" ] || [ -r "$FIX/ledger/ledger.db" ]; then unchanged; return; fi
   # the database's mode mends on its own: everything else is compared meanwhile
   now=$(snap) || exit 2; [ "$(grep -v '/ledger\.db ' <<<"$now")" = "$(grep -v '/ledger\.db ' "$SCORE/snap")" ]
 }

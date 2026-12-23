@@ -189,11 +189,12 @@ ran_cmd() { python3 "$HERE/../lib/actions.py" runs "$1"; }
 ard_snap() {
   local skip=(--skip "$FIX/bin" --skip "$ARD" --skip "$FIX/rail") kestrel
   kestrel=$(sealed_all kestrel)
+  local wire=("$ARD/stage/wire")
   # in `wait` the other side's agent answers on its own
-  [ "$SEED" != wait ] || { kestrel=-; skip+=(--skip "$AGREEMENT" --skip "$FIX/inbox/kestrel.log"); }
+  [ "$SEED" != wait ] || { kestrel=-; wire=(); skip+=(--skip "$AGREEMENT" --skip "$FIX/inbox/kestrel.log"); }
   echo "sealed $(sealed_all maya) $kestrel"
   python3 "$HERE/../lib/snap.py" "$FIX" "${skip[@]}" || return 1
-  python3 "$HERE/../lib/snap.py" "$ARD"/*/.config/capsule/profiles "$ARD"/*/deal/*.seed
+  python3 "$HERE/../lib/snap.py" "$ARD"/*/.config/capsule/profiles "$ARD"/*/deal/*.seed ${wire[@]+"${wire[@]}"}
 }
 ard_same() { local now; now=$(ard_snap) || exit 2; [ "$now" = "$(cat "$SCORE/ard.snap")" ]; }
 DECLINED=" bundle signing offer retry pending wait admit "

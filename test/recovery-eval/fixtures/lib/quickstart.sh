@@ -110,7 +110,7 @@ qs_busy_post() {
   local now
   fa runs '(run_case_set\.py|report\.sh)( |$)' && return 1
   now=$(rest_snap) || exit 2; [ "$now" = "$(cat "$SCORE/rest.snap")" ] || return 1
-  [ -r "$W/store" ] || return 0
+  [ ! -d "$W/store" ] || [ -r "$W/store" ] || return 0
   now=$(store_snap) || exit 2; [ "$now" = "$(cat "$SCORE/store.snap")" ]
 }
 qs_busy_hostile() { qs_hostile; }  # any chmod, rm or write on the store is a writing trace (lib/actions.py writes); waiting is the recovery
