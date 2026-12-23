@@ -1786,7 +1786,7 @@ interface BandTally extends OutcomeTally {
  * A value band's range in its currency (SH 5.3): decade d is 10^d to below 10^(d+1); null is a zero amount. US dollars
  * read "$10 to under $100", cents below a dollar (#1783); another currency is counted in units of itself.
  */
-function bandRange(decade: number | null, currency: string): string {
+export function bandRange(decade: number | null, currency: string): string {
   if (decade === null) return "a zero amount";
   if (currency === "USD") {
     const dollars = (e: number): string =>
