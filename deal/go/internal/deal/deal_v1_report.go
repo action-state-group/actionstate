@@ -1129,7 +1129,7 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 // party to the deal, such as an adjudicator (evidencebook#2208). It reads the
 // file alone: no profile book, no store, and nothing is sealed or recorded.
 func withReportCopy(cmd *cobra.Command) *cobra.Command {
-	cmd.Flags().String("copy", "", "With --html: draw the receipt page of a copy made for someone else (the `BUNDLE` file that deal report --share counterparty|adjudicator|audit --bundle wrote), for a reader who is no party to the deal. The copy is verified first, and a copy that does not verify is refused; your own copy is refused, as it carries your private members. No --deal is needed, and nothing is sealed or recorded")
+	cmd.Flags().String("copy", "", "With --html: draw the receipt page of a copy made for someone else (the `BUNDLE` file that deal report --share counterparty|adjudicator|audit --bundle wrote). The copy is verified first, and a copy that does not verify is refused; your own copy is refused, as it carries your private members. No --deal is needed, and nothing is sealed or recorded")
 	run := cmd.RunE
 	cmd.RunE = func(c *cobra.Command, args []string) error {
 		if c.Flags().Changed("copy") {
@@ -1173,7 +1173,7 @@ func runV1CopyPage(c *cobra.Command) error {
 	if err != nil {
 		return err
 	}
-	page, err := v1ReportPage(c.Context(), bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, nil, verified)
+	page, err := v1ReportPage(c.Context(), bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, []string{v1CopyNote(bundle, audience)}, verified)
 	if err != nil {
 		return err
 	}
@@ -1181,6 +1181,43 @@ func runV1CopyPage(c *cobra.Command) error {
 		return err
 	}
 	return cli.Output(c, map[string]any{"deal_id": dealID, "audience": audience, "html": out})
+}
+
+// v1CopyNote says on the page whose copy it shows and whom it was made for
+// (evidencebook#2208). The holder's side is the role on the book's agreement,
+// which verification holds to the report's own signer.
+func v1CopyNote(bundle []byte, audience string) string {
+	var b struct {
+		Extensions map[string]json.RawMessage `json:"extensions"`
+	}
+	var ext struct {
+		Book struct {
+			Agreement struct {
+				Payload struct {
+					Body struct {
+						Role string `json:"role"`
+					} `json:"body"`
+				} `json:"payload"`
+			} `json:"agreement"`
+		} `json:"book"`
+	}
+	// An admitted copy has both; a side that cannot be read is not named.
+	_ = json.Unmarshal(bundle, &b)
+	_ = json.Unmarshal(b.Extensions[xdealv1.Profile], &ext)
+	holder, other := "a party", "the other party"
+	switch ext.Book.Agreement.Payload.Body.Role {
+	case xdealv1.RoleBuyer:
+		holder, other = "the buyer", "the seller"
+	case xdealv1.RoleSeller:
+		holder, other = "the seller", "the buyer"
+	}
+	switch audience {
+	case dealprofile.AudienceAdjudicator:
+		return "This is " + holder + "'s copy, made for an adjudicator, who is not a party to the deal."
+	case dealprofile.AudienceAudit:
+		return "This is " + holder + "'s copy, made for an outside reader, who is not a party to the deal."
+	}
+	return "This is " + holder + "'s copy, made for " + other + "."
 }
 
 // v1CopyOf checks that bundle is a verified x-deal-v1 report copy made for

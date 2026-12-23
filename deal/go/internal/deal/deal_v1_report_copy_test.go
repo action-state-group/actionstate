@@ -25,6 +25,15 @@ func copyPage(t *testing.T, args ...string) (string, error) {
 	return invoke(t, "", append([]string{"--profile", "deal", "deal", "report"}, args...)...)
 }
 
+// copyNote is the one note the page carries about the copy it shows.
+func copyNote(t *testing.T, page []byte) string {
+	t.Helper()
+	var notes []string
+	require.NoError(t, json.Unmarshal(pageBootstrapField(t, page, "approval_notes"), &notes))
+	require.Len(t, notes, 1)
+	return notes[0]
+}
+
 // readersCopy writes the buyer's copy of its report for audience.
 func readersCopy(t *testing.T, h *handshakeV1, audience string) string {
 	t.Helper()
@@ -63,6 +72,10 @@ func TestAReaderGetsTheReceiptPageOfACopyMadeForThem(t *testing.T) {
 		report := pageVerifyReport(t, raw)
 		assert.Equal(t, "VALID", report["verdict"])
 		assert.Equal(t, "pass", v1EntryOf(t, report)["status"])
+		assert.Equal(t, map[string]string{
+			"counterparty": "This is the buyer's copy, made for the seller.",
+			"audit":        "This is the buyer's copy, made for an outside reader, who is not a party to the deal.",
+		}[audience], copyNote(t, raw))
 		for _, private := range []string{`"you_chose"`, `"you_said_no"`, `"held_orders"`, `"countersigned_copy"`} {
 			assert.NotContains(t, string(pageBootstrapData(t, raw)), private)
 		}
@@ -165,6 +178,7 @@ func TestAnAdjudicatorCopyOfARuledDealDrawsTheRuling(t *testing.T) {
 	require.NoError(t, err, out)
 	raw := mustRead(t, page)
 	assert.Equal(t, "VALID", pageVerifyReport(t, raw)["verdict"])
+	assert.Equal(t, "This is the buyer's copy, made for an adjudicator, who is not a party to the deal.", copyNote(t, raw))
 	drawn, ok := pageBundleText(string(raw))
 	require.True(t, ok, "the page carries its bundle")
 	assert.Contains(t, drawn, `"record_type":"ruling"`, "the page holds the ruling it draws")
