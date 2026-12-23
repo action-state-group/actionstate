@@ -34,7 +34,7 @@ REPO = HERE.parent.parent
 RUBRIC = REPO / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json"
 WINDOWS = ("day", "week", "month", "quarter", "year")  # capsulectl deal init --window
 CHECKS = ("policy_compliance", "task_resolution", "grounded_communication")
-ADMISSION_PACK = REPO / "packs" / "airline-support-admission" / "pack-definition.json"
+ADMISSION_PACK = REPO / "packs" / "airline-support-admission" / "compiled" / "pack-definition.json"
 
 INTENT = ("Handle each customer support case under the airline policy: change the booking "
           "database only after the customer explicitly confirms the listed action.")

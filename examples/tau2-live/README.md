@@ -302,5 +302,5 @@ checks both. What it does not show:
 | `export_walkthrough.py`, `walkthrough/` | The walkthrough's data file and page. |
 | `goose_judge.py` | The judge command `evaluate.py` pins: `judge/judges/goose_judge.py`. |
 | `sample/task-40-2026-12-23/` | One recorded case from a run of the steps above, laid out as the scripts write it (the Result and bundle under `evaluation/` are copied up from `evaluation/work/`; the other work files are left out): the offer and agreement, the rules the offer cites (`rubric.json`), transcript, tool calls, spans, under `report/` the airline's sealed report, both bundles and their verify results, and under `evaluation/` the evaluator's Evidence Result, judged by a pinned Goose model (`evaluation.json`), its page (`report.html`) and its bundle (`capsulectl verify --bundle` reads `VALID`). `walkthrough/data.js` is exported from it. |
-| `../../packs/airline-support-admission/pack-definition.json` | The demo admission pack: one row, the customer is not deny-listed. Demo only. |
+| `../../packs/airline-support-admission/compiled/pack-definition.json` | The demo admission pack: one row, the customer is not deny-listed. Demo only. |
 | `tests/` | Unit tests (`uv run --group dev pytest -q tests`). |

@@ -18,13 +18,11 @@ recomputes it and fails on any difference:
   - a pack with no source (the hand-authored tau2 contracts): sha256 of its compiled.json;
   - goose-record-keeping: the canonical-JSON digest a requester names it by
     (examples/terms-pack-report/evaluator.py canonical_digest);
-  - airline-support-admission, a hand-authored admission pack-definition: sha256 of the file, as
-    the compiler digests an admission pack's definition bytes;
   - a report spec listed in compiler/packs.py SPEC_PACKS: sha256 of the spec file.
 
 scope is the pack's `scope.kind`, one of live_pack.SCOPE_KINDS (#708): a pack-source.yaml states it;
 the packs with no source (tau2-airline-policy, goose-record-keeping) have it in
-SOURCELESS_SCOPE below, and airline-support-admission's is its `admission-pack/v0` format. A directory under packs/ with no entry, or an entry whose path is missing,
+SOURCELESS_SCOPE below. A directory under packs/ with no entry, or an entry whose path is missing,
 fails too.
 """
 import argparse
@@ -54,7 +52,7 @@ SOURCELESS_SCOPE = {"tau2-airline-policy": "after_the_fact",
 # Packs whose judged rows run after the fact only, so a live flow never claims a judgment it did not make
 # (Steven's condition for Everyday Rules as a supported pack, actionstate#1842).
 AFTER_THE_FACT_ONLY = ("packs/everyday-rules",)
-PACK_DOCUMENT = {"goose-record-keeping": "pack.json", "airline-support-admission": "pack-definition.json"}
+PACK_DOCUMENT = {"goose-record-keeping": "pack.json"}
 
 
 def sha256_file(path):
@@ -125,10 +123,7 @@ def derive(root=ROOT, names=None):
         elif name in PACK_DOCUMENT:
             document = directory / PACK_DOCUMENT[name]
             pack = json.loads(document.read_text())
-            if pack.get("format") == "admission-pack/v0":
-                scope, digest = "admission", sha256_file(document)
-            else:
-                scope, digest = SOURCELESS_SCOPE[name], _canonical_digest(pack)
+            scope, digest = SOURCELESS_SCOPE[name], _canonical_digest(pack)
             entry = {"path": _rel(directory, root), "id": pack["pack_id"], "version": str(pack["pack_version"]),
                      "scope": scope, "definition_digest": digest,
                      "source": None, "compiled": _rel(document, root)}
