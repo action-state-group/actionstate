@@ -1137,10 +1137,8 @@ class ResultAddsNoTopLevelKey(unittest.TestCase):
                                                   GENERATED_AT))
 
 
-class JudgeSidecar(unittest.TestCase):
-    """The CLI writes the Result, then `<result>.judge.json` beside it: the
-    judged selection, citing the Result by the sha256 of the exact bytes
-    written. The Result itself never carries judged_selection."""
+class CliRun(unittest.TestCase):
+    """The CLI on a bundle written to a temporary directory, under the mock Jev backend."""
 
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp())
@@ -1156,6 +1154,12 @@ class JudgeSidecar(unittest.TestCase):
              "--generated-at", GENERATED_AT, *extra_args],
             capture_output=True, text=True, env=dict(os.environ, JEV_JUDGE_BACKEND="mock"),
         )
+
+
+class JudgeSidecar(CliRun):
+    """The CLI writes the Result, then `<result>.judge.json` beside it: the
+    judged selection, citing the Result by the sha256 of the exact bytes
+    written. The Result itself never carries judged_selection."""
 
     def _assert_sidecar_cites(self, sidecar_path, result_bytes, rule_ids):
         sidecar = json.loads(sidecar_path.read_text())
@@ -1456,6 +1460,58 @@ class MalformedInputIsBadInputNotATraceback(unittest.TestCase):
                 self.assertEqual(proc.returncode, 1, proc.stderr)
                 self.assertIn(what, proc.stderr)
                 self.assertNotIn("Traceback", proc.stderr)
+
+
+COMMAND_JUDGE = """
+import json, sys
+request = json.load(sys.stdin)
+if request.get("describe") is True:
+    json.dump({"instruction_template_digest": ("d" if request["mode"] == "disclosed_facts" else "t") * 64}, sys.stdout)
+else:
+    open(sys.argv[2], "a").write(request["judge_model_id"] + "\\n")
+    ids = [c["id"] for c in request["clauses"]]
+    if sys.argv[1] == "short":
+        ids = ids[1:]
+    json.dump({"answers": {i: {"verdict": "not_met", "rationale": "own model"} for i in ids}}, sys.stdout)
+"""
+
+
+class OwnModelJudgeCommand(CliRun):
+    """actionstate#2876: --judge-cmd judges with the person's own pinned model, and the Result names it."""
+
+    def _command(self, mode="all"):
+        script = self.tmp / "judge_cmd.py"
+        script.write_text(COMMAND_JUDGE)
+        return f"{sys.executable} {script} {mode} {self.tmp / 'calls'}"
+
+    def test_the_command_judges_and_the_result_names_its_model(self):
+        out = self.tmp / "r.json"
+        proc = self._run(disclosed_bundle(FACTS), "--rule-ids", "2,26", "--judge-cmd", self._command(),
+                         "--judge-model-id", "claude-cli:some-model", "--out", str(out))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual((self.tmp / "calls").read_text().split(), ["claude-cli:some-model"])
+        result = json.loads(out.read_text())
+        text = out.read_text()
+        self.assertIn("claude-cli:some-model", text)
+        self.assertNotIn(jev_judge.PINNED_MODEL, text)
+        self.assertEqual([c["verdict"] for c in judged_claims(result)], ["not_met", "not_met"])
+        sidecar = json.loads((self.tmp / "r.judge.json").read_text())
+        self.assertEqual(sidecar["instruction_template_digest"], "d" * 64)
+        self.assertIsNone(sidecar["judge_source_sha256"])
+
+    def test_a_command_without_a_model_id_is_refused_before_it_runs(self):
+        proc = self._run(disclosed_bundle(FACTS), "--judge-cmd", self._command(), "--out", str(self.tmp / "r.json"))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("--judge-model-id", proc.stderr)
+        self.assertFalse((self.tmp / "r.json").exists())
+
+    def test_a_command_that_fails_or_leaves_a_rule_out_writes_no_result(self):
+        for cmd in ("false", self._command("short")):
+            with self.subTest(cmd):
+                proc = self._run(disclosed_bundle(FACTS), "--rule-ids", "2,26", "--judge-cmd", cmd,
+                                 "--judge-model-id", "m", "--out", str(self.tmp / "r.json"))
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+                self.assertFalse((self.tmp / "r.json").exists())
 
 
 class CliSmoke(unittest.TestCase):
