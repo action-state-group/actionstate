@@ -64,6 +64,13 @@ prerequisites() {
     || stop "python3 cannot make a virtual environment (its venv module is missing). Install it, then run this again."
 }
 
+# clone_history <url> <dir>: the whole history without old file contents, which git fetches if ever asked for
+# (actionstate#2710). A path on this machine is cloned as it is: git would ignore the filter and warn.
+clone_history() {
+  local filter=--filter=blob:none
+  case $1 in /*) filter= ;; esac
+  git clone -q ${filter:+"$filter"} "$1" "$2"
+}
 # ---- The checkout --------------------------------------------------------------------------------------------------
 # own_checkout <folder> <url>: stop unless the folder is the top of a checkout of that URL with no changes of its own
 own_checkout() {
@@ -96,7 +103,7 @@ checkout_step() {
   if [ ! -e "$SKILLS" ]; then
     say "Downloading evidencebook into $SKILLS ..."
     mkdir -p "$DIR" || stop "$DIR could not be made."
-    git clone -q "$REPO_URL" "$SKILLS" || stop "could not download $REPO_URL. Check the network, then run this again."
+    clone_history "$REPO_URL" "$SKILLS" || stop "could not download $REPO_URL. Check the network, then run this again."
   fi
   move_origin "$SKILLS" "$REPO_URL"
   own_checkout "$SKILLS" "$REPO_URL"
@@ -136,7 +143,7 @@ main_checkout() {
   local name=$1 dir="$DIR/$1" url="$ORG_URL/$1"
   if [ ! -e "$dir" ]; then
     say "  Downloading $name ..."
-    git clone -q "$url" "$dir" || stop "could not download $name from $url. Check the network, then run this again."
+    clone_history "$url" "$dir" || stop "could not download $name from $url. Check the network, then run this again."
   fi
   own_checkout "$dir" "$url" normal  # a file of its own would be built under main's commit
   git -C "$dir" fetch -q origin refs/heads/main || stop "could not get $name's main from $url. Check the network, then run this again."
