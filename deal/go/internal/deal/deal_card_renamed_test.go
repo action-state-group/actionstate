@@ -300,11 +300,11 @@ func TestAPayeeFromAnotherWebsiteKeepsTheCardTruthfulAndTheSwitchOpen(t *testing
 }
 
 func TestOnlyTheTypedNameAloneNamesAWebsite(t *testing.T) {
-	for _, words := range []string{"newpen.example", " NewPen.example ", "newpen.example.", "\"newpen.example\"", "「newpen.example」。", "newpen.example!"} {
-		assert.True(t, typedSite(words, "newpen.example"), words)
+	for _, words := range []string{"other.example", "Other.Example.", " other.example ", "\"other.example\"", "「other.example」。", "https://www.other.example", "www.other.example", "HTTPS://other.example"} {
+		assert.True(t, typedSite(words, "other.example"), words)
 	}
-	for _, words := range []string{"no, not newpen.example", "not newpen.example", "newpen.example? no", "newpen.example?", "newpen.exampleでお願いします", "switch to newpen.example", "https://pen.example/newpen.example", "a@newpen.example", "yes", ""} {
-		assert.False(t, typedSite(words, "newpen.example"), words)
+	for _, words := range []string{"no, not other.example", "don't use other.example", "is other.example a scam?", "yes", "0ther.example", "other-example.example", "shop.other.example", "other.example? no", "other.example?", "other.exampleでお願いします", "switch to other.example", "https://pen.example/other.example", "a@other.example", ""} {
+		assert.False(t, typedSite(words, "other.example"), words)
 	}
 }
 
