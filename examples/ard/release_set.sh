@@ -74,8 +74,15 @@ rs_pinned() {  # rs_pinned OUT
   mv -f "$out.partial" "$out"
 }
 
+# ARD_RELEASE_SET_FILE (an absolute path) names a set not published yet, so it can be run before release-set/vN is cut: it
+# is validated as `manifest` does and used instead of the newest published one.
 rs_release() {  # rs_release OUT
-  local tool
+  local tool file=${ARD_RELEASE_SET_FILE:-}
+  if [ -n "$file" ]; then
+    [ -f "$file" ] || { echo "ARD_RELEASE_SET_FILE names no file: $file" >&2; return 1; }
+    tool=$(rs_tool) && "${PYTHON3:-python3}" "$tool/scripts/release_set_drift.py" manifest "$file" >/dev/null && cp "$file" "$1"
+    return
+  fi
   tool=$(rs_tool) && "${PYTHON3:-python3}" "$tool/scripts/release_set_drift.py" resolve --release --repo "$(rs_pin repo)" "$1"
 }
 

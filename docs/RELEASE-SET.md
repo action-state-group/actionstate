@@ -170,6 +170,12 @@ Set 8 is set 7 with one change: `capsule-viewer-ts` is `0.43.1`, the first npm r
 (evidencebook#2709). Every other entry and `packs` are set 7's; `capsule-viewer-go` stays at `v0.43.0`, which `capsulectl/v0.1.19`
 links.
 
+## Running a set before it is published
+
+A set is cut after the combined flow passes from it. To run the ARD set-up from a set that is not published yet, name the file:
+`ARD_RELEASE_SET_FILE="$HOME/ard-demo/evidencebook-skills/release-set/release-set.json" ~/ard-demo/evidencebook-skills/examples/ard/setup.sh`
+(release path only; the set-up says which file it used).
+
 ## A company release set
 
 From the first company release (`actionstate/vX.Y.Z`, [one-release.md](design/one-release.md) section 2.6), a set differs:

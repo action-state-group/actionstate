@@ -1446,6 +1446,32 @@ def test_the_default_is_the_latest_release_and_says_so_in_its_record(mac):
                               "capsulectl-actionstate-sha256": hashlib.sha256(_launcher_body(CORE_V).encode()).hexdigest()}
 
 
+def test_a_set_file_that_is_not_published_yet_is_used_instead_of_the_newest_one(mac, tmp_path):
+    unpublished = json.loads((mac.stubs / "set.json").read_text())
+    unpublished["release_set"] = 9
+    path = tmp_path / "next set.json"
+    path.write_text(json.dumps(unpublished))
+    run = mac.run(extra_env={"ARD_RELEASE_SET_FILE": str(path)})
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert f"Using the release set in {path} (not the newest published one)." in run.stdout
+    assert _resolved(mac)["release-set"] == "9"
+
+
+@pytest.mark.parametrize("content", [None, "{}"])
+def test_a_set_file_that_is_missing_or_invalid_stops_the_set_up_and_never_takes_the_published_set(mac, tmp_path, content):
+    path = tmp_path / "set-file.json"
+    if content is not None:
+        path.write_text(content)
+    run = mac.run(extra_env={"ARD_RELEASE_SET_FILE": str(path)})
+    assert run.returncode != 0 and "could not resolve" in run.stderr, run.stdout + run.stderr
+    assert not (mac.demo / "resolved.txt").exists() or _resolved(mac)["release-set"] != "2"
+
+
+def test_a_set_file_with_main_stops(mac, tmp_path):
+    run = mac.run(None, "--main", extra_env={"ARD_RELEASE_SET_FILE": str(tmp_path / "x.json")})
+    assert run.returncode != 0 and "ARD_RELEASE_SET_FILE is for a release set-up only" in run.stderr, run.stdout + run.stderr
+
+
 def test_the_newest_release_set_is_resolved_when_it_runs(fresh):
     mac = fresh
     run = mac.run()
