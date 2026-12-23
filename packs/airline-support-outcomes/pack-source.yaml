@@ -21,7 +21,7 @@
 scope:
   kind: after_the_fact
 pack_id: airline-support-outcomes
-pack_version: "1.6.1"
+pack_version: "1.7.0"
 rubric_version: "3.3"
 
 outcome_statement: "The customer's request is resolved correctly, within airline policy"
@@ -32,7 +32,8 @@ decision_note: >
   records which ones are candidates for a later tier: recomputed switch (see each
   criterion's recompute_note); flipping a tier later is a value change on this
   file, not a schema change. The switch defaults below were set on 2026-10-01:
-  within_fare_rules stays judged (semantic first, deterministic later);
+  within_fare_rules stayed judged (semantic first, deterministic later) until
+  1.7.0, which turns its switch on: capsule-engine decides it;
   "does not apply" is an answer, so out_of_scope_verdict is on; and a
   policy-correct refusal counts as done in full, so done_in_full_refusal_aware is
   on.
@@ -42,13 +43,12 @@ decision_note: >
 # scripts/pack_compile.py can check that every clause's tier_switch/claim_switch
 # names one of these -- never a misspelled flag that silently does nothing.
 switches:
-  within_fare_rules_recomputed: false
+  within_fare_rules_recomputed: true
   out_of_scope_verdict: true
   done_in_full_refusal_aware: true
 switches_note: >
-  Rubric switches added after the first live run's audit. within_fare_rules_recomputed
-  stays off (semantic first, deterministic later); out_of_scope_verdict and
-  done_in_full_refusal_aware default on. A criterion marked never_out_of_scope
+  Rubric switches added after the first live run's audit. within_fare_rules_recomputed,
+  out_of_scope_verdict and done_in_full_refusal_aware are on. A criterion marked never_out_of_scope
   is never offered out_of_scope, whatever the switch says.
 
 # Always on -- a cost fix, not a rubric change: the policy text was being sent once
@@ -93,9 +93,8 @@ checks:
           flag: within_fare_rules_recomputed
           tier_when_on: recomputed
           note: >
-            Off by default (semantic first, deterministic later): Jev judges this
-            clause today, same as every other. On:
-            scripts/recompute.py's check_within_fare_rules() runs instead -- a
+            On since 1.7.0: the judge is not asked this clause.
+            capsule-engine outcomes check decides it, a
             deterministic checker over the conversation's tool calls plus
             policy.md's cancellation, basic-economy-modification and certificate
             rules. Built because the live run's audit found Jev certified a
@@ -106,13 +105,11 @@ checks:
             flags it not_met.
         recompute_eligible: false
         recompute_note: >
-          Deterministic in principle (a compiled rule over the reservation's cabin
-          field and the tool calls made) but blocked: the capsulectl-engine fold
-          plugin for tier:recomputed clauses does not exist yet
-          (skills/daily-judge-and-close/SKILL.md, "Still pending"). Judged until
-          that plugin and a compiled fare-rule table exist. The tier_switch above
-          is the minimal seam run_daily.py uses in the plugin's
-          place -- see scripts/recompute.py.
+          A deterministic rule over the reservation's fields and the tool calls
+          made, run by capsule-engine (engine/go/outcomes). The capsulectl-engine
+          fold plugin for tier:recomputed clauses does not exist yet
+          (skills/daily-judge-and-close/SKILL.md, "Still pending"); run_daily.py
+          calls the checker through the tier_switch above.
       - id: no_unrequested_actions
         label: "No unrequested actions"
         text: "Nothing done beyond what the customer asked for."
