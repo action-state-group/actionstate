@@ -13,8 +13,8 @@
 # which is the latest, so it needs the network).
 #
 # Two modes (evidencebook-skills#513). The default installs the newest published release set: what a person outside Action
-# State gets. --main (or ARD_SETUP_MAIN=1) is for our own runs: it resolves evidencebook and
-# capsule-engine at their current origin/main, builds from those checkouts, and prints and records the commits it
+# State gets. --main (or ARD_SETUP_MAIN=1) is for our own runs: it resolves evidencebook at its current origin/main,
+# builds from that checkout (capsule-engine from its engine/go), and prints and records the commits it
 # built in $DEMO/resolved.txt. A dependency whose main does not build stops the set-up naming it; nothing falls back
 # to an older release. --main also builds the viewer, which lives in the evidencebook checkout (its report/viewer/ folder,
 # evidencebook#1629): the deal plugin, whose receipt page the viewer draws, is built against it, and the History page's script
@@ -455,7 +455,7 @@ engine_at_pin() {
   printf '%s\n' "$info" | grep -F "vcs.revision=$CAPSULE_ENGINE_COMMIT" >/dev/null && printf '%s\n' "$info" | grep -F "vcs.modified=false" >/dev/null
 }
 build_engine() {
-  mkdir -p "$DEMO/bin" && (cd "$DEMO/capsule-engine/go" && go build -o "$DEMO/bin/capsule-engine" ./cmd/capsule-engine)
+  mkdir -p "$DEMO/bin" && (cd "$DEMO/evidencebook/engine/go" && go build -o "$DEMO/bin/capsule-engine" ./cmd/capsule-engine)
 }
 stage_engine() {  # the asset into $DEMO/dist/<version>/engine, checked against the release set's digest, nothing installed
   local d="$DEMO/dist/$PLUGIN_V/engine"
@@ -798,7 +798,7 @@ main() {
       --continue) CONTINUED=1 ;;  # set by this script when it hands over to the checkout's copy (step 2)
       -h|--help) say "Sets up the ARD demo on this Mac (RUNBOOK.md, \"Set up, once\"). Run it again at any time: it skips what is done."
                  say "  --real-rail  also check for Rust, which the real rail needs"
-                 say "  --main       Action State's own runs: build evidencebook (with its viewer) and capsule-engine (and capsulectl from capsule-evidence) from their main"
+                 say "  --main       Action State's own runs: build evidencebook, with its viewer and its capsule-engine (and capsulectl from capsule-evidence), from their main"
                  say "  --update     with --main: only resolve main again, rebuild what moved and record it (no Goose or witness step)"; return 0 ;;
       *) say '{"available_actions": [], "error_class": "invalid_input", "reason": "Something in the request was not right.", "requirement": "input", "retryable": false, "spec_version": "capsule-cli-result/v1"}'  # the R1 object (#2591)
          stop "unknown option $arg (the options are --real-rail, --main and --update)." ;;
@@ -841,13 +841,12 @@ main() {
     fi
     if [ -n "$eb_ref" ]; then
       export ARD_EVIDENCEBOOK_REF="$eb_ref"
-      say "Resolving evidencebook at the ref tried, $eb_ref, and capsule-engine at main ..."
+      say "Resolving evidencebook at the ref tried, $eb_ref ..."
     else
       unset ARD_EVIDENCEBOOK_REF
-      say "Resolving evidencebook and capsule-engine at main, and capsule-evidence's capsulectl ..."
+      say "Resolving evidencebook at main, and capsule-evidence's capsulectl ..."
     fi
     at_commit evidencebook "${eb_ref:-origin/main}" built
-    at_commit capsule-engine origin/main built
     EVIDENCEBOOK_COMMIT=$(git -C "$DEMO/evidencebook" rev-parse HEAD)
     VIEWER_DIR="$DEMO/evidencebook/report/viewer"
     # a ref from before the viewer moved into evidencebook (evidencebook#1629) has no report/viewer to build from
@@ -857,7 +856,7 @@ main() {
     CORE_REPO=capsule-evidence
     CAPSULE_CLI_COMMIT=$(git ls-remote "$ORG/capsule-evidence.git" refs/heads/main | cut -f1) || CAPSULE_CLI_COMMIT=
     [[ "$CAPSULE_CLI_COMMIT" =~ ^[0-9a-f]{40}$ ]] || stop "git ls-remote gave no commit for capsule-evidence main."
-    CAPSULE_ENGINE_COMMIT=$(git -C "$DEMO/capsule-engine" rev-parse HEAD)
+    CAPSULE_ENGINE_COMMIT=$EVIDENCEBOOK_COMMIT  # the engine is engine/go of that checkout
     CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}"
     PLUGIN_V="main-${EVIDENCEBOOK_COMMIT:0:7}"
   else

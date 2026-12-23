@@ -576,8 +576,8 @@ def demo_dir() -> Path:
 
 def follow_main(say=print, demo: Path | None = None) -> int:
     """Our own runs follow main (evidencebook-skills#525, asg-rules standing rule 3): when the set-up recorded ``mode: main``,
-    run ``setup.sh --main --update``, which resolves evidencebook (with its viewer, report/viewer) and capsule-engine at their
-    origin/main and capsule-evidence's capsulectl at its main again, rebuilds what moved and records each commit in ``resolved.txt``. A person's release set-up
+    run ``setup.sh --main --update``, which resolves evidencebook (with its viewer, report/viewer, and its
+    engine, engine/go) at its origin/main and capsule-evidence's capsulectl at its main again, rebuilds what moved and records each commit in ``resolved.txt``. A person's release set-up
     (``mode: release``, or none) is left alone. A main that cannot be resolved or built fails the reset naming the step: the
     set-up's own message, and no fallback to what was built before. ``ARD_MAIN_RESOLVED=1`` (set by testbed.sh, whose set-up
     has just done exactly this) skips it, so the terminal shows the set-up once (evidencebook-skills#542)."""
@@ -598,8 +598,8 @@ def follow_main(say=print, demo: Path | None = None) -> int:
     tried = os.environ.get("ARD_EVIDENCEBOOK_REF") or tried
     if tried:
         where += f" evidencebook stays at the ref tried, {tried[:7] if len(tried) == 40 else tried},"
-    eb = "" if tried else "evidencebook, "
-    say(f"main mode: {where} resolving {eb}capsule-engine, and capsule-evidence's capsulectl, at main again ...")
+    eb = "" if tried else "evidencebook, and "
+    say(f"main mode: {where} resolving {eb}capsule-evidence's capsulectl, at main again ...")
     run = subprocess.run(["/bin/bash", str(HERE / "setup.sh"), "--main", "--update"], stdin=subprocess.DEVNULL)
     if run.returncode != 0:
         raise SystemExit("reset removed the demo home, but main could not be followed (the set-up's message is above): "

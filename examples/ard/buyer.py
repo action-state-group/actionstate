@@ -251,10 +251,15 @@ def _agreed_adjudicator(maya: pt.Party, deal_id: str) -> str:
     return key if isinstance(key, str) else ""
 
 
+def lists_adjudicators(pack: Pack) -> list:
+    """The adjudicators ``pack`` names (``trust_roots.adjudicators``), none when it names none or is not on disk."""
+    return json.loads(pack.path.read_text()).get("trust_roots", {}).get("adjudicators") or [] if pack else []
+
+
 def check_rulings_named(own: Own, pack: Pack) -> None:
     """A pack that lists adjudicators counts only a ruling fed with a listed key, so one fed with none would read an adverse
     ruling as none: under such a pack an unread key stops the assessment (#2526)."""
-    listed = json.loads(pack.path.read_text()).get("trust_roots", {}).get("adjudicators")
+    listed = lists_adjudicators(pack)
     if listed and any(not r.get("adjudicator") for r in own.rulings):
         raise pt.Refused(UNREAD_ADJUDICATOR)
 
@@ -288,8 +293,10 @@ def _seller_states_not_met(maya: pt.Party, deal_id: str, row: dict) -> bool:
     return record is not None and record.states_not_met
 
 
-def inputs(ev: Evidence, price_msat: int, own: Own, now: datetime) -> dict:
-    """The evaluator's inputs (capsule-engine ``admission/json.go``) from what Maya verified and her own book."""
+def inputs(ev: Evidence, price_msat: int, own: Own, now: datetime, name_rulings: bool = False) -> dict:
+    """The evaluator's inputs (capsule-engine ``admission/json.go``) from what Maya verified and her own book. A ruling
+    says it is final and whose it is only with ``name_rulings``, for a pack that lists adjudicators: under any other pack
+    it counts the same without, and an engine from before those members refuses them (#2526)."""
     card = ev.card or {}
     r = ev.read
     bands = [{"currency": b["currency"], "decade": b["decade"], "subjects": b["held"] + b["did_not_hold"],
@@ -304,7 +311,8 @@ def inputs(ev: Evidence, price_msat: int, own: Own, now: datetime) -> dict:
             "selection": {"state": "unanswered", "unanswered_disputes": []},
             "own": {"exchanges": own.deals, "settled": own.settled, "held_halves": 0, "conflicting": 0,
                     "verdicts": [{"at": v["at"], "adverse": v["adverse"],
-                                  **({"final": True, "adjudicator": v["adjudicator"]} if v.get("adjudicator") else {})}
+                                  **({"final": True, "adjudicator": v["adjudicator"]}
+                                     if name_rulings and v.get("adjudicator") else {})}
                                  for v in own.rulings if v["at"]]},
             "operator": {"deny_listed": False, "allow_listed": True}, "subject": ev.seller,
             "vouches": [], "judged": {}, "asks": {}, "asks_made": 0}
@@ -317,7 +325,7 @@ def assess(maya: pt.Party, ev: Evidence, seller_key: str, price_msat: int, pack:
     own = own_history(maya, seller_key)
     check_rulings_named(own, pack)
     refs = {"asks": [], "answers": [], "card_digest": card_digest(ev.card or {})}
-    d = pt.decide(pack.path, inputs(ev, price_msat, own, now), refs)
+    d = pt.decide(pack.path, inputs(ev, price_msat, own, now, bool(lists_adjudicators(pack))), refs)
     tier = d.get("tier")
     cap = pack.ceiling_msat(tier) if d["verdict"] == "LIMIT" and tier else None
     rows = d.get("rows", [])
