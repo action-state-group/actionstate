@@ -35,12 +35,16 @@ upstream to copy byte-for-byte.
 
 ## `external-check-input-v0.json` and `external-check-result-v0.json`
 
-- **Owner:** capsule-cli, `skills/deal/profile/external-check-input-v0.schema.json` and
-  `skills/deal/profile/external-check-result-v0.schema.json` (the result is byte-identical to the
-  copy capsulectl embeds, `plugins/internal/plugin/assets/external-check-result-v0.schema.json`).
-- **Copied from:** the `v0.1.0-rc22` release, commit `e66369627c41ff54a8318b39b7d835c16181beba`.
-- **Copied on:** 2026-10-23
-- **sha256:** input `468d77cc2492b3888385c582aaaa3a4c44df3eaf01ad6ef612338e6ddb380a39`, result
+- **Input, source:** `deal/go/dealprofile/x-deal-v0/external-check-input-v0.schema.json` in this
+  repository, the deal profile's own schema (`capsulectl deal` builds what it describes).
+  `deal/go/dealprofile/external_check_input_test.go` compares this copy with it, byte for byte:
+  after a change there, copy the file over and move the sha256 below and in
+  `tests/test_engine_plugin.py`.
+- **Result, owner:** capsule-cli, `skills/deal/profile/external-check-result-v0.schema.json`
+  (byte-identical to the copy capsulectl embeds,
+  `plugins/internal/plugin/assets/external-check-result-v0.schema.json`), copied from the
+  `v0.1.0-rc22` release, commit `e66369627c41ff54a8318b39b7d835c16181beba`, on 2026-10-23.
+- **sha256:** input `68b07a8f906a7154f86a5dcf77ae2bb5fada41e2f07d8bf794cb8098b9afc053`, result
   `61e5ffe59b2abc8390e69228c7d7e5ba86562c6550a59008c15fb3990a24dd4d` (pinned by
   `tests/test_engine_plugin.py`)
 - **Form:** the files are byte-for-byte, with no local additions. The checker applies the input
@@ -51,9 +55,6 @@ upstream to copy byte-for-byte.
   lists, because capsulectl refuses any other. Re-vendor the result schema from a capsulectl
   release that ships capsule-cli#257 to print `limit_source` and `profile_digest`. That is a
   breaking change for capsulectl releases before it, which refuse both, so it ships in an
-  engine release that says so. The Go engine's copy of the input schema is a different file (it is
-  the deal profile's own and has `offer`, `received_cards` and `rules_pin`, which this older copy
-  lacks; deal/go tests the Go copy equals the profile's); this one stays at rc22 because the checker
-  below opens every `additionalProperties: false`, so a member this copy lacks never refuses.
+  engine release that says so.
   The input schema is applied with every `additionalProperties: false`
   dropped: a member a later capsulectl adds, at the top or inside, is no reason to refuse.
