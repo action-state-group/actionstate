@@ -32,9 +32,9 @@ func dealCheckpointProofCommand() *cobra.Command {
 --share ... --bundle wrote), the stamp proof of your x-deal-v1 deal book and the
 witness receipts your shelf holds for that cadence checkpoint. Send the file to
 the adjudicator with your copy: deal ruling entries --proof reads it to say
-"entered" rather than "entered, not witnessed", when a witness your agreement
+a time-stamped entry rather than one not time-stamped yet, when a witness your agreement
 names has a receipt for that checkpoint. With no such receipt yet, the file
-changes nothing: the entry stays "entered, not witnessed", and the output says
+changes nothing: the entry stays not time-stamped, and the output says
 so; run this again once the witness's receipt has come back, and it replaces
 the file. It carries no record content, only checkpoints, proofs and witness
 receipts. It stamps nothing: when no stamp covers that checkpoint yet, run
@@ -140,9 +140,9 @@ func (s *dealSession) checkpointProof(ctx context.Context, c *cobra.Command, dea
 	// verify here may still count there.
 	switch {
 	case len(best.receipts) == 0:
-		result["note"] = "no witness receipt is held for this checkpoint yet: the file changes nothing, and the entry stays \"entered, not witnessed\""
+		result["note"] = "no witness receipt is held for this checkpoint yet: the file changes nothing, and the entry stays not time-stamped"
 	case best.named == 0:
-		result["note"] = "no receipt held for this checkpoint verifies, under your pinned witness, as from a witness your agreement names: unless the adjudicator's witness directory verifies one, the entry stays \"entered, not witnessed\""
+		result["note"] = "no receipt held for this checkpoint verifies, under your pinned witness, as from a witness your agreement names: unless the adjudicator's witness directory verifies one, the entry stays not time-stamped"
 	}
 	return cli.Output(c, result)
 }

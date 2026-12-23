@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
@@ -24,22 +25,44 @@ import (
 // from a witness the agreement names, Shelf.RecordTimeByKey), never its own
 // at (Sherlock2, #785). It seals nothing, and never says a party refused.
 
-// entryWords are the words for each state (#773, #801). A copy that does
-// not show the entry says why: the ruling has no witnessed time, or the
-// copy's checkpoint is not after it.
-func entryWords(e xdealv1.Entry, rulingAt string) string {
+// entryWords are the words for each state (Sherlock2's, evidencebook#1787).
+// A copy that does not show the entry says why: the ruling has no
+// time-stamp, or the copy was sealed no later than it. witness names
+// the witness that timed an entry.
+func entryWords(e xdealv1.Entry, rulingAt, witness string) string {
 	switch e.State {
 	case xdealv1.EntryEntered:
-		return "entered"
+		return "entered it; the entry is time-stamped by " + witness
 	case xdealv1.EntryUnwitnessed:
-		return "entered, not witnessed"
+		return "entered it; the entry is not time-stamped yet"
 	case xdealv1.EntryNotEntered:
-		return "ruling not entered by the " + e.Role + " as of its checkpoint at " + e.CheckpointAt
+		return "had not entered it as of its book's checkpoint at " + readerTime(e.CheckpointAt)
 	}
 	if rulingAt == "" {
-		return "not shown entered (the ruling has no witnessed time)"
+		return "its book does not show it entered yet (the ruling has no time-stamp yet to compare with)"
 	}
-	return "not shown entered (no checkpoint after the ruling's witnessed time)"
+	return "its book does not show it entered yet (the copy it sent was sealed no later than the ruling's time-stamp)"
+}
+
+// readerTime is an RFC 3339 time in the reader's zone, with the zone named
+// ("2026-11-25 12:16:32 CST"). Anything else is shown as it is.
+func readerTime(at string) string {
+	t, err := time.Parse(time.RFC3339, at)
+	if err != nil {
+		return at
+	}
+	return t.Local().Format("2006-01-02 15:04:05 MST")
+}
+
+// pinnedWitnessNameOf is the name of the pinned witness holding key, or the
+// key itself when no pin holds it.
+func pinnedWitnessNameOf(pins [][2]string, key string) string {
+	for _, pin := range pins {
+		if strings.EqualFold(pin[1], key) {
+			return pinnedWitnessName(witness.EndpointOf(pin[0]))
+		}
+	}
+	return key
 }
 
 // entryProof is a party's stamp proof file with the witness receipts it
@@ -55,13 +78,14 @@ func dealRulingEntriesCommand() *cobra.Command {
 		Short: "As a deal's adjudicator, show whether each party entered your ruling (seals nothing)",
 		Long: `Show, for each party whose copy you give (--copy, from deal report --share
 adjudicator --bundle), whether it entered your ruling in its deal book:
-"entered", "entered, not witnessed", "ruling not entered by the <party> as of
-its checkpoint at <time>", or "not shown entered". The ruling's witnessed time
+"entered it" with the witness that time-stamped the entry, or that it is not
+time-stamped yet; "had not entered it as of its book's checkpoint at <time>",
+in your time zone; or that its book does not show it entered yet. The ruling's time-stamp
 is the time a witness the agreement names gave your stamp that covers it. A
 party is shown as not having entered a ruling only by a checkpoint after that
 time; with no witnessed time, a copy without the entry is "not shown entered".
 --proof gives a party's stamp proof file with its witness receipts, for
-"entered" rather than "entered, not witnessed". Seals nothing.`,
+a time-stamped entry. Seals nothing.`,
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			str := func(name string) string { v, _ := c.Flags().GetString(name); return strings.TrimSpace(v) }
@@ -93,7 +117,11 @@ func (s *dealSession) entries(ctx context.Context, c *cobra.Command, dealID, rul
 		return err
 	}
 	me := hex.EncodeToString(s.key.Public().(ed25519.PublicKey))
-	dir, err := pinnedWitnessDirectory(s.p)
+	pins, err := pinnedWitnessPins(s.p)
+	if err != nil {
+		return err
+	}
+	dir, err := directoryOf(pins)
 	if err != nil {
 		return err
 	}
@@ -135,7 +163,7 @@ func (s *dealSession) entries(ctx context.Context, c *cobra.Command, dealID, rul
 				return cli.InputError("--copy " + path + " cannot be read for the entry check: " + err.Error())
 			}
 		}
-		row := map[string]any{"party": e.Role, "state": e.State, "words": entryWords(e, rulingAt), "checkpoint_at": e.CheckpointAt,
+		row := map[string]any{"party": e.Role, "state": e.State, "words": entryWords(e, rulingAt, pinnedWitnessNameOf(pins, e.WitnessKey)), "checkpoint_at": e.CheckpointAt,
 			"sent": "sent " + sentAt + " (adjudicator's statement)"}
 		if rulingAt != "" {
 			row["ruling_witnessed_at"] = rulingAt

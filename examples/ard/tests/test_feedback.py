@@ -156,24 +156,25 @@ NAMES = {"buyer": "Maya", "seller": "Kestrel Print"}
 
 def test_the_entries_say_the_rulings_stamp_then_each_partys_entry():
     lines = flow.entry_lines(DEAL, [
-        {"party": "buyer", "state": "entered", "ruling_witnessed_at": "2026-11-25T22:25:00Z"},
-        {"party": "seller", "state": "entered_unwitnessed", "ruling_witnessed_at": "2026-11-25T22:25:00Z"}], NAMES)
+        {"party": "buyer", "state": "entered", "words": "entered it; the entry is time-stamped by witness.example",
+         "ruling_witnessed_at": "2026-11-25T22:25:00Z"},
+        {"party": "seller", "state": "entered_unwitnessed", "words": "entered it; the entry is not time-stamped yet",
+         "ruling_witnessed_at": "2026-11-25T22:25:00Z"}], NAMES)
     assert lines[0].startswith("deal 01234567: the ruling was time-stamped by Action State's witness at ")
-    assert lines[1] == "  Maya: entered it; the entry is time-stamped by Action State's witness"
-    assert lines[2].startswith("  Kestrel Print: entered it; the entry is not time-stamped yet")
+    assert lines[1] == "  Maya: entered it; the entry is time-stamped by witness.example"
+    assert lines[2] == "  Kestrel Print: entered it; the entry is not time-stamped yet"
 
 
 @pytest.mark.parametrize("row,want", [
-    ({"party": "seller", "state": "not_entered", "checkpoint_at": "2026-11-25T22:30:00Z"},
-     "  Kestrel Print: had not entered it as of its book's checkpoint at "),
-    ({"party": "seller", "state": "not_shown"}, "  Kestrel Print: its book does not show it entered yet (the ruling has "
-                                               "no time-stamp yet to compare with)"),
-    ({"party": "seller", "state": "something_new", "words": "capsulectl's words"}, "  Kestrel Print: capsulectl's words"),
+    # capsulectl's own words, printed as they are (evidencebook#1787); a row with none shows its state
+    ({"party": "seller", "state": "not_shown", "words": "capsulectl's words"}, "  Kestrel Print: capsulectl's words"),
+    ({"party": "seller", "state": "not_entered", "words": "had not entered it"}, "  Kestrel Print: had not entered it"),
+    ({"party": "seller", "state": "not_shown"}, "  Kestrel Print: not_shown"),
 ])
-def test_every_entry_state_stays_apart(row, want):
+def test_each_entry_is_printed_in_capsulectls_words(row, want):
     lines = flow.entry_lines(DEAL, [row], NAMES)
     assert lines[0] == "deal 01234567: the ruling is not time-stamped yet (Action State's witness has not taken its stamp)"
-    assert lines[1].startswith(want)
+    assert lines[1] == want
     assert lines[2] == "  Maya: has not sent their book back yet"
 
 

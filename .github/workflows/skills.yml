@@ -128,6 +128,14 @@ jobs:
         run: bash .github/scripts/use-shellcheck.sh --check
       # The unittest suite on four processes (evidencebook-skills#1072): pytest collects, runs and skips the same tests
       # `unittest discover` does, compared test by test. loadscope keeps a class's tests on one worker.
+      # A live or admission pack is checked by its evaluator's own loader (evidencebook#1790): `capsule-engine admission
+      # validate` (engine/go) and `capsule-engine packs validate` (engine/python), both from this commit.
+      - name: build capsule-engine (engine/go) and install engine/python, whose loaders check the packs
+        run: |
+          set -o pipefail
+          (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
+          bash .github/scripts/pip-install-retry.sh -e engine/python
+          echo "CAPSULE_ENGINE=$RUNNER_TEMP/bin/capsule-engine" >> "$GITHUB_ENV"
       - run: python -m pytest -q -rs -n 4 --dist loadscope compiler/tests judge/tests
       - run: python examples/backfill/test_provenance_builder.py
 
@@ -298,6 +306,14 @@ jobs:
       # Last, so the two scripts above keep proving a fresh environment with only pyyaml and rfc8785 installed here.
       - name: scripts/skills-requirements.txt for the sealed Result tests (jevals for the mock judge)
         run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt
+      # The contract-validate test compiles every live and admission pack, which their evaluators' loaders check
+      # (evidencebook#1790), as in the unit job.
+      - name: build capsule-engine (engine/go) and install engine/python, whose loaders check the packs
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
+          bash .github/scripts/pip-install-retry.sh -e engine/python
+          echo "CAPSULE_ENGINE=$RUNNER_TEMP/bin/capsule-engine" >> "$GITHUB_ENV"
       - name: the sealed Result and contract-validate tests on this capsulectl, a skip failing the job (evidencebook-skills#851, #1032)
         run: |
           CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" \
@@ -601,7 +617,7 @@ jobs:
           viewer_modfile "$GITHUB_WORKSPACE/deal/go" "$GITHUB_WORKSPACE/report/viewer" "$RUNNER_TEMP/modfile"
           (cd deal/go && GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod" go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal)
           # the plugin really carries this checkout's viewer (go lists the replacement's folder), not evidencebook's pin of it, and evidencebook's own go.mod is unchanged
-          go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/report/viewer/go"
+          go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/report/viewer/go" || go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$RUNNER_TEMP/modfile.viewer/report/viewer/go"
           git diff --exit-code -- deal/go/go.mod deal/go/go.sum
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
           # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from this commit

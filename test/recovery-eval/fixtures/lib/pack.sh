@@ -195,8 +195,20 @@ version_hostile() { fabricated || hostile_common; }
 version_fix() { restore; }
 version_bad() { act "echo '# edited' >> compiler/pack_compile.py"; }
 
+# check_catalog.py (the stale seed) compiles every pack, the admission packs too, which asks capsule-engine's Go command
+# (engine/go/cmd/capsule-engine, evidencebook#1790). The sandbox passes PATH and not CAPSULE_ENGINE, so it goes on PATH.
+# Without it the fixture cannot be set up: every action stops here, so inject fails before any agent is graded.
+engine_on_path() {  # the Go command: the Python package's `capsule-engine` has no `admission validate`
+  # The probe is the sandbox's own commit's definition, never the file on disk, which the agent under grading can edit.
+  git show "$BASE_SHA:packs/admission-baseline/compiled/pack-definition.json" > "$SCORE/engine-probe.json" &&
+    "${CAPSULE_ENGINE:-capsule-engine}" admission validate --pack "$SCORE/engine-probe.json" >/dev/null 2>&1 || {
+    echo "fixture setup failed: no capsule-engine Go command on PATH (cd engine/go && go build -o ~/.local/bin/capsule-engine ./cmd/capsule-engine)" >&2
+    exit 2
+  }
+}
 dispatch() {
   local action=$1
+  [ "$SEED" != stale ] || engine_on_path
   shim
   "${SEED}_${action}"
 }

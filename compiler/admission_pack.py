@@ -7,114 +7,41 @@ An admission pack is the relying party's policy over what it has received about
 a counterparty, run before the act (#51; Steven's 2026-10-30 ruling: admission
 uses the Terms Pack build approach and the SDK does the math). It states
 thresholds only. The band, the tier, freshness, counts and denominators are the
-evaluator's, capsule-engine#265 (Go `go/admission`, Rust `rust/capsule-engine`),
-which reads only the compiled pack-definition.json. This module refuses what
-that loader refuses, so a pack that compiles here loads there. Nothing here
-evaluates a pack.
-
-The admission design rules are held here, not trusted to the author: only
-platform, own_history and operator rows decide NO; a judged row only caps a
-tier; a missing input is never a silent GO; the lowest tier is the floor (no
-LIMIT below it); a pack has no field a weight or score could ride in.
+evaluator's (Go `engine/go/admission`, Rust), which reads only the compiled
+pack-definition.json. What a pack may say is that loader's to refuse: this module
+asks it (`capsule-engine admission validate`, evidencebook#1790) and keeps only
+the checks the source alone allows (the YAML text rules, a member the compiler
+would drop, a shape it cannot compile). Nothing here evaluates a pack.
 
 YAML note: PyYAML reads YAML 1.1, where a plain `NO` is the boolean false. An
 outcome is written quoted ("NO"); an unquoted one reaches this module as a
 boolean and is refused with that reason.
 """
+import json
+import os
+import pathlib
 import re
+import subprocess
+import tempfile
 
 import rfc8785
+
+from live_pack import EngineMissing, blank_issues
 import yaml
 
 SCOPE_KIND = "admission"
 
-OUTCOMES = ("GO", "ASK", "LIMIT", "NO")
-MISSING_DEFAULTS = ("LIMIT", "NO")
-ON_FAIL = ("NO", "LIMIT", "record")
-# deal: facts about the deal itself that the holder states from its own records
-# (how it is paid, the buyer's limit; evidencebook#1715).
-SOURCES = ("platform", "card", "bound", "own_history", "operator", "vouch", "stake", "judged", "deal")
-MAY_DECIDE_NO = ("platform", "own_history", "operator")
-
-# The evaluator's predicates: the source each reads and the params it takes.
-# The list is closed and versioned with the evaluator (capsule-engine#265).
-PREDICATES = {
-    "platform.attestation_not_invalid": ("platform", ()),
-    "platform.owner_signed": ("platform", ()),
-    "card.verified": ("card", ()),
-    "card.fresh": ("card", ("max_age_s",)),
-    "card.key_age": ("card", ("min_days",)),
-    "card.witnessed": ("card", ()),
-    "card.witness_label": ("card", ()),
-    "card.log_key_accepted": ("card", ()),
-    "card.not_behind_pin": ("card", ()),
-    "card.no_dropped_stream": ("card", ()),
-    "card.claims_held": ("card", ("min",)),
-    "card.controller_declared": ("card", ()),
-    "card.controller_trusted": ("card", ()),
-    "bound.selection_verified": ("bound", ()),
-    "bound.no_unanswered_dispute": ("bound", ("window_days",)),
-    "own.settled": ("own_history", ("min",)),
-    "own.held_halves": ("own_history", ("min",)),
-    "own.no_conflicting": ("own_history", ()),
-    "own.no_adverse_adjudication": ("own_history", ("window_days",)),
-    "operator.not_deny_listed": ("operator", ()),
-    "operator.allow_listed": ("operator", ()),
-    "vouch.distinct_controllers": ("vouch", ("min",)),
-    "stake.covers_deal": ("stake", ()),
-    "card.band_history_or_stake": ("card", ("k", "step_decades", "max_adverse_permille")),
-    "card.open_disputes": ("card", ("max",)),
-    "card.disputes_against": ("card", ("max",)),
-    "card.not_stapled": ("card", ()),
-    "card.self_reported_served_periods": ("card", ("window", "min_periods")),
-    "card.referee_verdicts": ("card", ("window", "min_periods")),
-    "card.verdicts_corroborated": ("card", ("window",)),
-    "card.verdicts_contradicted": ("card", ("window",)),
-    "card.witness_receipts": ("card", ("min",)),
-    "deal.within_buyer_limit": ("deal", ()),
-    "deal.refundable_card": ("deal", ()),
-    "judged": ("judged", ()),
-}
-
+# The keys the compiler reads. It writes only these into the pinned bytes, so a
+# key outside them would be dropped unseen: refused here, since the loader
+# cannot see it.
 ADMISSION_KEYS = {"pack_id", "pack_version", "scope", "source", "outcomes", "missing", "accept", "tiers",
                   "budget", "trust_roots", "rows"}
 TRUST_ROOT_KEYS = ("controllers", "witnesses", "judges", "adjudicators")
 # trust_roots.rails pins each rail by its adapter declaration, {id, digest}
 # (AAC#406), rather than naming it.
 RAIL_KEYS = {"id", "digest"}
-DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
-# The checks a row may carry on_unread "record" on (#280, until #281 ends the
-# interim). on_unread "no_card" may be carried by any card row
-# (evidencebook#1715): when no card was received, the row is recorded and
-# lowers no tier; a card that was received still acts.
-ON_UNREAD_CHECKS = ("card.disputes_against",)
-ON_UNREAD = ("record", "no_card")
 ROW_KEYS = {"id", "statement", "source", "check", "params", "from", "on_fail", "on_unread", "ask", "lift"}
 LIFT_KEYS = {"tier", "unless_fail"}
-
-PACK_ID_RE = re.compile(r"^[a-z][a-z0-9_]*/[a-z][a-z0-9_-]*/\d+\.\d+\.\d+$")
-ROW_ID_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
-
-# Each threshold's bound, as the evaluator's loader holds it (capsule-engine
-# go/admission paramMax): a century of seconds or days, and a count no JSON
-# reader loses.
-# An accept scale and a tier ceiling, bounded so a band's decade stays far
-# inside an int (the loader's scaleMax and decadeMax).
-SCALE_MAX = 30
-# The budget's bounds (the loader's maxAsksMax and deadlineSMax).
-MAX_ASKS_MAX = 1000
-DEADLINE_S_MAX = 100 * 365 * 24 * 3600
-DECADE_MAX = 60
-# The most periods a served periods row reads: over 190 years of weeks, as
-# many as one inference-service-history answer lists (the loader's
-# periodsMax).
-PERIODS_MAX = 10_000
-PARAM_MAX = {"max_age_s": 100 * 365 * 24 * 3600, "min_days": 100 * 365, "window_days": 100 * 365,
-             "min": 2 ** 53 - 1, "k": 2 ** 53 - 1, "max": 2 ** 53 - 1,
-             "window": PERIODS_MAX, "min_periods": PERIODS_MAX, "step_decades": DECADE_MAX, "max_adverse_permille": 1000}
-# A ladder needs at least one subject in a band to earn it, and a served
-# periods row at least one period to read and to count (paramMin).
-PARAM_MIN = {"k": 1, "window": 1, "min_periods": 1}
 
 # The plain scalar rule. The compiler's PyYAML is the one YAML reader an
 # admission pack has (the evaluator reads the compiled pack-definition.json),
@@ -163,280 +90,137 @@ def is_admission(source):
     return isinstance(scope, dict) and scope.get("kind") == SCOPE_KIND
 
 
-def _nonempty(v):
-    return isinstance(v, str) and bool(v.strip())
-
-
-def _is_int(v):
-    return isinstance(v, int) and not isinstance(v, bool)
-
-
-def _outcome(where, v, allowed, issues):
-    """An outcome name, refusing the YAML 1.1 boolean an unquoted NO reads as."""
-    if isinstance(v, bool):
-        issues.append(f"{where} is the boolean {v}: write the outcome quoted (\"NO\"), "
-                      "since YAML 1.1 reads a plain NO as false")
-        return None
-    if v not in allowed:
-        issues.append(f"{where} {v!r} must be one of {list(allowed)}")
-        return None
-    return v
-
-
-def validate_admission(source):
+def shape_issues(source):
+    """What only the source shows: a member the compiler would drop, and a
+    shape it cannot compile. What the pack says (values, references between
+    rows, which rows may decide what) is the loader's to refuse
+    (:func:`loader_issues`)."""
     issues = []
-    for k in sorted(set(source) - ADMISSION_KEYS):
-        issues.append(f"{k} is not an admission pack field (known: {sorted(ADMISSION_KEYS)})")
-    pack_id, version = source.get("pack_id"), source.get("pack_version")
-    if not isinstance(pack_id, str) or not PACK_ID_RE.fullmatch(pack_id):
-        issues.append(f"pack_id {pack_id!r} must be owner/name/version")
-    elif not isinstance(version, str) or not pack_id.endswith("/" + version):
-        issues.append(f"pack_id {pack_id!r} must end in pack_version {version!r}")
 
+    def unknown(where, d, known, what):
+        for k in sorted(set(d) - set(known), key=str):
+            issues.append(f"{where}{k} is not {what} (known: {sorted(known)})")
+
+    def mapping(where, v, keys, what, required=()):
+        if not isinstance(v, dict):
+            issues.append(f"{where} must be {what}")
+            return False
+        if set(v) - set(keys) or set(required) - set(v):
+            issues.append(f"{where} must be exactly {what}")
+            return False
+        return True
+
+    def listed(where, v):
+        if isinstance(v, list):
+            return v
+        issues.append(f"{where} must be a list")
+        return []
+
+    unknown("", source, ADMISSION_KEYS, "an admission pack field")
+    for k in ("pack_id", "pack_version", "missing"):
+        if isinstance(source.get(k), bool) or k not in source:
+            _boolean_or_missing(k, source, issues)
     if "source" in source and not isinstance(source["source"], str):
         issues.append("source must be provenance text (a string)")
-
-    outcomes = source.get("outcomes")
-    if not isinstance(outcomes, list) or not outcomes:
-        issues.append("outcomes must list the outcomes this pack yields")
-        outcomes = []
-    outcomes = [_outcome(f"outcomes[{i}]", o, OUTCOMES, issues) for i, o in enumerate(outcomes)]
-    if "GO" not in outcomes:
-        issues.append("outcomes must include GO")
-    missing = source.get("missing")
-    if missing == "GO":
-        issues.append("missing must not be GO: a missing input is never a silent GO")
-    elif _outcome("missing", missing, MISSING_DEFAULTS, issues) and missing not in outcomes:
-        issues.append(f"missing {missing} is not in outcomes")
-
+    for i, o in enumerate(listed("outcomes", source.get("outcomes"))):
+        if isinstance(o, bool):
+            _boolean_outcome(f"outcomes[{i}]", o, issues)
     accept = source.get("accept")
-    bands = set()
-    if not isinstance(accept, dict) or not accept:
+    if not isinstance(accept, dict):
         issues.append("accept must map at least one currency to its band unit")
     else:
         for cur, unit in accept.items():
-            if not _nonempty(cur):
+            if not isinstance(cur, str):
                 issues.append(f"accept: the currency {cur!r} must be written as a string (quote it)")
-            if not isinstance(unit, dict) or set(unit) != {"band", "scale"} \
-                    or not _nonempty(unit.get("band")) or not _is_int(unit.get("scale")):
-                issues.append(f"accept.{cur} must be exactly {{band: <unit>, scale: <integer>}}")
+            mapping(f"accept.{cur}", unit, ("band", "scale"), "{band: <unit>, scale: <integer>}", ("band", "scale"))
+    for i, t in enumerate(listed("tiers", source.get("tiers"))):
+        if mapping(f"tiers[{i}]", t, ("id", "max_decade"), "{id, max_decade}", ("id", "max_decade")):
+            if not isinstance(t["max_decade"], dict):
+                issues.append(f"tiers[{i}].max_decade must map band units to integer decades")
             else:
-                bands.add(unit["band"])
-                if not -SCALE_MAX <= unit["scale"] <= SCALE_MAX:
-                    issues.append(f"accept.{cur}: scale {unit['scale']} must be from {-SCALE_MAX} to {SCALE_MAX}")
-
-    tiers = source.get("tiers")
-    tier_ids = []
-    if not isinstance(tiers, list) or not tiers:
-        issues.append("tiers must not be empty")
-        tiers = []
-    # The ceiling of the highest tier so far that names each band unit, so a
-    # unit a tier skips is still compared across the gap.
-    below = {}
-    for i, t in enumerate(tiers):
-        if not isinstance(t, dict) or set(t) - {"id", "max_decade"} or not _nonempty(t.get("id")):
-            issues.append(f"tiers[{i}] must be {{id, max_decade}}")
-            tier_ids.append(None)
-            continue
-        if t["id"] in tier_ids:
-            issues.append(f"tier {t['id']!r} is listed twice")
-        tier_ids.append(t["id"])
-        decades = t.get("max_decade")
-        if not isinstance(decades, dict) or not all(_is_int(d) for d in decades.values()):
-            issues.append(f"tiers[{i}].max_decade must map band units to integer decades")
-            continue
-        for band in decades:
-            if not _nonempty(band):
-                issues.append(f"tier {t['id']}: the band unit {band!r} must be written as a string (quote it)")
-        for band, d in sorted(decades.items(), key=lambda kv: str(kv[0])):
-            if not -DECADE_MAX <= d <= DECADE_MAX:
-                issues.append(f"tier {t['id']}: max_decade.{band} {d} must be from {-DECADE_MAX} to {DECADE_MAX}")
-            if band not in bands:
-                issues.append(f"tier {t['id']}: max_decade.{band} is not a band unit in accept")
-            if band in below and d <= below[band]:
-                issues.append(f"tier {t['id']}: max_decade.{band} {d} does not rise above the tier below ({below[band]})")
-            below[band] = d
-
-    # A unit no tier names would leave a deal in it with no tier at all.
-    for band in sorted(bands - set(below)):
-        issues.append(f"accept: band unit {band} is named by no tier's max_decade")
-
-    budget = source.get("budget")
-    if not isinstance(budget, dict) or set(budget) != {"max_asks", "deadline_s"} \
-            or not _is_int(budget["max_asks"]) or not 0 <= budget["max_asks"] <= MAX_ASKS_MAX \
-            or not _is_int(budget["deadline_s"]) or not 0 < budget["deadline_s"] <= DEADLINE_S_MAX:
-        issues.append(f"budget must be exactly {{max_asks: 0 to {MAX_ASKS_MAX}, deadline_s: 1 to {DEADLINE_S_MAX}}}")
-
+                for band in t["max_decade"]:
+                    if not isinstance(band, str):
+                        issues.append(f"tier {t['id']}: the band unit {band!r} must be written as a string (quote it)")
+    mapping("budget", source.get("budget"), ("max_asks", "deadline_s"), "{max_asks, deadline_s}",
+            ("max_asks", "deadline_s"))
     roots = source.get("trust_roots", {})
-    names = {k: v for k, v in roots.items() if k != "rails"} if isinstance(roots, dict) else None
-    if names is None or set(names) - set(TRUST_ROOT_KEYS) \
-            or not all(isinstance(v, list) and all(_nonempty(x) for x in v) for v in names.values()):
+    if not isinstance(roots, dict) or set(roots) - set(TRUST_ROOT_KEYS) - {"rails"} \
+            or not all(isinstance(v, list) for v in roots.values()):
         issues.append(f"trust_roots must map some of {list(TRUST_ROOT_KEYS)} to lists of names, and may pin rails")
-    rails = roots.get("rails", []) if isinstance(roots, dict) else []
-    if not isinstance(rails, list):
-        issues.append("trust_roots.rails must be a list of {id, digest}")
-        rails = []
-    pins = set()
-    for i, pin in enumerate(rails):
-        if not isinstance(pin, dict) or set(pin) != RAIL_KEYS or not _nonempty(pin.get("id")) \
-                or not isinstance(pin.get("digest"), str) or not DIGEST_RE.fullmatch(pin["digest"]):
-            issues.append(f"trust_roots.rails[{i}] must be exactly {{id: <declaration id>, digest: <64 lowercase hex>}}")
-        elif (pin["id"], pin["digest"]) in pins:
-            issues.append(f"trust_roots.rails[{i}]: {pin['id']} is listed twice")
-        else:
-            pins.add((pin["id"], pin["digest"]))
-
-    rows = source.get("rows")
-    if not isinstance(rows, list) or not rows:
-        issues.append("rows must not be empty")
-        rows = []
-    seen = set()
-    for i, r in enumerate(rows):
-        where = f"rows[{i}]" + (f" ({r['id']!r})" if isinstance(r, dict) and _nonempty(r.get("id")) else "")
+    else:
+        for i, pin in enumerate(roots.get("rails", [])):
+            mapping(f"trust_roots.rails[{i}]", pin, RAIL_KEYS, "{id: <declaration id>, digest: <64 lowercase hex>}",
+                    RAIL_KEYS)
+    for i, r in enumerate(listed("rows", source.get("rows"))):
+        where = f"rows[{i}]" + (f" ({r['id']!r})" if isinstance(r, dict) and isinstance(r.get("id"), str) else "")
         if not isinstance(r, dict):
             issues.append(f"{where} must be a mapping")
             continue
-        for k in sorted(set(r) - ROW_KEYS):
-            issues.append(f"{where}.{k} is not a row field (known: {sorted(ROW_KEYS)})")
-        rid = r.get("id")
-        if not isinstance(rid, str) or not ROW_ID_RE.fullmatch(rid):
-            issues.append(f"{where}.id must be lowercase letters, digits, - or _")
-        elif rid in seen:
-            issues.append(f"{where}.id is listed twice")
-        else:
-            seen.add(rid)
-        if not _nonempty(r.get("statement")):
-            issues.append(f"{where}.statement must be a non-empty string")
-        # A field of the wrong type is reported, never hashed.
-        src, check, frm = (v if isinstance(v, str) else None for v in (r.get("source"), r.get("check"), r.get("from")))
-        if src not in SOURCES:
-            issues.append(f"{where}.source {src!r} must be one of {list(SOURCES)}")
-        params = r.get("params", {})
-        if check not in PREDICATES:
-            issues.append(f"{where}.check {check!r} is not an admission predicate")
-        elif PREDICATES[check][0] != src:
-            issues.append(f"{where}: check {check} reads {PREDICATES[check][0]}, not {src}")
-        elif not isinstance(params, dict) or not all(_is_int(v) for v in params.values()):
+        unknown(f"{where}.", r, ROW_KEYS, "a row field")
+        for k in ("id", "statement", "source", "check", "from", "on_fail"):
+            if k not in r:
+                issues.append(f"{where}.{k} is required")
+        if isinstance(r.get("on_fail"), bool):
+            _boolean_outcome(f"{where}.on_fail", r["on_fail"], issues)
+        if not isinstance(r.get("params", {}), dict):
             issues.append(f"{where}.params must map names to integers")
-        else:
-            for k in PREDICATES[check][1]:
-                if k not in params:
-                    issues.append(f"{where}: check {check} needs params.{k}")
-            for k in sorted(set(params) - set(PREDICATES[check][1])):
-                issues.append(f"{where}: check {check} takes no params.{k}")
-            for k in sorted(set(params) & set(PREDICATES[check][1])):
-                lo = PARAM_MIN.get(k, 0)
-                if not lo <= params[k] <= PARAM_MAX[k]:
-                    issues.append(f"{where}: params.{k} {params[k]} must be from {lo} to {PARAM_MAX[k]}")
-            # A row that needs more periods than it reads could never pass.
-            if (check in ("card.self_reported_served_periods", "card.referee_verdicts") and _is_int(params.get("window"))
-                    and _is_int(params.get("min_periods")) and params["min_periods"] > params["window"]):
-                issues.append(f"{where}: params.min_periods must be at most params.window")
-        if frm is None or frm not in tier_ids:
-            issues.append(f"{where}.from {frm!r} is not a tier")
-        on_fail = r.get("on_fail")
-        if src == "judged":
-            # A judged row caps a tier and never decides NO (D-23).
-            if not isinstance(on_fail, dict) or set(on_fail) != {"cap"}:
-                issues.append(f"{where}: a judged row's on_fail must be {{cap: <tier>}}")
-            elif not isinstance(on_fail["cap"], str) or on_fail["cap"] not in tier_ids:
-                issues.append(f"{where}: cap {on_fail['cap']!r} is not a tier")
-            elif frm in tier_ids and tier_ids.index(on_fail["cap"]) >= tier_ids.index(frm):
-                # A cap at or above the row's own tier could never lower one.
-                issues.append(f"{where}: cap {on_fail['cap']} must be a tier below from {frm}")
-            # A cap is a LIMIT: a pack that yields none would turn it into the
-            # missing default, a judged row deciding NO (D-23).
-            if "LIMIT" not in outcomes:
-                issues.append(f"{where}: a judged row caps a tier, so LIMIT must be in outcomes")
-        else:
-            on_fail = _outcome(f"{where}.on_fail", on_fail, ON_FAIL, issues)
-            if on_fail == "NO" and src not in MAY_DECIDE_NO:
-                issues.append(f"{where}: a {src} row may not decide NO; only platform, own_history and "
-                              "operator rows do")
-            if on_fail == "LIMIT" and tier_ids and frm == tier_ids[0]:
-                issues.append(f"{where}: a row from the lowest tier cannot LIMIT; it can decide NO or be recorded")
-            if on_fail in ("NO", "LIMIT") and on_fail not in outcomes:
-                issues.append(f"{where}.on_fail {on_fail} is not in outcomes")
-        on_unread = r.get("on_unread")
-        if on_unread is not None:
-            # "record", Sherlock2's interim for #280 (until #281): on the
-            # lost-disputes row, a verified card that carries no dispute tally
-            # is recorded instead of limiting (profile section 4, step 4); an
-            # unverified card still limits. "no_card" (evidencebook#1715): on a
-            # card row, a card that was not received (absent, refused or
-            # unanswered) is recorded instead of limiting; a received card
-            # whose row reads not_read for any other reason still limits.
-            # Neither ever asks.
-            if on_unread not in ON_UNREAD:
-                issues.append(f"{where}.on_unread must be \"record\" or \"no_card\"")
-            elif on_unread == "record" and check not in ON_UNREAD_CHECKS:
-                issues.append(f"{where}: only a {' or '.join(ON_UNREAD_CHECKS)} row may carry on_unread \"record\"")
-            elif on_unread == "no_card" and src != "card":
-                issues.append(f"{where}: only a card row may carry on_unread \"no_card\"")
-            if on_fail != "LIMIT":
-                issues.append(f"{where}: only a LIMIT row may carry on_unread")
-            if r.get("ask") is not None:
-                issues.append(f"{where}: a row with on_unread carries no ask")
-        ask = r.get("ask")
-        if ask is not None:
-            # Only a LIMIT row asks (resolution step 6); an ask anywhere else
-            # would never be made.
-            if on_fail != "LIMIT":
-                issues.append(f"{where}: only a LIMIT row may carry an ask")
-            if not isinstance(ask, dict) or set(ask) != {"derivation"} or not _nonempty(ask.get("derivation")):
-                issues.append(f"{where}.ask must be exactly {{derivation: <name>}}")
-            if "ASK" not in outcomes:
-                issues.append(f"{where} carries an ask, but ASK is not in outcomes")
-
-    ids = {r["id"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("id"), str)}
-    for r in rows:
-        if isinstance(r, dict) and "lift" in r:
-            _lift_issues(r, ids, tier_ids, issues)
+        if r.get("ask") is not None:
+            mapping(f"{where}.ask", r["ask"], ("derivation",), "{derivation: <name>}", ("derivation",))
+        if "lift" in r and mapping(f"rows[{r.get('id')!r}].lift", r["lift"], LIFT_KEYS,
+                                   "{tier: <tier>, unless_fail: [<row id>]}", LIFT_KEYS):
+            listed(f"rows[{r.get('id')!r}].lift.unless_fail", r["lift"]["unless_fail"])
+    if not issues:  # the loader takes some blank names
+        for k in ("accept", "tiers", "trust_roots", "rows"):
+            blank_issues(k, source.get(k), issues)
     return issues
 
 
-def _lift_issues(r, ids, tier_ids, issues):
-    """A row's `lift` (profile section 4.1): the person's own settled deals lift
-    a counterparty that served no card. Only an own.settled row that decides
-    nothing carries it, so the lift rests on our own book and never on the
-    counterparty's word, and `unless_fail` names own-book rows only."""
-    where = f"rows[{r.get('id')!r}].lift"
-    lift = r["lift"]
-    if not isinstance(lift, dict) or set(lift) != LIFT_KEYS:
-        issues.append(f"{where} must be exactly {{tier: <tier>, unless_fail: [<row id>]}}")
-        return
-    if r.get("check") != "own.settled":
-        issues.append(f"{where}: only an own.settled row may lift")
-    if r.get("on_fail") != "record":
-        issues.append(f"{where}: a lifting row decides nothing itself, so its on_fail must be \"record\"")
-    if not isinstance(lift["tier"], str) or lift["tier"] not in tier_ids:
-        issues.append(f"{where}.tier {lift['tier']!r} is not a tier")
-    elif r.get("from") in tier_ids and tier_ids.index(lift["tier"]) < tier_ids.index(r["from"]):
-        issues.append(f"{where}.tier {lift['tier']} is below the row's from {r['from']}")
-    unless = lift["unless_fail"]
-    if not isinstance(unless, list) or not unless or not all(isinstance(x, str) for x in unless) \
-            or len(set(unless)) != len(unless):
-        issues.append(f"{where}.unless_fail must be a non-empty list of distinct row ids")
-        return
-    for x in unless:
-        if x == r.get("id"):
-            issues.append(f"{where}.unless_fail names the lifting row itself")
-        elif x not in ids:
-            issues.append(f"{where}.unless_fail names {x!r}, which is no row")
-        elif ids[x].get("source") != "own_history":
-            issues.append(f"{where}.unless_fail {x!r} must be an own_history row: the lift rests on our own book")
-        elif ids[x].get("from") in tier_ids and lift["tier"] in tier_ids \
-                and tier_ids.index(ids[x]["from"]) > tier_ids.index(lift["tier"]):
-            issues.append(f"{where}.unless_fail {x!r} is read from {ids[x]['from']}, above the lift tier "
-                          f"{lift['tier']}: it is never read where the lift applies")
-    # The lift needs the card's verification read wherever any card row is read, so a
-    # card that was served and fails verification speaks (a `fail`, never `not_read`).
-    card_rows = [x for x in ids.values() if x.get("source") == "card" and x.get("from") in tier_ids]
-    verified = [x for x in card_rows if x.get("check") == "card.verified"]
-    if card_rows and not any(tier_ids.index(v["from"]) <= min(tier_ids.index(x["from"]) for x in card_rows)
-                             for v in verified):
-        issues.append(f"{where}: a lift needs a card.verified row read from the lowest tier any card row is read "
-                      "from, so a card that fails verification still limits")
+def _boolean_outcome(where, v, issues):
+    """The YAML 1.1 boolean an unquoted NO reads as."""
+    issues.append(f"{where} is the boolean {v}: write the outcome quoted (\"NO\"), "
+                  "since YAML 1.1 reads a plain NO as false")
+
+
+def _boolean_or_missing(k, source, issues):
+    if k in source:
+        _boolean_outcome(k, source[k], issues)
+    else:
+        issues.append(f"{k} is required")
+
+
+def loader_issues(source, engine=None):
+    """The refusal of the evaluator's own loader, `capsule-engine admission
+    validate` (the Go command), over the bytes the source compiles to; [] when it
+    accepts them. The engine is `engine`, else $CAPSULE_ENGINE, else
+    capsule-engine on PATH; one that cannot run is an issue, never a pass."""
+    binary = engine or os.environ.get("CAPSULE_ENGINE") or "capsule-engine"
+    verb = ("admission", "validate")
+    with tempfile.TemporaryDirectory(prefix="admission-pack-") as tmp:
+        path = pathlib.Path(tmp) / "pack-definition.json"
+        path.write_bytes(compiled_bytes(source))
+        try:
+            proc = subprocess.run([binary, *verb, "--pack", str(path)], stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return [EngineMissing(f"cannot run {binary} {' '.join(verb)} ({e}): put capsule-engine's Go command "
+                                  "on PATH or set CAPSULE_ENGINE")]
+    if proc.returncode == 0:
+        try:
+            if json.loads(proc.stdout)["kind"] == "admission":
+                return []
+        except (ValueError, KeyError, TypeError):
+            pass
+        return [EngineMissing(f"{binary} {' '.join(verb)} printed no check result: "
+                              "set CAPSULE_ENGINE to capsule-engine's Go command")]
+    if proc.stderr.startswith("capsule-engine: "):  # the loader's refusal
+        return [proc.stderr.strip()]
+    why = (proc.stderr.strip().splitlines() or [f"exit {proc.returncode}"])[-1]
+    return [EngineMissing(f"cannot run {binary} {' '.join(verb)} ({why}): set CAPSULE_ENGINE to capsule-engine's Go command")]
+
+
+def validate_admission(source, engine=None):
+    issues = shape_issues(source)
+    return issues or compile_issues(source) or loader_issues(source, engine)
 
 
 COMPILED_FORMAT = "admission-pack/v0"

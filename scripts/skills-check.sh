@@ -545,6 +545,17 @@ plugins() {
   printf '%s\n' "$d"
 }
 
+# engine_venv NAME PIP_ARGS...: venv's environment with this checkout's engine/python over the capsule-engine the
+# requirements pin, as skills.yml's unit job installs it second: one resolve refuses the two as conflicting URLs. Its own
+# environment, so the other jobs keep the pin.
+engine_venv() {
+  local name=$1 py
+  shift
+  py=$(venv "$name-engine-${root//\//_}" "$@")
+  uv pip install -q --python "$py/bin/python" -e "$root/engine/python" >&2
+  printf '%s\n' "$py"
+}
+
 job_unit() {
   local aac py req ctl roots cli all=$((!$#))
   req=$(req_venv)
@@ -552,12 +563,15 @@ job_unit() {
   read -r ctl roots cli < <(build_capsulectl)  # the pack check is capsulectl's (evidencebook#1786), as skills.yml's unit job builds it
   bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # with CAPSULECTL set, the tests that need these plugins run
   export CAPSULECTL=$ctl CAPSULECTL_PLUGIN_ROOTS=$roots
+  # a live or admission pack is checked by its evaluator's own loader (evidencebook#1790), as skills.yml's unit job sets up
+  CAPSULE_ENGINE=$(engine "$(main_sha capsule-engine)")
+  export CAPSULE_ENGINE
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
   if ((all)); then # the whole suite on four processes, as skills.yml's unit job runs it (#1072)
-    py=$(venv "$req" -r scripts/skills-requirements.txt pytest pytest-xdist)
+    py=$(engine_venv "$req" -r scripts/skills-requirements.txt pytest pytest-xdist)
     AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n "$workers" --dist loadscope compiler/tests judge/tests
   else
-    py=$(venv "$req" -r scripts/skills-requirements.txt)
+    py=$(engine_venv "$req" -r scripts/skills-requirements.txt)
     AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" python -m unittest "$@"
   fi
   # The full run also takes the backfill demo's tests, as skills.yml's unit job does; --light has backfill-unit for them.
@@ -934,8 +948,10 @@ job_report_grades() {
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_report.sh
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_deals.sh
   # the sealed Result tests and the contract-validate tests (the unit job has no capsulectl, #1032), a skip failing the job (#851), in a scripts/skills-requirements.txt environment (the full unit job's adds pytest)
-  py=$(venv "$(req_venv)" -r scripts/skills-requirements.txt)
-  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
+  py=$(engine_venv "$(req_venv)" -r scripts/skills-requirements.txt)
+  local engine
+  engine=$(engine "$(main_sha capsule-engine)")
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" CAPSULE_ENGINE="$engine" PATH="$py/bin:$PATH" \
     python judge/tests/run_no_skip.py test_result_v0.SealedByCapsulectl test_run_case_set_sealed.RegradesSealed \
     test_run_case_set_sealed.InformationalPackSealed test_run_case_set_sealed.InformationalPageStepB \
     test_skill_action.AgainstCapsulectl test_report_wording.RealCapsulectlWording \

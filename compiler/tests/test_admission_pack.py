@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
@@ -139,7 +140,7 @@ class Ladder(unittest.TestCase):
             return pack_compile.validate_source(load(text.replace(old, new, 1)))
 
         issues = issues_for('on_unread: "record"', 'on_unread: "LIMIT"')
-        self.assertTrue(any("on_unread must be \"record\"" in i for i in issues), issues)
+        self.assertTrue(any("on_unread must be record" in i for i in issues), issues)
         issues = issues_for('on_fail: "LIMIT"\n    on_unread', 'on_fail: "record"\n    on_unread')
         self.assertTrue(any("only a LIMIT row may carry on_unread" in i for i in issues), issues)
         issues = issues_for('on_unread: "record"\n', 'on_unread: "record"\n    ask: {derivation: standard_history/1}\n')
@@ -612,7 +613,7 @@ class MuseBuyer(unittest.TestCase):
 
     def test_lift_on_a_deciding_row(self):
         text = muse_text().replace('    on_fail: "record"\n    lift:', '    on_fail: "LIMIT"\n    lift:', 1)
-        self.assertTrue(any("must be \"record\"" in i for i in pack_compile.validate_source(load(text))))
+        self.assertTrue(any("must be record" in i for i in pack_compile.validate_source(load(text))))
 
     def test_lift_unless_fail_must_name_own_history_rows(self):
         self.assertRefused("unless_fail: [adverse-adjudication, no-conflicting-deal]",
@@ -693,7 +694,7 @@ class Fixtures(unittest.TestCase):
         sources = {r["id"]: r["source"] for r in self.pack["rows"]}
         for c in self.doc["cases"]:
             if c["expected"]["verdict"] == "NO" and c["expected"]["source"] in sources:
-                self.assertIn(sources[c["expected"]["source"]], admission_pack.MAY_DECIDE_NO, c["case"])
+                self.assertIn(sources[c["expected"]["source"]], ("platform", "own_history", "operator"), c["case"])
 
 
 class Refusals(unittest.TestCase):
@@ -754,7 +755,7 @@ class Refusals(unittest.TestCase):
     def test_a_judged_row_in_a_pack_without_limit(self):
         text = baseline_text().replace('outcomes: ["GO", "ASK", "LIMIT", "NO"]', 'outcomes: ["GO", "ASK", "NO"]')
         issues = pack_compile.validate_source(load(text))
-        self.assertIn("rows[19] ('adjacent-domain'): a judged row caps a tier, so LIMIT must be in outcomes", issues)
+        self.assertTrue(any("rows[19] (adjacent-domain): a judged row caps a tier, so LIMIT must be in outcomes" in i for i in issues), issues)
 
     def test_a_cap_that_lowers_nothing(self):
         self.assertRefused("    on_fail: {cap: T1}", "    on_fail: {cap: T2}", "cap T2 must be a tier below from T2")
@@ -771,39 +772,39 @@ class Refusals(unittest.TestCase):
         text = baseline_text().replace("max_decade: {sat: 4, USD: 0}", "max_decade: {USD: 0}") \
             .replace("max_decade: {USD: 2}", "max_decade: {USD: 2, sat: 2}")
         issues = pack_compile.validate_source(load(text))
-        self.assertIn("tier T2: max_decade.sat 2 does not rise above the tier below (3)", issues)
+        self.assertTrue(any("tier T2: max_decade.sat 2 does not rise above the tier below (3)" in i for i in issues), issues)
 
     def test_no_ask_deadline(self):
-        self.assertRefused("  deadline_s: 86400", "  max_wait: 86400", "deadline_s: 1 to")
+        self.assertRefused("  deadline_s: 86400", "  max_wait: 86400", "budget must be exactly {max_asks, deadline_s}")
 
     def test_an_unknown_trust_root(self):
         self.assertRefused("  judges: [placeholder-judge]", "  rivers: [x402]", "trust_roots must map some of")
 
     def test_a_rail_named_not_pinned(self):
-        self.assertRefused("  judges: [placeholder-judge]", "  rails: [x402]", "trust_roots.rails[0] must be exactly")
+        self.assertRefused("  judges: [placeholder-judge]", "  rails: [x402]", "trust_roots.rails[0] must be {id")
 
     def test_a_rail_pin_with_a_short_digest(self):
         self.assertRefused("  judges: [placeholder-judge]", "  rails: [{id: x402, digest: abc}]",
-                           "trust_roots.rails[0] must be exactly")
+                           "trust_roots.rails[0]: digest must be 64 lowercase hex")
 
     def test_a_rail_digest_with_a_trailing_newline(self):
         # Python's $ matches before a final newline; Go's RE2 and Rust's
         # length check do not, so the lint must refuse what they refuse.
         self.assertRefused("  judges: [placeholder-judge]", "  rails: [{id: x402, digest: \"" + "a" * 64 + "\\n\"}]",
-                           "trust_roots.rails[0] must be exactly")
+                           "trust_roots.rails[0]: digest must be 64 lowercase hex")
 
     def test_ids_with_a_trailing_newline(self):
         self.assertRefused("  - id: attestation\n", "  - id: \"attestation\\n\"\n", "id must be lowercase")
         self.assertRefused("pack_id: asg/admission_baseline/1.2.0", "pack_id: \"asg/admission_baseline/1.2.0\\n\"",
-                           "must be owner/name/version")
+                           "is not owner/name/version")
 
     def test_a_rail_pin_with_an_uppercase_digest(self):
         self.assertRefused("  judges: [placeholder-judge]", "  rails: [{id: x402, digest: \"" + "A" * 64 + "\"}]",
-                           "trust_roots.rails[0] must be exactly")
+                           "trust_roots.rails[0]: digest must be 64 lowercase hex")
 
     def test_a_rail_pin_with_no_id(self):
         self.assertRefused("  judges: [placeholder-judge]", "  rails: [{id: \"\", digest: \"" + "a" * 64 + "\"}]",
-                           "trust_roots.rails[0] must be exactly")
+                           "trust_roots.rails[0].id must be a non-empty string")
 
     def test_a_rail_pin_with_another_key(self):
         self.assertRefused("  judges: [placeholder-judge]",
@@ -830,14 +831,12 @@ class Refusals(unittest.TestCase):
                            LADDER_PARAMS + "\n    from: T1\n    on_fail: \"NO\"", "a card row may not decide NO")
 
     def test_wrong_types_are_reported_not_raised(self):
-        text = baseline_text().replace("  - id: attestation\n", "  - id: [attestation]\n") \
-            .replace("check: platform.owner_signed", "check: [platform.owner_signed]") \
-            .replace('source: "evidencebook-skills#51', 'source_was: "x"\nsource: {by: "evidencebook-skills#51')
+        text = baseline_text().replace('source: "evidencebook-skills#51', 'source_was: "x"\nsource: {by: "evidencebook-skills#51')
         text = re.sub(r'^(source: \{by: ".*")$', r"\1}", text, count=1, flags=re.M)
-        issues = pack_compile.validate_source(load(text))
-        self.assertTrue(any("id must be lowercase" in i for i in issues), issues)
-        self.assertTrue(any("is not an admission predicate" in i for i in issues), issues)
-        self.assertIn("source must be provenance text (a string)", issues)
+        self.assertIn("source must be provenance text (a string)", pack_compile.validate_source(load(text)))
+        for old, new, want in (("  - id: attestation\n", "  - id: [attestation]\n", "cannot unmarshal array"),
+                               ("check: platform.owner_signed", "check: [platform.owner_signed]", "cannot unmarshal array")):
+            self.assertRefused(old, new, want)
 
     def test_a_scale_out_of_range(self):
         self.assertRefused("scale: -3}", "scale: -300}", "scale -300 must be from -30 to 30")
@@ -846,8 +845,10 @@ class Refusals(unittest.TestCase):
         self.assertRefused("max_decade: {USD: 2}", "max_decade: {USD: 99}", "max_decade.USD 99 must be from -60 to 60")
 
     def test_a_budget_out_of_range(self):
-        self.assertRefused("  deadline_s: 86400", "  deadline_s: 9007199254740993", "deadline_s: 1 to")
-        self.assertRefused("  max_asks: 3", "  max_asks: 9007199254740993", "max_asks: 0 to 1000")
+        self.assertRefused("  deadline_s: 86400", "  deadline_s: 10000000000", "deadline_s must be from 1 to")
+        self.assertRefused("  max_asks: 3", "  max_asks: 1001", "max_asks must be from 0 to 1000")
+        # beyond what JSON holds exactly, so there are no bytes to ask the loader about
+        self.assertRefused("  max_asks: 3", "  max_asks: 9007199254740993", "does not compile to JCS")
 
     def test_a_numeric_currency(self):
         self.assertRefused("  USDT: {band: USD, scale: 0}", "  840: {band: USD, scale: 0}", "must be written as a string")
@@ -866,6 +867,38 @@ class Refusals(unittest.TestCase):
     def test_an_unknown_scope_kind_still_names_admission(self):
         issues = pack_compile.validate_source(load(baseline_text().replace("kind: admission", "kind: admit")))
         self.assertIn("scope.kind 'admit' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']", issues)
+
+
+class BlankNames(unittest.TestCase):
+    """Blank names the evaluator's loader takes are refused from the source."""
+
+    def test_a_blank_currency_band_or_tier(self):
+        source = load(baseline_text())
+        source["accept"][""] = {"band": "USD", "scale": 0}
+        self.assertIn("accept has a blank key; it must be a non-empty string", pack_compile.validate_source(source))
+
+    def test_an_alias_into_itself_is_an_issue(self):
+        source = load(baseline_text())
+        cycle = []
+        cycle.append(cycle)
+        source["rows"][0]["statement"] = cycle
+        issues = pack_compile.validate_source(source)
+        self.assertTrue(any("refers back to itself" in i for i in issues), issues)
+
+
+class LoaderMissing(unittest.TestCase):
+    """The loader's checks are the engine's (#1790): with no engine the pack is not accepted."""
+
+    def test_no_engine_is_an_issue_naming_what_to_set(self):
+        with unittest.mock.patch.dict("os.environ", {"CAPSULE_ENGINE": "/nonexistent/capsule-engine"}):
+            issues = pack_compile.validate_source(load(baseline_text()))
+        self.assertTrue(len(issues) == 1 and "set CAPSULE_ENGINE" in issues[0], issues)
+        self.assertIsInstance(issues[0], admission_pack.EngineMissing)
+
+    def test_a_binary_that_prints_no_check_result_is_not_a_pass(self):
+        with unittest.mock.patch.dict("os.environ", {"CAPSULE_ENGINE": "/bin/echo"}):
+            issues = pack_compile.validate_source(load(baseline_text()))
+        self.assertTrue(any("printed no check result" in i for i in issues), issues)
 
 
 class GoNoPack(unittest.TestCase):

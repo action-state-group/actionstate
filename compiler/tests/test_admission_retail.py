@@ -92,9 +92,9 @@ class RetailPack(unittest.TestCase):
         self.assertEqual((t0["id"], t0["max_decade"]), ("T0", {}))
         self.assertEqual((t1["id"], t1["max_decade"]), ("T1", {"sat": 3, "USD": 0}))
         self.assertEqual(t2["id"], "T2")
-        self.assertEqual(t2["max_decade"], {c: admission_pack.DECADE_MAX for c in iso_codes()})
+        self.assertEqual(t2["max_decade"], {c: 60 for c in iso_codes()})
         # The largest safe price_minor in the smallest minor unit is far below decade 60.
-        self.assertLess(len(str(2 ** 53 - 1)), admission_pack.DECADE_MAX)
+        self.assertLess(len(str(2 ** 53 - 1)), 60)
 
     def test_only_the_person_lists_and_rulings_decide_no(self):
         # Point 3: the deny list and the person's own rulings in 180 days; the pack names no shop.
@@ -170,15 +170,15 @@ class Lint(unittest.TestCase):
     def test_no_card_only_on_a_card_row(self):
         self.assertRefused("    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n",
                            "    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n    on_unread: \"no_card\"\n",
-                           'only a card row may carry on_unread "no_card"')
+                           'only a card row may carry on_unread no_card')
 
     def test_record_still_only_on_the_lost_disputes_row(self):
         self.assertRefused("    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    on_unread: \"no_card\"\n",
                            "    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    on_unread: \"record\"\n",
-                           'only a card.disputes_against row may carry on_unread "record"')
+                           'only a card.disputes_against row may carry on_unread record')
 
     def test_on_unread_takes_only_its_two_values(self):
-        self.assertRefused('    on_unread: "no_card"\n', '    on_unread: "skip"\n', 'on_unread must be "record" or "no_card"')
+        self.assertRefused('    on_unread: "no_card"\n', '    on_unread: "skip"\n', 'on_unread must be record or no_card')
 
     def test_no_card_never_asks(self):
         self.assertRefused('    on_unread: "no_card"\n', '    on_unread: "no_card"\n    ask: {derivation: standard_history/1}\n',

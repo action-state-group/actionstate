@@ -65,10 +65,12 @@ pinned artifact the evaluator reads.
 """
 import argparse
 import datetime
+import functools
 import hashlib
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 import yaml
@@ -244,11 +246,6 @@ PACK_TITLES = {
 # records, in process, with no model (judge/report.sh runs it). Unregistered
 # is a typo, as with TIERS.
 EVALUATORS = frozenset({"inference_deals"})
-
-# The cards `capsulectl book report build --card` renders (evidencebook
-# report/report.go `cards`). A deterministic pack names its card directly; a
-# judged pack's card follows from its report.template (wire_presentation.py).
-REPORT_CARDS = frozenset({"attribution", "human_role", "obligation", "outcome", "process", "quality", "settlement"})
 
 # AAC inference-service history profile v0 section 6.1: a period policy has
 # exactly these members.
@@ -456,7 +453,27 @@ def _validate_deterministic(source, checks):
     return issues
 
 
-def validate_source(source, base_dir=None):
+@functools.lru_cache(maxsize=None)
+def _cards(binary):
+    """The cards `capsulectl book report build --card` renders, as `capsulectl book report cards` of `binary` prints
+    them (evidencebook#1243); PackError when it gives none."""
+    verb = ("book", "report", "cards")
+    try:
+        proc = subprocess.run([binary, *verb], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise wording_pack.PackError(f"cannot run {binary} to list the report cards ({e}): put a capsulectl with the "
+                                     "book plugin on PATH or set CAPSULECTL") from None
+    try:
+        cards = json.loads(proc.stdout)["cards"] if proc.returncode == 0 else None
+    except (ValueError, KeyError, TypeError):
+        cards = None
+    if not (isinstance(cards, list) and cards and all(isinstance(c, str) for c in cards)):
+        detail = proc.stderr.strip() or proc.stdout.strip() or f"exited {proc.returncode} with no message"
+        raise wording_pack.PackError(f"{binary} {' '.join(verb)} listed no report cards: {detail}")
+    return tuple(cards)
+
+
+def validate_source(source, base_dir=None, engine=None, live_engine=None):
     """Every issue found, not just the first -- same `issues[]` convention
     `capsulectl contract validate --json` uses.
     A failing validation means nothing downstream is compiled. base_dir is the
@@ -470,9 +487,9 @@ def validate_source(source, base_dir=None):
     if scope_issues:
         return scope_issues
     if live_pack.is_live(source):
-        return live_pack.validate_live(source, base_dir)
+        return live_pack.validate_live(source, base_dir, live_engine)
     if admission_pack.is_admission(source):
-        return admission_pack.validate_admission(source) or admission_pack.compile_issues(source)
+        return admission_pack.validate_admission(source, engine)
     if deal_pack.is_deal(source):
         return deal_pack.validate_deal(source)
     if disclosure_pack.is_disclosure(source):
@@ -776,9 +793,14 @@ def validate_source(source, base_dir=None):
     if not isinstance(report, dict):
         issues.append("report must be a mapping")
     elif evaluator is not None:
-        if set(report) != {"card"} or report.get("card") not in REPORT_CARDS:
-            issues.append(f"report must be exactly {{card: <one of {sorted(REPORT_CARDS)}>}} in a deterministic "
-                          "pack: it has no report template")
+        try:
+            cards = _cards(wording_pack.selected_capsulectl())
+        except wording_pack.PackError as e:
+            issues.append(str(e))
+        else:
+            if set(report) != {"card"} or report.get("card") not in cards:
+                issues.append(f"report must be exactly {{card: <one of {sorted(cards)}>}} in a deterministic "
+                              "pack: it has no report template")
     else:
         template = report.get("template")
         if template not in REPORT_TEMPLATES:

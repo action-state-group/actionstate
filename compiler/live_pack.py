@@ -60,18 +60,20 @@ disposition, wicket, fold, profile or proposer:
     digest is taken as cited; the engine loader refuses a pack whose cited
     definition has changed, so a wrong one fails there, not here.
 
-Checks that need the engine's registries or catalogs stay with its loader, which
-refuses a wrong pack: the registered check names, retired definitions, the
-taxonomy pin, a caps constraint's scope against its fold, a judge pin's input
-fields, and a fold's path grammar. This module checks shape and the closed
-vocabularies that decide the digest or the contract. It is stricter than the
-engine in two ways: it refuses a key the engine would ignore, and a fold file
-outside the source's directory, which the engine would read.
+What a pack may say is that loader's to refuse (evidencebook#1790): validation
+asks it (`capsule-engine packs validate`). This module keeps what only the source
+shows: a member the loader would ignore, a value it takes that the digest or the
+contract should not carry, the contract's own members, and a fold file outside
+the source's directory.
 """
 import hashlib
 import json
+import os
 import pathlib
 import re
+import subprocess
+import sys
+import tempfile
 
 import rfc8785
 import yaml
@@ -88,16 +90,9 @@ DEFAULT_SCOPE_KIND = "after_the_fact"
 # compiler/effect_model.py, folds/definition.py), copied so a source outside
 # them is refused here rather than projected to a pack the engine will not load.
 DISPOSITIONS = ("DO", "ASK", "NEVER")
-MEASURABILITY = ("measured", "declared_not_measured")
-RE_DERIVABILITY_GRADES = ("pure_replay", "ledger_state_dependent")
 REQUIREMENT_TIERS = ("must_have", "informational")
 MODES = ("structural", "value", "judged", "fold_counterparty", "fold_rollup", "fold_agent", "fold_cohort")
-TOPOLOGY_INVARIANT_MODES = ("structural", "value", "fold_rollup")
-JUDGE_HOSTING = ("hosted", "self_hosted")
 FORWARD_VERDICTS = ("DETERMINISTIC", "UNAVAILABLE-STATE-REQUIRED", "UNAVAILABLE-MODEL-REQUIRED", "REFUSED")
-BACKWARD_VERDICTS = ("DETERMINISTIC", "WITH-INSTRUMENTATION", "MODEL-ASSISTED", "MANUAL", "REFUSED")
-REFUSAL_REASON_CODES = ("agent_caused_resolution_undecomposable", "subjective_state_unattestable",
-                        "unbounded_goal_unmonitorable")
 # effect_claim -> the (forward, backward, refusal_reason_code) it must compile to,
 # or None where it constrains nothing (compile_effect_claim).
 EFFECT_CLAIMS = {
@@ -105,16 +100,6 @@ EFFECT_CLAIMS = {
     "recommendation.acted_on": None,
     "resolution.followed_action": None,
 }
-EVIDENCE_PROFILES = ("outcome", "obligation", "process", "quality", "human_role", "attribution", "settlement")
-EPISTEMIC_TYPES = ("observed_event", "system_of_record_fact", "producer_claim", "human_report",
-                   "semantic_judgment", "derived_metric", "adjudication", "obligation_reference")
-PROFILE_IDS = ("p1_external_serve", "p2_internal_assist", "p3_mediated", "p4_agent_to_agent")
-PROPOSER_STATUSES = ("planned",)
-ERASURE_CLASSES = ("commitment-ok", "preimage")
-FIELD_REDUCERS = ("sum", "min", "max", "last")
-REDUCERS = FIELD_REDUCERS + ("count",)
-FILTER_OPS = ("eq", "ne", "in", "not_in", "prefix", "gt", "gte", "lt", "lte")
-DERIVATION_CLASSES = ("deterministic", "model_assisted")
 
 LIVE_KEYS = {"scope", "pack_id", "pack_version", "source", "obligations", "action_semantics",
              "constraints", "folds", "outcomes", "profiles", "proposers", "scope_census",
@@ -139,14 +124,7 @@ FOLD_KEYS = {"fold_id", "reads", "filter", "key", "window", "reduce", "emit", "d
 # outside them is a pack the engine refuses to load, so it gets no digest here.
 PACK_ID_RE = re.compile(r"^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*(-[a-z0-9_]+)*/\d+\.\d+\.\d+$")
 HOLDS_INTEGRATION_VALUES = ("none", "stubbed", "built")
-# guards/wickets/definition.py WICKET_ID_RE and folds/definition.py FOLD_ID_RE.
-DEFINITION_ID_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*/\d+\.\d+\.\d+$")
-# agent_action_capsule.canonical: a digested integer stays within the IEEE-754
-# safe range, and a float is never digested.
-MAX_SAFE_INTEGER = 2 ** 53 - 1
 
-_HEX64 = re.compile(r"\A[0-9a-f]{64}\Z")
-_ISO_DATE = re.compile(r"\A\d{4}-\d{2}-\d{2}\Z")
 
 
 def scope_kind(source):
@@ -200,149 +178,6 @@ def _unknown_keys(where, row, known, what, issues):
         issues.append(f"{where}.{k} is not {what}")
 
 
-def _validate_instrument(where, inst, issues):
-    if not ((isinstance(inst, dict) and inst.get("kind") == "structured_field" and _nonempty(inst.get("field"))
-             and set(inst) == {"kind", "field"})
-            or (isinstance(inst, dict) and inst.get("kind") == "tool_call_name" and _nonempty(inst.get("name"))
-                and set(inst) == {"kind", "name"})):
-        issues.append(f"{where}.evidence_instrument must be kind structured_field with a field, "
-                      "or kind tool_call_name with a name")
-
-
-def _validate_judge_pin(where, pin, grade, issues):
-    where = f"{where}.judge_pin"
-    if not isinstance(pin, dict):
-        issues.append(f"{where} must be a mapping")
-        return
-    _unknown_keys(where, pin, JUDGE_PIN_KEYS, "a judge_pin field", issues)
-    if not _nonempty(pin.get("model_id")):
-        issues.append(f"{where}.model_id must be a non-empty string")
-    for k in ("prompt_template_hash", "schema_hash"):
-        if not (isinstance(pin.get(k), str) and _HEX64.match(pin[k])):
-            issues.append(f"{where}.{k} must be 64 lowercase hex characters")
-    refs = pin.get("input_refs")
-    if not (_str_list(refs) and refs and len(set(refs)) == len(refs)):
-        issues.append(f"{where}.input_refs must be a non-empty list of distinct normalized action fields")
-    hosting = pin.get("model_hosting")
-    if hosting not in JUDGE_HOSTING:
-        issues.append(f"{where}.model_hosting {hosting!r} must be one of {list(JUDGE_HOSTING)}")
-    if "model_digest" in pin:
-        digest = pin["model_digest"]
-        if not (isinstance(digest, str) and _HEX64.match(digest)) or digest == "0" * 64:
-            issues.append(f"{where}.model_digest must be 64 lowercase hex characters, not all zeros; "
-                          "omit it when there is no digest")
-        elif hosting == "hosted":
-            issues.append(f"{where} carries model_digest with model_hosting: hosted")
-    if grade == "pure_replay" and (hosting == "hosted" or "model_digest" not in pin):
-        issues.append(f"{where}: re_derivability_grade pure_replay needs a self_hosted judge with a model_digest")
-
-
-def _validate_obligation(i, o, checks, selectors, issues):
-    where = _named("obligations", i, o, "id")
-    if not isinstance(o, dict):
-        issues.append(f"{where} must be a mapping")
-        return
-    _unknown_keys(where, o, OBLIGATION_KEYS, "a live obligation field", issues)
-    for k in ("id", "statement"):
-        if not _nonempty(o.get(k)):
-            issues.append(f"{where}.{k} must be a non-empty string")
-    disposition = o.get("default_disposition")
-    if "default_disposition" in o and disposition not in DISPOSITIONS:
-        issues.append(f"{where}.default_disposition {disposition!r} must be one of {list(DISPOSITIONS)}")
-    grade = o.get("re_derivability_grade")
-    if grade is not None and grade not in RE_DERIVABILITY_GRADES:
-        issues.append(f"{where}.re_derivability_grade {grade!r} must be one of {list(RE_DERIVABILITY_GRADES)}")
-    tier = o.get("requirement_tier", "must_have")
-    if tier not in REQUIREMENT_TIERS:
-        issues.append(f"{where}.requirement_tier {tier!r} must be one of {list(REQUIREMENT_TIERS)}")
-    mode = o.get("mode", "structural")
-    if mode not in MODES:
-        issues.append(f"{where}.mode {mode!r} must be one of {list(MODES)}")
-    measurability = o.get("measurability", "measured")
-    if measurability not in MEASURABILITY:
-        issues.append(f"{where}.measurability {measurability!r} must be one of {list(MEASURABILITY)}")
-        return
-    if mode == "judged":
-        # Measured by the judge its pin names, never by a check.
-        for k in ("check", "selector", "evidence_instrument"):
-            if k in o:
-                issues.append(f"{where} is mode: judged and also names {k}; the judge_pin measures it")
-        if measurability != "measured":
-            issues.append(f"{where} is mode: judged and cannot be declared_not_measured")
-        if disposition == "NEVER":
-            issues.append(f"{where} is mode: judged with default_disposition NEVER; a judged verdict may ASK, never NEVER")
-        if "judge_pin" not in o:
-            issues.append(f"{where} is mode: judged but carries no judge_pin")
-        else:
-            _validate_judge_pin(where, o["judge_pin"], grade, issues)
-        return
-    if "judge_pin" in o:
-        issues.append(f"{where} carries a judge_pin but is not mode: judged")
-    if measurability == "measured":
-        if "evidence_instrument" in o:
-            issues.append(f"{where} is measured by its check and also names an evidence_instrument")
-        check = o.get("check")
-        if not _nonempty(check):
-            issues.append(f"{where}.check must be a non-empty string")
-        elif check not in checks:
-            issues.append(f"{where}.check {check!r} has no matching constraint")
-        if "selector" in o and not _nonempty(o["selector"]):
-            issues.append(f"{where}.selector must be a non-empty string")
-        elif _nonempty(check) and check in selectors:
-            # An inline wicket states its selectors; a cited one's are the engine's to check.
-            named = selectors[check]
-            if not named and "selector" in o:
-                issues.append(f"{where}.selector {o['selector']!r}, but check {check!r} has no selectors")
-            elif named and o.get("selector") not in named:
-                issues.append(f"{where} cites check {check!r}, so it must name one of its selectors {sorted(named)}")
-    else:
-        for k in ("check", "selector"):
-            if k in o:
-                issues.append(f"{where} declares measurability=declared_not_measured and also names {k}={o[k]!r}")
-        if not isinstance(o.get("evidence_instrument"), dict):
-            issues.append(f"{where} declares measurability=declared_not_measured but no evidence_instrument")
-        else:
-            _validate_instrument(where, o["evidence_instrument"], issues)
-
-
-def _validate_constraint(i, c, issues):
-    """Issues with one constraint; returns (wicket id, check, selectors or None)."""
-    ref_key = "wicket_ref" if isinstance(c, dict) and "wicket_ref" in c else "wicket_id"
-    where = _named("constraints", i, c, ref_key)
-    if not isinstance(c, dict):
-        issues.append(f"{where} must be a mapping")
-        return None
-    if ref_key == "wicket_ref":
-        _unknown_keys(where, c, {"wicket_ref", "check", "digest", "scope"}, "a cited constraint field", issues)
-        if not (isinstance(c.get("digest"), str) and _HEX64.match(c["digest"])):
-            issues.append(f"{where}.digest must be 64 lowercase hex characters")
-    else:
-        _unknown_keys(where, c, {"wicket_id", "check", "config", "semantics", "scope"},
-                      "an inline constraint field", issues)
-        if _nonempty(c.get("wicket_id")) and not DEFINITION_ID_RE.match(c["wicket_id"]):
-            issues.append(f"{where}.wicket_id must be <namespace>[.<namespace>...]/<major.minor.patch>")
-        if "config" in c and not isinstance(c["config"], dict):
-            issues.append(f"{where}.config must be a mapping")
-        if "semantics" in c and not _nonempty(c["semantics"]):
-            issues.append(f"{where}.semantics must be a non-empty string")
-    for k in (ref_key, "check"):
-        if not _nonempty(c.get(k)):
-            issues.append(f"{where}.{k} must be a non-empty string")
-    if "scope" in c and not (_str_list(c["scope"]) and c["scope"]):
-        issues.append(f"{where}.scope must be a non-empty list of strings")
-    if c.get("check") == "caps" and "scope" not in c:
-        issues.append(f"{where}: a caps constraint must declare scope")
-    selectors = None
-    if ref_key == "wicket_id" and isinstance(c.get("config"), dict):
-        named = c["config"].get("selectors") or []
-        # The engine reads a check's selectors as the names config.selectors holds.
-        if isinstance(named, (dict, list)) and all(_nonempty(k) for k in named):
-            selectors = set(named)
-        else:
-            issues.append(f"{where}.config.selectors must be a mapping or list keyed by selector name")
-    return c.get(ref_key), c.get("check"), selectors
-
-
 def _read_fold_file(where, rel, base_dir, issues):
     """The fold definition a `folds[].file` names, read relative to the source's
     directory, or None with the issue recorded. A file outside that directory is
@@ -369,284 +204,50 @@ def _read_fold_file(where, rel, base_dir, issues):
     return None
 
 
-def _validate_fold_definition(where, d, issues):
-    """folds/definition.py parse_definition's shape checks."""
-    if not isinstance(d, dict):
-        issues.append(f"{where}: a fold definition must be a mapping")
-        return
-    _unknown_keys(where, d, FOLD_KEYS, "a fold definition field", issues)
-    if not (_nonempty(d.get("fold_id")) and DEFINITION_ID_RE.match(d["fold_id"])):
-        issues.append(f"{where}.fold_id must be <namespace>[.<namespace>...]/<major.minor.patch>")
-    reads = d.get("reads")
-    declared = set()
-    if not (isinstance(reads, list) and reads):
-        issues.append(f"{where}.reads must be a non-empty list")
-        reads = []
-    for j, r in enumerate(reads):
-        if not (isinstance(r, dict) and _nonempty(r.get("path")) and set(r) <= {"path", "erasure_class", "default"}):
-            issues.append(f"{where}.reads[{j}] must be a mapping of path, erasure_class and an optional default")
-            continue
-        if r["path"] in declared:
-            issues.append(f"{where}.reads path {r['path']!r} is declared more than once")
-        declared.add(r["path"])
-        if r.get("erasure_class") not in ERASURE_CLASSES:
-            issues.append(f"{where}.reads[{j}].erasure_class must be one of {list(ERASURE_CLASSES)}")
-    filters = d.get("filter") or []
-    if not isinstance(filters, list):
-        issues.append(f"{where}.filter must be a list")
-        filters = []
-    for j, f in enumerate(filters):
-        if not (isinstance(f, dict) and set(f) == {"field", "op", "value"}):
-            issues.append(f"{where}.filter[{j}] must be a mapping of field, op and value")
-        elif f["op"] not in FILTER_OPS:
-            issues.append(f"{where}.filter[{j}].op {f['op']!r} must be one of {list(FILTER_OPS)}")
-        elif not isinstance(f["field"], str) or f["field"] not in declared:
-            issues.append(f"{where}.filter[{j}].field {f['field']!r} is not declared in reads")
-        elif f["op"] in ("in", "not_in") and not isinstance(f["value"], list):
-            issues.append(f"{where}.filter[{j}].op {f['op']!r} needs a list value")
-    if d.get("key") is not None and (not isinstance(d["key"], str) or d["key"] not in declared):
-        issues.append(f"{where}.key {d['key']!r} is not declared in reads")
-    window = d.get("window")
-    if window is not None:
-        mode = window.get("mode") if isinstance(window, dict) else None
-        if not ((mode == "rolling" and _nonempty(window.get("duration")))
-                or (mode == "explicit" and _nonempty(window.get("start")) and _nonempty(window.get("end")))):
-            issues.append(f"{where}.window must be mode rolling with a duration, or mode explicit with a start and end")
-        elif "timestamp" not in declared:
-            issues.append(f"{where}.window needs 'timestamp' declared in reads")
-    reduce = d.get("reduce")
-    if not (isinstance(reduce, dict) and reduce.get("reducer") in REDUCERS and set(reduce) <= {"reducer", "field"}):
-        issues.append(f"{where}.reduce.reducer must be one of {list(REDUCERS)}")
-    elif reduce["reducer"] in FIELD_REDUCERS and (not isinstance(reduce.get("field"), str) or reduce["field"] not in declared):
-        issues.append(f"{where}.reduce.field must be a field declared in reads for reducer {reduce['reducer']!r}")
-    elif reduce["reducer"] not in FIELD_REDUCERS and reduce.get("field") is not None:
-        issues.append(f"{where}.reduce: reducer {reduce['reducer']!r} takes no field")
-    if not _nonempty(d.get("emit")):
-        issues.append(f"{where}.emit must be a non-empty string")
-    if d.get("derivation_class", "deterministic") not in DERIVATION_CLASSES:
-        issues.append(f"{where}.derivation_class must be one of {list(DERIVATION_CLASSES)}")
-    rev = d.get("reversal")
-    if rev is not None:
-        if not (isinstance(rev, dict) and set(rev) == {"class_field", "classes", "parent_field", "relation_field", "relation"}
-                and all(isinstance(rev[k], str) and rev[k] in declared for k in ("class_field", "parent_field", "relation_field"))
-                and _str_list(rev["classes"]) and rev["classes"] and rev["relation"] == "supersedes"
-                and isinstance(reduce, dict) and reduce.get("reducer") == "sum"):
-            issues.append(f"{where}.reversal must take back part of a sum: class_field, parent_field and "
-                          "relation_field declared in reads, a non-empty classes list, and relation supersedes")
+def _rows(v):
+    """The mapping rows of a list member, with each row's index; anything else is the loader's to refuse."""
+    return [(i, r) for i, r in enumerate(v) if isinstance(r, dict)] if isinstance(v, list) else []
 
 
-def _validate_fold(i, f, base_dir, issues):
-    """Issues with one fold entry; returns its fold id, if it has one."""
-    if isinstance(f, dict) and "file" in f:
-        where = f"folds[{i}]"
-        _unknown_keys(where, f, {"file"}, "a fold file field", issues)
-        if not _nonempty(f["file"]):
-            issues.append(f"{where}.file must be a non-empty string")
-            return None
-        d = _read_fold_file(where, f["file"], base_dir, issues)
-        if d is None:
-            return None
-        where = f"folds[{i}] ({f['file']})"
-        n = len(issues)
-        _validate_fold_definition(where, d, issues)
-        return d["fold_id"] if len(issues) == n else None
-    where = _named("folds", i, f, "fold_ref")
-    if not isinstance(f, dict):
-        issues.append(f"{where} must be a mapping")
-        return None
-    _unknown_keys(where, f, {"fold_ref", "digest"}, "a fold field", issues)
-    if not _nonempty(f.get("fold_ref")):
-        issues.append(f"{where}.fold_ref must be a non-empty string")
-    if not (isinstance(f.get("digest"), str) and _HEX64.match(f["digest"])):
-        issues.append(f"{where}.digest must be 64 lowercase hex characters")
-    return f.get("fold_ref")
+# Members whose text is free, so a blank one is the author's to write.
+FREE_TEXT = {"config", "value", "default", "paragraph", "jurisdiction", "source_url", "cure", "grace"}
 
 
-def _validate_clause(where, c, issues):
-    where = f"{where}.clause"
-    if not isinstance(c, dict):
-        issues.append(f"{where} must be a mapping")
-        return
-    _unknown_keys(where, c, CLAUSE_KEYS, "a clause field", issues)
-    for k in ("instrument", "article"):
-        if not _nonempty(c.get(k)):
-            issues.append(f"{where}.{k} must be a non-empty string")
-    if "as_amended_by" in c and not _str_list(c["as_amended_by"]):
-        issues.append(f"{where}.as_amended_by must be a list of strings")
-    for k in ("paragraph", "jurisdiction", "source_url"):
-        if k in c and not isinstance(c[k], str):
-            issues.append(f"{where}.{k} must be a string")
-    if "text_snapshot_digest" in c and not (isinstance(c["text_snapshot_digest"], str) and _HEX64.match(c["text_snapshot_digest"])):
-        issues.append(f"{where}.text_snapshot_digest must be 64 lowercase hex characters")
-    if "effective_from" in c and not (isinstance(c["effective_from"], str) and _ISO_DATE.match(c["effective_from"])):
-        issues.append(f"{where}.effective_from must be a date, YYYY-MM-DD")
-    if "contested" in c and not isinstance(c["contested"], bool):
-        issues.append(f"{where}.contested must be true or false")
+def blank_issues(where, v, issues, free=frozenset(), above=()):
+    """A blank string, as a value or a key, anywhere under `v`: the loaders take
+    some, and none of them names or says anything. A YAML alias that leads back
+    into itself (`above`: the containers holding `v`) is refused too."""
+    if id(v) in above:
+        issues.append(f"{where} refers back to itself (a YAML alias inside its own anchor)")
+    elif isinstance(v, str):
+        if not v.strip():
+            issues.append(f"{where} must be a non-empty string")
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            if isinstance(k, str) and not k.strip():
+                issues.append(f"{where} has a blank key; it must be a non-empty string")
+            elif k not in free:
+                blank_issues(f"{where}.{k}", x, issues, free, (*above, id(v)))
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            blank_issues(f"{where}[{i}]", x, issues, free, (*above, id(v)))
 
 
-def _validate_outcome(i, o, issues):
-    """loader.py _parse_outcomes' checks on one outcome."""
-    where = _named("outcomes", i, o, "id")
-    if not isinstance(o, dict):
-        issues.append(f"{where} must be a mapping")
-        return
-    _unknown_keys(where, o, OUTCOME_KEYS, "an outcome field", issues)
-    for k in ("id", "statement", "evidence_rule"):
-        if not _nonempty(o.get(k)):
-            issues.append(f"{where}.{k} must be a non-empty string")
-    for k in OUTCOME_TEXT_KEYS + ("clause_ref",):
-        if k in o and not _nonempty(o[k]):
-            issues.append(f"{where}.{k} must be a non-empty string")
-    fwd, bwd = o.get("forward_verdict"), o.get("backward_verdict")
-    if fwd not in FORWARD_VERDICTS:
-        issues.append(f"{where}.forward_verdict {fwd!r} must be one of {list(FORWARD_VERDICTS)}")
-    if bwd not in BACKWARD_VERDICTS:
-        issues.append(f"{where}.backward_verdict {bwd!r} must be one of {list(BACKWARD_VERDICTS)}")
-    claim = o.get("effect_claim")
-    if _nonempty(claim) and claim not in EFFECT_CLAIMS:
-        issues.append(f"{where}.effect_claim {claim!r} must be one of {sorted(EFFECT_CLAIMS)}")
-    elif _nonempty(claim) and EFFECT_CLAIMS[claim] and (fwd, bwd) != EFFECT_CLAIMS[claim][:2]:
-        issues.append(f"{where}.effect_claim {claim!r} must compile to forward_verdict/backward_verdict "
-                      f"{EFFECT_CLAIMS[claim][0]}/{EFFECT_CLAIMS[claim][1]}")
-    if "REFUSED" in (fwd, bwd) and _refusal_reason(o) not in REFUSAL_REASON_CODES:
-        issues.append(f"{where} is REFUSED and needs a refusal_reason_code, one of {list(REFUSAL_REASON_CODES)}")
-    window = o.get("window")
-    if window is not None and not (isinstance(window, dict) and set(window) <= {"duration", "cure", "grace"}
-                                   and _nonempty(window.get("duration"))
-                                   and all(window.get(k) is None or isinstance(window[k], str) for k in ("cure", "grace"))):
-        issues.append(f"{where}.window must be a mapping of a duration and optional cure and grace strings")
-    grade = o.get("re_derivability_grade")
-    if grade is not None and grade not in RE_DERIVABILITY_GRADES:
-        issues.append(f"{where}.re_derivability_grade {grade!r} must be one of {list(RE_DERIVABILITY_GRADES)}")
-    measurability = o.get("measurability", "measured")
-    if measurability not in MEASURABILITY:
-        issues.append(f"{where}.measurability {measurability!r} must be one of {list(MEASURABILITY)}")
-    if measurability == "declared_not_measured" and "evidence_instrument" not in o:
-        issues.append(f"{where} declares measurability=declared_not_measured but no evidence_instrument")
-    if "evidence_instrument" in o:
-        _validate_instrument(where, o["evidence_instrument"], issues)
-    for k, allowed in (("tier", REQUIREMENT_TIERS), ("mode", MODES), ("profile", EVIDENCE_PROFILES),
-                       ("epistemic_type", EPISTEMIC_TYPES)):
-        if k in o and o[k] not in allowed:
-            issues.append(f"{where}.{k} {o[k]!r} must be one of {list(allowed)}")
-    if "clause" in o:
-        _validate_clause(where, o["clause"], issues)
-    elif o.get("profile") == "obligation":
-        issues.append(f"{where} is profile obligation and needs a clause")
+def _values_the_loader_takes(where, row, issues, absent=()):
+    """Values the loader reads as fine or as absent, so only the source can
+    refuse them: a member of `absent` (name, test, what it must be) that is
+    written with something else."""
+    for k, ok, what in absent:
+        if k in row and not ok(row[k]):
+            issues.append(f"{where}.{k}{f' {row[k]!r}' if k in ('default_disposition', 'requirement_tier') else ''} must be {what}")
 
 
-def _validate_profiles(profiles, outcomes, issues):
-    if not isinstance(profiles, list):
-        issues.append("profiles must be a list")
-        return
-    modes = {o["id"]: o.get("mode", "structural") for o in outcomes if isinstance(o, dict) and _nonempty(o.get("id"))}
-    seen = set()
-    for i, p in enumerate(profiles):
-        where = _named("profiles", i, p, "profile_id")
-        if not isinstance(p, dict):
-            issues.append(f"{where} must be a mapping")
-            continue
-        _unknown_keys(where, p, {"profile_id", "counterparty_binding", "overrides"}, "a profile field", issues)
-        pid = p.get("profile_id")
-        if pid not in PROFILE_IDS:
-            issues.append(f"{where}.profile_id {pid!r} must be one of {list(PROFILE_IDS)}")
-        elif pid in seen:
-            issues.append(f"duplicate profile_id: {pid!r}")
-        seen.add(pid)
-        b = p.get("counterparty_binding")
-        if not (isinstance(b, dict) and set(b) <= {"direct", "ultimate"} and _nonempty(b.get("direct"))
-                and ("ultimate" not in b or _nonempty(b["ultimate"]))):
-            issues.append(f"{where}.counterparty_binding must name a direct and an optional ultimate counterparty")
-        overrides = p.get("overrides")
-        if overrides is None:
-            continue
-        if not isinstance(overrides, list):
-            issues.append(f"{where}.overrides must be a list")
-            continue
-        named = set()
-        for j, ov in enumerate(overrides):
-            ow = f"{where}.overrides[{j}]"
-            if not (isinstance(ov, dict) and set(ov) <= {"outcome_id", "applies", "tier"} and _nonempty(ov.get("outcome_id"))):
-                issues.append(f"{ow} must be a mapping of outcome_id and an optional applies and tier")
-                continue
-            oid = ov["outcome_id"]
-            if oid in named:
-                issues.append(f"{ow}: outcome_id {oid!r} is overridden more than once")
-            named.add(oid)
-            if oid not in modes:
-                issues.append(f"{ow}.outcome_id {oid!r} is not one of this pack's outcomes")
-            elif modes[oid] in TOPOLOGY_INVARIANT_MODES:
-                issues.append(f"{ow}: outcome {oid!r} is mode {modes[oid]!r}, which no profile may override")
-            if "applies" in ov and not isinstance(ov["applies"], bool):
-                issues.append(f"{ow}.applies must be true or false")
-            if "tier" in ov and ov["tier"] not in REQUIREMENT_TIERS:
-                issues.append(f"{ow}.tier {ov['tier']!r} must be one of {list(REQUIREMENT_TIERS)}")
-
-
-def _validate_proposers(proposers, issues):
-    if not isinstance(proposers, list):
-        issues.append("proposers must be a list")
-        return
-    for i, p in enumerate(proposers):
-        where = _named("proposers", i, p, "id")
-        if not isinstance(p, dict):
-            issues.append(f"{where} must be a mapping")
-            continue
-        _unknown_keys(where, p, {"id", "fold_id", "strategy", "status"}, "a proposer field", issues)
-        for k in ("id", "fold_id", "strategy"):
-            if not _nonempty(p.get(k)):
-                issues.append(f"{where}.{k} must be a non-empty string")
-        if p.get("status", "planned") not in PROPOSER_STATUSES:
-            issues.append(f"{where}.status {p['status']!r} must be one of {list(PROPOSER_STATUSES)}")
-
-
-def _validate_scope_census(c, issues):
-    def count(k, low):
-        v = c.get(k)
-        return isinstance(v, int) and not isinstance(v, bool) and v >= low
-    if not (isinstance(c, dict) and set(c) == {"document_digest", "n", "m", "review_by"}
-            and _nonempty(c["document_digest"]) and _nonempty(c["review_by"])
-            and count("n", 0) and count("m", 1) and c["n"] <= c["m"]):
-        issues.append("scope_census must be a mapping of document_digest, n, m and review_by, with 0 <= n <= m and m >= 1")
-
-
-def _undigestable(v, path):
-    """Issues for each value in a body the engine refuses to digest: a float, an
-    integer outside the IEEE-754 safe range, a mapping key that is not a
-    string, or a value JSON cannot carry (an unquoted YAML date or timestamp)."""
-    if v is None or isinstance(v, (bool, str)):
-        return []
-    if isinstance(v, float) or (isinstance(v, int) and abs(v) > MAX_SAFE_INTEGER):
-        return [f"{path} is a float or an integer beyond 2^53-1, which capsule-engine does not digest"]
-    if isinstance(v, int):
-        return []
-    if isinstance(v, dict):
-        return [i for k, x in v.items()
-                for i in ([f"{path} has a key {k!r} that is not a string, which capsule-engine does not digest"]
-                          if not isinstance(k, str) else _undigestable(x, f"{path}.{k}"))]
-    if isinstance(v, list):
-        return [i for j, x in enumerate(v) for i in _undigestable(x, f"{path}[{j}]")]
-    return [f"{path} is a {type(v).__name__}, not a JSON value (quote it to make it a string), "
-            "which capsule-engine does not digest"]
-
-
-def _forward_list(source, key, has_outcomes, issues):
-    """One of the forward lists (or folds): a non-empty list, unless the pack
-    declares outcomes, when it may be empty or absent."""
-    v = source.get(key)
-    if has_outcomes and (v is None or v == []):
-        return []
-    if not isinstance(v, list) or not v:
-        issues.append(f"{key} must be a non-empty list" + (" (or empty, in a pack that declares outcomes)" if has_outcomes else ""))
-        return []
-    return v
-
-
-def validate_live(source, base_dir=None):
-    """Every issue found in a live pack source (the scope block's own issues come
-    from validate_scope). base_dir is the source's directory, which a fold
-    `file` is read relative to."""
+def _source_issues(source, base_dir):
+    """What only the source shows, so capsule-engine's loader cannot: a member it
+    would ignore, a member only the contract carries, and a fold file outside
+    the source's directory, which it would read."""
     issues = []
+    _unknown = lambda where, row, known, what: _unknown_keys(where, row, known, what, issues)
     for k in sorted(set(source) - LIVE_KEYS, key=str):
         issues.append(f"{k} is not a live pack field")
     for k in ("pack_id", "pack_version"):
@@ -655,111 +256,173 @@ def validate_live(source, base_dir=None):
             issues.append(f"{k} must be a non-empty string")
         elif "@" in v or re.search(r"\s", v):
             issues.append(f"{k} must not contain '@' or whitespace (used verbatim in contract_ref: <pack_id>@<pack_version>)")
-
     pack_id, pack_version = source.get("pack_id"), source.get("pack_version")
-    if _nonempty(pack_id) and not PACK_ID_RE.match(pack_id):
-        issues.append(f"pack_id {pack_id!r} must be <owner>/<name>/<major.minor.patch>, as capsule-engine's PACK_ID_RE requires")
-    elif _nonempty(pack_id) and _nonempty(pack_version) and pack_version != pack_id.rsplit("/", 1)[1]:
+    if _nonempty(pack_id) and PACK_ID_RE.match(pack_id) and _nonempty(pack_version) \
+            and pack_version != pack_id.rsplit("/", 1)[1]:
         issues.append(f"pack_version {pack_version!r} must equal the version in pack_id {pack_id!r}: "
                       "the digest is the engine's for that pack_id, and the contract cites pack_version")
 
-    outcomes = source.get("outcomes")
-    if outcomes is None:
-        outcomes = []
-    elif not isinstance(outcomes, list):
-        issues.append("outcomes must be a list")
-        outcomes = []
-    has_outcomes = bool(outcomes)
-
-    checks, selectors, wickets = set(), {}, set()
-    for i, c in enumerate(_forward_list(source, "constraints", has_outcomes, issues)):
-        found = _validate_constraint(i, c, issues)
-        if found is None:
+    for i, o in _rows(source.get("obligations")):
+        where = _named("obligations", i, o, "id")
+        _unknown(where, o, OBLIGATION_KEYS, "a live obligation field")
+        if isinstance(o.get("judge_pin"), dict):
+            _unknown(f"{where}.judge_pin", o["judge_pin"], JUDGE_PIN_KEYS, "a judge_pin field")
+        _values_the_loader_takes(where, o, issues, absent=(
+            ("default_disposition", lambda v: v in DISPOSITIONS, f"one of {list(DISPOSITIONS)}"),
+            # the contract's own member: the engine's definition has no tier
+            ("requirement_tier", lambda v: v in REQUIREMENT_TIERS, f"one of {list(REQUIREMENT_TIERS)}")))
+        _instrument_keys(where, o, issues)
+    for i, a in _rows(source.get("action_semantics")):
+        _unknown(_named("action_semantics", i, a, "action_type"), a,
+                 {"action_type", "action_class", "required_fields", "optional_fields", "field_aliases"},
+                 "an action_semantics field")
+        _values_the_loader_takes(_named("action_semantics", i, a, "action_type"), a, issues, absent=(
+            ("optional_fields", _str_list, "a list of strings"),
+            ("field_aliases", lambda v: v is None or isinstance(v, dict), "a mapping of string to string")))
+    for i, c in _rows(source.get("constraints")):
+        if "wicket_ref" in c:
+            _unknown(_named("constraints", i, c, "wicket_ref"), c, {"wicket_ref", "check", "digest", "scope"},
+                     "a cited constraint field")
+        else:
+            _unknown(_named("constraints", i, c, "wicket_id"), c,
+                     {"wicket_id", "check", "config", "semantics", "scope"}, "an inline constraint field")
+    for i, f in _rows(source.get("folds")):
+        if "file" not in f:
+            _unknown(_named("folds", i, f, "fold_ref"), f, {"fold_ref", "digest"}, "a fold field")
             continue
-        wicket, check, named = found
-        if _nonempty(wicket):
-            if wicket in wickets:
-                issues.append(f"duplicate constraint wicket: {wicket!r}")
-            wickets.add(wicket)
-        if _nonempty(check):
-            checks.add(check)
-            if named is not None:
-                selectors[check] = selectors.get(check, set()) | named
-    # A check that any cited wicket implements has selectors only the engine can see.
-    for c in source.get("constraints") or ():
-        if isinstance(c, dict) and "wicket_ref" in c:
-            selectors.pop(c.get("check"), None)
-
-    seen = set()
-    for i, o in enumerate(_forward_list(source, "obligations", has_outcomes, issues)):
-        _validate_obligation(i, o, checks, selectors, issues)
-        oid = o.get("id") if isinstance(o, dict) else None
-        if _nonempty(oid):
-            if oid in seen:
-                issues.append(f"duplicate obligation id: {oid!r}")
-            seen.add(oid)
-
-    for i, a in enumerate(_forward_list(source, "action_semantics", has_outcomes, issues)):
-        where = _named("action_semantics", i, a, "action_type")
-        if not isinstance(a, dict):
-            issues.append(f"{where} must be a mapping")
+        _unknown(f"folds[{i}]", f, {"file"}, "a fold file field")
+        if not _nonempty(f["file"]):
+            issues.append(f"folds[{i}].file must be a non-empty string")
             continue
-        for k in sorted(set(a) - {"action_type", "action_class", "required_fields", "optional_fields", "field_aliases"}, key=str):
-            issues.append(f"{where}.{k} is not an action_semantics field")
-        for k in ("action_type", "action_class"):
-            if not _nonempty(a.get(k)):
-                issues.append(f"{where}.{k} must be a non-empty string")
-        if not _str_list(a.get("required_fields")):
-            issues.append(f"{where}.required_fields must be a list of strings")
-        if "optional_fields" in a and not _str_list(a["optional_fields"]):
-            issues.append(f"{where}.optional_fields must be a list of strings")
-        aliases = a.get("field_aliases")
-        if aliases is not None and not (isinstance(aliases, dict) and all(_nonempty(k) and _nonempty(v) for k, v in aliases.items())):
-            issues.append(f"{where}.field_aliases must be a mapping of string to string")
-
-    folds = set()
-    for i, f in enumerate(_forward_list(source, "folds", has_outcomes, issues)):
-        fold_id = _validate_fold(i, f, base_dir, issues)
-        if _nonempty(fold_id):
-            if fold_id in folds:
-                issues.append(f"duplicate fold: {fold_id!r}")
-            folds.add(fold_id)
-
-    ids = set()
-    for i, o in enumerate(outcomes):
-        _validate_outcome(i, o, issues)
-        oid = o.get("id") if isinstance(o, dict) else None
-        if _nonempty(oid):
-            if oid in ids:
-                issues.append(f"duplicate outcome id: {oid!r}")
-            elif oid in seen:
-                issues.append(f"outcome id {oid!r} is also an obligation id; each is one requirement of the contract")
-            ids.add(oid)
-    if "profiles" in source:
-        _validate_profiles(source["profiles"], outcomes, issues)
-    if "proposers" in source:
-        _validate_proposers(source["proposers"], issues)
-    if "scope_census" in source:
-        _validate_scope_census(source["scope_census"], issues)
-
-    if source.get("holds_integration", "none") not in HOLDS_INTEGRATION_VALUES:
-        issues.append(f"holds_integration {source['holds_integration']!r} must be one of {list(HOLDS_INTEGRATION_VALUES)}")
-    tax = source.get("taxonomy")
-    if tax is not None:
-        if not (isinstance(tax, dict) and set(tax) == {"taxonomy_version", "digest"}
-                and _nonempty(tax["taxonomy_version"]) and _nonempty(tax["digest"])):
-            issues.append("taxonomy must be a mapping of taxonomy_version and digest, both non-empty strings")
-    if not issues:
-        # Each body the engine digests: each inline wicket and fold file, which
-        # enter the pack definition only by their own digests, then (once those
-        # can be digested) the definition itself.
-        bodies = [(f"constraints[{i}]", _wicket_body(c)) for i, c in enumerate(source.get("constraints") or ())
-                  if "wicket_ref" not in c]
-        bodies += [(f"folds[{i}] ({f['file']})", _fold_body(f, base_dir)) for i, f in enumerate(source.get("folds") or ())
-                   if "file" in f]
-        issues = [i for where, body in bodies for i in _undigestable(body, where)]
-        issues = issues or _undigestable(canonical_definition(source, base_dir), "definition")
+        d = _read_fold_file(f"folds[{i}]", f["file"], base_dir, issues)
+        if d is not None:
+            where = f"folds[{i}] ({f['file']})"
+            _unknown(where, d, FOLD_KEYS, "a fold definition field")
+            for j, r in _rows(d.get("reads")):
+                _unknown(f"{where}.reads[{j}]", r, {"path", "erasure_class", "default"}, "a fold read field")
+            for j, r in _rows(d.get("filter")):
+                if set(r) != {"field", "op", "value"}:  # the loader takes a missing value; the digest needs it
+                    issues.append(f"{where}.filter[{j}] must be a mapping of field, op and value")
+            if isinstance(d.get("reversal"), dict):
+                _unknown(f"{where}.reversal", d["reversal"],
+                         {"class_field", "classes", "parent_field", "relation_field", "relation"}, "a reversal field")
+            blank_issues(where, d, issues, FREE_TEXT)
+    for i, o in _rows(source.get("outcomes")):
+        where = _named("outcomes", i, o, "id")
+        _unknown(where, o, OUTCOME_KEYS, "an outcome field")
+        _values_the_loader_takes(where, o, issues, absent=tuple(
+            (k, _nonempty, "a non-empty string") for k in OUTCOME_TEXT_KEYS + ("clause_ref",))
+            + (("epistemic_type", lambda v: v is not None, "left out or an epistemic type"),))
+        _instrument_keys(where, o, issues)
+        if isinstance(o.get("window"), dict):
+            _unknown(f"{where}.window", o["window"], {"duration", "cure", "grace"}, "a window field")
+        if isinstance(o.get("clause"), dict):
+            _unknown(f"{where}.clause", o["clause"], CLAUSE_KEYS, "a clause field")
+            _values_the_loader_takes(f"{where}.clause", o["clause"], issues, absent=tuple(
+                (k, lambda v: isinstance(v, str), "a string") for k in ("paragraph", "jurisdiction", "source_url")))
+    # one requirement of the contract per id; the engine's definition keeps the two lists apart
+    taken = [o["id"] for _, o in _rows(source.get("obligations")) if _nonempty(o.get("id"))]
+    for _, o in _rows(source.get("outcomes")):
+        if _nonempty(o.get("id")) and o["id"] in taken:
+            issues.append(f"outcome id {o['id']!r} is also an obligation id; each is one requirement of the contract")
+    for i, p in _rows(source.get("profiles")):
+        _unknown(_named("profiles", i, p, "profile_id"), p, {"profile_id", "counterparty_binding", "overrides"},
+                 "a profile field")
+        if isinstance(p.get("counterparty_binding"), dict):
+            _unknown(f"{_named('profiles', i, p, 'profile_id')}.counterparty_binding", p["counterparty_binding"],
+                     {"direct", "ultimate"}, "a counterparty_binding field")
+        for j, ov in _rows(p.get("overrides")):
+            _unknown(f"{_named('profiles', i, p, 'profile_id')}.overrides[{j}]", ov, {"outcome_id", "applies", "tier"},
+                     "an override field")
+    for i, p in _rows(source.get("proposers")):
+        _unknown(_named("proposers", i, p, "id"), p, {"id", "fold_id", "strategy", "status"}, "a proposer field")
+    for k, known, what in (("scope_census", {"document_digest", "n", "m", "review_by"}, "a scope_census field"),
+                           ("taxonomy", {"taxonomy_version", "digest"}, "a taxonomy field")):
+        if isinstance(source.get(k), dict):
+            _unknown(k, source[k], known, what)
+    # the loader reads any empty value as an absent member; null stands for absent only where a pack may leave it out
+    for k in ("obligations", "action_semantics", "constraints", "folds", "outcomes"):
+        if source.get(k) is not None and not isinstance(source[k], list):
+            issues.append(f"{k} must be a list")
+    for k in ("profiles", "proposers"):
+        if k in source and not isinstance(source[k], list):
+            issues.append(f"{k} must be a list")
+    if not issues:  # what no rule above names, the backstop: a blank the loader takes
+        for k in ("obligations", "action_semantics", "constraints", "folds", "outcomes", "profiles", "proposers",
+                  "scope_census", "taxonomy"):
+            blank_issues(k, source.get(k), issues, FREE_TEXT)
+        for i, c in _rows(source.get("constraints")):
+            selectors = c["config"].get("selectors") if isinstance(c.get("config"), dict) else None
+            if isinstance(selectors, (dict, list)):
+                blank_issues(f"constraints[{i}].config.selectors", list(selectors), issues)
     return issues
+
+
+def _instrument_keys(where, row, issues):
+    inst = row.get("evidence_instrument")
+    if isinstance(inst, dict):
+        known = {"kind", "name" if inst.get("kind") == "tool_call_name" else "field"}
+        _unknown_keys(f"{where}.evidence_instrument", inst, known, "an evidence_instrument field", issues)
+
+
+
+class EngineMissing(str):
+    """The issue a loader that could not run leaves: the pack was not checked,
+    which is not the same as refused (`terms test` reports it as not run)."""
+
+
+def loader_issues(source, base_dir=None, engine=None):
+    """The refusal of the guard's own loader, `capsule-engine packs validate`
+    (the Python command), over the source and its fold files; [] when it loads
+    them. The engine is `engine`, else $CAPSULE_LIVE_ENGINE, else the
+    capsule_engine of this interpreter; one that cannot run is an issue, never a
+    pass."""
+    named = engine or os.environ.get("CAPSULE_LIVE_ENGINE")
+    command = [named] if named else [sys.executable, "-I", "-c", "from capsule_engine.cli import main; raise SystemExit(main())"]
+    shown = named or "capsule-engine"
+    with tempfile.TemporaryDirectory(prefix="live-pack-") as tmp:
+        pack = pathlib.Path(tmp)
+        try:
+            for _, f in _rows(source.get("folds")):
+                if "file" in f:
+                    copy = pack / f["file"]
+                    copy.parent.mkdir(parents=True, exist_ok=True)
+                    copy.write_bytes((pathlib.Path(base_dir) / f["file"]).read_bytes())
+            # The loader also asks that the bootstrap document exist. It is no part of the definition or its digest,
+            # and a frozen source (engine/go/packs) carries none, so an empty one stands in.
+            boot = source.get("bootstrap")
+            if _nonempty(boot) and not pathlib.PurePath(boot).is_absolute() and ".." not in pathlib.PurePath(boot).parts:
+                (pack / boot).parent.mkdir(parents=True, exist_ok=True)
+                (pack / boot).touch(exist_ok=True)
+            (pack / "pack-source.yaml").write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True))
+        except (OSError, ValueError, yaml.YAMLError) as e:  # ValueError: a NUL in a named path
+            return [f"cannot lay the pack out for the loader: {e}"]
+        try:
+            proc = subprocess.run([*command, "packs", "validate", "--pack", str(pack)], stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            proc, why = None, str(e)
+    if proc is not None and proc.returncode == 0:
+        try:
+            if json.loads(proc.stdout)["kind"] == "live":
+                return []
+        except (ValueError, KeyError, TypeError):
+            pass
+        return [EngineMissing(f"{shown} packs validate printed no check result: set CAPSULE_LIVE_ENGINE to "
+                              "capsule-engine's Python command")]
+    if proc is not None and proc.returncode == 2 and proc.stderr.startswith("capsule-engine packs validate:"):
+        return [proc.stderr.strip()]
+    why = why if proc is None else (proc.stderr.strip().splitlines() or [f"exit {proc.returncode}"])[-1]
+    return [EngineMissing(f"cannot run {shown} packs validate ({why}): install capsule-engine's "
+                          "Python package (engine/python) or set CAPSULE_LIVE_ENGINE")]
+
+
+def validate_live(source, base_dir=None, engine=None):
+    """Every issue found in a live pack source (the scope block's own issues come
+    from validate_scope): what only the source shows, then what the engine's
+    loader refuses. base_dir is the source's directory, which a fold `file` is
+    read relative to."""
+    return _source_issues(source, base_dir) or loader_issues(source, base_dir, engine)
 
 
 def _refusal_reason(o):
