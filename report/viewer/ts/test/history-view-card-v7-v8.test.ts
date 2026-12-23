@@ -130,3 +130,28 @@ describe.each([
     }
   });
 });
+
+describe("a History card's Technical details (#2685, #2688)", () => {
+  const technical = (name: string): string => {
+    const div = document.createElement("div");
+    expect(renderHistoryView(CASES[name]!, div)).toBe(true);
+    return div.querySelector('[data-history="technical"]')!.textContent ?? "";
+  };
+
+  it("says steps and signature, and has no judgment step", () => {
+    for (const name of ["card-theirs-v6", "owner-deals-buyer"]) {
+      const text = technical(name);
+      expect(text, name).toContain("Each step assumes the one below");
+      expect(text, name).toContain("Producer's signature");
+      expect(text, name).not.toMatch(
+        /\brung\b|turns and tool bodies|vector corpus|Judgment|verdict on the card/u,
+      );
+    }
+  });
+
+  it("leaves a page that is not a card with the record pages' words", () => {
+    expect(technical("mesh-peers")).toContain(
+      "Each rung assumes the one below",
+    );
+  });
+});

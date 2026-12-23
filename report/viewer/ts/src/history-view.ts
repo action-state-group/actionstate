@@ -387,7 +387,11 @@ const RUNG_OF_CHECK: Readonly<Record<string, number>> = {
 };
 
 /** A check row's way to its rung: a link to the rung's body, which opens every disclosure around it. */
-const rungLink = (key: string, n: number): HistoryElement =>
+const rungLink = (
+  key: string,
+  n: number,
+  word: (key: string) => string = recordWord,
+): HistoryElement =>
   el(
     "a",
     {
@@ -395,8 +399,19 @@ const rungLink = (key: string, n: number): HistoryElement =>
       href: `#cvh-rung-${key}-${n}`,
       "data-opens-rung": String(n),
     },
-    recordWord(`record.rung.${n}.title`),
+    word(`record.rung.${n}.title`),
   );
+
+/** A History card's own words for the record pages' rows it shows (#2685, #2688); other pages keep the record words. */
+const cardRecordWord = (key: string): string =>
+  BASE[`card.${key}`] ?? recordWord(key);
+const cardRecordCheck = (n: number): { command?: string; note?: string } => {
+  const check = recordCheck(n);
+  const note = BASE[`card.record.rung.${n}.check.note`];
+  return note === undefined ? check : { ...check, note };
+};
+/** A History card has no verdict, so its rows leave out the judgment rung. */
+const JUDGMENT_RUNG = 10;
 
 /** A string fit for an id: two Histories in one document never share one. */
 const idKey = (text: string): string => text.replace(/[^A-Za-z0-9_-]/gu, "_");
@@ -2826,6 +2841,7 @@ function cardOwnerPage(f: {
         c.ranAt = f.built;
       }
   return {
+    fromCard: true,
     input: f.input,
     ranByFromChecked: true,
     // The rows are these card entries, with the holder's own record of them (what sample, slots each says).
@@ -5341,8 +5357,9 @@ function drawCardParts(f: CardFrame): CardParts {
       { class: "cvh-technical", "data-history": "technical" },
       el("summary", null, dealing("layer.technical")),
       reportedTechnicalDetails<HistoryElement>(el, {
-        t: recordWord,
-        check: recordCheck,
+        ...(obj === undefined
+          ? { t: recordWord, check: recordCheck }
+          : { t: cardRecordWord, check: cardRecordCheck, omit: JUDGMENT_RUNG }),
         voice: owner ? "own" : "shared",
         inclusionSub: say("technical.inclusion"),
         reported,
@@ -5465,7 +5482,11 @@ function drawCardParts(f: CardFrame): CardParts {
                 "data-state": STATE_WORD[st] ?? "not-checked",
               },
               el("span", { class: "cvh-trust-title" }, say(`card.badge.${k}`)),
-              rungLink(idKey(digest ?? obj.keyId), RUNG_OF_CHECK[k]!),
+              rungLink(
+                idKey(digest ?? obj.keyId),
+                RUNG_OF_CHECK[k]!,
+                cardRecordWord,
+              ),
               // The row's glyph is drawn on its left, so the state on the right is words alone (the v3 row form).
               el(
                 "span",
@@ -6945,6 +6966,8 @@ export function buildHistoryView(
 
 /** What buildHistoryView read from a rows input, and what the owner deals page (section 13) draws from. */
 interface RowsPageParts {
+  /** The page is drawn from a signed History card, whose Technical details use the card's words. */
+  readonly fromCard?: boolean;
   readonly input: unknown;
   /**
    * Where this page's rows come from, when not `input:/rows` (#843): the card's deals and the holder's own record of them. A
@@ -8687,7 +8710,16 @@ function drawRowsPage(
             { class: "cvh-trust-rows" },
             ...trustCounted.map((r) => {
               const rung = RUNG_OF_CHECK[r.id];
-              const link = rung === undefined ? [] : [rungLink(tdKey, rung)];
+              const link =
+                rung === undefined
+                  ? []
+                  : [
+                      rungLink(
+                        tdKey,
+                        rung,
+                        p.fromCard === true ? cardRecordWord : recordWord,
+                      ),
+                    ];
               return el(
                 "li",
                 {
@@ -9373,8 +9405,9 @@ function drawRowsPage(
     { class: "cvh-technical", "data-history": "technical" },
     el("summary", null, dealing("layer.technical")),
     reportedTechnicalDetails<HistoryElement>(el, {
-      t: recordWord,
-      check: recordCheck,
+      ...(p.fromCard !== true
+        ? { t: recordWord, check: recordCheck }
+        : { t: cardRecordWord, check: cardRecordCheck, omit: JUDGMENT_RUNG }),
       voice: reader === "owner" ? "own" : "shared",
       inclusionSub: say("technical.inclusion"),
       reported,
