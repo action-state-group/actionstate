@@ -1030,6 +1030,11 @@ class LeftOut:
     def log(self, line):
         pass
 
+    def countersigned(self, deal_id):  # no report of a deal here: its row says nothing of it
+        raise pt.Refused("none")
+
+    report = bundle = countersigned
+
 
 def left_out_page(monkeypatch, tmp_path, party, *, takes_incomplete=True):
     seen, slept = {}, []
@@ -1085,3 +1090,14 @@ def test_a_viewer_that_does_not_take_the_member_gets_the_line_only(monkeypatch, 
     p = LeftOut(tmp_path, [("2026-11-29T10:05:00Z", [ONE], {"deals_not_stated": ["a"]})])
     seen, _ = left_out_page(monkeypatch, tmp_path, p, takes_incomplete=False)
     assert seen["lag"].startswith("This card is missing 1 of your deals.") and "incomplete" not in seen["view"]
+
+
+def test_a_newer_deal_is_not_also_said_stale_and_a_late_ruling_shares_the_one_open_again(monkeypatch, tmp_path):
+    p = LeftOut(tmp_path, [("2026-11-29T10:05:00Z", [ONE, LATE], {"deals_maybe_stale": ["deal-late"]})], witness=False)
+    monkeypatch.setattr(pages, "_joined", lambda entries, listing, records_of=None: {LATE["deal"]: {
+        "deal_id": "deal-late", "opened_at": LATE["agreed_at"], "last_record_at": LATE["agreed_at"]}})
+    monkeypatch.setattr(pages, "_rulings_here", lambda p: {"deal-x": ""})
+    seen, _ = left_out_page(monkeypatch, tmp_path, p)
+    assert seen["lag"] == ("This card doesn't count 1 of your deals yet. It was agreed after the card was made. "
+                           "A ruling has arrived but is not on this card yet. "
+                           "Open your History card again in a few minutes.")

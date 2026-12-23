@@ -879,13 +879,19 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
         raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "
                          f"{SAMPLE_DEALS.get(p.name, 0)}: run `demo.py reset`, then `demo.py seed` again.")
+    # a deal newer than the card is not counted at all: it is not also "counted by an older status"
+    newer_ids = {joined.get(d, {}).get("deal_id") for d in newer}
+    stale = [d for d in stale if d not in newer_ids]
     said = _left_out_lines(len(not_stated), len(stale), len(newer))
     # The viewer counts "deals on this card" and drops "Every deal went as agreed" for a card that leaves deals out; a
     # viewer built before it took the member refuses an unknown one, so it is sent only to a viewer that has it.
     if said and "input.incomplete" in viewer_script():
         view["incomplete"] = True
-    if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined):
-        said.append(LAG_LINE)
+    lagging = bool(ruled) and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined)
+    if said:  # one "open it again" for both
+        said += [LAG_SAYS] * lagging + [AGAIN]
+    elif lagging:
+        said = [LAG_LINE]
     page = history_page(view, f"History · {label}", " ".join(said) or None)
     return write(p.name, "history", page)
 
@@ -939,13 +945,13 @@ def _left_out_lines(not_stated: int, stale: int, newer: int) -> list[str]:
     if stale:
         said.append("1 deal on this card may be out of date. It was changing when the card was made." if stale == 1 else
                     f"{stale} deals on this card may be out of date. They were changing when the card was made.")
-    if said:
-        said.append("Open your History card again in a few minutes.")
     return said
 
 
 #: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
-LAG_LINE = "A ruling has arrived but is not on this card yet. Open your History card again in a minute."
+LAG_SAYS = "A ruling has arrived but is not on this card yet."
+LAG_LINE = f"{LAG_SAYS} Open your History card again in a minute."
+AGAIN = "Open your History card again in a few minutes."
 
 
 def _rulings_here(p: pt.Party) -> dict[str, str]:
