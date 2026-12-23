@@ -48,6 +48,16 @@ A reader that does not know the record type shows a generic record.
 
 A reader shows no record until a checkpoint covers it.
 
+## Updates
+
+A row recorded as outcome not known or approval seen is updated when the list
+later shows another outcome (#2814): a second record for the same source and id
+is sealed and nothing is rewritten. It may change the status (never back to not
+known) and the amount; the shop and the currency stay, and every check of `add`
+runs again. The latest record counts, and its card says after the status when
+it changed and what was first recorded. A record that may not follow the one
+before it is an error to a reader.
+
 ## Which rows
 
 A `pay` row inside the period that the audit matches to no deal step. A row is
