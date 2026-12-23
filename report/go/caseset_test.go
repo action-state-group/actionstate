@@ -1303,6 +1303,18 @@ func TestAPageNamesTheRulesWithNoCarriedExample(t *testing.T) {
 	assert.Equal(t, []string{"ticket-handled"}, page.CaseSet.NoExamplePassed)
 	assert.Empty(t, page.CaseSet.NoExampleFailed)
 	assert.Contains(t, string(page.HTML), "No case in this copy shows a pass of ticket-handled.")
+	assert.Contains(t, string(page.HTML), "This page names no endpoint for fetching cases.")
+
+	view.FetchEndpoint = "https://cases.example"
+	page, err = Build(f.resultBundleWithholding(result, s.links(), s.citedAll()...), view)
+	require.NoError(t, err)
+	assert.Contains(t, string(page.HTML), "<nobr>--endpoint</nobr> https://cases.example <nobr>--all</nobr>")
+	assert.NotContains(t, string(page.HTML), "This page names no endpoint")
+
+	// A page that carries every case names no endpoint and no lack of one.
+	page, err = Build(f.resultBundleWithholding(result, s.links()), view)
+	require.NoError(t, err)
+	assert.NotContains(t, string(page.HTML), "book report fetch")
 }
 
 func TestTheNoticeNamesRulesByTheContractsStatements(t *testing.T) {

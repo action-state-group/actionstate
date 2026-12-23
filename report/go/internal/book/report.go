@@ -345,6 +345,14 @@ func reportCommands() *cobra.Command {
 		if view.CaseSet, err = caseSetView(raw, holderKey, witnessDirectory, diagnostic, permalink); err != nil {
 			return err
 		}
+		if view.FetchEndpoint, _ = c.Flags().GetString("fetch-endpoint"); view.FetchEndpoint != "" {
+			if view.CaseSet == nil {
+				return cli.InputError("--fetch-endpoint is for a report over case books: it names where a case left off the page is fetched from")
+			}
+			if err := checkPageEndpoint(view.FetchEndpoint); err != nil {
+				return err
+			}
+		}
 		if view.CaseSet == nil {
 			if view.Coverage, err = windowCoverage(raw, holderKey, witnessDirectory, diagnostic, permalink); err != nil {
 				return err
@@ -409,6 +417,7 @@ func reportCommands() *cobra.Command {
 	build.Flags().Bool("require-receipt-state", false, "With --receipts, refuse the build, before any page is written or sealed, when a deal on the page has no receipt state (carried, held, not closed or no deal sealed), naming each such deal and why the node refused its receipt. A receipt no deal cites (a deal outside the report's window) is still ignored. Without it a deal with no entry reads \"Receipt not carried with this page\"")
 	build.Flags().StringArray("accept-refused-receipt", nil, "With --receipts and --require-receipt-state, the exchange capsule id of a refused entry whose deal is let through; its claims read \"Receipt not carried with this page\". Repeatable. An id with no refused entry is refused; one no deal of this report cites is ignored")
 	build.Flags().String("receipts", "", "A JSON list of the deal receipts the page carries: {\"exchange_capsule_id\", \"receipt\": <the bundle the node served>} or {\"exchange_capsule_id\", \"held\": true} when the holder's share policy keeps it off the page, or {\"exchange_capsule_id\", \"not_closed\": true} when the deal had not closed when the page was built, or {\"exchange_capsule_id\", \"no_deal\": true} when the node sealed no deal for it (with \"reason\": \"paid\", \"missed\" for a paid one a version that should have sealed it did not, \"served\" or \"no_invoice\" when its records show one; a deal of several takes the first of missed, paid, served, none, no_invoice), or {\"exchange_capsule_id\", \"refused\": <why>} when it sealed one and gives no receipt (one of these per entry). A receipt, held or not_closed of a deal wins over its no_deal; refused cancels its no_deal and is no state. Each entry is mapped to the deal whose claims cite its exchange capsule: the id of a book record a claim cites, or the capsule id of that record's payload when it is a Mesh exchange capsule, which is how a node names the capsule it serves a receipt by (an id no deal cites is ignored; one two deals cite is refused, as are entries of one deal whose states differ); a deal with no entry reads \"Receipt not carried with this page\", except that one whose cited records are all disclosed payment observations or settlement legs, with no exchange record, reads as having no receipt. Nothing is carried without it. Each carried receipt must be VALID by the deal plugin's capsulectl deal verify --bundle, so --receipts needs the deal plugin installed; without --receipts it is not needed. Cannot be used with --permalink or --diagnostic")
+	build.Flags().String("fetch-endpoint", "", "The holder's origin (https://host) where a case left off a case-book page is fetched from; the page names it in its fetch line. Without it the page says it names no endpoint")
 	build.Flags().String("holder-checkpoint-key", "", "For a report over a holder's windows (`report derive --chain`) or over case books (`case set seal`): the holder's checkpoint key (64 hex), obtained independently of the bundle. The page states the range or the cases covered; any gap is refused and no page is written")
 	build.Flags().String("witness-directory", "", "For a report over windows: a witness directory under which every window's final checkpoint must carry a receipt that verifies under it")
 	build.Flags().String("charts", "", "A JSON list of view entries (capsule-viewer docs/design/report-views.md: a calendar or by-period view of chart specs) the page draws over the Result's sealed dataset; the build states each chart's window and values from the dataset and refuses a view the viewer's checker refuses. Cannot be used with --permalink")

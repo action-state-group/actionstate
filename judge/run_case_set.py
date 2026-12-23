@@ -217,6 +217,7 @@ def judge_case(ctl, profile, book_case, conv_id, conv, bodies, spec, switches, p
 
 
 PAGE_LIMIT_BYTES = 3_000_000  # a page at or above this size is refused (docs/design/sealed-report-size.md, evidencebook#2102)
+FETCH_LIMIT_BYTES = 5_900_000  # one case's bundle in one 8 MiB reply, after base64url
 
 
 def case_verdicts(claims):
@@ -1061,6 +1062,8 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
                                       "written, so the page would have no calendar; no page was written")
         charts = ["--charts", str(work / "charts.json")]
     wording = ["--wording", str(args.wording), "--wording-digest", args.wording_digest] if args.wording else []
+    endpoint = getattr(args, "fetch_endpoint", None)
+    fetch = ["--fetch-endpoint", endpoint] if endpoint else []
 
     def make(withheld=(), seal=None):
         """One bundle (the case bundles of the records in `withheld` left out, named as withheld) and the page
@@ -1092,7 +1095,7 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
             page = run(ctl, "book", "report", "build", "--profile", args.profile, "--bundle", str(bundle),
                        "--card", card, "--presentation", str(title_file),
                        "--holder-checkpoint-key", args.holder_checkpoint_key, "--out", str(built), *wording,
-                       *contract_args, *charts, *(["--seal"] if seal else []))
+                       *contract_args, *charts, *fetch, *(["--seal"] if seal else []))
         except EvidenceUnavailable as e:
             # An older viewer's refusal of the calendar (a week or open month before capsule-viewer#819, an empty
             # lane before evidencebook#1226) stops the run and names the release that draws it; it is never rebuilt
@@ -1149,6 +1152,15 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
             per_byte = (size - base) / held if held else 1.0
             cost = {c: int(sum(text[r] for r in rs) * per_byte) + 1 for c, rs in records.items()}
             carried, uncovered = carry_within_budget(verdicts, decoded, base, limit=PAGE_LIMIT_BYTES, cost=cost)
+        if endpoint:
+            # A case left off the page is fetched in one Evidence Request reply, which has a size limit
+            # (docs/design/er-case-bundle-responder.md, Size); a larger one could never be fetched.
+            over = sorted(c for c, rs in records.items()
+                          if c not in carried and sum(text[r] for r in dict.fromkeys(rs)) > FETCH_LIMIT_BYTES)
+            if over:
+                built.unlink(missing_ok=True)
+                raise EvidenceUnavailable(f"the cases {over} are left off the page but are over the "
+                                          f"{FETCH_LIMIT_BYTES}-byte limit of one fetch reply; the page is not handed over")
         if args.seal:
             # Sealing writes the page's digest into the book, so only the page that is handed over is sealed;
             # the sealed page is measured again, as the limit applies to the page as handed over.
@@ -1222,6 +1234,8 @@ def main(argv):
                          "case by id and digest only, to fetch with an Evidence Request (needs capsulectl "
                          "disclose --withhold-payload). Default: all")
     ap.add_argument("--capsulectl", default="capsulectl")
+    ap.add_argument("--fetch-endpoint", default=None,
+                    help="the holder's https origin the page's fetch line names (book report build --fetch-endpoint)")
     ap.add_argument("--judge-backend", choices=("mock", "live"), default="mock")
     ap.add_argument("--judge-cmd", default=DEFAULT_JUDGE_CMD)
     ap.add_argument("--judge-model-id", default=None, help="default: the contract's own judge.model_id")
