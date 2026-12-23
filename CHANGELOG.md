@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Known limit: `capsulectl verify --history` does not check a `standard_history/6` History answer
+
+- With capsulectl v0.1.22, the core this release carries, it says `not_evaluable` ("unknown History instance") and does not accept it. The answer has not been verified (#1628).
+
 ### Changed: capsulectl requires evidencebook v0.27.0 and capsule-cli v0.1.13
 
 - `capsulectl-deal` takes the root module's journal gap view (#1582): an act is refused with "the act is not authorized: could not check: ..." when a step of the deal's own that can change its authorization is missing, withheld or out of order, and a pick by place is refused when a record the journal lacks stands between the pick and the last options list the journal holds before it (or the journal's start, when it holds none), so the list it names may be a newer one. It also keeps two identical steps of one deal apart (#1597).

@@ -310,4 +310,7 @@ def test_the_release_notes_are_read_from_the_tagged_commit_and_hold_no_draft_mar
         "and its deliveries as a seller. `capsulectl-deal deal standard-history card` builds it and `deal admit --card` "
         "reads it, with no version named. To build the earlier card, add `--derivation standard_history/5`.")
     assert paragraphs[2].startswith("Install the core capsulectl-v0.0.0-OS-ARCH") and "set that pin again after this upgrade" in paragraphs[2]
-    assert paragraphs[-1] == "**Known limit:** `capsulectl verify --history` on a stapled `standard_history/6` answer says `not_checked` in this release."
+    assert paragraphs[-1] == (
+        "**Known limit:** with capsulectl v0.1.22, the core this release carries, `capsulectl verify --history` does not check a `standard_history/6` History answer: "
+        'it says `not_evaluable` ("unknown History instance") and does not accept it. '
+        "The answer has not been verified.")
