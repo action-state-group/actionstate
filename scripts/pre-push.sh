@@ -124,8 +124,9 @@ parent=${scratch%/*}/ebck-$(id -u)
 tmp=""
 for _ in 1 2 3; do
   mkdir -m 700 "$parent" 2>/dev/null || true
-  # Gone again is for the next attempt; a link, a file or another user's folder is refused.
-  if [[ -L "$parent" || ( -e "$parent" && ( ! -d "$parent" || ! -O "$parent" ) ) ]]; then
+  # A link, a file or another user's folder is refused; one gone again (another run removed it) is for the next attempt.
+  if [[ -L "$parent" || ! -d "$parent" || ! -O "$parent" ]]; then
+    [[ -L "$parent" || -e "$parent" ]] || continue
     echo "$parent is not a folder of this user" >&2; exit 2
   fi
   tmp=$(mktemp -d "$parent/r.XXXXXX") && break
