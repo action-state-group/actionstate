@@ -288,10 +288,16 @@ def _ca_bundle(d: Path, ca_bundle: str | Path | None) -> None:
     (d / "ca-bundle.pem").write_text(roots.rstrip("\n") + "\n" + (d / "tls.crt").read_text())
 
 
-def _free_port() -> int:
-    with socket.socket() as s:
+def _bound_socket() -> socket.socket:
+    """A socket already bound to a free port, for the service to inherit: a port picked, let go and bound later can be
+    taken in between (evidencebook#2835)."""
+    s = socket.socket()
+    try:
         s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    except BaseException:
+        s.close()
+        raise
+    return s
 
 
 def _get(url: str, cafile: Path) -> dict:
@@ -332,18 +338,19 @@ def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambd
     _ca_bundle(d, ca_bundle)
     (d / "issuers.json").write_text(json.dumps(allow))
     (d / "directory.json").write_text(json.dumps(directory(key)))
-    port = _free_port()
+    held = _bound_socket()
+    port = held.getsockname()[1]
     url = f"https://localhost:{port}"
     # Only what capsule-anchor needs: an inherited CAPSULE_ANCHOR_* (a database URL, a public log) never reaches it.
     service_env = {"PATH": "/usr/bin:/bin", "HOME": str(d), "CAPSULE_ANCHOR_SIGNING_KEY": seed,
                    "CAPSULE_ANCHOR_PUBLIC_HOST": "localhost", "CAPSULE_ANCHOR_INSECURE_IN_MEMORY": "1",
                    "CAPSULE_ANCHOR_REGISTRATION_POLICY": "strict", "CAPSULE_ANCHOR_COUNTERSIGN": "1",
                    "CAPSULE_ANCHOR_COUNTERSIGN_ISSUERS_FILE": str(d / "issuers.json")}
-    with open(d / "countersigner.log", "ab") as log:
-        proc = subprocess.Popen([str(py), "-m", "uvicorn", "--factory", APP, "--host", "127.0.0.1", "--port", str(port),
+    with held, open(d / "countersigner.log", "ab") as log:  # the child has its own copy of the socket once it runs
+        proc = subprocess.Popen([str(py), "-m", "uvicorn", "--factory", APP, "--fd", str(held.fileno()),
                                  "--ssl-keyfile", str(d / "tls.key"), "--ssl-certfile", str(d / "tls.crt")],
                                 env=service_env, cwd=d, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                                start_new_session=True)
+                                start_new_session=True, pass_fds=(held.fileno(),))
     try:
         _wait_healthy(d, proc, url, key)
         (d / STATE).write_text(json.dumps({"pid": proc.pid, "url": url, "key": key, "issuers": allow}))

@@ -286,3 +286,18 @@ def test_any_unreadable_request_is_a_json_rpc_invalid_params_error_over_mcp():
             assert e.value.code == seller.INVALID_PARAMS
     finally:
         ep.close()
+
+
+def test_ucp_endpoints_started_at_once_each_hold_their_own_port():
+    """evidencebook#2835: the server is handed the bound socket, and a start on a held port leaves nothing running."""
+    import seller
+
+    eps = [seller.UcpEndpoint("alder", catalog.catalogs()["alder"]).start() for _ in range(4)]
+    try:
+        assert len({e.port for e in eps}) == 4 and all(e._socket.getsockname()[1] == e.port for e in eps)
+        late = seller.UcpEndpoint("alder", catalog.catalogs()["alder"], port=eps[0].port)
+        with pytest.raises((RuntimeError, SystemExit)):
+            late.start()
+    finally:
+        for e in eps:
+            e.close()
