@@ -145,9 +145,14 @@ function amountWords(v: unknown): string | null {
         : `${grouped(String(msat))} msat`;
     }
   }
-  if (scale === 0) return `${grouped(value)} ${code}`;
-  const padded = value.padStart(scale + 1, "0");
-  return `${grouped(padded.slice(0, padded.length - scale))}.${padded.slice(padded.length - scale)} ${code}`;
+  // US dollars are "$200.00": the sign in front, never fewer than two decimals, any higher precision kept (#1783).
+  const places = code === "USD" ? Math.max(scale, 2) : scale;
+  const padded = (value + "0".repeat(places - scale)).padStart(places + 1, "0");
+  const figure =
+    places === 0
+      ? grouped(padded)
+      : `${grouped(padded.slice(0, padded.length - places))}.${padded.slice(padded.length - places)}`;
+  return code === "USD" ? `$${figure}` : `${figure} ${code}`;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
