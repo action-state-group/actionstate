@@ -19,6 +19,7 @@ var (
 	compileMeasurable  = []string{"declared_not_measured", "measured"}
 	compileReqTiers    = []string{"informational", "must_have"}
 	compileEvaluators  = []string{"inference_deals"}
+	compileOnCodeNA    = []string{"judge", "skip"}
 	periodPolicyKeys   = []string{"epoch", "length_s", "min_length_s", "floor", "suppression"}
 	compileInputFields = []string{"amount_minor", "cited_mandate_capsule_id", "counterparty_account_ref", "currency",
 		"equivalence_key", "model_id", "outgoing_content", "provider", "rail", "recurrence", "target"}
@@ -310,6 +311,13 @@ func validateCriterion(source, switches, crit *pyMap, at string, seenRules map[s
 		issues.add("%s.measurability must be one of %s, got %s", at, pyRepr(compileMeasurable), pyRepr(crit.get("measurability")))
 	}
 	boolean("rule_half")
+	if crit.has("on_code_not_applicable") {
+		if v := crit.get("on_code_not_applicable"); !oneOfValue(v, compileOnCodeNA) {
+			issues.add("%s.on_code_not_applicable must be one of %s, got %s", at, pyRepr(compileOnCodeNA), pyRepr(v))
+		} else if crit.get("rule_half") != true {
+			issues.add("%s.on_code_not_applicable is for a rule_half criterion", at)
+		}
+	}
 	for _, key := range []string{"scope_note", "card_label", "card_detail", "register_note"} {
 		nonEmpty(key)
 	}

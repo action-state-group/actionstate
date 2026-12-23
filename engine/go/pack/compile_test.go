@@ -186,6 +186,40 @@ func TestParseSourceIntegersAsPyYAMLReadsThem(t *testing.T) {
 	}
 }
 
+func TestCompileOnCodeNotApplicable(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	const first = "        tier: judged\n"
+	source := readPackSource(t, "everyday-rules")
+	compile := func(member string) (Compiled, []string) {
+		c, issues, err := ValidateSource([]byte(strings.Replace(source, first, first+member, 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c, issues
+	}
+	source = strings.Replace(source, "        rule_half: true\n", "", -1)
+	for member, want := range map[string]string{
+		"        rule_half: true\n        on_code_not_applicable: never\n": "must be one of ['judge', 'skip'], got 'never'",
+		"        on_code_not_applicable: skip\n":                           "is for a rule_half criterion",
+	} {
+		if _, issues := compile(member); len(issues) != 1 || !strings.Contains(issues[0], want) {
+			t.Errorf("%q: issues %q", member, issues)
+		}
+	}
+	c, issues := compile("        rule_half: true\n        on_code_not_applicable: skip\n")
+	if len(issues) != 0 {
+		t.Fatalf("issues %q", issues)
+	}
+	clause := buildClauses(c.source)[0].(*pyMap)
+	if clause.get("on_code_not_applicable") != "skip" || clause.keys[slices.Index(clause.keys, "on_code_not_applicable")-1] != "rule_half" {
+		t.Errorf("clause keys %v", clause.keys)
+	}
+	c, _ = compile("")
+	if clause := buildClauses(c.source)[0].(*pyMap); clause.has("on_code_not_applicable") {
+		t.Errorf("an absent member was written: %v", clause.keys)
+	}
+}
+
 // No source reaches this: the template writes none of the chart words' keys.
 func TestFoldWordingCollision(t *testing.T) {
 	entries := newMap("report.contract_ref", "a@1", "calendar.x", "same", "calendar.y", "one")
