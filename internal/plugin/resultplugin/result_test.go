@@ -466,11 +466,7 @@ func TestResultBuildSealsASubjectBundleItDoesNotCite(t *testing.T) {
 
 func checkResultJSON(t *testing.T, doc any, records []evidenceresult.Record) (CheckedResult, error) {
 	t.Helper()
-	raw, err := json.Marshal(doc)
-	require.NoError(t, err)
-	decoded, err := DecodeResult(raw)
-	require.NoError(t, err)
-	return CheckResult(decoded, "", records)
+	return CheckResult(decodeDoc(t, doc), "", records)
 }
 
 // testCapsuleID is a random 64-hex digest standing for a Capsule ID.
@@ -853,9 +849,10 @@ func TestCheckResultNamesMismatchedClaimsByPosition(t *testing.T) {
 		claim["contract_ref"] = ref
 		claims = append(claims, claim)
 	}
-	_, err := checkResultJSON(t, resultTestDoc(claims...), nil)
+	doc := decodeDoc(t, resultTestDoc(claims...))
+	_, err := CheckResult(doc, "", nil)
 	require.NoError(t, err)
-	_, err = CheckResult(decodeDoc(t, resultTestDoc(claims...)), resultTestContract, nil)
+	_, err = CheckResult(doc, resultTestContract, nil)
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Equal(t, "the Result does not match --contract: 7 claim(s) name another contract (claims[0], claims[2], claims[3], claims[5], claims[6] and 2 more)", cli.SafeError(err))
 }

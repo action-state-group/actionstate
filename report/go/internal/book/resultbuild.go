@@ -151,7 +151,8 @@ func counterpartyReason(closeBook, closeKey, peer, linkBook, linkKey string) str
 	case peer == "":
 		return "the claim names no peer, so no book can be the counterparty"
 	case linkBook != peer:
-		return fmt.Sprintf("its book %q is not the claim's named peer %q", linkBook, peer)
+		// The claim's peer is the Result file's text and is not repeated.
+		return fmt.Sprintf("its book %q is not the claim's named peer", linkBook)
 	case linkKey == closeKey:
 		return "it is signed under the Close's own key"
 	}
