@@ -216,7 +216,7 @@ func TestAV0ProfileThatReceivesAV1OfferAnswersInV1(t *testing.T) {
 	// A profile reads both versions whatever its setting: its setting only
 	// governs the offers it writes (design §3).
 	seller := newV1Side(t) // a v0 profile, store migrated by the user's choice only
-	dealRun(t, "set-version", "x-deal-v0")
+	legacyV0(t)
 	buyer := newV1Side(t)
 	buyer.act(t)
 	offerFile := filepath.Join(t.TempDir(), "offer.json")
