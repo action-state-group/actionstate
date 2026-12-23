@@ -64,10 +64,12 @@ differential check (`test/interop/deal-v1`) compares it with Go on random record
 
 ## License
 
-Apache-2.0, except the public suffix lookup, which the package takes from golang.org/x/net:
+Apache-2.0, except:
 
-- `actionstate_deal/publicsuffix.py` (a port of `publicsuffix/list.go`) is under the Go authors'
-  BSD-3-Clause license, `LICENSE-BSD-3-Clause`.
+- `actionstate_deal/standard_history_card.py` is under Action State's BSD-3-Clause license,
+  `LICENSE-BSD-3-Clause`.
+- `actionstate_deal/publicsuffix.py` (a port of `publicsuffix/list.go` from golang.org/x/net) is
+  under the Go authors' BSD-3-Clause license, `actionstate_deal/_data/publicsuffix/LICENSE`.
 - The tables in `actionstate_deal/_data/publicsuffix/` (`text`, `nodes`, `children`) are x/net's
   build of the Public Suffix List, which is under MPL-2.0. The list's header reads:
 
