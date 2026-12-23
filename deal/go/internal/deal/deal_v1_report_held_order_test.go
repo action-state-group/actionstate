@@ -157,3 +157,21 @@ func TestEachHeldCheckCarriesItsOwnAnswer(t *testing.T) {
 	assert.Equal(t, map[string]any{"choice": "hold", "label": "Don't buy"}, b["answer"])
 	assert.Equal(t, "r05-spending-limits#per_purchase", b["limits"].([]any)[0].(map[string]any)["id"])
 }
+
+// A reason with no finding of its own is still said: a verdict that names no
+// rule. A price that is not the one offered is a reason and no spending limit.
+func TestAHoldKeepsAReasonNoFindingSays(t *testing.T) {
+	dealID, _, _ := heldDeal(t, "escalate", "")
+	o := held(t, dealID)[0].(map[string]any)
+	reasons := o["reasons"].([]any)
+	require.Len(t, reasons, 2)
+	assert.Contains(t, reasons[1], "example-rules/1.0.0")
+}
+
+func TestAPriceFindingIsNoSpendingLimit(t *testing.T) {
+	price := `{"id":"r02-price#per_purchase","check":"` + priceAsOfferedCheck + `","verdict":"fail","disposition":"ask","reason":"not the price offered","limit":5000,"value":6000}`
+	dealID, _, _ := heldDeal(t, "escalate", price)
+	o := held(t, dealID)[0].(map[string]any)
+	assert.NotContains(t, o, "limits")
+	assert.Len(t, o["reasons"], 2)
+}

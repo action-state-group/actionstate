@@ -1067,7 +1067,7 @@ func v1HeldOrders(w cli.Wording, events []sealedEvent) ([]v1HeldOrder, error) {
 		h.Reasons = v1HeldReasons(w, ck, state, snap, events)
 		if r := ck.Rules; r != nil {
 			for _, f := range r.Findings {
-				if f.Verdict == "fail" && !isDeclaredRule(f) && len(f.Limit) > 0 && len(f.Value) > 0 {
+				if _, _, _, over := exceededLimit(f); over && !isDeclaredRule(f) {
 					h.Limits = append(h.Limits, v1HeldLimit{ID: f.ID, Check: f.Check, Limit: f.Limit, Value: f.Value})
 				}
 			}
@@ -1090,10 +1090,11 @@ func v1HeldOrders(w cli.Wording, events []sealedEvent) ([]v1HeldOrder, error) {
 func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dealSnapshot, events []sealedEvent) []string {
 	r := ck.Rules
 	evaluated := r != nil && r.Status == "evaluated"
-	reasons := []string{}
+	reasons, ofRules := []string{}, []string{}
 	for _, d := range ck.Differences {
 		// The rules' own differences are said from their findings below.
 		if evaluated && (d.Rule == "rules_deny" || d.Rule == "rules_escalate" || d.Rule == "rules_not_evaluable") {
+			ofRules = append(ofRules, d.Text)
 			continue
 		}
 		reasons = append(reasons, d.Text)
@@ -1113,6 +1114,13 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 			unchecked = append(unchecked, f.Words)
 		}
 	}
+	// A rules verdict that names no finding, and why a History-only deny is
+	// asked rather than refused, have no finding to say them.
+	if len(failing)+len(unchecked) == 0 {
+		reasons = append(reasons, ofRules...)
+	} else if slices.Contains(ofRules, historyAloneText) {
+		reasons = append(reasons, historyAloneText)
+	}
 	return append(append(reasons, failing...), unchecked...)
 }
 
@@ -1121,7 +1129,7 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 // party to the deal, such as an adjudicator (evidencebook#2208). It reads the
 // file alone: no profile book, no store, and nothing is sealed or recorded.
 func withReportCopy(cmd *cobra.Command) *cobra.Command {
-	cmd.Flags().String("copy", "", "With --html: draw the receipt page of a copy made for someone else (the file `deal report --share counterparty|adjudicator|audit --bundle` wrote), for a reader who is no party to the deal. The copy is verified first, and a copy that does not verify is refused; your own copy is refused, as it carries your private members. No --deal is needed, and nothing is sealed or recorded")
+	cmd.Flags().String("copy", "", "With --html: draw the receipt page of a copy made for someone else (the `BUNDLE` file that deal report --share counterparty|adjudicator|audit --bundle wrote), for a reader who is no party to the deal. The copy is verified first, and a copy that does not verify is refused; your own copy is refused, as it carries your private members. No --deal is needed, and nothing is sealed or recorded")
 	run := cmd.RunE
 	cmd.RunE = func(c *cobra.Command, args []string) error {
 		if c.Flags().Changed("copy") {
@@ -1160,11 +1168,11 @@ func runV1CopyPage(c *cobra.Command) error {
 	if err != nil {
 		return cli.InputError("cannot read --copy " + path + ": " + err.Error())
 	}
-	audience, dealID, err := v1CopyOf(c.Context(), bundle)
+	audience, dealID, verified, err := v1CopyOf(c.Context(), bundle)
 	if err != nil {
 		return err
 	}
-	page, err := v1ReportPage(c.Context(), bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, nil)
+	page, err := v1ReportPage(c.Context(), bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, nil, verified)
 	if err != nil {
 		return err
 	}
@@ -1176,26 +1184,29 @@ func runV1CopyPage(c *cobra.Command) error {
 
 // v1CopyOf checks that bundle is a verified x-deal-v1 report copy made for
 // someone else, and returns who it is for and the deal it is of.
-func v1CopyOf(ctx context.Context, bundle []byte) (audience, dealID string, err error) {
+func v1CopyOf(ctx context.Context, bundle []byte) (audience, dealID string, report []byte, err error) {
 	const notOne = "--copy is not a copy of a deal report (the file `deal report --share ... --bundle` writes), so nothing is written"
 	b, err := cli.DecodeBundleJSON(bundle)
 	if err != nil {
-		return "", "", cli.InputError(notOne)
+		return "", "", nil, cli.InputError(notOne)
 	}
 	exts, _ := b["extensions"].(map[string]interface{})
 	sealed, _ := exts[dealprofile.ReportExtension].(map[string]interface{})
-	report, _ := sealed["agent_input"].(map[string]interface{})
-	if _, v1 := exts[xdealv1.Profile]; !v1 || report == nil || report["profile"] != xdealv1.Profile {
-		return "", "", cli.InputError(notOne)
+	payload, _ := sealed["agent_input"].(map[string]interface{})
+	if _, v1 := exts[xdealv1.Profile]; !v1 || payload == nil || payload["profile"] != xdealv1.Profile {
+		return "", "", nil, cli.InputError(notOne)
 	}
-	audience, _ = report["audience"].(string)
-	dealID, _ = report["deal_id"].(string)
+	audience, _ = payload["audience"].(string)
+	dealID, _ = payload["deal_id"].(string)
+	if _, private := exts[v1HeldOrdersExtension]; private {
+		return "", "", nil, cli.InputError("--copy carries a party's private held orders, which no copy made for someone else does; nothing is written")
+	}
 	if audience == dealprofile.AudienceKeep {
-		return "", "", cli.InputError("--copy is a party's own copy, which carries its private members: give the copy made for you (`deal report --share ...`); nothing is written")
+		return "", "", nil, cli.InputError("--copy is a party's own copy, which carries its private members: give the copy made for you (`deal report --share ...`); nothing is written")
 	}
 	raw, err := selfVerifyReport(ctx, bundle, nil, "", nil)
 	if err != nil {
-		return "", "", cli.InputError("this copy does not verify (" + err.Error() + "), so nothing is written")
+		return "", "", nil, cli.InputError("this copy does not verify (" + err.Error() + "), so nothing is written")
 	}
 	var verified struct {
 		Verdict    string `json:"verdict"`
@@ -1205,7 +1216,7 @@ func v1CopyOf(ctx context.Context, bundle []byte) (audience, dealID string, err 
 		} `json:"extensions"`
 	}
 	if err := json.Unmarshal(raw, &verified); err != nil {
-		return "", "", err
+		return "", "", nil, err
 	}
 	passed := slices.ContainsFunc(verified.Extensions, func(e struct {
 		Kind   string `json:"kind"`
@@ -1214,7 +1225,7 @@ func v1CopyOf(ctx context.Context, bundle []byte) (audience, dealID string, err 
 		return e.Kind == xdealv1.Profile && e.Status == "pass"
 	})
 	if verified.Verdict != "VALID" || !passed {
-		return "", "", cli.InputError("this copy does not verify (verdict " + verified.Verdict + "), so nothing is written")
+		return "", "", nil, cli.InputError("this copy does not verify (verdict " + verified.Verdict + "), so nothing is written")
 	}
-	return audience, dealID, nil
+	return audience, dealID, raw, nil
 }

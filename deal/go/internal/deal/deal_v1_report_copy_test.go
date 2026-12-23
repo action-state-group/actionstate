@@ -78,6 +78,12 @@ func TestAReaderGetsTheReceiptPageOfACopyMadeForThem(t *testing.T) {
 	}
 }
 
+// The help names the file --copy reads, not a whole command.
+func TestTheCopyFlagNamesItsFile(t *testing.T) {
+	c := withReportCopy(dealReportCommand())
+	assert.Contains(t, c.Flags().FlagUsages(), "--copy BUNDLE")
+}
+
 // A copy that is changed, is a party's own, or is not a report copy is refused
 // and nothing is written.
 func TestACopyThatDoesNotVerifyIsRefused(t *testing.T) {
@@ -95,6 +101,8 @@ func TestACopyThatDoesNotVerifyIsRefused(t *testing.T) {
 	broken := append([]byte{}, raw...)
 	broken[at+len(h.dealID)-1] ^= 1
 	require.NoError(t, os.WriteFile(edited, broken, 0o600))
+	private := filepath.Join(t.TempDir(), "private.json")
+	require.NoError(t, os.WriteFile(private, bytes.Replace(raw, []byte(`"extensions":{`), []byte(`"extensions":{"`+v1HeldOrdersExtension+`":{"held_orders":[]},`), 1), 0o600))
 	other := filepath.Join(t.TempDir(), "other.json")
 	require.NoError(t, os.WriteFile(other, []byte(`{"bundle":{}}`), 0o600))
 
@@ -102,6 +110,7 @@ func TestACopyThatDoesNotVerifyIsRefused(t *testing.T) {
 		"audience changed": {changed, "nothing is written"},
 		"one byte changed": {edited, "nothing is written"},
 		"own copy":         {own, "party's own copy"},
+		"private member":   {private, "private held orders"},
 		"not a report":     {other, "not a copy of a deal report"},
 		"no such file":     {filepath.Join(t.TempDir(), "none.json"), "cannot read"},
 	} {
@@ -164,7 +173,9 @@ func TestAnAdjudicatorCopyOfARuledDealDrawsTheRuling(t *testing.T) {
 	require.NoError(t, err, out)
 	raw := mustRead(t, page)
 	assert.Equal(t, "VALID", pageVerifyReport(t, raw)["verdict"])
-	assert.Contains(t, string(mustRead(t, path)), `"record_type":"ruling"`)
+	drawn, ok := pageBundleText(string(raw))
+	require.True(t, ok, "the page carries its bundle")
+	assert.Contains(t, drawn, `"record_type":"ruling"`, "the page holds the ruling it draws")
 	if keep := os.Getenv("CAPSULECTL_KEEP_CASE_PAGE"); keep != "" {
 		require.NoError(t, os.WriteFile(keep, raw, 0o600))
 	}
