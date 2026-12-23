@@ -37,7 +37,9 @@ func bins(t *testing.T) string {
 		filepath.Join(dir, "capsulectl.real"):     "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl",
 		filepath.Join(plugins, "capsulectl-deal"): "github.com/action-state-group/actionstate/deal/go/cmd/capsulectl-deal",
 	} {
-		out, err := testtmp.Exec("go", "build", "-o", path, pkg)
+		// One stamp for the core and the plugins, as a release build gives them:
+		// a plugin built for another core version is warned about on every run.
+		out, err := testtmp.Exec("go", "build", "-ldflags", "-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=v0.0.0-test", "-o", path, pkg)
 		require.NoError(t, err, string(out))
 	}
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "capsulectl"), []byte(retryingLauncher), 0o700))

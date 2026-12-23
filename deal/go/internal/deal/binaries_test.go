@@ -62,7 +62,9 @@ func buildInstalled() (string, error) {
 			// presentation build is a plugin since capsule-cli#719.
 			filepath.Join(plugins, "capsulectl-presentation"): "github.com/action-state-group/actionstate/internal/plugin/cmd/capsulectl-presentation",
 		} {
-			out, err := testtmp.Exec("go", "build", "-o", path, pkg)
+			// One stamp for the core and the plugins, as a release build gives them:
+			// a plugin built for another core version is warned about on every run.
+			out, err := testtmp.Exec("go", "build", "-ldflags", "-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=v0.0.0-test", "-o", path, pkg)
 			if err != nil {
 				installed.err, installed.out = err, string(out)
 				return
