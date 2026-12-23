@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/action-state-group/actionstate/engine/go/admission"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -53,7 +54,11 @@ func isRetailDigest(digest string) bool {
 
 // Action names of the pack records in the check log.
 const (
-	packActionApprove  = "deal.pack.approve"
+	packActionApprove = "deal.pack.approve"
+	// decisionChatYes is the decision of an approval that rests on the person's
+	// yes in chat, recorded by the agent. It is never decisionHuman: nothing
+	// the person signed stands behind it, and no reader may take it for that.
+	decisionChatYes    = "allow_by_chat_yes"
 	packActionWithdraw = "deal.pack.withdraw"
 	packActionDeny     = "deal.pack.deny"
 	packActionUndeny   = "deal.pack.undeny"
@@ -327,10 +332,24 @@ func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker,
 		}
 	}
 	for _, e := range entries {
-		if e.str("action_name") != packActionApprove || e.str("decision") != "allow_by_human" || e.str("pack_digest") != p.Digest || withdrawn[e.id] {
+		if e.str("action_name") != packActionApprove || e.str("pack_digest") != p.Digest || withdrawn[e.id] {
 			continue
 		}
 		if e.str("action_digest") != digest {
+			continue
+		}
+		if e.str("decision") == decisionChatYes { // no signature to read: the agent's own record of the person's yes
+			// It counts only while no approver key of the person is pinned, and never again once the
+			// book holds a signed answer of the person after it (a signed approval or removal): a person
+			// who used their key asked for more, so nothing falls back to the weaker yes in silence.
+			// A key pinned and later removed with nothing signed in between leaves the book as it was:
+			// the chat yes counts again then, and the doc says so.
+			if _, ok := e.payload["chat_yes"].(map[string]any); ok && !personKeyPinned(checker) && !signedAfter(entries, e.pos) {
+				return e.id, nil
+			}
+			continue
+		}
+		if e.str("decision") != "allow_by_human" {
 			continue
 		}
 		if askedBeforeWithdrawal(entries[:e.pos], e.str("answer_capsule_id"), p.Digest) {
@@ -372,7 +391,9 @@ func (s *dealSession) readDenyList(ctx context.Context, checker cli.Checker, ent
 	for _, e := range entries {
 		switch e.str("action_name") {
 		case packActionApprove:
-			if e.str("decision") == "allow_by_human" {
+			// A chat yes also creates the list, but never takes a shop off it:
+			// the undeny case below reads only a person's signed answer.
+			if d := e.str("decision"); d == "allow_by_human" || d == decisionChatYes {
 				l.held = true
 			}
 		case packActionDeny:
@@ -472,14 +493,137 @@ of a pack that already has one standing prints it and seals nothing.`,
 				return err
 			}
 			approvalPath, _ := c.Flags().GetString("approval")
+			chatYes, _ := c.Flags().GetString("chat-yes")
+			if chatYes != "" && approvalPath != "" {
+				return cli.InputError("--chat-yes and --approval are two ways to approve: give one")
+			}
+			if showCard, _ := c.Flags().GetBool("show-card"); showCard {
+				if chatYes != "" || approvalPath != "" {
+					return cli.InputError("--show-card only shows the card: give it alone")
+				}
+				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+					return s.packShowCard(ctx, c, p)
+				})
+			}
 			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+				if chatYes != "" {
+					return s.packApproveByChat(ctx, c, p, chatYes)
+				}
 				return s.packApprove(ctx, c, p, approvalPath)
 			})
 		},
 	}
 	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json)")
 	cmd.Flags().String("approval", "", "The person's signed `ANSWER` (written by capsulectl record answer --out)")
+	cmd.Flags().Bool("show-card", false, "Only show the card the person approves, and whether a yes in chat can approve it here (chat_yes): seals nothing")
+	cmd.Flags().String("chat-yes", "", "Only where no approver key is pinned: the person's own `WORDS` saying yes in chat to the card, recorded by the agent (not a signature)")
 	return cmd
+}
+
+// signedAfter is whether the person has signed an approval of the rules after position pos. Only that
+// ends a chat yes for good (Sherlock): a signed removal from the deny list or a signed answer to a
+// held payment says nothing about the rules, and a withdrawal needs no signature.
+func signedAfter(entries []packEntry, pos int) bool {
+	return slices.ContainsFunc(entries, func(e packEntry) bool {
+		return e.pos > pos && e.str("action_name") == packActionApprove && e.str("decision") == "allow_by_human"
+	})
+}
+
+// personKeyPinned is whether the check plugin's pin lists an approver key other
+// than the agent's own: the person's key, whose signed answer is then the way
+// to approve.
+func personKeyPinned(checker cli.Checker) bool {
+	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
+		return false
+	}
+	keys, err := cli.ParseKeys(checker.Pin.ApproverKeys)
+	if err != nil {
+		return true // an unreadable pin is not "no key": the chat yes does not stand
+	}
+	own := checker.Key.Public().(ed25519.PublicKey)
+	return slices.ContainsFunc(keys, func(k ed25519.PublicKey) bool { return !k.Equal(own) })
+}
+
+// chatYesDay is the day a chat yes was recorded, as a copy says it: your own copy says your local
+// day with its zone named, a copy for someone else, who may be anywhere, says the UTC day.
+func chatYesDay(own bool, at time.Time) string {
+	if own {
+		return at.Local().Format("2006-01-02 MST")
+	}
+	return at.UTC().Format("2006-01-02") + " UTC"
+}
+
+// chatYesReceipt is the sentence a receipt shows for an approval that rests on a
+// yes in chat (Sherlock 241d5cfe; the own copy's words cfdeacae): it says what the agent recorded, never that the
+// person signed. own is the person's own copy; the other is for anyone else.
+func chatYesReceipt(own bool, date string) string {
+	if own {
+		return "You approved these rules in chat on " + date + ", and your agent recorded it. It isn't signed with a key of your own."
+	}
+	return "The buyer's agent recorded that the buyer approved these rules in chat on " + date + ". The buyer did not sign this approval."
+}
+
+// chatYesRefusal is what a profile with an approver key pinned is told: the
+// signed way exists, so a yes in chat is not accepted.
+const chatYesRefusal = "this profile has an approver key pinned, so the retail rules are approved with the person's signed answer, not a yes in chat: " +
+	"run `deal pack approve --pack PACK`, have the person answer it, then run `deal pack approve --pack PACK --approval APPROVAL`"
+
+// packShowCard prints the card the person approves and says whether a yes in chat can approve it on
+// this profile (no approver key of the person pinned). It seals nothing; the agent shows the card,
+// and only the person's own yes to that text goes to --chat-yes.
+func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *admission.Pack) error {
+	checker, err := s.packChecker(ctx)
+	if err != nil {
+		return err
+	}
+	out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": approvalRequest(p)["card"], "chat_yes": !personKeyPinned(checker)}
+	if entries, err := s.packEntries(ctx, checker); err == nil {
+		if id, err := s.standingApproval(ctx, checker, entries, p); err == nil && id != "" {
+			out["approval"], out["note"] = id, "this pack is already approved"
+		}
+	}
+	return cli.Output(c, out)
+}
+
+// packApproveByChat seals the approval of the retail rules on the person's
+// yes in chat, which the agent records (decisionChatYes). It exists only where
+// no approver key of the person is pinned; it approves this pack's request
+// and nothing else: the deny list and held payments read only signed answers.
+func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p *admission.Pack, words string) error {
+	checker, err := s.packChecker(ctx)
+	if err != nil {
+		return err
+	}
+	if personKeyPinned(checker) {
+		return cli.Hint(cli.ErrRefused, chatYesRefusal)
+	}
+	entries, err := s.packEntries(ctx, checker)
+	if err != nil {
+		return err
+	}
+	if id, err := s.standingApproval(ctx, checker, entries, p); err != nil {
+		return err
+	} else if id != "" {
+		return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": id, "note": "this pack is already approved; nothing was sealed"})
+	}
+	request := approvalRequest(p)
+	actionDigest, _, err := packActionDigest(packActionApprove, request)
+	if err != nil {
+		return err
+	}
+	at := cli.Clock().UTC().Truncate(time.Second)
+	// The person's words stay in this record of the profile's own check log;
+	// no other record or shared copy repeats them (the admission names only the
+	// record's id).
+	record := map[string]any{"action_name": packActionApprove, "action_digest": actionDigest, "pack_id": p.ID, "pack_digest": p.Digest,
+		"card": request["card"], "decision": decisionChatYes, "ran": true, "check": "chat_yes",
+		"chat_yes": map[string]any{"words": words, "at": at.Format(time.RFC3339), "recorded_by": "agent", "signed_by_person": false}}
+	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
+	if err != nil {
+		return err
+	}
+	return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": pub.CapsuleID,
+		"note": chatYesReceipt(true, chatYesDay(true, at))})
 }
 
 func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admission.Pack, approvalPath string) error {

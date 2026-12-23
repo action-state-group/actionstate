@@ -61,7 +61,7 @@ const v1PageVerifyTimeout = 2 * time.Minute
 // With own (your own copy), each check this run made carries by and at in the
 // embedded report (stampOwnChecks), so the page can say "checked by your
 // capsulectl at <time>"; a copy for someone else carries neither.
-func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose []string) ([]byte, error) {
+func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose, approvalNotes []string) ([]byte, error) {
 	decoded, err := cli.DecodeBundleJSON(bundle)
 	if err != nil {
 		return nil, err
@@ -104,6 +104,13 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 		}
 		boot["you_chose"], youChoseOption = youChose, ", youChose: capsulectlDealPage.you_chose"
 	}
+	// How the rules were approved and how the order was admitted, as whole sentences this side worded
+	// (the viewer draws each as text and chooses nothing); added only when there is one, so every other
+	// page is written as before. A shared copy is given its own words by the caller.
+	approvalOption := ""
+	if len(approvalNotes) > 0 {
+		boot["approval_notes"], approvalOption = approvalNotes, ", approvalNotes: capsulectlDealPage.approval_notes"
+	}
 	// Added only for a guest run, so every other page is written as before.
 	guestOption := ""
 	if guestRun {
@@ -120,7 +127,7 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 	// keeps the decoded value and breaks every placeholder.
 	data = bytes.ReplaceAll(data, []byte("__"), []byte(`\u005f\u005f`))
 	bootstrap := `globalThis.capsulectlDealPage = Object.freeze(` + string(data) + `);
-renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + guestOption + ` });`
+renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + approvalOption + guestOption + ` });`
 	page, err := emitter.EmitEvidenceGraphHTMLWithOptions(b, pageruntime.IIFE, emitter.Options{
 		Title:             "Deal report",
 		CoreRuntimeSHA256: pageruntime.SHA256,

@@ -308,6 +308,19 @@ func runV1Report(c *cobra.Command) (err error) {
 			result["admitted_note"] = line
 		}
 	}
+	// A retail admission that rests on a yes in chat says so in this command's output, beside the
+	// report and never in the sealed payload: your own report says the agent recorded your yes, a report
+	// made for someone else says the buyer's agent did, and neither says anyone signed. The file written
+	// for someone else (--bundle, --out) does not carry it; your own page does (approvalNotes). The
+	// person's words are in neither.
+	var approvalNotes []string
+	if line, _ := result["admitted_note"].(string); line != "" {
+		approvalNotes = append(approvalNotes, line)
+	}
+	if line := s.chatYesApprovalNote(ctx, dealID, share == dealprofile.AudienceKeep); line != "" {
+		result["rules_approval_note"] = line
+		approvalNotes = append(approvalNotes, line)
+	}
 	// The payment rows' notes sit beside the report, keyed by row id, so the
 	// printed report stays the payload that is sealed (evidencebook#771).
 	var ids []string
@@ -371,7 +384,7 @@ func runV1Report(c *cobra.Command) (err error) {
 					countersigned = v1CountersignedCopy(countersign)
 				}
 				guestRun, _ := c.Flags().GetBool("guest-run")
-				page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose)
+				page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, approvalNotes)
 				if err != nil {
 					return err
 				}
@@ -912,4 +925,37 @@ func jsonTermsItem(v any) bool {
 		}
 	}
 	return false
+}
+
+// chatYesApprovalNote is the receipt sentence of a retail admission whose approval is the person's
+// yes in chat recorded by the agent, or "" for any other deal (a signed approval, no admission).
+func (s *dealSession) chatYesApprovalNote(ctx context.Context, dealID string, own bool) string {
+	events, err := s.v1StoredEventsReadable(ctx, dealID)
+	if err != nil {
+		return ""
+	}
+	adm := admittingEvent(events)
+	if adm == nil || adm.Approval == "" {
+		return ""
+	}
+	checker, err := s.packChecker(ctx)
+	if err != nil {
+		return ""
+	}
+	entries, err := s.packEntries(ctx, checker)
+	if err != nil {
+		return ""
+	}
+	for _, e := range entries {
+		if e.id != adm.Approval || e.str("decision") != decisionChatYes {
+			continue
+		}
+		chat, _ := e.payload["chat_yes"].(map[string]any)
+		at, _ := chat["at"].(string)
+		if t, err := time.Parse(time.RFC3339, at); err == nil {
+			return chatYesReceipt(own, chatYesDay(own, t))
+		}
+		return ""
+	}
+	return ""
 }

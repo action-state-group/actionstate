@@ -128,7 +128,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		// One given before no longer stands: withdrawn, or no longer checked
 		// as the person's (a changed approver key). It does not say which.
 		if slices.ContainsFunc(entries, func(e packEntry) bool {
-			return e.str("action_name") == packActionApprove && e.str("decision") == "allow_by_human" && e.str("pack_digest") == p.Digest
+			return e.str("action_name") == packActionApprove && (e.str("decision") == "allow_by_human" || e.str("decision") == decisionChatYes) && e.str("pack_digest") == p.Digest
 		}) {
 			key = "retail.refused.approval_ended"
 		}
