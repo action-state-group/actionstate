@@ -155,7 +155,8 @@ accepted checkpoints past them and a shared book restored from them would be ref
 A hosted seller's one shared book takes 100 guest deals; then it refuses new ones ("this demo seller has reached its limit ..."). A reset to the
 seed is not possible (the witness refuses checkpoints that do not continue its last one, HTTP 409), so a seller is replaced by a new identity.
 The same replacement recovers a seller whose stamps are refused with 409 (the `witness pending` log line). The known cause left is two instances
-overlapping (DESIGN.md); an instance that dies between a stamp and its save no longer causes it (evidencebook#1765):
+overlapping (DESIGN.md, which also names one narrow stall case); an instance that dies between a stamp and its save no longer causes it
+(evidencebook#1765):
 1. Ethan approves the replacement (a new key, a new commitment, a redeploy).
 2. While the seller still serves: the `seed-SELLER` job keeps the image it was last given, which no redeploy changes. Build an
    image (section 2) and set it: `gcloud run jobs update seed-SELLER --region us-central1 --image $IMAGE`.
