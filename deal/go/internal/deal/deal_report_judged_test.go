@@ -42,7 +42,7 @@ func TestJudgedRowsOfAnotherBundleOrPackAreRefused(t *testing.T) {
 		"no claims":      `{"claims":[]}`,
 		"two models": `{"claims":[` + judgedClaim("a.one", "judged", "abc", `,"x-judge-pin":{"pin_digest":"d","pin":{"model_id":"m1"}}`) +
 			`,` + judgedClaim("a.two", "judged", "abc", `,"x-judge-pin":{"pin_digest":"e","pin":{"model_id":"m2"}}`) + `]}`,
-		"not json":       `x`,
+		"not json": `x`,
 	} {
 		section, err := judgedSection(judgedBundle(), []byte(result), []byte(judgedPackJSON))
 		assert.Error(t, err, name)
