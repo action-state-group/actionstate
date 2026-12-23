@@ -8036,7 +8036,8 @@ function drawRowsPage(
                         ? say("trust.lead.not-checked")
                         : say(`trust.state.${badgeStates[k]}`),
                       // The bare mark and its fraction read "○ 0 of 2" (Sherlock2); a state word keeps its dot.
-                      badgeStates[k] === "not-checked" ? " " : " · ",
+                      // The dot stays with the state word: a narrow stamp breaks after it, never before it (actionstate#2816).
+                      badgeStates[k] === "not-checked" ? " " : "\u00a0· ",
                       // The fraction never breaks across lines (#872 item 6).
                       el(
                         "span",
