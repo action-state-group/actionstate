@@ -104,7 +104,7 @@ Open `airline-report/report.html` and `eu-report/report.html` in a browser. Each
   to `--out ./eu-live`, and open `airline-live/report.html` and `eu-live/report.html` instead. The old pages
   still check out, but they hold the mock's verdicts.
 
-To check that a page is the one your book issued:
+To check that a page is the one your book issued (use the `-live` path if you ran again):
 
 ```bash
 capsulectl book report check --profile tau2 --page ./airline-report/report.html
