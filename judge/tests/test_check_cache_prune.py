@@ -330,6 +330,7 @@ job_unit() {
         self.run_check()
         parent = pathlib.Path((self.dir / "runner-tmp").read_text().strip()).parent
         self.assertEqual(parent.name, f"ebck-{os.getuid()}")
+        parent.mkdir(mode=0o700, exist_ok=True)  # removed with the run that left it empty
         mine, other = leftover(parent), leftover(parent.parent)
         self.run_check()
         self.assert_gone(mine)
@@ -373,12 +374,12 @@ class PrePushSweep(unittest.TestCase):
         aside = pathlib.Path(tempfile.mkdtemp())  # outside the checkout, which must stay clean
         self.addCleanup(shutil.rmtree, aside, True)
         root = aside / "temp-root"
-        dead = root / "gone"
+        dead = root / f"ebck-{os.getuid()}" / "gone"
         dead.mkdir(parents=True)
         (dead / ".eb-run-lease").write_text("a check run holds this folder\n")
         stand_in = aside / "stand-in" / "mktemp"
         stand_in.parent.mkdir()
-        stand_in.write_text(f'#!/bin/sh\nexec {shutil.which("mktemp")} -d "{root}/tmp.XXXXXXXX"\n')
+        stand_in.write_text(f'#!/bin/sh\n[ "$1" = -du ] && {{ echo "{root}/probe"; exit 0; }}\nexec {shutil.which("mktemp")} "$@"\n')
         stand_in.chmod(0o755)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PRE_PUSH_", "ASG_CHECK_", "GIT_"))}
         env["PATH"] = f"{stand_in.parent}{os.pathsep}{env['PATH']}"

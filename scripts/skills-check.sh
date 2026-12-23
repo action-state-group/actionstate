@@ -276,10 +276,15 @@ while [[ "$deps" == */ || "$deps" == */. ]]; do deps=${deps%/*}; done
 # short because the run's Unix sockets are under them.
 base=$(mktemp -du)
 parent=${base%/*}/ebck-$(id -u)
-mkdir -m 700 "$parent" 2>/dev/null || [[ -d "$parent" && -O "$parent" && ! -L "$parent" ]] ||
-  { echo "check.sh: $parent is not a folder of this user" >&2; exit 2; }
-tmp=$(mktemp -d "$parent/r.XXXXXX")
-trap 'rm -rf "$tmp"' EXIT
+# A run that ends removes the parent when it is empty, so another run can meet it gone between these two steps: again.
+tmp=""
+for _ in 1 2 3; do
+  mkdir -m 700 "$parent" 2>/dev/null || [[ -d "$parent" && -O "$parent" && ! -L "$parent" ]] ||
+    { echo "check.sh: $parent is not a folder of this user" >&2; exit 2; }
+  tmp=$(mktemp -d "$parent/r.XXXXXX") && break
+done
+[[ -n "$tmp" ]] || exit 2
+trap 'rm -rf "$tmp"; rmdir "$parent" 2>/dev/null || true' EXIT
 mkdir "$tmp/tmp" "$tmp/jobtmp"
 for tool in git gh go uv python3; do
   command -v "$tool" >/dev/null || { echo "check.sh: $tool is not on PATH" >&2; exit 2; }

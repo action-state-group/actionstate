@@ -118,11 +118,16 @@ fi
 
 # A parent of the checks' own (skills-check.sh uses it too), so the sweep below reads only check folders, not the
 # whole temp folder every process of the user shares (evidencebook#2866).
-base=$(mktemp -du) || exit 2
-parent=${base%/*}/ebck-$(id -u)
-mkdir -m 700 "$parent" 2> /dev/null || [[ -d "$parent" && -O "$parent" && ! -L "$parent" ]] ||
-  { echo "$parent is not a folder of this user" >&2; exit 2; }
-tmp=$(mktemp -d "$parent/r.XXXXXX") || exit 2
+scratch=$(mktemp -du) || exit 2
+parent=${scratch%/*}/ebck-$(id -u)
+# A run that ends removes the parent when it is empty, so another run can meet it gone between these two steps: again.
+tmp=""
+for _ in 1 2 3; do
+  mkdir -m 700 "$parent" 2> /dev/null || [[ -d "$parent" && -O "$parent" && ! -L "$parent" ]] ||
+    { echo "$parent is not a folder of this user" >&2; exit 2; }
+  tmp=$(mktemp -d "$parent/r.XXXXXX") && break
+done
+[[ -n "$tmp" ]] || exit 2
 changed=$tmp/changed changed_z=$tmp/changed.z
 # Each step runs in the background in its own process group and the script waits
 # for it with `wait`, which a signal interrupts; a stopped run stops the step and
@@ -135,6 +140,7 @@ cleanup() {
     wait "$pid" 2> /dev/null
   fi
   rm -rf "$tmp"
+  rmdir "$parent" 2> /dev/null || true
 }
 trap cleanup EXIT
 trap 'exit 130' INT
