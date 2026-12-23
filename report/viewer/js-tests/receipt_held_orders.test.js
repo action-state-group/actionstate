@@ -1,5 +1,5 @@
-// A held order's pause and answer on the holder's own receipt (#2395, #2385): read from the keep bundle's unsigned
-// x-deal-held-orders/v0, never drawn as signed or checked, and on no other copy.
+// A held order's pause and answer on the holder's own receipt (#2395, #2385): what the page's maker passed as
+// heldOrders, unsigned, never drawn as signed or checked, and on no other copy.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,16 +7,15 @@ import { loadScript, renderInto, ROOT } from "./receiptScripts.js";
 
 const DATA = join(ROOT, "tests", "testdata", "deal-v1");
 const read = (name) => JSON.parse(readFileSync(join(DATA, `${name}.bundle.json`), "utf8"));
-const envOf = () => ({ audience: null, verification: () => ({ verifier: "test", outcome: "verified", checks: [] }), assurance: () => ({ bundle_digest: "a".repeat(64), witnesses: "withheld", countersignatures: [], report_checked: "pass", counterparty_half: "verified", checks: [], verify_command: "capsulectl deal verify --bundle receipt.html" }) });
+const envOf = (held) => ({ audience: null, verification: () => ({ verifier: "test", outcome: "verified", checks: [] }), assurance: () => ({ ...(held === null ? {} : { held_orders: held }), bundle_digest: "a".repeat(64), witnesses: "withheld", countersignatures: [], report_checked: "pass", counterparty_half: "verified", checks: [], verify_command: "capsulectl deal verify --bundle receipt.html" }) });
 
 const limit = (kind, extra = {}) => ({ id: `caps#${kind}`, limit: 50000, value: 62000, ...extra });
 const order = (over = {}) => ({ check_id: "c1", at: "2026-11-30T02:00:00Z", action: "pay", result: "pause", reasons: ["over your 7-day limit"], limits: [limit("7d")], amount_minor: 20000, currency: "USD", answer: { choice: "proceed", label: "Buy anyway" }, ...over });
 
 async function draw(held, name = "keep-copy") {
   const lib = loadScript("deal");
-  const module = lib.api.createModule("deal", envOf());
+  const module = lib.api.createModule("deal", envOf(held));
   const bundle = read(name);
-  if (held !== null) bundle.extensions["x-deal-held-orders/v0"] = { held_orders: held };
   const model = await module.buildModel({ bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } });
   const host = renderInto(lib, module, model, "L2");
   const entries = [host.L0, host.L1, host.L2].flatMap((r) => [...(r?.querySelectorAll("[data-held]") ?? [])]);
@@ -33,6 +32,11 @@ describe("a held order on the holder's own receipt", () => {
     expect(entries[0].closest("ol")).not.toBeNull();
   });
 
+  it("says the window's own days", async () => {
+    const { text } = await draw([order({ limits: [limit("30d")] })]);
+    expect(text[0]).toContain("Spent in the last 30 days: $420.00 | With this order: $620.00 | Your 30-day limit: $500.00");
+  });
+
   it("says the per-order figures for a per-order hold, and the choice id where no label was sent", async () => {
     const { text } = await draw([order({ reasons: ["over your per-order limit"], limits: [limit("per_purchase")], answer: { choice: "hold" } })]);
     expect(text[0]).toContain("This order: $620.00 | Your per-order limit: $500.00");
@@ -44,7 +48,7 @@ describe("a held order on the holder's own receipt", () => {
     ["a limit and an unchecked rule", { reasons: ["over your limit", "battery (could not be checked)"] }],
     ["no limit", { reasons: ["a new shop"], limits: undefined }],
     ["a malformed figure", { limits: [limit("7d", { value: "620" })] }],
-    ["an unknown limit", { limits: [limit("30d")] }],
+    ["an unknown limit", { limits: [limit("month")] }],
   ])("shows reasons and no figure for %s", async (_, over) => {
     const { text } = await draw([order(over)]);
     expect(text[0]).not.toContain("$");
