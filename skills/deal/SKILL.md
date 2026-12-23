@@ -264,17 +264,19 @@ capsulectl. Follow them; never make up your own narration of a step.
 - **Judged rows come only with a report the user asked for, on a settled
   deal.** Judge only when the report says `settled: true`, never before a
   payment, when the user has named the model that judges, and from a checkout
-  of this repository (without one, say nothing about judging). Write the copy
-  (`deal report --deal ID --bundle keep.bundle.json`), then run, in the
-  checkout:
-  `python3 judge/judge_bundle.py --bundle keep.bundle.json --pack packs/everyday-rules/compiled/compiled.json --generated-at NOW --judge-cmd "python3 judge/judges/cli_judge.py --cli claude --model MODEL" --judge-model-id claude-cli:MODEL --out judged.json`
-  (`NOW` as `2026-01-31T12:00:00Z`; `codex` for a Codex login). It runs on
-  the user's own login. After the report's own rows, list the rows of
-  `judged.json` under the heading "Judged by MODEL", each with its verdict;
-  put a row whose `tier` is `recomputed` under "Answered by the code checks".
-  A judged row never changes the report's rows, the deal's outcome or any
-  sealed record. If the command fails, say the judged rows could not be made
-  and give the report as it is.
+  of this repository (without one, say nothing about judging). In the
+  checkout, with a new empty directory for this run (`dir=$(mktemp -d)`),
+  write the copy and judge that file and no other:
+  `deal report --deal ID --bundle $dir/keep.bundle.json` (if it fails, stop), then
+  `python3 judge/judge_bundle.py --bundle $dir/keep.bundle.json --pack packs/everyday-rules/compiled/compiled.json --generated-at NOW --judge-cmd "python3 judge/judges/cli_judge.py --cli claude --model MODEL" --judge-model-id claude-cli:MODEL --out $dir/judged.json`
+  (`NOW` as `2026-01-31T12:00:00Z`; for a Codex login, `--cli codex` and
+  `codex-cli:MODEL`). It runs on the user's own login. After the report's own
+  rows, list the rows of `$dir/judged.json`, each with its verdict: under
+  "Judged by MODEL" only a row whose `x-judge-pin` has a `pin_digest`; under
+  "Answered by the code checks" a row whose `tier` is `recomputed`; under "Not
+  judged" every other, with its `x-rationale`. A judged row never changes the
+  report's rows, the deal's outcome or any sealed record. If the command
+  fails, say the judged rows could not be made and give the report as it is.
 - **"Show my deals" comes from the record, never from memory.** Run `deal
   list --json` and say each deal's `say`, one per line, in the order
   listed. For one deal, find it in the same list by its `say` and
