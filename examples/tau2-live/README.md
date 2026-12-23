@@ -35,7 +35,7 @@ disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills
   telemetry-binding profile's `receipt.digest` (the record's capsule id) and `action.verb` (the
   tool name for an act, `message` for a turn), set by capsule-emit's `stamp_capsule_reference`.
   With capsule-emit 0.18.0, which has no `stamp_capsule_reference`, it is `aac.capsule_id`, set
-  by `stamp_reverse_join`, as in the recorded sample. No span carries the profile's `decision`:
+  by `stamp_reverse_join`; the recorded sample carries `receipt.digest`. No span carries the profile's `decision`:
   the policy check says `pass`, which is not one of the profile's decision values (`ALLOW`,
   `DENY`, `MODIFY`, `STEP_UP`, `DEFER`). So each span carries a partial reference: it finds the
   record, but it is not a conforming profile event. The record stays in the book. Spans also
