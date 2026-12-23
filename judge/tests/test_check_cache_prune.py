@@ -158,6 +158,29 @@ job_unit() {
         self.assert_gone(*ours, *theirs, mine)
         self.assert_kept(outside)
 
+    def test_a_registration_under_a_linked_src_or_pointing_elsewhere_stays(self):
+        linked = self.seed_modfile("aaa-bbb-ccc", 0)
+        shutil.rmtree(linked[1])
+        (self.dir / "elsewhere").mkdir()
+        self.deps.mkdir(exist_ok=True)
+        (self.deps / "src").symlink_to(self.dir / "elsewhere")
+        outside = self.worktree(self.dir / "elsewhere" / "viewer@ref", linked[1])
+        for part in linked:
+            age(part, 7 * 3600)
+        self.run_check()
+        self.assert_gone(*linked)
+        self.assert_kept(outside)
+        (self.deps / "src").unlink()
+        stale = self.seed_modfile("ddd-eee-fff", 0)
+        shutil.rmtree(stale[1])
+        mine = self.worktree(self.deps / "src" / "viewer@ref", stale[1])
+        (mine / "gitdir").write_text(f"{self.dir / 'another-tree' / '.git'}\n")  # reused for another tree
+        for part in stale:
+            age(part, 7 * 3600)
+        self.run_check()
+        self.assert_gone(*stale)
+        self.assert_kept(mine)
+
     def test_a_removal_stopped_midway_leaves_no_finished_stamp(self):
         modfile, viewer, stamp = self.seed_modfile("aaa-bbb-ccc", 7 * 3600)
         stuck = viewer / "stuck"

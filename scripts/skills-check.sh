@@ -422,8 +422,17 @@ with open(os.path.join(deps, ".use"), "a") as lock:
                 with open(pointer) as f:
                     admin = os.path.realpath(f.read().partition("gitdir:")[2].strip())
             shutil.rmtree(part)
-            own = os.path.realpath(os.path.join(deps, "src")) + os.sep
-            if admin.startswith(own) and os.path.basename(os.path.dirname(admin)) == "worktrees":
+            # A linked src/ is someone else's, and so is a registration that does not point back at this tree.
+            src = os.path.join(deps, "src")
+            own = os.path.join(os.path.realpath(deps), "src") + os.sep
+            if os.path.islink(src) or not admin.startswith(own) or os.path.basename(os.path.dirname(admin)) != "worktrees":
+                continue
+            try:
+                with open(os.path.join(admin, "gitdir")) as f:
+                    back = os.path.realpath(f.read().strip())
+            except OSError:
+                continue
+            if back == os.path.join(os.path.realpath(os.path.dirname(part)), os.path.basename(part), ".git"):
                 shutil.rmtree(admin, ignore_errors=True)
 
     def size(path):  # bytes on disk, following no link
