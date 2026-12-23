@@ -62,7 +62,7 @@ class ResolveContractRef(unittest.TestCase):
         self.assertEqual(resolve_contract_ref(spec), "airline-support-outcomes@1.3.0")
 
     def test_falls_back_to_an_at_1_placeholder_with_no_contract_ref_field(self):
-        # packs/tau2-outcomes/compiled/compiled.json's own shape: hand-authored before
+        # A hand-authored contract's shape (packs/tau2-airline-policy/compiled/compiled.json): written before
         # contract_ref existed. The fallback must still be schema-shaped
         # (<contract_id>@<version>), never a bare, unversioned contract id.
         spec = {"contract": "tau2-airline-outcomes/v1"}

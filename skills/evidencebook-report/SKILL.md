@@ -115,7 +115,7 @@ Preconditions, checked before any verb runs:
   support and EU AI Act packs) gets `--contract <a snapshot of that file in RUN_DIR>
   --contract-digest <SHA-256 of its bytes>`, so the page reads each rule's tier as the
   rollup does: an informational rule is shown met or not met and never decides
-  (capsule-viewer#1044). A pack with none published (`tau2-outcomes`, `tau2-airline-policy`, `everyday-rules`)
+  (capsule-viewer#1044). A pack with none published (`tau2-airline-policy`, `everyday-rules`)
   gets no flags and an untiered page, and so does a `capsulectl` whose `book report build`
   has no `--contract`, with a notice. It exits 2, and nothing is judged or sealed, when the
   published contract's requirements or tiers differ from the compiled pack, or the pack

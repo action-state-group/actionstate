@@ -200,16 +200,6 @@
       "source": null,
       "compiled": "packs/tau2-airline-policy/compiled",
       "label": "example"
-    },
-    {
-      "path": "packs/tau2-outcomes",
-      "id": "tau2-airline-outcomes/v1",
-      "version": "rubric-v3.2",
-      "scope": "after_the_fact",
-      "definition_digest": "daeee79f8e4779ed859225763ef91c72989e49cabd549994dcc12fd13a466da0",
-      "source": null,
-      "compiled": "packs/tau2-outcomes/compiled",
-      "label": "example"
     }
   ]
 }

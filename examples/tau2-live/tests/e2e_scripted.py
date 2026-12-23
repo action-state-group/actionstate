@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """End to end without Goose: a canned two-party script through the real records,
-tool server (in process and over MCP stdio), evaluator (mock judge) and report,
+tool server (in process and over MCP stdio), evaluator (mock judge, one Evidence Result) and deal report,
 ending in two bundles that capsulectl deal verify accepts.
 
     uv run python tests/e2e_scripted.py STATE_DIR
@@ -29,8 +29,8 @@ os.environ["JEV_JUDGE_BACKEND"] = "mock"
 import airline_mcp  # noqa: E402
 import evaluate  # noqa: E402
 import export_walkthrough  # noqa: E402
+import deal_report  # noqa: E402
 import records  # noqa: E402
-import report  # noqa: E402
 import telemetry  # noqa: E402
 
 AIRLINE = HERE.parent / "airline-data"
@@ -175,29 +175,69 @@ def main() -> None:
               "each turn's span names message as its action.verb and carries no decision")
     check(len({s["context"]["trace_id"] for s in spans}) == 1, "every span is in the case's one trace")
 
-    result = evaluate.evaluate(store, case.dir, evaluate.MOCK_JUDGE, "jev-1.13.0 (mock backend, no model read the evidence)")
-    check(set(result["checks"]) == set(records.CHECKS) and bool(result["evaluation_capsule_id"]),
-          "the evaluator signed a verdict on the three checks")
-    # The airline's own texts (its check before the write, its citation of the verdict) name no record id: capsulectl's
+    result = evaluate.evaluate(store, case.dir, None, None, backend="mock")
+    rubric = json.loads(records.RUBRIC.read_text())
+    criteria = {c["id"] for c in rubric["clauses"]}
+    check(set(result["verdicts"]) == criteria and bool(result["result_record"]),
+          "the evaluator built one Evidence Result with a verdict on each criterion of airline-support-outcomes")
+    check("mock backend" in result["judge_model_id"], "the mock judge's verdicts say no model read the conversation")
+    page = case.dir / "evaluation" / "report.html"
+    check(page.is_file() and result["page"] == "evaluation/report.html", "capsule-viewer's report page is written")
+    # The airline's own texts (its check before the write, its citation of the Result) name no record id: capsulectl's
     # share gate reads them as private and a digest's digit run can match the judge's copy (#911). The case files join them.
-    ids = {c[k] for c in calls for k in ("confirmation", "check", "perform") if c.get(k)} | {result["evaluation_capsule_id"]}
+    ids = {c[k] for c in calls for k in ("confirmation", "check", "perform") if c.get(k)} | {result["result_record"]}
     texts = [p.read_text() for p in sorted(case.dir.glob("check-*.json"))] + [(case.dir / "evaluation-cite.json").read_text()]
     check(len(ids) >= 4 and len(texts) == 2 and not any(i in t for i in ids for t in texts),
-          "the check and the verdict's citation name no record id")
+          "the check and the Result's citation name no record id")
     checked = json.loads(texts[0])["description"]
     check(acts[0].get("confirmation") == confirming and checked.endswith("customer confirmed: 'Yes.'"),
           "tool_calls.jsonl joins the check to the customer's yes it quotes")
     joined = [json.loads(x) for x in (case.dir / "evaluations.jsonl").read_text().splitlines()]
     on_disk = json.loads((case.dir / "evaluation.json").read_text())
-    check(joined == [{"evaluation_capsule_id": result["evaluation_capsule_id"], "cited_by": result["cited_by"],
+    check(joined == [{"result_record": result["result_record"], "cited_by": result["cited_by"],
                       "judge_model_id": result["judge_model_id"]}] and bool(result["cited_by"])
-          and on_disk["evaluation_capsule_id"] == result["evaluation_capsule_id"] and on_disk["cited_by"] == result["cited_by"],
-          "evaluations.jsonl joins the verdict to the record that cites it")
-    summary = report.build(store, case.dir)
+          and on_disk == result, "evaluations.jsonl joins the Result to the record that cites it")
+    sealed_results = [p for p in case.dir.rglob("*.json") if "tau2-evaluation" in p.read_text()]
+    check(not sealed_results, "no record of the retired tau2-evaluation format is written")
+    before = result
+    result = evaluate.evaluate(store, case.dir, None, None, backend="mock")
+    books = store.run("book", "case", "list", profile=evaluate.evaluator_profile(store, meta["deal_id"]))["cases"]
+    check([b["case"] for b in books] == [meta["deal_id"]] and result["verdicts"] == before["verdicts"],
+          "a retry judges the one sealed conversation again, never appending one")
+    refusing = f"{sys.executable} -c \"import sys; sys.exit('this judge refuses')\""
+    try:
+        evaluate.evaluate(store, case.dir, refusing, "test-judge/1")
+    except evaluate.EvaluationError:
+        refused = True
+    else:
+        refused = False
+    check(refused and not page.exists() and not (case.dir / "evaluation.json").exists()
+          and len((case.dir / "evaluations.jsonl").read_text().splitlines()) == 2,
+          "a refusing judge builds no Result, cites nothing and leaves no page")
+    second = records.open_case(store, "40", evaluate.ensure_evaluator(store))
+    for name in ("task.json", "transcript.json", "tool_calls.jsonl"):
+        shutil.copy(case.dir / name, second.dir / name)
+    records.set_status(second.dir, "complete")
+    other_result = evaluate.evaluate(store, second.dir, None, None, backend="mock")
+    check(other_result["result_record"] != before["result_record"] and set(other_result["verdicts"]) == criteria,
+          "a second deal of the same task gets its own Result")
+    offer = case.dir / "offer.json"
+    good = offer.read_text()
+    offer.write_text(good.replace(records.sha256_file(records.RUBRIC), "0" * 64))
+    try:
+        evaluate.evaluate(store, case.dir, None, None, backend="mock")
+    except evaluate.EvaluationError as e:
+        refused = "does not judge it" in str(e)
+    else:
+        refused = False
+    offer.write_text(good)
+    check(refused, "a case whose offer cites other rules is refused")
+    result = evaluate.evaluate(store, case.dir, None, None, backend="mock")
+    summary = deal_report.build(store, case.dir)
     receipt = case.dir / "report" / "receipt-keep.html"
     check(receipt.is_file() and summary["bundles"]["keep"]["page"] == receipt.name, "the deal's own report page is written")
     first = receipt.read_bytes()
-    summary = report.build(store, case.dir)
+    summary = deal_report.build(store, case.dir)
     check(receipt.is_file() and receipt.read_bytes() != first, "a re-run replaces the deal's own report page")
     boot = receipt.read_text().split("capsulectlDealPage = Object.freeze(", 1)[1]
     boot = json.JSONDecoder().raw_decode(boot)[0]
@@ -210,8 +250,6 @@ def main() -> None:
     check(adj.get("rows_state") == "withheld" and not adj.get("rows"), "the adjudicator copy withholds the rows")
     keep_rows = summary["bundles"]["keep"]["report"].get("rows") or []
     check({r.get("status") for r in keep_rows} == {"not_due"}, "the airline's rows are not yet due")
-    page = (case.dir / "report" / "report.html").read_text()
-    check(f"<code>{telemetry.CAPSULE_REFERENCE_ATTRIBUTE}</code>" in page, "report.html names the attribute the spans carry")
     exported = export_walkthrough.export(case.dir)
     check({s["capsule_id"] for s in exported["spans"] if s["capsule_id"]} == said | {acts[0]["perform"]},
           "the walkthrough export reads every span's capsule reference")

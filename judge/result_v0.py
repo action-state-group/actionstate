@@ -17,7 +17,7 @@ Known, flagged gaps against the schema:
     not_met}; otherwise verdict MUST be not_evaluable).
   - `contract_ref` is the compiled contract's own `contract_ref` field when present
     (compiler/pack_compile.py writes "<pack_id>@<pack_version>"); a hand-authored
-    contract without one (packs/tau2-outcomes/compiled/compiled.json) falls back to a "@1"
+    contract without one (packs/tau2-airline-policy/compiled/compiled.json) falls back to a "@1"
     placeholder suffix on the contract id.
 
 `out_of_scope` (AAC spec/evidence-result-v0.md section 4.2): a judged outcome, the

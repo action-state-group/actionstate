@@ -32,13 +32,12 @@ in that day's "cases_skipped".
 This script SEALS NOTHING: it is a read of the book plus a pure computation,
 written to --out as plain files.
 
-    python3 judge/rollup_day.py --profile tau2 --spec packs/tau2-outcomes/compiled/compiled.json \\
+    python3 judge/rollup_day.py --profile tau2 --spec packs/tau2-airline-policy/compiled/compiled.json \\
         --capsulectl CTL --judge-cmd "python3 judge/judges/jev_judge.py" \\
         --judge-model-id MODEL_ID --generated-at 2026-09-23T23:59:59Z --out RUN_DIR/rollup
 
---judge-model-id is required here: packs/tau2-outcomes/compiled/compiled.json (like
-packs/tau2-airline-policy/compiled/compiled.json) compiles no judge.model_id, and a contract with judged
-clauses and no model id is refused.
+--judge-model-id is required here: packs/tau2-airline-policy/compiled/compiled.json compiles no
+judge.model_id, and a contract with judged clauses and no model id is refused.
 
 Each claim's tier is what that session's own report records (its
 epistemic_type), so a judged criterion whose recompute pre-check decided a
@@ -643,7 +642,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", required=True)
     ap.add_argument("--spec", required=True, type=pathlib.Path,
-                     help="the compiled contract (e.g. packs/tau2-outcomes/compiled/compiled.json) -- its "
+                     help="the compiled contract (e.g. packs/airline-support-outcomes/compiled/compiled.json) -- its "
                           "spec['contract'] id scopes which reports this rollup combines, and its "
                           "clauses[] define the check groupings and full criteria set")
     ap.add_argument("--capsulectl", default="capsulectl")

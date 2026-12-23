@@ -23,7 +23,7 @@ recomputes it and fails on any difference:
   - a report spec listed in compiler/packs.py SPEC_PACKS: sha256 of the spec file.
 
 scope is the pack's `scope.kind`, one of live_pack.SCOPE_KINDS (#708): a pack-source.yaml states it;
-the packs with no source (tau2-outcomes, tau2-airline-policy, goose-record-keeping) have it in
+the packs with no source (tau2-airline-policy, goose-record-keeping) have it in
 SOURCELESS_SCOPE below, and airline-support-admission's is its `admission-pack/v0` format. A directory under packs/ with no entry, or an entry whose path is missing,
 fails too.
 """
@@ -46,10 +46,10 @@ CATALOG = ROOT / "packs" / "catalog.json"
 FORMAT = "terms-pack-catalog/v1"
 LABELS = ("supported", "example")
 # Packs with no pack-source.yaml: the compiled contract (or pack document) is the artifact.
-COMPILED_ONLY = ("tau2-outcomes", "tau2-airline-policy")
+COMPILED_ONLY = ("tau2-airline-policy",)
 # The scope.kind of the packs with no pack-source.yaml to state it (the compiled contracts and the
 # record-keeping pack.json, whose canonical digest a requester names it by, carry no scope field).
-SOURCELESS_SCOPE = {"tau2-outcomes": "after_the_fact", "tau2-airline-policy": "after_the_fact",
+SOURCELESS_SCOPE = {"tau2-airline-policy": "after_the_fact",
                     "goose-record-keeping": "after_the_fact"}
 PACK_DOCUMENT = {"goose-record-keeping": "pack.json", "airline-support-admission": "pack-definition.json"}
 
