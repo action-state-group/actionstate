@@ -434,3 +434,55 @@ def deal_key(party):
     if httpsig.key_id_of(private) != party.key_id:
         raise Refused("the buyer's signing seed is not the key its records are signed under")
     return private
+
+
+# -- a dispute's files, between a party and the adjudicator (evidencebook#1770) -------------------------------------
+
+#: Each party's link to the adjudicator's endpoint, by the party's name, set by :func:`use_adjudicator`. Empty on the
+#: shared-folder transport.
+adjudicators: dict[str, SellerLink] = {}
+
+
+def _registry(home: Path) -> Path:
+    return Path(home).expanduser() / "stage" / "parties"
+
+
+def registered(home: Path) -> dict[str, str]:
+    """Each party's public key id by name, as the adjudicator's endpoint knows its callers."""
+    return {f.name: f.read_text() for f in _registry(home).glob("*") if wire.NAME.fullmatch(f.name)}
+
+
+def use_adjudicator(home: Path, me: str, url: str, private=None) -> None:
+    """Make ``me``'s code hand the adjudicator files by MCP, signed with ``private``, and name ``me``'s public key to
+    the endpoint before the first request (the first name kept: a key does not change within a demo's home). Nothing on
+    the ``wire`` transport."""
+    if wire.transport() == "wire":
+        adjudicators.pop(me, None)
+        return
+    wire.check_names("deal-00000000", name=me)
+    named = _registry(home) / me
+    if private is not None and not named.exists():
+        named.parent.mkdir(parents=True, exist_ok=True)
+        wire.write_atomic(named, httpsig.key_id_of(private).encode())
+    adjudicators[me] = SellerLink(home, me, lambda _name: url, private)
+
+
+def to_adjudicator(home: Path, me: str, deal_id: str, kind: str, file: str | Path) -> bool:
+    """Hand the adjudicator a file. True when it has it; False when it stays queued (MCP only)."""
+    if me not in adjudicators:
+        wire.send(home, ADJUDICATOR, deal_id, kind, file)
+        return True
+    return adjudicators[me].put_file(ADJUDICATOR, deal_id, kind, file)
+
+
+def adjudicator_has(home: Path, me: str, deal_id: str, kind: str) -> bool:
+    """Whether the adjudicator has this file of ``me``'s: the party's own receipt, never a look into its folder."""
+    if me not in adjudicators:
+        return wire.path(home, ADJUDICATOR, deal_id, kind).is_file()
+    return adjudicators[me].sent(ADJUDICATOR, deal_id, kind)
+
+
+def from_adjudicator(me: str) -> None:
+    """Fetch what the adjudicator has for ``me`` into its inbox (nothing to do on the shared folder)."""
+    if me in adjudicators:
+        adjudicators[me].sync(ADJUDICATOR)
