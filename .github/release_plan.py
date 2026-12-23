@@ -449,15 +449,14 @@ def github_release_published(regs: Registries, repo: str, tag: str) -> bool:
 
 
 def check_pins_published(repo: Path, packages: dict, regs: Registries) -> list[str]:
-    """The core and capsule-cli that a plugin module requires are published releases (release.yml does the same)."""
+    """The core a plugin module requires, and capsule-cli where it still does, are published releases (release.yml checks the core)."""
     problems = []
     for entry in company(packages).values():
         if not entry.get("core_pin"):
             continue
         requires = go_requires((entry_dir(repo, entry) / "go.mod").read_text())
-        for wanted in (CORE_MODULE, CLI_MODULE):
-            if wanted not in [m for m, _ in requires]:
-                problems.append(f"the plugin module does not require {wanted}")
+        if CORE_MODULE not in [m for m, _ in requires]:
+            problems.append(f"the plugin module does not require {CORE_MODULE}")  # capsule-cli is only a tool dependency now
         for module, version in requires:
             if module == CORE_MODULE:
                 ok = SEMVER.fullmatch(version) and github_release_published(regs, "action-state-group/capsule-evidence", f"capsulectl/{version}")

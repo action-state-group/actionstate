@@ -105,14 +105,28 @@ jobs:
       # The release flow states the release: `entry` above checked that the tag is this package's prefix plus
       # package.json's version, so the built page script names that version as released. Without it the script reads
       # "unreleased" (the tag lookup in built-commit.mjs only knows the old ts/v<version> tags).
+      # The release flow refreshed the page runtime once (scripts/pageruntime.sh --write) and its record names the commit
+      # it was built at. The npm bundle is built stating that same commit, so its dist/evidence-graph.iife.js is the
+      # bytes of the Go module's runtime; --print-pin refuses a ts/ tree the record was not built from.
+      - name: The page runtime's recorded commit
+        id: pin
+        working-directory: report/viewer
+        run: |
+          commit="$(scripts/go-release-check.sh --print-pin)"
+          printf '%s\n' "$commit" | grep -Eqx '[0-9a-f]{40}' || { echo "the recorded page runtime commit is not a 40-hex sha: '$commit'"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Check the package
+        env:
+          CAPSULE_VIEWER_PIN_COMMIT: ${{ steps.pin.outputs.commit }}
         run: CAPSULE_VIEWER_RELEASE="$(node -p "require('./package.json').version")" npm run check
       - name: Confirm the built bundle names this release's commit
         # The "Verified by" line is only as good as this check: a bundle
         # that doesn't name the tagged commit would ship reading "commit
         # not stated" instead, silently.
+        env:
+          PIN: ${{ steps.pin.outputs.commit }}
         run: |
-          commit=$(git rev-parse HEAD | cut -c1-12)
+          commit=$(printf '%s' "$PIN" | cut -c1-12)
           grep -q "$commit" dist/evidence-graph.iife.js || {
             echo "::error::dist/evidence-graph.iife.js does not name commit $commit" >&2
             exit 1

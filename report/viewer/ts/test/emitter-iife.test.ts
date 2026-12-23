@@ -20,10 +20,15 @@ describe("browser IIFE emitter", () => {
   beforeAll(() => {
     const root = fileURLToPath(tsRoot);
     commitShaAtBuild = builtCommitSha(root);
-    headPrefixAtBuild = execFileSync("git", ["rev-parse", "HEAD"], {
-      cwd: root,
-      encoding: "utf8",
-    })
+    // With CAPSULE_VIEWER_PIN_COMMIT set (the release build), the bundle states
+    // that recorded commit, not HEAD.
+    headPrefixAtBuild = (
+      process.env.CAPSULE_VIEWER_PIN_COMMIT ||
+      execFileSync("git", ["rev-parse", "HEAD"], {
+        cwd: root,
+        encoding: "utf8",
+      })
+    )
       .trim()
       .slice(0, 12);
     execFileSync("npm", ["run", "emitter:iife"], {
@@ -82,7 +87,7 @@ describe("browser IIFE emitter", () => {
     // uses that phrase for many unrelated unstated fields), so the only way
     // to assert it without lying is to check that the real commit is
     // absent, not that some string is present.
-    if (commitShaAtBuild === "") {
+    if (commitShaAtBuild === "" && !process.env.CAPSULE_VIEWER_PIN_COMMIT) {
       expect(iife).not.toContain(headPrefixAtBuild);
     } else {
       expect(iife).toContain(headPrefixAtBuild);
