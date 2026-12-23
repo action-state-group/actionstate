@@ -1202,12 +1202,14 @@ type dealState struct {
 	payeeSite string // the same for who.Payee
 	// shownSite is the other website the last check's card named, and switched the website the user
 	// switched this shop to, until they answer a card there (#2789).
-	shownSite    string
-	switched     string
-	route        dealWho
-	routeSet     bool
-	routeCouldnt bool
-	options      []dealOptionShown
+	shownSite string
+	switched  string
+	// switchedCheck is the latest pay, commit or sign check since the switch: only its yes ends the ask.
+	switchedCheck string
+	route         dealWho
+	routeSet      bool
+	routeCouldnt  bool
+	options       []dealOptionShown
 	// chose is the item the agent chose in this leg under the user's
 	// delegation, and legStarted whether a journey record started a leg
 	// (the way to pay is then the leg's own, adopted on approval).
@@ -1300,6 +1302,9 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				}
 				s.checked[se.CapsuleID] = c
 			}
+			if s.switched != "" && lastSnapshot != nil && isPointOfPayment(lastSnapshot.Action) {
+				s.switchedCheck = se.CapsuleID
+			}
 			// The website this card named as another one: a yes to switch means the last card's (#2789).
 			if ck := e.Check; ck != nil {
 				s.shownSite = ""
@@ -1326,8 +1331,8 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.commitsAt = append(s.commitsAt, e.At)
 			}
 		case "approval":
-			if e.Approval.Proceed && e.Approval.Reason == "" && e.Approval.Limits == nil {
-				s.switched = ""
+			if e.Approval.Proceed && e.Approval.Reason == "" && s.switchedCheck != "" && e.Approval.Check == s.switchedCheck {
+				s.switched, s.switchedCheck = "", ""
 			}
 			// The user's confirmation of proposed limits is the new version of
 			// them; the note it answers stays sealed as the proposal.
@@ -1679,10 +1684,15 @@ var actionNames = map[string]string{
 	"offer": "making an offer", representAction: "telling the buyer something about the sale",
 }
 
+// isPointOfPayment is an action that pays or binds the user.
+func isPointOfPayment(action string) bool {
+	return action == "pay" || action == "commit" || action == "sign"
+}
+
 // heldOffSite says whether a check takes no yes because the user is about to pay, commit or sign on
 // another website than the leg's first contact (#2789). Cancelling and selling are as before.
 func heldOffSite(s dealState, r dealCheckResult) bool {
-	return (r.Action == "pay" || r.Action == "commit" || r.Action == "sign") && s.open.Intent.PartyRole != dealRoleSeller &&
+	return isPointOfPayment(r.Action) && s.open.Intent.PartyRole != dealRoleSeller &&
 		slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
 			return d.Rule == "payee_or_contact_changed" && d.Field == "domain"
 		})
@@ -1881,7 +1891,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("who", "payee_or_contact_changed", "payee", fmt.Sprintf("Another payee, %s, was recorded with another website", other))
 	}
 
-	if s.switched != "" && (snap.Action == "pay" || snap.Action == "commit" || snap.Action == "sign") {
+	if s.switched != "" && isPointOfPayment(snap.Action) {
 		add("who", ruleSwitchedSite, "domain", "You switched to "+s.switched)
 	}
 

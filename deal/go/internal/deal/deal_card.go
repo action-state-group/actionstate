@@ -1050,7 +1050,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 // say, the plain line stays.
 func sayWhatChanged(w cli.Wording, state dealState, r dealCheckResult, payee string, payeeSaid bool, ask *cli.Ask) {
 	i := slices.Index(ask.Why, w.Line("card.why.payee_changed", nil))
-	if i < 0 {
+	// A share asks about who receives, which is not a change of payee.
+	if i < 0 || isShare(r.Action) {
 		return
 	}
 	old := cli.FirstNonEmpty(state.legFirst.Payee, state.legFirst.Name)
@@ -1068,8 +1069,8 @@ func sayWhatChanged(w cli.Wording, state dealState, r dealCheckResult, payee str
 	if len(lines) == 0 {
 		return
 	}
-	// The second line never takes a scam warning's place.
-	if len(lines) == 2 && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return stopRules[d.Rule] && d.Rule != "payee_or_contact_changed" }) {
+	// The second line never takes another reason's place.
+	if len(lines) == 2 && len(ask.Why) > 1 {
 		lines = lines[:1]
 	}
 	ask.Why = slices.Replace(ask.Why, i, i+1, lines...)
