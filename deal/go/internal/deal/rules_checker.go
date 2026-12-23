@@ -224,8 +224,9 @@ const matchedFlag = "--matched-capsule-id"
 var guardCheckUsage = regexp.MustCompile(`^(capsule-engine: )?usage: capsule-engine guard check( \[--[a-z-]+ [^\]\r\n]+\])* < external-check-input\.json$`)
 
 // matchedSubcommand is how many of the pinned arguments come before the flags
-// of a check that knows matchedFlag, 0 for any other command. Every release of
-// the rules plugin's `check --emit` knows it; an older `guard check` may not.
+// of a check that may know matchedFlag, 0 for any other command. An older
+// `guard check` does not, nor does every plugin's `check --emit` (Muse's
+// capsulectl-actionstate, evidencebook#2726): isUsageRefusal reads both.
 func matchedSubcommand(arguments []string) int {
 	invocation, err := agentact.ParseGuardCheck(arguments)
 	if err != nil {
@@ -234,10 +235,17 @@ func matchedSubcommand(arguments []string) int {
 	return invocation.Subcommand
 }
 
-// isUsageRefusal reports whether stderr is the one usage line an older guard
-// check prints, and nothing else.
-func isUsageRefusal(stderr string) bool {
-	return guardCheckUsage.MatchString(strings.TrimSpace(stderr))
+// isUsageRefusal reports whether a failed run is a checker refusing its
+// arguments: the one usage line an older guard check prints, and nothing else,
+// or the usage exit (2) with a usage text that lists `check --emit`, as a
+// plugin's `check --emit` answers.
+// The pinned command is then run as pinned, so a failure that is not about the
+// flag comes back from that run.
+func isUsageRefusal(stderr string, err error) bool {
+	text := strings.TrimSpace(stderr)
+	var exit *exec.ExitError
+	return guardCheckUsage.MatchString(text) ||
+		(errors.As(err, &exit) && exit.ExitCode() == 2 && strings.HasPrefix(text, "usage: ") && strings.Contains(text, " check --emit "))
 }
 
 // runPinnedChecker is runRulesChecker; askMatched also asks a `guard check`
@@ -293,9 +301,9 @@ func runPinnedChecker(ctx context.Context, p cli.Profile, role string, input []b
 	var timedOut bool
 	if asked {
 		stdout, stderr, timedOut, err = run(slices.Concat(arguments[:subcommand], []string{matchedFlag}, arguments[subcommand:]))
-		// An older engine refuses the flag with its usage line alone; any
+		// A checker that does not know the flag refuses its arguments; any
 		// other failure is the check's own answer.
-		if err != nil && !timedOut && isUsageRefusal(stderr.String()) {
+		if err != nil && !timedOut && isUsageRefusal(stderr.String(), err) {
 			asked = false
 		}
 	}
