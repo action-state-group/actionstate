@@ -189,7 +189,7 @@ func TestParseSourceIntegersAsPyYAMLReadsThem(t *testing.T) {
 func TestCompileOnCodeNotApplicable(t *testing.T) {
 	stubCapsulectl(t, cardsStub)
 	const first = "        tier: judged\n"
-	source := readPackSource(t, "everyday-rules")
+	source := everydayWithoutCodeChecks(t)
 	compile := func(member string) (Compiled, []string) {
 		c, issues, err := ValidateSource([]byte(strings.Replace(source, first, first+member, 1)))
 		if err != nil {
@@ -222,7 +222,7 @@ func TestCompileOnCodeNotApplicable(t *testing.T) {
 
 func TestCompileCodeCheckRuleset(t *testing.T) {
 	stubCapsulectl(t, cardsStub)
-	source := strings.ReplaceAll(readPackSource(t, "everyday-rules"), "        rule_half: true\n", "")
+	source := strings.ReplaceAll(everydayWithoutCodeChecks(t), "        rule_half: true\n", "")
 	issuesOf := func(text string) (Compiled, []string) {
 		c, issues, err := ValidateSource([]byte(text))
 		if err != nil {
@@ -250,6 +250,20 @@ func TestCompileCodeCheckRuleset(t *testing.T) {
 	if i := slices.Index(keys, "code_check_ruleset"); i < 0 || keys[i+1] != "judge_batch" {
 		t.Errorf("compiled keys %v", keys)
 	}
+}
+
+// everydayWithoutCodeChecks is the everyday-rules source without what it says
+// about code checks, so a test states its own.
+func everydayWithoutCodeChecks(t *testing.T) string {
+	t.Helper()
+	var kept []string
+	for _, line := range strings.SplitAfter(readPackSource(t, "everyday-rules"), "\n") {
+		key, _, _ := strings.Cut(strings.TrimSpace(line), ":")
+		if key != "code_check_ruleset" && key != "on_code_not_applicable" {
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "")
 }
 
 // No source reaches this: the template writes none of the chart words' keys.
