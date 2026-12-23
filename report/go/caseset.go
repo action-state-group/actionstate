@@ -262,8 +262,8 @@ type CaseSetCoverage struct {
 	// commitment (see CaseLine.NotCarried); the rest, len(Cases)-NotCarried,
 	// are checked in full.
 	NotCarried int `json:"not_carried"`
-	// NoExampleFailed and NoExamplePassed name the rules (the claim ids'
-	// `<case>::<rule>`) some case of the set failed, or met, that no carried
+	// NoExampleFailed and NoExamplePassed name the requirements (claims'
+	// requirement_ref) some case of the set failed, or met, that no carried
 	// case shows so; set only when NotCarried is not 0 (evidencebook#2486).
 	NoExampleFailed []string `json:"no_example_failed,omitempty"`
 	NoExamplePassed []string `json:"no_example_passed,omitempty"`
@@ -384,17 +384,16 @@ func resultEvidence(result []byte) (map[string]int, error) {
 	return cited, nil
 }
 
-// rulesWithoutExample is, from the Result's claims (ids `<case>::<rule>`),
-// the rules some listed case did not meet, and some met, that no case carried
+// rulesWithoutExample is, from the Result's claims, the requirements some listed case did not meet, and some met, that no case carried
 // in this copy shows so, each sorted. A claim is of the case whose
 // case_bundle record it cites; one citing none of the set's, or with another
 // verdict, is not an example of anything.
 func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []string, err error) {
 	var doc struct {
 		Claims []struct {
-			ID       string `json:"id"`
-			Verdict  string `json:"verdict"`
-			Evidence []struct {
+			Requirement string `json:"requirement_ref"`
+			Verdict     string `json:"verdict"`
+			Evidence    []struct {
 				Digest string `json:"digest"`
 			} `json:"evidence"`
 		} `json:"claims"`
@@ -409,9 +408,8 @@ func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []stri
 	// shown[verdict][rule]: false until a carried case shows it.
 	shown := map[string]map[string]bool{"not_met": {}, "met": {}}
 	for _, claim := range doc.Claims {
-		_, rule, ok := strings.Cut(claim.ID, "::")
-		rules := shown[claim.Verdict]
-		if !ok || rule == "" || rules == nil {
+		rule, rules := claim.Requirement, shown[claim.Verdict]
+		if rule == "" || rules == nil {
 			continue
 		}
 		for _, e := range claim.Evidence {

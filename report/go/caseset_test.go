@@ -1252,7 +1252,7 @@ func TestRulesWithoutExample(t *testing.T) {
 	claims := func(triples ...string) []byte {
 		var out []any
 		for i := 0; i+2 < len(triples); i += 3 {
-			out = append(out, map[string]any{"id": triples[i], "verdict": triples[i+1],
+			out = append(out, map[string]any{"requirement_ref": triples[i], "verdict": triples[i+1],
 				"evidence": []any{map[string]any{"digest": triples[i+2]}, map[string]any{"digest": "set"}}})
 		}
 		doc, err := json.Marshal(map[string]any{"claims": out})
@@ -1261,10 +1261,10 @@ func TestRulesWithoutExample(t *testing.T) {
 	}
 	cases := []CaseLine{{Record: "a"}, {Record: "b", NotCarried: true}}
 	failed, passed, err := rulesWithoutExample(claims(
-		"x::kept", "met", "a", "y::kept", "met", "b", // a carried case shows it met
-		"y::tone", "not_met", "b", "x::tone", "met", "a", // failed only in b
-		"y::greet", "met", "b", "y::later", "not_evaluable", "b", "y::scope", "out_of_scope", "b",
-		"z::other", "not_met", "unlisted", "no-separator", "not_met", "b", "x::", "met", "b",
+		"kept", "met", "a", "kept", "met", "b", // a carried case shows it met
+		"tone", "not_met", "b", "tone", "met", "a", // failed only in b
+		"greet", "met", "b", "later", "not_evaluable", "b", "scope", "out_of_scope", "b",
+		"other", "not_met", "unlisted", "", "met", "b",
 	), cases)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"tone"}, failed)
@@ -1277,22 +1277,18 @@ func TestRulesWithoutExample(t *testing.T) {
 func TestAPageNamesTheRulesWithNoCarriedExample(t *testing.T) {
 	f := newCaseFixture(t)
 	s := f.sealSet(threeCases[:2], CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, nil)
-	result := string(caseResult(t, s.set, s.citedAll(), true))
-	for i, spec := range threeCases[:2] {
-		result = strings.ReplaceAll(result, `"case-`+string(rune('a'+i))+`"`, `"`+spec.id+`::rule-`+string(rune('a'+i))+`"`)
-	}
+	result := caseResult(t, s.set, s.citedAll(), true)
 	view := View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}}
 
-	page, err := Build(f.resultBundleWithholding([]byte(result), s.links(), s.bundles[threeCases[0].id]), view)
+	page, err := Build(f.resultBundleWithholding(result, s.links(), s.bundles[threeCases[0].id]), view)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"rule-a"}, page.CaseSet.NoExamplePassed)
-	assert.Empty(t, page.CaseSet.NoExampleFailed)
-	assert.Contains(t, string(page.HTML), "No case in this copy shows a pass of rule-a.")
+	assert.Empty(t, page.CaseSet.NoExamplePassed, "the carried case shows the requirement met")
 
-	page, err = Build(f.resultBundleWithholding([]byte(result), s.links()), view)
+	page, err = Build(f.resultBundleWithholding(result, s.links(), s.citedAll()...), view)
 	require.NoError(t, err)
-	assert.Empty(t, page.CaseSet.NoExamplePassed, "every case is carried")
-	assert.NotContains(t, string(page.HTML), "No case in this copy shows")
+	assert.Equal(t, []string{"ticket-handled"}, page.CaseSet.NoExamplePassed)
+	assert.Empty(t, page.CaseSet.NoExampleFailed)
+	assert.Contains(t, string(page.HTML), "No case in this copy shows a pass of ticket-handled.")
 }
 
 func TestTheNoticeNamesRulesByTheContractsStatements(t *testing.T) {
