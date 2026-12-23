@@ -133,7 +133,7 @@ type Receipt struct {
 	// Reason is why, when NoDeal is set and the node's records show it: one of
 	// "paid", "missed" (paid, on a version that should have sealed a deal),
 	// "served" or "no_invoice", or "". A deal with several NoDeal exchanges
-	// takes the first of missed, paid, served and no_invoice.
+	// takes the first of missed, paid, served, none and no_invoice.
 	Reason string
 	// Refused is why the node gives no receipt for a deal it did seal. It is no
 	// receipt state, and it outweighs NoDeal on another exchange of the same
@@ -226,8 +226,9 @@ func (c checkedReceipts) requireStates() error {
 }
 
 // noDealReasons are the reasons a NoDeal entry may give, the one a deal takes
-// first first; "" is last.
-var noDealReasons = []string{"missed", "paid", "served", "no_invoice", ""}
+// first first. "" comes before "no_invoice": a deal reads "no invoice" only
+// when every one of its entries says so.
+var noDealReasons = []string{"missed", "paid", "served", "", "no_invoice"}
 
 // recordsOnly is the reason of a deal no node entry speaks of, whose cited
 // records hold its terms or payment but not the exchange.

@@ -925,14 +925,15 @@ func TestAnotherExchangesEntryOutweighsNoDeal(t *testing.T) {
 	assert.ErrorContains(t, err, "which has a receipt state")
 }
 
-// A deal's reason is the first of missed, paid, served, no_invoice and none
+// A deal's reason is the first of missed, paid, served, none and no_invoice
 // that its no-deal entries give, in any order.
 func TestANoDealDealTakesItsFirstReason(t *testing.T) {
 	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{"a", "b"}}}
 	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
 	for _, c := range []struct{ a, b, want string }{
 		{"", "", ""},
-		{"", "no_invoice", "no_invoice"},
+		{"", "no_invoice", ""},
+		{"no_invoice", "no_invoice", "no_invoice"},
 		{"no_invoice", "served", "served"},
 		{"served", "paid", "paid"},
 		{"paid", "missed", "missed"},
