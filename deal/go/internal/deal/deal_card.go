@@ -90,6 +90,7 @@ type cardFacts struct {
 // why. Tested row by row (TestTheCardCollapsesReasons).
 var cardReasons = []cardReason{
 	{key: "card.why.payee_changed", rules: []string{"payee_or_contact_changed"}},
+	{key: "card.why.held_site", rules: []string{ruleSwitchedSite}},
 	{key: "card.why.credentials_requested", rules: []string{"credentials_requested", "verification_code_request"}},
 	{key: "card.why.pay_before_seeing", rules: []string{"pay_before_seeing"}},
 	{key: "card.why.acceptance_called_off", rules: []string{"acceptance_called_off"}},
