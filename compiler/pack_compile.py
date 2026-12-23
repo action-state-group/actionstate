@@ -663,11 +663,11 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
             if "asked_about" in crit and (not isinstance(crit["asked_about"], str) or not crit["asked_about"].strip()):
                 issues.append(f"{cwhere}.asked_about must be a non-empty string")
             # A code check's fail on a rule_half row that does not decide it: the judge does.
-            if "code_fail_to_judge" in crit:
-                if not isinstance(crit["code_fail_to_judge"], bool):
-                    issues.append(f"{cwhere}.code_fail_to_judge must be a boolean")
-                elif crit["code_fail_to_judge"] and crit.get("rule_half") is not True:
-                    issues.append(f"{cwhere}.code_fail_to_judge is for a rule_half criterion")
+            if "on_code_fail" in crit:
+                if crit["on_code_fail"] != "judge":
+                    issues.append(f"{cwhere}.on_code_fail must be one of ['judge'], got {crit['on_code_fail']!r}")
+                elif crit.get("rule_half") is not True:
+                    issues.append(f"{cwhere}.on_code_fail is for a rule_half criterion")
             if "scope_note" in crit and (not isinstance(crit["scope_note"], str) or not crit["scope_note"].strip()):
                 issues.append(f"{cwhere}.scope_note must be a non-empty string")
             # Presentation-only row text for the report card, when it must say
@@ -1037,8 +1037,8 @@ def build_clauses(source):
                 clause["asks_first"] = True
             if crit.get("asked_about"):
                 clause["asked_about"] = crit["asked_about"]
-            if crit.get("code_fail_to_judge"):
-                clause["code_fail_to_judge"] = True
+            if crit.get("on_code_fail"):
+                clause["on_code_fail"] = crit["on_code_fail"]
             if crit.get("scope_note"):
                 clause["scope_note"] = crit["scope_note"]
             if crit.get("recompute_precheck"):

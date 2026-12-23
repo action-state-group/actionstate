@@ -1812,9 +1812,9 @@
                       "type": "string",
                       "pattern": "\\S"
                     },
-                    "code_fail_to_judge": {
-                      "description": "For a rule with a code part and a judged part: a code check's fail does not decide it, the judge does.",
-                      "type": "boolean"
+                    "on_code_fail": {
+                      "description": "For a rule with a code part and a judged part: what a code check's fail means. judge: it does not decide the rule, the judge does.",
+                      "enum": ["judge"]
                     },
                     "judge_input_refs": {
                       "type": "array",

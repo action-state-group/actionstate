@@ -600,7 +600,7 @@ def half_code_part(entry, clause):
     """What the code check decided of a rule_half row's own part (#2875): "met", "not_met", "skip" (the whole rule
     does not apply) or "undecided" (no check ran, or it could not say)."""
     answer = entry["answer"] if entry else "not_run"
-    if answer == "fail" and clause.get("code_fail_to_judge"):
+    if answer == "fail" and clause.get("on_code_fail") == "judge":
         return "met"  # the check's flag does not decide this row: the judge's answer does
     if answer == "not_applicable":
         return "skip" if clause.get("on_code_not_applicable") == "rule_not_applicable" else "met"
