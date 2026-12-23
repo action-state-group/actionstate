@@ -289,7 +289,9 @@ class CheckerUnavailable(Exception):
 def check_within_fare_rules(request):
     """policy_compliance.within_fare_rules, decided by capsule-engine (`capsule-engine outcomes check`,
     engine/go/outcomes): the engine is $CAPSULE_ENGINE, else capsule-engine on PATH. Returns its
-    {"verdict", "rationale"}, with "evidence_state" on a not_evaluable one."""
+    {"verdict", "rationale"}, with "evidence_state" on a not_evaluable one. It departs from
+    _check_cancellation below in one case: an insured cancellation with no covered reason it recognises
+    is not_evaluable, not not_met."""
     binary = os.environ.get("CAPSULE_ENGINE") or "capsule-engine"
     try:
         payload = json.dumps(request, default=str, allow_nan=False)

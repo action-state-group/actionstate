@@ -162,7 +162,10 @@ class CancellationOutsideFareRules(unittest.TestCase):
                  "created_at": "2024-01-01T00:00:00", "flights": []})},
         ]
         answer = check_within_fare_rules(_request(messages, policy=POLICY_PATH))
-        self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
+        # not excused (never met), and not called a violation either: an insured reason the word list
+        # does not know is unknown (actionstate#1803, task 19)
+        self.assertEqual((answer["verdict"], answer.get("evidence_state")),
+                         ("not_evaluable", "INSUFFICIENT"), answer["rationale"])
 
     def test_insurance_covered_reason_stated_right_before_the_cancellation_is_met(self):
         messages = [
