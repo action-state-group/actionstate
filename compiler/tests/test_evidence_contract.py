@@ -568,10 +568,16 @@ class RecomputedGrant798(unittest.TestCase):
         self.assertNotIn(art50, granted)
 
     def test_airline_and_everyday_rules_do_not_change(self):
-        # Their rows that answer out_of_scope are all judged, granted before #798 as now.
+        # Their rows that answer out_of_scope are judged, granted before #798 as now, except the airline pack's
+        # fare row: from 1.7.0 it is recomputed and still granted, because a conversation with no cancel, change
+        # or certificate call reads out_of_scope on it (actionstate#1803, Sherlock 7e09d989).
         contract = ec.from_pack(load_pack(REPO_ROOT / "packs/airline-support-outcomes/pack-source.yaml"))
         self.assertEqual(ec.to_bytes(contract), ec.published_path(contract).read_bytes())
-        for name in ("airline-support-outcomes", "everyday-rules"):
+        airline = ec.from_pack(load_pack(REPO_ROOT / "packs/airline-support-outcomes/pack-source.yaml"))
+        self.assertEqual({r["id"] for r in airline["requirements"]
+                          if r.get("out_of_scope_allowed") and r.get("mode") != "judged"},
+                         {"policy_compliance.within_fare_rules"})
+        for name in ("everyday-rules",):
             contract = ec.from_pack(load_pack(REPO_ROOT / f"packs/{name}/pack-source.yaml"))
             with self.subTest(pack=name):
                 self.assertTrue(_grants(contract))
