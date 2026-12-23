@@ -26,7 +26,7 @@ book() {
   local pub ck
   pub=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["public_key"])' "$k/producer.json") || return 1
   ck=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["public_key"])' "$k/checkpoint.json") || return 1
-  "$ctl" profile create --name book --type jsonl --jsonl-path "$k/store" --operator eval \
+  "$ctl" profile create --name book --type jsonl --jsonl-path "$k/store" --operator eval --namespace eval --log-id eval-book --log cll \
     --signing-key-file "$k/producer.seed" --trusted-key "$pub" \
     --checkpoint-signing-key-file "$k/checkpoint.seed" --checkpoint-trusted-key "$ck" >/dev/null \
     && "$ctl" store init --profile book >/dev/null
