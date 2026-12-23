@@ -79,6 +79,54 @@ class CatalogMatchesThePacks(unittest.TestCase):
         self.assertEqual(left, [])
 
 
+class AfterTheFactPacksAreCompiledByGo(unittest.TestCase):
+    """actionstate#2877: one compiler for after_the_fact sources, the Go one."""
+
+    def copied(self, tmp, name):
+        root = pathlib.Path(tmp)
+        shutil.copytree(ROOT / "packs" / name, root / "packs" / name)
+        return root, root / "packs" / name
+
+    def test_only_an_after_the_fact_source_goes_to_go(self):
+        sent = []
+        real = check_catalog._go_compile
+
+        def spy(source_path, work, out_rel):
+            sent.append(out_rel.split("/")[1])
+            return real(source_path, work, out_rel)
+
+        with mock.patch.object(check_catalog, "_go_compile", spy), \
+                mock.patch.object(check_catalog.pack_compile, "write_compiled",
+                                  wraps=check_catalog.pack_compile.write_compiled) as python:
+            _, problems = check_catalog.derive()
+        self.assertEqual(problems, [])
+        kinds = {e["path"].split("/")[1]: e["scope"] for e in CATALOG["packs"] if (e["source"] or "").endswith(
+            "pack-source.yaml")}
+        self.assertEqual(sorted(sent), sorted(n for n, k in kinds.items() if k == "after_the_fact"))
+        self.assertEqual(python.call_count, sum(k != "after_the_fact" for k in kinds.values()))
+
+    def test_an_extra_file_is_reported_and_the_committed_tree_is_not_written(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, pack = self.copied(tmp, "everyday-rules")
+            (pack / "compiled" / "extra.txt").write_text("x")
+            before = {p.name: p.read_bytes() for p in (pack / "compiled").iterdir()}
+            _, problems = check_catalog.derive(root, names=["everyday-rules"])
+            self.assertEqual(len(problems), 1, problems)
+            self.assertIn("the compiler writes", problems[0])
+            self.assertEqual({p.name: p.read_bytes() for p in (pack / "compiled").iterdir()}, before)
+
+    def test_a_refused_source_and_a_missing_command_are_problems(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, pack = self.copied(tmp, "everyday-rules")
+            source = pack / "pack-source.yaml"
+            source.write_text(source.read_text() + "sample_policy: 1\n")
+            _, problems = check_catalog.derive(root, names=["everyday-rules"])
+            self.assertIn("sample_policy must be a mapping", "".join(problems))
+            with mock.patch.dict(os.environ, {"CAPSULE_ENGINE": str(root / "none")}):
+                _, problems = check_catalog.derive(root, names=["everyday-rules"])
+            self.assertIn("set CAPSULE_ENGINE", "".join(problems))
+
+
 class EverydayRulesRunsAfterTheFactOnly(unittest.TestCase):
     """actionstate#1842: a live flow never claims a judgment it did not make."""
 
@@ -149,7 +197,7 @@ class CatalogChecksFail(unittest.TestCase):
             target = root / "packs" / "eu-ai-act-obligations" / "compiled" / "judge-prompt.md"
             target.write_bytes(target.read_bytes() + b"\nedited by hand\n")
             _, problems = check_catalog.derive(root, names=["eu-ai-act-obligations"])
-        self.assertTrue(any("judge-prompt.md" in x and "pack_compile.py compile" in x for x in problems), problems)
+        self.assertTrue(any("judge-prompt.md" in x and "capsule-engine pack compile" in x for x in problems), problems)
 
 
 if __name__ == "__main__":
