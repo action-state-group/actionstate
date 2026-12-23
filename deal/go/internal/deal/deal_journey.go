@@ -382,7 +382,7 @@ func (i dealIntent) validDelegation() error {
 // counterparty's.
 func (s *dealState) startLeg(who dealWho, item string, price *int64) {
 	s.leg, s.legFirst, s.who = true, who, who
-	s.nameSite = who.Domain
+	s.nameSite, s.payeeSite = who.Domain, who.Domain
 	s.whoSource = map[string]string{}
 	currency := s.open.Terms.Currency
 	s.agreed = dealTerms{Currency: currency, Item: item, PriceMinor: price}

@@ -1199,6 +1199,7 @@ type dealState struct {
 	legFirst dealWho
 	// nameSite is the website of the record who.Name came from; "" when it gave none.
 	nameSite     string
+	payeeSite    string // the same for who.Payee
 	route        dealWho
 	routeSet     bool
 	routeCouldnt bool
@@ -1240,7 +1241,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 	s := dealState{words: o.Intent.Verbatim, open: o, intent: o.Intent, agreed: o.Terms, who: o.Who, terms: o.Terms, recourse: o.Recourse, agreedRecourse: o.Recourse, claims: slices.Clone(o.Claims), whoSource: map[string]string{}}
 	if o.Who != (dealWho{}) {
 		s.leg, s.legFirst, s.route, s.routeSet = true, o.Who, o.Who, true
-		s.nameSite = o.Who.Domain
+		s.nameSite, s.payeeSite = o.Who.Domain, o.Who.Domain
 	}
 	var lastSnapshot *dealSnapshot
 	// lastRuleInputs is the rule inputs version lastSnapshot was sealed
@@ -1448,6 +1449,9 @@ func (s *dealState) overlayWho(w dealWho, source string) {
 	s.who = overlayWho(s.who, w)
 	if w.Name != "" {
 		s.nameSite = s.who.Domain
+	}
+	if w.Payee != "" {
+		s.payeeSite = s.who.Domain
 	}
 }
 
@@ -1659,14 +1663,18 @@ var actionNames = map[string]string{
 	"offer": "making an offer", representAction: "telling the buyer something about the sale",
 }
 
-// answeredName is what a check's answer calls its recipient, name unless that was recorded with
-// another website: then the payee the check binds, else the website's recorded name.
+// answeredName is what a check's answer calls its recipient. A payment's is the payee it binds,
+// always (#2803). Another check's is name, unless that was recorded with another website: then the
+// website's recorded name.
 func answeredName(s dealState, snap dealSnapshot, name, domain string) string {
+	if p := boundPayee(snap); p != "" {
+		return p
+	}
 	if namedRecipient(snap.DisclosingTo) || (snap.Who != nil && snap.Who.Name != "") ||
 		domain == "" || s.nameSite == "" || sameSite(s.nameSite, domain) {
 		return name
 	}
-	return cli.FirstNonEmpty(boundPayee(snap), recordedName(s, domain), name)
+	return cli.FirstNonEmpty(recordedName(s, domain), name)
 }
 
 // boundPayee is the payee a payment check binds a yes to, "" for another check.
@@ -1845,6 +1853,9 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		receiver, keys := checkRecipient(snap, who, s.open.Channel)
 		r.Recipient = &dealRecipient{Name: recipientName(receiver), FirstTime: s.memory.firstTime(keys)}
 		r.Recipient.Name = answeredName(s, snap, r.Recipient.Name, receiver.Domain)
+		if p := boundPayee(snap); p != "" && newName(s.legFirst, p) {
+			r.Recipient.FirstTime = s.memory.firstPayee(p)
+		}
 		r.Recipient.NewProfile = s.memory.newProfile() && !s.memory.newProfileNoted
 		for _, class := range sortedClasses(snap.Disclosing) {
 			if s.memory.toldBefore(keys, class) != "" {
@@ -2012,6 +2023,13 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	// A checkout the retail admission does not cover cannot be approved
 	// past: the agent starts a new offer (design section 8).
 	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleAdmissionNotCovering }) {
+		return
+	}
+	// A payment on another website than the order's first contact cannot be approved: the user's
+	// own switch to that shop is what starts it (#2789).
+	if r.Action == "pay" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
+		return d.Rule == "payee_or_contact_changed" && d.Field == "domain"
+	}) {
 		return
 	}
 	// Calling back is for a payee or contact that changed since first

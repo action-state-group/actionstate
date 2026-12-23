@@ -236,7 +236,7 @@ func TestTheCounterpartyOpenedIsTheOneTheDealEndsWith(t *testing.T) {
 			}
 		}
 	}
-	assert.Equal(t, map[string]string{"name": "Example Air", "domain": "travel-super-discount.example", "payee": "Travel Super Discount"}, got)
+	assert.Equal(t, map[string]string{"name": "Example Air", "domain": "air.example", "payee": "Travel Super Discount"}, got)
 	out, err := dealPageOpenings(b)
 	require.NoError(t, err)
 	for _, kinds := range out["counterparty"].([]interface{}) {
