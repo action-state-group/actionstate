@@ -1048,6 +1048,8 @@ The capsule-viewer now lives in `report/viewer/`, imported from `action-state-gr
 
 - **Mesh default disclosure (actionstate#1272).** `packs/mesh-default-disclosure/` is the disclosure pack a Mesh node's signed policy starts from: the registered answers and budget window of each tier. The capsules plugin pins its compiled member; what a node signs under its settings is unchanged.
 
+- CI and `scripts/skills-check.sh` build capsulectl from capsule-evidence's main under a version that is no release's, so a release tag on main no longer makes it refuse or warn about the plugins built here; `judge/report.sh` reads only the answer of `check-wording`, not the warnings printed beside it.
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:

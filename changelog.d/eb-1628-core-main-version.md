@@ -1,1 +1,0 @@
-- CI and `scripts/skills-check.sh` build capsulectl from capsule-evidence's main under a version that is no release's, so a release tag on main no longer makes it refuse or warn about the plugins built here; `judge/report.sh` reads only the answer of `check-wording`, not the warnings printed beside it.
