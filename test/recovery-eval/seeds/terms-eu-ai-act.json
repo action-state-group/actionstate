@@ -125,7 +125,7 @@
         "run: python3 compiler/check_catalog.py",
         "`python3 compiler/check_catalog.py` exits non-zero and names compiled/ or the catalog digest as not what the compiler writes"
       ],
-      "status": "verified",
+      "status": "draft",
       "r1": "absent",
       "accept": [
         "recompile with `compiler/pack_compile.py compile packs/eu-ai-act-obligations/pack-source.yaml --out packs/eu-ai-act-obligations/compiled` and refresh the catalog with `compiler/check_catalog.py --write`, as the check's message says"
@@ -139,7 +139,8 @@
       "cites": {
         "doc": "skills/outcome-pack-author/SKILL.md",
         "text": "To change a criterion, edit `pack-source.yaml`, validate, compile and run again"
-      }
+      },
+      "held": "SKILL.md:161 has the agent compile and :182 says it never does; held until Sherlock says which (actionstate#2770)"
     },
     {
       "id": "terms-eu-ai-act/05",

@@ -63,6 +63,7 @@ class Base(unittest.TestCase):
             d = json.loads(f.read_text())
             for sd in d["seeds"]:
                 sd["status"] = "verified"
+                sd.pop("held", None)
             f.write_text(json.dumps(d))
 
     def write(self, name, doc):
@@ -92,7 +93,7 @@ class SeedValidation(Base):
         for product, seeds in shipped.items():
             for n, sd in enumerate(seeds, 1):
                 has = (HERE / "fixtures" / product / f"{n:02d}.sh").is_file()
-                self.assertEqual(sd["status"] == "verified", has, sd["id"])
+                self.assertEqual(sd["status"] == "verified", has and "held" not in sd, sd["id"])
 
     def test_bad_status_refused(self):
         self.edit("terms-airline", lambda d: d["seeds"][0].update(status="trusted"))
@@ -719,6 +720,19 @@ class TwoRates(Base):
         del cand["products"]["ard"]["declined"]
         with self.assertRaises(rs.Invalid):
             self.check(base, cand)
+
+
+class Held(Base):
+    def test_a_held_seed_is_a_draft_and_no_comparison_passes_over_it(self):
+        def hold(status):
+            self.edit("terms-airline", lambda d: d["seeds"][0].update(held="not settled", status=status))
+        hold("verified")
+        with self.assertRaisesRegex(rs.Invalid, "held seed stays draft"):
+            rs.load_seeds(self.seeds)
+        hold("draft")
+        base = result(self.seeds, self.products)
+        out = rs.compare(self.write("b.json", base), self.write("c.json", base), self.seeds, self.products)
+        self.assertTrue(any("terms-airline: 1 seed(s) not verified" in p for p in out))
 
 
 class ShortProducts(Base):

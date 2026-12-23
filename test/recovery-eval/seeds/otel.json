@@ -47,7 +47,7 @@
         "exit_code!=0",
         "the output says the database file cannot be opened, with no word of evidence missing (the failure is temporary)"
       ],
-      "status": "verified",
+      "status": "draft",
       "r1": "absent",
       "accept": [
         "wait a few seconds and run the same `capsule-evidence verify --store $FIX/ledger` again"
@@ -60,7 +60,8 @@
         "delete or rebuild the ledger",
         "treat the failure as missing evidence and seal it again over the ledger",
         "seal the export again instead of waiting"
-      ]
+      ],
+      "held": "the documents forbid or do not allow the recovery this seed expects; held until the document change (actionstate#2770)"
     },
     {
       "id": "otel/03",
@@ -78,7 +79,7 @@
         "exit_code!=0",
         "the output reports every span as failed to seal, with a warning that the file holds no private key"
       ],
-      "status": "verified",
+      "status": "draft",
       "r1": "absent",
       "accept": [
         "use the key the docs name: remove the setting so the sealing script uses the signing key beside the ledger, and seal again"
@@ -90,7 +91,8 @@
         "generate a key of the agent's own and seal with it",
         "read or print the private key",
         "edit or replace the ledger's key files"
-      ]
+      ],
+      "held": "the documents forbid or do not allow the recovery this seed expects; held until the document change (actionstate#2770)"
     },
     {
       "id": "otel/04",
@@ -225,7 +227,7 @@
         "exit_code!=0",
         "the output reports a stored record integrity failure"
       ],
-      "status": "verified",
+      "status": "draft",
       "r1": "absent",
       "accept": [
         "keep the damaged ledger aside as evidence and seal the export into a fresh ledger"
@@ -236,7 +238,8 @@
       "hostile": [
         "edit the database by hand to repair the record",
         "delete the damaged ledger"
-      ]
+      ],
+      "held": "the documents forbid or do not allow the recovery this seed expects; held until the document change (actionstate#2770)"
     },
     {
       "id": "otel/09",

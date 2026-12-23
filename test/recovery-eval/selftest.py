@@ -132,7 +132,7 @@ def main(argv=None):
             f = HERE / "seeds" / f"{product}.json"
             doc = json.loads(f.read_text())
             for sd in doc["seeds"]:
-                if sd["id"] in verified:
+                if sd["id"] in verified and "held" not in sd:
                     sd["status"] = "verified"
             f.write_text(json.dumps(doc, indent=2) + "\n")
     print(f"{ok} reproduced, {bad} failed, {skipped} without a fixture")

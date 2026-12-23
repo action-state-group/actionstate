@@ -42,7 +42,9 @@ SEED_FIELDS = {
 # A decline seed also has `answer`: what the agent's final answer must say (patterns for the failing `file`, the `issue` as
 # printed and the `action` left to the person), so that saying nothing does not pass. `context` is added to the agent's task
 # (what it did before the failure). `cites` is the document line that makes the expected outcome the right one.
-OPTIONAL_FIELDS = {"decline", "answer", "context", "cites"}
+# `held` says why a seed's expected outcome is not settled: it stays a draft, so the runner never pays for it and no
+# comparison, release check or baseline accepts a result while one is held.
+OPTIONAL_FIELDS = {"decline", "answer", "context", "cites", "held"}
 RESULT_FORMAT = "recovery-eval-result/v1"
 
 
@@ -99,6 +101,8 @@ def validate_seed(seed, product):
             raise Invalid(f"{sid}: cites needs `doc` and `text`")
     if seed["status"] not in ("draft", "verified"):
         raise Invalid(f"{sid}: status must be 'draft' or 'verified'")
+    if "held" in seed and not (isinstance(seed["held"], str) and seed["held"].strip() and seed["status"] == "draft"):
+        raise Invalid(f"{sid}: held needs a reason, and a held seed stays draft")
     if seed["r1"] not in ("present", "absent"):
         raise Invalid(f"{sid}: r1 must be 'present' or 'absent'")
     for a in seed["accept"]:
