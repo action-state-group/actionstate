@@ -138,9 +138,11 @@ def amounts(*minors: int) -> list[str]:
     if _dollar_run():
         return [money(m) for m in minors]
     what = "the amounts of " + " and ".join(f"{m:,} msat" for m in minors)
-    said = viewer_says(what, "amount", *(a for m in minors for a in ("--msat", str(m)))).split("\n")
+    args = ("amount", *(a for m in minors for a in ("--msat", str(m))))
+    said = viewer_says(what, *args).split("\n")
     if len(said) != len(minors):  # a failure, one sentence: it stands in each amount's place
         why = said[0] if said[0].startswith("The viewer's words") else f"The viewer's words command printed {len(said)} lines, so {what} cannot be shown."
+        _VIEWER_SAID.pop(args, None)  # not an answer: the next ask runs the command again
         return [why] * len(minors)
     return said
 

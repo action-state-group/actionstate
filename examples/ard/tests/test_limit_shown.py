@@ -286,7 +286,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     monkeypatch.setattr(ds, "_window_running", lambda e: True)  # the sellers' windows are open
     a = types.SimpleNamespace(verdict="GO", tier=None, price_msat=5000, reasons=[], cap_msat=None, own=buyer.Own())
     monkeypatch.setattr(buyer, "assess", lambda *args: a)
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None: "GO: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: "GO: line")
     import re
     assert not re.search(r"\d{2,}|\d\s*msat", ds.ard_set_limit.__doc__)  # the tool's words carry no amount (#331); "7 days" is a period
 

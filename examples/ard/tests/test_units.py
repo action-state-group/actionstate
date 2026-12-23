@@ -1883,3 +1883,13 @@ def test_compared_amounts_are_in_one_unit(monkeypatch, minors, want):
     """A line that compares amounts says them all in one unit, whole sats only when every one is a whole sat (#1783)."""
     monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
     assert screens.amounts(*minors) == want
+
+
+def test_a_short_answer_of_the_words_command_is_not_kept(monkeypatch):
+    """One line for two amounts is a failure shown in each place, and the next ask runs the command again (#1783)."""
+    answers = ["2 sat", "2,000 msat\n1,500 msat"]
+    monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
+    monkeypatch.setattr(feeds.subprocess, "run", lambda *a, **k: feeds.subprocess.CompletedProcess(a, 0, answers.pop(0), ""))
+    monkeypatch.delenv("ARD_RAIL", raising=False)
+    assert all("printed 1 lines" in said for said in feeds.amounts(2000, 1500))
+    assert feeds.amounts(2000, 1500) == ["2,000 msat", "1,500 msat"]
