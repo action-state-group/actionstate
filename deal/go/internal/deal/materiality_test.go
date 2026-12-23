@@ -109,7 +109,8 @@ func TestThePredicateDecidesWhichPicksPause(t *testing.T) {
 	check := flightCheck(t)
 	assert.Equal(t, []string{"when"}, pausedOn(check))
 	assert.Contains(t, check["card"], "Why I'm asking: I picked dates Oct 21 to Oct 24, which you didn't name.")
-	assert.Contains(t, check["card"], "Good to know: I chose WN 1234 for you.")
+	assert.NotContains(t, check["card"], "I chose", "nothing records an item as asked (#2837)")
+	assert.Contains(t, check["card"], "WN 1234?", "the card still names the item")
 
 	pin(t, writePredicate(t, `{"type":"materiality-predicate/v0","name":"nothing","version":"1","material":[]}`))
 	check = flightCheck(t)

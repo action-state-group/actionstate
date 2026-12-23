@@ -1645,12 +1645,17 @@ func outsideValue(a dealcheck.MaterialityAttribute) string {
 // pause (never a default: quantity 1, free shipping), or else a claim the
 // decision rests on that nobody checked.
 func cardGoodToKnow(w cli.Wording, r dealCheckResult, itemAsked bool) string {
+said:
 	for i, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		key := []string{"card.good_to_know.picked", "card.good_to_know.unattributed"}[i]
 		for _, a := range picks {
-			// Where nothing records an item as asked, it is not said that the person never named it (#2837).
-			if isDefaultPick(a) || pickPausedOn(r, a.Field) || (i == 1 && a.Field == "item" && !itemAsked) || (i == 0 && provenanceSaid(picks, a.Field)) {
+			if isDefaultPick(a) || pickPausedOn(r, a.Field) || (i == 0 && provenanceSaid(picks, a.Field)) {
 				continue
+			}
+			// Where nothing records an item as asked, the card cannot say who
+			// chose it: the line is dropped, not moved to the next pick (#2837).
+			if a.Field == "item" && !itemAsked {
+				break said
 			}
 			return w.Line(key, cli.V{"what": pickPhrase(a)})
 		}

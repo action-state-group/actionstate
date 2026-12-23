@@ -632,3 +632,11 @@ func TestTheUncheckedItemAndAnotherPickTakeOneReason(t *testing.T) {
 	got := cardWhy(cli.BuiltinWording(), r, dealSnapshot{Action: "pay"}, cardFacts{limit: limitSaid{"$2 per-order limit", true}, picked: "quantity 2"})
 	assert.Equal(t, []string{"it's over your $2 per-order limit", "Check the item: desk lamp, and I picked quantity 2, which you didn't name"}, got)
 }
+
+// "I chose X" is said of an item only where one is on record as asked (#2837).
+func TestTheCardClaimsNoChooserForAnItemNobodyRecorded(t *testing.T) {
+	w := cli.BuiltinWording()
+	r := dealCheckResult{Picked: []dealcheck.MaterialityAttribute{{Field: "item", Label: "item", Value: "desk lamp"}, {Field: "conditions.checkout_sha256", Label: "checkout sha256", Value: "0b62"}}}
+	assert.Empty(t, cardGoodToKnow(w, r, false))
+	assert.Equal(t, "I chose desk lamp for you.", cardGoodToKnow(w, r, true))
+}

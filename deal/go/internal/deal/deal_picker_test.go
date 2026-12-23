@@ -107,6 +107,8 @@ func TestAnUnknownPickBesideAnotherPauseIsGoodToKnow(t *testing.T) {
 	require.Equal(t, "pause", check["verdict"])
 	assert.NotContains(t, rules(check), ruleUnattributedPick)
 	assert.NotContains(t, check["card"], "you named Fawn Sticker")
+	assert.NotContains(t, check["card"], "I chose")
+	assert.Contains(t, check["card"], "Fawn Sticker?", "the card still names the item")
 	assertNoPickerClaim(t, check)
 }
 
