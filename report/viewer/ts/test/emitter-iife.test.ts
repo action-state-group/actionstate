@@ -87,7 +87,7 @@ describe("browser IIFE emitter", () => {
     // uses that phrase for many unrelated unstated fields), so the only way
     // to assert it without lying is to check that the real commit is
     // absent, not that some string is present.
-    if (commitShaAtBuild === "") {
+    if (commitShaAtBuild === "" && !process.env.CAPSULE_VIEWER_PIN_COMMIT) {
       expect(iife).not.toContain(headPrefixAtBuild);
     } else {
       expect(iife).toContain(headPrefixAtBuild);
