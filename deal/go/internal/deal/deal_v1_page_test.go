@@ -325,7 +325,7 @@ func TestV1ReportPageCarriesTheWitnessedResultOnly(t *testing.T) {
 		}
 	}
 	require.NotNil(t, entry)
-	assert.Equal(t, map[string]any{"status": "verified", "witness": "Action State's witness", "at": "2026-11-25T14:41:19Z", "independent_of": []any{}, "own_witness": true}, entry["witnessed"])
+	assert.Equal(t, map[string]any{"status": "verified", "witness": "Action State's witness", "at": "2026-11-25T14:41:19Z", "independent_of": []any{}, "own_witness": true, "witness_name": "Action State's witness"}, entry["witnessed"])
 	// The row's independent_of reaches the page as verify reported it
 	// (evidencebook#1073).
 	listed := filepath.Join(t.TempDir(), "witnesses.json")

@@ -690,10 +690,16 @@ func directoryJSONOf(pins [][2]string) ([]byte, error) {
 	}
 	rows := make([]map[string]any, 0, len(order))
 	for _, s := range order {
-		rows = append(rows, map[string]any{
+		row := map[string]any{
 			"name": pinnedWitnessName(s.endpoint), "endpoint": s.endpoint, "binding": s.binding,
 			"key_ids": keys[s], "public_keys": []string{},
-		})
+		}
+		// Ours by key alone: a row that lists any other key is not marked and
+		// shows its host.
+		if onlyOwnWitnessKey(keys[s]) {
+			row["own_witness"], row["own_witness_domain"] = true, row["name"]
+		}
+		rows = append(rows, row)
 	}
 	return json.Marshal(map[string]any{"witnesses": rows})
 }

@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -106,10 +108,30 @@ func (rows witnessRows) rowMembers(dir *witness.Directory, tsURL string) (map[st
 		// counts; absent, false or any other value leaves the member out.
 		if fields["own_witness"] == true {
 			members["own_witness"] = true
+			if domain, ok := fields["own_witness_domain"].(string); ok && domain != "" {
+				members["own_witness_domain"] = domain
+			}
+			// The shown name travels apart from witness, which keeps the
+			// row's name for its readers. The row's key decides it, never
+			// anything the row says.
+			var keys []string
+			ids, _ := fields["key_ids"].([]interface{})
+			for _, id := range ids {
+				text, _ := id.(string)
+				keys = append(keys, text)
+			}
+			if onlyOwnWitnessKey(keys) {
+				members["witness_name"] = ownWitnessName
+			}
 		}
 		break
 	}
 	return members, true
+}
+
+// onlyOwnWitnessKey is whether keys are our hosted witness's key and no other.
+func onlyOwnWitnessKey(keys []string) bool {
+	return len(keys) > 0 && !slices.ContainsFunc(keys, func(k string) bool { return !strings.EqualFold(k, DealDefaultWitnessKey) })
 }
 
 // independentOfList is a row's independent_of as it states it, [] when the
