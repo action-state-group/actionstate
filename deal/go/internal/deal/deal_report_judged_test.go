@@ -1,0 +1,52 @@
+package deal
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const judgedPackJSON = `{"contract_ref":"asg/everyday-rules@0.2.0","clauses":[{"id":"a.one","label":"One"},{"id":"a.two","label":"Two"},{"id":"a.three","label":"Three"}]}`
+
+func judgedBundle() map[string]interface{} {
+	return map[string]interface{}{"records": []interface{}{map[string]interface{}{"capsule_id": "abc"}}, "extensions": map[string]interface{}{
+		"x-deal-report/v0": map[string]interface{}{"agent_input": map[string]interface{}{"settled": true}}}}
+}
+
+func judgedClaim(id, tier, record, extra string) string {
+	return `{"requirement_ref":"` + id + `","contract_ref":"asg/everyday-rules@0.2.0","tier":"` + tier + `","verdict":"met","evidence":[{"digest":"` + record + `"}]` + extra + `}`
+}
+
+func TestAJudgedRowIsNamedByWhoAnsweredIt(t *testing.T) {
+	b := judgedBundle()
+	result := `{"claims":[` + judgedClaim("a.one", "judged", "abc", `,"x-judge-pin":{"pin_digest":"d","pin":{"model_id":"claude-cli:m"}}`) +
+		`,` + judgedClaim("a.two", "recomputed", "abc", "") + `,` + judgedClaim("a.three", "judged", "abc", `,"x-judge-pin":{"rule_id":"3"}`) + `]}`
+	require.NoError(t, attachJudged(b, []byte(result), []byte(judgedPackJSON)))
+	section := b["extensions"].(map[string]interface{})[dealJudgedExtension].(map[string]interface{})
+	assert.Equal(t, "claude-cli:m", section["model"])
+	by := []string{}
+	for _, row := range section["rows"].([]interface{}) {
+		by = append(by, row.(map[string]interface{})["answered_by"].(string))
+	}
+	assert.Equal(t, []string{judgedByModel, judgedByCode, judgedByNone}, by)
+}
+
+func TestJudgedRowsOfAnotherBundleOrPackAreRefused(t *testing.T) {
+	for name, result := range map[string]string{
+		"another bundle": `{"claims":[` + judgedClaim("a.one", "judged", "other", "") + `]}`,
+		"another row":    `{"claims":[` + judgedClaim("a.nine", "judged", "abc", "") + `]}`,
+		"no claims":      `{"claims":[]}`,
+		"not json":       `x`,
+	} {
+		b := judgedBundle()
+		assert.Error(t, attachJudged(b, []byte(result), []byte(judgedPackJSON)), name)
+		assert.NotContains(t, b["extensions"], dealJudgedExtension, name)
+	}
+}
+
+func TestNothingIsAttachedToAnOpenDeal(t *testing.T) {
+	b := map[string]interface{}{"records": []interface{}{map[string]interface{}{"capsule_id": "abc"}}, "extensions": map[string]interface{}{}}
+	err := attachJudged(b, []byte(`{"claims":[`+judgedClaim("a.one", "judged", "abc", "")+`]}`), []byte(judgedPackJSON))
+	assert.ErrorContains(t, err, "settled")
+}

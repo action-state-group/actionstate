@@ -23,6 +23,102 @@ import (
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 )
 
+// dealJudgedExtension carries, on your own receipt page only, the rows a model
+// judged over this same bundle (judge/judge_bundle.py, evidencebook#2876). It
+// is unsigned and changes no record and no outcome: the page labels it judged.
+const dealJudgedExtension = "x-deal-judged/v0"
+
+// Who answered a judged section's row.
+const (
+	judgedByModel = "model"
+	judgedByCode  = "code_check"
+	judgedByNone  = "not_judged"
+)
+
+// attachJudged adds to the bundle the rows of an Evidence Result made from it.
+// The bundle's sealed report must say settled (nothing is judged before the
+// fact), the Result must be of this bundle (every claim cites a record it holds)
+// and of this pack; a row is called judged only where it carries a model's pin.
+func attachJudged(b map[string]interface{}, result, pack []byte) error {
+	var r struct {
+		Claims []struct {
+			Requirement string `json:"requirement_ref"`
+			Contract    string `json:"contract_ref"`
+			Tier        string `json:"tier"`
+			Verdict     string `json:"verdict"`
+			Rationale   string `json:"x-rationale"`
+			Evidence    []struct {
+				Digest string `json:"digest"`
+			} `json:"evidence"`
+			Pin struct {
+				Digest string `json:"pin_digest"`
+				Pin    struct {
+					Model string `json:"model_id"`
+				} `json:"pin"`
+			} `json:"x-judge-pin"`
+		} `json:"claims"`
+	}
+	var p struct {
+		Ref     string `json:"contract_ref"`
+		Clauses []struct {
+			ID    string `json:"id"`
+			Label string `json:"label"`
+		} `json:"clauses"`
+	}
+	if err := json.Unmarshal(result, &r); err != nil || len(r.Claims) == 0 {
+		return cli.InputError("--judged is not an Evidence Result with claims")
+	}
+	if err := json.Unmarshal(pack, &p); err != nil || p.Ref == "" {
+		return cli.InputError("--judged-pack is not a compiled pack")
+	}
+	exts, _ := b["extensions"].(map[string]interface{})
+	sealed, _ := exts[DealReportExtension].(map[string]interface{})
+	input, _ := sealed["agent_input"].(map[string]interface{})
+	if settled, _ := input["settled"].(bool); !settled {
+		return cli.InputError("--judged is for a settled deal: nothing is judged before the fact")
+	}
+	labels := map[string]string{}
+	for _, c := range p.Clauses {
+		labels[c.ID] = c.Label
+	}
+	held := map[string]bool{}
+	records, _ := b["records"].([]interface{})
+	for _, record := range records {
+		m, _ := record.(map[string]interface{})
+		if id, _ := m["capsule_id"].(string); id != "" {
+			held[id] = true
+		}
+	}
+	rows, model := []interface{}{}, ""
+	for _, c := range r.Claims {
+		if c.Contract != p.Ref || labels[c.Requirement] == "" {
+			return cli.InputError("--judged and --judged-pack are not of one pack: " + c.Contract + " " + c.Requirement)
+		}
+		if len(c.Evidence) == 0 {
+			return cli.InputError("--judged has a row that cites no record")
+		}
+		for _, e := range c.Evidence {
+			if !held[e.Digest] {
+				return cli.InputError("--judged was not made from this bundle: judge the file --from-bundle names")
+			}
+		}
+		by := judgedByNone
+		switch {
+		case c.Tier == "recomputed":
+			by = judgedByCode
+		case c.Pin.Digest != "":
+			by, model = judgedByModel, c.Pin.Pin.Model
+		}
+		rows = append(rows, map[string]interface{}{"label": labels[c.Requirement], "verdict": c.Verdict, "answered_by": by, "rationale": c.Rationale})
+	}
+	extensions, _ := b["extensions"].(map[string]interface{})
+	if extensions == nil {
+		return cli.InputError("the bundle carries no extensions")
+	}
+	extensions[dealJudgedExtension] = map[string]interface{}{"contract_ref": p.Ref, "model": model, "rows": rows}
+	return nil
+}
+
 // dealSellerExtension is the bundle extension kind every copy of a deal the
 // user sells engages (its own, the counterparty's and an adjudicator's), so
 // a viewer can choose a seller's presentation from the engaged kinds alone.
