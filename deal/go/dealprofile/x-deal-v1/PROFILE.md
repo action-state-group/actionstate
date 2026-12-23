@@ -461,8 +461,9 @@ the digest could try each likely content against it.
   - `files`: for each file those arguments name, `{"flag", "bytes"}`: the flag that names it and
     base64 of the bytes the checker was given.
 
-  The format is defined for capsule-engine's `guard check` with no flags but `--pack`, `--limits`
-  and `--unchecked-caps`. With these arguments, only `--limits` names a file. A holder seals no
+  The format is defined for capsule-engine's `guard check`, and for the same check under the rules
+  plugin's name, `check --emit external-check-result/v0` (evidencebook#2720), each with no flags
+  but `--pack`, `--limits` and `--unchecked-caps`. With these arguments, only `--limits` names a file. A holder seals no
   record for any other pin, and a reader refuses to replay one.
 - An `intent` carries the required `verbatim_commitment`, a `sha256-jcs-nonce256` commitment.
 - A buyer's intent MAY carry `seller` (evidencebook#1031): `key`, the seller's record key as the

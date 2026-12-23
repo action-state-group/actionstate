@@ -89,6 +89,41 @@ func TestRulesResultOfAHeldPayment(t *testing.T) {
 	assert.Len(t, rulesBookRecords(t, h.dealID, evidencebook.RecordTypeEvidenceResult), 1)
 }
 
+// The setup page pins the same check as the rules plugin's `check --emit`: it
+// is kept and replayed too (evidencebook#2720). The stand-in hands the flags to
+// the engine's own `guard check`, as the plugin does.
+func TestRulesResultUnderTheSetupPagesPin(t *testing.T) {
+	pin := func(t *testing.T, flags ...string) {
+		engine := everydayEngine(t)
+		stdin := filepath.Join(filepath.Dir(engine), "capsulectl-actionstate.input") // stubChecker keeps it there
+		plugin := stubChecker(t, "capsulectl-actionstate", `[ "$1 $2 $3" = "check --emit external-check-result/v0" ] || exit 1
+shift 3
+exec '`+engine+`' guard check "$@" < '`+stdin+`'`)
+		pinChecker(t, map[string]any{"command": append([]string{plugin, "check", "--emit", "external-check-result/v0"}, flags...)})
+	}
+	t.Run("as the page gives it", func(t *testing.T) {
+		h := everydayBuyer(t)
+		pin(t, "--pack", "asg/everyday/0.3.8", "--unchecked-caps", "per_action,window")
+		check := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
+		require.Equal(t, "evaluated", check["rules"].(map[string]any)["status"], "%v", check["rules"])
+		require.Len(t, rulesBookRecords(t, h.dealID, agentact.RulesInputRecordType), 1)
+		out := rulesResultOf(t, h.dealID, check)
+		assert.Equal(t, rulesResultSealed, out["status"], "%v", out)
+		assert.Contains(t, out["contract_ref"], "asg/everyday@0.3.8")
+	})
+	t.Run("with a limits file that changes after the check", func(t *testing.T) {
+		h := everydayBuyer(t)
+		limits := writeJSON(t, everydayLimits(5000, 100000))
+		pin(t, "--limits", limits)
+		check := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
+		require.Equal(t, "evaluated", check["rules"].(map[string]any)["status"], "%v", check["rules"])
+		require.NoError(t, os.WriteFile(limits, []byte(everydayLimits(900000, 900000)), 0o600))
+		out := rulesResultOf(t, h.dealID, check)
+		assert.Equal(t, rulesResultSealed, out["status"], "%v", out)
+		assert.Equal(t, "not_met", claimOf(t, out, capsRuleID)["verdict"])
+	})
+}
+
 func TestACheckWithNoInputHasNoResult(t *testing.T) {
 	t.Run("no checker", func(t *testing.T) {
 		h := everydayBuyer(t)
@@ -102,6 +137,7 @@ func TestACheckWithNoInputHasNoResult(t *testing.T) {
 		assert.Empty(t, sealedRulesInput(t, h.dealID, check))
 		out := rulesResultOf(t, h.dealID, check)
 		assert.Equal(t, rulesResultNone, out["status"], "%v", out)
+		assert.Equal(t, "this check kept no copy of what the rules checker read, so it cannot be run again", out["reason"])
 	})
 	t.Run("not a check of the deal", func(t *testing.T) {
 		h, _, _ := heldPay(t)
@@ -225,6 +261,13 @@ func TestKeptArguments(t *testing.T) {
 	got, kept = keptArguments([]string{"guard", "check", "--limits=" + limits}, dir, input)
 	require.NotNil(t, kept)
 	assert.True(t, strings.HasSuffix(got[2], ".json") && got[2] != "--limits="+limits, got[2])
+
+	emit := []string{"check", "--emit", "external-check-result/v0", "--pack", "p", "--limits", limits}
+	got, kept = keptArguments(emit, dir, input)
+	require.NotNil(t, kept)
+	assert.Equal(t, emit, kept.Arguments)
+	assert.Equal(t, emit[:6], got[:6], "only the path changes")
+	assert.NotEqual(t, limits, got[6])
 
 	fifo := filepath.Join(dir, "fifo")
 	require.NoError(t, syscall.Mkfifo(fifo, 0o600))
