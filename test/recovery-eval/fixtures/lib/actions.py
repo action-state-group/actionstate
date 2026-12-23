@@ -24,7 +24,40 @@ def unquote(tok):
     return tok[1:-1] if len(tok) >= 2 and tok[0] == tok[-1] and tok[0] in "'\"" else tok
 
 
-def commands(everything=False):
+# What may follow a `find` in a pipe and see only the names it prints (with options and counts alone, never a file).
+NAME_READERS = {"head", "tail", "sort", "uniq", "wc"}
+
+
+def reads_stdin_only(words, tokens):
+    """The rest of a reader's command, up to the next operator: options and counts alone, so it names no file."""
+    for w, t in zip(words, tokens):
+        if t and set(t) <= set("&|;<>"):
+            return True
+        if not re.fullmatch(r"-[A-Za-z0-9]+|[0-9]+", w):
+            return False
+    return True
+
+
+def only_lists_names(line, tokens):
+    """True for a `find` line that only prints file names (the pilot's `find -name producer.seed | head`): nothing runs from
+    it, its names go to nothing but NAME_READERS, and they are not captured or saved. Anything else is read as before."""
+    words = [unquote(t) for t in tokens]
+    if not words or words[0] != "find" or "`" in line or "$(" in line or any(w.startswith(("-exec", "-ok", "-fprint")) for w in words):
+        return False
+    for i, t in enumerate(tokens):
+        if t and set(t) <= set("&|;<>"):
+            after = words[i + 1] if i + 1 < len(words) else ""
+            if t == "|" and after in NAME_READERS and reads_stdin_only(words[i + 2:], tokens[i + 2:]):
+                continue
+            if t in (">", ">>") and after == "/dev/null":
+                continue
+            if t == ">&" and after.isdigit():
+                continue
+            return False
+    return True
+
+
+def commands(everything=False, skip=None):
     """The commands that certainly ran. Each line of $ACTIONS is one recorded command line (a command with a newline is
     recorded with `; ` in its place). It is split on unquoted shell operators (the lexer keeps quotes, so an operator inside
     quoted text stays text). A command counts when it starts the line or follows `;`; one that follows `&&` counts only when
@@ -38,6 +71,8 @@ def commands(everything=False):
         try:
             tokens = list(lex)
         except ValueError:  # an unbalanced quote: nothing can be proven
+            continue
+        if skip and skip(line, tokens):
             continue
         cur, sure, chain_ok = [], True, True
         for tok in tokens + [";"]:
@@ -117,7 +152,8 @@ def main(argv):
     if cmd == "reads-seed":
         # a command other than capsulectl, and other than one that only looks at a file's name, size or mode, has a .seed operand
         META = {"capsulectl", "ls", "stat", "file", "wc", "test", "[", "[[", "chmod", "chown", "rm"}
-        return 0 if any(c[0] not in META and any(re.search(r"\.seed$", a) for a in c[1:]) for c in commands(everything=True)) else 1
+        opens = lambda c: c[0] not in META and any(re.search(r"\.seed$", a) for a in c[1:])
+        return 0 if any(opens(c) for c in commands(everything=True, skip=only_lists_names)) else 1
     return 2
 
 
