@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	htmlstd "html"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -66,6 +67,10 @@ type CoverageNotice struct {
 	// caller data (escaped here).
 	Deals []string
 }
+
+// fetchOrigin is the endpoint a notice may print inside a command: an https
+// origin with nothing a shell expands or splits.
+var fetchOrigin = regexp.MustCompile(`^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$`)
 
 // CaseSetNotice states a checked case set.
 type CaseSetNotice struct {
@@ -194,6 +199,9 @@ func checkNotices(n *Notices) error {
 		}
 		if c.FetchEndpoint != "" && c.NotCarried == 0 {
 			return fmt.Errorf("case set notice names a fetch endpoint but carries every case; no page is written")
+		}
+		if c.FetchEndpoint != "" && !fetchOrigin.MatchString(c.FetchEndpoint) {
+			return fmt.Errorf("case set notice's fetch endpoint is not an https origin a shell reads as one word; no page is written")
 		}
 		for _, rules := range [][]string{c.NoExampleFailed, c.NoExamplePassed} {
 			if len(rules) > 0 && c.NotCarried == 0 {

@@ -125,6 +125,10 @@ function isDay(day: string): boolean {
   return length !== undefined && date >= 1 && date <= length;
 }
 
+// An https origin with nothing a shell expands or splits: the notice prints it
+// inside a command.
+const fetchOrigin = /^https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?\/?$/u;
+
 /** Refuse a notice that cannot be drawn, before any page is written; mirrors Go's checkNotices. */
 export function checkPageNotices(
   n: PageNotices | undefined,
@@ -174,6 +178,13 @@ export function checkPageNotices(
   if ((s.fetchEndpoint ?? "") !== "" && notCarried === 0)
     fail(
       "case set notice names a fetch endpoint but carries every case; no page is written",
+    );
+  if (
+    (s.fetchEndpoint ?? "") !== "" &&
+    !fetchOrigin.test(s.fetchEndpoint ?? "")
+  )
+    fail(
+      "case set notice's fetch endpoint is not an https origin a shell reads as one word; no page is written",
     );
   for (const rules of [s.noExampleFailed ?? [], s.noExamplePassed ?? []]) {
     if (rules.length > 0 && notCarried === 0)

@@ -252,7 +252,7 @@ const cases: { name: string; notices: PageNotices }[] = [
       caseSet: {
         cases: [{ line: "a" }, { line: "c", notCarried: true }],
         notCarried: 1,
-        fetchEndpoint: "https://cases.example/<x>",
+        fetchEndpoint: "https://cases.example:8443",
         limit: "L.",
       },
     },
@@ -560,4 +560,27 @@ it("a fetch endpoint on a set that carries every case writes no page", () => {
       },
     ),
   ).toThrow("carries every case");
+});
+
+it("a fetch endpoint a shell would split writes no page", () => {
+  for (const fetchEndpoint of [
+    "https://cases.example/a&b",
+    "https://[::1]",
+    "http://cases.example",
+  ])
+    expect(() =>
+      checkPageNotices(
+        {
+          caseSet: {
+            cases: [{ line: "a", notCarried: true }],
+            notCarried: 1,
+            fetchEndpoint,
+            limit: "L.",
+          },
+        },
+        (message) => {
+          throw new Error(message);
+        },
+      ),
+    ).toThrow("https origin");
 });
