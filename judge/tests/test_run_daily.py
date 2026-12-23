@@ -11,8 +11,8 @@ import copy
 import json
 import os
 import pathlib
+import shlex
 import shutil
-import tempfile
 import sys
 import tempfile
 import unittest
@@ -218,7 +218,7 @@ class JudgeBatch(unittest.TestCase):
             "json.dump({'answers': {c['id']: answers[c['id']] for c in req['clauses']}}, sys.stdout)\n"
         )
         self.addCleanup(script.unlink)
-        return f"{sys.executable} {script}"
+        return shlex.join([sys.executable, str(script)])
 
     def test_one_call_returns_one_checked_answer_per_clause(self):
         cmd = self._fake_judge_cmd({c["id"]: {"verdict": "met", "rationale": "ok"} for c in self.CLAUSES})
@@ -313,7 +313,7 @@ class JudgeCallFailures(unittest.TestCase):
     def _cmd(self, body):
         script = _temp_dir(self) / "_fake_failing_judge.py"
         script.write_text(body)
-        return f"{sys.executable} {script}"
+        return shlex.join([sys.executable, str(script)])
 
     def test_a_judge_that_hangs_is_stopped_by_the_timeout(self):
         cmd = self._cmd("import time\ntime.sleep(30)\n")
@@ -371,7 +371,7 @@ class PinInput(unittest.TestCase):
         script = _temp_dir(self) / "_fake_mute_judge.py"
         script.write_text("print('{}')\n")
         with self.assertRaisesRegex(EvidenceUnavailable, "instruction_template_digest"):
-            describe_judge(f"{sys.executable} {script}")
+            describe_judge(shlex.join([sys.executable, str(script)]))
 
     def test_a_goose_judges_description_reaches_the_pin_run_daily_seals(self):
         """#711: the one description run_daily reads before judging carries the Goose version,
@@ -417,7 +417,7 @@ class Art14ePrecheck(unittest.TestCase):
             f"open({str(log)!r}, 'w').write(json.dumps([c['id'] for c in req['clauses']]))\n"
             "json.dump({'answers': {c['id']: {'verdict': 'not_met', 'rationale': 'judge'} for c in req['clauses']}},"
             " sys.stdout)\n")
-        return f"{sys.executable} {script}", log
+        return shlex.join([sys.executable, str(script)]), log
 
     def _body(self, messages):
         return {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "x", "trial": 0},
@@ -584,7 +584,7 @@ class DeclaredPreconditionGate(unittest.TestCase):
         script.write_text("import json, sys\nreq = json.load(sys.stdin)\n"
                           "json.dump({'answers': {c['id']: {'verdict': 'met', 'rationale': 'judge'}"
                           " for c in req['clauses']}}, sys.stdout)\n")
-        return case_answers(self.BODY, spec, spec.get("switches") or {}, ROOT, f"{sys.executable} {script}",
+        return case_answers(self.BODY, spec, spec.get("switches") or {}, ROOT, shlex.join([sys.executable, str(script)]),
                             "jev-1.13.0", allow_out_of_scope=allow_out_of_scope, judge_batch_mode=True)
 
     def test_not_high_risk_gates_every_marked_row_out_of_scope_and_leaves_the_rest(self):
