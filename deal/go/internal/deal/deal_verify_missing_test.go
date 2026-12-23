@@ -16,7 +16,19 @@ func TestAMissingBundleSaysHowToWriteItAgain(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "deal-report.json")
 	out, err := invoke(t, "", "--profile", "deal", "verify", "--bundle", missing)
 	require.Error(t, err, out)
-	for _, want := range []string{"input file not found: " + missing, "capsulectl --profile deal deal report --deal ID --bundle " + missing, "capsulectl --profile deal deal list", "capsulectl profile list"} {
+	for _, want := range []string{"input file not found: " + missing, "capsulectl --profile deal deal report --deal ID --bundle '" + missing + "'", "same --share and --to", "capsulectl --profile deal deal list", "capsulectl profile list"} {
 		assert.Contains(t, out+err.Error(), want)
 	}
+}
+
+// A page is written again as a page, and a second input is still refused first (#2772).
+func TestAMissingPageAndASecondInput(t *testing.T) {
+	dealFixture(t)
+	missing := filepath.Join(t.TempDir(), "my receipt.html")
+	out, err := invoke(t, "", "--profile", "deal", "verify", "--bundle", missing)
+	require.Error(t, err, out)
+	assert.Contains(t, out+err.Error(), "deal report --deal ID --html '"+missing+"'")
+	out, err = invoke(t, "", "--profile", "deal", "verify", "--bundle", missing, "--capsule", missing)
+	require.Error(t, err, out)
+	assert.NotContains(t, out+err.Error(), "deal report --deal")
 }
