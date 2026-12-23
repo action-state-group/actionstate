@@ -472,8 +472,10 @@ against the live services.
   only recorded there and goes with the next such tick, and a poll within 10 s of a due checkpoint sends nothing, so a checkpoint can reach the witness
   late by design. A book restored from the save between the two sends the same checkpoint again and keeps the receipt
   (`tests/test_two_phase.py`). A save that fails sends nothing
-  (`test_a_book_that_cannot_be_saved_sends_nothing`; on a witness, `test_a_checkpoint_whose_save_failed_never_reached_the_witness`). The two-instance
-  overlap below remains; it shows as the `witness pending` log line.
+  (`test_a_book_that_cannot_be_saved_sends_nothing`; on a witness, `test_a_checkpoint_whose_save_failed_never_reached_the_witness`). One narrow case is left open:
+  the delivering tick cuts a checkpoint that comes due as it runs, so an instance stalled more than 10 s between the due check and that tick, and then
+  dying before the request's save, is still left behind; closing it needs a send that never cuts, which `deal tick` does not have. The two-instance
+  overlap below also remains; it shows as the `witness pending` log line.
 - **Review round 4 (Codex verify on the merged code):** a dirty book that loses the generation to another instance is reloaded from the winner instead of retrying
   the stale commit for good; a deal already accepted (its own `agreed` mark) is completed at the cap rather than rejected. **Known limit, not fixed:** the
   generation claim (commit before the agent stamps) narrows but does not exclude two overlapping instances: A claims G+1, B restores G+1 and claims G+2

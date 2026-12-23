@@ -77,7 +77,7 @@ def test_a_save_that_outlasts_the_cadence_cuts_and_saves_again_before_sending(tm
     p.run = lambda *a: p.seen.append(a) or (next(cuts) if "--deliver-for" in a else {"state": "not_due", "delivered": [7, 9]})
     out = server.two_phase(p, "stamp")
     assert p.seen == [("tick", "--now", *server.CUT_ONLY), "saved", ("tick", *server.CUT_ONLY), "saved", ("tick",)]
-    assert out["checkpoint"] == 9 and out["tick"] == 4
+    assert out["checkpoint"] == 7 and out["tick"] == 3 and out["delivered"] == [7, 9]  # the first cut: a wait counts 7 or 9
 
 
 def test_a_book_that_cannot_be_saved_sends_nothing(tmp_path, saved):
