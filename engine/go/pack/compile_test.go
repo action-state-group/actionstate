@@ -86,9 +86,6 @@ func TestCompileRefusals(t *testing.T) {
 			}
 			for i := range issues {
 				issues[i] = strings.ReplaceAll(issues[i], binary, "{capsulectl}")
-				if c.Prefix {
-					issues[i], _, _ = strings.Cut(issues[i], " (")
-				}
 			}
 			if !slices.Equal(issues, c.Issues) {
 				t.Errorf("issues\n got %q\nwant %q", issues, c.Issues)

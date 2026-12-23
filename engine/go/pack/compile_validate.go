@@ -493,11 +493,13 @@ func reportCards() ([]string, error) {
 	binary := capsulectlBinary()
 	run := runCapsulectl(binary, "book", "report", "cards")
 	if run.timedOut || run.startErr != nil {
-		why := run.startErr
+		var why string
 		if run.timedOut {
-			why = context.DeadlineExceeded
+			why = context.DeadlineExceeded.Error()
+		} else {
+			why = pyOSError(run.startErr, binary)
 		}
-		return nil, fmt.Errorf("cannot run %s to list the report cards (%v): put a capsulectl with the book plugin on PATH or set CAPSULECTL", binary, why)
+		return nil, fmt.Errorf("cannot run %s to list the report cards (%s): put a capsulectl with the book plugin on PATH or set CAPSULECTL", binary, why)
 	}
 	if run.code == 0 {
 		if cards, ok := cardList(run.stdout); ok {

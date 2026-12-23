@@ -88,8 +88,6 @@ class CompiledBytes(unittest.TestCase):
                 issues = json.loads(run.stdout)["issues"]
                 if binary:
                     issues = [i.replace(binary, "{capsulectl}") for i in issues]
-                if case.get("prefix"):
-                    issues = [i.split(" (")[0] for i in issues]
                 self.assertEqual(issues, case["issues"])
 
     def test_the_packs_with_a_source_are_found(self):
@@ -122,6 +120,8 @@ class GoCompiledBytes(CompiledBytes):
         source = (ROOT / "packs" / "everyday-rules" / "pack-source.yaml").read_text()
         for old, new in (("  subject:", "  min_confidence: 0.5\n  reference_files: {policy: a/p.md, booking_db: a/b.json}\n  subject:"),
                          ("temperature: 0\n", "temperature: 0.00001\n    name: 'd\u00e9j\u00e0 \U0001d11e'\n"),
+                         ("resolution_rule: >\n  ", "resolution_rule: >\n  \u00df "),
+                         ("        text: >\n          ", "        text: >\n          \u0130 "),
                          ("\njudge_batch:", "\nsample_policy: {rate: 1.5, big: 10.0}\ndisclosure: {suppress: [a]}\njudge_batch:")):
             self.assertIn(old, source)
             source = source.replace(old, new, 1)
