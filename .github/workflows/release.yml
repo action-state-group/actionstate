@@ -692,8 +692,10 @@ jobs:
       - name: Verify the newest earlier release with the current identity
         # Releases built after the rename name the repository as it is now.
         run: |
+          # The highest company release below this one, so a rerun after a later release still checks the one before.
           old=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 200 --json tagName \
-            --jq "[.[] | select((.tagName | startswith(\"actionstate/v\")) and .tagName != \"$TAG\")][0].tagName // empty")
+            --jq "[.[].tagName | select(test(\"^actionstate/v[0-9]+[.][0-9]+[.][0-9]+$\")) | ltrimstr(\"actionstate/v\") | split(\".\") | map(tonumber)
+              | select(. < (\"$VERSION\" | split(\".\") | map(tonumber)))] | max // empty | \"actionstate/v\" + (map(tostring) | join(\".\"))")
           [ -n "$old" ] || old=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 200 --json tagName \
             --jq '[.[] | select(.tagName | startswith("capsulectl/v"))][0].tagName // empty')
           ver="${old##*/}"

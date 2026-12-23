@@ -324,4 +324,4 @@ def test_the_old_identity_check_names_a_release_built_under_the_old_name() -> No
     assert "--repo action-state-group/evidencebook " in step
     # The newest earlier release (never a draft, never this one) is checked under the current name.
     step = text.split("- name: Verify the newest earlier release")[1].split("- name: Publish the GitHub release")[0]
-    assert "--exclude-drafts" in step and '.tagName != \\"$TAG\\"' in step and '--repo "$GITHUB_REPOSITORY" --signer-workflow' in step
+    assert "--exclude-drafts" in step and 'select(. < (' in step and '--repo "$GITHUB_REPOSITORY" --signer-workflow' in step
