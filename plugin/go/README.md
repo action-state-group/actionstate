@@ -29,9 +29,11 @@ calibration) is in this repository too since evidencebook#1917: `internal/plugin
 releases stay capsule-cli's until the one company release (evidencebook#1628), which is why the install steps below
 still name capsule-cli's assets and attestations.
 
-## Install actionstate v0.44.0
+## Install a release
 
-**These plugins are built for capsulectl v0.1.22.** A newer core (v0.1.23, v0.1.24) refuses to install them. The block installs v0.1.22 as `~/.local/bin/capsulectl`, replacing one you have there; paste it whole into bash or zsh. It ends with `v0.44.0 installed.`; to keep `capsulectl` on your PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. It needs `curl`; checking the build attestations also needs `gh` 2.49 or later.
+The block below installs `actionstate/v0.44.0`.
+
+**These plugins are built for capsulectl v0.1.22.** A newer core (v0.1.23, v0.1.24) refuses to install them. The block installs v0.1.22 as `~/.local/bin/capsulectl`, replacing one you have there; paste it whole into bash or zsh. It ends with `v0.44.0 installed.`; to keep `capsulectl` on your PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. It needs `curl`; checking the build attestations also needs `gh` 2.51 or later.
 
 ```bash
 bash <<'INSTALL' && export PATH="$HOME/.local/bin:$PATH"
@@ -57,7 +59,7 @@ if command -v sha256sum >/dev/null; then sha256sum -c want; else shasum -a 256 -
 # build attestations (no GitHub account needed)
 case "$REL" in
 https://*)
-  if gh attestation verify --help >/dev/null 2>&1; then
+  if gh attestation verify --help 2>/dev/null | grep -e --signer-workflow >/dev/null; then
     curl -fsSLO "$REL/capsulectl-$C.sigstore.json"
     curl -fsSLO "$REL/capsulectl-book-$V.sigstore.json"
     gh attestation verify "capsulectl-$C-$P" --bundle "capsulectl-$C.sigstore.json" \
@@ -69,7 +71,7 @@ https://*)
         --signer-workflow action-state-group/actionstate/.github/workflows/release.yml
     done
   else
-    echo "ATTESTATIONS NOT CHECKED: no gh with 'attestation' (2.49 or later). Only the checksums were checked." >&2
+    echo "ATTESTATIONS NOT CHECKED: no gh that has 'attestation verify --signer-workflow' (2.51 or later). Only the checksums were checked." >&2
   fi ;;
 *) echo "ATTESTATIONS NOT CHECKED: not downloading from the release." >&2 ;;
 esac
