@@ -6662,8 +6662,9 @@ export function buildHistoryView(
         r,
         row,
         `input.rows[${i}]`,
-        reader === "owner" && !isNode && !picked,
-        reader === "owner" && isNode && audienceKind === "private",
+        // Receipt links and the other side's name are drawn only on the owner's own private page.
+        reader === "owner" && audienceKind === "private" && !isNode && !picked,
+        reader === "owner" && audienceKind === "private" && isNode,
       );
       if (read) rows.push(read);
     });

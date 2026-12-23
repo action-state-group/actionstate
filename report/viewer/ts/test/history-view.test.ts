@@ -1780,6 +1780,21 @@ describe("a node's own list of exchanges, read by its owner (#2914)", () => {
     }
   });
 
+  it("draws no receipt link or other side on a person's page that is not private", () => {
+    for (const kind of ["anyone", "shared"]) {
+      const muse = clone(vectors.cases["muse-owner"]) as Json;
+      muse["audience"] = kind === "shared" ? { kind, for: "node-b" } : { kind };
+      const first = (muse["rows"] as Json[])[0]!;
+      first["receipt"] = "private-123.html";
+      first["counterparty"] = "Private Shop";
+      first["result"] = "met";
+      const drawnText = drawn(muse).innerHTML;
+      expect(drawnText).toContain("history");
+      expect(drawnText).not.toContain("private-123.html");
+      expect(drawnText).not.toContain("Private Shop");
+    }
+  });
+
   it("refuses a receipt that is not a plain page name, and an unknown role", () => {
     for (const [name, value] of [
       ["receipt", "https://example.test/a.html"],
