@@ -959,6 +959,40 @@ The capsule-viewer now lives in `report/viewer/`, imported from `action-state-gr
   without `--derivation`, `deal admit --card` reads it, and the demo's skills and Goose example name it.
   `--derivation standard_history/5` still builds the earlier card (#1958).
 
+- ARD demo: a dispute's files travel by the adjudicator's own MCP endpoint and each party's inbox, not a shared folder (#1770).
+
+- `deal report` on an x-deal-v1 deal: your own report and `--bundle` carry `held_orders`, one entry per
+  paused check with every reason, the failing limits' figures, what the order came to and your answer with the
+  label the host showed (#2107). A copy for someone else, and `--withheld`, carry none of it. The member
+  is not signed: it says what your own software recorded. A settlement report refuses to carry a receipt bundle that holds them. `--bundle`'s help says so.
+
+- `capsulectl deal report --html FILE --copy BUNDLE` draws the receipt page of a copy made for someone else
+  (`--share counterparty`, `adjudicator` or `audit` with `--bundle`) (#2208). The page says whose copy it is and whom it was made for. The copy is verified first; a copy that does not verify, and a party's own copy, are refused.
+
+- `capsulectl book report build --receipts` takes a node's `{"exchange_capsule_id", "no_deal": true, "reason": ...}` lines (reason `paid`, `missed`, `served` or `no_invoice`) and `{"exchange_capsule_id", "refused": why}` lines (evidencebook#2481). A deal with no deal sealed says so on the page and passes `--require-receipt-state`, as does a deal whose cited records are only payment observations and settlement legs; a refused deal fails that check, naming the exchange and why, unless `--accept-refused-receipt EXCHANGE_CAPSULE_ID` names it. `judge/report.sh` takes the same file and option.
+
+- CI and `scripts/skills-check.sh` run `judge/tests/quickstart_guide.sh --main` as two jobs, the airline pack
+  (`--part airline`) and the EU AI Act pack (`--part eu`), with every check kept (actionstate#2710).
+
+### Added
+
+- `capsulectl deal found-later add`, `list` and `show` record a payment from the host's own list that
+  no deal holds, as its own `found_later` record marked found later, and print its card (#2712).
+- `deal audit-host` reads two more `status` values in its execution records, `declined` and `expired`,
+  and lists such rows under `failed_attempts` with the failed ones (#2712).
+
+### Changed
+
+- **`deal standard-history card` builds no new `standard_history/3` or `/4` card.** It builds `/6` (the default), `/5`, `/7` or `/8` for x-deal-v1 deals and `/1` for x-deal-v0 deals. `/3` and `/4` cards already made still verify. (actionstate#2740)
+
+- The deal skill and the quickstart runbook say the one exception to holding on an error: a step the failure marks retryable, and only to read, wait or run the same command again. The pack author skill says compiled files come from the compile scripts, never written by the agent. The recovery eval's held seeds have their final expectations (#2770).
+
+- **A short route for Claude Code.** [`docs/skills/claude-code.md`](docs/skills/claude-code.md) runs the airline support outcomes pack and the EU AI Act obligations pack on three sample conversations, judged on your own Claude login, and says what to read in the result. There is no FCA pack yet. (actionstate#2164)
+
+### Changed: the case-set report reads the book's own records together
+
+`judge/run_case_set.py` reads them eight at a time, as the weekly run does (actionstate#2710).
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:

@@ -1,1 +1,0 @@
-- ARD demo: a dispute's files travel by the adjudicator's own MCP endpoint and each party's inbox, not a shared folder (#1770).
