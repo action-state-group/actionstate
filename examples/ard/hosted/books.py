@@ -62,8 +62,9 @@ class CommitFailed(Unavailable):
 
 class StampRefused(Unavailable):
     """The witness refused a checkpoint as not continuing the chain it holds (HTTP 409): this book has forked from the witness's chain
-    (two instances stamped, or a book restored behind it). Nothing is committed and nothing is acknowledged: the request answers 503
-    and the instance reloads the book the bucket holds, rather than succeed without a receipt and promise a card line that cannot come."""
+    (two instances stamped, or a book restored behind it). Nothing is acknowledged: the request answers 503 and the instance reloads
+    the book the bucket holds, rather than succeed without a receipt and promise a card line that cannot come. The bucket holds what the
+    round saved before it sent (:func:`save_now`, evidencebook#1765): those records stay, and a retry finds their marks."""
 
 
 class _Report(Exception):

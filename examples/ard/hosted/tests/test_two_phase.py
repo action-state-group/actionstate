@@ -58,16 +58,26 @@ def saved(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("name, now, kind", [("stamp", ("--now",), "deal"), ("tick", (), "routine")])
 def test_the_book_is_saved_between_the_cut_and_the_send(tmp_path, saved, name, now, kind):
-    p = saved(Verbs(tmp_path, {"state": "ticked", "checkpoint": 7, "due": _at(60)}))
+    p = saved(Verbs(tmp_path, {"state": "ticked", "checkpoint": 7, "tick": 3, "due": _at(60)}))
     out = server.two_phase(p, name)
     assert p.seen == [("tick", *now, *server.CUT_ONLY), "saved", ("tick",)]
-    assert out == {"state": "ticked", "checkpoint": 7, "delivered": [7]} and p.fed == [kind]
+    assert out == {"state": "ticked", "checkpoint": 7, "tick": 3, "delivered": [7]} and p.fed == [kind]
 
 
 def test_a_poll_about_to_come_due_sends_nothing_it_has_not_saved(tmp_path, saved):
     p = saved(Verbs(tmp_path, {"state": "not_due", "due": _at(server.DUE_MARGIN_S / 2)}))
     server.two_phase(p, "tick")
-    assert p.seen == [("tick", *server.CUT_ONLY), "saved"]
+    assert p.seen == [("tick", *server.CUT_ONLY), "saved"] * 2
+
+
+def test_a_save_that_outlasts_the_cadence_cuts_and_saves_again_before_sending(tmp_path, saved):
+    p = saved(Verbs(tmp_path, {}))
+    cuts = iter([{"state": "ticked", "checkpoint": 7, "tick": 3, "due": _at(0)},   # due by the time the save is over
+                 {"state": "ticked", "checkpoint": 9, "tick": 4, "due": _at(60)}])
+    p.run = lambda *a: p.seen.append(a) or (next(cuts) if "--deliver-for" in a else {"state": "not_due", "delivered": [7, 9]})
+    out = server.two_phase(p, "stamp")
+    assert p.seen == [("tick", "--now", *server.CUT_ONLY), "saved", ("tick", *server.CUT_ONLY), "saved", ("tick",)]
+    assert out["checkpoint"] == 9 and out["tick"] == 4
 
 
 def test_a_book_that_cannot_be_saved_sends_nothing(tmp_path, saved):

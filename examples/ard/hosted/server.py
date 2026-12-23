@@ -51,6 +51,8 @@ def build_info() -> bytes:
 CUT_ONLY = ("--deliver-for", "1ms")
 #: A delivering tick also cuts a checkpoint that has come due; none is sent this close to one, so no cut goes out unsaved.
 DUE_MARGIN_S = 10
+#: What the cut says of the checkpoint it made: the delivering tick, which cuts none, does not say it.
+CUT_FACTS = ("state", "tick", "checkpoint", "stamped_on_demand")
 
 
 def two_phase(party, name: str, *args, **kw) -> dict:
@@ -59,15 +61,17 @@ def two_phase(party, name: str, *args, **kw) -> dict:
     snapshot that holds it, so the restored book continues the witness's chain (without this it is refused, 409)."""
     deadline = args[0] if name == "tick" and args else kw.get("deadline")
     kind = "routine" if name == "tick" else (args[0] if args else kw.get("kind", "deal"))
-    cut = party.run("tick", *(("--now",) if name == "stamp" else ()), *CUT_ONLY)
-    bk.save_now(party.dir.parent)
-    ticked = cut.get("state") == "ticked"
-    if not ticked and _due_within(cut.get("due"), DUE_MARGIN_S):
-        return party._fed(cut, kind)  # the next poll cuts it first
-    out = party.run("tick") if deadline is None else party.run_by(deadline, "tick")
-    if ticked:  # what the caller waits for is the checkpoint this call cut
-        out = {**out, "state": "ticked", "checkpoint": cut.get("checkpoint")}
-    return party._fed(out, kind)
+    stamp, made = ("--now",) if name == "stamp" else (), {}
+    for _ in range(2):  # again when the save took so long that the next checkpoint is about to come due
+        cut = party.run("tick", *stamp, *CUT_ONLY)
+        stamp = ()
+        if cut.get("state") == "ticked":
+            made = {k: cut[k] for k in CUT_FACTS if k in cut}
+        bk.save_now(party.dir.parent)
+        if not _due_within(cut.get("due"), DUE_MARGIN_S):  # read after the save, just before the send
+            out = party.run("tick") if deadline is None else party.run_by(deadline, "tick")
+            return party._fed({**out, **made}, kind)
+    return party._fed({**cut, **made}, kind)  # nothing sent: the next poll cuts the due one, saves and sends
 
 
 def _due_within(due, seconds: float) -> bool:
