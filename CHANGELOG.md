@@ -993,6 +993,12 @@ The capsule-viewer now lives in `report/viewer/`, imported from `action-state-gr
 
 `judge/run_case_set.py` reads them eight at a time, as the weekly run does (actionstate#2710).
 
+### Fixed
+
+- `capsulectl deal check` no longer crashes after an upgrade from an old release: with a rules
+  checker pinned and payments from the old layout in the store, the check now reads them and goes on
+  (#2839).
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:
