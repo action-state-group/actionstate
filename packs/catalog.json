@@ -226,7 +226,7 @@
       "id": "uk-fca-handbook-obligations",
       "version": "0.1.0",
       "scope": "after_the_fact",
-      "definition_digest": "c537b0633b3f4f1a1fe52f5fc3286f55acf0540571e79de45dd6bfc201864b13",
+      "definition_digest": "efac79ac97742f1e5b552f3a6e58b54ade7a5880a67ff257d082e6d4bda268fa",
       "source": "packs/uk-fca-handbook-obligations/pack-source.yaml",
       "compiled": "packs/uk-fca-handbook-obligations/compiled",
       "label": "example"

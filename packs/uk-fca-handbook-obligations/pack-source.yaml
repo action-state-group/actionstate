@@ -1234,8 +1234,8 @@ checks:
       reason: >-
         SYSC 10A.1.1R: the firms and financial instrument activities listed, from
         a UK establishment; not the activities 10A.1.4R excludes (among them ancillary
-        services, the underwriting and placing of financial instruments that
-        10A.1.4R(4) describes, activity between a fund's operator and its depositary,
+        services, the activities that 10A.1.4R(4)
+        lists, activity between a fund's operator and its depositary,
         energy and oil activity, and some activity in instruments not traded on a
         trading venue)
     decidable:
