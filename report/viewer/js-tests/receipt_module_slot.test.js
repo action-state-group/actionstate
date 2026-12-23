@@ -42,7 +42,7 @@ import { CLOSE_TIMEOUT_MS, findChrome, launch } from "./headlessChrome.js";
 import { pixelDifference } from "./pngPixels.js";
 import {
   caseInputs, KINDS, loadScript, manifestOf, PY, PY_ENV, receiptGolden, readBundle, readVerify, RECEIPTS,
-  REVIVE_CONTEXT, ROOT, scriptBytes, scriptJson, serializeContext, SOURCE_MARKS, VIEWER_LINES, RECHECK_LINE, withCurrentPack,
+  REVIVE_CONTEXT, ROOT, scriptBytes, scriptJson, serializeContext, SOURCE_MARKS, VIEWER_LINES, RECHECK_LINE, withCurrentPack, dollarsAsRuled,
 } from "./receiptScripts.js";
 
 const MAIN = [
@@ -527,7 +527,7 @@ describe.skipIf(!chromePath)("in headless Chromium", () => {
       // Both pages without the CSP meta (the script page runs inline scripts); layout is unchanged by it.
       // The twin's doubled "Rules" row and empty "What you approved" section are left out as the viewer leaves them (#1495). Same
       // two differences as withoutDoubledAndEmptyLines in receiptScripts.js, as strings because this page is text: change both together.
-      const python = withCurrentPack(page.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, ""))
+      const python = dollarsAsRuled(withCurrentPack(page).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, ""))
         .replace(/<dt>Checked by<\/dt><dd data-fact="judge" data-token="rules">Rules<\/dd>(?=<dt>Rules<\/dt>)/g, "")
         .replace(/<section class="cv-section" data-cv="section"><h2 class="cv-section__title">What you approved<\/h2><div class="cv-section__body"><\/div><\/section>/g, "");
       const start = python.indexOf('<div data-level="L0">');
