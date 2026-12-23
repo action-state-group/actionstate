@@ -249,11 +249,16 @@ func TestThePageOfAHeldDealReportsTheBundleItCarries(t *testing.T) {
 // text has these signs keeps its digest and verdict.
 func TestTakingTheHeldOrdersOutKeepsTheDigestOfTextWithAngleBrackets(t *testing.T) {
 	usePluginVerify(t)
-	dealID := noLayerAgreed(t)
+	// The signs are in the offer's item, which the bundle carries outside the held orders.
+	const item = `lamp <b> & </script>`
+	quoted, err := json.Marshal(item)
+	require.NoError(t, err)
+	dealID := noLayerAgreedWith(t, func(o string) string {
+		return strings.Replace(o, `"item": "lamp"`, `"item": `+string(quoted), 1)
+	})
 	stub := homeStub(t, "held-rules", checkerPrints("escalate", ""))
 	trustRoots(t, stub)
 	pinChecker(t, map[string]any{"command": []string{stub}})
-	const item = `lamp <b> & </script>`
 	pay, err := json.Marshal(map[string]any{"action": "pay", "amount_minor": 6000, "authorized_max_minor": 6000,
 		"terms": map[string]any{"item": item, "price_minor": 6000, "currency": "USD"}, "payment_ref": strings.Repeat("ab", 32)})
 	require.NoError(t, err)
@@ -296,4 +301,18 @@ func TestTakingTheHeldOrdersOutKeepsTheDigestOfTextWithAngleBrackets(t *testing.
 	page, err := v1ReportPage(t.Context(), raw, "capsulectl deal verify --bundle keep.json", nil, "", nil, false, true, nil, false, nil)
 	require.NoError(t, err)
 	assert.Equal(t, left["bundle_digest"], pageVerifyReport(t, page)["bundle_digest"])
+
+	// The bundle the page embeds, read back and verified again: the text is unchanged.
+	drawn, ok := pageBundleText(string(page))
+	require.True(t, ok, "the page carries its bundle")
+	again := report([]byte(drawn))
+	assert.Equal(t, "VALID", again["verdict"])
+	assert.Equal(t, left["bundle_digest"], again["bundle_digest"])
+	var carried any
+	require.NoError(t, json.Unmarshal([]byte(drawn), &carried))
+	var texts bytes.Buffer
+	reencoded := json.NewEncoder(&texts)
+	reencoded.SetEscapeHTML(false)
+	require.NoError(t, reencoded.Encode(carried))
+	assert.Contains(t, texts.String(), item)
 }
