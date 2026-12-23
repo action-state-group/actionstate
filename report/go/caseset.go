@@ -261,9 +261,14 @@ type CaseSetCoverage struct {
 	// NotCarried is how many of the set's cases the holder withheld by
 	// commitment (see CaseLine.NotCarried); the rest, len(Cases)-NotCarried,
 	// are checked in full.
-	NotCarried int      `json:"not_carried"`
-	Findings   []string `json:"findings"`
-	Limit      string   `json:"limit"`
+	NotCarried int `json:"not_carried"`
+	// NoExampleFailed and NoExamplePassed name the rules (the claim ids'
+	// `<case>::<rule>`) some case of the set failed, or met, that no carried
+	// case shows so; set only when NotCarried is not 0 (evidencebook#2486).
+	NoExampleFailed []string `json:"no_example_failed,omitempty"`
+	NoExamplePassed []string `json:"no_example_passed,omitempty"`
+	Findings        []string `json:"findings"`
+	Limit           string   `json:"limit"`
 }
 
 // CaseSetOptions is what a verifier of a case set brings: the holder's
@@ -377,6 +382,55 @@ func resultEvidence(result []byte) (map[string]int, error) {
 		}
 	}
 	return cited, nil
+}
+
+// rulesWithoutExample is, from the Result's claims (ids `<case>::<rule>`),
+// the rules some listed case did not meet, and some met, that no case carried
+// in this copy shows so, each sorted. A claim is of the case whose
+// case_bundle record it cites; one citing none of the set's, or with another
+// verdict, is not an example of anything.
+func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []string, err error) {
+	var doc struct {
+		Claims []struct {
+			ID       string `json:"id"`
+			Verdict  string `json:"verdict"`
+			Evidence []struct {
+				Digest string `json:"digest"`
+			} `json:"evidence"`
+		} `json:"claims"`
+	}
+	if err := json.Unmarshal(result, &doc); err != nil {
+		return nil, nil, err
+	}
+	carried := make(map[string]bool, len(cases))
+	for _, line := range cases {
+		carried[line.Record] = !line.NotCarried
+	}
+	// shown[verdict][rule]: false until a carried case shows it.
+	shown := map[string]map[string]bool{"not_met": {}, "met": {}}
+	for _, claim := range doc.Claims {
+		_, rule, ok := strings.Cut(claim.ID, "::")
+		rules := shown[claim.Verdict]
+		if !ok || rule == "" || rules == nil {
+			continue
+		}
+		for _, e := range claim.Evidence {
+			if isCarried, listed := carried[e.Digest]; listed {
+				rules[rule] = rules[rule] || isCarried
+			}
+		}
+	}
+	uncovered := func(verdict string) []string {
+		var out []string
+		for rule, ok := range shown[verdict] {
+			if !ok {
+				out = append(out, rule)
+			}
+		}
+		slices.Sort(out)
+		return out
+	}
+	return uncovered("not_met"), uncovered("met"), nil
 }
 
 // CheckCaseSet checks a Result over a case set; the Result gate itself
@@ -509,6 +563,13 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 		if line.NotCarried {
 			out.NotCarried++
 		}
+	}
+	if out.NotCarried > 0 {
+		failed, passed, err := rulesWithoutExample(in.Result, out.Cases)
+		if err != nil {
+			return out, err
+		}
+		out.NoExampleFailed, out.NoExamplePassed = failed, passed
 	}
 	carried := len(out.Cases) - out.NotCarried
 	carriedBackfill, carriedSource := carried > 0, carried > 0

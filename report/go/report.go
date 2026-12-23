@@ -659,7 +659,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 	case page.Coverage != nil:
 		options.Notices = &emitter.Notices{Coverage: coverageNotice(*page.Coverage, len(view.Coverage.Witnesses) > 0)}
 	case page.CaseSet != nil:
-		options.Notices = &emitter.Notices{CaseSet: caseSetNotice(*page.CaseSet)}
+		options.Notices = &emitter.Notices{CaseSet: caseSetNotice(*page.CaseSet, view.Contract)}
 	}
 	// The emitter's Title wins over the pack's page.title, so it is set only
 	// when the pack names none; a diagnostic notice's title wins over both.

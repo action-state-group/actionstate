@@ -1,0 +1,1 @@
+- A sealed case-set page that leaves cases out now names the rules no carried case shows failed, or met, by the contract's statement, and asks for one with an Evidence Request.
