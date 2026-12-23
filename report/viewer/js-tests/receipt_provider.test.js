@@ -273,6 +273,7 @@ describe("the provider's receipt: payment hash, records note and the minute (#52
     ["1500", "1000", "1,500 msat", "1,000 msat"],
     ["2000", "1000", "2 sat", "1 sat"],
     ["1000", "500", "1,000 msat", "500 msat"],
+    ["995", "0", "995 msat", "0 sat"],
   ])("a row with %s msat received and a %s msat fee reads %s and %s", async (received, fee, a, b) => {
     const { l0 } = await draw({
       edit: (bundle) => {

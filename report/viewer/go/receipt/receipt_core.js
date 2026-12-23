@@ -8004,7 +8004,8 @@
   function providerPair(amount, beside) {
     var one = providerAmount(amount), other = providerAmount(beside);
     if (one === null) return null;
-    return one.msat === null || other === null || other.msat === null ? one.text : comparedAmountTexts([one.msat, other.msat])[0];
+    // Zero keeps its one ruled form, "0 sat" (capsule-viewer#844).
+    return one.msat === null || one.msat === "0" || other === null || other.msat === null ? one.text : comparedAmountTexts([one.msat, other.msat])[0];
   }
 
   var ISO_OFFSET = /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?([Zz]|[+-]\d{2}(?::?\d{2})?)$/;
