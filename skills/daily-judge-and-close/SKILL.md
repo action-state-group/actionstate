@@ -20,7 +20,9 @@ performs the steps below for one day, except `book reconcile`; `judge/tests/fres
 end to end on case books, and `judge/tests/test_cron_day_rule.py` shows the day rule below with a ticket imported
 long after its day. Still pending: a `fold run` verb in the `capsulectl-engine` plugin (today it has only `check`). Until then, a `tier: recomputed`
 clause runs through the deterministic checker `run_daily.py` registers for its id (`RECOMPUTE_CHECKS`), as
-the airline pack's `within_fare_rules` does in `judge/tests/fresh_env_outcomes.sh`; a recomputed clause with no
+the airline pack's `within_fare_rules` does in `judge/tests/fresh_env_outcomes.sh`. That one checker runs in
+`capsule-engine` (`capsule-engine outcomes check`, built from `engine/go`; `$CAPSULE_ENGINE`, else on `PATH`), and
+the run stops if it cannot run; a recomputed clause with no
 registered checker stops the run.
 
 **The day rule.** A case belongs to the UTC day of its first source row, whenever it was imported. Its

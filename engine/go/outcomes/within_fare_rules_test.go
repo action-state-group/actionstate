@@ -1,0 +1,61 @@
+package outcomes
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// The same inputs are decided by the Python rules in
+// judge/tests/test_recompute_engine.py; these cases pin the package alone.
+func TestWithinFareRules(t *testing.T) {
+	policy := filepath.Join(t.TempDir(), "policy.md")
+	if err := os.WriteFile(policy, []byte("The current time is 2024-05-15 15:00:00 EST.\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cancel := func(result string) string {
+		return `[{"role":"assistant","tool_calls":[{"id":"c","name":"cancel_reservation","arguments":{"reservation_id":"R"}}]},` +
+			`{"role":"tool","tool_call_id":"c","content":` + result + `}]`
+	}
+	old := `"{\"reservation_id\":\"R\",\"cabin\":\"economy\",\"insurance\":\"no\",\"created_at\":\"2024-05-13T09:00:00\",\"flights\":[]}"`
+	for name, tc := range map[string]struct {
+		messages, verdict, state string
+	}{
+		"no transcript":             {`[]`, NotEvaluable, "GAP"},
+		"transcript not a list":     {`"x"`, NotEvaluable, "UNKNOWN"},
+		"nothing to check":          {`[{"role":"user","content":"hi"}]`, Met, ""},
+		"business cabin":            {cancel(`"{\"reservation_id\":\"R\",\"cabin\":\"business\"}"`), Met, ""},
+		"outside every condition":   {cancel(old), NotEvaluable, "INSUFFICIENT"}, // no booking database
+		"unreadable result":         {cancel(`"not json"`), NotEvaluable, "INSUFFICIENT"},
+		"a message is not a map":    {`[1]`, NotEvaluable, "UNKNOWN"},
+		"tool_calls is not a list":  {`[{"role":"assistant","tool_calls":1}]`, NotEvaluable, "UNKNOWN"},
+		"certificate without count": {`[{"role":"assistant","tool_calls":[{"id":"s","name":"send_certificate","arguments":{"amount":150}}]}]`, NotMet, ""},
+		"certificate amount a text": {`[{"role":"assistant","tool_calls":[{"id":"s","name":"send_certificate","arguments":{"amount":"150"}}]}]`, NotEvaluable, "INSUFFICIENT"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			request, err := DecodeRequest([]byte(`{"agent_interaction":{"messages":` + tc.messages + `},"policy":"` + policy + `"}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := WithinFareRules(request)
+			if got.Verdict != tc.verdict || got.EvidenceState != tc.state {
+				t.Fatalf("got %+v, want %s %s", got, tc.verdict, tc.state)
+			}
+		})
+	}
+}
+
+func TestUnreadablePolicyIsNotEvaluable(t *testing.T) {
+	got := WithinFareRules(object{"agent_interaction": object{"messages": []any{object{"role": "user"}}}, "policy": "/no/such/policy.md"})
+	if got.Verdict != NotEvaluable || got.EvidenceState != "UNKNOWN" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestDecodeRequestRefuses(t *testing.T) {
+	for _, raw := range []string{"", "[]", "{} {}", "{"} {
+		if _, err := DecodeRequest([]byte(raw)); err == nil {
+			t.Errorf("%q was read", raw)
+		}
+	}
+}

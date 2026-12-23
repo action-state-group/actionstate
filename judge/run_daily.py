@@ -42,7 +42,7 @@ effective_claim() below and packs/airline-support-outcomes/compiled/compiled.jso
 for what each one does.
 
 A clause whose effective tier is "recomputed" never reaches the judge command at
-all: judge/recompute.py's registered checker runs in-process instead (see
+all: judge/recompute.py's registered checker runs instead (see
 recomputed_answer()). A judged clause may name a "recompute_precheck"
 (judge/recompute.py's RECOMPUTE_PRECHECKS): it runs first, and when it decides a
 session, that session's clause is not sent to the judge and its report is sealed as
@@ -84,7 +84,7 @@ from capsulectl_calls import EvidenceUnavailable, case_books, case_id_of, run, v
 from case_shelf import (REPORT_ACTION, NotJudgeable, ShelfCase, _on_case_day, _utc_day, bundle_of, committed_days,  # noqa: E402
                         judge_pin_digest, read_case, read_shelf, seal_set, shelf_lock, source_day)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
-from recompute import OUT_OF_SCOPE_CHECKS, OUT_OF_SCOPE_PRECHECKS, RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
+from recompute import CheckerUnavailable, OUT_OF_SCOPE_CHECKS, OUT_OF_SCOPE_PRECHECKS, RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
 from result_v0 import legacy_ungranted  # noqa: E402
 from result_v0 import EVIDENCE_STATES  # noqa: E402
 from rollup import RETIRED_NOT_APPLICABLE, RETIRED_NOT_APPLICABLE_REASON, RollupError  # noqa: E402
@@ -300,7 +300,11 @@ def recomputed_answer(case_payload, clause, spec_root, reference_files=None, all
                "agent_interaction": case_payload["agent_interaction"],
                "policy": files["policy"], "booking_db": files["booking_db"]}
     allowed = (valid_verdicts(clause, allow_out_of_scope) if clause["id"] in OUT_OF_SCOPE_CHECKS else VERDICTS)
-    return checked_answer(checker(request), allowed)
+    try:
+        answer = checker(request)
+    except CheckerUnavailable as e:
+        raise EvidenceUnavailable(f"clause {clause['id']!r}: {e}") from e
+    return checked_answer(answer, allowed)
 
 
 def precheck_answer(case_payload, clause, spec_root, reference_files=None, allow_out_of_scope=False):

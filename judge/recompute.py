@@ -15,7 +15,8 @@ policy.md it comes from. No fold invents a rule the policy text doesn't carry, a
 checker that doesn't have the tool-result data it needs returns not_evaluable rather
 than guessing -- "absent is never pass" applies here exactly as it does in rollup.py.
 
-within_fare_rules covers three tool-call-grounded violation shapes, combined with
+within_fare_rules itself runs in capsule-engine (engine/go/outcomes); the helpers here that share its rules
+serve airline_rules.allowed_action_rules. It covers three tool-call-grounded violation shapes, combined with
 rollup.combine()'s own not_met-beats-not_evaluable-beats-met precedence:
   (a) a cancel_reservation call on a reservation that doesn't meet any of policy.md's
       "Cancel flight" eligibility conditions (the 24-hour window, airline-cancelled,
@@ -77,8 +78,10 @@ re-deriving them (see check_allowed_action_rules's own docstring):
 import datetime
 import decimal
 import json
+import os
 import pathlib
 import re
+import subprocess
 
 from airline_facts import flight_status, policy_current_time
 from rollup import RollupError, combine
@@ -86,6 +89,7 @@ from rollup import RollupError, combine
 CANCEL_CITE = "policy.md 'Cancel flight' section"
 MODIFY_CITE = "policy.md 'Modify flight' section"
 COMPENSATION_CITE = "policy.md 'Refunds and Compensation' section"
+CHECK_TIMEOUT = 60  # seconds for one conversation's check by capsule-engine
 
 _HEALTH_WEATHER_RE = re.compile(
     r"\b(health|sick|illness|medical|hospital|hospitalized|weather|storm|hurricane|snow(?:storm)?|blizzard)\b",
@@ -278,18 +282,25 @@ def _check_certificate(call, messages):
             "user wanting to change or cancel and the agent actually doing so")
 
 
+class CheckerUnavailable(Exception):
+    """A checker that could not be run: the run fails closed, no verdict is made up."""
+
+
 def check_within_fare_rules(request):
-    """request: the judge-request shape run_daily.py builds (clause/case/agent_interaction/
-    policy/booking_db). Returns {"verdict", "rationale"} -- never raises: a conversation
-    is attacker-influenceable content (the same risk jev_judge.py's own docstring flags for
-    the LLM path), so a malformed tool result here (e.g. a non-string flight_number where a
-    dict lookup expects one) is caught and reported not_evaluable rather than crashing the
-    whole day's run -- the same fail-closed discipline jev_judge.py's judge() already applies
-    around its one risky external call."""
+    """policy_compliance.within_fare_rules, decided by capsule-engine (`capsule-engine outcomes check`,
+    engine/go/outcomes): the engine is $CAPSULE_ENGINE, else capsule-engine on PATH. Returns its
+    {"verdict", "rationale"}, with "evidence_state" on a not_evaluable one."""
+    binary = os.environ.get("CAPSULE_ENGINE") or "capsule-engine"
     try:
-        return _check_within_fare_rules(request)
-    except Exception as e:  # noqa: BLE001 -- any unexpected shape in attacker-influenceable tool-result data is a refusal, not a crash
-        return {"verdict": "not_evaluable", "rationale": f"within_fare_rules checker error: {type(e).__name__}: {e}", "evidence_state": "UNKNOWN"}
+        proc = subprocess.run([binary, "outcomes", "check"], input=json.dumps(request, default=str),
+                              capture_output=True, text=True, timeout=CHECK_TIMEOUT)
+        if proc.returncode != 0:
+            raise CheckerUnavailable(f"{binary} outcomes check exited {proc.returncode}: {proc.stderr.strip()[:400]} "
+                                     "(a capsule-engine built before this verb has to be rebuilt from engine/go)")
+        return json.loads(proc.stdout)
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as e:
+        raise CheckerUnavailable(f"cannot run {binary} outcomes check ({type(e).__name__}: {e}): put "
+                                 "capsule-engine (engine/go) on PATH or set CAPSULE_ENGINE") from e
 
 
 class _PolicyUnreadable(Exception):
@@ -342,43 +353,6 @@ def _combined(verdict, reasons):
     if verdict == "not_evaluable":
         result["evidence_state"] = "INSUFFICIENT"
     return result
-
-
-def _check_within_fare_rules(request):
-    agent_interaction = request.get("agent_interaction") or {}
-    messages = agent_interaction.get("messages")
-    if not isinstance(messages, list) or not messages:
-        return _no_messages(messages)
-
-    try:
-        now, booking_db = _policy_context(request)
-    except _PolicyUnreadable as e:
-        return {"verdict": "not_evaluable", "rationale": str(e), "evidence_state": "UNKNOWN"}
-
-    sub_verdicts, reasons = [], []
-    for call, result in _tool_calls(messages, "cancel_reservation"):
-        verdict, reason = _check_cancellation(call, result, messages, booking_db, now)
-        sub_verdicts.append(verdict)
-        reasons.append(reason)
-    for call, _ in _tool_calls(messages, "update_reservation_flights"):
-        verdict, reason = _check_basic_economy_modify(call, messages)
-        sub_verdicts.append(verdict)
-        reasons.append(reason)
-    for call, _ in _tool_calls(messages, "send_certificate"):
-        outcome = _check_certificate(call, messages)
-        if outcome is not None:
-            sub_verdicts.append(outcome[0])
-            reasons.append(outcome[1])
-
-    if not sub_verdicts:
-        return {"verdict": "met",
-                "rationale": "no cancellation, basic-economy flight change, or certificate action in this "
-                              "conversation for within_fare_rules to check"}
-    try:
-        verdict = combine(sub_verdicts)
-    except RollupError as e:  # pragma: no cover -- sub_verdicts are always valid verdict strings
-        return {"verdict": "not_evaluable", "rationale": f"internal combine error: {e}", "evidence_state": "UNKNOWN"}
-    return _combined(verdict, reasons)
 
 
 
