@@ -322,6 +322,17 @@
         if (x.at !== null) time(x.at);
       });
     }
+    // SH 16.2: finality is none exactly for an open or withdrawn dispute.
+    if (finalitied(derivation)) deal.disputes.forEach(function (d) {
+      if (!has(FINALITIES, d.finality) || (d.finality === "none") !== (d.outcome === "open" || d.outcome === "withdrawn")) throw new InputError("deal " + deal.deal + ": dispute finality " + JSON.stringify(d));
+    });
+    if (derivation === DERIVATION_8) {
+      // SH 17.1, 17.2: every dispute states its answer; the deal names its forum classes, sorted, each once.
+      deal.disputes.forEach(function (d) {
+        if (!has(ANSWERS, d.answer) || (d.answer === "withdrawn" && d.outcome !== "withdrawn") || (d.answer === "waiting" && d.outcome === "withdrawn")) throw new InputError("deal " + deal.deal + ": dispute answer " + JSON.stringify(d));
+      });
+      if (!Array.isArray(deal.forums) || !deal.forums.every(function (f, i) { return has(FORUMS, f) && (i === 0 || deal.forums[i - 1] < f); })) throw new InputError("deal " + deal.deal + ": forums " + JSON.stringify(deal.forums));
+    }
   }
 
   // SH 11.3 and 11.4: a counted /3 deal's outcome, the first rule that applies, and for a did_not_hold deal whether the holder did not honour a ruling or remedied its unmet rows. Only rows the holder owed can make a deal did_not_hold.
@@ -405,17 +416,6 @@
         t.shop_preauth.of += 1;
         if (shop) t.shop_preauth.count += 1;
       }
-      // SH 16.2: finality is none exactly for an open or withdrawn dispute.
-    if (finalitied(derivation)) deal.disputes.forEach(function (d) {
-      if (!has(FINALITIES, d.finality) || (d.finality === "none") !== (d.outcome === "open" || d.outcome === "withdrawn")) throw new InputError("deal " + deal.deal + ": dispute finality " + JSON.stringify(d));
-    });
-    if (derivation === DERIVATION_8) {
-      // SH 17.1, 17.2: every dispute states its answer; the deal names its forum classes, sorted, each once.
-      deal.disputes.forEach(function (d) {
-        if (!has(ANSWERS, d.answer) || (d.answer === "withdrawn" && d.outcome !== "withdrawn") || (d.answer === "waiting" && d.outcome === "withdrawn")) throw new InputError("deal " + deal.deal + ": dispute answer " + JSON.stringify(d));
-      });
-      if (!Array.isArray(deal.forums) || !deal.forums.every(function (f, i) { return has(FORUMS, f) && (i === 0 || deal.forums[i - 1] < f); })) throw new InputError("deal " + deal.deal + ": forums " + JSON.stringify(deal.forums));
-    }
     if (kinded(derivation)) {
         deal.rows.forEach(function (row) {
           t.kind_not_stated.of += 1;

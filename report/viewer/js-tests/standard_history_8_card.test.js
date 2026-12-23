@@ -85,3 +85,17 @@ describe.each([
     expect(out).not.toMatch(/undefined|NaN|\{[a-z_]+\}/u);
   });
 });
+
+// SH §11.7: every entry is checked, one outside the card's window too.
+describe("an entry outside the window", () => {
+  const { api } = load();
+  const c = vectors(8).cases.find((x) => x.id === "seller-tallies").inputs;
+  it("is still checked", () => {
+    const deals = clone(c.deals);
+    const old = clone(deals[0]);
+    old.deal = "deal-old";
+    old.agreed_at = "2001-01-01T00:00:00Z";
+    delete old.forums;
+    expect(() => api.checkCard(clone(c.card), c.policy, c.as_of, [...deals, old], c.derivation)).toThrow(/forums/u);
+  });
+});
