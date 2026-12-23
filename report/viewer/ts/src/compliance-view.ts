@@ -1958,20 +1958,21 @@ function renderSession(
 /**
  * A person's re-grade on the judged row it re-graded (actionstate#1551): the judge's grade, then the person's, both
  * labelled, one line per accepted pair of `x-human-regrades`. Only the two grades: the rating's body is not read here.
+ * A row this page reads as recomputed has no judge, so draws none. A pair this page could not tie to the judged report
+ * (a case set's) is said to be the producer's statement, as the judge section says it.
  */
 function regradeRows(
   test: Session["tests"][number],
   model: ComplianceModel,
   w: Words,
 ): HTMLElement[] {
+  if (test.tier === "recomputed") return [];
   const judged = judgedOf(test.reportState, test.judgePinDigest, test.tier);
   return (model.statements.regrades?.pairs ?? [])
     .filter((pair) => pair.claimId === test.claim?.id)
     .map((pair) => {
       const judge = ruleWord(pair.judge, judged, w).word;
-      const line = el(
-        "div",
-        "regrade",
+      let said =
         pair.person === undefined
           ? w.t(
               pair.uncompared === "unreadable"
@@ -1983,8 +1984,10 @@ function regradeRows(
               judge,
               // RATING_LABELS holds only these four.
               person: ruleWord(pair.person as TestVerdict, "yes", w).word,
-            }),
-      );
+            });
+      if (!pair.checked)
+        said = w.t("groups.eu.judge.row.stated", { line: said });
+      const line = el("div", "regrade", said);
       line.dataset.regradeRow = "";
       return line;
     });

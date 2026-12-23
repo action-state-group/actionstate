@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { fillPanels } from "../src/report-levels.js";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { makeCaseSet } from "./helpers/case-set.js";
 import { addRegrades, resultDoc, type Regrade } from "./helpers/regrades.js";
 
 type Obj = Record<string, unknown>;
@@ -29,7 +30,16 @@ afterEach(() => {
 /** The single-Result EU page with *ratings*, every case card opened. */
 async function page(
   ratings: readonly Regrade[],
-  { stated = true }: { readonly stated?: boolean } = {},
+  {
+    stated = true,
+    caseSet = false,
+    reportTier,
+  }: {
+    readonly stated?: boolean;
+    readonly caseSet?: boolean;
+    /** A record whose report is made to read recomputed. */
+    readonly reportTier?: string;
+  } = {},
 ): Promise<HTMLElement> {
   let source = JSON.parse(
     readFileSync(
@@ -37,6 +47,7 @@ async function page(
       "utf8",
     ),
   ) as Obj;
+  if (caseSet) makeCaseSet(source);
   source = addRegrades(source, ratings);
   // Every disclosed rating carries a reason the page must never draw.
   const disclosures = source.disclosures as Record<string, Obj>;
@@ -44,6 +55,9 @@ async function page(
     const input = disclosures[r.alias]?.agent_input as Obj | undefined;
     if (input !== undefined) input.reason = REASON;
   }
+  if (reportTier !== undefined)
+    (disclosures[reportTier]!.agent_input as Obj).epistemic_type =
+      "recomputed_determination";
   if (!stated) delete resultDoc(source)["x-human-regrades"];
   const { bundle } = await sealEvidenceBundle(source);
   const root = document.body.appendChild(document.createElement("main"));
@@ -105,11 +119,43 @@ describe("a person's re-grade on its judged row (#1551)", () => {
         "Judge: not met · Blind check: met",
         "Judge: not met · Blind check: could not decide",
       ]);
+    expect(lines(root, ART50_S1).length).toBeGreaterThan(0);
     for (const row of lines(root, ART50_S1))
       expect(row).toEqual([
         "Judge: not met · Blind check: not shown in this copy",
       ]);
+    expect(lines(root, ART5_S1).length).toBeGreaterThan(0);
     for (const row of lines(root, ART5_S1)) expect(row).toEqual([]);
+  });
+
+  it("says a case set's pairing is the producer's statement", async () => {
+    const root = await page(RATINGS.slice(0, 1), { caseSet: true });
+    const drawn = lines(root, ART5_S2);
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const row of drawn)
+      expect(row).toEqual([
+        "As the producer states: Judge: not met · Blind check: met",
+      ]);
+  });
+
+  it("says when a re-grade's record cannot be read", async () => {
+    const root = await page([
+      { alias: "r1", claim: ART5_S2, report: "s2.art5", label: "maybe" },
+    ]);
+    const drawn = lines(root, ART5_S2);
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const row of drawn)
+      expect(row).toEqual([
+        "Judge: not met · Blind check: this page cannot read its record",
+      ]);
+  });
+
+  it("draws none on a row it reads as recomputed, whatever the claim states", async () => {
+    // The claim says judged and the cited report says recomputed: the report's tier is the row's.
+    const root = await page(RATINGS.slice(0, 1), { reportTier: "s2.art5" });
+    const drawn = lines(root, ART5_S2);
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const row of drawn) expect(row).toEqual([]);
   });
 
   // human-rating/v1 has no free-text member (judge/human_rating.py); one planted in the body must not be read into
