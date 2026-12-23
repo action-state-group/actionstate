@@ -1,0 +1,1 @@
+- `asg/everyday-rules` is listed as a supported pack. Its judged rows run after the fact only: the catalog check fails if the pack takes a live scope, and a live check that asks for it is refused (actionstate#1842).

@@ -38,7 +38,8 @@ Without it, `python3 judge/run_case_set.py --help` stops with `No module named '
 - [`docs/skills/retired-evaluation-records.md`](retired-evaluation-records.md) — the
   `case-evaluation/v1` and `evaluation-summary/v1` records of the retired agent-run evaluation
   bundles.
-- **Supported Terms Packs** (three; every other pack in `packs/` is an example):
+- **Supported Terms Packs** (four; every other pack in `packs/` is an example):
+  `everyday-rules` (13 judged rows, run after the fact only: no live flow can ask for one),
   `inference-deals` (a Mesh node's paid exchanges, recomputed with no model),
   `sticker-sale` (a seller's three sticker-sale rows, recomputed with no model) and
   the `agent-activity-starter` report spec
