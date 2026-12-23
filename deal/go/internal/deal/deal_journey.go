@@ -358,6 +358,10 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		// Another website takes no yes (#2789), so the user's own switch to it is the way on,
 		// whatever else the two share.
 		elsewhere := s.switchesSite(note)
+		// Nor does a bare yes switch to another website that shares nothing with this shop.
+		if s.leg && note.Who.Domain != "" && s.legFirst.Domain != "" && !sameSite(note.Who.Domain, s.legFirst.Domain) && onlyAgrees(note.Verbatim) {
+			return m, cli.InputError("the user's words only agree: a switch to another website is recorded from words that say so")
+		}
 		if s.leg && !elsewhere && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
 			return m, cli.InputError("intent.who names the merchant already in play (as it first appeared, or with details it changed since): leave who out, or name the one the user switched to")
 		}
