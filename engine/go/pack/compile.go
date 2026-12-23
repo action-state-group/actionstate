@@ -292,6 +292,13 @@ func buildClauses(source *pyMap) []any {
 				clause.set(k, crit.get(k))
 			}
 		}
+		set := func(keys ...string) {
+			for _, k := range keys {
+				if truthy(crit.get(k)) {
+					clause.set(k, crit.get(k))
+				}
+			}
+		}
 		if truthy(crit.get("rule_half")) {
 			clause.set("rule_half", true)
 		}
@@ -301,12 +308,9 @@ func buildClauses(source *pyMap) []any {
 		if truthy(crit.get("asks_first")) {
 			clause.set("asks_first", true)
 		}
-		set := func(keys ...string) {
-			for _, k := range keys {
-				if truthy(crit.get(k)) {
-					clause.set(k, crit.get(k))
-				}
-			}
+		set("asked_about")
+		if truthy(crit.get("code_fail_to_judge")) {
+			clause.set("code_fail_to_judge", true)
 		}
 		set("scope_note", "recompute_precheck")
 		if truthy(crit.get("applies_if")) {

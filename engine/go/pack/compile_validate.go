@@ -328,6 +328,14 @@ func validateCriterion(source, switches, crit *pyMap, at string, seenRules map[s
 		issues.add("%s.on_code_not_applicable is required on a rule_half criterion when the pack sets code_check_ruleset", at)
 	}
 	boolean("asks_first")
+	nonEmpty("asked_about")
+	if crit.has("code_fail_to_judge") {
+		if v, ok := crit.get("code_fail_to_judge").(bool); !ok {
+			issues.add("%s.code_fail_to_judge must be a boolean", at)
+		} else if v && crit.get("rule_half") != true {
+			issues.add("%s.code_fail_to_judge is for a rule_half criterion", at)
+		}
+	}
 	for _, key := range []string{"scope_note", "card_label", "card_detail", "register_note"} {
 		nonEmpty(key)
 	}
