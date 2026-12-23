@@ -892,9 +892,9 @@ func recordSignatureProblems(bundle []byte, keys []cosekey.Key) []string {
 		switch grade, _ := envelope.VerifyRecordSignatureWithKeys(raw, keys); grade {
 		case envelope.Authored:
 		case envelope.Unclaimed:
-			problems = append(problems, fmt.Sprintf("record %s is not signed by its producer", id))
+			problems = append(problems, fmt.Sprintf("record %s carries no signature", id))
 		case envelope.Unchecked:
-			problems = append(problems, fmt.Sprintf("record %s's signature could not be checked: the public key it names was not given", id))
+			problems = append(problems, fmt.Sprintf("record %s's signature could not be checked: the public key it names was not given (pass it with --candidate-key-file)", id))
 		default:
 			problems = append(problems, fmt.Sprintf("record %s's signature is invalid", id))
 		}

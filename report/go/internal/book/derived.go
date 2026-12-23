@@ -461,6 +461,6 @@ func reportCoverageCommand() *cobra.Command {
 	cmd.Flags().String("bundle", "", "The report bundle `report derive --chain` wrote")
 	cmd.Flags().String("holder-checkpoint-key", "", "The holder's checkpoint key (64 hex), obtained independently of the bundle")
 	cmd.Flags().String("witness-directory", "", "A witness directory: every window's final checkpoint must then carry a receipt that verifies under it")
-	cmd.Flags().StringArray("candidate-key-file", nil, "A public COSE_Key file (CBOR) of the ML-DSA-65 or ML-DSA-87 key that signed the holder's window records, or the records of a report over case books, so they can be checked (repeatable). An ML-DSA record names its key only by thumbprint and carries none; without this file such a record is not checked. An Ed25519 record needs none")
+	cmd.Flags().StringArray("candidate-key-file", nil, "A public COSE_Key file (CBOR) of an ML-DSA-65 or ML-DSA-87 key that signed records in the report: the holder's window records, or the records in its case books (repeatable). An ML-DSA record names its key only by thumbprint; without this file it is not checked. An Ed25519 record needs none")
 	return cmd
 }
