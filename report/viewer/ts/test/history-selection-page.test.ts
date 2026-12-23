@@ -150,6 +150,11 @@ describe("the page", () => {
     expect(text).toContain("a step failed");
     expect(text).toContain("later steps exist, per the holder");
     expect(text).toMatch(/does not say a sale went through/u);
+    // The holder may have been the buyer or the seller (#2715).
+    expect(text).toContain("Deliveries with no buyer's confirmation");
+    expect(text).toContain(
+      "this copy holds no buyer's confirmation of delivery",
+    );
   });
 
   it("draws only the refusal for a refused or unverified file", () => {

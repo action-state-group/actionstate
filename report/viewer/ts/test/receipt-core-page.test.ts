@@ -1121,10 +1121,27 @@ describe("approvalNotes: the producer's notes under the heading (#2706)", () => 
       ).toEqual(NOTES);
       const headline = root.querySelector("[data-headline]")!;
       const chose = root.querySelector("[data-you-chose]");
-      if (trust === undefined) expect(headline.nextElementSibling).toBe(chose);
+      if (trust === undefined) {
+        expect(headline.nextElementSibling).toBe(chose);
+        expect(chose?.nextElementSibling).toBe(
+          root.querySelector("[data-approval-notes]"),
+        );
+      }
     }
     const plain = await page("keep-copy", json("keep-copy.verify.json"), {});
     expect(plain.querySelector("[data-approval-notes]")).toBeNull();
+  });
+  it("comes after the terms pack line where one is drawn", () => {
+    const root = document.createElement("main");
+    const headline = document.createElement("h2");
+    headline.dataset["headline"] = "";
+    const pack = document.createElement("p");
+    pack.dataset["termsPack"] = "";
+    root.append(headline, pack);
+    drawApprovalNotes(root, { dealV1: true } as never, NOTES);
+    expect(pack.nextElementSibling).toBe(
+      root.querySelector("[data-approval-notes]"),
+    );
   });
   it("draws nothing without notes, for blank or non-string entries, a failed first screen or another page", () => {
     const own = { dealV1: true };
