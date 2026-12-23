@@ -657,3 +657,34 @@ def test_check_fails_a_page_that_leaves_no_case_out(tmp_path, page_server):
     capsulectl = fake_capsulectl(tmp_path, "fetched, checked", all_carried=True)
     assert cases.check("https://cases.example", url, digest, "ck", "rk", capsulectl, say=said.append) == cases.CHECK_FAILED
     assert "leaves no case out" in said[-1]
+
+
+def test_a_fetch_that_prints_no_result_is_reported_as_that_not_as_a_page_with_every_case(tmp_path, page_server):
+    broken = tmp_path / "broken"
+    broken.write_text("#!/bin/sh\necho 'plugin book not installed' >&2\nexit 1\n")
+    broken.chmod(0o755)
+    url, digest = page_server
+    said = []
+    assert cases.check("https://cases.example", url, digest, "ck", "rk", str(broken), say=said.append) == cases.CHECK_FAILED
+    assert "plugin book not installed" in said[-1] and "leaves no case out" not in said[-1]
+    store = state.LocalStore(tmp_path / "bucket")
+    run, _ = fake_run(tmp_path / "home")
+    with pytest.raises(cases.NoResult, match="plugin book not installed"):
+        cases.seed(store, tmp_path / "home", tmp_path / "repo", "https://cases.example", run=run, capsulectl=str(broken),
+                   say=lambda s: None, now=Clock())
+    assert store.get(cases.BOOK_OBJ) is None
+
+
+def test_the_check_runs_as_the_workflows_run_it(tmp_path, page_server):
+    """By itself, from another directory, with no path set: conftest.py's path must not be what makes it import."""
+    import os
+    import subprocess
+    import sys
+    url, digest = page_server
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    script = str(__import__("pathlib").Path(cases.__file__).resolve())
+    out = subprocess.run([sys.executable, script, "check", "--endpoint", "https://cases.example", "--page-url", url,
+                          "--page-sha256", digest, "--checkpoint-key", "ck", "--responder-key", "rk", "--capsulectl",
+                          fake_capsulectl(tmp_path, "fetched, checked")], capture_output=True, text=True, cwd=tmp_path, env=env)
+    assert out.returncode == cases.CHECK_OK, out.stderr
+    assert out.stdout.startswith("OK: ")
