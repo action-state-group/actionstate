@@ -548,8 +548,8 @@ func heldCaseBundlesByLog(ctx context.Context, book *evidencebook.Book) (map[str
 // with every record under the holder's key, nothing cited outside the set, and the
 // coverage_report's backfill-only reading backed by the records. A Result
 // citing neither passes untouched.
-func checkCaseSetResult(ctx context.Context, book *evidencebook.Book, holderKey string, result []byte, links []evidencebook.Link) error {
-	in := report.CaseSetInput{Result: result, Sets: map[string]report.CaseSetRecord{}, Bundles: map[string]report.CaseBundleRecord{}}
+func checkCaseSetResult(ctx context.Context, book *evidencebook.Book, holderKey string, result []byte, links []evidencebook.Link, producerKeys []cosekey.Key) error {
+	in := report.CaseSetInput{Result: result, Sets: map[string]report.CaseSetRecord{}, Bundles: map[string]report.CaseBundleRecord{}, ProducerKeys: producerKeys}
 	types := map[string]string{}
 	var sets []evidencebook.Record
 	for _, link := range links {

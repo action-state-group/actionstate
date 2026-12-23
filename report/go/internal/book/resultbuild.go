@@ -697,7 +697,7 @@ func resultBuildCommand() *cobra.Command {
 		// carried whole under the holder's key.
 		if holderKey, e := holderCheckpointKey(p); e != nil {
 			return e
-		} else if e = checkCaseSetResult(c.Context(), book, holderKey, encoded, links); e != nil {
+		} else if e = checkCaseSetResult(c.Context(), book, holderKey, encoded, links, producers); e != nil {
 			return e
 		}
 		// So is a Result over one case book that reads backfill-only
