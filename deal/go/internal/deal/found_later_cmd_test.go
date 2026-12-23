@@ -70,7 +70,15 @@ func TestFoundLaterCommands(t *testing.T) {
 	refused, err := add(rows(strings.Replace(row("found-777", `,"status":"declined"`), "foundmarker.example", "other.example", 1)), "found-777")
 	require.ErrorContains(t, err, "the shop differs")
 	// The person is told which, in one sentence.
-	assert.Equal(t, "I didn't change what is recorded for this purchase, because this row names a different shop.", refused["say"])
+	assert.Equal(t, "I didn't change what is recorded for this purchase, because this row does not give the same shop.", refused["say"])
+	// A row that leaves out the currency it had says the same, truly. The
+	// printed error and the exit stay.
+	bare := strings.Replace(row("found-777", `,"status":"declined"`), `"currency":"USD","amount_minor":1100,"amount_kind":"ceiling",`, "", 1)
+	require.NotContains(t, bare, "currency")
+	refused, err = add(rows(bare), "found-777")
+	require.ErrorIs(t, err, cli.ErrInput)
+	require.ErrorContains(t, err, "the currency differs")
+	assert.Equal(t, "I didn't change what is recorded for this purchase, because this row does not give the same currency.", refused["say"])
 	// An approval seen is not final: the refusal of the payment is recorded
 	// beside it, and counts.
 	declined, err := add(rows(row("found-777", `,"status":"declined"`)), "found-777")
