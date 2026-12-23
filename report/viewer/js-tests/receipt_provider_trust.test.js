@@ -184,11 +184,20 @@ describe("the provider receipt's trust section (#832)", () => {
     expect(await closing({ edit: (b) => { b.extensions["producer-key/v1"].public_key = "ff".repeat(32); } })).toBeNull();
   });
 
+  // #2902: without a passed signature check the line never says the node made the records.
+  it.each([
+    ["fail", `The records in this file name the key ${KEY}, but not every signature could be confirmed as made with it. Don't rely on what this file says.`],
+    ["withheld", `The records in this file name the key ${KEY}. This page did not check their signatures, so it can't confirm who signed them.`],
+  ])("a signature check that is %s says only what the records name", async (signatures, line) => {
+    const p = await draw({ claims: { ...STRICT, signatures } });
+    expect(p.section.querySelector("[data-trust-producer]").textContent).toBe(line);
+  });
+
   it("keys that do not agree are each named, and no row says this node's key", async () => {
     const p = await draw({ edit: (b) => { b.extensions["producer-key/v1"].public_key = "ff".repeat(32); } });
     const producer = p.section.querySelector("[data-trust-producer]");
     expect(producer.getAttribute("data-trust-producer")).toBe("keys");
-    expect(producer.textContent).toBe(`Made by the keys its records name: ${KEY}.`);
+    expect(producer.textContent).toBe(`The records in this file name these keys: ${KEY}.`);
     expect(p.label("producer_signatures")).toBe("Each record is signed by the key it names");
     // One rule everywhere (Sherlock2 on #832): no line says "this node"; each says the node that made this file.
     expect(p.section.textContent).not.toMatch(/this node/i);

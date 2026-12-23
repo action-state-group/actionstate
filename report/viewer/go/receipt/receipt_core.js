@@ -8370,8 +8370,10 @@
       });
       var summaryLine = d.el("p", { class: "cv-rcpt-lede", "data-trust-summary": "" }, summary.reduce(function (acc, n, i) { return i ? acc.concat([" · ", n]) : [n]; }, []));
       var p = trust.producer;
+      var signing = (trust.rows.find(function (r) { return r.key === "producer_signatures"; }) || {}).state;
       var producer = p.one
-        ? w(T + "producer.one", { key: mono(p.keys[0].value, p.keys[0].at) })
+        // "Made by this node" only over a passed signature check; a failed one and one that did not run each say so (#2902).
+        ? w(T + "producer.one" + (signing === "passed" ? "" : signing === "failed" ? "_failed" : "_unchecked"), { key: mono(p.keys[0].value, p.keys[0].at) })
         : !p.keys.length ? w(T + "producer.none")
         : w(T + "producer.keys", { keys: dr.joined(p.keys.map(function (k) { return mono(k.value, k.at); }), "comma") });
       return d.el("section", { class: "cv-rcpt-panel", "data-surface": "trust", "data-section": "trust" }, [
