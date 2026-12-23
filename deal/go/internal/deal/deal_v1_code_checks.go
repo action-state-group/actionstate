@@ -78,10 +78,12 @@ func checkApprovals(events []sealedEvent) map[string]string {
 				out[se.CapsuleID] = "unknown"
 			}
 		case ev.Kind == "approval" && ev.Approval != nil:
-			if a := ev.Approval; a.Proceed && a.Reason == "" && a.Approver == "user" {
+			// "user" answered in their own words, "agent_card" answered the card;
+			// either authorizes a payment (xdealv1 personApprover).
+			if a := ev.Approval; a.Proceed && a.Reason == "" && (a.Approver == "user" || a.Approver == "agent_card") {
 				out[a.Check] = "given"
 			}
-		case ev.Kind == "act" && ev.Act != nil:
+		case ev.Kind == "act" && ev.Act != nil && !refundCredit(*ev.Act):
 			action, authorized = ev.Act.Action, ev.Act.AuthorizedBy
 		case ev.Kind == "disclosure" && ev.Disclosure != nil:
 			action, authorized = ev.Disclosure.action(), ev.Disclosure.AuthorizedBy
@@ -94,6 +96,13 @@ func checkApprovals(events []sealedEvent) map[string]string {
 		out[check] = "missing"
 	}
 	return out
+}
+
+// refundCredit is the act capsulectl itself writes for money received back
+// (creditV1Refund): the other party sent it, so it is no action taken without a
+// yes. A cancel the agent records unapproved is marked unchecked.
+func refundCredit(a dealAct) bool {
+	return a.Direction == "in" && a.Reverses != "" && !a.Unchecked && a.AuthorizedBy == ""
 }
 
 // v1CodeChecksOf folds the everyday rules' findings of the deal's checks. Only
