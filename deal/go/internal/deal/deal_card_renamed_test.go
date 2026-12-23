@@ -418,3 +418,11 @@ func TestOnlyTheSwitchChecksYesEndsItsAsk(t *testing.T) {
 	}
 	assert.Equal(t, "pause", dealRun(t, "check", "--deal", id, "--input", writeJSON(t, input))["verdict"])
 }
+
+// "Yes, please" switches to no other website, whatever the two shops share.
+func TestAnAgreeingAnswerSwitchesToNoOtherWebsite(t *testing.T) {
+	dealFixture(t)
+	id := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"Pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))["deal_id"].(string)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Yes, please","who":{"name":"Other Traders","domain":"other.example"}}`))
+	require.Error(t, err, out)
+}

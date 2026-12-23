@@ -1073,10 +1073,8 @@ func sayWhatChanged(w cli.Wording, state dealState, r dealCheckResult, payee str
 	if len(lines) == 2 && len(ask.Why) > 1 {
 		lines = lines[:1]
 	}
+	// One line for one, or two for the only one: nothing is trimmed.
 	ask.Why = slices.Replace(ask.Why, i, i+1, lines...)
-	if len(ask.Why) > 2 {
-		ask.Why = ask.Why[:2]
-	}
 }
 
 // unapprovedQuestion is a share's question when a class in it went to the
