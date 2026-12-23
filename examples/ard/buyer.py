@@ -215,7 +215,7 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
             own.stated_not_met += _stated_after_checkpoint(maya, d["deal_id"])
             continue
         report = rep.get("report", rep)
-        adjudicator = ""  # read once, and only for a deal with a final ruling
+        adjudicator = None  # read once, a failure included, and only for a deal with a final ruling
         own.settled += 1 if report.get("settled") else 0
         for row in report.get("rows", []):
             if _seller_states_not_met(maya, d["deal_id"], row):
@@ -223,7 +223,8 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
             r = row.get("ruling")
             if r and r.get("final"):
                 # the ruling's time is when the witness stamped it; until then, when Maya's records last changed
-                adjudicator = adjudicator or _agreed_adjudicator(maya, d["deal_id"])
+                if adjudicator is None:
+                    adjudicator = _agreed_adjudicator(maya, d["deal_id"])
                 own.rulings.append({"deal_id": d["deal_id"], "adjudicator": adjudicator,
                                     "at": stamped.get(d["deal_id"]) or d.get("last_record_at", ""), "row": row["id"],
                                     "value": r.get("value"), "adverse": r.get("against") == "seller"})
@@ -236,12 +237,17 @@ def _agreed_adjudicator(maya: pt.Party, deal_id: str) -> str:
     bundle = getattr(maya, "bundle", None)  # a test's stand-in party has none
     if bundle is None:
         return ""
+    path = None
     try:
-        copy = json.loads(Path(bundle(deal_id)).read_text())
+        path = Path(bundle(deal_id))
+        copy = json.loads(path.read_text())
         key = copy["extensions"]["x-deal-v1"]["book"]["agreement"]["payload"]["body"]["adjudicator"]["key_id"]
     except (pt.Refused, OSError, ValueError, KeyError, TypeError) as exc:
         maya.log(f"the adjudicator of {deal_id} could not be read from her agreement: {exc}")
         return ""
+    finally:
+        if path is not None:
+            path.unlink(missing_ok=True)  # a whole signed copy of the deal, written for this one read
     return key if isinstance(key, str) else ""
 
 
