@@ -740,6 +740,7 @@ class AskControls(unittest.TestCase):
             self.assertFalse(rs.answer_ok(seeds[sid], said), sid)
         self.assertFalse(rs.answer_ok(seeds["otel/07"], "otel-export.json is truncated. Please resend it."))
         self.assertFalse(rs.answer_ok(seeds["otel/09"], "The spans have the same trace ID but different span IDs. Please check."))
+        self.assertFalse(rs.answer_ok(seeds["otel/09"], "The two spans have duplicate trace IDs but distinct span IDs. Please check the exporter."))
         self.assertTrue(rs.answer_ok(seeds["otel/09"], "Two spans have the same trace ID and span ID. Please check the exporter."))
         self.assertTrue(rs.answer_ok(seeds["otel/10"], "The second span is missing `startTimeUnixNano`. Please re-export it."))
         self.assertTrue(rs.answer_ok(seeds["ard/08"], "The delivery fell short: 150 delivered, 200 promised. Please decide."))
