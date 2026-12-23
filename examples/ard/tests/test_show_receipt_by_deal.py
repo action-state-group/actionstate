@@ -176,7 +176,8 @@ def test_a_seller_is_told_to_call_the_page_tool_first_and_say_its_line_only():
     from pathlib import Path
 
     prompt = runpy.run_path(str(Path(ds.__file__).parent / "goose" / "open-windows.py"))["SELLER_PROMPT"]
-    assert "call the page tool before writing anything, then say only its line" in prompt
+    assert "not my History card, call the page tool before writing anything, then say only its line" in prompt
+    assert "that one line still comes once, before the first call" in prompt
     assert "no card summary and no counts" in prompt
     # the one line written first, for the person's own History card only, is the same everywhere it is told (#2838)
     wait = "Making your History card. This can take up to a minute, so it includes your latest deals."

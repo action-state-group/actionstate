@@ -3014,7 +3014,7 @@ def _open_receipt_page(deal: str, seller: str = "", earlier: bool = False) -> No
 @_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)
 def ard_open_receipt_page(deal: str = "", earlier: bool = False) -> None:
     """Open your receipt for a deal as a page in the browser. Call it at once for every request for a receipt, in any
-    words, writing nothing first. Leave both inputs empty for the latest deal. `deal`: a deal number your owner gave or a
+    words, writing nothing first (except your History card's line, when the same message also asks for your card). Leave both inputs empty for the latest deal. `deal`: a deal number your owner gave or a
     tool printed, never a guess. `earlier`: true when they ask for an earlier deal and there is no such number; the answer
     then lists the numbers to choose from. Afterwards say only this tool's line."""
     _open_receipt_page(deal, earlier=earlier)
