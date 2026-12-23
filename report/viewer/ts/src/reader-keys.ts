@@ -22,6 +22,7 @@ const WORDS = {
   pageMany: ENTRIES["reader-key.page.many"],
   ed25519: ENTRIES["reader-key.ed25519"],
   otherSide: ENTRIES["reader-key.other-side"],
+  otherSideOne: ENTRIES["reader-key.other-side.one"],
   unmatched: ENTRIES["reader-key.unmatched"],
   unmatchedWithPageKeys: ENTRIES["reader-key.unmatched.page-keys"],
 } as const;
@@ -163,9 +164,13 @@ export async function addReaderKeyControl(
   if (unchecked > 0) {
     const line = document.createElement("p");
     line.dataset.otherSide = "unchecked";
-    line.textContent = WORDS.otherSide
-      .replace("{n}", String(unchecked))
-      .replace("{total}", String(theirs!.total + theirs!.others));
+    const records = theirs!.total + theirs!.others;
+    line.textContent =
+      records === 1
+        ? WORDS.otherSideOne
+        : WORDS.otherSide
+            .replace("{n}", String(unchecked))
+            .replace("{total}", String(records));
     box.append(line);
   }
   // The browser's own file control says "No file chosen" after the page is
