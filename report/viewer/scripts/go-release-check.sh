@@ -58,8 +58,16 @@ if [ -n "$pin_base" ]; then
   git rev-parse -q --verify "$pin_base^{commit}" >/dev/null || { echo "go-release-check: no such base commit $pin_base" >&2; exit 1; }
   top="$(git rev-parse --show-toplevel)"
   # The viewer version a go.mod requires at a commit; empty when it has none.
-  # Comments are dropped first: a commented-out old requirement is not the pin.
-  pin_at() { git -C "$top" show "$1:$2" 2>/dev/null | sed 's|//.*||' | sed -n 's|.*/report/viewer/go \(v[^ ]*\).*|\1|p' | head -1; }
+  # Only a require directive is the pin (a line or a block); exclude, replace and comments are not.
+  pin_at() {
+    git -C "$top" show "$1:$2" 2>/dev/null | awk '
+      { sub(/\/\/.*/, "") }
+      block && $1 == ")" { block = 0; next }
+      block { path = $1; version = $2 }
+      !block && $1 == "require" && $2 == "(" { block = 1; next }
+      !block { path = ""; if ($1 == "require") { path = $2; version = $3 } }
+      path ~ /\/report\/viewer\/go$/ { print version; exit }'
+  }
   moved=
   for mod in report/go/go.mod deal/go/go.mod; do
     new="$(pin_at HEAD "$mod")"
