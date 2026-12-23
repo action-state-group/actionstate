@@ -292,7 +292,7 @@ func (s *Store) Authorize(ctx context.Context, dealID string, earlier []xdealv1.
 
 // ErrAnsweredNo is wrapped by the refusal of a payment or a perform whose
 // check the person answered no after the yes it rests on.
-var ErrAnsweredNo = errors.New("the person took back their yes to this check, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts")
+var ErrAnsweredNo = errors.New("the person took back a yes this check rests on, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts")
 
 // refuseAnsweredNo refuses to start the act auth authorizes when a later
 // answer to the same check does not proceed (actionstate#2969). The

@@ -43,7 +43,7 @@ func (h heldCheck) send(t *testing.T) error {
 	return err
 }
 
-const answeredNo = "took back their yes"
+const answeredNo = "took back a yes"
 
 // A check made before a yes was taken back does not pay, whatever it was
 // answered: it may rest on that yes.
@@ -89,7 +89,7 @@ func TestANoSaidAgainLeavesTheNewYes(t *testing.T) {
 	first.answer(t, "proceed", "yes, pay it")
 	first.answer(t, "hold", "no, do not pay")
 	out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
-	assert.Contains(t, out["card"], "You didn't go ahead with this before")
+	assert.Contains(t, out["card"], "Your last answer on this wasn't a yes")
 	second := heldOf(t, h.dealID, out)
 	second.answer(t, "proceed", "yes, this time")
 	first.answer(t, "hold", "no, as I said")
@@ -148,6 +148,19 @@ func TestANoAfterThePaymentWentSaysSo(t *testing.T) {
 	assert.Contains(t, no["say"], "already been sent or done")
 	assert.Contains(t, no["say"], "ask the seller for a refund")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check.digest, "--status", "settled", "--out", filepath.Join(t.TempDir(), "leg.json"))
+}
+
+// A no to a check that never paid, after another check of the payment did,
+// does not say nothing was paid.
+func TestANoToAnotherCheckAfterPayingSaysItWent(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 10000)
+	first := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	second := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	second.answer(t, "proceed", "yes")
+	require.NoError(t, second.send(t))
+	no := first.answer(t, "hold", "no")
+	assert.Contains(t, no["say"], "already been sent or done")
 }
 
 // A no after a yes stops a perform and a recorded act.

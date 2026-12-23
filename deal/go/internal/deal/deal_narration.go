@@ -80,7 +80,7 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 	// is not said to have been stopped (actionstate#2969).
 	if a.Choice != "proceed" && a.Choice != "confirm_limits" {
 		switch {
-		case checkActedOn(events, a.Check):
+		case checkActedOn(events, a.Check), actedSince(events, a.Check):
 			if check, _, ok := checkedCard(events, a.Check); ok && check.Event.Check.Action == "pay" {
 				return line(w.Line("say.approval.no_after_paid", nil))
 			}

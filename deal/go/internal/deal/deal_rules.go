@@ -1766,7 +1766,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// The user said no to this: only a new yes lets it go ahead
 	// (actionstate#2969), so the check never passes on its own.
 	if s.saidNo {
-		add("asked", "promised_ask", saidNoField, "You didn't go ahead with this before")
+		add("asked", "promised_ask", saidNoField, "Your last answer on this wasn't a yes")
 	}
 	if snap.Action == representAction {
 		evaluateRepresentation(&r, s, snap, add)
@@ -2136,7 +2136,7 @@ func laterNo(events []sealedEvent, check string) (string, bool) {
 }
 
 // yesTakenBackSaid refuses a step that rests on a yes the person took back.
-const yesTakenBackSaid = "the person took back their yes to this check, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts"
+const yesTakenBackSaid = "the person took back a yes this check rests on, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts"
 
 // saidNoField marks the promised_ask difference of a check that follows a no.
 const saidNoField = "said_no"
@@ -2209,6 +2209,21 @@ func checkAllowed(events []sealedEvent, check string) bool {
 		a := se.Event.Approval
 		return se.Event.Kind == "approval" && a != nil && a.Check == check && a.Proceed && a.Reason == ""
 	})
+}
+
+// actedSince says an act of check's action was recorded after it, whichever
+// check authorized it: an answer given now stops nothing of that.
+func actedSince(events []sealedEvent, check string) bool {
+	action := ""
+	for _, se := range events {
+		switch {
+		case se.CapsuleID == check && se.Event.Check != nil:
+			action = se.Event.Check.Action
+		case action != "" && se.Event.Kind == "act" && se.Event.Act.Action == action:
+			return true
+		}
+	}
+	return false
 }
 
 // checkActedOn says something already went ahead on a yes to check.
