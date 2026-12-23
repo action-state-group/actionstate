@@ -419,11 +419,25 @@ func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []stri
 		if rule == "" || rules == nil {
 			continue
 		}
+		// A claim over several cases passes in each of them, so any carried one
+		// shows a pass; a failure may be in any of them, so it is shown only
+		// when all are carried.
+		cited, held := 0, 0
 		for _, e := range claim.Evidence {
 			if isCarried, listed := carried[e.Digest]; listed {
-				key := [2]string{claim.Contract, rule}
-				rules[key] = rules[key] || isCarried
+				cited++
+				if isCarried {
+					held++
+				}
 			}
+		}
+		if cited > 0 {
+			key := [2]string{claim.Contract, rule}
+			shows := held > 0
+			if claim.Verdict == "not_met" {
+				shows = held == cited
+			}
+			rules[key] = rules[key] || shows
 		}
 	}
 	uncovered := func(verdict string) []string {

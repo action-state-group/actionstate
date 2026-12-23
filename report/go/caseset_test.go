@@ -1317,6 +1317,16 @@ func TestAPageNamesTheRulesWithNoCarriedExample(t *testing.T) {
 	assert.NotContains(t, string(page.HTML), "book report fetch")
 }
 
+// A claim over several cases does not say which of them failed.
+func TestAFailureOverSeveralCasesIsShownOnlyWhenAllAreCarried(t *testing.T) {
+	result := []byte(`{"claims":[{"contract_ref":"c","requirement_ref":"a","verdict":"not_met","evidence":[{"digest":"1"},{"digest":"2"}]},
+		{"contract_ref":"c","requirement_ref":"b","verdict":"met","evidence":[{"digest":"1"},{"digest":"2"}]}]}`)
+	failed, passed, _, err := rulesWithoutExample(result, []CaseLine{{Record: "1"}, {Record: "2", NotCarried: true}})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a"}, failed)
+	assert.Empty(t, passed)
+}
+
 func TestTheNoticeNamesRulesByTheContractsStatements(t *testing.T) {
 	contract := &Contract{Text: `{"requirements":[{"id":"art5.x","statement":"No manipulation"}]}`}
 	notice := caseSetNotice(CaseSetCoverage{NotCarried: 1, NoExampleFailed: []string{"art5.x", "other.rule"}}, contract)
