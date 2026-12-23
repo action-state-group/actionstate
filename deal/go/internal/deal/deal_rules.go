@@ -2144,21 +2144,35 @@ const saidNoField = "said_no"
 // saidNoTo says the user's last word on action was no: an answer other than
 // proceed to a check of it, with no yes of theirs to a later check of it.
 func saidNoTo(events []sealedEvent, action string) bool {
-	said, checks := false, map[string]bool{}
-	for _, se := range events {
+	// at is each check of action by its place; lastNo the place of the latest no.
+	at, lastNo, said := map[string]int{}, -1, false
+	for i, se := range events {
 		switch a := se.Event.Approval; {
 		case se.Event.Kind == "check" && se.Event.Check != nil && se.Event.Check.Action == action:
-			checks[se.CapsuleID] = true
-		case se.Event.Kind != "approval" || a == nil || !checks[a.Check]:
-		case !a.Proceed:
-			said = true
-		case a.Reason == "" && a.Approver != "standing_intent":
-			if _, no := laterNo(events, a.Check); !no {
+			at[se.CapsuleID] = i
+		case se.Event.Kind != "approval" || a == nil || a.Choice == "confirm_limits":
+		default:
+			made, ok := at[a.Check]
+			switch {
+			case !ok:
+			case !a.Proceed:
+				said, lastNo = true, i
+			// Only a yes to a check made after the no lifts it.
+			case a.Reason == "" && a.Approver != "standing_intent" && made > lastNo && !checkRefused(events, made):
 				said = false
 			}
 		}
 	}
 	return said
+}
+
+// checkRefused says nothing may rest on the check at events[i]: it was answered
+// no, or a yes another answer then took back was in force when it was made.
+func checkRefused(events []sealedEvent, i int) bool {
+	id := events[i].CapsuleID
+	_, no := laterNo(events[i+1:], id)
+	// A no with no yes on record is told by each step's own refusal.
+	return no && checkAllowed(events, id) || yesTakenBack(events, i)
 }
 
 // yesTakenBack says a yes to some check was answered no after events[i]:
@@ -2266,7 +2280,7 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 			continue
 		}
 		verdict := events[i]
-		if yesTakenBack(events, i) {
+		if checkRefused(events, i) {
 			return "", yesTakenBackSaid, "answer_was_not_proceed"
 		}
 		if sellerCommit && !sameMaterialTerms(events, acceptedOffer, verdict.Event.Check.Snapshot) {

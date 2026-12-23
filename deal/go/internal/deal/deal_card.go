@@ -1653,7 +1653,7 @@ func promisedPay(events []sealedEvent, state dealState, snap dealSnapshot) bool 
 	// leaves it standing.
 	promisedChecks := map[string]bool{}
 	for _, se := range events {
-		if c := se.Event.Check; se.Event.Kind == "check" && c != nil && hasRule(*c, "promised_ask") {
+		if c := se.Event.Check; se.Event.Kind == "check" && c != nil && c.Action == "pay" && hasRule(*c, "promised_ask") {
 			promisedChecks[se.CapsuleID] = true
 		}
 		if a := se.Event.Approval; a != nil && promisedChecks[a.Check] && a.Proceed && a.Reason == "" {
