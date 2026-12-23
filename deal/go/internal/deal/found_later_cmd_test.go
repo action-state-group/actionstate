@@ -110,6 +110,9 @@ func TestFoundLaterCommands(t *testing.T) {
 	shown, err := run("show", "--source", "muse_stripe_link", "--id", "found-777")
 	require.NoError(t, err)
 	assert.Equal(t, declined["record_id"], shown["record_id"])
+	assert.Equal(t, first["record_id"], shown["earlier_record_id"])
+	assert.Equal(t, first["record_id"], declined["earlier_record_id"])
+	assert.NotContains(t, first, "earlier_record_id")
 	_, err = run("show", "--source", "goose_activity", "--id", "found-777")
 	require.ErrorContains(t, err, "nothing is recorded")
 
