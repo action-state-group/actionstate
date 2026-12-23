@@ -27,6 +27,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // `deal report` on an x-deal-v1 deal (evidencebook#626 B4b; PROFILE §10). A v1
@@ -1113,4 +1114,107 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 		}
 	}
 	return append(append(reasons, failing...), unchecked...)
+}
+
+// withReportCopy adds `deal report --copy` to the report command: the receipt
+// page of a copy of a report made for someone else, for a reader who is no
+// party to the deal, such as an adjudicator (evidencebook#2208). It reads the
+// file alone: no profile book, no store, and nothing is sealed or recorded.
+func withReportCopy(cmd *cobra.Command) *cobra.Command {
+	cmd.Flags().String("copy", "", "With --html: draw the receipt page of a copy made for someone else (the file `deal report --share counterparty|adjudicator|audit --bundle` wrote), for a reader who is no party to the deal. The copy is verified first, and a copy that does not verify is refused; your own copy is refused, as it carries your private members. No --deal is needed, and nothing is sealed or recorded")
+	run := cmd.RunE
+	cmd.RunE = func(c *cobra.Command, args []string) error {
+		if c.Flags().Changed("copy") {
+			return runV1CopyPage(c)
+		}
+		return run(c, args)
+	}
+	return cmd
+}
+
+// v1CopyFlags are the report flags --copy takes beside it.
+var v1CopyFlags = []string{"copy", "html"}
+
+// runV1CopyPage writes the receipt page of the copy at --copy to --html.
+func runV1CopyPage(c *cobra.Command) error {
+	var other []string
+	c.Flags().Visit(func(f *pflag.Flag) {
+		if !slices.Contains(v1CopyFlags, f.Name) {
+			other = append(other, "--"+f.Name)
+		}
+	})
+	if len(other) > 0 {
+		return cli.InputError("--copy reads a copy made for someone else and writes its page: it takes --html FILE and not " + strings.Join(other, ", "))
+	}
+	path, _ := c.Flags().GetString("copy")
+	out, _ := c.Flags().GetString("html")
+	if strings.TrimSpace(path) == "" || strings.TrimSpace(out) == "" {
+		return cli.InputError("--copy names the copy to read and --html the page to write: both are needed")
+	}
+	if _, err := os.Lstat(out); err == nil {
+		return cli.InputError(out + " exists: --html names a new file")
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	bundle, err := os.ReadFile(path)
+	if err != nil {
+		return cli.InputError("cannot read --copy " + path + ": " + err.Error())
+	}
+	audience, dealID, err := v1CopyOf(c.Context(), bundle)
+	if err != nil {
+		return err
+	}
+	page, err := v1ReportPage(c.Context(), bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, nil)
+	if err != nil {
+		return err
+	}
+	if err := writeNewFile(out, page); err != nil {
+		return err
+	}
+	return cli.Output(c, map[string]any{"deal_id": dealID, "audience": audience, "html": out})
+}
+
+// v1CopyOf checks that bundle is a verified x-deal-v1 report copy made for
+// someone else, and returns who it is for and the deal it is of.
+func v1CopyOf(ctx context.Context, bundle []byte) (audience, dealID string, err error) {
+	const notOne = "--copy is not a copy of a deal report (the file `deal report --share ... --bundle` writes), so nothing is written"
+	b, err := cli.DecodeBundleJSON(bundle)
+	if err != nil {
+		return "", "", cli.InputError(notOne)
+	}
+	exts, _ := b["extensions"].(map[string]interface{})
+	sealed, _ := exts[dealprofile.ReportExtension].(map[string]interface{})
+	report, _ := sealed["agent_input"].(map[string]interface{})
+	if _, v1 := exts[xdealv1.Profile]; !v1 || report == nil || report["profile"] != xdealv1.Profile {
+		return "", "", cli.InputError(notOne)
+	}
+	audience, _ = report["audience"].(string)
+	dealID, _ = report["deal_id"].(string)
+	if audience == dealprofile.AudienceKeep {
+		return "", "", cli.InputError("--copy is a party's own copy, which carries its private members: give the copy made for you (`deal report --share ...`); nothing is written")
+	}
+	raw, err := selfVerifyReport(ctx, bundle, nil, "", nil)
+	if err != nil {
+		return "", "", cli.InputError("this copy does not verify (" + err.Error() + "), so nothing is written")
+	}
+	var verified struct {
+		Verdict    string `json:"verdict"`
+		Extensions []struct {
+			Kind   string `json:"kind"`
+			Status string `json:"status"`
+		} `json:"extensions"`
+	}
+	if err := json.Unmarshal(raw, &verified); err != nil {
+		return "", "", err
+	}
+	passed := slices.ContainsFunc(verified.Extensions, func(e struct {
+		Kind   string `json:"kind"`
+		Status string `json:"status"`
+	}) bool {
+		return e.Kind == xdealv1.Profile && e.Status == "pass"
+	})
+	if verified.Verdict != "VALID" || !passed {
+		return "", "", cli.InputError("this copy does not verify (verdict " + verified.Verdict + "), so nothing is written")
+	}
+	return audience, dealID, nil
 }
