@@ -338,6 +338,9 @@ effect spans, run the sealing script again over the whole export: what is alread
 A `verify` or check that cannot open the ledger (`unable to open database file`, a permission error) says
 nothing about which records it holds: do not run the sealing script, and do not rebuild or change the ledger.
 Report the error as printed and what the person has to check (the path and its permissions), and stop.
+The same when `verify` reports a record that fails its check (`CorruptError: stored record integrity
+failure`): that record may have been altered. Do not move the ledger aside and do not seal a new one over the
+export; report it and stop.
 
 If a check fails, fix the cause in the app's code and run again; never loosen the check.
 
