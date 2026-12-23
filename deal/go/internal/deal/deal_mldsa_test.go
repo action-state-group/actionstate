@@ -44,21 +44,25 @@ func trustCOSE(t *testing.T, keys ...string) {
 	require.NoError(t, cli.SaveProfile(p, true))
 }
 
-// newMLDSASide is newV1Side with a store whose records an ML-DSA-65 key
-// signs, the key made before the store's first record.
+// newMLDSASide is newV1Side with a store `deal init --record-key ml-dsa-65`
+// made, so its records are signed with the key that init made and listed.
 func newMLDSASide(t *testing.T) (v1Side, string) {
 	t.Helper()
-	dealFixture(t)
+	dealTestEnv(t, t.TempDir())
+	dir := filepath.Join(t.TempDir(), "deal")
+	legacyInit(t)
+	out, err := invoke(t, "", "deal", "init", "--profile", "deal", "--dir", dir, "--no-witness", "--materiality", neutralMateriality, "--record-key", "ml-dsa-65")
+	require.NoError(t, err, out)
+	legacyV0(t)
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
 	p, err := cli.LoadProfile("deal")
 	require.NoError(t, err)
-	public, err := recordkey.Create(filepath.Dir(p.Connection.Database))
+	require.Len(t, p.TrustedCOSEKeys, 1)
+	public, err := recordkey.PublicKey(dir)
 	require.NoError(t, err)
-	listed := mldsaCOSEKey(t, public)
-	trustCOSE(t, listed)
-	dealRun(t, "set-version", "x-deal-v1", "--migrate")
 	party := thisDealParty(t)
-	party.signer = hex.EncodeToString(public)
-	return v1Side{party: party}, listed
+	party.signer = hex.EncodeToString(public.Bytes())
+	return v1Side{party: party}, p.TrustedCOSEKeys[0]
 }
 
 // agreedMLDSA runs offer and both agreements between a side whose records an
@@ -488,18 +492,31 @@ func TestDealInitMakesAnMLDSARecordKey(t *testing.T) {
 	require.Error(t, init("failed", dir, "--record-key", "ml-dsa-65", "--materiality", filepath.Join(dir, "none.json")))
 	assert.NoFileExists(t, filepath.Join(dir, recordkey.File))
 	assert.NoFileExists(t, filepath.Join(dir, recordkey.SeedFile))
+	assert.NoFileExists(t, filepath.Join(dir, "signing.seed"))
+	assert.NoFileExists(t, filepath.Join(dir, "checkpoint.seed"))
 
-	// A seed alone: refused until ML-DSA-65 is named, then finished.
+	// The same run again succeeds once the cause is gone.
+	require.NoError(t, init("failed", dir, "--record-key", "ml-dsa-65", "--window", "day"))
+
+	// So does a profile that cannot be saved, after the windowed store exists.
+	profiles, err := cli.ProfilesDir()
+	require.NoError(t, err)
+	require.NoError(t, os.Chmod(profiles, 0o500))
+	dir = t.TempDir()
+	require.Error(t, init("unsaved", dir, "--record-key", "ml-dsa-65", "--window", "day"))
+	require.NoError(t, os.Chmod(profiles, 0o700))
+	for _, name := range []string{"signing.seed", "checkpoint.seed", "deal.db", recordkey.File, recordkey.SeedFile} {
+		assert.NoFileExists(t, filepath.Join(dir, name))
+	}
+	require.NoError(t, init("unsaved", dir, "--record-key", "ml-dsa-65", "--window", "day"))
+
+	// A seed alone is refused, and kept.
 	dir = t.TempDir()
 	_, err = recordkey.Create(dir)
 	require.NoError(t, err)
 	require.NoError(t, os.Remove(filepath.Join(dir, recordkey.File)))
-	seed, err := os.ReadFile(filepath.Join(dir, recordkey.SeedFile))
-	require.NoError(t, err)
-	require.ErrorContains(t, init("orphan", dir), "--record-key ml-dsa-65")
-	require.ErrorContains(t, init("orphan", dir, "--record-key", "ed25519"), "--record-key ml-dsa-65")
-	require.NoError(t, init("orphan", dir, "--record-key", "ml-dsa-65"))
-	kept, err := os.ReadFile(filepath.Join(dir, recordkey.SeedFile))
-	require.NoError(t, err)
-	assert.Equal(t, seed, kept)
+	require.ErrorContains(t, init("orphan", dir), "already holds a record key")
+	require.ErrorContains(t, init("orphan", dir, "--record-key", "ml-dsa-65"), "already holds a record key")
+	assert.FileExists(t, filepath.Join(dir, recordkey.SeedFile))
+	assert.NoFileExists(t, filepath.Join(dir, "signing.seed"))
 }

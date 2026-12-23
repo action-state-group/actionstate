@@ -1202,36 +1202,6 @@ func parseKeyFile(raw []byte) (ed25519.PrivateKey, error) {
 // profile's Ed25519 signing key.
 const recordKeyEd25519 = "ed25519"
 
-// checkRecordKeyFiles refuses a `deal init` over record key files. A seed
-// alone, with no store beside it, is what an interrupted init leaves: a run
-// naming ML-DSA-65 finishes that key, and orphanSeed says so.
-func checkRecordKeyFiles(dir, recordKey string) (orphanSeed bool, err error) {
-	has := map[string]bool{}
-	for _, name := range []string{recordkey.File, recordkey.SeedFile, "deal.db"} {
-		if _, err = os.Lstat(filepath.Join(dir, name)); err == nil {
-			has[name] = true
-		} else if !errors.Is(err, os.ErrNotExist) {
-			return false, err
-		}
-	}
-	switch {
-	case has[recordkey.File]:
-		return false, cli.InputError(filepath.Join(dir, recordkey.File) + " already exists: deal init does not create a store in a directory that already holds a record key. Pass another --dir.")
-	case has[recordkey.SeedFile]:
-		seed := filepath.Join(dir, recordkey.SeedFile)
-		if has["deal.db"] {
-			return false, cli.InputError(seed + " is there without " + recordkey.File + " beside an existing store: the seed is a private key, keep it, and restore " + recordkey.File + " from a backup")
-		}
-		if recordKey != recordkey.Algorithm {
-			return false, cli.InputError(seed + " is there without " + recordkey.File + ", as an interrupted init leaves it: run deal init again with --record-key " + recordkey.Algorithm + " to finish that key (the seed is a private key, keep it)")
-		}
-		return true, nil
-	case has["deal.db"] && recordKey == recordkey.Algorithm:
-		return false, cli.InputError(filepath.Join(dir, "deal.db") + " already exists, and a store's record key is fixed when it is created: pass another --dir for an ML-DSA-65 store")
-	}
-	return false, nil
-}
-
 // createRecordKey makes the ML-DSA-65 record key in dir and returns its
 // COSE_Key as trusted_cose_keys writes it, checked to be that key.
 func createRecordKey(dir string) (string, error) {
@@ -1254,12 +1224,12 @@ func createRecordKey(dir string) (string, error) {
 	return doc.COSEKey, nil
 }
 
-// removeRecordKey removes the record key files this run made; a seed that was
-// there before it stays.
-func removeRecordKey(dir string, orphanSeed bool) error {
-	names := []string{recordkey.File}
-	if !orphanSeed {
-		names = append(names, recordkey.SeedFile)
+// removeNewStore removes what a failed `deal init` made in dir: the seeds,
+// the record key, and the database when there was none before it.
+func removeNewStore(dir string, hadStore bool) error {
+	names := []string{"signing.seed", "checkpoint.seed", recordkey.File, recordkey.SeedFile}
+	if !hadStore {
+		names = append(names, "deal.db", "deal.db-wal", "deal.db-shm", "deal.db.deal.lock")
 	}
 	var errs []error
 	for _, name := range names {
@@ -1304,11 +1274,22 @@ func dealInitCommand() *cobra.Command {
 		if recordKey != recordKeyEd25519 && recordKey != recordkey.Algorithm {
 			return cli.InputError("--record-key must be " + recordkey.Algorithm + " or " + recordKeyEd25519)
 		}
-		// A directory that already holds a record key is refused before
-		// anything is written there.
-		orphanSeed, err := checkRecordKeyFiles(dir, recordKey)
-		if err != nil {
+		// A new store signs with the key made here: a directory that already
+		// holds a record key is refused before anything is written there.
+		for _, name := range []string{recordkey.File, recordkey.SeedFile} {
+			if _, err = os.Lstat(filepath.Join(dir, name)); err == nil {
+				return cli.InputError(filepath.Join(dir, name) + " already exists: deal init does not create a store in a directory that already holds a record key (a seed is a private key, keep it). Pass another --dir.")
+			} else if !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
+		_, err = os.Lstat(filepath.Join(dir, "deal.db"))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
+		}
+		hadStore := err == nil
+		if hadStore && recordKey == recordkey.Algorithm {
+			return cli.InputError(filepath.Join(dir, "deal.db") + " already exists, and a store's record key is fixed when it is created: pass another --dir for an ML-DSA-65 store")
 		}
 		// The directory's History card settings may already belong to another
 		// database (evidencebook#1608): refuse before anything is written.
@@ -1338,17 +1319,19 @@ func dealInitCommand() *cobra.Command {
 			return err
 		}
 		public := hex.EncodeToString(signing.Public().(ed25519.PublicKey))
-		// The store's record key is fixed here, with the store. Until the
-		// profile is saved there is no store to open, so a failure takes the
-		// key files this run made with it.
-		var recordCOSEKey string
+		// Until the profile is saved there is no store to open, so a failure
+		// takes what this run made with it, and the same deal init runs again.
+		// The two seeds, written with O_EXCL above, keep a second deal init
+		// out of this directory meanwhile.
 		saved := false
+		defer func() {
+			if !saved {
+				err = errors.Join(err, removeNewStore(dir, hadStore))
+			}
+		}()
+		// The store's record key is fixed here, with the store.
+		var recordCOSEKey string
 		if recordKey == recordkey.Algorithm {
-			defer func() {
-				if !saved {
-					err = errors.Join(err, removeRecordKey(dir, orphanSeed))
-				}
-			}()
 			if recordCOSEKey, err = createRecordKey(dir); err != nil {
 				return err
 			}
