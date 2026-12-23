@@ -1342,7 +1342,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 // (evidencebook#2787). "2026-10293" is neither.
 func startsATime(id string) bool {
 	for _, layout := range []string{"2006-01-02", "2006-01-02T15"} {
-		if _, err := time.Parse(layout, id); err == nil {
+		if _, err := time.Parse(layout, strings.ToUpper(id)); err == nil {
 			return true
 		}
 	}

@@ -9,7 +9,7 @@ import (
 // A whole time, fraction and offset included, stays in a shared copy; a code
 // beside it does not (evidencebook#2787).
 func TestASharedCopyKeepsAWholeTime(t *testing.T) {
-	for _, at := range []string{"2026-12-23T00:05:09Z", "2026-12-23T00:05:09+08:00", "2026-12-23T00:05:09.123Z", "2026-12-23T00:05:09-06:00", "2026-12-23T00:05:09.123456-06:00"} {
+	for _, at := range []string{"2026-12-23T00:05:09Z", "2026-12-23T00:05:09+08:00", "2026-12-23T00:05:09.123Z", "2026-12-23T00:05:09-06:00", "2026-12-23T00:05:09.123456-06:00", "2026-12-23T00:05:09.1234567890Z", "2026-12-23t00:05:09z"} {
 		assert.Empty(t, codeLocs("seen at "+at+", as sent"), at)
 		assert.Empty(t, phoneLocs("seen at "+at+", as sent"), at)
 		locs := codeLocs("seen at " + at + ", pickup 481516")
@@ -27,6 +27,7 @@ func TestAMailsTimeIsNoOrderNumber(t *testing.T) {
 	}
 	assert.Empty(t, read("Order 2026-12-23T00:05:09Z"))
 	assert.Empty(t, read("Receipt 2026-12-23"))
+	assert.Equal(t, "A-10293", read("Order 2026-12-23t00:05:09z\r\nOrder number: A-10293"))
 	assert.Equal(t, "A-10293", read("Order 2026-12-23T00:05:09Z\r\nOrder number: A-10293"))
 	assert.Equal(t, "2026-10293", read("Order number: 2026-10293"))
 }
