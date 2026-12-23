@@ -1,1 +1,0 @@
-- `deal report --html`: the page of a deal that had a held order no longer reads "This record can't be trusted"; the held orders are taken out before the page's check report is made, so both speak of the same bytes (actionstate#2844).

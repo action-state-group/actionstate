@@ -999,6 +999,8 @@ The capsule-viewer now lives in `report/viewer/`, imported from `action-state-gr
   checker pinned and payments from the old layout in the store, the check now reads them and goes on
   (#2839).
 
+- `deal report --html`: the page of a deal that had a held order no longer reads "This record can't be trusted"; the held orders are taken out before the page's check report is made, so both speak of the same bytes (actionstate#2844).
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:
