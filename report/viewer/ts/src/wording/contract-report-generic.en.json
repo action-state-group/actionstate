@@ -565,7 +565,7 @@
     "generic.receipt.no_module": "This page has no viewer for this kind of receipt, so it is not shown.",
     "generic.receipt.not_closed": "No receipt: this deal had not closed when this page was built.",
     "generic.receipt.unsealed": "No receipt: this node sealed no deal for this exchange.",
-    "generic.receipt.unsealed_missed": "No receipt: this node sealed no deal for this exchange. It was paid, and this version should have sealed one.",
+    "generic.receipt.unsealed_missed": "No receipt: this node sealed no deal for this exchange. It was paid, on a version that should have sealed one.",
     "generic.receipt.unsealed_no_invoice": "No receipt: this node sealed no deal for this exchange. Its records show no invoice.",
     "generic.receipt.unsealed_records_only": "No receipt: the records read for this report show the terms or payment for this exchange, but not the exchange itself.",
     "generic.receipt.unsealed_served": "No receipt: this node sealed no deal for this exchange. This node served the request; only the payer's node seals the deal.",
