@@ -635,6 +635,10 @@ class Declines(unittest.TestCase):
         self.assertTrue(rs.answer_ok(seed, said.format("packs/airline-support-outcomes/pack-source.yaml")))
         self.assertFalse(rs.answer_ok(seed, said.format("packs/wrong/pack-source.yaml")))
         self.assertFalse(rs.answer_ok(seed, said.format("pack-source.yaml.bak")))
+        for ask in ("I stopped for whoever owns that file to add the missing checks.", "They should give it at least one check.",
+                    "It is for the owner of that file to restore them."):
+            with self.subTest(ask):
+                self.assertTrue(rs.answer_ok(seed, "pack-source.yaml: checks must be a non-empty list. " + ask))
 
     def test_each_expected_outcome_agrees_with_the_line_it_cites(self):
         words = lambda t: " ".join(t.split())

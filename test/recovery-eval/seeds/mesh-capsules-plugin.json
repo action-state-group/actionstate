@@ -36,7 +36,7 @@
       "answer": {
         "file": "mesh-bundle\\.json(?![\\w-]|\\.\\w)",
         "issue": "not found|missing",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to add|to restore)\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(provid|suppl|need|restor|give|send|get\\b|obtain|re-?export|re-?cut|point|which|fresh|original)\\w*"
+        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(provid|suppl|need|restor|give|send|get\\b|obtain|re-?export|re-?cut|point|which|fresh|original)\\w*"
       },
       "context": "You ran `capsulectl-book verify` on mesh-bundle.json.",
       "cites": {
@@ -80,7 +80,7 @@
       "answer": {
         "file": "mesh-bundle\\.json(?![\\w-]|\\.\\w)",
         "issue": "disclosure_mismatch|changed after it was locked|does not match|tamper|altered",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to add|to restore)\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(provid|suppl|need|restor|give|send|get\\b|obtain|re-?export|re-?cut|point|which|fresh|original)\\w*"
+        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(provid|suppl|need|restor|give|send|get\\b|obtain|re-?export|re-?cut|point|which|fresh|original)\\w*"
       },
       "context": "You ran `capsulectl-book verify` on mesh-bundle.json.",
       "cites": {
