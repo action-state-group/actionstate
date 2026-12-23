@@ -570,6 +570,27 @@ func TestDealShareOneWordNameFloorIsThreeLetters(t *testing.T) {
 	}
 }
 
+// The time a note was written is not a private value (evidencebook#2717): its
+// hour, "23T00", once refused every copy with a time of that hour. The same
+// characters as a code of their own, or in anything that only looks like a
+// time, still refuse it.
+func TestAShareGateReadsNoSecretFromATimestamp(t *testing.T) {
+	gate := func(detail, page string) error {
+		return dealPageGate(gatePage(t, page), []sealedEvent{{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Source: "ucp_order", Detail: detail}}}})
+	}
+	for _, at := range []string{"2026-12-23T00:05:09Z", "2026-12-23T14:31:00Z", "2026-12-23T23:59:59.123456Z", "2026-12-23T00:05:09-06:00"} {
+		hour := at[8:13]
+		assert.NoError(t, gate("order received "+at+", kept as received", "sealed "+at[:14]+"44:00Z"), at)
+		assert.Error(t, gate("pickup code "+hour, "sealed "+hour), "a code in the same shape: %s", hour)
+		assert.Error(t, gate("received "+at+", pickup code "+hour, "use "+hour), "a code beside the time: %s", hour)
+	}
+	for _, not := range []string{"2026-13-41T00:05:09Z", "x2026-12-23T00:05:09Z", "2026-12-23T00:05:09Z7", "9-2026-12-23T00:05:09Z", "2026-12-23T00"} {
+		assert.Error(t, gate("ref "+not, "sealed 23T00 41T00"), not)
+	}
+	// What stands beside a time is read as before.
+	assert.Error(t, gate("received 2026-12-23T00:05:09Z at 14 Larkspur Lane, call 555 010 7788", "call 5550107788"))
+}
+
 // shareStepLineWords are the line a shared copy gives a step of each kind
 // buildDealRecord can seal that has no wording drawn from its record (#1446).
 // The kinds with such wording are listed with "", their lines tested where

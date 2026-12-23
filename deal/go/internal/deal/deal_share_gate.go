@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -418,6 +419,24 @@ var (
 	gateDigest = regexp.MustCompile(`^(?:[0-9a-f]{64,}|[0-9A-Za-z+/=_-]{64,}|deal/[0-9a-f]{32})$`)
 )
 
+// gateTimestamp is an RFC 3339 time as a machine writes it.
+var gateTimestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})`)
+
+// gateTimestamps are where t holds a whole, valid timestamp, with no letter,
+// digit or hyphen joined to either end. Its pieces are not secrets: read as a
+// letter-and-digit run, "2026-12-23T00:05:09Z" gave the needle "23T00", which
+// every copy made with a time of that hour holds (evidencebook#2717). The same
+// characters anywhere else in the text still count.
+func gateTimestamps(t string) [][]int {
+	joined := func(r rune) bool { return r == '-' || unicode.IsLetter(r) || unicode.IsDigit(r) }
+	return slices.DeleteFunc(gateTimestamp.FindAllStringIndex(t, -1), func(loc []int) bool {
+		before, _ := utf8.DecodeLastRuneInString(t[:loc[0]])
+		after, _ := utf8.DecodeRuneInString(t[loc[1]:])
+		_, err := time.Parse(time.RFC3339, t[loc[0]:loc[1]])
+		return err != nil || loc[0] > 0 && joined(before) || loc[1] < len(t) && joined(after)
+	})
+}
+
 var gateEncoded = regexp.MustCompile(`[A-Za-z0-9+/_-]{8,}={0,2}`)
 
 // gateDecode reads run as base64 (any alphabet) or hex, and returns the text
@@ -675,6 +694,10 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			// Every number of four digits or more, as written and digits only,
 			// and every letter-and-digit run holding four digits.
 			kept := gateKept.FindAllStringIndex(t, -1)
+			stamps := gateTimestamps(t)
+			inStamp := func(loc []int) bool {
+				return slices.ContainsFunc(stamps, func(k []int) bool { return loc[0] >= k[0] && loc[1] <= k[1] })
+			}
 			for _, loc := range gateNumber.FindAllStringIndex(t, -1) {
 				m := t[loc[0]:loc[1]]
 				inKept := false
@@ -684,13 +707,14 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 				// A date, a time or a money amount is not a secret; a shared
 				// copy shows them. Nor is a number that is an amount the deal
 				// states in the clear ("ask 1900" for a 1900.00 offer).
-				if !inKept && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
+				if !inKept && !inStamp(loc) && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
 					addText(m)
 					addText(nonDigit.ReplaceAllString(m, ""))
 				}
 			}
-			for _, m := range gateRun.FindAllString(t, -1) {
-				if len(nonDigit.ReplaceAllString(m, "")) >= 4 && !isDigits(m) {
+			for _, loc := range gateRun.FindAllStringIndex(t, -1) {
+				m := t[loc[0]:loc[1]]
+				if !inStamp(loc) && len(nonDigit.ReplaceAllString(m, "")) >= 4 && !isDigits(m) {
 					addText(m)
 				}
 			}
