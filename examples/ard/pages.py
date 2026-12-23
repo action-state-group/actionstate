@@ -843,8 +843,12 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
         p.wait_checkpoint(pt.STAMP_WAIT_S)
     except pt.Refused as exc:  # drawn from its last checkpoint: the card says which deals still wait for a time-stamp
         p.log(f"stamp for the card page: {exc!r}")
-    bundle = p.card_bundle(shared=False)
+    bundle, not_stated, stale = _own_card(p)
     doc = json.loads(bundle.read_text())
+    newer = _newer_than_card(doc)
+    if newer:  # agreed in the minute the card's time was cut to (#2597): one checkpoint after that minute counts them
+        bundle, not_stated, stale, doc = _card_after_minute(p, newer, (bundle, not_stated, stale, doc))
+        newer = _newer_than_card(doc)
     ext = doc["extensions"]["x-standard-history/v0"]
     out = p.verify(bundle, report_on_fail=True)
     stamp = pt.anchor_witness(out)
@@ -875,13 +879,79 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
         raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "
                          f"{SAMPLE_DEALS.get(p.name, 0)}: run `demo.py reset`, then `demo.py seed` again.")
-    lag = LAG_LINE if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined) else None
-    page = history_page(view, f"History · {label}", lag)
+    # a deal newer than the card is not counted at all: it is not also "counted by an older status"
+    newer_ids = {joined.get(d, {}).get("deal_id") for d in newer}
+    stale = [d for d in stale if d not in newer_ids]
+    said = _left_out_lines(len(not_stated), len(stale), len(newer))
+    # The viewer counts "deals on this card" and drops "Every deal went as agreed" for a card that leaves deals out; a
+    # viewer built before it took the member refuses an unknown one, so it is sent only to a viewer that has it.
+    if said and "input.incomplete" in viewer_script():
+        view["incomplete"] = True
+    lagging = bool(ruled) and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined)
+    if said:  # one "open it again" for both
+        said += [LAG_SAYS] * lagging + [AGAIN]
+    elif lagging:
+        said = [LAG_LINE]
+    page = history_page(view, f"History · {label}", " ".join(said) or None)
     return write(p.name, "history", page)
 
 
+def _own_card(p: pt.Party) -> tuple[Path, list, list]:
+    """The party's own card and, from the card verb's output (evidencebook#2597), the deals its checkpoint does not state
+    and those it may state by an older status. A stand-in party with no ``run`` has only the card."""
+    if not hasattr(p, "run"):
+        return p.card_bundle(shared=False), [], []
+    out = p.tmp("card.json")
+    got = p.run("standard-history", "card", "--derivation", pt.CARD_DERIVATION, "--out", out)
+    return Path(out), got.get("deals_not_stated") or [], got.get("deals_maybe_stale") or []
+
+
+def _newer_than_card(doc: dict) -> list[str]:
+    """The card's deal entries agreed after its own time: a checkpoint's time is cut to the whole minute, so these are
+    listed and not counted (standard-history-v0 §5.1: a deal is in the window when agreed at or before that time)."""
+    ext = doc["extensions"]["x-standard-history/v0"]
+    at = ext["as_of"].get("anchor_time", "")
+    try:
+        end = _when(at)
+        return [d["deal"] for d in ext.get("deals") or [] if _when(d["agreed_at"]) > end]
+    except (ValueError, KeyError, TypeError):
+        return []
+
+
+def _card_after_minute(p: pt.Party, newer: list[str], first: tuple) -> tuple:
+    """A checkpoint taken after the minute of the newest of ``newer`` and the card as of it; ``first`` (bundle, not
+    stated, maybe stale, doc) stands when the witness takes no stamp."""
+    entries = first[3]["extensions"]["x-standard-history/v0"]["deals"]
+    newest = max(_when(d["agreed_at"]).timestamp() for d in entries if d["deal"] in newer)
+    time.sleep(min(max(math.floor(newest / 60) * 60 + 60 - time.time(), 0), 61))
+    try:
+        p.wait_checkpoint(pt.STAMP_WAIT_S)
+    except pt.Refused as exc:
+        p.log(f"stamp for the newer deals of the card page: {exc!r}")
+        return first
+    bundle, not_stated, stale = _own_card(p)
+    return bundle, not_stated, stale, json.loads(bundle.read_text())
+
+
+def _left_out_lines(not_stated: int, stale: int, newer: int) -> list[str]:
+    """Sherlock's lines for a card that leaves a deal out or counts one by an older status (Buzz 7cba021b, 51917e0a)."""
+    said = []
+    if not_stated:
+        said.append("This card is missing 1 of your deals. It was changing when the card was made." if not_stated == 1 else
+                    f"This card is missing {not_stated} of your deals. They were changing when the card was made.")
+    if newer:
+        said.append("This card doesn't count 1 of your deals yet. It was agreed after the card was made." if newer == 1 else
+                    f"This card doesn't count {newer} of your deals yet. They were agreed after the card was made.")
+    if stale:
+        said.append("1 deal on this card may be out of date. It was changing when the card was made." if stale == 1 else
+                    f"{stale} deals on this card may be out of date. They were changing when the card was made.")
+    return said
+
+
 #: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
-LAG_LINE = "A ruling has arrived but is not on this card yet. Open your History card again in a minute."
+LAG_SAYS = "A ruling has arrived but is not on this card yet."
+LAG_LINE = f"{LAG_SAYS} Open your History card again in a minute."
+AGAIN = "Open your History card again in a few minutes."
 
 
 def _rulings_here(p: pt.Party) -> dict[str, str]:

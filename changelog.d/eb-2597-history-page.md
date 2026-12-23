@@ -1,0 +1,1 @@
+- ARD demo: a History page opened right after a payment waits for the next minute and cuts the card again, and says at the top when the card leaves a deal out or may state one by an older status (#2597).
