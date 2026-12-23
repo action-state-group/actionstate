@@ -250,3 +250,12 @@ def test_python_publisher_verifies_what_pypi_serves_after_the_upload() -> None:
     verify = text[text.index("\n  verify:\n"):]
     assert "needs: [build, publish]" in verify and "release_plan.py plan --package" in verify and "action=skip" in verify
     assert "id-token" not in verify  # a read-only job: it uploads nothing
+
+
+def test_ts_publisher_states_the_release_to_the_build() -> None:
+    # The npm page script is built by `npm run check`: without CAPSULE_VIEWER_RELEASE it reads "unreleased"
+    # for a report/viewer/ts/v<V> tag (built-commit.mjs only knows the old ts/v<V> tags).
+    text = (GITHUB / "workflows" / "publish-ts.yml").read_text()
+    step = text[text.index("- name: Check the package"):]
+    step = step[:step.index("\n      - name: Confirm the built bundle")]
+    assert 'CAPSULE_VIEWER_RELEASE="$(node -p "require(\'./package.json\').version")" npm run check' in step
