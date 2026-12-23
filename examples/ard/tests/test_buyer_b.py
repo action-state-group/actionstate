@@ -250,15 +250,15 @@ def test_the_ruling_is_narrated_only_when_it_rests_on_the_sellers_own_statement(
     monkeypatch.setattr(flow, "SCENARIO", "b")
     monkeypatch.setenv("ARD_NARRATE", "1")
     agent = flow.SellerAgent.__new__(flow.SellerAgent)
-    agent.home = tmp_path
+    agent.home, agent.name = tmp_path, "sparrow"
     rec = {"row": "warranty_battery", "value": "not_met", "against": "seller", "decided_by": "r" * 64}
-    wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", rec)
+    wire.send_json(tmp_path, "sparrow", "deal-0123456789abcdef", "basis", rec)
     assert agent._ruling_narrated("01234567") == ("The adjudicator ruled against me on my own signed statement that the "
                                                   "warranty was not met.")
-    wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", {**rec, "decided_by": ""})
+    wire.send_json(tmp_path, "sparrow", "deal-0123456789abcdef", "basis", {**rec, "decided_by": ""})
     assert agent._ruling_narrated("01234567") == ""  # a person's ruling: the plain line
     monkeypatch.setenv("ARD_NARRATE", "0")
-    wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", rec)
+    wire.send_json(tmp_path, "sparrow", "deal-0123456789abcdef", "basis", rec)
     assert agent._ruling_narrated("01234567") == ""
 
 

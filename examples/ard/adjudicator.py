@@ -533,7 +533,9 @@ class Adjudicator:
             again = self.rule(case, record["row"], record["value"], record["against"],
                               decided_by=record.get("decided_by", ""), answers=record.get("answers"),
                               ordered=record.get("remedy"))
+            basis = {k: record.get(k, "") for k in ("row", "value", "against", "decided_by")}
             for side in ("buyer", "seller"):
+                wire.hand_json(self.home, ADJUDICATOR, case["parties"][side], case["deal_id"], "basis", basis)  # first
                 wire.hand_to_buyer(self.home, ADJUDICATOR, case["parties"][side], case["deal_id"], "ruling", again["file"])
             self._send_binding(case)
             wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "ruling-sent", {"at": _now()})
@@ -676,8 +678,7 @@ def _send_offer_late(home: Path, p: pt.Party, deal_id: str, side: str, say) -> N
             or link.adjudicator_has(home, p.name, deal_id, f"offer-{side}")):
         return
     offer = _signed_offer(p, deal_id, wait=12)
-    if offer:
-        link.to_adjudicator(home, p.name, deal_id, f"offer-{side}", offer)
+    if offer and link.to_adjudicator(home, p.name, deal_id, f"offer-{side}", offer):
         say(f"the signed offer of deal {deal_id[5:13]} sent to the adjudicator")
 
 
@@ -688,13 +689,20 @@ def books_sent_line(deal_id: str, offer: bool = True) -> str:
     return f"the adjudicator asked for your books of deal {deal_id[5:13]}: sent in full ({what})"
 
 
+def _hand(home: Path, me: str, deal_id: str, kind: str, file: str | Path) -> None:
+    """Hand the adjudicator a file, or raise: a queued file is not yet its, so nothing is recorded as sent and the
+    caller's next round tries again."""
+    if not link.to_adjudicator(home, me, deal_id, kind, file):
+        raise pt.Refused(f"the adjudicator's endpoint has not taken the {kind} yet")
+
+
 def send_book(home: Path, p: pt.Party, deal_id: str, side: str, say) -> Path:
     """After entering a ruling, send the adjudicator this party's copy (``deal report --share adjudicator``) so it can read
     the entry (``deal ruling entries``), with the stamp proof of the checkpoint it rests on. Returns the copy sent."""
     copy = p.bundle(deal_id, "adjudicator", "the deal's adjudicator", wait=30)
-    link.to_adjudicator(home, p.name, deal_id, f"book-{side}", copy)
+    _hand(home, p.name, deal_id, f"book-{side}", copy)
     proof = p.proof(deal_id, copy)
-    link.to_adjudicator(home, p.name, deal_id, f"proof-{side}", proof)
+    _hand(home, p.name, deal_id, f"proof-{side}", proof)
     say("your book, with the ruling entered, sent to the adjudicator"
         + ("" if _receipts(proof) or not pt.witnessed() else
            f"; not time-stamped yet ({pt.WITNESS_NAME} has not taken its stamp)"))  # a fact, no promise (#685)
@@ -749,8 +757,8 @@ def send_proof_once_witnessed(home: Path, p: pt.Party, deal_id: str, copy: Path,
         if _receipts(proof):
             # the book and its own proof go together every time, so a retry after a half-sent pair never leaves the
             # adjudicator one copy's proof beside another copy's book
-            link.to_adjudicator(home, p.name, deal_id, f"book-{side}", c)
-            link.to_adjudicator(home, p.name, deal_id, f"proof-{side}", proof)
+            _hand(home, p.name, deal_id, f"book-{side}", c)
+            _hand(home, p.name, deal_id, f"proof-{side}", proof)
             # the party's log, not the person's screen: this is background bookkeeping that finishes after the run
             # reads as over, and a line after the last answer looked like something was still to do (#1902)
             p.log(f"your book of deal {deal_id[5:13]}, with the ruling entered, is now time-stamped by "

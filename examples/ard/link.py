@@ -467,22 +467,35 @@ def use_adjudicator(home: Path, me: str, url: str, private=None) -> None:
     adjudicators[me] = SellerLink(home, me, lambda _name: url, private)
 
 
+def _link_to_adjudicator(me: str) -> SellerLink | None:
+    """``me``'s link to the adjudicator; None only on the ``wire`` transport. On MCP a party with no link is refused:
+    nothing falls back to the adjudicator's folder."""
+    if wire.transport() == "wire":
+        return None
+    if me not in adjudicators:
+        raise Refused(f"{me} has no link to the adjudicator's endpoint")
+    return adjudicators[me]
+
+
 def to_adjudicator(home: Path, me: str, deal_id: str, kind: str, file: str | Path) -> bool:
     """Hand the adjudicator a file. True when it has it; False when it stays queued (MCP only)."""
-    if me not in adjudicators:
+    routes = _link_to_adjudicator(me)
+    if routes is None:
         wire.send(home, ADJUDICATOR, deal_id, kind, file)
         return True
-    return adjudicators[me].put_file(ADJUDICATOR, deal_id, kind, file)
+    return routes.put_file(ADJUDICATOR, deal_id, kind, file)
 
 
 def adjudicator_has(home: Path, me: str, deal_id: str, kind: str) -> bool:
     """Whether the adjudicator has this file of ``me``'s: the party's own receipt, never a look into its folder."""
-    if me not in adjudicators:
+    routes = _link_to_adjudicator(me)
+    if routes is None:
         return wire.path(home, ADJUDICATOR, deal_id, kind).is_file()
-    return adjudicators[me].sent(ADJUDICATOR, deal_id, kind)
+    return routes.sent(ADJUDICATOR, deal_id, kind)
 
 
 def from_adjudicator(me: str) -> None:
-    """Fetch what the adjudicator has for ``me`` into its inbox (nothing to do on the shared folder)."""
+    """Fetch what the adjudicator has for ``me`` into its inbox. Nothing to do on the shared folder, nor for a party
+    that takes no disputes and so has no link (a hosted seller)."""
     if me in adjudicators:
         adjudicators[me].sync(ADJUDICATOR)
