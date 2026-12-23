@@ -39,7 +39,8 @@ TO_BUYER = ("agree", "received", "act", "statement", "named", "answer", "return-
 #: What a dispute's parties and the adjudicator's endpoint carry (evidencebook#1770), by the party's side where both send one.
 SIDES = ("buyer", "seller")
 TO_ADJUDICATOR = ("parties", "dispute", *(f"{k}-{s}" for k in ("answer", "offer", "book", "proof") for s in SIDES))
-FROM_ADJUDICATOR = ("adjrequest", "ruling", "binding")
+#: ``basis`` is what a ruling rests on (row, value, the deciding statement), which the pushed ruling file does not carry.
+FROM_ADJUDICATOR = ("adjrequest", "basis", "ruling", "binding")
 
 
 def transport() -> str:

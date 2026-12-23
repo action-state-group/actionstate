@@ -108,3 +108,26 @@ def test_the_first_key_a_name_gives_is_kept_and_the_folder_transport_registers_n
     monkeypatch.setenv("ARD_TRANSPORT", "wire")
     link.use_adjudicator(tmp_path, "alder", "http://127.0.0.1:1/mcp", KEYS["alder"])
     assert "alder" not in link.adjudicators and "alder" not in link.registered(tmp_path)
+
+
+def test_on_mcp_a_party_with_no_link_never_touches_the_adjudicators_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(link, "adjudicators", {})
+    f = tmp_path / "x.json"
+    f.write_text("{}")
+    for call in (lambda: link.to_adjudicator(tmp_path, "maya", DEAL, "dispute", f),
+                 lambda: link.adjudicator_has(tmp_path, "maya", DEAL, "dispute")):
+        with pytest.raises(Refused):
+            call()
+    link.from_adjudicator("maya")
+    assert not wire.path(tmp_path, "adjudicator", DEAL, "dispute").exists()
+
+
+def test_a_file_the_endpoint_did_not_take_is_not_sent(tmp_path, monkeypatch):
+    import adjudicator as adj
+    monkeypatch.setattr(link, "adjudicators", {})
+    monkeypatch.setattr(link, "FLUSH_S", 1)
+    link.use_adjudicator(tmp_path, "maya", "http://127.0.0.1:9/mcp", KEYS["maya"])  # nothing listens
+    f = tmp_path / "x.json"
+    f.write_text("{}")
+    with pytest.raises(Refused, match="has not taken the book-buyer yet"):
+        adj._hand(tmp_path, "maya", DEAL, "book-buyer", f)

@@ -588,7 +588,7 @@ class SellerAgent:
         signed statement that the warranty was not met (Sherlock2, Buzz 45cda9fa); ``""`` for any other."""
         if not narrated():
             return ""
-        for deal_id, f in wire.pending(self.home, self.name, "ruling"):
+        for deal_id, f in wire.pending(self.home, self.name, "basis"):
             if deal_id[5:13] != short:
                 continue
             r = json.loads(f.read_text())
