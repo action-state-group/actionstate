@@ -1,3 +1,4 @@
+// Deprecated: moved to github.com/action-state-group/actionstate/report/go.
 module github.com/action-state-group/evidencebook/report
 
 go 1.27.0
