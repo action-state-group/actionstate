@@ -130,6 +130,14 @@ describe.skipIf(executablePath === undefined)(
         [...found.entries()].find(([n]) => n.startsWith(prefix))![1];
       const base = first("receipt deal/v1");
       const commands = [base.rungs, first("core (no module)").rungs];
+      // A History card page has no verdict and says "signature" for
+      // "envelope" (#2685, #2688): the same ladder without the judgment rung.
+      const cardRungs = (rows: readonly string[]): string[] =>
+        rows
+          .filter((r) => !r.startsWith("10 | "))
+          .map((r) =>
+            r.replace("3 | Producer envelope |", "3 | Producer's signature |"),
+          );
       for (const [name, o] of found) {
         // Terms is drawn only with a deal, and a deal copy with a verifier
         // report has terms.
@@ -141,8 +149,12 @@ describe.skipIf(executablePath === undefined)(
           ...(terms ? ["Terms"] : []),
           "About this file",
         ]);
-        expect(o.rungs.map(shape), name).toEqual(base.rungs.map(shape));
-        expect(commands, name).toContainEqual(o.rungs);
+        const card = name.startsWith("History card / ");
+        const ladder = card ? cardRungs(base.rungs) : base.rungs;
+        expect(o.rungs.map(shape), name).toEqual(ladder.map(shape));
+        expect(card ? commands.map(cardRungs) : commands, name).toContainEqual(
+          o.rungs,
+        );
         for (const row of o.records)
           expect(row, name).toBe("true td-cov,td-chev");
         expect(o.statuses.length, name).toBeGreaterThan(0);
