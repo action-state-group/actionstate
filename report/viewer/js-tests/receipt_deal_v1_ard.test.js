@@ -96,6 +96,17 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
     expect(host.L0.querySelector('[data-tile="challenge"]')).not.toBeNull();
   });
 
+  // The top line names the latest of the terms it says were met; a later window on another term keeps its own tile.
+  it("#2786: keeps the tile where the last window to close is not the date the line gives", async () => {
+    const later = "2026-12-25T00:00:00Z";
+    const { host } = await page((c) => ({
+      ...openWindow(c),
+      rows: [...openWindow(c).rows, { ...openWindow(c).rows[0], id: "paid_later", status: "not_reached", window_end: later }],
+    }));
+    expect(host.L0.querySelector('[data-tile="challenge"] time')?.getAttribute("datetime") ?? host.L0.querySelector('[data-tile="challenge"]')?.textContent).toContain("2026");
+    expect(host.L0.querySelector('[data-tile="challenge"]')).not.toBeNull();
+  });
+
   // #2850: a pack's own term shows what the signed row says it owes, beside its id; each limit below is Sherlock's.
   const owedCell = async (id, owed) => {
     const { host } = await page((c) => ({ ...c, rows: [{ ...c.rows[0], id, owed }] }));

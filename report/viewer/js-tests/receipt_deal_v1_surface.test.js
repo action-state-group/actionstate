@@ -4222,6 +4222,24 @@ describe("the guest run's not-met line and the delivery count", () => {
       (s) => s.observed !== null && s.book.value === "other",
     );
 
+  // #2786: the tile goes only where the headline gives its very date.
+  it("leaves the date's tile out when the headline gives it, and keeps it for a later window", async () => {
+    const tile = async (edit) => {
+      const lib = loadScript("deal");
+      const module = lib.api.createModule("deal", envOf());
+      const bundle = structuredClone(SHORT);
+      const model = await module.buildModel({ bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } });
+      edit(model);
+      const doc = lib.document;
+      const host = { L0: doc.createElement("div"), L1: doc.createElement("div"), L2: doc.createElement("div"), depth: "L0" };
+      module.render(model, host, {});
+      expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("other_not_met");
+      return host.L0.querySelector('[data-tile="challenge"]');
+    };
+    expect(await tile(() => {})).toBeNull();
+    expect(await tile((model) => model.rows.push({ ...model.rows[0], id: "later", status: "not_reached", window_end: "2027-12-25T00:00:00Z" }))).not.toBeNull();
+  });
+
   it("says the count on the short-delivery sample", async () => {
     expect(await page()).toBe(COUNTED);
   });
