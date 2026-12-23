@@ -3,6 +3,7 @@
 //
 //	capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]
 //	capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]
+//	capsule-engine admission pack --from FILE --id OWNER/NAME/VERSION [--witness NAME] [--controller NAME] [--judge NAME] --out FILE
 //	capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps PERIODS] < external-check-input.json
 //	capsule-engine outcomes check < request.json
 //
@@ -50,6 +51,9 @@
 // source, and the checks a source alone allows, are evidencebook-skills'
 // pack_compile.py.
 //
+// admission pack writes the caller's own copy of a compiled pack with the
+// trust roots named (ownPack, admission_pack.go).
+//
 // Every refusal on stderr is one line: a line break in an error (the loader
 // joins several refusals with one) reads "; ", and any other control
 // character is escaped (oneLine).
@@ -76,6 +80,7 @@ const exitUnusable = 2
 
 const usage = "usage: capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]" +
 	" | capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]" +
+	" | capsule-engine admission pack --from FILE --id OWNER/NAME/VERSION [--witness NAME] [--controller NAME] [--judge NAME] --out FILE" +
 	" | capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id]" +
 	" | capsule-engine outcomes check"
 
@@ -84,7 +89,7 @@ func main() {
 }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	err := dispatch(args, stdin, stdout)
+	err := dispatch(args, stdin, stdout, stderr)
 	switch {
 	case err == nil:
 		return 0
@@ -100,12 +105,14 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 // errUsage is a command line that names no command.
 var errUsage = errors.New("usage")
 
-func dispatch(args []string, stdin io.Reader, stdout io.Writer) error {
+func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	switch {
 	case len(args) >= 2 && args[0] == "guard" && args[1] == "check":
 		return guardCheck(args[2:], stdin, stdout)
 	case len(args) >= 2 && args[0] == "outcomes" && args[1] == "check":
 		return outcomesCheck(args[2:], stdin, stdout)
+	case len(args) >= 2 && args[0] == "admission" && args[1] == "pack":
+		return ownPack(args[2:], stdout, stderr)
 	case len(args) >= 2 && args[0] == "admission" && (args[1] == "evaluate" || args[1] == "validate"):
 	default:
 		return errUsage

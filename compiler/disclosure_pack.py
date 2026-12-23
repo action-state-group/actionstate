@@ -38,7 +38,7 @@ PRIVATE = ("payload_content", "amounts", "counterparty_identities", "free_text",
 # The profile's ceiling of each tier (section 3), registered tokens only: a
 # definition digest is refused because this compiler holds no definition document.
 _STRANGER = ("checkpoints", "checkpoint_range", "history_card/1", "history_card/2")
-_IDENTIFIED = _STRANGER + ("standard_history/5",)
+_IDENTIFIED = _STRANGER + ("standard_history/5", "standard_history/6")
 CEILING = {
     "stranger": _STRANGER,
     "identified": _IDENTIFIED,

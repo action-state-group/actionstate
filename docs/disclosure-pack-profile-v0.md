@@ -93,7 +93,7 @@ authentication, never from what the requester declares.
 | Tier | Ceiling: what a member may list | Default |
 |---|---|---|
 | `stranger` | `checkpoints`, `checkpoint_range`, `history_card/1`, `history_card/2` | all four |
-| `identified` | the stranger ceiling, `standard_history/5`, Service History derivations, `exchange_corroboration/1` and `settlement-disclosure/mesh-v1` | a person: `standard_history/5`; a node: `exchange_corroboration/1` |
+| `identified` | the stranger ceiling, `standard_history/5`, `standard_history/6`, Service History derivations, `exchange_corroboration/1` and `settlement-disclosure/mesh-v1` | a person: `standard_history/5`; a node: `exchange_corroboration/1` |
 | `counterparty` | the identified ceiling, `record`, `exchange`, `correlation`, `deal_half`, `adjudication` | all of it |
 | `under_contract` | `range`, `full_history`, only when a signed contract's `evidence_obligations` names them | empty |
 
@@ -117,6 +117,11 @@ authentication, never from what the requester declares.
   across rails or member naming the requester. Its ceiling is `identified`, so
   only a requester whose signed request the transport authenticated is answered
   it, and a member lists it only while the responder answers it.
+- `standard_history/5` and `standard_history/6` are both the commerce card: a
+  member may list either or both, and listing either turns the card on. They stay
+  separate tokens: a member that lists only one promises only that one. The
+  default still lists `standard_history/5`. A reader that predates `/6` refuses
+  a member that lists it; it never skips the token.
 - A token outside its tier's ceiling is refused. Each tier also answers what the
   tiers below it list, so dropping `history_card/1` from `stranger` drops it for
   `identified` and `counterparty` too, unless they list it themselves.

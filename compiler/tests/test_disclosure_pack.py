@@ -92,6 +92,31 @@ class TheMember(unittest.TestCase):
                 issues = pack_compile.validate_source(s, PACK)
                 self.assertTrue(any(words in i for i in issues), issues)
 
+    def test_either_commerce_card_may_be_listed_above_stranger(self):
+        for name in ("identified", "counterparty"):
+            for tokens in (["standard_history/5"], ["standard_history/6"], ["standard_history/5", "standard_history/6"]):
+                with self.subTest(tier=name, tokens=tokens):
+                    s = copy.deepcopy(source())
+                    s["tiers"][name]["answers"] = tokens
+                    self.assertEqual(pack_compile.validate_source(s, PACK), [])
+        s = copy.deepcopy(source())
+        s["tiers"]["stranger"]["answers"] = ["standard_history/6"]
+        issues = pack_compile.validate_source(s, PACK)
+        self.assertTrue(any("above this tier's ceiling" in i for i in issues), issues)
+
+    def test_the_published_schema_lists_the_same_commerce_cards(self):
+        import jsonschema
+
+        schema = jsonschema.Draft202012Validator(json.loads((ROOT / "schemas/disclosure-pack.schema.json").read_text()))
+        member = json.loads((PACK / "compiled/compiled.json").read_text())
+        both = ["standard_history/5", "standard_history/6"]
+        for name, answers, valid in (("identified", both, True), ("counterparty", both, True),
+                                     ("stranger", ["standard_history/6"], False), ("identified", ["standard_history/7"], False)):
+            with self.subTest(tier=name, answers=answers):
+                changed = copy.deepcopy(member)
+                changed["tiers"][name]["answers"] = answers
+                self.assertEqual(schema.is_valid(changed), valid)
+
     def test_the_schema_names_the_same_members(self):
         defs = pack_schema.schema()["$defs"]["disclosure"]
         self.assertEqual(set(defs["properties"]), disclosure_pack.TOP_KEYS)

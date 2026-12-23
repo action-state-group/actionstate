@@ -61,6 +61,20 @@ on stdout and one line on stderr. The decision is about one counterparty and is 
 command prints it to the caller's stdout and exports nothing. `cmd/capsule-engine` tests it over
 every shared vector.
 
+To name your own trust roots without the pack compiler, write a copy of a compiled pack under an
+id of your own:
+
+```bash
+capsule-engine admission pack --from packs/admission-baseline/compiled/pack-definition.json \
+  --id you/rules/1.0.0 --witness NAME --controller NAME --out pack.json
+```
+
+`--witness`, `--controller` and `--judge` are repeatable and each replaces that list; a list you do
+not name is copied, and one that still holds a `placeholder-` name is said on stderr. An `asg/` id
+and an existing `--out` are refused. The copy's `definition_digest` differs from the source's;
+stdout gives both. It approves nothing, and no released command yet writes the evaluator's input
+from a History card.
+
 With `--admit FILE`, stdout also holds `admit`, the decision as the body of an x-deal-v1 `admit`
 record for the caller to seal in its own journal (evidencebook `dealprofile/x-deal-v1/PROFILE.md`,
 `admit`; capsule-engine#303), and `admits_deal`. The file holds what only the caller has:
