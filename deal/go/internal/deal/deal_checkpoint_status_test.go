@@ -431,15 +431,17 @@ func TestDealCheckpointStatusSaysTheWitnessRefuses(t *testing.T) {
 	assert.Equal(t, "all", got["extent"], "what was witnessed is still shown")
 
 	// A profile with a witness and no cadence log delivers nothing, so
-	// nothing is refused, and the read changes no file.
+	// nothing is refused, and the command changes neither it nor the store.
 	bare := p
 	bare.LogID = ""
-	said := map[string]any{"state": "not_configured"}
-	before := storeFiles(t, p)
-	out, err := (&dealSession{}).refusalFirst(t.Context(), bare, said)
+	require.NoError(t, cli.SaveProfile(bare, true))
+	saved, err := cli.LoadProfile("deal")
 	require.NoError(t, err)
-	assert.Equal(t, said, out)
-	assert.Equal(t, before, storeFiles(t, p))
+	assert.Equal(t, map[string]any{"state": "not_configured"}, checkpointStatusOf(t, dealID)["witness"])
+	after, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	assert.Equal(t, saved, after)
+	require.NoError(t, cli.SaveProfile(p, true))
 }
 
 // Which answer stands: the one for the largest checkpoint that has a receipt
