@@ -28,28 +28,24 @@ def test_the_allocator_covers_every_port_the_stage_listens_on(monkeypatch):
 @pytest.mark.parametrize("offset", _ports.OFFSETS)
 def test_a_base_with_any_one_port_taken_is_passed_over(monkeypatch, offset):
     first = _ports.free_base()
-    _ports.release(first)
+    _ports.release(first)  # so that only the taken port can pass it over
     with socket.socket() as held:
         held.bind(("127.0.0.1", first + offset))
-        second = _ports.free_base()
-        while {second + o for o in _ports.OFFSETS} & {first + o for o in _ports.OFFSETS}:
-            second = _ports.free_base()
-        _ports.release(second)
-        bases = iter([first // _ports.BLOCK, second // _ports.BLOCK])
-        monkeypatch.setattr(_ports.random, "randrange", lambda *a: next(bases))
-        assert _ports.free_base() == second
+        _first_pick(monkeypatch, first // _ports.BLOCK)
+        assert _ports.free_base() != first
+
+
+def _first_pick(monkeypatch, pick: int) -> None:
+    """The allocator's first pick is ``pick``, every later one its own: no other run's claim can empty the choices."""
+    real, picks = _ports.random.randrange, [pick]
+    monkeypatch.setattr(_ports.random, "randrange", lambda *a: picks.pop() if picks else real(*a))
 
 
 def test_a_port_handed_out_is_not_handed_out_again_while_this_process_lives(monkeypatch):
     port = _ports.free_port()
     assert _ports.SINGLES <= port < _ports.TOP <= 32768
-    other = next(p for p in range(_ports.SINGLES, _ports.TOP) if p != port and _ports._claim(p, (0,)))
-    _ports.release(other)
-    picks = iter([port, other])
-    monkeypatch.setattr(_ports.random, "randrange", lambda *a: next(picks))
-    assert _ports.free_port() == other
-    for p in (port, other):
-        _ports.release(p)
+    _first_pick(monkeypatch, port)
+    assert _ports.free_port() != port
 
 
 @pytest.mark.skipif(not (os.environ.get("CAPSULECTL_DEAL") and os.environ.get("ARD_EVIDENCEBOOK")),
