@@ -56,7 +56,10 @@ is sealed and nothing is rewritten. It may change the status (never back to not
 known) and the amount; the shop and the currency stay, and every check of `add`
 runs again. The latest record counts, and its card says after the status when
 it changed and what was first recorded. A record that may not follow the one
-before it is an error to a reader.
+before it is an error to a reader. The earlier record stays in the log, and
+`show` and `list` name it beside the latest one (`earlier_record_id`). The
+card's "Updated" date is the day the second record was sealed, not a time the
+host reports.
 
 ## Which rows
 

@@ -326,6 +326,7 @@ func (r foundRecord) mayUpdate(next foundRecord) string {
 type foundEntry struct {
 	first, latest foundRecord
 	recordID      string // of latest
+	earlierID     string // of the record latest updated, "" when none
 }
 
 // card is the latest record's card; once updated it says so after the status.
@@ -361,7 +362,7 @@ func foundEntries(records []foundRecord, sealed []evidencebook.Record) ([]foundE
 		if why := entries[n].latest.mayUpdate(r); why != "" {
 			return nil, fmt.Errorf("%w: record %s of %s may not follow the one before it: %s", cli.ErrConflict, sealed[i].RecordID, foundLaterLogID, why)
 		}
-		entries[n].latest, entries[n].recordID = r, sealed[i].RecordID
+		entries[n].latest, entries[n].earlierID, entries[n].recordID = r, entries[n].recordID, sealed[i].RecordID
 	}
 	return entries, nil
 }
@@ -546,7 +547,7 @@ func (s *dealSession) sealFoundRecord(ctx context.Context, r foundRecord) (_ fou
 		if why := have.latest.mayUpdate(r); why != "" {
 			return fail(fmt.Errorf("%w: row %s is already recorded as found later with other content: %s", cli.ErrConflict, r.SourceID, why))
 		}
-		entry = foundEntry{first: have.first, latest: r}
+		entry = foundEntry{first: have.first, latest: r, earlierID: have.recordID}
 		break
 	}
 	book, err := s.shelf.Open(ctx, foundLaterLogID)
@@ -569,7 +570,11 @@ func (s *dealSession) sealFoundRecord(ctx context.Context, r foundRecord) (_ fou
 }
 
 func foundOutput(e foundEntry) map[string]any {
-	return map[string]any{"record_id": e.recordID, "record": e.latest, "card": e.card()}
+	out := map[string]any{"record_id": e.recordID, "record": e.latest, "card": e.card()}
+	if e.earlierID != "" {
+		out["earlier_record_id"] = e.earlierID
+	}
+	return out
 }
 
 func dealFoundLaterCommand() *cobra.Command {
