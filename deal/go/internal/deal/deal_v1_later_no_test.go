@@ -221,6 +221,7 @@ func TestSaidNoToTellsTheKind(t *testing.T) {
 // reference is one payment whatever its description.
 func TestSameStepReadsTheTerms(t *testing.T) {
 	assert.True(t, sameStep(&dealSnapshot{Action: "pay", PaymentRef: "h", Description: "a"}, &dealSnapshot{Action: "pay", PaymentRef: "h"}))
+	assert.True(t, sameStep(&dealSnapshot{Action: "pay", Description: "a"}, &dealSnapshot{Action: "pay", Description: "b"}))
 	lamp := &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "lamp"}}
 	chair := &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "chair"}}
 	assert.False(t, sameStep(lamp, chair))
