@@ -1,0 +1,1 @@
+- The shared Result gate (`internal/plugin`, `resultplugin.CheckResult`) refuses a Result with the check that failed and a count, never a finding's text, which carries member names and claim ids the file chose; a `--contract` mismatch no longer prints the claim id or its contract either (evidencebook#2536). `capsulectl-book` and `capsulectl-deal` carry it once their pins move.

@@ -11,7 +11,6 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"os"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -67,29 +66,50 @@ type CheckedResult struct {
 	Claims      []evidenceresult.Claim
 }
 
+// refusal is a Result the gate refused. It shows one fixed line, never a
+// finding's text, which carries member names and claim ids the file chose
+// (evidencebook#2536); the findings stay reachable with errors.As.
+type refusal struct {
+	shown    error
+	findings *evidenceresult.Error
+}
+
+func (r refusal) Error() string   { return r.shown.Error() }
+func (r refusal) Unwrap() []error { return []error{r.shown, r.findings} }
+
+// refusalText is the fixed wording for a gate refusal: the check that failed
+// and how many findings it made.
+func refusalText(refused *evidenceresult.Error) string {
+	if refused.Schema {
+		return fmt.Sprintf("the Result does not satisfy %s: %d schema finding(s)", evidenceresult.Version, len(refused.Findings))
+	}
+	return fmt.Sprintf("the Result does not cross-check: %d finding(s)", len(refused.Findings))
+}
+
 // CheckResult is the whole document gate: evidenceresult.CheckRecords over
 // doc and the records a bundle rooted on it would carry, each keyed by the
 // digest the Result cites it by (a Capsule ID) with its disclosed payload
 // or marked withheld, then the --contract match, when contract is given.
 // The caller resolves each record's identity and disclosure; the gate reads
-// records only for a close or calibration claim. Every finding is reported
-// in one line, as an input error, so a producer fixes the document once.
+// records only for a close or calibration claim. A refusal is an input error
+// that names the check and a count; a caller reads the gate's findings with
+// errors.As(err, *evidenceresult.Error).
 func CheckResult(doc map[string]interface{}, contract string, records []evidenceresult.Record) (CheckedResult, error) {
 	claims, err := evidenceresult.CheckRecords(doc, records)
 	var refused *evidenceresult.Error
 	if errors.As(err, &refused) {
-		return CheckedResult{}, cli.Hint(cli.ErrInput, refused.Error())
+		return CheckedResult{}, refusal{shown: cli.Hint(cli.ErrInput, refusalText(refused)), findings: refused}
 	}
 	if err != nil {
 		return CheckedResult{}, err
 	}
 	result := CheckedResult{Claims: claims, ContractRef: contract}
 	contracts := make(map[string]bool)
-	var findings []string
+	mismatched := 0
 	for _, claim := range claims {
 		contracts[claim.ContractRef] = true
 		if contract != "" && claim.ContractRef != contract {
-			findings = append(findings, fmt.Sprintf("claim %q (claims[%d]) names contract %s, not --contract %s", claim.ID, claim.Index, claim.ContractRef, contract))
+			mismatched++
 		}
 	}
 	for name := range contracts {
@@ -99,8 +119,8 @@ func CheckResult(doc map[string]interface{}, contract string, records []evidence
 	if contract == "" && len(result.Contracts) == 1 {
 		result.ContractRef = result.Contracts[0]
 	}
-	if len(findings) > 0 {
-		return CheckedResult{}, cli.Hint(cli.ErrInput, "the Result does not match --contract: "+strings.Join(findings, "; "))
+	if mismatched > 0 {
+		return CheckedResult{}, cli.Hint(cli.ErrInput, fmt.Sprintf("the Result does not match --contract: %d claim(s) name another contract", mismatched))
 	}
 	return result, nil
 }
