@@ -181,3 +181,20 @@ describe("an unknown version in a file that did not verify", () => {
     );
   });
 });
+
+describe("an unknown version with a failed producer signature", () => {
+  it("does not say that no check failed", () => {
+    const card = {
+      ...vectorCard(8, "seller-tallies"),
+      derivation: "standard_history/9",
+    };
+    const { input } = page(card);
+    (input.machine.verify.checks as Record<string, string>)[
+      "producer_signatures"
+    ] = "fail";
+    const built = buildHistoryView(input);
+    expect(built.ok ? "" : built.reasons.join(" ")).not.toContain(
+      "No check has failed.",
+    );
+  });
+});

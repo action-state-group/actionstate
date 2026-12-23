@@ -3209,7 +3209,11 @@ function buildCardPage(
 
   const obj =
     text !== undefined
-      ? readCardObject(r, text, verdict === "VALID")
+      ? readCardObject(
+          r,
+          text,
+          verdict === "VALID" && proof["producer_signatures"] !== "fail",
+        )
       : undefined;
   // A sent card that verified draws its received disputes (#900), so one whose tally does not read is refused rather
   // than drawn as if it had none; the owner's page and a card that did not verify draw no dispute line.
