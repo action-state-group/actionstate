@@ -1260,7 +1260,7 @@ func TestRulesWithoutExample(t *testing.T) {
 		return doc
 	}
 	cases := []CaseLine{{Record: "a"}, {Record: "b", NotCarried: true}}
-	failed, passed, err := rulesWithoutExample(claims(
+	failed, passed, qualified, err := rulesWithoutExample(claims(
 		"kept", "met", "a", "kept", "met", "b", // a carried case shows it met
 		"tone", "not_met", "b", "tone", "met", "a", // failed only in b
 		"greet", "met", "b", "later", "not_evaluable", "b", "scope", "out_of_scope", "b",
@@ -1275,12 +1275,16 @@ func TestRulesWithoutExample(t *testing.T) {
 	two := []byte(`{"claims":[
 		{"contract_ref":"a@1","requirement_ref":"r1","verdict":"met","evidence":[{"digest":"b"}]},
 		{"contract_ref":"b@1","requirement_ref":"r1","verdict":"met","evidence":[{"digest":"a"}]}]}`)
-	_, passed, err = rulesWithoutExample(two, cases)
+	assert.False(t, qualified)
+	_, passed, qualified, err = rulesWithoutExample(two, cases)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"r1 (a@1)"}, passed)
-	assert.Equal(t, []string{"r1 (a@1)"}, named(passed, map[string]string{"r1": "Another contract's words"}))
+	assert.True(t, qualified)
+	notice := caseSetNotice(CaseSetCoverage{NoExamplePassed: passed, noExampleQualified: qualified},
+		&Contract{Text: `{"requirements":[{"id":"r1 (a@1)","statement":"Another contract's words"}]}`})
+	assert.Equal(t, passed, notice.NoExamplePassed)
 
-	_, _, err = rulesWithoutExample([]byte("{"), cases)
+	_, _, _, err = rulesWithoutExample([]byte("{"), cases)
 	require.Error(t, err)
 }
 

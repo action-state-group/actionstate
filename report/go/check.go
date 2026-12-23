@@ -76,6 +76,9 @@ func named(rules []string, names map[string]string) []string {
 // caseSetNotice is a checked case set, for the viewer's banner.
 func caseSetNotice(c CaseSetCoverage, contract *Contract) *emitter.CaseSetNotice {
 	names := requirementNames(contract)
+	if c.noExampleQualified {
+		names = nil
+	}
 	out := &emitter.CaseSetNotice{BackfillOnly: c.BackfillOnly, SourceBackfillOnly: c.SourceBackfillOnly, Own: c.Own, Limit: c.Limit, NotCarried: c.NotCarried,
 		NoExampleFailed: named(c.NoExampleFailed, names), NoExamplePassed: named(c.NoExamplePassed, names)}
 	if c.Selection == CaseSetSelectionPerson {

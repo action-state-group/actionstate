@@ -267,8 +267,11 @@ type CaseSetCoverage struct {
 	// case shows so; set only when NotCarried is not 0 (evidencebook#2486).
 	NoExampleFailed []string `json:"no_example_failed,omitempty"`
 	NoExamplePassed []string `json:"no_example_passed,omitempty"`
-	Findings        []string `json:"findings"`
-	Limit           string   `json:"limit"`
+	// noExampleQualified says the two name their contract, so no statement of
+	// the page's contract is put on them.
+	noExampleQualified bool
+	Findings           []string `json:"findings"`
+	Limit              string   `json:"limit"`
 }
 
 // CaseSetOptions is what a verifier of a case set brings: the holder's
@@ -388,7 +391,7 @@ func resultEvidence(result []byte) (map[string]int, error) {
 // in this copy shows so, each sorted. A claim is of the case whose
 // case_bundle record it cites; one citing none of the set's, or with another
 // verdict, is not an example of anything.
-func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []string, err error) {
+func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []string, qualified bool, err error) {
 	var doc struct {
 		Claims []struct {
 			Contract    string `json:"contract_ref"`
@@ -400,7 +403,7 @@ func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []stri
 		} `json:"claims"`
 	}
 	if err := json.Unmarshal(result, &doc); err != nil {
-		return nil, nil, err
+		return nil, nil, false, err
 	}
 	carried := make(map[string]bool, len(cases))
 	for _, line := range cases {
@@ -440,7 +443,7 @@ func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []stri
 		slices.Sort(out)
 		return out
 	}
-	return uncovered("not_met"), uncovered("met"), nil
+	return uncovered("not_met"), uncovered("met"), len(contracts) > 1, nil
 }
 
 // CheckCaseSet checks a Result over a case set; the Result gate itself
@@ -575,11 +578,11 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 		}
 	}
 	if out.NotCarried > 0 {
-		failed, passed, err := rulesWithoutExample(in.Result, out.Cases)
+		failed, passed, qualified, err := rulesWithoutExample(in.Result, out.Cases)
 		if err != nil {
 			return out, err
 		}
-		out.NoExampleFailed, out.NoExamplePassed = failed, passed
+		out.NoExampleFailed, out.NoExamplePassed, out.noExampleQualified = failed, passed, qualified
 	}
 	carried := len(out.Cases) - out.NotCarried
 	carriedBackfill, carriedSource := carried > 0, carried > 0
