@@ -23,7 +23,7 @@ from party import Refused
 
 #: How buyer and seller hand each other files: ``mcp`` (the default: each seller's MCP endpoint carries them,
 #: :mod:`seller_mcp` and :mod:`link`) or ``wire`` (today's shared folder, for the tests that do not exercise MCP).
-#: The adjudicator's files always go by the folder.
+#: A dispute's files go the same way: by the adjudicator's endpoint (:func:`link.use_adjudicator`), or by the folder.
 TRANSPORT_ENV = "ARD_TRANSPORT"
 
 #: What a name and a deal id look like on the wire: both become path parts, so nothing else is accepted.
