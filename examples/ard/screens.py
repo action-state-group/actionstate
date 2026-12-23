@@ -211,10 +211,14 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     ``own`` is the holder reading its own card, in its own window or on its own card page: the counts line is the viewer's
     for that reader (:func:`counts_line`, evidencebook#1783), for another reader the third-party one.
 
-    The counts are the card's own totals, as the received card page draws them. ``samples`` is ``(n, real)`` for a card
-    that may count ``n`` sample deals of the operator's: ``real``, :func:`pages.real_counts` of the card, when the page is
-    given how they went, else None. Either way nothing is taken out: the page's one sample line follows the counts
-    (:func:`wording.sample_line`), and an agent that repeats the counts says it too.
+    ``samples`` is ``(n, real)`` for a card that may count ``n`` sample deals of the operator's: ``real``,
+    :func:`pages.real_counts` of the card, when they can be split out, else None. The line counts as the page of the same
+    reader does:
+
+    * another reader's (the received card page): the card's own totals, then the page's one sample line
+      (:func:`wording.sample_line`; Sherlock's ruling on evidencebook#2422: labelled, never subtracted);
+    * ``own`` (the holder's deals page): the real deals only, then the samples as a count of their own; with ``real`` None,
+      no count, only that it is not shown and why.
 
     The disputes a card received are worded as the received card page words them, in :func:`wording.received_disputes`
     (#829: page and chat never word one card two ways), with ``holder`` the name the page gives the holder
@@ -223,9 +227,15 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     card, one wording), and no sentence when none were received."""
     o = card["outcomes"]
     line = wording.received_disputes(card, "you" if own else holder)
-    sample = ""
+    plus, sample = "", ""
     if samples and samples[0] > 0:
-        sample = " " + wording.sample_line(samples[0], o["of"], samples[1] is not None)
+        n, real = samples
+        if not own:
+            sample = " " + wording.sample_line(n, o["of"], real is not None)
+        elif real is None:  # the dispute counts mix sample and real deals too: withheld, or nothing when none was received
+            return f"{wording.outcomes_not_shown(n)}." + (f" {wording.DISPUTES_NOT_SHOWN}" if line else "")
+        else:
+            o, plus = real, " " + wording.sample_deals_not_counted(n)  # inside the count's own sentence (#814)
     if not o["of"]:  # Sherlock2 on #362: never "0 deals, every one went as agreed", nor "no disputes" over one
         counted = "No deals in the window"  # a /5 card can have deals outside its window, so never "yet" (u746)
         ds = card.get("disputes")
@@ -233,10 +243,10 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
         tallies = [t if isinstance(t, dict) else {} for t in (ds.get("received"), ds.get("raised"))]
         if not any(t.get("of", 0) or any((t.get("by_outcome") if isinstance(t.get("by_outcome"), dict) else {}).values())
                    for t in tallies):
-            return f"{counted}, and no disputes." + sample
+            return f"{counted}{plus}, and no disputes." + sample
     else:
         counted = counts_line(o, own).rstrip(".")  # the viewer's line, whole; the caller adds the sentence's own full stop
-    return f"{counted}.{sample}" + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
+    return f"{counted}{plus}.{sample}" + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
 
 
 #: The remedy a ruling against the seller carries here: none, since every deal is agreed as not refundable (each side's

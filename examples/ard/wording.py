@@ -47,6 +47,19 @@ def sample_line(n: int, of: int, split: bool) -> str:
     return f"{n} of these {of} deals {'is' if n == 1 else 'are'} sample data. The signed file does not mark which."
 
 
+#: A holder's own card page (the deals page) counts the deals made in this run and keeps the operator's sample deals in
+#: a tile of their own (#814, #816), so the owner's chat line does the same, naming who made them.
+def sample_deals_not_counted(n: int) -> str:
+    return f"(plus the operator's {n} sample deal{'' if n == 1 else 's'}, not counted)"
+
+
+def outcomes_not_shown(n: int) -> str:
+    return f"Outcome counts not shown: this history includes the operator's {n} sample deal{'' if n == 1 else 's'}"
+
+
+DISPUTES_NOT_SHOWN = "Dispute counts not shown: this history includes sample deals."
+
+
 #: The page's order for the buckets of the disputes a received card counts (history-view.iife.js DISPUTE_OUTCOMES), each
 #: with the page's own words (its ``card.disputes.*`` strings, capsule-viewer 0.34.0). "against" and "for" name the
 #: holder; without a name the page says "them".
