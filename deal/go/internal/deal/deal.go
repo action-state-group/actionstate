@@ -1224,12 +1224,11 @@ func createRecordKey(dir string) (string, error) {
 	return doc.COSEKey, nil
 }
 
-// absentStoreFiles are the files `deal init` may make in dir that are not
-// there now, in the order a failed init removes them: signing.seed goes last,
-// because while it is there no other deal init can write into dir.
+// absentStoreFiles are the database and record key files `deal init` may make
+// in dir that are not there now.
 func absentStoreFiles(dir string) ([]string, error) {
 	var absent []string
-	for _, name := range []string{"deal.db", "deal.db-wal", "deal.db-shm", "deal.db.deal.lock", recordkey.File, recordkey.SeedFile, "checkpoint.seed", "signing.seed"} {
+	for _, name := range []string{"deal.db", "deal.db-wal", "deal.db-shm", "deal.db.deal.lock", recordkey.File, recordkey.SeedFile} {
 		path := filepath.Join(dir, name)
 		if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
 			absent = append(absent, path)
@@ -1301,11 +1300,6 @@ func dealInitCommand() *cobra.Command {
 				return err
 			}
 		}
-		// What a failure may remove: only what is not there yet.
-		made, err := absentStoreFiles(dir)
-		if err != nil {
-			return err
-		}
 		// The directory's History card settings may already belong to another
 		// database (evidencebook#1608): refuse before anything is written.
 		var target cli.Profile
@@ -1337,7 +1331,13 @@ func dealInitCommand() *cobra.Command {
 		// Until the profile is saved there is no store to open, so a failure
 		// takes what this run made with it, and the same deal init runs again.
 		// The two seeds, written with O_EXCL above, keep a second deal init
-		// out of this directory meanwhile.
+		// out of this directory from here on, so what is absent now is this
+		// run's to remove, as the seeds are.
+		made, err := absentStoreFiles(dir)
+		if err != nil {
+			return err
+		}
+		made = append(made, filepath.Join(dir, "checkpoint.seed"), filepath.Join(dir, "signing.seed"))
 		saved := false
 		defer func() {
 			if !saved {
