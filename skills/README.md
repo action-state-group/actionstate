@@ -43,7 +43,7 @@ capsule-emit's library calls in an app that already uses OpenTelemetry.
 
 **Pack-author skills** are for whoever writes and runs a Terms Pack, and keep their authoring commands:
 `outcome-pack-author`, `daily-judge-and-close`, `weekly-blind-expert`,
-`terms-pack-author` and the product skills for the example packs and demo they name (`everyday-rules`,
+`terms-pack-author` and the product skills for the packs and demo they name (`everyday-rules`,
 `airline-support`, `tau2-live`, `ard-operator`). No agent buying, selling or adjudicating loads them; `evidencebook-report` runs
 `daily-judge-and-close`'s judge step only to judge a pack's cases for a sealed report.
 
