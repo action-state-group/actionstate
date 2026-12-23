@@ -1692,6 +1692,13 @@ class CodeCheckAnswersFirst(CliRun):
             claim = next(c for c in document["claims"] if c["requirement_ref"] == clause)
             self.assertIn(other, [e["digest"] for e in claim["evidence"]], rule)
 
+    def test_a_check_that_did_not_run_adds_no_citation(self):
+        bundle = {**checked_bundle(True, r27="not_run"), "root": CAPSULE_ID}
+        bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["record"] = "c" * 64
+        document, _ = judge_bundle.run_judged(full_pack(), bundle, ["27"], None, "m", GENERATED_AT,
+                                              backend=fixed_backend("met"))
+        self.assertNotIn("c" * 64, [e["digest"] for c in document["claims"] for e in c["evidence"]])
+
     def test_an_unknown_approval_value_is_refused(self):
         with self.assertRaisesRegex(judge_bundle.BadInput, "approval is given, missing or unknown"):
             self._asked("16", "fail", "yes")

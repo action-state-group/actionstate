@@ -920,7 +920,8 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         report_digests.update({cid: target_ids for cid in selected_ids})
         # A two-part row also rests on the record its code part cites.
         for cid, (_, entry, _said) in halves.items():
-            if cid in selected_ids and entry and entry.get("record") and entry["record"] not in target_ids:
+            # An entry that was not run names no record the reader was held to.
+            if cid in selected_ids and entry and entry["answer"] != "not_run" and entry["record"] not in target_ids:
                 report_digests[cid] = [*target_ids, entry["record"]]
         # The pin covers the rows sent. Where none of those declares a field, it is every field a row of the pack
         # declares, so the pack and the sidecar still recompute it.
