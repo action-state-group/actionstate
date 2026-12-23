@@ -280,7 +280,8 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
 
 def start_serve_on_a_free_port(cases, home: Path, tries: int = 3):
     """``book serve`` on a free port of this machine, and that port. Serve takes a number, not a socket, so another
-    process can take it first (evidencebook#2835): a start that fails is tried again on another port."""
+    process can take it first (evidencebook#2835): a serve that stops at start is tried again on another port; one
+    that never answers is reported at once."""
     import socket
 
     for left in reversed(range(tries)):
