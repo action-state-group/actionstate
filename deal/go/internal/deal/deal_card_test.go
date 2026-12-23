@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -553,4 +554,32 @@ func TestAFailedLimitLeadsOnARailWithNoWayBack(t *testing.T) {
 	r := dealCheckResult{Differences: []dealDifference{{Rule: "irreversible_rail"}, {Rule: "rules_escalate"}}, Recipient: &dealRecipient{Name: "shop", FirstTime: true}}
 	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
 	assert.Equal(t, []string{limit, w.Line("card.why.first_dealing", nil), w.Line("card.why.no_protection", nil)}, got)
+}
+
+// A limit of the user's rules that no shown line says is not taken as said
+// because the deal's cap was: it is said, past the two places.
+func TestALimitNoLineSaysIsStillSaid(t *testing.T) {
+	w := cli.BuiltinWording()
+	f := cardFacts{limit: limitSaid{"$35 per-order limit", true}, brokenLimit: []limitSaid{{"$50 7-day limit", true}}, askedOver: true}
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "payee_or_contact_changed"}, {Rule: "over_limit"}, {Rule: "rules_escalate"}}}
+	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
+	assert.True(t, slices.ContainsFunc(got, func(s string) bool { return strings.Contains(s, "$50 7-day limit") }), "%q", got)
+}
+
+// The changed-payee line and a third payee's own line fill the two places: the
+// line naming the failed limit is still on the card.
+func TestARenamedCheckoutKeepsTheFailedLimitLine(t *testing.T) {
+	w := cli.BuiltinWording()
+	amount, limit := int64(4320), int64(3500)
+	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "pen Shop"}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened, intent: dealIntent{Verbatim: "buy it", MaxTotalMinor: &limit},
+		terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	who := dealWho{Name: "Pen Traders", Domain: "pen.example", Payee: "M. Torres"}
+	win := dealRulesFinding{ID: "r05-spending-limits#7d", Verdict: "fail", Reason: "over the limit you set", Limit: json.RawMessage("4000"), Value: json.RawMessage("6100")}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}, {ID: "proceed"}},
+		Rules:       &dealRules{Status: "evaluated", Verdict: "escalate", Findings: []dealRulesFinding{win}},
+		Differences: []dealDifference{{Question: "safety", Rule: "payee_or_contact_changed", Field: "name", Text: "x"}, {Rule: "over_limit"}, {Rule: "rules_escalate"}}}
+	c := checkCard(w, state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &who}, r, nil)
+	assert.Contains(t, strings.Join(c.Why, " | "), "7-day limit", "%q", c.Why)
+	assert.Contains(t, c.Why[0], "same website")
 }
