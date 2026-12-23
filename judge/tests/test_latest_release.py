@@ -320,7 +320,7 @@ class Resolution(unittest.TestCase):
         """The block records what it installed in .tools/resolved.txt: CORE_V (the core's own version), never V, and the
         release the engine came from."""
         text = (ROOT / "examples" / "tau2-live" / "README.md").read_text()
-        self.assertIn("""printf 'capsulectl %s\\ncapsule-engine from capsulectl release %s\\n' "$CORE_V" "$V" | tee .tools/resolved.txt""", text)
+        self.assertIn("""printf 'capsulectl %s\\ncapsule-engine from %s release %s\\n' "$CORE_V" "${TAG%/*}" "$V" | tee .tools/resolved.txt""", text)
 
     def test_tau2_live_installs_the_releases_own_engine(self):
         """The engine is the resolved release's asset, checked against its SHA256SUMS; nothing is built from the retired
