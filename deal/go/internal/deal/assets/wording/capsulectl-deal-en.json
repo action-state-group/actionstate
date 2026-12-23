@@ -320,7 +320,7 @@
     "retail.refused.refundable_card": "Your rules only let me spend {threshold} or more with a card payment I know is refundable, and this isn't one.",
     "retail.refused.refundable_card_in": "Your rules only let me pay in {currency} with a card payment I know is refundable, and this isn't one.",
     "retail.refused.ruling": "Your records show a ruling against this shop in the last 180 days, so your rules don't let me buy from it.",
-    "retail.refused.selling": "These shopping rules are for buying, so they don't decide your sale.",
+    "retail.refused.selling": "These shopping rules are for buying, so they can't decide your sale. This check changed nothing in it.",
     "retail.refused.still_denied": "You said no, so this shop stays on your list of shops not to buy from.",
     "retail.refused.stopped": "I stopped before paying.",
     "retail.refused.unpayable_pin": "I can't place orders yet. The program that checks your rules isn't set up correctly, so every payment would be stopped. I haven't asked you to approve the shopping rules. The fix is one step you run yourself. Ask me to show it to you. When it's done, tell me and I'll ask you to approve the rules.",
