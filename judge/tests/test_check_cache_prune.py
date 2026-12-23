@@ -320,6 +320,21 @@ job_unit() {
         self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
         self.assertIn("CHECK_CACHE_MB must be a number", run.stderr)
 
+    def test_the_sweep_reads_only_the_checks_own_folder(self):
+        def leftover(parent):  # as a killed run leaves it: a lease no process holds
+            folder = pathlib.Path(tempfile.mkdtemp(prefix="left.", dir=parent))
+            (folder / ".eb-run-lease").write_text("")
+            self.addCleanup(shutil.rmtree, folder, True)
+            return folder
+
+        self.run_check()
+        parent = pathlib.Path((self.dir / "runner-tmp").read_text().strip()).parent
+        self.assertEqual(parent.name, f"ebck-{os.getuid()}")
+        mine, other = leftover(parent), leftover(parent.parent)
+        self.run_check()
+        self.assert_gone(mine)
+        self.assert_kept(other / ".eb-run-lease")  # outside the check's folder: never looked at
+
     def test_the_next_run_removes_a_killed_runs_work_folder_and_not_a_live_runs(self):
         killed = self.start(HOLD="1")
         self.wait_for(self.dir / "job-done")
