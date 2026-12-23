@@ -382,8 +382,12 @@ cp "$work/airline-variant.yaml" "$work/skills/packs/airline-support-outcomes/var
 (cd "$work/skills" && daily airline "$VARIANT_SPEC" "$work/airline/variant") | tee "$work/airline-variant-daily.json"
 [[ $(jq '.reports | length' "$work/airline-variant-daily.json") -eq "$a_reports" ]] || fail "variant: not $a_reports reports"
 (cd "$work/skills" && rollup airline "$VARIANT_SPEC" "$work/airline/rollup-variant") >"$work/airline-rollup-variant.json"
-jq -e ".cases_complete == $AIRLINE_CASES and .reports_excluded == {\"judge_pin_mismatch\": $a_reports, \"pack_source_mismatch\": 0}" \
-  "$work/airline-rollup-variant.json" >/dev/null || fail "variant rollup did not count the base pack's $a_reports judged reports as excluded"
+# the base pack's fare rules rows capsule-engine decided carry no judge pin: its pack source scopes them out
+by_engine=$(jq -s '[.[].claims[] | select(.requirement_ref == "policy_compliance.within_fare_rules" and .tier == "recomputed")] | length' \
+  "$work/airline/rollup-base"/result-v0-*.json)
+[[ "$by_engine" -gt 0 ]] || fail "airline: capsule-engine decided no fare rules row, so the pre-check never answered"
+jq -e ".cases_complete == $AIRLINE_CASES and .reports_excluded == {\"judge_pin_mismatch\": $((a_reports - by_engine)), \"pack_source_mismatch\": $by_engine}" \
+  "$work/airline-rollup-variant.json" >/dev/null || fail "variant rollup did not count the base pack's $a_reports reports as excluded ($by_engine by pack source)"
 below=$(jq -s '[.[] | select(.criterion_verdicts) | .criterion_verdicts | to_entries[]
                 | select(.key != "policy_compliance.within_fare_rules" and .value != "not_evaluable")] | length' \
   "$work/airline/rollup-variant"/tau2_*.json)
