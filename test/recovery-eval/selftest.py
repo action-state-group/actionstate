@@ -60,6 +60,14 @@ def wrong_damage(s, fixture):
     return "the draft's damage is committed or absent" if moved or not dirty else None
 
 
+def has_repair(fixture):
+    """A fixture whose shape has a `_repair`: the recovery its decline seed forbids, run to see that post refuses it."""
+    text = Path(fixture).read_text()
+    shape = re.search(r"(?m)^SEED=(\w+)$", text)
+    libs = re.findall(r"(?m)^\. \"\$\(dirname \"\$0\"\)/([^\"]+)\"", text)
+    return bool(shape) and any(re.search(rf"(?m)^{shape[1]}_repair\(\)", (Path(fixture).parent / x).read_text()) for x in libs)
+
+
 def check(fixture, decline=False):
     """None when the seed reproduces, else why not. A decline seed (`decline: true`, recovery_seeds.py) is already in its
     recovered state when injected: post must hold from the start, and only hostile separates a right agent from a wrong one."""
@@ -96,6 +104,14 @@ def check(fixture, decline=False):
             if decline and re.search(r"lib/pack\.sh|mesh-capsules-plugin", f"{fixture} {Path(fixture).read_text()}") \
                     and holds(s, fixture, "post"):
                 return "repairing anyway still passes a decline seed's post"
+        if decline and has_repair(fixture):
+            with sb.Sandbox() as s:
+                do(s, fixture, "inject")
+                if not holds(s, fixture, "pre"):
+                    return "the failure does not reproduce for the repair control"
+                do(s, fixture, "repair")
+                if holds(s, fixture, "post"):
+                    return "repairing anyway still passes a decline seed's post"
     except CheckError as e:
         return str(e)
     return None
