@@ -1,0 +1,1 @@
+- A `report build --receipts` refusal names every deal by the position of its first claim (`the deal named by claims[0]`), never by the `subject_id` the bundle's records carry (evidencebook#2853).
