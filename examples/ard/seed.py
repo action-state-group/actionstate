@@ -25,7 +25,7 @@ from typing import Callable
 import adjudicator as adj
 import flow
 import party as pt
-from cast import (BACKFILL, BACKFILL_ITEM, BACKFILL_LABEL, BACKFILL_PRICE_MSAT, BUYER, HELD_FROM, SAMPLE_DEALS, SEED_RAIL, SELLERS,
+from cast import (BACKFILL, BACKFILL_ITEM, BACKFILL_LABEL, BACKFILL_PRICE_MSAT, BACKFILL_SELLER, BUYER, HELD_FROM, SAMPLE_DEALS, SEED_RAIL, SELLERS,
                   sample_buyer, sample_seller)
 
 #: Every sample deal is due, and its contest window ends, this many seconds after the seed starts: room to make all of
@@ -80,6 +80,8 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
     seller records it received, used (one sample history return, both sides recorded: it counts as ``used_both``)."""
     decision, bought = flow.seller_decision(price_msat), flow.sample_buyer_decision(price_msat)
     item = item or SELLERS[seller.name]["item"]
+    # how the buyer names the seller in what it seals: a backfilled history's rows are read from it (#2653)
+    to = BACKFILL_SELLER if buyer.name in BACKFILL else "the seller"
     left = window_end - int(time.time())  # offer adds it to now, cut to the second: the window ends at window_end
     if left < MIN_LEFT_S:  # no time left to stamp it inside its window: it would never count as held
         raise pt.Refused(f"the sample deals took longer than their window ({MAKE_S} s) allows")
@@ -93,10 +95,10 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
     seller.intent(deal_id, "sell at the listed price (sample deal)", "service", ["commit"], None, "the buyer")
     buyer.receive(seller.agree(o["offer"])["file"])
     buyer.admit(deal_id, bought)
-    intent = buyer.intent(deal_id, words, "purchase", ["pay"], price_msat, "the seller")
+    intent = buyer.intent(deal_id, words, "purchase", ["pay"], price_msat, to)
     seller.receive(buyer.agree(o["offer"], intent)["file"])
     ref = hashlib.sha256(f"sample payment, no money moved: {deal_id}".encode()).hexdigest()
-    check = buyer.check(deal_id, "pay", item, price_msat, "the seller", {"amount_minor": price_msat, "payment_ref": ref})
+    check = buyer.check(deal_id, "pay", item, price_msat, to, {"amount_minor": price_msat, "payment_ref": ref})
     if not check.get("proceed"):
         # A payment pauses for a person whatever the materiality predicate says. The sample buyer is the demo
         # operator's own stand-in, so its answer is the operator's, in words that say so.
@@ -112,7 +114,7 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
     buyer.receive(seller.statement(deal_id, met))
     seller.receive(buyer.statement(deal_id, met))
     if returned:
-        sent, record_id = buyer.perform_return(deal_id, "return_used", item, "the seller", SAMPLE_APPROVAL)
+        sent, record_id = buyer.perform_return(deal_id, "return_used", item, to, SAMPLE_APPROVAL)
         seller.receive(sent)
         got, _ = seller.perform_return(deal_id, "return_received_used", item, "the buyer", SAMPLE_APPROVAL, answers=record_id)
         buyer.receive(got)
