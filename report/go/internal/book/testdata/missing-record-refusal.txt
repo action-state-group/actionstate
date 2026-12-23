@@ -1,0 +1,1 @@
+capsulectl-book: the Result does not cross-check: 1 claim(s) cite a record that is not in this book (claims[0])

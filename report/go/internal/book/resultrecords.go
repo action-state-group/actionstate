@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"regexp"
+	"strings"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -205,5 +208,69 @@ func checkResultInBook(ctx context.Context, book *evidencebook.Book, artifacts c
 	if err != nil {
 		return resultDocument{}, err
 	}
-	return checkResult(doc, contract, records)
+	checked, err := checkResult(doc, contract, records)
+	if claims := claimsMissingRecords(doc, err); len(claims) > 0 {
+		return checked, cli.Hint(err, missingRecordRefusal(claims))
+	}
+	return checked, err
+}
+
+// missingRecordRefusal is the line `result build` prints when all the gate
+// found is that claims cite records this book does not hold. The gate's own
+// line only counts its findings, and judge/run_case_set.py reads this one to
+// say a window rolled (testdata/missing-record-refusal.txt pins it). It names
+// the claims by position, the first five.
+func missingRecordRefusal(claims []int) string {
+	const most = 5
+	named := make([]string, 0, most)
+	for _, index := range claims[:min(len(claims), most)] {
+		named = append(named, fmt.Sprintf("claims[%d]", index))
+	}
+	list := strings.Join(named, ", ")
+	if len(claims) > most {
+		list += fmt.Sprintf(" and %d more", len(claims)-most)
+	}
+	return fmt.Sprintf("the Result does not cross-check: %d claim(s) cite a record that is not in this book (%s)", len(claims), list)
+}
+
+// missingRecordFinding is a gate finding of a citation no supplied record
+// answers; noSummaryFinding is what then follows for a calibration claim.
+var (
+	missingRecordFinding = regexp.MustCompile(`^(claims\[\d+\])(?: cites [0-9a-f.]+, which|\.close\.close_ref) names no record among the records supplied; `)
+	noSummaryFinding     = regexp.MustCompile(`^(claims\[\d+\]) cites 0 `)
+)
+
+// claimsMissingRecords is the claims, in document order, that lack a record,
+// when every finding of the refusal is a missing record or follows from one of
+// the same claim's; else none, since the book lacking a record does not then
+// explain the refusal.
+func claimsMissingRecords(doc map[string]interface{}, err error) []int {
+	var refused *evidenceresult.Error
+	if !errors.As(err, &refused) || refused.Schema {
+		return nil
+	}
+	missing := make(map[string]bool)
+	for _, finding := range refused.Findings {
+		if m := missingRecordFinding.FindStringSubmatch(finding); m != nil {
+			missing[m[1]] = true
+		}
+	}
+	for _, finding := range refused.Findings {
+		if missingRecordFinding.MatchString(finding) {
+			continue
+		}
+		if m := noSummaryFinding.FindStringSubmatch(finding); m == nil || !missing[m[1]] {
+			return nil
+		}
+	}
+	// A position is the claim's own in the document, never read out of a
+	// finding's text.
+	all, _ := doc["claims"].([]interface{})
+	var claims []int
+	for index := range all {
+		if missing[fmt.Sprintf("claims[%d]", index)] {
+			claims = append(claims, index)
+		}
+	}
+	return claims
 }

@@ -1554,6 +1554,23 @@ class OtherBookRefusal(unittest.TestCase):
                 self.assertEqual(run_case_set.other_book_refusal("capsulectl book exited 2: " + lead + message), want,
                                  message)
 
+    def test_the_missing_record_line_a_real_result_build_printed(self):
+        # The file report/go/internal/book's tests pin, printed by a real `book result build`.
+        printed = (pathlib.Path(__file__).resolve().parents[2]
+                   / "report/go/internal/book/testdata/missing-record-refusal.txt").read_text().strip()
+        self.assertEqual(run_case_set.other_book_refusal("capsulectl book exited 2: " + printed), (True, None))
+        self.assertEqual(run_case_set.other_book_refusal(
+            "capsulectl book exited 2: capsulectl-book: the Result does not cross-check: 3 finding(s)"), (False, None))
+
+    def test_an_older_capsulectls_findings_with_another_beside_them_are_not(self):
+        missing = ("claims[0] cites ab12cd34ef56..., which names no record among the records supplied; "
+                   "its kind cannot be read")
+        summary = "claims[0] cites 0 calibration-summary/v1 record(s); a calibration claim cites exactly one"
+        lead = "capsulectl book exited 2: capsulectl-book: the Result does not cross-check: "
+        self.assertEqual(run_case_set.other_book_refusal(lead + missing + "; " + summary), (True, None))
+        for other in ("evaluated_population 7, but 1 in-force claim(s)", summary.replace("claims[0]", "claims[1]")):
+            self.assertEqual(run_case_set.other_book_refusal(lead + missing + "; " + other), (False, None), other)
+
     def test_other_errors_are_not(self):
         for message in ("--plan: open /tmp/which is not in this book/plan.json: no such file or directory",
                         "input file not found: /tmp/claim c1 cites ab12 as evidence, which is not in this book "

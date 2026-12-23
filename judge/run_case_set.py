@@ -942,8 +942,31 @@ def wire(args, spec_path, document, work):
 _OTHER_BOOK_REFUSALS = (
     re.compile(r"cites \S+ as .+?, which is not in this book \(neither a published capsule nor a record id\)"),
     re.compile(r'--plan reads book "[^"]*", but this profile\'s book is "(?P<book>[^"]*)"'),
+    # An older capsulectl prints the gate's finding; a newer one counts findings, and says this line when all
+    # of them are a missing record (report/go/internal/book/resultrecords.go missingRecordRefusal).
     re.compile(r"cites \S+, which names no record among the records supplied"),
+    re.compile(r"the Result does not cross-check: \d+ claim\(s\) cite a record that is not in this book "
+               r"\(claims\[\d+\](?:, claims\[\d+\])*(?: and \d+ more)?\)\Z"),
 )
+
+
+# An older capsulectl lists the gate's findings on one line. A missing record, and the summary a claim then lacks,
+# are what a window roll explains; any other finding beside them is not.
+_CROSS_CHECK = "the Result does not cross-check: "
+_MISSING_FINDING = re.compile(r"(claims\[\d+\])(?: cites [0-9a-f.]+, which|\.close\.close_ref) names no record among "
+                              r"the records supplied; its (?:kind cannot be read|state cannot be recomputed)")
+_NO_SUMMARY_FINDING = re.compile(r"(claims\[\d+\]) cites 0 calibration-summary/v1 record\(s\); "
+                                 r"a calibration claim cites exactly one")
+
+
+def _other_finding(line):
+    """Whether an older capsulectl's finding list holds one that a missing record does not explain."""
+    _, listed, findings = line.partition(_CROSS_CHECK)
+    missing = set(_MISSING_FINDING.findall(findings))
+    if not listed or not missing:
+        return False
+    rest = _NO_SUMMARY_FINDING.sub(lambda m: "" if m[1] in missing else m[0], _MISSING_FINDING.sub("", findings))
+    return rest.strip("; ") != ""
 
 
 # A file the build could not read is never one of those refusals, whatever its path spells: a diagnostic that
@@ -963,6 +986,8 @@ def other_book_refusal(message):
     refusal names it, else None). A file error anywhere means it does not."""
     lines = _diagnostics(message)
     if any(_FILE_ERROR.match(line) for line in lines):
+        return False, None
+    if any(_other_finding(line) for line in lines):
         return False, None
     for line in lines:
         for pattern in _OTHER_BOOK_REFUSALS:

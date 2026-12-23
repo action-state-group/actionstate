@@ -55,8 +55,9 @@ type resultClaim struct {
 	PeriodStart, PeriodEnd string
 }
 
-// Label names the claim in a message.
-func (c resultClaim) Label() string { return fmt.Sprintf("claim %q (claims[%d])", c.ID, c.Index) }
+// Label names the claim in a refusal by its position only: the id is the
+// Result file's own text (evidencebook#2796).
+func (c resultClaim) Label() string { return fmt.Sprintf("claims[%d]", c.Index) }
 
 func claimOf(c evidenceresult.Claim) resultClaim {
 	claim := resultClaim{
