@@ -32,14 +32,14 @@ func TestASameSiteWithAnotherNameAsksAboutThatName(t *testing.T) {
 	assert.Len(t, c.Options, 2)
 
 	c = card(dealWho{Name: "Pen Traders", Payee: "Pen Traders"}, name, phone)
-	assert.Equal(t, []string{line, plain}, c.Why, "a contact changed too")
+	assert.Equal(t, []string{line, "their contact details changed since you first talked"}, c.Why, "a contact changed too")
 
 	for _, who := range []dealWho{{Name: "  PEN   shop ", Payee: "pen Shop"}, {Payee: "Pen shop"}} {
 		c = card(who, phone)
 		assert.NotContains(t, c.Why[0], "same website", "case and spaces are not another name")
 	}
 	c = card(dealWho{Payee: "M. Torres"}, name)
-	assert.Equal(t, plain, c.Why[0], "a switched payee is said as a payee change")
+	assert.Equal(t, "the payee was pen Shop when you first talked, and is M. Torres now", c.Why[0], "a switched payee is said as a payee change")
 	assert.Equal(t, "Pay $43.20 to M. Torres (pen.example): desk lamp?", c.Question)
 
 	code := dealDifference{Question: "safety", Rule: "verification_code_request", Text: "x"}
@@ -49,7 +49,7 @@ func TestASameSiteWithAnotherNameAsksAboutThatName(t *testing.T) {
 	assert.NotEqual(t, plain, c.Why[1], "a code request is not pushed off the card")
 
 	c = card(dealWho{Name: "Pen Traders", Payee: "M. Torres"}, name)
-	assert.Equal(t, []string{line, plain}, c.Why, "a new name and a third payee are both said")
+	assert.Equal(t, []string{line, "the payee was pen Shop when you first talked, and is M. Torres now"}, c.Why, "a new name and a third payee are both said")
 	assert.Equal(t, "Pay $43.20 to M. Torres (pen.example): desk lamp?", c.Question)
 
 	c = card(dealWho{Name: "Pen Traders", Domain: "other.example", Payee: "pen Shop"}, name)
@@ -201,7 +201,7 @@ func TestANameFromElsewhereKeepsThePayeeWarningAndNeverNamesTheRecipient(t *test
 			if c.name == "a third payee named" {
 				assert.Contains(t, check["card"], "to M. Torres (pen.example)")
 				assert.Contains(t, check["card"], "This payment is to M. Torres.")
-				assert.Contains(t, check["card"], "The payee or contact changed since you first talked.")
+				assert.Contains(t, check["card"], "The payee was pen Shop when you first talked, and is M. Torres now.")
 			}
 		})
 	}

@@ -1015,7 +1015,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 			}
 		}
 	}
-	sayWhatChanged(w, state, r, payee, &ask)
+	// A line about the website or the new name already says who is paid, unless a third payee is.
+	sayWhatChanged(w, state, r, payee, siteMoved != nil && !siteMoved.otherPayee, &ask)
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
@@ -1035,7 +1036,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		if snap.Action != "pay" {
 			key += "_commit"
 		}
-		ask.Next = w.Line(key, cli.V{"domain": shopDomain(state, snap)})
+		// After the rules' own advice when they hold it too: the switch is the way to a new offer.
+		ask.Next = strings.TrimSpace(ask.Next + " " + w.Line(key, cli.V{"domain": shopDomain(state, snap)}))
 	}
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
@@ -1046,14 +1048,16 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 // sayWhatChanged puts what changed in the place of the plain payee-or-contact line (#2805): the old
 // and new payee, that the contact details changed, or both. With no old payee to name, or neither to
 // say, the plain line stays.
-func sayWhatChanged(w cli.Wording, state dealState, r dealCheckResult, payee string, ask *cli.Ask) {
+func sayWhatChanged(w cli.Wording, state dealState, r dealCheckResult, payee string, payeeSaid bool, ask *cli.Ask) {
 	i := slices.Index(ask.Why, w.Line("card.why.payee_changed", nil))
 	if i < 0 {
 		return
 	}
 	old := cli.FirstNonEmpty(state.legFirst.Payee, state.legFirst.Name)
 	var lines []string
-	if old != "" && payee != "" && !sameID("payee", old, payee) && slices.ContainsFunc(r.Differences, nameChanged) {
+	if payeeSaid {
+		// Only the contact details are left to say.
+	} else if old != "" && payee != "" && !sameID("payee", old, payee) && slices.ContainsFunc(r.Differences, nameChanged) {
 		lines = append(lines, w.Line("card.why.payee_was", cli.V{"old": old, "new": payee}))
 	} else if slices.ContainsFunc(r.Differences, nameChanged) {
 		return

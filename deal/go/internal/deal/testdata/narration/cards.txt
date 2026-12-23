@@ -25,11 +25,11 @@ Why I'm asking: it's over your $2 per-order limit.
 STOP: CHECK THIS
 Pay $1.90 to sticker-payouts-2 (marketplace.example): Fawn Sticker?
 $1.75 + $0.15 tax and fees · on the card rail · refundable · within your $2 per-order limit
-Why I'm asking: the payee or contact changed since you first talked.
+Why I'm asking: the payee was sticker_shop_example when you first talked, and is sticker-payouts-2 now. Their contact details changed since you first talked.
 <Hold> <Call +1 555 0100 first> <Pay $1.90>
 == demo-stop
 DEMO · STOP: CHECK THIS
 Pay $1.90 to sticker-payouts-2 (marketplace.example): Fawn Sticker?
 $1.75 + $0.15 tax and fees · on the card rail · refundable · within your $2 per-order limit
-Why I'm asking: the payee or contact changed since you first talked.
+Why I'm asking: the payee was sticker_shop_example when you first talked, and is sticker-payouts-2 now.
 <Hold> <Call +1 555 0100 first> <Pay $1.90>
