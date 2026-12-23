@@ -123,7 +123,7 @@ func storeReceiptAt(t *testing.T, p cli.Profile, size uint64, signer ed25519.Pri
 	entry, err := record.EntryHash()
 	require.NoError(t, err)
 	next := state
-	next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceiptAt(t, entry, signer, iat), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
+	next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceiptAt(t, entry, signer, iat, state.Checkpoint), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 	require.NoError(t, target.Log.CommitWitness(t.Context(), state.Attempts, next))
 }
 
@@ -637,7 +637,7 @@ func TestTickRearmsARefusedDelivery(t *testing.T) {
 		next.Attempts++
 		next.LastError = ""
 		next.Marks = cll.WitnessMarks{}
-		next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, witnessKey), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
+		next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, witnessKey, state.Checkpoint), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 		require.NoError(t, store.CommitWitness(t.Context(), state.Attempts, next))
 		sent = append(sent, size)
 		return next, nil
@@ -1141,7 +1141,7 @@ func TestAnAskedTickRetriesATimedOutDeliveryAtOnce(t *testing.T) {
 				next.Attempts++
 				next.LastError = ""
 				next.Marks = cll.WitnessMarks{}
-				next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, witnessKey), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
+				next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, witnessKey, state.Checkpoint), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 				require.NoError(t, store.CommitWitness(t.Context(), state.Attempts, next))
 				sent = append(sent, size)
 				return next, nil

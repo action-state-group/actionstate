@@ -1,0 +1,3 @@
+### Changed
+
+- A witness Receipt that asserts no continuity (no `cll-continuity`) now reads `registered only: the witness did not check that this continues the earlier log`, and is not counted as witnessed: in `deal checkpoint status`, the deal report's assurance, grade and email, `verify`'s as-of line, and a History card's age (#2894). A first checkpoint the witness holds counts as witnessed. Receipts the hosted witness gave before it checked continuity, receipts from a witness that does not check it (a `scrapi+https://` witness), and receipts through a host read as registered only. No verification verdict changes. The receipt page's own wording is unchanged (#2924).

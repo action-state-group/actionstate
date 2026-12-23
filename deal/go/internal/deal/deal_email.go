@@ -250,6 +250,9 @@ func dealAssuranceRung(b, producer map[string]interface{}) map[string]any {
 		case "unverified":
 			out["witness_state"] = "unverified"
 			sealed += "Witness signature did not verify: the witness's signature is held, but the check against the witness this profile names now failed, so the record is sealed on this device only and is not shown as witnessed. "
+		case stateRegisteredOnly:
+			out["witness_state"] = stateRegisteredOnly
+			sealed += "Registered only: the witness did not check that this continues the earlier log, so this record is not shown as witnessed. "
 		case "pending":
 			out["witness_state"] = "pending"
 			// The cadence's text says whether and why it is retried; a

@@ -344,6 +344,9 @@ func (s *dealSession) dealAssembleAtCheckpoint(ctx context.Context, events []sea
 	if err != nil {
 		return nil, nil, err
 	}
+	if cadence, err = s.registeredOnly(ctx, s.p, cadence); err != nil {
+		return nil, nil, err
+	}
 	return b, cadence, nil
 }
 
