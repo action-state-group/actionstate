@@ -300,6 +300,29 @@ func (r foundRecord) standing() string {
 	return r.Status
 }
 
+// foundRefusedKeys are the wording entries that tell the person each reason
+// mayUpdate gives, by how the reason ends.
+var foundRefusedKeys = map[string]string{
+	"which is final":                                "found.refused.final",
+	"only a new outcome is recorded":                "found.refused.same",
+	"a known outcome does not go back to not known": "found.refused.unknown_again",
+	"the shop differs":                              "found.refused.shop",
+	"the currency differs":                          "found.refused.currency",
+}
+
+// refusedUpdate is a row that may not update its record: the error as printed,
+// an input error so that its text reaches the agent, and the sentence for the
+// person.
+func (s *dealSession) refusedUpdate(sourceID, why string) error {
+	w, _ := cli.ActiveWording(s.p)
+	key := foundRefusedKeys[why]
+	if strings.HasSuffix(why, "which is final") {
+		key = foundRefusedKeys["which is final"]
+	}
+	return &rulesRefusal{error: cli.InputError("row " + sourceID + " is already recorded as found later with other content: " + why),
+		reason: w.Line(key, nil), requirement: "input"}
+}
+
 // mayUpdate says why next may not be sealed after r for the same row, "" when
 // it may: only a row that was not final changes, to another standing, never
 // back to not known, at the same shop and in the same currency. The amount may
@@ -545,9 +568,7 @@ func (s *dealSession) sealFoundRecord(ctx context.Context, r foundRecord) (_ fou
 			return have, true, nil
 		}
 		if why := have.latest.mayUpdate(r); why != "" {
-			// An input error: a conflict's text is replaced on the way out, and
-			// the person is to be told why.
-			return fail(cli.InputError("row " + r.SourceID + " is already recorded as found later with other content: " + why))
+			return fail(s.refusedUpdate(r.SourceID, why))
 		}
 		entry = foundEntry{first: have.first, latest: r, earlierID: have.recordID}
 		break
