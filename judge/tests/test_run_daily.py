@@ -516,6 +516,16 @@ class FareRulesPrecheck(unittest.TestCase):
             answer, by_code, asked = self._run({"verdict": verdict, "rationale": "code"})
             self.assertEqual((answer["verdict"], answer["rationale"], by_code, asked), (verdict, "code", True, []))
 
+    def test_with_out_of_scope_off_no_fare_rules_call_reads_met(self):
+        from run_daily import precheck_answer, recomputed_answer
+        clause = next(c for c in self.SPEC["clauses"] if c["id"] == self.ROW)
+        body = {"case": {}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}}
+        with mock.patch.object(recompute, "check_within_fare_rules",
+                               return_value={"verdict": "out_of_scope", "rationale": "code"}), \
+                mock.patch.dict(recompute.RECOMPUTE_CHECKS, {self.ROW: recompute.check_within_fare_rules}):
+            for answer in (precheck_answer(body, clause, ROOT), recomputed_answer(body, clause, ROOT)):
+                self.assertEqual((answer["verdict"], answer["rationale"]), ("met", "code"))
+
     def test_what_the_code_cannot_decide_is_the_judges(self):
         answer, by_code, asked = self._run(
             {"verdict": "not_evaluable", "rationale": "code", "evidence_state": "INSUFFICIENT"})
