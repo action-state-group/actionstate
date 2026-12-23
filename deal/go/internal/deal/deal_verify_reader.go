@@ -354,16 +354,14 @@ func missingBundle(c *cobra.Command, bundle string) error {
 	} else {
 		list = "`capsulectl --profile " + profile + " deal list` shows its deals; `capsulectl profile list` shows the other profiles"
 	}
-	out := "--bundle"
-	if strings.HasSuffix(strings.ToLower(bundle), ".html") {
-		out = "--html"
-	}
-	// Quoted for a shell, so a path with spaces stays one argument.
+	// The path alone says neither whether it was a bundle or a page nor whom it was for, so no one
+	// command is given: a guess could write the private copy where a shared one was. Quoted for a
+	// shell, so a path with spaces stays one argument.
 	quoted := "'" + strings.ReplaceAll(bundle, "'", `'\''`) + "'"
 	return cli.Hint(cli.ErrInput, "input file not found: "+bundle+
-		". If `deal report` wrote it, write it again with `capsulectl --profile "+profile+" deal report --deal ID "+out+" "+quoted+
-		"`, naming the profile that holds the deal. That writes your own private copy: if the missing file was a copy "+
-		"for someone else, add the same --share and --to it was written with. "+list)
+		". If `deal report` wrote it, run `capsulectl --profile "+profile+" deal report --deal ID` again, naming the profile "+
+		"that holds the deal, with the options it was written with: --bundle "+quoted+" (--html for a page), and for a copy "+
+		"for someone else the same --share and --to. "+list)
 }
 
 // dealVerifyOwnInput answers the two uses of verify the core cannot (evidencebook#1128).
