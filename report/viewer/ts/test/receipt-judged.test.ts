@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+
+import { drawJudged } from "../src/evidence-graph-view.js";
+
+const RECEIPT = { dealV1: true } as never;
+const JUDGED = {
+  model: "claude-cli:m",
+  rows: [
+    {
+      label: "One",
+      verdict: "met",
+      answered_by: "model",
+      rationale: "<b>why</b>",
+    },
+    {
+      label: "Two",
+      verdict: "not_met",
+      answered_by: "code_check",
+      rationale: "",
+    },
+    { label: "Three", verdict: "not_evaluable", answered_by: "not_judged" },
+    { label: "Four", verdict: "maybe", answered_by: "model" },
+  ],
+};
+
+function page(topLine = "ok"): HTMLElement {
+  const root = document.createElement("div");
+  const headline = document.createElement("h1");
+  headline.dataset["headline"] = "";
+  headline.dataset["topLine"] = topLine;
+  root.append(headline);
+  return root;
+}
+
+describe("the judged rows of a receipt page (#2876)", () => {
+  it("puts each row under who answered it, as text", () => {
+    const root = page();
+    drawJudged(root, RECEIPT, JUDGED);
+    const text = root.querySelector("[data-judged]")?.textContent ?? "";
+    expect(text).toContain("Judged by claude-cli:m, after the deal.");
+    expect(text).toContain("Answered by the code checksTwo: Not met.");
+    expect(text).toContain("Not judgedThree: Could not tell.");
+    expect(text).not.toContain("Four");
+    expect(root.querySelector("b")).toBeNull();
+  });
+
+  it("draws nothing without rows, on a failed first screen or off an x-deal-v1 receipt", () => {
+    for (const [root, receipt, judged] of [
+      [page(), RECEIPT, undefined],
+      [page(), RECEIPT, { model: "m", rows: [] }],
+      [page("failed"), RECEIPT, JUDGED],
+      [page(), undefined, JUDGED],
+    ] as const) {
+      drawJudged(root, receipt, judged);
+      expect(root.querySelector("[data-judged]")).toBeNull();
+    }
+  });
+});
