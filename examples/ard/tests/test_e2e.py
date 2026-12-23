@@ -369,12 +369,13 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
 
     def both_witnessed():
         flow.enter_rulings(w["home"], w["maya"], "buyer", "kestrel", lambda *_: None)
-        read[:] = sorted({x["words"] for x in w["adj"].entries(_fresh(w, deal.deal_id))})
-        return read == ["entered"]
+        rows = w["adj"].entries(_fresh(w, deal.deal_id))
+        read[:] = sorted(x["words"] for x in rows)
+        return len(rows) == 2 and all(x["state"] == "entered" for x in rows)  # both sides, time-stamped (#1787's words)
     stamp_wait(both_witnessed, "both parties' entries of the ruling", adj.LATER_S, step=5,
                detail=lambda: f"The adjudicator's entry check read {read}" + (
                    f": {pt.WITNESS_NAME} had not stamped every book sent with an entry yet."
-                   if any("not witnessed" in x for x in read) else "."))
+                   if any("not time-stamped yet" in x for x in read) else "."))
 
     # #458: the witness's screen after a run with both agreements and the ruling, whose stamps capsulectl cuts inside
     # `deal agree` and `deal ruling` and a later tick delivers: every line names whose book, and where capsulectl
@@ -888,10 +889,11 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
                               "Pay (test)", answer("no", True), lambda *_: None, simulated=True, request="200 badges by Friday") is None
     q = asked[-1]
     assert q.held is not None and (q.yes, q.no) == ("Buy anyway", "Don't buy")
-    over = f"over your {limit:,} msat per-order limit"  # capsulectl's words for the finding (evidencebook#1241)
+    said = screens.viewer_says("the limit", "amount", "--msat", str(limit))  # capsulectl says it as the viewer does (#2665)
+    over = f"over your {said} per-order limit"  # capsulectl's words for the finding (evidencebook#1241)
     assert over in q.held.reasons and "per_order" in q.held.limits
     assert f"{screens.CARD_HEAD}\nPAUSED FOR YOU" in q.text  # capsulectl's card, in full, under the question
-    assert f"{limit:,} msat per-order limit" in q.text  # the card reads the limit her sealed intent carries (#361)
+    assert f"{said} per-order limit" in q.text  # the card reads the limit her sealed intent carries (#361)
     # no words of hers named the order, so the card says it is the agent's pick (evidencebook#1480's words)
     assert "I picked 200 conference badges, delivered by Friday, which you didn't name." in q.text
     assert len(seller.deals()) == deals and wire.pending(w["home"], "alder", "offer") == offers
@@ -940,7 +942,8 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
                               pay.FakeRail(), "Pay (test)", answer("no"), lambda *_: None, simulated=True) is None
     q = asked[-1]
     assert q.held is not None and not q.held.limits, q.held  # held only for its other reasons (no refund)
-    assert f"within your {exact:,} msat per-order limit" in q.text and "over your" not in q.text
+    said = screens.viewer_says("the limit", "amount", "--msat", str(exact))
+    assert f"within your {said} per-order limit" in q.text and "over your" not in q.text
 
 
 def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
