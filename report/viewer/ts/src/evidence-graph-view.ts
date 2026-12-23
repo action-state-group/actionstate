@@ -7165,7 +7165,7 @@ export function drawJudged(
   const box = element("section");
   box.dataset["judged"] = "";
   box.append(
-    element("h2", "Judged rows"),
+    element("h2", "How a model judged this deal"),
     element(
       "p",
       `Judged by ${name} after the deal, because you asked. This is the model's opinion. It changes no result and no record.`,

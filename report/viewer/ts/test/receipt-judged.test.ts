@@ -38,6 +38,9 @@ describe("the judged rows of a receipt page (#2876)", () => {
     const root = page();
     drawJudged(root, RECEIPT, JUDGED);
     const text = root.querySelector("[data-judged]")?.textContent ?? "";
+    expect(root.querySelector("[data-judged] h2")?.textContent).toBe(
+      "How a model judged this deal",
+    );
     expect(text).toContain(
       "Judged by claude-cli:m after the deal, because you asked.",
     );
