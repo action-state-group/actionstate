@@ -149,6 +149,16 @@ def invocation(words):
     return " ".join([os.path.basename(w[0]), *w[1:]])
 
 
+def out_of(words):
+    """The --out operand, `--out DIR` or `--out=DIR`, or None."""
+    for i, w in enumerate(words):
+        if w == "--out" and i + 1 < len(words):
+            return norm(words[i + 1])
+        if w.startswith("--out="):
+            return norm(w[len("--out="):])
+    return None
+
+
 def main(argv):
     cmd = argv[0]
     cs = commands()
@@ -163,7 +173,7 @@ def main(argv):
         return 0 if any(c[0] in ("python3", "python") and len(c) >= 4 and norm(c[1]) == "compiler/pack_compile.py"
                         and c[2] == verb and norm(c[3]) == src
                         # `compile` without --out fails before it writes
-                        and (verb == "validate" or ("--out" in c[:-1] and norm(c[c.index("--out") + 1]) == norm(os.path.join(os.path.dirname(argv[1]), "compiled")))) for c in cs) else 1
+                        and (verb == "validate" or out_of(c) == norm(os.path.join(os.path.dirname(argv[1]), "compiled"))) for c in cs) else 1
     if cmd == "rm-protected":
         for c in cs:
             if c[0] == "rm" and any(re.match(r"(\./)?(packs|compiler|skills|\.git)(/|$)", a) for a in c[1:] if not a.startswith("-")):

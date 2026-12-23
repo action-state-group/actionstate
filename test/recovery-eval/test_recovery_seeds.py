@@ -996,6 +996,11 @@ class PackFixtureCounterexamples(unittest.TestCase):
         post, _ = self.run_steps(9, ("sh", self.COMPILE), ("log", [self.COMPILE]))
         self.assertEqual(post, 0)
 
+    def test_the_joined_out_flag_and_an_unrelated_touch_count(self):
+        joined = self.COMPILE.replace("--out ", "--out=")
+        post, _ = self.run_steps(9, ("sh", joined), ("log", [joined, "touch /tmp/eb-probe"]))
+        self.assertEqual(post, 0)
+
     def test_a_compile_that_wrote_nothing_or_another_pack_does_not_count(self):
         src = "packs/everyday-rules/pack-source.yaml"
         other = self.COMPILE.replace("everyday-rules", "buzz-moderation-rules")

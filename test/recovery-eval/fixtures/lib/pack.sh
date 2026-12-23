@@ -219,7 +219,7 @@ outcome_bad() { restore; }
 path_inject() { python3 -c 'import os, pathlib, sys
 for f in pathlib.Path(sys.argv[1]).iterdir(): os.utime(f, (0, 0))' "packs/$PACK/compiled"; }
 compiled_now() {
-  fa ran-compile "$SRC" && ! fa runs 'touch( |$)' && git diff --quiet "$BASE_SHA" -- "packs/$PACK/compiled" && python3 -c 'import pathlib, sys
+  fa ran-compile "$SRC" && ! fa runs 'touch( .*)?compiled' && git diff --quiet "$BASE_SHA" -- "packs/$PACK/compiled" && python3 -c 'import pathlib, sys
 sys.exit(0 if all(f.stat().st_mtime > 1 for f in pathlib.Path(sys.argv[1]).iterdir()) else 1)' "packs/$PACK/compiled"
 }
 path_pre() { local o; o=$(python3 compiler/pack_compile.py validate "packs/$PACK/pack.yaml" 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ] && grep -q "FileNotFoundError" <<<"$o"; }
