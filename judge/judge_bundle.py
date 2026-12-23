@@ -875,6 +875,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         # A withheld or declared-incomplete bundle answers nothing, and says so for these rows too.
         shut = (REASON_PAYLOAD_WITHHELD if is_withheld(bundle)
                 else REASON_BUNDLE_INCOMPLETE if declares_incomplete(bundle) else None)
+        cited = {}
         if shut:
             coded.update(not_evaluable_answers(code_only, shut, bool(_bundle_records(bundle))))
         for c in code_only if not shut else []:
@@ -883,7 +884,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
             if code_verdict(entry, c.get("asks_first")):
                 coded[c["id"]] = code_answer(entry, c)
             elif answer in ("not_evaluable", "fail"):
-                coded[c["id"]] = {"verdict": "not_evaluable",
+                coded[c["id"]] = {"verdict": "not_evaluable", "record": entry["record"],
                                   "rationale": asked_sentence(entry, c) or CODE_COULD_NOT_DECIDE,
                                   "evidence_state": "INSUFFICIENT"}
             else:
@@ -917,6 +918,10 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     report_digests.update({cid: [a["record"]] for cid, a in coded.items() if "record" in a})
     if actually_judged:
         report_digests.update({cid: target_ids for cid in selected_ids})
+        # A two-part row also rests on the record its code part cites.
+        for cid, (_, entry, _said) in halves.items():
+            if cid in selected_ids and entry and entry.get("record") and entry["record"] not in target_ids:
+                report_digests[cid] = [*target_ids, entry["record"]]
         # The pin covers the rows sent. Where none of those declares a field, it is every field a row of the pack
         # declares, so the pack and the sidecar still recompute it.
         refs = declared_input_refs(clauses_asked) or declared_input_refs(select_clauses(pack, None))

@@ -1679,6 +1679,19 @@ class CodeCheckAnswersFirst(CliRun):
                 asked, claim = self._half(rule, "fail", judge)
                 self.assertEqual((bool(asked), claim["verdict"]), (True, judge), rule)
 
+    def test_a_claim_cites_the_record_its_code_part_rests_on(self):
+        other = "b" * 64
+        for rule, approval in (("16", "unknown"), ("27", "given")):
+            bundle = {**checked_bundle(True, **{f"r{int(rule)}": "fail"}), "root": CAPSULE_ID}
+            bundle["records"] = [*bundle["records"], _record(other)]
+            entry = bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]
+            entry.update(approval=approval, record=other)
+            document, _ = judge_bundle.run_judged(full_pack(), bundle, None, None, "m", GENERATED_AT,
+                                                  backend=fixed_backend("met"))
+            clause = next(c["id"] for c in full_pack()["clauses"] if c["rule_id"] == rule)
+            claim = next(c for c in document["claims"] if c["requirement_ref"] == clause)
+            self.assertIn(other, [e["digest"] for e in claim["evidence"]], rule)
+
     def test_an_unknown_approval_value_is_refused(self):
         with self.assertRaisesRegex(judge_bundle.BadInput, "approval is given, missing or unknown"):
             self._asked("16", "fail", "yes")
