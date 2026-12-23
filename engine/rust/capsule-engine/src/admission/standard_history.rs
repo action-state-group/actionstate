@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! The ladder's inputs from a standard_history/1, /3 or /5 card
+//! The ladder's inputs from a standard_history/1, /3, /5 or /6 card
 //! (go/admission/standard_history.go StandardHistoryCounts, StandardHistory3Counts,
-//! StandardHistory5Counts).
+//! StandardHistory5Counts, StandardHistory6Counts).
 
 use serde_json::{Map, Value};
 
