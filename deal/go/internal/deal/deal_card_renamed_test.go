@@ -399,7 +399,7 @@ func TestWordsThatChooseAWebsite(t *testing.T) {
 	for _, words := range []string{"yes", "Yes, please.", "Absolutely.", "ok go ahead", "好的", "可以吧"} {
 		assert.False(t, meansSwitch(words, "newpen.example"), words)
 	}
-	for _, words := range []string{"yes, the new site is fine", "use newpen.example", "switch to it", "换到那个网站"} {
+	for _, words := range []string{"yes, the new site is fine", "use newpen.example", "switch to it", "换到那个网站", "Yes, use the new URL."} {
 		assert.True(t, meansSwitch(words, "newpen.example"), words)
 	}
 }
@@ -426,4 +426,6 @@ func TestAnAgreeingAnswerSwitchesToNoHeldWebsite(t *testing.T) {
 	dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"other.example"},"recourse":{"rail":"card","refundable":true}}`))
 	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Absolutely.","who":{"name":"Other Traders","domain":"other.example"}}`))
 	require.Error(t, err, out)
+	out, err = invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Yes","who":{"name":"Third Traders","domain":"third.example"}}`))
+	require.Error(t, err, "a third website: "+out)
 }
