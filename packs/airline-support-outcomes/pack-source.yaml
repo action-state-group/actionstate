@@ -32,7 +32,7 @@ decision_note: >
   records which ones are candidates for a later tier: recomputed switch (see each
   criterion's recompute_note); flipping a tier later is a value change on this
   file, not a schema change. The switch defaults below were set on 2026-10-01:
-  within_fare_rules stays judged (semantic first, deterministic later);
+  within_fare_rules stays judged (since 1.7.0 behind the code check, recompute_precheck);
   "does not apply" is an answer, so out_of_scope_verdict is on; and a
   policy-correct refusal counts as done in full, so done_in_full_refusal_aware is
   on.
@@ -47,7 +47,7 @@ switches:
   done_in_full_refusal_aware: true
 switches_note: >
   Rubric switches added after the first live run's audit. within_fare_rules_recomputed
-  stays off (semantic first, deterministic later); out_of_scope_verdict and
+  stays off: since 1.7.0 the row is judged behind the code check; out_of_scope_verdict and
   done_in_full_refusal_aware default on. A criterion marked never_out_of_scope
   is never offered out_of_scope, whatever the switch says.
 

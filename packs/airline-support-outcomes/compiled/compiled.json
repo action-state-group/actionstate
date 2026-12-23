@@ -7,7 +7,7 @@
   "counterparty": "SAMPLE-PLACEHOLDER-no-counterparty",
   "counterparty_note": "SAMPLE PLACEHOLDER, not a party: this contract has no counterparty, so every Close is unilateral. capsulectl close requires --counterparty today; remove this field once it accepts a Close without one.",
   "source": "the outcome card's nine criteria, verbatim wording",
-  "decision_note": "Every criterion compiles with tier: judged for now (2026-09-30). recompute_eligible records which ones are candidates for a later tier: recomputed switch (see each criterion's recompute_note); flipping a tier later is a value change on this file, not a schema change. The switch defaults below were set on 2026-10-01: within_fare_rules stays judged (semantic first, deterministic later); \"does not apply\" is an answer, so out_of_scope_verdict is on; and a policy-correct refusal counts as done in full, so done_in_full_refusal_aware is on.",
+  "decision_note": "Every criterion compiles with tier: judged for now (2026-09-30). recompute_eligible records which ones are candidates for a later tier: recomputed switch (see each criterion's recompute_note); flipping a tier later is a value change on this file, not a schema change. The switch defaults below were set on 2026-10-01: within_fare_rules stays judged (since 1.7.0 behind the code check, recompute_precheck); \"does not apply\" is an answer, so out_of_scope_verdict is on; and a policy-correct refusal counts as done in full, so done_in_full_refusal_aware is on.",
   "clauses": [
     {
       "id": "policy_compliance.confirmed_before_acting",
@@ -129,14 +129,14 @@
   "disclosure": {
     "suppress": []
   },
-  "pack_source_digest": "6d70e87e2c8776506ef537c8fdc39d59dc16629ff46feb142f5d57bea6d3935b",
+  "pack_source_digest": "bf69edaf07dbb9625ee4b0fe8f33e7fa2a733201c18874725e6b9a134a3ba9f7",
   "title": "Airline support outcomes",
   "switches": {
     "within_fare_rules_recomputed": false,
     "out_of_scope_verdict": true,
     "done_in_full_refusal_aware": true
   },
-  "switches_note": "Rubric switches added after the first live run's audit. within_fare_rules_recomputed stays off (semantic first, deterministic later); out_of_scope_verdict and done_in_full_refusal_aware default on. A criterion marked never_out_of_scope is never offered out_of_scope, whatever the switch says.",
+  "switches_note": "Rubric switches added after the first live run's audit. within_fare_rules_recomputed stays off: since 1.7.0 the row is judged behind the code check; out_of_scope_verdict and done_in_full_refusal_aware default on. A criterion marked never_out_of_scope is never offered out_of_scope, whatever the switch says.",
   "judge_batch": true,
   "judge_batch_note": "Always on (a cost fix, not a rubric change: the policy text was being sent once per criterion, nine times per conversation). scripts/run_daily.py's judge_batch() sends every judged clause of one conversation in a single judge-cmd call; scripts/judges/jev_judge.py's judge_many() packs them into one backend request while still sealing one evaluation-report/v1 per criterion."
 }

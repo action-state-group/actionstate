@@ -41,9 +41,8 @@ rollup.combine()'s own not_met-beats-not_evaluable-beats-met precedence:
       gesture) -- a heuristic, flagged as such in _check_certificate, not claimed exact.
 
 A conversation with none of these three actions has nothing for within_fare_rules to
-check and comes back met -- not not_evaluable -- the same way a judge finds nothing
-wrong in a conversation that never touched a cancellation, a basic-economy change, or a
-certificate.
+check and reads out_of_scope (capsule-engine's verdict): the situation the row asks
+about did not come up, so it is not counted.
 
 Known, flagged gaps -- real limits of what tau2's tool-call shapes carry, not bugs in
 the logic over what they do carry. Both gaps below live in _check_cancellation and
@@ -283,6 +282,9 @@ def _check_certificate(call, messages):
             "user wanting to change or cancel and the agent actually doing so")
 
 
+FARE_RULE_CALLS = ("cancel_reservation", "update_reservation_flights", "send_certificate")
+
+
 class CheckerUnavailable(Exception):
     """A checker that could not be run: the run fails closed, no verdict is made up."""
 
@@ -303,7 +305,14 @@ def check_within_fare_rules(request):
         if proc.returncode != 0:
             raise CheckerUnavailable(f"{binary} outcomes check exited {proc.returncode}: {proc.stderr.strip()[:400]} "
                                      "(a capsule-engine built before this verb has to be rebuilt from engine/go)")
-        return json.loads(proc.stdout)
+        answer = json.loads(proc.stdout)
+        # `met` means the engine read the messages, so they are readable here too
+        if answer["verdict"] == "met" and not any(_tool_calls(request["agent_interaction"]["messages"], name)
+                                                  for name in FARE_RULE_CALLS):
+            # an engine built before 1.7.0's out_of_scope reads these `met`: never seal that
+            raise CheckerUnavailable(f"{binary} outcomes check reads met where no fare rules call was made; "
+                                     "rebuild capsule-engine from engine/go")
+        return answer
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as e:
         raise CheckerUnavailable(f"cannot run {binary} outcomes check ({type(e).__name__}: {e}): put "
                                  "capsule-engine (engine/go) on PATH or set CAPSULE_ENGINE") from e

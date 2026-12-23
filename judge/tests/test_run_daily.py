@@ -12,6 +12,8 @@ import json
 from unittest import mock
 import os
 import pathlib
+import shutil
+import tempfile
 import sys
 import unittest
 
@@ -519,6 +521,20 @@ class FareRulesPrecheck(unittest.TestCase):
             {"verdict": "not_evaluable", "rationale": "code", "evidence_state": "INSUFFICIENT"})
         self.assertEqual((answer["verdict"], answer["rationale"], by_code, asked),
                          ("not_met", "judge", False, [self.ROW]))
+
+    def test_an_engine_that_reads_met_with_no_fare_rules_call_fails_the_run(self):
+        """A capsule-engine built before the out_of_scope reading answers `met` for a lookup."""
+        from run_daily import precheck_answer
+        clause = next(c for c in self.SPEC["clauses"] if c["id"] == self.ROW)
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        old = tmp / "capsule-engine"
+        old.write_text("#!/bin/sh\ncat >/dev/null\necho '{\"verdict\": \"met\", \"rationale\": \"old\"}'\n")
+        old.chmod(0o755)
+        with mock.patch.dict(os.environ, {"CAPSULE_ENGINE": str(old)}), \
+                self.assertRaisesRegex(EvidenceUnavailable, "rebuild capsule-engine"):
+            precheck_answer({"case": {}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}},
+                            clause, ROOT)
 
     def test_a_missing_code_check_fails_the_run_and_asks_no_judge(self):
         from run_daily import precheck_answer
