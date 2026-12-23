@@ -244,3 +244,9 @@ The Go shelf's hooks from #484, #490, #517, #525, #526, #528 and #530, which the
 - A payment leg is now superseded only by a later payment leg answering the same terms leg that AAC's verifier reads beside the offer. Before, a refund, a leg of another terms leg, or a malformed leg carrying `supersedes` could take the payment leg out of the check, which read "not agreed" instead of failed. A refund is still superseded by any later leg of its side. `not_checked` is the dataclass's last field, so positional construction is unchanged.
 - `REASON_REFUND_CITES_OFFER` is removed.
 - This is a correctness fix to a function the package already has, not a new port.
+
+- An x-deal-v1 admit's `card_digest` may be `None` when no card was received (#1715): the schema and the types table accept it, and the shared vectors `testdata/deal-v1/records/admit-no-card.json` are checked.
+
+- The x-deal-v1 status value is version 2 (#2189): each ruling in a row's input carries `challenge_by` and `challenges` (the times of the challenges made to it), as Go's `StatusRuling`; every new status value's commitment changes.
+
+- The package's license expression also names MPL-2.0, the license of the Public Suffix List its tables are built from.

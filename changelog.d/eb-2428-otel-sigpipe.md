@@ -1,1 +1,0 @@
-- Recovery eval (#2428): the otel tamper seed no longer fails a right recovery when `shasum` is cut off by `grep -q`.

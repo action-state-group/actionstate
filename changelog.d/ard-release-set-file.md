@@ -1,1 +1,0 @@
-- `examples/ard/setup.sh` takes `ARD_RELEASE_SET_FILE` to run a release set that is not published yet.

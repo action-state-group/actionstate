@@ -1,2 +1,0 @@
-- The release's `capsule-engine` command is built from the same engine commit `capsulectl-deal` uses, so it has the retail rules pack's checks, an admit without a card and `standard_history/8`. The verify commands for the release's own files name `action-state-group/actionstate`, the repository's name since it was renamed after v0.1.19 (evidencebook#1715).
-- The pages `capsulectl-deal` and `capsulectl-book` write show a ruling's finality as the report states it, and say so when the shop signed nothing, with no dispute window or command (evidencebook#2593, #1715).
