@@ -111,7 +111,7 @@ mkdir -p "$XDG_CONFIG_HOME" "$work/bin"
 "$CTL" book case list --help >/dev/null 2>&1 || fail "$CTL has no \`book case list\` (capsulectl-book plugin missing or too old)"
 "$CTL" --version
 (cd "$REPO/judge/tests/aacverify" && go build -o "$work/bin/aacverify" .)
-# the recomputed within_fare_rules row is decided by capsule-engine, built from this checkout (actionstate#1803)
+# capsule-engine, built from this checkout, reads within_fare_rules before the judge (actionstate#1803)
 (cd "$REPO/engine/go" && go build -o "$work/bin/capsule-engine" ./cmd/capsule-engine)
 export CAPSULE_ENGINE=$work/bin/capsule-engine
 printf 'work dir: %s\nclean HOME: %s\nstarted: %s\ncases: %s\n' "$work" "$HOME" "$(date -u +%FT%TZ)" "$CASES"
