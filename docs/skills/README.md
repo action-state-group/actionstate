@@ -80,6 +80,8 @@ Without it, `python3 judge/run_case_set.py --help` stops with `No module named '
   the judge was sent.
   `buzz-moderation-rules` is six community rules that give a human moderator advice on one
   reported message; it blocks nothing, and no judge is chosen or has been run for it.
+  [`claims-outcomes`](../../packs/claims-outcomes/README.md) is an example over fictitious insurance claims: three
+  rows recomputed from each sealed decision record and one judged row; it does not check duplicate claims.
   `inference-deals` (a Mesh node's come-through terms, card `settlement`) is a
   deterministic pack: it names an `evaluator` instead of a judge, compiles to
   `compiled.json` alone under `packs/inference-deals/compiled/`, and

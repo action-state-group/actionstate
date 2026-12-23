@@ -113,7 +113,9 @@ class CompileTargets(unittest.TestCase):
         self.assertEqual(deal_pack.validate_deal(other), [])
 
     def test_the_compile_command_writes_the_files_and_names_both_digests(self):
-        with tempfile.TemporaryDirectory(dir=ROOT / "examples") as tmp:
+        # At the repository root (--out must be inside it): test_catalog scans examples/ and packs/ while other
+        # tests run (#2836).
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             out = pathlib.Path(tmp) / "out"
             proc = subprocess.run([sys.executable, str(ROOT / "compiler" / "pack_compile.py"), "compile", str(SOURCE),
                                    "--out", str(out)], capture_output=True, text=True, cwd=ROOT, stdin=subprocess.DEVNULL)
