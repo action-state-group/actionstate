@@ -2199,6 +2199,17 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     };
   }
 
+  // What a pack's own term owes, beside its id (#2850; the design's "Row text"): its plain values as the signed row
+  // holds them. A nested value and a digest are left out; the amount is shown as money, never as `amount_minor`.
+  function owedTerms(owed) {
+    if (!isMap(owed)) return [];
+    return Object.keys(owed).filter(function (k) {
+      var v = owed[k];
+      if (k === "currency") return false;
+      if (k === "amount_minor") return int(v) !== null && str(owed.currency) !== null;
+      return (typeof v === "number" || typeof v === "boolean" || (typeof v === "string" && v !== "" && !/^(sha256:)?[0-9a-f]{64}$/.test(v)));
+    });
+  }
   function dealRow(raw) {
     if (!isMap(raw)) throw new Unavailable("a row of the v1 report is not an object");
     var r = raw;
@@ -2454,7 +2465,15 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var rowsState = closedWord(V1_ROWS_STATES, get(content, "rows_state"), "rows_state");
     var rawRows = get(content, "rows");
     if (!Array.isArray(rawRows)) throw new Unavailable("the v1 report's rows is not an array");
-    var rows = rawRows.map(dealRow);
+    var rows = rawRows.map(function (raw) {
+      var row = dealRow(raw);
+      var terms = word("deal.term." + row.id) === null ? owedTerms(get(raw, "owed")) : [];
+      if (terms.length) {
+        row.owed_terms = terms;
+        row.owed_values = get(raw, "owed");
+      }
+      return row;
+    });
     // Each row's and each relied_on entry's place in the sealed report, for the drawer's source tags (#488).
     rows.forEach(function (row, i) {
       row.src = inRecord(sealed[0], "/agent_input/rows/" + i);
@@ -4015,6 +4034,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return d.el("span", Object.assign({ "data-src": "field", "data-ptr": sourceRef(src), "data-fmt": fmt }, attrs || {}), [FORMATS[fmt](value)]);
   }
   // The closed list of values the viewer works out from its sources; the test recomputes each from them.
+  //   key_words: the last member name of its one source, spaced;
   //   count: how many sources it lists (each must resolve);
   //   length: how many items the one array it names holds;
   //   count_where: how many items of the one array it names have `data-where` (member=value);
@@ -4027,7 +4047,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   //   tally: how many check rows the page drew in the state `data-where` names (state=<s>), within the fold the number labels (the passed fold leaves out the other side's half, #733);
   //   opposite: on a pack node, the other party's role word: the agreement's own role (the source) is buyer or
   //     seller, and the node's key names the other one.
-  var DERIVATIONS = ["count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
+  var DERIVATIONS = ["key_words", "count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
   function derivedNode(d, how, text, srcs, attrs) {
     if (DERIVATIONS.indexOf(how) < 0) throw new Error("no derivation " + how);
     return d.el("span", Object.assign({ "data-src": "field", "data-derive": how, "data-ptr": srcs.map(sourceRef).join(" ") }, attrs || {}), [String(text)]);
@@ -5595,6 +5615,17 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (word("deal.term." + id) === null) return this.d.el("span", { class: "cv-receipt-word", "data-row-id": id }, [this.val(id, src, "spaced")]);
     return this.d.el("span", { class: "cv-receipt-word", "data-row-id": id, title: id }, [this.token("deal.term", id, src)]);
   };
+  P.owedBeside = function (row) {
+    if (!row.owed_terms) return [];
+    var d = this.d, self = this, parts = [];
+    row.owed_terms.forEach(function (k, i) {
+      if (i) parts.push(", ");
+      var src = at(row.src, "/owed/" + k);
+      if (k === "amount_minor") parts.push(self.val(row.owed, at(row.src, "/owed"), "owed"));
+      else parts.push(derivedNode(d, "key_words", k.replace(/_/g, " "), [src]), " ", self.val(row.owed_values[k], src, "token"));
+    });
+    return [d.el("span", { "data-owed-terms": "" }, [" ("].concat(parts, [")"]))];
+  };
   P.sideWord = function (side, src) { return this.d.el("span", { class: "cv-receipt-word", "data-side": side }, [this.token("deal.side", side, src)]); };
   P.dealHeadline = function (model) {
     var d = this.d, S = model.sources;
@@ -5788,7 +5819,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         });
       });
       out.push(d.el("details", { class: "td-term", "data-td-term": row.id }, [
-        d.el("summary", {}, [d.el("span", { class: "td-t" }, [self.termName(row.id, at(row.src, "/id"))]), d.el("span", {}, [self.sideWord(row.owed_by, at(row.src, "/owed_by"))]),
+        d.el("summary", {}, [d.el("span", { class: "td-t" }, [self.termName(row.id, at(row.src, "/id"))].concat(self.owedBeside(row))), d.el("span", {}, [self.sideWord(row.owed_by, at(row.src, "/owed_by"))]),
           d.el("span", { "data-row-status": row.status, "data-row-shown": shownStatus(model, row), "data-row-term": row.id }, model.shop_unsigned && shownStatus(model, row) === "waiting" ? [] : [self.statusLabel(model, row)])]),
         d.el("div", { class: "td-rb" }, [self.fields(facts)].concat(paid, [d.el("p", { class: "cv-rcpt-sub" }, [w("deal.section.basis")]), basis.length ? d.el("ul", { class: "cv-rcpt-list" }, basis) : self.note(w("deal.basis.none"))])),
       ]));
@@ -8853,7 +8884,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "60dafeedeb440aff452dea39a3ef92a9d1ed2fdf3f916f7a80f0a9fea279909c",
+      "script_sha256": "86ba9e83b483d1ae24eea32ff436f1556f0d84592a824817f16e367e6d7d20ed",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8900,7 +8931,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "cf298274a532c3ec979cd0ba9904c035cbef74dddde4386953605b3434381d6a",
+      "script_sha256": "40cbd15eb0e20af0cdf2cf6355b63cc5f0f630044c4c1f606bcf4c379850aa1f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8946,7 +8977,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4eb3a91edcd98c780cafe08575c65ca5fd6ed40b5464f121702a039f0fd79b60",
+      "script_sha256": "a0c65fda2a8a1d0a4977fc762650ca80f0009bfb14215321b3651298903004fd",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8994,7 +9025,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4a97e3610b2b07598040667e7c17fdd02e1a68304697e2b3d6a7c1789a0e6a07",
+      "script_sha256": "6da838b692bb96c97f940aab7ae624cb82af85ab82e68ae5dc9e728a2875b8f7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9036,7 +9067,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3d3deb4654d4bb2b00d3c8d93e9eba2124d0f7d83812fabc8848c2d8750427de",
+      "script_sha256": "0fccdb88b4ba341742527ca59f43c7a8d0477200e9a38cde15370d8b9ae793ee",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

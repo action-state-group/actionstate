@@ -662,6 +662,7 @@ describe("the owner page's result, every combination (#843)", () => {
 describe("the open row's line says how many sides have stated (#2838)", () => {
   const ONE = "One side has made a statement. The other hasn't yet.";
   const NONE = "Waiting for a statement";
+  const MANY = "On at least one term, only one side has made a statement.";
   // Other deals of the page have their own lines, so each case counts the lines deal-302 adds over a settled deal-302.
   const count = (rows: Json[], line: string): number => {
     const div = document.createElement("div");
@@ -679,6 +680,12 @@ describe("the open row's line says how many sides have stated (#2838)", () => {
     expect(added("waiting", "Waiting for the other side")).toBe(0);
     expect(added("no_statement", NONE)).toBeGreaterThan(0);
     expect(added("no_statement", ONE)).toBe(0);
+  });
+  // With more than one term, another may already have both sides' statements (Sherlock).
+  it("says at least one term where the deal has more than one", () => {
+    const two = [row(["agreed", "met"]), theirs("waiting")];
+    expect(count(two, MANY) - count(settled, MANY)).toBeGreaterThan(0);
+    expect(count(two, ONE) - count(settled, ONE)).toBe(0);
   });
 });
 

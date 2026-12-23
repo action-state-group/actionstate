@@ -81,8 +81,30 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
   it("#429, #2822: a term id the pack does not word reads as words, its raw id on the element only", async () => {
     const { host } = await page((c) => ({ ...c, rows: [{ ...c.rows[0], id: "on_time" }] }));
     const cell = terms(host.L2)[0][0];
-    expect(cell.textContent).toBe("on time");
+    expect(cell.textContent).toBe("on time (2 sat)");
     expect(cell.querySelector('[data-row-id="on_time"]').className).toBe("cv-receipt-word");
+  });
+
+  // #2850: a pack's own term shows what the signed row says it owes, beside its id; each limit below is Sherlock's.
+  const owedCell = async (id, owed) => {
+    const { host } = await page((c) => ({ ...c, rows: [{ ...c.rows[0], id, owed }] }));
+    return terms(host.L2)[0][0].textContent;
+  };
+  const PACK = "warranty_battery";
+  it("#2850: says the values the signed row holds, their keys spaced", async () => {
+    expect(await owedCell(PACK, { battery_min_pct: 80, days: 365 })).toBe("warranty battery (battery min pct 80, days 365)");
+  });
+  it("#2850: adds nothing to a term the viewer has words for", async () => {
+    expect(await owedCell("delivered", { battery_min_pct: 80 })).toBe("Delivery");
+  });
+  it("#2850: says an amount as money, never as amount_minor", async () => {
+    expect(await owedCell(PACK, { amount_minor: 1200, currency: "USD" })).toBe("warranty battery ($12.00)");
+  });
+  it("#2850: leaves out a digest", async () => {
+    expect(await owedCell(PACK, { days: 30, rules_digest: "a".repeat(64) })).toBe("warranty battery (days 30)");
+  });
+  it("#2850: leaves out a nested object and a list", async () => {
+    expect(await owedCell(PACK, { days: 30, terms: { a: 1 }, list: [1] })).toBe("warranty battery (days 30)");
   });
 
   it("#429: the receipt's own stylesheet goes in once, scoped to a receipt, as the manifest's third pin", async () => {

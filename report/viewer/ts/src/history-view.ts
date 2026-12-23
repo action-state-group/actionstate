@@ -2421,7 +2421,9 @@ function cardRowLine(
       const has = (st: string): boolean => t.some((x) => x.status === st);
       line = say(
         has("waiting")
-          ? "card.row.open.waiting"
+          ? t.length > 1
+            ? "card.row.open.waiting.many"
+            : "card.row.open.waiting"
           : has("agreed_so_far")
             ? "card.row.open.contest"
             : has("no_statement")

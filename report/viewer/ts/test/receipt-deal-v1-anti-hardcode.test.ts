@@ -344,6 +344,7 @@ describe("the formatters a value's text comes from", () => {
       "count",
       "count_where",
       "key",
+      "key_words",
       "leaves",
       "length",
       "named",
