@@ -28,12 +28,12 @@ Source = "https://github.com/action-state-group/capsule-viewer"
 # 0.23.0: the release the tests run against, an exact pin
 # (a bump is a pull request); it carries capsule_evidence.produce,
 # which the tests use to build and sign their records.
-evidence = ["capsule-evidence==0.23.0"]
+evidence = ["capsule-evidence==0.25.0"]
 dev = [
     "pytest>=7.0",
     "ruff>=0.4",
     "jsonschema>=4.18",
-    "capsule-evidence==0.23.0",
+    "capsule-evidence==0.25.0",
 ]
 
 [tool.setuptools.packages.find]
