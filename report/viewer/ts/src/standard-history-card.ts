@@ -57,10 +57,7 @@ function finalitied(d: unknown): boolean {
 }
 export function shelf(d: unknown): boolean {
   return (
-    d === DERIVATION_3 ||
-    d === DERIVATION_4 ||
-    d === DERIVATION_5 ||
-    kinded(d)
+    d === DERIVATION_3 || d === DERIVATION_4 || d === DERIVATION_5 || kinded(d)
   );
 }
 // Tokens whose card counts a shop purchase paid up front (SH 14, 15).
