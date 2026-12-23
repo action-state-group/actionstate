@@ -241,7 +241,7 @@ describe.skipIf(executablePath === undefined)(
       }
     });
 
-    it("says an unsealed deal has no receipt in the words of Steven's ruling (2026-12-21, #2481) and draws the unsealed deals apart from the sealed ones under their count, in a real browser", async () => {
+    it("says an unsealed deal has no receipt in Sherlock's words (2026-12-23, #2481) and draws the unsealed deals apart from the sealed ones under their count, in a real browser", async () => {
       const { page } = await open({
         d1: data("deal-receipt", "composition-artifact.json"),
         d2: { state: "unsealed" },
@@ -252,9 +252,7 @@ describe.skipIf(executablePath === undefined)(
         const apart = '[data-section="unsealed-deals"]';
         expect(
           await page.textContent(`${claim("d2")} [data-receipt="unsealed"]`),
-        ).toBe(
-          "No receipt: this deal was read from exchange records made before deals were sealed.",
-        );
+        ).toBe("No receipt: this node sealed no deal for this exchange.");
         expect(await page.$(`${claim("d2")} button[data-receipt]`)).toBeNull();
         expect(await page.$('[data-receipt="not-carried"]')).toBeNull();
         // the sealed deal still opens its receipt, outside the unsealed section
@@ -263,7 +261,7 @@ describe.skipIf(executablePath === undefined)(
         ).not.toBeNull();
         expect(await page.$(`${apart} ${claim("d1")}`)).toBeNull();
         expect(await page.textContent(`${apart} h2`)).toBe(
-          "2 deals read from older exchange records, no receipt",
+          "2 deals with no receipt",
         );
         expect(await page.$(`${apart} ${claim("d2")}`)).not.toBeNull();
         expect(await page.$(`${apart} ${claim("d3")}`)).not.toBeNull();

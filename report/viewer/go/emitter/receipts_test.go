@@ -107,7 +107,7 @@ func TestBuildOfflineHTMLCarriesANotClosedReceiptAsAStateObject(t *testing.T) {
 	}
 }
 
-// evidencebook#2481: a deal read from records made before deals were sealed
+// evidencebook#2481: a deal the node sealed no deal for
 // reaches the page as its own state, apart from not-closed, withheld and
 // carried, and each deal is in one set, once.
 func TestBuildOfflineHTMLCarriesAnUnsealedDealAsAStateObject(t *testing.T) {
@@ -117,7 +117,7 @@ func TestBuildOfflineHTMLCarriesAnUnsealedDealAsAStateObject(t *testing.T) {
 		Receipts:          map[string]string{"d1": `{}`},
 		ReceiptsWithheld:  []string{"d2"},
 		ReceiptsNotClosed: []string{"d3"},
-		ReceiptsUnsealed:  []string{"d4"},
+		ReceiptsUnsealed:  map[string]string{"d4": ""},
 	}
 	got, err := BuildOfflineHTML(bundle, []byte(marker), o)
 	require.NoError(t, err)
@@ -126,12 +126,17 @@ func TestBuildOfflineHTMLCarriesAnUnsealedDealAsAStateObject(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, embedded.HTML, `"d4":{"state":"unsealed"}`)
 
+	// A reason travels with the state.
+	missed, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: map[string]string{"d4": "missed"}})
+	require.NoError(t, err)
+	require.Contains(t, missed, `"d4":{"reason":"missed","state":"unsealed"}`)
+
 	// Unsealed alone still marks the page as a deal report, and an empty
 	// non-nil list does too, as for the other states.
-	only, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: []string{"d4"}})
+	only, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: map[string]string{"d4": ""}})
 	require.NoError(t, err)
 	require.Contains(t, only, `"receipts":{"d4":{"state":"unsealed"}}`)
-	empty, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: []string{}})
+	empty, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: map[string]string{}})
 	require.NoError(t, err)
 	require.Contains(t, empty, `"receipts":{}`)
 
@@ -139,16 +144,16 @@ func TestBuildOfflineHTMLCarriesAnUnsealedDealAsAStateObject(t *testing.T) {
 	// unsealed one.
 	_, err = BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptDeals: map[string]string{"c::1": "d4"}})
 	require.Error(t, err)
-	_, err = BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: []string{"d4"}, ReceiptDeals: map[string]string{"c::1": "d4"}})
+	_, err = BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: map[string]string{"d4": ""}, ReceiptDeals: map[string]string{"c::1": "d4"}})
 	require.NoError(t, err)
 
 	for name, o := range map[string]OfflineOptions{
-		"carried too":    {Audience: "*", Receipts: map[string]string{"d1": `{}`}, ReceiptsUnsealed: []string{"d1"}},
-		"withheld too":   {Audience: "*", ReceiptsWithheld: []string{"d1"}, ReceiptsUnsealed: []string{"d1"}},
-		"not closed too": {Audience: "*", ReceiptsNotClosed: []string{"d1"}, ReceiptsUnsealed: []string{"d1"}},
-		"twice":          {Audience: "*", ReceiptsUnsealed: []string{"d1", "d1"}},
-		"__proto__":      {Audience: "*", ReceiptsUnsealed: []string{"__proto__"}},
-		"empty deal id":  {Audience: "*", ReceiptsUnsealed: []string{""}},
+		"carried too":    {Audience: "*", Receipts: map[string]string{"d1": `{}`}, ReceiptsUnsealed: map[string]string{"d1": ""}},
+		"withheld too":   {Audience: "*", ReceiptsWithheld: []string{"d1"}, ReceiptsUnsealed: map[string]string{"d1": ""}},
+		"not closed too": {Audience: "*", ReceiptsNotClosed: []string{"d1"}, ReceiptsUnsealed: map[string]string{"d1": ""}},
+		"unknown reason": {Audience: "*", ReceiptsUnsealed: map[string]string{"d1": "other"}},
+		"__proto__":      {Audience: "*", ReceiptsUnsealed: map[string]string{"__proto__": ""}},
+		"empty deal id":  {Audience: "*", ReceiptsUnsealed: map[string]string{"": ""}},
 	} {
 		_, err := BuildOfflineHTML(bundle, []byte(marker), o)
 		require.Error(t, err, name)
