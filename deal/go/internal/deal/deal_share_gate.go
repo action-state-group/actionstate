@@ -436,20 +436,26 @@ var (
 // takes an offset such as +24:00.
 var gateTimestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)`)
 
-// gateWithoutTimestamps is t with each whole, valid timestamp that no letter,
-// digit or hyphen is joined to taken out. Its pieces are not secrets: read as a
+// gateBeforeTime and gateAfterTime are what may stand beside a timestamp that
+// is a time: a space, a quote, a bracket or a sentence's punctuation. Joined to
+// anything else it may be part of an identifier ("ORD_2026-12-23T00:05:09Z").
+var (
+	gateBeforeTime = regexp.MustCompile(`(?:^|[\s"'(\[{<>,;])$`)
+	gateAfterTime  = regexp.MustCompile(`^(?:$|[\s"')\]}<>,;]|[.!?](?:$|\s))`)
+)
+
+// gateWithoutTimestamps is t with each whole, valid timestamp that stands
+// alone taken out. Its pieces are not secrets: read as a
 // letter-and-digit run, "2026-12-23T00:05:09Z" gave the needle "23T00", which
 // every copy made with a time of that hour holds (evidencebook#2717). The same
 // characters anywhere else still count, and a number written beside a time is
 // read on its own, not as one number with the date.
 func gateWithoutTimestamps(t string) string {
-	joined := func(r rune) bool { return r == '-' || unicode.IsLetter(r) || unicode.IsDigit(r) }
 	var b strings.Builder
 	last := 0
 	for _, loc := range gateTimestamp.FindAllStringIndex(t, -1) {
-		before, _ := utf8.DecodeLastRuneInString(t[:loc[0]])
-		after, _ := utf8.DecodeRuneInString(t[loc[1]:])
-		if _, err := time.Parse(time.RFC3339, t[loc[0]:loc[1]]); err != nil || loc[0] > 0 && joined(before) || loc[1] < len(t) && joined(after) {
+		before := t[max(0, loc[0]-1):loc[0]] // every allowed character is one byte
+		if _, err := time.Parse(time.RFC3339, t[loc[0]:loc[1]]); err != nil || !gateBeforeTime.MatchString(before) || !gateAfterTime.MatchString(t[loc[1]:]) {
 			continue
 		}
 		b.WriteString(t[last:loc[0]])
