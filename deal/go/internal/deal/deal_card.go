@@ -188,7 +188,6 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	var why []string
 	pickSaid, capSaid, ruleAdded := false, false, false
 	ruleSaid := false
-	var ruleWhy []string
 	// A rule of the user's own that holds a payment is always named, with the
 	// first dealing beside it: another reason taking a place or ranking higher
 	// never drops it. A limit of theirs that failed already names it.
@@ -212,7 +211,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		})
 		limitSaidAlready := len(f.brokenLimit) > 0 && !unsaid ||
 			len(f.brokenLimit) == 0 && capSaid && (ruleLimitFailed(r) || firstPayeeFailed(r))
-		owed := held && (row.key == "card.why.rules_ask" && !limitSaidAlready || row.key == "card.why.limit_failed" && unsaid || row.key == "card.why.first_dealing")
+		owed := held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
 		if !applies || (skip && !owed) {
 			continue
 		}
@@ -299,9 +298,6 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			// found beside the deal's cap, is their rule, named.
 			limitNamed := held && (text == limitFailedLine(w, f) || row.key == "card.why.first_dealing" && capSaid && firstPayeeFailed(r))
 			ruleSaid = ruleSaid || row.key == "card.why.rules_ask" || limitNamed
-			if held && (row.key == "card.why.rules_ask" || row.key == "card.why.first_dealing") || limitNamed {
-				ruleWhy = append(ruleWhy, text)
-			}
 			// A held payment's line about a limit is the rules' too: no later cut
 			// drops it.
 			if f.owed != nil && (owed || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
@@ -316,18 +312,12 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			break
 		}
 	}
-	// On a rail with no way back, the user's rule that holds the payment leads,
-	// with the first dealing beside it, and what the rail cannot do is said last
-	// (Sherlock on evidencebook#2959). All of them survive a later cut.
+	// On a rail with no way back, beside the user's rule that holds the payment,
+	// what the rail cannot do is said last and every other reason keeps its
+	// place, so nothing stands above a reason that stops the payment (Sherlock on
+	// evidencebook#2959). The rail line survives a later cut.
 	if rail := w.Line("card.why.no_protection", nil); ruleSaid && slices.Contains(why, rail) {
-		// Without the "your rules ask" line, the limit already said leads and
-		// only the rail fact moves.
-		var lead []string
-		if slices.Contains(ruleWhy, w.Line("card.why.rules_ask", nil)) {
-			lead = slices.Clone(ruleWhy)
-		}
-		rest := slices.DeleteFunc(slices.Clone(why), func(s string) bool { return s == rail || slices.Contains(lead, s) })
-		why = append(append(lead, rest...), rail)
+		why = append(slices.DeleteFunc(why, func(s string) bool { return s == rail }), rail)
 		if f.owed != nil {
 			*f.owed = append(*f.owed, rail)
 		}
