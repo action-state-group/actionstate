@@ -1198,6 +1198,78 @@ func parseKeyFile(raw []byte) (ed25519.PrivateKey, error) {
 	return ed25519.NewKeyFromSeed(seed), nil
 }
 
+// recordKeyEd25519 is the --record-key value that keeps records under the
+// profile's Ed25519 signing key.
+const recordKeyEd25519 = "ed25519"
+
+// checkRecordKeyFiles refuses a `deal init` over record key files. A seed
+// alone, with no store beside it, is what an interrupted init leaves: a run
+// naming ML-DSA-65 finishes that key, and orphanSeed says so.
+func checkRecordKeyFiles(dir, recordKey string) (orphanSeed bool, err error) {
+	has := map[string]bool{}
+	for _, name := range []string{recordkey.File, recordkey.SeedFile, "deal.db"} {
+		if _, err = os.Lstat(filepath.Join(dir, name)); err == nil {
+			has[name] = true
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return false, err
+		}
+	}
+	switch {
+	case has[recordkey.File]:
+		return false, cli.InputError(filepath.Join(dir, recordkey.File) + " already exists: deal init does not create a store in a directory that already holds a record key. Pass another --dir.")
+	case has[recordkey.SeedFile]:
+		seed := filepath.Join(dir, recordkey.SeedFile)
+		if has["deal.db"] {
+			return false, cli.InputError(seed + " is there without " + recordkey.File + " beside an existing store: the seed is a private key, keep it, and restore " + recordkey.File + " from a backup")
+		}
+		if recordKey != recordkey.Algorithm {
+			return false, cli.InputError(seed + " is there without " + recordkey.File + ", as an interrupted init leaves it: run deal init again with --record-key " + recordkey.Algorithm + " to finish that key (the seed is a private key, keep it)")
+		}
+		return true, nil
+	case has["deal.db"] && recordKey == recordkey.Algorithm:
+		return false, cli.InputError(filepath.Join(dir, "deal.db") + " already exists, and a store's record key is fixed when it is created: pass another --dir for an ML-DSA-65 store")
+	}
+	return false, nil
+}
+
+// createRecordKey makes the ML-DSA-65 record key in dir and returns its
+// COSE_Key as trusted_cose_keys writes it, checked to be that key.
+func createRecordKey(dir string) (string, error) {
+	public, err := recordkey.Create(dir)
+	if err != nil {
+		return "", err
+	}
+	data, err := os.ReadFile(filepath.Join(dir, recordkey.File))
+	if err != nil {
+		return "", err
+	}
+	var doc recordkey.Doc
+	if err = json.Unmarshal(data, &doc); err != nil {
+		return "", err
+	}
+	keys, err := cli.ParseCOSEKeys([]string{doc.COSEKey})
+	if err != nil || !bytes.Equal(keys[0].Pub, public) {
+		return "", cli.InputError(filepath.Join(dir, recordkey.File) + ": cose_key is not the key public_key names")
+	}
+	return doc.COSEKey, nil
+}
+
+// removeRecordKey removes the record key files this run made; a seed that was
+// there before it stays.
+func removeRecordKey(dir string, orphanSeed bool) error {
+	names := []string{recordkey.File}
+	if !orphanSeed {
+		names = append(names, recordkey.SeedFile)
+	}
+	var errs []error
+	for _, name := range names {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
 func dealInitCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "init", Short: "Create a local deal profile: SQLite store, 0600 signing and checkpoint seeds", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
 		name, _ := c.Flags().GetString("profile")
@@ -1228,14 +1300,15 @@ func dealInitCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		// A new store signs with its Ed25519 key: a directory that already
-		// holds a record key is refused before anything is written there.
-		for _, name := range []string{recordkey.File, recordkey.SeedFile} {
-			if _, err = os.Lstat(filepath.Join(dir, name)); err == nil {
-				return cli.InputError(filepath.Join(dir, name) + " already exists: deal init does not create a store in a directory that already holds a record key. Pass another --dir.")
-			} else if !errors.Is(err, os.ErrNotExist) {
-				return err
-			}
+		recordKey, _ := c.Flags().GetString("record-key")
+		if recordKey != recordKeyEd25519 && recordKey != recordkey.Algorithm {
+			return cli.InputError("--record-key must be " + recordkey.Algorithm + " or " + recordKeyEd25519)
+		}
+		// A directory that already holds a record key is refused before
+		// anything is written there.
+		orphanSeed, err := checkRecordKeyFiles(dir, recordKey)
+		if err != nil {
+			return err
 		}
 		// The directory's History card settings may already belong to another
 		// database (evidencebook#1608): refuse before anything is written.
@@ -1265,6 +1338,21 @@ func dealInitCommand() *cobra.Command {
 			return err
 		}
 		public := hex.EncodeToString(signing.Public().(ed25519.PublicKey))
+		// The store's record key is fixed here, with the store. Until the
+		// profile is saved there is no store to open, so a failure takes the
+		// key files this run made with it.
+		var recordCOSEKey string
+		saved := false
+		if recordKey == recordkey.Algorithm {
+			defer func() {
+				if !saved {
+					err = errors.Join(err, removeRecordKey(dir, orphanSeed))
+				}
+			}()
+			if recordCOSEKey, err = createRecordKey(dir); err != nil {
+				return err
+			}
+		}
 		// Each deal gets its own log (see dealLogID), never published. The
 		// profile's log is the cadence log: the only one the witness sees.
 		suffix, err := randomHex(8)
@@ -1275,6 +1363,9 @@ func dealInitCommand() *cobra.Command {
 		p.Connection.Database = filepath.Join(dir, "deal.db")
 		p.Signing.File = filepath.Join(dir, "signing.seed")
 		p.TrustedKeys = []string{public}
+		if recordCOSEKey != "" {
+			p.TrustedCOSEKeys = []string{recordCOSEKey}
+		}
 		p.Checkpoint.Signing.File = filepath.Join(dir, "checkpoint.seed")
 		p.Checkpoint.TrustedKeys = []string{signer.KeyID()}
 		if predicate, _ := c.Flags().GetString("materiality"); predicate != "" {
@@ -1313,6 +1404,10 @@ func dealInitCommand() *cobra.Command {
 		}
 		if err = cli.SaveProfile(p, false); err != nil {
 			return err
+		}
+		saved = true
+		if recordCOSEKey != "" {
+			fmt.Fprintf(dealNoticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, back it up and do not share it (losing it leaves the store readable but not writable). Its public key was added to profile %s's trusted_cose_keys. To let someone else check the records, give them the key from `capsulectl book record-key export --profile %s --out FILE`, which they pass as --candidate-key-file FILE.\n", recordkey.SeedFile, dir, name, name)
 		}
 		unlock, err := lockDealStore(dbPath)
 		if err != nil {
@@ -1396,6 +1491,7 @@ func dealInitCommand() *cobra.Command {
 	cmd.Flags().String("signing-key-file", "", "Keep an existing signing key (a PKCS#8 PEM or a 64-hex seed) instead of making one, so its key id stays; the key is copied into --dir as a hex seed. Stop writing to the earlier home first: one key, one live store")
 	cmd.Flags().String("checkpoint-key-file", "", "Keep an existing checkpoint signing key (a PKCS#8 PEM or a 64-hex seed) instead of making one; copied into --dir as a hex seed. Stop the earlier home's checkpointing first: one key, one live store")
 	cmd.Flags().Bool("no-witness", false, "Do not configure the default public witness; deals are sealed on this device only")
+	cmd.Flags().String("record-key", recordKeyEd25519, "The key the store's records are signed with: ed25519 (the profile's signing key) or ml-dsa-65 (a new key kept in --dir as record-mldsa65.seed). Fixed when the store is created")
 	cmd.Flags().String("window", "none", "Split the store's journal into windows: day, week (ISO, from Monday), month, quarter or year, calendar periods in UTC, or none. Each deal's book stays whole, placed in the window its agreement is sealed in. Fixed when the store is created; it cannot change later")
 	cmd.Flags().String("materiality", "", "A materiality predicate (a materiality-predicate/v0 JSON file, or builtin:neutral) for this profile's checks to evaluate, pinned by its digest; without one, every attribute the agent picks pauses the check")
 	return cmd

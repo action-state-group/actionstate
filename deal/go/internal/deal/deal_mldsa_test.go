@@ -3,10 +3,12 @@
 package deal
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/mldsa"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -437,4 +439,67 @@ func TestAReadSessionDoesNotSignAfterTheKeysAreLost(t *testing.T) {
 	_, err = s.recordSigningIdentity()
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, cli.SafeError(err), recordkey.File)
+}
+
+// `deal init --record-key ml-dsa-65` makes the store's record key, lists it in
+// the profile and seals under it; a failed init leaves no key behind, and an
+// orphan seed is finished only when ML-DSA-65 is named.
+func TestDealInitMakesAnMLDSARecordKey(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	var notice bytes.Buffer
+	old := dealNoticeOut
+	dealNoticeOut = &notice
+	t.Cleanup(func() { dealNoticeOut = old })
+	init := func(name, dir string, more ...string) error {
+		cmd := dealInitCommand()
+		cmd.SetOut(io.Discard)
+		cmd.Flags().String("profile", "", "")
+		cmd.SetArgs(append([]string{"--profile", name, "--dir", dir, "--no-witness"}, more...))
+		cmd.SetContext(t.Context())
+		return cmd.Execute()
+	}
+
+	for _, window := range []string{"none", "day"} {
+		dir := t.TempDir()
+		require.NoError(t, init("pq-"+window, dir, "--record-key", "ml-dsa-65", "--window", window))
+		p, err := cli.LoadProfile("pq-" + window)
+		require.NoError(t, err)
+		data, err := os.ReadFile(filepath.Join(dir, recordkey.File))
+		require.NoError(t, err)
+		var doc recordkey.Doc
+		require.NoError(t, json.Unmarshal(data, &doc))
+		assert.Equal(t, []string{doc.COSEKey}, p.TrustedCOSEKeys)
+	}
+	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
+
+	dir := t.TempDir()
+	require.NoError(t, init("ed", dir))
+	p, err := cli.LoadProfile("ed")
+	require.NoError(t, err)
+	assert.Empty(t, p.TrustedCOSEKeys)
+	assert.NoFileExists(t, filepath.Join(dir, recordkey.File))
+	require.ErrorContains(t, init("ed-again", dir, "--record-key", "ml-dsa-65"), "fixed when it is created")
+	assert.NoFileExists(t, filepath.Join(dir, recordkey.SeedFile))
+
+	require.ErrorContains(t, init("bad", t.TempDir(), "--record-key", "rsa"), "--record-key must be")
+
+	// A failure after the key is made takes the key files with it.
+	dir = t.TempDir()
+	require.Error(t, init("failed", dir, "--record-key", "ml-dsa-65", "--materiality", filepath.Join(dir, "none.json")))
+	assert.NoFileExists(t, filepath.Join(dir, recordkey.File))
+	assert.NoFileExists(t, filepath.Join(dir, recordkey.SeedFile))
+
+	// A seed alone: refused until ML-DSA-65 is named, then finished.
+	dir = t.TempDir()
+	_, err = recordkey.Create(dir)
+	require.NoError(t, err)
+	require.NoError(t, os.Remove(filepath.Join(dir, recordkey.File)))
+	seed, err := os.ReadFile(filepath.Join(dir, recordkey.SeedFile))
+	require.NoError(t, err)
+	require.ErrorContains(t, init("orphan", dir), "--record-key ml-dsa-65")
+	require.ErrorContains(t, init("orphan", dir, "--record-key", "ed25519"), "--record-key ml-dsa-65")
+	require.NoError(t, init("orphan", dir, "--record-key", "ml-dsa-65"))
+	kept, err := os.ReadFile(filepath.Join(dir, recordkey.SeedFile))
+	require.NoError(t, err)
+	assert.Equal(t, seed, kept)
 }
