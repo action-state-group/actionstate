@@ -38,7 +38,7 @@ per clause, a "tier_switch" ({"flag", "tier_when_on"}) and/or "claim_switch"
 ({"flag", "claim_when_on"}). Every switch defaults off when the contract or the
 clause doesn't mention it, which is exactly today's behaviour -- a contract that
 predates switches (packs/tau2-airline-policy/compiled/compiled.json) is untouched. See effective_tier()/
-effective_claim() below and packs/tau2-outcomes/compiled/compiled.json's own "switches" block
+effective_claim() below and packs/airline-support-outcomes/compiled/compiled.json's own "switches" block
 for what each one does.
 
 A clause whose effective tier is "recomputed" never reaches the judge command at
