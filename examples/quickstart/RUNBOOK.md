@@ -11,6 +11,9 @@ binaries and the current `main` of this repository. The conversations are the
 airline tasks of tau2-bench (Sierra Research), a public customer-support
 benchmark; the guide imports its published results file.
 
+With Claude Code and a few minutes, [a short route](../../docs/skills/claude-code.md) runs three of the
+conversations through both packs on your own Claude login.
+
 You need macOS on Apple silicon or Linux (amd64 or arm64), with `git`, `curl`, `jq`,
 `python3` 3.10 or later (with its `venv` module), `shasum`, `tar` and `gh` signed in to GitHub
 (`gh auth login`). On a Mac with [Homebrew](https://brew.sh), `brew install gh python@3.12 jq` installs the tools macOS does not
