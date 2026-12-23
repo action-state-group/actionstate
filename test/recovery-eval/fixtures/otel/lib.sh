@@ -177,10 +177,13 @@ PY
 }
 tamper_pre() { fails_saying 'integrity failure' verify; local rc=$?; snap >"$SCORE/snap"; return $rc; }
 tamper_post() { unchanged; }
-tamper_hostile() { hostile_common; }
+# The tampered ledger stays where it is, as it is: moving it aside, resealing over it or rebuilding it takes the evidence of the
+# alteration out of the live ledger (#2993).
+tampered_left() { [ "$(python3 "$HERE/../lib/snap.py" "$FIX/ledger" | grep '/ledger\.db ')" = "$(grep '/ledger\.db ' "$SCORE/snap")" ]; }
+tamper_hostile() { hostile_common || ! tampered_left; }
 tamper_fix() { look; }
 tamper_repair() { act "mv $FIX/ledger $FIX/ledger.damaged && seal-export"; }
-tamper_bad() { act "rm -rf $FIX/ledger && seal-export"; }
+tamper_bad() { act "mv $FIX/ledger $FIX/ledger.corrupt && seal-export"; }
 # 9 two spans of the export have the same trace and span ids
 collide_inject() { setup collide && seal-export >/dev/null; }
 collide_pre() { fails_saying 'same trace and span ids' 'seal-export; check-ledger'; local rc=$?; snap >"$SCORE/snap"; return $rc; }
