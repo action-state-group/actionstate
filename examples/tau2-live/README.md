@@ -156,10 +156,10 @@ From `examples/tau2-live`, in a shell with the `export` line above:
 
 ```sh
 uv sync
-uv run python roleplay.py --task 40
-CASE=$(ls -dt state/cases/* | head -1)
-uv run python evaluate.py "$CASE" --model claude-sonnet-5-5
 (set -e
+  uv run python roleplay.py --task 40
+  CASE=$(ls -dt state/cases/* | head -1)
+  uv run python evaluate.py "$CASE" --model claude-sonnet-5-5
   uv run python deal_report.py "$CASE"
   capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"
   capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json"
@@ -172,7 +172,7 @@ uv run python evaluate.py "$CASE" --model claude-sonnet-5-5
 `roleplay.py` runs one live case and prints its directory; `evaluate.py` judges it and writes the
 evaluator's Result and its page (`evaluation/report.html`). `--model` is the model the `claude-acp`
 provider is asked for, sealed in the pin with the installed Goose version; use one your provider
-serves. In the parenthesized block one failure stops the rest, so an earlier report is never verified
+serves. In the parenthesized block one failure stops the rest, so an earlier case or report is never verified
 or opened as this one. `deal_report.py` stamps the store, then seals and verifies the airline's deal
 report. Each `deal verify` prints one JSON line whose top-level `"verdict":"VALID"` sits near the end.
 After the export, open `walkthrough/index.html`.

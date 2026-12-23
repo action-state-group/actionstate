@@ -469,8 +469,10 @@ def judged_case(tmp_path, known="Your user id is anya_garcia_5901.") -> Path:
 
 
 def offer_citing(case: Path, pack: str, rules: str) -> None:
+    deal = json.loads((case / "case.json").read_text())["deal_id"]
     (case / "offer.json").write_text(json.dumps({"agent_input": {"body": {"pack_digest": pack,
-                                                                        "adjudicator": {"rules_digest": rules}}}}))
+                                                                        "adjudicator": {"rules_digest": rules}},
+                                                                "x-deal-v1": {"deal_id": deal}}}))
 
 
 def test_a_case_is_judged_only_under_the_rules_its_offer_cites(tmp_path):
@@ -484,6 +486,31 @@ def test_a_case_is_judged_only_under_the_rules_its_offer_cites(tmp_path):
             evaluate.check_offer(case)
     with pytest.raises(evaluate.EvaluationError, match="does not judge it"):
         evaluate.check_offer(SAMPLE)  # recorded under the retired pack's rules
+    offer_citing(case, have, have)
+    offer = json.loads((case / "offer.json").read_text())
+    offer["agent_input"]["x-deal-v1"]["deal_id"] = "deal-another"
+    (case / "offer.json").write_text(json.dumps(offer))
+    with pytest.raises(evaluate.EvaluationError, match="not this case's"):
+        evaluate.check_offer(case)
+
+
+def test_a_refused_rerun_leaves_no_earlier_page_or_evaluation(tmp_path):
+    case = judged_case(tmp_path)
+    offer_citing(case, "0" * 64, "0" * 64)
+    (case / "evaluation").mkdir()
+    for left in (case / "evaluation.json", case / "evaluation" / "report.html"):
+        left.write_text("an earlier run's")
+    with pytest.raises(evaluate.EvaluationError):
+        evaluate.evaluate(None, case, None, None, "mock")
+    assert not (case / "evaluation.json").exists() and not (case / "evaluation" / "report.html").exists()
+
+
+def test_the_mock_judge_and_a_judge_command_are_refused_together(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["evaluate.py", str(tmp_path), "--judge", "mock", "--judge-cmd", "x",
+                                      "--judge-model-id", "m"])
+    with pytest.raises(SystemExit):
+        evaluate.main()
+    assert "two judges" in capsys.readouterr().err
 
 
 def test_the_conversation_request_is_the_same_each_time_and_names_the_customer(tmp_path):

@@ -92,9 +92,20 @@ def evaluator_profile(store: records.Store, deal_id: str) -> str:
     return name
 
 
+def discard(case_dir: Path) -> None:
+    """Remove the last run's evaluation and page, so a run that fails leaves none to read as its own."""
+    (case_dir / "evaluation.json").unlink(missing_ok=True)
+    (case_dir / "evaluation" / "report.html").unlink(missing_ok=True)
+
+
 def check_offer(case_dir: Path) -> None:
-    """Refuse a case whose signed offer cites other rules than the pack this would judge with."""
-    body = json.loads((case_dir / "offer.json").read_text())["agent_input"]["body"]
+    """Refuse a case whose offer is another deal's, or cites other rules than the pack this would judge with.
+    The case folder is the demo operator's own output: the offer's signature is not checked here."""
+    offer = json.loads((case_dir / "offer.json").read_text())["agent_input"]
+    deal_id = json.loads((case_dir / "case.json").read_text())["deal_id"]
+    if offer["x-deal-v1"]["deal_id"] != deal_id:
+        raise EvaluationError(f"offer.json is deal {offer['x-deal-v1']['deal_id']}'s, not this case's {deal_id}")
+    body = offer["body"]
     cited = {body.get("pack_digest"), (body.get("adjudicator") or {}).get("rules_digest")}
     have = sha256(SPEC)
     if cited != {have}:
@@ -180,12 +191,10 @@ def goose_judge_command(model: str) -> tuple[str, str]:
 def evaluate(store: records.Store, case_dir: Path, judge_cmd: str | None, judge_model_id: str | None,
              backend: str = "live") -> dict:
     """Judge the case, build the Result and its page, and cite the Result in the airline's journal."""
+    discard(case_dir)
     check_offer(case_dir)
     meta = json.loads((case_dir / "case.json").read_text())
     out = case_dir / "evaluation"
-    # A run that fails leaves no page or evaluation that could be read as this run's.
-    (case_dir / "evaluation.json").unlink(missing_ok=True)
-    (out / "report.html").unlink(missing_ok=True)
     profile = evaluator_profile(store, meta["deal_id"])
     publish_conversation(store, case_dir, profile, meta["deal_id"])
     now = datetime.now(timezone.utc)
@@ -256,6 +265,9 @@ def main() -> None:
     p.add_argument("--judge-model-id", default=None)
     p.add_argument("--allow-incomplete", action="store_true", help="evaluate a case whose role-play did not complete")
     a = p.parse_args()
+    if a.judge_cmd and a.judge == "mock":
+        p.error("--judge mock and --judge-cmd are two judges: give one")
+    discard(a.case_dir.resolve())
     records.require_complete(a.case_dir.resolve(), a.allow_incomplete)
     backend = "live"
     if a.judge_cmd:
