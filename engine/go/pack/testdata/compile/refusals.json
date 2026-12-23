@@ -1,0 +1,926 @@
+[
+ {
+  "name": "not a mapping",
+  "edits": [],
+  "source": "- a\n",
+  "issues": [
+   "pack source must be a mapping"
+  ]
+ },
+ {
+  "name": "no scope",
+  "edits": [
+   [
+    "scope:\n  kind: after_the_fact\n",
+    ""
+   ]
+  ],
+  "issues": [
+   "scope is required: state scope.kind, one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"
+  ]
+ },
+ {
+  "name": "scope not a mapping",
+  "edits": [
+   [
+    "scope:\n  kind: after_the_fact\n",
+    "scope: after_the_fact\n"
+   ]
+  ],
+  "issues": [
+   "scope must be a mapping with a kind"
+  ]
+ },
+ {
+  "name": "unknown scope field",
+  "edits": [
+   [
+    "  kind: after_the_fact\n",
+    "  kind: after_the_fact\n  extra: 1\n"
+   ]
+  ],
+  "issues": [
+   "scope.extra is not a known scope field (only kind)"
+  ]
+ },
+ {
+  "name": "scope without kind",
+  "edits": [
+   [
+    "  kind: after_the_fact\n",
+    "  extra: 1\n"
+   ]
+  ],
+  "issues": [
+   "scope.extra is not a known scope field (only kind)",
+   "scope.kind is required: one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"
+  ]
+ },
+ {
+  "name": "kind with spaces is not stripped",
+  "edits": [
+   [
+    "kind: after_the_fact",
+    "kind: ' after_the_fact '"
+   ]
+  ],
+  "issues": [
+   "scope.kind ' after_the_fact ' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"
+  ]
+ },
+ {
+  "name": "unknown kind",
+  "edits": [
+   [
+    "kind: after_the_fact",
+    "kind: later"
+   ]
+  ],
+  "issues": [
+   "scope.kind 'later' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"
+  ]
+ },
+ {
+  "name": "pack_id missing",
+  "edits": [
+   [
+    "pack_id: inference-deals\n",
+    ""
+   ]
+  ],
+  "issues": [
+   "pack_id must be a non-empty string"
+  ]
+ },
+ {
+  "name": "pack_version missing",
+  "edits": [
+   [
+    "pack_version: 0.1.4\n",
+    ""
+   ]
+  ],
+  "issues": [
+   "pack_version must be a non-empty string"
+  ]
+ },
+ {
+  "name": "rubric_version missing",
+  "edits": [
+   [
+    "rubric_version: \"0.1\"\n",
+    "rubric_version: ''\n"
+   ]
+  ],
+  "issues": [
+   "rubric_version must be a non-empty string"
+  ]
+ },
+ {
+  "name": "counterparty missing",
+  "edits": [
+   [
+    "counterparty: mesh-peer\n",
+    ""
+   ]
+  ],
+  "issues": [
+   "counterparty must be a non-empty string"
+  ]
+ },
+ {
+  "name": "outcome_statement blank",
+  "edits": [
+   [
+    "outcome_statement: >-",
+    "outcome_statement: ''\nx_old: >-"
+   ]
+  ],
+  "issues": [
+   "outcome_statement must be a non-empty string"
+  ]
+ },
+ {
+  "name": "resolution_rule not a string",
+  "edits": [
+   [
+    "resolution_rule: >-",
+    "resolution_rule: 3\nx_old: >-"
+   ]
+  ],
+  "issues": [
+   "resolution_rule must be a non-empty string"
+  ]
+ },
+ {
+  "name": "pack_id with at",
+  "edits": [
+   [
+    "pack_id: inference-deals",
+    "pack_id: inference@deals"
+   ]
+  ],
+  "issues": [
+   "pack_id must not contain '@' or whitespace (used verbatim in contract_ref: <pack_id>@<pack_version>)"
+  ]
+ },
+ {
+  "name": "pack_version with space",
+  "edits": [
+   [
+    "pack_version: 0.1.4",
+    "pack_version: '0.1 4'"
+   ]
+  ],
+  "issues": [
+   "pack_version must not contain '@' or whitespace (used verbatim in contract_ref: <pack_id>@<pack_version>)"
+  ]
+ },
+ {
+  "name": "switches not a mapping",
+  "edits": [
+   [
+    "switches:\n  out_of_scope_verdict: true\n",
+    "switches: 3\n"
+   ]
+  ],
+  "issues": [
+   "switches must be a mapping of flag name -> boolean",
+   "checks[0].criteria[0].out_of_scope_means is set but switches.out_of_scope_verdict is off: the judge is never offered out_of_scope",
+   "checks[0].criteria[1].out_of_scope_means is set but switches.out_of_scope_verdict is off: the judge is never offered out_of_scope",
+   "checks[0].criteria[2].out_of_scope_means is set but switches.out_of_scope_verdict is off: the judge is never offered out_of_scope"
+  ]
+ },
+ {
+  "name": "switch not a boolean",
+  "edits": [
+   [
+    "switches:\n  out_of_scope_verdict: true\n",
+    "switches:\n  out_of_scope_verdict: true\n  other: 'yes'\n"
+   ]
+  ],
+  "issues": [
+   "switches.other must be a boolean, got 'yes'"
+  ]
+ },
+ {
+  "name": "retired switch",
+  "edits": [
+   [
+    "switches:\n  out_of_scope_verdict: true\n",
+    "switches:\n  out_of_scope_verdict: true\n  not_applicable_verdict: true\n"
+   ]
+  ],
+  "issues": [
+   "switches.not_applicable_verdict is a retired name: use out_of_scope_verdict (the criterion does not apply here -- never met, never not_met)"
+  ]
+ },
+ {
+  "name": "judge_batch not a boolean",
+  "edits": [],
+  "append": "judge_batch: 1\n",
+  "issues": [
+   "judge_batch must be a boolean",
+   "a deterministic pack names an evaluator and no judge: drop judge/judge_batch"
+  ]
+ },
+ {
+  "name": "checks empty",
+  "edits": [],
+  "source": "# inference-deals -- pack source, rubric v0.1\n#\n# A Mesh node's come-through terms over its own paid exchanges, on card\n# `settlement` (evidencebook-skills#71, THE_LOOP step 10). The hand-editable\n# INPUT scripts/pack_compile.py compiles to packs/inference-deals/compiled/.\n#\n# Steven's rulings, 2026-10-29:\n#   - fully deterministic, no LLM call anywhere (ops c18ddbd8): this pack names an\n#     `evaluator`, never a judge. scripts/evaluators/inference_deals.py answers\n#     every criterion from the node's own sealed records, in process;\n#   - terms 1-3, all must_have, over 12 months in whole closed periods tied to\n#     AAC #315 `period_policy` (ops f4f269eb; Buzz a3c74abf).\n#\n# A deal is one exchange_id in this node's own book that at least one payment\n# lifecycle observation (x-mesh-settlement-v1) names. An exchange no observation\n# names is free or ran with payments off (`settlement: null`): not a deal, never\n# judged, never counted. A row the deal never carried is out_of_scope: the node\n# bought (term 1 applies) or provided (terms 2 and 3 apply).\n#\n# Grades: a claim backed only by this node's records is self-attested; one\n# whose book also holds the counterparty's signed leg of the same payment is\n# countersigned only when that leg's own signature also verified under a key the\n# reader trusts (a leg that does not verify, or whose signer the reader does not\n# trust, leaves the row self-attested and the claim's `reason` says\n# which); a row the records cannot decide is not_evaluable, never not_met.\nscope:\n  kind: after_the_fact\npack_id: inference-deals\npack_version: 0.1.4\nrubric_version: \"0.1\"\nevaluator: inference_deals\n\noutcome_statement: >-\n  On every counted deal in the window, the node's own records show it came\n  through on the terms it accepted: it paid as agreed when it bought, and when\n  it provided, it recorded settlement for every invoice it issued and reported\n  running the model it was asked for. Every record is checked against the\n  signer keys the reader trusts. A deal that holds a record whose signature\n  does not verify (altered, or not what it claims), or whose signer is not\n  among those keys, is shown as \"Couldn't tell\" (not_evaluable), never as met or not met;\n  the run's result records which. A signer outside your keys is not a finding of\n  tampering. A record that does not verify never creates a deal, so with no\n  trusted keys there is no deal to report and the run says so. A row is\n  countersigned only when the book also holds the other side's own signed leg\n  of every payment and that leg's signature verifies under a key you trust;\n  otherwise it stays self-attested, and the result says whether that leg's\n  signature did not verify (altered, or not what it claims) or the other side\n  signed with a key you have not chosen to trust, which alone is not a sign of\n  tampering. To earn countersigned, give your trusted keys again with the\n  other side's key added (capsulectl profile update --profile <your profile>\n  --trusted-key <your key> --trusted-key <the other side's key>: the flag\n  replaces the list).\nresolution_rule: >-\n  a deal is resolved only when every term that applies to it is met\ncounterparty: mesh-peer\ncounterparty_note: >-\n  The peer's book of the same exchange is not held on this node. It is shown as\n  not_available, never as a failure or as agreement.\nsource: \"evidencebook-skills#71; Steven's rulings 2026-10-29 (ops c18ddbd8, f4f269eb)\"\n\nswitches:\n  out_of_scope_verdict: true\n\n# 12 months in whole closed periods (Buzz a3c74abf). The anchor is the last\n# period boundary at or before the end of the report's --date; the window is\n# every whole period ending at the anchor that starts no earlier than 12\n# calendar months before it. The default policy is the one the node's Service\n# History serves (evidencebook#46, Steven 2026-10-22; Mesh-LLM/capsules-plugin\n# derivations/service-history-1.json), digest\n# 0d4b28af7ebfca01a49c1ad59e74b7d9bff0e6712dd3478b4ee35b8ff6af5150. A node with\n# another policy passes its own (report.sh --period-policy FILE).\nwindow:\n  months: 12\n  period_policy:\n    epoch: \"2026-01-05T00:00:00Z\"\n    length_s: 604800\n    min_length_s: 86400\n    floor: 5\n    suppression: complementary\n\nchecks: []\nreport:\n  card: settlement\n",
+  "issues": [
+   "checks must be a non-empty list"
+  ]
+ },
+ {
+  "name": "check not a mapping",
+  "edits": [],
+  "source": "# inference-deals -- pack source, rubric v0.1\n#\n# A Mesh node's come-through terms over its own paid exchanges, on card\n# `settlement` (evidencebook-skills#71, THE_LOOP step 10). The hand-editable\n# INPUT scripts/pack_compile.py compiles to packs/inference-deals/compiled/.\n#\n# Steven's rulings, 2026-10-29:\n#   - fully deterministic, no LLM call anywhere (ops c18ddbd8): this pack names an\n#     `evaluator`, never a judge. scripts/evaluators/inference_deals.py answers\n#     every criterion from the node's own sealed records, in process;\n#   - terms 1-3, all must_have, over 12 months in whole closed periods tied to\n#     AAC #315 `period_policy` (ops f4f269eb; Buzz a3c74abf).\n#\n# A deal is one exchange_id in this node's own book that at least one payment\n# lifecycle observation (x-mesh-settlement-v1) names. An exchange no observation\n# names is free or ran with payments off (`settlement: null`): not a deal, never\n# judged, never counted. A row the deal never carried is out_of_scope: the node\n# bought (term 1 applies) or provided (terms 2 and 3 apply).\n#\n# Grades: a claim backed only by this node's records is self-attested; one\n# whose book also holds the counterparty's signed leg of the same payment is\n# countersigned only when that leg's own signature also verified under a key the\n# reader trusts (a leg that does not verify, or whose signer the reader does not\n# trust, leaves the row self-attested and the claim's `reason` says\n# which); a row the records cannot decide is not_evaluable, never not_met.\nscope:\n  kind: after_the_fact\npack_id: inference-deals\npack_version: 0.1.4\nrubric_version: \"0.1\"\nevaluator: inference_deals\n\noutcome_statement: >-\n  On every counted deal in the window, the node's own records show it came\n  through on the terms it accepted: it paid as agreed when it bought, and when\n  it provided, it recorded settlement for every invoice it issued and reported\n  running the model it was asked for. Every record is checked against the\n  signer keys the reader trusts. A deal that holds a record whose signature\n  does not verify (altered, or not what it claims), or whose signer is not\n  among those keys, is shown as \"Couldn't tell\" (not_evaluable), never as met or not met;\n  the run's result records which. A signer outside your keys is not a finding of\n  tampering. A record that does not verify never creates a deal, so with no\n  trusted keys there is no deal to report and the run says so. A row is\n  countersigned only when the book also holds the other side's own signed leg\n  of every payment and that leg's signature verifies under a key you trust;\n  otherwise it stays self-attested, and the result says whether that leg's\n  signature did not verify (altered, or not what it claims) or the other side\n  signed with a key you have not chosen to trust, which alone is not a sign of\n  tampering. To earn countersigned, give your trusted keys again with the\n  other side's key added (capsulectl profile update --profile <your profile>\n  --trusted-key <your key> --trusted-key <the other side's key>: the flag\n  replaces the list).\nresolution_rule: >-\n  a deal is resolved only when every term that applies to it is met\ncounterparty: mesh-peer\ncounterparty_note: >-\n  The peer's book of the same exchange is not held on this node. It is shown as\n  not_available, never as a failure or as agreement.\nsource: \"evidencebook-skills#71; Steven's rulings 2026-10-29 (ops c18ddbd8, f4f269eb)\"\n\nswitches:\n  out_of_scope_verdict: true\n\n# 12 months in whole closed periods (Buzz a3c74abf). The anchor is the last\n# period boundary at or before the end of the report's --date; the window is\n# every whole period ending at the anchor that starts no earlier than 12\n# calendar months before it. The default policy is the one the node's Service\n# History serves (evidencebook#46, Steven 2026-10-22; Mesh-LLM/capsules-plugin\n# derivations/service-history-1.json), digest\n# 0d4b28af7ebfca01a49c1ad59e74b7d9bff0e6712dd3478b4ee35b8ff6af5150. A node with\n# another policy passes its own (report.sh --period-policy FILE).\nwindow:\n  months: 12\n  period_policy:\n    epoch: \"2026-01-05T00:00:00Z\"\n    length_s: 604800\n    min_length_s: 86400\n    floor: 5\n    suppression: complementary\n\nchecks: [1]\nreport:\n  card: settlement\n",
+  "issues": [
+   "checks[0] must be a mapping"
+  ]
+ },
+ {
+  "name": "check without id and question",
+  "edits": [],
+  "source": "# inference-deals -- pack source, rubric v0.1\n#\n# A Mesh node's come-through terms over its own paid exchanges, on card\n# `settlement` (evidencebook-skills#71, THE_LOOP step 10). The hand-editable\n# INPUT scripts/pack_compile.py compiles to packs/inference-deals/compiled/.\n#\n# Steven's rulings, 2026-10-29:\n#   - fully deterministic, no LLM call anywhere (ops c18ddbd8): this pack names an\n#     `evaluator`, never a judge. scripts/evaluators/inference_deals.py answers\n#     every criterion from the node's own sealed records, in process;\n#   - terms 1-3, all must_have, over 12 months in whole closed periods tied to\n#     AAC #315 `period_policy` (ops f4f269eb; Buzz a3c74abf).\n#\n# A deal is one exchange_id in this node's own book that at least one payment\n# lifecycle observation (x-mesh-settlement-v1) names. An exchange no observation\n# names is free or ran with payments off (`settlement: null`): not a deal, never\n# judged, never counted. A row the deal never carried is out_of_scope: the node\n# bought (term 1 applies) or provided (terms 2 and 3 apply).\n#\n# Grades: a claim backed only by this node's records is self-attested; one\n# whose book also holds the counterparty's signed leg of the same payment is\n# countersigned only when that leg's own signature also verified under a key the\n# reader trusts (a leg that does not verify, or whose signer the reader does not\n# trust, leaves the row self-attested and the claim's `reason` says\n# which); a row the records cannot decide is not_evaluable, never not_met.\nscope:\n  kind: after_the_fact\npack_id: inference-deals\npack_version: 0.1.4\nrubric_version: \"0.1\"\nevaluator: inference_deals\n\noutcome_statement: >-\n  On every counted deal in the window, the node's own records show it came\n  through on the terms it accepted: it paid as agreed when it bought, and when\n  it provided, it recorded settlement for every invoice it issued and reported\n  running the model it was asked for. Every record is checked against the\n  signer keys the reader trusts. A deal that holds a record whose signature\n  does not verify (altered, or not what it claims), or whose signer is not\n  among those keys, is shown as \"Couldn't tell\" (not_evaluable), never as met or not met;\n  the run's result records which. A signer outside your keys is not a finding of\n  tampering. A record that does not verify never creates a deal, so with no\n  trusted keys there is no deal to report and the run says so. A row is\n  countersigned only when the book also holds the other side's own signed leg\n  of every payment and that leg's signature verifies under a key you trust;\n  otherwise it stays self-attested, and the result says whether that leg's\n  signature did not verify (altered, or not what it claims) or the other side\n  signed with a key you have not chosen to trust, which alone is not a sign of\n  tampering. To earn countersigned, give your trusted keys again with the\n  other side's key added (capsulectl profile update --profile <your profile>\n  --trusted-key <your key> --trusted-key <the other side's key>: the flag\n  replaces the list).\nresolution_rule: >-\n  a deal is resolved only when every term that applies to it is met\ncounterparty: mesh-peer\ncounterparty_note: >-\n  The peer's book of the same exchange is not held on this node. It is shown as\n  not_available, never as a failure or as agreement.\nsource: \"evidencebook-skills#71; Steven's rulings 2026-10-29 (ops c18ddbd8, f4f269eb)\"\n\nswitches:\n  out_of_scope_verdict: true\n\n# 12 months in whole closed periods (Buzz a3c74abf). The anchor is the last\n# period boundary at or before the end of the report's --date; the window is\n# every whole period ending at the anchor that starts no earlier than 12\n# calendar months before it. The default policy is the one the node's Service\n# History serves (evidencebook#46, Steven 2026-10-22; Mesh-LLM/capsules-plugin\n# derivations/service-history-1.json), digest\n# 0d4b28af7ebfca01a49c1ad59e74b7d9bff0e6712dd3478b4ee35b8ff6af5150. A node with\n# another policy passes its own (report.sh --period-policy FILE).\nwindow:\n  months: 12\n  period_policy:\n    epoch: \"2026-01-05T00:00:00Z\"\n    length_s: 604800\n    min_length_s: 86400\n    floor: 5\n    suppression: complementary\n\nchecks: [{criteria: []}]\nreport:\n  card: settlement\n",
+  "issues": [
+   "checks[0].id must be a non-empty string",
+   "checks[0].question must be a non-empty string",
+   "checks[0].criteria must be a non-empty list"
+  ]
+ },
+ {
+  "name": "check id with separator",
+  "edits": [
+   [
+    "  - id: come_through\n",
+    "  - id: come::through\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].id 'come::through' contains '::', the separator a day document's claim ids use between case id and clause id"
+  ]
+ },
+ {
+  "name": "duplicate check id",
+  "edits": [
+   [
+    "report:\n  card",
+    "  - {id: come_through, question: q, criteria: [{id: x, label: l, text: t, tier: recomputed, fold_id: f}]}\nreport:\n  card"
+   ]
+  ],
+  "issues": [
+   "duplicate check id: 'come_through'"
+  ]
+ },
+ {
+  "name": "criterion not a mapping",
+  "edits": [
+   [
+    "    criteria:\n",
+    "    criteria:\n      - 1\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0] must be a mapping"
+  ]
+ },
+ {
+  "name": "criterion without id label text tier",
+  "edits": [
+   [
+    "    criteria:\n",
+    "    criteria:\n      - {}\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].id must be a non-empty string",
+   "checks[0].criteria[0].label must be a non-empty string",
+   "checks[0].criteria[0].text must be a non-empty string",
+   "checks[0].criteria[0].tier must be one of ['judged', 'recomputed'], got None",
+   "checks[0].criteria[0].tier must be 'recomputed' in a deterministic pack"
+  ]
+ },
+ {
+  "name": "criterion id with separator",
+  "edits": [
+   [
+    "id: paid_as_agreed",
+    "id: paid::agreed"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].id 'paid::agreed' contains '::', the separator a day document's claim ids use between case id and clause id"
+  ]
+ },
+ {
+  "name": "duplicate criterion id",
+  "edits": [
+   [
+    "id: served_as_agreed",
+    "id: paid_as_agreed"
+   ]
+  ],
+  "issues": [
+   "duplicate criterion id across the pack: 'come_through.paid_as_agreed'"
+  ]
+ },
+ {
+  "name": "recompute_eligible",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        recompute_eligible: 1\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].recompute_eligible must be a boolean"
+  ]
+ },
+ {
+  "name": "ask on recomputed",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        ask: {derivation: d}\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].ask is for a judged criterion: it names what a judge that could not decide asks for"
+  ]
+ },
+ {
+  "name": "never_out_of_scope",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        never_out_of_scope: 1\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].never_out_of_scope must be a boolean",
+   "checks[0].criteria[0].out_of_scope_means contradicts never_out_of_scope"
+  ]
+ },
+ {
+  "name": "retired never_not_applicable",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        never_not_applicable: true\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].never_not_applicable is a retired name: use never_out_of_scope"
+  ]
+ },
+ {
+  "name": "rule_id blank",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        rule_id: ''\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].rule_id must be a non-empty string"
+  ]
+ },
+ {
+  "name": "effective_from unquoted date",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        effective_from: 2026-01-01\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].effective_from must be a date, YYYY-MM-DD"
+  ]
+ },
+ {
+  "name": "effective_from no such day",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        effective_from: '2027-02-30'\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].effective_from must be a date, YYYY-MM-DD"
+  ]
+ },
+ {
+  "name": "measurability",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        measurability: some\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].measurability must be one of ['declared_not_measured', 'measured'], got 'some'"
+  ]
+ },
+ {
+  "name": "rule_half",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        rule_half: 1\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].rule_half must be a boolean"
+  ]
+ },
+ {
+  "name": "scope_note",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        scope_note: ''\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].scope_note must be a non-empty string"
+  ]
+ },
+ {
+  "name": "card_label",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        card_label: 1\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].card_label must be a non-empty string"
+  ]
+ },
+ {
+  "name": "card_detail",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        card_detail: ''\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].card_detail must be a non-empty string"
+  ]
+ },
+ {
+  "name": "register_note",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        register_note: []\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].register_note must be a non-empty string"
+  ]
+ },
+ {
+  "name": "applies_if",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        applies_if: high_risk\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].applies_if is read only by the eu-ai-act-obligations-report/v2 template"
+  ]
+ },
+ {
+  "name": "recompute_precheck blank",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        recompute_precheck: ''\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].recompute_precheck must be a non-empty string"
+  ]
+ },
+ {
+  "name": "recompute_precheck on recomputed",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        recompute_precheck: p\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].recompute_precheck applies only to a tier 'judged' criterion",
+   "checks[0].criteria[0]: tier_switch and recompute_precheck need a judge"
+  ]
+ },
+ {
+  "name": "judge_input_refs empty",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        judge_input_refs: []\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].judge_input_refs must be a non-empty list of strings"
+  ]
+ },
+ {
+  "name": "judge_input_refs unknown and repeated",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        judge_input_refs: [zeta, rail, rail]\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].judge_input_refs names ['zeta'], not in capsule-engine's own normalized action fields ['amount_minor', 'cited_mandate_capsule_id', 'counterparty_account_ref', 'currency', 'equivalence_key', 'model_id', 'outgoing_content', 'provider', 'rail', 'recurrence', 'target']",
+   "checks[0].criteria[0].judge_input_refs lists a field more than once"
+  ]
+ },
+ {
+  "name": "tier_switch not a mapping",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        tier_switch: 1\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].tier_switch must be a mapping",
+   "checks[0].criteria[0]: tier_switch and recompute_precheck need a judge"
+  ]
+ },
+ {
+  "name": "tier_switch bad",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        tier_switch: {tier_when_on: x}\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].tier_switch.flag must be a non-empty string",
+   "checks[0].criteria[0].tier_switch.tier_when_on must be one of ['judged', 'recomputed']",
+   "checks[0].criteria[0]: tier_switch and recompute_precheck need a judge"
+  ]
+ },
+ {
+  "name": "tier_switch undeclared flag",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        tier_switch: {flag: nope, tier_when_on: judged}\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].tier_switch.flag 'nope' is not declared in the top-level switches block -- a switch no one can ever turn on compiles to a silently inert field",
+   "checks[0].criteria[0]: tier_switch and recompute_precheck need a judge"
+  ]
+ },
+ {
+  "name": "claim_switch not a mapping",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        claim_switch: 1\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].claim_switch must be a mapping"
+  ]
+ },
+ {
+  "name": "claim_switch bad",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        claim_switch: {}\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].claim_switch.flag must be a non-empty string",
+   "checks[0].criteria[0].claim_switch.claim_when_on must be a non-empty string"
+  ]
+ },
+ {
+  "name": "claim_switch undeclared flag",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        claim_switch: {flag: nope, claim_when_on: c}\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].claim_switch.flag 'nope' is not declared in the top-level switches block -- a switch no one can ever turn on compiles to a silently inert field"
+  ]
+ },
+ {
+  "name": "requirement_tier",
+  "edits": [
+   [
+    "requirement_tier: must_have",
+    "requirement_tier: maybe"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].requirement_tier must be one of ['informational', 'must_have'], got 'maybe'"
+  ]
+ },
+ {
+  "name": "duplicate rule_id",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        rule_id: R\n"
+   ],
+   [
+    "      - id: served_as_agreed\n",
+    "      - id: served_as_agreed\n        rule_id: R\n"
+   ]
+  ],
+  "issues": [
+   "duplicate rule_id across the pack: 'R'"
+  ]
+ },
+ {
+  "name": "out_of_scope_means blank",
+  "edits": [
+   [
+    "out_of_scope_means: the node did not buy on this deal",
+    "out_of_scope_means: ''"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].out_of_scope_means must be a non-empty string"
+  ]
+ },
+ {
+  "name": "out_of_scope_means with the switch off",
+  "edits": [
+   [
+    "out_of_scope_verdict: true",
+    "out_of_scope_verdict: false"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].out_of_scope_means is set but switches.out_of_scope_verdict is off: the judge is never offered out_of_scope",
+   "checks[0].criteria[1].out_of_scope_means is set but switches.out_of_scope_verdict is off: the judge is never offered out_of_scope",
+   "checks[0].criteria[2].out_of_scope_means is set but switches.out_of_scope_verdict is off: the judge is never offered out_of_scope"
+  ]
+ },
+ {
+  "name": "out_of_scope_means against never_out_of_scope",
+  "edits": [
+   [
+    "      - id: paid_as_agreed\n",
+    "      - id: paid_as_agreed\n        never_out_of_scope: true\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].out_of_scope_means contradicts never_out_of_scope"
+  ]
+ },
+ {
+  "name": "tier judged without fold",
+  "edits": [
+   [
+    "        tier: recomputed\n        fold_id: inference_deals.paid_as_agreed\n",
+    "        tier: judged\n"
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0].tier must be 'recomputed' in a deterministic pack"
+  ]
+ },
+ {
+  "name": "tier recomputed without fold",
+  "edits": [
+   [
+    "        fold_id: inference_deals.paid_as_agreed\n",
+    ""
+   ]
+  ],
+  "issues": [
+   "checks[0].criteria[0]: tier 'recomputed' needs a fold_id naming the capsulectl-engine fold that answers it -- a recomputed clause naming none is rejected here rather than approximated with a judge (skills/outcome-pack-author/SKILL.md's own rule for this tier). This only checks that a fold_id is named, not that it matches a real, registered fold -- the capsulectl-engine plugin that would run one doesn't exist yet (skills/README.md, \"Still pending\")."
+  ]
+ },
+ {
+  "name": "unknown evaluator",
+  "edits": [
+   [
+    "evaluator: inference_deals",
+    "evaluator: other's"
+   ]
+  ],
+  "issues": [
+   "evaluator must be one of ['inference_deals'], got \"other's\""
+  ]
+ },
+ {
+  "name": "evaluator with a judge",
+  "edits": [],
+  "append": "judge: {model_id: m}\n",
+  "issues": [
+   "a deterministic pack names an evaluator and no judge: drop judge/judge_batch"
+  ]
+ },
+ {
+  "name": "no window",
+  "edits": [
+   [
+    "window:\n  months: 12\n  period_policy:\n    epoch: \"2026-01-05T00:00:00Z\"\n    length_s: 604800\n    min_length_s: 86400\n    floor: 5\n    suppression: complementary\n",
+    ""
+   ]
+  ],
+  "issues": [
+   "window must be exactly {months, period_policy}"
+  ]
+ },
+ {
+  "name": "months",
+  "edits": [
+   [
+    "  months: 12",
+    "  months: true"
+   ]
+  ],
+  "issues": [
+   "window.months must be a positive integer, got True"
+  ]
+ },
+ {
+  "name": "period_policy members",
+  "edits": [
+   [
+    "    floor: 5\n",
+    ""
+   ]
+  ],
+  "issues": [
+   "window.period_policy must have exactly ['epoch', 'length_s', 'min_length_s', 'floor', 'suppression']"
+  ]
+ },
+ {
+  "name": "period_policy numbers",
+  "edits": [
+   [
+    "    length_s: 604800",
+    "    length_s: 0"
+   ],
+   [
+    "    floor: 5",
+    "    floor: 'five'"
+   ]
+  ],
+  "issues": [
+   "window.period_policy.length_s must be a positive integer, got 0",
+   "window.period_policy.floor must be a positive integer, got 'five'",
+   "window.period_policy.length_s must be at least min_length_s"
+  ]
+ },
+ {
+  "name": "length below minimum",
+  "edits": [
+   [
+    "    length_s: 604800",
+    "    length_s: 5"
+   ]
+  ],
+  "issues": [
+   "window.period_policy.length_s must be at least min_length_s"
+  ]
+ },
+ {
+  "name": "suppression",
+  "edits": [
+   [
+    "suppression: complementary",
+    "suppression: none"
+   ]
+  ],
+  "issues": [
+   "window.period_policy.suppression must be 'complementary'"
+  ]
+ },
+ {
+  "name": "epoch",
+  "edits": [
+   [
+    "epoch: \"2026-01-05T00:00:00Z\"",
+    "epoch: '2026-01-05'"
+   ]
+  ],
+  "issues": [
+   "window.period_policy.epoch must be an RFC 3339 UTC time like 2026-01-05T00:00:00Z"
+  ]
+ },
+ {
+  "name": "report not a mapping",
+  "edits": [
+   [
+    "report:\n  card: settlement\n",
+    "report: settlement\n"
+   ]
+  ],
+  "issues": [
+   "report must be a mapping"
+  ]
+ },
+ {
+  "name": "unknown card",
+  "edits": [
+   [
+    "card: settlement",
+    "card: nothing"
+   ]
+  ],
+  "issues": [
+   "report must be exactly {card: <one of ['attribution', 'human_role', 'obligation', 'outcome', 'process', 'quality', 'settlement']>} in a deterministic pack: it has no report template"
+  ]
+ },
+ {
+  "name": "report with another member",
+  "edits": [
+   [
+    "  card: settlement\n",
+    "  card: settlement\n  template: outcome-report/v1\n"
+   ]
+  ],
+  "issues": [
+   "report must be exactly {card: <one of ['attribution', 'human_role', 'obligation', 'outcome', 'process', 'quality', 'settlement']>} in a deterministic pack: it has no report template"
+  ]
+ },
+ {
+  "name": "reason_code_overrides",
+  "edits": [],
+  "append": "reason_code_overrides: 1\n",
+  "issues": [
+   "reason_code_overrides must be a mapping"
+  ]
+ },
+ {
+  "name": "disclosure",
+  "edits": [],
+  "append": "disclosure: 1\n",
+  "issues": [
+   "disclosure must be a mapping"
+  ]
+ },
+ {
+  "name": "disclosure.suppress",
+  "edits": [],
+  "append": "disclosure: {suppress: x}\n",
+  "issues": [
+   "disclosure.suppress must be a list"
+  ]
+ },
+ {
+  "name": "sample_policy",
+  "edits": [],
+  "append": "sample_policy: 1\n",
+  "issues": [
+   "sample_policy must be a mapping"
+  ]
+ },
+ {
+  "name": "capsulectl cannot run",
+  "edits": [],
+  "stub": null,
+  "prefix": true,
+  "issues": [
+   "cannot run {capsulectl} to list the report cards"
+  ]
+ },
+ {
+  "name": "capsulectl lists no cards",
+  "edits": [],
+  "stub": "echo '{}'",
+  "issues": [
+   "{capsulectl} book report cards listed no report cards: {}"
+  ]
+ },
+ {
+  "name": "capsulectl fails",
+  "edits": [],
+  "stub": "echo 'no such verb' >&2; exit 2",
+  "issues": [
+   "{capsulectl} book report cards listed no report cards: no such verb"
+  ]
+ },
+ {
+  "name": "capsulectl fails silently",
+  "edits": [],
+  "stub": "exit 3",
+  "issues": [
+   "{capsulectl} book report cards listed no report cards: exited 3 with no message"
+  ]
+ }
+]

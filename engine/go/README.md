@@ -104,6 +104,15 @@ the canonical definition, not over the file's bytes. On every command
 here a refusal is one line: line breaks in an error read `; `, and other control characters are
 escaped.
 
+## Compiling a pack source
+
+`capsule-engine pack validate SOURCE` and `capsule-engine pack compile SOURCE --out DIR` are
+`compiler/pack_compile.py`'s verbs in Go (actionstate#2877). So far they read a deterministic
+after_the_fact source (`inference-deals`) and refuse any other. They write the same bytes and report
+the same issues as the Python compiler (`compiler/tests/test_compiled_bytes.py`). Run them from the
+repository root, which `DIR` must be inside. The report card is checked by asking
+`capsulectl book report cards` (`$CAPSULECTL`, else `PATH`).
+
 ## A recomputed outcome row
 
 `capsule-engine outcomes check` reads one request on stdin, as `judge/run_daily.py` builds it
