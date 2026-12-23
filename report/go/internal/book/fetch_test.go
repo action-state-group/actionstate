@@ -44,7 +44,7 @@ func fetchOmittedWith(t *testing.T, cp casePage, endpoint string, sel fetchSelec
 	origin, err := url.Parse(endpoint)
 	require.NoError(t, err)
 	keys := evidencebook.ResponderKeys{Signer: responderKey, Checkpoint: cp.checkpointKey}
-	return fetchCases(context.Background(), trusted, sel, origin, allowPrivate, keys)
+	return fetchCases(context.Background(), trusted, sel, origin, allowPrivate, keys, nil)
 }
 
 // partialBundle is the page's Result disclosed with the named cases' bundles
@@ -547,7 +547,7 @@ func TestAFetchChecksTheSetBeforeAsking(t *testing.T) {
 	origin, err := url.Parse(srv.URL)
 	require.NoError(t, err)
 	_, _, _, err = fetchCases(context.Background(), trusted, fetchSelection{all: true}, origin, true,
-		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey})
+		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "nothing is fetched")
 	assert.Zero(t, hits.Load(), "nothing is sent")

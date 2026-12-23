@@ -10,7 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/actionstate/report/go"
+	report "github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
@@ -136,7 +137,13 @@ func caseSetCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			result, err := sealCaseSet(c.Context(), profile, shelf, p.LogID, holderKey, person, period, payloads, conduct)
+			// The case books' records may be signed with ML-DSA, which an
+			// envelope does not carry: the profile's trusted_cose_keys name it.
+			producerKeys, err := cli.ParseCOSEKeys(p.TrustedCOSEKeys)
+			if err != nil {
+				return err
+			}
+			result, err := sealCaseSet(c.Context(), profile, shelf, p.LogID, holderKey, person, period, payloads, conduct, producerKeys)
 			if err != nil {
 				return err
 			}
@@ -235,7 +242,7 @@ func holderCheckpointKey(p cli.Profile) (string, error) {
 	return hex.EncodeToString(key.Public().(ed25519.PublicKey)), nil
 }
 
-func sealCaseSet(ctx context.Context, profile, shelf openedBook, base, holderKey, person string, period *report.CasePeriod, payloads string, conduct []string) (caseSetSealResult, error) {
+func sealCaseSet(ctx context.Context, profile, shelf openedBook, base, holderKey, person string, period *report.CasePeriod, payloads string, conduct []string, producerKeys []cosekey.Key) (caseSetSealResult, error) {
 	all, err := listCases(ctx, shelf, base, "")
 	if err != nil {
 		return caseSetSealResult{}, err
@@ -299,7 +306,7 @@ func sealCaseSet(ctx context.Context, profile, shelf openedBook, base, holderKey
 		if caseBundleOverRecordLimit(raw) {
 			return caseSetSealResult{}, cli.InputError(fmt.Sprintf("case %s: its bundle is %s, and one case_bundle record holds at most %s. Nothing was sealed: the case has too many records or too much text; carry headers only with --payloads none", e.Case, mib(len(raw)), mib(caseBundleRecordLimit)))
 		}
-		if _, findings := report.CheckCaseBundle(statement, raw, holderKey); len(findings) > 0 {
+		if _, findings := report.CheckCaseBundleWithKeys(statement, raw, holderKey, producerKeys); len(findings) > 0 {
 			return caseSetSealResult{}, cli.InputError("case " + e.Case + " cannot be sealed into a set: " + strings.Join(findings, "; "))
 		}
 		existing, err := reusableCaseBundle(ctx, profile.book, held[caseBundleKey(statement)], statement)
@@ -714,8 +721,8 @@ type caseSetCoverageResult struct {
 	Limits     []string `json:"limits,omitempty"`
 }
 
-func caseSetCoverageOutput(c *cobra.Command, bundle []byte, holderKey string) error {
-	coverage, err := report.VerifyCaseSet(bundle, report.CaseSetOptions{CheckpointKey: strings.ToLower(holderKey)})
+func caseSetCoverageOutput(c *cobra.Command, bundle []byte, holderKey string, producerKeys []cosekey.Key) error {
+	coverage, err := report.VerifyCaseSet(bundle, report.CaseSetOptions{CheckpointKey: strings.ToLower(holderKey), ProducerKeys: producerKeys})
 	if err != nil {
 		return cli.Hint(cli.ErrInput, "the report over case books cannot be checked: "+err.Error())
 	}

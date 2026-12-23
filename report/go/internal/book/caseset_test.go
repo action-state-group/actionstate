@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
+	report "github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
@@ -23,7 +24,33 @@ import (
 // Capsule, all backfilled.
 func caseSetProfile(t *testing.T) cli.Profile {
 	t.Helper()
-	p := backfillProfile(t)
+	return caseSetProfileKeyed(t, "")
+}
+
+// caseSetProfileKeyed is caseSetProfile with its store's record key chosen
+// ("" keeps the default).
+func caseSetProfileKeyed(t *testing.T, recordKey string) cli.Profile {
+	t.Helper()
+	var p cli.Profile
+	if recordKey == "" {
+		p = backfillProfile(t)
+	} else {
+		// The key is chosen when the store is created, before anything else.
+		t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+		p, _ = bookProfile(t, "effects")
+		out, err := invoke(t, "", "store", "init", "--profile", p.Name, "--record-key", recordKey)
+		require.NoError(t, err, out)
+		raw, err := os.ReadFile(filepath.Join(p.Connection.Database, recordkey.File))
+		require.NoError(t, err)
+		var key struct {
+			COSEKey string `json:"cose_key"`
+		}
+		require.NoError(t, json.Unmarshal(raw, &key))
+		out, err = invoke(t, "", "profile", "update", "--profile", p.Name, "--trusted-cose-key", key.COSEKey)
+		require.NoError(t, err, out)
+		p, err = cli.LoadProfile(p.Name)
+		require.NoError(t, err)
+	}
 	backfillPinClock(t, "2026-09-27T19:05:00Z")
 	pass, err := runCaseBackfillCmd(t, p, twoTickets(t))
 	require.NoError(t, err)
