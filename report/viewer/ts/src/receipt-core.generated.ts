@@ -873,10 +873,14 @@ function amountText(value /*: string */, code /*: string */, scale /*: number */
       return grouped(msat) + " msat";
     }
   }
-  if (scale === 0) return grouped(value) + " " + code;
-  var padded = value;
-  while (padded.length < scale + 1) padded = "0" + padded;
-  return grouped(padded.slice(0, padded.length - scale)) + "." + padded.slice(padded.length - scale) + " " + code;
+  // A US dollar amount reads "$200.00", as the pay card says it; any other currency keeps its code (#1783).
+  var figure = grouped(value);
+  if (scale !== 0) {
+    var padded = value;
+    while (padded.length < scale + 1) padded = "0" + padded;
+    figure = grouped(padded.slice(0, padded.length - scale)) + "." + padded.slice(padded.length - scale);
+  }
+  return code === "USD" ? "$" + figure : figure + " " + code;
 }
 
 /** The amounts, in msat, that one line compares, one unit per compared line (#1783): whole sats only if every one is a whole sat. */
@@ -1402,8 +1406,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var scale = Math.pow(10, exponent);
     var whole = Math.floor(abs / scale);
     var part = abs % scale;
-    if (!exponent) return sign + groupThousands(whole) + " " + currency;
-    return sign + groupThousands(whole) + "." + String(part).padStart(exponent, "0") + " " + currency;
+    var figure = groupThousands(whole) + (exponent ? "." + String(part).padStart(exponent, "0") : "");
+    // As amountText says a US dollar amount (#1783).
+    return currency === "USD" ? sign + "$" + figure : sign + figure + " " + currency;
   }
 
   function fact(name, value, kind) { return { name: name, value: value, kind: kind || "token" }; }
@@ -2286,10 +2291,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (value === null || !/^-?\d+$/.test(value) || code === null || code === "" || scale === null || scale < 0 || scale > 255) {
       return [value, code, scale === null ? null : "scale " + scale].filter(function (x) { return x !== null; }).join(" ") || "-";
     }
-    if (!scale) return value + " " + code;
     var sign = value.charAt(0) === "-" ? "-" : "";
     var digits = value.replace("-", "").padStart(scale + 1, "0");
-    return sign + digits.slice(0, digits.length - scale) + "." + digits.slice(digits.length - scale) + " " + code;
+    var whole = digits.slice(0, digits.length - scale), part = scale ? "." + digits.slice(digits.length - scale) : "";
+    // As amountText says a US dollar amount (#1783); another currency is shown as recorded.
+    if (code === "USD") return sign + "$" + grouped(whole) + part;
+    return scale ? sign + whole + part + " " + code : value + " " + code;
   }
 
   // One leg, as its record states it: the settlement member's names and values, the record id, and the side
@@ -8756,7 +8763,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "bb3cfde17d2e6a53ee51d0aaaf4956339598e592c968467182480adf8dbba106",
+      "script_sha256": "c2e641429377e306306e6090da28f48ce4b2a5d65df9bacceb6d2172a82dfe51",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8803,7 +8810,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ec5ff7b985241d9918902859f1c7fc5c109835376a003da8c7ba6c27cdc47253",
+      "script_sha256": "a167ea49e71d76af0e18d8aede1f97b76ae3686a71b772a63dc205235b8e1deb",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8849,7 +8856,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "de055c14a4e80958289ec64ef2e3b6b161f110a6439386158fba0d40de324e5b",
+      "script_sha256": "2be6695ab838f3ae12073dcb6e5962d8b9326f95675adb5dfeb93c542a804204",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8897,7 +8904,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c185a580b657f0178b5e5d116e51c0f463b797be6e8f4b946043c66164d86def",
+      "script_sha256": "21d1f0404f3a66120b63dee640a1f83396be916da97fd0aed525650841a96717",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8939,7 +8946,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "fa79064d1c11b9a49667d6907a4f71951a9861ac0431a48d0c98dd4b1149c36c",
+      "script_sha256": "9bee9ab2d66f47608cd40bde244bb136b9bec1129bed1b1516581e1a28789149",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

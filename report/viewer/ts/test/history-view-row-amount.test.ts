@@ -104,13 +104,13 @@ describe("a row's raw amount is drawn with amountText (#841)", () => {
         expect(say("0", "BTC", 11)).toContain("0 sat");
       });
       it("says another asset as its decimal value and code", () => {
-        expect(say("190", "USD", 2)).toContain("1.90 USD");
+        expect(say("190", "USD", 2)).toContain("$1.90");
         expect(say("7", "EUR", 0)).toContain("7 EUR");
       });
       it("adds the bound to a floor, never to an exact amount", () => {
         expect(say("100", "BTC", 8, true)).toContain("100 sat or more");
         expect(say("1500", "BTC", 11, true)).toContain("1,500 msat or more");
-        expect(say("190", "USD", 2, true)).toContain("1.90 USD or more");
+        expect(say("190", "USD", 2, true)).toContain("$1.90 or more");
         expect(say("1500", "BTC", 11)).not.toContain("or more");
       });
     });

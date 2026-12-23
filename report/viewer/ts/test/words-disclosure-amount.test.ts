@@ -115,7 +115,7 @@ describe("amount", () => {
         "--scale",
         "2",
       ]),
-    ).toBe("200.00 USD\n0.05 USD");
+    ).toBe("$200.00\n$0.05");
   });
   it("refuses a bad currency call", async () => {
     const usd = ["--code", "USD", "--scale", "2"];

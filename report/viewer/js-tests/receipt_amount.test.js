@@ -17,12 +17,12 @@ describe.each(KINDS)("formatAmount in the %s script", (kind) => {
     expect(api.formatAmount(1000, "BTC")).toBe("1 sat");
     expect(api.formatAmount(-1990, "BTC")).toBe("-1,990 msat");
     expect(api.formatAmount(-2000, "BTC")).toBe("-2 sat");
-    expect(api.formatAmount(200000, "USD")).toBe("2,000.00 USD");
+    expect(api.formatAmount(200000, "USD")).toBe("$2,000.00");
     expect(api.formatAmount(100000000, "JPY")).toBe("100,000,000 JPY");
     expect(api.formatAmount(-5, "BTC")).toBe("-5 msat");
   });
   it("leaves fiat unchanged", () => {
-    expect(api.formatAmount(627, "USD")).toBe("6.27 USD");
+    expect(api.formatAmount(627, "USD")).toBe("$6.27");
     expect(api.formatAmount(500, "JPY")).toBe("500 JPY");
     expect(api.formatAmount(1234, "KWD")).toBe("1.234 KWD");
   });

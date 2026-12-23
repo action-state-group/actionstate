@@ -30,10 +30,14 @@ function amountText(value : string, code : string, scale : number) : string {
       return grouped(msat) + " msat";
     }
   }
-  if (scale === 0) return grouped(value) + " " + code;
-  var padded = value;
-  while (padded.length < scale + 1) padded = "0" + padded;
-  return grouped(padded.slice(0, padded.length - scale)) + "." + padded.slice(padded.length - scale) + " " + code;
+  // A US dollar amount reads "$200.00", as the pay card says it; any other currency keeps its code (#1783).
+  var figure = grouped(value);
+  if (scale !== 0) {
+    var padded = value;
+    while (padded.length < scale + 1) padded = "0" + padded;
+    figure = grouped(padded.slice(0, padded.length - scale)) + "." + padded.slice(padded.length - scale);
+  }
+  return code === "USD" ? "$" + figure : figure + " " + code;
 }
 
 /** The amounts, in msat, that one line compares, one unit per compared line (#1783): whole sats only if every one is a whole sat. */

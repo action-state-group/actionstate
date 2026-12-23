@@ -506,7 +506,7 @@ describe("the tiles and the badges", () => {
     ).toBe("Payment");
     expect(
       q(tile(buyer.host, "amount"), ".cv-rcpt-card__value").textContent,
-    ).toBe("45.00 USD");
+    ).toBe("$45.00");
     const shared = await draw(bundleOf(SELLER));
     expect(
       q(tile(shared.host, "amount"), ".cv-rcpt-card__label").textContent,
@@ -2453,14 +2453,14 @@ describe("the paid buyer's own receipt (#512)", () => {
       "Oak desk lamp",
     );
     expect(item.querySelector(".cv-rcpt-card__note").textContent).toBe(
-      "Quantity: 1 · Total: 45.00 USD",
+      "Quantity: 1 · Total: $45.00",
     );
     const paid = q(host.L0, '[data-tile="amount"]');
     expect(paid.querySelector(".cv-rcpt-card__label").textContent).toBe(
       "Payment",
     );
     expect(paid.querySelector(".cv-rcpt-card__value").textContent).toBe(
-      "45.00 USD",
+      "$45.00",
     );
     expect(paid.querySelector(".cv-rcpt-card__note").textContent).toBe(
       "Recorded as settled",
@@ -3855,7 +3855,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
     ).toBe("-");
     expect(
       q(host.L0, '[data-tile="item"] .cv-rcpt-card__note').textContent,
-    ).toBe("Quantity: 200 · Total: 60.00 USD");
+    ).toBe("Quantity: 200 · Total: $60.00");
   });
 });
 

@@ -701,7 +701,7 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
 
   // #487 (u561 item 2: the keep copy shows the offer's item, quantity and
   // price; item 5: so does the counterparty's copy that carries it), worded
-  // as Sherlock2 gave them on #503: "Quantity: 200 · Total: 60.00 USD".
+  // as Sherlock2 gave them on #503: "Quantity: 200 · Total: $60.00".
   describe("the offer's quantity and price, under the item", () => {
     const draw = async (b: Obj, assurance: Obj = {}): Promise<HTMLElement> => {
       const mod = module(assurance);
@@ -739,7 +739,7 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
         root.querySelector("[data-tile='item'] .cv-rcpt-card__value")
           ?.textContent,
       ).toBe(ITEM);
-      expect(line(root)).toBe("Quantity: 200 · Total: 60.00 USD");
+      expect(line(root)).toBe("Quantity: 200 · Total: $60.00");
       expect(values(root)).toEqual([
         ["report:deal_offer#/body/terms/quantity", "text"],
         ["report:deal_offer#/body/terms", "price"],
@@ -748,7 +748,7 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
 
     it("counterparty copy carrying the offer: drawn from the carried record; given beside it only: not drawn", async () => {
       const carried = await draw(withOffer(sentPair(), "counterparty"));
-      expect(line(carried)).toBe("Quantity: 200 · Total: 60.00 USD");
+      expect(line(carried)).toBe("Quantity: 200 · Total: $60.00");
       expect(values(carried).map((v) => v[0])).toEqual([
         `record:${OFFER_ID}#/agent_input/body/terms/quantity`,
         `record:${OFFER_ID}#/agent_input/body/terms`,

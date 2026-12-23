@@ -240,7 +240,7 @@ describe("the formatters a value's text comes from", () => {
     ).toBe("-2 sat");
     expect(
       f["amount"]!({ value: "1234", assetCode: "USD", assetScale: 2 }),
-    ).toBe("12.34 USD");
+    ).toBe("$12.34");
   });
   it("asset: as an older line says it", () => {
     expect(
@@ -253,14 +253,14 @@ describe("the formatters a value's text comes from", () => {
   });
   it("owed: what a report's term owes, in its own currency, never converted", () => {
     expect(f["owed"]!({ amount_minor: 6000, currency: "USD" })).toBe(
-      "60.00 USD",
+      "$60.00",
     );
     expect(f["owed"]!({ amount_minor: 6000 })).toBe("-");
     expect(f["owed"]!("nope")).toBe("-");
   });
   it("price: an offer's terms' price in its own currency, never converted", () => {
     expect(f["price"]!({ price_minor: 6000, currency: "USD" })).toBe(
-      "60.00 USD",
+      "$60.00",
     );
     expect(f["price"]!({ price_minor: 1500, currency: "BTC" })).toBe(
       "1,500 msat",
@@ -509,7 +509,7 @@ describe("a differential pair differs on the page exactly where its one member d
       a: "view-model/settled",
       b: "view-model/pair/amount-b",
       member: /\/record\/settlement\/amount$/,
-      want: [["45.00 USD"], ["44.00 USD"]],
+      want: [["$45.00"], ["$44.00"]],
     },
     {
       a: "view-model/pair/ruled-a",

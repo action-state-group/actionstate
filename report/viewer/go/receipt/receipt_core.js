@@ -1351,8 +1351,9 @@
     var scale = Math.pow(10, exponent);
     var whole = Math.floor(abs / scale);
     var part = abs % scale;
-    if (!exponent) return sign + groupThousands(whole) + " " + currency;
-    return sign + groupThousands(whole) + "." + String(part).padStart(exponent, "0") + " " + currency;
+    var figure = groupThousands(whole) + (exponent ? "." + String(part).padStart(exponent, "0") : "");
+    // As amountText says a US dollar amount (#1783).
+    return currency === "USD" ? sign + "$" + figure : sign + figure + " " + currency;
   }
 
   function fact(name, value, kind) { return { name: name, value: value, kind: kind || "token" }; }
@@ -2235,10 +2236,12 @@
     if (value === null || !/^-?\d+$/.test(value) || code === null || code === "" || scale === null || scale < 0 || scale > 255) {
       return [value, code, scale === null ? null : "scale " + scale].filter(function (x) { return x !== null; }).join(" ") || "-";
     }
-    if (!scale) return value + " " + code;
     var sign = value.charAt(0) === "-" ? "-" : "";
     var digits = value.replace("-", "").padStart(scale + 1, "0");
-    return sign + digits.slice(0, digits.length - scale) + "." + digits.slice(digits.length - scale) + " " + code;
+    var whole = digits.slice(0, digits.length - scale), part = scale ? "." + digits.slice(digits.length - scale) : "";
+    // As amountText says a US dollar amount (#1783); another currency is shown as recorded.
+    if (code === "USD") return sign + "$" + grouped(whole) + part;
+    return scale ? sign + whole + part + " " + code : value + " " + code;
   }
 
   // One leg, as its record states it: the settlement member's names and values, the record id, and the side

@@ -1104,7 +1104,7 @@ describe("round 1 of the review", () => {
     ]);
     expect(amountText({ value: "1", code: "BTC", scale: 8 })).toBe("1 sat");
     expect(amountText({ value: "1999", code: "USD", scale: 2 })).toBe(
-      "19.99 USD",
+      "$19.99",
     );
     const caip = "eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
     expect(amountText({ value: "5", code: caip, scale: 30 })).toBe(
