@@ -3173,7 +3173,7 @@ func dealReportCommand() *cobra.Command {
 	cmd.Flags().StringArray("ruling", nil, "On an x-deal-v1 deal: a ruling's file as you received it (the file `deal receive` took: the ruling record with its stamp proof and witness receipts), so the report can say whether its adjudicator shares an operator with a party. Needed for a binding to count: the binding is judged at the time a witness your agreement names stamped the ruling (repeatable)")
 	cmd.Flags().StringArray("binding", nil, "With --ruling: a controller-binding record to check the adjudicator's key against, such as one its operator publishes; the file's own bindings count too (repeatable)")
 	cmd.Flags().StringArray("revocation", nil, "With --ruling: a revocation of such a binding (repeatable)")
-	return cmd
+	return withReportCopy(cmd)
 }
 
 func dealExportCommand() *cobra.Command {

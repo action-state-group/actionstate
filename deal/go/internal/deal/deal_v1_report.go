@@ -1147,7 +1147,8 @@ var v1CopyFlags = []string{"copy", "html"}
 func runV1CopyPage(c *cobra.Command) error {
 	var other []string
 	c.Flags().Visit(func(f *pflag.Flag) {
-		if !slices.Contains(v1CopyFlags, f.Name) {
+		// The command tree's own flags, such as --profile, are not the report's.
+		if !slices.Contains(v1CopyFlags, f.Name) && c.InheritedFlags().Lookup(f.Name) == nil {
 			other = append(other, "--"+f.Name)
 		}
 	})

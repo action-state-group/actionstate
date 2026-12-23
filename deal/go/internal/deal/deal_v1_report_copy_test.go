@@ -22,14 +22,7 @@ import (
 // copyPage runs `deal report` with --copy and returns its output.
 func copyPage(t *testing.T, args ...string) (string, error) {
 	t.Helper()
-	c := withReportCopy(dealReportCommand())
-	var out bytes.Buffer
-	c.SetOut(&out)
-	c.SetErr(&out)
-	c.SetArgs(args)
-	c.SilenceUsage, c.SilenceErrors = true, true
-	err := c.ExecuteContext(t.Context())
-	return out.String(), err
+	return invoke(t, "", append([]string{"--profile", "deal", "deal", "report"}, args...)...)
 }
 
 // readersCopy writes the buyer's copy of its report for audience.
@@ -80,8 +73,7 @@ func TestAReaderGetsTheReceiptPageOfACopyMadeForThem(t *testing.T) {
 
 // The help names the file --copy reads, not a whole command.
 func TestTheCopyFlagNamesItsFile(t *testing.T) {
-	c := withReportCopy(dealReportCommand())
-	assert.Contains(t, c.Flags().FlagUsages(), "--copy BUNDLE")
+	assert.Contains(t, dealReportCommand().Flags().FlagUsages(), "--copy BUNDLE")
 }
 
 // A copy that is changed, is a party's own, or is not a report copy is refused
