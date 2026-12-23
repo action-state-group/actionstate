@@ -224,15 +224,21 @@ func removeWholeToken(data, value []byte) []byte {
 }
 
 // gateHit, when a test sets it, is told at each refusal of a private value
-// which rule and needle matched, and in what text, so a chance refusal can be
+// which rule and needle matched, and the text where it did, so a chance refusal can be
 // traced (evidencebook#2856). Nothing in the product sets it: the refusal
 // itself never repeats the value.
-var gateHit func(rule, needle string, scanned []byte)
+var gateHit func(rule, needle string, matched []byte)
 
-func gateRefused(rule, needle string, scanned []byte) {
+func gateRefused(rule, needle string, matched []byte) {
 	if gateHit != nil {
-		gateHit(rule, needle, scanned)
+		gateHit(rule, needle, matched)
 	}
+}
+
+// gateAround is text[at:end] with a little of what is on each side.
+func gateAround(text []byte, at, end int) []byte {
+	const around = 80
+	return text[max(0, at-around):min(len(text), end+around)]
 }
 
 // gateCheck runs every check on data, then again on the text inside any
@@ -277,8 +283,12 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 	for _, secret := range secrets {
 		for _, form := range gateForms(secret) {
 			needle := []byte(strings.ToLower(form))
-			if gateContains(text, needle) || isDigits(form) && gateContains(squashed, needle) {
-				gateRefused("private value", form, squashed)
+			scanned, at := text, gateIndex(text, needle)
+			if at < 0 && isDigits(form) {
+				scanned, at = squashed, gateIndex(squashed, needle)
+			}
+			if at >= 0 {
+				gateRefused("private value", form, gateAround(scanned, at, at+len(needle)))
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
@@ -286,16 +296,16 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 	for _, w := range words {
 		low := strings.ToLower(foldText(w))
 		for _, form := range []string{low, gateBackwards(low)} {
-			if regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(form) + `(?:$|[^\p{L}\p{N}])`).Match(text) {
-				gateRefused("word", form, text)
+			if loc := regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(form) + `(?:$|[^\p{L}\p{N}])`).FindIndex(text); loc != nil {
+				gateRefused("word", form, gateAround(text, loc[0], loc[1]))
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
 		b := []byte(w)
 		for _, enc := range []string{hex.EncodeToString(b), base64.StdEncoding.EncodeToString(b), base64.RawStdEncoding.EncodeToString(b),
 			base64.URLEncoding.EncodeToString(b), base64.RawURLEncoding.EncodeToString(b)} {
-			if len(enc) >= 8 && gateContains(text, []byte(strings.ToLower(enc))) {
-				gateRefused("encoded word", enc, text)
+			if at := gateIndex(text, []byte(strings.ToLower(enc))); len(enc) >= 8 && at >= 0 {
+				gateRefused("encoded word", enc, gateAround(text, at, at+len(enc)))
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
@@ -313,8 +323,8 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		b := []byte(w)
 		for _, enc := range []string{hex.EncodeToString(b), base64.StdEncoding.EncodeToString(b), base64.RawStdEncoding.EncodeToString(b),
 			base64.URLEncoding.EncodeToString(b), base64.RawURLEncoding.EncodeToString(b)} {
-			if len(enc) >= 8 && gateContains(text, []byte(strings.ToLower(enc))) {
-				gateRefused("encoded place word", enc, text)
+			if at := gateIndex(text, []byte(strings.ToLower(enc))); len(enc) >= 8 && at >= 0 {
+				gateRefused("encoded place word", enc, gateAround(text, at, at+len(enc)))
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
@@ -345,8 +355,8 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		if u.value {
 			low := strings.ToLower(folded)
 			for _, re := range placeRes {
-				if re.MatchString(low) {
-					gateRefused("place word", re.String(), []byte(low))
+				if loc := re.FindStringIndex(low); loc != nil {
+					gateRefused("place word", re.String(), gateAround([]byte(low), loc[0], loc[1]))
 					return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 				}
 			}
@@ -1061,20 +1071,25 @@ func gateForms(v string) []string {
 // under six digits is not counted where a digit adjoins it (739142 is found
 // in G739142 and in 7391420, but 1200 is not found in the amount 120000).
 func gateContains(page, needle []byte) bool {
+	return gateIndex(page, needle) >= 0
+}
+
+// gateIndex is where gateContains finds needle in page, else -1.
+func gateIndex(page, needle []byte) int {
 	if len(needle) == 0 {
-		return false
+		return -1
 	}
 	number := isDigits(string(needle))
 	digitAt := func(i int) bool { return i >= 0 && i < len(page) && page[i] >= '0' && page[i] <= '9' }
 	for from := 0; ; {
 		i := bytes.Index(page[from:], needle)
 		if i < 0 {
-			return false
+			return -1
 		}
 		start := from + i
 		end := start + len(needle)
 		if (len(needle) >= 8 || !gateInDigest(page, start, end)) && !(number && len(needle) < 6 && (digitAt(start-1) || digitAt(end))) {
-			return true
+			return start
 		}
 		from = start + 1
 	}
