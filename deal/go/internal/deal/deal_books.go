@@ -427,11 +427,12 @@ func (x shelfDealIndex) bookSteps(ctx context.Context, dealID string) ([]indexed
 }
 
 // unreadableRecord names the record a read failed on, so that a person can
-// act on it (evidencebook#2842). No command shows a damaged record: `get`
-// refuses it for the same reason.
+// act on it (evidencebook#2842). No command shows or repairs a damaged record,
+// and an older copy of the store is not advised: going on from it signs a second
+// history after a checkpoint already witnessed, which the witness refuses.
 func unreadableRecord(r evidencebook.ShelfRecord, err error) error {
 	dealID, _ := dealOfBook(r.BookID)
-	return cli.Hint(err, fmt.Sprintf("record %s of deal %s cannot be read", r.RecordID, dealID))
+	return cli.Hint(err, fmt.Sprintf("record %s of deal %s cannot be read. Nothing can repair this record yet: keep the folder as it is, don't send it to anyone (it holds your signing keys), and report the record number at https://github.com/action-state-group/actionstate/issues.", r.RecordID, dealID))
 }
 
 func (x shelfDealIndex) bookStep(ctx context.Context, r evidencebook.ShelfRecord) (indexedStep, error) {
