@@ -211,6 +211,7 @@ var cardCounts = map[string]func([]byte) ([]admission.BandCount, *admission.Disp
 	standardhistory.Derivation:  admission.StandardHistoryCounts,
 	standardhistory.Derivation3: admission.StandardHistory3Counts,
 	standardhistory.Derivation5: admission.StandardHistory5Counts,
+	standardhistory.Derivation6: admission.StandardHistory6Counts,
 	standardhistory.Derivation7: admission.StandardHistory7Counts,
 	standardhistory.Derivation8: admission.StandardHistory8Counts,
 }

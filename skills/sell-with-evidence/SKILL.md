@@ -93,7 +93,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 | Verb | Step | On the demo host (step A) | On a capsule host |
 |---|---|---|---|
 | record | 1 Commitment and listing | done by the demo operator in advance, served from your owner's own origin | a publish verb (capsule-cli#571) |
-| show | 2 Share the History card | done by the demo's selling process: its shared `standard_history/5` card, as of each checkpoint | `deal standard-history card --shared` |
+| show | 2 Share the History card | done by the demo's selling process: its shared `standard_history/6` card, as of each checkpoint | `deal standard-history card --shared` |
 | ask (answer) | 2 Answer evidence requests | done by the demo's selling process | `respond` over the mailbox (capsule-cli#573) |
 | check | 3 Take the sale | done by the demo's selling process | `deal admit`, `deal check` with `"action":"commit"` |
 | record | 3 Record the sale | done by the demo's selling process | `deal receive`, `deal agree`, `deal perform` |

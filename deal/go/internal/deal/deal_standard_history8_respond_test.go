@@ -18,7 +18,7 @@ import (
 // on request, through the books, the sealed status value (version 3) and the
 // request path: the seller holds a buyer's dispute and its card counts it
 // unanswered until the seller's statement answers it (SH §17.1), and counts
-// the sale under the forum class its agreement names (SH §17.2). /5 stays the
+// the sale under the forum class its agreement names (SH §17.2). /6 is the
 // default of `deal standard-history card`, and /7's card is as before.
 func TestRespondServesStandardHistory8FromTheShelf(t *testing.T) {
 	h, _ := adjudicatedDeal(t)

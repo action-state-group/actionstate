@@ -23,7 +23,7 @@ The node's profile holds:
 
 The node answers `history_card/2` (its cadence checkpoints, no deal counts) to anyone who asks over
 its mailbox (anything else is left to the node's default policy), and `loop_standard_history` writes its
-`standard_history/5` card (its x-deal-v1 deals, counted) as of its newest checkpoint.
+`standard_history/6` card (its x-deal-v1 deals, counted) as of its newest checkpoint.
 
 ## Run it
 

@@ -527,7 +527,7 @@ def loop_history_card(out_path: str) -> str:
 
 @_tool
 def loop_standard_history(out_path: str, shared: bool = False) -> str:
-    """Write this node's ``standard_history/5`` card (a count of its x-deal-v1 deals as of its newest checkpoint, with
+    """Write this node's ``standard_history/6`` card (a count of its x-deal-v1 deals as of its newest checkpoint, with
     no deal's content) as a bundle ``capsulectl verify --bundle`` checks. ``shared`` writes the copy to send: the
     card, its policy and its anchor, without the deal entries your own copy has. It needs a finished tick."""
     args = ["standard-history", "card", "--out", _path(out_path)]

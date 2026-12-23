@@ -156,7 +156,7 @@ func (r *replay) historyCard(home string) (historyCard, []standardhistory.Deal) 
 		var head struct {
 			Derivation string `json:"derivation"`
 		}
-		if json.Unmarshal(d.AgentInput, &head) == nil && head.Derivation == standardhistory.Derivation5 {
+		if json.Unmarshal(d.AgentInput, &head) == nil && head.Derivation == standardhistory.Derivation6 {
 			var card historyCard
 			require.NoError(r.t, json.Unmarshal(d.AgentInput, &card))
 			return card, bundle.Extensions.History.Deals

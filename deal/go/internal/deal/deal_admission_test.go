@@ -1288,7 +1288,7 @@ func cardStateOf(res map[string]any) string {
 // card row passes. The admit names the card, and the no-card sentence is not
 // said.
 func TestARetailShopsServedCardIsVerified(t *testing.T) {
-	for _, derivation := range []string{standardhistory.Derivation5, standardhistory.Derivation8} {
+	for _, derivation := range []string{standardhistory.Derivation5, standardhistory.Derivation6, standardhistory.Derivation8} {
 		t.Run(derivation, func(t *testing.T) {
 			c := servedShopCard(t, derivation)
 			c.buyerFor(t)

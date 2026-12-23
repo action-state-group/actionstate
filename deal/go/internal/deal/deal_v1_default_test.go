@@ -86,11 +86,11 @@ func TestAFailedNewStoreMoveIsFinishedBySetVersion(t *testing.T) {
 	assert.NotEmpty(t, dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "o.json"))["deal_id"])
 }
 
-// The card given on a signed ask defaults to standard_history/5 (Steven
-// u536, u631, u632). On an old-layout store with no --derivation it says both ways on;
+// The card given on a signed ask defaults to standard_history/6 (Steven,
+// asg-agent-team-ethan#465: one commerce card; evidencebook#1958). On an old-layout store with no --derivation it says both ways on;
 // /1 stays an explicit choice; a store holding an x-deal-v0 deal gets the
 // note naming /1.
-func TestTheCardDefaultsToStandardHistory5(t *testing.T) {
+func TestTheCardDefaultsToStandardHistory6(t *testing.T) {
 	dealFixture(t) // an old-layout store with x-deal-v0 deals
 	now := clockAt(t, time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC))
 	id := retailDeal(t)
@@ -99,7 +99,7 @@ func TestTheCardDefaultsToStandardHistory5(t *testing.T) {
 	*now = now.Add(48 * time.Hour)
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	msg := v1Err(t, "standard-history", "card", "--out", filepath.Join(t.TempDir(), "c.json"))
-	assert.Contains(t, msg, "counts x-deal-v1 deals by default (standard_history/5)")
+	assert.Contains(t, msg, "counts x-deal-v1 deals by default (standard_history/6)")
 	assert.Contains(t, msg, "--derivation standard_history/1")
 	assert.Contains(t, msg, "deal set-version x-deal-v1 --migrate")
 	v0 := dealRun(t, "standard-history", "card", "--derivation", "standard_history/1", "--out", filepath.Join(t.TempDir(), "c1.json"))
@@ -109,10 +109,10 @@ func TestTheCardDefaultsToStandardHistory5(t *testing.T) {
 	*now = now.Add(48 * time.Hour)
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	card := dealRun(t, "standard-history", "card", "--out", filepath.Join(t.TempDir(), "c3.json"))
-	assert.Equal(t, "standard_history/5", card["derivation"])
+	assert.Equal(t, "standard_history/6", card["derivation"])
 
-	// /3 and /4 still build when asked
-	for _, d := range []string{"standard_history/3", "standard_history/4"} {
+	// /3, /4 and /5 still build when asked
+	for _, d := range []string{"standard_history/3", "standard_history/4", "standard_history/5"} {
 		asked := dealRun(t, "standard-history", "card", "--derivation", d, "--out", filepath.Join(t.TempDir(), "ask.json"))
 		assert.Equal(t, d, asked["derivation"])
 	}
