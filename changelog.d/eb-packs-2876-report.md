@@ -1,0 +1,1 @@
+- The deal skill's report step can add judged rows, labelled with the model, on a settled deal, when the user has named a judging model and the report was asked for (actionstate#2876).
