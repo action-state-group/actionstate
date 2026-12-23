@@ -91,11 +91,23 @@ def _go_compile(source_path, work, out_rel):
     if engine is None:
         return None, ("needs the Go compiler: set CAPSULE_ENGINE, or put capsule-engine on PATH "
                       "(cd engine/go && go build ./cmd/capsule-engine)")
-    run = subprocess.run([engine, "pack", "compile", str(source_path.resolve()), "--out", out_rel], cwd=work,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+    env = dict(os.environ)
+    if os.sep in env.get("CAPSULECTL", ""):
+        env["CAPSULECTL"] = os.path.abspath(env["CAPSULECTL"])  # the command asks it from `work`
+    try:
+        run = subprocess.run([engine, "pack", "compile", str(source_path.resolve()), "--out", out_rel], cwd=work,
+                             env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, f"does not compile: cannot run {engine}: {e}"
     if run.returncode != 0:
         return None, f"does not compile: {run.stdout.strip() or run.stderr.strip()}"
-    return json.loads(run.stdout), None
+    try:
+        summary = json.loads(run.stdout)
+        if summary["valid"] is True and (pathlib.Path(work) / out_rel).is_dir():
+            return summary, None
+    except (ValueError, KeyError, TypeError):
+        pass
+    return None, f"does not compile: {engine} wrote no compiled pack and summary: {run.stdout.strip()[:200]!r}"
 
 
 def _derive_from_source(root, directory, problems):
