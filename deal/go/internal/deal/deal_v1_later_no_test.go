@@ -69,6 +69,7 @@ func TestALaterNoStopsThePayment(t *testing.T) {
 	no := first.answer(t, "hold", "no, do not pay")
 	assert.Equal(t, "", no["reason"], "the no is applied")
 	assert.Contains(t, no["say"], "stopped")
+	require.ErrorContains(t, first.send(t), "Nothing was recorded")
 	require.ErrorContains(t, first.send(t), answeredNo)
 
 	first.answer(t, "proceed", "actually yes")
@@ -92,6 +93,21 @@ func TestANoSaidAgainLeavesTheNewYes(t *testing.T) {
 	second := heldOf(t, h.dealID, out)
 	second.answer(t, "proceed", "yes, this time")
 	first.answer(t, "hold", "no, as I said")
+	require.NoError(t, second.send(t))
+}
+
+// A yes that was never applied takes nothing with it when a no follows, and a
+// first no given after another check is still applied.
+func TestAYesNotAppliedTakesNothingBack(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 10000)
+	first := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	second := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	stale := first.answer(t, "proceed", "yes to the first")
+	require.NotEqual(t, "", stale["reason"])
+	second.answer(t, "proceed", "yes, this one")
+	no := first.answer(t, "hold", "no to the first")
+	assert.Equal(t, "", no["reason"])
 	require.NoError(t, second.send(t))
 }
 

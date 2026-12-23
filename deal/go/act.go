@@ -314,6 +314,9 @@ func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdeal
 	// A yes to any check taken back after this one was made: it may rest on
 	// that yes (terms it adopted).
 	after, allowed, refused := false, map[string]bool{}, map[string]bool{}
+	// A yes counts only while its check's verdict is the latest one: a yes
+	// given after a newer check was not applied.
+	verdict := ""
 	for _, r := range journal {
 		d, err := xdealv1.Digest(r)
 		if err != nil {
@@ -322,6 +325,9 @@ func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdeal
 		if d == check {
 			after = true
 			continue
+		}
+		if r.Block.RecordType == xdealv1.TypeVerdict {
+			verdict = d
 		}
 		if r.Block.RecordType != xdealv1.TypeApproval {
 			continue
@@ -337,7 +343,9 @@ func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdeal
 			switch {
 			case ref.Rel != "approves":
 			case proceed:
-				allowed[ref.Digest] = true
+				if ref.Digest == verdict {
+					allowed[ref.Digest] = true
+				}
 			case !refused[ref.Digest]:
 				// Only the first no takes the yes back.
 				refused[ref.Digest] = true

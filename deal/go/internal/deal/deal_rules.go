@@ -1763,6 +1763,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	}
 	// A representation is judged against what the user ordered, and by
 	// nothing that judges a payment (deal_representations.go).
+	// The user said no to this: only a new yes lets it go ahead
+	// (actionstate#2969), so the check never passes on its own.
+	if s.saidNo {
+		add("asked", "promised_ask", saidNoField, "You said no to this before")
+	}
 	if snap.Action == representAction {
 		evaluateRepresentation(&r, s, snap, add)
 		settleCheck(&r, s)
@@ -1772,11 +1777,6 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// pause like any other: the user's answer is then sealed.
 	if s.promisedAsk && snap.Action == "pay" {
 		add("asked", "promised_ask", "", "I said I would ask you before paying")
-	}
-	// The user said no to this: only a new yes lets it go ahead
-	// (actionstate#2969), so the check never passes on its own.
-	if s.saidNo {
-		add("asked", "promised_ask", saidNoField, "You said no to this before")
 	}
 	// 0. What the user asked the agent to tell the buyer, told first.
 	if representationGated[snap.Action] {
@@ -2174,7 +2174,10 @@ func yesTakenBack(events []sealedEvent, i int) bool {
 		switch {
 		case a.Choice == "confirm_limits":
 		case a.Proceed:
-			allowed[a.Check] = true
+			// A yes that was not applied allowed nothing.
+			if a.Reason == "" {
+				allowed[a.Check] = true
+			}
 		case !refused[a.Check]:
 			// Only the first no takes the yes back: saying it again changes
 			// nothing decided since.
