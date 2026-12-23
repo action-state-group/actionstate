@@ -623,10 +623,12 @@ def test_pseudo_pins_must_be_on_main_with_the_commit_s_own_time(tree):
     assert any("not on" in p for p in rp.check_pseudo(tree, "n", "m", good.replace(head[:12], "0" * 12), stamp, "0" * 12, "main"))
 
 
-def test_a_removed_core_or_cli_pin_fails(tree, fake, regs):
+def test_a_removed_core_pin_fails_and_a_removed_cli_pin_does_not(tree, fake, regs):
     packages = rp.load_packages(tree)
     (tree / "plugin/go/go.mod").write_text(GOMOD_PLUGIN.replace("\tgithub.com/action-state-group/capsule-cli v0.1.20\n", ""))
-    assert any("capsule-cli" in p for p in rp.check_pins_published(tree, packages, regs))
+    assert not any("capsule-cli" in p for p in rp.check_pins_published(tree, packages, regs))  # all launchers are built here now
+    (tree / "plugin/go/go.mod").write_text(GOMOD_PLUGIN.replace("\tgithub.com/action-state-group/capsule-evidence/capsulectl", "\tgithub.com/example/other"))
+    assert any("capsule-evidence/capsulectl" in p for p in rp.check_pins_published(tree, packages, regs))
 
 
 def test_a_half_renamed_module_is_refused(tmp_path):

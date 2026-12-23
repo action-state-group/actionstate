@@ -20,10 +20,15 @@ describe("browser IIFE emitter", () => {
   beforeAll(() => {
     const root = fileURLToPath(tsRoot);
     commitShaAtBuild = builtCommitSha(root);
-    headPrefixAtBuild = execFileSync("git", ["rev-parse", "HEAD"], {
-      cwd: root,
-      encoding: "utf8",
-    })
+    // With CAPSULE_VIEWER_PIN_COMMIT set (the release build), the bundle states
+    // that recorded commit, not HEAD.
+    headPrefixAtBuild = (
+      process.env.CAPSULE_VIEWER_PIN_COMMIT ||
+      execFileSync("git", ["rev-parse", "HEAD"], {
+        cwd: root,
+        encoding: "utf8",
+      })
+    )
       .trim()
       .slice(0, 12);
     execFileSync("npm", ["run", "emitter:iife"], {

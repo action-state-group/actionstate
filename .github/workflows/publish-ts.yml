@@ -111,7 +111,10 @@ jobs:
       - name: The page runtime's recorded commit
         id: pin
         working-directory: report/viewer
-        run: echo "commit=$(scripts/go-release-check.sh --print-pin)" >> "$GITHUB_OUTPUT"
+        run: |
+          commit="$(scripts/go-release-check.sh --print-pin)"
+          printf '%s\n' "$commit" | grep -Eqx '[0-9a-f]{40}' || { echo "the recorded page runtime commit is not a 40-hex sha: '$commit'"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Check the package
         env:
           CAPSULE_VIEWER_PIN_COMMIT: ${{ steps.pin.outputs.commit }}

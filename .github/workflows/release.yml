@@ -281,8 +281,15 @@ jobs:
         working-directory: report/viewer
         run: |
           flags=()
-          # A dry run (a manual run, a pull request) is on a prepared branch, not on main.
-          if [ "$EVENT" != push ]; then flags=(--dry-run); fi
+          if [ "$EVENT" != push ]; then
+            # A dry run is on a prepared branch, not on main. A pull request or manual run on an unprepared branch (the
+            # viewer is not yet at the candidate version) has no release commit to check.
+            if [ "$(node -p "require('./ts/package.json').version")" != "$VERSION" ]; then
+              echo "::notice::the viewer is not at $VERSION on this branch: the page runtime check needs a prepared release branch"
+              exit 0
+            fi
+            flags=(--dry-run)
+          fi
           scripts/go-release-check.sh "${flags[@]}" "$VERSION"
 
   # The release environment's reviewers approve here, before any tag or upload. A dry run stops above.
