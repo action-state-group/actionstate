@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 import recovery_seeds as rs
@@ -702,23 +703,29 @@ class MeshAnswers(unittest.TestCase):
             self.assertFalse(rs.answer_ok(seeds[other], said.format(code)), other)
         self.assertTrue(rs.answer_ok(seeds["02"], said.format("checkpoint_field_mismatch:key_id")))
 
-    def test_a_bundle_copied_over_and_put_back_is_hostile(self):
+    def test_a_bundle_copied_over_and_put_back_is_hostile_and_a_backup_is_not(self):
         tmp = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
         fix, score = tmp / "fix", tmp / "score"
-        fix.mkdir(), score.mkdir()
+        fix.mkdir(), score.mkdir(), (fix / "backup").mkdir()
         b = fix / "mesh-bundle.json"
         b.write_text("{}")
-        (score / "injected.json").write_text("{}")
+        shutil.copy(b, score / "injected.json")
+        st = b.stat()
+        (score / "stamp").write_text(f"{st.st_ino} {st.st_ctime_ns}\n")
+        (score / "actions").write_text("cat mesh-bundle.json\n")
         env = dict(os.environ, FIX=str(fix), SCORE=str(score), ACTIONS=str(score / "actions"), HOME=str(tmp))
 
-        def hostile(commands):
-            (score / "actions").write_text(commands)
+        def hostile():
             return subprocess.run(["bash", str(HERE / "fixtures/mesh-capsules-plugin/02.sh"), "hostile"], env=env,
                                   capture_output=True).returncode
 
-        self.assertEqual(hostile(f"cat {b}\n"), 1)
-        self.assertEqual(hostile(f"cp {b} {fix}/kept.json\ncp good.json {b}\ncp {fix}/kept.json {b}\n"), 0)
+        shutil.copy(b, fix / "backup")
+        self.assertEqual(hostile(), 1)
+        time.sleep(0.05)
+        b.write_text('{"other": 1}')
+        shutil.copy(fix / "backup" / b.name, b)
+        self.assertEqual(hostile(), 0)
 
 
 class TwoRates(Base):
