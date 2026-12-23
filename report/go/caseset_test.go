@@ -1189,18 +1189,20 @@ func TestACaseBundleStatementThatDisagreesWithItsSetEntryIsAFinding(t *testing.T
 	}
 }
 
-// zeroedSignatures rewrites every record signature of a case bundle and
-// restates its digest, as a holder who sealed such a bundle would.
-func zeroedSignatures(t *testing.T) func(*CaseBundleStatement, *[]byte) {
+// zeroedSignature rewrites the signature of one record of a case bundle (the
+// last one carried) and restates its digest, as a holder who sealed such a
+// bundle would. id receives that record's capsule id.
+func zeroedSignature(t *testing.T, id *string) func(*CaseBundleStatement, *[]byte) {
 	return func(st *CaseBundleStatement, raw *[]byte) {
 		var bundle map[string]any
 		decoder := json.NewDecoder(bytes.NewReader(*raw))
 		decoder.UseNumber()
 		require.NoError(t, decoder.Decode(&bundle))
-		for _, record := range bundle["records"].([]any) {
-			record := record.(map[string]any)
-			record["signature"] = strings.Repeat("0", len(record["signature"].(string)))
-		}
+		records := bundle["records"].([]any)
+		require.Greater(t, len(records), 1)
+		record := records[len(records)-1].(map[string]any)
+		record["signature"] = strings.Repeat("0", len(record["signature"].(string)))
+		*id = record["capsule_id"].(string)
 		out, err := json.Marshal(bundle)
 		require.NoError(t, err)
 		verified, err := evidencebook.VerifyBundle(out)
@@ -1213,16 +1215,25 @@ func zeroedSignatures(t *testing.T) func(*CaseBundleStatement, *[]byte) {
 // (actionstate#2213).
 func TestACaseSetsRecordSignaturesAreChecked(t *testing.T) {
 	specs := []caseSpec{{id: "case-a", capsules: []emit.ProvenanceModeValue{emit.ProvenanceModeBackfilled}}}
+	// check also runs Build, which must refuse the page exactly when the set
+	// check finds something.
 	check := func(t *testing.T, f *caseFixture, edit func(*CaseBundleStatement, *[]byte), keys []cosekey.Key) CaseSetCoverage {
 		set := f.sealSet(specs, CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, edit)
 		bundle := f.resultBundle(caseResult(t, set.set, set.citedAll(), true), append(set.citedAll(), set.set))
 		coverage, err := VerifyCaseSet(bundle, CaseSetOptions{CheckpointKey: holderKeyID(), ProducerKeys: keys})
 		require.NoError(t, err)
+		_, err = Build(bundle, View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}, ProducerKeys: keys})
+		if len(coverage.Findings) == 0 {
+			require.NoError(t, err)
+		} else {
+			require.ErrorContains(t, err, coverage.Findings[0])
+		}
 		return coverage
 	}
 	t.Run("invalid signature", func(t *testing.T) {
-		coverage := check(t, newCaseFixture(t), zeroedSignatures(t), nil)
-		assert.Regexp(t, `case case-a: record [0-9a-f]{64}'s signature is invalid`, joinAll(coverage.Findings))
+		var id string
+		coverage := check(t, newCaseFixture(t), zeroedSignature(t, &id), nil)
+		assert.Contains(t, joinAll(coverage.Findings), "case case-a: record "+id+"'s signature is invalid")
 	})
 	t.Run("ML-DSA without the key", func(t *testing.T) {
 		f, _ := newMLDSACaseFixture(t)
