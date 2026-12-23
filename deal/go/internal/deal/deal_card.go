@@ -1015,6 +1015,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 			}
 		}
 	}
+	sayWhatChanged(w, state, r, payee, &ask)
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
@@ -1029,10 +1030,48 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 			ask.Next, ask.Terms = d.Text, ""
 		}
 	}
+	if heldOffSite(state, r) {
+		key := "card.next.switch_site"
+		if snap.Action != "pay" {
+			key += "_commit"
+		}
+		ask.Next = w.Line(key, cli.V{"domain": shopDomain(state, snap)})
+	}
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
 	return resolveBitcoinAsk(ask)
+}
+
+// sayWhatChanged puts what changed in the place of the plain payee-or-contact line (#2805): the old
+// and new payee, that the contact details changed, or both. With no old payee to name, or neither to
+// say, the plain line stays.
+func sayWhatChanged(w cli.Wording, state dealState, r dealCheckResult, payee string, ask *cli.Ask) {
+	i := slices.Index(ask.Why, w.Line("card.why.payee_changed", nil))
+	if i < 0 {
+		return
+	}
+	old := cli.FirstNonEmpty(state.legFirst.Payee, state.legFirst.Name)
+	var lines []string
+	if old != "" && payee != "" && !sameID("payee", old, payee) && slices.ContainsFunc(r.Differences, nameChanged) {
+		lines = append(lines, w.Line("card.why.payee_was", cli.V{"old": old, "new": payee}))
+	} else if slices.ContainsFunc(r.Differences, nameChanged) {
+		return
+	}
+	if slices.ContainsFunc(r.Differences, contactChanged) {
+		lines = append(lines, w.Line("card.why.contact_changed", nil))
+	}
+	if len(lines) == 0 {
+		return
+	}
+	// The second line never takes a scam warning's place.
+	if len(lines) == 2 && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return stopRules[d.Rule] && d.Rule != "payee_or_contact_changed" }) {
+		lines = lines[:1]
+	}
+	ask.Why = slices.Replace(ask.Why, i, i+1, lines...)
+	if len(ask.Why) > 2 {
+		ask.Why = ask.Why[:2]
+	}
 }
 
 // unapprovedQuestion is a share's question when a class in it went to the

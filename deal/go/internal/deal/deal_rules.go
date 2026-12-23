@@ -1198,8 +1198,12 @@ type dealState struct {
 	leg      bool
 	legFirst dealWho
 	// nameSite is the website of the record who.Name came from; "" when it gave none.
-	nameSite     string
-	payeeSite    string // the same for who.Payee
+	nameSite  string
+	payeeSite string // the same for who.Payee
+	// shownSite is the other website the last check's card named, and switched the website the user
+	// switched this shop to, until they answer a card there (#2789).
+	shownSite    string
+	switched     string
 	route        dealWho
 	routeSet     bool
 	routeCouldnt bool
@@ -1296,6 +1300,15 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				}
 				s.checked[se.CapsuleID] = c
 			}
+			// The website this card named as another one: a yes to switch means the last card's (#2789).
+			if ck := e.Check; ck != nil {
+				s.shownSite = ""
+				if slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Field == "domain" }) {
+					if lastSnapshot != nil {
+						s.shownSite = shopDomain(s, *lastSnapshot)
+					}
+				}
+			}
 		case "acceptance":
 			// A cancel calls off only the acceptances before it: the
 			// buyer accepting again makes the deal live again.
@@ -1313,6 +1326,9 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.commitsAt = append(s.commitsAt, e.At)
 			}
 		case "approval":
+			if e.Approval.Proceed && e.Approval.Reason == "" && e.Approval.Limits == nil {
+				s.switched = ""
+			}
 			// The user's confirmation of proposed limits is the new version of
 			// them; the note it answers stays sealed as the proposal.
 			if e.Approval.Limits != nil {
@@ -1663,6 +1679,18 @@ var actionNames = map[string]string{
 	"offer": "making an offer", representAction: "telling the buyer something about the sale",
 }
 
+// heldOffSite says whether a check takes no yes because the user is about to pay, commit or sign on
+// another website than the leg's first contact (#2789). Cancelling and selling are as before.
+func heldOffSite(s dealState, r dealCheckResult) bool {
+	return (r.Action == "pay" || r.Action == "commit" || r.Action == "sign") && s.open.Intent.PartyRole != dealRoleSeller &&
+		slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
+			return d.Rule == "payee_or_contact_changed" && d.Field == "domain"
+		})
+}
+
+// ruleSwitchedSite asks once after the user switched website, whatever the rules would let through.
+const ruleSwitchedSite = "switched_website"
+
 // answeredName is what a check's answer calls its recipient. A payment's is the payee it binds,
 // always (#2803). Another check's is name, unless that was recorded with another website: then the
 // website's recorded name.
@@ -1853,6 +1881,10 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("who", "payee_or_contact_changed", "payee", fmt.Sprintf("Another payee, %s, was recorded with another website", other))
 	}
 
+	if s.switched != "" && (snap.Action == "pay" || snap.Action == "commit" || snap.Action == "sign") {
+		add("who", ruleSwitchedSite, "domain", "You switched to "+s.switched)
+	}
+
 	// Who is this, to the user? The first dealing with a counterparty is a
 	// line on the card; the first time a class of the user's data goes to
 	// them is a pause, naming them and the class; a repeat is a note.
@@ -2034,11 +2066,8 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleAdmissionNotCovering }) {
 		return
 	}
-	// A payment on another website than the order's first contact cannot be approved: the user's
-	// own switch to that shop is what starts it (#2789).
-	if r.Action == "pay" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
-		return d.Rule == "payee_or_contact_changed" && d.Field == "domain"
-	}) {
+	// The user's own switch to that website is what starts it there (#2789).
+	if heldOffSite(s, *r) {
 		return
 	}
 	// Calling back is for a payee or contact that changed since first

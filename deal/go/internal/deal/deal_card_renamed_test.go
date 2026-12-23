@@ -307,3 +307,90 @@ func TestWordsNameAWebsiteAsAnAddress(t *testing.T) {
 		assert.False(t, namesSite(words, "newpen.example"), words)
 	}
 }
+
+// Hold, switch, a fresh check that asks, yes, paid (#2789), with the shop's move noted first and with
+// the two websites sharing an email. A bare yes switches nowhere.
+func TestHoldThenTheUsersSwitchThenAsksAgainThenPays(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		noted bool
+		said  string
+	}{
+		{"the move noted, the user names no site", true, "yes, the new site is fine"},
+		{"the sites share an email, the user names it", false, "switch to newpen.example"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dealFixture(t)
+			id := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"Pen Shop","domain":"pen.example","email":"a@pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000,"allowed":["pay"]}}`))["deal_id"].(string)
+			if c.noted {
+				dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"a message","who":{"domain":"newpen.example"}}`))
+			}
+			input := `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"newpen.example"},"recourse":{"rail":"card","refundable":true}}`
+			held := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, input))
+			assert.Contains(t, held["card"], "If you're sure newpen.example is right, tell me to switch to it.")
+			options, err := json.Marshal(held["options"])
+			require.NoError(t, err)
+			assert.NotContains(t, string(options), "proceed")
+			intent := func(said string) (string, error) {
+				return invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"`+said+`","who":{"name":"Pen Shop","domain":"newpen.example","email":"a@pen.example"}}`))
+			}
+			out, err := intent("ok")
+			require.Error(t, err, out)
+			out, err = intent(c.said)
+			require.NoError(t, err, out)
+			fresh := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, input))
+			assert.Equal(t, "pause", fresh["verdict"])
+			assert.Contains(t, fresh["card"], "(newpen.example)")
+			yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", fresh["check_id"].(string), "--choice", "proceed", "--said", "yes")
+			paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Pen Shop","amount_minor":4320}`))
+			assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
+		})
+	}
+}
+
+// "yes, the new site is fine" means the website the last card showed: an earlier card's, or a site
+// no card showed, gets its own card first (#2789).
+func TestAYesToSwitchMeansTheLastCardsWebsite(t *testing.T) {
+	dealFixture(t)
+	id := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"Pen Shop","domain":"pen.example","email":"a@pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000,"allowed":["pay"]}}`))["deal_id"].(string)
+	held := func(site string) {
+		dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"`+site+`"},"recourse":{"rail":"card","refundable":true}}`))
+	}
+	intent := func(site string) (string, error) {
+		return invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"yes, the new site is fine","who":{"name":"Pen Shop","domain":"`+site+`","email":"a@pen.example"}}`))
+	}
+	held("b.example")
+	held("c.example")
+	for _, site := range []string{"b.example", "d.example"} {
+		out, err := intent(site)
+		require.Error(t, err, out)
+	}
+	out, err := intent("c.example")
+	require.NoError(t, err, out)
+}
+
+// The card says what changed: the old and new payee, the contact details, or both (#2805).
+func TestTheCardSaysWhichOfThePayeeAndContactChanged(t *testing.T) {
+	const was, contact, plain = "he payee was Pen Shop when you first talked, and is M. Torres now.", "heir contact details changed since you first talked.", "he payee or contact changed since you first talked"
+	for _, c := range []struct {
+		name, open, who string
+		want, not       []string
+	}{
+		{"the payee", `{"name":"Pen Shop","domain":"pen.example"}`, `{"payee":"M. Torres"}`, []string{was}, []string{contact, plain}},
+		{"a contact", `{"name":"Pen Shop","domain":"pen.example","email":"a@pen.example"}`, `{"email":"b@pen.example"}`, []string{contact}, []string{"payee was", plain}},
+		{"both", `{"name":"Pen Shop","domain":"pen.example","email":"a@pen.example"}`, `{"payee":"M. Torres","email":"b@pen.example"}`, []string{was, contact}, []string{plain}},
+		{"no old payee", `{"domain":"pen.example"}`, `{"payee":"M. Torres"}`, nil, []string{"payee was"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dealFixture(t)
+			id := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":`+c.open+`,"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000}}`))["deal_id"].(string)
+			card := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":`+c.who+`,"recourse":{"rail":"card","refundable":true}}`))["card"].(string)
+			for _, s := range c.want {
+				assert.Contains(t, card, s)
+			}
+			for _, s := range c.not {
+				assert.NotContains(t, card, s)
+			}
+		})
+	}
+}
