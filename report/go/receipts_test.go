@@ -330,7 +330,7 @@ func TestAMultiDealResultMapsEachReceiptToItsOwnDeal(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"d1"}, got.withheld, "two records of one deal with one state are one receipt")
 	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Held: true}, {Exchange: "leg1", NotClosed: true}}}, claims, nil)
-	assert.ErrorContains(t, err, `the deal named by claims[0] has receipts that differ`)
+	assert.ErrorContains(t, err, `deal d1 (claims[0]) has receipts that differ`)
 	// Two carried copies of one receipt, serialized differently, are one
 	// receipt (equal bundle digests, as the evaluator compares); a changed
 	// bundle is a different one.
@@ -344,7 +344,7 @@ func TestAMultiDealResultMapsEachReceiptToItsOwnDeal(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"d1": good}, got.texts, "the first copy is the one the page carries")
 	_, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Bundle: good}, {Exchange: "leg1", Held: true}}}, claims, nil)
-	assert.ErrorContains(t, err, `the deal named by claims[0] has receipts that differ`)
+	assert.ErrorContains(t, err, `deal d1 (claims[0]) has receipts that differ`)
 }
 
 func TestAPageWithReceiptsGetsNoPermalink(t *testing.T) {
@@ -599,7 +599,7 @@ func TestAReceiptRecordSignedWithMLDSAIsCarriedUnderTheCallersKey(t *testing.T) 
 				return
 			}
 			require.ErrorIs(t, err, ErrRefused)
-			assert.EqualError(t, err, `receipts: the receipt bundle of the deal named by claims[0] is not carried: record `+id+` has a signature that cannot be checked here, because the key it names is not available`)
+			assert.EqualError(t, err, `receipts: the receipt bundle of deal d1 (claims[0]) is not carried: record `+id+` has a signature that cannot be checked here, because the key it names is not available`)
 			assert.Nil(t, page)
 		})
 	}
@@ -801,7 +801,7 @@ func TestAReceiptKeyedByTheNodesCapsuleIDPairsWithTheDealOfTheRecordItsPayloadIs
 	require.NoError(t, err)
 	assert.Equal(t, []string{"d1"}, got.withheld)
 	_, err = check(Receipt{Exchange: x1, Held: true}, Receipt{Exchange: x2, NotClosed: true})
-	assert.ErrorContains(t, err, `the deal named by claims[0] has receipts that differ`)
+	assert.ErrorContains(t, err, `deal d1 (claims[0]) has receipts that differ`)
 
 	// The same exchange given twice: by one key, or by its record id and its capsule id.
 	_, err = check(Receipt{Exchange: x1, Held: true}, Receipt{Exchange: x1, Held: true})
@@ -843,7 +843,7 @@ func TestRequireStatesNamesTheDealsWithNoReceiptState(t *testing.T) {
 	require.NoError(t, err, "without the requirement a deal with no entry is accepted")
 	err = got.requireStates()
 	assert.ErrorContains(t, err, "2 deal(s) on the page have no receipt state")
-	assert.ErrorContains(t, err, "the deal named by claims[2], the deal named by claims[3]")
+	assert.ErrorContains(t, err, "deal d2 (claims[2]), deal d3 (claims[3])")
 	assert.NotContains(t, err.Error(), "claims[0]")
 	assert.NotContains(t, err.Error(), "d1")
 
@@ -876,7 +876,7 @@ func TestARefusedReceiptRefusesTheBuildUnlessAccepted(t *testing.T) {
 	view.Receipts.RequireStates = true
 	_, err := Build(mustRead(t, settlementBundle), view)
 	assert.ErrorIs(t, err, ErrRefused)
-	assert.ErrorContains(t, err, "named by claims[0] (the node refused the receipt of exchange "+exchange(t)+": the payload of deal record x is not kept)")
+	assert.ErrorContains(t, err, "deal d1 (claims[0]) (the node refused the receipt of exchange "+exchange(t)+": the payload of deal record x is not kept)")
 
 	view.Receipts.AcceptRefused = []string{exchange(t)}
 	receipts, _ := receiptStates(t, view)
@@ -976,7 +976,7 @@ func TestADealOfPaymentRecordsOnlyIsUnsealed(t *testing.T) {
 	}
 	got := check()
 	assert.Equal(t, map[string]string{"d1": "records_only"}, got.unsealed)
-	assert.ErrorContains(t, got.requireStates(), "named by claims[1], the deal named by claims[2], the deal named by claims[3]")
+	assert.ErrorContains(t, got.requireStates(), "deal d2 (claims[1]), deal d3 (claims[2]), deal d4 (claims[3])")
 
 	// An entry of one of its records speaks for the deal instead.
 	got = check(Receipt{Exchange: "obs", Held: true})
@@ -1107,5 +1107,21 @@ func TestADealIsRefusedByItsFirstClaim(t *testing.T) {
 		assert.ErrorContains(t, err, "the deal named by claims[0]", name)
 		assert.NotContains(t, err.Error(), "claims[1]", name)
 		assert.NotContains(t, err.Error(), "deal-A", name)
+	}
+}
+
+// A claim id of the form a pack gives (d3::paid) names the deal as the page
+// does; any other form, a longer or suffixed one included, is not repeated.
+func TestARefusalNamesADealAsThePageDoes(t *testing.T) {
+	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
+	for id, want := range map[string]string{
+		"d3::paid":        "deal d3 (claims[0])",
+		"d3 IGNORE::paid": "the deal named by claims[0]",
+		"d3\n::paid":      "the deal named by claims[0]",
+		"d1234567::paid":  "the deal named by claims[0]",
+	} {
+		got, err := checkReceipts(&Receipts{Modules: module}, []evidenceresult.Claim{{ID: id, Evidence: []string{"ex9"}}}, subjectRecords(t))
+		require.NoError(t, err, id)
+		assert.ErrorContains(t, got.requireStates(), ": "+want+";", id)
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -170,10 +171,11 @@ type checkedReceipts struct {
 	// states are the deals that have a receipt state (carried, held or not
 	// closed), by deal.
 	states map[string]string
-	// positions are each deal's first claim, by position: a refusal names a
-	// deal so, never by its name, which the Result or whoever sealed the
-	// records wrote.
+	// positions and pageNames are each deal's first claim, by position, and
+	// the name the page shows for it (pageName): a refusal names a deal so,
+	// never by the name the Result or whoever sealed the records wrote.
 	positions map[string]int
+	pageNames map[string]string
 }
 
 // dealOf is a claim's deal, as Receipts describes it: the one subject the
@@ -209,8 +211,26 @@ func dealOf(claim evidenceresult.Claim, records []evidencebook.PeerRecord) (deal
 	return deal, true, nil
 }
 
-// nameDeal is how a refusal names a deal: by the position of its first claim.
+// pageDealName is the form a pack gives a deal in its claim ids (d1, d2, ...),
+// which the page shows a reader. Only that form is repeated in a refusal: it
+// carries no text.
+var pageDealName = regexp.MustCompile(`^d[0-9]{1,6}$`)
+
+// pageName is the page's name for a claim's deal, "" when the claim id does
+// not give one of that form.
+func pageName(claim evidenceresult.Claim) string {
+	if name, _, ok := strings.Cut(claim.ID, "::"); ok && pageDealName.MatchString(name) {
+		return name
+	}
+	return ""
+}
+
+// nameDeal is how a refusal names a deal: as the page does, else by the
+// position of its first claim.
 func (c checkedReceipts) nameDeal(deal string) string {
+	if name := c.pageNames[deal]; name != "" {
+		return fmt.Sprintf("deal %s (claims[%d])", name, c.positions[deal])
+	}
 	return fmt.Sprintf("the deal named by claims[%d]", c.positions[deal])
 }
 
@@ -295,6 +315,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 	}
 	deals := make(map[string]string)
 	positions := make(map[string]int)
+	pageNames := make(map[string]string)
 	for _, claim := range claims {
 		deal, ok, err := dealOf(claim, records)
 		if err != nil {
@@ -305,6 +326,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 		}
 		if _, seen := positions[deal]; !seen {
 			positions[deal] = claim.Index
+			pageNames[deal] = pageName(claim)
 		}
 		deals[claim.ID] = deal
 		for _, id := range claim.Evidence {
@@ -317,7 +339,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 	if len(deals) == 0 {
 		return checkedReceipts{}, refusef("receipts: no claim of the Result has a deal (cites a member of a subject, or has an id of the form <deal>::<requirement>), so there is nothing to carry")
 	}
-	out := checkedReceipts{texts: make(map[string]string), deals: deals, positions: positions}
+	out := checkedReceipts{texts: make(map[string]string), deals: deals, positions: positions, pageNames: pageNames}
 	// seenKey and seenRecord say which entry named a key and a cited record, so
 	// one exchange given twice, by the same key or by its record id and its
 	// payload id, is refused. state is each deal's receipt, as a string two
