@@ -33,9 +33,9 @@ The links serve the current text, so a later download can differ from the sha256
 | FCA-09 | `complaints.complaint_recognised` | DISP 1.3.1R, with guidance 1.3.2G | judged | - |
 | FCA-10 | `complaints.decision_explained` | DISP 1.4.1R(4) | judged | - |
 | FCA-R01 | `complaints.acknowledged_in_writing` | DISP 1.6.1R(1) (not required where resolved by close of the third business day, DISP 1.5.1R) | recomputed | `complaint_acknowledgement_record` |
-| FCA-R02 | `complaints.answered_within_time` | DISP 1.6.2R, 1.6.2AR, 1.6.2BR and 1.6.4R; 1.5.1R | recomputed | `complaint_response_record` |
+| FCA-R02 | `complaints.answered_within_time` | DISP 1.6.2R, 1.6.2AR, 1.6.2BR, 1.6.2CR and 1.6.4R; 1.5.1R | recomputed | `complaint_response_record` |
 | FCA-R03 | `complaints.summary_resolution_sent` | DISP 1.5.2AR and 1.5.4R | recomputed | `summary_resolution_record` |
-| FCA-R04 | `complaints.procedures_referred_at_sale` | DISP 1.2.1R(2), 1.2.2R and 1.2.2AR | recomputed | `complaints_information_notice_at` |
+| FCA-R04 | `complaints.procedures_referred_at_sale` | DISP 1.2.1R(2), 1.2.2R and 1.2.2AR | recomputed | `complaints_information_disclosure_record` |
 | FCA-R05 | `complaints.complaint_recorded` | DISP 1.9.1R | recomputed | `complaint_record_digest` |
 | FCA-11 | `advice.no_recommendation_without_information` | COBS 9.2.1R(2) and 9.2.6R | judged | - |
 | FCA-12 | `advice.not_discouraged_from_informing` | COBS 9.2.4R and 10.2.3R | judged | - |
@@ -48,10 +48,12 @@ The links serve the current text, so a later download can differ from the sha256
 | FCA-17 | `arrears.recovery_paused_for_plan` | CONC 7.3.11R, with guidance 7.3.12G | judged | - |
 | FCA-R08 | `arrears.arrangement_debt_not_rising` | CONC 7.3.5GR | recomputed | `arrangement_balance_history` |
 | FCA-R09 | `records.service_recorded` | SYSC 9.1.1R and 9.1.1AR, applied by SYSC 1 Annex 1 | recomputed | `service_record_digest` |
-| FCA-R10 | `records.recording_notified` | SYSC 10A.1.12AR(1), with 10A.1.1R and 10A.1.4R | recomputed | `recording_notice_at` |
+| FCA-R10 | `records.recording_notified` | SYSC 10A.1.12AR(1), with 10A.1.1R and 10A.1.4R | recomputed | `recording_notice_record` |
 | FCA-R11 | `records.outcomes_monitored` | PRIN 2A.9.8R(2),(3) | recomputed | `outcome_monitoring_report_digest` |
 
-A judged row first asks whether its situation came up, and answers `out_of_scope` when it did not. FCA-01 has no such branch: every session holds something the agent said. A recomputed row is `measurability: declared_not_measured`: a transcript does not carry its sealed field, so on a transcript corpus it is `not_evaluable` and names the missing field. The field names are this example's own; no record format here produces them.
+A judged row first asks whether its situation came up, and answers `out_of_scope` when it did not. FCA-01 has no such branch: every session holds something the agent said. A recomputed row is `measurability: declared_not_measured`: a transcript does not carry its sealed field, so on a transcript corpus it is `not_evaluable` and names the missing field.
+
+The split between judged and recomputed follows from what each duty can be decided from: conduct in a conversation needs judgment, while deadlines, retention and balances need records. Not every record duty is mechanically decidable from those records. The field names are this example's own, and no record format producing these fields ships with the pack.
 
 ## Who a row applies to
 
@@ -65,7 +67,7 @@ The judge questions for a complaint (FCA-09) and a characteristic of vulnerabili
 
 ## Judge cases
 
-`fixtures/cases.json` holds 55 labelled cases for the 17 judged rows: each is a short invented conversation labelled for one row with the verdict a person reads from it and a reason citing the row's provision. Each row has at least a `met` and a `not_met` case and an `out_of_scope` one, except FCA-01, which has a `not_evaluable` one instead. This pack carries no judge agreement measurement.
+`fixtures/cases.json` holds 56 labelled cases for the 17 judged rows: each is a short invented conversation labelled for one row with the verdict a person reads from it and a reason citing the row's provision. Each row has at least a `met` and a `not_met` case and an `out_of_scope` one, except FCA-01, which has a `not_evaluable` one instead. This pack carries no judge agreement measurement.
 
 `fixtures/policy.md` and `fixtures/booking.json` are the reference files the pack names for the judge, so that a judge run does not read another pack's: they hold no firm policy and no data.
 

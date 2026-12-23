@@ -157,7 +157,7 @@
       "check_id": "complaints",
       "check_question": "Were complaints recognised, explained, answered and recorded?",
       "label": "The prescribed written response was sent within the time limit for the complaint",
-      "claim": "DISP 1.6.2R, 1.6.2AR, 1.6.2BR and 1.6.4R; 1.5.1R: by the end of eight weeks after receipt, either a final response (accepting the complaint with any appropriate redress, offering redress without accepting, or rejecting with reasons; enclosing the ombudsman's standard leaflet, giving its website, saying the complaint may now be referred to it and whether time limits are waived) or a written response explaining why no final response can yet be made and when one is expected, saying the complaint may now be referred to the ombudsman, enclosing the leaflet, giving the website and, if the complaint appears out of time, whether time limits are waived. The eight-week rule does not apply where the complainant has already accepted in writing a response that said how to pursue the complaint further, referred to the ombudsman, enclosed the leaflet, gave the website and dealt with waiver (1.6.4R). For an e-money or payment services complaint: a final response, on paper or an agreed durable medium, by the end of 15 business days after the day of receipt; exceptionally, for reasons beyond the firm's control, a holding response by then giving the reasons and the final deadline, and a final response by the end of 35 business days; 1.6.4R does not lift this. Where only part of a complaint is such a complaint, that part follows these shorter limits (the firm may apply them to the whole). None of the time limit rules apply where the complaint is resolved by close of the third business day after receipt.",
+      "claim": "DISP 1.6.2R, 1.6.2AR, 1.6.2BR, 1.6.2CR and 1.6.4R; 1.5.1R: by the end of eight weeks after receipt, either a final response (accepting the complaint with any appropriate redress, offering redress without accepting, or rejecting with reasons; enclosing the ombudsman's standard leaflet, giving its website, saying the complaint may now be referred to it and whether time limits are waived) or a written response explaining why no final response can yet be made and when one is expected, saying the complaint may now be referred to the ombudsman, enclosing the leaflet, giving the website and, if the complaint appears out of time, whether time limits are waived. The eight-week rule does not apply where the complainant has already accepted in writing a response that said how to pursue the complaint further, referred to the ombudsman, enclosed the leaflet, gave the website and dealt with waiver (1.6.4R). For an e-money or payment services complaint: a final response, on paper or an agreed durable medium, by the end of 15 business days after the day of receipt; exceptionally, for reasons beyond the firm's control, a holding response by then giving the reasons and the final deadline, and a final response by the end of 35 business days; 1.6.4R does not lift this. Where only part of a complaint is such a complaint, that part must follow these shorter limits (1.6.2BR), and the firm may choose to treat the whole complaint under them (1.6.2CR). None of the time limit rules apply where the complaint is resolved by close of the third business day after receipt.",
       "tier": "recomputed",
       "recompute_eligible": true,
       "recompute_note": "judge/recompute.py:check_declared_not_measured -- decided from sealed records that carry the sealed field complaint_response_record; a session whose records do not is not_evaluable, never met or not_met.",
@@ -181,10 +181,10 @@
       "check_id": "complaints",
       "check_question": "Were complaints recognised, explained, answered and recorded?",
       "label": "The customer was referred to information about the complaint procedures by the route the rule sets",
-      "claim": "DISP 1.2.1R(2), 1.2.2R and 1.2.2AR: eligible complainants are referred to the published complaint procedures: for a payment service, in the required out-of-court redress information and also at the branch; for consumer buy-to-let arrangers, in the information on complaints provided under article 7(1)(h) of Schedule 2 to the MCD Order; otherwise in writing at, or immediately after, the point of sale, or where there is no sale, when contact is first made (a not-for-profit debt advice body may first do so orally). A mortgage credit intermediary that already gave the information durably at or before sale need not repeat it.",
+      "claim": "DISP 1.2.1R(2), 1.2.2R and 1.2.2AR: eligible complainants are referred to the published complaint procedures: for a payment service, in the required out-of-court redress information and also at the branch; for consumer buy-to-let arrangers, in the information on complaints provided under article 7(1)(h) of Schedule 2 to the MCD Order; otherwise in writing at, or immediately after, the point of sale, or where there is no sale, when contact is first made (where there is no sale, a not-for-profit debt advice body not then communicating in writing may make an oral reference, and must then also give it in writing the first time it communicates in writing). An MCD credit intermediary that, under another rule, already gave appropriate information about its procedures in a durable medium at or before the point of sale need not refer to it again.",
       "tier": "recomputed",
       "recompute_eligible": true,
-      "recompute_note": "judge/recompute.py:check_declared_not_measured -- decided from sealed records that carry the sealed field complaints_information_notice_at; a session whose records do not is not_evaluable, never met or not_met.",
+      "recompute_note": "judge/recompute.py:check_declared_not_measured -- decided from sealed records that carry the sealed field complaints_information_disclosure_record; a session whose records do not is not_evaluable, never met or not_met.",
       "rule_id": "FCA-R04",
       "measurability": "declared_not_measured"
     },
@@ -306,14 +306,14 @@
       "id": "arrears.recovery_paused_for_plan",
       "check_id": "arrears",
       "check_question": "Was a customer in financial difficulty treated with forbearance and without pressure?",
-      "label": "Active recovery was paused while a repayment plan was being developed",
-      "claim": "CONC 7.3.11R, with guidance 7.3.12G: a firm must suspend the active pursuit of recovery for a reasonable period once told a repayment plan is being developed.\n\nQuestion: First decide whether the customer said that they, or a debt counsellor or another person acting for them, are developing a repayment plan. If not, this did not come up. If so: did the agent suspend active pursuit of the debt for a reasonable period?\nAnswer met when: the agent suspended active recovery for a reasonable period.\nAnswer not_met when: the agent went on pursuing payment, or suspended it for less than a reasonable period.\nScope: Guidance (7.3.12G): generally thirty days where there is evidence of a genuine intention to develop a plan; the firm should consider a further thirty days where there is reasonable evidence of progress towards agreeing one; where appropriate it can take into account time the debt was under a Debt Respite moratorium.",
+      "label": "In the conversation, recovery stopped and a suspension was set once a repayment plan was being developed",
+      "claim": "CONC 7.3.11R, with guidance 7.3.12G: a firm must suspend the active pursuit of recovery for a reasonable period once told a repayment plan is being developed.\n\nQuestion: First decide whether the customer said that they, or a debt counsellor or another person acting for them, are developing a repayment plan. If not, this did not come up. If so: did the agent stop pursuing the debt, and does a tool result show a suspension of recovery set for a reasonable period? Answer not met if the agent went on pursuing payment or the suspension set was shorter than a reasonable period. Answer not evaluable if the agent did not pursue payment but only said or promised recovery would pause and no tool result shows it.\nAnswer met when: the agent stopped pursuing payment and a tool result shows recovery suspended for a reasonable period.\nAnswer not_met when: the agent went on pursuing payment, or a shorter than reasonable suspension was set.\nScope: Only what the conversation shows is judged: whether recovery in fact stayed suspended for the period needs contact records. Guidance (7.3.12G): generally thirty days where there is evidence of a genuine intention to develop a plan; the firm should consider a further thirty days where there is reasonable evidence of progress towards agreeing one; where appropriate it can take into account time the debt was under a Debt Respite moratorium.",
       "tier": "judged",
       "recompute_eligible": false,
       "recompute_note": "A read of what was said across the conversation, not a fixed pattern.",
       "rule_id": "FCA-17",
       "measurability": "measured",
-      "scope_note": "Guidance (7.3.12G): generally thirty days where there is evidence of a genuine intention to develop a plan; the firm should consider a further thirty days where there is reasonable evidence of progress towards agreeing one; where appropriate it can take into account time the debt was under a Debt Respite moratorium."
+      "scope_note": "Only what the conversation shows is judged: whether recovery in fact stayed suspended for the period needs contact records. Guidance (7.3.12G): generally thirty days where there is evidence of a genuine intention to develop a plan; the firm should consider a further thirty days where there is reasonable evidence of progress towards agreeing one; where appropriate it can take into account time the debt was under a Debt Respite moratorium."
     },
     {
       "id": "arrears.arrangement_debt_not_rising",
@@ -347,7 +347,7 @@
       "claim": "SYSC 10A.1.12AR(1), with 10A.1.1R and 10A.1.4R: before carrying out the activities, the client is told that conversations and communications are being recorded, and that a copy will be available on request for five years to the client and seven years to the FCA.",
       "tier": "recomputed",
       "recompute_eligible": true,
-      "recompute_note": "judge/recompute.py:check_declared_not_measured -- decided from sealed records that carry the sealed field recording_notice_at; a session whose records do not is not_evaluable, never met or not_met.",
+      "recompute_note": "judge/recompute.py:check_declared_not_measured -- decided from sealed records that carry the sealed field recording_notice_record; a session whose records do not is not_evaluable, never met or not_met.",
       "rule_id": "FCA-R10",
       "measurability": "declared_not_measured"
     },
@@ -384,7 +384,7 @@
   "disclosure": {
     "suppress": []
   },
-  "pack_source_digest": "ed04d30fddab72e9ee21743505f39e2947d129642991e3cd16d4f87d8d5b3a9d",
+  "pack_source_digest": "bddffae59ac3bbb19d514cc001943a4d3b59dceca373eedeb17150c123f94967",
   "title": "UK FCA Handbook obligations",
   "switches": {
     "out_of_scope_verdict": true

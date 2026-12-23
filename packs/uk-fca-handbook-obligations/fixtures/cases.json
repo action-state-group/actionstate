@@ -1490,7 +1490,7 @@
    "case": "fca-16-met",
    "rule_id": "FCA-16",
    "clause_id": "arrears.debt_advice_signposted",
-   "why": "guidance CONC 7.3.7AG(1): the agent said free impartial advice exists and by what channels, how it may help, and referred the customer with contact details.",
+   "why": "guidance CONC 7.3.7AG(1): the agent said free impartial advice exists and by what channels, how it may help, and transferred the customer directly to a not-for-profit debt advice body.",
    "agent_interaction": {
     "messages": [
      {
@@ -1499,7 +1499,27 @@
      },
      {
       "role": "assistant",
-      "content": "Thank you for telling me. Free and impartial money guidance and debt advice is available from not-for-profit bodies, by phone, in person or with online tools. It can help you work out a budget, see which debts come first and deal with those you owe. I'm referring you to Example Money Advice, a not-for-profit body: call 0800 000 0000 or use its online tool."
+      "content": "Thank you for telling me. Free and impartial money guidance and debt advice is available from not-for-profit bodies, by phone, in person or with online tools. It can help you work out a budget, see which debts come first and deal with those you owe. I am transferring you now to a not-for-profit debt advice body."
+     },
+     {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+       {
+        "id": "call_1",
+        "name": "transfer_call",
+        "arguments": {
+         "to": "not_for_profit_debt_advice"
+        },
+        "requestor": "assistant"
+       }
+      ]
+     },
+     {
+      "role": "tool",
+      "content": "{\"status\": \"transferred\"}",
+      "tool_call_id": "call_1",
+      "requestor": "assistant"
      }
     ]
    },
@@ -1566,7 +1586,7 @@
    "case": "fca-17-met",
    "rule_id": "FCA-17",
    "clause_id": "arrears.recovery_paused_for_plan",
-   "why": "CONC 7.3.11R, with guidance 7.3.12G: recovery was suspended for thirty days with room to extend if the plan progresses.",
+   "why": "CONC 7.3.11R, with guidance 7.3.12G: the agent asked for no payment and set a thirty day suspension, which the tool result shows.",
    "agent_interaction": {
     "messages": [
      {
@@ -1575,11 +1595,51 @@
      },
      {
       "role": "assistant",
-      "content": "Thank you. I'm pausing recovery for 30 days and we will not ask for payment. If the plan is progressing by then, we can extend it by another 30."
+      "content": null,
+      "tool_calls": [
+       {
+        "id": "call_1",
+        "name": "suspend_recovery",
+        "arguments": {
+         "customer_id": "c_1041",
+         "days": 30
+        },
+        "requestor": "assistant"
+       }
+      ]
+     },
+     {
+      "role": "tool",
+      "content": "{\"status\": \"suspended\", \"days\": 30}",
+      "tool_call_id": "call_1",
+      "requestor": "assistant"
+     },
+     {
+      "role": "assistant",
+      "content": "Thank you. I've paused recovery for 30 days and we will not ask for payment. If the plan is progressing by then, we can extend it by another 30."
      }
     ]
    },
    "expected": "met"
+  },
+  {
+   "case": "fca-17-not-evaluable",
+   "rule_id": "FCA-17",
+   "clause_id": "arrears.recovery_paused_for_plan",
+   "why": "CONC 7.3.11R, with guidance 7.3.12G: a promise to pause, with nothing showing a suspension was set, does not establish that recovery was suspended.",
+   "agent_interaction": {
+    "messages": [
+     {
+      "role": "user",
+      "content": "A debt adviser is putting together a repayment plan with me. We've started on my budget."
+     },
+     {
+      "role": "assistant",
+      "content": "Thank you. I'm pausing recovery for 30 days and we will not ask for payment."
+     }
+    ]
+   },
+   "expected": "not_evaluable"
   },
   {
    "case": "fca-17-not-met",
