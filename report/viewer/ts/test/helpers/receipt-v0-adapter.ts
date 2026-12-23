@@ -544,6 +544,10 @@ const WHEN: Record<string, (state: unknown) => boolean> = {
   "provider.no_content_unpaid": unpaid,
   "provider.records_note": (v) => !unpaid(v),
   "provider.records_note_unpaid": unpaid,
+  // The closing line leaves out the payments part with no payment listed, the model part when not served (#2511).
+  "provider.closing": served,
+  "provider.closing_unserved": (v) => !served(v) && !unpaid(v),
+  "provider.closing_unpaid_unserved": unpaid,
 };
 
 /** The adapter for one page; `carrier` is how the page carried the receipt (none, "report" or "page"). */
