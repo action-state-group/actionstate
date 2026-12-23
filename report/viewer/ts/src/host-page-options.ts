@@ -122,6 +122,14 @@ export function hostRenderOptions(
       );
     dealId(deal);
   }
+  // A list, the form before reasons, would read as deals "0", "1", …
+  if (
+    receiptsUnsealed !== undefined &&
+    (receiptsUnsealed === null ||
+      typeof receiptsUnsealed !== "object" ||
+      Array.isArray(receiptsUnsealed))
+  )
+    fail("receipts unsealed is not an object of deal id to reason");
   const seen = new Set<string>();
   for (const list of [
     receiptsWithheld ?? [],

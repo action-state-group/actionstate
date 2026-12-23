@@ -396,8 +396,8 @@ describe("a deal line's receipt", () => {
         }),
       ),
     ).toEqual([
-      "Problem: 1 paid deal with no receipt that this version should have sealed",
-      "1 paid deal with no receipt",
+      "Problem: 1 paid deal with no receipt, made on a version that should have sealed it",
+      "1 other paid deal with no receipt",
     ]);
     expect(
       headings(

@@ -217,7 +217,8 @@ rules bind it:
   apart from the others, after the sealed deals' in-force rows (before the not-yet-in-force section), in up
   to three groups, each under a heading that counts its deals, each once whatever its claim count: the
   missed (`generic.receipt.unsealed_group_missed`), the paid (`unsealed_group_paid`), then the rest
-  (`unsealed_group`, or `unsealed_group_other` after another group). Any other object entry reads as
+  (`unsealed_group`); after another group the paid and the rest take `unsealed_group_paid_other` and
+  `unsealed_group_other`. Any other object entry reads as
   not carried. Opening
   verifies the carried bundle with the runtime's verifier and draws it, under the claim, with the
   receipt module the page also carries (`capsulectl.deal-view/v0` or `capsulectl.deal-view-composed/v0`):

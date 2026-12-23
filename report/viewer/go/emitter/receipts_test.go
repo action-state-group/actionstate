@@ -95,7 +95,7 @@ func TestBuildOfflineHTMLCarriesANotClosedReceiptAsAStateObject(t *testing.T) {
 	for name, o := range map[string]OfflineOptions{
 		"carried too":    {Audience: "*", Receipts: map[string]string{"d1": `{}`}, ReceiptsNotClosed: []string{"d1"}},
 		"withheld too":   {Audience: "*", ReceiptsWithheld: []string{"d1"}, ReceiptsNotClosed: []string{"d1"}},
-		"unknown reason": {Audience: "*", ReceiptsNotClosed: []string{"d1", "d1"}},
+		"twice":          {Audience: "*", ReceiptsNotClosed: []string{"d1", "d1"}},
 		"withheld twice": {Audience: "*", ReceiptsWithheld: []string{"d1", "d1"}},
 		"__proto__":      {Audience: "*", ReceiptsNotClosed: []string{"__proto__"}},
 		"empty deal id":  {Audience: "*", ReceiptsNotClosed: []string{""}},
@@ -107,7 +107,7 @@ func TestBuildOfflineHTMLCarriesANotClosedReceiptAsAStateObject(t *testing.T) {
 	}
 }
 
-// evidencebook#2481: a deal read from records made before deals were sealed
+// evidencebook#2481: a deal the node sealed no deal for
 // reaches the page as its own state, apart from not-closed, withheld and
 // carried, and each deal is in one set, once.
 func TestBuildOfflineHTMLCarriesAnUnsealedDealAsAStateObject(t *testing.T) {

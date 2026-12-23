@@ -888,12 +888,12 @@ const GENERIC_DRAW: Readonly<
       const part = el("div", "unsealed-section");
       part.dataset.section = "unsealed-deals";
       part.dataset.unsealedGroup = group;
-      const key =
-        group !== "rest"
-          ? `generic.receipt.unsealed_group_${group}`
-          : others
-            ? "generic.receipt.unsealed_group_other"
-            : "generic.receipt.unsealed_group";
+      // After another group, "other" keeps a count from reading as the total.
+      const base =
+        group === "rest"
+          ? "generic.receipt.unsealed_group"
+          : `generic.receipt.unsealed_group_${group}`;
+      const key = others && group !== "missed" ? `${base}_other` : base;
       others = true;
       part.append(
         el("h2", "", w.p(key, deals.size, { n: deals.size.toLocaleString() })),
