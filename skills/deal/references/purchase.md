@@ -147,6 +147,10 @@ A retail checkout is almost always the second shape.
    capsulectl --profile deal deal admit --deal ID --input admission.json
    ```
 
+   No released command writes `INPUT`: today it is made by hand from the other
+   side's verified History card (the repository's demo does it in
+   `examples/ard/buyer.py`).
+
    `ADMIT` is a file you write first: `{"asks":[],"answers":[],"card_digest":DIGEST}`,
    with the digests of the admission's own ask and answer records, if there
    are any, and the SHA-256 of the other side's card (`null` when it showed

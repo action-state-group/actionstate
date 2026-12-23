@@ -1,0 +1,1 @@
+- The deal skill says that no released command writes the admission step's `INPUT`: it is made by hand from the other side's verified History card ([#2881](https://github.com/action-state-group/actionstate/issues/2881)).
