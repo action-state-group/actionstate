@@ -37,6 +37,18 @@ class CatalogMatchesThePacks(unittest.TestCase):
     def test_the_command_exits_zero(self):
         self.assertEqual(check_catalog.main([]), 0)
 
+    def test_an_error_that_regenerating_keeps_does_not_name_the_command(self):
+        catalog = copy.deepcopy(CATALOG)
+        catalog["packs"][0]["label"] = "stable"
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "catalog.json"
+            path.write_text(json.dumps(catalog))
+            with mock.patch.object(check_catalog, "CATALOG", path), contextlib.redirect_stderr(err):
+                self.assertEqual(check_catalog.main([]), 1)
+        self.assertIn("label 'stable'", err.getvalue())
+        self.assertNotIn("regenerate with", err.getvalue())
+
     def test_a_stale_catalog_names_the_command_that_regenerates_it(self):
         err = io.StringIO()
         with mock.patch.object(check_catalog, "derive", return_value=([], [])), contextlib.redirect_stderr(err):

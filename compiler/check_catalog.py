@@ -191,6 +191,8 @@ def main(argv):
     args = ap.parse_args(argv)
     facts, problems = derive()
     previous = json.loads(CATALOG.read_text()) if CATALOG.is_file() else {}
+    # --write refuses a pack that does not derive and keeps what build() copies over (the labels)
+    stale = not problems and build(facts, previous) != previous
     if args.write:
         if problems:
             print("\n".join(problems), file=sys.stderr)
@@ -203,7 +205,7 @@ def main(argv):
         check(previous, facts, problems)
     if problems:
         print("packs/catalog.json does not match the packs:\n  " + "\n  ".join(problems)
-              + "\nregenerate with `python3 compiler/check_catalog.py --write`", file=sys.stderr)
+              + ("\nregenerate with `python3 compiler/check_catalog.py --write`" if stale else ""), file=sys.stderr)
         return 1
     print(f"packs/catalog.json: {len(previous['packs'])} packs match")
     return 0
