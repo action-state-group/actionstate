@@ -341,7 +341,7 @@ capsulectl book report coverage --bundle bundle.json --holder-checkpoint-key HEX
 capsulectl book report build --bundle bundle.json --card CARD --holder-checkpoint-key HEX --out report.html [--candidate-key-file holder-record-key.cbor]
 ```
 
-A store whose records are signed with ML-DSA (`--record-key ml-dsa-65`) names its key only by thumbprint, so `coverage` takes the public COSE_Key file of that key with `--candidate-key-file`; without it those records are not checked and the range is not called covered.
+A store whose records are signed with ML-DSA (`--record-key ml-dsa-65`) names its key only by thumbprint, so `coverage` takes the public COSE_Key file of that key with `--candidate-key-file`; without it those records are not checked and the range is not called covered. `capsulectl book record-key export --profile NAME --out holder-record-key.cbor` writes that file from the store; the store's `store init` lists the key it made in the profile's `trusted_cose_keys`.
 
 Every gap is named (`window 2026-03 has no answer`, `chain breaks at 2026-04`),
 and no bundle or page is written over one. On a deal store's report

@@ -4,17 +4,20 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	report "github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -437,4 +440,34 @@ func mustURL(t *testing.T, raw string) *url.URL {
 	u, err := url.Parse(raw)
 	require.NoError(t, err)
 	return u
+}
+
+// Nothing an ML-DSA store hands out carries its record private key: not the
+// page `report build` writes, not a disclosed bundle, not serve's replies.
+func TestNothingAnMLDSAStoreHandsOutCarriesItsSeed(t *testing.T) {
+	cp := sealedCasePageKeyed(t, "ml-dsa-65")
+	text, err := os.ReadFile(filepath.Join(cp.p.Connection.Database, recordkey.SeedFile))
+	require.NoError(t, err)
+	seed, err := hex.DecodeString(strings.TrimSpace(string(text)))
+	require.NoError(t, err)
+	forms := []string{hex.EncodeToString(seed), base64.StdEncoding.EncodeToString(seed), base64.RawURLEncoding.EncodeToString(seed), base64.RawStdEncoding.EncodeToString(seed), string(seed)}
+
+	handedOut := map[string][]byte{"the page": mustRead(t, cp.page), "a disclosed bundle": cp.partial}
+	backend := serveCases(t, cp.p, cp.page)
+	var replies [][]byte
+	srv := relay(t, backend, func(_, reply []byte) []byte {
+		replies = append(replies, reply)
+		return reply
+	})
+	_, _, _, err = fetchCases(context.Background(), trustedOf(t, cp), fetchSelection{all: true}, mustURL(t, srv.URL), true,
+		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, producerKeysOf(t, cp.p))
+	require.NoError(t, err)
+	require.NotEmpty(t, replies)
+	handedOut["serve's replies"] = bytes.Join(replies, nil)
+
+	for name, data := range handedOut {
+		for _, form := range forms {
+			assert.False(t, bytes.Contains(data, []byte(form)), "%s carries the seed", name)
+		}
+	}
 }

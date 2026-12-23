@@ -1,12 +1,15 @@
 package book
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
@@ -14,6 +17,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
+	"go.yaml.in/yaml/v3"
 )
 
 // BookBackend is the evidence book behind every book profile in the
@@ -25,6 +29,9 @@ var _ cli.LogBackend = BookBackend{}
 
 // Init is `store init` on a book profile: the book's files, no signing.
 func (BookBackend) Init(ctx context.Context, p cli.Profile) error {
+	if err := refuseOrphanSeed(p); err != nil {
+		return err
+	}
 	if err := initBookFiles(ctx, p); err != nil {
 		return err
 	}
@@ -36,24 +43,105 @@ func (BookBackend) Init(ctx context.Context, p cli.Profile) error {
 // cli.RecordKeyInitializer): it fixes the store's record key, then creates the
 // book's files as Init does.
 func (BookBackend) InitWithRecordKey(ctx context.Context, p cli.Profile, recordKey string) error {
-	created, err := applyRecordKey(p, recordKey)
+	made, err := applyRecordKey(p, recordKey)
 	if err != nil {
 		return err
 	}
 	if err := initBookFiles(ctx, p); err != nil {
-		return errors.Join(err, undoRecordKey(p, created))
+		return errors.Join(err, undoRecordKey(p, made))
 	}
-	announceRecordKey(p, created)
+	return finishRecordKey(p, made)
+}
+
+// refuseOrphanSeed refuses an init that named no record key over a seed an
+// interrupted init left without its record-key.json: going on would make an
+// Ed25519 store beside a private key that no later read can use.
+func refuseOrphanSeed(p cli.Profile) error {
+	dir := p.Connection.Database
+	hasKey, err := pathExists(filepath.Join(dir, recordkey.File))
+	if err != nil {
+		return err
+	}
+	hasSeed, err := pathExists(filepath.Join(dir, recordkey.SeedFile))
+	if err != nil || hasKey || !hasSeed {
+		return err
+	}
+	seed := filepath.Join(dir, recordkey.SeedFile)
+	for _, existing := range []string{shelfFile(p), filepath.Join(dir, "book", "log.jsonl")} {
+		exists, err := pathExists(existing)
+		if err != nil {
+			return err
+		}
+		if exists {
+			return cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+seed+") without "+recordkey.File+" beside an existing store: the seed is a private key, keep it, and restore "+recordkey.File+" from a backup")
+		}
+	}
+	return cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+seed+") without "+recordkey.File+", as an interrupted init leaves it: run the init again with --record-key ml-dsa-65 to finish that key (the seed is a private key, keep it)")
+}
+
+// finishRecordKey is what follows a key applyRecordKey made, once its store
+// exists: the profile trusts that key, which every write needs, and the
+// creation notice goes to stderr (stdout is the command's result).
+func finishRecordKey(p cli.Profile, made []string) error {
+	if len(made) == 0 {
+		return nil
+	}
+	if err := trustRecordKey(p); err != nil {
+		return fmt.Errorf("the store was created, but its record key was not added to profile %s's trusted_cose_keys (add the cose_key value of %s with `capsulectl profile update --profile %s --trusted-cose-key <cose_key>`, repeating the flag for every key already listed, which it otherwise replaces): %w", p.Name, filepath.Join(p.Connection.Database, recordkey.File), p.Name, err)
+	}
+	fmt.Fprintf(noticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, back it up and do not share it (losing it leaves the store readable but not writable). Its public key was added to profile %s's trusted_cose_keys. To let someone else check the records, give them the key from `capsulectl book record-key export --profile %s --out FILE`, which they pass as --candidate-key-file FILE. Pass --record-key ed25519 to create a store signed with Ed25519.\n", recordkey.SeedFile, p.Connection.Database, p.Name, p.Name)
 	return nil
 }
 
-// announceRecordKey prints the creation notice of a key applyRecordKey made,
-// once its store exists, on stderr: stdout is the command's result.
-func announceRecordKey(p cli.Profile, created bool) {
-	if created {
-		fmt.Fprintf(noticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, keep it with the store (losing it leaves the store readable but not writable); pass --record-key ed25519 to create a store signed with Ed25519\n", recordkey.SeedFile, p.Connection.Database)
+// trustRecordKey adds the store's record key, made by this run, to the
+// profile's trusted_cose_keys. Nothing listed is removed or replaced: no
+// profile writer takes a lock, so the profile file is read again right before
+// it is saved, and a file that changed meanwhile (a revoked key, say) gets
+// the one change applied to its new content.
+func trustRecordKey(p cli.Profile) error {
+	doc, err := recordKeyDoc(p.Connection.Database)
+	if err != nil {
+		return err
 	}
+	path, err := cli.ProfilePath(p.Name)
+	if err != nil {
+		return err
+	}
+	for range 3 {
+		before, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		// LoadProfile applies the core's checks (owner-only regular file,
+		// one document). It is a second read, so what it loaded must be what
+		// the compared bytes say: the file may have changed and changed back.
+		stored, err := cli.LoadProfile(p.Name)
+		if err != nil {
+			return err
+		}
+		var compared cli.Profile
+		if err = yaml.Unmarshal(before, &compared); err != nil || !reflect.DeepEqual(compared, stored) {
+			continue
+		}
+		if slices.Contains(stored.TrustedCOSEKeys, doc.COSEKey) {
+			return nil
+		}
+		stored.TrustedCOSEKeys = append(stored.TrustedCOSEKeys, doc.COSEKey)
+		beforeProfileRecheck()
+		now, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if bytes.Equal(before, now) {
+			return cli.SaveProfile(stored, true)
+		}
+	}
+	return fmt.Errorf("profile %s kept changing while this run added the key", p.Name)
 }
+
+// beforeProfileRecheck lets a test change the profile between trustRecordKey's
+// read and its save.
+var beforeProfileRecheck = func() {}
 
 // announceStoreKey says, on stderr, which record key a new store uses when
 // the run named none: the key files a crashed earlier init left in the
@@ -65,14 +153,11 @@ func announceStoreKey(p cli.Profile) {
 	}
 }
 
-// undoRecordKey removes the key files applyRecordKey created when the store
+// undoRecordKey removes the key files applyRecordKey made when the store
 // was not: a failed creation leaves the choice of key open, not fixed.
-func undoRecordKey(p cli.Profile, created bool) error {
-	if !created {
-		return nil
-	}
+func undoRecordKey(p cli.Profile, made []string) error {
 	var errs []error
-	for _, name := range []string{recordkey.File, recordkey.SeedFile} {
+	for _, name := range made {
 		if err := os.Remove(filepath.Join(p.Connection.Database, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
 			errs = append(errs, err)
 		}
@@ -84,47 +169,51 @@ func undoRecordKey(p cli.Profile, created bool) error {
 // gives the store's directory its key files, "ed25519" leaves them out. A
 // store's record key is fixed when it is created, so a key that differs from
 // an existing store's is refused and nothing is switched. The creation notice
-// goes to stderr, never stdout, which is the command's result.
-func applyRecordKey(p cli.Profile, key string) (created bool, err error) {
+// goes to stderr, never stdout, which is the command's result. made names the
+// key files this run wrote: none when the store already had its key.
+func applyRecordKey(p cli.Profile, key string) (made []string, err error) {
 	dir := p.Connection.Database
 	hasKey, err := pathExists(filepath.Join(dir, recordkey.File))
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	hasSeed, err := pathExists(filepath.Join(dir, recordkey.SeedFile))
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	switch key {
 	case recordkey.Algorithm:
 		if hasKey {
-			return false, nil
+			return nil, nil
 		}
 		for _, existing := range []string{shelfFile(p), filepath.Join(dir, "book", "log.jsonl")} {
 			exists, err := pathExists(existing)
 			if err != nil {
-				return false, err
+				return nil, err
 			}
 			if exists {
-				return false, cli.Hint(cli.ErrInput, "this profile's store already exists and signs its records with Ed25519 ("+existing+"); a store's record key is fixed when it is created: use a new profile directory for an ML-DSA-65 store")
+				return nil, cli.Hint(cli.ErrInput, "this profile's store already exists and signs its records with Ed25519 ("+existing+"); a store's record key is fixed when it is created: use a new profile directory for an ML-DSA-65 store")
 			}
 		}
 		if _, err = recordkey.Create(dir); err != nil {
-			return false, err
+			return nil, err
 		}
 		// Only files this run made are its to remove: a seed an interrupted
 		// init left is the key's, and stays.
-		return !hasSeed, nil
+		if hasSeed {
+			return []string{recordkey.File}, nil
+		}
+		return []string{recordkey.File, recordkey.SeedFile}, nil
 	case "ed25519":
 		if hasSeed && !hasKey {
-			return false, cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+filepath.Join(dir, recordkey.SeedFile)+") without "+recordkey.File+": the seed is a private key, keep it; restore "+recordkey.File+" from a backup, or use a new profile directory for an Ed25519 store")
+			return nil, cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+filepath.Join(dir, recordkey.SeedFile)+") without "+recordkey.File+": the seed is a private key, keep it; restore "+recordkey.File+" from a backup, or use a new profile directory for an Ed25519 store")
 		}
 		if hasKey {
-			return false, cli.Hint(cli.ErrInput, "this profile's store signs its records with ML-DSA-65 ("+filepath.Join(dir, recordkey.File)+"); a store's record key is fixed when it is created: use a new profile directory for an Ed25519 store")
+			return nil, cli.Hint(cli.ErrInput, "this profile's store signs its records with ML-DSA-65 ("+filepath.Join(dir, recordkey.File)+"); a store's record key is fixed when it is created: use a new profile directory for an Ed25519 store")
 		}
-		return false, nil
+		return nil, nil
 	}
-	return false, cli.InputError("--record-key must be ml-dsa-65 or ed25519")
+	return nil, cli.InputError("--record-key must be ml-dsa-65 or ed25519")
 }
 
 // pathExists reports whether path exists.

@@ -38,6 +38,7 @@ var bookHelpGroup = map[string]string{
 	"backfill":    "expert", // run, status: both expert
 	"policy":      "expert", // adopt, change, show: all expert
 	"window":      "expert", // chain, convert, init, list, publish, roll: all expert
+	"record-key":  "expert", // export
 	// The deprecated `list`, `get` and `head`, now `remote list|get|head`;
 	// `get` would otherwise take the core `get`'s Show, the command it
 	// replaces in this tree.
