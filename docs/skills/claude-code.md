@@ -34,7 +34,7 @@ export PATH="$VIRTUAL_ENV/bin:$HOME/.local/bin:$PATH"
 ## Set up a book and add the sample conversations
 
 Run these once. They create a profile named `tau2` and write `producer.json`, `checkpoint.json` and `store/`
-beside it. Running them a second time overwrites those two key files and leaves the profile unusable, so to
+beside it. Running them again can truncate both JSON files and stop the report commands below from working, so to
 run this page again from the top, start with a new `HOME` and set up again from the first step.
 
 ```bash
