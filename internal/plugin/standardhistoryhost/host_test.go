@@ -317,7 +317,42 @@ func TestCardCheckerAnswersBySHSection6(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, store.CardNotChecked, verdict.State)
 	assert.NotContains(t, StandardHistoryCardTokens, "standard_history/2")
-	assert.NotContains(t, StandardHistoryCardTokens, "standard_history/6")
+	assert.Contains(t, StandardHistoryCardTokens, "standard_history/6")
+}
+
+// A /6 card is checked, not only declared: both checkers accept a standard one
+// and refuse a bad denominator and a /5 card asked as /6.
+func TestCardCheckersCheckAStandardHistory6Card(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "standard-history-v0", "vectors-6.json"))
+	require.NoError(t, err)
+	var corpus struct {
+		Cases []struct {
+			ID     string `json:"id"`
+			Inputs struct {
+				Card json.RawMessage `json:"card"`
+			} `json:"inputs"`
+		} `json:"cases"`
+	}
+	require.NoError(t, json.Unmarshal(data, &corpus))
+	want := map[string]store.CardState{
+		"counts-by-kind-card-only": store.CardAccept,
+		"returns-not-partitioned":  store.CardRefuse,
+		"v5-card-for-v6-request":   store.CardRefuse,
+	}
+	checked := 0
+	for _, c := range corpus.Cases {
+		state, ok := want[c.ID]
+		if !ok {
+			continue
+		}
+		for name, check := range map[string]func(string, []byte) (store.CardVerdict, error){"staple": StapleCardChecker, "verify": CardChecker} {
+			verdict, err := check("standard_history/6", c.Inputs.Card)
+			require.NoError(t, err, c.ID)
+			assert.Equal(t, state, verdict.State, "%s %s", c.ID, name)
+		}
+		checked++
+	}
+	assert.Equal(t, len(want), checked)
 }
 
 func TestDoctorStandardHistoryCompare(t *testing.T) {
