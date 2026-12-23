@@ -555,14 +555,15 @@ func replayStatements(t *testing.T, e *Engine, outcomes map[string]string) map[s
 // CROSS-IMPLEMENTATION: S1 under asg/seller/0.1.3, rerun by the engine at
 // 08cd96d. #139 changes no S1 result or outcome: only required_disclosure's
 // evidence, now 1.1.0's (both folds, both counts, the deal in the scope),
-// whose digest Go gives on every step, with no difference.
+// whose digest Go gives on every step. The only differences are the
+// no-task-ref steps (evidencebook#2716).
 func TestSeller013S1ChecksAgreeWithTheEngine(t *testing.T) {
 	e, p := seller013Engine(t)
 	covered := map[string][]Result{"caps": {NotApplicable}, "offer_expiry": {Pass, Fail, NotApplicable},
 		"price_floor": {Pass, Fail, NotApplicable}, "single_commitment": {Pass, Fail, NotApplicable}}
 	diffs := runS1Vectors(t, e, p, filepath.Join(seller013Vectors, "s1"), seller013Commit, covered, "required_disclosure")
-	if len(diffs) > 0 {
-		t.Errorf("Go and the engine differ at\n%s", strings.Join(diffs, "\n"))
+	if !slices.Equal(diffs, s1NoTaskRefDifferences) {
+		t.Errorf("Go and the engine differ at\n%s\npinned\n%s", strings.Join(diffs, "\n"), strings.Join(s1NoTaskRefDifferences, "\n"))
 	}
 }
 
