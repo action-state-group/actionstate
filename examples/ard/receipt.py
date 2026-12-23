@@ -79,9 +79,14 @@ def shown_rows(p: pt.Party, deal_id: str) -> dict[str, dict]:
     verified = p.write("receipt-verify.json", p.verify(bundle, report_on_fail=True))
     said = feeds.viewer_says("the receipt's rows", "receipt-model", str(bundle), "--verify", str(verified), keep=False)
     try:
-        return {row["term"]: row for row in json.loads(said)["rows"]}
+        model = json.loads(said)
+        rows = {row["term"]: row for row in model["rows"]}
+        # a copy that did not verify is answered too, with no model and no rows: never a receipt of unread terms
+        if model["result"]["kind"] != "checked" or model["model"] is None or not rows:
+            raise ReceiptError(said)
     except (ValueError, KeyError, TypeError):
         raise ReceiptError(said) from None
+    return rows
 
 
 def _spoke(row: dict) -> bool | None:

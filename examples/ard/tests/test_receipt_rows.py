@@ -4,6 +4,8 @@
 words command is the real one."""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 import flow
@@ -102,3 +104,24 @@ def test_a_recorded_payment_beside_a_said_term_reads_only_that_it_is_recorded():
              pt.DELIVERED: {"shown": "other_not_met", "words": "Other side said not met"}}
     assert receipt.row_lines(rep, shown, real=True) == [
         "payment: Payment recorded", "The seller said delivery was not met"]
+
+
+@pytest.mark.parametrize("answer", [
+    {"result": {"kind": "failed"}, "model": None, "rows": []},
+    {"result": {"kind": "checked"}, "model": None, "rows": []},
+    {"result": {"kind": "checked"}, "model": {}, "rows": []},
+])
+def test_an_answer_that_checked_nothing_is_no_receipt(monkeypatch, tmp_path, answer):
+    class Copy:
+        def bundle(self, deal_id, wait):
+            return tmp_path / "bundle.json"
+
+        def verify(self, bundle, report_on_fail):
+            return {}
+
+        def write(self, name, value):
+            return tmp_path / name
+
+    monkeypatch.setattr(receipt.feeds, "viewer_says", lambda *args, **kwargs: json.dumps(answer))
+    with pytest.raises(receipt.ReceiptError):
+        receipt.shown_rows(Copy(), "d-1")

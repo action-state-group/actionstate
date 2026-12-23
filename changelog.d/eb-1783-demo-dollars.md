@@ -1,1 +1,1 @@
-- The ARD demo prints its dollar amounts with the viewer's words command too, and keeps no amount format of its own (#1783).
+- The amounts the ARD demo's chat prints in dollars come from the viewer's words command too (#1783).
