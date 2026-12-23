@@ -59,9 +59,16 @@ def test_a_ruling_not_met_names_the_side_it_went_against(kind, said):
     assert _lines(pt.DELIVERED, "ruled", kind, "Ruled", ruling=ruling) == [f"delivery: {said} not met, against the seller"]
 
 
-def test_a_recorded_payment_reads_the_pages_sentence():
-    assert _lines(pt.PAID, "not_due", "payment_recorded", "Payment recorded") == [
-        "Payment recorded. Neither side has said yet whether the other terms were met"]
+def test_a_recorded_payment_reads_the_pages_sentence_while_no_side_has_spoken_of_the_rest():
+    rep = {"rows": [{"id": pt.PAID, "status": "not_due"}, {"id": pt.DELIVERED, "status": "not_due"}]}
+    shown = {pt.PAID: {"shown": "payment_recorded", "words": "Payment recorded"},
+             pt.DELIVERED: {"shown": "not_due", "words": "Not due"}}
+    assert receipt.row_lines(rep, shown, real=True) == [
+        "Payment recorded. Neither side has said yet whether the other terms were met", "delivery: Not due"]
+
+
+def test_a_deal_of_the_payment_alone_speaks_of_no_other_terms():
+    assert _lines(pt.PAID, "not_due", "payment_recorded", "Payment recorded") == ["payment: Payment recorded"]
 
 
 def test_a_simulated_payment_says_so_once():

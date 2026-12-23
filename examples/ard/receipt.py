@@ -122,6 +122,7 @@ def row_lines(report: dict, shown: dict[str, dict], record=None, real: bool = Fa
         # As the viewer: a dispute is offered only while the window is open at the report's own time.
         until = screens.local_time(end, date=True) if not guest and _later(end, report.get("as_of")) else ""
         offer = f"{_text('deal.tile.problems')} {until}" if until else ""
+        others = [other for term_id, other in shown.items() if term_id != pt.PAID]
         counted = row["id"] == pt.DELIVERED and record is not None and \
             (kind == "other_not_met" or kind in ("agreed_not_met", "agreed_so_far_not_met"))
         if counted:
@@ -136,8 +137,8 @@ def row_lines(report: dict, shown: dict[str, dict], record=None, real: bool = Fa
             against = row["ruling"].get("against")  # null on a ruling that goes against no one side
             line = (_text("deal.problem.ruled" + suffix, term=what, side=_text("deal.side." + against)) if against
                     else _text("deal.problem.ruled.bare" + suffix, term=what))
-        elif kind == "payment_recorded" and row["id"] == pt.PAID and all(
-                other.get("shown") in ("no_statement", "not_due") for term_id, other in shown.items() if term_id != pt.PAID):
+        elif kind == "payment_recorded" and row["id"] == pt.PAID and others and all(
+                other.get("shown") in ("no_statement", "not_due") for other in others):
             line = _text("deal.top.paid_none_said")
         else:
             line = f"{what}: {words or screens.UNKNOWN_ROW}"
