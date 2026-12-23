@@ -991,6 +991,36 @@ function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
   return card;
 }
 
+/** Rung 3's words for records of one algorithm: `name` is an ML-DSA algorithm, or undefined for Ed25519. */
+export function rung3Words(
+  w: Words,
+  voice: RecordVoice,
+  name: string | undefined,
+): {
+  readonly sub: string;
+  readonly proves: string;
+  readonly check: { readonly command?: string; readonly note?: string };
+  /** What the envelope's signature part is (`anatomyNote`). */
+  readonly anatomy: string;
+} {
+  if (name === undefined)
+    return {
+      sub: w.t("record.rung.3.sub"),
+      proves: w.t(`record.rung.3.proves.${voice}`),
+      check: rungCheck(w, 3),
+      anatomy: w.t("record.env.signature", { bytes: 64 }),
+    };
+  return {
+    sub: mlDsaWords("record.rung.3.sub.mldsa", { algorithm: name }),
+    proves: mlDsaWords(`record.rung.3.proves.${voice}.mldsa`),
+    check: rungCheck(w, 3, ".mldsa"),
+    anatomy: mlDsaWords("record.env.signature.mldsa", {
+      bytes: name === "ML-DSA-87" ? 4627 : 3309,
+      algorithm: name,
+    }),
+  };
+}
+
 /**
  * A rung's command, if the pack in use has one: the core names no host's
  * command (#532). The note says what the default command leaves to the
@@ -1043,8 +1073,13 @@ export function anatomyNote(w: Words, voice: RecordVoice): HTMLElement {
     w.t("record.env.payload.is-id", { bytes: 32 }),
     w.t("record.env.signature", { bytes: 64 }),
     w.t("record.capsule.title"),
-  ])
-    card.append(el("p", "l3-note", text));
+  ]) {
+    const line = el("p", "l3-note", text);
+    // The page-wide ladder words this line again where a record is ML-DSA.
+    if (text === w.t("record.env.signature", { bytes: 64 }))
+      line.dataset.l3 = "anatomy-signature";
+    card.append(line);
+  }
   return card;
 }
 

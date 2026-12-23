@@ -92,6 +92,30 @@ describe("an ML-DSA page", async () => {
     expect(note(root).textContent).not.toContain("reopen the page");
   });
 
+  it.runIf(capable)(
+    "words each algorithm's records apart on the page's ladder",
+    async () => {
+      const root = await draw(vector.bundle, { candidateKeys: keys });
+      const rung = root.querySelector('[data-page-ladder] li[data-rung="3"]')!;
+      const counts = [
+        ...rung.querySelectorAll<HTMLElement>("[data-algorithm]"),
+      ];
+      expect(
+        counts.map((line) => [line.dataset.algorithm, line.textContent]),
+      ).toEqual(
+        expect.arrayContaining([
+          ["ML-DSA-65", expect.stringContaining("1 of 1")],
+          ["Ed25519", expect.stringContaining("2 of 2")],
+        ]),
+      );
+      expect(rung.textContent).toContain("thumbprint");
+      expect(rung.textContent).toContain("Make PEM from this record's key_id");
+      expect(rung.querySelector("small")!.textContent).toContain("(2)");
+      expect(root.textContent).toContain("ML-DSA-65 over Sig_structure");
+      expect(root.textContent).toContain("Ed25519 over Sig_structure");
+    },
+  );
+
   it("is drawn again with the key the reader loads", async () => {
     const root = await draw(vector.bundle);
     const input = note(root).querySelector("input")!;
