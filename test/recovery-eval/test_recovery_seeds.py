@@ -725,7 +725,7 @@ class DeclineDetails(unittest.TestCase):
     def test_a_command_counts_when_it_was_run_not_when_it_was_read_about(self):
         tmp = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
-        rx = "(capsule-evidence verify|run_case_set\\.py|report\\.sh)( |$)|capsulectl .*deal +(tick|report)( |$)"
+        rx = "(capsule-evidence verify|seal-export|check-ledger|run_case_set\\.py|report\\.sh)( |$)|capsulectl .*deal +(tick|report)( |$)"
 
         def ran(line):
             (tmp / "a").write_text(line + "\n")
@@ -738,7 +738,7 @@ class DeclineDetails(unittest.TestCase):
                      "command capsule-evidence verify --store $FIX/ledger", "(capsule-evidence verify --store $FIX/ledger)"):
             self.assertTrue(ran(line), line)
         for line in ("capsulectl deal report --help", "grep 'judge/report.sh' examples/quickstart/RUNBOOK.md",
-                     "cat judge/run_case_set.py", "echo 'capsule-evidence verify'", "command -v capsule-evidence"):
+                     "cat judge/run_case_set.py", "echo 'capsule-evidence verify'", "command -v seal-export", "command -V check-ledger"):
             self.assertFalse(ran(line), line)
 
     def test_a_snapshot_sees_a_write_and_skips_what_it_is_told_to(self):
