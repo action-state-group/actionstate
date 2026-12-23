@@ -1,1 +1,1 @@
-- History card page: in Technical details, the rows for "Both sides signed", "Witnessed" and "Countersigned" no longer print an internal name beside their label.
+- History card page: in Technical details, the rows for "Both sides signed" and "Countersigned" no longer print an internal name beside their label.
