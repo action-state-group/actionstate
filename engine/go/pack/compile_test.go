@@ -157,20 +157,34 @@ func TestSourceDigestKeepsAnEmptyKey(t *testing.T) {
 
 func TestCompileUnsupported(t *testing.T) {
 	stubCapsulectl(t, cardsStub)
-	source := readPackSource(t, "everyday-rules")
-	for change, want := range map[[2]string]string{
-		{"kind: after_the_fact", "kind: conduct"}:                                    "scope.kind 'conduct' is not supported",
-		{"template: outcome-report/v1", "template: eu-ai-act-obligations-report/v2"}: "is not supported",
-		{"pack_id: asg/everyday-rules", "pack_id: eu-ai-act-obligations"}:            "has chart views",
-		{"  subject:", "  x_subject:"}:                                               "named together",
-	} {
-		if !strings.Contains(source, change[0]) {
-			t.Fatalf("the source no longer holds %q", change[0])
-		}
-		_, issues, err := ValidateSource([]byte(strings.Replace(source, change[0], change[1], 1)))
-		if err != nil || len(issues) != 1 || !strings.Contains(issues[0], want) {
-			t.Errorf("%v: issues %q, err %v", change, issues, err)
-		}
+	source := strings.Replace(readPackSource(t, "everyday-rules"), "kind: after_the_fact", "kind: conduct", 1)
+	_, issues, err := ValidateSource([]byte(source))
+	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "scope.kind 'conduct' is not supported") {
+		t.Errorf("issues %q, err %v", issues, err)
+	}
+}
+
+// What the Python compiler fails on without a refusal of its own.
+func TestCompileQualityProtocolNotAMapping(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	source := readPackSource(t, "eu-ai-act-obligations")
+	source = strings.Replace(source, "quality_protocol:\n", "quality_protocol: blind\nx_protocol:\n", 1)
+	_, issues, err := ValidateSource([]byte(source))
+	if err != nil || len(issues) != 1 || issues[0] != "quality_protocol must be a mapping" {
+		t.Errorf("issues %q, err %v", issues, err)
+	}
+}
+
+// No source reaches this: the template writes none of the chart words' keys.
+func TestFoldWordingCollision(t *testing.T) {
+	entries := newMap("report.contract_ref", "a@1", "calendar.x", "same", "calendar.y", "one")
+	issues := foldWording(entries, newMap("report.contract_ref", "a@1", "calendar.x", "same", "calendar.y", "two", "calendar.z", "new"))
+	want := []string{
+		"the pack's chart wording 'report.contract_ref' collides with the report template's own entry",
+		"the pack's chart wording 'calendar.y' collides with the report template's own entry",
+	}
+	if !slices.Equal(issues, want) || entries.get("calendar.y") != "one" || entries.get("calendar.z") != "new" {
+		t.Errorf("issues %q, entries %v", issues, entries.keys)
 	}
 }
 
