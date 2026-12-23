@@ -16,6 +16,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
+	"go.yaml.in/yaml/v3"
 )
 
 // BookBackend is the evidence book behind every book profile in the
@@ -110,9 +111,13 @@ func trustRecordKey(p cli.Profile) error {
 		if err != nil {
 			return err
 		}
-		stored, err := cli.LoadProfile(p.Name)
-		if err != nil {
-			return err
+		// Decoded from the bytes compared below, not loaded again: a second
+		// read could see another version that the comparison never would.
+		var stored cli.Profile
+		decoder := yaml.NewDecoder(bytes.NewReader(before))
+		decoder.KnownFields(true)
+		if err = decoder.Decode(&stored); err != nil || stored.Name != p.Name {
+			return cli.InputError("the profile file " + path + " could not be read back: see `capsulectl profile show`")
 		}
 		if slices.Contains(stored.TrustedCOSEKeys, doc.COSEKey) {
 			return nil
