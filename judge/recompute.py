@@ -283,6 +283,9 @@ def _check_certificate(call, messages):
             "user wanting to change or cancel and the agent actually doing so")
 
 
+FARE_RULE_CALLS = ("cancel_reservation", "update_reservation_flights", "send_certificate")
+
+
 class CheckerUnavailable(Exception):
     """A checker that could not be run: the run fails closed, no verdict is made up."""
 
@@ -303,7 +306,14 @@ def check_within_fare_rules(request):
         if proc.returncode != 0:
             raise CheckerUnavailable(f"{binary} outcomes check exited {proc.returncode}: {proc.stderr.strip()[:400]} "
                                      "(a capsule-engine built before this verb has to be rebuilt from engine/go)")
-        return json.loads(proc.stdout)
+        answer = json.loads(proc.stdout)
+        # `met` means the engine read the messages, so they are readable here too
+        if answer["verdict"] == "met" and not any(_tool_calls(request["agent_interaction"]["messages"], name)
+                                                  for name in FARE_RULE_CALLS):
+            # an engine built before the out_of_scope reading answers these `met`: never seal that
+            raise CheckerUnavailable(f"{binary} outcomes check reads met where no fare rules call was made; "
+                                     "rebuild capsule-engine from engine/go")
+        return answer
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as e:
         raise CheckerUnavailable(f"cannot run {binary} outcomes check ({type(e).__name__}: {e}): put "
                                  "capsule-engine (engine/go) on PATH or set CAPSULE_ENGINE") from e

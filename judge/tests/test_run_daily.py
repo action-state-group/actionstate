@@ -9,14 +9,19 @@ functions run end to end through judge/run_case_set.py in judge/tests/fresh_env_
 """
 import copy
 import json
+import os
 import pathlib
+import shutil
+import tempfile
 import sys
 import unittest
+from unittest import mock
 
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "judge" / "judges"))
 
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
+import recompute  # noqa: E402
 from judge_pin import describe_judge, pin_input  # noqa: E402
 from run_daily import (_judge_request, build_report, checked_answer, effective_claim,  # noqa: E402
                        effective_tier, judge, judge_batch, judge_reference_files, recomputed_answer,
@@ -477,6 +482,34 @@ class Art14ePrecheck(unittest.TestCase):
         clause = {"id": "x.y", "recompute_precheck": "x.nope"}
         with self.assertRaisesRegex(EvidenceUnavailable, "not registered"):
             precheck_answer(self._body([{"role": "user", "content": "hi"}]), clause, ROOT)
+
+
+class FareRulesRecomputed(unittest.TestCase):
+    """capsule-engine reads out_of_scope where no fare rules call was made (actionstate#1803)."""
+
+    CLAUSE = {"id": "policy_compliance.within_fare_rules"}
+    BODY = {"case": {}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}}
+
+    def test_with_out_of_scope_off_no_fare_rules_call_reads_met(self):
+        from run_daily import recomputed_answer
+        code = mock.Mock(return_value={"verdict": "out_of_scope", "rationale": "code"})
+        with mock.patch.dict(recompute.RECOMPUTE_CHECKS, {self.CLAUSE["id"]: code}):
+            answer = recomputed_answer(self.BODY, self.CLAUSE, ROOT)
+            self.assertEqual((answer["verdict"], answer["rationale"]), ("met", "code"))
+            self.assertEqual(recomputed_answer(self.BODY, self.CLAUSE, ROOT, allow_out_of_scope=True)["verdict"],
+                             "out_of_scope")
+
+    def test_an_engine_that_reads_met_with_no_fare_rules_call_fails_the_run(self):
+        """A capsule-engine built before the out_of_scope reading answers `met` for a lookup."""
+        from run_daily import recomputed_answer
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        old = tmp / "capsule-engine"
+        old.write_text("#!/bin/sh\ncat >/dev/null\necho '{\"verdict\": \"met\", \"rationale\": \"old\"}'\n")
+        old.chmod(0o755)
+        with mock.patch.dict(os.environ, {"CAPSULE_ENGINE": str(old)}), \
+                self.assertRaisesRegex(EvidenceUnavailable, "rebuild capsule-engine"):
+            recomputed_answer(self.BODY, self.CLAUSE, ROOT)
 
 
 class PrecheckReferenceFiles(unittest.TestCase):
