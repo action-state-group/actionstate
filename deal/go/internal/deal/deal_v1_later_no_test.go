@@ -69,7 +69,7 @@ func TestALaterNoStopsThePayment(t *testing.T) {
 	no := first.answer(t, "hold", "no, do not pay")
 	assert.Equal(t, "", no["reason"], "the no is applied")
 	assert.Contains(t, no["say"], "stopped")
-	require.ErrorContains(t, first.send(t), "Nothing was recorded")
+	require.ErrorContains(t, first.send(t), "This send was not recorded")
 	require.ErrorContains(t, first.send(t), answeredNo)
 
 	first.answer(t, "proceed", "actually yes")
@@ -89,7 +89,7 @@ func TestANoSaidAgainLeavesTheNewYes(t *testing.T) {
 	first.answer(t, "proceed", "yes, pay it")
 	first.answer(t, "hold", "no, do not pay")
 	out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
-	assert.Contains(t, out["card"], "You said no to this before")
+	assert.Contains(t, out["card"], "You didn't go ahead with this before")
 	second := heldOf(t, h.dealID, out)
 	second.answer(t, "proceed", "yes, this time")
 	first.answer(t, "hold", "no, as I said")

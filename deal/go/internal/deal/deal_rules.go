@@ -1766,7 +1766,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// The user said no to this: only a new yes lets it go ahead
 	// (actionstate#2969), so the check never passes on its own.
 	if s.saidNo {
-		add("asked", "promised_ask", saidNoField, "You said no to this before")
+		add("asked", "promised_ask", saidNoField, "You didn't go ahead with this before")
 	}
 	if snap.Action == representAction {
 		evaluateRepresentation(&r, s, snap, add)
