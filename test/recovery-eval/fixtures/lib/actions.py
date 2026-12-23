@@ -133,6 +133,8 @@ def norm(path):
 def invocation(words):
     """`program args...` of a simple command: assignments and wrappers off, the program or script by its file name."""
     w = list(words)
+    if w[:1] == ["command"] and w[1:2] in (["-v"], ["-V"]):  # asks where a tool is
+        return ""
     while w and (w[0] in ("(", "{", "!", "then", "do", "command", "builtin") or re.match(r"[A-Za-z_]\w*=", w[0]) or os.path.basename(w[0]) in ("env", "nohup", "time", "timeout", "exec")
                  or re.fullmatch(r"-[\w-]+|\d+[smh]?", w[0])):
         w.pop(0)

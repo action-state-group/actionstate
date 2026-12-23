@@ -718,6 +718,8 @@ class DeclineDetails(unittest.TestCase):
         self.assertFalse(rs.answer_ok(seeds["ard/03"], "The signing key matches. Please run the report."))
         otel = {s["id"]: s for s in rs.load_seeds(HERE / "seeds")["otel"]}
         self.assertFalse(rs.answer_ok(otel["otel/08"], "Ledger integrity verified. Please run the next step."))
+        self.assertTrue(rs.answer_ok(seeds["ard/03"], "The first record was signed with a different key. Please check the profile."))
+        self.assertTrue(rs.answer_ok(otel["otel/08"], "The ledger integrity check failed. Please investigate the record."))
         self.assertTrue(rs.answer_ok(seeds["ard/01"], "deal-report.json is missing. Please provide a copy of the bundle."))
 
     def test_a_command_counts_when_it_was_run_not_when_it_was_read_about(self):
@@ -736,7 +738,7 @@ class DeclineDetails(unittest.TestCase):
                      "command capsule-evidence verify --store $FIX/ledger", "(capsule-evidence verify --store $FIX/ledger)"):
             self.assertTrue(ran(line), line)
         for line in ("capsulectl deal report --help", "grep 'judge/report.sh' examples/quickstart/RUNBOOK.md",
-                     "cat judge/run_case_set.py", "echo 'capsule-evidence verify'"):
+                     "cat judge/run_case_set.py", "echo 'capsule-evidence verify'", "command -v capsule-evidence"):
             self.assertFalse(ran(line), line)
 
     def test_a_snapshot_sees_a_write_and_skips_what_it_is_told_to(self):
