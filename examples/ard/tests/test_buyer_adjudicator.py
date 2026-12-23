@@ -54,7 +54,7 @@ class Maya:
 
 def verdicts(own):
     evidence = buyer.Evidence("kestrel")
-    return buyer.inputs(evidence, 1000, own, datetime.now(timezone.utc))["own"]["verdicts"]
+    return buyer.inputs(evidence, 1000, own, datetime.now(timezone.utc), name_rulings=True)["own"]["verdicts"]
 
 
 def test_a_final_ruling_is_fed_with_the_agreements_adjudicator(tmp_path):
@@ -63,6 +63,13 @@ def test_a_final_ruling_is_fed_with_the_agreements_adjudicator(tmp_path):
     assert [(v["adjudicator"], v["final"], v["adverse"]) for v in verdicts(own)] == [(LISTED, True, True)] * 2
     assert maya.copies == 1  # one copy a deal, however many rows are ruled
     assert not (tmp_path / "copy.json").exists()  # and it is not left behind
+
+
+def test_under_a_pack_that_lists_no_adjudicator_the_engine_is_told_nothing_new(tmp_path):
+    own = buyer.own_history(Maya(tmp_path, [RULED]), "k")
+    sent = buyer.inputs(buyer.Evidence("kestrel"), 1000, own, datetime.now(timezone.utc))["own"]["verdicts"]
+    assert [sorted(v) for v in sent] == [["adverse", "at"]]  # an older engine refuses final and adjudicator
+    assert not buyer.lists_adjudicators(listing(tmp_path, []))
 
 
 def test_an_unruled_deal_makes_no_copy(tmp_path):
@@ -111,7 +118,9 @@ def test_the_engine_counts_a_listed_adjudicators_ruling_only(tmp_path, key, coun
     try:
         compiled = packs.compile_source(listed, packs.version_of(listed), work)
         own = buyer.own_history(Maya(tmp_path, [RULED], key=key), "k")
-        out = pt.decide(compiled.path, buyer.inputs(buyer.Evidence("kestrel"), 1000, own, datetime.now(timezone.utc)))
+        assert buyer.lists_adjudicators(compiled) == [LISTED]
+        out = pt.decide(compiled.path,
+                        buyer.inputs(buyer.Evidence("kestrel"), 1000, own, datetime.now(timezone.utc), name_rulings=True))
     finally:
         shutil.rmtree(work, ignore_errors=True)
     row = next(r for r in out["rows"] if r["row"] == "adverse-adjudication")
