@@ -824,10 +824,24 @@ func recordedName(state dealState, domain string) string {
 	return ""
 }
 
+// ownWho is the deal's who as it stands for one website: a payee recorded with another website is
+// not this one's (#2779), so the first contact's stands in on its own website and none elsewhere.
+func ownWho(state dealState, site string) dealWho {
+	now := state.who
+	if site == "" || state.payeeSite == "" || sameSite(state.payeeSite, site) {
+		return now
+	}
+	now.Payee = ""
+	if sameSite(state.legFirst.Domain, site) {
+		now.Payee = state.legFirst.Payee
+	}
+	return now
+}
+
 // siteName is who a check is about, over what the deal holds, and the shop's name for that website:
 // the check's own, else the recorded one.
 func siteName(state dealState, who *dealWho) (dealWho, string) {
-	now := state.who
+	now := ownWho(state, shopDomain(state, dealSnapshot{Who: who}))
 	if who != nil {
 		now = overlayWho(now, *who)
 	}

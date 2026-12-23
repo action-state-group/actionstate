@@ -256,3 +256,42 @@ func TestASwitchedPayeeIsTheRecipientAndFirstTimeAfterDealingWithTheShop(t *test
 	paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"M. Torres","amount_minor":4320}`))
 	assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
 }
+
+// The other-website payee never changes what the card asks or drops the pause, and the user can
+// always switch to the other website.
+func TestAPayeeFromAnotherWebsiteKeepsTheCardTruthfulAndTheSwitchOpen(t *testing.T) {
+	open := func(t *testing.T, who string) string {
+		dealFixture(t)
+		return dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":`+who+`,"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000,"allowed":["pay"]}}`))["deal_id"].(string)
+	}
+	note := func(t *testing.T, id, who string) {
+		dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"a message","who":`+who+`}`))
+	}
+	pay := func(t *testing.T, id, who string) map[string]any {
+		return dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":`+who+`,"recourse":{"rail":"card","refundable":true}}`))
+	}
+	t.Run("a new name at the order's website", func(t *testing.T) {
+		id := open(t, `{"name":"Pen Shop","domain":"pen.example","payee":"Pen Holdings"}`)
+		note(t, id, `{"payee":"Other Traders","domain":"other.example"}`)
+		check := pay(t, id, `{"domain":"pen.example","name":"New Pen"}`)
+		card := check["card"].(string)
+		assert.Contains(t, card, "to New Pen (pen.example)")
+		yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+		paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"New Pen","amount_minor":4320}`))
+		assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
+	})
+	t.Run("no website at first contact", func(t *testing.T) {
+		id := open(t, `{"name":"Pen Shop"}`)
+		note(t, id, `{"payee":"Pen Billing","domain":"pen.example"}`)
+		assert.Equal(t, "pause", pay(t, id, `{"domain":"other.example"}`)["verdict"])
+	})
+	t.Run("the user switches to a website already noted", func(t *testing.T) {
+		id := open(t, `{"name":"Pen Shop","domain":"pen.example","email":"a@pen.example"}`)
+		note(t, id, `{"domain":"newpen.example"}`)
+		dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"switch to newpen.example","who":{"name":"Pen Shop","domain":"newpen.example","email":"a@pen.example"}}`))
+		check := pay(t, id, `{"domain":"newpen.example"}`)
+		options, err := json.Marshal(check["options"])
+		require.NoError(t, err)
+		assert.NotContains(t, string(options), `"hold"}]`)
+	})
+}

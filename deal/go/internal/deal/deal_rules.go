@@ -1846,6 +1846,13 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("who", "payee_or_contact_changed", f.key, fmt.Sprintf("%s changed since first contact (%s)", f.label, detail))
 	}
 
+	// A payee recorded with another website is not shown or bound for this one (ownWho), and the
+	// record of it still asks.
+	if other := s.who.Payee; other != "" && ownWho(s, shopDomain(s, snap)).Payee != other && newName(s.legFirst, other) &&
+		!slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "payee_or_contact_changed" && d.Field == "payee" }) {
+		add("who", "payee_or_contact_changed", "payee", fmt.Sprintf("Another payee, %s, was recorded with another website", other))
+	}
+
 	// Who is this, to the user? The first dealing with a counterparty is a
 	// line on the card; the first time a class of the user's data goes to
 	// them is a pause, naming them and the class; a repeat is a note.
@@ -1854,7 +1861,9 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		r.Recipient = &dealRecipient{Name: recipientName(receiver), FirstTime: s.memory.firstTime(keys)}
 		r.Recipient.Name = answeredName(s, snap, r.Recipient.Name, receiver.Domain)
 		if p := boundPayee(snap); p != "" && newName(s.legFirst, p) {
-			r.Recipient.FirstTime = s.memory.firstPayee(p)
+			// The shop's history says nothing about someone else it asks the user to pay, and a
+			// name alone says nothing about who was paid before: a needless "first time" at worst.
+			r.Recipient.FirstTime = true
 		}
 		r.Recipient.NewProfile = s.memory.newProfile() && !s.memory.newProfileNoted
 		for _, class := range sortedClasses(snap.Disclosing) {

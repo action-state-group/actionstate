@@ -45,9 +45,8 @@ func (m *dealCounterpartyMemory) newProfile() bool {
 }
 
 type dealPartyDeal struct {
-	keys  []string
-	deal  string
-	payee string // who that deal paid or would pay: its payee, else its name
+	keys []string
+	deal string
 }
 
 type dealPartyTold struct {
@@ -193,7 +192,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	dealtWith := func(id string, w dealWho) {
 		leg[id] = w
 		if id != dealID && w != (dealWho{}) && !unsent[id] {
-			m.dealt = append(m.dealt, dealPartyDeal{keys: counterpartyKeys(w, opened[id].Channel), deal: id, payee: cli.FirstNonEmpty(w.Payee, w.Name)})
+			m.dealt = append(m.dealt, dealPartyDeal{keys: counterpartyKeys(w, opened[id].Channel), deal: id})
 		}
 	}
 	for _, st := range steps {
@@ -298,12 +297,6 @@ func (m *dealCounterpartyMemory) telling(keys []string, disclosing []string) *de
 // firstTime reports whether no other deal was opened with this party.
 func (m *dealCounterpartyMemory) firstTime(keys []string) bool {
 	return len(keys) == 0 || !slices.ContainsFunc(m.dealt, func(d dealPartyDeal) bool { return sameParty(keys, d.keys) })
-}
-
-// firstPayee says whether no other deal was with this payee. A shop's website does not make
-// someone else it asks the user to pay known (#2803).
-func (m *dealCounterpartyMemory) firstPayee(payee string) bool {
-	return !slices.ContainsFunc(m.dealt, func(d dealPartyDeal) bool { return d.payee != "" && sameID("payee", d.payee, payee) })
 }
 
 // toldBefore returns when class was first disclosed to this party with
