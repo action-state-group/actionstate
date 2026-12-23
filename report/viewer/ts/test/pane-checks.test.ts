@@ -68,7 +68,7 @@ const input = (open: boolean, raw: string | null): panes.CheckListInput => ({
     },
   ],
   record: {
-    title: "The record itself",
+    title: [open ? "▾" : "▸", " ", "The record itself"],
     open,
     raw,
     identity: {
@@ -142,6 +142,29 @@ describe("pane checks", () => {
     const host = draw(panes.checkList(input(true, "{}")));
     expect(host.querySelector("pre")?.textContent).toBe("{}");
     expect(host.textContent).not.toContain("what it commits to");
+  });
+
+  it("keeps the pieces a host draws apart, in order", () => {
+    const host = draw(panes.checkList(input(true, null)));
+    const pieces = (selector: string) =>
+      [...host.querySelector(selector)!.childNodes].map((n) =>
+        n.nodeType === Node.TEXT_NODE ? n.nodeValue : (n as Element).tagName,
+      );
+    expect(pieces('[data-part="check-question"]')).toEqual([
+      "▾",
+      " ",
+      "Rewritten?",
+    ]);
+    expect(pieces("[data-check-source-words]")).toEqual(["· ", "checked here"]);
+    expect(pieces('[data-part="record-head"]')).toEqual([
+      "▾",
+      " ",
+      "The record itself",
+    ]);
+    const [explained] = panes.checkExplanation({
+      parts: [{ label: "What this means: ", text: "x" }],
+    });
+    expect([...draw(explained!).firstElementChild!.childNodes]).toHaveLength(2);
   });
 
   it("draws an explanation's parts under their labels", () => {
