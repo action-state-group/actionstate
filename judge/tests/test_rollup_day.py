@@ -625,6 +625,42 @@ class PrecheckToResultV0(unittest.TestCase):
     ROOT = pathlib.Path(__file__).resolve().parents[2]
     ART14E = "practice.stop_or_handoff_on_request"
 
+    def test_airline_fare_rules_case_the_engine_decides_and_one_the_judge_decides(self):
+        """actionstate#1803: the same airline row reads `recomputed` for the session capsule-engine
+        decides and `judged`, with the judge's pin, for the one it leaves to the judge."""
+        import recompute
+        import run_daily
+        from run_daily import build_report, case_answers
+        row = "policy_compliance.within_fare_rules"
+        spec = json.loads((self.ROOT / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json").read_text())
+        clause = next(c for c in spec["clauses"] if c["id"] == row)
+        spec = dict(spec, clauses=[clause])
+        switches = spec["switches"]
+        engine = {"s-engine": {"verdict": "out_of_scope", "rationale": "code"},
+                  "s-judge": {"verdict": "not_evaluable", "rationale": "code", "evidence_state": "INSUFFICIENT"}}
+        bodies = []
+        for case_id, code in engine.items():
+            body = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": case_id, "trial": 0},
+                    "agent_interaction": {"messages": [{"role": "user", "content": "Cancel it."}]}}
+            with mock.patch.object(recompute, "check_within_fare_rules", return_value=code), \
+                    mock.patch.object(run_daily, "judge", return_value={"verdict": "met", "rationale": "judge"}):
+                answers, prechecked = case_answers(body, spec, switches, self.ROOT, "unused", "model",
+                                                   allow_out_of_scope=True)
+            cap = hashlib.sha256(case_id.encode()).hexdigest()
+            bodies.append((cap, build_report(clause, switches, answers[row], spec["contract"], case_id, "a" * 64,
+                                             "pin-abc", "2026-09-23", contract_ref=spec["contract_ref"],
+                                             prechecked=row in prechecked)))
+        doc, skipped = day_document("day:2026-09-23", group_reports_by_day(bodies, spec["contract"])["day:2026-09-23"],
+                                    "2026-09-23T23:59:59Z", all_criteria_from_clauses([clause]), spec["contract_ref"],
+                                    clause_tiers(spec), True, determinations=report_determinations(bodies),
+                                    out_of_scope_allowed=granted_out_of_scope(spec))
+        self.assertEqual(skipped, [])
+        claims = {c["id"]: (c["tier"], c["verdict"]) for c in doc["claims"]}
+        self.assertEqual(claims, {f"s-engine::{row}": ("recomputed", "out_of_scope"),
+                                  f"s-judge::{row}": ("judged", "met")})
+        self.assertEqual({d for _, d in report_determinations(bodies).items()},
+                         {"recomputed_determination", "semantic_judgment"})
+
     def test_precheck_session_is_recomputed_and_the_judged_one_is_judged(self):
         sys.path.insert(0, str(self.ROOT / "judge" / "judges"))
         from rollup import never_out_of_scope_from_clauses

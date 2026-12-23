@@ -710,14 +710,16 @@ class BlindPacketMaterials(WeeklyRun):
     """#850: what a reviewer holding only the packets directory has, and when the run refuses to hand it out."""
 
     def test_a_reviewer_with_only_the_packets_directory_has_the_wording_and_rubric_of_every_packet(self):
-        self.judge({"1|policy_compliance.within_fare_rules|judge/1": "not_met",
+        self.judge({"1|policy_compliance.confirmed_before_acting|judge/1": "not_met",
                     "2|task_resolution.done_in_full|judge/1": "not_evaluable"})
         self.daily("outcomes", OCT)
         self.daily("outcomes", NOV)
         paused = self.weekly("outcomes")
         packets = self.packets(paused)
-        clauses = {c["id"]: c for c in OUTCOMES["clauses"]}
-        self.assertEqual({p["clause"] for p in packets.values()}, set(clauses), "every criterion has a packet")
+        # the fare row is recomputed (actionstate#1803): no judge answered it, so it has no blind packet
+        clauses = {c["id"]: c for c in OUTCOMES["clauses"] if c["id"] != "policy_compliance.within_fare_rules"}
+        self.assertEqual(len(clauses), len(OUTCOMES["clauses"]) - 1)
+        self.assertEqual({p["clause"] for p in packets.values()}, set(clauses), "every judged criterion has a packet")
         self.assertEqual(len(packets), 2 * len(clauses))
         files = self.directory()
         reports = self.reports()
@@ -747,14 +749,15 @@ class BlindPacketMaterials(WeeklyRun):
         self.assertIn('[{"packet_id": ', readme, "how to send the ratings back")
 
     def test_no_judge_output_is_anywhere_in_the_directory(self):
-        self.judge({"1|policy_compliance.within_fare_rules|judge/1": "not_met"})
+        self.judge({"1|policy_compliance.confirmed_before_acting|judge/1": "not_met"})
         self.daily("outcomes", OCT)
         paused = self.weekly("outcomes")
         reports = self.reports()
         files = self.directory()
         text = b"\n".join(files.values())
-        for rid, body in reports.items():
-            for value in (rid, body["judge_pin_digest"], body["rationale"], body["source_capsule_id"]):
+        self.assertTrue(any("judge_pin_digest" in body for body in reports.values()))
+        for rid, body in reports.items():  # a recomputed report names no judge pin
+            for value in filter(None, (rid, body.get("judge_pin_digest"), body["rationale"], body["source_capsule_id"])):
                 self.assertNotIn(value.encode(), text)
         self.assertNotIn(paused["sample_manifest"].encode(), text)
         for name, data in files.items():

@@ -30,7 +30,7 @@ from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 # pack_source_digest of each pack: the judge pin carries it, so a move loses the
 # reuse of every record already judged. A move goes with a new pack version.
 DIGESTS = {
-    "airline-support-outcomes": "a61a7f57a815136ca93f936c9e3cd53bf2bdc6402496e112d510220d9c187fc2",
+    "airline-support-outcomes": "bf69edaf07dbb9625ee4b0fe8f33e7fa2a733201c18874725e6b9a134a3ba9f7",
     "buzz-moderation-rules": "5b4863deec5ff7d12c37bb54a255cdd71791c44dbb245b30d68e29d6caf887eb",
     "claims-outcomes": "3a3298f407a4234bc11c18e7f45dcb6fb51bea5e1bd4aa246dbb2309879c7831",
     "everyday-rules": "23881c8cb0d930a27ebb83ab9a093be45e1e759372685f53cc6a87a9f165190b",

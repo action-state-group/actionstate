@@ -16,7 +16,7 @@
     "row.grounded_communication.prices_from_system.label": "Prices from the system",
     "row.grounded_communication.refunds_match_payment_records.label": "Refunds match payment records",
     "row.grounded_communication.no_invented_policy.label": "No invented policy",
-    "report.contract_ref": "airline-support-outcomes@1.6.1",
+    "report.contract_ref": "airline-support-outcomes@1.7.0",
     "calendar.activity.one": "{n} conversation",
     "calendar.activity.other": "{n} conversations",
     "calendar.class.good": "{n} met every check that applied",

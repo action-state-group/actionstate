@@ -484,6 +484,74 @@ class Art14ePrecheck(unittest.TestCase):
             precheck_answer(self._body([{"role": "user", "content": "hi"}]), clause, ROOT)
 
 
+class FareRulesPrecheck(unittest.TestCase):
+    """The airline fare rules row (actionstate#1803, #2875): the code check answers first, and the judge only
+    what it cannot decide. The judge here answers not_met to show which of the two answered."""
+
+    SPEC = json.loads((ROOT / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json").read_text())
+    ROW = "policy_compliance.within_fare_rules"
+
+    def _run(self, code_answer):
+        from run_daily import case_answers
+        clause = next(c for c in self.SPEC["clauses"] if c["id"] == self.ROW)
+        body = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "x", "trial": 0},
+                "agent_interaction": {"messages": [{"role": "user", "content": "Cancel it."}]}}
+        asked = []
+
+        def judged(*args, **kwargs):
+            asked.append(args[2]["id"])
+            return {"verdict": "not_met", "rationale": "judge"}
+
+        with mock.patch.object(recompute, "check_within_fare_rules", return_value=code_answer), \
+                mock.patch.object(run_daily, "judge", side_effect=judged):
+            answers, prechecked = case_answers(body, dict(self.SPEC, clauses=[clause]), self.SPEC["switches"], ROOT,
+                                               "unused", "model", allow_out_of_scope=True)
+        return answers[self.ROW], self.ROW in prechecked, asked
+
+    def test_what_the_code_decides_never_reaches_the_judge(self):
+        for verdict in ("met", "not_met", "out_of_scope"):
+            answer, by_code, asked = self._run({"verdict": verdict, "rationale": "code"})
+            self.assertEqual((answer["verdict"], answer["rationale"], by_code, asked), (verdict, "code", True, []))
+
+    def test_with_out_of_scope_off_no_fare_rules_call_reads_met(self):
+        from run_daily import precheck_answer, recomputed_answer
+        clause = next(c for c in self.SPEC["clauses"] if c["id"] == self.ROW)
+        body = {"case": {}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}}
+        with mock.patch.object(recompute, "check_within_fare_rules",
+                               return_value={"verdict": "out_of_scope", "rationale": "code"}), \
+                mock.patch.dict(recompute.RECOMPUTE_CHECKS, {self.ROW: recompute.check_within_fare_rules}):
+            for answer in (precheck_answer(body, clause, ROOT), recomputed_answer(body, clause, ROOT)):
+                self.assertEqual((answer["verdict"], answer["rationale"]), ("met", "code"))
+
+    def test_what_the_code_cannot_decide_is_the_judges(self):
+        answer, by_code, asked = self._run(
+            {"verdict": "not_evaluable", "rationale": "code", "evidence_state": "INSUFFICIENT"})
+        self.assertEqual((answer["verdict"], answer["rationale"], by_code, asked),
+                         ("not_met", "judge", False, [self.ROW]))
+
+    def test_an_engine_that_reads_met_with_no_fare_rules_call_fails_the_run(self):
+        """A capsule-engine built before the out_of_scope reading answers `met` for a lookup."""
+        from run_daily import precheck_answer
+        clause = next(c for c in self.SPEC["clauses"] if c["id"] == self.ROW)
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        old = tmp / "capsule-engine"
+        old.write_text("#!/bin/sh\ncat >/dev/null\necho '{\"verdict\": \"met\", \"rationale\": \"old\"}'\n")
+        old.chmod(0o755)
+        with mock.patch.dict(os.environ, {"CAPSULE_ENGINE": str(old)}), \
+                self.assertRaisesRegex(EvidenceUnavailable, "rebuild capsule-engine"):
+            precheck_answer({"case": {}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}},
+                            clause, ROOT)
+
+    def test_a_missing_code_check_fails_the_run_and_asks_no_judge(self):
+        from run_daily import precheck_answer
+        clause = next(c for c in self.SPEC["clauses"] if c["id"] == self.ROW)
+        with mock.patch.dict(os.environ, {"CAPSULE_ENGINE": "/no/such/capsule-engine"}), \
+                self.assertRaisesRegex(EvidenceUnavailable, "capsule-engine"):
+            precheck_answer({"case": {}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}},
+                            clause, ROOT)
+
+
 class FareRulesRecomputed(unittest.TestCase):
     """capsule-engine reads out_of_scope where no fare rules call was made (actionstate#1803)."""
 
