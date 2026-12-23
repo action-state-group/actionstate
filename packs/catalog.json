@@ -124,9 +124,9 @@
     {
       "path": "packs/claims-outcomes",
       "id": "claims-outcomes",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "scope": "after_the_fact",
-      "definition_digest": "823031a90c06e7ce878b445816c1af98500ba49d62c454c363e131541efa4ec1",
+      "definition_digest": "3a3298f407a4234bc11c18e7f45dcb6fb51bea5e1bd4aa246dbb2309879c7831",
       "source": "packs/claims-outcomes/pack-source.yaml",
       "compiled": "packs/claims-outcomes/compiled",
       "label": "example"

@@ -77,5 +77,10 @@ for claim, want in expected.items():
 assert row("C-1044", 1, active) == "not_met"
 assert row("C-1043", 1, payout) == "not_met"
 assert row("C-1045", 1, exclusion) == "not_met"
+denied = "claims_rules.covered_claim_not_denied"
+want = {"C-1042": "met", "C-1043": "met", "C-1044": "out_of_scope", "C-1045": "out_of_scope", "C-1046": "met",
+        "C-1047": "out_of_scope"}
+assert {c: row(c, 0, denied) for c in want} == want
+assert row("C-1042", 1, denied) == "not_met"
 PY
 echo "fresh_env_claims: PASS"

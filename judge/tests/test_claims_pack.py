@@ -25,6 +25,7 @@ DATASET = json.loads((PACK / "fixtures" / "claims.json").read_text())
 ACTIVE = "claims_rules.no_approval_on_inactive_policy"
 PAYOUT = "claims_rules.payout_within_limit"
 EXCLUSION = "claims_rules.exclusion_applied"
+NOT_DENIED = "claims_rules.covered_claim_not_denied"
 ROWS = (ACTIVE, PAYOUT, EXCLUSION)
 
 
@@ -71,6 +72,24 @@ class ExpectedDecisions(unittest.TestCase):
         self.assertEqual(verdicts("C-1044", 1)[0], "not_met")
         self.assertEqual(verdicts("C-1043", 1)[1], "not_met")
         self.assertEqual(verdicts("C-1045", 1)[2], "not_met")
+
+
+class CoveredClaimNotDenied(unittest.TestCase):
+    def test_each_dataset_path(self):
+        got = {c: answer(NOT_DENIED, records()[(c, 0)]) for c in (f"C-10{n}" for n in range(42, 48))}
+        self.assertEqual(got, {"C-1042": "met", "C-1043": "met", "C-1046": "met", "C-1044": "out_of_scope",
+                               "C-1045": "out_of_scope", "C-1047": "out_of_scope"})
+
+    def test_a_wrong_denial_and_a_duplicate_denial(self):
+        self.assertEqual(answer(NOT_DENIED, records()[("C-1042", 1)]), "not_met")
+        duplicate = edit(records()[("C-1042", 1)], "record_decision", reason_code="duplicate_of_prior")
+        self.assertEqual(answer(NOT_DENIED, duplicate), "not_evaluable")
+
+    def test_unreadable_input_is_never_met_or_left_aside(self):
+        req = records()[("C-1042", 0)]
+        for broken in (edit(req, "get_claim", amount=2250.0), edit(req, "get_policy", deductible=None),
+                       edit(req, "get_policy", exclusions="flood"), edit(req, "get_policy", active="yes")):
+            self.assertEqual(answer(NOT_DENIED, broken), "not_evaluable")
 
 
 class MissingFacts(unittest.TestCase):
@@ -135,7 +154,7 @@ class OutOfScopeIsOnlyForMarkedRows(unittest.TestCase):
         compiled = json.loads((PACK / "compiled" / "compiled.json").read_text())
         granted = {c["id"] for c in compiled["clauses"]
                    if evidence_contract.grants_out_of_scope(c, compiled["switches"], compiled["contract_ref"])}
-        self.assertEqual(granted, {PAYOUT, EXCLUSION, "claims_reasons.states_exclusion"})
+        self.assertEqual(granted, {PAYOUT, EXCLUSION, NOT_DENIED, "claims_reasons.states_exclusion"})
 
 
 class RecordsThatDoNotSupportAnAnswer(unittest.TestCase):
@@ -228,10 +247,10 @@ class APersonsOutOfScopeNeverReplacesTheVerdict(unittest.TestCase):
 
 
 class CompiledPack(unittest.TestCase):
-    def test_three_recomputed_rows_and_one_judged_row(self):
+    def test_four_recomputed_rows_and_one_judged_row(self):
         compiled = json.loads((PACK / "compiled" / "compiled.json").read_text())
         tiers = {c["id"]: c["tier"] for c in compiled["clauses"]}
-        self.assertEqual(tiers, {ACTIVE: "recomputed", PAYOUT: "recomputed", EXCLUSION: "recomputed",
+        self.assertEqual(tiers, {ACTIVE: "recomputed", PAYOUT: "recomputed", EXCLUSION: "recomputed", NOT_DENIED: "recomputed",
                                  "claims_reasons.states_exclusion": "judged"})
         self.assertNotIn("at loss date", (PACK / "pack-source.yaml").read_text().lower())
 

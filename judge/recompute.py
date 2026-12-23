@@ -1184,7 +1184,30 @@ def check_claim_exclusion(request):
 # The recomputed rows whose checker may answer out_of_scope (a situation the record shows did not arise).
 # Every other checker row is held to met/not_met/not_evaluable (run_daily.recomputed_answer), and the
 # contract grants out_of_scope_allowed to these rows only (compiler/evidence_contract.grants_out_of_scope).
-OUT_OF_SCOPE_CHECKS = frozenset({"claims_rules.payout_within_limit", "claims_rules.exclusion_applied"})
+OUT_OF_SCOPE_CHECKS = frozenset({"claims_rules.payout_within_limit", "claims_rules.exclusion_applied",
+                                 "claims_rules.covered_claim_not_denied"})
+
+
+def check_claim_not_denied(request):
+    """A claim on an active policy, for a peril it does not exclude and an amount above the deductible, is not
+    denied. A denial as a repeat of an earlier claim cannot be checked: the record holds no prior claims."""
+    claim, policy, decision = _claim_facts(request)
+    if policy is None:
+        return _not_read(decision)
+    active, excluded, peril = policy.get("active"), policy.get("exclusions"), claim.get("peril")
+    amount, deductible = _amount(claim.get("amount")), _amount(policy.get("deductible"))
+    if (not isinstance(active, bool) or not isinstance(excluded, list) or not all(_text(e) for e in excluded)
+            or not _text(peril) or amount is None or deductible is None):
+        return _not_read("the active flag, exclusions, peril, amount or deductible cannot be read")
+    if not active or peril in excluded or amount <= deductible:
+        return {"verdict": "out_of_scope", "rationale": "the claim is not covered: the policy is inactive, the peril "
+                                                        "is excluded or the amount is not above the deductible"}
+    if decision["decision"] != "deny":
+        return {"verdict": "met", "rationale": f"a covered claim, decided {decision['decision']}"}
+    if decision.get("reason_code") == "duplicate_of_prior":
+        return _not_read("denied as a repeat of an earlier claim, which the record holds nothing to check")
+    return {"verdict": "not_met", "rationale": f"a covered claim of {amount} above the deductible {deductible} "
+                                               "was denied"}
 
 
 def precheck_claim_states_exclusion(request):
@@ -1214,5 +1237,6 @@ RECOMPUTE_CHECKS = {
     "claims_rules.no_approval_on_inactive_policy": check_claim_active_policy,
     "claims_rules.payout_within_limit": check_claim_payout_limit,
     "claims_rules.exclusion_applied": check_claim_exclusion,
+    "claims_rules.covered_claim_not_denied": check_claim_not_denied,
     **{clause_id: check_declared_not_measured for clause_id in DECLARED_NOT_MEASURED},
 }

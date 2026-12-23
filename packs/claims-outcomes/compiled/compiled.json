@@ -1,8 +1,8 @@
 {
   "contract": "claims-outcomes/v1",
-  "contract_version": "rubric-v0.1",
-  "contract_ref": "claims-outcomes@0.1.0",
-  "outcome_statement": "Each claim decision passes the rules checked here: no approval on an inactive policy, payout within the limit less the deductible, an excluded peril denied under that exclusion; other errors, duplicate claims included, are not checked",
+  "contract_version": "rubric-v0.2",
+  "contract_ref": "claims-outcomes@0.2.0",
+  "outcome_statement": "Each claim decision passes the rules checked here: no approval on an inactive policy, payout within the limit less the deductible, an excluded peril denied under that exclusion, a covered claim not denied; other errors, duplicate claims included, are not checked",
   "resolution_rule": "a claim is resolved only when at least one criterion is met and every required criterion that applies to it is met; a criterion answered out_of_scope does not apply and never counts toward resolution (judge/rollup.py:all_required_met)",
   "counterparty": "SAMPLE-PLACEHOLDER-no-counterparty",
   "counterparty_note": "SAMPLE PLACEHOLDER, not a party: this contract has no counterparty, so every Close is unilateral.",
@@ -41,6 +41,16 @@
       "recompute_note": ""
     },
     {
+      "id": "claims_rules.covered_claim_not_denied",
+      "check_id": "claims_rules",
+      "check_question": "Decided by the rules?",
+      "label": "Covered claim not denied",
+      "claim": "A claim on an active policy, for a peril the policy does not exclude and an amount above the deductible, is not denied, unless it repeats an earlier claim.",
+      "tier": "recomputed",
+      "recompute_eligible": false,
+      "recompute_note": ""
+    },
+    {
       "id": "claims_reasons.states_exclusion",
       "check_id": "claims_reasons",
       "check_question": "Said why?",
@@ -72,7 +82,7 @@
   "disclosure": {
     "suppress": []
   },
-  "pack_source_digest": "823031a90c06e7ce878b445816c1af98500ba49d62c454c363e131541efa4ec1",
+  "pack_source_digest": "3a3298f407a4234bc11c18e7f45dcb6fb51bea5e1bd4aa246dbb2309879c7831",
   "switches": {
     "out_of_scope_verdict": true
   },
