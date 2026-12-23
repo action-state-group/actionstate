@@ -2,6 +2,14 @@
 
 Part of the [deal skill](../SKILL.md): its [Rules](../SKILL.md#rules-never-break-these) and [Points of no return](../SKILL.md#points-of-no-return) bind every step here, and `ID`, `OFFER` and `--profile deal` are as its [Procedures](../SKILL.md#procedures) say.
 
+When the user knows which single item a sale is of, give it a reference:
+`deal offer --item-ref REF` on their offer, or `deal receive FILE --item-ref
+REF` on a buyer's offer to them. Once they have approved one buyer's commit,
+a commit to another buyer for the same reference is refused. Give the same
+reference only for the same single item (several of a kind get one each), and
+a new one when they relist. It stays on their device. With none, the check is
+unchanged.
+
 ## Sale
 
 The user sells one item. On x-deal-v1 each buyer sends an offer: keep each
