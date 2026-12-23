@@ -112,7 +112,8 @@ def test_the_committed_set_is_valid():
     assert rsd.check_set(committed) == []
     assert committed["packs"]["packs"], "the set carries the catalog's pack digests"
     assert committed["components"]["capsule-viewer-ts"]["npm"]["files"], "the viewer script's digest is in the set"
-    assert set(SET["components"]) <= set(committed["components"]), "a later set drops no component"
+    # a company set names no capsule-cli: its release builds those launchers itself (evidencebook#1297)
+    assert set(SET["components"]) - {"capsule-cli"} <= set(committed["components"]), "a later set drops no other component"
 
 
 def test_the_committed_manifest_is_valid_and_names_every_r9_component():
@@ -1414,13 +1415,13 @@ def test_a_set_may_carry_capsule_evidence_beside_capsule_emit_and_old_sets_stay_
     assert rsd.check_set(with_evidence()) == []
 
 
-def test_the_committed_manifest_names_capsule_evidence_go_v0_10_0_and_the_core_from_its_own_release():
+def test_the_committed_manifest_names_capsule_evidence_go_v0_11_0_and_the_core_from_its_own_release():
     c = json.loads(rsd.MANIFEST.read_text())["components"]
-    assert c["capsule-evidence-go"] == {**EVIDENCE, "tag": "go/v0.10.0", "go_version": "v0.10.0",
-                                        "commit": "6e20c080deb99e3d1a5de62f3370c2b9e1a150df"} and "capsule-emit-go" in c
-    # set 7 (evidencebook#2184, as set 6 did for #1928): the core is capsule-evidence's, capsulectl numbered by itself, the core's three binaries listed
-    assert c["capsule-evidence-capsulectl"]["tag"] == "capsulectl/v0.1.21" and c["capsulectl"]["tag"] == "capsulectl/v0.1.19"
-    assert {a.rsplit("-v0.1.21-", 1)[-1] for a in c["capsule-evidence-capsulectl"]["assets"] if "-v0.1.21-" in a} \
+    assert c["capsule-evidence-go"] == {**EVIDENCE, "tag": "go/v0.11.0", "go_version": "v0.11.0",
+                                        "commit": "e612ee3e607af12b2fe51a42fc771401a8196be2"} and "capsule-emit-go" in c
+    # set 9 (evidencebook#1297), the first company set: the core is capsule-evidence's, its three binaries listed
+    assert c["capsule-evidence-capsulectl"]["tag"] == "capsulectl/v0.1.22" and c["capsulectl"]["tag"] == "actionstate/v0.44.0"
+    assert {a.rsplit("-v0.1.22-", 1)[-1] for a in c["capsule-evidence-capsulectl"]["assets"] if "-v0.1.22-" in a} \
         == {"darwin-arm64", "linux-amd64", "linux-arm64"}
     assert rsd.check_set(json.loads(rsd.MANIFEST.read_text()), committed=True) == []
 
@@ -1686,7 +1687,7 @@ def company_doc() -> dict:
     """The committed set re-cut as a company release: every launcher under capsulectl, the core from capsule-evidence,
     no capsule-cli."""
     d = json.loads((REPO / "release-set" / "release-set.json").read_text())
-    del d["components"]["capsule-cli"]
+    d["components"].pop("capsule-cli", None)  # a committed company set has none already
     ctl = d["components"]["capsulectl"]
     ctl["repo"], ctl["tag"] = rsd.COMPANY_REPO, f"actionstate/{COMPANY_V}"
     ctl["assets"] = {f"{b}-{COMPANY_V}-{pl}": hashlib.sha256(f"{b}{pl}".encode()).hexdigest()
@@ -1729,7 +1730,7 @@ def test_a_company_set_missing_any_launcher_asset_fails(launcher):
 def test_a_company_set_with_capsule_cli_or_without_the_core_or_from_another_repository_fails():
     base = company_doc()
     d = copy.deepcopy(base)
-    d["components"]["capsule-cli"] = json.loads((REPO / "release-set" / "release-set.json").read_text())["components"]["capsule-cli"]
+    d["components"]["capsule-cli"] = copy.deepcopy(SET["components"]["capsule-cli"])
     assert any("names no capsule-cli" in e for e in rsd.check_set(d))
     d = copy.deepcopy(base)
     del d["components"][rsd.CORE]
