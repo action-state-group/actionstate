@@ -10,7 +10,8 @@
       "component": "capsule-cli",
       "file": "plugin/go/go.mod",
       "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-cli"
+      "module": "github.com/action-state-group/capsule-cli",
+      "optional": true
     },
     {
       "component": "capsule-engine",

@@ -415,9 +415,15 @@ def test_release_verifier_checks_signer_tag_and_commit_of_every_asset(tmp_path):
     assert rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: seen.append(c) or 0, upstream)("t", COMMIT, mixed)
     assert len(seen) == 1 and seen[0][3].endswith("capsulectl-book-1.0.0-linux")
     assert not rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[1]])  # nothing of ours
-    for name in ("capsulectl-v0.1.22-darwin-arm64", "capsulectl-result-v0.1.21-linux-arm64", "capsulectl-presentation-v1.2.3-linux-amd64"):
-        assert rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[0], tmp_path / name])
-    for name in ("capsulectl-1junk", "capsulectl-v0.1.22-linux-amd64.exe", "capsulectl-result-0.1.21-linux-amd64", "xcapsulectl-v0.1.22-linux-amd64"):
+    name = "capsulectl-v0.1.22-darwin-arm64"
+    assert rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[0], tmp_path / name])
+    # every launcher is built here (#1917), capsule-cli's former result and presentation included: attested as ours
+    ours = tuple(rp.company(rp.load_packages(REPO_ROOT))["launchers"]["attested_prefixes"])
+    built = [tmp_path / f"capsulectl-{n}-v1.2.3-linux-amd64" for n in ("contract", "discover", "map", "settlement", "judge", "calibration", "presentation", "result")]
+    seen.clear()
+    assert rp.release_verifier(REPO, wf, ours, lambda c: seen.append(c) or 0, upstream)("t", COMMIT, built)
+    assert [c[3] for c in seen] == [str(f) for f in built]
+    for name in ("capsulectl-1junk", "capsulectl-v0.1.22-linux-amd64.exe", "capsulectl-result-v0.1.21-linux-arm64", "xcapsulectl-v0.1.22-linux-amd64"):
         assert not rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, [mixed[0], tmp_path / name])
     unknown = [*mixed, tmp_path / "surprise.bin"]  # an asset neither ours nor a known upstream one refuses
     assert not rp.release_verifier(REPO, wf, ("capsulectl-book-",), lambda c: 0, upstream)("t", COMMIT, unknown)
@@ -812,6 +818,19 @@ def test_the_plan_runs_the_crate_name_check(mini, fake, capsys):
     (mini / "py/pyproject.toml").write_text('[project]\nname = "b"\nversion = "1.0.0rc1"\n')
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "rc"], cwd=mini, check=True)
     assert cli(mini, FakeRegistryDown(), "--version", "1.0.0", "--rehearsal", "py") == 0  # a rehearsal reaches no crate
+
+
+def test_this_repositorys_new_crates_pass_phase_0_before_and_after_their_first_publish(fake, regs):
+    packages = json.loads((Path(__file__).parent / "company-packages.json").read_text())
+    crates = {n: e for n, e in rp.company(packages).items() if e.get("first_publish_by_owner")}
+    assert sorted(e["name"] for e in crates.values()) == ["actionstate-deal", "capsule-engine"]
+    for published in (False, True):
+        if published:  # both exist on crates.io, owned by ethanyzhang
+            for entry in crates.values():
+                fake.put(f"/api/v1/crates/{entry['name']}", {"crate": {}})
+                fake.put(f"/api/v1/crates/{entry['name']}/owners", {"users": [{"login": "ethanyzhang"}]})
+        problems, lines = rp.crate_name_problems(packages, regs, "1.0.0", None, "2026-12-22")
+        assert problems == [] and len(lines) == 2, problems
 
 
 def test_a_blocked_company_entry_stops_the_plan_until_the_reason_is_removed(mini, fake, capsys):

@@ -14,7 +14,12 @@ ORG=${ORG:-https://github.com/action-state-group}
 D=$(mktemp -d)
 rs_pinned "$D/release-set.json"
 TAG=$(rs_get "$D/release-set.json" components.capsulectl.tag)
-V=${TAG#capsulectl/}
+V=${TAG##*/}
+case $TAG in  # a company release is actionstate/vX.Y.Z, an older one capsulectl/vX.Y.Z
+  actionstate/*) REL="$ORG/actionstate/releases/download/$TAG" ;;
+  capsulectl/*) REL="$ORG/evidencebook/releases/download/$TAG" ;;
+  *) echo "the release set names an unknown capsulectl tag $TAG" >&2; exit 1 ;;
+esac
 # The capsulectl core: from set 6 its own release, capsule-evidence's capsulectl/vX.Y.Z, listed as capsule-evidence-capsulectl; before,
 # capsule-cli's release of the same number (docs/RELEASE-SET.md). The set decides which, and the digest is the set's either way.
 # One rule, the workflow's too (hosted-sellers-deploy.yml, resolve): the set carries the core's own entry or it does not. A set that does
@@ -46,7 +51,7 @@ print(json.load(open(sys.argv[1]))["components"][sys.argv[2]]["assets"][sys.argv
   done
 }
 fetch "$CORE_URL" "$CORE" "capsulectl-$CORE_V-$PLATFORM"
-fetch "$ORG/evidencebook/releases/download/capsulectl/$V" capsulectl "capsulectl-book-$V-$PLATFORM" "capsulectl-deal-$V-$PLATFORM" \
+fetch "$REL" capsulectl "capsulectl-book-$V-$PLATFORM" "capsulectl-deal-$V-$PLATFORM" \
   "standard-history-$V.tar.gz" "deal-view-$V.tar.gz" "capsule-engine-$V-$PLATFORM"
 chmod 0755 "$D/capsulectl-book-$V-$PLATFORM" "$D/capsulectl-deal-$V-$PLATFORM"  # curl leaves a download unexecutable
 install -m 0755 "$D/capsulectl-$CORE_V-$PLATFORM" "$BIN/capsulectl"

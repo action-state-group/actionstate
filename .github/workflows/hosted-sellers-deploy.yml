@@ -70,7 +70,7 @@ jobs:
           rs_pinned "$RUNNER_TEMP/release-set.json"
           set="$RUNNER_TEMP/release-set.json"
           tag=$(rs_get "$set" components.capsulectl.tag)
-          v=${tag#capsulectl/}
+          v=${tag##*/}  # actionstate/vX.Y.Z (a company release) or capsulectl/vX.Y.Z
           # the engine is the linux-amd64 asset of the set's capsulectl release (Cloud Run runs amd64): its name and its digest
           asset="capsule-engine-$v-linux-amd64"
           digest=$(python3 -I -c 'import json,sys

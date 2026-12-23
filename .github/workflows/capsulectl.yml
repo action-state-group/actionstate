@@ -126,7 +126,8 @@ jobs:
           scripts/test-release-core-assets.sh
           scripts/release-build.sh v0.0.0-ci "$GITHUB_SHA" "$RUNNER_TEMP/dist"
           core=$(go list -m -f '{{.Version}}' github.com/action-state-group/capsule-evidence/capsulectl)
-          for launcher in capsulectl-book capsulectl-deal capsulectl-actionstate; do
+          launchers=$(RELEASE_BUILD_LAUNCHERS_ONLY=1 scripts/release-build.sh)
+          for launcher in $launchers; do
             meta="$("$RUNNER_TEMP/dist/$launcher-v0.0.0-ci-linux-amd64" cli-plugin-metadata)"
             test "$(jq -r .name <<<"$meta")" = "${launcher#capsulectl-}" || { echo "unexpected name: $meta"; exit 1; }
             test "$(jq -r .version <<<"$meta")" = v0.0.0-ci || { echo "unexpected version: $meta"; exit 1; }
@@ -136,25 +137,26 @@ jobs:
           scripts/check-standard-history-archive.sh "$RUNNER_TEMP/dist/capsulectl-book-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/standard-history-v0.0.0-ci.tar.gz"
           scripts/check-deal-view-archive.sh "$RUNNER_TEMP/dist/capsulectl-deal-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/deal-view-v0.0.0-ci.tar.gz"
           scripts/test-check-engine-assets.sh v0.0.0-ci "$RUNNER_TEMP/dist"
-          # The core step needs a published capsule-evidence capsulectl release and a
-          # published capsule-cli release; a pin at a commit (a pseudo-version, before
-          # the release) has none, and release.yml refuses to tag it anyway.
-          cli=$(go list -m -f '{{.Version}}' github.com/action-state-group/capsule-cli)
+          # The core step needs a published capsule-evidence capsulectl release; a pin
+          # at a commit (a pseudo-version, before the release) has none, and
+          # release.yml refuses to tag it anyway.
           tagre='v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?'
-          if printf '%s\n' "$core" | grep -Eqx "$tagre" && printf '%s\n' "$cli" | grep -Eqx "$tagre"; then
+          if printf '%s\n' "$core" | grep -Eqx "$tagre"; then
             scripts/release-core-assets.sh v0.0.0-ci "$RUNNER_TEMP/dist"
           else
-            echo "::notice::the core is pinned at $core and capsule-cli at $cli, not both release tags: the core step is skipped in this dry run"
+            echo "::notice::the core is pinned at $core, not a release tag: the core step is skipped in this dry run"
           fi
           (cd "$RUNNER_TEMP/dist" && sha256sum -c SHA256SUMS)
           test "$(cd "$RUNNER_TEMP/dist" && ls | grep -vx SHA256SUMS | sort)" = "$(awk '{print $2}' "$RUNNER_TEMP/dist/SHA256SUMS" | sort)" \
             || { echo "SHA256SUMS does not list exactly the release's files"; exit 1; }
           # What was built, against the release set this repository pins
           # (release.yml runs the same check before it publishes).
-          files=("$RUNNER_TEMP"/dist/{capsulectl-book,capsulectl-deal,capsulectl-actionstate,capsule-engine}-v0.0.0-ci-{linux-amd64,linux-arm64,darwin-arm64})
+          files=()
+          for launcher in $launchers capsule-engine; do
+            files+=("$RUNNER_TEMP/dist/$launcher-v0.0.0-ci-"{linux-amd64,linux-arm64,darwin-arm64})
+          done
           if [[ -f "$RUNNER_TEMP/dist/capsulectl-$core-linux-amd64" ]]; then
             files+=("$RUNNER_TEMP/dist/capsulectl-$core"-{linux-amd64,linux-arm64,darwin-arm64})
-            files+=("$RUNNER_TEMP/dist"/{capsulectl-result,capsulectl-presentation}-"$cli"-{linux-amd64,linux-arm64,darwin-arm64})
           fi
           ../../scripts/check-release-set.sh --artifacts "${files[@]}"
 

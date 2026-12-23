@@ -97,6 +97,22 @@ REQUIRED_ASSETS = {"capsulectl": CTL_BINARIES, "capsule-cli": CLI_BINARIES, CORE
 # A set that carries CORE: the core binary is CORE's asset, not capsulectl's, and capsule-cli's release carries the result launcher too.
 CTL_BINARIES_SPLIT = tuple(b for b in CTL_BINARIES if b != "capsulectl")
 CLI_BINARIES_SPLIT = CLI_BINARIES + ("capsulectl-result",)
+# A company release (capsulectl's tag actionstate/vX.Y.Z, evidencebook#1297, docs/design/one-release.md): every launcher is
+# built from this repository and listed under capsulectl, the core is CORE's asset, and there is no capsule-cli component.
+# Sets cut before name a capsulectl/vX.Y.Z tag and keep the rules above.
+COMPANY_PREFIX = "actionstate/"
+COMPANY_REPO = "action-state-group/actionstate"
+COMPANY_BINARIES = tuple(f"capsulectl-{n}" for n in ("book", "deal", "actionstate", "contract", "discover", "map", "settlement",
+                                                     "judge", "calibration", "presentation", "result")) + ("capsule-engine",)
+
+
+PAIRING_SCHEMA = "actionstate-pairing/1"
+
+
+def is_company(components: dict) -> bool:
+    return str(components.get("capsulectl", {}).get("tag", "")).startswith(COMPANY_PREFIX)
+
+
 # The public rules-check launcher ships with capsulectl from v0.1.15 (evidencebook#1298): a set whose capsulectl is that version
 # or later must list it for every platform; sets 1 to 3 name older capsulectl releases, which never carried it.
 LAUNCHER = "capsulectl-actionstate"
@@ -241,6 +257,17 @@ def check_set(doc, committed: bool = False) -> list[str]:
     if committed and "resolved" in doc:
         return ["a published or committed manifest carries a resolved member: only a resolution writes one"]
     from_main = doc.get("resolved", {}).get("from") == "main"  # a set resolved from main has no tags, releases or npm files
+    company = is_company(doc["components"])
+    if company:
+        ctl = doc["components"]["capsulectl"]
+        if ctl.get("repo") != COMPANY_REPO:
+            errs.append(f"components.capsulectl: a company release is {COMPANY_REPO}'s, not {ctl.get('repo')}'s")
+        if "capsule-cli" in doc["components"]:
+            errs.append("components.capsule-cli: a company release carries its launchers itself, so the set names no capsule-cli")
+        if CORE not in doc["components"]:
+            errs.append(f"components: a company release takes the core from {CORE}, which the set does not name")
+    elif not from_main and "capsule-cli" not in doc["components"]:
+        errs.append("components: missing capsule-cli")
     for name, c in doc["components"].items():
         at = f"components.{name}"
         if from_main and ("tag" in c or "release" in c or "assets" in c or "npm" in c):
@@ -258,6 +285,10 @@ def check_set(doc, committed: bool = False) -> list[str]:
             split = CORE in doc["components"]
             binaries = {"capsulectl": CTL_BINARIES_SPLIT, "capsule-cli": CLI_BINARIES_SPLIT}.get(name) if split else None
             binaries = (binaries or REQUIRED_ASSETS[name]) + ((LAUNCHER,) if name == "capsulectl" and ships_launcher(ver) else ())
+            if company and name == "capsulectl":
+                binaries = COMPANY_BINARIES
+                errs += [f"{at}: must list asset {a}" for a in (f"standard-history-{ver}.tar.gz", f"deal-view-{ver}.tar.gz")
+                         if a not in c.get("assets", {})]
             want = [f"{b}-{ver}-{pl}" for b in binaries for pl in PLATFORMS]
             errs += [f"{at}: must list asset {a}" for a in want if a not in c.get("assets", {})]
         if name == "capsule-viewer-ts" and not from_main and PAGE_SCRIPT not in c.get("npm", {}).get("files", {}):
@@ -399,6 +430,49 @@ class Remote:
             raise Cannot(f"cannot read {url}: {exc}") from exc
 
 
+def pairing_errs(doc: dict, pairing: dict) -> list[str]:
+    """A company set against the pairing.json of its release: the set is generated from that file (release_set_cut.py), so
+    any value that differs is drift."""
+    try:
+        ctl, core = doc["components"]["capsulectl"], doc["components"][CORE]
+        names = [a["name"] for a in pairing["assets"]]
+        twice = sorted({n for n in names if names.count(n) > 1})
+        if twice:
+            return [f"pairing.json: lists {', '.join(twice)} more than once"]
+        assets = {o: {a["name"]: a["sha256"] for a in pairing["assets"] if a["origin"] == o} for o in ("company", "core")}
+        pairs = [("schema", PAIRING_SCHEMA, pairing["schema"]), ("tag", ctl.get("tag"), pairing["tag"]),
+                 ("commit", ctl["commit"], pairing["commit"]),
+                 ("core release tag", core.get("tag"), pairing["core"]["release_tag"]),
+                 ("core version", core.get("go_version"), pairing["core"]["version"]),
+                 ("core repository", core.get("repo"), pairing["core"]["repository"]),
+                 ("core signer", {"repository": CORE_REPO, "workflow": ".github/workflows/capsulectl-release.yml"},
+                  pairing["core"]["signer"]),
+                 ("company_version", ctl.get("tag", "").rsplit("/v", 1)[-1], pairing["company_version"]),
+                 ("signer", {"repository": COMPANY_REPO, "workflow": ".github/workflows/release.yml"}, pairing["signer"])]
+    except (KeyError, TypeError) as exc:
+        return [f"pairing.json: cannot be compared with the set: missing {exc}"]
+    errs = [f"pairing.json: {what} is {theirs}, the set says {ours}" for what, ours, theirs in pairs if ours != theirs]
+    for name, origin, entry in (("capsulectl", "company", ctl), (CORE, "core", core)):
+        ours, theirs = entry.get("assets", {}), assets[origin]
+        errs += [f"pairing.json: {a} is {theirs.get(a, 'absent')}, the set's {name} says {ours.get(a, 'nothing')}"
+                 for a in sorted(set(ours) | set(theirs)) if ours.get(a) != theirs.get(a)]
+    return errs
+
+
+def _pairing_online(components: dict, remote: Remote) -> list[str]:
+    ctl = components["capsulectl"]
+    if "tag" not in ctl:
+        return []
+    rel = remote.release(ctl["repo"], ctl["tag"])
+    if rel is None or "pairing.json" not in rel["assets"]:
+        return [f"capsulectl: the release {ctl['tag']} has no pairing.json"]
+    try:
+        pairing = json.loads(remote.download(rel["assets"]["pairing.json"]["url"]))
+    except ValueError as exc:
+        raise Cannot(f"the pairing.json of {ctl['tag']} is not JSON: {exc}") from exc
+    return pairing_errs({"components": components}, pairing)
+
+
 def verify_online(doc: dict, remote: Remote) -> list[str]:
     """Every entry is read live. A tag exists and names its commit; a `release` entry is also a published, non-draft release
     whose listed assets are present with the digest GitHub computed from the asset's bytes (downloaded and hashed where GitHub
@@ -408,6 +482,8 @@ def verify_online(doc: dict, remote: Remote) -> list[str]:
     for name, c in doc["components"].items():
         errs += _entry_online(name, c, remote)
     errs += _component_modules_online(doc["components"], remote)
+    if is_company(doc["components"]) and CORE in doc["components"]:
+        errs += _pairing_online(doc["components"], remote)
     errs += _packs_online(doc["packs"], remote)
     return errs
 
@@ -423,11 +499,13 @@ AHEAD_COMPONENTS = {"capsule-cli": ("go.mod", CLI_REQUIRES),
 LAUNCHER_MODS = ("deal/go/go.mod", "report/go/go.mod")
 
 
-def _component_modules_online(components: dict, remote: Remote) -> list[str]:
+def _component_modules_online(components: dict, remote: Remote, lister=None) -> list[str]:
     """So a set is held to this when it is cut: the go.mod at the commit it names for each such component requires every
     set module it builds with at the set's version."""
     errs: list[str] = []
     for builder, (path, required) in AHEAD_COMPONENTS.items():
+        if builder not in components:  # a company release has no capsule-cli (check_set holds which sets may lack it)
+            continue
         b = components[builder]
         if CORE in components:
             # The set that carries the core holds capsulectl's go.mod to it, and the builders no longer link capsule-emit/go
@@ -465,6 +543,16 @@ def _component_modules_online(components: dict, remote: Remote) -> list[str]:
                 if name == builder or "go_module" not in c:
                     continue
                 got = gomod_version(text, c["go_module"])
+                if got is None:
+                    # A renamed module's new path has its own history (RENAMED_HOME): not the set's version, a commit on main.
+                    moved = RENAMED_MODULES.get(c["go_module"])
+                    new = gomod_version(text, moved) if moved else None
+                    if new is not None:
+                        why = ahead_error({"components": components}, {"component": builder, "module": moved}, new,
+                                          c.get("go_version") or "", remote, lister or go_origin)
+                        if why:
+                            errs.append(f"{name}: {builder} {b['commit'][:12]} requires {moved}, which {why}")
+                        continue
                 if got is None and name not in mreq:
                     continue
                 if got != c.get("go_version"):

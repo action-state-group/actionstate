@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # release-build.sh VERSION COMMIT OUTDIR -- the one build command for the
-# release assets of the three launchers, capsulectl-book, capsulectl-deal and
-# capsulectl-actionstate, and of
+# release assets of the eleven launchers (capsulectl-book, -deal, -actionstate,
+# and the eight that were capsule-cli's: -contract, -discover, -map,
+# -settlement, -judge, -calibration, -presentation, -result) and of
 # capsule-engine, used
 # by release.yml, CI's dry run and local rebuilds. VERSION is the module
 # version (v1.2.3), the tag without its capsulectl/ prefix.
@@ -17,17 +18,19 @@
 # release (evidencebook#610).
 #
 # The launchers are built in their own modules: capsulectl-book in report/go,
-# capsulectl-deal in deal/go and capsulectl-actionstate in capsulectl (evidencebook#1293),
-# each with `go -C`. The three must resolve one capsulectl core (capsule-cli is required
-# by plugin/go/go.mod alone since evidencebook#1917), since every launcher carries the core version read here: check-core-pins.sh holds
+# capsulectl-deal and contract, discover, map, settlement in deal/go, judge and
+# calibration in judge/go, presentation and result in internal/plugin, and
+# capsulectl-actionstate in plugin/go (evidencebook#1293, #1917),
+# each with `go -C`. All must resolve one capsulectl core, since every launcher carries the core version read here: check-core-pins.sh holds
 # it, and this script runs it before building. RELEASE_BUILD_MODFILES, when set to a
 # folder, names a replacement go.mod per module (plugin/go/go.mod, deal-go/go.mod,
 # report-go/go.mod, what examples/ard/main_viewer.sh's viewer_modfiles writes), so
 # a build against capsule-viewer's main leaves every manifest in the repository alone.
 #
 # Assets:
-#   capsulectl-book-VERSION-OS-ARCH, capsulectl-deal-VERSION-OS-ARCH,
-#     capsulectl-actionstate-VERSION-OS-ARCH, one per target;
+#   capsulectl-<name>-VERSION-OS-ARCH for each launcher, one per target
+#     (RELEASE_BUILD_LAUNCHERS_ONLY=1 prints the launchers, one per line, and
+#     builds nothing);
 #   capsule-engine-VERSION-OS-ARCH, one per target: capsule-engine's command at
 #     the module version go.mod's tool line resolves to, named with this
 #     release's VERSION (evidencebook-skills#939);
@@ -44,6 +47,13 @@
 # the build starts.
 set -euo pipefail
 
+LAUNCHERS=(capsulectl-book capsulectl-deal capsulectl-actionstate capsulectl-contract capsulectl-discover capsulectl-map
+  capsulectl-settlement capsulectl-judge capsulectl-calibration capsulectl-presentation capsulectl-result)
+if [ -n "${RELEASE_BUILD_LAUNCHERS_ONLY:-}" ]; then
+  printf '%s\n' "${LAUNCHERS[@]}"
+  exit 0
+fi
+
 VERSION="${1:?version, e.g. v0.1.0}"
 COMMIT="${2:?full commit sha}"
 OUT="${3:?output directory}"
@@ -58,7 +68,6 @@ fi
 CORE=github.com/action-state-group/capsule-evidence/capsulectl
 PKG=$CORE/cli
 TARGETS=(linux/amd64 linux/arm64 darwin/arm64)
-LAUNCHERS=(capsulectl-book capsulectl-deal capsulectl-actionstate)
 ENGINE=github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine
 
 # The archives need GNU tar's --format=gnu, --mode and --mtime options; macOS's
@@ -92,7 +101,9 @@ ROOT=$(cd ../.. && pwd)
 module_dir() {
   case "$1" in
     capsulectl-book) echo "$ROOT/report/go" ;;
-    capsulectl-deal) echo "$ROOT/deal/go" ;;
+    capsulectl-deal | capsulectl-contract | capsulectl-discover | capsulectl-map | capsulectl-settlement) echo "$ROOT/deal/go" ;;
+    capsulectl-judge | capsulectl-calibration) echo "$ROOT/judge/go" ;;
+    capsulectl-presentation | capsulectl-result) echo "$ROOT/internal/plugin" ;;
     *) echo "$CAPSULECTL" ;;
   esac
 }
@@ -101,6 +112,7 @@ module_modfile() {  # a -modfile flag for the module in $1, or nothing
   case "$1" in
     "$ROOT/report/go") echo "-modfile=$RELEASE_BUILD_MODFILES/report-go/go.mod" ;;
     "$ROOT/deal/go") echo "-modfile=$RELEASE_BUILD_MODFILES/deal-go/go.mod" ;;
+    "$ROOT/judge/go" | "$ROOT/internal/plugin") ;;  # no replacement: neither links the viewer
     *) echo "-modfile=$RELEASE_BUILD_MODFILES/capsulectl/go.mod" ;;
   esac
 }
@@ -166,7 +178,11 @@ go -C "$deal_dir" run ${deal_flag:+"$deal_flag"} ./scripts/dealviewfiles "$tmp/c
   gzip -n -9 >"$OUT/deal-view-$VERSION.tar.gz"
 
 cd "$OUT"
-assets=(capsulectl-book-"$VERSION"-* capsulectl-deal-"$VERSION"-* capsulectl-actionstate-"$VERSION"-* "${engines[@]}" standard-history-"$VERSION".tar.gz deal-skill-"$VERSION".tar.gz deal-view-"$VERSION".tar.gz)
+launcher_assets=()
+for launcher in "${LAUNCHERS[@]}"; do
+  for target in "${TARGETS[@]}"; do launcher_assets+=("$launcher-$VERSION-${target%/*}-${target#*/}"); done
+done
+assets=("${launcher_assets[@]}" "${engines[@]}" standard-history-"$VERSION".tar.gz deal-skill-"$VERSION".tar.gz deal-view-"$VERSION".tar.gz)
 if command -v sha256sum >/dev/null; then
   sha256sum "${assets[@]}" > SHA256SUMS
 else

@@ -319,7 +319,7 @@ class SetUp(unittest.TestCase):
         self.assertEqual(git("config", "remote.origin.url", cwd=self.checkout), old)
 
     def test_a_missing_tool_stops(self):
-        for tool in ("jq", "gh"):
+        for tool in ("jq",):
             with self.subTest(tool=tool):
                 kept = self.t / f"kept-{tool}"
                 (self.bin / tool).rename(kept)
@@ -328,11 +328,6 @@ class SetUp(unittest.TestCase):
                 finally:
                     kept.rename(self.bin / tool)
                 self.assertFalse(self.checkout.exists())
-
-    def test_gh_not_signed_in_stops(self):
-        (self.t / "signed-out").write_text("")
-        self.assert_stopped(self.run_setup(), "gh is not signed in")
-        self.assertFalse(self.checkout.exists())
 
     def test_a_folder_that_is_not_a_checkout_stops(self):
         self.checkout.mkdir(parents=True)
@@ -539,7 +534,7 @@ done <"$STUB/tags/$repo"
 '''
 STUB_CURL = r'''
 url=${!#}
-rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel/\/releases\/download\//\/}
+rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel%/pairing.json}; rel=${rel/\/releases\/download\//\/}
 if grep -qxF "$rel" "$STUB/published"; then printf 200; else printf 404; fi
 '''
 STUB_GH = r'''
@@ -722,7 +717,7 @@ class InstallSkip(unittest.TestCase):
         (self.stub / "published").write_text("")  # GitHub answers no release both repositories published
         run, downloads = self.install()
         self.assertNotEqual(run.returncode, 0)
-        self.assertIn("found no capsulectl release", run.stderr)
+        self.assertIn("no published capsulectl release was found", run.stderr)
         self.assertEqual(downloads, [])
         self.assertEqual((self.home / ".local/bin/capsulectl").read_text(), before)
 

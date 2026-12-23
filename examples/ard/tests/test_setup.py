@@ -141,9 +141,15 @@ fi
 [ "$1" = -C ] || exit 0
 d=$2; shift 2
 case "$1" in
-  rev-parse) if [ "$2" = HEAD ]; then cat "$d/.git/HEAD-stub"; elif [ "$2" = --short=7 ]; then cut -c1-7 "$d/.git/HEAD-stub"; else cat "$d/.git/main-stub" 2>/dev/null || echo "$STUB_MAIN"; fi ;;
+  rev-parse) if [ "$2" = --show-toplevel ]; then echo "${d%/report/viewer}"; elif [ "$2" = --show-prefix ]; then echo report/viewer/
+    elif [ "$2" = HEAD ] && [ "${d%/report/viewer}" != "$d" ]; then cat "${d%/report/viewer}/.git/HEAD-stub"
+    elif [ "$2" = HEAD ]; then cat "$d/.git/HEAD-stub"; elif [ "$2" = --short=7 ]; then cut -c1-7 "$d/.git/HEAD-stub"; else cat "$d/.git/main-stub" 2>/dev/null || echo "$STUB_MAIN"; fi ;;
   status) cat "$d/.git/dirty" 2>/dev/null; true ;;
   checkout) echo "${!#}" >"$d/.git/HEAD-stub" ;;
+  worktree) if [ "$2" = add ]; then t=${@: -2:1}; mkdir -p "$t/report/viewer/go" "$t/report/viewer/scripts"
+    echo "module github.com/action-state-group/capsule-viewer/go" >"$t/report/viewer/go/go.mod"
+    printf '#!/bin/sh\necho "pageruntime $* in $(pwd)" >>"$STUB_LOG"\n' >"$t/report/viewer/scripts/pageruntime.sh"
+    chmod +x "$t/report/viewer/scripts/pageruntime.sh"; fi ;;
 esac''',
 }
 FORMULA = {"node": "node npm", "rust": "cargo", "tmux": "tmux", "gnu-tar": "gtar"}
@@ -592,6 +598,25 @@ def test_a_split_set_takes_the_core_from_capsule_evidence_and_checks_its_digest(
     assert run.returncode == 0 and _downloads(mac) == [] and f"already installed ({CORE_V}, core {SPLIT_CORE_V})" in run.stdout
 
 
+def test_a_company_release_set_downloads_from_the_actionstate_release(mac):
+    """A set whose capsulectl tag is actionstate/vX.Y.Z (evidencebook#1297): the plugins, views and engine come from that
+    release of actionstate, and nothing is asked of capsule-cli or a capsulectl/ release of evidencebook."""
+    shutil.rmtree(mac.home / ".local")
+    core = _split_set(mac)
+    shutil.copytree(mac.stubs / "releases" / "evidencebook" / f"capsulectl/{CORE_V}",
+                    mac.stubs / "releases" / "actionstate" / f"actionstate/{CORE_V}")
+    f = mac.stubs / "set.json"
+    doc = json.loads(f.read_text())
+    doc["components"]["capsulectl"]["tag"] = f"actionstate/{CORE_V}"
+    f.write_text(json.dumps(doc))
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    company = f"{ORG}/actionstate/releases/download/actionstate/{CORE_V}/"
+    assert _downloads(mac)[0].endswith(core.name)
+    assert all(u.startswith(company) for u in _downloads(mac)[1:]), _downloads(mac)
+    assert not [c for c in mac.calls() if "/capsule-cli/releases/" in c or "/evidencebook/releases/download/capsulectl/" in c]
+
+
 def test_an_installed_core_that_is_not_the_file_the_set_names_is_replaced(mac):
     """Same version and commit are not enough: the installed core is the set's file by digest, or it is downloaded again."""
     shutil.rmtree(mac.home / ".local")
@@ -1015,6 +1040,8 @@ def mainmac(mac):
     # the viewer is a folder of the evidencebook checkout, with its ts/ folder; evidencebook's capsulectl module files are what the
     # alternate modfile copies
     (mac.demo / "evidencebook" / "report" / "viewer" / "ts").mkdir(parents=True)
+    (mac.demo / "evidencebook" / "report" / "viewer" / "scripts").mkdir()
+    _exe(mac.demo / "evidencebook" / "report" / "viewer" / "scripts" / "pageruntime.sh", "exit 0")
     # the three launcher modules of evidencebook#1293: capsulectl's own go.mod is copied, deal/go's and report/go's get the replace
     for module in ("capsulectl", "deal/go", "report/go"):
         (mac.demo / "evidencebook" / module).mkdir(parents=True, exist_ok=True)
@@ -1056,10 +1083,11 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
         assert sha in run.stdout  # printed in full
     # the viewer in the evidencebook checkout is what the receipt page and the History page are built from (#525, #1629): the
     # plugins are built with capsule-viewer/go replaced by its folder (an alternate modfile, so evidencebook's own go.mod is
-    # never written), and the History script is the one built from the same commit
+    # never written) in a work tree of the same commit whose page runtime is built from its ts/, and the History script is
+        # built from the same commit
     for module in ("deal-go", "report-go"):  # one replacement manifest per module that links the viewer; capsulectl's is a copy
         assert any(re.fullmatch(re.escape(f"go mod edit -modfile={mac.demo}/dist/modfile.partial.") + r"\d+/" + module + r"\.partial\.\d+/go\.mod -replace "
-                                + re.escape(f"github.com/action-state-group/capsule-viewer/go={mac.demo}/evidencebook/report/viewer/go"), c)
+                                + re.escape(f"github.com/action-state-group/capsule-viewer/go={mac.demo}/dist/modfile.viewer/report/viewer/go"), c)
                    for c in mac.calls()), (module, mac.calls())
     assert any(c == f"release-build MODFILES={mac.demo}/dist/modfile" for c in mac.calls())
     for module in ("capsulectl", "deal/go", "report/go"):
@@ -1240,6 +1268,16 @@ def test_the_viewer_modfile_is_checked_with_real_go_in_a_folder_with_spaces(tmp_
     assert not list(out.parent.glob("*.partial*"))
 
 
+def test_a_viewer_the_caller_staged_is_not_staged_again(tmp_path):
+    """install_capsulectl.sh --main stages its own work tree and then checks the binary links that folder."""
+    viewer = tmp_path / "viewer"
+    (viewer / "scripts").mkdir(parents=True)
+    _exe(viewer / "scripts" / "pageruntime.sh", "exit 1")
+    run = subprocess.run(["/bin/bash", "-c", f'. "{HERE / "main_viewer.sh"}" && VIEWER_ALREADY_STAGED=1 viewer_staged "{viewer}" "{tmp_path / "t"}"'],
+                         capture_output=True, text=True)
+    assert run.returncode == 0 and run.stdout.strip() == str(viewer), run.stderr
+
+
 @pytest.mark.parametrize("fault", ["corrupted script", "checksum gone"])
 def test_a_history_script_that_no_longer_matches_its_checksum_is_built_again(mainmac, fault):
     """The recovery pages.py names (setup.sh --main --update) must really rebuild, not trust the stamp alone."""
@@ -1269,6 +1307,45 @@ def test_a_viewer_that_does_not_build_with_evidencebook_stops_the_set_up_naming_
     assert "Set-up is done" not in run.stdout
     assert not (mac.demo / "viewer-main" / "built").exists(), "a stopped build must not read as built"
     assert (mac.demo / "resolved.txt").read_text() == before[1], "the record still names the last good run"
+
+
+@pytest.mark.skipif(shutil.which("go") is None or shutil.which("jq") is None, reason="needs go and jq")
+def test_the_page_runtime_is_built_from_the_commits_own_ts_in_a_work_tree(tmp_path):
+    """asg-agent-team-ethan#1553: the committed runtime is refreshed only per release, so a build from a checkout whose
+    committed runtime is older than ts/ replaces the viewer with a work tree holding the current one."""
+    eb, out = tmp_path / "eb", tmp_path / "out dir" / "modfile"
+    viewer, ctl = eb / "report" / "viewer", tmp_path / "ctl"
+    for d in (viewer / "ts", viewer / "go" / "pageruntime", viewer / "scripts", ctl):
+        d.mkdir(parents=True)
+    (ctl / "go.mod").write_text("module example.com/ctl\n\ngo 1.21\n\nrequire github.com/action-state-group/capsule-viewer/go v0.1.0\n")
+    (ctl / "go.sum").write_text("")
+    (viewer / "go" / "go.mod").write_text("module github.com/action-state-group/capsule-viewer/go\n\ngo 1.21\n")
+    (viewer / "ts" / "page.txt").write_text("current page\n")
+    (viewer / "go" / "pageruntime" / "page.js").write_text("old page\n")
+    _exe(viewer / "scripts" / "pageruntime.sh", '[ "$1" = --stage ] && cp ts/page.txt go/pageruntime/page.js')
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@x", "GIT_CONFIG_GLOBAL": "/dev/null"}
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "one"]):
+        subprocess.run(["git", "-C", str(eb), *args], env=env, check=True)
+    script = f'. "{HERE / "main_viewer.sh"}" && viewer_modfile "{ctl}" "{viewer}" "{out}"'
+    staged = Path(f"{out}.viewer") / "report" / "viewer"
+    for _ in (1, 2):  # a second build reuses the staged tree
+        run = subprocess.run(["/bin/bash", "-c", script], env=env, capture_output=True, text=True)
+        assert run.returncode == 0, run.stderr
+    assert str(staged / "go") in (out / "go.mod").read_text()
+    assert (staged / "go" / "pageruntime" / "page.js").read_text() == "current page\n"
+    assert (viewer / "go" / "pageruntime" / "page.js").read_text() == "old page\n", "the checkout is never written"
+    status = subprocess.run(["git", "-C", str(eb), "status", "--porcelain"], env=env, capture_output=True, text=True)
+    assert status.stdout == ""
+
+
+def test_main_builds_the_plugins_against_the_staged_viewer(mainmac):
+    mac = mainmac
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
+    run = mac.run(None, "--main")
+    assert run.returncode == 0, run.stdout + run.stderr
+    staged = [c for c in mac.calls() if c.startswith("pageruntime --stage in ")]
+    assert staged and staged[0].endswith("/dist/modfile.viewer/report/viewer"), mac.calls()
 
 
 def test_a_history_script_that_does_not_build_stops_the_set_up_naming_the_viewer(mainmac):
@@ -1366,19 +1443,24 @@ def test_a_release_set_that_cannot_be_read_stops_the_set_up_and_changes_nothing(
 
 
 def test_the_tau2_readme_finds_the_same_common_release(fresh):
-    """examples/tau2-live/README.md's V=$(...) block, run on the stand-in GitHub: the newest version both published."""
+    """examples/tau2-live/README.md's release block, run on the stand-in GitHub: the newest published release, a company
+    one when there is one."""
     readme = (HERE.parent / "tau2-live" / "README.md").read_text()
-    block = readme[readme.index("  V=$(for t in"):readme.index("    done)", readme.index("  V=$(for t in")) + len("    done)")]
+    start = readme.index("    REL=$(for r in")
+    block = readme[start:readme.index("    V=${TAG##*/}", start) + len("    V=${TAG##*/}")]
     mac = fresh
     mac.tag("evidencebook", "capsulectl/v0.1.8", "8" * 40)  # tagged by evidencebook only, nothing published
-    run = subprocess.run(["/bin/bash", "-c", block + '\necho "V=$V"'], env=mac.env, capture_output=True, text=True)
-    assert run.stdout.strip() == f"V={CORE_V}", run.stdout + run.stderr
+
+    def resolved() -> str:
+        run = subprocess.run(["/bin/bash", "-c", "(\n" + block + '\necho "V=$V"\n)'], env=mac.env,
+                             capture_output=True, text=True)
+        return run.stdout.strip()
+
+    assert resolved() == f"V={CORE_V}"
     mac.add_release("v0.1.8", "a" * 40, "b" * 40)
-    run = subprocess.run(["/bin/bash", "-c", block + '\necho "V=$V"'], env=mac.env, capture_output=True, text=True)
-    assert run.stdout.strip() == "V=v0.1.8", run.stdout + run.stderr
+    assert resolved() == "V=v0.1.8"
     (mac.stubs / "curl-fail").write_text("capsulectl/v0.1.8/")
-    run = subprocess.run(["/bin/bash", "-c", block + '\necho "V=$V"'], env=mac.env, capture_output=True, text=True)
-    assert run.stdout.strip() == "V=", "a failed probe leaves V empty, never an older version"
+    assert "V=v0" not in resolved(), "a failed probe stops, never an older version"
 
 
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
@@ -1390,7 +1472,7 @@ def test_the_tau2_readme_installs_nothing_when_no_release_is_found(fresh, shell,
     if not sh:
         pytest.skip(f"no {shell}")
     readme = (HERE.parent / "tau2-live" / "README.md").read_text()
-    start = readme.index("  (\n    V=$(for t in")
+    start = readme.index("  (\n    REL=$(for r in")
     end = readme.index("\n", readme.index("  && export PATH", start))
     block = readme[start:end]  # the subshell and the `&& export` that follows it, as pasted
     mac = fresh
@@ -1421,7 +1503,7 @@ def test_the_tau2_readme_block_has_no_comment_lines():
 
 def test_the_tau2_readme_installs_the_newest_engine_tag_and_records_both_versions(fresh, tmp_path):
     readme = (HERE.parent / "tau2-live" / "README.md").read_text()
-    start = readme.index("  (\n    V=$(for t in")
+    start = readme.index("  (\n    REL=$(for r in")
     block = readme[start:readme.index("\n", readme.index("  && export PATH", start))]
     work = tmp_path / "tau2ok"
     work.mkdir()
@@ -1435,7 +1517,7 @@ def test_the_tau2_readme_installs_the_newest_engine_tag_and_records_both_version
 
 def test_the_tau2_readme_stops_when_the_installed_engine_is_not_the_tag(fresh, tmp_path):
     readme = (HERE.parent / "tau2-live" / "README.md").read_text()
-    start = readme.index("  (\n    V=$(for t in")
+    start = readme.index("  (\n    REL=$(for r in")
     block = readme[start:readme.index("\n", readme.index("  && export PATH", start))]
     _exe(fresh.stubs / "go", 'echo "go $*" >>"$STUB_LOG"; case "$1" in install) mkdir -p "$GOBIN"; echo v0.0.1 >"$GOBIN/capsule-engine" ;; '
          'version) echo "	mod	x	v0.0.1" ;; esac')

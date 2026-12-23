@@ -7,6 +7,8 @@ the helper, so a block that drifts from the rule fails.
 
     python3 -m unittest tests.test_latest_release
 """
+import hashlib
+import json
 import pathlib
 import re
 import shutil
@@ -45,7 +47,7 @@ case " $* " in *" -fsSLO "*)  # a download, as tau2-live's block does it: log it
   exit 0 ;;
 esac
 [ ! -s "$STUB/curl-fail" ] || case "$url" in *"$(cat "$STUB/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
-rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel/\/releases\/download\//\/}
+rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel%/pairing.json}; rel=${rel/\/releases\/download\//\/}
 if grep -qxF "$rel" "$STUB/published"; then printf 200; else printf 404; fi
 '''
 
@@ -169,7 +171,7 @@ def block_answer(stub, path, shell=BASH):
     version = m.group(1) if m else ""
     if not version:
         for line in side:
-            m = re.search(r"/releases/download/capsulectl/(v\d+\.\d+\.\d+)/SHA256SUMS", line)
+            m = re.search(r"/releases/download/(?:capsulectl|actionstate)/(v\d+\.\d+\.\d+)/SHA256SUMS", line)
             if line.startswith("curl-download ") and m:
                 version = m.group(1)
                 break
@@ -214,6 +216,32 @@ class Resolution(unittest.TestCase):
         answers, h = self.both()
         self.assertEqual(set(answers.values()), {"v0.1.10"}, answers)
         self.assertEqual(h.stdout.split(), ["v0.1.10", c(8)])
+
+    def test_a_company_release_wins_and_a_candidate_or_a_bare_tag_does_not(self):
+        s = self.stub
+        s.release("v0.1.16")
+        s.tag("actionstate", "actionstate/v0.2.0-rc1", c(7))       # a rehearsal
+        s.tag("actionstate", "actionstate/v0.2.1", c(8), published=False)  # a tag with no release
+        s.sums("v0.1.18", v="v0.1.16")
+        answers, _ = self.both()
+        self.assertEqual(set(answers.values()), {"v0.1.16"}, answers)
+        s.tag("actionstate", "actionstate/v0.2.0", c(9))
+        answers, h = self.both()
+        self.assertEqual(set(answers.values()), {"v0.2.0"}, answers)
+        self.assertEqual(h.stdout.split(), ["v0.2.0", c(9)])
+        for key, side in self.went_on.items():
+            self.assertNotIn("capsulectl/v0.1.16", "\n".join(side), key)
+            self.assertIn("actionstate/v0.2.0", "\n".join(side), key)
+
+    def test_a_failed_company_lookup_never_takes_the_old_path(self):
+        s = self.stub
+        s.release("v0.1.16")
+        s.tag("actionstate", "actionstate/v0.2.0", c(9))
+        (s.dir / "curl-fail").write_text("releases/download/actionstate/v0.2.0/")
+        answers, h = self.both()
+        self.assertEqual(set(answers.values()), {None}, answers)
+        self.assertIn("could not ask GitHub whether actionstate actionstate/v0.2.0 is published", h.stderr)
+        self.assert_nothing_went_on()
 
     def test_capsule_cli_having_published_the_version_or_not_changes_nothing(self):
         s = self.stub
@@ -325,14 +353,14 @@ class Resolution(unittest.TestCase):
         answers, h = self.both()
         self.assertEqual(set(answers.values()), {None}, answers)
         self.assertNotEqual(h.returncode, 0)
-        self.assertIn("found no capsulectl release that evidencebook has published", h.stderr)
+        self.assertIn("no published capsulectl release was found", h.stderr)
         self.assert_nothing_went_on()
 
     def test_a_caller_can_own_the_failure(self):
         """examples/ard/setup.sh defines latest_fail first, so its own stop wording applies."""
         run = run_bash(self.stub, f'latest_fail() {{ echo "CALLER: $*"; exit 7; }}; . "{HELPER}"; resolve_latest_capsulectl_release')
         self.assertEqual(run.returncode, 7)
-        self.assertIn("CALLER: found no capsulectl release", run.stdout)
+        self.assertIn("CALLER: no published capsulectl release was found", run.stdout)
 
 
 class PerComponent(unittest.TestCase):
@@ -359,7 +387,7 @@ class PerComponent(unittest.TestCase):
         self.stub.tag("evidencebook", "capsulectl/v0.1.4", c(4), published=False)
         run = run_bash(self.stub, f'. "{HELPER}"; resolve_latest_capsulectl_release')
         self.assertNotEqual(run.returncode, 0)
-        self.assertIn("found no capsulectl release that evidencebook has published", run.stderr)
+        self.assertIn("no published capsulectl release was found", run.stderr)
 
     def test_capsule_cli_releases_come_newest_first_and_published_only(self):
         s = self.stub
@@ -380,6 +408,28 @@ class PerComponent(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0)
         self.assertEqual(run.stdout, "")
         self.assertIn("could not ask GitHub whether capsule-cli v0.1.3 is published", run.stderr)
+
+
+class CompanyPairingCheck(unittest.TestCase):
+    """The guides' own check of an actionstate/ release's files against its pairing.json."""
+
+    def check(self, path, listed):
+        """The guide's `for f in ...; do ... done` loop, run on two downloaded files and a pairing.json listing ``listed``."""
+        loop = re.search(r"for f in [^\n]*capsulectl-book-\$V-\$P[^\n]*; do\n(.*?)\n\s*done", path.read_text(), re.S)
+        body = loop.group(1)
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("a", "b"):
+                (pathlib.Path(d) / name).write_text(name)
+            assets = [{"name": n, "sha256": hashlib.sha256(t.encode()).hexdigest()} for n, t in listed]
+            (pathlib.Path(d) / "pairing.json").write_text(json.dumps({"assets": assets}))
+            return subprocess.run([BASH, "-c", f"for f in a b; do\n{body}\ndone"], cwd=d, capture_output=True).returncode
+
+    def test_each_guide_stops_on_a_file_that_differs_is_missing_or_is_listed_twice(self):
+        for path in DOCS:
+            with self.subTest(path.parent.name):
+                self.assertEqual(self.check(path, [("a", "a"), ("b", "b")]), 0)
+                for listed in ([("a", "a"), ("b", "x")], [("a", "a")], [("a", "a"), ("b", "b"), ("b", "x")]):
+                    self.assertNotEqual(self.check(path, listed), 0, listed)
 
 
 class NothingIsPinned(unittest.TestCase):

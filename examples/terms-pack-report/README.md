@@ -22,36 +22,58 @@ The rows here are a hand-written sample, not read from a Goose host: `fixtures/p
 
 You need `gh` (logged in to GitHub), `jq`, `git` and `python3`. `shasum` comes with macOS; on Linux use `sha256sum -c` where `shasum -a 256 -c` is shown. Work in a directory whose path has no spaces. `QS` names it for the rest of the page.
 
-Download capsulectl and its book plugin (platform `darwin-arm64`, `linux-amd64` or `linux-arm64`) from evidencebook's latest capsulectl release and check each against its `SHA256SUMS`. The core inside that release has its own version number, which the block reads from the `SHA256SUMS`. Do this first, in your normal shell, because the next step moves `HOME` and `gh` would lose your login:
+Download capsulectl and its book plugin (platform `darwin-arm64`, `linux-amd64` or `linux-arm64`) from the latest release (`actionstate/vX.Y.Z`, or `capsulectl/vX.Y.Z` until one is published) and check each against its `SHA256SUMS`. The core inside that release has its own version number, which the block reads from the `SHA256SUMS`. Do this first, in your normal shell, because the next step moves `HOME` and `gh` would lose your login:
 
 ```sh
 umask 022 && mkdir terms-pack-report-run && cd terms-pack-report-run && mkdir bin book-dl
-V=$(
-  tags=$(git ls-remote --tags https://github.com/action-state-group/evidencebook 'refs/tags/capsulectl/v*') \
-    || { echo "could not list evidencebook's capsulectl tags" >&2; exit 1; }
-  for t in $(printf '%s\n' "$tags" | sed -n 's#.*refs/tags/capsulectl/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r); do
-    a=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$t/SHA256SUMS") \
-      || { echo "could not ask GitHub about evidencebook capsulectl/$t" >&2; exit 1; }
-    [ "$a" = 404 ] && continue
-    [ "$a" = 200 ] || { echo "GitHub answered $a about evidencebook capsulectl/$t" >&2; exit 1; }
-    echo "$t"; exit 0
+REL=$(
+  for r in actionstate/actionstate/ evidencebook/capsulectl/; do
+    repo=${r%%/*} prefix=${r#*/}
+    tags=$(git ls-remote --tags https://github.com/action-state-group/$repo "refs/tags/${prefix}v*") \
+      || { echo "could not list $repo's ${prefix%/} tags" >&2; exit 1; }
+    for t in $(printf '%s\n' "$tags" | sed -n "s#.*refs/tags/${prefix}\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sort -V -r); do
+      f=SHA256SUMS; if [ "$prefix" = actionstate/ ]; then f=pairing.json; fi
+      a=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/$repo/releases/download/$prefix$t/$f") \
+        || { echo "could not ask GitHub about $repo $prefix$t" >&2; exit 1; }
+      if [ "$a" = 404 ] && [ "$f" = pairing.json ]; then a=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/$repo/releases/download/$prefix$t/SHA256SUMS") || exit 1; fi
+      [ "$a" = 404 ] && continue
+      [ "$a" = 200 ] || { echo "GitHub answered $a about $repo $prefix$t" >&2; exit 1; }
+      echo "$repo $prefix$t"; exit 0
+    done
   done
-  echo "no capsulectl release that evidencebook has published was found" >&2
+  echo "no published capsulectl release was found" >&2
 )
-[ -n "$V" ] || echo "Stop: could not find a capsulectl release that evidencebook has published (any line above says why)." >&2
+REPO=${REL%% *} TAG=${REL#* }
+V=${TAG##*/}
+[ -n "$V" ] || echo "Stop: could not find a published capsulectl release (any line above says why)." >&2
 [ -n "$V" ] && P=darwin-arm64 \
-  && gh release download "capsulectl/$V" --repo action-state-group/evidencebook -p SHA256SUMS -D book-dl \
+  && gh release download "$TAG" --repo "action-state-group/$REPO" -p SHA256SUMS -D book-dl \
   && CORE_V=$(awk -v suf="-$P" 'NF == 2 && substr($2, 1, 12) == "capsulectl-v" && substr($2, length($2) - length(suf) + 1) == suf {
        v = substr($2, 12, length($2) - 11 - length(suf)); if (v ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/) print v }' book-dl/SHA256SUMS) \
   && { [ -n "$CORE_V" ] && [ "$(printf '%s\n' "$CORE_V" | wc -l)" -eq 1 ] \
-       || { echo "Stop: capsulectl/$V lists no single capsulectl core for $P in its SHA256SUMS" >&2; false; }; } \
+       || { echo "Stop: $TAG lists no single capsulectl core for $P in its SHA256SUMS" >&2; false; }; } \
   && echo "capsulectl $CORE_V (release $V)" \
-  && gh release download "capsulectl/$V" --repo action-state-group/evidencebook -p "capsulectl-$CORE_V-$P" -p "capsulectl-book-$V-$P" -D book-dl \
+  && gh release download "$TAG" --repo "action-state-group/$REPO" -p "capsulectl-$CORE_V-$P" -p "capsulectl-book-$V-$P" -D book-dl \
   && (cd book-dl && grep " capsulectl-$CORE_V-$P\$" SHA256SUMS | shasum -a 256 -c) \
-  && (cd book-dl && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c)
+  && (cd book-dl && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c) \
+  && { [ "$REPO" != actionstate ] \
+       || { gh release download "$TAG" --repo "action-state-group/$REPO" -p pairing.json -D book-dl \
+            && (cd book-dl && jq -e --arg t "$TAG" '.schema == "actionstate-pairing/1" and .tag == $t and .company_version == ($t | split("/v")[1])
+          and .signer == {repository: "action-state-group/actionstate", workflow: ".github/workflows/release.yml"}
+          and .core.repository == "action-state-group/capsule-evidence"' pairing.json >/dev/null \
+                && [ "$(jq -r .core.version pairing.json)" = "$CORE_V" ] \
+                && for f in "capsulectl-$CORE_V-$P" "capsulectl-book-$V-$P"; do
+                     [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" = "$(jq -r --arg n "$f" '.assets[] | select(.name == $n) | .sha256' pairing.json)" ] || exit 1
+                   done) \
+            || { echo "Stop: the downloads do not match $TAG's pairing.json" >&2; false; }; }; }
 ```
 
-If GitHub cannot be asked, or evidencebook has no published capsulectl release, the block says which and prints "Stop:" and downloads nothing; stop there instead of picking a version yourself. If any line after the version is printed shows `FAILED` or an error, stop there too and use nothing that was downloaded.
+For an `actionstate/` release the block also holds the files to the release's `pairing.json` (needs `jq`). It does not check
+that file's signature; to check it, run in `book-dl`: `gh attestation verify pairing.json --repo action-state-group/actionstate
+--signer-workflow action-state-group/actionstate/.github/workflows/release.yml --source-ref refs/tags/actionstate/vX.Y.Z`,
+with the release's tag.
+
+If GitHub cannot be asked, or there is no published release, the block says which and prints "Stop:" and downloads nothing; stop there instead of picking a version yourself. If any line after the version is printed shows `FAILED` or an error, stop there too and use nothing that was downloaded.
 
 capsulectl keeps its profiles under `$XDG_CONFIG_HOME/capsule` and its plugins under `$HOME/.local/lib/capsulectl`, and has no flag that moves either. `env.sh` points `HOME` and the XDG directories inside `QS`, so everything this page writes lands there. The exports hold only in this shell: stay in this terminal for the rest of the page. capsulectl refuses to install a plugin on a path another user could change, so make the directory somewhere only you can write to, such as your home directory.
 

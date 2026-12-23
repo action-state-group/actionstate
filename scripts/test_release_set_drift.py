@@ -1674,3 +1674,144 @@ def test_one_launcher_module_without_the_other_is_refused_and_a_pre_move_commit_
     remote.launcher_go_mod = {p: None for p in rsd.LAUNCHER_MODS}
     remote.ctl_go_mod = ctl_go_mod(d, capsule_viewer_go=None)
     assert any("capsule-viewer-go: capsulectl" in e and "not at all" in e for e in rsd.verify_online(d, remote))
+
+
+# ---- a company release (actionstate/vX.Y.Z, evidencebook#1297) -------------------------------------------------------
+COMPANY_V = "v0.2.0"
+
+
+def company_doc() -> dict:
+    """The committed set re-cut as a company release: every launcher under capsulectl, the core from capsule-evidence,
+    no capsule-cli."""
+    d = json.loads((REPO / "release-set" / "release-set.json").read_text())
+    del d["components"]["capsule-cli"]
+    ctl = d["components"]["capsulectl"]
+    ctl["repo"], ctl["tag"] = rsd.COMPANY_REPO, f"actionstate/{COMPANY_V}"
+    ctl["assets"] = {f"{b}-{COMPANY_V}-{pl}": hashlib.sha256(f"{b}{pl}".encode()).hexdigest()
+                     for b in rsd.COMPANY_BINARIES for pl in rsd.PLATFORMS}
+    for archive in ("standard-history", "deal-view"):
+        ctl["assets"][f"{archive}-{COMPANY_V}.tar.gz"] = hashlib.sha256(archive.encode()).hexdigest()
+    return d
+
+
+def pairing_of(d: dict) -> dict:
+    ctl, core = d["components"]["capsulectl"], d["components"][rsd.CORE]
+    return {"schema": rsd.PAIRING_SCHEMA, "tag": ctl["tag"], "commit": ctl["commit"],
+            "company_version": COMPANY_V[1:],
+            "signer": {"repository": rsd.COMPANY_REPO, "workflow": ".github/workflows/release.yml"},
+            "core": {"version": core["go_version"], "release_tag": core["tag"], "repository": core["repo"],
+                     "signer": {"repository": rsd.CORE_REPO, "workflow": ".github/workflows/capsulectl-release.yml"}},
+            "assets": [{"name": n, "sha256": h, "origin": o} for o, c in (("company", ctl), ("core", core))
+                       for n, h in c["assets"].items()]}
+
+
+def company_remote(d: dict, pairing: dict) -> FakeRemote:
+    remote = FakeRemote(d)
+    ctl = d["components"]["capsulectl"]
+    remote.rels[(ctl["repo"], ctl["tag"])]["assets"]["pairing.json"] = {"url": "https://dl/pairing.json", "digest": ""}
+    remote.download = lambda url: json.dumps(pairing).encode()
+    return remote
+
+
+def test_a_company_set_is_valid_and_names_no_capsule_cli():
+    assert rsd.check_set(company_doc()) == []
+
+
+@pytest.mark.parametrize("launcher", [b for b in rsd.COMPANY_BINARIES])
+def test_a_company_set_missing_any_launcher_asset_fails(launcher):
+    d = company_doc()
+    del d["components"]["capsulectl"]["assets"][f"{launcher}-{COMPANY_V}-darwin-arm64"]
+    assert any(f"must list asset {launcher}-{COMPANY_V}-darwin-arm64" in e for e in rsd.check_set(d))
+
+
+def test_a_company_set_with_capsule_cli_or_without_the_core_or_from_another_repository_fails():
+    base = company_doc()
+    d = copy.deepcopy(base)
+    d["components"]["capsule-cli"] = json.loads((REPO / "release-set" / "release-set.json").read_text())["components"]["capsule-cli"]
+    assert any("names no capsule-cli" in e for e in rsd.check_set(d))
+    d = copy.deepcopy(base)
+    del d["components"][rsd.CORE]
+    assert any("takes the core from" in e for e in rsd.check_set(d))
+    d = copy.deepcopy(base)
+    d["components"]["capsulectl"]["repo"] = "action-state-group/evidencebook"
+    assert any("a company release is" in e for e in rsd.check_set(d))
+
+
+def test_a_company_asset_listed_twice_with_two_digests_fails():
+    d = company_doc()
+    name = f"capsulectl-judge-{COMPANY_V}-linux-amd64"
+    d["components"][rsd.CORE]["assets"][name] = "0" * 64
+    assert any(f"asset {name} is listed with another digest elsewhere" in e for e in rsd.check_set(d))
+
+
+def test_a_set_of_an_older_release_still_needs_capsule_cli():
+    d = doc()
+    del d["components"]["capsule-cli"]
+    assert any("missing capsule-cli" in e for e in rsd.check_set(d))
+
+
+def test_online_checks_a_company_set_without_capsule_cli():
+    d = company_doc()
+    d["packs"]["catalog_sha256"] = hashlib.sha256(catalog_bytes(d)).hexdigest()
+    assert rsd.verify_online(d, company_remote(d, pairing_of(d))) == []
+
+
+@pytest.mark.parametrize("mutate, fragment", [
+    (lambda p: p.update(commit="0" * 40), "commit is"),
+    (lambda p: p["core"].update(version="v0.0.1"), "core version is"),
+    (lambda p: p["assets"].pop(0), "is absent"),
+    (lambda p: p["assets"][-1].update(sha256="0" * 64), "the set's " + rsd.CORE),
+    (lambda p: p.update(schema="actionstate-pairing/2"), "schema is"),
+    (lambda p: p.pop("core"), "cannot be compared"),
+    (lambda p: p.update(company_version="9.9.9"), "company_version is"),
+    (lambda p: p.update(signer={}), "signer is"),
+    (lambda p: p["core"].update(repository="someone/else"), "core repository is"),
+    (lambda p: p["core"].update(signer={}), "core signer is"),
+    (lambda p: p["assets"].append(dict(p["assets"][0], sha256="0" * 64)), "more than once"),
+])
+def test_online_refuses_a_company_set_that_differs_from_its_pairing_json(mutate, fragment):
+    d = company_doc()
+    d["packs"]["catalog_sha256"] = hashlib.sha256(catalog_bytes(d)).hexdigest()
+    pairing = pairing_of(d)
+    mutate(pairing)
+    errs = rsd.verify_online(d, company_remote(d, pairing))
+    assert any(fragment in e for e in errs), errs
+
+
+def test_online_refuses_a_company_release_without_pairing_json():
+    d = company_doc()
+    d["packs"]["catalog_sha256"] = hashlib.sha256(catalog_bytes(d)).hexdigest()
+    assert any("has no pairing.json" in e for e in rsd.verify_online(d, FakeRemote(d)))
+
+
+def test_a_company_set_resolved_from_main_loses_its_tag_and_still_validates():
+    d = company_doc()
+    d["packs"]["catalog_sha256"] = hashlib.sha256(catalog_bytes(d)).hexdigest()
+    remote = FakeRemote(d)
+    for c in d["components"].values():
+        remote.heads[(c["repo"], "main")] = c["commit"]
+    out = rsd.resolve_main(remote, d)
+    assert "capsule-cli" not in out["components"]
+    assert rsd.check_set(out) == []
+
+
+@pytest.mark.parametrize("archive", ["standard-history", "deal-view"])
+def test_a_company_set_without_an_archive_the_setup_downloads_fails(archive):
+    d = company_doc()
+    del d["components"]["capsulectl"]["assets"][f"{archive}-{COMPANY_V}.tar.gz"]
+    assert any(f"must list asset {archive}-{COMPANY_V}.tar.gz" in e for e in rsd.check_set(d))
+
+
+@pytest.mark.parametrize("on_main", [True, False])
+def test_a_builder_go_mod_requiring_a_renamed_module_is_held_to_main(on_main):
+    """A commit of actionstate requires the engine at its new path (evidencebook#1294): the set still names the old one."""
+    remote = FakeRemote(SET)
+    old, new = f"{ENGINE_OLD} ".encode(), f"{ENGINE_NEW} ".encode()
+    assert old in remote.ctl_go_mod
+    remote.ctl_go_mod = remote.ctl_go_mod.replace(old, new)
+    remote.launcher_go_mod = {p: m.replace(old, new) for p, m in remote.launcher_go_mod.items()}
+    if on_main:
+        remote.ancestors.add(("action-state-group/actionstate", NEW))
+    errs = rsd._component_modules_online({k: v for k, v in SET["components"].items() if k != "capsule-cli"}, remote,
+                                         lambda m, v: ("https://github.com/action-state-group/actionstate", NEW))
+    assert (errs == []) is on_main, errs

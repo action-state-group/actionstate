@@ -74,6 +74,26 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
   `capsulectl-book-$V.sigstore.json`, `capsulectl-deal-$V.sigstore.json` and
   `capsulectl-actionstate-$V.sigstore.json`.
 
+Those are the files of a `capsulectl/vX.Y.Z` release. A company release, tagged
+`actionstate/vX.Y.Z` in `action-state-group/actionstate`, differs in this:
+
+- every launcher is built from that repository and carries the release's own
+  version, `capsulectl-<name>-$V-$OS-$ARCH`: `book`, `deal`, `actionstate`,
+  `contract`, `discover`, `map`, `settlement`, `judge`, `calibration`,
+  `presentation` and `result`. There is no capsule-cli file and no `L`;
+- the core is still capsule-evidence's, at its own version `C`;
+- `pairing.json`, with its bundle `pairing.json.sigstore.json`, lists the
+  release's commit, the core and every file with its sha256.
+
+In the commands below, set
+`REL=https://github.com/action-state-group/actionstate/releases/download/actionstate/$V`,
+use `$V` wherever a file name has `$L`, and verify every file except the core with
+`--repo action-state-group/actionstate` and
+`--signer-workflow action-state-group/actionstate/.github/workflows/release.yml`,
+with the bundle `capsulectl-book-$V.sigstore.json` (one bundle covers them all).
+There is no `capsulectl-plugins-$L.sigstore.json`: skip its download and the two
+capsule-cli `gh attestation verify` commands.
+
 Download the files, check them, then install:
 
 ```bash
