@@ -327,6 +327,7 @@ func validateCriterion(source, switches, crit *pyMap, at string, seenRules map[s
 		// No silent default: the pack says what a code check's does-not-apply means.
 		issues.add("%s.on_code_not_applicable is required on a rule_half criterion when the pack sets code_check_ruleset", at)
 	}
+	boolean("asks_first")
 	for _, key := range []string{"scope_note", "card_label", "card_detail", "register_note"} {
 		nonEmpty(key)
 	}

@@ -252,6 +252,40 @@ func TestCompileCodeCheckRuleset(t *testing.T) {
 	}
 }
 
+func TestCompileAsksFirst(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	const first = "        tier: judged\n"
+	source := everydayWithoutCodeChecks(t)
+	var kept []string
+	for _, line := range strings.SplitAfter(source, "\n") {
+		if key, _, _ := strings.Cut(strings.TrimSpace(line), ":"); key != "asks_first" {
+			kept = append(kept, line)
+		}
+	}
+	source = strings.Join(kept, "")
+	clauseWith := func(member string) (*pyMap, []string) {
+		c, issues, err := ValidateSource([]byte(strings.Replace(source, first, first+member, 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(issues) > 0 {
+			return nil, issues
+		}
+		return buildClauses(c.source)[0].(*pyMap), nil
+	}
+	if _, issues := clauseWith("        asks_first: 1\n"); len(issues) != 1 || !strings.HasSuffix(issues[0], ".asks_first must be a boolean") {
+		t.Errorf("issues %q", issues)
+	}
+	if clause, issues := clauseWith("        asks_first: true\n"); len(issues) != 0 || clause.get("asks_first") != true {
+		t.Errorf("issues %q", issues)
+	}
+	for _, member := range []string{"        asks_first: false\n", ""} {
+		if clause, issues := clauseWith(member); len(issues) != 0 || clause.has("asks_first") {
+			t.Errorf("%q wrote the member: issues %q", member, issues)
+		}
+	}
+}
+
 // everydayWithoutCodeChecks is the everyday-rules source without what it says
 // about code checks, so a test states its own.
 func everydayWithoutCodeChecks(t *testing.T) string {
