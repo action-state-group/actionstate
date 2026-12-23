@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Fresh-environment test for the outcomes adjudicator on a case shelf (evidencebook-skills#833): rubric v3.2's nine
-# jev-judged clauses (packs/tau2-outcomes/compiled/compiled.json), judge/judges/jev_judge.py as the --judge-cmd and
+# Fresh-environment test for the outcomes adjudicator on a case shelf (evidencebook-skills#833): the nine
+# jev-judged clauses of a small test pack (the airline pack's compiled rules under an id of its own, with its
+# switches off and no published contract, made in the work folder), judge/judges/jev_judge.py as the --judge-cmd and
 # judge/rollup_day.py's all-required rollup, end to end with a clean HOME, over all 50 trial-0 claude-3-7-sonnet
 # airline tickets, each imported as its own case book with its conversation replayed onto one ended day.
 #
@@ -8,7 +9,7 @@
 # one the daily skill judging all nine clauses at 50 cases, every capsule verifying and every bundle passing.
 #
 # Then the compiled airline-support-outcomes pack (packs/airline-support-outcomes/compiled) runs on a second
-# profile, through the paths the tau2 contract never takes: out_of_scope answers (the pack's out_of_scope_verdict
+# profile, through the paths the test pack never takes: out_of_scope answers (the pack's out_of_scope_verdict
 # switch), never_out_of_scope clauses that are never offered it, a min_confidence threshold (a recompiled variant at
 # 0.95, above the mock's 0.9), a recomputed clause, and pin and pack_source_digest scoping in the rollup (each pack's
 # rollup counts the other's reports as excluded, never combines them).
@@ -157,9 +158,17 @@ tau2_pass "$CTL" tau2 "$(tau2_retime "$RESULTS" "$tasks" "$day" 0 "$work/retimed
 [[ $(jq '.conversations | length' "$work/tau2/plan.json") -eq "$CASES" ]] || fail "the reader planned fewer than CASES=$CASES tickets (the file's trial-0 count is the ceiling)"
 tau2_publish "$CTL" tau2 "$work"
 
-SPEC=packs/tau2-outcomes/compiled/compiled.json
+SPEC=$work/test-pack.json
+python3 - packs/airline-support-outcomes/compiled/compiled.json "$SPEC" <<'PYEOF'
+import json, sys
+spec = json.load(open(sys.argv[1]))
+del spec["contract_ref"], spec["pack_source_digest"]
+spec["contract"] = "outcomes-test/v1"
+spec["switches"] = dict.fromkeys(spec["switches"], False)
+json.dump(spec, open(sys.argv[2], "w"))
+PYEOF
 expected_reports=$((CASES * CRITERIA))
-step "daily-judge-and-close for $day: all nine rubric v3.2 clauses, jev_judge.py (mock backend)"
+step "daily-judge-and-close for $day: all nine clauses, jev_judge.py (mock backend)"
 daily tau2 "$SPEC" "$work/runs" | tee "$work/daily.json"
 [[ $(jq '.reports | length' "$work/daily.json") -eq "$expected_reports" ]] || fail "not nine reports per case ($expected_reports expected)"
 [[ $(jq '.closes | length' "$work/daily.json") -eq "$CASES" ]] && jq -e 'all(.closes[]; .already_closed == false)' "$work/daily.json" >/dev/null \

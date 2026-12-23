@@ -1,37 +1,40 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The evaluator: judge one case on the tau2 airline rubric and sign the verdict itself.
+"""The evaluator: judge one case with the airline-support-outcomes pack and seal the Evidence Result.
 
-    uv run python evaluate.py CASE_DIR [--judge-cmd ... --judge-model-id ...]
+    uv run python evaluate.py CASE_DIR --model M
+    uv run python evaluate.py CASE_DIR --judge mock
 
-The evaluator is its own party with its own key and book (u534: each judge signs
-its own verdict under its own key). It reads the case's transcript and tool log,
-runs the repository's existing contract path on them (judge/run_daily.py's
-case_answers over packs/tau2-outcomes/compiled/compiled.json: the judge for judged clauses,
-judge/recompute.py's checkers where the contract asks), rolls the nine criteria
-up into the three checks, and publishes one signed verdict record in its own book.
-The airline's journal then cites that record: the airline holds the verdict, it does
-not restate it as its own. The citation names no record id (a digest's digit runs in
-the airline's own text can read as private values to capsulectl's share gate, #911):
-``evaluations.jsonl`` keeps one line per citation joining the verdict's capsule id to
-the citing record's, and ``evaluation.json`` is the latest evaluation.
+The evaluator is its own party with its own keys (u534: each judge signs its own verdict
+under its own key). For each deal it keeps a book of its own: the case's conversation and
+tool calls go into one case book on that profile's shelf, and judge/run_case_set.py takes it
+from there, with packs/airline-support-outcomes: it judges the nine criteria, seals one
+report per criterion, builds one Evidence Result through ``capsulectl book result build``,
+checks the bundle, and writes capsule-viewer's report page, sealed and checked, at
+``CASE_DIR/evaluation/report.html``. One book per deal, so a Result never reads another
+deal's case. The airline's journal then cites the Result: the airline holds the verdict, it
+does not restate it as its own. The citation names no record id (a digest's digit runs in the
+airline's own text can read as private values to capsulectl's share gate, #911):
+``evaluations.jsonl`` keeps one line per citation joining the Result's record to the citing
+record, and ``evaluation.json`` is the latest evaluation.
 
-The default judge is goose_judge.py, the repository's Goose judge
-(judge/judges/goose_judge.py) run as an experiment: the model your own Goose
-configuration names reads the case, and the verdict record names it
-goose_judge.MODEL_ID, an unpinned experiment. To judge under a pin, pass
-``--judge-cmd "python3 goose_judge.py --provider claude-acp --model M --goose-version V"``
-with ``--judge-model-id goose:claude-acp:M`` (docs/skills/goose-judge.md; claude-acp is the one provider a
-pinned Goose judge accepts); ``--judge-cmd`` also runs
-the rubric's jev-1.13.0 judge, which costs money per call. ``--judge mock`` uses
-jev_judge.py's mock backend, a hash of the request with no model. The verdict
-record names whichever judge ran.
+The judge is the repository's Goose judge (judge/judges/goose_judge.py, through
+goose_judge.py here), pinned to the Goose version installed, the ``claude-acp`` provider and
+``--model``. A Result needs a pinned judge. ``--judge mock`` uses jev_judge.py's mock backend,
+a hash of the request with no model, and the page says so. ``--judge-cmd`` (with
+``--judge-model-id``) runs any other judge run_case_set.py accepts, such as the pack's
+jev-1.13.0 judge, which costs money per call.
+
+The offer the case's deal signed cites the rules by digest; a case whose offer cites another
+digest than this pack's is refused.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
-import os
+import re
+import shlex
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -40,33 +43,63 @@ import records
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-SPEC = REPO / "packs" / "tau2-outcomes" / "compiled" / "compiled.json"
-sys.path[:0] = [str(REPO / "compiler"), str(REPO / "judge")]
-
-import rollup  # noqa: E402
-
-MOCK_JUDGE = f"{sys.executable} {REPO / 'judge' / 'judges' / 'jev_judge.py'}"
-GOOSE_JUDGE = f"{sys.executable} {HERE / 'goose_judge.py'}"
+SPEC = records.RUBRIC
+RUN_CASE_SET = REPO / "judge" / "run_case_set.py"
 EVALUATOR = "tau2-evaluator"
+#: A task's customer, as examples/quickstart/tau2_reader.py reads it from the task itself.
+USER_ID = re.compile(r"\buser id is:?\s+'?([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+)")
+
+
+class EvaluationError(RuntimeError):
+    """No Result was built, or the case cannot be judged under this pack; the message says why."""
 
 
 def ensure_evaluator(store: records.Store) -> str:
-    """The evaluator's book profile (its own keys), made on first use; returns its public key."""
-    meta = store.state / "evaluator" / "evaluator.json"
-    if meta.exists():
-        return json.loads(meta.read_text())["public_key"]
+    """The evaluator's keys, made on first use; returns its public key."""
+    return evaluator_keys(store)["public_key"]
+
+
+def evaluator_keys(store: records.Store) -> dict:
     d = store.state / "evaluator"
+    meta = d / "evaluator.json"
+    if meta.exists():
+        return json.loads(meta.read_text())
     d.mkdir(parents=True, exist_ok=True)
     key = store.run("key", "generate", "--output", str(d / "signing.seed"))
     ckey = store.run("key", "generate", "--output", str(d / "checkpoint.seed"))
-    store.run("profile", "create", "--name", EVALUATOR, "--type", "jsonl", "--jsonl-path", str(d / "store"),
-              "--namespace", "tau2", "--log-id", "tau2-evaluator-log", "--log", "book", "--operator", EVALUATOR,
-              "--signing-key-file", str(d / "signing.seed"), "--trusted-key", key["public_key"],
+    keys = {"public_key": key["public_key"], "checkpoint_public_key": ckey["public_key"]}
+    meta.write_text(json.dumps(keys))
+    return keys
+
+
+def evaluator_profile(store: records.Store, deal_id: str) -> str:
+    """The evaluator's book profile for one deal, made on first use."""
+    keys = evaluator_keys(store)
+    d = store.state / "evaluator"
+    name = f"{EVALUATOR}-{deal_id}"
+    directory = d / "deals" / deal_id
+    ready = directory / "ready"
+    if ready.exists():
+        return name
+    directory.mkdir(parents=True, exist_ok=True)
+    store.run("profile", "create", "--name", name, "--type", "jsonl", "--jsonl-path", str(directory / "store"),
+              "--namespace", "tau2", "--log-id", f"{name}-log", "--log", "book", "--operator", EVALUATOR,
+              "--signing-key-file", str(d / "signing.seed"), "--trusted-key", keys["public_key"],
               "--checkpoint-signing-key-file", str(d / "checkpoint.seed"),
-              "--checkpoint-trusted-key", ckey["public_key"])
-    store.run("store", "init", profile=EVALUATOR)
-    meta.write_text(json.dumps({"profile": EVALUATOR, "public_key": key["public_key"]}))
-    return key["public_key"]
+              "--checkpoint-trusted-key", keys["checkpoint_public_key"])
+    store.run("store", "init", profile=name)
+    ready.write_text("")
+    return name
+
+
+def check_offer(case_dir: Path) -> None:
+    """Refuse a case whose signed offer cites other rules than the pack this would judge with."""
+    body = json.loads((case_dir / "offer.json").read_text())["agent_input"]["body"]
+    cited = {body.get("pack_digest"), (body.get("adjudicator") or {}).get("rules_digest")}
+    have = sha256(SPEC)
+    if cited != {have}:
+        raise EvaluationError(f"the case's offer cites rules {sorted(str(c) for c in cited)}, not {have} "
+                              f"({SPEC.relative_to(REPO)}), so this pack does not judge it")
 
 
 def messages(case_dir: Path) -> list[dict]:
@@ -97,68 +130,117 @@ def messages(case_dir: Path) -> list[dict]:
     return out
 
 
-def rollup_checks(answers: dict, spec: dict) -> dict:
-    """One verdict per check, by the shared all-of rule (judge/rollup.py). Every clause of the compiled rubric is
-    judged, so a missing or unknown verdict is refused, never read as met."""
-    return rollup.check_verdicts({k: v.get("verdict") for k, v in answers.items()},
-                                 rollup.checks_from_clauses(spec["clauses"]))
+def conversation_request(case_dir: Path) -> tuple[dict, str]:
+    """(the seal request for the case's conversation, the customer's id). The same case gives the same
+    request, so a retry seals nothing new."""
+    meta = json.loads((case_dir / "case.json").read_text())
+    task = json.loads((case_dir / "task.json").read_text())
+    known = ((task.get("user_scenario") or {}).get("instructions") or {}).get("known_info") or ""
+    person = USER_ID.search(known)
+    if not person:
+        raise EvaluationError(f"tau2 task {task['id']} names no user id, so its case cannot be opened on a shelf")
+    payload = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": str(task["id"]), "trial": 0},
+               "agent_interaction": {"messages": messages(case_dir)}}
+    return ({"spec_version": "capsule-seal-request/v1",
+             "capsule": {"ActionID": f"urn:tau2-live:conversation:{meta['deal_id']}", "ActionType": "fyi",
+                         "Operator": EVALUATOR, "Developer": "tau2-live-evaluate@0.2.0", "Timestamp": meta["opened_at"]},
+             "payload": payload}, person.group(1))
+
+
+def publish_conversation(store: records.Store, case_dir: Path, profile: str, deal_id: str) -> None:
+    """The case's conversation as the one case book on the deal's shelf; a retry adds nothing."""
+    request, person = conversation_request(case_dir)
+    path = case_dir / "conversation-request.json"
+    books = store.run("book", "case", "list", profile=profile).get("cases") or []
+    if any(b.get("case") == deal_id for b in books):
+        if not path.exists() or json.loads(path.read_text()) != request:
+            raise EvaluationError("the evaluator already sealed a different conversation for this deal; it is judged "
+                                  "as sealed or not at all")
+        return
+    path.write_text(json.dumps(request, indent=1))
+    store.run("book", "case", "publish", "--case", deal_id, "--person", person, "--request", str(path),
+              profile=profile)
 
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def evaluate(store: records.Store, case_dir: Path, judge_cmd: str, judge_model_id: str) -> dict:
-    import run_daily
+def goose_judge_command(model: str) -> tuple[str, str]:
+    """The pinned Goose judge for ``model`` on the Goose installed here: (command, model id)."""
+    import goose_judge
 
-    spec = json.loads(SPEC.read_text())
+    judge = goose_judge.judge
+    version = judge.goose_version(judge.goose_binary())
+    command = shlex.join([sys.executable, str(HERE / "goose_judge.py"), "--provider", "claude-acp", "--model", model,
+                          "--goose-version", version])
+    return command, judge.pinned_model("claude-acp", model)
+
+
+def evaluate(store: records.Store, case_dir: Path, judge_cmd: str | None, judge_model_id: str | None,
+             backend: str = "live") -> dict:
+    """Judge the case, build the Result and its page, and cite the Result in the airline's journal."""
+    check_offer(case_dir)
     meta = json.loads((case_dir / "case.json").read_text())
-    task = json.loads((case_dir / "task.json").read_text())
-    body = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": str(task["id"]), "trial": 0},
-            "agent_interaction": {"messages": messages(case_dir)}}
-    answers, prechecked = run_daily.case_answers(body, spec, spec.get("switches") or {}, REPO, judge_cmd, judge_model_id,
-                                                 judge_batch_mode=bool(spec.get("judge_batch")))
-    checks = rollup_checks(answers, spec)
+    out = case_dir / "evaluation"
+    # A run that fails leaves no page or evaluation that could be read as this run's.
+    (case_dir / "evaluation.json").unlink(missing_ok=True)
+    (out / "report.html").unlink(missing_ok=True)
+    profile = evaluator_profile(store, meta["deal_id"])
+    publish_conversation(store, case_dir, profile, meta["deal_id"])
     now = datetime.now(timezone.utc)
-    ensure_evaluator(store)
-    request = {"spec_version": "capsule-seal-request/v1",
-               "capsule": {"ActionID": f"urn:tau2-live:evaluation:{meta['deal_id']}", "ActionType": "fyi",
-                           "Operator": EVALUATOR, "Developer": "tau2-live-evaluate@0.1.0", "Timestamp": records.utc(now)},
-               "payload": {"type": "tau2-evaluation/v0",
-                           "about": {"holder": store.holder, "book": meta["book"], "deal_id": meta["deal_id"],
-                                     "task_id": str(task["id"]),
-                                     "transcript_sha256": sha256(case_dir / "transcript.json"),
-                                     "tool_calls_sha256": sha256(case_dir / "tool_calls.jsonl") if (case_dir / "tool_calls.jsonl").exists() else None},
-                           "rubric": {"contract": spec["contract"], "contract_version": spec["contract_version"],
-                                      "compiled_sha256": sha256(SPEC)},
-                           "judge": {"model_id": judge_model_id, "recomputed": sorted(prechecked)},
-                           "checks": checks,
-                           "criteria": {k: {"verdict": v.get("verdict"), "rationale": v.get("rationale")}
-                                        for k, v in sorted(answers.items())}}}
-    req_path = case_dir / "evaluation-request.json"
-    req_path.write_text(json.dumps(request, indent=1))
-    published = store.run("publish", "--request", str(req_path), profile=EVALUATOR)
-    capsule_id = published.get("capsule_id") or published.get("record", {}).get("capsule_id")
-    if not capsule_id:
-        raise records.RecordError(f"publish returned no capsule id: {published}")
+    cmd = [sys.executable, str(RUN_CASE_SET), "--profile", profile, "--spec", str(SPEC),
+           "--date", meta["opened_at"][:10], "--generated-at", records.utc(now), "--out", str(out),
+           "--holder-checkpoint-key", evaluator_keys(store)["checkpoint_public_key"],
+           "--capsulectl", store.capsulectl, "--payloads", "selected", "--seal", "--judge-backend", backend]
+    if judge_cmd:
+        cmd += ["--judge-cmd", judge_cmd]
+    if judge_model_id:
+        cmd += ["--judge-model-id", judge_model_id]
+    proc = subprocess.run(cmd, capture_output=True, text=True, env=store.env(), stdin=subprocess.DEVNULL)
+    if proc.returncode != 0:
+        (out / "report.html").unlink(missing_ok=True)
+        raise EvaluationError(proc.stderr.strip()[-4000:] or f"run_case_set.py exited {proc.returncode}")
+    run = json.loads((out / "run.json").read_text())
+    claims = json.loads((out / "work" / "result-sealed.json").read_text())
+    result = {"result_record": run["result_record"], "judge_model_id": judge_model(claims),
+              "verdicts": verdicts(claims), "page": "evaluation/report.html"}
     case = records.load_case(store, case_dir)
-    cite = case.write("evaluation-cite.json", {"about": "the evaluator's signed verdict on this case",
+    cite = case.write("evaluation-cite.json", {"about": "the evaluator's signed Evidence Result on this case",
                                               "source": "evaluator_verdict",
-                                              "detail": "the tau2 evaluator's verdict record, signed by the evaluator's own key"})
+                                              "detail": "the tau2 evaluator's Evidence Result, signed by the evaluator's own key"})
     cited = store.run("deal", "note", "--deal", case.deal_id, "--kind", "evidence", "--input", str(cite), profile=case.book)
-    result = {"evaluation_capsule_id": capsule_id, "checks": checks, "criteria": request["payload"]["criteria"],
-              "judge_model_id": judge_model_id, "cited_by": cited.get("capsule_id")}
+    result["cited_by"] = cited.get("capsule_id")
     save(case_dir, result)
     return result
 
 
+def claims_of(document: dict) -> list[dict]:
+    """The claims of the sealed Result file, whichever wrapper capsulectl wrote it in."""
+    for node in (document, document.get("result") or {}, document.get("document") or {}):
+        if isinstance(node.get("claims"), list):
+            return node["claims"]
+    raise EvaluationError("the sealed Result file carries no claims")
+
+
+def verdicts(document: dict) -> dict[str, str]:
+    """{criterion id: verdict} from the Result's claims, whose ids read ``<case>::<criterion>``."""
+    return {c["id"].partition("::")[2]: c.get("verdict") for c in claims_of(document) if "::" in c["id"]}
+
+
+def judge_model(document: dict) -> str:
+    """The judge model id the Result's judged claims name."""
+    ids = {(c.get("x-judge-pin") or {}).get("pin", {}).get("model_id") for c in claims_of(document)} - {None}
+    return ", ".join(sorted(ids))
+
+
 def save(case_dir: Path, result: dict) -> None:
-    """Add the verdict-to-citation pairing to ``evaluations.jsonl``, then write ``evaluation.json``.
+    """Add the Result-to-citation pairing to ``evaluations.jsonl``, then write ``evaluation.json``.
 
     The history line goes first: every pairing ``evaluation.json`` has held is then in the history,
     so a re-evaluation (or a retry after a failed write) never overwrites the only copy of one."""
     with (case_dir / "evaluations.jsonl").open("a") as log:
-        log.write(json.dumps({"evaluation_capsule_id": result["evaluation_capsule_id"], "cited_by": result["cited_by"],
+        log.write(json.dumps({"result_record": result["result_record"], "cited_by": result["cited_by"],
                               "judge_model_id": result["judge_model_id"]}) + "\n")
     (case_dir / "evaluation.json").write_text(json.dumps(result, indent=1))
 
@@ -168,34 +250,32 @@ def main() -> None:
     p.add_argument("case_dir", type=Path)
     p.add_argument("--state", type=Path, default=HERE / "state")
     p.add_argument("--judge", choices=("goose", "mock"), default="goose",
-                   help="goose: a model through Goose reads the case, an unpinned experiment (default); "
-                        "mock: jev_judge.py's hash, no model")
-    p.add_argument("--judge-cmd", default=None, help="any run_daily.py judge command instead (with --judge-model-id)")
+                   help="goose: a model through Goose, pinned (needs --model); mock: jev_judge.py's hash, no model")
+    p.add_argument("--model", help="the model the claude-acp provider is asked for, sealed as written")
+    p.add_argument("--judge-cmd", default=None, help="any run_case_set.py judge command instead (with --judge-model-id)")
     p.add_argument("--judge-model-id", default=None)
     p.add_argument("--allow-incomplete", action="store_true", help="evaluate a case whose role-play did not complete")
     a = p.parse_args()
     records.require_complete(a.case_dir.resolve(), a.allow_incomplete)
+    backend = "live"
     if a.judge_cmd:
         if not a.judge_model_id:
             p.error("--judge-cmd needs --judge-model-id")
         judge_cmd, model_id = a.judge_cmd, a.judge_model_id
-    elif a.judge == "goose":
-        import goose_judge
-        judge_cmd, model_id = GOOSE_JUDGE, goose_judge.MODEL_ID
+    elif a.judge == "mock":
+        judge_cmd, model_id, backend = None, None, "mock"
     else:
-        os.environ["JEV_JUDGE_BACKEND"] = "mock"
-        judge_cmd, model_id = MOCK_JUDGE, None
-    if model_id is None:
-        sys.path.insert(0, str(REPO / "judge" / "judges"))
-        import jev_judge
-        model_id = jev_judge.sealed_model_id(jev_judge.PINNED_MODEL)
-    from capsulectl_calls import EvidenceUnavailable
+        if not a.model:
+            p.error("--model is needed: a Result needs a pinned judge (or --judge mock)")
+        import goose_judge
+        try:
+            judge_cmd, model_id = goose_judge_command(a.model)
+        except goose_judge.judge.JudgeError as e:
+            sys.exit(f"evaluate.py: {e}")
     try:
-        result = evaluate(records.Store(state=a.state.resolve()), a.case_dir.resolve(), judge_cmd, model_id)
-    except EvidenceUnavailable as e:
-        # A judge that refuses (no verdict, a tool in its session, a non-JSON answer) is a reason for the
-        # person to read, not a Python traceback. Nothing was published before the judge answered.
-        sys.exit(f"evaluate.py: the judge gave no verdict, so nothing was sealed.\n{e}")
+        result = evaluate(records.Store(state=a.state.resolve()), a.case_dir.resolve(), judge_cmd, model_id, backend)
+    except EvaluationError as e:
+        sys.exit(f"evaluate.py: no Result was built, so nothing was cited.\n{e}")
     print(json.dumps(result, indent=1))
 
 

@@ -2,16 +2,17 @@
 
 A live role-play between two agents on the tau² airline benchmark, recorded on the
 `x-deal-v1` deal profile in one windowed deal store, carried on OpenTelemetry spans by
-reference, judged by an evaluator with its own key and book (run by the demo operator, like
-both agents), and reported at two disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills#219.
+reference, judged by an evaluator with its own key and books (run by the demo operator, like
+both agents) into an Evidence Result with its report page, and the airline's deal reported at two
+disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills#219.
 
 - **Live, not replayed.** A Goose agent plays a fictional airline's customer service with
   tau²'s policy and its 14 airline tools (tau2-bench, MIT). A second Goose session plays the
   customer from one tau² scenario. `roleplay.py` relays the turns and seals each one as it is
   said. Nothing comes from tau²'s shipped transcripts.
 - **One case, one deal.** The airline offers to a customer who keeps no signed records of its own
-  (`to: null`) and agrees alone. The rows are the three checks of the tau² airline rubric
-  (`packs/tau2-outcomes/compiled`), owed by the airline. Every turn is a `message` in the airline's
+  (`to: null`) and agrees alone. The rows are the three checks of the airline pack
+  (`packs/airline-support-outcomes/compiled`), owed by the airline. Every turn is a `message` in the airline's
   journal.
 - **The policy gate.** tau²'s policy needs the customer's explicit "yes" before any booking
   change. The agent's first call to a write tool changes nothing: it records the exact action
@@ -39,21 +40,26 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   `DENY`, `MODIFY`, `STEP_UP`, `DEFER`). So each span carries a partial reference: it finds the
   record, but it is not a conforming profile event. The record stays in the book. Spans also
   carry plain attributes such as the tool name and the gate's outcome.
-- **The evaluator signs its own verdict** in its own book, with its own key. The airline's
-  journal cites it; the verdict is cited, not applied to the airline's rows. The citation, like
+- **The evaluator signs its own Evidence Result**, with its own key, in a book of its own for
+  each deal. It judges the pack's nine criteria, builds the Result through `capsulectl book result
+  build`, checks the bundle and writes capsule-viewer's report page. It judges only a case whose
+  offer cites that pack's digest. The airline's journal cites the Result; it is cited, not applied
+  to the airline's rows. The citation, like
   the airline's check before a write, names no record id: the case's `evaluations.jsonl` (one line
   per citation) and `tool_calls.jsonl` join the records by capsule id (#911).
 - **Two disclosure levels** of the airline's sealed report: its own view (`keep`) and the
   judge's copy (`adjudicator`, rows withheld). Each is checked by `capsulectl deal verify --bundle`.
   A bundle carries the sealed report and the deal-book records it cites (the agreement and the
   acts). The conversation, the customer's "yes", the policy check and the evaluator's verdict sit
-  in the books, outside these bundles, so VALID does not cover them.
+  in the books, outside these bundles, so VALID does not cover them. The evaluator's Result is
+  checked on its own, by its page and bundle.
 
 ## What you need
 
-- macOS or Linux, [uv](https://docs.astral.sh/uv/), Go 1.27+ (only to build capsule-engine).
+- macOS or Linux, [uv](https://docs.astral.sh/uv/), Go 1.27+ (to build capsule-engine and the judge plugin).
 - [Goose](https://block.github.io/goose/) 1.59 or later, with a working provider. The demo was
-  run with the `claude-acp` provider (`goose configure`). The `goose` command must be on
+  run with the `claude-acp` provider (`goose configure`), which needs the `claude-agent-acp` command
+  on `PATH` (`npm install -g @agentclientprotocol/claude-agent-acp`). The `goose` command must be on
   `PATH`, or Goose Desktop must be installed at `/Applications/Goose.app`.
 - capsulectl, its deal and book plugins, and capsule-engine (the admission decision a deal
   opens under). The commands below download capsulectl and both plugins from the newest published capsulectl release,
@@ -134,6 +140,13 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   capsulectl plugin ls | grep -o '"name":"[a-z]*"'
   ```
 
+- The judge plugin, which `evaluate.py` also needs, built from this checkout (the releases so far
+  carry none), in the same shell; `capsulectl plugin ls` then lists `"judge"` too:
+
+  ```sh
+  (cd ../../judge/go && go build -o ../../examples/tau2-live/.tools/plugins/capsulectl-judge ./cmd/capsulectl-judge)
+  ```
+
 The demo keeps its own capsulectl profiles under `state/config` (it sets `XDG_CONFIG_HOME`),
 so it never touches your own profiles.
 
@@ -145,38 +158,37 @@ From `examples/tau2-live`, in a shell with the `export` line above:
 uv sync
 uv run python roleplay.py --task 40
 CASE=$(ls -dt state/cases/* | head -1)
-uv run python evaluate.py "$CASE"
+uv run python evaluate.py "$CASE" --model claude-sonnet-5-5
 (set -e
-  mkdir -p state/viewer
-  bash ../ard/release_set.sh pinned state/viewer/set.json
-  bash ../ard/release_set.sh viewer state/viewer/set.json state/viewer
-  ARD_VIEWER_SET="$PWD/state/viewer" uv run python report.py "$CASE"
+  uv run python deal_report.py "$CASE"
   capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"
   capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json"
-  open "$CASE/report/report.html"
+  open "$CASE/evaluation/report.html"
+  open "$CASE/report/receipt-keep.html"
   uv run python export_walkthrough.py "$CASE"
 )
 ```
 
-`roleplay.py` runs one live case and prints its directory; `evaluate.py` writes the evaluator's signed verdict. In the
-parenthesized block one failure stops the rest, so an earlier report is never verified or opened as this one.
-`release_set.sh viewer` fetches the script that words the report's statuses, and `report.py` stamps the store, then seals
-and verifies the report. Each `deal verify` prints one JSON line whose top-level `"verdict":"VALID"` sits near the end.
-The opened page's own-view column links `report/receipt-keep.html`. After the export, open `walkthrough/index.html`.
+`roleplay.py` runs one live case and prints its directory; `evaluate.py` judges it and writes the
+evaluator's Result and its page (`evaluation/report.html`). `--model` is the model the `claude-acp`
+provider is asked for, sealed in the pin with the installed Goose version; use one your provider
+serves. In the parenthesized block one failure stops the rest, so an earlier report is never verified
+or opened as this one. `deal_report.py` stamps the store, then seals and verifies the airline's deal
+report. Each `deal verify` prints one JSON line whose top-level `"verdict":"VALID"` sits near the end.
+After the export, open `walkthrough/index.html`.
 (The notes are here, not in the block: a default macOS zsh passes a pasted `#` comment to the command.)
 
 `--task` takes any tau² airline task id from 0 to 49. Task 40 (a passenger name change) has
 one confirmed write, so it shows the gate, the act and the span join. A live run differs each
 time: the agents are models.
 
-The airline's own column links `report/receipt-keep.html`, capsulectl's own report page for the
-deal (`deal report --html`). That page is a separate snapshot with its own verifier built in;
-the verdict beside the link is of `bundle-keep.json`.
+`report/receipt-keep.html` is capsulectl's own report page for the deal (`deal report --html`),
+a separate snapshot with its own verifier built in.
 
-`report.py` stamps the store first, because a report rests on a checkpoint that covers the
+`deal_report.py` stamps the store first, because a report rests on a checkpoint that covers the
 whole case; the store is made with `--no-witness`, so the stamp is a local checkpoint only and no outside party sees it. Ctrl-C during `roleplay.py` (or a Goose error) stops the case: the turns said so far stay sealed, the case is
 marked `stopped` or `error` in its `case.json`, and the next run opens a new case. `evaluate.py`
-and `report.py` refuse a case that did not complete unless given `--allow-incomplete`. Goose
+and `deal_report.py` refuse a case that did not complete unless given `--allow-incomplete`. Goose
 keeps each run's two sessions (`<case>-airline`, `<case>-customer`) in its own session store;
 `goose session remove` deletes them. Keep the checkout path free of spaces.
 
@@ -184,7 +196,7 @@ keeps each run's two sessions (`<case>-airline`, `<case>-customer`) in its own s
 
 `walkthrough/index.html` plays one recorded case step by step: the deal store and its window, the deal, each
 turn sealed with its span, the confirmation, the check and the act, the checkpoint, the
-evaluator's signed verdict, the two disclosure levels, and both verify results. It reads only
+evaluator's signed Result, the two disclosure levels, and both verify results. It reads only
 `walkthrough/data.js`, which `export_walkthrough.py` writes from a case directory. The page
 checks nothing itself: `capsulectl deal verify` is the check. Keys: Right and Left arrows to step,
 Space to play, Home to restart.
@@ -233,7 +245,7 @@ checks both. What it does not show:
   with no witness, the airline could sign a different history.
 - **VALID is narrow.** It means the bundle's records are the airline's, unaltered and consistent
   at the checkpoint, and the report follows the deal rules. It does not mean the airline handled
-  the case well (that is the evaluator's verdict), and it does not cover the records outside the
+  the case well (that is the evaluator's Result), and it does not cover the records outside the
   bundle (above).
 - **The records show the gate's order, not its effect.** The policy check comes before the
   perform. Nothing here proves that the tool server's database change matches the perform.
@@ -243,9 +255,9 @@ checks both. What it does not show:
 - **The customer is a model, not a person, and signs nothing.** Its words are as the airline's
   agent recorded them.
 - **The evaluator is not independent.** The demo operator runs it, the airline agent and the
-  customer. Its verdict shows how the rubric reads this case, not an outside party's judgment.
+  customer. Its Result shows how the rubric reads this case, not an outside party's judgment.
 - **The report's rows are not due yet.** Each row falls due a week after the case opens, so a
-  report cut right after the case reads `not_due`, beside the evaluator's verdict. The verdict is
+  report cut right after the case reads `not_due`, beside the evaluator's Result. The Result is
   cited, not applied to the rows.
 - **No range report over the demo's own cases.** The report in "Run it" is about one case, in one
   window. A report over a range of windows needs windows that have ended, so a run on the same
@@ -259,26 +271,19 @@ checks both. What it does not show:
   (signatures, record identity, the checkpoint, the disclosures) and the x-deal-v1 report rule;
   that is the check this demo reports. Core `capsulectl verify --bundle` alone does not run
   that rule: at the pinned capsulectl it answers VALID for the generic checks only (signatures, record identity, the checkpoint, the disclosures), with a "Not checked here" note naming
-  x-deal-v1; `report.py` keeps its result too.
-- **The default judge is an unpinned experiment.** `evaluate.py` defaults to `goose_judge.py`,
-  the repository's Goose judge (`judge/judges/goose_judge.py`): the model your own Goose
-  configuration names reads the conversation and the policy and answers each of the nine
-  criteria with a rationale. Run this way it names no Goose version, provider or model, so the
-  verdict record names it an experiment and no Result can be built from it. Passing
-  `--judge-cmd "python3 goose_judge.py --provider claude-acp --model M --goose-version V"` and
-  `--judge-model-id goose:claude-acp:M` makes every call check that Goose version, provider and
-  model, but the verdict record still states only the model id, not the version or the
-  instruction digest: a Result naming the whole pin comes from `judge/rollup_day.py` or
-  `judge/run_case_set.py` (`docs/skills/goose-judge.md`). Either way the judge's session gets no tools
-  and checks that first (one extra call per request). The default judge reads your own Goose settings in place and
-  leaves no Goose session of its own behind. Goose may still update files in your Goose settings
-  folder during the call, as it can whenever you run it (for example, refreshing a sign-in). The rubric's jev-1.13.0 judge
-  (`judge/judges/jev_judge.py`) costs money per case; run it with `--judge-cmd` and
-  `--judge-model-id`. `--judge mock` uses that script's mock backend, a hash with no model.
-  The verdict record names whichever judge ran.
+  x-deal-v1; `deal_report.py` keeps its result too.
+- **A Result needs a pinned judge.** `evaluate.py` runs the repository's Goose judge
+  (`judge/judges/goose_judge.py`, through `goose_judge.py`) pinned to the installed Goose version, the
+  `claude-acp` provider and `--model`; the Result names that pin (`docs/skills/goose-judge.md`). The
+  judge's session gets no tools and checks that first (one extra call per request). The pack's
+  jev-1.13.0 judge (`judge/judges/jev_judge.py`) costs money per case; run it with `--judge-cmd` and
+  `--judge-model-id`. `--judge mock` uses that script's mock backend, a hash with no model, and the
+  page says the verdicts are placeholders.
+- **A case is judged under the rules its offer cites.** A case recorded under another rules digest,
+  the committed sample among them, is refused: it has no evaluator Result here.
 - **No counterparty copy.** The customer keeps no signed records of its own.
 - **The judge reads untrusted text.** The conversation goes to the judge as data, fenced and
-  marked untrusted, but a transcript can still try to steer it. The verdict's signature shows
+  marked untrusted, but a transcript can still try to steer it. The Result's signature shows
   who signed it, not that the judgment is sound.
 - **No collector.** Nothing reads OTel back into books yet. Spans
   carry references only.
@@ -292,10 +297,10 @@ checks both. What it does not show:
 | `airline_mcp.py` | The airline tool server (MCP, stdio): tau²'s tools over the case's database copy, with the policy gate and the tool spans. |
 | `records.py` | The airline's windowed deal store and its x-deal-v1 records through capsulectl: offer, admission, intent, agreement, messages, check, perform. |
 | `telemetry.py` | OpenTelemetry setup: spans as JSON lines, the capsule reference on a span. |
-| `evaluate.py` | The evaluator: the repository's contract path on the case, a signed verdict in its own book, cited by the airline. |
-| `report.py` | The sealed report, the two bundles, verify, the deal's own report page (`receipt-keep.html`), and `report.html`. |
+| `evaluate.py` | The evaluator: the airline pack on the case through `judge/run_case_set.py`, an Evidence Result and its report page in the evaluator's own book, cited by the airline. |
+| `deal_report.py` | The airline's sealed deal report, the two bundles, verify, and the deal's own report page (`receipt-keep.html`). |
 | `export_walkthrough.py`, `walkthrough/` | The walkthrough's data file and page. |
-| `goose_judge.py` | The default judge command: `judge/judges/goose_judge.py`, as an unpinned experiment unless pinned with `--provider`, `--model` and `--goose-version`. |
-| `sample/task-40-2026-12-15/` | One recorded case from a run of the steps above, laid out as the scripts write it: the offer and agreement, the rubric the offer cites (`rubric.json`), transcript, tool calls, spans, the evaluator's verdict, and under `report/` the sealed report, both bundles, their verify results and `report.html`. `walkthrough/data.js` is exported from it. |
+| `goose_judge.py` | The judge command `evaluate.py` pins: `judge/judges/goose_judge.py`. |
+| `sample/task-40-2026-12-15/` | One recorded case from a run of the steps above, laid out as the scripts write it: the offer and agreement, the rules the offer cites (`rubric.json`), transcript, tool calls, spans, and under `report/` the sealed report, both bundles and their verify results. It was recorded under an earlier rules copy and holds no evaluator Result. `walkthrough/data.js` is exported from it. |
 | `../../packs/airline-support-admission/pack-definition.json` | The demo admission pack: one row, the customer is not deny-listed. Demo only. |
 | `tests/` | Unit tests (`uv run --group dev pytest -q tests`). |

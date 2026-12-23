@@ -122,9 +122,8 @@ class Consumers(unittest.TestCase):
             self.assertEqual(RAW.findall(visible_text(rehearsal_page(tmp))), [])
 
     def test_the_checked_in_sample_pages_say_no_raw_enum(self):
-        for rel in ("examples/tau2-live/sample/task-40-2026-12-15/report/report.html",
-                    "examples/tau2-live/sample/task-40-2026-12-15/report/receipt-keep.html"):
-            self.assertEqual(RAW.findall(visible_text((ROOT / rel).read_text(encoding="utf-8"))), [], rel)
+        rel = "examples/tau2-live/sample/task-40-2026-12-15/report/receipt-keep.html"
+        self.assertEqual(RAW.findall(visible_text((ROOT / rel).read_text(encoding="utf-8"))), [], rel)
 
     def test_the_scan_does_catch_a_raw_enum(self):
         self.assertEqual(RAW.findall(visible_text("<p>Row one: not_evaluable</p><script>not_met</script>")),

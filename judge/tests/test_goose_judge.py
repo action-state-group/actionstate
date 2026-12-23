@@ -507,7 +507,7 @@ class Experiment(FakeGoose):
         self.assertIn("experiment", out)
 
     def test_the_demo_entry_describes_from_a_clean_checkout(self):
-        """Only tracked files the entry needs: no examples/tau2-outcomes/judge-prompt.md (absent on main)."""
+        """Only tracked files the entry needs: no judge-prompt file beside the demo (absent on main)."""
         tree = self.tmp / "checkout"
         for rel in ("examples/tau2-live/goose_judge.py", "judge/judges/goose_judge.py", "judge/judges/cli_judge.py",
                     "judge/airline_facts.py"):

@@ -39,7 +39,7 @@ With the default Jev judge and no `--judge-backend live`, `report.sh` runs a moc
 the conversation (`judge/report.sh:520-526`); never present that run as a judgment. A CLI judge command refuses a mock
 model id (`judge/judges/cli_judge.py:378-379`), so name the live backend with it.
 
-The demo `examples/tau2-live` judges against the older `packs/tau2-outcomes` copy, not this source (see
+The demo `examples/tau2-live` judges its live case with this pack's compiled rules (see
 [`tau2-live`](../tau2-live/SKILL.md)).
 
 ## Never

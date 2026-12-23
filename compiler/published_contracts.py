@@ -55,7 +55,7 @@ class PublishedContractError(ValueError):
 def resolve_contract_ref(spec):
     """A compiled contract's contract_ref, or the "@1" placeholder fallback judge/result_v0.py's
     docstring documents for a contract compiled before that field existed
-    (e.g. packs/tau2-outcomes/compiled/compiled.json) -- never a bare, unversioned contract
+    (e.g. packs/tau2-airline-policy/compiled/compiled.json) -- never a bare, unversioned contract
     id, which the <contract_id>@<version> schema shape (read from the PR diff)
     does not accept. The ref every claim of the pack's Results cites, so the one its contract is
     looked up and its calendar rows are tagged by."""
