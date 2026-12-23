@@ -48,7 +48,8 @@
 # reads that shebang.
 #
 # At its end a run removes the cache's src/ checkouts and bin/ binaries that no run has used for 3 days
-# (cache_days, prune_cache below; evidencebook-skills#988). venv/, modfile/ and viewer-main/ stay.
+# (cache_days, prune_cache below; evidencebook-skills#988), and its modfile/ entries, each with a worktree of the viewer,
+# that no run has used for 6 hours (evidencebook#2925). venv/ and viewer-main/ stay.
 #
 # Needs: git, gh (signed in: the checkouts are action-state-group's), Go, uv (it provides Python 3.12), python3 and Google
 # Chrome (the report pages' check), openssl, Docker with its daemon running when hosted-image runs (a change under
@@ -338,7 +339,7 @@ lease=$(mktemp "$deps/runs/run.XXXXXXXX")
 exec {lease_fd}<"$lease"
 python3 -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX)' "$lease_fd"
 
-# use_entry ENTRY: record that this run takes ENTRY (src/NAME or bin/NAME), and set its last use to now.
+# use_entry ENTRY: record that this run takes ENTRY (src/NAME, bin/NAME or modfile/NAME), and set its last use to now.
 use_entry() {
   python3 - "$deps" "$1" "$lease" <<'PY'
 import fcntl, os, sys
@@ -357,7 +358,9 @@ PY
 }
 
 # prune_cache: remove each src/ directory and bin/ file unused for cache_days that no live run has taken, naming it;
-# then, while the cache holds more than cache_cap_mb, more of them, the oldest last use first (evidencebook#2724).
+# then, while the cache holds more than cache_cap_mb, more of them, the oldest last use first (evidencebook#2724). A
+# modfile/NAME goes with its NAME.viewer worktree and NAME.viewer.commit, unused for 6 hours: one is made for every
+# commit tested, and the binary built from it is cached in bin/ (evidencebook#2925).
 # A symlink is never followed or removed, nor anything under a symlinked cache root, runs/, src/ or bin/. A lease that
 # cannot be read stops the whole prune; an entry that cannot be removed is named and the rest go on. Never fails the
 # check: the subshell takes a failure to lock too, and its end releases the lock.
@@ -365,7 +368,7 @@ prune_cache() {
   local p
   for p in "$deps" "$deps/runs" "$deps/.lock" "$deps/.use"; do [[ ! -L "$p" ]] || return 0; done
   (deps_lock && python3 - "$deps" "$cache_days" "$cache_cap_mb" <<'PY'
-import fcntl, os, shutil, stat, sys, time
+import fcntl, os, shutil, stat, subprocess, sys, time
 deps, days, cap = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]) << 20
 cutoff = time.time() - days * 86400
 with open(os.path.join(deps, ".use"), "a") as lock:
@@ -391,6 +394,8 @@ with open(os.path.join(deps, ".use"), "a") as lock:
                 if os.path.lexists(os.path.join(path, ".pinned")):
                     os.unlink(os.path.join(path, ".pinned"))
                 shutil.rmtree(path)
+            elif sub == "modfile":
+                drop_modfile(path)
             else:
                 os.unlink(path)
             print(f"check.sh: pruned {path} ({why})", flush=True)
@@ -398,6 +403,27 @@ with open(os.path.join(deps, ".use"), "a") as lock:
         except OSError as e:
             print(f"check.sh: could not prune {path}: {e}", file=sys.stderr)
             return False
+
+    def members(path):  # a modfile entry and what belongs to it, the entry first: without it a later run makes all anew
+        base, key = os.path.split(path)
+        return [os.path.join(base, n) for n in sorted(os.listdir(base)) if n.split(".", 1)[0] == key]
+
+    def drop_modfile(path):
+        for part in members(path):
+            if os.path.islink(part):
+                continue
+            if not os.path.isdir(part):
+                os.unlink(part)
+                continue
+            repo = ""
+            try:  # the viewer's worktree: its source checkout forgets it too
+                with open(os.path.join(part, ".git")) as f:
+                    repo = f.read().partition("gitdir:")[2].strip().partition("/.git/worktrees/")[0]
+            except OSError:
+                pass
+            shutil.rmtree(part)
+            if repo and os.path.isdir(repo):
+                subprocess.run(["git", "-C", repo, "worktree", "prune"], capture_output=True, check=False)
 
     def size(path):  # bytes on disk, following no link
         try:
@@ -425,11 +451,22 @@ with open(os.path.join(deps, ".use"), "a") as lock:
                 remove(path, sub, f"unused for {days} days")
             else:
                 kept.append((st.st_mtime, path, sub))
+    base = os.path.join(deps, "modfile")
+    if not os.path.islink(base) and os.path.isdir(base):
+        for key in sorted({n.split(".", 1)[0] for n in os.listdir(base)}):
+            path = os.path.join(base, key)
+            if not key or f"modfile/{key}" in used or os.path.islink(path):
+                continue
+            last = max(os.lstat(part).st_mtime for part in members(path))
+            if last < time.time() - 6 * 3600:
+                remove(path, "modfile", "unused for 6 hours")
+            else:
+                kept.append((last, path, "modfile"))
     total = size(deps)
     for _, path, sub in sorted(kept):
         if total <= cap:
             break
-        freed = size(path)
+        freed = sum(map(size, members(path))) if sub == "modfile" else size(path)
         if remove(path, sub, f"the cache was over {cap >> 20} MB"):
             total -= freed
     if total > cap:
@@ -819,6 +856,7 @@ ard_setup() {
   # keyed by the helper too: a modfile a different helper wrote (before it resolved the viewer's requirements, #1120) is never reused
   helper=$(shasum -a 256 examples/ard/main_viewer.sh | cut -c1-12)
   mods="$deps/modfile/${eb_sha:0:12}-${viewer_sha:0:12}-$helper"
+  use_entry "modfile/${mods##*/}"
   deal=$(. examples/ard/main_viewer.sh
     if [[ ! -f "$mods/go.mod" ]]; then deps_lock; [[ -f "$mods/go.mod" ]] || viewer_modfile "$eb/deal/go" "$vw" "$mods" >&2; deps_unlock; fi
     GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/deal/go" capsulectl-deal "$eb_sha-$viewer_sha-$helper" ./cmd/capsulectl-deal)

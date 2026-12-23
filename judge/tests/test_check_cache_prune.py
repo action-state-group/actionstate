@@ -38,6 +38,7 @@ for j in "${jobs[@]}"; do eval "job_${j//-/_}() { :; }"; done
 wait_release() { local end=$((SECONDS + 60)); while [[ ! -e "$OUT/release" ]] && ((SECONDS < end)); do sleep 0.1; done; }
 job_unit() {
   if [[ -n "${TAKE:-}" ]]; then
+    use_entry modfile/aaa-bbb-ccc
     checkout repo ref >"$OUT/taken"
     gobuild . tool ref ./pkg >>"$OUT/taken"
   fi
@@ -99,7 +100,7 @@ job_unit() {
 
     def test_an_old_entry_is_removed_and_logged(self):
         src, out = self.seed(OLD)
-        others = [self.deps / name / "x" for name in ("venv", "modfile", "viewer-main", "release")]
+        others = [self.deps / name / "x" for name in ("venv", "viewer-main", "release")]
         for other in others:
             other.mkdir(parents=True)
             age(other, OLD)
@@ -108,6 +109,34 @@ job_unit() {
         self.assert_kept(*others)
         for path in (src, out):
             self.assertIn(f"check.sh: pruned {path} (unused for 3 days)", run.stdout)
+
+    def seed_modfile(self, key, seconds):
+        """A modfile entry with its viewer worktree and commit note, last used SECONDS ago."""
+        parts = [self.deps / "modfile" / name for name in (key, f"{key}.viewer", f"{key}.viewer.commit")]
+        for part in parts[:2]:
+            part.mkdir(parents=True)
+            (part / "file").write_text("x")
+        parts[2].write_text("commit\n")
+        for part in parts:
+            age(part, seconds)
+        return parts
+
+    def test_an_unused_modfile_goes_with_its_viewer_worktree(self):
+        old, recent = self.seed_modfile("aaa-bbb-ccc", 7 * 3600), self.seed_modfile("ddd-eee-fff", 3600)
+        run = self.run_check()
+        self.assert_gone(*old)
+        self.assert_kept(*recent)
+        self.assertIn(f"check.sh: pruned {old[0]} (unused for 6 hours)", run.stdout)
+
+    def test_a_modfile_a_live_run_has_taken_is_kept(self):
+        self.seed(RECENT)  # what the job's checkout and gobuild take
+        parts = self.seed_modfile("aaa-bbb-ccc", 3600)
+        self.start(TAKE="1", HOLD="1")
+        self.wait_for(self.dir / "job-done")
+        for part in parts:
+            age(part, 7 * 3600)
+        self.run_check()
+        self.assert_kept(*parts)
 
     def test_a_recent_entry_is_kept(self):
         src, out = self.seed(RECENT)
