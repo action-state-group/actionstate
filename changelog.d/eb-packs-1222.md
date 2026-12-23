@@ -1,0 +1,1 @@
+- **A short route for Claude Code.** [`docs/skills/claude-code.md`](docs/skills/claude-code.md) runs the airline support outcomes pack and the EU AI Act obligations pack on three sample conversations, judged on your own Claude login, and says what to read in the result. There is no FCA pack yet. (actionstate#2164)
