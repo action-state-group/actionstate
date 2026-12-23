@@ -464,3 +464,17 @@ func TestAHoldAfterTheShopsMoveIsOnTheNewWebsite(t *testing.T) {
 	dealRun(t, "check", "--deal", moved, "--input", input)
 	assert.Equal(t, "pause", dealRun(t, "check", "--deal", open("other.example"), "--input", input)["verdict"])
 }
+
+// A .invalid domain is a name, not a website: a payment under another one still asks, with Pay, and
+// holds nothing for later orders (#2789; the reference demo names a seller with no website so).
+func TestAReservedInvalidDomainIsNoWebsite(t *testing.T) {
+	dealFixture(t)
+	open := func() string {
+		return dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"the seller","domain":"the seller.invalid"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000,"allowed":["pay"]}}`))["deal_id"].(string)
+	}
+	input := writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"name":"Pen Shop","domain":"Pen Shop.invalid"},"recourse":{"rail":"card","refundable":true}}`)
+	id := open()
+	check := dealRun(t, "check", "--deal", id, "--input", input)
+	assert.Equal(t, "pause", check["verdict"])
+	dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+}
