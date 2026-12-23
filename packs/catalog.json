@@ -220,6 +220,16 @@
       "source": null,
       "compiled": "packs/tau2-airline-policy/compiled",
       "label": "example"
+    },
+    {
+      "path": "packs/uk-fca-handbook-obligations",
+      "id": "uk-fca-handbook-obligations",
+      "version": "0.1.0",
+      "scope": "after_the_fact",
+      "definition_digest": "bddffae59ac3bbb19d514cc001943a4d3b59dceca373eedeb17150c123f94967",
+      "source": "packs/uk-fca-handbook-obligations/pack-source.yaml",
+      "compiled": "packs/uk-fca-handbook-obligations/compiled",
+      "label": "example"
     }
   ]
 }

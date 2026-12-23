@@ -38,13 +38,15 @@ DIGESTS = {
 }
 LAYOUTS = {"airline-support-outcomes": "lines", "buzz-moderation-rules": "lines", "claims-outcomes": "lines",
            "everyday-rules": "lines",
-           "eu-ai-act-obligations": "groups"}
+           "eu-ai-act-obligations": "groups",
+           "uk-fca-handbook-obligations": "groups"}
 
 # Section 3's keys that carry a pack's own words, and the module's layout.grouping.
 ID = r"[a-z0-9_]+"
 REF = rf"{ID}\.{ID}"
 SECTION_3 = re.compile("|".join((
     r"layout\.grouping",
+    r"page\.title|groups\.kicker",
     r"report\.(title|summary|contract_ref|regulation|rubric_version|quality_protocol|quality_cadence|quality_note)",
     rf"group\.{ID}\.(title|citation|summary|method|applicability|judged_term\.[1-9][0-9]*)",
     rf"row\.{REF}\.(label|detail|not_evaluable|rule_id|finding_id|finding_owner|finding)",
