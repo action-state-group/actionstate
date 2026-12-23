@@ -202,3 +202,43 @@ func TestTheOwnPageCarriesNoHeldOrder(t *testing.T) {
 	assert.NotContains(t, drawn, v1HeldOrdersExtension)
 	assert.Equal(t, "VALID", pageVerifyReport(t, page)["verdict"])
 }
+
+// The page's report is of the bundle the page carries (#2844): a page of a
+// deal that had a held order otherwise reads as a record that can't be trusted.
+func TestThePageOfAHeldDealReportsTheBundleItCarries(t *testing.T) {
+	usePluginVerify(t)
+	dealID, check, card := heldDeal(t, "escalate", "")
+	decide(t, dealID, check, "hold", card, `{"hold":"Don't buy","proceed":"Buy anyway"}`)
+	dir := t.TempDir()
+	reportsItsBundle := func(page []byte) {
+		t.Helper()
+		drawn, ok := pageBundleText(string(page))
+		require.True(t, ok, "the page carries its bundle")
+		of, err := selfVerifyReport(t.Context(), []byte(drawn), nil, "", nil)
+		require.NoError(t, err)
+		var got map[string]any
+		require.NoError(t, json.Unmarshal(of, &got))
+		assert.Equal(t, got["bundle_digest"], pageVerifyReport(t, page)["bundle_digest"])
+	}
+
+	own := filepath.Join(dir, "own.html")
+	dealRun(t, "report", "--deal", dealID, "--html", own)
+	reportsItsBundle(mustRead(t, own))
+
+	shared := filepath.Join(dir, "shared.json")
+	dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "the shop", "--bundle", shared)
+	copyPage := filepath.Join(dir, "shared.html")
+	dealRun(t, "report", "--copy", shared, "--html", copyPage)
+	reportsItsBundle(mustRead(t, copyPage))
+
+	// A report handed in for a bundle that still holds the orders is not used.
+	keep := filepath.Join(dir, "keep.json")
+	dealRun(t, "report", "--deal", dealID, "--bundle", keep)
+	raw := mustRead(t, keep)
+	require.Contains(t, string(raw), v1HeldOrdersExtension)
+	made, err := selfVerifyReport(t.Context(), raw, nil, "", nil)
+	require.NoError(t, err)
+	page, err := v1ReportPage(t.Context(), raw, "capsulectl deal verify --bundle keep.json", nil, "", nil, false, true, nil, false, nil, made)
+	require.NoError(t, err)
+	reportsItsBundle(page)
+}

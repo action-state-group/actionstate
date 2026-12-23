@@ -62,6 +62,17 @@ const v1PageVerifyTimeout = 2 * time.Minute
 // embedded report (stampOwnChecks), so the page can say "checked by your
 // capsulectl at <time>"; a copy for someone else carries neither.
 func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose []string, youSaidNo bool, approvalNotes []string, verified ...[]byte) ([]byte, error) {
+	// The page draws no held order, so it carries none (evidencebook#2107). It is
+	// taken out before anything reads the bundle, so the report and the page
+	// speak of the same bytes (#2844); a report already made over a bundle that
+	// held one is of other bytes, and is made again.
+	bundle, held, err := withoutHeldOrders(bundle)
+	if err != nil {
+		return nil, err
+	}
+	if held {
+		verified = nil
+	}
 	decoded, err := cli.DecodeBundleJSON(bundle)
 	if err != nil {
 		return nil, err
@@ -95,12 +106,6 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 	module, err := receipt.Module(receipt.Deal)
 	if err != nil {
 		return nil, err
-	}
-	// The page draws no held order, so it carries none (evidencebook#2107): the
-	// member holds the host's free text, which the emitter refuses when it
-	// spells one of its placeholders. It is unsigned, so the verdict is the same.
-	if exts, ok := b["extensions"].(map[string]interface{}); ok {
-		delete(exts, v1HeldOrdersExtension)
 	}
 	boot := map[string]any{"verifier_report": json.RawMessage(report), "verify_command": verifyCommand}
 	if countersigned != nil {
@@ -206,6 +211,25 @@ func v1CountersignedCopy(stamp dealGradeCountersign) *v1PageCountersignedCopy {
 		}
 	}
 	return &v1PageCountersignedCopy{Bundle: stamp.copy, Countersigners: rows}
+}
+
+// withoutHeldOrders returns bundle without the holder's held orders, and
+// whether it had any. The member holds the host's free text, which the emitter
+// refuses when it spells one of its placeholders.
+func withoutHeldOrders(bundle []byte) ([]byte, bool, error) {
+	var b map[string]interface{}
+	dec := json.NewDecoder(bytes.NewReader(bundle))
+	dec.UseNumber()
+	if err := dec.Decode(&b); err != nil {
+		return nil, false, err
+	}
+	exts, _ := b["extensions"].(map[string]interface{})
+	if _, ok := exts[v1HeldOrdersExtension]; !ok {
+		return bundle, false, nil
+	}
+	delete(exts, v1HeldOrdersExtension)
+	out, err := json.Marshal(b)
+	return out, true, err
 }
 
 // selfVerifyReport runs this binary's `verify --bundle` on bundle and returns
