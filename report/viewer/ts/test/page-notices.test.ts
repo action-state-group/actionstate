@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   noticeTitle,
   renderPageNotices,
+  checkPageNotices,
   type PageNotices,
 } from "../src/page-notices.js";
 import {
@@ -241,6 +242,17 @@ const cases: { name: string; notices: PageNotices }[] = [
         notCarried: 1,
         noExampleFailed: ["refund <rule>", "tone"],
         noExamplePassed: ["greeting"],
+        limit: "L.",
+      },
+    },
+  },
+  {
+    name: "case set, a fetch endpoint",
+    notices: {
+      caseSet: {
+        cases: [{ line: "a" }, { line: "c", notCarried: true }],
+        notCarried: 1,
+        fetchEndpoint: "https://cases.example/<x>",
         limit: "L.",
       },
     },
@@ -531,4 +543,21 @@ describe("the html page's notices", () => {
       static: false,
     });
   });
+});
+
+it("a fetch endpoint on a set that carries every case writes no page", () => {
+  expect(() =>
+    checkPageNotices(
+      {
+        caseSet: {
+          cases: [{ line: "a" }],
+          fetchEndpoint: "https://cases.example",
+          limit: "L.",
+        },
+      },
+      (message) => {
+        throw new Error(message);
+      },
+    ),
+  ).toThrow("carries every case");
 });

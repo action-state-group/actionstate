@@ -90,6 +90,10 @@ type CaseSetNotice struct {
 	// carried case shows failed, or shows met. They are for a page whose set
 	// leaves cases out of the copy, so each is empty when NotCarried is 0.
 	NoExampleFailed, NoExamplePassed []string
+	// FetchEndpoint is the holder's origin a reader fetches a left-out case
+	// from, caller data; empty when the page names none. It is only for a page
+	// whose set leaves cases out.
+	FetchEndpoint string
 	// Limit is the report's limit, one sentence.
 	Limit string
 }
@@ -187,6 +191,9 @@ func checkNotices(n *Notices) error {
 		}
 		if c.NotCarried != flagged {
 			return fmt.Errorf("case set notice counts %d cases not carried but marks %d; no page is written", c.NotCarried, flagged)
+		}
+		if c.FetchEndpoint != "" && c.NotCarried == 0 {
+			return fmt.Errorf("case set notice names a fetch endpoint but carries every case; no page is written")
 		}
 		for _, rules := range [][]string{c.NoExampleFailed, c.NoExamplePassed} {
 			if len(rules) > 0 && c.NotCarried == 0 {
@@ -310,6 +317,13 @@ func renderNotices(n *Notices) (before, after string) {
 				text = noticeWord("notice.case-set.text.carried.all")
 			case withheld > 0:
 				text = noticeWord("notice.case-set.text.carried.some", "withheld", formatCount(withheld), "n", total)
+			}
+		}
+		if notCarried > 0 {
+			if c.FetchEndpoint != "" {
+				eachCase += noticeWord("notice.case-set.fetch", "endpoint", esc(c.FetchEndpoint))
+			} else {
+				eachCase += noticeWord("notice.case-set.no-endpoint")
 			}
 		}
 		for _, entry := range []struct {

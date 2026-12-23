@@ -60,6 +60,11 @@ export interface CaseSetNotice {
    */
   readonly noExampleFailed?: readonly string[];
   readonly noExamplePassed?: readonly string[];
+  /**
+   * The holder's origin a reader fetches a left-out case from (caller data);
+   * omitted when the page names none. Only for a set that leaves cases out.
+   */
+  readonly fetchEndpoint?: string;
   /** The report's limit, one sentence. */
   readonly limit: string;
 }
@@ -166,6 +171,10 @@ export function checkPageNotices(
     fail(
       `case set notice counts ${notCarried} cases not carried but marks ${flagged}; no page is written`,
     );
+  if ((s.fetchEndpoint ?? "") !== "" && notCarried === 0)
+    fail(
+      "case set notice names a fetch endpoint but carries every case; no page is written",
+    );
   for (const rules of [s.noExampleFailed ?? [], s.noExamplePassed ?? []]) {
     if (rules.length > 0 && notCarried === 0)
       fail(
@@ -264,6 +273,13 @@ export function renderPageNotices(n: PageNotices | undefined): {
           n: total,
         });
     }
+    if (notCarried > 0)
+      eachCase +=
+        (s.fetchEndpoint ?? "") !== ""
+          ? word("notice.case-set.fetch", {
+              endpoint: esc(s.fetchEndpoint ?? ""),
+            })
+          : word("notice.case-set.no-endpoint");
     for (const [key, rules] of [
       ["notice.case-set.no-example.failed", s.noExampleFailed ?? []],
       ["notice.case-set.no-example.passed", s.noExamplePassed ?? []],
