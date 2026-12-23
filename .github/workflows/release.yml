@@ -231,6 +231,8 @@ jobs:
         run: scripts/check-deal-view-archive.sh "dist/capsulectl-deal-$VERSION-linux-amd64" "dist/deal-view-$VERSION.tar.gz"
       - name: Check capsule-engine is built for every target at go.mod's version
         run: scripts/check-engine-assets.sh "$VERSION" dist
+      - name: Check the admission packs archive against the catalog
+        run: scripts/check-admission-packs-archive.sh "$VERSION" dist
       - name: Check the versions the plugins report
         run: |
           for launcher in $(RELEASE_BUILD_LAUNCHERS_ONLY=1 scripts/release-build.sh); do
@@ -454,6 +456,7 @@ jobs:
             plugin/go/dist/standard-history-*
             plugin/go/dist/deal-view-*
             plugin/go/dist/deal-skill-*
+            plugin/go/dist/admission-packs-*
       - name: Attach the attestation bundle
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
@@ -681,13 +684,28 @@ jobs:
       - name: Verify the previous release, an old one, with its own recorded identity
         # Its attestations name the repository's old name (design 2.6), and must still verify after the rename.
         run: |
-          old=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '[.[] | select(.tagName | startswith("capsulectl/v"))][0].tagName // empty')
-          if [ -z "$old" ]; then echo "no earlier capsulectl release to verify"; exit 0; fi
+          # The last capsulectl release built before the repository was renamed (plugin/go/README.md). The newest one
+          # was built after it, so its attestation names the new name and fails this check (actionstate/v0.44.0).
+          old=capsulectl/v0.1.19
           ver="${old#capsulectl/}"
           mkdir -p "$RUNNER_TEMP/old"
           gh release download "$old" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/old" -p "capsulectl-book-$ver-linux-amd64" -p "capsulectl-book-$ver.sigstore.json"
           gh attestation verify "$RUNNER_TEMP/old/capsulectl-book-$ver-linux-amd64" --bundle "$RUNNER_TEMP/old/capsulectl-book-$ver.sigstore.json" \
             --repo action-state-group/evidencebook --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml
+      - name: Verify the newest earlier release with the current identity
+        # Releases built after the rename name the repository as it is now.
+        run: |
+          # The highest company release below this one, so a rerun after a later release still checks the one before.
+          old=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 200 --json tagName \
+            --jq "[.[].tagName | select(test(\"^actionstate/v[0-9]+[.][0-9]+[.][0-9]+$\")) | ltrimstr(\"actionstate/v\") | split(\".\") | map(tonumber)
+              | select(. < (\"$VERSION\" | split(\".\") | map(tonumber)))] | max // empty | \"actionstate/v\" + (map(tostring) | join(\".\"))")
+          [ -n "$old" ] || old=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 200 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("capsulectl/v"))][0].tagName // empty')
+          ver="${old##*/}"
+          mkdir -p "$RUNNER_TEMP/earlier"
+          gh release download "$old" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/earlier" -p "capsulectl-book-$ver-linux-amd64" -p "capsulectl-book-$ver.sigstore.json"
+          gh attestation verify "$RUNNER_TEMP/earlier/capsulectl-book-$ver-linux-amd64" --bundle "$RUNNER_TEMP/earlier/capsulectl-book-$ver.sigstore.json" \
+            --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
       - name: Publish the GitHub release
         # Immutable from here: a defect is fixed by the next version. A published release that matched the rebuild is left as it is.
         if: needs.launchers.outputs.action != 'skip'

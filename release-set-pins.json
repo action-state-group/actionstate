@@ -188,6 +188,14 @@
       "reason": "runs the launchers this repository builds and validates their failure output against the published capsule-cli-result schema; installs no component and reads no pin"
     },
     {
+      "path": "plugin/go/scripts/check-admission-packs-archive.sh",
+      "reason": "checks the built admission-packs archive against the repository's compiled packs with the capsule-engine of the same build; installs no component and reads no pin"
+    },
+    {
+      "path": "plugin/go/scripts/test-check-admission-packs-archive.sh",
+      "reason": "refusal cases for the archive check on a built archive; installs no component and reads no pin"
+    },
+    {
       "path": "plugin/go/scripts/check-core-pins.sh",
       "reason": "reads the core pins of capsulectl, deal/go and report/go and compares them; installs no component"
     },

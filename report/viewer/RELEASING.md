@@ -13,8 +13,7 @@ pushes `actionstate/v<V>`. This file keeps what is specific to the viewer's two 
 A viewer release `V` is both, on the commit that ships the page runtime built from the same `ts/`. The runtime states `V`
 as its viewer version, so the version a report page names is the release's. The design is that the Go module's runtime is the same
 bytes as the npm package's (publish-ts builds with the recorded commit as its pin). The old standalone flow (Release · Prepare, Release · Tag, Release · Go in the
-capsule-viewer repository, and the `ts/v*` and `go/v*` tags) is closed: those workflows under
-`report/viewer/.github/workflows/` do not run here.
+capsule-viewer repository, and the `ts/v*` and `go/v*` tags) is closed, and its workflows are not in this repository.
 
 ## What a viewer release needs
 

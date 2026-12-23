@@ -37,6 +37,9 @@
 #   standard-history-VERSION.tar.gz, the History card module's files, to unpack
 #     beside the book launcher;
 #   deal-skill-VERSION.tar.gz, the skills/deal tree;
+#   admission-packs-VERSION.tar.gz, the compiled asg/ admission packs, and a
+#     catalog.json of their catalog entries (digest and label) whose paths are
+#     the archive's own (actionstate#2881);
 #   deal-view-VERSION.tar.gz, the presentation modules' files as the core
 #     reads them beside the deal launcher (capsulectl-deal.d/: capsule-viewer's
 #     x-deal-v0 receipt scripts and stylesheets), the bytes the binary embeds and its handshake states;
@@ -165,6 +168,23 @@ for f in "${files[@]}"; do cp "$history_assets/$f" "$tmp/standard-history-module
     --mode='u+rw,go=rX' --mtime='1970-01-01 00:00:00Z' -cf - |
   gzip -n -9 >"$OUT/deal-skill-$VERSION.tar.gz"
 
+# The published admission packs (no demo/ pack), with their catalog entries: each
+# entry's paths are rewritten to the folder the archive holds, and the sources,
+# which are not shipped, are left out.
+mkdir "$tmp/admission-packs"
+jq '{catalog, packs: [.packs[] | select(.scope == "admission" and (.id | startswith("asg/")))]}' \
+  "$ROOT/packs/catalog.json" >"$tmp/admission-packs.json"
+while IFS= read -r path; do
+  mkdir "$tmp/admission-packs/${path##*/}"
+  cp "$ROOT/$path/compiled/pack-definition.json" "$tmp/admission-packs/${path##*/}/"
+done < <(jq -r '.packs[].path' "$tmp/admission-packs.json")
+jq '.packs |= map((.path | split("/") | last) as $d | del(.source) | .path = $d | .compiled = $d)' \
+  "$tmp/admission-packs.json" >"$tmp/admission-packs/catalog.json"
+(cd "$tmp" && find admission-packs -print0 | LC_ALL=C sort -z |
+  "$TAR" --null --no-recursion -T - --format=gnu --owner=0 --group=0 --numeric-owner \
+    --mode='u+rw,go=rX' --mtime='1970-01-01 00:00:00Z' -cf -) |
+  gzip -n -9 >"$OUT/admission-packs-$VERSION.tar.gz"
+
 # The presentation modules, unpacked into the plugin root beside
 # capsulectl-deal: the files its handshake states, written from the bytes the
 # binary embeds (deal/go/scripts/dealviewfiles).
@@ -182,7 +202,7 @@ launcher_assets=()
 for launcher in "${LAUNCHERS[@]}"; do
   for target in "${TARGETS[@]}"; do launcher_assets+=("$launcher-$VERSION-${target%/*}-${target#*/}"); done
 done
-assets=("${launcher_assets[@]}" "${engines[@]}" standard-history-"$VERSION".tar.gz deal-skill-"$VERSION".tar.gz deal-view-"$VERSION".tar.gz)
+assets=("${launcher_assets[@]}" "${engines[@]}" standard-history-"$VERSION".tar.gz deal-skill-"$VERSION".tar.gz deal-view-"$VERSION".tar.gz admission-packs-"$VERSION".tar.gz)
 if command -v sha256sum >/dev/null; then
   sha256sum "${assets[@]}" > SHA256SUMS
 else

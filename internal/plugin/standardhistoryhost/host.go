@@ -250,7 +250,7 @@ func StandardPolicy(p store.DisclosurePolicy) (standardhistory.Policy, error) {
 
 // StandardHistoryCardTokens are the card derivation tokens StapleCardChecker
 // and CardChecker answer for; standard_history/2 is not one of them.
-var StandardHistoryCardTokens = []string{standardhistory.Derivation, standardhistory.Derivation3, standardhistory.Derivation4, standardhistory.Derivation5}
+var StandardHistoryCardTokens = []string{standardhistory.Derivation, standardhistory.Derivation3, standardhistory.Derivation4, standardhistory.Derivation5, standardhistory.Derivation6}
 
 func cardProperties(token string, card []byte) (map[string]string, []store.PropertyRow, error) {
 	if !slices.Contains(StandardHistoryCardTokens, token) {
@@ -268,9 +268,9 @@ func cardProperties(token string, card []byte) (map[string]string, []store.Prope
 }
 
 // StapleCardChecker is the card check a staple receiver makes (store.CardChecker):
-// a /1 or /3 card with a FAIL property is refused, the rows being the
-// properties; a card whose properties none FAIL is accepted; any other token
-// is not checked.
+// a card of a StandardHistoryCardTokens derivation with a FAIL property is
+// refused, the rows being the properties; a card whose properties none FAIL is
+// accepted; any other token is not checked.
 func StapleCardChecker(token string, card []byte) (store.CardVerdict, error) {
 	properties, rows, err := cardProperties(token, card)
 	if err != nil {
@@ -307,7 +307,8 @@ func CardChecker(token string, card []byte) (store.CardVerdict, error) {
 }
 
 // CheckStaple is store.CheckStapleWith with StapleCardChecker: the holder, the
-// signed envelope and, on a standard_history/1 or /3 card, its properties.
+// signed envelope and, on a card of a StandardHistoryCardTokens derivation, its
+// properties.
 func CheckStaple(s store.Staple, holder string) (store.StapleCheck, error) {
 	return store.CheckStapleWith(s, holder, StapleCardChecker)
 }

@@ -4,6 +4,7 @@ agrees first over the wire while :mod:`seller_b` answers; then the payment on th
 from __future__ import annotations
 
 import json
+import re
 import os
 import threading
 from pathlib import Path
@@ -55,6 +56,18 @@ def _opening(price: int, who: str = "Sparrow Refurb") -> bb.Opening:
     return bb.Opening(flow.sample_buyer_decision(price), "a USB4 dock by Friday", who, rails.FakeRail.SEALED, {})
 
 
+def _without_digests(value) -> str:
+    """``value`` as JSON with its digests and ids cut out: a random one can spell any amount (#2907)."""
+    # only runs with a letter in them: an all-digit string may be the amount, padded
+    return re.sub(r"(?<![0-9a-f])(?=[0-9]*[a-f])[0-9a-f]{16,}", "", json.dumps(value))
+
+
+def test_a_digest_is_cut_and_a_padded_amount_is_not():
+    assert "10000" not in _without_digests({"d": "be4d100009e3" + "a" * 52})
+    assert "10000" in _without_digests({"limit_msat": "0000000000010000"})
+    assert "10000" in _without_digests({"limit_msat": 10000})
+
+
 def _limit(p: pt.Party, msat: int) -> None:
     limits.seal(p, msat, "Set your spending limit?\nAnswer: Set limit", "per_order")
 
@@ -69,7 +82,7 @@ def test_becket_asks_counters_and_hears_the_decline_with_the_offer_that_stands(w
     assert a.kind == "decline" and a.stands["deal_id"] == opening.deal_id
     # only the terms asked for went to the seller: no limit, no words of the person's
     sent = json.loads(wire.path(home, "tallbrook", opening.deal_id, sb.COUNTER).read_text())
-    assert set(sent) == {"file", "mandate"} and "10000" not in json.dumps(sent["file"]["agent_input"]["body"])
+    assert set(sent) == {"file", "mandate"} and "10000" not in _without_digests(sent["file"]["agent_input"]["body"])
 
 
 def test_no_limit_set_sends_no_yes_and_the_seller_offers_its_listing(world):

@@ -905,3 +905,13 @@ def test_a_search_that_names_no_limit_keeps_the_unit_of_the_declined_ones(monkey
     out = ds.ard_find_sellers("Rin here: 30 lanyards by Monday.")
     assert "1,000 msat" in out and "1 sat" not in out, out
     assert screens.search_price(1000, limits.sealed(rin)) == "1,000 msat"
+
+
+def test_a_band_quoted_beside_an_msat_limit_takes_msat():
+    """Sherlock on #1783: the pack's band and the price, both whole sats, beside a limit that is not, read in msat."""
+    a = types.SimpleNamespace(verdict="GO", price_msat=1000)
+    ev = buyer.Evidence("kestrel", card=None)
+    limit = limits.Limits(per_order=1500)
+    assert screens.decision_line(a, ev, 10000, 1500, limit) == (
+        "Good to buy: 1,000 msat is within this pack's limit for it (allows deals under 10,000 msat)")
+    assert screens.within_limit(1000, limit, 10000).startswith(" Within your limit of 1,500 msat ")

@@ -57,7 +57,7 @@
 // trust roots named (ownPack, admission_pack.go).
 //
 // pack validate and pack compile are compiler/pack_compile.py's verbs for an
-// after_the_fact pack source (package pack; so far a deterministic pack), with
+// after_the_fact pack source (package pack, which says what it supports), with
 // its JSON on stdout: exit 0, or 1 when the source is refused. They write the
 // same bytes as the Python compiler. --out is inside the repository root,
 // which is the current directory.

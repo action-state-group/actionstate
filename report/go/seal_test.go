@@ -4,6 +4,7 @@ package report
 
 import (
 	"encoding/json"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"regexp"
 	"strings"
 	"testing"
@@ -139,7 +140,7 @@ func TestCheckPageJudgesTheEmbeddedEvidenceApartFromTheSeal(t *testing.T) {
 	require.NoError(t, err)
 	sig := embedded["records"].([]interface{})[0].(map[string]interface{})["signature"].(string)
 	flipped := sig[:len(sig)-1] + map[bool]string{true: "1", false: "0"}[sig[len(sig)-1] == '0']
-	check, err := CheckPage(t.Context(), book, []byte(strings.Replace(string(page.HTML), sig, flipped, 1)))
+	check, err := CheckPage(t.Context(), book, editBundle(t, page.HTML, sig, flipped))
 	require.NoError(t, err)
 	assert.Equal(t, "INVALID", check.Verdict)
 	require.ErrorIs(t, check.Refusal, cli.ErrBundleInvalid)
@@ -148,7 +149,7 @@ func TestCheckPageJudgesTheEmbeddedEvidenceApartFromTheSeal(t *testing.T) {
 	// Nor is such a page sealed.
 	before, err := book.Query(t.Context(), evidencebook.Filter{RecordType: RecordTypePageSeal})
 	require.NoError(t, err)
-	_, err = SealPage(t.Context(), book, []byte(strings.Replace(string(page.HTML), sig, flipped, 1)))
+	_, err = SealPage(t.Context(), book, editBundle(t, page.HTML, sig, flipped))
 	require.ErrorIs(t, err, ErrRefused)
 	require.ErrorIs(t, err, cli.ErrBundleInvalid)
 	after, err := book.Query(t.Context(), evidencebook.Filter{RecordType: RecordTypePageSeal})
@@ -247,26 +248,27 @@ func TestCheckPageRefusesAFileThatIsNotAReportPage(t *testing.T) {
 	}
 }
 
-// jsonElementStart is the index of the "{" that opens the bundle in a page's
-// JSON data element.
+// jsonElementStart is the index where the content of a page's bundle data
+// element starts.
 func jsonElementStart(t *testing.T, html string) int {
 	t.Helper()
 	m := jsonStartTag.FindStringIndex(html)
-	require.NotNil(t, m, "the page carries its bundle in a JSON element")
-	return m[1] + strings.Index(html[m[1]:], "{")
+	require.NotNil(t, m, "the page carries its bundle in a data element")
+	return m[1] + len(html[m[1]:]) - len(strings.TrimLeft(html[m[1]:], " \n\t"))
 }
 
 // A page sealed before the bundle moved into a JSON element carried it after
 // `window.__BUNDLE__ = `; its seal must still check.
 func TestInspectPageReadsAPageSealedBeforeTheJSONElement(t *testing.T) {
 	html := string(builtPage(t).HTML)
-	m := jsonStartTag.FindStringIndex(html)
+	m := dataElement.FindStringIndex(html)
 	require.NotNil(t, m)
-	end := m[1] + strings.Index(html[m[1]:], "</script>")
-	const loader = `<script>window.__BUNDLE__ = JSON.parse(document.currentScript.previousElementSibling.textContent);</script>`
-	require.Contains(t, html[end:], loader)
-	rest := strings.Replace(html[end+len("</script>"):], loader, "", 1)
-	old := html[:m[0]] + "<script>window.__BUNDLE__ = " + strings.TrimSpace(html[m[1]:end]) + ";</script>" + rest
+	loader := pageLoader.FindString(html[m[1]:])
+	require.NotEmpty(t, loader)
+	bundle, err := emitter.ExtractBundle([]byte(html))
+	require.NoError(t, err)
+	rest := strings.Replace(html[m[1]:], loader, "", 1)
+	old := html[:m[0]] + "<script>window.__BUNDLE__ = " + strings.ReplaceAll(string(bundle), "<", `\u003c`) + ";</script>" + rest
 	require.Nil(t, jsonStartTag.FindStringIndex(old), "the old form carries no JSON element")
 	want, err := InspectPage([]byte(html))
 	require.NoError(t, err)
@@ -285,7 +287,10 @@ func TestEmbeddedBundleKeepsAProtoMember(t *testing.T) {
 	assert.Equal(t, "r", value["root"])
 }
 
-var jsonStartTag = regexp.MustCompile(`(?is)<script\b[^>]*\btype\s*=\s*["']?application/json["']?[^>]*>`)
+var jsonStartTag = regexp.MustCompile(`(?is)<script\b[^>]*\btype\s*=\s*["']?application/(json|x-aac-bundle-deflate)["']?[^>]*>`)
+
+// pageLoader is the script that reads a page's data element, plain or packed.
+var pageLoader = regexp.MustCompile(`(?s)<script>window\.__BUNDLE(__ = JSON\.parse\(|_READY__ = \(async).*?</script>`)
 
 // The bundle is the element the page's loader reads, not the first JSON
 // element in the page: a decoy before it is not what the page shows.

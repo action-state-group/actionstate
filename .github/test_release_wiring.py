@@ -314,3 +314,14 @@ def test_the_release_notes_are_read_from_the_tagged_commit_and_hold_no_draft_mar
         "**Known limit:** with capsulectl v0.1.22, the core this release carries, `capsulectl verify --history` does not check a `standard_history/6` History answer: "
         'it says `not_evaluable` ("unknown History instance") and does not accept it. '
         "The answer has not been verified.")
+
+
+def test_the_old_identity_check_names_a_release_built_under_the_old_name() -> None:
+    text = (GITHUB / "workflows" / "release.yml").read_text()
+    step = text.split("- name: Verify the previous release, an old one")[1].split("- name: Verify the newest earlier release")[0]
+    # Not the newest capsulectl release: v0.1.21 was built after the rename and names the new repository.
+    assert "old=capsulectl/v0.1.19\n" in step and "gh release list" not in step
+    assert "--repo action-state-group/evidencebook " in step
+    # The newest earlier release (never a draft, never this one) is checked under the current name.
+    step = text.split("- name: Verify the newest earlier release")[1].split("- name: Publish the GitHub release")[0]
+    assert "--exclude-drafts" in step and 'select(. < (' in step and '--repo "$GITHUB_REPOSITORY" --signer-workflow' in step

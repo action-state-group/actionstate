@@ -426,7 +426,7 @@ func TestCaseBookResultReadsBackfillOnly(t *testing.T) {
 	assert.Equal(t, "VALID", result.Verdict)
 	raw, err := os.ReadFile(page)
 	require.NoError(t, err)
-	assert.Regexp(t, `backfilled_count\\*":1`, string(raw), "the page embeds the Result's backfill-only coverage")
+	assert.Regexp(t, `backfilled_count\\*":1`, jcs(t, reportEmbeddedBundle(t, string(raw))), "the page embeds the Result's backfill-only coverage")
 	text := reasonPageText(t, raw)
 	assert.Contains(t, text, "Imported: the records behind this result were all backfilled", "the page draws the Imported stamp")
 }

@@ -1,16 +1,22 @@
 package book
 
 import (
+	"bytes"
+	"compress/flate"
 	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -132,21 +138,46 @@ func rewriteBundle(t *testing.T, path string, edit func(map[string]interface{}))
 // nothing.
 var remoteLoad = regexp.MustCompile(`(?i)\b(src|href|action)\s*=\s*["']?(https?:)?//|url\(\s*["']?(https?:)?//|@import\s+(url\(|["'])|\b(fetch|import)\s*\(\s*["'` + "`" + `]?(https?:)?//|new\s+(WebSocket|EventSource)\s*\(\s*["'` + "`" + `]wss?:|\bXMLHttpRequest\b[^;]{0,80}\bopen\s*\(\s*["'][A-Z]+["']\s*,\s*["'` + "`" + `]https?:`)
 
-// jsonElementOpen is the start tag of the data element a report page carries
-// its bundle in (capsule-viewer 0.4.0 and later).
-const jsonElementOpen = `<script type="application/json">`
-
-// embeddedBundle reads the bundle a report page embeds, as the shell does.
+// embeddedBundle reads the bundle a report page embeds, plain or packed, as
+// the shell does.
 func reportEmbeddedBundle(t *testing.T, html string) map[string]interface{} {
 	t.Helper()
-	start := strings.Index(html, jsonElementOpen)
-	require.NotEqual(t, -1, start)
-	rest := html[start+len(jsonElementOpen):]
-	end := strings.Index(rest, "</script>")
-	require.NotEqual(t, -1, end)
-	value, err := cli.DecodeBundleJSON([]byte(rest[:end]))
+	raw, err := emitter.ExtractBundle([]byte(html))
+	require.NoError(t, err)
+	value, err := cli.DecodeBundleJSON(raw)
 	require.NoError(t, err)
 	return value
+}
+
+// dataElement is a page's bundle element, plain or packed: its content is
+// group 2.
+var dataElement = regexp.MustCompile(`(?s)(<script type="(application/json|application/x-aac-bundle-deflate)">)(.*?)</script>`)
+
+// editBundle returns page with the first old in the bundle it embeds replaced
+// by replacement, the element written back in the form the page had it.
+func editBundle(t *testing.T, page []byte, old, replacement string) []byte {
+	t.Helper()
+	m := dataElement.FindSubmatchIndex(page)
+	require.NotNil(t, m, "the page carries its bundle in a data element")
+	content, packed := page[m[6]:m[7]], string(page[m[4]:m[5]]) == "application/x-aac-bundle-deflate"
+	if packed {
+		raw, err := base64.StdEncoding.DecodeString(string(content))
+		require.NoError(t, err)
+		content, err = io.ReadAll(flate.NewReader(bytes.NewReader(raw)))
+		require.NoError(t, err)
+	}
+	require.Contains(t, string(content), old)
+	content = []byte(strings.Replace(string(content), old, replacement, 1))
+	if packed {
+		var out bytes.Buffer
+		w, err := flate.NewWriter(&out, flate.BestCompression)
+		require.NoError(t, err)
+		_, err = w.Write(content)
+		require.NoError(t, err)
+		require.NoError(t, w.Close())
+		content = []byte(base64.StdEncoding.EncodeToString(out.Bytes()))
+	}
+	return slices.Concat(page[:m[6]], content, page[m[7]:])
 }
 
 func jcs(t *testing.T, value interface{}) string {

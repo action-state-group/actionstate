@@ -4,8 +4,8 @@ go 1.27.0
 
 require (
 	github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261222152154-d3861d3b5562
-	github.com/action-state-group/agent-action-capsule/go v0.32.0
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.22
+	github.com/action-state-group/agent-action-capsule/go v0.33.0
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.25
 	github.com/action-state-group/capsule-evidence/go v0.12.0
 	github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b
 	github.com/fxamacker/cbor/v2 v2.9.0

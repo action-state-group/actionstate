@@ -72,8 +72,15 @@ if [ -z "$dry_run" ]; then
     || { echo "go-release-check: $head is not on origin/main (fetch it first? a prepared branch uses --dry-run)" >&2; exit 1; }
 fi
 
-[ "$(recorded TsTree)" = "$head_tree" ] \
-  || { echo "go-release-check: go/pageruntime was built from ts/ tree $(recorded TsTree), not HEAD's $head_tree; run scripts/pageruntime.sh --write" >&2; exit 1; }
+if [ "$(recorded TsTree)" != "$head_tree" ]; then
+  echo "go-release-check: go/pageruntime was built from ts/ tree $(recorded TsTree), not HEAD's $head_tree; run scripts/pageruntime.sh --write" >&2
+  # After the release's prep merge the runtime is not rewritten on main: the change to ts/ waits instead (RELEASING.md).
+  echo "go-release-check: these files of report/viewer/ts differ:" >&2
+  git diff --name-only "$(recorded TsTree)" "$head_tree" 2>/dev/null | sed 's/^/  /' >&2 \
+    || echo "  (the recorded tree is not in this clone)" >&2
+  echo "go-release-check: during a release's viewer hold, take that change out and rebase the pull request that changed report/viewer/ts" >&2
+  exit 1
+fi
 # The runtime states this release, and no other: its recorded Release is the version
 # (the release flow built it with CAPSULE_VIEWER_RELEASE=<version>), which the rebuild
 # below reproduces byte for byte, so a runtime built as another release, or as none,

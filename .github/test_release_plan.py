@@ -1206,6 +1206,9 @@ def test_a_capsule_cli_file_at_the_company_version_is_still_refused_when_not_nam
 
 def test_the_real_company_packages_file_names_the_attested_prefixes():
     assert "capsulectl-book-" in rpair.attested_prefixes(rpair.PACKAGES)
+    # the shared admission packs are our own release file (actionstate#2881)
+    assert rpair.origin_of("admission-packs-v1.2.3.tar.gz", "1.2.3", "v0.9.9", None, [],
+                           rpair.attested_prefixes(rpair.PACKAGES)) == "company"
     with pytest.raises(rpair.PairingError, match="no launchers.attested_prefixes"):
         rpair.attested_prefixes(Path("/nonexistent/company-packages.json"))
 

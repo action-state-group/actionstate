@@ -1,0 +1,1 @@
+- The fare-reason and AI-disclosure code checks no longer call words they do not know a breach: an insured cancellation with an unrecognised reason and a first turn with no listed disclosure phrase are `not_evaluable`; a denial ("I'm not an AI", "I'm a real person") stays `not_met` (#2942).

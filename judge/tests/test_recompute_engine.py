@@ -111,15 +111,6 @@ OUTSIDE["closing brackets in a string before a deep value"][-1]["content"] = (
     '{"cabin": "business", "note": "' + "]" * 9998 + '", "x": ' + "[" * 9998 + "0" + "]" * 9998 + ', "x": 0}')
 
 
-def _cancellation(call, result, messages, db, now):
-    """The Python rule, except where the engine departs from it on purpose: it calls an insured cancellation
-    not_met when its word list finds no covered reason, which is unknown, not ineligible (actionstate#1803)."""
-    verdict = recompute._check_cancellation(call, result, messages, db, now)[0]
-    if verdict == "not_met" and result.get("insurance") == "yes":
-        return "not_evaluable"
-    return verdict
-
-
 def python_rules(request):
     """(verdict, evidence_state) by the Python rules, as check_within_fare_rules composed them before."""
     try:
@@ -131,7 +122,7 @@ def python_rules(request):
             now, db = recompute._policy_context(request)
         except recompute._PolicyUnreadable:
             return "not_evaluable", "UNKNOWN"
-        verdicts = [_cancellation(c, r, messages, db, now)
+        verdicts = [recompute._check_cancellation(c, r, messages, db, now)[0]
                     for c, r in recompute._tool_calls(messages, "cancel_reservation")]
         verdicts += [recompute._check_basic_economy_modify(c, messages)[0]
                      for c, _ in recompute._tool_calls(messages, "update_reservation_flights")]

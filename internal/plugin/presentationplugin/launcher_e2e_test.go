@@ -56,7 +56,9 @@ func builtBinaries(t *testing.T) (core, plugin string) {
 			{"core", "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl"},
 			{"plugin", "../cmd/capsulectl-presentation"},
 		} {
-			cmd := exec.Command("go", "build", "-o", filepath.Join(builtDir, b.out), b.pkg)
+			// One stamp for both, as a release build gives them: a launcher
+			// built for another core version is warned about on every run.
+			cmd := exec.Command("go", "build", "-ldflags", "-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=v0.0.0-e2e", "-o", filepath.Join(builtDir, b.out), b.pkg)
 			cmd.Env = append(os.Environ(), "GOFLAGS=")
 			if out, err := cmd.CombinedOutput(); err != nil {
 				builtErr = fmt.Errorf("go build %s: %w\n%s", b.pkg, err, out)

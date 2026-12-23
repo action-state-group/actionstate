@@ -209,9 +209,8 @@ PYEOF
   [[ "$rc" -ne 0 ]] || fail "$name: report check exited 0 on an edited copy of the page"
   jq -e '.page == "mismatch"' "$work/$name.check2" >/dev/null || fail "$name: report check on an edited copy did not say mismatch: $(cat "$work/$name.check2")"
   printf '(%s s: page checks done, Chrome dump next)\n' "$SECONDS"
-  "$CHROME" --headless=new --use-mock-keychain --password-store=basic --user-data-dir="$work/chrome-$name" \
-    --disable-gpu --window-size=1280,2400 --virtual-time-budget=60000 --dump-dom "file://$work/w/$name/report.html" \
-    >"$work/$name.dom" 2>"$work/chrome-$name.log" || true
+  python3 "$REPO/judge/tests/dump_dom.py" "$CHROME" "file://$work/w/$name/report.html" "$work/chrome-$name" \
+    >"$work/$name.dom" 2>"$work/chrome-$name.log" || { tail -n 20 "$work/chrome-$name.log"; fail "$name: Chrome gave no DOM for the page"; }
   [[ -s "$work/$name.dom" ]] || fail "$name: Chrome wrote no DOM for the page"
   printf '(%s s: Chrome dump done)\n' "$SECONDS"
   page_text "$work/$name.dom" >"$work/$name.txt"

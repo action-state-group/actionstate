@@ -190,6 +190,11 @@ def _eu_ai_act_wording(source):
                "report.regulation": source.get("regulation", "Regulation (EU) 2024/1689")}
     if source.get("rubric_version"):
         entries["report.rubric_version"] = str(source["rubric_version"])
+    # The page's heading and title are the pack's own name. The layout's default words are the EU AI Act pack's, so
+    # only a pack with another name writes them (and the EU pack compiles to the same bytes).
+    name = PACK_TITLES.get(source.get("pack_id"), source.get("pack_id"))
+    if f"{name} report" != _EU_AI_ACT_HEADING:
+        entries["groups.kicker"] = entries["page.title"] = f"{name} report"
     protocol = source.get("quality_protocol") or {}
     for member, key in (("protocol", "report.quality_protocol"), ("cadence", "report.quality_cadence"),
                         ("note", "report.quality_note")):
@@ -225,6 +230,10 @@ def _eu_ai_act_wording(source):
     return entries
 
 
+#: The heading the obligations layout's default words give (report/viewer contract-report-eu-ai-act.en.json).
+_EU_AI_ACT_HEADING = "EU AI Act obligations report"
+
+
 def _sentence(text):
     """`text` as compared for repetition: spacing and a final full stop aside."""
     return " ".join(str(text).split()).rstrip(".")
@@ -237,6 +246,7 @@ def _sentence(text):
 PACK_TITLES = {
     "airline-support-outcomes": "Airline support outcomes",
     "eu-ai-act-obligations": "EU AI Act obligations",
+    "uk-fca-handbook-obligations": "UK FCA Handbook obligations",
     "asg/everyday-rules": "Everyday Rules",
     "inference-deals": "Inference deals",
 }

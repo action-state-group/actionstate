@@ -46,6 +46,17 @@ registry). The old names get a final pointer release each (see "Final releases o
    workflow would not start CI). Its dry run (below) runs on it when it touches the release machinery. The
    merge commit is the release commit; merging tags and publishes nothing, because no company package is in
    `.github/releases.json`, which `tag-release.yml` reads.
+
+   **The viewer hold.** A release that publishes the viewer is two pull requests: the prep pull request, then the
+   pin pull request that points `report/go` and `deal/go` at the prep merge. Whoever merges the prep pull request
+   opens the hold and says so to everyone with viewer work: from that merge until the pin pull request merges, no
+   pull request that changes `report/viewer/ts` merges. Merging the pin pull request ends it, and the tag goes on
+   that merge commit. To keep it short, run the hand runs, the review and the full checks on the two stacked, before
+   the prep merge; afterwards change only the pin's SHA and check that the tree is equal.
+
+   The dry run of step 4 is used twice for this. Run it on the stacked pair before the prep merge, to catch a
+   drift early; run it again on the pin pull request's merge commit, and **tag only if it passes**. It refuses a
+   `ts/` that changed since the runtime was built, naming the files, before any tag exists.
 4. **Dry run.** `release.yml` run by hand (Actions, Run workflow, `version` = `V`) on the release branch or
    commit runs phases 0 and 1 only, with a read-only token and no environment: the plan prints every
    package's registry state, and the launchers are built and checked. Nothing is tagged or uploaded.
@@ -76,7 +87,7 @@ registry). The old names get a final pointer release each (see "Final releases o
 | 3 registries | `registries` | for each non-Go package in the order of the packages file: refuse a tag on another commit (all of them first, before any write), push the tag, dispatch its publisher with the REST API and wait for that run; a failed publisher stops the phases after it |
 | 4 launchers | `launchers` | attest the launchers, add the core's published binaries, compare the whole set with an existing release, write and attest `pairing.json`, verify the new attestations, upload a draft release |
 | 5 Go | `go-tags` | push each Go module tag at the commit (refusing one on another commit) and fetch it through the proxy from an empty module cache |
-| 6 publish | `publish` | every package tag is on the commit; the draft holds exactly what `SHA256SUMS` lists (the manifest checked against phase 4's digest); each attested file verifies for this tag and commit; the previous `capsulectl/v*` release verifies with its own old identity; then the draft is published, and immutable from then on |
+| 6 publish | `publish` | every package tag is on the commit; the draft holds exactly what `SHA256SUMS` lists (the manifest checked against phase 4's digest); each attested file verifies for this tag and commit; `capsulectl/v0.1.19` verifies with the old repository name and the newest earlier release with the current one; then the draft is published, and immutable from then on |
 
 Each publisher also checks its own package: it compares the version with its registry before the upload (a PyPI
 file only completes a partial upload when its source check passes), and `publish-python.yml`'s `verify` job reads the
@@ -187,7 +198,8 @@ quotes inside it and no backticks or double quotes.
 Besides the binaries: `standard-history-vX.Y.Z.tar.gz` (the History card module's files, capsule-viewer's release
 bundle vendored in `report/go`), unpacked beside the launcher so the core can read the files the handshake names;
 `deal-view-vX.Y.Z.tar.gz` (the presentation modules `capsulectl-deal` offers, written by `deal/go/scripts/dealviewfiles`),
-unpacked beside `capsulectl-deal`; `deal-skill-vX.Y.Z.tar.gz` (the `skills/deal` tree); `capsule-engine-vX.Y.Z-{os-arch}`
+unpacked beside `capsulectl-deal`; `deal-skill-vX.Y.Z.tar.gz` (the `skills/deal` tree); `admission-packs-vX.Y.Z.tar.gz` (the
+compiled `asg/` admission packs with their catalog entries, each labelled `example`; no `demo/` pack); `capsule-engine-vX.Y.Z-{os-arch}`
 (capsule-engine's command, built from the `capsule-engine/go` version `go.mod` pins; the name carries this release's
 version, and `go version -m FILE` prints the engine's); and `pairing.json` with `pairing.json.sigstore.json`. The
 workflow checks each archive against its handshake and the engine command with
@@ -214,9 +226,10 @@ From the downloaded assets: `sha256sum -c SHA256SUMS`, then the identities, each
   (the same bundle is also published as `capsulectl-deal-vX.Y.Z.sigstore.json` and
   `capsulectl-actionstate-vX.Y.Z.sigstore.json`; the deal one keeps the name evidencebook-deal's releases used);
 - `pairing.json`, signed on its own: the same command with `--bundle pairing.json.sigstore.json`;
-- **an old release**, `capsulectl/v0.1.x`, keeps the identity it was signed with: `--repo action-state-group/evidencebook
-  --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml`. Every `release.yml` run verifies
-  the latest old release this way before it publishes, so a rename never silently breaks the old attestations.
+- **an old release**, `capsulectl/v0.1.19` and earlier, keeps the identity it was signed with: `--repo
+  action-state-group/evidencebook --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml`
+  (`v0.1.20` and later were built after the rename and name `actionstate`). Every `release.yml` run verifies `v0.1.19`
+  this way before it publishes, so a rename never silently breaks the old attestations.
 
 Every launcher's `cli-plugin-metadata` reports exactly `$CORE` as `core_version` (install the core and each
 launcher from the downloaded assets, with no mismatch override).
