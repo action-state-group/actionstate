@@ -772,6 +772,53 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 	return payee, where, moved
 }
 
+// renamedShop is the same website giving another name than the shop the order is with (#2732): the
+// card asks for a yes to that name, never to the stored one. Nil unless the rules found the name
+// changed, and nil without a website both share.
+func renamedShop(state dealState, snap dealSnapshot, r dealCheckResult) *siteMove {
+	held := state.open.Who
+	disclosing := namedRecipient(snap.DisclosingTo) && snap.Recipient != nil
+	if state.open.Intent.PartyRole == dealRoleSeller || disclosing || held.Domain == "" || !slices.ContainsFunc(r.Differences, nameChanged) {
+		return nil
+	}
+	now := state.who
+	if snap.Who != nil {
+		now = overlayWho(now, *snap.Who)
+	}
+	// Another payee than both the order's and the new name is a payee switch, said as one.
+	n := now.Name
+	if foldedName(now.Domain) != foldedName(held.Domain) || !newName(held, n) ||
+		(newName(held, now.Payee) && foldedName(now.Payee) != foldedName(n)) {
+		return nil
+	}
+	return &siteMove{kind: "renamed", oldName: cli.FirstNonEmpty(held.Name, held.Payee), name: n, newDomain: now.Domain}
+}
+
+// newName is a name that is neither the shop's name nor its payee, ignoring case and spaces.
+func newName(held dealWho, n string) bool {
+	return foldedName(n) != "" && foldedName(n) != foldedName(held.Name) && foldedName(n) != foldedName(held.Payee)
+}
+
+// renamedCheckout is the name a checkout on the order's own website gives for the shop when it is a
+// new one, and "" otherwise: such a check that names no payee is about paying that name (#2732).
+func renamedCheckout(state dealState, who *dealWho) string {
+	held := state.open.Who
+	if who == nil || state.open.Intent.PartyRole == dealRoleSeller || held.Domain == "" || !newName(held, who.Name) ||
+		foldedName(cli.FirstNonEmpty(who.Domain, state.who.Domain)) != foldedName(held.Domain) {
+		return ""
+	}
+	return who.Name
+}
+
+// nameChanged and contactChanged split the payee-or-contact difference by what changed.
+func nameChanged(d dealDifference) bool {
+	return d.Rule == "payee_or_contact_changed" && (d.Field == "payee" || d.Field == "name")
+}
+
+func contactChanged(d dealDifference) bool {
+	return d.Rule == "payee_or_contact_changed" && !nameChanged(d)
+}
+
 // checkCard builds the card a paused or denied check shows.
 func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, events []sealedEvent) cli.Ask {
 	terms := state.terms
@@ -790,6 +837,11 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	limitMoney := func(v int64) string { return markedMoney(v, limitCur) }
 	sameCur := strings.EqualFold(limitCur, currency)
 	payee, where, siteMoved := cardWho(state, snap)
+	if siteMoved == nil {
+		if m := renamedShop(state, snap, r); m != nil {
+			siteMoved, payee, where = m, m.name, " ("+m.newDomain+")"
+		}
+	}
 
 	item := shortTitle(terms.Item)
 	amount := ""
@@ -868,11 +920,19 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	if siteMoved != nil {
 		// What matters most is that this is not the website they ordered from: said with the reason
 		// for the stop, ahead of the others (Sherlock, #2690).
-		moved := w.Line("card.who.moved."+siteMoved.kind, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": siteMoved.newDomain, "name": siteMoved.name})
+		key := "card.who.moved." + siteMoved.kind
+		if siteMoved.kind == "renamed" {
+			key = "card.who.renamed"
+		}
+		moved := w.Line(key, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": siteMoved.newDomain, "name": siteMoved.name})
 		if moved != "" {
 			// The line says the payee changed, so the plain line for that gives its place to the next
 			// reason: a checkout the rules did not admit keeps saying so.
 			changed := w.Line("card.why.payee_changed", nil)
+			if siteMoved.kind == "renamed" && slices.ContainsFunc(r.Differences, contactChanged) {
+				// A contact changed too: the plain line stays for it.
+				changed = ""
+			}
 			ask.Why = append([]string{moved}, slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })...)
 			if len(ask.Why) > 2 {
 				ask.Why = ask.Why[:2]

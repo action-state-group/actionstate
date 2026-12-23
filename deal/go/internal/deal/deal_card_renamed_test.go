@@ -1,0 +1,82 @@
+package deal
+
+import (
+	"testing"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// The same website giving another name keeps Hold and Pay, and asks about the name it gives (#2732).
+func TestASameSiteWithAnotherNameAsksAboutThatName(t *testing.T) {
+	amount := int64(4320)
+	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "pen Shop", Phone: "+1 555 0100"}
+	state := dealState{open: dealOpen{Who: opened}, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	name := dealDifference{Question: "safety", Rule: "payee_or_contact_changed", Field: "name", Text: "x"}
+	phone := dealDifference{Question: "safety", Rule: "payee_or_contact_changed", Field: "phone", Text: "x"}
+	const line = "Your order was with pen Shop. This checkout is on the same website, pen.example, but says it's Pen Traders. I can't tell whether they're the same shop."
+	plain := cli.BuiltinWording().Line("card.why.payee_changed", nil)
+	card := func(who dealWho, diffs ...dealDifference) cli.Ask {
+		r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}, {ID: "proceed"}}, Differences: diffs}
+		return checkCard(cli.BuiltinWording(), state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &who}, r, nil)
+	}
+
+	// The call puts the checkout's new name as the payee.
+	c := card(dealWho{Name: "Pen Traders", Domain: "pen.example", Payee: "Pen Traders"}, name)
+	assert.Equal(t, "Pay $43.20 to Pen Traders (pen.example): desk lamp?", c.Question)
+	require.NotEmpty(t, c.Why)
+	assert.Equal(t, line, c.Why[0])
+	assert.NotContains(t, c.Why, plain)
+	assert.Len(t, c.Options, 2)
+
+	c = card(dealWho{Name: "Pen Traders", Payee: "Pen Traders"}, name, phone)
+	assert.Equal(t, []string{line, plain}, c.Why, "a contact changed too")
+
+	for _, who := range []dealWho{{Name: "  PEN   shop ", Payee: "pen Shop"}, {Payee: "Pen shop"}} {
+		c = card(who, phone)
+		assert.NotContains(t, c.Why[0], "same website", "case and spaces are not another name")
+	}
+	for _, who := range []dealWho{{Payee: "M. Torres"}, {Name: "Pen Traders", Payee: "M. Torres"}} {
+		c = card(who, name)
+		assert.Equal(t, plain, c.Why[0], "a switched payee is said as a payee change")
+		assert.Equal(t, "Pay $43.20 to M. Torres (pen.example): desk lamp?", c.Question)
+	}
+
+	c = card(dealWho{Name: "Pen Traders", Domain: "other.example", Payee: "pen Shop"}, name)
+	assert.Contains(t, c.Why[0], "This checkout is at other.example", "another website is a move")
+}
+
+// Only a new name, on the order's own website, stands as the payee a check is about.
+func TestARenamedCheckoutIsThePayeeChecked(t *testing.T) {
+	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "Pen Holdings"}
+	state := dealState{open: dealOpen{Who: opened}, who: opened}
+	assert.Equal(t, "Pen Traders", renamedCheckout(state, &dealWho{Name: "Pen Traders"}))
+	for _, who := range []*dealWho{nil, {}, {Name: " PEN  shop"}, {Name: "pen holdings"}, {Name: "Pen Traders", Domain: "other.example"}} {
+		assert.Empty(t, renamedCheckout(state, who), "%+v", who)
+	}
+}
+
+// A yes to the renamed shop covers a payment to that name and no other (#2732).
+func TestTheYesToARenamedShopCoversThatNameOnly(t *testing.T) {
+	for _, repeated := range []string{"", `,"payee":"pen Shop"`} {
+		t.Run("payee"+repeated, func(t *testing.T) { yesToARenamedShop(t, repeated) })
+	}
+}
+
+func yesToARenamedShop(t *testing.T, repeated string) {
+	dealFixture(t)
+	opened := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"pen Shop","domain":"pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","max_total_minor":5000}}`))
+	id := opened["deal_id"].(string)
+	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"name":"Pen Traders","domain":"pen.example"`+repeated+`},"recourse":{"rail":"card","refundable":true}}`))
+	assert.Contains(t, check["card"], "to Pen Traders (pen.example)")
+	assert.Contains(t, check["card"], "Your order was with pen Shop.")
+	yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	require.Equal(t, true, yes["proceed"])
+	old := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"pen Shop","amount_minor":4320}`))
+	assert.Equal(t, "the payee differs from the one checked", old["reason"])
+	third := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Pen Outlet","amount_minor":4320}`))
+	assert.Equal(t, "the payee differs from the one checked", third["reason"])
+	paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Pen Traders","amount_minor":4320}`))
+	assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
+}
