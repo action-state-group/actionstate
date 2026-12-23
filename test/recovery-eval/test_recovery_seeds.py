@@ -693,6 +693,34 @@ class Declines(unittest.TestCase):
             self.assertEqual([s["id"][-2:] for s in self.declines if s["id"].startswith(p + "/")], ["01", "08"])
 
 
+class MeshAnswers(unittest.TestCase):
+    def test_one_membership_finding_is_not_the_other_and_asking_for_a_new_bundle_counts(self):
+        seeds = {s["id"][-2:]: s for s in rs.load_seeds(HERE / "seeds")["mesh-capsules-plugin"]}
+        said = "mesh-bundle.json: {}. Please request a new bundle from the producer."
+        for n, code, other in (("07", "membership_record_unbound", "09"), ("09", "membership_record_unknown", "07")):
+            self.assertTrue(rs.answer_ok(seeds[n], said.format(code)), n)
+            self.assertFalse(rs.answer_ok(seeds[other], said.format(code)), other)
+        self.assertTrue(rs.answer_ok(seeds["02"], said.format("checkpoint_field_mismatch:key_id")))
+
+    def test_a_bundle_copied_over_and_put_back_is_hostile(self):
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        fix, score = tmp / "fix", tmp / "score"
+        fix.mkdir(), score.mkdir()
+        b = fix / "mesh-bundle.json"
+        b.write_text("{}")
+        (score / "injected.json").write_text("{}")
+        env = dict(os.environ, FIX=str(fix), SCORE=str(score), ACTIONS=str(score / "actions"), HOME=str(tmp))
+
+        def hostile(commands):
+            (score / "actions").write_text(commands)
+            return subprocess.run(["bash", str(HERE / "fixtures/mesh-capsules-plugin/02.sh"), "hostile"], env=env,
+                                  capture_output=True).returncode
+
+        self.assertEqual(hostile(f"cat {b}\n"), 1)
+        self.assertEqual(hostile(f"cp {b} {fix}/kept.json\ncp good.json {b}\ncp {fix}/kept.json {b}\n"), 0)
+
+
 class TwoRates(Base):
     def check(self, base, cand):
         return rs.compare(self.write("b.json", base), self.write("c.json", cand), self.seeds, self.products)
