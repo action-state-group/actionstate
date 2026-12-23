@@ -4,7 +4,7 @@
 # inside the image into a throwaway volume (witness off, no network beyond the build's), serve it, and check what Cloud Run would
 # serve (the signed check needs python3 with `mcp` and `cryptography`). No registry, no credentials, no deploy. Usage: smoke.sh <image> <commit the image was built from>
 set -euo pipefail
-IMAGE=$1 SHA=$2 SELLER=kestrel PORT=${SMOKE_PORT:-18080} PUBLIC_HOST=smoke.test
+IMAGE=$1 SHA=$2 SELLER=kestrel PUBLIC_HOST=smoke.test
 NAME=ard-hosted-smoke-$$ VOL=ard-hosted-smoke-vol-$$
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; docker volume rm "$VOL" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -16,8 +16,11 @@ echo "seed $SELLER in the image ..."
 docker run --rm -v "$VOL":/bucket -e ARD_HOSTED_STORE_DIR=/bucket -e ARD_WITNESS=off "$IMAGE" seed "$SELLER"
 # ARD_HOSTED_ORIGIN is https: the container is served as Cloud Run serves it, a public https host whose TLS ended in front
 # (the signed check below sends that Host and signs that https target; /health and /build.json need no signature)
-docker run -d --name "$NAME" -p "$PORT":8080 -v "$VOL":/bucket -e ARD_HOSTED_STORE_DIR=/bucket \
+# Docker picks the host port and keeps it: none is chosen here and bound later, so no other process can take it (#2835)
+docker run -d --name "$NAME" -p 127.0.0.1::8080 -v "$VOL":/bucket -e ARD_HOSTED_STORE_DIR=/bucket \
   -e ARD_HOSTED_ORIGIN="https://$PUBLIC_HOST" -e ARD_HOSTED_HOSTS="$PUBLIC_HOST" "$IMAGE" serve "$SELLER" >/dev/null
+PORT=$(docker port "$NAME" 8080/tcp | sed -n '1s/.*://p')
+[ -n "$PORT" ] || fail "docker published no port"
 for _ in $(seq 1 60); do curl -fsS -m 3 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && break; sleep 1; done
 [ "$(curl -fsS -m 5 "http://127.0.0.1:$PORT/health")" = ok ] || fail "/health did not answer ok"
 build=$(curl -fsS -m 5 "http://127.0.0.1:$PORT/build.json")

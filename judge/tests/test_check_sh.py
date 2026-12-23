@@ -495,11 +495,8 @@ exit 0
         docker.chmod(0o755)
         smoke = self.repo / "examples" / "ard" / "hosted" / "smoke.sh"
         smoke.parent.mkdir(parents=True)
-        smoke.write_text("#!/bin/sh\necho \"SMOKE OK: $1 $2 on port $SMOKE_PORT\"\n")
+        smoke.write_text("#!/bin/sh\necho \"SMOKE OK: $1 $2\"\n")
         smoke.chmod(0o755)
-        ports = self.repo / "examples" / "ard" / "tests" / "_ports.py"  # stage_port runs it for SMOKE_PORT (#2533)
-        ports.parent.mkdir(parents=True)
-        shutil.copy(pathlib.Path(__file__).resolve().parents[2] / "examples" / "ard" / "tests" / "_ports.py", ports)
 
     def run_check(self, **env):
         return subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo, env={**self.env, **env},
@@ -511,7 +508,7 @@ exit 0
     def test_it_removes_its_image_the_stage_image_and_smokes_volume(self):
         run = self.run_check()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertRegex(run.stdout, r"(?m)^SMOKE OK: ard-hosted-check-[0-9a-f]{12} [0-9a-f]{40} on port \d+$")
+        self.assertRegex(run.stdout, r"(?m)^SMOKE OK: ard-hosted-check-[0-9a-f]{12} [0-9a-f]{40}$")
         self.assertRegex(run.stdout, r"(?m)^=== hosted-image: pass  \d+s$")
         calls = self.calls()
         build = [c for c in calls if c.startswith("docker build ")]
