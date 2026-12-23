@@ -576,12 +576,11 @@ class Adjudicator:
 # -- what a party does with the adjudicator ---------------------------------------------------------
 
 def send_dispute(home: Path, dispute_file: Path, deal_id: str, buyer: str, seller: str) -> None:
-    """The buyer hands its dispute to the adjudicator, with who the deal's buyer and seller are on the stage."""
-    parties = Path(home).expanduser() / buyer / "handled" / f"{deal_id}.parties"
-    parties.parent.mkdir(parents=True, exist_ok=True)
-    wire.write_atomic(parties, json.dumps({"buyer": buyer, "seller": seller}).encode())
-    named = link.to_adjudicator(home, buyer, deal_id, "parties", parties)  # first: the endpoint takes a dispute only of a named deal
-    if not (link.to_adjudicator(home, buyer, deal_id, "dispute", dispute_file) and named):  # both queued either way
+    """The buyer hands its dispute to the adjudicator, with who the deal's buyer and seller are on the stage. Refused when
+    the endpoint has not taken both (they stay queued and go on a later sync)."""
+    named = json.dumps({"buyer": buyer, "seller": seller}).encode()
+    # one batch, in this order: the endpoint takes a dispute only of a named deal
+    if not link.batch_to_adjudicator(home, buyer, deal_id, [("parties", named), ("dispute", Path(dispute_file).read_bytes())]):
         raise pt.Refused("the adjudicator's endpoint has not taken the dispute yet; it goes on the next sync")
 
 
