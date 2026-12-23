@@ -70,7 +70,7 @@ Needs the deal store in the new layout (deal set-version x-deal-v1 --migrate).`,
 					return cli.InputError("--out goes with a ruling file, not a copy: receive the ruling itself with --out to write the statement naming it")
 				}
 				if ref, _ := c.Flags().GetString("item-ref"); ref != "" {
-					return cli.InputError("--item-ref goes with a buyer's offer to you, not a copy")
+					return cli.InputError("--item-ref is only for a buyer's offer to you, not for a copy of a deal")
 				}
 				// A copy (deal report --share ... --bundle): take the
 				// records it carries for the rows, rulings included, so a
@@ -189,7 +189,7 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 	// Refused before the file is kept.
 	itemRef, _ := c.Flags().GetString("item-ref")
 	if itemRef != "" && !buyersOffer(info) {
-		return cli.InputError("--item-ref goes with a buyer's offer to you: you are selling")
+		return cli.InputError("--item-ref is only for a buyer's offer to you, when you are the seller")
 	}
 	if itemRef != "" {
 		if err := s.refuseAnotherItemRef(ctx, info.dealID, itemRef); err != nil {

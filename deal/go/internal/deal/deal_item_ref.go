@@ -24,7 +24,7 @@ import (
 // offer file or receipt carries it.
 const dealItemRefsSchema = `CREATE TABLE IF NOT EXISTS deal_item_refs (deal_id TEXT PRIMARY KEY, ref TEXT NOT NULL)`
 
-const itemRefFlagHelp = "Selling: your own name for the single item this sale is of, so it is not accepted by two buyers. Kept on this device only; give the same one only for the same single item"
+const itemRefFlagHelp = "Selling: your own name for the single item this sale is of, so you don't commit it to two buyers. Kept on this device only; use the same name only for the same single item"
 
 // dealItemRefDigest is what is stored and sent for a reference.
 func dealItemRefDigest(ref string) string {

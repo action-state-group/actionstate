@@ -481,7 +481,7 @@ without `--json` prints lines). `--help` on each gives every flag.
 
 | Command | What it does |
 |---|---|
-| `deal offer --input FILE --out FILE [--counter-to OFFER] [--item-ref REF]` | Seals your offer and writes the file to send. Prints `deal_id` and `offer` (its digest). An offer with `"to": null` is to a party that keeps no signed records: nothing to send. When selling, `--item-ref` is the user's own name for the single item: see below. |
+| `deal offer --input FILE --out FILE [--counter-to OFFER] [--item-ref REF]` | Seals your offer and writes the file to send. Prints `deal_id` and `offer` (its digest). An offer with `"to": null` is to a party that keeps no signed records: nothing to send. When selling, `--item-ref` is the user's own name for the single item: see [Sale](references/sale.md). |
 | `deal offer cancel OFFER --out FILE` / `deal offer decline OFFER --out FILE` | Withdraws your offer, or declines one sent to you, before the deal starts; writes the file to send. |
 | `deal receive FILE [--item-ref REF]` | Keeps a file the other side sent (an offer, a decline or cancellation, an agreement, a statement, a payment leg, a dispute, a stamp proof, a ruling, or the other side's copy) and says whether it counts yet. A ruling is entered in the user's book: `--out FILE` writes the statement to send, and the output gives `stamped_at` and, when it applies, `"independence": "not independent (shared operator)"` (`--binding`, `--revocation` add the user's own). Otherwise it seals nothing. |
 | `deal admit --deal ID --input FILE` | Seals capsule-engine's admission decision (`capsule-engine admission evaluate --admit FILE`) for the deal; only `"admits_deal": true` is accepted. |
