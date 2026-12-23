@@ -1,0 +1,57 @@
+# "Found later": a payment nobody agreed through a deal (evidencebook#2712)
+
+`deal audit-host` lists host actions with no deal record and seals nothing.
+`deal found-later add` records one such payment afterwards. The words a person
+reads are the issue's agreed text and its correction; this note is the record.
+
+## The record
+
+An ordinary evidence-book record, `producer_claim`, record type `found_later`,
+in the shelf's log `deal/found-later`, signed and checkpointed with the store's
+own keys. It is not an x-deal record: there is no profile or AAC change. The
+log's name matches no deal or sale id, so no deal reader takes it for a deal,
+and `deal node` refuses every `deal/` book. No History, copy or export carries
+it.
+
+The statement, `found-later/v0`, has a closed set of members:
+
+| Member | Meaning |
+|---|---|
+| `schema` | `found-later/v0` |
+| `source` | `muse_stripe_link` or `goose_activity` |
+| `source_id` | the host's id for the row |
+| `source_at` | the row's time, the host's own word |
+| `found_at` | when it was recorded, this computer's clock |
+| `merchant_domain` | optional |
+| `amount_minor`, `amount_kind`, `currency` | all three or none; `amount_kind` is `charged` or `ceiling` |
+| `status` | `succeeded`, `failed`, `declined`, `expired` or `unknown` |
+| `observed` | `action` or `approval` |
+| `reference_sha256` | optional |
+| `earlier_check` | optional: `deal_id`, `step`, `at` of the latest earlier `deal check` of the same action, amount, currency and shop |
+
+There is no member for an item, a refund, an offer, a seller, a signature or
+an approval by the person. The title and lines are derived, never stored.
+
+## What a verifier checks
+
+The book's signature, chain and checkpoint, as for any record; the log and
+record type; then the statement: no unknown member, the enums, a domain that
+looks like a host name, RFC 3339 times, a non-negative amount with a 3-letter
+currency, and a `muse_stripe_link` row only as an `approval` with a `ceiling`.
+A reader that does not know the record type shows a generic record.
+
+## Which rows
+
+A `pay` row inside the period that the audit matches to no deal step. A row is
+a purchase only for a `goose_activity` action that `succeeded`: what
+`succeeded` means in Muse's list is not known (actionstate-muse#432).
+
+## Judged and not chosen
+
+A step on a deal (a flag on a deal, which the agreed text refuses), and a new
+x-deal-v1 record type (a closed profile in three languages, whose books open
+with an agreement).
+
+## Not here
+
+The viewer's page for this record, and the Muse and Goose callers.

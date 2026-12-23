@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -15,78 +16,96 @@ func foundAt(s string) time.Time {
 }
 
 func TestFoundLaterCardPerStatus(t *testing.T) {
-	amount := int64(1100)
+	const approvalStatus = "Approval seen, payment not confirmed"
 	for _, c := range []struct {
 		source, observed, status string
-		title, statusLine, date  string
+		title, shown, amount     string
+		date, standing           string
 	}{
-		{foundSourceMuse, "approval", "succeeded", "Approval found later", "Approval seen, payment not confirmed", "Approved "},
-		{foundSourceMuse, "approval", "unknown", "Approval found later", "Approval seen, payment not confirmed", "Dated "},
-		{foundSourceMuse, "approval", "declined", "Approval found later", "Not paid (declined)", "Dated "},
-		{foundSourceMuse, "approval", "expired", "Approval found later", "Not paid (expired)", "Dated "},
-		{foundSourceMuse, "approval", "failed", "Approval found later", "Not paid (failed)", "Dated "},
-		{foundSourceMuse, "action", "succeeded", "Approval found later", "Approval seen, payment not confirmed", "Dated "},
-		{foundSourceGoose, "action", "succeeded", "Purchase found later", "Paid", "Dated "},
-		{foundSourceGoose, "", "succeeded", "Purchase found later", "Paid", "Dated "},
-		{foundSourceGoose, "approval", "succeeded", "Approval found later", "Approval seen, payment not confirmed", "Approved "},
-		{foundSourceGoose, "action", "failed", "Approval found later", "Not paid (failed)", "Dated "},
+		{foundSourceMuse, "approval", "succeeded", "Approval found later", approvalStatus, "Approved up to $11.00 · amount charged not known", "Approved ", "shows this approval"},
+		{foundSourceMuse, "approval", "unknown", "Purchase attempt found later", "Outcome not known", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "declined", "Purchase attempt found later", "Not paid (declined)", "Up to $11.00", "Dated ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "expired", "Purchase attempt found later", "Not paid (expired)", "Up to $11.00", "Dated ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "failed", "Purchase attempt found later", "Failed, payment not confirmed", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
+		{foundSourceGoose, "action", "succeeded", "Purchase found later", "Paid", "Up to $11.00 · amount charged not known", "Dated ", "made this purchase"},
+		{foundSourceGoose, "approval", "succeeded", "Approval found later", approvalStatus, "Approved up to $11.00 · amount charged not known", "Approved ", "shows this approval"},
+		{foundSourceGoose, "action", "failed", "Purchase attempt found later", "Failed, payment not confirmed", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
 	} {
-		r := foundRow{Source: c.source, SourceID: "lsr_1", SourceAt: foundAt("2026-10-03T18:01:00Z"), FoundAt: foundAt("2026-12-22T10:00:00Z"),
-			MerchantDomain: "www.Stickers.example", AmountMinor: &amount, AmountKind: "ceiling", Currency: "usd", Status: c.status, Observed: c.observed}
-		card, err := r.card()
-		if err != nil {
+		r := testFoundRecord(c.source, c.observed, c.status, "ceiling")
+		if err := r.validate(); err != nil {
 			t.Fatal(err)
 		}
-		if card.Title != c.title || card.Lines[0] != "Shop: stickers.example" || card.Lines[2] != c.statusLine ||
-			card.Lines[4] != c.date+"Oct 3, 2026 · found Dec 22, 2026" {
+		card := r.card()
+		if card.Title != c.title || card.Lines[0] != "Shop: stickers.example" || card.Lines[1] != c.amount || card.Lines[2] != c.shown ||
+			card.Lines[4] != c.date+"Oct 3, 2026 · found Dec 22, 2026" || !strings.Contains(card.Lines[7], c.standing) {
 			t.Errorf("%s %s %s: %q %q", c.source, c.observed, c.status, card.Title, card.Lines)
-		}
-		want := "Up to $11.00 · amount charged not known"
-		if c.date == "Approved " {
-			want = "Approved up to $11.00 · amount charged not known"
-		}
-		if card.Lines[1] != want {
-			t.Errorf("%s %s: amount %q", c.source, c.status, card.Lines[1])
-		}
-		standing := card.Lines[len(card.Lines)-1]
-		if r.paid() != strings.Contains(standing, "made this purchase") {
-			t.Errorf("%s %s: standing line %q", c.source, c.status, standing)
 		}
 	}
 }
 
-func TestFoundLaterCardChargedAndUnknown(t *testing.T) {
-	amount := int64(627)
-	r := foundRow{Source: foundSourceGoose, Status: "succeeded", AmountMinor: &amount, AmountKind: "charged", Currency: "USD"}
-	card, err := r.card()
+func testFoundRecord(source, observed, status, kind string) foundRecord {
+	amount := int64(1100)
+	return foundRecord{Schema: foundLaterSchema, Source: source, SourceID: "lsr_1", SourceAt: "2026-10-03T18:01:00Z", FoundAt: "2026-12-22T10:00:00Z",
+		MerchantDomain: "stickers.example", AmountMinor: &amount, AmountKind: kind, Currency: "USD", Status: status, Observed: observed}
+}
+
+func TestFoundLaterCardAmountsAndEarlierCheck(t *testing.T) {
+	if got := testFoundRecord(foundSourceGoose, "action", "succeeded", "charged").card().Lines[1]; got != "Charged $11.00, from Goose's activity list" {
+		t.Error(got)
+	}
+	if got := testFoundRecord(foundSourceGoose, "action", "failed", "charged").card().Lines[1]; got != "Amount listed: $11.00" {
+		t.Error(got)
+	}
+	r := testFoundRecord(foundSourceMuse, "approval", "unknown", "ceiling")
+	r.AmountMinor, r.AmountKind, r.Currency, r.MerchantDomain = nil, "", "", ""
+	r.EarlierCheck = &foundEarlierCheck{DealID: "deal-0123456789abcdef", Step: 3, At: "2026-10-01T00:00:00Z"}
+	if err := r.validate(); err != nil {
+		t.Fatal(err)
+	}
+	card := r.card()
+	want := "An earlier deal check, on Oct 1, 2026, may have been for this purchase. I can't tell. This only records what Muse's list shows."
+	if card.Lines[0] != "Shop: not known" || card.Lines[1] != "Amount not known" || card.Lines[7] != want {
+		t.Errorf("%q", card.Lines)
+	}
+}
+
+func TestFoundLaterDecoderRefuses(t *testing.T) {
+	good, err := json.Marshal(testFoundRecord(foundSourceMuse, "approval", "unknown", "ceiling"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if card.Lines[1] != "Charged $6.27, from Goose's activity list" || card.Lines[0] != "Shop: not known" {
-		t.Errorf("%q", card.Lines)
-	}
-	card, err = foundRow{Source: foundSourceMuse, Status: "unknown", Observed: "approval"}.card()
-	if err != nil {
+	if _, err := decodeFoundRecord(good); err != nil {
 		t.Fatal(err)
 	}
-	if card.Lines[1] != "Amount not known" {
-		t.Errorf("%q", card.Lines)
-	}
-	if _, err := (foundRow{Source: "other"}).card(); err == nil {
-		t.Error("an unknown source made a card")
+	for name, change := range map[string][2]string{
+		"unknown member":  {`"status"`, `"item":"x","status"`},
+		"muse action":     {`"observed":"approval"`, `"observed":"action"`},
+		"muse charged":    {`"ceiling"`, `"charged"`},
+		"no currency":     {`,"currency":"USD"`, ``},
+		"negative amount": {`1100`, `-1`},
+		"status":          {`"unknown"`, `"paid"`},
+		"source":          {`muse_stripe_link`, `other`},
+		"schema":          {`found-later/v0`, `found-later/v1`},
+	} {
+		bad := strings.Replace(string(good), change[0], change[1], 1)
+		if _, err := decodeFoundRecord([]byte(bad)); err == nil || bad == string(good) {
+			t.Errorf("%s: accepted %s", name, bad)
+		}
 	}
 }
 
 func TestFoundLaterCountLine(t *testing.T) {
-	paid := foundRow{Source: foundSourceGoose, Status: "succeeded"}
-	approval := foundRow{Source: foundSourceMuse, Status: "succeeded"}
-	for want, rows := range map[string][]foundRow{
-		"":                                       nil,
-		"1 purchase found later":                 {paid},
-		"2 approvals found later":                {approval, approval},
-		"1 purchase and 2 approvals found later": {paid, approval, approval},
+	paid := testFoundRecord(foundSourceGoose, "action", "succeeded", "ceiling")
+	approval := testFoundRecord(foundSourceMuse, "approval", "succeeded", "ceiling")
+	attempt := testFoundRecord(foundSourceMuse, "approval", "declined", "ceiling")
+	for want, records := range map[string][]foundRecord{
+		"":                        nil,
+		"1 purchase found later":  {paid},
+		"2 approvals found later": {approval, approval},
+		"1 purchase, 2 approvals and 1 attempt found later": {paid, approval, approval, attempt},
+		"1 approval and 2 attempts found later":             {approval, attempt, attempt},
 	} {
-		if got := foundCountLine(rows); got != want {
+		if got := foundCountLine(records); got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	}
@@ -111,8 +130,11 @@ func TestFoundLaterRowRules(t *testing.T) {
 	}{
 		"unrecorded":                  {[]dealExecutionRecord{row("a", noon, "succeeded")}, nil, ""},
 		"declined":                    {[]dealExecutionRecord{row("a", noon, "declined")}, nil, ""},
-		"failed, check long before":   {[]dealExecutionRecord{row("a", noon, "failed")}, []*dealCoverStep{step("check", "2026-09-01T00:00:00Z")}, "checked before"},
+		"failed, check long before":   {[]dealExecutionRecord{row("a", noon, "failed")}, []*dealCoverStep{step("check", "2026-09-01T00:00:00Z")}, "noted"},
 		"check after does not refuse": {[]dealExecutionRecord{row("a", noon, "failed")}, []*dealCoverStep{step("check", "2026-10-03T13:00:00Z")}, ""},
+		"check outside window":        {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("check", "2026-09-01T00:00:00Z")}, "noted"},
+		"check in window":             {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("check", "2026-10-03T11:45:00Z")}, "already has"},
+		"not a payment":               {[]dealExecutionRecord{{ID: "a", Action: "sign", Status: "succeeded", at: foundAt(noon)}}, nil, "only a payment"},
 		"act in window":               {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("act", noon)}, "already has"},
 		"act outside window":          {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("act", "2026-10-03T12:31:00Z")}, ""},
 		"one step, the earlier takes": {[]dealExecutionRecord{row("a", noon, "succeeded"), other}, []*dealCoverStep{step("act", noon)}, "already has"},
@@ -121,7 +143,13 @@ func TestFoundLaterRowRules(t *testing.T) {
 		"no such row":                 {[]dealExecutionRecord{other}, nil, "no row"},
 		"duplicate id":                {[]dealExecutionRecord{row("a", noon, "succeeded"), row("a", noon, "failed")}, nil, "two rows"},
 	} {
-		_, err := foundLaterRow(c.records, nil, c.steps, from, to, 30*time.Minute, "a")
+		_, earlier, err := foundLaterRow(c.records, nil, c.steps, from, to, 30*time.Minute, "a")
+		if (earlier != nil) != (c.refused == "noted") {
+			t.Errorf("%s: earlier check %v", name, earlier)
+		}
+		if c.refused == "noted" {
+			c.refused = ""
+		}
 		if c.refused == "" && err != nil || c.refused != "" && (err == nil || !strings.Contains(err.Error(), c.refused)) {
 			t.Errorf("%s: %v", name, err)
 		}

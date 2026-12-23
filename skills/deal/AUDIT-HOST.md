@@ -169,3 +169,25 @@ One JSON object:
 
 The exit code is 0 when nothing is unrecorded and 3 when something is, so a
 scheduled run can tell the user.
+
+## Record a payment found later
+
+```sh
+capsulectl --profile deal deal found-later add --executions executions.jsonl --id lsr_1 --source muse_stripe_link
+capsulectl --profile deal deal found-later list
+capsulectl --profile deal deal found-later show --source muse_stripe_link --id lsr_1
+```
+
+`add` seals one `pay` row of the same file as its own kind of record, never as
+a deal, and prints its card. `--source` is `muse_stripe_link` or
+`goose_activity`. A row this audit matches to a deal step is refused
+(`--from`, `--to` and `--window` as above, the period unbounded when not
+given). A `deal check` of the same payment from longer before is named on the
+record, and the card says it may have been for this purchase. The same row
+again changes nothing; the same id with other content is refused. A
+`muse_stripe_link` row must be `observed: approval`, with `amount_kind:
+ceiling` when it has an amount. The record stays in the user's own store: no
+History, copy or export carries it. `list` gives every card and the line that
+counts them, such as "1 purchase, 2 approvals and 1 attempt found later".
+The record's format is in
+[docs/design/2712-found-later.md](../../docs/design/2712-found-later.md).
