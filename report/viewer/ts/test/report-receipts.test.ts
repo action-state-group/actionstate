@@ -368,7 +368,7 @@ describe("a deal line's receipt", () => {
       ],
       [
         "missed",
-        "No receipt: this node sealed no deal for this exchange. It was paid, and this version should have sealed one.",
+        "No receipt: this node sealed no deal for this exchange. It was paid, on a version that should have sealed one.",
       ],
       [
         "records_only",
