@@ -85,7 +85,7 @@ func TestV1ReportPageNamesOurWitness(t *testing.T) {
 	require.NoError(t, err)
 	raw = []byte(strings.Replace(string(raw), `"name":"Action State's witness"`, `"name":"`+host+`"`, 1))
 	require.NoError(t, os.WriteFile(dir, raw, 0o600))
-	page, err := v1ReportPage(t.Context(), keep, "capsulectl deal verify --bundle receipt.html", proof, dir, nil, false, true, nil, nil)
+	page, err := v1ReportPage(t.Context(), keep, "capsulectl deal verify --bundle receipt.html", proof, dir, nil, false, true, nil, false, nil)
 	require.NoError(t, err)
 	witnessed := v1EntryOf(t, pageVerifyReport(t, page))["witnessed"].(map[string]any)
 	assert.Equal(t, host, witnessed["witness"])
