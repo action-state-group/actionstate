@@ -92,6 +92,18 @@ class TheMember(unittest.TestCase):
                 issues = pack_compile.validate_source(s, PACK)
                 self.assertTrue(any(words in i for i in issues), issues)
 
+    def test_either_commerce_card_may_be_listed_above_stranger(self):
+        for name in ("identified", "counterparty"):
+            for token in ("standard_history/5", "standard_history/6"):
+                with self.subTest(tier=name, token=token):
+                    s = copy.deepcopy(source())
+                    s["tiers"][name]["answers"] = [token]
+                    self.assertEqual(pack_compile.validate_source(s, PACK), [])
+        s = copy.deepcopy(source())
+        s["tiers"]["stranger"]["answers"] = ["standard_history/6"]
+        issues = pack_compile.validate_source(s, PACK)
+        self.assertTrue(any("above this tier's ceiling" in i for i in issues), issues)
+
     def test_the_schema_names_the_same_members(self):
         defs = pack_schema.schema()["$defs"]["disclosure"]
         self.assertEqual(set(defs["properties"]), disclosure_pack.TOP_KEYS)
