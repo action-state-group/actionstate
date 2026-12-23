@@ -8,6 +8,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io/fs"
+	"os"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -254,6 +256,9 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 		c.Flags().String(stampProofFlag, "", "With --bundle on your own copy: the proof file deal checkpoint proof wrote for it; the copy's x-deal-v1 or x-deal-v0 entry reports witnessed (verified, failed, or withheld when no --witness-directory is given), which never changes the verdict")
 		c.RunE = func(c *cobra.Command, args []string) error {
 			bundle, _ := c.Flags().GetString("bundle")
+			if err := missingBundle(c, bundle); err != nil {
+				return err
+			}
 			proofPath, _ := c.Flags().GetString(stampProofFlag)
 			csDir, _ := c.Flags().GetString(countersignDirectoryFlag)
 			producerKeys, _ := c.Flags().GetStringArray(producerKeyFlag)
@@ -328,6 +333,27 @@ func otherVerifyInput(c *cobra.Command) bool {
 		}
 	}
 	return false
+}
+
+// missingBundle says how to write a bundle that is not there again (evidencebook#2772): the path
+// alone names neither the deal nor the profile. It is nil for every other input.
+func missingBundle(c *cobra.Command, bundle string) error {
+	if bundle == "" || bundle == "-" {
+		return nil
+	}
+	if _, err := os.Stat(bundle); !errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	profile, _ := c.Flags().GetString("profile")
+	list := "`capsulectl profile list` shows the profiles"
+	if profile == "" {
+		profile = "NAME"
+	} else {
+		list = "`capsulectl --profile " + profile + " deal list` shows its deals; `capsulectl profile list` shows the other profiles"
+	}
+	return cli.Hint(cli.ErrInput, "input file not found: "+bundle+
+		". If `deal report` wrote it, write it again with `capsulectl --profile "+profile+" deal report --deal ID --bundle "+bundle+
+		"`, naming the profile that holds the deal; "+list)
 }
 
 // dealVerifyOwnInput answers the two uses of verify the core cannot (evidencebook#1128).
