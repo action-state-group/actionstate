@@ -297,9 +297,6 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			why[itemAt] = strings.TrimSuffix(why[itemAt], ".") + ", and " + text
 			continue
 		}
-		if row.key == "card.why.check_item" && text != "" {
-			itemAt = len(why)
-		}
 		switch {
 		case text != "" && !slices.Contains(why, text):
 			why = append(why, text)
@@ -318,6 +315,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			}
 			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
 			pickSaid = pickSaid || row.key == "card.why.check_item" || row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
+		}
+		if row.key == "card.why.check_item" && text != "" {
+			itemAt = slices.Index(why, text)
 		}
 		// A refusal for an acceptance past the window ends on what to do:
 		// nothing is said after it.

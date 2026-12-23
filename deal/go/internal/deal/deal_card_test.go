@@ -624,11 +624,11 @@ func TestARenamedCheckoutKeepsTheCodeRequestOnARailWithNoWayBack(t *testing.T) {
 	assert.NotContains(t, c.Why, rail, "two higher reasons leave the rail line no place, as before")
 }
 
-// The unchecked item and another pick are one reason, so a second reason
-// beside them is not lost (#2837).
+// The unchecked item and another pick are one reason: the higher reason
+// beside them keeps its place, and neither pick is lost (#2837).
 func TestTheUncheckedItemAndAnotherPickTakeOneReason(t *testing.T) {
-	dealFixture(t)
-	materialityFixture(t)
-	check := flightCheck(t)
-	assert.Contains(t, check["card"], "Why I'm asking: Check the item: WN 1234, and I picked dates")
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "over_limit"},
+		{Rule: ruleAgentPicked, Field: "item", Text: checkItemPrefix + "desk lamp"}, {Rule: ruleAgentPicked, Field: "quantity"}}}
+	got := cardWhy(cli.BuiltinWording(), r, dealSnapshot{Action: "pay"}, cardFacts{limit: limitSaid{"$2 per-order limit", true}, picked: "quantity 2"})
+	assert.Equal(t, []string{"it's over your $2 per-order limit", "Check the item: desk lamp, and I picked quantity 2, which you didn't name"}, got)
 }
