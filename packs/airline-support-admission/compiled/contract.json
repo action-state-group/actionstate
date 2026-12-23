@@ -1,0 +1,15 @@
+{
+  "id": "demo/airline_support_admission/0.1.0",
+  "version": "0.1.0",
+  "requirements": [
+    {
+      "id": "deny-list",
+      "profile": "outcome",
+      "statement": "The customer is not on the airline operator's deny list.",
+      "tier": "must_have",
+      "evidence_rule": "admission check operator.not_deny_listed, from tier T0; a failure gives NO",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    }
+  ]
+}

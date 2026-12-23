@@ -57,8 +57,8 @@
       "version": "0.1.0",
       "scope": "admission",
       "definition_digest": "9ea152d61225ed3583ac3391587b3d6d6bf411648128c2207ca7b207ce0aacf2",
-      "source": null,
-      "compiled": "packs/airline-support-admission/pack-definition.json",
+      "source": "packs/airline-support-admission/pack-source.yaml",
+      "compiled": "packs/airline-support-admission/compiled",
       "label": "example"
     },
     {
