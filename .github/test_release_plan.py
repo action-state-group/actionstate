@@ -820,6 +820,19 @@ def test_the_plan_runs_the_crate_name_check(mini, fake, capsys):
     assert cli(mini, FakeRegistryDown(), "--version", "1.0.0", "--rehearsal", "py") == 0  # a rehearsal reaches no crate
 
 
+def test_this_repositorys_new_crates_pass_phase_0_before_and_after_their_first_publish(fake, regs):
+    packages = json.loads((Path(__file__).parent / "company-packages.json").read_text())
+    crates = {n: e for n, e in rp.company(packages).items() if e.get("first_publish_by_owner")}
+    assert sorted(e["name"] for e in crates.values()) == ["actionstate-deal", "capsule-engine"]
+    for published in (False, True):
+        if published:  # both exist on crates.io, owned by ethanyzhang
+            for entry in crates.values():
+                fake.put(f"/api/v1/crates/{entry['name']}", {"crate": {}})
+                fake.put(f"/api/v1/crates/{entry['name']}/owners", {"users": [{"login": "ethanyzhang"}]})
+        problems, lines = rp.crate_name_problems(packages, regs, "1.0.0", None, "2026-12-22")
+        assert problems == [] and len(lines) == 2, problems
+
+
 def test_a_blocked_company_entry_stops_the_plan_until_the_reason_is_removed(mini, fake, capsys):
     path = mini / ".github/company-packages.json"
     packages = json.loads(path.read_text())
