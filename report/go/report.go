@@ -646,6 +646,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 		options.Modules = append([]emitter.Module(nil), view.Receipts.Modules...)
 		options.Receipts, options.ReceiptsWithheld, options.ReceiptsNotClosed = receipts.texts, receipts.withheld, receipts.notClosed
 		options.ReceiptDeals = receipts.deals
+		options.ReceiptsUnsealed = receipts.unsealed
 		if options.ReceiptsWithheld == nil {
 			options.ReceiptsWithheld = []string{}
 		}

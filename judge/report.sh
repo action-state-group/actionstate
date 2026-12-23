@@ -118,10 +118,13 @@
 # page can open it from the deal's line (capsules-plugin#336, evidencebook#764).
 # FILE is what the plugin's settlement-report.sh writes: a JSON list of
 # {"exchange_capsule_id", "receipt": <bundle JSON text>} or
-# {"exchange_capsule_id", "held": true} or {"exchange_capsule_id", "not_closed": true}. It is forwarded
+# {"exchange_capsule_id", "held": true} or {"exchange_capsule_id", "not_closed": true} or
+# {"exchange_capsule_id", "no_deal": true} (the node sealed no deal) or
+# {"exchange_capsule_id", "refused": why} (it sealed one and gives no receipt; --accept-refused-receipt
+# with that exchange capsule id lets the deal through). It is forwarded
 # unchanged to `capsulectl book report build --receipts FILE --require-receipt-state`, which owns every
 # check on the page side, among them that each deal on the page has exactly one receipt state (carried,
-# held or not closed), refused before anything is written or sealed (evidencebook#2440); a receipt for a
+# held, not closed or no deal sealed), refused before anything is written or sealed (evidencebook#2440); a receipt for a
 # deal outside the window is ignored. An entry is keyed by an exchange record's id or by the capsule id
 # of its payload (evidencebook#2439). report.sh itself reads nothing in it.
 # (Only the payload capsule id, the id a node serves a receipt by, is what the evaluator below names
@@ -162,7 +165,7 @@ usage: report.sh --spec SPEC --profile NAME --date YYYY-MM-DD [--to YYYY-MM-DD |
                   [--title TITLE] [--attach-input-originals] [--seal]
                   [--judge-cmd CMD] [--judge-model-id ID] [--judge-backend mock|live]
                   [--period-policy FILE] [--now TIME] [--wording FILE --wording-digest SHA256]
-                  [--receipts FILE] [--holder-checkpoint-key HEX]
+                  [--receipts FILE [--accept-refused-receipt EXCHANGE_CAPSULE_ID]...] [--holder-checkpoint-key HEX]
                   [--subject-tier operator|shared --subject-salt-file FILE [--subject-share-id ID]]
 On a judged pack, --judge-model-id defaults to the pack's own judge.model_id; a pack with none needs it.
 EOF
@@ -171,7 +174,7 @@ EOF
 
 SPEC= PROFILE= DATE= TO= PERIOD= OUT= WORK= CAPSULECTL=capsulectl CARD= JUDGE_CMD= JUDGE_MODEL_ID= JUDGE_BACKEND=mock
 TITLE_OVERRIDE= ATTACH_ORIGINALS=0 SEAL=0 PERIOD_POLICY= NOW= WORDING= WORDING_DIGEST= RECEIPTS= RECEIPTS_GIVEN=0
-HOLDER_KEY= JUDGE_CMD_GIVEN=0 CONTRACT_ARGS=()
+HOLDER_KEY= JUDGE_CMD_GIVEN=0 CONTRACT_ARGS=() ACCEPT_REFUSED=()
 SUBJECT_TIER= SUBJECT_SALT_FILE= SUBJECT_SHARE_ID= SUBJECT_SHARE_GIVEN=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -196,6 +199,7 @@ while [[ $# -gt 0 ]]; do
     --wording) WORDING=$2; shift 2 ;;
     --wording-digest) WORDING_DIGEST=$2; shift 2 ;;
     --receipts) RECEIPTS=$2; RECEIPTS_GIVEN=1; shift 2 ;;
+    --accept-refused-receipt) ACCEPT_REFUSED+=(--accept-refused-receipt "$2"); shift 2 ;;
     --subject-tier) SUBJECT_TIER=$2; shift 2 ;;
     --subject-salt-file) SUBJECT_SALT_FILE=$2; shift 2 ;;
     --subject-share-id) SUBJECT_SHARE_ID=$2; SUBJECT_SHARE_GIVEN=1; shift 2 ;;
@@ -239,6 +243,8 @@ if [[ -n "$SUBJECT_TIER" || -n "$SUBJECT_SALT_FILE" || "$SUBJECT_SHARE_GIVEN" -e
   if [[ "$SUBJECT_SHARE_GIVEN" -eq 1 ]]; then SUBJECT_ARGS+=(--subject-share-id "$SUBJECT_SHARE_ID"); fi
 fi
 [[ "$RECEIPTS_GIVEN" -eq 0 || -f "$RECEIPTS" ]] || { echo "report.sh: no such receipts file: $RECEIPTS" >&2; exit 2; }
+[[ ${#ACCEPT_REFUSED[@]} -eq 0 || "$RECEIPTS_GIVEN" -eq 1 ]] \
+  || { echo "report.sh: --accept-refused-receipt needs --receipts" >&2; exit 2; }
 if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then
   # Before the first write to the book: an older capsulectl would seal a Result for a page it cannot build.
   # Captured first: `grep -q` closing the pipe early would fail a pipefail pipeline.
@@ -251,6 +257,16 @@ if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then
   # an older build, which would read it as "not carried", is refused too.
   grep -q -e '--require-receipt-state' <<<"$BUILD_HELP" \
     || { echo "report.sh: --receipts needs a capsulectl whose 'book report build' takes --require-receipt-state, which refuses a deal with no receipt state before the page is sealed (this one, $CAPSULECTL, does not)" >&2; exit 2; }
+  # A node's no_deal and refused entries (evidencebook#2481): an older build refuses the file only after the
+  # Result is sealed. A file that does not read here is refused by the build and the evaluator, which name why.
+  if jq -e 'any(.[]; has("no_deal") or has("refused"))' "$RECEIPTS" >/dev/null 2>&1; then
+    grep -q -e 'no_deal' <<<"$BUILD_HELP" \
+      || { echo "report.sh: the receipts file has no_deal or refused entries, which this capsulectl's 'book report build' does not take ($CAPSULECTL)" >&2; exit 2; }
+  fi
+  if [[ ${#ACCEPT_REFUSED[@]} -gt 0 ]]; then
+    grep -q -e '--accept-refused-receipt' <<<"$BUILD_HELP" \
+      || { echo "report.sh: this capsulectl's 'book report build' does not take --accept-refused-receipt ($CAPSULECTL)" >&2; exit 2; }
+  fi
 fi
 if [[ -n "$WORDING" ]]; then
   # capsulectl's own check of the pack and its digest (the one `report build --wording` runs), before anything is written to the book. A
@@ -780,7 +796,7 @@ json.dump({'title': json.load(open(sys.argv[1]))['view']['title']}, open(sys.arg
 # The page is built beside --out and reaches it only once it is built (and, with --seal, checked): stage_page.
 stage_page
 REPORT_EXTRA=() WORDING_ARGS=() RECEIPTS_ARGS=() CHARTS_ARGS=()
-if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then RECEIPTS_ARGS=(--receipts "$RECEIPTS" --require-receipt-state); fi
+if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then RECEIPTS_ARGS=(--receipts "$RECEIPTS" --require-receipt-state ${ACCEPT_REFUSED[@]+"${ACCEPT_REFUSED[@]}"}); fi
 if [[ -n "$WORDING" ]]; then WORDING_ARGS=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
 if [[ "$SEAL" -eq 1 ]]; then REPORT_EXTRA+=(--seal); fi
 # The pack's chart views (compiler/chart_views.py, the declarations its presentation.json carries) are

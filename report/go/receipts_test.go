@@ -840,3 +840,87 @@ func TestRequireStatesNamesTheDealsWithNoReceiptState(t *testing.T) {
 	require.NoError(t, err)
 	assert.NoError(t, got.requireStates(), "every deal has a state; a receipt outside the window is fine")
 }
+
+// receiptStates is the page's receipts setting of a build that succeeds.
+func receiptStates(t *testing.T, view View) (map[string]any, *Page) {
+	t.Helper()
+	page, err := Build(mustRead(t, settlementBundle), view)
+	require.NoError(t, err)
+	receipts, ok := optionsOf(t, string(page.HTML))["receipts"].(map[string]any)
+	require.True(t, ok, "the page carries the receipts setting")
+	return receipts, page
+}
+
+func TestADealTheNodeSealedNoDealForIsUnsealed(t *testing.T) {
+	view := settlementView(t, Receipt{Exchange: exchange(t), NoDeal: true}, Receipt{Exchange: "out-of-the-window", NoDeal: true}, Receipt{Exchange: "another", Refused: "padding"})
+	view.Receipts.RequireStates = true
+	receipts, page := receiptStates(t, view)
+	assert.Equal(t, map[string]any{"d1": map[string]any{"state": "unsealed"}}, receipts)
+	assert.Empty(t, page.IgnoredReceipts, "no_deal and refused entries are not receipts, so an uncited one is not reported")
+}
+
+func TestARefusedReceiptRefusesTheBuildUnlessAccepted(t *testing.T) {
+	refusedEntry := Receipt{Exchange: exchange(t), Refused: "the payload of deal record x is not kept"}
+	view := settlementView(t, refusedEntry)
+	view.Receipts.RequireStates = true
+	_, err := Build(mustRead(t, settlementBundle), view)
+	assert.ErrorIs(t, err, ErrRefused)
+	assert.ErrorContains(t, err, "d1 (the node refused the receipt of exchange "+exchange(t)+": the payload of deal record x is not kept)")
+
+	view.Receipts.AcceptRefused = []string{exchange(t)}
+	receipts, _ := receiptStates(t, view)
+	assert.Empty(t, receipts, "an accepted deal reads not carried")
+
+	// A saved option whose exchange is outside this window is ignored.
+	view = settlementView(t, carried(t), Receipt{Exchange: "out-of-the-window", Refused: "padding"})
+	view.Receipts.RequireStates, view.Receipts.AcceptRefused = true, []string{"out-of-the-window"}
+	receipts, _ = receiptStates(t, view)
+	assert.Contains(t, receipts, "d1")
+
+	// An id with no refused entry, and one whose deal has a state, are refused.
+	for name, c := range map[string]struct {
+		entry Receipt
+		want  string
+	}{
+		"no refused entry": {Receipt{Exchange: exchange(t), NoDeal: true}, "no refused entry"},
+	} {
+		view = settlementView(t, c.entry)
+		view.Receipts.AcceptRefused = []string{exchange(t)}
+		_, err := Build(mustRead(t, settlementBundle), view)
+		assert.ErrorContains(t, err, c.want, name)
+	}
+}
+
+func TestANoDealOrRefusedEntryIsOneStateOnly(t *testing.T) {
+	for name, r := range map[string]Receipt{
+		"no deal and held":    {Exchange: exchange(t), NoDeal: true, Held: true},
+		"no deal and refused": {Exchange: exchange(t), NoDeal: true, Refused: "x"},
+		"refused and bundle":  {Exchange: exchange(t), Refused: "x", Bundle: string(mustRead(t, settlementReceipt))},
+	} {
+		_, err := Build(mustRead(t, settlementBundle), settlementView(t, r))
+		assert.ErrorContains(t, err, "exactly one of them", name)
+	}
+}
+
+// A deal of several exchanges: a receipt, held or not closed of one wins over
+// no_deal of another in either order, and refused cancels no_deal.
+func TestAnotherExchangesEntryOutweighsNoDeal(t *testing.T) {
+	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{"a", "b"}}}
+	noDeal := Receipt{Exchange: "a", NoDeal: true}
+	for name, entries := range map[string][]Receipt{
+		"state after":  {noDeal, {Exchange: "b", Held: true}},
+		"state before": {{Exchange: "b", Held: true}, noDeal},
+	} {
+		got, err := checkReceipts(&Receipts{Modules: []emitter.Module{receiptModule(t, receiptModuleIDs[0])}, Deals: entries}, claims, nil)
+		require.NoError(t, err, name)
+		assert.Equal(t, []string{"d1"}, got.withheld, name)
+		assert.Empty(t, got.unsealed, name)
+		assert.NoError(t, got.requireStates(), name)
+	}
+	got, err := checkReceipts(&Receipts{Modules: []emitter.Module{receiptModule(t, receiptModuleIDs[0])}, Deals: []Receipt{noDeal, {Exchange: "b", Refused: "padding"}}}, claims, nil)
+	require.NoError(t, err)
+	assert.Empty(t, got.unsealed)
+	assert.ErrorContains(t, got.requireStates(), "exchange b: padding")
+	_, err = checkReceipts(&Receipts{Modules: []emitter.Module{receiptModule(t, receiptModuleIDs[0])}, Deals: []Receipt{{Exchange: "a", Held: true}, {Exchange: "b", Refused: "padding"}}, AcceptRefused: []string{"b"}}, claims, nil)
+	assert.ErrorContains(t, err, "which has a receipt state")
+}

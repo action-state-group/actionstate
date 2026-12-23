@@ -472,6 +472,16 @@ class SubjectBundles(unittest.TestCase):
         digests = {deals.bundle_digest(json.loads(t)) for t in (json.dumps(bundle), respaced, json.dumps(signed))}
         self.assertEqual(len(digests), 1)
 
+    def test_no_deal_and_refused_entries_name_no_bundle(self):
+        entries = [{"exchange_capsule_id": "aa" * 32, "no_deal": True, "reason": "served"},
+                   {"exchange_capsule_id": "bb" * 32, "refused": "padding"}]
+        self.assertEqual(deals.receipt_digests(entries), {})
+        for extra in ({"held": True}, {"no_deal": True}):
+            with self.assertRaisesRegex(deals.DealsError, "is both"):
+                deals.receipt_digests([{"exchange_capsule_id": "cc" * 32, "refused": "x", **extra}])
+        with self.assertRaisesRegex(deals.DealsError, "also carries a receipt"):
+            deals.receipt_digests([{"exchange_capsule_id": "cc" * 32, "no_deal": True, "receipt": "{}"}])
+
     def test_without_receipts_the_result_is_unchanged(self):
         self.assertEqual(self.run_with([]), run(load("payer"))[0])
 
