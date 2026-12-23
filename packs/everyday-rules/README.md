@@ -1,6 +1,6 @@
 # everyday-rules
 
-A supported pack (actionstate#1842). Its judged rows run after the fact only, over a sealed bundle: no live flow asks for them or claims their answer. It judges the semantic rows of an Everyday Rules set; `pack-source.yaml` is the source and `compiled/` is what `compiler/pack_compile.py` writes from it.
+A supported pack (actionstate#1842). Its judged rows run after the fact only: no live check asks for them or claims their answer. It judges the semantic rows of an Everyday Rules set; `pack-source.yaml` is the source and `compiled/` is what `compiler/pack_compile.py` writes from it.
 
 ## Labelled cases
 

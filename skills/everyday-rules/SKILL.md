@@ -8,7 +8,7 @@ description: Check, recompile and run the Everyday Rules pack, the supported pac
 > adjudicating; the agent skills teach only five verbs (check, record, ask, verify, show). This skill keeps the
 > pack's commands.
 
-`packs/everyday-rules` is a supported pack whose judged rows run after the fact only, over a sealed bundle
+`packs/everyday-rules` is a supported pack whose judged rows run after the fact only
 (actionstate#1842): never offer them as a check before or during an act. `pack-source.yaml` is the source, `compiled/` is what the compiler writes from it, and
 `fixtures/cases.json` holds hand-written labelled cases for all 13 rows (2, 8, 9, 10, 11, 12, 14, 21, 22, 24, 25,
 26, 27). The pack's own README is `packs/everyday-rules/README.md`. The general procedure for drafting and judging
