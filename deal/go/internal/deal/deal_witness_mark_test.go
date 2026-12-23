@@ -2,6 +2,8 @@ package deal
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -62,4 +64,39 @@ func TestPinnedDirectoryMarksOurWitnessByKey(t *testing.T) {
 			assert.NotContains(t, row, "own_witness")
 		}
 	}
+}
+
+// The page, in a browser, names our own witness by witness_name where the
+// directory row's name is its host (CAPSULECTL_CHROME).
+func TestV1ReportPageNamesOurWitness(t *testing.T) {
+	binary := os.Getenv("CAPSULECTL_CHROME")
+	if binary == "" {
+		t.Skip("CAPSULECTL_CHROME is not set")
+	}
+	usePluginVerify(t)
+	keep, err := os.ReadFile(filepath.Join(witnessedVectors, "keep.json"))
+	require.NoError(t, err)
+	proof, err := readStampProof(filepath.Join(witnessedVectors, "proof.json"))
+	require.NoError(t, err)
+	const host = "witness.agentactioncapsule.org"
+	dir := filepath.Join(t.TempDir(), "witnesses.json")
+	// The vectors' directory, its row named by its host.
+	raw, err := os.ReadFile(filepath.Join(witnessedVectors, "witnesses.json"))
+	require.NoError(t, err)
+	raw = []byte(strings.Replace(string(raw), `"name":"Action State's witness"`, `"name":"`+host+`"`, 1))
+	require.NoError(t, os.WriteFile(dir, raw, 0o600))
+	page, err := v1ReportPage(t.Context(), keep, "capsulectl deal verify --bundle receipt.html", proof, dir, nil, false, true, nil, nil)
+	require.NoError(t, err)
+	witnessed := v1EntryOf(t, pageVerifyReport(t, page))["witnessed"].(map[string]any)
+	assert.Equal(t, host, witnessed["witness"])
+	assert.Equal(t, ownWitnessName, witnessed["witness_name"])
+
+	file := filepath.Join(t.TempDir(), "receipt.html")
+	require.NoError(t, os.WriteFile(file, page, 0o600))
+	t.Setenv("TZ", "UTC")
+	chrome := startHeadlessChrome(t, binary)
+	opened := chrome.open(t, "file://"+file, presentationViews[1])
+	var text string
+	opened.eval(t, `document.getElementById("app").textContent`, &text)
+	assert.Contains(t, text, ownWitnessName)
 }
