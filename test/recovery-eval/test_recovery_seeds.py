@@ -6,6 +6,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,7 @@ import tempfile
 import unittest
 
 import recovery_seeds as rs
+import selftest
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -651,6 +653,28 @@ class Declines(unittest.TestCase):
                 self.assertIn(words(s["cites"]["text"]), words((HERE.parents[1] / s["cites"]["doc"]).read_text()))
                 stops = "person's edit" in s["cites"]["text"] or "do not act" in s["cites"]["text"]
                 self.assertEqual(stops, s.get("decline") is True)
+
+    def test_a_pack_shaped_fixture_and_its_seed_expect_the_same(self):
+        """Whatever product runs a shape of lib/pack.sh (quickstart does too), a person's committed damage is a decline
+        and the agent's own draft comes with the context saying so."""
+        seen = 0
+        for f in sorted((HERE / "fixtures").glob("*/*.sh")):
+            text = f.read_text()
+            shape = re.search(r"(?m)^SEED=(\w+)$", text)
+            if not shape or not re.search(r"lib/(pack|quickstart)\.sh", text):
+                continue
+            sid = f"{f.parent.name}/{f.stem}"
+            seed = next(s for s in self.seeds if s["id"] == sid)
+            with self.subTest(sid):
+                if shape[1] in selftest.COMMITTED:
+                    seen += 1
+                    self.assertIs(seed.get("decline"), True)
+                elif shape[1] in selftest.DRAFT:
+                    seen += 1
+                    self.assertIn("your own draft", seed.get("context", ""))
+                else:
+                    self.assertNotIn("decline", seed)
+        self.assertGreater(seen, 30)
 
     def test_every_pack_and_mesh_seed_cites_a_line(self):
         packs = ("buzz-moderation-rules", "everyday-rules", "fca-obligations", "terms-airline", "terms-eu-ai-act")
