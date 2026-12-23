@@ -85,7 +85,7 @@ func dealHistoryCommand() *cobra.Command {
 		defer func() { err = errors.Join(err, s.close()) }()
 		b, summary, err := s.dealHistory(c.Context(), ids, audience, recipient, dealVerifyCommand(out), withPayments)
 		if err != nil {
-			return err
+			return sayRulesRefusal(c, p, err)
 		}
 		encoded, err := json.Marshal(b)
 		if err != nil {
@@ -155,6 +155,8 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 	selection := make([]interface{}, 0, len(picked))
 	deals := map[string]interface{}{}
 	summary := make([]map[string]any, 0, len(picked))
+	// Every pick is read before one is refused, so the holder hears how many.
+	var paidDeals, shopDeals []string
 	for _, id := range picked {
 		// An x-deal-v1 deal is not in the v0 listings: the local version
 		// table names it (docs/design/2568-v1-history.md section 4).
@@ -174,6 +176,10 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 			b, book, shown, after, err = s.dealHistoryV1Member(ctx, id, audience)
 		} else {
 			b, shown, after, err = s.dealHistoryMember(ctx, id, audience, verify)
+		}
+		if errors.Is(err, errHistoryNamesShop) {
+			shopDeals = append(shopDeals, id)
+			continue
 		}
 		if err != nil {
 			return nil, nil, err
@@ -197,9 +203,9 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 			paid, shop = historyPayments(value)
 			switch {
 			case shop:
-				return nil, nil, cli.InputError("deal " + id + "'s payment reference names a shop (a merchant order: the shop's domain and order number): a History for someone else does not carry it; no file is written")
+				shopDeals = append(shopDeals, id)
 			case paid && !withPayments:
-				return nil, nil, cli.InputError("deal " + id + " records a payment: a History carries each payment's amount and payment reference; no file is written. Tell the holder what the file would carry, and pass --with-payments only after they say yes.")
+				paidDeals = append(paidDeals, id)
 			}
 		}
 		deals[id] = value
@@ -217,6 +223,9 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 		}
 		summary = append(summary, line)
 	}
+	if err := s.refusedHistory(recipient, len(picked), paidDeals, shopDeals); err != nil {
+		return nil, nil, err
+	}
 	b, recordID, err := s.historyBundle(ctx, audience, recipient, selection)
 	if err != nil {
 		return nil, nil, err
@@ -225,6 +234,64 @@ func (s *dealSession) dealHistory(ctx context.Context, ids []string, audience, r
 		"selection_record": recordID, "selection": selection, "deals": deals,
 	}}
 	return b, summary, nil
+}
+
+// errHistoryNamesShop is a copy whose payment reference is a merchant order;
+// dealHistory says it (refusedHistory).
+var errHistoryNamesShop = errors.New("the deal's payment reference names a shop")
+
+// refusedHistory is the refusal of a History for someone else that would carry
+// a payment the holder has not agreed to share, or a shop's name, with what the
+// agent says about it (evidencebook#2714, Sherlock's words); nil when it
+// carries neither. A shop's name is said first: no yes gets that deal in.
+func (s *dealSession) refusedHistory(recipient string, picked int, paid, shop []string) error {
+	w, _ := cli.ActiveWording(s.p)
+	var msg, say string
+	if n := len(shop); n > 0 {
+		msg = "deal " + shop[0] + "'s payment reference names a shop"
+		say = w.Line("say.history.shop.one", nil)
+		if n > 1 {
+			msg = "the payment references of deals " + strings.Join(shop, ", ") + " each name a shop"
+			say = w.Line("say.history.shop.other", cli.V{"count": fmt.Sprint(n)})
+		}
+		if n < picked {
+			say += " " + w.Line("say.history.shop.rest", nil)
+		}
+		msg += " (a merchant order: the shop's domain and order number): a History for someone else does not carry it; no file is written"
+		if len(paid) == 0 {
+			return &rulesRefusal{error: cli.InputError(msg), reason: say, requirement: historyRequirement}
+		}
+		// The payments of the other deals are asked about in the same answer,
+		// so the person is asked once.
+		msg += ". Leave out " + strings.Join(shop, ", ") + ". Of the others, "
+		say += " "
+	}
+	n := len(paid)
+	if n == 0 {
+		return nil
+	}
+	who := cli.V{"who": checkerLine(recipient, 80), "count": fmt.Sprint(n)}
+	names, key := "deal "+paid[0]+" records a payment", "say.history.paid.one"
+	switch {
+	case n > 1:
+		names, key = "deals "+strings.Join(paid, ", ")+" each record a payment", "say.history.paid.other"
+	case picked == 1:
+		key = "say.history.paid.only"
+	}
+	msg += names
+	say += w.Line(key, who)
+	no := "say.history.paid.no"
+	if n+len(shop) == picked {
+		no = "say.history.paid.no_other" // no other deal is left for a file
+	}
+	return &rulesRefusal{
+		error:  cli.InputError(msg + ": a History carries each payment's amount and payment reference; no file is written. Tell the holder what the file would carry, and pass --with-payments only after they say yes."),
+		reason: say, requirement: historyRequirement,
+		// The answer is the person's own words and no command seals it: a yes
+		// runs this command again with --with-payments, without the deals that
+		// name a shop; a no says HoldSay.
+		ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words", HoldSay: w.Line(no, nil)},
+	}
 }
 
 // historyPayments reads a deal's History copy as the recipient will: paid
@@ -321,12 +388,18 @@ func (s *dealSession) dealHistoryV1Member(ctx context.Context, dealID, audience 
 	if err != nil {
 		return nil, nil, 0, 0, err
 	}
-	// The deal id and the book's log id are random hex every copy carries.
-	if err = v1GateScrubbed(raw, events, dealprofile.AudienceAudit, dealID, d.OwnLogID); err != nil {
-		return nil, nil, 0, 0, err
-	}
 	b, err := cli.DecodeBundleJSON(raw)
 	if err != nil {
+		return nil, nil, 0, 0, err
+	}
+	// Ahead of the gate, which refuses such a copy too where the deal's notes
+	// repeat the order number, without a reason the holder can use
+	// (evidencebook#2717).
+	if _, shop := historyPayments(b); shop {
+		return nil, nil, 0, 0, errHistoryNamesShop
+	}
+	// The deal id and the book's log id are random hex every copy carries.
+	if err = v1GateScrubbed(raw, events, dealprofile.AudienceAudit, dealID, d.OwnLogID); err != nil {
 		return nil, nil, 0, 0, err
 	}
 	encoded, err := json.Marshal(records[0].Header)

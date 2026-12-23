@@ -1059,7 +1059,7 @@ func (s *dealSession) retailAtSend(ctx context.Context, events []sealedEvent, ch
 		text := capitalized(w.Line("card.why.admission_not_covering", nil)) + ". " + cov.holdText(w) + " Nothing was sent."
 		// The person's sentence is said only here, before the payment is
 		// handed over: a later step of it can't say that it was not paid.
-		return &rulesRefusal{cli.Hint(cli.ErrRefused, text), cov.holdText(w) + " " + w.Line("retail.refused.stopped", nil)}
+		return &rulesRefusal{error: cli.Hint(cli.ErrRefused, text), reason: cov.holdText(w) + " " + w.Line("retail.refused.stopped", nil)}
 	}
 	// A card check is sent only as a card payment: under a reference type
 	// a card checkout takes (an order number), never another rail's.

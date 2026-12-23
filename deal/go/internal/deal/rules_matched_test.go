@@ -67,6 +67,65 @@ func TestTheCheckNamesTheEarlierDealARepeatMatched(t *testing.T) {
 	assert.NotContains(t, string(out), "The earlier one")
 }
 
+// The setup page pins the check under another name, `check --emit`: it is
+// asked for the earlier deal too, and the card says why the rules ask, ahead of
+// the item the person did not name (evidencebook#2716, Sherlock's words).
+func TestTheCardSaysARepeatUnderTheSetupPagesPin(t *testing.T) {
+	const why = "Why I'm asking: another deal went through recently, and I can't tell if this is the same thing again."
+	check := func(t *testing.T, body string) map[string]any {
+		t.Helper()
+		dealFixture(t)
+		paidFawnDeal(t)
+		path := stubChecker(t, "rules-emit", "")
+		stubChecker(t, "rules-emit", strings.ReplaceAll(body, "$0", path)) // the checker that runs is a copy
+		pinChecker(t, map[string]any{"command": []string{path, "check", "--emit", "external-check-result/v0", "--pack", "asg/everyday/0.3.8", "--unchecked-caps", "per_action,window"}, "timeout": "3s"})
+		id := dealRun(t, "open", "--input", writeJSON(t, fawnOpen))["deal_id"].(string)
+		got := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, fawnPay))
+		require.Equal(t, "evaluated", got["rules"].(map[string]any)["status"], "%v", got["rules"])
+		return got
+	}
+	repeat := strings.Replace(echoMatched, "the same item was bought before", "the act matches one already taken in another deal recently", 1)
+	t.Run("a repeat in another deal", func(t *testing.T) {
+		got := check(t, `[ "$1 $2 $3 $4 $5" = "check --emit external-check-result/v0 --matched-capsule-id --pack" ] || { echo "arguments: $*" >&2; exit 1; }
+`+repeat)
+		assert.Contains(t, got["rules_matched_deal"], "The earlier one, in another deal: $1.75 to sticker_shop_example, ", "%v", got)
+		assert.Contains(t, got["card"], why)
+		assert.NotContains(t, got["card"], "your rules ask for your OK on this")
+	})
+	t.Run("a rule that denies beside it", func(t *testing.T) {
+		got := check(t, strings.Replace(repeat, `"verdict":"escalate"`, `"verdict":"deny"`, 1))
+		assert.NotContains(t, got["card"], "I can't tell if this is the same thing again", "a refusal asks nothing")
+	})
+	t.Run("a repeat in the same deal", func(t *testing.T) {
+		got := check(t, echoMatched)
+		assert.NotContains(t, got["card"], "another deal went through recently")
+	})
+	t.Run("a rule that did not fail", func(t *testing.T) {
+		got := check(t, strings.Replace(repeat, `"verdict":"fail"`, `"verdict":"pass"`, 1))
+		assert.NotContains(t, got["card"], "another deal went through recently")
+	})
+}
+
+func TestTheSubcommandsThatNameAMatch(t *testing.T) {
+	for _, tc := range []struct {
+		args string
+		want int
+	}{
+		{"guard check", 2},
+		{"guard check --pack a", 2},
+		{"check --emit external-check-result/v0", 3},
+		{"check --emit external-check-result/v0 --pack a --unchecked-caps window", 3},
+		{"check --emit external-check-result/v1 --pack a", 0},
+		{"check --emit", 0},
+		{"check --pack a", 0},
+		{"check --emit external-check-result/v0 --other x", 0},
+		{"guard", 0},
+		{"", 0},
+	} {
+		assert.Equal(t, tc.want, matchedSubcommand(strings.Fields(tc.args)), tc.args)
+	}
+}
+
 // An older guard check refuses the flag: the check runs again without it. Any
 // other failure is the check's answer, run once.
 func TestAnOlderGuardCheckIsRunWithoutTheFlag(t *testing.T) {

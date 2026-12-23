@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -399,6 +400,9 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 	return nil
 }
 
+// monthName is an English month, in full or short.
+const monthName = `(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)`
+
 var (
 	gateDigitSeparators = regexp.MustCompile(`(\d)[ .-](\d)`)
 	gatePAN             = regexp.MustCompile(`\d(?:[ -]?\d){12,18}`)
@@ -414,9 +418,61 @@ var (
 		`|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b` +
 		`|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}\b` +
 		`|\b\d{1,2}:\d{2}(?::\d{2})?\b|[$€£¥]\s?\d[\d,]*(?:\.\d{2})?|\b\d{1,3}(?:,\d{3})+(?:\.\d{2})?\b`)
+	// gateBareAmount is a money amount standing alone, "1200.00", with the
+	// character on each side of it.
+	gateBareAmount = regexp.MustCompile(`(?:^|[^\d.])\d+\.\d{2}(?:$|[^\d.]|\.(?:$|\D))`)
+	// gateMonthDate is a date with the month's name in the forms gateKept does
+	// not hold ("23-Dec-2026", "Dec 2026"), read after gateKept took the times
+	// and amounts out, so it can't start inside one or reach across the ";" left
+	// there. "may 1987" is not taken for a date: it can be words and a code.
+	gateMonthDate = regexp.MustCompile(`(?i)\b\d{1,2}(?:st|nd|rd|th)?[\s.,/-]+` + monthName + `[\s.,/-]+(?:19|20)\d{2}\b` +
+		`|\b` + monthName + `[\s.,/-]+\d{1,2}(?:st|nd|rd|th)?[\s.,/-]+(?:19|20)\d{2}\b` +
+		`|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s.,/-]+(?:19|20)\d{2}\b`)
 	gateWord   = regexp.MustCompile(`[0-9A-Za-z]+`)
 	gateDigest = regexp.MustCompile(`^(?:[0-9a-f]{64,}|[0-9A-Za-z+/=_-]{64,}|deal/[0-9a-f]{32})$`)
 )
+
+// gateTimestamp is an RFC 3339 time as a machine writes it; time.Parse alone
+// takes an offset such as +24:00.
+var gateTimestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)`)
+
+// gateBeforeTime and gateAfterTime are what may stand beside a timestamp that
+// is a time: a space, with the brackets, quotes and punctuation of a sentence
+// between, or the quotes of a JSON member ({"at":"..."}). Joined to anything else it may be part of an identifier
+// ("ORD_2026-12-23T00:05:09Z", "ORD[2026-12-23T00:05:09Z]").
+var (
+	gateBeforeTime = regexp.MustCompile(`(?:^|\s)["'(\[{<]*$|":"$`)
+	gateAfterTime  = regexp.MustCompile(`^["')\]}>.,;:!?]*(?:$|\s)|^"[,}]`)
+)
+
+// gateWithoutTimestamps is t with each whole, valid timestamp that stands
+// alone taken out. Its pieces are not secrets: read as a
+// letter-and-digit run, "2026-12-23T00:05:09Z" gave the needle "23T00", which
+// every copy made with a time of that hour holds (evidencebook#2717). The same
+// characters anywhere else still count, and a number written beside a time is
+// read on its own, not as one number with the date.
+func gateWithoutTimestamps(t string) string {
+	var b strings.Builder
+	last := 0
+	// before is the few bytes ahead of a timestamp, marked when cut short, so
+	// that a long text is not read again for each one.
+	before := func(at int) string {
+		if at > 8 {
+			return "x" + t[at-8:at]
+		}
+		return t[:at]
+	}
+	for _, loc := range gateTimestamp.FindAllStringIndex(t, -1) {
+		if _, err := time.Parse(time.RFC3339, t[loc[0]:loc[1]]); err != nil || !gateBeforeTime.MatchString(before(loc[0])) || !gateAfterTime.MatchString(t[loc[1]:]) {
+			continue
+		}
+		b.WriteString(t[last:loc[0]])
+		b.WriteString(" ; ") // ends a number, a run and an email address
+		last = loc[1]
+	}
+	b.WriteString(t[last:])
+	return b.String()
+}
 
 var gateEncoded = regexp.MustCompile(`[A-Za-z0-9+/_-]{8,}={0,2}`)
 
@@ -622,8 +678,10 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 		}
 	}
 	var out []string
+	added := map[string]bool{}
 	add := func(v string) {
-		if v = strings.TrimSpace(v); len(v) >= 4 {
+		if v = strings.TrimSpace(v); len(v) >= 4 && !added[v] {
+			added[v] = true
 			out = append(out, v)
 		}
 	}
@@ -671,23 +729,36 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			add(v)
 		}
 		for _, t := range list {
-			t = foldText(t)
+			t = gateWithoutTimestamps(foldText(t))
 			// Every number of four digits or more, as written and digits only,
 			// and every letter-and-digit run holding four digits.
-			kept := gateKept.FindAllStringIndex(t, -1)
-			for _, loc := range gateNumber.FindAllStringIndex(t, -1) {
-				m := t[loc[0]:loc[1]]
-				inKept := false
-				for _, k := range kept {
-					inKept = inKept || loc[0] >= k[0] && loc[1] <= k[1]
+			numbers := func(t string) {
+				kept := gateKept.FindAllStringIndex(t, -1)
+				for _, loc := range gateNumber.FindAllStringIndex(t, -1) {
+					m := t[loc[0]:loc[1]]
+					// A date, a time or a money amount is not a secret; a shared
+					// copy shows them. Nor is a number that is an amount the deal
+					// states in the clear ("ask 1900" for a 1900.00 offer).
+					if !withinAny(loc, kept) && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
+						addText(m)
+						addText(nonDigit.ReplaceAllString(m, ""))
+					}
 				}
-				// A date, a time or a money amount is not a secret; a shared
-				// copy shows them. Nor is a number that is an amount the deal
-				// states in the clear ("ask 1900" for a 1900.00 offer).
-				if !inKept && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
-					addText(m)
-					addText(nonDigit.ReplaceAllString(m, ""))
-				}
+			}
+			numbers(t)
+			// Once more without the dates, times and amounts: "481516
+			// 2026-12-23" reads as one number, and the code beside the date
+			// is a secret of its own. A timestamp goes here
+			// also when it is joined to something: this reading only adds. Two
+			// amounts side by side share the space between them, so they go
+			// in turn.
+			without := gateKept.ReplaceAllString(gateTimestamp.ReplaceAllString(t, " ; "), " ; ")
+			for range 2 {
+				without = gateBareAmount.ReplaceAllString(without, " ; ")
+			}
+			without = gateMonthDate.ReplaceAllString(without, " ; ")
+			if without != t {
+				numbers(without)
 			}
 			for _, m := range gateRun.FindAllString(t, -1) {
 				if len(nonDigit.ReplaceAllString(m, "")) >= 4 && !isDigits(m) {

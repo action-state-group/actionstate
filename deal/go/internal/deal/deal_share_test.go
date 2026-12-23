@@ -570,6 +570,66 @@ func TestDealShareOneWordNameFloorIsThreeLetters(t *testing.T) {
 	}
 }
 
+// The time a note was written is not a private value (evidencebook#2717): its
+// hour, "23T00", once refused every copy with a time of that hour. The same
+// characters as a code of their own, or in anything that only looks like a
+// time, still refuse it.
+func TestAShareGateReadsNoSecretFromATimestamp(t *testing.T) {
+	gate := func(detail, page string) error {
+		return dealPageGate(gatePage(t, page), []sealedEvent{{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Source: "ucp_order", Detail: detail}}}})
+	}
+	for _, at := range []string{"2026-12-23T00:05:09Z", "2026-12-23T14:31:00Z", "2026-12-23T23:59:59.123456Z", "2026-12-23T00:05:09-06:00"} {
+		hour := at[8:13]
+		for _, page := range []string{"sealed " + at, "sealed " + at[:14] + "44:00Z"} {
+			assert.NoError(t, gate("order received "+at+", kept as received", page), "%s on %s", at, page)
+		}
+		assert.Error(t, gate("pickup code "+hour, "sealed "+hour), "a code in the same shape: %s", hour)
+		assert.Error(t, gate("received "+at+", pickup code "+hour, "use "+hour), "a code beside the time: %s", hour)
+	}
+	for _, not := range []string{"2026-13-41T00:05:09Z", "x2026-12-23T00:05:09Z", "2026-12-23T00:05:09Z7", "2026-12-23T00:05:09+24:00", "2026-12-23T00:05:09+05:60", "9-2026-12-23T00:05:09Z", "2026-12-23T00",
+		"ORD_2026-12-23T00:05:09Z", "ORD[2026-12-23T00:05:09Z]", `ORD"2026-12-23T00:05:09Z"`, "ORD,2026-12-23T00:05:09Z", "a longer ORD((((((((((2026-12-23T00:05:09Z", "ORD#2026-12-23T00:05:09Z", "ORD/2026-12-23T00:05:09Z", "ORD:2026-12-23T00:05:09Z", "ORD.2026-12-23T00:05:09Z", "é2026-12-23T00:05:09Z", "2026-12-23T00:05:09Z_7", "2026-12-23T00:05:09Z.7", "2026-12-23T00:05:09Z/7"} {
+		assert.Error(t, gate("ref "+not, "sealed 23T00 41T00"), not)
+	}
+	for _, alone := range []string{`{"at":"2026-12-23T00:05:09Z"}`, `{"at":"2026-12-23T00:05:09Z","of":"the order"}`, `{"at": "2026-12-23T00:05:09Z"}`, "a longer line\n\"(2026-12-23T00:05:09Z)\"", "(2026-12-23T00:05:09Z)", `"it came 2026-12-23T00:05:09Z."`, "at 2026-12-23T00:05:09Z.", "2026-12-23T00:05:09Z, then"} {
+		assert.NoError(t, gate(alone, "sealed 2026-12-23T00:44:00Z"), alone)
+	}
+	// A number beside a time is read on its own, not as one with the date.
+	for _, text := range []string{"Pickup 481516\n2026-12-23T00:05:09Z", "2026-12-23T00:05:09-06:00 481516", "2026-12-23T00:05:09Z\n481516\n2026-12-23T00:06:00Z", "\"Pickup 481516\n2026-12-23T00:05:09Z.\"", "481516 2026-12-23T00:05:09Z_7"} {
+		assert.Error(t, gate(text, "use 481516"), text)
+	}
+	// What else stands beside a time is read as before.
+	assert.Error(t, gate("received 2026-12-23T00:05:09Z at 14 Larkspur Lane, call 555 010 7788", "call 5550107788"))
+}
+
+// A code written next to a date, a time or an amount is a private value of its
+// own; the date, the time and the amount beside it are not.
+func TestAShareGateReadsACodeNextToADate(t *testing.T) {
+	gate := func(detail, page string) error {
+		return dealPageGate(gatePage(t, page), []sealedEvent{{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Detail: detail}}}})
+	}
+	for _, beside := range []string{"2026-12-23", "12/23/2026", "23.12.2026", "Dec 23, 2026", "23 Dec 2026", "18:30", "1200.00", "$1,200.00"} {
+		for _, text := range []string{"Pickup 481516 " + beside, "Pickup 481516\n" + beside + ", thanks", beside + " 481516", beside + " 481516 " + beside} {
+			assert.Error(t, gate(text, "use 481516"), "%q", text)
+			assert.Error(t, gate(text, "use 481 516"), "%q", text)
+			assert.NoError(t, gate(text, "on "+beside), "%q", text)
+		}
+	}
+	for _, text := range []string{"Pickup 481516 1200.00.", "Pickup 481516 (1200.00)", "Pickup 481516 1200.00, 1300.00", "1200.00 1300.00 481516", "Pickup 481516 18:30, Dec 2025", "Pickup 481516 1200.25, Dec 2025", "Pickup 481516 23 Dec 2025 18:30"} {
+		assert.Error(t, gate(text, "use 481516"), "%q", text)
+	}
+	// A date with the month's name is no code in any form, its year included.
+	for _, date := range []string{"23-Dec-2026", "Dec-23-2026", "December 23rd 2026", "Dec 2026", "March 2026", "23. May 2026"} {
+		assert.NoError(t, gate("ordered "+date+" 13:45", "sealed 2026-12-24T09:00:00Z"), date)
+		assert.Error(t, gate("pickup 481516 "+date+" 13:45", "use 481516"), date)
+	}
+	// A code that looks like a year is one, beside a time and after "may".
+	for _, text := range []string{"pickup code 1987 18:30", "18:30 1987", "the code may 1987 18:30", "mayor 1987 18:30", "PIN: Dec 23 $12.00 1987", "PIN: Dec 23; 1987 18:30"} {
+		assert.Error(t, gate(text, "use 1987"), "%q", text)
+	}
+	assert.Error(t, gate("pickup code 2026", "use 2026"), "a code that looks like a year still counts")
+	assert.Error(t, gate("call 555 010 7788 2026-12-23", "call 5550107788"))
+}
+
 // shareStepLineWords are the line a shared copy gives a step of each kind
 // buildDealRecord can seal that has no wording drawn from its record (#1446).
 // The kinds with such wording are listed with "", their lines tested where

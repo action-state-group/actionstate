@@ -25,6 +25,8 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -1185,10 +1187,33 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		}
 		return false
 	}
+	// refused runs a refused history and returns its printed result.
+	refused := func(t *testing.T, args ...string) map[string]any {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), "h.json")
+		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "history", "--to", "Sam", "--out", path}, args...)...)
+		require.Error(t, err)
+		_, statErr := os.Lstat(path)
+		assert.ErrorIs(t, statErr, os.ErrNotExist, "nothing written")
+		var r map[string]any
+		require.NoError(t, json.Unmarshal([]byte(out), &r), out)
+		assert.Equal(t, historyRequirement, r["requirement"])
+		assert.Equal(t, r["say"], r["reason"])
+		return r
+	}
+	const shopSay = "I can't put this deal in a file for someone else, because its payment reference names the shop. No file was written."
 	written := func(t *testing.T, id string, args ...string) string {
 		t.Helper()
 		_, _, err := history(t, append([]string{"--deal", id}, args...)...)
 		require.Error(t, err)
+		r := refused(t, "--deal", id)
+		assert.Equal(t, "ask", r["voice"])
+		assert.Equal(t, "This deal has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?", r["say"])
+		ask := r["ask"].(map[string]any)
+		assert.Equal(t, r["say"], ask["question"])
+		assert.Equal(t, "words", ask["reply"])
+		assert.Equal(t, []any{}, ask["options"])
+		assert.Equal(t, "No file was written.", ask["hold_say"], "no other deal is left")
 		assert.Contains(t, err.Error(), "deal "+id+" records a payment: a History carries each payment's amount and payment reference; no file is written. Tell the holder what the file would carry, and pass --with-payments only after they say yes.")
 		path, summary, err := history(t, append([]string{"--deal", id, "--with-payments"}, args...)...)
 		require.NoError(t, err)
@@ -1265,7 +1290,94 @@ func TestAPaidDealInAHistory(t *testing.T) {
 			_, _, err := history(t, args...)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "deal "+dealID+"'s payment reference names a shop (a merchant order: the shop's domain and order number): a History for someone else does not carry it; no file is written")
+			r := refused(t, args...)
+			assert.Equal(t, "error", r["voice"])
+			assert.Equal(t, true, r["hold"])
+			assert.Equal(t, shopSay, r["say"])
+			assert.NotContains(t, r, "ask", "no yes gets this deal in")
 		}
+		// A note that repeats the order number, as Muse's note of the shop's
+		// order object does: still the shop's reason, not the gate's
+		// (evidencebook#2717).
+		dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"merchant order object","source":"ucp_order",
+			"detail":"UCP order ord_000001 from http://127.0.0.1/orders/ord_000001, received 2026-12-23T00:05:09Z, 1562 bytes"}`))
+		require.Equal(t, shopSay, refused(t, "--deal", dealID, "--with-payments")["say"])
+	})
+	t.Run("a paid deal picked before a shop's order", func(t *testing.T) {
+		shopID := noLayerAgreed(t)
+		// The second deal, in the same store.
+		offered := dealRun(t, "offer", "--input", writeJSON(t, strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)), "--out", filepath.Join(t.TempDir(), "o.json"))
+		paidID := offered["deal_id"].(string)
+		intent := dealRun(t, "note", "--deal", paidID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+		dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
+		paidCheck := merchantPayCheck(t, paidID, `,"payment_ref":"`+v1LnHash+`"`)
+		dealRun(t, "settle", "--deal", paidID, "--check", paidCheck, "--sent", "--payment-ref-type", "ln.payment_hash")
+		dealRun(t, "settle", "--deal", paidID, "--check", paidCheck, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+		check := merchantPayCheck(t, shopID, `,"payment_ref_after_payment":true`)
+		dealRun(t, "settle", "--deal", shopID, "--check", check, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://kettle.example")
+		dealRun(t, "settle", "--deal", shopID, "--check", check, "--status", "settled", "--payment-ref", "K-12", "--out", filepath.Join(t.TempDir(), "leg.json"))
+		clockAt(t, cli.Clock().Add(72*time.Hour))
+		require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+		// The shop's refusal comes first in either order, and the payment is
+		// asked about in the same answer (Sherlock).
+		for _, picks := range [][]string{{"--deal", paidID, "--deal", shopID}, {"--deal", shopID, "--deal", paidID}} {
+			r := refused(t, picks...)
+			assert.Equal(t, "ask", r["voice"])
+			assert.Equal(t, shopSay+" I can make the file with the other deals you picked. One of the deals you picked has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?", r["say"])
+			assert.Contains(t, r["error"], "Leave out "+shopID+".")
+			assert.Equal(t, "No file was written.", r["ask"].(map[string]any)["hold_say"])
+			// A yes does not get the shop's deal in.
+			r = refused(t, append(picks, "--with-payments")...)
+			assert.Equal(t, "error", r["voice"])
+			assert.Equal(t, shopSay+" I can make the file with the other deals you picked.", r["say"])
+		}
+		// The yes, as the refusal says to run it.
+		path, _, err := history(t, "--deal", paidID, "--with-payments")
+		require.NoError(t, err)
+		assert.True(t, carriesLeg(t, path, paidID))
+		assert.NotContains(t, historyExt(readHistory(t, path))["deals"], shopID)
+		raw, err := os.ReadFile(path)
+		require.NoError(t, err)
+		assert.NotContains(t, string(raw), "kettle.example")
+	})
+	t.Run("the words count the picked deals", func(t *testing.T) {
+		dealFixture(t)
+		p, err := cli.LoadProfile("deal")
+		require.NoError(t, err)
+		s, err := openDealSession(t.Context(), p)
+		require.NoError(t, err)
+		defer func() { require.NoError(t, s.close()) }()
+		const rest = " I can make the file with the other deals you picked."
+		for _, tc := range []struct {
+			name       string
+			picked     int
+			paid, shop []string
+			say        string
+		}{
+			{"one of several paid", 3, []string{"a"}, nil, "One of the deals you picked has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?"},
+			{"several paid", 3, []string{"a", "b"}, nil, "2 of the deals you picked have a payment on record. The file for Sam would show the amount and payment reference of each one. Do you want me to include them?"},
+			{"every one paid", 2, []string{"a", "b"}, nil, "2 of the deals you picked have a payment on record. The file for Sam would show the amount and payment reference of each one. Do you want me to include them?"},
+			{"a shop's order among others", 2, nil, []string{"a"}, shopSay + rest},
+			{"a shop's order before a paid deal", 2, []string{"b"}, []string{"a"}, shopSay + rest + " One of the deals you picked has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?"},
+			{"a shop's order, a paid deal and another", 3, []string{"b"}, []string{"a"}, shopSay + rest + " One of the deals you picked has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?"},
+			{"only shops' orders", 2, nil, []string{"a", "b"}, "I can't put 2 of the deals you picked in a file for someone else, because their payment references name the shop. No file was written."},
+		} {
+			var r *rulesRefusal
+			require.ErrorAs(t, s.refusedHistory("Sam", tc.picked, tc.paid, tc.shop), &r, tc.name)
+			assert.Equal(t, tc.say, r.reason, tc.name)
+			if assert.Equal(t, len(tc.paid) > 0, r.ask != nil, tc.name); r.ask != nil {
+				no := "No file was written. I can make it without those deals if you want."
+				if len(tc.paid)+len(tc.shop) == tc.picked {
+					no = "No file was written."
+				}
+				assert.Equal(t, no, r.ask.HoldSay, tc.name)
+				assert.Equal(t, tc.say, r.ask.Question, tc.name)
+				if len(tc.shop) > 0 {
+					assert.ErrorContains(t, r, "Leave out a.", tc.name)
+				}
+			}
+		}
+		assert.NoError(t, s.refusedHistory("Sam", 2, nil, nil))
 	})
 }
 
@@ -1755,6 +1867,26 @@ func TestHistoriesWrittenBeforeV1VerifyTheSame(t *testing.T) {
 			assert.Equal(t, append([]string{}, want...), append([]string{}, findings...))
 		})
 	}
+}
+
+// No flag's help prints a quoted command as the name of its value
+// ("--deal deal list", evidencebook#2715); a one-word name stays.
+func TestNoFlagHelpNamesItsValueAsACommand(t *testing.T) {
+	var walk func(c *cobra.Command)
+	walk = func(c *cobra.Command) {
+		c.LocalFlags().VisitAll(func(f *pflag.Flag) {
+			name, _ := pflag.UnquoteUsage(f)
+			assert.NotContains(t, name, " ", "%s --%s", c.CommandPath(), f.Name)
+		})
+		for _, sub := range c.Commands() {
+			walk(sub)
+		}
+	}
+	walk(DealGroup())
+	out, err := invoke(t, "", "--profile", "deal", "deal", "history", "--help")
+	require.NoError(t, err)
+	assert.Contains(t, out, "A picked deal id from 'deal list'")
+	assert.NotContains(t, out, "--deal deal list")
 }
 
 // `deal history --help` says what an x-deal-v1 pick carries, what it refuses

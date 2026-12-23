@@ -17,13 +17,22 @@ import (
 // or their answer about them, stopped the command.
 const retailRequirement = "retail_rules"
 
-// rulesRefusal is a refusal by the person's retail rules: the error as printed,
+// historyRequirement is it when a History for someone else would carry a
+// payment or a shop's name.
+const historyRequirement = "history_payments"
+
+// rulesRefusal is a refusal by the person's retail rules, or of a History: the error as printed,
 // and the sentence for the person. The core has one sentence for every refusal
 // it has no code for, "Something went wrong on this device.", which is wrong
 // when the rules said no (capsule-evidence#1090), so the plugin says its own.
 type rulesRefusal struct {
 	error
 	reason string
+	// requirement is the result's; "" is retailRequirement.
+	requirement string
+	// ask is set when the person can still answer: the agent asks, and holds
+	// until they do.
+	ask *cli.Ask
 }
 
 func (r *rulesRefusal) Unwrap() error { return r.error }
@@ -32,7 +41,7 @@ func (r *rulesRefusal) Unwrap() error { return r.error }
 // the wording entry of the sentence for the person.
 func (s *dealSession) refusedByRules(key, msg string) error {
 	w, _ := cli.ActiveWording(s.p)
-	return &rulesRefusal{cli.Hint(cli.ErrRefused, msg), w.Line(key, nil)}
+	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: w.Line(key, nil)}
 }
 
 // refusedOrder is refusedByRules for an order, with what the person needs to
@@ -42,7 +51,7 @@ func (s *dealSession) refusedByRules(key, msg string) error {
 func (s *dealSession) refusedOrder(ctx context.Context, d *v1Deal, key, msg string) error {
 	w, _ := cli.ActiveWording(s.p)
 	reason := w.Line(key, nil) + s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")
-	return &rulesRefusal{cli.Hint(cli.ErrRefused, msg), reason}
+	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: reason}
 }
 
 // moneyLine is refusedOrder's sentence about the person's money, with a space
@@ -87,7 +96,7 @@ func (s *dealSession) waitingOrder(ctx context.Context, d *v1Deal, err error) er
 		msg += ": no cadence tick was made in the last two intervals, so nothing may be running the schedule: check that `capsulectl --profile " + s.p.Name +
 			" cll checkpoint cadence --wait-up-to 5m` runs every 5 minutes (skills/deal/references/setup.md, checkpoint cadence), then run the command again after the next tick"
 	}
-	return &rulesRefusal{cli.InputError(msg), line + s.moneyLine(ctx, w, d, "retail.waiting.nothing", "retail.waiting.nothing_paid")}
+	return &rulesRefusal{error: cli.InputError(msg), reason: line + s.moneyLine(ctx, w, d, "retail.waiting.nothing", "retail.waiting.nothing_paid")}
 }
 
 // paymentSent is whether the deal's steps hold a payment, counted from
@@ -106,8 +115,15 @@ func sayRulesRefusal(c *cobra.Command, p cli.Profile, err error) error {
 	if !errors.As(err, &r) {
 		return err
 	}
-	out := cli.Speak(map[string]any{"error": cli.SafeError(err), "requirement": retailRequirement, "reason": r.reason}, p,
+	requirement := r.requirement
+	if requirement == "" {
+		requirement = retailRequirement
+	}
+	out := cli.Speak(map[string]any{"error": cli.SafeError(err), "requirement": requirement, "reason": r.reason}, p,
 		func(cli.Wording) cli.Narration {
+			if r.ask != nil {
+				return cli.Narration{Voice: cli.VoiceAsk, Say: r.reason, Ask: r.ask}
+			}
 			return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: r.reason}
 		})
 	if oerr := cli.Output(c, out); oerr != nil {
