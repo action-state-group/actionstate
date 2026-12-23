@@ -6,7 +6,7 @@ import {
   parseCoseKey,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
-import { mldsaName } from "./record-page.js";
+import { mldsaName, readEnvelope } from "./record-page.js";
 import PACK from "./wording/ml-dsa.en.json" with { type: "json" };
 
 export type ReaderKey = ReturnType<typeof parseCoseKey>;
@@ -17,6 +17,7 @@ const WORDS = {
   reader: ENTRIES["reader-key.reader"],
   load: ENTRIES["reader-key.load"],
   unreadable: ENTRIES["reader-key.unreadable"],
+  readerMany: ENTRIES["reader-key.reader.many"],
   unmatched: ENTRIES["reader-key.unmatched"],
   unmatchedWithPageKeys: ENTRIES["reader-key.unmatched.page-keys"],
 } as const;
@@ -25,6 +26,7 @@ const WORDS = {
 function mldsaSignatures(context: VerifiedBundleContext): {
   total: number;
   passed: number;
+  signers: number;
 } {
   const claim = context.strict?.claims.find((c) => c.name === "signatures");
   const ids = [...context.recordIndex]
@@ -40,7 +42,15 @@ function mldsaSignatures(context: VerifiedBundleContext): {
         (f) => f.startsWith("producer_signature_") && f.endsWith(`:${id}`),
       ),
   );
-  return { total: ids.length, passed: ids.length - left.length };
+  const signers = new Set(
+    ids.map((id) => {
+      const record = context.recordIndex.get(id) as unknown as {
+        signature: string;
+      };
+      return readEnvelope(record.signature)?.kid;
+    }),
+  ).size;
+  return { total: ids.length, passed: ids.length - left.length, signers };
 }
 
 /** A COSE_Key file, its hex, or a JSON file with a `cose_key` member (a store's record-key.json). */
@@ -74,7 +84,7 @@ export function addReaderKeyControl(
   redraw: (keys: ReaderKey[]) => Promise<void>,
 ): void {
   root.querySelectorAll("[data-reader-key]").forEach((node) => node.remove());
-  const { total, passed } = mldsaSignatures(context);
+  const { total, passed, signers } = mldsaSignatures(context);
   if (total === 0) return;
   const box = document.createElement("section");
   box.dataset.readerKey = source ?? "none";
@@ -83,7 +93,9 @@ export function addReaderKeyControl(
     passed === total &&
     // never a match beside a page that did not verify
     root.querySelector("[data-refusal]") === null
-      ? WORDS[source]
+      ? source === "reader" && signers > 1
+        ? WORDS.readerMany
+        : WORDS[source]
       : source === "reader" && passed === 0
         ? pageHadKeys
           ? WORDS.unmatchedWithPageKeys
@@ -94,11 +106,16 @@ export function addReaderKeyControl(
     note.textContent = words;
     box.append(note);
   }
-  const label = document.createElement("label");
+  // The browser's own file control says "No file chosen" after the page is
+  // drawn again with the keys, so a button opens it instead.
+  const load = document.createElement("button");
+  load.type = "button";
+  load.textContent = WORDS.load;
   const input = document.createElement("input");
   input.type = "file";
   input.multiple = true;
-  label.append(`${WORDS.load} `, input);
+  input.hidden = true;
+  load.addEventListener("click", () => input.click());
   const problem = document.createElement("p");
   input.addEventListener("change", async () => {
     const keys: ReaderKey[] = [];
@@ -112,8 +129,9 @@ export function addReaderKeyControl(
     }
     if (keys.length > 0) await redraw(keys);
   });
-  box.append(label, problem);
+  box.append(load, input, problem);
   const verdict = root.querySelector("[data-verify]");
-  if (verdict === null) root.append(box);
-  else verdict.after(box);
+  // Below the whole verdict bar, so it sits at the same place on every page.
+  if (verdict?.parentElement == null) root.append(box);
+  else verdict.parentElement.after(box);
 }
