@@ -51,4 +51,10 @@ func TestAnRC20V0StoreStillOpensAndVerifies(t *testing.T) {
 	verifies()
 	dealRun(t, "note", "--deal", ids.Deal, "--kind", "message", "--input", writeJSON(t, `{"from":"agent","text":"It arrived."}`))
 	verifies()
+	// The deal the release opened can still be closed.
+	dealRun(t, "close", "--deal", ids.Deal, "--input", writeJSON(t, `{"status":"received"}`))
+	verifies()
+	out, err := invoke(t, "", "--profile", "deal", "deal", "list", "--json")
+	require.NoError(t, err, out)
+	assert.Contains(t, out, `"closed"`)
 }
