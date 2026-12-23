@@ -223,6 +223,18 @@ func removeWholeToken(data, value []byte) []byte {
 	return append(out, data[last:]...)
 }
 
+// gateHit, when a test sets it, is told at each refusal of a private value
+// which rule and needle matched, and in what text, so a chance refusal can be
+// traced (evidencebook#2856). Nothing in the product sets it: the refusal
+// itself never repeats the value.
+var gateHit func(rule, needle string, scanned []byte)
+
+func gateRefused(rule, needle string, scanned []byte) {
+	if gateHit != nil {
+		gateHit(rule, needle, scanned)
+	}
+}
+
 // gateCheck runs every check on data, then again on the text inside any
 // base64 or hex run of it that decodes to printable text (two levels deep),
 // less the allowed values:
@@ -266,6 +278,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		for _, form := range gateForms(secret) {
 			needle := []byte(strings.ToLower(form))
 			if gateContains(text, needle) || isDigits(form) && gateContains(squashed, needle) {
+				gateRefused("private value", form, squashed)
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
@@ -274,6 +287,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		low := strings.ToLower(foldText(w))
 		for _, form := range []string{low, gateBackwards(low)} {
 			if regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(form) + `(?:$|[^\p{L}\p{N}])`).Match(text) {
+				gateRefused("word", form, text)
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
@@ -281,6 +295,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		for _, enc := range []string{hex.EncodeToString(b), base64.StdEncoding.EncodeToString(b), base64.RawStdEncoding.EncodeToString(b),
 			base64.URLEncoding.EncodeToString(b), base64.RawURLEncoding.EncodeToString(b)} {
 			if len(enc) >= 8 && gateContains(text, []byte(strings.ToLower(enc))) {
+				gateRefused("encoded word", enc, text)
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
@@ -299,6 +314,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		for _, enc := range []string{hex.EncodeToString(b), base64.StdEncoding.EncodeToString(b), base64.RawStdEncoding.EncodeToString(b),
 			base64.URLEncoding.EncodeToString(b), base64.RawURLEncoding.EncodeToString(b)} {
 			if len(enc) >= 8 && gateContains(text, []byte(strings.ToLower(enc))) {
+				gateRefused("encoded place word", enc, text)
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
@@ -330,6 +346,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 			low := strings.ToLower(folded)
 			for _, re := range placeRes {
 				if re.MatchString(low) {
+					gateRefused("place word", re.String(), []byte(low))
 					return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 				}
 			}
@@ -349,6 +366,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 						continue
 					}
 					if end := gateSpellsFrom(chars, j, form, backwards); end > j && (end == len(chars) || !isWord[end]) {
+						gateRefused("spelled word", form, []byte(unit))
 						return cli.InputError("refusing to write the shared copy: the page would spell out a private value")
 					}
 				}
@@ -361,6 +379,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 				}
 				for _, form := range []string{digits, gateBackwards(digits)} {
 					if gateSpells(plain, form) {
+						gateRefused("spelled number", form, []byte(plain))
 						return cli.InputError("refusing to write the shared copy: the page would spell out a private value")
 					}
 				}
@@ -377,6 +396,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 				}
 				for j := range chars {
 					if gateSpellsFrom(chars, j, form, backwards) >= 0 {
+						gateRefused("spelled value", form, []byte(unit))
 						return cli.InputError("refusing to write the shared copy: the page would spell out a private value")
 					}
 				}
