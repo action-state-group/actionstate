@@ -671,6 +671,14 @@ func pinnedWitnessName(endpoint string) string {
 	return endpoint
 }
 
+// pinnedWitnessDomain is the endpoint's host without its port.
+func pinnedWitnessDomain(endpoint string) string {
+	if u, err := url.Parse(endpoint); err == nil && u.Hostname() != "" {
+		return u.Hostname()
+	}
+	return endpoint
+}
+
 // directoryJSONOf is directoryOf's witnesses.json text, nil for no pins.
 func directoryJSONOf(pins [][2]string) ([]byte, error) {
 	if len(pins) == 0 {
@@ -690,10 +698,17 @@ func directoryJSONOf(pins [][2]string) ([]byte, error) {
 	}
 	rows := make([]map[string]any, 0, len(order))
 	for _, s := range order {
-		rows = append(rows, map[string]any{
+		row := map[string]any{
 			"name": pinnedWitnessName(s.endpoint), "endpoint": s.endpoint, "binding": s.binding,
 			"key_ids": keys[s], "public_keys": []string{},
-		})
+		}
+		// Ours by key alone: a row that lists any other key is not marked and
+		// shows its host.
+		if onlyOwnWitnessKey(keys[s]) {
+			// A domain has no port: the viewer draws none that carries one.
+			row["own_witness"], row["own_witness_domain"] = true, pinnedWitnessDomain(s.endpoint)
+		}
+		rows = append(rows, row)
 	}
 	return json.Marshal(map[string]any{"witnesses": rows})
 }
