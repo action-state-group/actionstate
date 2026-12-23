@@ -1854,6 +1854,15 @@ for wf in skills engine; do
   fi
 done
 
+# The check scripts sweep left-over work folders only in a parent of their own, never the shared temp folder (#2866).
+for f in pre-push skills-check; do
+  if grep -q '^parent=\${base%/\*}/ebck-\$(id -u)$' "$here/../../scripts/$f.sh" && grep -q '^tmp=$(mktemp -d "$parent/r\.XXXXXX")' "$here/../../scripts/$f.sh"; then
+    printf 'ok   work folders: %s.sh keeps them in the checks own parent\n' "$f"
+  else
+    printf 'FAIL work folders: %s.sh\n' "$f"; fails=$((fails + 1))
+  fi
+done
+
 if ((fails)); then
   printf '%d failed\n' "$fails"
   exit 1

@@ -1,2 +1,2 @@
-- `scripts/skills-check.sh` checks its settings first and keeps its work folders in a folder of its own, so it no longer
-  reads the whole user temporary folder on every start (evidencebook#2866).
+- `scripts/skills-check.sh` and `scripts/pre-push.sh` keep their work folders in a folder of their own, so a start no
+  longer reads the whole user temporary folder; the skills check also checks its settings first (evidencebook#2866).

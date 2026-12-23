@@ -116,7 +116,13 @@ if [[ ! "$deal_shards" =~ ^[1-9][0-9]*$ ]]; then
   exit 2
 fi
 
-tmp=$(mktemp -d) || exit 2
+# A parent of the checks' own (skills-check.sh uses it too), so the sweep below reads only check folders, not the
+# whole temp folder every process of the user shares (evidencebook#2866).
+base=$(mktemp -du) || exit 2
+parent=${base%/*}/ebck-$(id -u)
+mkdir -m 700 "$parent" 2> /dev/null || [[ -d "$parent" && -O "$parent" && ! -L "$parent" ]] ||
+  { echo "$parent is not a folder of this user" >&2; exit 2; }
+tmp=$(mktemp -d "$parent/r.XXXXXX") || exit 2
 changed=$tmp/changed changed_z=$tmp/changed.z
 # Each step runs in the background in its own process group and the script waits
 # for it with `wait`, which a signal interrupts; a stopped run stops the step and
