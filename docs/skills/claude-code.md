@@ -10,8 +10,10 @@ FCA pack yet.
 
 ## What you need
 
+- macOS on Apple silicon, or Linux (amd64 or arm64).
 - Claude Code, installed and signed in (`claude auth status`).
-- `git`, `curl`, `jq`, `shasum`, `tar`, Python 3.10 or later, and `gh` signed in (`gh auth login`).
+- `git`, `curl`, `jq`, `shasum`, `tar`, Python 3.10 or later with its `venv` module, and `gh` signed in
+  (`gh auth login`).
 - About six Claude calls on your plan: one per conversation for each pack.
 
 ## Set up, once
@@ -31,8 +33,8 @@ export PATH="$VIRTUAL_ENV/bin:$HOME/.local/bin:$PATH"
 
 ## Set up a book and add the sample conversations
 
-This needs a new profile named `tau2`. To run this page again, start with a new `HOME` or pick another
-profile name and use it everywhere below.
+Run these once. The commands create a profile named `tau2` and the files beside it, and refuse to run over
+them. To run this page again from the top, start with a new `HOME` and set up again from the first step.
 
 ```bash
 capsulectl key generate --output producer.seed > producer.json
@@ -98,7 +100,9 @@ Open `airline-report/report.html` and `eu-report/report.html` in a browser. Each
   law.
 - Under **Judged by** the page names the judge's model, `claude-cli:claude-sonnet-5-5`. If it says
   **Verdicts are from a mock judge and are placeholders.**, the judge block above was not set: set it and run
-  the two commands again with a new `--out`.
+  the two commands again, changing `--out ./airline-report` to `--out ./airline-live` and `--out ./eu-report`
+  to `--out ./eu-live`, and open `airline-live/report.html` and `eu-live/report.html` instead. The old pages
+  still check out, but they hold the mock's verdicts.
 
 To check that a page is the one your book issued:
 
