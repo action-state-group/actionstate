@@ -1,0 +1,1 @@
+**The pay card no longer reads as if nothing was checked beside a limit** ([#2756](https://github.com/action-state-group/actionstate/issues/2756)). When the rules checker gives no answer and the card shows "within your" or "over your" a limit, the reason now says "I couldn't check the rest of your rules, including any other spending limits". The card still asks for your OK.

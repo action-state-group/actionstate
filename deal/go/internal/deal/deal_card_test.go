@@ -497,3 +497,34 @@ func TestTheNotAskedCardKeepsLongItemsApart(t *testing.T) {
 	state = dealState{terms: dealTerms{Item: long + "blue"}, intent: dealIntent{Asked: dealTerms{Item: long + "red"}}}
 	assert.Equal(t, "it's not what you asked for (item: it differs from what you asked for)", notAskedWords(w, r, state, dealSnapshot{Action: "pay"}, state.terms))
 }
+
+// With a limit on the card, a rules check that gave no answer is said of the
+// rest of the rules; with none shown it is said as before (evidencebook#2756).
+// Each card still asks.
+func TestCardSaysTheRestOfTheRulesBesideALimit(t *testing.T) {
+	dealFixture(t)
+	path := stubChecker(t, "rules-silent", "exit 1")
+	pinChecker(t, map[string]any{"command": []string{path}})
+	const rest, plain = "I couldn't check the rest of your rules, including any other spending limits", "I couldn't check this against your rules"
+	open := func(max string) string {
+		return dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","intent":{"verbatim":"buy the lamp"`+max+`},"who":{"name":"Kettle Shop","domain":"kettle.example"},"terms":{"item":"lamp","currency":"USD"},"recourse":{"rail":"card","refundable":true}}`))["deal_id"].(string)
+	}
+	for name, c := range map[string]struct{ max, facts, why string }{
+		"within the limit": {`,"max_total_minor":5000`, "within your", rest},
+		"over the limit":   {`,"max_total_minor":4000`, "over your", rest},
+		"no limit shown":   {"", "", plain},
+	} {
+		out := dealRun(t, "check", "--deal", open(c.max), "--input", writeJSON(t, `{"action":"pay","amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
+		require.Equal(t, "pause", out["verdict"], name)
+		card := out["card"].(string)
+		assert.Contains(t, card, c.why, name)
+		if c.facts != "" {
+			assert.Contains(t, card, c.facts, name)
+		} else {
+			assert.NotContains(t, card, "your $", name)
+		}
+		if c.why == plain {
+			assert.NotContains(t, card, "rest of your rules", name)
+		}
+	}
+}
