@@ -799,6 +799,19 @@
   ]
  },
  {
+  "name": "boolean length",
+  "edits": [
+   [
+    "    length_s: 604800",
+    "    length_s: false"
+   ]
+  ],
+  "issues": [
+   "window.period_policy.length_s must be a positive integer, got False",
+   "window.period_policy.length_s must be at least min_length_s"
+  ]
+ },
+ {
   "name": "suppression",
   "edits": [
    [
@@ -921,6 +934,22 @@
   "stub": "exit 3",
   "issues": [
    "{capsulectl} book report cards listed no report cards: exited 3 with no message"
+  ]
+ },
+ {
+  "name": "capsulectl lists a null card",
+  "edits": [],
+  "stub": "echo '{\"cards\":[\"settlement\",null]}'",
+  "issues": [
+   "{capsulectl} book report cards listed no report cards: {\"cards\":[\"settlement\",null]}"
+  ]
+ },
+ {
+  "name": "capsulectl capitalizes the key",
+  "edits": [],
+  "stub": "echo '{\"Cards\":[\"settlement\"]}'",
+  "issues": [
+   "{capsulectl} book report cards listed no report cards: {\"Cards\":[\"settlement\"]}"
   ]
  }
 ]

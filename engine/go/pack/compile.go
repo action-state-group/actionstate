@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -108,6 +109,9 @@ func realPath(path string) (string, error) {
 func (c Compiled) Write(dir, rel string) (CompileSummary, error) {
 	source := c.source
 	compiled := c.deterministic()
+	if hasDate(compiled) {
+		return CompileSummary{}, errors.New("an unquoted date cannot be written to compiled.json: quote it")
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return CompileSummary{}, err
 	}
@@ -203,7 +207,8 @@ func judgeClaim(crit *pyMap) any {
 	if !truthy(question) {
 		return ruleText(crit)
 	}
-	text := func(k string) string { return strip(fmt.Sprint(crit.get(k))) }
+	// validateCriterion refused any of these that is not a string.
+	text := func(k string) string { s, _ := crit.get(k).(string); return strip(s) }
 	parts := []string{strip(ruleText(crit)), "", "Question: " + text("judge_question")}
 	for _, p := range []struct{ key, head string }{
 		{"met_means", "Answer met when: "}, {"not_met_means", "Answer not_met when: "}, {"out_of_scope_means", "Answer out_of_scope when: "},
@@ -269,10 +274,7 @@ func buildClauses(source *pyMap) []any {
 // json.dumps(sort_keys=True, default=str) writes it, without any criterion's
 // effective_from.
 func sourceDigest(source *pyMap) string {
-	stripped := newMap()
-	for _, k := range source.keys {
-		stripped.set(k, source.get(k))
-	}
+	stripped := clone(source)
 	if checks, ok := source.get("checks").([]any); ok {
 		out := make([]any, len(checks))
 		for i, c := range checks {
@@ -286,7 +288,7 @@ func sourceDigest(source *pyMap) string {
 			for j, k := range list {
 				kept[j] = without(k, "effective_from")
 			}
-			copied := without(check, "").(*pyMap)
+			copied := clone(check)
 			copied.set("criteria", kept)
 			out[i] = copied
 		}
@@ -296,6 +298,29 @@ func sourceDigest(source *pyMap) string {
 	writeJSON(&b, stripped, -1)
 	sum := sha256.Sum256([]byte(b.String()))
 	return hex.EncodeToString(sum[:])
+}
+
+// clone is a shallow copy of m.
+func clone(m *pyMap) *pyMap {
+	out := newMap()
+	for _, k := range m.keys {
+		out.set(k, m.get(k))
+	}
+	return out
+}
+
+// hasDate says v holds an unquoted date, which the Python compiler cannot
+// write as JSON.
+func hasDate(v any) bool {
+	switch x := v.(type) {
+	case pyDate:
+		return true
+	case []any:
+		return slices.ContainsFunc(x, hasDate)
+	case *pyMap:
+		return slices.ContainsFunc(x.keys, func(k string) bool { return hasDate(x.get(k)) })
+	}
+	return false
 }
 
 // without is a copy of the mapping v without key; anything else is v.

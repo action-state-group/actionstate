@@ -110,10 +110,47 @@ func TestSourceDigest(t *testing.T) {
 
 func TestParseSourceRefusesWhatItCannotReproduce(t *testing.T) {
 	for _, text := range []string{"a: !!str 1", "1: a", "a: 1\na: 2", "a: 012", "a: 1:30", "a: 2026-01-01 10:00:00",
-		"a: .inf", "a: &x [*x]", "<<: {a: 1}", "a: 1\n---\nb: 2"} {
+		"a: .inf", "a: 2026-02-30", "a: 0000-01-01", "a: 1\n---\n[", "a: &x [*x]", "<<: {a: 1}", "a: 1\n---\nb: 2"} {
 		if _, err := parseSource([]byte(text)); err == nil {
 			t.Errorf("%q was read", text)
 		}
+	}
+}
+
+// What the Python compiler fails on is refused, and what it keeps is kept.
+func TestCompileWhatPythonCannotWrite(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	source := readPackSource(t, "inference-deals")
+	_, issues, err := ValidateSource([]byte(strings.Replace(source, "        requirement_tier: must_have\n",
+		"        requirement_tier: must_have\n        judge_question: true\n", 1)))
+	if err != nil || !slices.Equal(issues, []string{"checks[0].criteria[0].judge_question must be a string"}) {
+		t.Errorf("issues %q, err %v", issues, err)
+	}
+	dated := strings.Replace(source, "source: \"", "source: 2026-01-01\nx_source: \"", 1)
+	compiled, issues, err := ValidateSource([]byte(dated))
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("issues %q, err %v", issues, err)
+	}
+	dir := filepath.Join(t.TempDir(), "out")
+	if _, err := compiled.Write(dir, "a/out"); err == nil || !strings.Contains(err.Error(), "unquoted date") {
+		t.Errorf("err %v", err)
+	}
+	if _, err := os.Stat(dir); err == nil {
+		t.Error("a refused pack wrote its directory")
+	}
+}
+
+// pack_source_digest keeps every key of a check, an empty one too.
+func TestSourceDigestKeepsAnEmptyKey(t *testing.T) {
+	digest := func(text string) string {
+		v, err := parseSource([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sourceDigest(v.(*pyMap))
+	}
+	if digest("checks: [{'': 1, criteria: []}]") == digest("checks: [{criteria: []}]") {
+		t.Error("the empty key was dropped")
 	}
 }
 

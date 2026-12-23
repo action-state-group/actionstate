@@ -13,7 +13,7 @@ With CAPSULE_ENGINE set (CI builds it from engine/go), the same tests also run t
 `$CAPSULE_ENGINE pack`, over the packs it claims.
 
 engine/go/pack/testdata/compile/refusals.json holds changes to the inference-deals source and the issues
-`validate` reports for each. The Go tests read the same file, so both compilers refuse with the same text.
+`validate` reports for each: a compiler claiming that pack has `validate` too. The Go tests read the same file, so both compilers refuse with the same text.
 """
 import json
 import os
@@ -61,6 +61,8 @@ class CompiledBytes(unittest.TestCase):
         return names
 
     def test_each_refusal_is_reported_in_the_same_words(self):
+        if "inference-deals" not in self.names():
+            self.skipTest("the cases change inference-deals, which this compiler does not claim")
         source = (ROOT / "packs" / "inference-deals" / "pack-source.yaml").read_text()
         path = self.tree / "refused" / "pack-source.yaml"
         path.parent.mkdir(exist_ok=True)

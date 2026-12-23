@@ -281,6 +281,15 @@ func validateCriterion(source, switches, crit *pyMap, at string, seenRules map[s
 	if crit.has("measurability") && !oneOfValue(crit.get("measurability"), compileMeasurable) {
 		issues.add("%s.measurability must be one of %s, got %s", at, pyRepr(compileMeasurable), pyRepr(crit.get("measurability")))
 	}
+	// These go into the claim the judge reads. The Python compiler fails on a
+	// value that is not text; so is it refused here.
+	if truthy(crit.get("judge_question")) {
+		for _, key := range []string{"judge_question", "met_means", "not_met_means"} {
+			if _, ok := crit.get(key).(string); !ok && truthy(crit.get(key)) {
+				issues.add("%s.%s must be a string", at, key)
+			}
+		}
+	}
 	boolean("rule_half")
 	for _, key := range []string{"scope_note", "card_label", "card_detail", "register_note"} {
 		nonEmpty(key)
@@ -366,6 +375,20 @@ func validateSwitch(name string, v any, switches *pyMap, at string, issues *issu
 	}
 }
 
+// pyInt is v as Python's isinstance(v, int) takes it: a boolean is 0 or 1.
+func pyInt(v any) (int64, bool) {
+	switch x := v.(type) {
+	case int64:
+		return x, true
+	case bool:
+		if x {
+			return 1, true
+		}
+		return 0, true
+	}
+	return 0, false
+}
+
 // validateDeterministic is _validate_deterministic.
 func validateDeterministic(source *pyMap, checks []any, issues *issueList) {
 	if !oneOfValue(source.get("evaluator"), compileEvaluators) {
@@ -408,8 +431,8 @@ func validateDeterministic(source *pyMap, checks []any, issues *issueList) {
 			issues.add("window.period_policy.%s must be a positive integer, got %s", key, pyRepr(policy.get(key)))
 		}
 	}
-	length, ok1 := policy.get("length_s").(int64)
-	least, ok2 := policy.get("min_length_s").(int64)
+	length, ok1 := pyInt(policy.get("length_s"))
+	least, ok2 := pyInt(policy.get("min_length_s"))
 	if ok1 && ok2 && length < least {
 		issues.add("window.period_policy.length_s must be at least min_length_s")
 	}
@@ -456,11 +479,10 @@ func reportCards() ([]string, error) {
 	if ctx.Err() != nil || (err != nil && !errors.As(err, &exit)) {
 		return nil, fmt.Errorf("cannot run %s to list the report cards (%v): put a capsulectl with the book plugin on PATH or set CAPSULECTL", binary, errors.Join(ctx.Err(), err))
 	}
-	var answer struct {
-		Cards []string `json:"cards"`
-	}
-	if err == nil && json.Unmarshal([]byte(stdout.String()), &answer) == nil && len(answer.Cards) > 0 {
-		return answer.Cards, nil
+	if err == nil {
+		if cards, ok := cardList(stdout.String()); ok {
+			return cards, nil
+		}
 	}
 	detail := strip(stderr.String())
 	if detail == "" {
@@ -474,6 +496,25 @@ func reportCards() ([]string, error) {
 		detail = fmt.Sprintf("exited %d with no message", code)
 	}
 	return nil, fmt.Errorf("%s book report cards listed no report cards: %s", binary, detail)
+}
+
+// cardList is the "cards" of capsulectl's answer: exactly that key, a
+// non-empty list of strings.
+func cardList(out string) ([]string, bool) {
+	var answer map[string]any
+	if json.Unmarshal([]byte(out), &answer) != nil {
+		return nil, false
+	}
+	list, _ := answer["cards"].([]any)
+	cards := make([]string, len(list))
+	for i, v := range list {
+		s, ok := v.(string)
+		if !ok {
+			return nil, false
+		}
+		cards[i] = s
+	}
+	return cards, len(cards) > 0
 }
 
 // isISODate is _is_iso_date: a real calendar date written as a string.

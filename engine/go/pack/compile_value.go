@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"regexp"
 	"slices"
@@ -105,14 +106,17 @@ func parseSource(text []byte) (any, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(text))
 	var doc yaml.Node
 	if err := dec.Decode(&doc); err != nil {
-		if err.Error() == "EOF" {
+		if errors.Is(err, io.EOF) {
 			return nil, nil
 		}
 		return nil, err
 	}
 	var more yaml.Node
-	if err := dec.Decode(&more); err == nil {
+	switch err := dec.Decode(&more); {
+	case err == nil:
 		return nil, errors.New("a pack source is one YAML document")
+	case !errors.Is(err, io.EOF):
+		return nil, err
 	}
 	return fromNode(&doc, map[*yaml.Node]bool{})
 }
@@ -193,6 +197,9 @@ func fromNode(n *yaml.Node, open map[*yaml.Node]bool) (any, error) {
 			}
 			return f, nil
 		case yamlDateOnly.MatchString(s):
+			if !isISODate(s) {
+				return nil, unsupported("the date " + s + ", which is no calendar day,")
+			}
 			return pyDate(s), nil
 		case yamlTimestamp.MatchString(s):
 			return nil, unsupported("an unquoted timestamp")
