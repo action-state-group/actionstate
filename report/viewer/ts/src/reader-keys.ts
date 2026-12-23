@@ -3,6 +3,7 @@
 // ML-DSA records says whose key it checked with and lets a reader load their
 // own. A key counts only for records whose signed kid names it.
 import {
+  buildVerifiedBundleContext,
   parseCoseKey,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
@@ -20,60 +21,72 @@ const WORDS = {
   readerMany: ENTRIES["reader-key.reader.many"],
   pageMany: ENTRIES["reader-key.page.many"],
   ed25519: ENTRIES["reader-key.ed25519"],
+  otherSide: ENTRIES["reader-key.other-side"],
   unmatched: ENTRIES["reader-key.unmatched"],
   unmatchedWithPageKeys: ENTRIES["reader-key.unmatched.page-keys"],
 } as const;
 
-/** How many ML-DSA records the bundle holds, and how many of their signatures passed. */
-function mldsaSignatures(context: VerifiedBundleContext): {
+interface Counted {
+  /** ML-DSA records, how many of their signatures passed, and by kid. */
   total: number;
   passed: number;
-  signers: number;
-  /** Signed Ed25519 records are there too, and every one of them passed. */
-  ed25519Passed: boolean;
-} {
+  kids: (string | undefined)[];
+  /** Other signed (Ed25519) records, and how many of those passed. */
+  others: number;
+  othersPassed: number;
+}
+
+function count(context: VerifiedBundleContext): Counted {
   const claim = context.strict?.claims.find((c) => c.name === "signatures");
-  const ids = [...context.recordIndex]
-    .filter(
-      ([, record]) =>
-        mldsaName((record as { signature?: unknown }).signature) !== undefined,
-    )
-    .map(([id]) => id);
-  const left = ids.filter(
-    (id) =>
-      claim === undefined ||
-      claim.findings.some(
-        (f) => f.startsWith("producer_signature_") && f.endsWith(`:${id}`),
-      ),
-  );
-  const signers = new Set(
-    ids.map((id) => {
-      const record = context.recordIndex.get(id) as unknown as {
-        signature: string;
-      };
-      return readEnvelope(record.signature)?.kid;
-    }),
-  ).size;
-  const others = [...context.recordIndex]
-    .filter(
-      ([id, record]) =>
-        !ids.includes(id) &&
-        typeof (record as { signature?: unknown }).signature === "string",
-    )
-    .map(([id]) => id);
-  return {
-    total: ids.length,
-    passed: ids.length - left.length,
-    signers,
-    ed25519Passed:
-      others.length > 0 &&
-      others.every(
-        (id) =>
-          claim?.findings.some(
-            (f) => f.startsWith("producer_signature_") && f.endsWith(`:${id}`),
-          ) === false,
-      ),
+  const left = (id: string): boolean =>
+    claim === undefined ||
+    claim.findings.some(
+      (f) => f.startsWith("producer_signature_") && f.endsWith(`:${id}`),
+    );
+  const counted: Counted = {
+    total: 0,
+    passed: 0,
+    kids: [],
+    others: 0,
+    othersPassed: 0,
   };
+  for (const [id, record] of context.recordIndex) {
+    const hex = (record as { signature?: unknown }).signature;
+    if (typeof hex !== "string") continue;
+    if (mldsaName(hex) === undefined) {
+      counted.others += 1;
+      if (!left(id)) counted.othersPassed += 1;
+    } else {
+      counted.total += 1;
+      if (!left(id)) counted.passed += 1;
+      counted.kids.push(readEnvelope(hex)?.kid);
+    }
+  }
+  return counted;
+}
+
+/** The other side's records a deal copy carries beside its own (x-deal-v1), verified with the same keys. */
+async function otherSide(
+  context: VerifiedBundleContext,
+  keys: ReaderKey[] | undefined,
+): Promise<Counted | undefined> {
+  const half = (
+    context.bundle as {
+      extensions?: Record<string, { bundle?: unknown } | undefined>;
+    }
+  ).extensions?.["x-deal-v1-counterparty-half"]?.bundle;
+  if (half === undefined) return undefined;
+  try {
+    return count(
+      await buildVerifiedBundleContext(
+        half,
+        keys === undefined ? {} : { candidateKeys: keys },
+      ),
+    );
+  } catch {
+    // a half that cannot be read is the deal page's own finding
+    return undefined;
+  }
 }
 
 /** A COSE_Key file, its hex, or a JSON file with a `cose_key` member (a store's record-key.json). */
@@ -99,16 +112,24 @@ export function readKeyFile(bytes: Uint8Array): ReaderKey | undefined {
  * reader's control. A partly checked page keeps only its own "did not check"
  * line.
  */
-export function addReaderKeyControl(
+export async function addReaderKeyControl(
   context: VerifiedBundleContext,
   root: HTMLElement,
   source: "page" | "reader" | undefined,
   pageHadKeys: boolean,
+  keys: ReaderKey[] | undefined,
   redraw: (keys: ReaderKey[]) => Promise<void>,
-): void {
+): Promise<void> {
   root.querySelectorAll("[data-reader-key]").forEach((node) => node.remove());
-  const { total, passed, signers, ed25519Passed } = mldsaSignatures(context);
+  const own = count(context);
+  const theirs = await otherSide(context, keys);
+  const total = own.total + (theirs?.total ?? 0);
+  const passed = own.passed + (theirs?.passed ?? 0);
   if (total === 0) return;
+  const signers = new Set([...own.kids, ...(theirs?.kids ?? [])]).size;
+  const others = own.others + (theirs?.others ?? 0);
+  const ed25519Passed =
+    others > 0 && others === own.othersPassed + (theirs?.othersPassed ?? 0);
   const box = document.createElement("section");
   box.dataset.readerKey = source ?? "none";
   const words =
@@ -137,6 +158,16 @@ export function addReaderKeyControl(
       box.append(also);
     }
   }
+  // The page's own "did not check" line covers its own records only.
+  const unchecked = theirs === undefined ? 0 : theirs.total - theirs.passed;
+  if (unchecked > 0) {
+    const line = document.createElement("p");
+    line.dataset.otherSide = "unchecked";
+    line.textContent = WORDS.otherSide
+      .replace("{n}", String(unchecked))
+      .replace("{total}", String(theirs!.total + theirs!.others));
+    box.append(line);
+  }
   // The browser's own file control says "No file chosen" after the page is
   // drawn again with the keys, so a button opens it instead.
   const load = document.createElement("button");
@@ -149,16 +180,16 @@ export function addReaderKeyControl(
   load.addEventListener("click", () => input.click());
   const problem = document.createElement("p");
   input.addEventListener("change", async () => {
-    const keys: ReaderKey[] = [];
+    const loaded: ReaderKey[] = [];
     for (const file of Array.from(input.files ?? [])) {
       const key = readKeyFile(new Uint8Array(await file.arrayBuffer()));
       if (key === undefined) {
         problem.textContent = WORDS.unreadable;
         return;
       }
-      keys.push(key);
+      loaded.push(key);
     }
-    if (keys.length > 0) await redraw(keys);
+    if (loaded.length > 0) await redraw(loaded);
   });
   box.append(load, input, problem);
   const verdict = root.querySelector("[data-verify]");

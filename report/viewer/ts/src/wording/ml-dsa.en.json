@@ -6,6 +6,7 @@
     "reader-key.reader.many": "The ML-DSA signatures match the public keys you loaded. This shows who signed them only if you know whose keys they are.",
     "reader-key.page.many": "The ML-DSA signatures match public keys supplied by whoever made this page. This shows the records are unaltered since signing, not who signed them.",
     "reader-key.ed25519": "The Ed25519 signatures match the keys named in the records. That doesn't show who signed them either.",
+    "reader-key.other-side": "This page did not check the producer signature of {n} of the {total} records of the other side that this file carries.",
     "reader-key.load": "Load public keys to check the ML-DSA signatures",
     "reader-key.unreadable": "This file is not an ML-DSA public key, so nothing changed.",
     "reader-key.unmatched": "No record in this file names any key you loaded, so this page checked no ML-DSA signatures. Load another key.",
