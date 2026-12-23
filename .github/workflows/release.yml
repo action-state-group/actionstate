@@ -212,7 +212,7 @@ jobs:
 
           New since v0.1.20: When you sell, the rules check now reads the order. It does not know which item you are selling, so it can't stop you selling the same item twice. When you've made a sale recently, it asks you before each new one, and names the earlier sale when your records say who it was with.
 
-          If you have no approver key of your own on the deal profile, you can now approve the retail rules with a yes in chat. Your agent records that yes and signs the record itself, so it is only as reliable as your agent; the deal report says it isn't signed with a key of your own. If your key is on the profile, you approve with it, and a yes in chat doesn't count.
+          If you have no approver key of your own on the deal profile, you can now approve the retail rules with a yes in chat. Your agent records that yes and signs the record itself, so it is only as reliable as your agent; your own deal report says it isn't signed with a key of your own, and a file you make for the other side doesn't mention it. If your key is on the profile, you approve with it, and a yes in chat doesn't count.
 
           When you ask for a History file for someone else and a deal you picked has a payment on record, your agent now tells you what the file would show and asks you first. When a deal can't go into such a file because its payment reference names the shop, your agent says so. A time written in a deal's notes no longer stops the file from being made.
 
