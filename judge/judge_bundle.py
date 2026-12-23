@@ -619,7 +619,9 @@ def both_parts(answer, part, entry, said=None):
     reason alone (after the sentence about their yes, when the row asked). Otherwise the rationale names both, who
     decided each, and the part left undecided."""
     if part == "met":
-        rationale = " ".join(x for x in (said, answer.get("rationale")) if x)
+        rationale = answer.get("rationale") or ""
+        if said:  # labelled, or the sentence about the yes reads as the row's verdict
+            rationale = f"{said} The judge's part: {rationale or answer['verdict']}"
         combined = {**answer, "rationale": rationale}
         if answer["verdict"] == "not_evaluable" and "evidence_state" not in combined:
             combined["evidence_state"] = "INSUFFICIENT"

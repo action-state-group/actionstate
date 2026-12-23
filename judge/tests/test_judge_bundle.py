@@ -1723,6 +1723,13 @@ class CodeCheckAnswersFirst(CliRun):
         bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["record"] = CAPSULE_ID
         self.assertNotIn("record", judge_bundle.code_checks(bundle, "asg/everyday/")[1]["27"])
 
+    def test_a_yes_on_record_beside_a_judged_not_met_labels_the_judges_part(self):
+        asked, claim = self._half("27", "fail", "not_met", approval="given")
+        self.assertEqual((bool(asked), claim["verdict"]), (True, "not_met"))
+        self.assertRegex(claim["x-rationale"],
+                         r"^Your yes to this repeat payment is on record\. The judge's part: \S")
+        self.assertNotIn("code check", claim["x-rationale"])
+
     def test_an_unknown_approval_value_is_refused(self):
         with self.assertRaisesRegex(judge_bundle.BadInput, "approval is given, missing or unknown"):
             self._asked("16", "fail", "yes")
