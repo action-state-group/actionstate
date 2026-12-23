@@ -8,6 +8,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io/fs"
+	"os"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -254,6 +256,12 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 		c.Flags().String(stampProofFlag, "", "With --bundle on your own copy: the proof file deal checkpoint proof wrote for it; the copy's x-deal-v1 or x-deal-v0 entry reports witnessed (verified, failed, or withheld when no --witness-directory is given), which never changes the verdict")
 		c.RunE = func(c *cobra.Command, args []string) error {
 			bundle, _ := c.Flags().GetString("bundle")
+			// With a second input the core says to give one; that comes first.
+			if !otherVerifyInput(c) {
+				if err := missingBundle(c, bundle); err != nil {
+					return err
+				}
+			}
 			proofPath, _ := c.Flags().GetString(stampProofFlag)
 			csDir, _ := c.Flags().GetString(countersignDirectoryFlag)
 			producerKeys, _ := c.Flags().GetStringArray(producerKeyFlag)
@@ -328,6 +336,32 @@ func otherVerifyInput(c *cobra.Command) bool {
 		}
 	}
 	return false
+}
+
+// missingBundle says how to write a bundle that is not there again (evidencebook#2772): the path
+// alone names neither the deal nor the profile. It is nil for every other input.
+func missingBundle(c *cobra.Command, bundle string) error {
+	if bundle == "" || bundle == "-" {
+		return nil
+	}
+	if _, err := os.Stat(bundle); !errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	profile, _ := c.Flags().GetString("profile")
+	list := "`capsulectl profile list` shows the profiles"
+	if profile == "" {
+		profile = "NAME"
+	} else {
+		list = "`capsulectl --profile " + profile + " deal list` shows its deals; `capsulectl profile list` shows the other profiles"
+	}
+	// The path alone says neither whether it was a bundle or a page nor whom it was for, so no one
+	// command is given: a guess could write the private copy where a shared one was. Quoted for a
+	// shell, so a path with spaces stays one argument.
+	quoted := "'" + strings.ReplaceAll(bundle, "'", `'\''`) + "'"
+	return cli.Hint(cli.ErrInput, "input file not found: "+bundle+
+		". If `deal report` wrote it, run `capsulectl --profile "+profile+" deal report --deal ID` again, naming the profile "+
+		"that holds the deal, with the options it was written with: --bundle "+quoted+" (--html for a page), and for a copy "+
+		"for someone else the same --share and --to. "+list)
 }
 
 // dealVerifyOwnInput answers the two uses of verify the core cannot (evidencebook#1128).

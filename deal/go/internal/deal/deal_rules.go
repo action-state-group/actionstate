@@ -404,6 +404,8 @@ type dealRemoteResult struct {
 }
 
 type dealCheckResult struct {
+	// Site is the website a payment check was held or asked about for being another one (#2789).
+	Site        string           `json:"site,omitempty"`
 	Action      string           `json:"action"`
 	Snapshot    string           `json:"snapshot"`
 	Verdict     string           `json:"verdict"`
@@ -1198,7 +1200,16 @@ type dealState struct {
 	leg      bool
 	legFirst dealWho
 	// nameSite is the website of the record who.Name came from; "" when it gave none.
-	nameSite     string
+	nameSite  string
+	payeeSite string // the same for who.Payee
+	// shownSite is the other website the last check's card named, and switched the website the user
+	// switched this shop to, until they answer a card there (#2789).
+	shownSite string
+	switched  string
+	// switchedCheck is the latest pay, commit or sign check since the switch: only its yes ends the ask.
+	switchedCheck string
+	// admitted is set once the retail admission covers this deal: it is for one shop.
+	admitted     bool
 	route        dealWho
 	routeSet     bool
 	routeCouldnt bool
@@ -1240,7 +1251,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 	s := dealState{words: o.Intent.Verbatim, open: o, intent: o.Intent, agreed: o.Terms, who: o.Who, terms: o.Terms, recourse: o.Recourse, agreedRecourse: o.Recourse, claims: slices.Clone(o.Claims), whoSource: map[string]string{}}
 	if o.Who != (dealWho{}) {
 		s.leg, s.legFirst, s.route, s.routeSet = true, o.Who, o.Who, true
-		s.nameSite = o.Who.Domain
+		s.nameSite, s.payeeSite = o.Who.Domain, o.Who.Domain
 	}
 	var lastSnapshot *dealSnapshot
 	// lastRuleInputs is the rule inputs version lastSnapshot was sealed
@@ -1295,6 +1306,20 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				}
 				s.checked[se.CapsuleID] = c
 			}
+			if s.switched != "" && lastSnapshot != nil && isPointOfPayment(lastSnapshot.Action) {
+				s.switchedCheck = se.CapsuleID
+			}
+			// The website this card named as another one: a yes to switch means the last card's (#2789).
+			if ck := e.Check; ck != nil {
+				s.shownSite = ""
+				if slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Field == "domain" }) {
+					if lastSnapshot != nil {
+						s.shownSite = shopDomain(s, *lastSnapshot)
+					}
+				}
+			}
+		case "admission":
+			s.admitted = s.admitted || (e.Admission != nil && e.Admission.AdmitDigest != "")
 		case "acceptance":
 			// A cancel calls off only the acceptances before it: the
 			// buyer accepting again makes the deal live again.
@@ -1312,6 +1337,9 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.commitsAt = append(s.commitsAt, e.At)
 			}
 		case "approval":
+			if e.Approval.Proceed && e.Approval.Reason == "" && s.switchedCheck != "" && e.Approval.Check == s.switchedCheck {
+				s.switched, s.switchedCheck = "", ""
+			}
 			// The user's confirmation of proposed limits is the new version of
 			// them; the note it answers stays sealed as the proposal.
 			if e.Approval.Limits != nil {
@@ -1448,6 +1476,9 @@ func (s *dealState) overlayWho(w dealWho, source string) {
 	s.who = overlayWho(s.who, w)
 	if w.Name != "" {
 		s.nameSite = s.who.Domain
+	}
+	if w.Payee != "" {
+		s.payeeSite = s.who.Domain
 	}
 }
 
@@ -1659,14 +1690,35 @@ var actionNames = map[string]string{
 	"offer": "making an offer", representAction: "telling the buyer something about the sale",
 }
 
-// answeredName is what a check's answer calls its recipient, name unless that was recorded with
-// another website: then the payee the check binds, else the website's recorded name.
+// isPointOfPayment is an action that pays or binds the user.
+func isPointOfPayment(action string) bool {
+	return action == "pay" || action == "commit" || action == "sign"
+}
+
+// heldOffSite says whether a check takes no yes because the user is about to pay, commit or sign on
+// another website than the leg's first contact (#2789). Cancelling and selling are as before.
+func heldOffSite(s dealState, r dealCheckResult) bool {
+	return isPointOfPayment(r.Action) && s.open.Intent.PartyRole != dealRoleSeller &&
+		slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
+			return d.Rule == "payee_or_contact_changed" && d.Field == "domain"
+		})
+}
+
+// ruleSwitchedSite asks once after the user switched website, whatever the rules would let through.
+const ruleSwitchedSite = "switched_website"
+
+// answeredName is what a check's answer calls its recipient. A payment's is the payee it binds,
+// always (#2803). Another check's is name, unless that was recorded with another website: then the
+// website's recorded name.
 func answeredName(s dealState, snap dealSnapshot, name, domain string) string {
+	if p := boundPayee(snap); p != "" {
+		return p
+	}
 	if namedRecipient(snap.DisclosingTo) || (snap.Who != nil && snap.Who.Name != "") ||
 		domain == "" || s.nameSite == "" || sameSite(s.nameSite, domain) {
 		return name
 	}
-	return cli.FirstNonEmpty(boundPayee(snap), recordedName(s, domain), name)
+	return cli.FirstNonEmpty(recordedName(s, domain), name)
 }
 
 // boundPayee is the payee a payment check binds a yes to, "" for another check.
@@ -1838,6 +1890,29 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("who", "payee_or_contact_changed", f.key, fmt.Sprintf("%s changed since first contact (%s)", f.label, detail))
 	}
 
+	// A payee recorded with another website is not shown or bound for this one (ownWho), and the
+	// record of it still asks.
+	if other := s.who.Payee; other != "" && ownWho(s, shopDomain(s, snap)).Payee != other && newName(s.legFirst, other) &&
+		!slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "payee_or_contact_changed" && d.Field == "payee" }) {
+		add("who", "payee_or_contact_changed", "payee", fmt.Sprintf("Another payee, %s, was recorded with another website", other))
+	}
+
+	if s.switched != "" && isPointOfPayment(snap.Action) {
+		add("who", ruleSwitchedSite, "domain", "You switched to "+s.switched)
+	}
+
+	// A new order on a website an earlier card held asks too, until a yes there (#2789): the hold
+	// is read from the book, so no order can leave it out.
+	if s.memory != nil && s.switched == "" && s.open.Intent.PartyRole != dealRoleSeller && isPointOfPayment(snap.Action) {
+		if on := s.memory.heldOn(shopDomain(s, snap)); on != "" && !slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == "domain" }) {
+			add("who", ruleSwitchedSite, "domain", "A payment on "+shopDomain(s, snap)+" was held on "+on+" and you have not said yes to paying there")
+		}
+	}
+
+	if isPointOfPayment(snap.Action) && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == "domain" }) {
+		r.Site = shopDomain(s, snap)
+	}
+
 	// Who is this, to the user? The first dealing with a counterparty is a
 	// line on the card; the first time a class of the user's data goes to
 	// them is a pause, naming them and the class; a repeat is a note.
@@ -1845,6 +1920,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		receiver, keys := checkRecipient(snap, who, s.open.Channel)
 		r.Recipient = &dealRecipient{Name: recipientName(receiver), FirstTime: s.memory.firstTime(keys)}
 		r.Recipient.Name = answeredName(s, snap, r.Recipient.Name, receiver.Domain)
+		if p := boundPayee(snap); p != "" && newName(s.legFirst, p) {
+			// The shop's history says nothing about someone else it asks the user to pay, and a
+			// name alone says nothing about who was paid before: a needless "first time" at worst.
+			r.Recipient.FirstTime = true
+		}
 		r.Recipient.NewProfile = s.memory.newProfile() && !s.memory.newProfileNoted
 		for _, class := range sortedClasses(snap.Disclosing) {
 			if s.memory.toldBefore(keys, class) != "" {
@@ -2012,6 +2092,10 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	// A checkout the retail admission does not cover cannot be approved
 	// past: the agent starts a new offer (design section 8).
 	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleAdmissionNotCovering }) {
+		return
+	}
+	// The user's own switch to that website is what starts it there (#2789).
+	if heldOffSite(s, *r) {
 		return
 	}
 	// Calling back is for a payee or contact that changed since first

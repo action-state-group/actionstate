@@ -11,6 +11,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"os"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -88,6 +89,22 @@ func refusalText(refused *evidenceresult.Error) string {
 	return fmt.Sprintf("the Result does not cross-check: %d finding(s)", len(refused.Findings))
 }
 
+// claimPositions names claims by their position in the document, the first
+// shownPositions of them and a count of the rest (evidencebook#2804). A
+// position is not the file's text.
+func claimPositions(indexes []int) string {
+	const shownPositions = 5
+	shown := make([]string, 0, shownPositions)
+	for _, i := range indexes[:min(len(indexes), shownPositions)] {
+		shown = append(shown, fmt.Sprintf("claims[%d]", i))
+	}
+	out := strings.Join(shown, ", ")
+	if rest := len(indexes) - len(shown); rest > 0 {
+		out += fmt.Sprintf(" and %d more", rest)
+	}
+	return out
+}
+
 // CheckResult is the whole document gate: evidenceresult.CheckRecords over
 // doc and the records a bundle rooted on it would carry, each keyed by the
 // digest the Result cites it by (a Capsule ID) with its disclosed payload
@@ -107,11 +124,11 @@ func CheckResult(doc map[string]interface{}, contract string, records []evidence
 	}
 	result := CheckedResult{Claims: claims, ContractRef: contract}
 	contracts := make(map[string]bool)
-	mismatched := 0
+	var mismatched []int
 	for _, claim := range claims {
 		contracts[claim.ContractRef] = true
 		if contract != "" && claim.ContractRef != contract {
-			mismatched++
+			mismatched = append(mismatched, claim.Index)
 		}
 	}
 	for name := range contracts {
@@ -121,8 +138,8 @@ func CheckResult(doc map[string]interface{}, contract string, records []evidence
 	if contract == "" && len(result.Contracts) == 1 {
 		result.ContractRef = result.Contracts[0]
 	}
-	if mismatched > 0 {
-		return CheckedResult{}, cli.Hint(cli.ErrInput, fmt.Sprintf("the Result does not match --contract: %d claim(s) name another contract", mismatched))
+	if len(mismatched) > 0 {
+		return CheckedResult{}, cli.Hint(cli.ErrInput, fmt.Sprintf("the Result does not match --contract: %d claim(s) name another contract (%s)", len(mismatched), claimPositions(mismatched)))
 	}
 	return result, nil
 }

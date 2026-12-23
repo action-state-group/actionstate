@@ -15,6 +15,7 @@ import shutil
 import pytest
 
 import pages
+import party as pt
 
 AT = "2026-11-29T10:00:{:02d}Z"
 
@@ -982,10 +983,126 @@ def test_the_card_page_names_the_viewer_that_drew_it(tmp_path, monkeypatch):
     monkeypatch.setattr(pages, "main_viewer_dir", lambda: main_dir)
     assert pages.viewer_label() == "this page's code: capsule-viewer History script, evidencebook aaaaaaa, sha256 " + "b" * 12
     monkeypatch.setattr(pages, "viewer_script", lambda: "")
-    assert pages.html.escape(pages.viewer_label()) in pages.history_page({"rows": []}, "t")
+    page = pages.history_page({"rows": []}, "t")
+    assert pages.html.escape(pages.viewer_label()) in page
+    # drawn, the line moves to the end of the view so it takes the view's column; undrawn, it stays on the page (#2786)
+    assert '<p id="ard-code"' in page and "getElementById('ard-code');if(r&&r.classList.contains('cv-history'))" in page and "r.append(c)" in page
 
 
 def test_the_viewer_label_does_not_fail_a_page_when_the_origin_is_unrecorded(tmp_path, monkeypatch):
     monkeypatch.setattr(pages, "main_viewer_dir", lambda: None)
     monkeypatch.setattr(pages, "set_viewer_dir", lambda: tmp_path / "nothing")
     assert pages.viewer_label().endswith("unrecorded origin, sha256 unknown")
+
+
+# evidencebook#2597: the page's card leaves no deal out without saying so.
+class LeftOut:
+    """A party whose card verb answers with each of ``cards`` in turn: (anchor time, deals, verb output members)."""
+    name = "alder"
+
+    def __init__(self, tmp_path, cards, witness=True):
+        self.tmp_path, self.cards, self.witness = tmp_path, list(cards), witness
+        self.dir = tmp_path / "alder"
+        self.made, self.stamps, self.docs = 0, 0, []
+
+    def tmp(self, name):
+        return str(self.tmp_path / f"{self.made}-{name}")
+
+    def run(self, *args):
+        assert args[:2] == ("standard-history", "card")
+        at, deals, out = self.cards[min(self.made, len(self.cards) - 1)]
+        doc = card_doc(deals)
+        doc["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"] = at
+        Path(args[args.index("--out") + 1]).write_text(json.dumps(doc))
+        self.made += 1
+        self.docs.append(doc)
+        return out
+
+    def wait_checkpoint(self, seconds=0, say=None):
+        self.stamps += 1
+        if self.stamps > 1 and not self.witness:
+            raise pt.Refused("no stamp")
+
+    def deals(self):
+        return []
+
+    def verify(self, bundle, report_on_fail=False):
+        return verified(json.loads(Path(bundle).read_text()), witnesses={"status": "withheld"},
+                        reader_witnesses={"status": "not_run"})
+
+    def log(self, line):
+        pass
+
+    def countersigned(self, deal_id):  # no report of a deal here: its row says nothing of it
+        raise pt.Refused("none")
+
+    report = bundle = countersigned
+
+
+def left_out_page(monkeypatch, tmp_path, party, *, takes_incomplete=True):
+    seen, slept = {}, []
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setattr(pages, "viewer_script", lambda: "input.incomplete" if takes_incomplete else "older")
+    monkeypatch.setattr(pages, "history_page", lambda view, title, lag=None: seen.update(view=view, lag=lag) or "page")
+    monkeypatch.setattr(pages.time, "sleep", slept.append)
+    monkeypatch.setattr(pages.time, "time", lambda: pages._when("2026-11-29T10:05:30Z").timestamp())
+    pages.card_page(party, "Alder", rail="simulated", seller=False)
+    return seen, slept
+
+
+ONE, LATE = deal(1, at="2026-11-29T10:04:00Z"), deal(2, at="2026-11-29T10:05:03Z")
+
+
+def test_a_deal_agreed_after_the_cards_minute_is_counted_by_a_card_cut_after_the_minute(monkeypatch, tmp_path):
+    p = LeftOut(tmp_path, [("2026-11-29T10:05:00Z", [ONE, LATE], {}), ("2026-11-29T10:06:00Z", [ONE, LATE], {})])
+    seen, slept = left_out_page(monkeypatch, tmp_path, p)
+    assert (p.made, p.stamps, slept) == (2, 2, [30.0])  # until 10:06:00
+    assert seen["lag"] is None and "incomplete" not in seen["view"]
+    assert seen["view"]["machine"]["text"] == pages._canonical(p.docs[1])
+
+
+def test_a_deal_agreed_at_the_cards_time_is_counted_with_no_wait(monkeypatch, tmp_path):
+    p = LeftOut(tmp_path, [("2026-11-29T10:05:00Z", [ONE, deal(2, at="2026-11-29T10:05:00Z")], {})])
+    seen, slept = left_out_page(monkeypatch, tmp_path, p)
+    assert (p.made, p.stamps, slept, seen["lag"]) == (1, 1, [], None)
+
+
+@pytest.mark.parametrize("witness", [True, False])
+def test_a_deal_still_newer_than_the_card_is_said(monkeypatch, tmp_path, witness):
+    p = LeftOut(tmp_path, [("2026-11-29T10:05:00Z", [ONE, LATE], {})], witness=witness)
+    seen, _ = left_out_page(monkeypatch, tmp_path, p)
+    assert p.made == (2 if witness else 1)
+    assert seen["lag"] == ("This card doesn't count 1 of your deals yet. It was agreed after the card was made. "
+                           "Open your History card again in a few minutes.")
+    assert seen["view"]["incomplete"] is True
+    # the page says its checks cover the records as of this time: the card's, never the later time the page was drawn
+    assert seen["view"]["built_at"] == "2026-11-29T10:05:00Z"
+
+
+@pytest.mark.parametrize("out, line", [
+    ({"deals_not_stated": ["deal-a"]}, "This card is missing 1 of your deals. It was changing when the card was made."),
+    ({"deals_not_stated": ["a", "b"]}, "This card is missing 2 of your deals. They were changing when the card was made."),
+    ({"deals_maybe_stale": ["a"]}, "1 deal on this card may be out of date. It was changing when the card was made."),
+    ({"deals_maybe_stale": ["a", "b"]}, "2 deals on this card may be out of date. They were changing when the card was made."),
+])
+def test_the_page_says_the_deals_its_card_does_not_state(monkeypatch, tmp_path, out, line):
+    seen, _ = left_out_page(monkeypatch, tmp_path, LeftOut(tmp_path, [("2026-11-29T10:05:00Z", [ONE], out)]))
+    assert seen["lag"] == f"{line} Open your History card again in a few minutes."
+    assert seen["view"]["incomplete"] is True
+
+
+def test_a_viewer_that_does_not_take_the_member_gets_the_line_only(monkeypatch, tmp_path):
+    p = LeftOut(tmp_path, [("2026-11-29T10:05:00Z", [ONE], {"deals_not_stated": ["a"]})])
+    seen, _ = left_out_page(monkeypatch, tmp_path, p, takes_incomplete=False)
+    assert seen["lag"].startswith("This card is missing 1 of your deals.") and "incomplete" not in seen["view"]
+
+
+def test_a_newer_deal_is_not_also_said_stale_and_a_late_ruling_shares_the_one_open_again(monkeypatch, tmp_path):
+    p = LeftOut(tmp_path, [("2026-11-29T10:05:00Z", [ONE, LATE], {"deals_maybe_stale": ["deal-late"]})], witness=False)
+    monkeypatch.setattr(pages, "_joined", lambda entries, listing, records_of=None: {LATE["deal"]: {
+        "deal_id": "deal-late", "opened_at": LATE["agreed_at"], "last_record_at": LATE["agreed_at"]}})
+    monkeypatch.setattr(pages, "_rulings_here", lambda p: {"deal-x": ""})
+    seen, _ = left_out_page(monkeypatch, tmp_path, p)
+    assert seen["lag"] == ("This card doesn't count 1 of your deals yet. It was agreed after the card was made. "
+                           "A ruling has arrived but is not on this card yet. "
+                           "Open your History card again in a few minutes.")

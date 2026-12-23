@@ -206,11 +206,11 @@ func TestRequireReceiptStateRefusesADealWithNoStateBeforeAnyPageIsWritten(t *tes
 	_, err := build([]map[string]any{{"exchange_capsule_id": "a-node-capsule-no-claim-cites", "held": true}}, "--require-receipt-state")
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "1 deal(s) on the page have no receipt state")
-	assert.ErrorContains(t, err, "d1")
+	assert.ErrorContains(t, err, "named by claims[0]")
 	// An empty list leaves every deal with no state.
 	_, err = build([]map[string]any{}, "--require-receipt-state")
 	require.Error(t, err)
-	assert.ErrorContains(t, err, "d1")
+	assert.ErrorContains(t, err, "named by claims[0]")
 	// The same file without the flag is the page that reads "not carried".
 	_, err = build([]map[string]any{{"exchange_capsule_id": "a-node-capsule-no-claim-cites", "held": true}})
 	require.NoError(t, err)

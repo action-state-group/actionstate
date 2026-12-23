@@ -2457,7 +2457,7 @@ func dealCheckCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				payee := state.who.Payee
+				payee := ownWho(state, shopDomain(state, snap)).Payee
 				if payee == "" {
 					_, payee = siteName(state, snap.Who)
 				}

@@ -91,6 +91,7 @@ type cardFacts struct {
 // why. Tested row by row (TestTheCardCollapsesReasons).
 var cardReasons = []cardReason{
 	{key: "card.why.payee_changed", rules: []string{"payee_or_contact_changed"}},
+	{key: "card.why.held_site", rules: []string{ruleSwitchedSite}},
 	{key: "card.why.credentials_requested", rules: []string{"credentials_requested", "verification_code_request"}},
 	{key: "card.why.pay_before_seeing", rules: []string{"pay_before_seeing"}},
 	{key: "card.why.acceptance_called_off", rules: []string{"acceptance_called_off"}},
@@ -825,10 +826,24 @@ func recordedName(state dealState, domain string) string {
 	return ""
 }
 
+// ownWho is the deal's who as it stands for one website: a payee recorded with another website is
+// not this one's (#2779), so the first contact's stands in on its own website and none elsewhere.
+func ownWho(state dealState, site string) dealWho {
+	now := state.who
+	if site == "" || state.payeeSite == "" || sameSite(state.payeeSite, site) {
+		return now
+	}
+	now.Payee = ""
+	if sameSite(state.legFirst.Domain, site) {
+		now.Payee = state.legFirst.Payee
+	}
+	return now
+}
+
 // siteName is who a check is about, over what the deal holds, and the shop's name for that website:
 // the check's own, else the recorded one.
 func siteName(state dealState, who *dealWho) (dealWho, string) {
-	now := state.who
+	now := ownWho(state, shopDomain(state, dealSnapshot{Who: who}))
 	if who != nil {
 		now = overlayWho(now, *who)
 	}
@@ -1011,6 +1026,8 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			}
 		}
 	}
+	// A line about the website or the new name already says who is paid, unless a third payee is.
+	sayWhatChanged(w, state, r, payee, siteMoved != nil && !siteMoved.otherPayee, &ask)
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
@@ -1025,10 +1042,53 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			ask.Next, ask.Terms = d.Text, ""
 		}
 	}
+	if heldOffSite(state, r) {
+		key := "card.next.switch_site"
+		if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleAdmissionNotCovering }) {
+			key = "card.next.new_order_site"
+		}
+		if snap.Action != "pay" {
+			key += "_commit"
+		}
+		// After the rules' own advice when they hold it too: the switch is the way to a new offer.
+		ask.Next = strings.TrimSpace(ask.Next + " " + w.Line(key, cli.V{"domain": shopDomain(state, snap)}))
+	}
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
 	return ask
+}
+
+// sayWhatChanged puts what changed in the place of the plain payee-or-contact line (#2805): the old
+// and new payee, that the contact details changed, or both. With no old payee to name, or neither to
+// say, the plain line stays.
+func sayWhatChanged(w cli.Wording, state dealState, r dealCheckResult, payee string, payeeSaid bool, ask *cli.Ask) {
+	i := slices.Index(ask.Why, w.Line("card.why.payee_changed", nil))
+	// A share asks about who receives, which is not a change of payee.
+	if i < 0 || isShare(r.Action) {
+		return
+	}
+	old := cli.FirstNonEmpty(state.legFirst.Payee, state.legFirst.Name)
+	var lines []string
+	if payeeSaid {
+		// Only the contact details are left to say.
+	} else if old != "" && payee != "" && !sameID("payee", old, payee) && slices.ContainsFunc(r.Differences, nameChanged) {
+		lines = append(lines, w.Line("card.why.payee_was", cli.V{"old": old, "new": payee}))
+	} else if slices.ContainsFunc(r.Differences, nameChanged) {
+		return
+	}
+	if slices.ContainsFunc(r.Differences, contactChanged) {
+		lines = append(lines, w.Line("card.why.contact_changed", nil))
+	}
+	if len(lines) == 0 {
+		return
+	}
+	// The second line never takes another reason's place.
+	if len(lines) == 2 && len(ask.Why) > 1 {
+		lines = lines[:1]
+	}
+	// One line for one, or two for the only one: nothing is trimmed.
+	ask.Why = slices.Replace(ask.Why, i, i+1, lines...)
 }
 
 // unapprovedQuestion is a share's question when a class in it went to the

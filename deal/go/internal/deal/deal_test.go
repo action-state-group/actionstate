@@ -147,7 +147,7 @@ func TestDealJetSkiPayeeSwitch(t *testing.T) {
 		"Zelle = no card protection\n"+
 		"Site registered 3 weeks ago", differenceTexts(check))
 	assert.Equal(t, []any{"they have 2 jet skis for Saturday"}, check["unverified"])
-	assert.Equal(t, map[string]any{"name": "Coastal Jet Rentals LLC", "first_time": true, "new_profile": true}, check["recipient"])
+	assert.Equal(t, map[string]any{"name": "M. Torres", "first_time": true, "new_profile": true}, check["recipient"])
 
 	// The user holds; the answer is sealed and does not authorize paying.
 	checkID := check["check_id"].(string)

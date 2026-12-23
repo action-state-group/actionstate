@@ -260,7 +260,7 @@ func TestResultBuildRefusesWhatItCannotSeal(t *testing.T) {
 	}{
 		"schema":                       {noCoverage, nil, "does not satisfy evidence-result-v0"},
 		"cross-check":                  {badCount, nil, "does not cross-check: evaluated_population 2, but 1 in-force claim(s)"},
-		"--contract":                   {resultTestDoc(resultTestClaim("claim-1", "met", day1)), []string{"--contract", "ec:other@1"}, "1 claim(s) name another contract"},
+		"--contract":                   {resultTestDoc(resultTestClaim("claim-1", "met", day1)), []string{"--contract", "ec:other@1"}, "1 claim(s) name another contract (claims[0])"},
 		"not in the log":               {resultTestDoc(resultTestClaim("claim-1", "met", notInLog)), nil, "cites " + notInLog + ", which is not a record in this profile's log"},
 		"not in the store":             {resultTestDoc(resultTestClaim("claim-1", "met", logOnly)), nil, "whose Capsule its artifact store does not hold"},
 		"a log entry not in the store": {resultTestDoc(calibrationClaim), nil, "log entry 2 is checkpointed but not in this profile's store"},
@@ -466,11 +466,7 @@ func TestResultBuildSealsASubjectBundleItDoesNotCite(t *testing.T) {
 
 func checkResultJSON(t *testing.T, doc any, records []evidenceresult.Record) (CheckedResult, error) {
 	t.Helper()
-	raw, err := json.Marshal(doc)
-	require.NoError(t, err)
-	decoded, err := DecodeResult(raw)
-	require.NoError(t, err)
-	return CheckResult(decoded, "", records)
+	return CheckResult(decodeDoc(t, doc), "", records)
 }
 
 // testCapsuleID is a random 64-hex digest standing for a Capsule ID.
@@ -791,7 +787,7 @@ func TestCheckResultFailureObjectCarriesNoFileText(t *testing.T) {
 				return resultTestDoc(claim)
 			},
 			contract: resultTestContract,
-			want:     "the Result does not match --contract: 1 claim(s) name another contract",
+			want:     "the Result does not match --contract: 1 claim(s) name another contract (claims[0])",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -840,4 +836,32 @@ func TestDecodeAndGeneratedAtRefusalsCarryNoFileText(t *testing.T) {
 	object := generated(hostile)
 	assert.Equal(t, generated("benign"), object)
 	assert.Equal(t, "generated_at must be an RFC 3339 date-time", object["error"])
+}
+
+// A --contract refusal names the claims by their position in the document,
+// whatever order their ids and contracts sort in, the first five and then a
+// count (evidencebook#2804).
+func TestCheckResultNamesMismatchedClaimsByPosition(t *testing.T) {
+	digest := strings.Repeat("a", 64)
+	var claims []map[string]any
+	for i, ref := range []string{"zz:x@1", resultTestContract, "bb:x@1", "yy:x@1", resultTestContract, "aa:x@1", "cc:x@1", "dd:x@1", "ee:x@1"} {
+		claim := resultTestClaim(fmt.Sprintf("claim-%d", 20-i), "met", digest)
+		claim["contract_ref"] = ref
+		claims = append(claims, claim)
+	}
+	doc := decodeDoc(t, resultTestDoc(claims...))
+	_, err := CheckResult(doc, "", nil)
+	require.NoError(t, err)
+	_, err = CheckResult(doc, resultTestContract, nil)
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Equal(t, "the Result does not match --contract: 7 claim(s) name another contract (claims[0], claims[2], claims[3], claims[5], claims[6] and 2 more)", cli.SafeError(err))
+}
+
+func decodeDoc(t *testing.T, doc any) map[string]interface{} {
+	t.Helper()
+	raw, err := json.Marshal(doc)
+	require.NoError(t, err)
+	decoded, err := DecodeResult(raw)
+	require.NoError(t, err)
+	return decoded
 }

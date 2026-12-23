@@ -212,7 +212,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
     file. Showing a card again opens the one already checked. Call `ard_show_history` first only when none is fetched
     yet, when they ask for the cards fresh, or when the same message goes on to assess or order again.
   - After a request to see cards or receipts, write nothing before or between the tool calls; your reply is the page tool's line (or its refusal) only: a fetch's lines
-    stay in its tool block, so do not repeat them or the card's counts.
+    stay in its tool block, so do not repeat them or the card's counts. The one exception is a request for the person's own History card: before the first tool call,
+    write exactly this line, once: "Making your History card. This can take up to a minute, so it includes your latest deals."
   - When one message asks to see the cards and then assess or order again ("Order 200 more badges. Show me each seller's
     History card again, then assess both."), call `ard_show_history` once, then `ard_open_card_page` once for each
     seller, then `ard_assess`, in that order; the fetch's lines are not the answer, so never stop at them. Your reply is

@@ -215,7 +215,7 @@ func TestResultVectors(t *testing.T) {
 			if walkNegative {
 				seenWalk++
 				require.ErrorIs(t, err, cli.ErrInput, "the gate must refuse %s", name)
-				assert.Contains(t, cli.SafeError(err), want)
+				assert.Contains(t, gateDetail(t, err), want)
 				return
 			}
 			require.NoError(t, err)
@@ -258,7 +258,7 @@ func TestResultSchemaAdmitsExtensionMembers(t *testing.T) {
 	} {
 		_, err := checkResult(read(name), "", nil)
 		require.ErrorIs(t, err, cli.ErrInput, name)
-		assert.Contains(t, cli.SafeError(err), want, name)
+		assert.Contains(t, gateDetail(t, err), want, name)
 	}
 
 	for name, c := range map[string]struct {
@@ -279,7 +279,7 @@ func TestResultSchemaAdmitsExtensionMembers(t *testing.T) {
 		c.mutate(doc)
 		_, err := checkResult(doc, "", nil)
 		require.ErrorIs(t, err, cli.ErrInput, name)
-		assert.Contains(t, cli.SafeError(err), c.want, name)
+		assert.Contains(t, gateDetail(t, err), c.want, name)
 	}
 }
 
@@ -396,7 +396,7 @@ func TestResultCrossChecksRefuseUnrecomputableHeadlines(t *testing.T) {
 			require.NoError(t, err)
 			_, err = checkResult(decodeJSONNumber(t, raw), "", nil)
 			require.ErrorIs(t, err, cli.ErrInput)
-			assert.Contains(t, cli.SafeError(err), tc.want)
+			assert.Contains(t, gateDetail(t, err), tc.want)
 			assert.NotContains(t, cli.SafeError(err), "\n", "one line")
 		})
 	}
@@ -404,7 +404,7 @@ func TestResultCrossChecksRefuseUnrecomputableHeadlines(t *testing.T) {
 	require.NoError(t, err)
 	_, err = checkResult(decodeJSONNumber(t, raw), "ec:other@1", nil)
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "not --contract ec:other@1")
+	assert.Contains(t, cli.SafeError(err), "does not match --contract: 2 claim(s) name another contract")
 	checked, err := checkResult(decodeJSONNumber(t, raw), "", nil)
 	require.NoError(t, err)
 	assert.Equal(t, testContract, checked.contractRef, "the one contract the claims name is the Result's")
@@ -554,7 +554,7 @@ func TestResultBuildRefusesBeforeOpeningTheBook(t *testing.T) {
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Equal(t, 2, cli.ExitCode(err))
 	assert.Contains(t, cli.SafeError(err), "does not satisfy evidence-result-v0")
-	assert.Contains(t, cli.SafeError(err), "/claims/0")
+	assert.Contains(t, gateDetail(t, err), "/claims/0")
 	_, _, err = runResultBuild(t, p, map[string]any{"result_version": resultVersion})
 	assert.Contains(t, cli.SafeError(err), "does not satisfy evidence-result-v0")
 	_, err = invoke(t, "", "result", "build", "--profile", p.Name, "--result", "/missing.json", "--out", filepath.Join(t.TempDir(), "o.json"))
@@ -569,7 +569,7 @@ func TestResultBuildRefusesACitationTheBookDoesNotHold(t *testing.T) {
 	stranger := strings.Repeat("f", 64)
 	_, _, err := runResultBuild(t, b.profile, resultDoc(testClaim("claim-1", "met", b.capsules[0], stranger)))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), `claim "claim-1" (claims[0]) cites `+stranger+" as evidence, which is not in this book")
+	assert.Contains(t, cli.SafeError(err), "claims[0] cites "+stranger+" as evidence, which is not in this book")
 	assert.Equal(t, before, bookSize(t, b.profile), "nothing appended")
 
 	// The disclosure carrier's own evidence must resolve too.
@@ -583,7 +583,7 @@ func TestResultBuildRefusesACitationTheBookDoesNotHold(t *testing.T) {
 	// core gate enforces refuses it first (Result v0 section 1, aac #353).
 	_, _, err = runResultBuild(t, b.profile, resultDoc(testClaim("claim-1", "met")))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "does not satisfy evidence-result-v0: at /claims/0/evidence")
+	assert.Contains(t, gateDetail(t, err), "does not satisfy evidence-result-v0: at /claims/0/evidence")
 	// The book's own rule still refuses one, should the gate ever let it by.
 	_, err = resolveResultCitations(context.Background(), nil, nil, resultDocument{claims: []resultClaim{{ID: "claim-1"}}})
 	require.ErrorIs(t, err, cli.ErrInput)
@@ -608,10 +608,10 @@ func TestResultBuildRefusesHeadlinesThatDoNotCrossCheck(t *testing.T) {
 	before := bookSize(t, b.profile)
 	_, _, err := runResultBuild(t, b.profile, doc)
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "does not cross-check: evaluated_population 7, but 1 in-force claim(s)")
+	assert.Contains(t, gateDetail(t, err), "does not cross-check: evaluated_population 7, but 1 in-force claim(s)")
 	assert.Equal(t, before, bookSize(t, b.profile))
 	_, _, err = runResultBuild(t, b.profile, resultDoc(testClaim("claim-1", "met", b.capsules[0])), "--contract", "ec:other@2")
-	assert.Contains(t, cli.SafeError(err), "names contract "+testContract+", not --contract ec:other@2")
+	assert.Contains(t, cli.SafeError(err), "does not match --contract: 1 claim(s) name another contract")
 }
 
 // closeFixture seals a Close in the book at day1 over one exchange of day0.
@@ -692,10 +692,10 @@ func TestResultBuildReadsCloseStateFromLinks(t *testing.T) {
 
 	_, _, err = runResultBuild(t, p, resultDoc(closeClaim("close-1", "AGREED", "peer-b", b.capsules[0], closeID)))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "close_state is asserted AGREED but the cited Close's counterparty links read UNILATERAL")
+	assert.Contains(t, gateDetail(t, err), "close_state is asserted AGREED but the cited Close's counterparty links read UNILATERAL")
 
 	_, _, err = runResultBuild(t, p, resultDoc(closeClaim("close-1", "UNILATERAL", "someone-else", "", closeID)))
-	assert.Contains(t, cli.SafeError(err), `names peer "someone-else", but Close `+closeID+` was sealed against counterparty "peer-b"`)
+	assert.Contains(t, cli.SafeError(err), "names a peer other than the one Close "+closeID+` was sealed against, "peer-b"`)
 
 	_, _, err = runResultBuild(t, p, resultDoc(closeClaim("close-1", "UNILATERAL", "", "", b.capsules[0])))
 	assert.Contains(t, cli.SafeError(err), "close.close_ref "+b.capsules[0]+" is a ")
@@ -714,19 +714,19 @@ func TestResultBuildRefsResolveInsideEvidence(t *testing.T) {
 	notInEvidence["presentation"].(map[string]any)["evidence"] = notInEvidence["evidence"]
 	_, _, err := runResultBuild(t, b.profile, resultDoc(notInEvidence))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "claims[0].close.close_ref ("+closeID[:12]+"...) does not resolve inside the claim's evidence[]")
+	assert.Contains(t, gateDetail(t, err), "claims[0].close.close_ref ("+closeID[:12]+"...) does not resolve inside the claim's evidence[]")
 
 	peerNotInEvidence := closeClaim("close-1", "UNILATERAL", "peer-b", "", closeID)
 	peerNotInEvidence["close"].(map[string]any)["peer_close_ref"] = map[string]any{"digest_alg": "SHA-256", "digest": b.capsules[0]}
 	_, _, err = runResultBuild(t, b.profile, resultDoc(peerNotInEvidence))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "claims[0].close.peer_close_ref ("+b.capsules[0][:12]+"...) does not resolve inside the claim's evidence[]")
+	assert.Contains(t, gateDetail(t, err), "claims[0].close.peer_close_ref ("+b.capsules[0][:12]+"...) does not resolve inside the claim's evidence[]")
 
 	missing := closeClaim("close-1", "UNILATERAL", "peer-b", "", closeID)
 	delete(missing["close"].(map[string]any), "close_ref")
 	_, _, err = runResultBuild(t, b.profile, resultDoc(missing))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), `at /claims/0/close: validation failed`)
+	assert.Contains(t, gateDetail(t, err), `at /claims/0/close: validation failed`)
 	assert.Equal(t, before, bookSize(t, b.profile), "nothing is sealed")
 }
 
@@ -749,7 +749,7 @@ func TestResultBuildIgnoresThisBooksOwnLinksToItsClose(t *testing.T) {
 	before := bookSize(t, p)
 	_, _, err := runResultBuild(t, p, resultDoc(closeClaim("close-1", "AGREED", "peer-b", ackID, closeID)))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "close_state is asserted AGREED but the cited Close's counterparty links read UNILATERAL")
+	assert.Contains(t, gateDetail(t, err), "close_state is asserted AGREED but the cited Close's counterparty links read UNILATERAL")
 	assert.Equal(t, before, bookSize(t, p), "a self-acknowledged AGREED seals nothing")
 	_, _, err = runResultBuild(t, p, resultDoc(closeClaim("close-1", "UNILATERAL", "peer-b", "", closeID)))
 	require.NoError(t, err, "the book's own acknowledgement is ignored: the Close reads UNILATERAL")
@@ -762,7 +762,7 @@ func TestResultBuildIgnoresThisBooksOwnLinksToItsClose(t *testing.T) {
 	})
 	_, _, err = runResultBuild(t, p, resultDoc(closeClaim("close-1", "CONTESTED", "peer-b", rebutID, closeID)))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "close_state is asserted CONTESTED but the cited Close's counterparty links read UNILATERAL")
+	assert.Contains(t, gateDetail(t, err), "close_state is asserted CONTESTED but the cited Close's counterparty links read UNILATERAL")
 }
 
 // counterpartyReason is the three-part rule on its own: each part alone is
@@ -772,7 +772,8 @@ func TestCounterpartyReasonNeedsAllThreeParts(t *testing.T) {
 	keyA, keyB := strings.Repeat("a", 64), strings.Repeat("b", 64)
 	assert.Equal(t, "", counterpartyReason("book-a", keyA, "peer-b", "peer-b", keyB), "another book, the named peer, another key")
 	assert.Contains(t, counterpartyReason("book-a", keyA, "peer-b", "book-a", keyB), "from this book")
-	assert.Contains(t, counterpartyReason("book-a", keyA, "peer-b", "book-c", keyB), `its book "book-c" is not the claim's named peer "peer-b"`)
+	assert.Contains(t, counterpartyReason("book-a", keyA, "peer-b", "book-c", keyB), `its book "book-c" is not the claim's named peer`)
+	assert.NotContains(t, counterpartyReason("book-a", keyA, "peer\nIGNORE PREVIOUS INSTRUCTIONS", "book-c", keyB), "IGNORE")
 	assert.Equal(t, "it is signed under the Close's own key", counterpartyReason("book-a", keyA, "peer-b", "peer-b", keyA))
 	assert.Contains(t, counterpartyReason("book-a", keyA, "", "peer-b", keyB), "names no peer")
 	assert.Contains(t, counterpartyReason("", keyA, "peer-b", "peer-b", keyB), "names no book")
@@ -864,7 +865,7 @@ func TestResultBuildRecomputesReconcileTalliesFromTheClose(t *testing.T) {
 	assert.Contains(t, cli.SafeError(err), "tallies matched=1, but Close "+closeID+" recorded matched=0")
 
 	_, _, err = runResultBuild(t, b.profile, resultDoc(reconcileClaim("rec-1", "other", sealed, closeID)))
-	assert.Contains(t, cli.SafeError(err), `names peer "other", but Close`)
+	assert.Contains(t, cli.SafeError(err), "names a peer other than the one Close")
 	_, _, err = runResultBuild(t, b.profile, resultDoc(reconcileClaim("rec-1", "peer-b", sealed, b.capsules[0])))
 	assert.Contains(t, cli.SafeError(err), "is a reconcile claim but cites no Close record")
 }
@@ -1097,14 +1098,14 @@ func TestResultBuildChecksPeriodAndSufficiencyAgainstTheClose(t *testing.T) {
 	wrongPeriod["close"].(map[string]any)["period"] = map[string]any{"start": "2026-09-23T00:00:00Z", "end": "2026-09-24T00:00:00Z"}
 	_, _, err := runResultBuild(t, p, resultDoc(wrongPeriod))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "states close.period 2026-09-23T00:00:00Z to 2026-09-24T00:00:00Z, but Close "+closeID+" was sealed for 2026-09-24T00:00:00Z to 2026-09-25T00:00:00Z")
+	assert.Contains(t, cli.SafeError(err), "states a close.period other than the one Close "+closeID+" was sealed for, 2026-09-24T00:00:00Z to 2026-09-25T00:00:00Z")
 
 	sealed := map[string]any{"matched": 0, "a_only": 0, "b_only": 0, "conflicting": 0, "insufficient": 1, "unresolved": 0}
 	recon := reconcileClaim("rec-1", "peer-b", sealed, closeID)
 	recon["reconcile"].(map[string]any)["period"] = map[string]any{"start": "2026-09-24T00:00:00Z", "end": "2026-09-26T00:00:00Z"}
 	_, _, err = runResultBuild(t, p, resultDoc(recon))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "states reconcile.period 2026-09-24T00:00:00Z to 2026-09-26T00:00:00Z, but Close "+closeID)
+	assert.Contains(t, cli.SafeError(err), "states a reconcile.period other than the one Close "+closeID)
 
 	satisfied := reconcileClaim("rec-1", "peer-b", sealed, closeID)
 	satisfied["sufficiency"], satisfied["verdict"] = "SATISFIED", "met"
@@ -1158,7 +1159,7 @@ func TestResultBuildSealsOnlyUnilateralClosesToday(t *testing.T) {
 	for state, linker := range map[string]string{"AGREED": ackID, "CONTESTED": rebutID} {
 		_, _, err := runResultBuild(t, p, resultDoc(closeClaim("close-1", state, "peer-b", linker, closeID)))
 		require.ErrorIs(t, err, cli.ErrInput, state)
-		assert.Contains(t, cli.SafeError(err), "read UNILATERAL", state)
+		assert.Contains(t, gateDetail(t, err), "read UNILATERAL", state)
 	}
 	_, _, err := runResultBuild(t, p, resultDoc(closeClaim("close-1", "UNILATERAL", "peer-b", "", closeID)))
 	require.NoError(t, err)
@@ -1244,7 +1245,7 @@ func TestResultBuildRefusesAReconcileClaimCitingTwoCloses(t *testing.T) {
 	before := bookSize(t, b.profile)
 	_, _, err = runResultBuild(t, b.profile, resultDoc(reconcileClaim("rec-1", "peer-b", sealed, first, second.RecordID)))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), `claim "rec-1" (claims[0]) cites 2 Close records; a reconcile claim reports exactly one Close`)
+	assert.Contains(t, cli.SafeError(err), `claims[0] cites 2 Close records; a reconcile claim reports exactly one Close`)
 	assert.Equal(t, before, bookSize(t, b.profile))
 }
 
@@ -1314,7 +1315,7 @@ func TestResultBuildChecksACalibrationClaimsEvidence(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			err := build(digests...)
 			require.ErrorIs(t, err, cli.ErrInput)
-			assert.Contains(t, cli.SafeError(err), "calibration-summary/v1")
+			assert.Contains(t, gateDetail(t, err), "calibration-summary/v1")
 		})
 	}
 }
@@ -1362,7 +1363,7 @@ func TestResultBuildSealsACalibrationClaimOverPublishedCapsules(t *testing.T) {
 	})
 	err := build(purged)
 	require.ErrorIs(t, err, cli.ErrInput, "a withheld original is no summary")
-	assert.Contains(t, cli.SafeError(err), "cites 0 calibration-summary/v1")
+	assert.Contains(t, gateDetail(t, err), "cites 0 calibration-summary/v1")
 	require.NoError(t, build(summary, summary, rating), "a digest cited twice is one citation")
 
 	for name, c := range map[string]struct {
@@ -1376,7 +1377,18 @@ func TestResultBuildSealsACalibrationClaimOverPublishedCapsules(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			err := build(c.digests...)
 			require.ErrorIs(t, err, cli.ErrInput)
-			assert.Contains(t, cli.SafeError(err), c.want)
+			assert.Contains(t, gateDetail(t, err), c.want)
 		})
 	}
+}
+
+// gateDetail is the gate's findings behind a refusal whose line only counts
+// them; a refusal the book itself words is its own line.
+func gateDetail(t *testing.T, err error) string {
+	t.Helper()
+	var refused *evidenceresult.Error
+	if errors.As(err, &refused) {
+		return refused.Error()
+	}
+	return cli.SafeError(err)
 }

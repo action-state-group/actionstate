@@ -30,12 +30,22 @@ def test_a_base_with_any_one_port_taken_is_passed_over(monkeypatch, offset):
     first = _ports.free_base()
     with socket.socket() as held:
         held.bind(("127.0.0.1", first + offset))
-        second = _ports.free_base()
-        while {second + o for o in _ports.OFFSETS} & {first + o for o in _ports.OFFSETS}:
-            second = _ports.free_base()
-        bases = iter([first, second])
-        monkeypatch.setattr(_ports.random, "randrange", lambda *a: next(bases))
-        assert _ports.free_base() == second
+        _ports.release(first)  # after the port is taken: only the taken port can then pass the base over
+        _first_pick(monkeypatch, first // _ports.BLOCK)
+        assert _ports.free_base() != first
+
+
+def _first_pick(monkeypatch, pick: int) -> None:
+    """The allocator's first pick is ``pick``, every later one its own: no other run's claim can empty the choices."""
+    real, picks = _ports.random.randrange, [pick]
+    monkeypatch.setattr(_ports.random, "randrange", lambda *a: picks.pop() if picks else real(*a))
+
+
+def test_a_port_handed_out_is_not_handed_out_again_while_this_process_lives(monkeypatch):
+    port = _ports.free_port()
+    assert _ports.SINGLES <= port < _ports.TOP <= 32768
+    _first_pick(monkeypatch, port)
+    assert _ports.free_port() != port
 
 
 @pytest.mark.skipif(not (os.environ.get("CAPSULECTL_DEAL") and os.environ.get("ARD_EVIDENCEBOOK")),
