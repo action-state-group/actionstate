@@ -70,8 +70,7 @@ func historyCheckCommand() *cobra.Command {
 }
 
 // historyCheckerTokens are the card tokens the plugin declares a checker for:
-// standardhistoryhost.StandardHistoryCardTokens, as the pinned internal/plugin
-// has them.
+// the four verify routes (standard_history/2 is not one).
 func historyCheckerTokens() []string {
 	return append([]string(nil), standardhistoryhost.StandardHistoryCardTokens...)
 }
