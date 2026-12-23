@@ -50,7 +50,9 @@ func DecodeResult(raw []byte) (map[string]interface{}, error) {
 	}
 	doc, err := evidenceresult.Decode(raw)
 	if err != nil {
-		return nil, cli.InputError("Result v0 document must be one JSON object: " + err.Error())
+		// The decoder's text can quote bytes of the file, so the line is fixed
+		// (evidencebook#2796).
+		return nil, cli.InputError("Result v0 document must be one JSON object, valid UTF-8, with no trailing data")
 	}
 	return doc, nil
 }
@@ -282,7 +284,8 @@ func resultRequest(p cli.Profile, doc map[string]interface{}, encoded []byte, ci
 	at, _ := doc["generated_at"].(string)
 	generated, err := time.Parse(time.RFC3339, at)
 	if err != nil {
-		return cli.Request{}, cli.InputError("generated_at must be an RFC 3339 date-time: " + err.Error())
+		// time.Parse quotes the value the file chose, so the line is fixed.
+		return cli.Request{}, cli.InputError("generated_at must be an RFC 3339 date-time")
 	}
 	references := make([]emit.Reference, 0, len(cites))
 	for _, digest := range cites {
