@@ -95,7 +95,7 @@ it("the Outcomes report's one compact evidence-status line replaces the banner, 
     );
   // What the check does not show is in view beside the line, with no click.
   const limit = (): boolean =>
-    page.querySelector<HTMLElement>("[data-banner-checked]")!.hidden;
+    page.querySelector<HTMLElement>("[data-banner-checked]")!.hidden === true;
   expect(limit()).toBe(false);
   expect(folded().every(Boolean)).toBe(true);
   toggle.click();
