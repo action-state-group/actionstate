@@ -99,6 +99,7 @@ const DERIVED = (api) => ({
   commitments: (value, got) => Array.isArray(value) && value.length === got.length && value.every((c, i) => c[2] === got[i]),
   distinct: (value, got) => Array.isArray(value) && [...new Set(got)].sort().join() === [...value].sort().join(),
   provider_amount: (value, got) => value === (api.providerAmount(got[0])?.text ?? null),
+  provider_pair: (value, got) => value === api.providerPair(got[0], got[1]),
   provider_utc: (value, got) => value === api.providerUtc(typeof got[0] === "string" ? got[0] : ""),
   provider_total: (value, got) => {
     let sum = 0n;

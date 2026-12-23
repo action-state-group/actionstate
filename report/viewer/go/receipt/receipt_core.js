@@ -7998,6 +7998,15 @@
     return { text: value + " × 10^-" + scale + " " + code, msat: null };
   }
 
+  // One row's two bitcoin amounts, the amount received and the fee for receiving it, read in one unit: both in sat when
+  // each is a whole sat, else both in msat (comparedAmountTexts). `beside` is the other amount; `beside` or `amount` not
+  // a bitcoin one leaves `amount` as it reads alone.
+  function providerPair(amount, beside) {
+    var one = providerAmount(amount), other = providerAmount(beside);
+    if (one === null) return null;
+    return one.msat === null || other === null || other.msat === null ? one.text : comparedAmountTexts([one.msat, other.msat])[0];
+  }
+
   var ISO_OFFSET = /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?([Zz]|[+-]\d{2}(?::?\d{2})?)$/;
   // provider._utc: a time with its offset (RFC 3339, seconds optional, the
   // offset as +05, +0500 or +05:00), as the same instant in UTC
@@ -8094,13 +8103,24 @@
       var fee = providerAmount(get(settlement, "receive_fee"));
       total = total !== null && received !== null && received.msat !== null ? addDigits(total, received.msat) : null;
       var id = pyText(get(leg, "capsule_id"));
-      var payment = { capsule_id: id, payment_hash: paymentHash(settlement), received: received && received.text, fee: fee && fee.text };
+      var shown = {
+        received: providerPair(get(settlement, "received"), get(settlement, "receive_fee")),
+        fee: providerPair(get(settlement, "receive_fee"), get(settlement, "received")),
+      };
+      var payment = { capsule_id: id, payment_hash: paymentHash(settlement), received: shown.received, fee: shown.fee };
+      // An amount that reads as it does alone is derived from its own member; one said in the row's unit, from both.
+      var amountSource = function (member, beside, alone) {
+        var own = inRecord(id, "/record/settlement/" + member);
+        return alone === null || shown[member === "received" ? "received" : "fee"] === alone.text
+          ? { derived: "provider_amount", from: [own] }
+          : { derived: "provider_pair", from: [own, inRecord(id, "/record/settlement/" + beside)] };
+      };
       // A leg's amounts are its record's settlement members, formatted by providerAmount.
       payment.sources = sourcesOf(payment, {
         capsule_id: inRecord(id, "/record/capsule_id"),
         payment_hash: inRecord(id, "/record/settlement/payment_ref/value"),
-        received: { derived: "provider_amount", from: [inRecord(id, "/record/settlement/received")] },
-        fee: { derived: "provider_amount", from: [inRecord(id, "/record/settlement/receive_fee")] },
+        received: amountSource("received", "receive_fee", received),
+        fee: amountSource("receive_fee", "received", fee),
       });
       return payment;
     });
@@ -8722,6 +8742,7 @@
     shownRows: shownRows,
     bandFloorText: bandFloorText,
     providerAmount: providerAmount,
+    providerPair: providerPair,
     providerUtc: providerUtc,
     plainTime: plainTime,
     localTimes: localTimes,

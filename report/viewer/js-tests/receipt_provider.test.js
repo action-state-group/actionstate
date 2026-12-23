@@ -268,6 +268,24 @@ describe("the provider's receipt: payment hash, records note and the minute (#52
     expect(rows[0][0]).toHaveLength(64);
   });
 
+  // One row, two amounts: one unit (Sherlock, Buzz ef25118f).
+  it.each([
+    ["1500", "1000", "1,500 msat", "1,000 msat"],
+    ["2000", "1000", "2 sat", "1 sat"],
+    ["1000", "500", "1,000 msat", "500 msat"],
+  ])("a row with %s msat received and a %s msat fee reads %s and %s", async (received, fee, a, b) => {
+    const { l0 } = await draw({
+      edit: (bundle) => {
+        for (const leg of bundle.records.filter((r) => r.settlement)) {
+          leg.settlement.received = { value: received, assetCode: "BTC", assetScale: 11 };
+          leg.settlement.receive_fee = { value: fee, assetCode: "BTC", assetScale: 11 };
+        }
+      },
+    });
+    const cells = [...l0.querySelectorAll("tbody tr:first-child td")].map((td) => td.textContent);
+    expect(cells.slice(2)).toEqual([a, b]);
+  });
+
   it.each([
     [undefined],
     [{ type: "ln.preimage", value: "a".repeat(64) }],

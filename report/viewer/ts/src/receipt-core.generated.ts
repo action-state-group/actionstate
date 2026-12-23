@@ -8055,6 +8055,15 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return { text: value + " × 10^-" + scale + " " + code, msat: null };
   }
 
+  // One row's two bitcoin amounts, the amount received and the fee for receiving it, read in one unit: both in sat when
+  // each is a whole sat, else both in msat (comparedAmountTexts). `beside` is the other amount; `beside` or `amount` not
+  // a bitcoin one leaves `amount` as it reads alone.
+  function providerPair(amount, beside) {
+    var one = providerAmount(amount), other = providerAmount(beside);
+    if (one === null) return null;
+    return one.msat === null || other === null || other.msat === null ? one.text : comparedAmountTexts([one.msat, other.msat])[0];
+  }
+
   var ISO_OFFSET = /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?([Zz]|[+-]\d{2}(?::?\d{2})?)$/;
   // provider._utc: a time with its offset (RFC 3339, seconds optional, the
   // offset as +05, +0500 or +05:00), as the same instant in UTC
@@ -8151,13 +8160,24 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       var fee = providerAmount(get(settlement, "receive_fee"));
       total = total !== null && received !== null && received.msat !== null ? addDigits(total, received.msat) : null;
       var id = pyText(get(leg, "capsule_id"));
-      var payment = { capsule_id: id, payment_hash: paymentHash(settlement), received: received && received.text, fee: fee && fee.text };
+      var shown = {
+        received: providerPair(get(settlement, "received"), get(settlement, "receive_fee")),
+        fee: providerPair(get(settlement, "receive_fee"), get(settlement, "received")),
+      };
+      var payment = { capsule_id: id, payment_hash: paymentHash(settlement), received: shown.received, fee: shown.fee };
+      // An amount that reads as it does alone is derived from its own member; one said in the row's unit, from both.
+      var amountSource = function (member, beside, alone) {
+        var own = inRecord(id, "/record/settlement/" + member);
+        return alone === null || shown[member === "received" ? "received" : "fee"] === alone.text
+          ? { derived: "provider_amount", from: [own] }
+          : { derived: "provider_pair", from: [own, inRecord(id, "/record/settlement/" + beside)] };
+      };
       // A leg's amounts are its record's settlement members, formatted by providerAmount.
       payment.sources = sourcesOf(payment, {
         capsule_id: inRecord(id, "/record/capsule_id"),
         payment_hash: inRecord(id, "/record/settlement/payment_ref/value"),
-        received: { derived: "provider_amount", from: [inRecord(id, "/record/settlement/received")] },
-        fee: { derived: "provider_amount", from: [inRecord(id, "/record/settlement/receive_fee")] },
+        received: amountSource("received", "receive_fee", received),
+        fee: amountSource("receive_fee", "received", fee),
       });
       return payment;
     });
@@ -8779,6 +8799,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     shownRows: shownRows,
     bandFloorText: bandFloorText,
     providerAmount: providerAmount,
+    providerPair: providerPair,
     providerUtc: providerUtc,
     plainTime: plainTime,
     localTimes: localTimes,
@@ -8887,7 +8908,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8508f8921c6ae2ed1a57c2dec2e5b608d8ca5176c91eee020cc587d50a740ef6",
+      "script_sha256": "446937473a29e8a3a4ea75ba754ee2f82385fba7dd673a94c67eb951d054d9b7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8934,7 +8955,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "120593753e40222ad0de5381083f110b6c0499ae0466d154f9ef08ab1a5f2840",
+      "script_sha256": "6d95da6f647540452b3e437e19d7cc75d755f5c04d7b35048a95c1035fbff3f4",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8980,7 +9001,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3e327af5894275f05a1a3267fd736ae70384426ebb27e6976f04e10ee2227ed4",
+      "script_sha256": "690ad9bcaed9abacdeb7760b92e1aaed2b0ee3218d4c83dfc9320ff6759c8ac5",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9028,7 +9049,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "41d898b9f9f25ce78169185eea7b39a2c623933d41989e0ec66fc0a7afdacefb",
+      "script_sha256": "2d2fb4c0edae35bbdd43912fee5215bfccb21357a118e93635f892d4a86cd15f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9070,7 +9091,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "1a47d5f1335df449a7cd0d533aaaaba375f55fd544ab58279026bf3c320d2ae1",
+      "script_sha256": "329fddcaf73cab0a9906c2a63b85351c7cbd808cb390de743b2652e93a2ed675",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
