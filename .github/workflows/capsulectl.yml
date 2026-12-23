@@ -27,7 +27,7 @@ name: capsulectl
 on:
   push:
     branches: [main]
-    paths: ["plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "judge/go/**", "skills/deal/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", "testdata/history-card-2/**", "testdata/card-registration/**", "testdata/standard-history-v0/**", "testdata/staple/**", "testdata/time-marker/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
+    paths: ["plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "judge/go/**", "skills/deal/**", "packs/catalog.json", "packs/*/compiled/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", "testdata/history-card-2/**", "testdata/card-registration/**", "testdata/standard-history-v0/**", "testdata/staple/**", "testdata/time-marker/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
   # Every pull request, so `capsulectl result` can be a required check; the plan
   # job skips the rest when the pull request touches none of the push paths.
   pull_request:
@@ -137,6 +137,7 @@ jobs:
           scripts/check-standard-history-archive.sh "$RUNNER_TEMP/dist/capsulectl-book-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/standard-history-v0.0.0-ci.tar.gz"
           scripts/check-deal-view-archive.sh "$RUNNER_TEMP/dist/capsulectl-deal-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/deal-view-v0.0.0-ci.tar.gz"
           scripts/test-check-engine-assets.sh v0.0.0-ci "$RUNNER_TEMP/dist"
+          scripts/test-check-admission-packs-archive.sh v0.0.0-ci "$RUNNER_TEMP/dist"
           # The core step needs a published capsule-evidence capsulectl release; a pin
           # at a commit (a pseudo-version, before the release) has none, and
           # release.yml refuses to tag it anyway.

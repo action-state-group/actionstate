@@ -231,6 +231,8 @@ jobs:
         run: scripts/check-deal-view-archive.sh "dist/capsulectl-deal-$VERSION-linux-amd64" "dist/deal-view-$VERSION.tar.gz"
       - name: Check capsule-engine is built for every target at go.mod's version
         run: scripts/check-engine-assets.sh "$VERSION" dist
+      - name: Check the admission packs archive against the catalog
+        run: scripts/check-admission-packs-archive.sh "$VERSION" dist
       - name: Check the versions the plugins report
         run: |
           for launcher in $(RELEASE_BUILD_LAUNCHERS_ONLY=1 scripts/release-build.sh); do
@@ -454,6 +456,7 @@ jobs:
             plugin/go/dist/standard-history-*
             plugin/go/dist/deal-view-*
             plugin/go/dist/deal-skill-*
+            plugin/go/dist/admission-packs-*
       - name: Attach the attestation bundle
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
