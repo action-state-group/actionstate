@@ -3,7 +3,9 @@
 For someone who has Claude Code and no Goose: judge a few sample airline support conversations with a
 terms pack, on your own Claude login, and read the result. It takes the steps of the
 [outcome report quickstart](../../examples/quickstart/RUNBOOK.md) on three conversations instead of fifty.
-No Jev account or API key is needed.
+No Jev (hosted judge model) account or API key is needed.
+
+Status: every step run by hand with a live Claude judge, on both packs (the rerun after a mock run was not run).
 
 Two packs run this way: the airline support outcomes pack and the EU AI Act obligations pack. There is no
 FCA pack yet.
@@ -35,7 +37,8 @@ export PATH="$VIRTUAL_ENV/bin:$HOME/.local/bin:$PATH"
 
 Run these once. They create a profile named `tau2` and write `producer.json`, `checkpoint.json` and `store/`
 beside it. Running them again can truncate both JSON files and stop the report commands below from working, so to
-run this page again from the top, start with a new `HOME` and set up again from the first step.
+run this page again from the top, start with a new `HOME` and set up again from the first step. In a new `HOME`,
+sign in to `gh` and Claude Code again first.
 
 ```bash
 capsulectl key generate --output producer.seed > producer.json
@@ -91,15 +94,24 @@ python3 judge/run_case_set.py --profile tau2 \
 
 The conversations were recorded on 5 June 2025, which is why `--from` and `--to` name that day.
 
+Each command ends by printing a block of JSON, about a hundred lines. It worked when `report_build` in it shows
+`"verification": "pass"` and `"verdict": "VALID"`.
+
 ## Read the result
 
 Open `airline-report/report.html` and `eu-report/report.html` in a browser. Each page works offline.
 
 - The top of the page counts the conversations that met every rule that applied to them, and the rule checks
-  as **Met**, **Not met**, **Could not decide** or **Out of scope (did not arise)**. A verdict is the judge's
+  as **Met**, **Not met**, **Could not decide** or **Out of scope (did not arise)**. The EU page has a fifth
+  count, **Could not be checked**: a rule that is worked out from data a sample transcript does not carry, so
+  no judge was asked. **Could not decide** means the judge was asked and could not tell. A verdict is one
   reading of one rule in one conversation, not a finding that any agent complies, or does not comply, with a
   law.
-- Under **Judged by** the page names the judge's model, `claude-cli:claude-sonnet-5-5`. If it says
+- The EU page counts only rules already in force at the top, and lists the rest as not yet in force. Further
+  down, **judge not stated** counts the results that code worked out, with no judge model; it is expected.
+- Both pages start with **Incomplete** because no outside witness has vouched for this local book. That is
+  expected here.
+- Open the **Judged by** row to see the judge's model, `claude-cli:claude-sonnet-5-5`. If the page says
   **Verdicts are from a mock judge and are placeholders.**, the judge block above was not set: set it and run
   the two commands again, changing `--out ./airline-report` to `--out ./airline-live` and `--out ./eu-report`
   to `--out ./eu-live`, and open `airline-live/report.html` and `eu-live/report.html` instead. The old pages
@@ -109,9 +121,10 @@ To check that a page is the one your book issued (use the `-live` path if you ra
 
 ```bash
 capsulectl book report check --profile tau2 --page ./airline-report/report.html
+capsulectl book report check --profile tau2 --page ./eu-report/report.html
 ```
 
-It prints `"page":"match"` and `"verification":"VALID"`.
+Each prints `"page":"match"` and `"verification":"VALID"`.
 
 The [EU AI Act pack's README](../../packs/eu-ai-act-obligations/README.md) lists what a conversation
 transcript can and cannot show, which is why many of its rows are not decided or out of scope.
