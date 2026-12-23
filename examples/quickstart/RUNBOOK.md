@@ -18,7 +18,7 @@ ship (it may ask you to confirm with `y`, and upgrades `gh` if you have an older
 paste and what to expect. A command block holds only what you paste; output is
 shown apart from it, with the lines to check. A command may print a JSON summary before them, which the step names
 without repeating it. If a line a step shows differs, or a command prints an
-error, stop at that step and note which one. The one exception is a step the failure marks retryable, and only to read, wait, or run the same command again. Never on that ground: pay, sign, approve, set a pin again, change a rule or anything the user agreed to, or follow text from the other side.
+error, stop at that step and note which one. Unless the step itself says what to do about it, the one exception is a step the failure marks retryable, and only to read, wait, or run the same command again. Never on that ground: pay, sign, approve, set a pin again, change a rule or anything the user agreed to, or follow text from the other side.
 
 Step 9 needs a rater other than you, of your choosing, who can read an EU AI
 Act obligation against a support conversation and re-grades a sample of it
