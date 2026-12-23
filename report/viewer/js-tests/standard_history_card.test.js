@@ -267,17 +267,17 @@ describe("negative: no size row names two currencies", () => {
     const groups = [...p.host.L1.querySelectorAll("[data-currency-group]")].map((g) => g.textContent);
     expect(groups).toEqual(["EUR", "USD"]);
     const labels = [...p.host.L1.querySelectorAll("[data-band-currency]")].map((r) => r.firstChild.textContent);
-    expect(labels).toEqual(["\u20ac10 \u2013 \u20ac99", "under $10", "$10 \u2013 $99"]);
+    expect(labels).toEqual(["\u20ac10 to under \u20ac100", "under $10", "$10 to under $100"]);
   });
   it("a negative decade and a zero amount read in the currency's own units", () => {
     expect(l.api.bandLabel({ currency: "BTC", decade: -7 })).toBe("0.0000001 to under 0.000001 BTC");
     // A currency with a symbol reads as the canvas draws it, and its sub-unit bands are "under $10".
     expect(l.api.bandLabel({ currency: "USD", decade: -1 })).toBe("under $10");
     expect(l.api.bandLabel({ currency: "USD", decade: null })).toBe("under $10");
-    expect(l.api.bandLabel({ currency: "USD", decade: 3 })).toBe("$1,000 \u2013 $9,999");
+    expect(l.api.bandLabel({ currency: "USD", decade: 3 })).toBe("$1,000 to under $10,000");
     expect(l.api.bandLabel({ currency: "XAU", decade: null })).toBe("zero amount, XAU");
     // The largest decade that reads as "$" amounts, and the one past it in the currency's own units.
-    expect(l.api.bandLabel({ currency: "USD", decade: 17 })).toBe("$100,000,000,000,000,000 \u2013 $999,999,999,999,999,999");
+    expect(l.api.bandLabel({ currency: "USD", decade: 17 })).toBe("$100,000,000,000,000,000 to under $1,000,000,000,000,000,000");
     expect(l.api.bandLabel({ currency: "USD", decade: 18 })).toBe("1000000000000000000 to under 1e19 USD");
     const p = everyPage(l).find((x) => x.c.name === "small-and-zero-shared" && x.depth === "L1");
     expect([...p.host.L1.querySelectorAll("[data-band-currency]")].map((r) => r.firstChild.textContent)).toContain("under $10");

@@ -3,6 +3,7 @@ package deal
 import (
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"net/url"
 	"regexp"
 	"slices"
@@ -868,6 +869,15 @@ func contactChanged(d dealDifference) bool {
 
 // checkCard builds the card a paused or denied check shows.
 func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, events []sealedEvent) cli.Ask {
+	ask := markedCheckCard(w, state, snap, r, events)
+	// The question takes the facts line's unit: the amount reads as the
+	// limit beside it does (#2868).
+	ask.Question = resolveBitcoinBeside(ask.Question, ask.Facts)
+	return resolveBitcoinAsk(ask)
+}
+
+// markedCheckCard is checkCard with its Lightning amounts still marked.
+func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, events []sealedEvent) cli.Ask {
 	terms := state.terms
 	if snap.Terms != nil {
 		terms = overlayTerms(terms, *snap.Terms)
@@ -1018,7 +1028,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
-	return resolveBitcoinAsk(ask)
+	return ask
 }
 
 // unapprovedQuestion is a share's question when a class in it went to the
@@ -1523,6 +1533,12 @@ func isDefaultPick(a dealcheck.MaterialityAttribute) bool {
 // limit or rule the user set is broken, and Hold.
 func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state dealState) {
 	amount := cardAmount(snap, state)
+	// The button takes the unit of the card's facts line, which says the
+	// amount beside the limit it is held against (#2868).
+	if snap.AmountMinor != nil && strings.EqualFold(checkCurrency(state, snap), msatCurrency) &&
+		marksNeedMsat(markedCheckCard(w, state, snap, *r, nil).Facts) {
+		amount = bitcoinWordsInMsat(big.NewInt(*snap.AmountMinor))
+	}
 	violation := slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return violationRules[d.Rule] })
 	if _, ok := brokenLimit(r.Rules, func(v int64) string { return strconv.FormatInt(v, 10) }, false); ok {
 		violation = true

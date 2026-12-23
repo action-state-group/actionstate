@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { STATUS_LINE_CLASSES, STATUS_LINE_TITLE } from "../src/core-strip.js";
-import { historyViewHtml } from "../src/history-view.js";
+import { bandRange, historyViewHtml } from "../src/history-view.js";
 import { deriveHistory } from "./helpers/history-adapter.js";
 
 type Json = Record<string, unknown>;
@@ -75,11 +75,14 @@ describe("H9: the card's own tallies, each beside its own total", () => {
     for (const d of marks) {
       const ptr = d.getAttribute("data-ptr") ?? "";
       expect(ptr, d.outerHTML).toMatch(/^card:\//u);
-      const value = at(download, ptr.slice("card:".length));
+      // A dollar band's range is written from its decade and its currency.
+      const values = ptr
+        .split(" ")
+        .map((one) => at(download, one.slice("card:".length)));
       const how = d.getAttribute("data-derive") ?? "";
       const said =
         how === "grouped" || how === "decade" || how === "text"
-          ? deriveHistory(how, [value])
+          ? deriveHistory(how, values)
           : undefined;
       expect(said, `${ptr} via ${how}`).toBe(d.textContent);
     }
@@ -110,6 +113,11 @@ describe("H9: the card's own tallies, each beside its own total", () => {
       "BTC, 0.0000001 to under 0.000001 units.",
     );
     expect(rows.at(-1)!.getAttribute("data-history")).toBe("band-unpriced");
+    // Dollar bands carry the sign and name no currency apart (#1783).
+    const usd = rows.map((r) => r.textContent!).filter((t) => t.includes("$"));
+    expect(usd.length).toBeGreaterThan(0);
+    for (const t of usd)
+      expect(t).toMatch(/^\$[\d,.]+ to under \$[\d,.]+\. Deals: /);
     expect(rows.at(-1)!.textContent).toContain("No recorded amount");
   });
 
@@ -242,5 +250,16 @@ describe("H7: signature, witness and countersignature are the compact evidence-s
         '[data-history="status-line"]',
       ),
     ).toBeNull();
+  });
+});
+
+describe("a band's range in words (#1783)", () => {
+  it("writes dollars with the sign, cents below a dollar, and another currency in units", () => {
+    expect(bandRange(1, "USD")).toBe("$10 to under $100");
+    expect(bandRange(3, "USD")).toBe("$1,000 to under $10,000");
+    expect(bandRange(-1, "USD")).toBe("$0.10 to under $1");
+    expect(bandRange(-2, "USD")).toBe("$0.01 to under $0.10");
+    expect(bandRange(1, "EUR")).toBe("10 to under 100 units");
+    expect(bandRange(null, "USD")).toBe("a zero amount");
   });
 });

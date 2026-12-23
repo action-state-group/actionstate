@@ -190,3 +190,74 @@ describe("the command line", () => {
     expect(r.stderr.toString()).toMatch(/capsule-viewer-words: .*whole number/);
   });
 });
+
+describe("text", () => {
+  it("prints the page's sentence with its blanks filled (actionstate#1783)", async () => {
+    expect(entries["deal.problem.ruled"]).toBe(
+      "{term}: ruled not met, against the {side}",
+    );
+    expect(
+      await run([
+        "text",
+        "--key",
+        "deal.problem.ruled",
+        "--set",
+        "term=delivery",
+        "--set",
+        "side=seller",
+      ]),
+    ).toBe("delivery: ruled not met, against the seller");
+    expect(await run(["text", "--key", "deal.top.paid_none_said"])).toBe(
+      entries["deal.top.paid_none_said"],
+    );
+    // A value is text, never a blank or a replacement pattern of its own.
+    expect(
+      await run([
+        "text",
+        "--key",
+        "deal.step.perform.counted",
+        "--set",
+        "count={term} $& =1",
+        "--set",
+        "term=delivery",
+      ]),
+    ).toBe("Shipped {term} $& =1, said delivery was not met");
+  });
+  it.each([
+    [["text"], /--key is required/],
+    [["text", "--key", "page.title"], /not a sentence of the deal receipt/],
+    [["text", "--key", "deal.nothing"], /not a sentence of the deal receipt/],
+    [["text", "--key", "deal.problem.ruled"], /needs --set term/],
+    [
+      ["text", "--key", "deal.top.paid_none_said", "--set", "term=x"],
+      /has no \{term\}/,
+    ],
+    [
+      ["text", "--key", "deal.top.paid_none_said", "--set", "term"],
+      /NAME=VALUE/,
+    ],
+    [
+      ["text", "--key", "deal.status.ruled", "--key", "deal.status.ruled"],
+      /given twice/,
+    ],
+    [["text", "--key", "deal.status.ruled", "--other", "1"], /unknown --other/],
+    [
+      ["text", "--key", "deal.problem.ruled.bare", "--set", "term="],
+      /NAME=VALUE/,
+    ],
+    [
+      [
+        "text",
+        "--key",
+        "deal.problem.ruled.bare",
+        "--set",
+        "term=a",
+        "--set",
+        "term=b",
+      ],
+      /each name once/,
+    ],
+  ])("refuses %j", async (argv, why) => {
+    await expect(run(argv)).rejects.toThrow(why);
+  });
+});
