@@ -184,6 +184,10 @@ def decide(found: Finding, ports: dict[str, int]) -> Decision:
 def discover(ports: dict[str, int], command: list[str] | None = None) -> Decision:
     """The step. On your Mac (the default, ``ARD_SELLERS`` unset or ``local``) nothing is looked up: the registry path, with the
     choice and the records' state said. ``hosted``: look the zone up and decide. ``ARD_DNSAID=off`` is the registry path with that said."""
+    local = Path(__file__).resolve().parent / "handrun" / "local.json"  # SCRATCH BRANCH ONLY: the sellers on this Mac
+    if sellers() == "hosted" and local.is_file():
+        urls = json.loads(local.read_text())["endpoints"]
+        return Decision("dns-aid", urls, Finding(domain()), hosted=set(urls))
     if sellers() == "local":
         return Decision("registry", reasons=[f"on your own Mac, the default ({ENV_SELLERS} unset or local): every role runs on this "
                                               f"computer and no DNS lookup is made; open-windows.py --hosted looks the sellers up in DNS-AID instead"])
