@@ -505,6 +505,15 @@ def test_a_refused_rerun_leaves_no_earlier_page_or_evaluation(tmp_path):
     assert not (case / "evaluation.json").exists() and not (case / "evaluation" / "report.html").exists()
 
 
+def test_a_folder_that_is_not_a_case_loses_nothing(tmp_path):
+    (tmp_path / "evaluation").mkdir()
+    mine = (tmp_path / "evaluation.json", tmp_path / "evaluation" / "report.html")
+    for f in mine:
+        f.write_text("not a case's")
+    evaluate.discard(tmp_path)
+    assert [f.read_text() for f in mine] == ["not a case's"] * 2
+
+
 def test_the_mock_judge_and_a_judge_command_are_refused_together(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["evaluate.py", str(tmp_path), "--judge", "mock", "--judge-cmd", "x",
                                       "--judge-model-id", "m"])

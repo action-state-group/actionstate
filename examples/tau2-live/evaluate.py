@@ -93,7 +93,10 @@ def evaluator_profile(store: records.Store, deal_id: str) -> str:
 
 
 def discard(case_dir: Path) -> None:
-    """Remove the last run's evaluation and page, so a run that fails leaves none to read as its own."""
+    """Remove the last run's evaluation and page, so a run that fails leaves none to read as its own.
+    A folder with no case.json is not a case, and nothing in it is removed."""
+    if not (case_dir / "case.json").is_file():
+        return
     (case_dir / "evaluation.json").unlink(missing_ok=True)
     (case_dir / "evaluation" / "report.html").unlink(missing_ok=True)
 
