@@ -19,7 +19,7 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
 ]
 dependencies = [
-    "capsule-evidencebook==0.1.0",
+    "capsule-evidencebook==0.1.1",
     # jsonschema's wording is the reference checker's, which the profile's
     # negative fixtures quote, and idna's UTS 46 tables are what Go's
     # idna.Lookup maps a domain with.
