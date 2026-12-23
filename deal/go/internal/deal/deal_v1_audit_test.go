@@ -87,6 +87,7 @@ func auditDeal(t *testing.T) *handshakeV1 {
 
 func auditDealWith(t *testing.T, offer func(string) string, opening string) *handshakeV1 {
 	t.Helper()
+	recordGateHits(t)
 	h := agreedBoth(t, offer)
 	h.buyer.act(t)
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, opening))
