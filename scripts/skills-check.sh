@@ -368,7 +368,7 @@ prune_cache() {
   local p
   for p in "$deps" "$deps/runs" "$deps/.lock" "$deps/.use"; do [[ ! -L "$p" ]] || return 0; done
   (deps_lock && python3 - "$deps" "$cache_days" "$cache_cap_mb" <<'PY'
-import fcntl, os, shutil, stat, subprocess, sys, time
+import fcntl, os, shutil, stat, sys, time
 deps, days, cap = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]) << 20
 cutoff = time.time() - days * 86400
 with open(os.path.join(deps, ".use"), "a") as lock:
@@ -404,9 +404,10 @@ with open(os.path.join(deps, ".use"), "a") as lock:
             print(f"check.sh: could not prune {path}: {e}", file=sys.stderr)
             return False
 
-    def members(path):  # a modfile entry and what belongs to it, the entry first: without it a later run makes all anew
-        base, key = os.path.split(path)
-        return [os.path.join(base, n) for n in sorted(os.listdir(base)) if n.split(".", 1)[0] == key]
+    def members(path):  # a modfile entry and what belongs to it, in the order it goes: the entry, the finished stamp, the
+        base, key = os.path.split(path)  # tree. Stopped midway, the next run finds no stamp and makes the tree again.
+        parts = [os.path.join(base, n) for n in os.listdir(base) if n.split(".", 1)[0] == key]
+        return sorted(parts, key=lambda p: (p != path, os.path.isdir(p), p))
 
     def drop_modfile(path):
         for part in members(path):
@@ -415,15 +416,15 @@ with open(os.path.join(deps, ".use"), "a") as lock:
             if not os.path.isdir(part):
                 os.unlink(part)
                 continue
-            repo = ""
-            try:  # the viewer's worktree: its source checkout forgets it too
-                with open(os.path.join(part, ".git")) as f:
-                    repo = f.read().partition("gitdir:")[2].strip().partition("/.git/worktrees/")[0]
-            except OSError:
-                pass
+            # The viewer's worktree: its registration goes too, only one under this cache's own src/.
+            admin, pointer = "", os.path.join(part, ".git")
+            if os.path.isfile(pointer) and not os.path.islink(pointer):
+                with open(pointer) as f:
+                    admin = os.path.realpath(f.read().partition("gitdir:")[2].strip())
             shutil.rmtree(part)
-            if repo and os.path.isdir(repo):
-                subprocess.run(["git", "-C", repo, "worktree", "prune"], capture_output=True, check=False)
+            own = os.path.realpath(os.path.join(deps, "src")) + os.sep
+            if admin.startswith(own) and os.path.basename(os.path.dirname(admin)) == "worktrees":
+                shutil.rmtree(admin, ignore_errors=True)
 
     def size(path):  # bytes on disk, following no link
         try:

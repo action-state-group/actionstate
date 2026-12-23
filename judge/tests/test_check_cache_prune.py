@@ -138,6 +138,46 @@ job_unit() {
         self.run_check()
         self.assert_kept(*parts)
 
+    def worktree(self, repo, tree):
+        git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        repo.mkdir(parents=True)
+        for args in (["init", "-q"], ["commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", "x"],
+                     ["worktree", "add", "-q", "--detach", str(tree)]):
+            subprocess.run(git + args, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
+        return repo / ".git" / "worktrees" / tree.name
+
+    def test_a_pruned_viewer_worktree_is_forgotten_by_its_source_and_no_other(self):
+        ours, theirs = self.seed_modfile("aaa-bbb-ccc", 0), self.seed_modfile("ddd-eee-fff", 0)
+        for parts in (ours, theirs):
+            shutil.rmtree(parts[1])
+        mine = self.worktree(self.deps / "src" / "viewer@ref", ours[1])
+        outside = self.worktree(self.dir / "someone-elses", theirs[1])
+        for part in ours + theirs:
+            age(part, 7 * 3600)
+        self.run_check()
+        self.assert_gone(*ours, *theirs, mine)
+        self.assert_kept(outside)
+
+    def test_a_removal_stopped_midway_leaves_no_finished_stamp(self):
+        modfile, viewer, stamp = self.seed_modfile("aaa-bbb-ccc", 7 * 3600)
+        stuck = viewer / "stuck"
+        stuck.mkdir()
+        (stuck / "file").write_text("x")
+        stuck.chmod(0o500)
+        self.addCleanup(lambda: stuck.exists() and stuck.chmod(0o700))
+        age(viewer, 7 * 3600)
+        run = self.run_check()
+        self.assertIn("could not prune", run.stderr)
+        self.assert_gone(modfile, stamp)
+        self.assert_kept(viewer)
+
+    def test_the_size_cap_takes_a_recent_modfile_too(self):
+        parts = self.seed_modfile("aaa-bbb-ccc", 3600)
+        (parts[1] / "big").write_bytes(os.urandom(3 << 20))
+        age(parts[1], 3600)
+        self.run_check(CHECK_CACHE_MB="1")
+        self.assert_gone(*parts)
+
     def test_a_recent_entry_is_kept(self):
         src, out = self.seed(RECENT)
         run = self.run_check()
