@@ -200,9 +200,10 @@ def test_a_company_set_resolves_the_engine_by_the_tags_last_segment(tmp_path):
 
 
 INSTALL = WF.parents[2] / "examples" / "ard" / "hosted" / "install_release.sh"
+CORE_STAND_IN = '#!/bin/bash\necho "$@" >> "$HOME/core-calls"\n'
 
 
-def run_install(tmp_path, core, digest_of_core=None, company=False):
+def run_install(tmp_path, core, digest_of_core=None, company=False, launchers=()):
     """install_release.sh against a stand-in set and stand-in GitHub: a fake curl that serves files by URL (and logs each URL),
     a fake git, and the core the set names. ``core`` is capsule-cli (sets 1 to 5) or capsule-evidence-capsulectl (from set 6).
     Returns the run, the URLs fetched and the record the image would hold."""
@@ -213,11 +214,13 @@ def run_install(tmp_path, core, digest_of_core=None, company=False):
     v, cv = "v1.2.3", ("v0.9.9" if core != "capsule-cli" else "v1.2.3")
     core_url = (f"{host}/capsule-evidence/releases/download/capsulectl/{cv}" if core != "capsule-cli"
                 else f"{host}/capsule-cli/releases/download/{v}")
-    files = {f"{core_url}/capsulectl-{cv}-linux-amd64": "#!/bin/bash\necho core\n"}
+    files = {f"{core_url}/capsulectl-{cv}-linux-amd64": CORE_STAND_IN}
     ctl_tag = f"actionstate/{v}" if company else f"capsulectl/{v}"
     ctl = f"{host}/{'actionstate' if company else 'evidencebook'}/releases/download/{ctl_tag}"
     for name in (f"capsulectl-book-{v}-linux-amd64", f"capsulectl-deal-{v}-linux-amd64", f"capsule-engine-{v}-linux-amd64"):
         files[f"{ctl}/{name}"] = "#!/bin/bash\necho x\n"
+    for name in launchers:
+        files[f"{ctl}/capsulectl-{name}-{v}-linux-amd64"] = "#!/bin/bash\necho x\n"
     for name in (f"standard-history-{v}.tar.gz", f"deal-view-{v}.tar.gz"):
         files[f"{ctl}/{name}"] = "not a tarball"
     sha = lambda text: hashlib.sha256(text.encode()).hexdigest()  # noqa: E731
@@ -255,11 +258,23 @@ def test_the_image_takes_the_core_from_the_release_the_set_names_and_records_tha
     run, urls, record, plug = run_install(tmp_path, core)
     assert run.returncode == 0, run.stdout + run.stderr
     assert f"https://github.com/action-state-group/{host}/capsulectl-{version}-linux-amd64" in urls
-    assert plug.read_text() == "#!/bin/bash\necho core\n"  # the downloaded core, checked against the set's digest
+    assert plug.read_text() == CORE_STAND_IN  # the downloaded core, checked against the set's digest
     # the six lines, in the approved record's order and with the core's own line
     assert [line.split(":")[0] for line in record.splitlines()] == [
         "evidencebook-skills", "release-set", "capsulectl", core, "evidencebook", "capsule-engine"]
     assert f"{core}: {'b' * 40}" in record
+
+
+@pytest.mark.parametrize("company, listed, installed", [
+    (True, ("judge", "calibration", "presentation"), ["book", "calibration", "deal", "judge", "presentation"]),
+    (False, (), ["book", "deal"])])
+def test_the_image_installs_every_launcher_a_company_set_lists(tmp_path, company, listed, installed):
+    """actionstate#2456: the hosted cases seed calls ``capsulectl judge pin``."""
+    run, urls, _, plug = run_install(tmp_path, "capsule-evidence-capsulectl", company=company, launchers=listed)
+    assert run.returncode == 0, run.stdout + run.stderr
+    calls = (plug.parents[2] / "core-calls").read_text().splitlines()
+    assert [c.rsplit("/", 1)[1] for c in calls if c.startswith("plugin install ")] == [
+        f"capsulectl-{name}-v1.2.3-linux-amd64" for name in installed]
 
 
 def test_a_core_that_does_not_match_the_digest_the_set_lists_stops_the_build(tmp_path):
