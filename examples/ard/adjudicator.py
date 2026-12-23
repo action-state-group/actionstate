@@ -757,8 +757,8 @@ def send_proof_once_witnessed(home: Path, p: pt.Party, deal_id: str, copy: Path,
         if _receipts(proof):
             # the book and its own proof go together every time, so a retry after a half-sent pair never leaves the
             # adjudicator one copy's proof beside another copy's book
-            _hand(home, p.name, deal_id, f"book-{side}", c)
-            _hand(home, p.name, deal_id, f"proof-{side}", proof)
+            _hand(home, p.dir.name, deal_id, f"book-{side}", c)
+            _hand(home, p.dir.name, deal_id, f"proof-{side}", proof)
             # the party's log, not the person's screen: this is background bookkeeping that finishes after the run
             # reads as over, and a line after the last answer looked like something was still to do (#1902)
             p.log(f"your book of deal {deal_id[5:13]}, with the ruling entered, is now time-stamped by "
