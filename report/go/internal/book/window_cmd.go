@@ -122,7 +122,9 @@ func windowCommands() *cobra.Command {
 			if err := initJSONLBook(c.Context(), p); err != nil {
 				return fail(err)
 			}
-			announceRecordKey(p, created)
+			if err := finishRecordKey(p, created); err != nil {
+				return err
+			}
 			if recordKey == "" {
 				announceStoreKey(p)
 			}
@@ -134,7 +136,9 @@ func windowCommands() *cobra.Command {
 			}
 			return fail(err)
 		}
-		announceRecordKey(p, created)
+		if err := finishRecordKey(p, created); err != nil {
+			return err
+		}
 		if recordKey == "" {
 			announceStoreKey(p)
 		}

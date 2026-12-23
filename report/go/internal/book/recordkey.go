@@ -4,8 +4,14 @@ package book
 
 import (
 	"context"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"path/filepath"
 
 	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
 )
 
 // requireShelfRecordKeyFiles is recordkey.RequireEd25519Book on a case shelf. A
@@ -28,4 +34,54 @@ func requireShelfRecordKeyFiles(ctx context.Context, opened openedBook, dir stri
 		}
 	}
 	return nil
+}
+
+// recordKeyDoc is record-key.json of an ML-DSA store in dir.
+func recordKeyDoc(dir string) (recordkey.Doc, error) {
+	var doc recordkey.Doc
+	public, err := recordkey.PublicKey(dir)
+	if err != nil {
+		return doc, err
+	}
+	if public == nil {
+		return doc, cli.InputError("this profile's store signs its records with the profile's Ed25519 key: there is no ML-DSA record key to export")
+	}
+	data, err := os.ReadFile(filepath.Join(dir, recordkey.File))
+	if err != nil {
+		return doc, err
+	}
+	if err = json.Unmarshal(data, &doc); err != nil {
+		return doc, err
+	}
+	return doc, nil
+}
+
+// recordKeyCommands is `book record-key`.
+func recordKeyCommands() *cobra.Command {
+	group := &cobra.Command{Use: "record-key", Short: "The ML-DSA key that signs an ML-DSA store's records"}
+	export := &cobra.Command{Use: "export", Short: "Write the store's public record key as a COSE_Key file, the file --candidate-key-file takes (reads only; the private key never leaves the store)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+		p, err := cli.Selected(c)
+		if err != nil {
+			return err
+		}
+		out, _ := c.Flags().GetString("out")
+		if out == "" {
+			return cli.InputError("--out is required")
+		}
+		doc, err := recordKeyDoc(p.Connection.Database)
+		if err != nil {
+			return err
+		}
+		raw, err := hex.DecodeString(doc.COSEKey)
+		if err != nil {
+			return cli.InputError(filepath.Join(p.Connection.Database, recordkey.File) + ": cose_key is not hex")
+		}
+		if err = cli.AtomicFile(out, raw, false); err != nil {
+			return err
+		}
+		return cli.Output(c, map[string]string{"algorithm": doc.Algorithm, "out": out})
+	}}
+	export.Flags().String("out", "", "The COSE_Key file to write; an existing file is not replaced")
+	group.AddCommand(export)
+	return group
 }

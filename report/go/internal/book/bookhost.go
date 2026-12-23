@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
@@ -46,8 +47,7 @@ func (BookBackend) InitWithRecordKey(ctx context.Context, p cli.Profile, recordK
 	if err := initBookFiles(ctx, p); err != nil {
 		return errors.Join(err, undoRecordKey(p, created))
 	}
-	announceRecordKey(p, created)
-	return nil
+	return finishRecordKey(p, created)
 }
 
 // refuseOrphanSeed refuses an init that named no record key over a seed an
@@ -76,12 +76,36 @@ func refuseOrphanSeed(p cli.Profile) error {
 	return cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+seed+") without "+recordkey.File+", as an interrupted init leaves it: run the init again with --record-key ml-dsa-65 to finish that key (the seed is a private key, keep it)")
 }
 
-// announceRecordKey prints the creation notice of a key applyRecordKey made,
-// once its store exists, on stderr: stdout is the command's result.
-func announceRecordKey(p cli.Profile, created bool) {
-	if created {
-		fmt.Fprintf(noticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, keep it with the store (losing it leaves the store readable but not writable); pass --record-key ed25519 to create a store signed with Ed25519\n", recordkey.SeedFile, p.Connection.Database)
+// finishRecordKey is what follows a key applyRecordKey made, once its store
+// exists: the profile trusts that key, which every write needs, and the
+// creation notice goes to stderr (stdout is the command's result).
+func finishRecordKey(p cli.Profile, created bool) error {
+	if !created {
+		return nil
 	}
+	if err := trustRecordKey(p); err != nil {
+		return fmt.Errorf("the store was created, but its record key was not added to profile %s's trusted_cose_keys (add the cose_key value of %s with `capsulectl profile update --profile %s --trusted-cose-key <cose_key>`): %w", p.Name, filepath.Join(p.Connection.Database, recordkey.File), p.Name, err)
+	}
+	fmt.Fprintf(noticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, back it up and do not share it (losing it leaves the store readable but not writable). Its public key was added to profile %s's trusted_cose_keys. To let someone else check the records, give them the key from `capsulectl book record-key export --profile %s --out FILE`, which they pass as --candidate-key-file FILE. Pass --record-key ed25519 to create a store signed with Ed25519.\n", recordkey.SeedFile, p.Connection.Database, p.Name, p.Name)
+	return nil
+}
+
+// trustRecordKey adds the store's record key, made by this run, to the
+// profile's trusted_cose_keys. Nothing listed is removed or replaced.
+func trustRecordKey(p cli.Profile) error {
+	doc, err := recordKeyDoc(p.Connection.Database)
+	if err != nil {
+		return err
+	}
+	stored, err := cli.LoadProfile(p.Name)
+	if err != nil {
+		return err
+	}
+	if slices.Contains(stored.TrustedCOSEKeys, doc.COSEKey) {
+		return nil
+	}
+	stored.TrustedCOSEKeys = append(stored.TrustedCOSEKeys, doc.COSEKey)
+	return cli.SaveProfile(stored, true)
 }
 
 // announceStoreKey says, on stderr, which record key a new store uses when

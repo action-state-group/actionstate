@@ -1,12 +1,14 @@
 package book
 
 import (
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -203,4 +205,46 @@ func TestAnInitOverAnOrphanSeedRefusesUntilTheKeyIsNamed(t *testing.T) {
 	kept, err := os.ReadFile(filepath.Join(p.Connection.Database, recordkey.SeedFile))
 	require.NoError(t, err)
 	assert.Equal(t, seed, kept)
+}
+
+// A store init that makes an ML-DSA key lists it in the profile, so the first
+// write works, keeps what was listed, and `record-key export` writes the file
+// --candidate-key-file takes. An Ed25519 store's profile is unchanged.
+func TestInitTrustsTheKeyItMadeAndExportsIt(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	_, _, err := invokeSplit(t, "store", "init", "--profile", p.Name, "--record-key", "ml-dsa-65")
+	require.NoError(t, err)
+	stored, err := cli.LoadProfile(p.Name)
+	require.NoError(t, err)
+	require.Len(t, stored.TrustedCOSEKeys, 1)
+	_, err = appendOne(t, stored, "first")
+	require.NoError(t, err)
+
+	out := filepath.Join(t.TempDir(), "record-key.cbor")
+	_, _, err = invokeSplit(t, "book", "record-key", "export", "--profile", p.Name, "--out", out)
+	require.NoError(t, err)
+	raw, err := os.ReadFile(out)
+	require.NoError(t, err)
+	assert.Equal(t, stored.TrustedCOSEKeys[0], hex.EncodeToString(raw))
+	_, err = cosekey.Parse(raw)
+	require.NoError(t, err)
+
+	// A second init changes nothing.
+	_, _, err = invokeSplit(t, "store", "init", "--profile", p.Name, "--record-key", "ml-dsa-65")
+	require.NoError(t, err)
+	again, err := cli.LoadProfile(p.Name)
+	require.NoError(t, err)
+	assert.Equal(t, stored.TrustedCOSEKeys, again.TrustedCOSEKeys)
+
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	ed, _ := bookProfile(t, "ed")
+	_, stderr, err := invokeSplit(t, "store", "init", "--profile", ed.Name)
+	require.NoError(t, err)
+	assert.NotContains(t, stderr, "ML-DSA")
+	edStored, err := cli.LoadProfile(ed.Name)
+	require.NoError(t, err)
+	assert.Empty(t, edStored.TrustedCOSEKeys)
+	_, _, err = invokeSplit(t, "book", "record-key", "export", "--profile", ed.Name, "--out", filepath.Join(t.TempDir(), "none"))
+	require.ErrorIs(t, err, cli.ErrInput)
 }

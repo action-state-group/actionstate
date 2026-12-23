@@ -1,1 +1,3 @@
 - `store init` and `book window init` without `--record-key` refuse a directory that an interrupted init left with `record-mldsa65.seed` and no `record-key.json`, and say how to finish the key.
+- `capsulectl book record-key export --profile NAME --out FILE` writes an ML-DSA store's public record key as the COSE_Key file `--candidate-key-file` takes.
+- `store init` and `book window init` with `--record-key ml-dsa-65` add the key they made to the profile's `trusted_cose_keys`, so the first write no longer needs `profile update --trusted-cose-key`; the creation notice says so.
