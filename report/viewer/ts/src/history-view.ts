@@ -2328,6 +2328,8 @@ function cardRowLine(
   ) => string,
   // The owner page's own-term line reads the holder's rows alone, a subset the page's marks name (#843).
   rowsKey = "rows",
+  // How many terms the deal has: the caller's own count where `d.terms` is a subset of them.
+  total = d.terms?.length ?? 0,
 ): { readonly line: string; readonly mood: string } {
   let line: string;
   let mood = "";
@@ -2421,7 +2423,7 @@ function cardRowLine(
       const has = (st: string): boolean => t.some((x) => x.status === st);
       line = say(
         has("waiting")
-          ? t.length > 1
+          ? total > 1
             ? "card.row.open.waiting.many"
             : "card.row.open.waiting"
           : has("agreed_so_far")
@@ -2608,6 +2610,7 @@ function cardOwnerPage(f: {
       settled,
       say,
       "page_rows",
+      d.terms?.length,
     ).line;
     // A deal that is not met says the term that decided it; their ruling met is then said beside it.
     const theirMetBeside = result === "not_met";
@@ -2653,6 +2656,7 @@ function cardOwnerPage(f: {
               false,
               say,
               "holder_rows",
+              d.terms?.length,
             ).line
           : undefined,
       theirWords: theirWords.length > 0 ? theirWords : undefined,

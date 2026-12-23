@@ -687,6 +687,12 @@ describe("the open row's line says how many sides have stated (#2838)", () => {
     expect(count(two, MANY) - count(settled, MANY)).toBeGreaterThan(0);
     expect(count(two, ONE) - count(settled, ONE)).toBe(0);
   });
+  // The line is worded from the deal's terms, not from the subset the row's line reads.
+  it("counts every term of the deal, a term ruled on the other side included", () => {
+    const rows = [row(["waiting", "met"]), theirs("ruled", "met")];
+    expect(count(rows, ONE) - count(settled, ONE)).toBe(0);
+    expect(count(rows, MANY) - count(settled, MANY)).toBeGreaterThan(0);
+  });
 });
 
 describe("the deal row's date (#2838)", () => {

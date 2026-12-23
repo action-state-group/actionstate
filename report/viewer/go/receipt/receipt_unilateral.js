@@ -103,6 +103,8 @@
   var EXPONENT = {};
   ["BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"].forEach(function (c) { EXPONENT[c] = 0; });
   ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"].forEach(function (c) { EXPONENT[c] = 3; });
+  EXPONENT.UYI = 0;
+  EXPONENT.CLF = EXPONENT.UYW = 4;
   var MERCHANT_ROWS = ["approved", "agent_reported", "charged", "charged_on", "cancel_by", "domains", "key_size"];
   var PROVENANCES = ["seller_observed", "carrier", "buyer_confirmed"];
   var CUTS = { keep: ["keep", "counterparty"], counterparty: ["counterparty"], adjudicator: ["adjudicator"], audit: ["audit"] };
@@ -5616,7 +5618,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var d = this.d, self = this, parts = [];
     row.owed_terms.forEach(function (k, i) {
       if (i) parts.push(", ");
-      var src = at(row.src, "/owed/" + k);
+      var src = at(row.src, "/owed/" + pointerKey(k));
       if (k === "amount_minor") parts.push(self.val(row.owed, at(row.src, "/owed"), "owed"));
       else parts.push(derivedNode(d, "key_words", k.replace(/_/g, " "), [src]), " ", self.val(row.owed_values[k], src, "token"));
     });

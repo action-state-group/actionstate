@@ -107,6 +107,8 @@ const root = {};
   var EXPONENT = {};
   ["BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"].forEach(function (c) { EXPONENT[c] = 0; });
   ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"].forEach(function (c) { EXPONENT[c] = 3; });
+  EXPONENT.UYI = 0;
+  EXPONENT.CLF = EXPONENT.UYW = 4;
   var MERCHANT_ROWS = ["approved", "agent_reported", "charged", "charged_on", "cancel_by", "domains", "key_size"];
   var PROVENANCES = ["seller_observed", "carrier", "buyer_confirmed"];
   var CUTS = { keep: ["keep", "counterparty"], counterparty: ["counterparty"], adjudicator: ["adjudicator"], audit: ["audit"] };
@@ -5620,7 +5622,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var d = this.d, self = this, parts = [];
     row.owed_terms.forEach(function (k, i) {
       if (i) parts.push(", ");
-      var src = at(row.src, "/owed/" + k);
+      var src = at(row.src, "/owed/" + pointerKey(k));
       if (k === "amount_minor") parts.push(self.val(row.owed, at(row.src, "/owed"), "owed"));
       else parts.push(derivedNode(d, "key_words", k.replace(/_/g, " "), [src]), " ", self.val(row.owed_values[k], src, "token"));
     });
@@ -8884,7 +8886,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "86ba9e83b483d1ae24eea32ff436f1556f0d84592a824817f16e367e6d7d20ed",
+      "script_sha256": "59c9ca6d9846f72a59f9ab4fa6a8dfa71ee8300af195538b828d4f40a6070dda",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8931,7 +8933,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "40cbd15eb0e20af0cdf2cf6355b63cc5f0f630044c4c1f606bcf4c379850aa1f",
+      "script_sha256": "5ecd4874debc320e2cef663bdde0dd1935e32412f379fa78585d3796c2f513da",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8977,7 +8979,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a0c65fda2a8a1d0a4977fc762650ca80f0009bfb14215321b3651298903004fd",
+      "script_sha256": "a8d382e09407bdb8c10f035474202a6df817447af69e03d87766089c1a4d3fac",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9025,7 +9027,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6da838b692bb96c97f940aab7ae624cb82af85ab82e68ae5dc9e728a2875b8f7",
+      "script_sha256": "ea1359c358b3c4983ded5e081708cdf38a914a54b4f72f86e068ffbe0d92ebde",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9067,7 +9069,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0fccdb88b4ba341742527ca59f43c7a8d0477200e9a38cde15370d8b9ae793ee",
+      "script_sha256": "e3e26f51af7191b76a59cf4749f876bf39c4c9327473e9c62322d396cf82b857",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

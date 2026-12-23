@@ -646,7 +646,13 @@ export function check<I = Inputs>(
         }
         if (how === "key") want = refs[0]!.split("/").pop() ?? null;
         if (how === "key_words")
-          want = refs[0]!.split("/").pop()?.replace(/_/gu, " ") ?? null;
+          want =
+            refs[0]!
+              .split("/")
+              .pop()
+              ?.replace(/~1/gu, "/")
+              .replace(/~0/gu, "~")
+              .replace(/_/gu, " ") ?? null;
         if (how === "named") {
           // The named record's payload digest (or, withheld, its header's commitment) is the digest the statement names.
           const id = values[1];
