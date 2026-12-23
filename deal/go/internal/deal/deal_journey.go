@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
@@ -297,6 +298,13 @@ func termsEqual(a, b dealTerms) bool {
 	return errA == nil && errB == nil && string(ja) == string(jb)
 }
 
+// namesSite says whether words name the website domain, as a whole address.
+func namesSite(words, domain string) bool {
+	return slices.ContainsFunc(strings.FieldsFunc(words, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '.' && r != '-'
+	}), func(w string) bool { return sameSite(strings.Trim(w, ".-"), domain) })
+}
+
 // intentMove derives an intent note's move from the state before it. A
 // note that changes nothing and proposes nothing is refused: the user's
 // words that change nothing (an answer, a route choice) are a message.
@@ -308,8 +316,10 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		// its details since: a change of its own is its record (a change
 		// note), never the user's switch.
 		// Another website than the first contact's takes no yes (#2789), so the user's own switch
-		// to it is the way on, whatever else the two share.
-		elsewhere := note.Who.Domain != "" && s.legFirst.Domain != "" && !sameSite(note.Who.Domain, s.legFirst.Domain)
+		// to it is the way on, whatever else the two share: their words name that website, which a
+		// shop moving its own site does not put there.
+		elsewhere := note.Who.Domain != "" && s.legFirst.Domain != "" && !sameSite(note.Who.Domain, s.legFirst.Domain) &&
+			namesSite(note.Verbatim, note.Who.Domain)
 		if s.leg && !elsewhere && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
 			return m, cli.InputError("intent.who names the merchant already in play (as it first appeared, or with details it changed since): leave who out, or name the one the user switched to")
 		}
