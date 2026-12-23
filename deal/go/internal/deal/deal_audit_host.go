@@ -460,7 +460,7 @@ func auditHostActions(records []dealExecutionRecord, approvals []dealHostApprova
 		len(unrecorded), consequential, read, from.Format(time.RFC3339), to.Format(time.RFC3339))
 	return map[string]any{
 		"scope":             dealAuditHostScope,
-		"period":            map[string]any{"from": from.Format(time.RFC3339), "to": to.Format(time.RFC3339)},
+		"period":            map[string]any{"from": from.Format(time.RFC3339Nano), "to": to.Format(time.RFC3339Nano)},
 		"summary":           summary,
 		"records_read":      read,
 		"outside_period":    outside,

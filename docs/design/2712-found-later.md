@@ -32,10 +32,13 @@ The statement, `found-later/v0`, has a closed set of members:
 There is no member for an item, a refund, an offer, a seller, a signature or
 an approval by the person. The title and lines are derived, never stored.
 
-## What a verifier checks
+## What a reader checks
 
-The book's signature, chain and checkpoint, as for any record; the log and
-record type and `producer_claim`; then the statement: every member exactly
+It is the user's own store, read on the machine that wrote it: the shelf checks
+the log against its records when it opens it, and, as for the store's other
+books, no per-record signature is re-checked. No command exports the record, so
+there is no third party's verification of it. A reader then checks the record
+type and `producer_claim`, and the statement: every member exactly
 named, none unknown, empty or null, no earlier check after the row, the enums, a domain that
 looks like a host name, RFC 3339 times, a non-negative amount with a 3-letter
 currency, and a `muse_stripe_link` row only as an `approval` with a `ceiling`.

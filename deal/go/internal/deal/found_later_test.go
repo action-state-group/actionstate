@@ -116,6 +116,15 @@ func TestFoundLaterRecordOfARow(t *testing.T) {
 	}
 }
 
+// The period an audit prints, given back, takes the same rows.
+func TestAuditHostPrintsThePeriodWithItsFractions(t *testing.T) {
+	from, to := foundAt("2026-10-03T00:00:00.5Z"), foundAt("2026-10-03T12:00:00.75Z")
+	period := auditHostActions(nil, nil, nil, from, to, time.Minute)["period"].(map[string]any)
+	if period["from"] != "2026-10-03T00:00:00.5Z" || period["to"] != "2026-10-03T12:00:00.75Z" {
+		t.Error(period)
+	}
+}
+
 func TestFoundLaterCountLine(t *testing.T) {
 	paid := testFoundRecord(foundSourceGoose, "action", "succeeded", "ceiling")
 	approval := testFoundRecord(foundSourceMuse, "approval", "succeeded", "ceiling")
