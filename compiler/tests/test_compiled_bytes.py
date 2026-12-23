@@ -27,7 +27,11 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REFUSALS = ROOT / "engine" / "go" / "pack" / "testdata" / "compile" / "refusals.json"
-GO_PACKS = ["everyday-rules", "inference-deals"]
+# Every after_the_fact pack: what `capsule-engine pack` compiles.
+GO_PACKS = ["airline-support-outcomes", "buzz-moderation-rules", "claims-outcomes", "eu-ai-act-obligations",
+            "everyday-rules", "inference-deals"]
+# The chart views compiler/chart_views.py declares, as the Go compiler embeds them.
+CHART_VIEWS = ROOT / "engine" / "go" / "pack" / "chart_views.json"
 SOURCES = sorted(p.parent.name for p in (ROOT / "packs").glob("*/pack-source.yaml"))
 
 
@@ -91,8 +95,17 @@ class CompiledBytes(unittest.TestCase):
                 self.assertEqual(issues, case["issues"])
 
     def test_the_packs_with_a_source_are_found(self):
-        self.assertIn("everyday-rules", SOURCES)
-        self.assertIn("inference-deals", SOURCES)
+        after_the_fact = [n for n in SOURCES
+                          if "\n  kind: after_the_fact\n" in (ROOT / "packs" / n / "pack-source.yaml").read_text()]
+        self.assertEqual(after_the_fact, GO_PACKS)
+
+    def test_the_go_compiler_has_the_declared_chart_views(self):
+        sys.path.insert(0, str(ROOT / "compiler"))
+        import chart_views
+        declared = {pack: {"charts": chart_views.build_block(pack)["charts"], "wording": chart_views.declared_wording(pack)}
+                    for pack in chart_views.PACK_VIEWS}
+        self.assertEqual(CHART_VIEWS.read_text(), json.dumps(declared, indent=2) + "\n",
+                         f"write json.dumps(declared, indent=2) and a newline to {CHART_VIEWS}")
 
     def test_each_pack_compiles_to_the_committed_bytes(self):
         for name in self.names():
@@ -132,7 +145,7 @@ class GoCompiledBytes(CompiledBytes):
                     self.assertEqual([r.returncode for r in said], [1, 1], said[0].stderr + said[1].stderr)
                     self.assertEqual(said[1].stdout, said[0].stdout)
 
-    def test_what_neither_pack_uses_compiles_as_python_does(self):
+    def test_what_no_pack_uses_compiles_as_python_does(self):
         source = (ROOT / "packs" / "everyday-rules" / "pack-source.yaml").read_text()
         for old, new in (("  subject:", "  min_confidence: 0.5\n  reference_files: {policy: a/p.md, booking_db: a/b.json}\n  subject:"),
                          ("temperature: 0\n", "temperature: 0.00001\n    name: 'd\u00e9j\u00e0 \U0001d11e'\n"),

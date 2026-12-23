@@ -82,8 +82,8 @@ func scopeIssues(source *pyMap) issueList {
 	return issues
 }
 
-// validateSource is every issue found. A source outside what this compiler
-// writes is one "not supported" issue, so it never writes a partial pack.
+// validateSource is every issue found. A source of another scope is one "not
+// supported" issue.
 func validateSource(v any) issueList {
 	source, ok := v.(*pyMap)
 	if !ok {
@@ -94,9 +94,6 @@ func validateSource(v any) issueList {
 	}
 	if kind := source.get("scope").(*pyMap).get("kind").(string); kind != "after_the_fact" {
 		return issueList{fmt.Sprintf("scope.kind %s is not supported by the Go compiler: use compiler/pack_compile.py", pyRepr(kind))}
-	}
-	if why := unsupported(source); why != "" {
-		return issueList{why}
 	}
 
 	var issues issueList
@@ -167,8 +164,8 @@ func validateSource(v any) issueList {
 	}
 	// The words the page will read, checked only for an otherwise valid source.
 	if source.get("evaluator") == nil {
-		if err := checkWording(wordingPack(source)); err != nil {
-			return issueList{err.Error()}
+		if issues := wordingIssues(source); len(issues) > 0 {
+			return issues
 		}
 	}
 	return claimIssues(source)
@@ -473,7 +470,7 @@ func validateReport(source *pyMap, issues *issueList) {
 		return
 	}
 	if source.get("evaluator") == nil {
-		validateTemplate(report, issues)
+		validateTemplate(source, report, issues)
 		return
 	}
 	cards, err := reportCards()

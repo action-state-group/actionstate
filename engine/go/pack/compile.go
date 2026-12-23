@@ -124,7 +124,13 @@ func (c Compiled) Write(dir, rel string) (CompileSummary, error) {
 		compiled = c.judged(rel)
 		axes := c.axesDocument()
 		presentation := newMap("contract-report/v1", newMap())
-		words := wordingPack(source)
+		if views := chartViews(text(source, "pack_id")); views != nil {
+			presentation.set("chart-views/v1", newMap("charts", views.get("charts")))
+		}
+		_, words, collisions := wordingPack(source)
+		if len(collisions) > 0 {
+			return CompileSummary{}, errors.New(strings.Join(collisions, "; "))
+		}
 		documents = []any{compiled, axes}
 		files = []file{
 			{"compiled.json", indentedJSON(compiled)},
@@ -289,12 +295,22 @@ func buildClauses(source *pyMap) []any {
 		if truthy(crit.get("rule_half")) {
 			clause.set("rule_half", true)
 		}
-		// applies_if is refused outside the template this compiler does not write.
-		for _, k := range []string{"scope_note", "recompute_precheck", "judge_input_refs", "tier_switch", "claim_switch"} {
-			if truthy(crit.get(k)) {
-				clause.set(k, crit.get(k))
+		set := func(keys ...string) {
+			for _, k := range keys {
+				if truthy(crit.get(k)) {
+					clause.set(k, crit.get(k))
+				}
 			}
 		}
+		set("scope_note", "recompute_precheck")
+		if truthy(crit.get("applies_if")) {
+			// The gate reads the declared classification from the clause itself.
+			clause.set("applies_if", crit.get("applies_if"))
+			declared := source.get("precondition").(*pyMap)
+			clause.set("precondition", newMap("classification", declared.get("classification"),
+				"declared_by", declared.get("declared_by"), "declared_at", declared.get("declared_at")))
+		}
+		set("judge_input_refs", "tier_switch", "claim_switch")
 		clauses = append(clauses, clause)
 	}
 	return clauses
