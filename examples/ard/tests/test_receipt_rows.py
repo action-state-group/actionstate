@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The receipt rows her agent says after her delivery statement name the side that spoke on a waiting row, and never reads "not due yet" for a payment the book
-records (evidencebook-skills#573, Sherlock2's words). No binary is run: the rows are capsulectl-shaped dicts."""
+"""The chat receipt says each term in the viewer's words (evidencebook#1783): the status words the page shows
+(``receipt-model``) and the page's sentences (``capsule-viewer-words text``). The rows are capsulectl-shaped dicts; the
+words command is the real one."""
 from __future__ import annotations
 
 import pytest
@@ -12,99 +13,64 @@ import screens
 
 END = "2026-11-30T21:00:00Z"
 KESTREL = flow.DeliveryRecord("150 of 200 badges", True)
+SIMULATED = "Simulated payment: no money moved"
 
 
-def _row(row_id, status, value=None, **more):
-    return {"rows": [{"id": row_id, "status": status, **({"value": value} if value else {}), **more}]}
+def _lines(row_id, status, shown, words="", record=None, real=True, guest=False, **more):
+    rep = {"rows": [{"id": row_id, "status": status, **more}]}
+    return receipt.row_lines(rep, {row_id: {"shown": shown, "words": words}}, record=record, real=real, guest=guest)
 
 
-def test_the_buyer_reads_that_the_seller_said_the_delivery_met_and_that_she_has_not():
-    rep = _row(pt.DELIVERED, "waiting", "met", relied_on=[{"record": "r", "side": "seller"}])
-    assert receipt.row_lines(rep) == ["delivery: the seller said it was met; waiting for you to say"]
+def _until():
+    return screens.local_time(END, date=True)
 
 
-def test_the_delivery_the_seller_said_was_not_met_names_the_count_and_the_end_of_her_window():
-    rep = _row(pt.DELIVERED, "waiting", "not_met", window_end=END, relied_on=[{"record": "r", "side": "seller"}])
-    from screens import local_time
-    assert receipt.row_lines(rep, record=KESTREL) == [
-        f"delivery: the seller said it was not met (150 of 200 badges shipped); you can agree or raise a problem "
-        f"until {local_time(END, date=True)}"]
+def test_a_status_with_no_sentence_reads_the_pages_status_words():
+    assert _lines(pt.DELIVERED, "waiting", "waiting_for_you", "Waiting for you") == ["delivery: Waiting for you"]
 
 
-def test_a_delivery_not_met_with_no_record_or_window_names_neither_a_count_nor_a_date():
-    assert receipt.row_lines(_row(pt.DELIVERED, "waiting", "not_met", relied_on=[{"record": "r", "side": "seller"}])) == [
-        "delivery: the seller said it was not met; you can agree or raise a problem"]
+def test_the_seller_said_not_met_offers_a_dispute_until_the_windows_end():
+    assert _lines(pt.DELIVERED, "waiting", "other_not_met", window_end=END) == [
+        f"The seller said delivery was not met. You can dispute it until {_until()}"]
+    assert _lines(pt.DELIVERED, "waiting", "other_not_met") == ["The seller said delivery was not met"]
+    assert _lines(pt.DELIVERED, "waiting", "other_not_met", window_end=END, guest=True) == [
+        "The seller said delivery was not met"]
 
 
-def test_a_row_the_buyer_has_said_reads_that_she_said_it():
-    rep = _row(pt.DELIVERED, "waiting", "met", relied_on=[{"record": "r", "side": "buyer"}])
-    assert receipt.row_lines(rep) == ["delivery: you said it was met; waiting for the seller to say"]
+def test_a_delivery_not_met_keeps_the_delivered_count():
+    assert _lines(pt.DELIVERED, "waiting", "other_not_met", record=KESTREL, window_end=END) == [
+        f"Shipped 150 of 200 badges, said delivery was not met. Either side can dispute until {_until()}"]
+    assert _lines(pt.DELIVERED, "agreed", "agreed_not_met", record=KESTREL, window_end=END) == [
+        "Shipped 150 of 200 badges, said delivery was not met"]
 
 
-def test_with_no_record_of_who_spoke_the_row_says_only_one_side():
-    assert receipt.row_lines(_row(pt.PAID, "waiting", "met")) == ["payment: one side has said it was met; waiting for the other"]
+def test_a_row_met_so_far_names_how_long_either_side_can_dispute():
+    words = "Both say the same so far"
+    assert _lines(pt.DELIVERED, "agreed_so_far", "agreed_so_far", words, window_end=END) == [
+        f"delivery: {words}. Either side can dispute until {_until()}"]
+    assert _lines(pt.DELIVERED, "agreed_so_far", "agreed_so_far", words, window_end=END, guest=True) == [
+        f"delivery: {words}"]
 
 
-@pytest.mark.parametrize("real,rail", [(False, "the simulated rail"), (True, "the rail")])
-@pytest.mark.parametrize("held", [{"relied_on": [{"record": "r", "side": "buyer"}]}, {"check": "passed"}])
-def test_a_payment_the_book_records_never_reads_not_due_yet(real, rail, held):
-    out = receipt.row_lines(_row(pt.PAID, "not_due", **held), real=real)
-    assert out == [f"payment: recorded on {rail}; neither side has said yet whether it was met"]
+@pytest.mark.parametrize("kind,said", [("ruled", "ruled"), ("ruled_provisional", "provisionally ruled")])
+def test_a_ruling_not_met_names_the_side_it_went_against(kind, said):
+    ruling = {"against": "seller", "value": "not_met"}
+    assert _lines(pt.DELIVERED, "ruled", kind, "Ruled", ruling=ruling) == [f"delivery: {said} not met, against the seller"]
 
 
-def test_a_payment_row_with_no_payment_recorded_still_reads_not_due_yet():
-    assert receipt.row_lines(_row(pt.PAID, "not_due")) == ["payment: not due yet"]
-    assert receipt.row_lines(_row(pt.DELIVERED, "not_due", relied_on=[{"record": "r"}])) == ["delivery: not due yet"]
+def test_a_recorded_payment_reads_the_pages_sentence():
+    assert _lines(pt.PAID, "not_due", "payment_recorded", "Payment recorded") == [
+        "Payment recorded. Neither side has said yet whether the other terms were met"]
 
 
-def test_a_payment_the_two_sides_said_met_reads_met_after_the_ruling():
-    rep = {"rows": [{"id": pt.PAID, "status": "agreed_so_far", "value": "met"},
-                    {"id": pt.DELIVERED, "status": "ruled", "ruling": {"against": "seller", "value": "not_met"}}]}
-    assert receipt.row_lines(rep) == [
-        "payment: met so far, as both sides said; either side can raise a problem",
-        "delivery: the adjudicator ruled it not met, against the seller"]
+def test_a_simulated_payment_says_so_once():
+    rep = {"rows": [{"id": pt.PAID, "status": "agreed"}, {"id": pt.DELIVERED, "status": "agreed"}]}
+    shown = {r["id"]: {"shown": "agreed", "words": "Both say the same"} for r in rep["rows"]}
+    lines = receipt.row_lines(rep, shown, real=False)
+    assert lines == ["payment: Both say the same", "delivery: Both say the same", SIMULATED]
+    assert receipt.row_lines(rep, shown, real=True) == lines[:2]
 
 
-def test_a_met_so_far_row_names_the_end_of_its_window_and_a_ruling_names_the_side():
-    rep = {"rows": [{"id": pt.PAID, "status": "agreed_so_far", "value": "met", "window_end": "2026-12-06T18:00:00Z"},
-                    {"id": pt.DELIVERED, "status": "ruled", "ruling": {"against": "seller", "value": "not_met"}}]}
-    lines = receipt.row_lines(rep)
-    assert lines[0] == ("payment: met so far, as both sides said; either side can raise a problem until "
-                        + screens.local_time("2026-12-06T18:00:00Z", date=True))
-    assert "(met)" not in lines[0]
-    assert lines[1] == "delivery: the adjudicator ruled it not met, against the seller"
-
-
-def test_a_row_both_sides_said_was_not_met_never_reads_met():  # Sherlock2 on #997
-    rep = _row(pt.DELIVERED, "agreed_so_far", "not_met", window_end="2026-12-06T18:00:00Z")
-    record = type("R", (), {"shipped": "150 of 200 badges"})()
-    assert receipt.row_lines(rep, record=record) == [
-        "delivery: both sides said it was not met (150 of 200 badges shipped); either side can raise a problem until "
-        + screens.local_time("2026-12-06T18:00:00Z", date=True)]
-    assert receipt.row_lines(_row(pt.PAID, "agreed_so_far", "not_met"), record=record) == [
-        "payment: both sides said it was not met; either side can raise a problem"]
-    assert receipt.row_lines(_row(pt.DELIVERED, "agreed", "not_met"), record=record) == [
-        "delivery: both sides said it was not met (150 of 200 badges shipped)"]
-
-
-def test_a_payment_the_check_found_failed_is_not_read_as_recorded():
-    rep = _row(pt.PAID, "not_due", check="failed", relied_on=[{"record": "r", "side": "buyer"}])
-    assert receipt.row_lines(rep) == ["payment: not due yet"]
-
-
-def test_a_delivery_row_names_the_side_of_the_statement_the_report_relied_on():
-    rep = _row(pt.DELIVERED, "waiting", "not_met", relied_on=[{"record": "r", "side": "buyer"}])
-    assert receipt.row_lines(rep) == ["delivery: you said it was not met; waiting for the seller to say"]
-    # the payment row's list holds both sides' legs: it names no one side
-    rep = _row(pt.PAID, "waiting", "met", relied_on=[{"record": "a", "side": "buyer"}, {"record": "b", "side": "seller"}])
-    assert receipt.row_lines(rep) == ["payment: one side has said it was met; waiting for the other"]
-
-
-def test_a_met_status_says_met_once_and_a_not_met_value_keeps_its_words():
-    rep = {"rows": [{"id": pt.PAID, "status": "agreed", "value": "met"},
-                    {"id": pt.DELIVERED, "status": "agreed", "value": "not_met"},
-                    {"id": "other", "status": "agreed_so_far", "value": "not_met"}]}
-    lines = receipt.row_lines(rep)
-    assert lines[0] == "payment: met, as both sides said"
-    assert lines[1] == "delivery: both sides said it was not met"
-    assert lines[2].endswith(": both sides said it was not met; either side can raise a problem")
+def test_an_unknown_row_is_named_in_words_never_by_its_id():  # #487
+    lines = _lines("x_row", "in_dispute", "in_dispute", "In dispute")
+    assert lines == ["another part of the deal: In dispute"]
