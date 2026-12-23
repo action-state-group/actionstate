@@ -1,0 +1,18 @@
+{
+  "locale": "en",
+  "entries": {
+    "reader-key.page": "The ML-DSA signatures match a public key supplied by whoever made this page. This shows the records are unaltered since signing, not who signed them.",
+    "reader-key.reader": "The ML-DSA signatures match the public key you loaded. This shows who signed them only if you know whose key it is.",
+    "reader-key.load": "Load public keys to check the ML-DSA signatures",
+    "reader-key.unreadable": "This file is not an ML-DSA public key, so nothing changed.",
+    "reader-key.unmatched": "No record in this file names the key you loaded, so this page checked no ML-DSA signatures. Load another key.",
+    "reader-key.unmatched.page-keys": "No record in this file names the key you loaded, so this page checked no ML-DSA signatures. Load another key, or reopen the page to go back to the keys it came with.",
+    "record.rung.3.sub.mldsa": "{algorithm} over the id",
+    "record.rung.3.proves.own.mldsa": "Whoever holds the key the header names signed this id. Not: that the key may act for the operator (rung 8).",
+    "record.rung.3.proves.shared.mldsa": "Whoever holds the key the header names signed this id. Not: that the key may act for the operator (rung 8).",
+    "record.rung.3.check.note.mldsa": "ENVELOPE is this record's signature, decoded from hex. PEM is the signer's public key; this record carries only its thumbprint, so get the key from its owner. The command checks the signature only: it does not tell you the envelope belongs to this record. The capsule_id it prints must equal the one row 1 recomputes; if they differ, the check fails.",
+    "record.rung.3.unchecked.mldsa": "this page could not run it here; check it offline",
+    "record.env.kid.value.mldsa": "{kid} · the {bytes}-byte thumbprint of the signing key",
+    "record.env.signature.mldsa": "signature · {bytes} bytes · {algorithm} over Sig_structure(\"Signature1\", protected header, external AAD = empty, payload)"
+  }
+}

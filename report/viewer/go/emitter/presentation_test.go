@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/agent-action-capsule/go/bundle"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/stretchr/testify/require"
 )
 
@@ -411,4 +412,20 @@ func TestCheckWordingPackRefusesLayoutSelectors(t *testing.T) {
 	ok := `{"wording_pack_version":"aac.wording-pack/v0","id":"t/p@1","locale":"en","entries":{"page.title":"Fine","layout.grouping":"generic"}}`
 	_, err := CheckWordingPack(*wordingOf(ok))
 	require.NoError(t, err)
+}
+
+// actionstate#2566: the writer's ML-DSA public keys reach the page as
+// `candidateKeys`, marked as the page's; a page without them carries neither.
+func TestBuildOfflineHTMLCarriesCandidateKeys(t *testing.T) {
+	bundle := chartBundle(t)
+	key := cosekey.Key{Kty: 7, Alg: -49, Pub: []byte{1, 255}}
+	got, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", CandidateKeys: []cosekey.Key{key}})
+	require.NoError(t, err)
+	options := bootstrapOptions(t, got)
+	require.Equal(t, "page", options["candidateKeysSource"])
+	require.Equal(t, []interface{}{map[string]interface{}{"kty": float64(7), "alg": float64(-49), "crv": float64(0), "pub": []interface{}{float64(1), float64(255)}}}, options["candidateKeys"])
+
+	plain, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*"})
+	require.NoError(t, err)
+	require.NotContains(t, plain, `"candidateKeys"`)
 }
