@@ -1,2 +1,3 @@
-- A shared copy is no longer refused as carrying a private value because the deal's notes hold a timestamp: a piece of one (`23T00`) was read as a private code. A code of that shape anywhere else is still refused ([#2717](https://github.com/action-state-group/actionstate/issues/2717)).
+- A shared copy is no longer refused as carrying a private value because the deal's notes hold a timestamp ([#2717](https://github.com/action-state-group/actionstate/issues/2717)).
+- The check of a shared copy recognises codes next to dates.
 - A History that would name a shop through its order number is refused with that reason also when the deal's notes repeat the order number.
