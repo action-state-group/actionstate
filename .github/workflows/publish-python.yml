@@ -37,7 +37,7 @@ jobs:
       - name: Validate Python release identity and source
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
-        run: python .github/release.py check python "$RELEASE_TAG"
+        run: python .github/release.py check python "$RELEASE_TAG" --main origin/deprecate/capsule-evidencebook
       - run: python -m pip install build
       - run: python -m build python
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

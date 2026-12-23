@@ -1,5 +1,11 @@
 # capsule-evidencebook
 
+**This package has moved; 0.1.1 is its final release.** Install
+[`capsule-evidence-store`](https://pypi.org/project/capsule-evidence-store/) for the store.
+`evidencebook.evidence` and `evidencebook.row_status` are now `actionstate_deal.evidence` and
+`actionstate_deal.row_status`, in [`actionstate-deal`](https://pypi.org/project/actionstate-deal/).
+This release changes no code.
+
 An evidence book over a Checkpointed Local Log, and the evidence request
 interaction (`draft-mih-agent-evidence-request-00`, profiles
 `evidence-interop/0` and `evidence-interop/1`) on both sides of it, in Python. Install it with pip, and import it as

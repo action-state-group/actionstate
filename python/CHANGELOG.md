@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.1
+
+Final release. The package has moved: the store is `capsule-evidence-store`; `evidence` and
+`row_status` are in `actionstate-deal`. No code change.
+
 ## 0.1.0 (2026-12-10)
 
 The first release on PyPI. 0.1.0 requires `agent-action-capsule` 0.20, `checkpointed-local-log` 0.10, `capsule-emit`

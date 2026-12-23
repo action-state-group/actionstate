@@ -6,8 +6,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capsule-evidencebook"
-version = "0.1.0"
-description = "An evidence book over a Checkpointed Local Log, and the evidence request interaction (draft-mih-agent-evidence-request-00, profiles evidence-interop/0 and evidence-interop/1) on both sides of it."
+version = "0.1.1"
+description = "Moved: install capsule-evidence-store (the store) and actionstate-deal (evidence and row_status). Final release of capsule-evidencebook."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0 AND BSD-3-Clause"
