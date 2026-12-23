@@ -1724,24 +1724,35 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // the same exchange and terms. null without a pointer. Anything else, or a page on which a record's signature failed,
   // is "unreadable": no figure is taken.
   var FINAL_BLOCK_KEYS = ["v", "observed_by", "channel", "exchange_id", "event_ref", "terms_digest", "phase", "source", "amount_msat", "target_peer_id", "attempt"];
+  var BILLED_BLOCK_KEYS = FINAL_BLOCK_KEYS.concat("prompt_tokens", "completion_tokens", "cached_tokens", "usage_source");
+  // The block-level rules of settlement_eligible (capsules-plugin deal_receipt.rs), for a block of one phase.
+  function eligibleBlock(block, phase, keys) {
+    var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
+    var count = function (n) { return Number.isSafeInteger(n) && n >= 0; };
+    var named = function (t) { return typeof t === "string" && t !== ""; };
+    if (!(block.v === 1 && block.observed_by === "payer" && block.channel === "payment.lifecycle.v1" && block.phase === phase)) return false;
+    if (!(named(block.exchange_id) && hex(block.event_ref) && hex(block.terms_digest) && Object.keys(block).every(function (k) { return keys.indexOf(k) >= 0; }))) return false;
+    if (block.target_peer_id !== undefined && !(named(block.target_peer_id) && block.target_peer_id.length <= 128)) return false;
+    return block.attempt === undefined || count(block.attempt);
+  }
   Reader.prototype.accountedAmount = function () {
     var named = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]);
     var self = this, pointer = named.final_accounted;
     if (pointer === undefined) return null;
     var unreadable = { state: "unreadable" };
     if (map(map(this.v.verification).strict_fail).signatures === true) return unreadable;
-    var blockAt = function (cid, phase) {
+    var blockAt = function (cid) {
       if (typeof cid !== "string" || self.v.records.indexOf(cid) < 0 || self.log(cid) === null) return null;
-      var block = map(map(map(map(self.headers.get(cid)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
-      return block.v === 1 && block.observed_by === "payer" && block.channel === "payment.lifecycle.v1" && block.phase === phase ? block : null;
+      return map(map(map(map(self.headers.get(cid)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
     };
-    var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
-    var block = blockAt(pointer, "final_accounted");
-    if (block === null || block.source !== "payer_asserted" || !hex(block.event_ref) || !hex(block.terms_digest) || !Object.keys(block).every(function (k) { return FINAL_BLOCK_KEYS.indexOf(k) >= 0; })) return unreadable;
-    if (!Number.isSafeInteger(block.amount_msat) || block.amount_msat < 0) return unreadable;
+    var count = function (n) { return Number.isSafeInteger(n) && n >= 0; };
+    var block = blockAt(pointer);
+    if (block === null || !eligibleBlock(block, "final_accounted", FINAL_BLOCK_KEYS) || block.source !== "payer_asserted" || !count(block.amount_msat)) return unreadable;
     if (named.billed_usage !== undefined) {
-      var billed = blockAt(named.billed_usage, "billed_usage");
-      if (billed === null || billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
+      var billed = blockAt(named.billed_usage);
+      if (billed === null || !eligibleBlock(billed, "billed_usage", BILLED_BLOCK_KEYS) || billed.source !== "provider_asserted" || billed.usage_source !== "provider_billed" || billed.amount_msat !== 0) return unreadable;
+      if (!count(billed.prompt_tokens) || !count(billed.completion_tokens) || (billed.cached_tokens !== undefined && !count(billed.cached_tokens))) return unreadable;
+      if (billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
     }
     return { state: "stated", amount_msat: block.amount_msat, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/amount_msat") };
   };
@@ -8814,7 +8825,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0a6fa1fc88727ca21ee6fb0afa07fc4fabacdb3f699c265eaffee169a01b2246",
+      "script_sha256": "8f32b333634e7e012d48abee7efc646d08bbada5632c3465712782f676af5850",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8861,7 +8872,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ec463b66bfce0e9577e69481269ba2271dfebe2beae7e802999535f42b8c5989",
+      "script_sha256": "e24ee12a1e37e9da629e24a2100fef10f0e6abf586e7afe673904e689970d3a3",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8907,7 +8918,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4b28e04f082811124c0fb1f6cf9bd1b1672304804c6c65311f6d2d9a8af16946",
+      "script_sha256": "411705b94d65873795a5380371ce8cdbc74d0bf731d60b39f0fadf72fa8217b9",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8955,7 +8966,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c48feb97fddc576e947c804deb09cddd3b490b0b89fee08029534f5a31ee38ae",
+      "script_sha256": "4153b6aa5c8201b06ac0e39549f58548fea7f2f97581341af2e012ec25ffc5e5",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8997,7 +9008,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "806b0815d48373cef2a01dfc58c1d9a69143e1184e2da9ed41ac49192ae06487",
+      "script_sha256": "777b2e799d25b1c899dc54f9da90111bf5a94721cb88110f87ced81ac55d6f30",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

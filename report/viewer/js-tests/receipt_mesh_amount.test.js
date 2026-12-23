@@ -100,6 +100,11 @@ describe("the amount a Mesh payer's final accounting states", () => {
     ["no event reference", (b, f) => { delete f.event_ref; }],
     ["a terms digest that is no digest", (b, f, u) => { f.terms_digest = "x"; u.terms_digest = "x"; }],
     ["a member the plugin never carries", (b, f) => { f.fee_msat = 1; }],
+    ["no exchange id on either record", (b, f, u) => { delete f.exchange_id; delete u.exchange_id; }],
+    ["a negative attempt", (b, f) => { f.attempt = -1; }],
+    ["an empty peer id", (b, f) => { f.target_peer_id = ""; }],
+    ["a billed usage with no event reference", (b, f, u) => { delete u.event_ref; }],
+    ["a billed usage with no token count", (b, f, u) => { delete u.prompt_tokens; }],
     ["a pointer to no record", (b) => { b.extensions["x-mesh-settlement-v1"].final_accounted = "00".repeat(32); }],
   ])("takes no figure from %s", async (_, edit) => {
     expect(await card(edit)).toEqual(["not checked here"]);
