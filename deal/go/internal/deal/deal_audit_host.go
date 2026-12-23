@@ -481,24 +481,9 @@ func dealAuditHostCommand() *cobra.Command {
 		if window <= 0 {
 			return cli.InputError("--window must be positive")
 		}
-		to := cli.Clock()
-		if v, _ := c.Flags().GetString("to"); v != "" {
-			t, err := time.Parse(time.RFC3339, v)
-			if err != nil {
-				return cli.InputError("--to must be an RFC 3339 time")
-			}
-			to = t.UTC()
-		}
-		from := to.Add(-24 * time.Hour)
-		if v, _ := c.Flags().GetString("from"); v != "" {
-			t, err := time.Parse(time.RFC3339, v)
-			if err != nil {
-				return cli.InputError("--from must be an RFC 3339 time")
-			}
-			from = t.UTC()
-		}
-		if !from.Before(to) {
-			return cli.InputError("--from must be before --to")
+		from, to, err := auditPeriod(c)
+		if err != nil {
+			return err
 		}
 		records, err := jsonlExecutionReader{path: path}.Read(c.Context())
 		if err != nil {
@@ -549,6 +534,31 @@ func dealAuditHostCommand() *cobra.Command {
 	cmd.Flags().String("to", "", "End of the period, RFC 3339, exclusive (default: now)")
 	cmd.Flags().Duration("window", 30*time.Minute, "How far apart an action and its deal step may be when the record names no deal")
 	return cmd
+}
+
+// auditPeriod is the period --from and --to give: the 24 hours before now
+// when neither is given. `deal found-later add` reads the same one.
+func auditPeriod(c *cobra.Command) (from, to time.Time, err error) {
+	to = cli.Clock()
+	if v, _ := c.Flags().GetString("to"); v != "" {
+		t, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			return from, to, cli.InputError("--to must be an RFC 3339 time")
+		}
+		to = t.UTC()
+	}
+	from = to.Add(-24 * time.Hour)
+	if v, _ := c.Flags().GetString("from"); v != "" {
+		t, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			return from, to, cli.InputError("--from must be an RFC 3339 time")
+		}
+		from = t.UTC()
+	}
+	if !from.Before(to) {
+		return from, to, cli.InputError("--from must be before --to")
+	}
+	return from, to, nil
 }
 
 // dealAuditHostLong is the command's help: the wording stays "host actions

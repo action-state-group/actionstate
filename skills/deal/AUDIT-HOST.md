@@ -181,8 +181,8 @@ capsulectl --profile deal deal found-later show --source muse_stripe_link --id l
 `add` seals one `pay` row of the same file as its own kind of record, never as
 a deal, and prints its card. `--source` is `muse_stripe_link` or
 `goose_activity`. A row this audit matches to a deal step is refused
-(`--from`, `--to` and `--window` as above, the period unbounded when not
-given). A `deal check` of the same payment from longer before is named on the
+(`--from`, `--to` and `--window` as above, with the same defaults: give the
+period the audit that listed the row used). A `deal check` of the same payment from longer before is named on the
 record, and the card says it may have been for this purchase. The same row
 again changes nothing; the same id with other content is refused. A
 `muse_stripe_link` row must be `observed: approval`, with `amount_kind:

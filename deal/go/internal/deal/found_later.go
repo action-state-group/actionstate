@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -94,19 +95,24 @@ func (r foundRecord) validate() error {
 		}
 	case *r.AmountMinor < 0:
 		return errors.New("a negative amount")
-	case r.AmountKind != "charged" && r.AmountKind != "ceiling":
-		return errors.New("amount_kind must be charged or ceiling")
+	case r.AmountKind != "charged" && r.AmountKind != "ceiling" && r.AmountKind != "listed":
+		return errors.New("amount_kind must be charged, listed or ceiling")
+	case r.AmountKind == "charged" && r.kind() != foundPurchase:
+		return errors.New("only a purchase has a charged amount")
 	case !cli.IsCurrencyCode(r.Currency):
 		return errors.New("an amount needs a 3-letter currency")
 	}
-	if r.Source == foundSourceMuse && (r.Observed != "approval" || r.AmountKind == "charged") {
+	if r.Source == foundSourceMuse && (r.Observed != "approval" || r.AmountMinor != nil && r.AmountKind != "ceiling") {
 		return errors.New("a Muse row is an approval, and its amount a ceiling")
 	}
 	if r.ReferenceSHA256 != "" && !execReferenceSHA256.MatchString(r.ReferenceSHA256) {
 		return errors.New("reference_sha256 must be 64 lowercase hex digits")
 	}
 	if c := r.EarlierCheck; c != nil {
-		if _, err := time.Parse(time.RFC3339, c.At); err != nil || !dealIDPattern.MatchString(c.DealID) || c.Step < 1 {
+		at, err := time.Parse(time.RFC3339, c.At)
+		// validate has parsed source_at above.
+		source, _ := time.Parse(time.RFC3339, r.SourceAt)
+		if err != nil || at.After(source) || !dealIDPattern.MatchString(c.DealID) || c.Step < 1 {
 			return errors.New("earlier_check is not a deal step")
 		}
 	}
@@ -118,22 +124,45 @@ func decodeFoundRecord(statement []byte) (foundRecord, error) {
 	if err := cli.DecodeJSONAs("found-later record", statement, &r); err != nil {
 		return foundRecord{}, err
 	}
+	// The struct decoder matches names whatever their case and reads null as
+	// absent: what was sealed must be exactly what was read.
+	again, err := json.Marshal(r)
+	if err != nil {
+		return foundRecord{}, err
+	}
+	if !sameJSON(statement, again) {
+		return foundRecord{}, errors.New("a member is misspelled, repeated, empty or null")
+	}
 	return r, r.validate()
+}
+
+// sameJSON compares two documents as values, numbers as written.
+func sameJSON(a, b []byte) bool {
+	var x, y any
+	if decodeKeepingNumbers(a, &x) != nil || decodeKeepingNumbers(b, &y) != nil {
+		return false
+	}
+	return reflect.DeepEqual(x, y)
 }
 
 // foundRecordOf is the record of one host row. An amount with no currency is
 // left out: it is not known what it is.
 func foundRecordOf(row dealExecutionRecord, source string, foundAt time.Time, earlier *dealCoverStep) foundRecord {
-	r := foundRecord{Schema: foundLaterSchema, Source: source, SourceID: row.ID, SourceAt: row.at.Format(time.RFC3339),
+	r := foundRecord{Schema: foundLaterSchema, Source: source, SourceID: row.ID, SourceAt: row.at.Format(time.RFC3339Nano),
 		FoundAt: foundAt.UTC().Format(time.RFC3339), MerchantDomain: normalDomain(row.MerchantDomain),
 		Status: row.Status, Observed: "action", ReferenceSHA256: row.ReferenceSHA256}
 	if row.Observed == "approval" {
 		r.Observed = "approval"
 	}
 	if row.AmountMinor != nil && row.Currency != "" {
-		r.AmountMinor, r.Currency, r.AmountKind = row.AmountMinor, strings.ToUpper(row.Currency), "charged"
-		if row.AmountKind == "ceiling" {
+		r.AmountMinor, r.Currency = row.AmountMinor, strings.ToUpper(row.Currency)
+		switch {
+		case row.AmountKind == "ceiling":
 			r.AmountKind = "ceiling"
+		case r.kind() == foundPurchase:
+			r.AmountKind = "charged"
+		default:
+			r.AmountKind = "listed"
 		}
 	}
 	if earlier != nil {
@@ -219,9 +248,9 @@ func (r foundRecord) card() foundCard {
 	if r.AmountMinor != nil {
 		money := shownMoney(*r.AmountMinor, r.Currency)
 		switch {
-		case r.AmountKind == "charged" && kind == foundPurchase:
-			amount = "Charged " + money + ", from " + list
 		case r.AmountKind == "charged":
+			amount = "Charged " + money + ", from " + list
+		case r.AmountKind == "listed":
 			amount = "Amount listed: " + money
 		case kind == foundApproval:
 			amount = "Approved up to " + money + " · amount charged not known"
@@ -304,7 +333,7 @@ func foundLaterRow(records []dealExecutionRecord, approvals []dealHostApproval, 
 	case target.Action != "pay":
 		return fail("only a payment row can be recorded as found later")
 	case target.at.Before(from) || !target.at.Before(to):
-		return fail("row " + id + " is outside the period")
+		return fail("row " + id + " is outside the period: give --from and --to as the audit that listed it did")
 	}
 	var earlier *dealCoverStep
 	for _, s := range steps {
@@ -356,7 +385,7 @@ func (s *dealSession) foundRecordsOf(ctx context.Context) ([]foundRecord, []evid
 		if st.Header.RecordType == evidencebook.RecordTypeIndexRoot {
 			continue
 		}
-		if st.Header.RecordType != foundLaterRecordType {
+		if st.Header.RecordType != foundLaterRecordType || st.Header.EpistemicType != evidencebook.ProducerClaim {
 			return nil, nil, fmt.Errorf("%w: record %s of %s is not a %s record", cli.ErrConflict, st.RecordID, foundLaterLogID, foundLaterRecordType)
 		}
 		r, err := decodeFoundRecord(st.Header.Statement)
@@ -364,6 +393,19 @@ func (s *dealSession) foundRecordsOf(ctx context.Context) ([]foundRecord, []evid
 			return nil, nil, fmt.Errorf("%w: record %s of %s: %v", cli.ErrConflict, st.RecordID, foundLaterLogID, err)
 		}
 		records, sealed = append(records, r), append(sealed, st)
+	}
+	// Nothing is shown that no checkpoint covers: an append that was
+	// interrupted is covered here.
+	if n := len(sealed); n > 0 {
+		covered, err := book.CheckpointCovers(ctx, sealed[n-1].Seq)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !covered {
+			if _, err = book.Checkpoint(ctx); err != nil {
+				return nil, nil, err
+			}
+		}
 	}
 	return records, sealed, nil
 }
@@ -419,7 +461,7 @@ func (s *dealSession) sealFoundRecord(ctx context.Context, r foundRecord) (_ fou
 	if err != nil {
 		return fail(err)
 	}
-	if !covered {
+	if !covered { // the record just appended
 		if _, err = book.Checkpoint(ctx); err != nil {
 			return fail(err)
 		}
@@ -442,8 +484,9 @@ func dealFoundLaterAddCommand() *cobra.Command {
 
 --executions is the file deal audit-host reads (skills/deal/AUDIT-HOST.md), and
 --id one of its rows. Only a payment can be recorded, and only one audit-host
-matches to no deal step: --from, --to and --window are audit-host's, --from
-and --to unbounded when not given. The record claims no offer, agreement,
+matches to no deal step: --from, --to and --window are audit-host's, with its
+defaults. Give the period the audit that listed the row used: which row a deal
+step accounts for depends on it. The record claims no offer, agreement,
 seller or approval of yours, and is kept in your own store only.`, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		path, _ := c.Flags().GetString("executions")
 		id, _ := c.Flags().GetString("id")
@@ -458,16 +501,9 @@ seller or approval of yours, and is kept in your own store only.`, Args: cli.NoA
 		if window <= 0 {
 			return cli.InputError("--window must be positive")
 		}
-		now := cli.Clock()
-		from, to := time.Time{}, now.Add(time.Second)
-		for name, at := range map[string]*time.Time{"from": &from, "to": &to} {
-			if v, _ := c.Flags().GetString(name); v != "" {
-				t, err := time.Parse(time.RFC3339, v)
-				if err != nil {
-					return cli.InputError("--" + name + " must be an RFC 3339 time")
-				}
-				*at = t.UTC()
-			}
+		from, to, err := auditPeriod(c)
+		if err != nil {
+			return err
 		}
 		records, err := jsonlExecutionReader{path: path}.Read(c.Context())
 		if err != nil {
@@ -482,7 +518,7 @@ seller or approval of yours, and is kept in your own store only.`, Args: cli.NoA
 			if err != nil {
 				return err
 			}
-			r, recordID, existing, err := s.sealFoundRecord(ctx, foundRecordOf(row, source, now, earlier))
+			r, recordID, existing, err := s.sealFoundRecord(ctx, foundRecordOf(row, source, cli.Clock(), earlier))
 			if err != nil {
 				return err
 			}
@@ -494,8 +530,8 @@ seller or approval of yours, and is kept in your own store only.`, Args: cli.NoA
 	cmd.Flags().String("executions", "", "deal-execution-record/v0 JSONL file of the agent host's executed tool calls (see skills/deal/AUDIT-HOST.md)")
 	cmd.Flags().String("id", "", "The row's id in that file (required)")
 	cmd.Flags().String("source", "", "Whose list the file came from: muse_stripe_link or goose_activity (required)")
-	cmd.Flags().String("from", "", "Start of the period, RFC 3339")
-	cmd.Flags().String("to", "", "End of the period, RFC 3339, exclusive")
+	cmd.Flags().String("from", "", "Start of the period, RFC 3339 (default: 24 hours before --to)")
+	cmd.Flags().String("to", "", "End of the period, RFC 3339, exclusive (default: now)")
 	cmd.Flags().Duration("window", 30*time.Minute, "How far apart an action and its deal step may be when the record names no deal")
 	return cmd
 }

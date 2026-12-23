@@ -35,7 +35,7 @@ func TestFoundLaterCommands(t *testing.T) {
 		return m, err
 	}
 	add := func(file, id string) (map[string]any, error) {
-		return run("add", "--executions", file, "--id", id, "--source", "muse_stripe_link", "--to", "2027-04-01T00:00:00Z")
+		return run("add", "--executions", file, "--id", id, "--source", "muse_stripe_link", "--from", "2027-03-01T00:00:00Z", "--to", "2027-04-01T00:00:00Z")
 	}
 
 	empty, err := run("list")
@@ -127,15 +127,22 @@ func TestFoundLaterInterruptedAndForeignRecords(t *testing.T) {
 	}
 	withSession(t, func(s *dealSession) {
 		left := appendRaw(s, foundLaterRecordType, want)
-		_, recordID, existing, err := s.sealFoundRecord(t.Context(), want)
-		require.NoError(t, err)
-		assert.True(t, existing)
-		assert.Equal(t, left.RecordID, recordID)
+		// A reader shows it only once a checkpoint covers it.
 		book, err := s.shelf.Open(t.Context(), foundLaterLogID)
 		require.NoError(t, err)
 		covered, err := book.CheckpointCovers(t.Context(), left.Seq)
 		require.NoError(t, err)
-		assert.True(t, covered)
+		require.False(t, covered)
+		shown, _, err := s.foundRecordsOf(t.Context())
+		require.NoError(t, err)
+		assert.Len(t, shown, 1)
+		covered, err = book.CheckpointCovers(t.Context(), left.Seq)
+		require.NoError(t, err)
+		require.True(t, covered)
+		_, recordID, existing, err := s.sealFoundRecord(t.Context(), want)
+		require.NoError(t, err)
+		assert.True(t, existing)
+		assert.Equal(t, left.RecordID, recordID)
 
 		appendRaw(s, "note", map[string]any{})
 		_, _, err = s.foundRecordsOf(t.Context())

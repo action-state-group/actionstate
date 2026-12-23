@@ -23,7 +23,7 @@ The statement, `found-later/v0`, has a closed set of members:
 | `source_at` | the row's time, the host's own word |
 | `found_at` | when it was recorded, this computer's clock |
 | `merchant_domain` | optional |
-| `amount_minor`, `amount_kind`, `currency` | all three or none; `amount_kind` is `charged` or `ceiling` |
+| `amount_minor`, `amount_kind`, `currency` | all three or none; `amount_kind` is `charged` (a purchase only), `listed` (an exact amount on anything else) or `ceiling` |
 | `status` | `succeeded`, `failed`, `declined`, `expired` or `unknown` |
 | `observed` | `action` or `approval` |
 | `reference_sha256` | optional |
@@ -35,10 +35,13 @@ an approval by the person. The title and lines are derived, never stored.
 ## What a verifier checks
 
 The book's signature, chain and checkpoint, as for any record; the log and
-record type; then the statement: no unknown member, the enums, a domain that
+record type and `producer_claim`; then the statement: every member exactly
+named, none unknown, empty or null, no earlier check after the row, the enums, a domain that
 looks like a host name, RFC 3339 times, a non-negative amount with a 3-letter
 currency, and a `muse_stripe_link` row only as an `approval` with a `ceiling`.
 A reader that does not know the record type shows a generic record.
+
+A reader shows no record until a checkpoint covers it.
 
 ## Which rows
 
