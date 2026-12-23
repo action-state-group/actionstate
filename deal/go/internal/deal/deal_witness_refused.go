@@ -1,6 +1,6 @@
 package deal
 
-// A witness that refuses the store's later checkpoints as not continuing what
+// A witness that refuses the store's new checkpoints as not continuing what
 // it holds (evidencebook#2894): an older copy of the folder put back, or a
 // second copy used. An earlier checkpoint it did witness stays witnessed, and
 // is shown after the refusal.
@@ -9,16 +9,27 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 )
 
-// witnessRefusedText is Sherlock's to change (evidencebook#2894).
-const witnessRefusedText = "The witness refuses this store's later checkpoints: it holds a later record of this store than this folder does. " +
-	"Was an older copy put back? Nothing can repair this yet. Keep the folder as it is, don't put an older copy back, " +
-	"and don't send it to anyone (it holds your signing keys)."
+// witnessRefusedText is Sherlock's, word for word (evidencebook#2894).
+const witnessRefusedText = "The witness refuses this store's new checkpoints: it already accepted a history of this store that this folder does not match. " +
+	"Was an older copy put back? Nothing can repair this yet. Don't start new deals in this store. " +
+	"Keep the folder as it is, don't put an older copy back, and don't send it to anyone (it holds your signing keys). " +
+	"Report only this message at https://github.com/action-state-group/actionstate/issues."
+
+// notThisLog are capsulectl's reasons for not re-anchoring a refused
+// checkpoint that say the witness's last checkpoint does not fit this log
+// (capsulectl cli/witness_reanchor.go reproveCheckpoint).
+var notThisLog = []string{
+	"the witness's last accepted checkpoint is not an earlier one",
+	"the witness's last accepted size is not a size of this log",
+	"the witness's last accepted checkpoint is not this log's",
+}
 
 // refusalFirst is a checkpoint status's witness value, with the refusal ahead
 // of it when the witness refuses the store: state "refused", and what was
@@ -52,10 +63,10 @@ func (s *dealSession) refusalFirst(ctx context.Context, p cli.Profile, witness m
 }
 
 // witnessRefuses is whether the latest answer that stands from service, of all
-// the cadence's deliveries, is a refusal for good as not continuing (HTTP 409).
-// A refusal still to be sent again or proved again is no such answer, and one
-// capsulectl re-anchored lets later checkpoints through. A receipt that does
-// not verify answers nothing.
+// the cadence's deliveries, is a refusal as not continuing (HTTP 409) that
+// capsulectl gave up on because the witness's last checkpoint does not fit this
+// log. A first refusal is sent again and a second one re-anchored, so those
+// are not refusals yet. A receipt that does not verify answers nothing.
 func witnessRefuses(rows []cll.WitnessState, service, endpoint string, verifies func(cll.WitnessState) bool) bool {
 	var size uint64
 	var refused bool
@@ -67,8 +78,11 @@ func witnessRefuses(rows []cll.WitnessState, service, endpoint string, verifies 
 		case w.Receipt != nil && verifies(w):
 			size, refused = w.CheckpointSize, false
 		case cli.WitnessNotRetried(w) && cli.WitnessAnsweredStatus(w) == http.StatusConflict:
+			// The reason is in the row's text, whichever way the row keeps it.
 			_, text := cli.WitnessPendingReason(w, endpoint)
-			size, refused = w.CheckpointSize, !strings.Contains(text, "capsulectl re-anchored it")
+			if slices.ContainsFunc(notThisLog, func(why string) bool { return strings.Contains(text, why) }) {
+				size, refused = w.CheckpointSize, true
+			}
 		}
 	}
 	return refused

@@ -336,7 +336,7 @@ func TestV1CheckpointStatusFollowsTheStamps(t *testing.T) {
 	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=not_met", "--out", filepath.Join(t.TempDir(), "r.json"))
 	clockAt(t, cli.Clock().Add(time.Hour))
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
-	refuseLatestDelivery(t, p, "witness returned HTTP 400: "+cli.WitnessFailureBody(409)+causeRearmed+causeNotReanchored+"the witness's checkpoint is not in this log")
+	refuseLatestDelivery(t, p, "witness returned HTTP 400: "+cli.WitnessFailureBody(409)+causeRearmed+causeNotReanchored+"the witness's last accepted checkpoint is not this log's")
 	got := witnessOf()
 	assert.Equal(t, "refused", got["state"])
 	assert.Equal(t, "part", got["extent"])
@@ -424,7 +424,7 @@ func TestDealCheckpointStatusSaysTheWitnessRefuses(t *testing.T) {
 	conflict := "witness returned HTTP 400: " + cli.WitnessFailureBody(409)
 	refused(conflict)
 	assert.Equal(t, "witnessed", checkpointStatusOf(t, dealID)["witness"].(map[string]any)["state"], "a first refusal is sent once more")
-	refused(conflict + "; re-armed once after a continuity refusal; not re-anchored: the witness's checkpoint is not in this log")
+	refused(conflict + causeRearmed + causeNotReanchored + "the witness's last accepted checkpoint is not an earlier one")
 	got := checkpointStatusOf(t, dealID)["witness"].(map[string]any)
 	assert.Equal(t, "refused", got["state"])
 	assert.Equal(t, witnessRefusedText, got["text"])
@@ -442,7 +442,7 @@ func TestWitnessRefuses(t *testing.T) {
 		}
 		return w
 	}
-	final := conflict + causeRearmed + causeNotReanchored + "the witness's checkpoint is not in this log"
+	final := conflict + causeRearmed + causeNotReanchored + "the witness's last accepted checkpoint is not this log's"
 	for name, c := range map[string]struct {
 		rows []cll.WitnessState
 		want bool
@@ -453,6 +453,7 @@ func TestWitnessRefuses(t *testing.T) {
 		"a later receipt":                      {[]cll.WitnessState{row(4, "", true), row(3, final, false)}, false},
 		"a later receipt that does not verify": {[]cll.WitnessState{row(3, final, false), {WitnessID: "w", CheckpointSize: 4, Receipt: &cll.WitnessReceiptState{EntryHash: "bad"}}}, true},
 		"to be proved again":                   {[]cll.WitnessState{row(3, conflict+causeRearmed+"; the witness last accepted mmr_size 1 root "+strings.Repeat("ab", 32), false)}, false},
+		"given up for another reason":          {[]cll.WitnessState{row(3, conflict+causeRearmed+causeNotReanchored+"the witness's receipt for the re-anchor did not verify", false)}, false},
 		"to be sent again":                     {[]cll.WitnessState{row(3, conflict, false)}, false},
 		"re-anchored":                          {[]cll.WitnessState{row(3, conflict+causeRearmed+causeReanchored, false)}, false},
 		"another witness's":                    {[]cll.WitnessState{{WitnessID: "other", CheckpointSize: 3, Permanent: true, LastError: final, Marks: marksFromCause(final)}}, false},
