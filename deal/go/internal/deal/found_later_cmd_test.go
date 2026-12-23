@@ -14,6 +14,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// dealRunRaw runs a deal command and returns what it printed.
+func dealRunRaw(t *testing.T, args ...string) string {
+	t.Helper()
+	out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
+	require.NoError(t, err, out)
+	return out
+}
+
 func TestFoundLaterCommands(t *testing.T) {
 	h, _ := buyerChecked(t, v1LnHash)
 	rows := func(lines ...string) string {
@@ -90,7 +98,12 @@ func TestFoundLaterCommands(t *testing.T) {
 	require.NoError(t, err)
 	report, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID)
 	require.NoError(t, err)
-	for what, copied := range map[string]string{"history": string(written), "report": report} {
+	bundle := filepath.Join(t.TempDir(), "counterparty.json")
+	shared := dealRunRaw(t, "report", "--deal", h.dealID, "--share", "counterparty", "--bundle", bundle, "--to", "seller S")
+	sent, err := os.ReadFile(bundle)
+	require.NoError(t, err)
+	audit := dealRunRaw(t, "report", "--deal", h.dealID, "--share", "audit", "--bundle", filepath.Join(t.TempDir(), "audit.json"), "--to", "auditor A")
+	for what, copied := range map[string]string{"history": string(written), "report": report, "counterparty report": shared, "counterparty bundle": string(sent), "audit share": audit} {
 		assert.NotEmpty(t, copied, what)
 		assert.NotContains(t, copied, "foundmarker.example", what)
 		assert.NotContains(t, copied, "found-777", what)

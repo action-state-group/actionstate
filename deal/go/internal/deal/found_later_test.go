@@ -142,6 +142,16 @@ func TestFoundLaterCountLine(t *testing.T) {
 	}
 }
 
+func withDeal(r dealExecutionRecord) dealExecutionRecord {
+	r.DealID = "deal-0123456789abcdef"
+	return r
+}
+
+func noShop(r dealExecutionRecord) dealExecutionRecord {
+	r.MerchantDomain = ""
+	return r
+}
+
 func TestFoundLaterRowRules(t *testing.T) {
 	from, to := foundAt("2026-10-03T00:00:00Z"), foundAt("2026-10-04T00:00:00Z")
 	amount := int64(1100)
@@ -159,17 +169,25 @@ func TestFoundLaterRowRules(t *testing.T) {
 		steps   []*dealCoverStep
 		refused string
 	}{
-		"unrecorded":                  {[]dealExecutionRecord{row("a", noon, "succeeded")}, nil, ""},
-		"declined":                    {[]dealExecutionRecord{row("a", noon, "declined")}, nil, ""},
-		"failed, check long before":   {[]dealExecutionRecord{row("a", noon, "failed")}, []*dealCoverStep{step("check", "2026-09-01T00:00:00Z")}, "noted"},
-		"check after does not refuse": {[]dealExecutionRecord{row("a", noon, "failed")}, []*dealCoverStep{step("check", "2026-10-03T13:00:00Z")}, ""},
-		"check outside window":        {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("check", "2026-09-01T00:00:00Z")}, "noted"},
-		"check in window":             {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("check", "2026-10-03T11:45:00Z")}, "already has"},
-		"not a payment":               {[]dealExecutionRecord{{ID: "a", Action: "sign", Status: "succeeded", at: foundAt(noon)}}, nil, "only a payment"},
-		"act in window":               {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("act", noon)}, "already has"},
-		"act outside window":          {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("act", "2026-10-03T12:31:00Z")}, ""},
-		"one step, the earlier takes": {[]dealExecutionRecord{row("a", noon, "succeeded"), other}, []*dealCoverStep{step("act", noon)}, "already has"},
-		"one step, the later is free": {[]dealExecutionRecord{other, row("a", "2026-10-03T12:02:00Z", "succeeded")}, []*dealCoverStep{step("act", noon)}, ""},
+		"unrecorded":                   {[]dealExecutionRecord{row("a", noon, "succeeded")}, nil, ""},
+		"declined":                     {[]dealExecutionRecord{row("a", noon, "declined")}, nil, ""},
+		"failed, check long before":    {[]dealExecutionRecord{row("a", noon, "failed")}, []*dealCoverStep{step("check", "2026-09-01T00:00:00Z")}, "noted"},
+		"check after does not refuse":  {[]dealExecutionRecord{row("a", noon, "failed")}, []*dealCoverStep{step("check", "2026-10-03T13:00:00Z")}, ""},
+		"check outside window":         {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("check", "2026-09-01T00:00:00Z")}, "noted"},
+		"check in window":              {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("check", "2026-10-03T11:45:00Z")}, "already has"},
+		"not a payment":                {[]dealExecutionRecord{{ID: "a", Action: "sign", Status: "succeeded", at: foundAt(noon)}}, nil, "only a payment"},
+		"failed with an act in window": {[]dealExecutionRecord{row("a", noon, "failed")}, []*dealCoverStep{step("act", noon)}, "already has"},
+		"declined, check just before":  {[]dealExecutionRecord{row("a", noon, "declined")}, []*dealCoverStep{step("check", "2026-10-03T11:55:00Z")}, "already has"},
+		"expired, check just before":   {[]dealExecutionRecord{row("a", noon, "expired")}, []*dealCoverStep{step("check", "2026-10-03T11:55:00Z")}, "already has"},
+		"failed, check just before":    {[]dealExecutionRecord{row("a", noon, "failed")}, []*dealCoverStep{step("check", "2026-10-03T11:55:00Z")}, "already has"},
+		"declined, deal id":            {[]dealExecutionRecord{withDeal(row("a", noon, "declined"))}, []*dealCoverStep{step("check", "2026-10-01T00:00:00Z")}, "already has"},
+		"expired, deal id":             {[]dealExecutionRecord{withDeal(row("a", noon, "expired"))}, []*dealCoverStep{step("check", "2026-10-01T00:00:00Z")}, "already has"},
+		"failed, deal id":              {[]dealExecutionRecord{withDeal(row("a", noon, "failed"))}, []*dealCoverStep{step("act", "2026-10-01T00:00:00Z")}, "already has"},
+		"no shop, old check":           {[]dealExecutionRecord{noShop(row("a", noon, "succeeded"))}, []*dealCoverStep{step("check", "2026-09-01T00:00:00Z")}, ""},
+		"act in window":                {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("act", noon)}, "already has"},
+		"act outside window":           {[]dealExecutionRecord{row("a", noon, "succeeded")}, []*dealCoverStep{step("act", "2026-10-03T12:31:00Z")}, ""},
+		"one step, the earlier takes":  {[]dealExecutionRecord{row("a", noon, "succeeded"), other}, []*dealCoverStep{step("act", noon)}, "already has"},
+		"one step, the later is free":  {[]dealExecutionRecord{other, row("a", "2026-10-03T12:02:00Z", "succeeded")}, []*dealCoverStep{step("act", noon)}, ""},
 		// The audit's period decides which row a step accounts for: a row
 		// before it takes none.
 		"earlier row outside period": {[]dealExecutionRecord{row("z", "2026-10-02T23:59:00Z", "succeeded"), row("a", "2026-10-03T00:01:00Z", "succeeded")}, []*dealCoverStep{step("act", "2026-10-03T00:00:00Z")}, "already has"},

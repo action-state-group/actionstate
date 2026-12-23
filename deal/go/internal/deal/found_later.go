@@ -335,9 +335,22 @@ func foundLaterRow(records []dealExecutionRecord, approvals []dealHostApproval, 
 	case target.at.Before(from) || !target.at.Before(to):
 		return fail("row " + id + " is outside the period: give --from and --to as the audit that listed it did")
 	}
+	// The audit matches no step to a failed, declined or expired row. Here
+	// one is matched by the audit's own rule, used by another row or not: the
+	// card would say there was no deal check.
+	if target.didNotHappen() {
+		for _, s := range steps {
+			unused := *s
+			unused.used = false
+			if unused.covers(*target, window) {
+				return fail(fmt.Sprintf("row %s already has a deal record: deal %s, step %d (see `deal report`)", id, s.dealID, s.n))
+			}
+		}
+	}
 	var earlier *dealCoverStep
 	for _, s := range steps {
-		if s.kind == "check" && !s.at.After(target.at) && s.matchesFacts(*target) &&
+		// An earlier check is named only for the same shop, both sides giving one.
+		if s.kind == "check" && !s.at.After(target.at) && s.matchesFacts(*target) && target.MerchantDomain != "" && s.domain != "" &&
 			(target.DealID == "" || target.DealID == s.dealID) && (earlier == nil || s.at.After(earlier.at)) {
 			earlier = s
 		}

@@ -126,8 +126,8 @@ its steps are used. An x-deal-v1 deal's steps are read from its local records
 as stored, writing nothing; `deal report` is what verifies its book.
 
 A `failed`, `declined` or `expired` record is listed under
-`failed_attempts`, not as unrecorded: such an attempt can still have had an
-effect, so it is shown for review. An
+`failed_attempts`, not as unrecorded, and is shown for review: a `failed`
+attempt can still have had an effect. An
 `unknown` record is treated as if it ran.
 
 ## Output
@@ -179,10 +179,11 @@ capsulectl --profile deal deal found-later show --source muse_stripe_link --id l
 ```
 
 `add` seals one `pay` row of the same file as its own kind of record, never as
-a deal, and prints its card. `--source` is `muse_stripe_link` or
+a deal, and prints its card. A `failed`, `declined` or `expired` row is refused
+when any deal step matches it by the matching rule above. `--source` is `muse_stripe_link` or
 `goose_activity`. A row this audit matches to a deal step is refused
 (`--from`, `--to` and `--window` as above, with the same defaults: give the
-period the audit that listed the row used). A `deal check` of the same payment from longer before is named on the
+period the audit that listed the row used). A `deal check` of the same payment at the same shop from longer before is named on the
 record, and the card says it may have been for this purchase. The same row
 again changes nothing; the same id with other content is refused. A
 `muse_stripe_link` row must be `observed: approval`, with `amount_kind:
