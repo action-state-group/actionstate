@@ -58,7 +58,14 @@ def _opening(price: int, who: str = "Sparrow Refurb") -> bb.Opening:
 
 def _without_digests(value) -> str:
     """``value`` as JSON with its digests and ids cut out: a random one can spell any amount (#2907)."""
-    return re.sub(r"[0-9a-f]{16,}", "", json.dumps(value))
+    # only runs with a letter in them: an all-digit string may be the amount, padded
+    return re.sub(r"(?<![0-9a-f])(?=[0-9]*[a-f])[0-9a-f]{16,}", "", json.dumps(value))
+
+
+def test_a_digest_is_cut_and_a_padded_amount_is_not():
+    assert "10000" not in _without_digests({"d": "be4d100009e3" + "a" * 52})
+    assert "10000" in _without_digests({"limit_msat": "0000000000010000"})
+    assert "10000" in _without_digests({"limit_msat": 10000})
 
 
 def _limit(p: pt.Party, msat: int) -> None:
