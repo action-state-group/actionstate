@@ -1579,6 +1579,8 @@ def test_the_tau2_readme_installs_nothing_when_the_engine_does_not_match_its_che
                          text=True)
     assert "done-rc=0" not in run.stdout and "PATH" not in run.stdout, run.stdout + run.stderr
     assert not (work / ".tools" / "bin" / "capsule-engine").exists()
+    # and nothing else of the release: an upgrade is never left with new plugins beside an old engine
+    assert not (work / ".tools" / "bin" / "capsulectl").exists() and not (work / ".tools" / "plugins" / "capsulectl-deal").exists()
 
 
 def test_the_testbed_passes_main_to_the_set_up(mainmac):
