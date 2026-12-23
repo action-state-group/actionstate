@@ -962,7 +962,7 @@ def test_the_held_questions_first_price_takes_the_unit_of_its_reasons(world, ove
     w = world
     w["agents"]["alder"].stop()  # an earlier test may have closed its window: open it again
     w["agents"]["alder"] = flow.SellerAgent(w["home"], "alder")
-    new = pt.Party(w["home"], f"unit-buyer-{'-'.join(over)}").create("person")
+    new = pt.Party(w["home"], f"unit-buyer-{len(over)}-{over[0].replace(chr(95), chr(45))}").create("person")
     finder.attach(w["home"], new)
     a = _assess(w, new)["alder"][1]
     assert a.verdict == "GO"
