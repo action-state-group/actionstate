@@ -298,3 +298,12 @@ func TestAPayeeFromAnotherWebsiteKeepsTheCardTruthfulAndTheSwitchOpen(t *testing
 		assert.NotContains(t, string(options), `"hold"}]`)
 	})
 }
+
+func TestWordsNameAWebsiteAsAnAddress(t *testing.T) {
+	for _, words := range []string{"switch to newpen.example", "go to https://NewPen.example/cart.", "换到newpen.example吧", "use (newpen.example)"} {
+		assert.True(t, namesSite(words, "newpen.example"), words)
+	}
+	for _, words := range []string{"keep https://pen.example/orders/newpen.example", "pen.example/newpen.example", "a@newpen.example", "newpen.example.pen.example", "ok go on"} {
+		assert.False(t, namesSite(words, "newpen.example"), words)
+	}
+}
