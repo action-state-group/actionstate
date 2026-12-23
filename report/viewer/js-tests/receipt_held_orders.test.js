@@ -83,6 +83,21 @@ describe("a held order on the holder's own receipt", () => {
     expect(text[0]).toContain("Spent in the last 14 days: $13.00 | With this order: $23.00 | Your 14-day limit: $15.00");
   });
 
+  it("names the entry each figure and label was read from", async () => {
+    const list = [order(), order({ amount_minor: 3000, answer: { choice: "hold", label: "Wait" } })];
+    const { entries } = await draw(list);
+    const read = entries.flatMap((e) => [...e.querySelectorAll("[data-ptr]")]).flatMap((n) => n.getAttribute("data-ptr").split(" ")).filter((s) => s.startsWith("report:held_orders#")).map((s) => s.split("#")[1]);
+    expect(read.length).toBeGreaterThan(6);
+    for (const path of read) expect(path.split("/").slice(1).reduce((v, k) => v?.[k], list), path).toBeDefined();
+    expect(read).toEqual(expect.arrayContaining(["/0/amount_minor", "/0/limits/0/limit", "/0/limits/0/value", "/1/amount_minor", "/1/answer/label"]));
+  });
+
+  it("marks only an answer with a shown label as one the headline need not repeat", async () => {
+    const { entries } = await draw([order({ answer: { choice: "hold" } })]);
+    expect(entries[1].querySelector("[data-held-answer]")).toBeNull();
+    expect(entries[1].textContent).toBe("You chose hold");
+  });
+
   it("draws nothing for an order never held, or on a copy that is not the holder's", async () => {
     expect((await draw(null)).entries).toEqual([]);
     const other = await draw([order()], "counterparty-copy");

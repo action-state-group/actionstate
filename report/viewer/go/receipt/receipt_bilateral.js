@@ -2636,7 +2636,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       }
       var answered = isMap(o.answer) && text(o.answer.choice) !== "";
       var label = !answered ? null : text(o.answer.label) !== "" ? { value: o.answer.label, src: at("answer/label") } : { value: o.answer.choice, src: at("answer/choice") };
-      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label };
+      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label,
+        // Only an answer the host showed a label for has a "you chose" line of its own to leave out.
+        labelled: answered && text(o.answer.label) !== "" };
     }).filter(function (h, i) { return h.reasons.length > 0 && map(seq(listed)[i]).result === "pause"; });
   }
   // A record with its time (`timestamp`) and a leg's observed time (`settlement.observed_at`) left out, for a copy or
@@ -6909,7 +6911,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       body.push(line("deal.held.with", money(f.total, f)), line("deal.held.limit.week", money(f.limit, f)));
     } else if (f !== null) body.push(line("deal.held.order", money(f.total, f)), line("deal.held.limit.order", money(f.limit, f)));
     body.push(this.note(w("deal.held.note")));
-    var answer = h.label === null ? d.el("p", {}, [w("deal.held.none")]) : d.el("p", { "data-held-answer": h.label.value }, [w("deal.held.chose", { label: this.val(h.label.value, h.label.src) })]);
+    var answer = h.label === null ? d.el("p", {}, [w("deal.held.none")]) : d.el("p", h.labelled ? { "data-held-answer": h.label.value } : {}, [w("deal.held.chose", { label: this.val(h.label.value, h.label.src) })]);
     var entry = function (which, children) { return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--holder", "data-held": which }, children); };
     return [entry("pause", body), entry("answer", [answer])];
   };

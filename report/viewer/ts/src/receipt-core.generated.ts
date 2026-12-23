@@ -2640,7 +2640,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       }
       var answered = isMap(o.answer) && text(o.answer.choice) !== "";
       var label = !answered ? null : text(o.answer.label) !== "" ? { value: o.answer.label, src: at("answer/label") } : { value: o.answer.choice, src: at("answer/choice") };
-      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label };
+      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label,
+        // Only an answer the host showed a label for has a "you chose" line of its own to leave out.
+        labelled: answered && text(o.answer.label) !== "" };
     }).filter(function (h, i) { return h.reasons.length > 0 && map(seq(listed)[i]).result === "pause"; });
   }
   // A record with its time (`timestamp`) and a leg's observed time (`settlement.observed_at`) left out, for a copy or
@@ -6913,7 +6915,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       body.push(line("deal.held.with", money(f.total, f)), line("deal.held.limit.week", money(f.limit, f)));
     } else if (f !== null) body.push(line("deal.held.order", money(f.total, f)), line("deal.held.limit.order", money(f.limit, f)));
     body.push(this.note(w("deal.held.note")));
-    var answer = h.label === null ? d.el("p", {}, [w("deal.held.none")]) : d.el("p", { "data-held-answer": h.label.value }, [w("deal.held.chose", { label: this.val(h.label.value, h.label.src) })]);
+    var answer = h.label === null ? d.el("p", {}, [w("deal.held.none")]) : d.el("p", h.labelled ? { "data-held-answer": h.label.value } : {}, [w("deal.held.chose", { label: this.val(h.label.value, h.label.src) })]);
     var entry = function (which, children) { return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--holder", "data-held": which }, children); };
     return [entry("pause", body), entry("answer", [answer])];
   };
@@ -8967,7 +8969,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "293be8b3be0c4f0f667b5b7e59bd091c588364393a4744fec26b601f29f3cc45",
+      "script_sha256": "821846b770c4e58f95fe97e93a9dad443f59d9d6eb7ea60b073b2babf06921ba",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9014,7 +9016,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9def0f1554472c73bb8390ab51c9e83ea1f3b494a7429c2fbe9cbf7ea9852f7d",
+      "script_sha256": "11d801cfb670d2a9a8f7bca854de13913f3b6b300fa2627db6ca0e231984287c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9060,7 +9062,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a8e70ef1568583dcf6a3aa22c4d2c54e680db827f4819b495f5629d752ea6a73",
+      "script_sha256": "a76f8cc5d512e4fbedf46aadc2943c613709dd761d5daa3535437076e0e58977",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9108,7 +9110,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9ee58063e5eefcc825553691acb1a61eb4608d8e6842ecc8c081318a327153ee",
+      "script_sha256": "f517792eee4eb502b5510f2744b805f11aa73ea5045998a8641fe4547bc88da1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9150,7 +9152,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f947759f632d432832b666615167448ab4a605bccb488ecb89eaa661c5035db6",
+      "script_sha256": "e5028e9c2f609b0e3510bdc36ec6f17b4693d646d2147f4dd8f9e51679d5708a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
