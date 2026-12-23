@@ -65,8 +65,8 @@ type s1Decisions struct {
 func TestSellerS1ChecksAgreeWithTheEngine(t *testing.T) {
 	e, p := sellerEngine(t)
 	diffs := runS1Vectors(t, e, p, filepath.Join("testdata", "seller-s1-vectors"), "ba76a97a0fb5b41333b1b76a489060221e51ea45", s1Covered)
-	if !slices.Equal(diffs, s1Pre137Differences) {
-		t.Errorf("Go and the engine differ at\n%s\npinned\n%s", strings.Join(diffs, "\n"), strings.Join(s1Pre137Differences, "\n"))
+	if !slices.Equal(diffs, s1Pinned()) {
+		t.Errorf("Go and the engine differ at\n%s\npinned\n%s", strings.Join(diffs, "\n"), strings.Join(s1Pinned(), "\n"))
 	}
 }
 
@@ -77,12 +77,31 @@ func TestSellerS1ChecksAgreeWithTheEngine(t *testing.T) {
 // on the same item) now meets the sale's acceptance and fails; and a
 // commitment naming no item fails closed, so sc-no-item is refused. The
 // engine at 08cd96d decides both the same as Go (testdata/seller-013-vectors
-// s1, held with no difference by TestSeller013S1ChecksAgreeWithTheEngine).
+// s1; TestSeller013S1ChecksAgreeWithTheEngine pins only the no-task-ref
+// differences below).
 var s1Pre137Differences = []string{
 	"sc-no-item outcome Go deny engine allow",
 	`sc-other-task constraint single_commitment Go fail engine "pass"`,
 	"sc-other-task outcome Go deny engine allow",
 	"sc-other-task single_commitment Go fail bec525fb32cc2ec1af31cda123fbf41a79069639046912b9cd81c0415d630719 engine pass 83e820d32bee27e17d5125b25eb4c2263947bff5812e1f5e87a7c06dbff30b9e",
+}
+
+// s1NoTaskRefDifferences are where an item_ref alone identifies the sale
+// (evidencebook#2716): the two steps with an item_ref and no
+// task_authority_ref now read the sale, where the engine said n/a.
+var s1NoTaskRefDifferences = []string{
+	`pf-no-task-ref constraint single_commitment Go pass engine "n/a"`,
+	"pf-no-task-ref single_commitment Go pass 83e820d32bee27e17d5125b25eb4c2263947bff5812e1f5e87a7c06dbff30b9e engine n/a 1541f8655a86e71acf2683fee46b3cbef82d7cc83da3e89a098549aff0693e2f",
+	`sc-no-task-ref constraint single_commitment Go pass engine "n/a"`,
+	"sc-no-task-ref single_commitment Go pass 83e820d32bee27e17d5125b25eb4c2263947bff5812e1f5e87a7c06dbff30b9e engine n/a 1541f8655a86e71acf2683fee46b3cbef82d7cc83da3e89a098549aff0693e2f",
+}
+
+// s1Pinned is every difference pinned for those vectors, in the order the
+// runner reports them.
+func s1Pinned() []string {
+	all := slices.Concat(s1Pre137Differences, s1NoTaskRefDifferences)
+	slices.Sort(all)
+	return all
 }
 
 // s1Covered are the results each ported S1 check was held to the engine on

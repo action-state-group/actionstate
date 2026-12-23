@@ -278,13 +278,12 @@ def test_a_non_commit_message_in_b_after_acceptance_is_not_touched(store, signer
     assert decision.outcome == "allow"
 
 
-@pytest.mark.parametrize("field", ["item_ref", "task_authority_ref"])
-def test_a_commitment_missing_a_key_field_is_n_a_naming_it(store, signer, field):
+def test_a_commitment_missing_a_key_field_is_n_a_naming_it(store, signer):
     engine = _engine(store, signer)
     _accept_in_a(engine)
-    out = _constraint(engine.check(_action(action_id=f"offer/no-{field}", **{field: None})))
+    out = _constraint(engine.check(_action(action_id="offer/no-item_ref", item_ref=None)))
     assert out.result == "n/a"
-    assert out.evidence == not_applicable_evidence("single_commitment", in_scope=True, missing_field=field)
+    assert out.evidence == not_applicable_evidence("single_commitment", in_scope=True, missing_field="item_ref")
 
 
 def test_an_acceptance_for_another_item_does_not_count(store, signer):
@@ -406,3 +405,39 @@ def test_an_input_item_ref_out_of_shape_is_ignored_and_named(store, signer, bad)
         "n/a", not_applicable_evidence("single_commitment", in_scope=True, missing_field="item_ref"))
     assert out.reason == "the item_ref input was not in its agreed shape; the sale could not be identified"
     assert str(bad) not in out.reason
+
+
+def test_an_item_ref_alone_identifies_the_sale(store, signer):
+    """evidencebook#2716: with no task authority the item still names the
+    sale; with neither, the check names the task authority as before."""
+    engine = _engine(store, signer)
+    _accept_in_a(engine, task_authority_ref=None)
+    out = _constraint(engine.check(_action(action_id="offer/b-item", task_authority_ref=None)))
+    assert out.result == "fail"
+    other = _constraint(engine.check(_action(action_id="offer/other", task_authority_ref=None, item_ref="item/ref-2")))
+    assert other.result == "pass"
+    neither = _constraint(engine.check(_action(action_id="offer/neither", task_authority_ref=None, item_ref=None)))
+    assert neither.result == "n/a"
+    assert "no task authority" in neither.reason
+
+
+SHARED = Path(__file__).parents[3] / "vectors" / "engine" / "guard" / "v0" / "single-commitment-item-ref.json"
+
+
+def test_the_shared_item_ref_vector():
+    """The set Go reads too (go/guard/single_commitment_ref_test.go)."""
+    results = {}
+    for case in json.loads(SHARED.read_text())["cases"]:
+        step = case["expected"]["steps"][-1] if "steps" in case["expected"] else case["expected"]
+        (out,) = [c for c in step["constraints"] if c["id"] == "single_commitment"]
+        results[case["case"]] = out["result"]
+    assert results == SHARED_RESULTS
+
+
+SHARED_RESULTS = {
+    "another-item-passes": "pass",
+    "earlier-acceptance-unreadable-refused": "n/a",
+    "neither-ref-unchanged": "n/a",
+    "same-deal-changed-price-passes": "pass",
+    "second-buyer-refused": "fail",
+}
