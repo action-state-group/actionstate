@@ -343,7 +343,7 @@ func foundLaterRow(records []dealExecutionRecord, approvals []dealHostApproval, 
 			unused := *s
 			unused.used = false
 			if unused.covers(*target, window) {
-				return fail(fmt.Sprintf("row %s already has a deal record: deal %s, step %d (see `deal report`)", id, s.dealID, s.n))
+				return fail(fmt.Sprintf("row %s already has a deal record: %s, step %d (see `deal report`)", id, s.dealID, s.n))
 			}
 		}
 	}
