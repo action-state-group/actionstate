@@ -2147,7 +2147,13 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       props.counts_integral !== "PASS" ||
       props.denominator !== "PASS"
     )
-      return bad(`its ${derivation} card does not pass the card's own check`);
+      return bad(
+        derivation === "standard_history/6"
+          ? "its standard_history/6 card does not pass the card's own check"
+          : derivation === "standard_history/5"
+            ? "its standard_history/5 card does not pass the card's own check"
+            : `its ${derivation} card does not pass the card's own check`,
+      );
     // The card's check holds `shop_preauth` a tally of the counted deals (form, integers, count <= of, of = counted).
     const sp = card["shop_preauth"];
     shopPreauth = {

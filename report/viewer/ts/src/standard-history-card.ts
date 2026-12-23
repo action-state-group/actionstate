@@ -570,9 +570,11 @@ function checkEntry(deal: Json, derivation: string): void {
     )
   )
     throw new InputError(
-      kinded(derivation)
-        ? `deal ${deal.deal}: a member a ${derivation} entry does not have`
-        : `deal ${deal.deal}: a member a /3 or /4 entry does not have`,
+      derivation === DERIVATION_6
+        ? `deal ${deal.deal}: a member a /6 entry does not have`
+        : kinded(derivation)
+          ? `deal ${deal.deal}: a member a ${derivation} entry does not have`
+          : `deal ${deal.deal}: a member a /3 or /4 entry does not have`,
     );
   time(deal.agreed_at);
   if (
