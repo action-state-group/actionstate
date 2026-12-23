@@ -213,42 +213,43 @@ func TestJourneyValuesShowOneUnitAndSealMsat(t *testing.T) {
 	assert.Equal(t, "3,500 msat per-order limit", sealedFromMarks(vals["limit"]))
 }
 
-// A held card's "Pay ... to ..." and its button read in the unit of the limit
-// beside them (#2868): a whole-sat price under a limit that is not reads in msat.
-func TestCardAmountTakesTheUnitOfTheLimitBesideIt(t *testing.T) {
-	price, odd, whole := int64(2000), int64(1500), int64(1000)
-	snap := dealSnapshot{AmountMinor: &price}
-	state := dealState{}
-	state.open.Terms.Currency = msatCurrency
-	for _, c := range []struct {
-		limit *int64
-		want  string
-	}{{&odd, "2,000 msat"}, {&whole, "2 sat"}, {nil, "2 sat"}} {
-		state.intent.MaxTotalMinor = c.limit
-		if got := cardAmount(snap, state, dealCheckResult{}); got != c.want {
-			t.Errorf("limit %v: %q, want %q", c.limit, got, c.want)
-		}
+// A held card's "Pay ... to ..." and its button read in the unit of the facts
+// line, which says the price beside the limit it is held against (#2868). A
+// limit or floor the card does not say has no part in it.
+func TestHeldCardAmountTakesTheUnitOfTheLimitItSays(t *testing.T) {
+	over := func(id, limit, value string) dealRulesFinding {
+		return dealRulesFinding{ID: id, Verdict: "fail", Limit: json.RawMessage(limit), Value: json.RawMessage(value)}
 	}
-}
-
-// A limit the card does not say has no part in the unit: the lower rules limit
-// replaces the person's 1,500 msat, so the whole card reads in sat.
-func TestCardAmountTakesNoUnitFromALimitTheCardDoesNotSay(t *testing.T) {
-	cap, price := int64(1500), int64(2000)
-	state := dealState{who: dealWho{Name: "Kestrel Print", Domain: "kestrel.test"}, intent: dealIntent{MaxTotalMinor: &cap},
-		terms: dealTerms{Currency: msatCurrency}}
-	state.open.Terms.Currency = msatCurrency
-	snap := dealSnapshot{Action: "pay", AmountMinor: &price}
-	r := dealCheckResult{Verdict: "pause", Differences: diffs("over_limit", "rules_escalate"),
-		Options: []dealOption{{ID: "hold"}, {ID: "proceed"}},
-		Rules: &dealRules{Status: "evaluated", Verdict: "escalate", Findings: []dealRulesFinding{{ID: "r#per_purchase", Verdict: "fail",
-			Limit: json.RawMessage("1000"), Value: json.RawMessage("2000")}}}}
-	w := cli.BuiltinWording()
-	labelOptions(w, &r, snap, state)
-	card := checkCard(w, state, snap, r, nil)
-	for _, line := range []string{card.Question, r.Options[1].Label, card.Facts} {
-		if !strings.Contains(line, "2 sat") || strings.Contains(line, "msat") {
-			t.Errorf("%q is not in sat", line)
+	for _, c := range []struct {
+		name, want  string
+		cap, floor  int64
+		differences []string
+		finding     dealRulesFinding
+	}{
+		{"limit not whole", "2,000 msat", 1500, 0, []string{"over_limit", "rules_escalate"}, over("r#per_purchase", "1500", "2000")},
+		{"lower rules limit replaces it", "2 sat", 1500, 0, []string{"over_limit", "rules_escalate"}, over("r#per_purchase", "1000", "2000")},
+		{"cap not said beside a 7-day limit", "2 sat", 2500, 0, []string{"rules_escalate"}, over("r#7d", "3000", "4000")},
+		{"floor not said", "2 sat", 0, 1500, []string{"rules_escalate"}, over("r#7d", "3000", "4000")},
+	} {
+		price := int64(2000)
+		state := dealState{who: dealWho{Name: "Kestrel Print", Domain: "kestrel.test"}, terms: dealTerms{Currency: msatCurrency}}
+		state.open.Terms.Currency = msatCurrency
+		if c.cap != 0 {
+			state.intent.MaxTotalMinor = &c.cap
+		}
+		if c.floor != 0 {
+			state.intent.MinTotalMinor = &c.floor
+		}
+		snap := dealSnapshot{Action: "pay", AmountMinor: &price}
+		r := dealCheckResult{Verdict: "pause", Differences: diffs(c.differences...), Options: []dealOption{{ID: "hold"}, {ID: "proceed"}},
+			Rules: &dealRules{Status: "evaluated", Verdict: "escalate", Findings: []dealRulesFinding{c.finding}}}
+		w := cli.BuiltinWording()
+		labelOptions(w, &r, snap, state)
+		card := checkCard(w, state, snap, r, nil)
+		for _, line := range []string{card.Question, r.Options[1].Label} {
+			if !strings.Contains(line, c.want) {
+				t.Errorf("%s: %q lacks %q (facts %q)", c.name, line, c.want, card.Facts)
+			}
 		}
 	}
 }

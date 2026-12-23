@@ -3,6 +3,7 @@ package deal
 import (
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"net/url"
 	"regexp"
 	"slices"
@@ -894,7 +895,10 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	}
 
 	item := shortTitle(terms.Item)
-	amount := cardAmount(snap, state, r)
+	amount := ""
+	if snap.AmountMinor != nil {
+		amount = money(*snap.AmountMinor)
+	}
 	floor := ""
 	limit := limitSaid{mine: true}
 	// The deal's own cap is the per-order limit; when the check found it over
@@ -1015,6 +1019,9 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
+	// The question takes the facts line's unit: the amount reads as the
+	// limit beside it does (#2868).
+	ask.Question, _, _ = strings.Cut(resolveBitcoin(ask.Question+"\x00"+ask.Facts), "\x00")
 	return resolveBitcoinAsk(ask)
 }
 
@@ -1519,7 +1526,13 @@ func isDefaultPick(a dealcheck.MaterialityAttribute) bool {
 // pack, before the check is sealed: verb and amount, "anyway" only when a
 // limit or rule the user set is broken, and Hold.
 func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state dealState) {
-	amount := cardAmount(snap, state, *r)
+	amount := cardAmount(snap, state)
+	// The button takes the unit of the card's facts line, which says the
+	// amount beside the limit it is held against (#2868).
+	if snap.AmountMinor != nil && strings.EqualFold(checkCurrency(state, snap), msatCurrency) &&
+		strings.Contains(checkCard(w, state, snap, *r, nil).Facts, " msat") {
+		amount = bitcoinWordsInMsat(big.NewInt(*snap.AmountMinor))
+	}
 	violation := slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return violationRules[d.Rule] })
 	if _, ok := brokenLimit(r.Rules, func(v int64) string { return strconv.FormatInt(v, 10) }, false); ok {
 		violation = true
@@ -1590,35 +1603,12 @@ func promisedPay(events []sealedEvent, state dealState, snap dealSnapshot) bool 
 	return false
 }
 
-// cardAmount is the amount a check is about, in the deal's currency. A
-// Lightning amount takes the unit of the limits the card says beside it
-// (#2868): the person's per-order limit, or the lower one that replaces it,
-// their floor, and each limit the card names as broken. A limit the card does
-// not say has no part in it.
-func cardAmount(snap dealSnapshot, state dealState, r dealCheckResult) string {
+// cardAmount is the amount a check is about, in the deal's currency.
+func cardAmount(snap dealSnapshot, state dealState) string {
 	if snap.AmountMinor == nil {
 		return ""
 	}
-	currency := checkCurrency(state, snap)
-	beside := []string{markedMoney(*snap.AmountMinor, currency)}
-	limitCur := cli.FirstNonEmpty(state.intent.Asked.Currency, state.open.Terms.Currency, currency)
-	overCap := hasRule(r, "over_limit") && state.intent.MaxTotalMinor != nil
-	if m := state.intent.MaxTotalMinor; m != nil {
-		bound := *m
-		if overCap {
-			bound, _ = lowerPerOrder(r.Rules, bound)
-		}
-		beside = append(beside, markedMoney(bound, limitCur))
-	}
-	if m := state.intent.MinTotalMinor; m != nil {
-		beside = append(beside, markedMoney(*m, limitCur))
-	}
-	broken, _ := brokenLimit(r.Rules, func(v int64) string { return markedMoney(v, currency) }, overCap)
-	for _, l := range broken {
-		beside = append(beside, l.phrase)
-	}
-	said, _, _ := strings.Cut(resolveBitcoin(strings.Join(beside, "\x00")), "\x00")
-	return said
+	return spokenMoney(*snap.AmountMinor, checkCurrency(state, snap))
 }
 
 // listWords joins words as a sentence does: "a", "a and b", "a, b and c".
