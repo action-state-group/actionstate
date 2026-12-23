@@ -223,7 +223,15 @@ type capsulectlRun struct {
 func pyOSError(err error, binary string) string {
 	var errno syscall.Errno
 	if errors.Is(err, exec.ErrNotFound) {
+		// A PATH search that met the file but may not run it: Python says
+		// so, Go only says it found nothing.
 		errno = syscall.ENOENT
+		if slices.ContainsFunc(filepath.SplitList(os.Getenv("PATH")), func(dir string) bool {
+			_, err := os.Stat(filepath.Join(dir, binary))
+			return err == nil
+		}) {
+			errno = syscall.EACCES
+		}
 	} else if !errors.As(err, &errno) {
 		return err.Error()
 	}
