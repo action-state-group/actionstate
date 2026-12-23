@@ -196,7 +196,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	// first dealing beside it: another reason taking a place or ranking higher
 	// never drops it. A limit of theirs that failed already names it.
 	held := snap.Action == "pay" && rules["rules_escalate"] && !rules["rules_deny"]
-	places := 0 // of the two usual reasons; the repeat line counts in neither
+	places := 0  // of the two usual reasons; the repeat line counts in neither
+	itemAt := -1 // where why says the unchecked item
 	for _, row := range cardReasons {
 		applies := row.when != nil && row.when(r, snap, f)
 		for _, rule := range row.rules {
@@ -206,7 +207,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			applies = applies || questions[q]
 		}
 		repeat := row.key == "card.why.repeat"
-		skip := (places >= 2 && !repeat) || (row.key == "card.why.rules_ask" && places > 0)
+		isPickRow := row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
+		skip := (places >= 2 && !repeat && !(itemAt >= 0 && isPickRow)) || (row.key == "card.why.rules_ask" && places > 0)
 		// The deal's cap with the rules' first-payee finding is already the rules'
 		// reason in their words (evidencebook#1857): nothing is added to it.
 		// A failed limit counts as said only if a line shown says its figure.
@@ -287,6 +289,16 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		}
 		if row.key == "card.why.agent_picked" && rules[ruleUnattributedPick] && f.unnamed != "" && text != "" {
 			text += ", and " + w.Line("card.why.unattributed_pick", cli.V{"what": f.unnamed})
+		}
+		// The unchecked item and the other picks are one reason, so that neither
+		// takes the other reasons' place.
+		isPick := row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
+		if isPick && itemAt >= 0 && text != "" {
+			why[itemAt] = strings.TrimSuffix(why[itemAt], ".") + ", and " + text
+			continue
+		}
+		if row.key == "card.why.check_item" && text != "" {
+			itemAt = len(why)
 		}
 		switch {
 		case text != "" && !slices.Contains(why, text):

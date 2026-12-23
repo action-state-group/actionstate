@@ -80,7 +80,6 @@ func TestTheSharePauseIsOneQuestionAndItsReasons(t *testing.T) {
 	assert.Equal(t, "PAUSED FOR YOU\n"+
 		"Share your name, email, phone and address with Defender Marine (defender.com) for this order: Wichard shackle?\n"+
 		"Why I'm asking: first time they get your details. I couldn't check this against your rules.\n"+
-		"Good to know: I have no record that you named Wichard shackle.\n"+
 		"Next: I'll ask you again before paying.", check["card"])
 	rules := check["rules"].(map[string]any)
 	assert.Equal(t, "the rules checker changed since it was pinned"+rePinHint, rules["reason"], "the sealed reason is unchanged")

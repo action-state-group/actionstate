@@ -623,3 +623,12 @@ func TestARenamedCheckoutKeepsTheCodeRequestOnARailWithNoWayBack(t *testing.T) {
 	assert.Less(t, slices.Index(c.Why, code), slices.Index(c.Why, ask), "%q", c.Why)
 	assert.NotContains(t, c.Why, rail, "two higher reasons leave the rail line no place, as before")
 }
+
+// The unchecked item and another pick are one reason, so a second reason
+// beside them is not lost (#2837).
+func TestTheUncheckedItemAndAnotherPickTakeOneReason(t *testing.T) {
+	dealFixture(t)
+	materialityFixture(t)
+	check := flightCheck(t)
+	assert.Contains(t, check["card"], "Why I'm asking: Check the item: WN 1234, and I picked dates")
+}
