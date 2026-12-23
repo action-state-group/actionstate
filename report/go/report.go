@@ -472,7 +472,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 		if err != nil {
 			return nil, refusal("receipts: the bundle's records do not verify as an evidence bundle, so the subjects its claims cite cannot be read, and no receipt is filed by a claim id's prefix instead: " + err.Error())
 		}
-		if receipts, err = checkReceiptsWithKeys(view.Receipts, checked.Claims, book.Records, view.ProducerKeys, exchangePayloadIDs(value, verified.Disclosures)); err != nil {
+		if receipts, err = checkReceiptsWithKeys(view.Receipts, checked.Claims, book.Records, view.ProducerKeys, exchangePayloadIDs(value, verified.Disclosures), meshPaymentRecords(value, verified.Disclosures)); err != nil {
 			return nil, err
 		}
 		if view.Receipts.RequireStates {
@@ -961,30 +961,12 @@ func resultRecords(value map[string]interface{}, checked []aacbundle.DisclosureR
 // the evaluator's exchange kind): the payloads of a deal's observations and
 // settlement legs name capsules no receipt is fetched by.
 func exchangePayloadIDs(value map[string]interface{}, checked []aacbundle.DisclosureResult) map[string]string {
-	matched := make(map[string]bool)
-	for _, d := range checked {
-		if d.Member == "agent_input" && d.Status == disclosure.Match {
-			matched[d.CapsuleID] = true
-		}
-	}
-	disclosures, _ := value["disclosures"].(map[string]interface{})
 	ids := make(map[string]string)
-	for _, raw := range asSlice(value["records"]) {
-		record, _ := raw.(map[string]interface{})
-		id, _ := record["capsule_id"].(string)
-		members, _ := disclosures[id].(map[string]interface{})
-		payload, _ := members["agent_input"].(map[string]interface{})
-		if !matched[id] || payload == nil {
-			continue
-		}
-		attestation, _ := payload["model_attestation"].(map[string]interface{})
-		compute, _ := attestation["compute_attestation"].(map[string]interface{})
+	for id, payload := range disclosedPayloads(value, checked) {
 		// The evaluator's classification (inference_deals.py _kind): a
 		// capsule that is also an observation or a settlement leg is that, not
 		// an exchange.
-		_, isObservation := compute["x-mesh-settlement-v1"].(map[string]interface{})
-		_, isLeg := payload["settlement"].(map[string]interface{})
-		if _, isExchange := compute[exchangeKind].(map[string]interface{}); !isExchange || isObservation || isLeg {
+		if _, isExchange := computeAttestation(payload)[exchangeKind].(map[string]interface{}); !isExchange || isPaymentRecord(payload) {
 			continue
 		}
 		if capsuleID, _ := payload["capsule_id"].(string); capsuleID != "" {
@@ -992,6 +974,53 @@ func exchangePayloadIDs(value map[string]interface{}, checked []aacbundle.Disclo
 		}
 	}
 	return ids
+}
+
+// meshPaymentRecords are the records of the bundle whose disclosed payload is a
+// Mesh payment observation or settlement leg.
+func meshPaymentRecords(value map[string]interface{}, checked []aacbundle.DisclosureResult) map[string]bool {
+	ids := make(map[string]bool)
+	for id, payload := range disclosedPayloads(value, checked) {
+		if isPaymentRecord(payload) {
+			ids[id] = true
+		}
+	}
+	return ids
+}
+
+func isPaymentRecord(payload map[string]interface{}) bool {
+	_, isObservation := computeAttestation(payload)["x-mesh-settlement-v1"].(map[string]interface{})
+	_, isLeg := payload["settlement"].(map[string]interface{})
+	return isObservation || isLeg
+}
+
+func computeAttestation(payload map[string]interface{}) map[string]interface{} {
+	attestation, _ := payload["model_attestation"].(map[string]interface{})
+	compute, _ := attestation["compute_attestation"].(map[string]interface{})
+	return compute
+}
+
+// disclosedPayloads maps each record of the bundle whose disclosed payload
+// matched its commitment to that payload.
+func disclosedPayloads(value map[string]interface{}, checked []aacbundle.DisclosureResult) map[string]map[string]interface{} {
+	matched := make(map[string]bool)
+	for _, d := range checked {
+		if d.Member == "agent_input" && d.Status == disclosure.Match {
+			matched[d.CapsuleID] = true
+		}
+	}
+	disclosures, _ := value["disclosures"].(map[string]interface{})
+	payloads := make(map[string]map[string]interface{})
+	for _, raw := range asSlice(value["records"]) {
+		record, _ := raw.(map[string]interface{})
+		id, _ := record["capsule_id"].(string)
+		members, _ := disclosures[id].(map[string]interface{})
+		payload, _ := members["agent_input"].(map[string]interface{})
+		if matched[id] && payload != nil {
+			payloads[id] = payload
+		}
+	}
+	return payloads
 }
 
 // exchangeKind is the compute_attestation member of a Mesh exchange capsule.

@@ -129,6 +129,11 @@ type Receipt struct {
 	// apart, unless another entry of the deal carries a receipt, holds it or
 	// says it is not closed.
 	NoDeal bool
+	// Reason is why, when NoDeal is set and the node's records show it: one of
+	// "paid", "missed" (paid, on a version that should have sealed a deal),
+	// "served" or "no_invoice", or "". A deal with several NoDeal exchanges
+	// takes the first of missed, paid, served and no_invoice.
+	Reason string
 	// Refused is why the node gives no receipt for a deal it did seal. It is no
 	// receipt state, and it outweighs NoDeal on another exchange of the same
 	// deal, so RequireStates refuses the build, naming the exchange and why
@@ -148,8 +153,9 @@ type checkedReceipts struct {
 	withheld []string
 	// notClosed are the deal ids that had not closed, sorted.
 	notClosed []string
-	// unsealed are the deal ids the node sealed no deal for, sorted.
-	unsealed []string
+	// unsealed is why, by deal id, the page's deals the node sealed no deal
+	// for: a Receipt.Reason, or "records_only".
+	unsealed map[string]string
 	// refused are, by deal with no receipt state, the refused entries of its
 	// exchanges, and accepted the deals RequireStates lets through.
 	refused  map[string][]Receipt
@@ -218,6 +224,14 @@ func (c checkedReceipts) requireStates() error {
 	return refusef("receipts: %d deal(s) on the page have no receipt state (carried, held, not closed or no deal sealed): %s; each is keyed by the record id or the payload capsule id of an exchange record its claims cite", len(missing), strings.Join(missing, ", "))
 }
 
+// noDealReasons are the reasons a NoDeal entry may give, the one a deal takes
+// first first; "" is last.
+var noDealReasons = []string{"missed", "paid", "served", "no_invoice", ""}
+
+// recordsOnly is the reason of a deal no node entry speaks of, whose cited
+// records hold its terms or payment but not the exchange.
+const recordsOnly = "records_only"
+
 // checkReceipts judges receipts against the Result's claims before anything
 // is rendered: each module is a receipt module, a receipt's exchange capsule is
 // cited by the claims of at most one deal (one no deal cites is ignored), a
@@ -227,7 +241,7 @@ func (c checkedReceipts) requireStates() error {
 // passes the page gate and is one that one of the page's receipt modules takes.
 // records are the bundle's records as evidencebook.VerifyBundle read them.
 func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord) (checkedReceipts, error) {
-	return checkReceiptsWithKeys(receipts, claims, records, nil, nil)
+	return checkReceiptsWithKeys(receipts, claims, records, nil, nil, nil)
 }
 
 // checkReceiptsWithKeys is checkReceipts with the caller's ML-DSA keys
@@ -235,7 +249,9 @@ func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []
 // bundle discloses (exchangePayloadIDs): a receipt keyed by the node's own
 // capsule id, which is the payload of the book record a claim cites, pairs
 // with that record's deal as a receipt keyed by the record id does.
-func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord, keys []cosekey.Key, payloadIDs map[string]string) (checkedReceipts, error) {
+// paymentRecords are the records the bundle discloses as a Mesh observation or
+// settlement leg (meshPaymentRecords).
+func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord, keys []cosekey.Key, payloadIDs map[string]string, paymentRecords map[string]bool) (checkedReceipts, error) {
 	var manifests []presentation.Manifest
 	for _, module := range receipts.Modules {
 		manifest, err := presentation.ParseManifest(module.Manifest)
@@ -295,7 +311,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 	seenRecord := make(map[string]string)
 	state := make(map[string]string)
 	via := make(map[string]string)
-	noDeal := make(map[string]bool)
+	noDeal := make(map[string]int) // the deal's best index in noDealReasons
 	refused := make(map[string][]Receipt)
 	for _, r := range receipts.Deals {
 		dealsOf := citedBy[r.Exchange]
@@ -339,7 +355,13 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 		// Neither is a receipt state: they are settled once every entry is read,
 		// so a state from another exchange of the deal wins in any order.
 		if r.NoDeal {
-			noDeal[deal] = true
+			rank := slices.Index(noDealReasons, r.Reason)
+			if rank < 0 {
+				return checkedReceipts{}, refusef("receipts: the no-deal entry of %q (deal %q) gives the reason %q, which is not one of missed, paid, served and no_invoice", r.Exchange, deal, r.Reason)
+			}
+			if best, ok := noDeal[deal]; !ok || rank < best {
+				noDeal[deal] = rank
+			}
 			continue
 		}
 		if r.Refused != "" {
@@ -405,13 +427,38 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			accepted[deal] = true
 		}
 	}
-	for deal := range noDeal {
+	out.unsealed = make(map[string]string)
+	for deal, rank := range noDeal {
 		if _, ok := state[deal]; !ok && len(refused[deal]) == 0 {
 			state[deal] = "no deal"
-			out.unsealed = append(out.unsealed, deal)
+			out.unsealed[deal] = noDealReasons[rank]
 		}
 	}
-	sort.Strings(out.unsealed)
+	// A deal no entry speaks of, every cited record of which is positively an
+	// observation or a settlement leg, has no exchange record the node could
+	// name. One cited record that is not shown to be one denies it, so a
+	// missing exchange cannot hide here.
+	others := make(map[string]bool)
+	cited := make(map[string]bool)
+	for _, claim := range claims {
+		deal, ok := deals[claim.ID]
+		if !ok {
+			continue
+		}
+		for _, id := range claim.Evidence {
+			cited[deal] = true
+			if !paymentRecords[id] {
+				others[deal] = true
+			}
+		}
+	}
+	for deal := range cited {
+		_, spoken := noDeal[deal]
+		if _, ok := state[deal]; !ok && !spoken && !others[deal] && len(refused[deal]) == 0 {
+			state[deal] = "no deal"
+			out.unsealed[deal] = recordsOnly
+		}
+	}
 	out.refused, out.accepted = refused, accepted
 	out.states = state
 	sort.Strings(out.withheld)

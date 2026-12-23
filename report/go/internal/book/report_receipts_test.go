@@ -464,7 +464,7 @@ func TestNoDealAndRefusedEntries(t *testing.T) {
 	}
 	page, err := build(map[string]any{"exchange_capsule_id": id, "no_deal": true, "reason": "served"}, "--require-receipt-state")
 	require.NoError(t, err)
-	assert.Equal(t, map[string]any{"state": "unsealed"}, pageOptions(t, page)["receipts"].(map[string]any)["d1"])
+	assert.Equal(t, map[string]any{"state": "unsealed", "reason": "served"}, pageOptions(t, page)["receipts"].(map[string]any)["d1"])
 
 	refused := map[string]any{"exchange_capsule_id": id, "refused": "padding"}
 	_, err = build(refused, "--require-receipt-state")
@@ -475,8 +475,8 @@ func TestNoDealAndRefusedEntries(t *testing.T) {
 	assert.ErrorContains(t, err, "needs --receipts and --require-receipt-state")
 
 	for want, entry := range map[string]map[string]any{
-		"reason comes only with no_deal": {"exchange_capsule_id": id, "held": true, "reason": "served"},
-		`"served" or "no_invoice"`:       {"exchange_capsule_id": id, "no_deal": true, "reason": "other"},
+		"reason comes only with no_deal":             {"exchange_capsule_id": id, "held": true, "reason": "served"},
+		`"paid", "missed", "served" or "no_invoice"`: {"exchange_capsule_id": id, "no_deal": true, "reason": "other"},
 	} {
 		_, err := build(entry)
 		assert.ErrorContains(t, err, want)

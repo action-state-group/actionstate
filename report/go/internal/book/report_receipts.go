@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -34,7 +35,8 @@ type receiptEntry struct {
 	// has no receipt yet.
 	NotClosed bool `json:"not_closed"`
 	// NoDeal says the node sealed no deal for the exchange; Reason, when the
-	// node's records show one, is why ("served" or "no_invoice").
+	// node's records show one, is why ("paid", "missed", "served" or
+	// "no_invoice").
 	NoDeal bool   `json:"no_deal"`
 	Reason string `json:"reason"`
 	// Refused is why the node gives no receipt for a deal it sealed.
@@ -90,10 +92,10 @@ func readReceipts(path string) (*report.Receipts, error) {
 		case e.Reason == "":
 		case !e.NoDeal:
 			return nil, cli.InputError(shape + "entry " + strconv.Itoa(i) + ": reason comes only with no_deal")
-		case e.Reason != "served" && e.Reason != "no_invoice":
-			return nil, cli.InputError(shape + "entry " + strconv.Itoa(i) + `: reason is "served" or "no_invoice"`)
+		case !slices.Contains([]string{"paid", "missed", "served", "no_invoice"}, e.Reason):
+			return nil, cli.InputError(shape + "entry " + strconv.Itoa(i) + `: reason is "paid", "missed", "served" or "no_invoice"`)
 		}
-		deals[i] = report.Receipt{Exchange: e.Exchange, Held: e.Held, NotClosed: e.NotClosed, NoDeal: e.NoDeal, Refused: e.Refused}
+		deals[i] = report.Receipt{Exchange: e.Exchange, Held: e.Held, NotClosed: e.NotClosed, NoDeal: e.NoDeal, Reason: e.Reason, Refused: e.Refused}
 		if len(e.Receipt) == 0 || bytes.Equal(e.Receipt, []byte("null")) {
 			continue
 		}
