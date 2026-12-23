@@ -707,6 +707,10 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 	if foldedName(given.Payee) == foldedName(held.Payee) {
 		given.Payee = ""
 	}
+	// Names the deal took while still on the order's own website are not what another website says.
+	if foldedName(state.who.Domain) == foldedName(held.Domain) {
+		given = dealWho{}
+	}
 	if snap.Who != nil {
 		if snap.Who.Domain != "" {
 			newDomain = snap.Who.Domain
@@ -716,11 +720,17 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		}
 		// A check that names the payee has the deal's own payee filled in beside it (the call copies
 		// it onto the snapshot), so a payee equal to the opening's says nothing the checkout said.
-		if snap.Who.Payee != "" && foldedName(snap.Who.Payee) != foldedName(held.Payee) && foldedName(snap.Who.Payee) != foldedName(held.Name) {
+		// The call copies the deal's current payee, which an earlier change may have replaced.
+		copied := slices.ContainsFunc([]string{held.Payee, held.Name, state.who.Payee, state.who.Name}, func(k string) bool {
+			return foldedName(k) == foldedName(snap.Who.Payee)
+		})
+		if snap.Who.Payee != "" && !copied {
 			given.Payee = snap.Who.Payee
 		}
 	}
-	if held.Domain != "" && newDomain != "" && foldedName(newDomain) != foldedName(held.Domain) {
+	// A share that names its recipient asks about that recipient, not the deal's website.
+	disclosing := namedRecipient(snap.DisclosingTo) && snap.Recipient != nil
+	if !disclosing && held.Domain != "" && newDomain != "" && foldedName(newDomain) != foldedName(held.Domain) {
 		m := &siteMove{oldName: cli.FirstNonEmpty(held.Name, held.Payee, "the shop"), oldDomain: held.Domain, newDomain: newDomain}
 		for _, g := range []string{given.Name, given.Payee} {
 			for _, k := range []string{held.Name, held.Payee} {

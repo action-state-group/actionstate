@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -471,6 +472,9 @@ on your deny list with ` + "`deal pack deny`" + `.`,
 const packApproveNext = "have the person run `capsulectl record answer --check FILE --allow|--refuse --reason TEXT --out APPROVAL` on their own profile, " +
 	"with the check_answer above saved as FILE, then run `deal pack approve --pack PACK --approval APPROVAL`"
 
+// coreCheckPlugin is the core's own check plugin: installed under its name, or a release file.
+var coreCheckPlugin = regexp.MustCompile(`^capsulectl-actionstate(-v[0-9][0-9A-Za-z.-]*)?(\.exe)?$`)
+
 // payablePinFault is why a check plugin pin can never pass a deal's payment, or "" when nothing says so.
 // A deal sends the plugin its own payload. The core's `check-plugin` reads an external-check-input
 // document instead and refuses a deal's payload (payload_required, pack_required or input_invalid),
@@ -482,7 +486,7 @@ func payablePinFault(pin cli.ProfileRulesChecker) string {
 		return ""
 	}
 	switch {
-	case pin.Command[1] == "check-plugin" && strings.HasPrefix(filepath.Base(pin.Command[0]), "capsulectl-actionstate"):
+	case pin.Command[1] == "check-plugin" && coreCheckPlugin.MatchString(filepath.Base(pin.Command[0])):
 		return "the pinned command is capsulectl-actionstate check-plugin, which does not read a deal's payload (only check-adapter does)"
 	case pin.Command[1] == checkAdapterName && !pin.SendPayload:
 		return "send_payload is not true"

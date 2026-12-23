@@ -100,6 +100,11 @@ approve again with `deal pack approve`.
    just add the key: replace the pin, and keep the old rules checker as the
    adapter's inner pin:
 
+   An inner pin never runs `check-plugin`: it does not read a deal's input. If
+   the old command was `capsulectl-actionstate check-plugin`, the inner command
+   is the `check --emit external-check-result/v0` command of step 3 instead,
+   with that file's `sha256`.
+
    1. Put the rules checker the profile pinned before (its `command`, its
       `sha256`, and its `definition_digest` or `definition_digests`, `timeout`
       and `roles` if it had them) in a file, `inner-pin.json`, at an absolute

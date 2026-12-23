@@ -105,3 +105,21 @@ func TestTheDealsOwnPayeeCopiedOntoTheCheckIsNotTheCheckoutsClaim(t *testing.T) 
 	card = checkCard(cli.BuiltinWording(), state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Domain: "new.example", Payee: "rug Shop"}}, r, nil)
 	assert.Equal(t, "Your order was with rug Shop at rug.example. This checkout is at new.example and names no shop, so I can't tell whether it's the same shop.", card.Why[0])
 }
+
+// A payee the deal took earlier on the order's own website is copied onto a check, and is not what
+// another website says; a share that names its recipient asks about that recipient.
+func TestACopiedPayeeAndANamedRecipientAreNotTheOtherWebsitesClaim(t *testing.T) {
+	state := dealState{}
+	state.open.Who = dealWho{Name: "lamp Shop", Domain: "lamps.example"}
+	state.who = dealWho{Name: "lamp Shop", Domain: "lamps.example", Payee: "Lamp Shop LLC"}
+	_, _, moved := cardWho(state, dealSnapshot{Action: "pay", Who: &dealWho{Domain: "other.example", Payee: "Lamp Shop LLC"}})
+	require.NotNil(t, moved)
+	assert.Equal(t, "nothing", moved.kind)
+
+	state.who.Domain = "other.example"
+	payee, where, moved := cardWho(state, dealSnapshot{Action: "share", DisclosingTo: "platform",
+		Recipient: &dealWho{Name: "Relay", Domain: "relay.example"}})
+	assert.Equal(t, "Relay", payee)
+	assert.Equal(t, " (relay.example)", where)
+	assert.Nil(t, moved)
+}

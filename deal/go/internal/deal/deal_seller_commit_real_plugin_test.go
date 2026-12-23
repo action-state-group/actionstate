@@ -23,6 +23,7 @@ func TestAnOrdinarySaleReachesAcceptUnderTheRealCheck(t *testing.T) {
 		rules, _ := out["rules"].(map[string]any)
 		require.Equal(t, "evaluated", rules["status"], "the real check read the seller's record: %v", out)
 		assert.NotContains(t, out["approval_text"], "couldn't be checked")
+		require.NotEqual(t, "deny", out["verdict"], "an ordinary sale is not denied: %v", out)
 		if out["verdict"] == "pause" {
 			assert.Contains(t, sellerOptionLabels(t, out), "Accept", "the seller can accept")
 		}

@@ -26,6 +26,7 @@ func TestOnlyACheckAdapterPinWithSendPayloadCanPay(t *testing.T) {
 		{"a direct check-plugin, send_payload true", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: plugin, SendPayload: true}, "the pinned command is capsulectl-actionstate check-plugin, which does not read a deal's payload (only check-adapter does)"},
 		{"the adapter, no send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: adapter}, "send_payload is not true"},
 		{"the adapter with send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: adapter, SendPayload: true}, ""},
+		{"a person's own plugin whose name starts like the core's", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: []string{"/opt/shop/capsulectl-actionstate-custom", "check-plugin"}}, ""},
 		{"a person's own plugin with a subcommand named check-plugin", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: custom}, ""},
 		{"another plugin is not judged", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: []string{"/bin/own-plugin", "serve"}}, ""},
 	} {
