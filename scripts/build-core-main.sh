@@ -23,4 +23,7 @@ commit=$(go mod download -modfile="$work/ctl.mod" -json "$ce@$version" | jq -er 
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "build-core-main: capsule-evidence main did not resolve to a commit ($commit)" >&2; exit 1; }
 echo "capsule-evidence main at $commit (capsulectl $version)"
 mkdir -p "$(dirname "$out")"
-go build -modfile="$work/ctl.mod" -o "$out" "$ce/cmd/capsulectl"
+# Named main-<commit>, never a release (as examples/quickstart/install_capsulectl.sh and examples/ard/setup.sh name theirs): when
+# main sits on a release tag the module version is that tag, and the core would count as that release, warn about every plugin
+# built from this tree and refuse to install one.
+go build -modfile="$work/ctl.mod" -ldflags "-X $ce/cli.CLIVersion=main-${commit:0:7} -X $ce/cli.CLICommit=$commit" -o "$out" "$ce/cmd/capsulectl"

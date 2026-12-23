@@ -270,8 +270,9 @@ if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then
 fi
 if [[ -n "$WORDING" ]]; then
   # capsulectl's own check of the pack and its digest (the one `report build --wording` runs), before anything is written to the book. A
-  # capsulectl without the verb may print its parent's help and exit 0, so the answer must name the digest.
-  WORDING_CHECK=$("$CAPSULECTL" book report check-wording --wording "$WORDING" --wording-digest "$WORDING_DIGEST" 2>&1 </dev/null) \
+  # capsulectl without the verb may print its parent's help and exit 0, so the answer must name the digest. Only stdout is the
+  # answer: the core's warnings (a plugin built for another release) go to stderr, which the person sees and jq never reads.
+  WORDING_CHECK=$("$CAPSULECTL" book report check-wording --wording "$WORDING" --wording-digest "$WORDING_DIGEST" </dev/null) \
     || { printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the wording pack; nothing was written" >&2; exit 2; }
   jq -e --arg d "$WORDING_DIGEST" '.wording_sha256 == $d' <<<"$WORDING_CHECK" >/dev/null 2>&1 \
     || { echo "report.sh: --wording needs a capsulectl that has 'book report check-wording' (this one, $CAPSULECTL, does not)" >&2; exit 2; }
@@ -287,7 +288,7 @@ if [[ -z "$WORDING" ]]; then
   if [[ "$candidate" != "$SPEC" && -f "$candidate" && -f "$(dirname "$candidate")/wording.en.json" && -f "$(dirname "$candidate")/wording.en.sha256" ]]; then
     read -r DEFAULT_WORDING_DIGEST _ <"$(dirname "$candidate")/wording.en.sha256" || true  # a last line with no newline still sets it
     if [[ -n "$DEFAULT_WORDING_DIGEST" ]]; then
-      WORDING_CHECK=$("$CAPSULECTL" book report check-wording --wording "$(dirname "$candidate")/wording.en.json" --wording-digest "$DEFAULT_WORDING_DIGEST" 2>&1 </dev/null) \
+      WORDING_CHECK=$("$CAPSULECTL" book report check-wording --wording "$(dirname "$candidate")/wording.en.json" --wording-digest "$DEFAULT_WORDING_DIGEST" </dev/null) \
         || { printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the pack's own wording; nothing was written" >&2; exit 2; }
       jq -e --arg d "$DEFAULT_WORDING_DIGEST" '.wording_sha256 == $d' <<<"$WORDING_CHECK" >/dev/null 2>&1 \
         || { echo "report.sh: the pack's wording needs a capsulectl that has 'book report check-wording' (this one, $CAPSULECTL, does not)" >&2; exit 2; }
