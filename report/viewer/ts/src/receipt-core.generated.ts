@@ -1718,24 +1718,29 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     Object.keys(members).forEach(function (k) { at[k] = inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/" + k); });
     return Object.assign({ state: "stated" }, members, { sources: at });
   };
-  // What the payer's wallet accounted for the exchange (actionstate#2378): the one record
-  // extensions["x-mesh-settlement-v1"].final_accounted points to, with the members capsules-plugin's
-  // settlement_eligible requires of it. Where the billed usage is carried too, both name one exchange and one set of
-  // terms. null without a pointer; anything else that is not such a record is "unreadable" and gives no figure.
+  // What the payer's final accounting states for the exchange (actionstate#2378): the one record
+  // extensions["x-mesh-settlement-v1"].final_accounted points to, whose block is what capsules-plugin's
+  // settlement_eligible carries. Where the billed usage is carried too it is another record, a billed_usage one, naming
+  // the same exchange and terms. null without a pointer. Anything else, or a page on which a record's signature failed,
+  // is "unreadable": no figure is taken.
+  var FINAL_BLOCK_KEYS = ["v", "observed_by", "channel", "exchange_id", "event_ref", "terms_digest", "phase", "source", "amount_msat", "target_peer_id", "attempt"];
   Reader.prototype.accountedAmount = function () {
     var named = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]);
     var self = this, pointer = named.final_accounted;
     if (pointer === undefined) return null;
     var unreadable = { state: "unreadable" };
-    var blockAt = function (cid) {
+    if (map(map(this.v.verification).strict_fail).signatures === true) return unreadable;
+    var blockAt = function (cid, phase) {
       if (typeof cid !== "string" || self.v.records.indexOf(cid) < 0 || self.log(cid) === null) return null;
-      return map(map(map(map(self.headers.get(cid)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
+      var block = map(map(map(map(self.headers.get(cid)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
+      return block.v === 1 && block.observed_by === "payer" && block.channel === "payment.lifecycle.v1" && block.phase === phase ? block : null;
     };
-    var block = blockAt(pointer);
-    if (block === null || block.v !== 1 || block.observed_by !== "payer" || block.channel !== "payment.lifecycle.v1" || block.phase !== "final_accounted" || block.source !== "payer_asserted") return unreadable;
+    var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
+    var block = blockAt(pointer, "final_accounted");
+    if (block === null || block.source !== "payer_asserted" || !hex(block.event_ref) || !hex(block.terms_digest) || !Object.keys(block).every(function (k) { return FINAL_BLOCK_KEYS.indexOf(k) >= 0; })) return unreadable;
     if (!Number.isSafeInteger(block.amount_msat) || block.amount_msat < 0) return unreadable;
     if (named.billed_usage !== undefined) {
-      var billed = blockAt(named.billed_usage);
+      var billed = blockAt(named.billed_usage, "billed_usage");
       if (billed === null || billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
     }
     return { state: "stated", amount_msat: block.amount_msat, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/amount_msat") };
@@ -8809,7 +8814,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d42298f5a03dc36284f43755beb0b97e8b84bd1bd2f24cda9cd7ba619960a455",
+      "script_sha256": "0a6fa1fc88727ca21ee6fb0afa07fc4fabacdb3f699c265eaffee169a01b2246",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8856,7 +8861,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3f875403cbf16c71370bcf4f71a6884842be8707befe1d1d5f7f0c4df5786950",
+      "script_sha256": "ec463b66bfce0e9577e69481269ba2271dfebe2beae7e802999535f42b8c5989",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8902,7 +8907,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a80640d68a4dfac9248f829857fd193c639967175dcfc4fc483bb0ca55226874",
+      "script_sha256": "4b28e04f082811124c0fb1f6cf9bd1b1672304804c6c65311f6d2d9a8af16946",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8950,7 +8955,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f446efc3067104c4db22e30959351ab7946346a05121d4a18767a7c1bf493efd",
+      "script_sha256": "c48feb97fddc576e947c804deb09cddd3b490b0b89fee08029534f5a31ee38ae",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8992,7 +8997,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "31ac4c95596bec5211a48bea95abd0558e4ca27dba227876865e6c0c2f7bf190",
+      "script_sha256": "806b0815d48373cef2a01dfc58c1d9a69143e1184e2da9ed41ac49192ae06487",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

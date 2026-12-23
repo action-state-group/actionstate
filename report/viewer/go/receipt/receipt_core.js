@@ -1661,24 +1661,29 @@
     Object.keys(members).forEach(function (k) { at[k] = inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/" + k); });
     return Object.assign({ state: "stated" }, members, { sources: at });
   };
-  // What the payer's wallet accounted for the exchange (actionstate#2378): the one record
-  // extensions["x-mesh-settlement-v1"].final_accounted points to, with the members capsules-plugin's
-  // settlement_eligible requires of it. Where the billed usage is carried too, both name one exchange and one set of
-  // terms. null without a pointer; anything else that is not such a record is "unreadable" and gives no figure.
+  // What the payer's final accounting states for the exchange (actionstate#2378): the one record
+  // extensions["x-mesh-settlement-v1"].final_accounted points to, whose block is what capsules-plugin's
+  // settlement_eligible carries. Where the billed usage is carried too it is another record, a billed_usage one, naming
+  // the same exchange and terms. null without a pointer. Anything else, or a page on which a record's signature failed,
+  // is "unreadable": no figure is taken.
+  var FINAL_BLOCK_KEYS = ["v", "observed_by", "channel", "exchange_id", "event_ref", "terms_digest", "phase", "source", "amount_msat", "target_peer_id", "attempt"];
   Reader.prototype.accountedAmount = function () {
     var named = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]);
     var self = this, pointer = named.final_accounted;
     if (pointer === undefined) return null;
     var unreadable = { state: "unreadable" };
-    var blockAt = function (cid) {
+    if (map(map(this.v.verification).strict_fail).signatures === true) return unreadable;
+    var blockAt = function (cid, phase) {
       if (typeof cid !== "string" || self.v.records.indexOf(cid) < 0 || self.log(cid) === null) return null;
-      return map(map(map(map(self.headers.get(cid)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
+      var block = map(map(map(map(self.headers.get(cid)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
+      return block.v === 1 && block.observed_by === "payer" && block.channel === "payment.lifecycle.v1" && block.phase === phase ? block : null;
     };
-    var block = blockAt(pointer);
-    if (block === null || block.v !== 1 || block.observed_by !== "payer" || block.channel !== "payment.lifecycle.v1" || block.phase !== "final_accounted" || block.source !== "payer_asserted") return unreadable;
+    var hex = function (d) { return typeof d === "string" && /^[0-9a-f]{64}$/.test(d); };
+    var block = blockAt(pointer, "final_accounted");
+    if (block === null || block.source !== "payer_asserted" || !hex(block.event_ref) || !hex(block.terms_digest) || !Object.keys(block).every(function (k) { return FINAL_BLOCK_KEYS.indexOf(k) >= 0; })) return unreadable;
     if (!Number.isSafeInteger(block.amount_msat) || block.amount_msat < 0) return unreadable;
     if (named.billed_usage !== undefined) {
-      var billed = blockAt(named.billed_usage);
+      var billed = blockAt(named.billed_usage, "billed_usage");
       if (billed === null || billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
     }
     return { state: "stated", amount_msat: block.amount_msat, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/amount_msat") };

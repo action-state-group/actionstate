@@ -60,6 +60,27 @@ describe("the amount a Mesh payer's final accounting states", () => {
     expect(model.accounted.text).toBe(bill);
   });
 
+  // One page, both figures, each with its own label (Sherlock's acceptance on #2378).
+  it("draws the signed price and the bill on one page", async () => {
+    const name = "deal-receipt-final-amount-msat";
+    const context = standInContext(read(`${name}.bundle.json`), { verify: read(`${name}.verify.json`) });
+    const lib = loadScript("unilateral");
+    const module = lib.registered[0];
+    const host = renderInto(lib, module, await module.buildModel(context), "L2");
+    const page = [host.L0, host.L1, host.L2].map((r) => r?.textContent ?? "").join(" ");
+    expect(page).toMatch(/Amount invoiced when the deal was agreed\s*1,000 msat/u);
+    expect(page).toMatch(/Amount billed\s*17 msat/u);
+  });
+
+  it("takes no figure on a page where a record's signature failed", async () => {
+    const lib = loadScript("unilateral");
+    const module = lib.registered[0];
+    const context = { ...standInContext(structuredClone(BUNDLE), {}), strict: { verdict: "INVALID", kindOk: true, claims: [{ name: "signatures", status: "fail", findings: [] }], refusals: [] } };
+    if (!(await module.canRender(context))) return;
+    const model = await module.buildModel(context);
+    expect(model.accounted?.state).toBe("unreadable");
+  });
+
   it("draws no card where the bundle points to no final accounting", async () => {
     expect(await sealed("deal-receipt-billed-usage")).toBeNull();
     expect(await card((b) => { delete b.extensions["x-mesh-settlement-v1"].final_accounted; })).toBeNull();
@@ -75,6 +96,10 @@ describe("the amount a Mesh payer's final accounting states", () => {
     ["an inexact amount", (b, f) => { f.amount_msat = 2 ** 53; }],
     ["no amount", (b, f) => { delete f.amount_msat; }],
     ["another exchange than the billed usage", (b, f, u) => { u.exchange_id = "e-2"; }],
+    ["a billed usage pointer at the final record itself", (b) => { b.extensions["x-mesh-settlement-v1"].billed_usage = b.extensions["x-mesh-settlement-v1"].final_accounted; }],
+    ["no event reference", (b, f) => { delete f.event_ref; }],
+    ["a terms digest that is no digest", (b, f, u) => { f.terms_digest = "x"; u.terms_digest = "x"; }],
+    ["a member the plugin never carries", (b, f) => { f.fee_msat = 1; }],
     ["a pointer to no record", (b) => { b.extensions["x-mesh-settlement-v1"].final_accounted = "00".repeat(32); }],
   ])("takes no figure from %s", async (_, edit) => {
     expect(await card(edit)).toEqual(["not checked here"]);
