@@ -1155,8 +1155,8 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
     sealed = limits.sealed(s.maya)
     # the list's prices take the unit her limit is set in, or the one this ask is about to set (#1783)
     set_limits = limits.Limits(**{p: sealed.get(p) if sealed.get(p) is not None else proposed.get(p) for p in limits.PERIODS})
-    # one unit through this purchase: every price found and every limit, set or named now (#1783)
-    feeds.count_in(*(e["offer"]["price_msat"] for e in found if "offer" in e), *screens.limit_figures(sealed), *proposed.values(), new=True)
+    # one unit through the session: every price found and every limit, set or named (#1783)
+    feeds.count_in(*(e["offer"]["price_msat"] for e in found if "offer" in e), *screens.limit_figures(sealed), *proposed.values())
     for e in found:
         price = screens.search_price(e["offer"]["price_msat"], set_limits) if "offer" in e else "?"
         print(f"found: {e['name']:18} {price:>10}   {'listing checks out' if 'commitment' in e else 'listing refused: ' + e['problem']}")

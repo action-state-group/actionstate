@@ -126,16 +126,16 @@ def viewer_says(what: str, *args: str) -> str:
     return _VIEWER_SAID[args]
 
 
-#: The figures of the purchase in hand (the sellers' prices and the person's limits, typed or set), whose unit every bitcoin
-#: amount this agent says takes (evidencebook#1783): empty outside one.
+#: The figures this agent has met (the sellers' prices and the person's limits, typed or set), whose unit every bitcoin
+#: amount it says takes (evidencebook#1783).
 _PURCHASE: tuple[int, ...] = ()
 
 
-def count_in(*figures: int, new: bool = False) -> None:
-    """Say every later amount in the unit ``figures`` take together with it and with the purchase's earlier ones, so the unit
-    never changes back within a purchase; ``new`` starts another purchase with ``figures`` alone."""
+def count_in(*figures: int) -> None:
+    """Say every later amount in the unit ``figures`` take together with it and with the earlier ones: they are never
+    dropped, a later search included, so the unit the person met never changes back."""
     global _PURCHASE
-    _PURCHASE = tuple(dict.fromkeys((*(() if new else _PURCHASE), *figures)))
+    _PURCHASE = tuple(dict.fromkeys((*_PURCHASE, *figures)))
 
 
 def money(minor: int) -> str:
@@ -150,7 +150,7 @@ def money(minor: int) -> str:
 
 def amounts(*minors: int) -> list[str]:
     """Bitcoin amounts one line compares, each as a person reads it, all in one unit: the viewer's rule
-    (``capsule-viewer-words amount --msat A --msat B``), in the unit of the purchase in hand too (:func:`count_in`). On the
+    (``capsule-viewer-words amount --msat A --msat B``), in the unit of the figures met too (:func:`count_in`). On the
     dollar run each is :func:`money`'s."""
     if _dollar_run():
         return [money(m) for m in minors]

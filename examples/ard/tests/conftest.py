@@ -177,13 +177,11 @@ def _the_runs_rail_and_sellers_are_restored():
 
 
 @pytest.fixture(autouse=True)
-def _no_purchase_in_hand():
-    """The unit of one test's purchase (feeds.count_in) is not the next test's."""
+def _no_figures_met(monkeypatch):
+    """The unit of one test's figures (feeds.count_in) is not the next test's."""
     import feeds
 
-    feeds.count_in(new=True)
-    yield
-    feeds.count_in(new=True)
+    monkeypatch.setattr(feeds, "_PURCHASE", ())
 
 
 @pytest.fixture(autouse=True)

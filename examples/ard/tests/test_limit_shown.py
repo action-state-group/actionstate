@@ -877,5 +877,31 @@ def test_a_standing_limit_and_the_sellers_prices_hold_the_unit(monkeypatch):
     ds.ard_set_limit(1500, 3000)
     assert asked[1].startswith("Set your 7-day limit to 3,000 msat?"), asked
     import feeds
-    feeds.count_in(1000, 1500, new=True)
+    feeds._PURCHASE = ()
+    feeds.count_in(1000, 1500)
     assert (pt.money(1000), pt.money(3000)) == ("1,000 msat", "3,000 msat")
+
+
+def test_a_search_that_names_no_limit_keeps_the_unit_of_the_declined_ones(monkeypatch):
+    """#1783, the Desktop run: 1,500 and 3,000 msat declined, then a new search with no limit named: its prices and the
+    payment's stay in msat, though each price is a whole number of sats."""
+    import types
+
+    import desktop_server as ds
+    import pack as packs
+
+    rin = Book()
+    s = types.SimpleNamespace(maya=rin, pack=packs.starting(), log=[], deals=[], declined={}, picked={}, ask="", home=None,
+                              pay_lock=threading.Lock(), evidence={}, assessed={}, keys={},
+                              entries=[{"id": "alder", "name": "Seller Two", "commitment": {"key_id": "k"},
+                                        "offer": {"price_msat": 1000}}])
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    monkeypatch.setattr(ds, "_window_running", lambda e: True)
+    monkeypatch.setattr(ds.ard, "lookup", lambda *args: s.entries)
+    monkeypatch.setattr(buyer, "record_search", lambda *args: None)
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": ds.NO)
+    ds.ard_set_limit(1500, 3000)
+    out = ds.ard_find_sellers("Rin here: 30 lanyards by Monday.")
+    assert "1,000 msat" in out and "1 sat" not in out, out
+    assert screens.search_price(1000, limits.sealed(rin)) == "1,000 msat"
