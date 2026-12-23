@@ -11,9 +11,14 @@ import (
 // the most they want to pay, whether or not the rules are approved, and
 // nothing is sealed (evidencebook#2780).
 func TestARetailAdmissionOfASellersDealSaysTheRulesAreForBuying(t *testing.T) {
-	for _, approved := range []bool{true, false} {
-		// The seller's side of a buyer's offer.
-		h := openedV1(t)
+	for _, c := range []struct {
+		approved bool
+		deal     func(*testing.T) *handshakeV1
+	}{
+		// The seller's side of a buyer's offer, before and after its opening.
+		{true, openedV1}, {false, openedV1}, {true, receivedOffer}, {false, receivedOffer},
+	} {
+		approved, h := c.approved, c.deal(t)
 		if approved {
 			keys := pinApprover(t)
 			out, err := approveRetail(t, keys, "allow")

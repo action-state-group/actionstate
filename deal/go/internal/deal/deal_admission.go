@@ -90,6 +90,17 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if d == nil {
 		return cli.InputError("deal " + dealID + " is not an x-deal-v1 deal this profile holds: make or receive its offer first")
 	}
+	events, err := s.v1Events(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	// The retail rules are a buyer's: a sale has no limit of theirs to hold
+	// it to, and approving them would not decide it (evidencebook#2780). The
+	// deal's side says so even before its opening is recorded. An admission a
+	// stopped run left under way is still finished below.
+	if d.Role == dealRoleSeller && admittingEvent(events) == nil {
+		return s.refusedByRules("retail.refused.selling", p.ID+" is for purchases: deal "+dealID+" is a sale (this side is the seller), so it is not admitted under it")
+	}
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
@@ -105,10 +116,6 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	// After the record is read, so the message says whether the rules were approved only when that is known.
 	if fault := payablePinFault(checker.Pin); fault != "" {
 		return s.refusedOrder(ctx, d, "retail.refused.unpayable_pin_admit", unpayablePinStop(fault, approval != ""))
-	}
-	events, err := s.v1Events(ctx, dealID)
-	if err != nil {
-		return err
 	}
 	// A run that stopped after its admission event finishes it: the admit
 	// the event names is sealed from the stored bytes, never evaluated
@@ -126,11 +133,6 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return s.refusedOrder(ctx, d, "retail.refused.denied_since", "the shop was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
 		}
 		return s.sealAdmission(ctx, c, dealID, *ev)
-	}
-	// The retail rules are a buyer's: a sale has no limit of theirs to hold
-	// it to, and approving them would not decide it (evidencebook#2780).
-	if dealRole(events) == dealRoleSeller {
-		return s.refusedByRules("retail.refused.selling", p.ID+" is for purchases: deal "+dealID+" is a sale (party_role seller), so it is not admitted under it")
 	}
 	if approval == "" {
 		key := "retail.refused.not_approved"
