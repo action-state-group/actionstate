@@ -4,7 +4,9 @@ report-template seam.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import contextlib
 import copy
+import io
 import json
 import pathlib
 import os
@@ -931,6 +933,33 @@ class ReportCards(unittest.TestCase):
         for script, want in ((None, "cannot run"), ("echo no such command >&2; exit 2", "no such command"),
                              ("echo help", "listed no report cards"), ("""echo '{"cards": []}'""", "listed no report cards")):
             self.assertIn(want, " | ".join(self.issues(script)), script)
+
+
+class UnreadableSource(unittest.TestCase):
+    """A source the compiler may not read fails with an R1 object naming the one safe step: the same command (#2950)."""
+
+    def test_permission_denied_is_retryable(self):
+        real = pathlib.Path.read_text
+
+        def denied(path, *a, **kw):  # only the source: the helper and everything else still reads
+            if path.name == "held.yaml":
+                raise PermissionError(13, "Permission denied", str(path))
+            return real(path, *a, **kw)
+
+        out = io.StringIO()
+        with mock.patch.object(pathlib.Path, "read_text", denied), contextlib.redirect_stdout(out):
+            code = pack_compile.main(["validate", "held.yaml"])
+        got = json.loads(out.getvalue())
+        self.assertEqual(code, 1)
+        self.assertFalse(got["valid"])
+        self.assertIs(got["retryable"], True)
+        self.assertEqual(got["available_actions"], [{"action": "pack_compile.py validate"}])
+        self.assertEqual(got["spec_version"], "capsule-cli-result/v1")
+        self.assertNotIn("held.yaml", out.getvalue())
+
+    def test_a_missing_source_is_not_marked(self):
+        with self.assertRaises(FileNotFoundError):
+            pack_compile.main(["validate", "no-such-pack.yaml"])
 
 
 if __name__ == "__main__":
