@@ -295,6 +295,9 @@ func buildClauses(source *pyMap) []any {
 		if truthy(crit.get("rule_half")) {
 			clause.set("rule_half", true)
 		}
+		if crit.has("on_code_not_applicable") {
+			clause.set("on_code_not_applicable", crit.get("on_code_not_applicable"))
+		}
 		set := func(keys ...string) {
 			for _, k := range keys {
 				if truthy(crit.get(k)) {
