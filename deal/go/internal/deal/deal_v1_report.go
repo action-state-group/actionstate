@@ -293,6 +293,7 @@ func runV1Report(c *cobra.Command) (err error) {
 	// adjudicator or audit) carries it (Sherlock2, evidencebook#1590).
 	var youChose []string
 	youSaidNo := false
+	var heldOrders []v1HeldOrder
 	if share == dealprofile.AudienceKeep {
 		events, err := s.v1StoredEventsReadable(ctx, dealID)
 		if err != nil {
@@ -304,6 +305,18 @@ func runV1Report(c *cobra.Command) (err error) {
 		}
 		if youSaidNo {
 			result["you_said_no"] = true
+		}
+		// What held each order and what the person answered, for the holder's
+		// own copy alone (evidencebook#2107). The withheld form is the one a
+		// countersigner is shown, so it carries none.
+		if withheld, _ := c.Flags().GetBool("withheld"); !withheld {
+			w, _ := cli.ActiveWording(p)
+			if heldOrders, err = v1HeldOrders(w, events); err != nil {
+				return err
+			}
+			if len(heldOrders) > 0 {
+				result["held_orders"] = heldOrders
+			}
 		}
 		// The point 6 sentence of a retail admission with no card
 		// (retail-rules-pack.md section 7), derived from the admission
@@ -370,7 +383,7 @@ func runV1Report(c *cobra.Command) (err error) {
 					}
 				}
 			}
-			bundle, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, half)
+			bundle, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, half, heldOrders...)
 			if err != nil {
 				return err
 			}
@@ -794,7 +807,7 @@ func (s *dealSession) recordV1Share(ctx context.Context, p cli.Profile, dealID, 
 // is appended (DisclosureRecordedElsewhere), since a non-x-deal-v1 record
 // in it would make every later report refuse it. The bundle is checked as a
 // reader checks it before it is returned.
-func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xdealv1.ReportSnapshot, pair []byte, sealed string, half []byte) ([]byte, error) {
+func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xdealv1.ReportSnapshot, pair []byte, sealed string, half []byte, held ...v1HeldOrder) ([]byte, error) {
 	var carried struct {
 		Record     json.RawMessage `json:"record"`
 		AgentInput json.RawMessage `json:"agent_input"`
@@ -822,6 +835,11 @@ func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xde
 	exts := map[string]json.RawMessage{xdealv1.Profile: v1Ext, dealprofile.ReportExtension: reportExt}
 	if half != nil {
 		exts[xdealv1.CounterpartyHalfExtension] = half
+	}
+	if len(held) > 0 {
+		if exts[v1HeldOrdersExtension], err = json.Marshal(map[string]any{"held_orders": held}); err != nil {
+			return nil, err
+		}
 	}
 	raw, err := s.v1BookBundle(ctx, logID, snap.Report.DealCheckpoint, exts, nil)
 	if err != nil {
@@ -985,4 +1003,114 @@ func (s *dealSession) chatYesApprovalNote(ctx context.Context, dealID string, ow
 		return ""
 	}
 	return ""
+}
+
+// v1HeldOrdersExtension is the holder's own bundle's member naming what held
+// each order (evidencebook#2107). It is not signed: a reader of the holder's own
+// copy reads it as the holder's software's words, and no shared copy carries it.
+const v1HeldOrdersExtension = "x-deal-held-orders/v0"
+
+// v1HeldOrder is one paused check of the holder's own deal: every reason it
+// was held, each limit finding's figures, what the order came to and the
+// person's answer. It is read from the holder's journal, never computed again.
+type v1HeldOrder struct {
+	CheckID     string        `json:"check_id"`
+	At          string        `json:"at"`
+	Action      string        `json:"action"`
+	Result      string        `json:"result"`
+	Reasons     []string      `json:"reasons"`
+	Limits      []v1HeldLimit `json:"limits,omitempty"`
+	AmountMinor *int64        `json:"amount_minor,omitempty"`
+	Currency    string        `json:"currency,omitempty"`
+	// Answer is the person's own applied answer to this check, null when they
+	// have given none.
+	Answer *v1HeldAnswer `json:"answer"`
+}
+
+// v1HeldLimit is a failing finding's figures as the checker sealed them; ID and
+// Check say which limit it is (weekly or per order).
+type v1HeldLimit struct {
+	ID    string          `json:"id"`
+	Check string          `json:"check,omitempty"`
+	Limit json.RawMessage `json:"limit"`
+	Value json.RawMessage `json:"value"`
+}
+
+// v1HeldAnswer is the choice and, when the host showed one, the label it showed.
+type v1HeldAnswer struct {
+	Choice string `json:"choice"`
+	Label  string `json:"label,omitempty"`
+}
+
+// v1HeldOrders is one v1HeldOrder for each paused check, in the order they were
+// made.
+func v1HeldOrders(w cli.Wording, events []sealedEvent) ([]v1HeldOrder, error) {
+	var held []v1HeldOrder
+	for i, se := range events {
+		ck := se.Event.Check
+		if se.Event.Kind != "check" || ck == nil || ck.Verdict != "pause" {
+			continue
+		}
+		state, err := foldDeal(events[:i])
+		if err != nil {
+			return nil, err
+		}
+		var snap dealSnapshot
+		for _, other := range events {
+			if other.CapsuleID == ck.Snapshot && other.Event.Snapshot != nil {
+				snap = *other.Event.Snapshot
+			}
+		}
+		h := v1HeldOrder{CheckID: se.CapsuleID, At: se.Event.At, Action: ck.Action, Result: ck.Verdict,
+			AmountMinor: snap.AmountMinor, Currency: checkCurrency(state, snap)}
+		h.Reasons = v1HeldReasons(w, ck, state, snap, events)
+		if r := ck.Rules; r != nil {
+			for _, f := range r.Findings {
+				if f.Verdict == "fail" && !isDeclaredRule(f) && len(f.Limit) > 0 && len(f.Value) > 0 {
+					h.Limits = append(h.Limits, v1HeldLimit{ID: f.ID, Check: f.Check, Limit: f.Limit, Value: f.Value})
+				}
+			}
+		}
+		for _, later := range events[i+1:] {
+			a := later.Event.Approval
+			if later.Event.Kind != "approval" || a == nil || a.Check != se.CapsuleID || a.Reason != "" || a.Approver != "user" {
+				continue
+			}
+			h.Answer = &v1HeldAnswer{Choice: a.Choice, Label: a.ShownOptions[a.Choice]}
+		}
+		held = append(held, h)
+	}
+	return held, nil
+}
+
+// v1HeldReasons is every reason a paused check was held: what the deal's own
+// checks found, then each rule that failed (the same sentence once), then each
+// rule that could not be checked, each in the check's own words.
+func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dealSnapshot, events []sealedEvent) []string {
+	r := ck.Rules
+	evaluated := r != nil && r.Status == "evaluated"
+	reasons := []string{}
+	for _, d := range ck.Differences {
+		// The rules' own differences are said from their findings below.
+		if evaluated && (d.Rule == "rules_deny" || d.Rule == "rules_escalate" || d.Rule == "rules_not_evaluable") {
+			continue
+		}
+		reasons = append(reasons, d.Text)
+	}
+	if !evaluated {
+		return reasons
+	}
+	var failing, unchecked []string
+	for _, f := range rulesShown(w, r, state, snap, events).Findings {
+		switch {
+		case isDeclaredRule(f.dealRulesFinding):
+		case f.Verdict == "fail" && r.Verdict != "allow":
+			if !slices.Contains(failing, f.Words) {
+				failing = append(failing, f.Words)
+			}
+		case f.Verdict == "not_evaluable":
+			unchecked = append(unchecked, f.Words)
+		}
+	}
+	return append(append(reasons, failing...), unchecked...)
 }
