@@ -186,18 +186,19 @@ def test_release_runs_on_the_company_tag_and_dry_runs_on_the_machinery() -> None
 
 def test_release_phases_run_in_order_and_nothing_writes_before_the_approval() -> None:
     jobs = release_jobs()
-    assert list(jobs) == ["plan", "build", "approve", "registries", "launchers", "go-tags", "publish"]
-    assert needs_of("build") == ["plan"] and needs_of("approve") == ["plan", "build"]
+    assert list(jobs) == ["plan", "build", "viewer-check", "approve", "registries", "launchers", "go-tags", "publish"]
+    assert needs_of("build") == ["plan"] and needs_of("viewer-check") == ["plan"]
+    assert needs_of("approve") == ["plan", "build", "viewer-check"]
     assert "approve" in needs_of("registries") and "registries" in needs_of("launchers")
     assert needs_of("go-tags") == ["plan", "registries", "launchers"]  # Go tags follow every registry publish
     assert needs_of("publish") == ["plan", "registries", "launchers", "go-tags"]
-    for name in ("plan", "build", "approve"):  # a dry run and the approval wait hold a read-only token and no OIDC
+    for name in ("plan", "build", "viewer-check", "approve"):  # a dry run and the approval wait hold a read-only token and no OIDC
         assert "contents: read" in jobs[name] and "write" not in jobs[name].split("steps:")[0], name
         assert "id-token" not in jobs[name], name
     assert "environment:" in jobs["approve"] and "github.event_name == 'push'" in jobs["approve"]
-    for name in ("plan", "build", "registries", "launchers", "go-tags", "publish"):
+    for name in ("plan", "build", "viewer-check", "registries", "launchers", "go-tags", "publish"):
         assert "environment:" not in jobs[name], name  # one approval, before the first write
-    for name in ("plan", "build"):
+    for name in ("plan", "build", "viewer-check"):
         assert "git push" not in jobs[name] and not re.search(r"gh release (create|upload|edit)", jobs[name]) and "/dispatches" not in jobs[name], name
 
 
@@ -222,7 +223,7 @@ def test_release_publish_verifies_old_and_new_identities_before_the_draft_is_pub
 def test_release_compares_the_complete_set_and_waits_for_its_own_publisher_run() -> None:
     jobs = release_jobs()
     launchers = jobs["launchers"]
-    # The published release holds the core's and capsule-cli's binaries, so the state check reads the set after they are in dist.
+    # The published release holds the core's binaries, so the state check reads the set after they are in dist.
     assert launchers.index("scripts/release-core-assets.sh") < launchers.index("release_plan.py --repo ../.. plan --package launchers") < launchers.index("Write pairing.json")
     assert "gh release delete" in launchers  # a leftover draft is replaced, never patched with --clobber
     assert "--clobber" not in launchers
@@ -267,3 +268,26 @@ def test_prepare_redraws_the_goldens_that_quote_the_viewers_version() -> None:
     assert step.index("release_plan.py prepare") < step.index("npm ci") < step.index("report/viewer/scripts/regen-goldens.sh --pages") \
         < step.index("changelog_fragments.py fold")
     assert "actions/setup-node@" in text[:text.index("- name: Raise every company package")]
+
+
+def test_release_builds_attests_and_pairs_every_launcher_without_capsule_cli() -> None:
+    jobs = release_jobs()
+    text = (GITHUB / "workflows" / "release.yml").read_text()
+    launchers = re.search(r"(?m)^LAUNCHERS=\((.*?)\)$", (ROOT / "plugin/go/scripts/release-build.sh").read_text(), re.S).group(1).split()
+    assert len(launchers) == 11
+    attest = jobs["launchers"].split("Attest build provenance of the assets")[1].split("Attach the attestation bundle")[0]
+    for launcher in launchers:
+        assert f"plugin/go/dist/{launcher}-*" in attest, launcher  # every launcher is attested by this workflow
+    # No capsule-cli pin, version or launcher flag: the eight that were capsule-cli's are built here (#1297).
+    assert "capsule-cli/" not in jobs["build"] and "CLI_VERSION" not in text and "--cli-version" not in text and "--cli-launcher" not in text
+    assert "RELEASE_BUILD_LAUNCHERS_ONLY=1 scripts/release-build.sh" in jobs["launchers"]  # bundles, release set: the script's list
+    assert "RELEASE_BUILD_LAUNCHERS_ONLY=1 scripts/release-build.sh" in jobs["build"]  # the handshake names and versions
+
+
+def test_release_checks_the_viewer_page_runtime_before_approval_and_npm_is_built_with_its_pin() -> None:
+    jobs = release_jobs()
+    assert "go-release-check.sh" in jobs["viewer-check"] and "--dry-run" in jobs["viewer-check"]
+    assert "viewer-check" in re.search(r"(?m)^    needs: \[?([a-z, -]+?)\]?$", jobs["approve"]).group(1)
+    publish = (GITHUB / "workflows" / "publish-ts.yml").read_text()
+    assert publish.index("go-release-check.sh --print-pin") < publish.index("CAPSULE_VIEWER_PIN_COMMIT: ${{ steps.pin.outputs.commit }}")
+    assert "git rev-parse HEAD | cut" not in publish  # the bundle names the recorded commit, not the tag's

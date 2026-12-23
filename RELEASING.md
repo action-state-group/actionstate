@@ -69,7 +69,7 @@ registry). The old names get a final pointer release each (see "Final releases o
 
 | Phase | Job | What it does |
 |---|---|---|
-| 0 plan | `plan` | `release_plan.py plan --release --state`: every manifest equals `V`, no `replace`, the pins of the core and capsule-cli are published releases, the commit is on `main`, no Go tag on another commit, crate names free or ours, each registry's state read |
+| 0 plan | `plan` | `release_plan.py plan --release --state`: every manifest equals `V`, no `replace`, the pin of the core is a published release, the commit is on `main`, no Go tag on another commit, crate names free or ours, each registry's state read |
 | 1 build | `build` | vet, `scripts/release-build.sh`, the archive and engine checks and the handshake versions of the launchers |
 | approval | `approve` | the release environment's reviewers approve; nothing before it holds a write or OIDC token |
 | 2 owner bootstrap | `registries` | stops while a crate is not on crates.io at all (`release_plan.py bootstrap`) |
@@ -135,39 +135,34 @@ one, is named by crates.io; `release.yml` is named by the attestation identity).
 
 The launchers' part of the company release is the one capsulectl release a person installs
 (evidencebook#895 item 4): the `capsulectl` core and the launchers `capsulectl-book`, `capsulectl-deal` and
-`capsulectl-actionstate` at the release's own version, capsule-cli's `capsulectl-result` and
-`capsulectl-presentation`, the engine command and the archives, in one `SHA256SUMS`. The core is
-capsule-evidence's published build and the result and presentation launchers are capsule-cli's, each carried
-unchanged. The launchers stay plugins, which the core installs; nothing is compiled into the core. It is built by
+`capsulectl-actionstate` at the release's own version, the eight that were capsule-cli's (`capsulectl-contract`,
+`-discover`, `-map`, `-settlement`, `-judge`, `-calibration`, `-presentation`, `-result`), the engine command and the
+archives, in one `SHA256SUMS`. The core is capsule-evidence's published build, carried unchanged; all eleven
+launchers are built here. The launchers stay plugins, which the core installs; nothing is compiled into the core. It is built by
 [`scripts/release-build.sh`](plugin/go/scripts/release-build.sh), so a tag can be rebuilt with the same Go version
 and compared against `SHA256SUMS`. A pushed tag or a published release never changes.
 
-### Three versions, one core pin
+### Two versions, one core pin
 
-- `vX.Y.Z`, the company release: the tag `actionstate/vX.Y.Z`, the version of the three launchers built here and of
+- `vX.Y.Z`, the company release: the tag `actionstate/vX.Y.Z`, the version of the eleven launchers built here and of
   the archives and the engine command;
 - the core's version `$CORE`, capsule-evidence's published `capsulectl/$CORE` release that `plugin/go/go.mod`
-  requires;
-- capsule-cli's version `$CLI`, the published release that `go.mod` requires for `capsulectl-result` and
-  `capsulectl-presentation`.
+  requires.
 
 What must match is the core pin: the plugin embeds the core it builds against, and the core compares the plugin's
 `core_version` with its own version (capsule-cli#326). Every launcher in the release reports exactly `$CORE`. The
-workflow refuses a `go.mod` that requires either at anything but a published release tag (and a `replace` of
-either), and [`scripts/release-core-assets.sh`](plugin/go/scripts/release-core-assets.sh) refuses a launcher whose
+workflow refuses a `go.mod` that requires the core at anything but a published release tag (and a `replace`), and [`scripts/release-core-assets.sh`](plugin/go/scripts/release-core-assets.sh) refuses a launcher whose
 handshake reports anything else and installs each launcher with the core. That script also checks each binary
-against its release's `SHA256SUMS` and attestation (capsule-evidence's `capsulectl-release.yml`, capsule-cli's
-`release.yml`), then copies the core, `capsulectl-$CORE.sigstore.json`, the result and presentation binaries and
-capsule-cli's bundle (as `capsulectl-plugins-$CLI.sigstore.json`) into the release. The release set holds the same
+against its release's `SHA256SUMS` and attestation (capsule-evidence's `capsulectl-release.yml`), then copies the
+core and `capsulectl-$CORE.sigstore.json` into the release. The release set holds the same
 pin ([docs/RELEASE-SET.md](docs/RELEASE-SET.md)).
 
-The order is: capsule-evidence `capsulectl/$CORE` and capsule-cli `$CLI` published, then the `go.mod` bump merged,
+The order is: capsule-evidence `capsulectl/$CORE` published, then the `go.mod` bump merged,
 then `actionstate/vV` tagged at the merge commit that carries the bump. A tag at a commit whose `go.mod` requires a
 pseudo-version is refused on every run and cannot be moved.
 
 The pins move in one pull request: the requirement of `capsule-evidence/capsulectl` to `$CORE` in `plugin/go/go.mod`,
-`deal/go/go.mod`, `report/go/go.mod`, `internal/plugin/go.mod` and `judge/go/go.mod`, and of capsule-cli to `$CLI` in
-`plugin/go/go.mod` alone. [`scripts/check-core-pins.sh`](plugin/go/scripts/check-core-pins.sh) checks that the
+`deal/go/go.mod`, `report/go/go.mod`, `internal/plugin/go.mod` and `judge/go/go.mod`. [`scripts/check-core-pins.sh`](plugin/go/scripts/check-core-pins.sh) checks that the
 modules agree on `$CORE`. The viewer's pin (the pages, `github.com/action-state-group/actionstate/report/viewer/go`)
 is in `deal/go/go.mod` and `report/go/go.mod` (this check does not read it) and also in `internal/plugin/go.mod` and
 `capsule-cli/go.mod`, at their own, older pseudo-versions. The History card module is the vendored copy in `report/go/internal/book/assets/standard-history`, which
@@ -181,11 +176,11 @@ digits each, optionally followed by `-rc`, `-alpha`, `-beta` or `-dev` and up to
 ### Release notes
 
 The release's notes text is the `notes` string in [`release.yml`](.github/workflows/release.yml) (the step "Upload the
-draft GitHub release"). The pull request that moves the pins replaces its release-specific paragraph, the one that
-starts `New since vPREV:`, where `vPREV` is the last release: what a reader of the new release gains, in plain words
-(the viewer version, what the pages now do, and for someone coming from the release before `vPREV` the core and
-capsule-cli versions), written with Sherlock. `notes` is a double-quoted shell string: use single quotes inside it
-and no backticks or double quotes. Without this step the next release repeats the previous one's lines.
+draft GitHub release"). It says what the release carries (the core and the eleven plugins), which core they need, and
+how to install and verify; what changed is read in `CHANGELOG.md` and the per-package changelogs. A paragraph on what a
+reader of this release gains, in plain words (written with Sherlock), goes before "Install the core" in the pull
+request that cuts the release, and the next release removes it. `notes` is a double-quoted shell string: use single
+quotes inside it and no backticks or double quotes.
 
 ### What the release carries
 
@@ -203,7 +198,7 @@ workflow checks each archive against its handshake and the engine command with
 `pairing.json` (schema `actionstate-pairing/1`, written by [`.github/release_pairing.py`](.github/release_pairing.py)
 from the build's own `SHA256SUMS` and the asset bytes) states, for a resolver, the company version, the tag and
 commit, the signer identity of the release's own assets, the neutral core it carries (version, repository, signer,
-bundle), capsule-cli's entry when its binaries are carried, and every asset with its sha256 and origin. The resolvers
+bundle), and every asset with its sha256 and origin. The resolvers
 (the install page, `examples/ard/setup.sh`, the release set) move to reading it in evidencebook#1628 step 5
 (evidencebook#1297); until then none of them checks it. It has its own bundle and is not listed in itself.
 
@@ -214,9 +209,7 @@ From the downloaded assets: `sha256sum -c SHA256SUMS`, then the identities, each
 - the core, built by capsule-evidence: `gh attestation verify capsulectl-$CORE-OS-ARCH --bundle
   capsulectl-$CORE.sigstore.json --repo action-state-group/capsule-evidence --signer-workflow
   action-state-group/capsule-evidence/.github/workflows/capsulectl-release.yml`;
-- the result and presentation plugins, built by capsule-cli: the same with `--bundle capsulectl-plugins-$CLI.sigstore.json
-  --repo action-state-group/capsule-cli --signer-workflow action-state-group/capsule-cli/.github/workflows/release.yml`;
-- the launchers, the engine command and the archives, built here: `--bundle capsulectl-book-vX.Y.Z.sigstore.json
+- the eleven launchers, the engine command and the archives, built here (every launcher's `.sigstore.json` is the same bundle): `--bundle capsulectl-book-vX.Y.Z.sigstore.json
   --repo action-state-group/actionstate --signer-workflow action-state-group/actionstate/.github/workflows/release.yml`
   (the same bundle is also published as `capsulectl-deal-vX.Y.Z.sigstore.json` and
   `capsulectl-actionstate-vX.Y.Z.sigstore.json`; the deal one keeps the name evidencebook-deal's releases used);
@@ -276,10 +269,8 @@ repository, so none is part of `release.yml`):
 1. **capsule-cli#900** (README only, head `aee850f05d102d1f790f911e3b5f6ca2985b3a0d` when reviewed; record
    <https://github.com/action-state-group/capsule-cli/pull/900#issuecomment-7977021120>): merge it with the guarded
    squash command naming `-R action-state-group/capsule-cli` and `--match-head-commit` with the head at merge time.
-   Its text sends readers to this repository's releases for all eight plugins, so the first company release must carry
-   contract, discover, map, settlement, judge and calibration as well as book, deal and actionstate (today
-   `plugin/go/scripts/release-build.sh` builds only those three launchers and `release-core-assets.sh` only result
-   and presentation), or the README must name which ones it carries. Check that before merging.
+   Its text sends readers to this repository's releases for all eight plugins: the company release builds, attests and
+   lists all eleven launchers, so open the published release and check the eight are in it before merging.
 2. **capsule-engine**: its corrected deprecating Go tag `go/v0.10.1`, naming `actionstate/engine/go`, and the README
    line that still says evidencebook, through the approved brief unarchive of the repository (unarchive, push the
    commits and the tag, archive again).
