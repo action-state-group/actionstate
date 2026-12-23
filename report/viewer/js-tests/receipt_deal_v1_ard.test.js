@@ -85,6 +85,17 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
     expect(cell.querySelector('[data-row-id="on_time"]').className).toBe("cv-receipt-word");
   });
 
+  it("#2786: gives the dispute date once above the fold, in the line that says who can dispute", async () => {
+    const { host } = await page(openWindow);
+    expect(host.L0.querySelector("[data-going]").textContent).toContain("Either side can dispute a term until");
+    expect(host.L0.querySelector('[data-tile="challenge"]')).toBeNull();
+  });
+  it("#2786: keeps the date's tile where the line above gives no date", async () => {
+    const { host } = await page((c) => ({ ...c, settled: false, rows: c.rows.map((r) => ({ ...r, status: "in_disagreement" })) }));
+    expect(host.L0.querySelector("[data-going]")).toBeNull();
+    expect(host.L0.querySelector('[data-tile="challenge"]')).not.toBeNull();
+  });
+
   // #2850: a pack's own term shows what the signed row says it owes, beside its id; each limit below is Sherlock's.
   const owedCell = async (id, owed) => {
     const { host } = await page((c) => ({ ...c, rows: [{ ...c.rows[0], id, owed }] }));

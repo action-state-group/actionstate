@@ -7509,7 +7509,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // challenge deadline, only where the ruling states one (#1586).
     var ruledRows = rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null; });
     var ruledDeal = rows.some(function (r) { return r.status === "ruled"; });
-    if (closing !== null && !failed && !this.noDispute(model) && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
+    // Where the top line already gives this date ("Either side can dispute a term until ..."), no tile says it again (#2786).
+    var saidAbove = closing !== null && verdict !== null && (verdict.line === "going" || (verdict.line === "other_not_met" && !this.guestRun)) && verdict.until === closing.end;
+    if (closing !== null && !saidAbove && !failed && !this.noDispute(model) && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
     if (ruledRows.length && !failed && !this.noDispute(model)) {
       var offered = offeredRuling(ruledRows, statusMs);
       var deadlineRow = offered !== undefined && offered.challenge_by !== null ? offered : null;

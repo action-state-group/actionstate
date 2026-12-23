@@ -7513,7 +7513,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // challenge deadline, only where the ruling states one (#1586).
     var ruledRows = rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null; });
     var ruledDeal = rows.some(function (r) { return r.status === "ruled"; });
-    if (closing !== null && !failed && !this.noDispute(model) && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
+    // Where the top line already gives this date ("Either side can dispute a term until ..."), no tile says it again (#2786).
+    var saidAbove = closing !== null && verdict !== null && (verdict.line === "going" || (verdict.line === "other_not_met" && !this.guestRun)) && verdict.until === closing.end;
+    if (closing !== null && !saidAbove && !failed && !this.noDispute(model) && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
     if (ruledRows.length && !failed && !this.noDispute(model)) {
       var offered = offeredRuling(ruledRows, statusMs);
       var deadlineRow = offered !== undefined && offered.challenge_by !== null ? offered : null;
@@ -8909,7 +8911,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "045c3d5f640a8e4e731e4a05481777f871d21fd11890cf90fe5b8a4c5ebff429",
+      "script_sha256": "9f8c9958c3b9efaaf2d98d0b482f2a3f3045a6c0751fa02f2640306fe8e1075f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8956,7 +8958,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "becb2b46d0701d16860bb659586b87af66881ca8158ebd7d07213a58ad364535",
+      "script_sha256": "782db7861a09be1c8a36c523583719b52d2f33df45ae78e0e09f838a4696f3bf",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9002,7 +9004,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "357d8887dc1be4e1dabb212352f7509cb0553b6ec95831367e87d0a8ea8f7907",
+      "script_sha256": "5507c6c3e1bacda776a75923b464a0c290d931438d5ec36109a0b08e80e3cc79",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9050,7 +9052,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c27393d0ee8807e3b70d720de11e35d4ae6d766be096b5eb48f570f10dac6312",
+      "script_sha256": "ecd0ab1024433e8ae958933c29be3671f94605c4fb377b84c9e81e4a0aafb46b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9092,7 +9094,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e12f610f4f548f574ce50872897eeda1100ea7439252639c5fe31e2a0af93544",
+      "script_sha256": "9558bebc19d44b51481a2ec58ad0d9eadbd259354666a9328f80c4b6603ae00a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
