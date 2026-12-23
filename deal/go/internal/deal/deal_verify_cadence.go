@@ -12,8 +12,10 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
@@ -67,7 +69,7 @@ func cadenceChainChecked(chain map[string]interface{}, dealStatement []byte) (wi
 		earlier, _ := chain["earlier"].(map[string]interface{})
 		cp, _ := earlier["checkpoint"].(map[string]interface{})
 		encoded, _ := cp["cose"].(string)
-		statement, err := base64.RawURLEncoding.DecodeString(encoded)
+		statement, err := decodeCheckpointCOSE(encoded)
 		if err != nil {
 			return fail("cadence_earlier_checkpoint_malformed")
 		}
@@ -123,7 +125,7 @@ func cadenceChainChecked(chain map[string]interface{}, dealStatement []byte) (wi
 	inner, _ := chain["cadence"].(map[string]interface{})
 	cp, _ := inner["checkpoint"].(map[string]interface{})
 	encoded, _ := cp["cose"].(string)
-	statement, err = base64.RawURLEncoding.DecodeString(encoded)
+	statement, err = decodeCheckpointCOSE(encoded)
 	if err != nil {
 		return fail("cadence_checkpoint_malformed")
 	}
@@ -250,4 +252,14 @@ func parseConsistencyJSON(v interface{}) (mmr.ConsistencyProof, error) {
 		}
 	}
 	return p, nil
+}
+
+// decodeCheckpointCOSE reads a presented checkpoint's `cose` as strict
+// base64url, as the bundle's own checkpoint is read: Go's decoder skips line
+// breaks, so a wrapped value is refused here (#2643).
+func decodeCheckpointCOSE(s string) ([]byte, error) {
+	if strings.ContainsAny(s, "\r\n") {
+		return nil, errors.New("checkpoint cose is not strict base64url")
+	}
+	return base64.RawURLEncoding.Strict().DecodeString(s)
 }
