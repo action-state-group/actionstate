@@ -53,9 +53,10 @@ func TestTheCardCollapsesReasons(t *testing.T) {
 		{"both kinds of pick are one reason", dealCheckResult{Differences: diffs("agent_picked", "unattributed_pick", "rules_escalate"), Recipient: firstTime}, pay, []string{"I picked 200 conference badges, which you didn't name, and I have no record that you named size small", "your rules ask for your OK on this", "first time dealing with this seller"}},
 		{"both kinds of pick are whole as the second reason", dealCheckResult{Differences: diffs("payee_or_contact_changed", "agent_picked", "unattributed_pick")}, pay, []string{"the payee or contact changed since you first talked", "I picked 200 conference badges, which you didn't name, and I have no record that you named size small"}},
 		{"at most two", dealCheckResult{Differences: diffs("payee_or_contact_changed", "pay_before_seeing", "over_limit", "not_asked")}, pay, []string{"the payee or contact changed since you first talked", "you haven't seen the item yet"}},
+		{"the rules lead beside changed terms on a rail with no way back", dealCheckResult{Differences: diffs("terms_changed", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"your rules ask for your OK on this", "first time dealing with this seller", "the terms changed since you agreed", "money paid this way can't be pulled back"}},
 		{"a changed way back", dealCheckResult{Differences: diffs("recourse_changed")}, pay, []string{"the way to get your money back changed"}},
 		{"a rail with no way back, as agreed", dealCheckResult{Differences: diffs("irreversible_rail")}, pay, []string{"money paid this way can't be pulled back"}},
-		{"the rules are named on a rail with no way back", dealCheckResult{Differences: diffs("irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"money paid this way can't be pulled back", "your rules ask for your OK on this", "first time dealing with this seller"}},
+		{"the rules are named on a rail with no way back", dealCheckResult{Differences: diffs("irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
 		{"the rules are named on a rail that can give money back", dealCheckResult{Differences: diffs("rules_escalate"), Recipient: firstTime}, pay, []string{"your rules ask for your OK on this", "first time dealing with this seller"}},
 		{"the rules are named beside changed terms", dealCheckResult{Differences: diffs("terms_changed", "rules_escalate"), Recipient: firstTime}, pay, []string{"the terms changed since you agreed", "your rules ask for your OK on this", "first time dealing with this seller"}},
 	} {
@@ -499,4 +500,57 @@ func TestTheNotAskedCardKeepsLongItemsApart(t *testing.T) {
 	long = strings.Repeat("x", packWordMax+10)
 	state = dealState{terms: dealTerms{Item: long + "blue"}, intent: dealIntent{Asked: dealTerms{Item: long + "red"}}}
 	assert.Equal(t, "it's not what you asked for (item: it differs from what you asked for)", notAskedWords(w, r, state, dealSnapshot{Action: "pay"}, state.terms))
+}
+
+// On a rail that cannot be reversed, "refundable" is the seller's promise: on
+// the card's facts and on a retail pay line. A card payment and "not
+// refundable" read as before.
+func TestRefundableNamesTheSellerOnARailWithNoWayBack(t *testing.T) {
+	w := cli.BuiltinWording()
+	yes, no := true, false
+	money := func(int64) string { return "$45" }
+	amount := int64(4500)
+	for _, tc := range []struct {
+		rail       string
+		refundable *bool
+		facts, pay string
+	}{
+		{"lightning", &yes, "the seller offers refunds", "the seller offers refunds"},
+		{"lightning", &no, "not refundable", w.Line("retail.pay.not_refundable", nil)},
+		{"card", &yes, "refundable", w.Line("retail.pay.refundable", nil)},
+	} {
+		snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: tc.rail, Refundable: tc.refundable}}
+		facts := cardFactsLine(w, dealState{}, snap, dealCheckResult{}, dealTerms{}, money, money, true, false, nil)
+		assert.Contains(t, facts, "· "+tc.facts, tc.rail)
+		lines := (&retailCoverage{rail: tc.rail, refundable: tc.refundable}).payLines(w)
+		require.NotEmpty(t, lines)
+		assert.Contains(t, lines[0], ", "+tc.pay+".", tc.rail)
+	}
+}
+
+// The rendered card with a changed payee line keeps the user's rule, the first
+// dealing and the rail fact: the two-reason cut after it drops none of them.
+func TestARenamedCheckoutKeepsTheRulesAndTheRailLine(t *testing.T) {
+	w := cli.BuiltinWording()
+	amount := int64(4320)
+	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "pen Shop"}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	who := dealWho{Name: "Pen Traders", Domain: "pen.example", Payee: "Pen Traders"}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}, {ID: "proceed"}}, Recipient: &dealRecipient{Name: "Pen Traders", FirstTime: true},
+		Differences: []dealDifference{{Question: "safety", Rule: "payee_or_contact_changed", Field: "name", Text: "x"}, {Rule: "irreversible_rail"}, {Rule: "rules_escalate"}}}
+	c := checkCard(w, state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &who, Recourse: &dealRecourse{Rail: "lightning"}}, r, nil)
+	require.Len(t, c.Why, 4)
+	assert.Contains(t, c.Why[0], "same website")
+	assert.Equal(t, []string{w.Line("card.why.rules_ask", nil), w.Line("card.why.first_dealing", nil), w.Line("card.why.no_protection", nil)}, c.Why[1:])
+}
+
+// A failed limit of the user's rules leads too, with the rail fact last.
+func TestAFailedLimitLeadsOnARailWithNoWayBack(t *testing.T) {
+	w := cli.BuiltinWording()
+	f := cardFacts{brokenLimit: []limitSaid{{"$10 per-order limit", true}}}
+	limit := limitFailedLine(w, f)
+	require.NotEmpty(t, limit)
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "irreversible_rail"}, {Rule: "rules_escalate"}}, Recipient: &dealRecipient{Name: "shop", FirstTime: true}}
+	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
+	assert.Equal(t, []string{limit, w.Line("card.why.first_dealing", nil), w.Line("card.why.no_protection", nil)}, got)
 }
