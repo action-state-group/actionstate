@@ -69,6 +69,9 @@ func checkApprovals(events []sealedEvent) map[string]string {
 	out := map[string]string{}
 	latest := map[string]string{} // action -> its latest check
 	missing := map[string]bool{}
+	// A check answered anything but proceed: no later yes to it counts
+	// (actionstate#2969).
+	saidNo := map[string]bool{}
 	for _, se := range events {
 		action, authorized := "", ""
 		switch ev := se.Event; {
@@ -80,7 +83,11 @@ func checkApprovals(events []sealedEvent) map[string]string {
 		case ev.Kind == "approval" && ev.Approval != nil:
 			// "user" answered in their own words, "agent_card" answered the card;
 			// either authorizes a payment (xdealv1 personApprover).
-			if a := ev.Approval; a.Proceed && a.Reason == "" && (a.Approver == "user" || a.Approver == "agent_card") {
+			switch a := ev.Approval; {
+			case !a.Proceed:
+				saidNo[a.Check] = true
+				delete(out, a.Check)
+			case !saidNo[a.Check] && a.Reason == "" && (a.Approver == "user" || a.Approver == "agent_card"):
 				out[a.Check] = "given"
 			}
 		case ev.Kind == "act" && ev.Act != nil && !refundCredit(*ev.Act):
@@ -88,7 +95,7 @@ func checkApprovals(events []sealedEvent) map[string]string {
 		case ev.Kind == "disclosure" && ev.Disclosure != nil:
 			action, authorized = ev.Disclosure.action(), ev.Disclosure.AuthorizedBy
 		}
-		if check := latest[action]; action != "" && check != "" && authorized == "" {
+		if check := latest[action]; action != "" && check != "" && (authorized == "" || saidNo[check]) {
 			missing[check] = true
 		}
 	}
