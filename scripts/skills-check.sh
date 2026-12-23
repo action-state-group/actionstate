@@ -727,7 +727,7 @@ job_hosted_unit() {
 # Its image, the containers smoke.sh ran from it and smoke.sh's volume are removed when the job ends, a stopped run's
 # too; nothing else in Docker is touched.
 job_hosted_image() {
-  local sha tag py port
+  local sha tag py
   command -v docker >/dev/null || { echo "hosted-image: docker is not on PATH; this change touches examples/ard, so the image must be checked" >&2; return 1; }
   docker info >/dev/null 2>&1 || { echo "hosted-image: the Docker daemon does not answer (docker info failed)" >&2; return 1; }
   sha=$(git rev-parse HEAD)
@@ -902,7 +902,7 @@ job_ard_demo_unit() {
 }
 
 job_ard_demo() {
-  local eb ce deal core act home cpy py vm words port t=examples/ard/tests wdir outs url key ca log anchor_sha got
+  local eb ce deal core act home cpy py vm words t=examples/ard/tests wdir outs url key ca log anchor_sha got
   ard_setup
   # capsule-anchor main, resolved once for this run (#892): the witness and the countersigner both run this commit.
   anchor_sha=$(main_sha capsule-anchor)
