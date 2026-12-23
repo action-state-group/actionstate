@@ -352,6 +352,9 @@ func (c Compiled) judged(rel string) *pyMap {
 			compiled.set(k, s.get(k))
 		}
 	}
+	if truthy(s.get("code_checks")) {
+		compiled.set("code_checks", s.get("code_checks"))
+	}
 	if s.has("judge_batch") {
 		compiled.set("judge_batch", s.get("judge_batch"))
 	}

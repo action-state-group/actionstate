@@ -109,6 +109,12 @@ func validateSource(v any) issueList {
 		}
 	}
 
+	if source.has("code_checks") {
+		if _, ok := str(source.get("code_checks")); !ok {
+			issues.add("code_checks must be a non-empty string")
+		}
+	}
+
 	switches := newMap()
 	if v := source.get("switches"); v != nil {
 		if m, ok := v.(*pyMap); !ok {
