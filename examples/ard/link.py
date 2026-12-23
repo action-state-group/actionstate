@@ -454,11 +454,11 @@ def registered(home: Path) -> dict[str, str]:
     return {f.name: f.read_text() for f in _registry(home).glob("*") if wire.NAME.fullmatch(f.name)}
 
 
-def use_adjudicator(home: Path, me: str, url: str, private=None) -> None:
+def use_adjudicator(home: Path, me: str, url: str | None, private=None) -> None:
     """Make ``me``'s code hand the adjudicator files by MCP, signed with ``private``, and name ``me``'s public key to
     the endpoint before the first request (the first name kept: a key does not change within a demo's home). Nothing on
-    the ``wire`` transport."""
-    if wire.transport() == "wire":
+    the ``wire`` transport, or with no ``url`` (a hosted run has no adjudicator endpoint and no disputes)."""
+    if wire.transport() == "wire" or url is None:
         adjudicators.pop(me, None)
         return
     wire.check_names("deal-00000000", name=me)

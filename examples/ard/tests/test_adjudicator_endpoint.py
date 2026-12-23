@@ -162,3 +162,13 @@ def test_a_dispute_the_endpoint_did_not_take_is_refused_and_stays_queued(tmp_pat
     with pytest.raises(Refused, match="has not taken the dispute yet"):
         adj.send_dispute(tmp_path, f, DEAL, "maya", "alder")
     assert link.adjudicators["maya"].queued("adjudicator") == 2
+
+
+@pytest.mark.parametrize("sellers, linked", [("hosted", False), ("local", True)])
+def test_a_hosted_buyer_has_no_link_to_an_adjudicator(tmp_path, monkeypatch, sellers, linked):
+    import finder
+    monkeypatch.setattr(link, "adjudicators", {})
+    monkeypatch.setattr(finder.dnsaid, "sellers", lambda: sellers)
+    link.use_adjudicator(tmp_path, "maya", finder.adjudicator_url(), KEYS["maya"])
+    assert ("maya" in link.adjudicators) is linked
+    link.from_adjudicator("maya")  # quiet either way
