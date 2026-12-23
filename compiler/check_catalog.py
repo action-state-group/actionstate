@@ -33,6 +33,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -97,13 +98,14 @@ def _go_compile(source_path, work, out_rel):
     try:
         run = subprocess.run([engine, "pack", "compile", str(source_path.resolve()), "--out", out_rel], cwd=work,
                              env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
-    except (OSError, subprocess.TimeoutExpired) as e:
+    except (OSError, UnicodeError, subprocess.TimeoutExpired) as e:
         return None, f"does not compile: cannot run {engine}: {e}"
     if run.returncode != 0:
         return None, f"does not compile: {run.stdout.strip() or run.stderr.strip()}"
     try:
         summary = json.loads(run.stdout)
-        if summary["valid"] is True and (pathlib.Path(work) / out_rel).is_dir():
+        if (summary["valid"] is True and re.fullmatch("[0-9a-f]{64}", summary["pack_source_digest"])
+                and (pathlib.Path(work) / out_rel).is_dir()):
             return summary, None
     except (ValueError, KeyError, TypeError):
         pass

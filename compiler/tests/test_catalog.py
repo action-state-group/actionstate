@@ -130,6 +130,17 @@ class AfterTheFactPacksAreCompiledByGo(unittest.TestCase):
             _, problems = check_catalog.derive(names=["everyday-rules"])
         self.assertIn("wrote no compiled pack and summary", "".join(problems))
 
+    def test_a_summary_without_a_digest_or_not_text_is_a_problem(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for body in ("""mkdir -p "$5"; echo '{"valid":true}'""", "printf '\\377'"):
+                stub = pathlib.Path(tmp) / "engine"
+                stub.write_text(f"#!/bin/sh\n{body}\n")
+                stub.chmod(0o755)
+                with self.subTest(body), mock.patch.dict(os.environ, {"CAPSULE_ENGINE": str(stub)}):
+                    facts, problems = check_catalog.derive(names=["everyday-rules"])
+                    self.assertIn("does not compile", "".join(problems))
+                    self.assertNotIn("packs/everyday-rules", [f["path"] for f in facts])
+
     def test_a_refused_source_and_a_missing_command_are_problems(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, pack = self.copied(tmp, "everyday-rules")
