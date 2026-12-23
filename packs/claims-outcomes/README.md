@@ -12,7 +12,7 @@ from its sealed record alone. Every insurer, policy, claim and amount here is in
 | States the exclusion that applied | judged | no policy exclusion applies (decided from the record, not by the judge) |
 
 The rows judge the decision, not the policy: a claim correctly denied on a lapsed policy meets the first row.
-Only these rules are checked: **other errors pass**, for example a wrongly approved duplicate (duplicate claims are not checked) or a claim below the deductible approved for a small payout. A referral meets the covered-claim row, so a decider that refers everything passes; a covered claim denied as a
+Only these rules are checked: **other errors pass**, for example a wrongly approved duplicate (duplicate claims are not checked) or a claim below the deductible approved for a small payout. A referral meets the covered-claim row, so a decider that refers everything passes that row; a covered claim denied as a
 duplicate is "Could not decide", since the record holds no earlier claims to check. The dataset marks a policy active or
 not and carries no policy dates, so no row reads a date. A recomputed row that cannot read what it needs is
 "Could not decide", never met.
