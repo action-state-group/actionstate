@@ -136,7 +136,7 @@ def s(monkeypatch):
     monkeypatch.setattr(buyer, "record_search", lambda *a: None)
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
     monkeypatch.setattr(buyer, "assess", lambda *a: _assessment())
-    monkeypatch.setattr(screens, "decision_line", lambda a, ev, ceiling=None, limit=None: "GO: line")
+    monkeypatch.setattr(screens, "decision_line", lambda a, ev, ceiling=None, limit=None, limits=None: "GO: line")
     monkeypatch.setattr(screens, "check_lines", lambda ev: ["checked"])
     return sess
 

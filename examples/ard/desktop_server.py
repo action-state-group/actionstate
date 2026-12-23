@@ -1151,7 +1151,9 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         _commit_search(s, found, ask, seen.use)
     if seen.lines:
         print("\n".join(seen.lines))
-    set_limits = limits.sealed(s.maya)  # the list's prices take the unit her limit is set in (#1783)
+    sealed = limits.sealed(s.maya)
+    # the list's prices take the unit her limit is set in, or the one this ask is about to set (#1783)
+    set_limits = limits.Limits(**{p: sealed.get(p) if sealed.get(p) is not None else proposed.get(p) for p in limits.PERIODS})
     for e in found:
         price = screens.search_price(e["offer"]["price_msat"], set_limits) if "offer" in e else "?"
         print(f"found: {e['name']:18} {price:>10}   {'listing checks out' if 'commitment' in e else 'listing refused: ' + e['problem']}")
@@ -1367,7 +1369,8 @@ def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) 
         for period in limits.PERIODS:
             if period not in amounts or (after_search and limits.sealed(s.maya).get(period) is not None):
                 continue  # set while this call waited for the lock
-            title, text = screens.limit_question(period, amounts[period])
+            others = (*screens.limit_figures(limits.sealed(s.maya)), *(a for p, a in amounts.items() if p != period))
+            title, text = screens.limit_question(period, amounts[period], others)
             how = "yes" if gate_off() else dialog_answer(title, text, screens.LIMIT_YES)
             if how != "yes":
                 name, standing = screens.LIMIT_NAMES[period], limits.sealed(s.maya).get(period)
@@ -1846,7 +1849,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
         deal, payment = made
         s.deals.append(deal)
         who = ("the simulated rail paid it (no money moved)" if not _real() else "your wallet paid it")
-        print(screens.paid_line(payment.invoice_msat, payment.fee_msat, payment.status, _real(), who=f"; {who}"))
+        print(screens.paid_line(payment.invoice_msat, payment.fee_msat, payment.status, _real(), who=f"; {who}", limits=limits.sealed(s.maya)))
         print(f"waiting for {name}'s delivery")
         try:  # still under the lock: Maya's agent does not take this delivery while the payment tool waits for it
             observed = buyer.await_delivery(s.home, s.maya, deal)

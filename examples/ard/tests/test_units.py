@@ -661,6 +661,9 @@ def test_the_list_and_the_assessment_take_the_unit_of_her_limit(limit, said, wit
     assert f"Within your limit of {within} for one order" in screens.within_limit(2000, set_)
     a = types.SimpleNamespace(verdict="GO", price_msat=2000)
     assert screens.decision_line(a, None, 10000, set_.per_order, set_).startswith(f"Good to buy: {said} is within")
+    assert screens.paid_line(2000, None, "paid", False, limits=set_).startswith(f"invoice {said}")
+    assert screens.limit_question("weekly", 3000, (limit,))[1].startswith(
+        "Set your 7-day limit to 3 sat?" if limit == 3000 else "Set your 7-day limit to 3,000 msat?")
     under = limits.Limits(per_order=1500)
     assert "but 2,000 msat is over your limit of 1,500 msat" in screens.over_limit_line(a, under)
 

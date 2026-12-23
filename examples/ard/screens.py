@@ -181,9 +181,11 @@ def search_price(price_msat: int, limits) -> str:
     return amounts(price_msat, *beside)[0] if beside else msat(price_msat)
 
 
-def paid_line(invoice_msat: int, fee_msat: int | None, status: str, real: bool, who: str = "") -> str:
+def paid_line(invoice_msat: int, fee_msat: int | None, status: str, real: bool, who: str = "",
+              limits: Limits | None = None) -> str:
     """Maya's payment line: the invoice and its fee stand side by side, so in one unit (:func:`feeds.amounts`)."""
-    invoice = msat(invoice_msat) if fee_msat is None else amounts(invoice_msat, fee_msat)[0]
+    beside = ((fee_msat,) if fee_msat is not None else ()) + limit_figures(limits)
+    invoice = amounts(invoice_msat, *beside)[0] if beside else msat(invoice_msat)
     return f"invoice {invoice}{who}: {status}{fee_note(fee_msat, real, invoice_msat)}"
 
 
@@ -353,11 +355,12 @@ _LIMIT_WORDS = {
 LIMIT_NAMES = {p: w[0] for p, w in _LIMIT_WORDS.items()}
 
 
-def limit_question(period: str, limit_msat: int) -> tuple[str, str]:
+def limit_question(period: str, limit_msat: int, beside: tuple[int, ...] = ()) -> tuple[str, str]:
     """The dialog that sets one spending limit the person's agent proposed (evidencebook-skills#361, #562): only their
     click on :data:`LIMIT_YES` sets it. Its words are sealed with the limit."""
     name, what = _LIMIT_WORDS[period]
-    return (f"Set your {name}", f"Set your {name} to {msat(limit_msat)}? {what}")
+    said = amounts(limit_msat, *beside)[0] if beside else msat(limit_msat)  # in her other limit's unit (#1783)
+    return (f"Set your {name}", f"Set your {name} to {said}? {what}")
 
 
 def within_limit(price_msat: int, limits: Limits, cap_msat: int | None = None) -> str:

@@ -158,7 +158,7 @@ def test_only_a_seller_that_can_be_paid_gets_the_limit_words(monkeypatch, capsys
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "own": buyer.Own()})())
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: f"{a.verdict}: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None, limits=None: f"{a.verdict}: line")
     out = ds.ard_assess()  # the tool returns what it printed
     one = next(line for line in out.splitlines() if "Seller One" in line)
     two = next(line for line in out.splitlines() if "Seller Two" in line)
@@ -231,7 +231,7 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "own": buyer.Own()})())
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: f"{a.verdict}: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None, limits=None: f"{a.verdict}: line")
     out = ds.ard_assess()
     assert "Kestrel Print's card says: Disputes received from other parties, across all counted deals: 1 (1 still open)." in out
     lines = out.splitlines()
@@ -286,7 +286,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     monkeypatch.setattr(ds, "_window_running", lambda e: True)  # the sellers' windows are open
     a = types.SimpleNamespace(verdict="GO", tier=None, price_msat=5000, reasons=[], cap_msat=None, own=buyer.Own())
     monkeypatch.setattr(buyer, "assess", lambda *args: a)
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: "GO: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None, limits=None: "GO: line")
     import re
     assert not re.search(r"\d{2,}|\d\s*msat", ds.ard_set_limit.__doc__)  # the tool's words carry no amount (#331); "7 days" is a period
 
@@ -452,7 +452,7 @@ def _held_pay(monkeypatch, how, hold=True, approved=False, other="GO"):
     held = limits.Held(reasons=["over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order",
                                 "no earlier payment to this merchant from this profile",
                                 "the payment is not refundable"], limits={"weekly": (2000, 3000)})
-    s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(notes=lambda kind: []), home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
                               rail=None, ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
                               assessed={"alder": types.SimpleNamespace(price_msat=2000), **({"kestrel": types.SimpleNamespace(
                                   price_msat=1000, verdict=other)} if other else {})}, asked=[])
@@ -770,7 +770,7 @@ def test_the_window_marks_the_buttons_shown_only_when_a_dialog_was_answered(monk
         ask(q)
         asked.append(q.shown)
         return None
-    s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(notes=lambda kind: []), home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
                               rail=None, ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
                               assessed={"alder": types.SimpleNamespace(price_msat=2000)}, asked=[], deals=[])
     monkeypatch.setattr(ds, "session", lambda: s)
