@@ -245,7 +245,7 @@ func TestAReceiptCarryingAnOpeningIsRefused(t *testing.T) {
 	require.Contains(t, held.Bundle, "x-deal-held-orders/v0")
 	err = checkReceiptBundle("d1", held, modules)
 	require.Error(t, err)
-	assert.ErrorContains(t, err, "held orders")
+	assert.ErrorContains(t, err, `deal "d1" carries the holder's held orders`)
 	assert.ErrorContains(t, err, "not carried in a settlement report")
 	// An opening in a member the decoded value drops is still in the text the
 	// page carries: a repeated member is refused.

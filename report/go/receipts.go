@@ -546,7 +546,7 @@ func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.M
 		return refusef("receipts: the receipt bundle of deal %s carries the buyer's opening (the seller's name and the buyer's own limits), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
 	}
 	if scan.HeldOrders {
-		return refusef("receipts: the receipt bundle of deal %q carries the holder's held orders (their own limits and answers), which only their own stand-alone copy may carry, so it is not carried in a settlement report", deal)
+		return refusef("receipts: the receipt bundle of deal %s carries the holder's held orders (their own limits and answers), which only their own stand-alone copy may carry, so it is not carried in a settlement report", deal)
 	}
 	verified, err := receiptPageVerdict(value, keys)
 	var unsigned unsignedRecordError
