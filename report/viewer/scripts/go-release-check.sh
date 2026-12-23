@@ -24,10 +24,10 @@
 #
 # --pin-pr is for the pull request that moves report/go's and deal/go's pin of
 # the viewer (HEAD is it merged with <base>). While a release is prepared and not
-# tagged (no actionstate/v<ts/package.json version> tag) it exits 1 when HEAD's
+# tagged (the pinned runtime states a release with no actionstate/v<release> tag) it exits 1 when HEAD's
 # ts/ tree is not the one the pinned commit's runtime was built from, naming the
 # commits that changed ts/ and the pull request to rebase ($PIN_PR). It passes,
-# saying why, when the pin did not move or the version is tagged.
+# saying why, when the pin did not move or the pinned release is tagged.
 set -euo pipefail
 
 # The viewer directory: the repository root standalone, report/viewer/ in evidencebook.
@@ -65,17 +65,19 @@ if [ -n "$pin_base" ]; then
     [ "$new" = "$(pin_at "$pin_base" "$mod")" ] || moved="$moved $new"
   done
   [ -n "$moved" ] || { echo "go-release-check: the viewer pin did not move"; exit 0; }
-  release="$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' ts/package.json | head -1)"
-  if git rev-parse -q --verify "refs/tags/actionstate/v$release" >/dev/null; then
-    echo "go-release-check: actionstate/v$release is tagged: no release is waiting for this pin"; exit 0
-  fi
   for pinned in $(printf '%s\n' $moved | sort -u); do
     case "$pinned" in
       *-*-????????????) commit="${pinned##*-}" ;;
       *) commit="report/viewer/go/$pinned" ;;
     esac
-    built="$(git show "$commit:./$source_go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p')" \
+    record="$(git show "$commit:./$source_go")" \
       || { echo "go-release-check: the pinned commit $commit cannot be read" >&2; exit 1; }
+    built="$(printf '%s\n' "$record" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p')"
+    # The release the pinned runtime states, not HEAD's manifest, which a later commit can move back.
+    release="$(printf '%s\n' "$record" | sed -n 's/^const Release = "\([^"]*\)"$/\1/p')"
+    if [ -z "$release" ] || git rev-parse -q --verify "refs/tags/actionstate/v$release" >/dev/null; then
+      echo "go-release-check: the pinned $pinned states release '$release': no release is waiting for this pin"; continue
+    fi
     if [ "$built" != "$head_tree" ]; then
       echo "go-release-check: actionstate/v$release is prepared and not tagged, and ts/ here is not what the runtime at the pinned $pinned was built from. Commits that changed ts/ since:" >&2
       git log --format='  %h %s' "$commit..HEAD" -- ts >&2
@@ -83,7 +85,7 @@ if [ -n "$pin_base" ]; then
       exit 1
     fi
   done
-  echo "go-release-check: ts/ matches the runtime at the pinned viewer"
+  echo "go-release-check: no waiting release's ts/ differs from the pinned viewer's"
   exit 0
 fi
 if [ -n "$print_pin" ]; then

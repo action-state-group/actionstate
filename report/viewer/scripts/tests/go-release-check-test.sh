@@ -101,12 +101,17 @@ check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-p
 grep -q "did not move" "$work/out" || fail "--pin-pr did not say the pin is unmoved"
 pin_mods "$prep" "move the pin"
 check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed a pin-only change with a matching ts/"; }
-grep -q "matches the runtime" "$work/out" || fail "--pin-pr did not check the matching ts/"
+grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr did not check the matching ts/"
 echo 'export const afterThePrep = 1;' >> "$repo/ts/src/browser.ts"
 commit_all "a viewer change after the prep merge (#77)"
 if PIN_PR="#88" check --pin-pr "$base" >"$work/out" 2>"$work/err"; then fail "--pin-pr passed a ts/ changed since the pinned commit"; fi
 grep -q "a viewer change after the prep merge (#77)" "$work/err" && grep -q "rebase #88" "$work/err" \
   || { cat "$work/err" >&2; fail "--pin-pr did not name the change and the pull request"; }
+# HEAD's manifest moved back to a tagged version does not end the hold.
+git -C "$repo" tag actionstate/v0.0.1
+sed -i.bak "s/\"version\": \"$version\"/\"version\": \"0.0.1\"/" "$repo/ts/package.json"; rm -f "$repo/ts/package.json.bak"
+commit_all "the version moved back"
+if check --pin-pr "$base" >"$work/out" 2>"$work/err"; then fail "--pin-pr passed because HEAD's version was moved back to a tagged one"; fi
 git -C "$repo" tag "actionstate/v$version"
 check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr refused a pin after the version was tagged"; }
 echo "go-release-check-test: ok"
