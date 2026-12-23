@@ -1300,6 +1300,39 @@ func TestAPaidDealInAHistory(t *testing.T) {
 			"detail":"UCP order ord_000001 from http://127.0.0.1/orders/ord_000001, received 2026-12-23T00:05:09Z, 1562 bytes"}`))
 		require.Equal(t, shopSay, refused(t, "--deal", dealID, "--with-payments")["say"])
 	})
+	t.Run("a paid deal picked before a shop's order", func(t *testing.T) {
+		shopID := noLayerAgreed(t)
+		// The second deal, in the same store.
+		offered := dealRun(t, "offer", "--input", writeJSON(t, strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)), "--out", filepath.Join(t.TempDir(), "o.json"))
+		paidID := offered["deal_id"].(string)
+		intent := dealRun(t, "note", "--deal", paidID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+		dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
+		paidCheck := merchantPayCheck(t, paidID, `,"payment_ref":"`+v1LnHash+`"`)
+		dealRun(t, "settle", "--deal", paidID, "--check", paidCheck, "--sent", "--payment-ref-type", "ln.payment_hash")
+		dealRun(t, "settle", "--deal", paidID, "--check", paidCheck, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+		check := merchantPayCheck(t, shopID, `,"payment_ref_after_payment":true`)
+		dealRun(t, "settle", "--deal", shopID, "--check", check, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://kettle.example")
+		dealRun(t, "settle", "--deal", shopID, "--check", check, "--status", "settled", "--payment-ref", "K-12", "--out", filepath.Join(t.TempDir(), "leg.json"))
+		clockAt(t, cli.Clock().Add(72*time.Hour))
+		require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+		// The shop's refusal comes first in either order, and the payment is
+		// asked about in the same answer (Sherlock).
+		for _, picks := range [][]string{{"--deal", paidID, "--deal", shopID}, {"--deal", shopID, "--deal", paidID}} {
+			r := refused(t, picks...)
+			assert.Equal(t, "ask", r["voice"])
+			assert.Equal(t, shopSay+" I can make the file with the other deals you picked. One of the deals you picked has a payment on record. The file for Sam would show its amount and payment reference. Do you want me to include them?", r["say"])
+			assert.Contains(t, r["error"], "Leave out "+shopID+".")
+			assert.Equal(t, "No file was written.", r["ask"].(map[string]any)["hold_say"])
+			// A yes does not get the shop's deal in.
+			r = refused(t, append(picks, "--with-payments")...)
+			assert.Equal(t, "error", r["voice"])
+			assert.Equal(t, shopSay+" I can make the file with the other deals you picked.", r["say"])
+		}
+		// The yes, as the refusal says to run it.
+		path, _, err := history(t, "--deal", paidID, "--with-payments")
+		require.NoError(t, err)
+		assert.True(t, carriesLeg(t, path, paidID))
+	})
 	t.Run("the words count the picked deals", func(t *testing.T) {
 		dealFixture(t)
 		p, err := cli.LoadProfile("deal")
