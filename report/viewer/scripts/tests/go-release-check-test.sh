@@ -91,6 +91,8 @@ commit_all "edit TsTree only"
 if check --dry-run "$version" >"$work/out" 2>"$work/err"; then fail "the check passed a stale runtime paired with an edited TsTree"; fi
 grep -q "is not the runtime built at" "$work/err" || { cat "$work/err" >&2; fail "the check failed for another reason on the edited TsTree"; }
 # --pin-pr: the pull request that moves the viewer pin, while a release is prepared and not tagged.
+# go.mod is read by the real go, so the stub leaves the PATH here.
+export PATH="${PATH#"$work/bin:"}"
 sed -i.bak "s/^const TsTree = \"[0-9a-f]*\"\$/const TsTree = \"$(git -C "$repo" rev-parse HEAD:./ts)\"/" "$repo/go/pageruntime/pageruntime.go"; rm -f "$repo/go/pageruntime/pageruntime.go.bak"
 git -C "$repo" commit --quiet --no-gpg-sign --allow-empty -am "the release prep commit"
 prep="$(git -C "$repo" rev-parse --short=12 HEAD)"
@@ -102,10 +104,20 @@ grep -q "did not move" "$work/out" || fail "--pin-pr did not say the pin is unmo
 pin_mods "$prep" "move the pin"
 for m in report deal; do sed -i.bak '1s|^|// require github.com/x/y/report/viewer/go v0.0.0-20260101000000-000000000000\n|' "$repo/$m/go/go.mod"; rm -f "$repo/$m/go/go.mod.bak"; done
 commit_all "the old requirement kept in a comment"
+check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed on behind a comment"; }
+grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr missed the pin moved behind a comment"
 for m in report deal; do
   printf 'exclude github.com/x/y/report/viewer/go v0.0.1\nrequire (\n\tgithub.com/x/y/report/viewer/go v0.0.0-20260101000000-%s\n)\n' "$prep" > "$repo/$m/go/go.mod"
 done
 commit_all "an exclude before a require block"
+check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed on after an exclude"; }
+grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr missed the pin moved after an exclude"
+for m in report deal; do
+  printf 'require "github.com/x/y/report/viewer/go" v0.0.0-20260101000000-%s\n' "$prep" > "$repo/$m/go/go.mod"
+done
+commit_all "a quoted module path"
+check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed on with a quoted path"; }
+grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr missed the pin moved with a quoted path"
 check --pin-pr "$base" >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "--pin-pr failed a pin-only change with a matching ts/"; }
 grep -q "no waiting release's ts/ differs" "$work/out" || fail "--pin-pr did not check the matching ts/"
 echo 'export const afterThePrep = 1;' >> "$repo/ts/src/browser.ts"

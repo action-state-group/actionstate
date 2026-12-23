@@ -58,20 +58,21 @@ if [ -n "$pin_base" ]; then
   git rev-parse -q --verify "$pin_base^{commit}" >/dev/null || { echo "go-release-check: no such base commit $pin_base" >&2; exit 1; }
   top="$(git rev-parse --show-toplevel)"
   # The viewer version a go.mod requires at a commit; empty when it has none.
-  # Only a require directive is the pin (a line or a block); exclude, replace and comments are not.
+  # The viewer version a go.mod requires at a commit, read by go's own parser: empty when the commit has no
+  # such file or no such requirement; a go.mod go cannot read stops the check.
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' EXIT
   pin_at() {
-    git -C "$top" show "$1:$2" 2>/dev/null | awk '
-      { sub(/\/\/.*/, "") }
-      block && $1 == ")" { block = 0; next }
-      block { path = $1; version = $2 }
-      !block && $1 == "require" && $2 == "(" { block = 1; next }
-      !block { path = ""; if ($1 == "require") { path = $2; version = $3 } }
-      path ~ /\/report\/viewer\/go$/ { print version; exit }'
+    git -C "$top" cat-file -e "$1:$2" 2>/dev/null || return 0
+    git -C "$top" show "$1:$2" > "$work/go.mod" && go mod edit -json "$work/go.mod" > "$work/mod.json" \
+      || { echo "go-release-check: $2 at $1 cannot be read" >&2; return 1; }
+    jq -r '[.Require[]? | select(.Path | endswith("/report/viewer/go")) | .Version][0] // empty' "$work/mod.json"
   }
   moved=
   for mod in report/go/go.mod deal/go/go.mod; do
     new="$(pin_at HEAD "$mod")"
-    [ "$new" = "$(pin_at "$pin_base" "$mod")" ] || moved="$moved $new"
+    old="$(pin_at "$pin_base" "$mod")"
+    [ "$new" = "$old" ] || moved="$moved $new"
   done
   [ -n "$moved" ] || { echo "go-release-check: the viewer pin did not move"; exit 0; }
   for pinned in $(printf '%s\n' $moved | sort -u); do
