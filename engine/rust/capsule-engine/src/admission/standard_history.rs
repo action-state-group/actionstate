@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! The ladder's inputs from a standard_history/1, /3 or /5 card
+//! The ladder's inputs from a standard_history/1, /3, /5 or /6 card
 //! (go/admission/standard_history.go StandardHistoryCounts, StandardHistory3Counts,
-//! StandardHistory5Counts).
+//! StandardHistory5Counts, StandardHistory6Counts).
 
 use serde_json::{Map, Value};
 
@@ -44,6 +44,15 @@ pub fn standard_history_3_counts(artifact: &[u8]) -> Result<(Vec<BandCount>, Dis
 /// denominator.
 pub fn standard_history_5_counts(artifact: &[u8]) -> Result<(Vec<BandCount>, Disputes), Error> {
     counts(artifact, "standard_history/5")
+}
+
+/// standard_history.go StandardHistory6Counts: the same reading of a
+/// standard_history/6 card (AAC spec/standard-history-v0.md §15;
+/// evidencebook#1958), the one commerce card in place of /5. A card of any other
+/// derivation, /5 included, is refused by its derivation, and the other readers
+/// refuse a /6 card the same way.
+pub fn standard_history_6_counts(artifact: &[u8]) -> Result<(Vec<BandCount>, Disputes), Error> {
+    counts(artifact, "standard_history/6")
 }
 
 fn counts(artifact: &[u8], token: &str) -> Result<(Vec<BandCount>, Disputes), Error> {

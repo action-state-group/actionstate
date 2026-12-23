@@ -117,8 +117,8 @@ func (c Card) Received() bool {
 	return c.State != "" && c.State != CardRefused && c.State != CardUnanswered
 }
 
-// Card is the counterparty's history_card/1, standard_history/1, /3 or /5, or
-// inference-service-history/0 answer as the caller verified it. A zero Card
+// Card is the counterparty's history_card/1, standard_history/1, /3, /5, /6, /7
+// or /8, or inference-service-history/0 answer as the caller verified it. A zero Card
 // is absent.
 type Card struct {
 	State string
@@ -146,9 +146,9 @@ type Card struct {
 	Claims *Claims
 	// Bands are the card's per-band counts; nil when the card carries none,
 	// and empty when it carries them and every band is empty. A
-	// standard_history/1, /3, /5, /7 or /8 card carries them
+	// standard_history/1, /3, /5, /6, /7 or /8 card carries them
 	// (StandardHistoryCounts, StandardHistory3Counts, StandardHistory5Counts,
-	// StandardHistory7Counts, StandardHistory8Counts).
+	// StandardHistory6Counts, StandardHistory7Counts, StandardHistory8Counts).
 	Bands []BandCount
 	// Disputes are the card's received disputes, open out of all; nil when
 	// the card carries no dispute tally. The standard_history readers fill
