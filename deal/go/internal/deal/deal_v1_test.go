@@ -104,9 +104,10 @@ func TestSetVersionMovesTheStoreOnlyOnTheUsersWord(t *testing.T) {
 	assert.Nil(t, again["moved"], "an already migrated store is not moved again")
 
 	// v0 never moves the store and refuses --migrate.
-	assert.Contains(t, v1Err(t, "set-version", "x-deal-v0", "--migrate"), "never moves the store")
-	assert.Equal(t, dealVersionV0, dealRun(t, "set-version", "x-deal-v0")["deal_version"])
-	assert.Contains(t, v1Err(t, "set-version", "x-deal-v2"), "must be x-deal-v0 or x-deal-v1")
+	// No command sets the legacy version any more (evidencebook#656).
+	assert.Contains(t, v1Err(t, "set-version", "x-deal-v0", "--migrate"), "must be x-deal-v1")
+	assert.Contains(t, v1Err(t, "set-version", "x-deal-v0"), "must be x-deal-v1")
+	assert.Contains(t, v1Err(t, "set-version", "x-deal-v2"), "must be x-deal-v1")
 }
 
 func TestAV1VerbRefusesUntilTheProfileAndStoreAreOnV1(t *testing.T) {
@@ -332,7 +333,7 @@ func TestACancellationNeedsOnlyTheMigratedStore(t *testing.T) {
 	v1Fixture(t)
 	dealRun(t, "set-version", "x-deal-v1", "--migrate")
 	digest := dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "o.json"))["offer"].(string)
-	dealRun(t, "set-version", "x-deal-v0")
+	legacyV0(t)
 	out := dealRun(t, "offer", "cancel", digest, "--out", filepath.Join(t.TempDir(), "c.json"))
 	assert.Equal(t, digest, out["cancelled"])
 }

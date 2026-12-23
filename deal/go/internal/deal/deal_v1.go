@@ -34,8 +34,9 @@ const (
 )
 
 // dealVersionSetting is what the profile writes new deals as: x-deal-v1,
-// the default (evidencebook#626), unless the profile set the legacy x-deal-v0
-// with `deal set-version x-deal-v0`.
+// the default (evidencebook#626), unless an earlier release set the profile to
+// the legacy x-deal-v0. No command sets that any more (evidencebook#656); the
+// stored value is still read.
 func dealVersionSetting(p cli.Profile) (string, error) {
 	dir, err := shDir(p)
 	if err != nil {
@@ -141,15 +142,13 @@ func (s *dealSession) requireMigrated(ctx context.Context) (*evidencebook.Cadenc
 func dealSetVersionCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "set-version VERSION",
-		Short: "Set this profile's deal version: x-deal-v1 (the default; with --migrate it also moves the deal store, one-way) or the legacy x-deal-v0",
-		Long: `Set the deal version this profile writes: x-deal-v1 (the default), which
-new deals use and which starts them with ` + "`deal offer`" + `, or the legacy
-x-deal-v0. No new x-deal-v0 deal or sale can be started any more: on a
-profile set to x-deal-v0, ` + "`deal offer`" + ` refuses, and the x-deal-v0
-deals it already holds go on with their own steps (` + "`deal list`" + ` lists
-them). Deals already open keep their version whatever this says. The
-x-deal-v0 setting stays until evidencebook#656 removes it; setting it starts
-nothing.
+		Short: "Set this profile's deal version to x-deal-v1 (the default; with --migrate it also moves the deal store, one-way)",
+		Long: `Set the deal version this profile writes: x-deal-v1, which new deals use
+and which starts them with ` + "`deal offer`" + `. It is the default, and the only
+version this takes: no x-deal-v0 deal or sale can be started any more. A
+profile that an earlier release set to x-deal-v0 is moved by this command. The
+x-deal-v0 deals it already holds keep their version and go on with their own
+steps (` + "`deal list`" + ` lists them).
 
 x-deal-v1 deals need the deal store in a new layout. Moving it is one-way:
 older capsulectl builds, including one an app such as Muse or Goose bundles,
@@ -157,25 +156,14 @@ will not open it afterwards. Going back means restoring the backup written to
 <store>.v1.bak during the move, which discards everything recorded after the
 move; deleting or moving the backup ends that way back. If the move stops
 part-way, the error says why; fix that and run the same command again, which
-picks up where it stopped. x-deal-v0 never moves the store.`,
+picks up where it stopped.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			version := args[0]
-			if version != dealVersionV0 && version != dealVersionV1 {
-				return cli.InputError("the version given to `deal set-version` must be x-deal-v0 or x-deal-v1")
+			if version != dealVersionV1 {
+				return cli.InputError("the version given to `deal set-version` must be x-deal-v1: no x-deal-v0 deal can be started any more, and the ones already open go on whatever the setting says")
 			}
 			migrate, _ := c.Flags().GetBool("migrate")
-			if version == dealVersionV0 {
-				if migrate {
-					return cli.InputError("--migrate goes with x-deal-v1: x-deal-v0 never moves the store")
-				}
-				return runDeal(c, false, func(_ context.Context, s *dealSession, _ string, _ []sealedEvent) error {
-					if err := putDealVersionSetting(s.p, version); err != nil {
-						return err
-					}
-					return cli.Output(c, map[string]any{"deal_version": version})
-				})
-			}
 			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				cad, _, err := s.cadenceOf(ctx)
 				if err != nil {

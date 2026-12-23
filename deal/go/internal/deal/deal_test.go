@@ -52,7 +52,7 @@ func legacyInit(t *testing.T) {
 // x-deal-v0 suite writes: x-deal-v1 is the default (#626).
 func legacyV0(t *testing.T) {
 	t.Helper()
-	// The setting file alone, as `deal set-version x-deal-v0` writes it,
+	// The setting file alone, as an earlier release's `deal set-version` wrote it,
 	// without opening the store (a read-only store test stays untouched).
 	p, err := cli.LoadProfile("deal")
 	require.NoError(t, err)
