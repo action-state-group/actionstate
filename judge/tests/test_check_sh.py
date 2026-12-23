@@ -724,6 +724,18 @@ job_unit {modules}
         self.assertEqual(missing.returncode, 1)
         self.assertIn("is not one file", missing.stderr)
 
+    def test_the_workers_are_the_setting_then_the_gates_grant(self):
+        line = next(x for x in CHECK.read_text().splitlines() if x.startswith("workers="))
+
+        def workers(**env):
+            base = {k: v for k, v in os.environ.items() if k not in ("SKILLS_CHECK_WORKERS", "ASG_GATE_CPUS")}
+            return subprocess.run(["bash", "-c", line + '\necho "$workers"'], env={**base, **env}, check=True,
+                                  capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30).stdout.strip()
+
+        self.assertEqual(workers(ASG_GATE_CPUS="3"), "3")
+        self.assertEqual(workers(ASG_GATE_CPUS="3", SKILLS_CHECK_WORKERS="5"), "5")
+        self.assertIn(int(workers()), range(4, 9))
+
     def test_the_job_imports_modules_as_discover_does(self):
         # tests import each other by bare name (test_rollup_day imports test_result_v0).
         body = CHECK.read_text().split("\njob_unit() {", 1)[1].split("\n}\n", 1)[0]
