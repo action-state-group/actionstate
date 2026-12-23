@@ -481,6 +481,9 @@ class SubjectBundles(unittest.TestCase):
                 deals.receipt_digests([{"exchange_capsule_id": "cc" * 32, "refused": "x", **extra}])
         with self.assertRaisesRegex(deals.DealsError, "also carries a receipt"):
             deals.receipt_digests([{"exchange_capsule_id": "cc" * 32, "no_deal": True, "receipt": "{}"}])
+        for bad in ({"no_deal": True, "reason": "other"}, {"held": True, "reason": "served"}):
+            with self.assertRaises(deals.DealsError):
+                deals.receipt_digests([{"exchange_capsule_id": "dd" * 32, **bad}])
 
     def test_without_receipts_the_result_is_unchanged(self):
         self.assertEqual(self.run_with([]), run(load("payer"))[0])

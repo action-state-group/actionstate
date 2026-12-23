@@ -43,12 +43,13 @@ var receiptModuleIDs = []string{
 
 // Receipts are the deal receipts a contract report page carries
 // (capsule-viewer#228, #351): the receipt modules the page opens them with and
-// the receipts the holder hands over, each carried, held by the holder's
-// share policy, or not closed. The report never decides what the policy allows: the caller
+// what the node says of each exchange (Receipt). The report never decides what the policy allows: the caller
 // states it per receipt. Nil carries nothing, and the page is then the page
-// built without the field. A deal of the Result no receipt names says
+// built without the field. A deal of the Result no entry names says
 // "Receipt not carried with this page", which is true of it: nothing was
-// handed over.
+// handed over. The exception is a deal whose cited records are all disclosed
+// payment observations or settlement legs: it reads as having no receipt
+// ("records_only").
 //
 // A claim's deal is its subject (subject convention v0, evidencebook#116
 // design note section 4). When a record the claim cites is a member of a
@@ -80,7 +81,7 @@ type Receipts struct {
 	// its text to reach the refusal.
 	Gate func(bundle []byte) error
 	// RequireStates refuses the build when a deal on the page has no receipt
-	// state (carried, held or not closed), before anything is written or
+	// state (carried, held, not closed, or no deal sealed), before anything is written or
 	// sealed: a page that reads "Receipt not carried" for a deal the caller
 	// meant to carry is then a refusal, not a page (evidencebook#2440). It is
 	// off by default, where a deal with no entry reads "not carried".
@@ -414,7 +415,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			out.texts[deal] = r.Bundle
 		}
 	}
-	accepted := make(map[string]bool)
+	acceptedEntries := make(map[string]bool)
 	for _, id := range receipts.AcceptRefused {
 		i := slices.IndexFunc(receipts.Deals, func(r Receipt) bool { return r.Exchange == id && r.Refused != "" })
 		if i < 0 {
@@ -424,8 +425,19 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			if _, ok := state[deal]; ok {
 				return checkedReceipts{}, refusef("receipts: the accepted refused receipt %q is of deal %q, which has a receipt state", id, deal)
 			}
-			accepted[deal] = true
 		}
+		acceptedEntries[id] = true
+	}
+	// unaccepted are each deal's refusals the caller did not accept; refused
+	// keeps them all, since an accepted one still cancels no_deal.
+	accepted, unaccepted := make(map[string]bool), make(map[string][]Receipt)
+	for deal, entries := range refused {
+		for _, r := range entries {
+			if !acceptedEntries[r.Exchange] {
+				unaccepted[deal] = append(unaccepted[deal], r)
+			}
+		}
+		accepted[deal] = len(unaccepted[deal]) == 0
 	}
 	out.unsealed = make(map[string]string)
 	for deal, rank := range noDeal {
@@ -459,7 +471,7 @@ func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, re
 			out.unsealed[deal] = recordsOnly
 		}
 	}
-	out.refused, out.accepted = refused, accepted
+	out.refused, out.accepted = unaccepted, accepted
 	out.states = state
 	sort.Strings(out.withheld)
 	sort.Strings(out.notClosed)

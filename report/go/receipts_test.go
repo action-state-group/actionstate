@@ -985,3 +985,25 @@ func TestMeshPaymentRecordsAreReadFromMatchedPayloadsOnly(t *testing.T) {
 		[]bool{true, true, true, false})
 	assert.Equal(t, map[string]bool{"rec-obs": true, "rec-leg": true}, meshPaymentRecords(value, results))
 }
+
+// Accepting one refused exchange of a deal does not accept its other one.
+func TestEachRefusedExchangeIsAcceptedOnItsOwn(t *testing.T) {
+	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{"a", "b"}}}
+	receipts := &Receipts{Modules: []emitter.Module{receiptModule(t, receiptModuleIDs[0])},
+		Deals: []Receipt{{Exchange: "a", Refused: "padding"}, {Exchange: "b", Refused: "changed"}}, AcceptRefused: []string{"a"}}
+	got, err := checkReceipts(receipts, claims, nil)
+	require.NoError(t, err)
+	err = got.requireStates()
+	assert.ErrorContains(t, err, "exchange b: changed")
+	assert.NotContains(t, err.Error(), "exchange a")
+	receipts.AcceptRefused = []string{"a", "b"}
+	got, err = checkReceipts(receipts, claims, nil)
+	require.NoError(t, err)
+	assert.NoError(t, got.requireStates())
+
+	// An accepted refusal still cancels another exchange's no_deal.
+	receipts.Deals[1], receipts.AcceptRefused = Receipt{Exchange: "b", NoDeal: true}, []string{"a"}
+	got, err = checkReceipts(receipts, claims, nil)
+	require.NoError(t, err)
+	assert.Empty(t, got.unsealed)
+}

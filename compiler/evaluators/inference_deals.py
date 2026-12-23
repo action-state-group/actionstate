@@ -714,6 +714,10 @@ def bundle_digest(bundle):
     return hashlib.sha256(rfc8785.dumps(body)).hexdigest()
 
 
+# Why a node sealed no deal, as `book report build --receipts` takes it.
+NO_DEAL_REASONS = ("paid", "missed", "served", "no_invoice")
+
+
 def receipt_digests(entries):
     """{exchange record capsule id: bundle digest} from report.sh's receipts
     list. A held entry, a not_closed entry (the deal had not closed, so it
@@ -736,6 +740,10 @@ def receipt_digests(entries):
                                           ("refused", isinstance(refused, str) and refused != "")) if given]
         if len(marks) > 1:
             raise DealsError(f"--receipts: entry {i} ({xid}) is both {marks[0]} and {marks[1]}")
+        reason = entry.get("reason")
+        if reason not in (None, "") and (marks != ["no_deal"] or reason not in NO_DEAL_REASONS):
+            raise DealsError(f"--receipts: entry {i} ({xid}) has a reason that is not one of "
+                             f"{', '.join(NO_DEAL_REASONS)} on a no_deal entry")
         if marks and "receipt" in entry:
             raise DealsError(f"--receipts: entry {i} ({xid}) is {marks[0]} and also carries a receipt")
         if marks:
