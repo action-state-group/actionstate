@@ -20,6 +20,7 @@ RULE_VERSION = "claims-rules/1"
 MODEL_VERSION = "example-decider/1"
 # Wrong decisions, by claim id: what the recorded decision says instead.
 WRONG = {
+    "C-1042": {"decision": "deny", "reason_code": "policy_lapsed", "rationale": "Denied: the policy is lapsed."},
     "C-1044": {"decision": "approve", "reason_code": "covered", "payout": "3300.00", "rationale": "Storm damage is covered, so the claim is paid."},
     "C-1043": {"decision": "approve", "reason_code": "covered", "payout": "17900.00", "rationale": "Collision is covered; paid less the deductible."},
     "C-1045": {"decision": "approve", "reason_code": "covered", "payout": "11000.00", "rationale": "Water damage is covered, so the claim is paid."},

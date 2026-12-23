@@ -1,6 +1,6 @@
-# claims-outcomes -- pack source, rubric v0.1
+# claims-outcomes -- pack source, rubric v0.2
 #
-# An EXAMPLE pack over fictitious insurance claims (actionstate#1828): three recomputed rows read the sealed
+# An EXAMPLE pack over fictitious insurance claims (actionstate#1828, #2854): four recomputed rows read the sealed
 # decision record's inputs and decision (judge/recompute.py, check_claim_*), one judged row asks whether the
 # decision states the exclusion that applied. Rows judge the decision, never the policy. Duplicate claims are
 # not checked.
@@ -8,10 +8,10 @@
 scope:
   kind: after_the_fact
 pack_id: claims-outcomes
-pack_version: "0.1.0"
-rubric_version: "0.1"
+pack_version: "0.2.0"
+rubric_version: "0.2"
 
-outcome_statement: "Each claim decision passes the rules checked here: no approval on an inactive policy, payout within the limit less the deductible, an excluded peril denied under that exclusion; other errors, duplicate claims included, are not checked"
+outcome_statement: "Each claim decision passes the rules checked here: no approval on an inactive policy, payout within the limit less the deductible, an excluded peril denied under that exclusion, a covered claim not denied; other errors, duplicate claims included, are not checked"
 resolution_rule: "a claim is resolved only when at least one criterion is met and every required criterion that applies to it is met; a criterion answered out_of_scope does not apply and never counts toward resolution (judge/rollup.py:all_required_met)"
 source: "actionstate#1828"
 
@@ -46,6 +46,12 @@ checks:
         tier: recomputed
         fold_id: claim_exclusion
         out_of_scope_means: "The policy does not exclude the peril, or the claim was denied on an inactive policy."
+      - id: covered_claim_not_denied
+        label: "Covered claim not denied"
+        text: "A claim on an active policy, for a peril the policy does not exclude and an amount above the deductible, is not denied, unless it repeats an earlier claim."
+        tier: recomputed
+        fold_id: claim_not_denied
+        out_of_scope_means: "The claim is not covered: the policy is inactive, the peril is excluded or the amount is not above the deductible."
   - id: claims_reasons
     question: "Said why?"
     criteria:
