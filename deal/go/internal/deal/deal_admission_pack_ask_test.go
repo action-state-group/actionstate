@@ -103,5 +103,5 @@ func TestAShelfHoldsAStandardHistory3Ask(t *testing.T) {
 
 	out := filepath.Join(t.TempDir(), "answer.json")
 	res := dealRun(t, "respond", "--request", requestFor(t, standardhistory.Derivation3, fullHistory, ""), "--requester", "a buyer", "--output", out)
-	assert.NotEqual(t, "artifact", res["outcome"], "%v", res)
+	assert.Equal(t, dealOutcomeHeld, res["outcome"], "%v", res)
 }
