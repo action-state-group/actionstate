@@ -41,7 +41,13 @@ type casePage struct {
 // the conversation text is withheld in every case bundle).
 func sealedCasePage(t *testing.T) casePage {
 	t.Helper()
-	p := caseSetProfile(t)
+	return sealedCasePageKeyed(t, "")
+}
+
+// sealedCasePageKeyed is sealedCasePage over a store with the given record key.
+func sealedCasePageKeyed(t *testing.T, recordKey string) casePage {
+	t.Helper()
+	p := caseSetProfileKeyed(t, recordKey)
 	sealed, err := sealSet(t, p)
 	require.NoError(t, err)
 	built, _, err := runResultBuild(t, p, caseSetResult(t, sealed, sealed.Cases, false))

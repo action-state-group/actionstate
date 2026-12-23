@@ -1090,7 +1090,7 @@ func checkCaseSetView(bundle []byte, view View, page *Page) error {
 	}
 	// Checked here, from the bundle the page embeds, as the verdict is:
 	// the banner is never the caller's word.
-	coverage, err := VerifyCaseSet(bundle, CaseSetOptions{CheckpointKey: view.CaseSet.HolderCheckpointKey})
+	coverage, err := VerifyCaseSet(bundle, CaseSetOptions{CheckpointKey: view.CaseSet.HolderCheckpointKey, ProducerKeys: view.ProducerKeys})
 	if err != nil {
 		return refusal("case set: " + err.Error())
 	}
