@@ -1938,7 +1938,7 @@ func TestDealHistoryOntoAnExistingFileSealsNothing(t *testing.T) {
 	before := count()
 	_, err := invoke(t, "", "--profile", "deal", "deal", "history", "--to", "Sam", "--deal", dealID, "--with-payments", "--out", path)
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.ErrorContains(t, err, path+" exists: --out names a new file")
+	assert.ErrorContains(t, err, path+" already exists. Give --out the name of a file that doesn't exist yet.")
 	assert.Equal(t, before, count())
 	assert.Equal(t, "keep", string(mustRead(t, path)))
 }

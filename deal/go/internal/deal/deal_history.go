@@ -64,7 +64,7 @@ func dealHistoryCommand() *cobra.Command {
 		// Refused before anything is sealed: each History is recorded, and one
 		// that is never written must not be (evidencebook#2781).
 		if _, statErr := os.Lstat(out); statErr == nil {
-			return cli.InputError(out + " exists: --out names a new file")
+			return cli.InputError(out + " already exists. Give --out the name of a file that doesn't exist yet.")
 		}
 		seen := map[string]bool{}
 		for _, id := range ids {
