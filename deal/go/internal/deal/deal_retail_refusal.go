@@ -181,7 +181,7 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 	if len(why) == 2 && next != "" {
 		why = append(why, next)
 	}
-	return strings.Join(why, " ")
+	return resolveBitcoin(strings.Join(why, " "))
 }
 
 // wireMoney is an amount of the rules' inputs as the person reads it.
@@ -190,8 +190,8 @@ func wireMoney(amount, currency string) string {
 	if err != nil {
 		return amount + " " + currency
 	}
-	if currency == msatCurrency && minor%1000 == 0 {
-		return strconv.FormatInt(minor/1000, 10) + " sat"
+	if currency == msatCurrency {
+		return markedMoney(minor, currency)
 	}
 	return formatMoney(minor, currency)
 }

@@ -250,9 +250,9 @@ func termValue(w cli.Wording, key string, v interface{}, currency string) string
 	case "terms.price_minor", "terms.deposit_minor":
 		n, _ := v.(int64)
 		if currency == "" || isCurrencyCode.MatchString(currency) {
-			return spokenMoney(n, currency)
+			return markedMoney(n, currency)
 		}
-		return spokenMoney(n, "") + " " + quoted(strings.ToUpper(currency))
+		return markedMoney(n, "") + " " + quoted(strings.ToUpper(currency))
 	case "terms.currency":
 		if s := fmt.Sprint(v); isCurrencyCode.MatchString(s) {
 			return s

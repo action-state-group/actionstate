@@ -54,3 +54,13 @@ func (a settlementAmount) text(v *big.Int) (string, bool) {
 	amount := new(big.Rat).SetFrac(v, new(big.Int).Exp(big.NewInt(10), big.NewInt(scale), nil))
 	return amount.FloatString(int(min(scale, 2))) + " " + name, true
 }
+
+// spoken is text as a person hears it (the card's line): bitcoin in the
+// viewer's words (bitcoinWords), any other asset as text reads it. text itself
+// keeps "N msat", the form sealed into a report.
+func (a settlementAmount) spoken(v *big.Int) (string, bool) {
+	if name, ok := a.name(); ok && name == "msat" {
+		return bitcoinWords(v), true
+	}
+	return a.text(v)
+}
