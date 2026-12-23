@@ -214,7 +214,9 @@ if (cd "$stale" && scripts/pageruntime.sh --release) 2>"$work/err"; then fail "-
 grep -q "is stale" "$work/err" || { cat "$work/err" >&2; fail "--release failed for another reason"; }
 
 # --write on a fresh runtime writes nothing: a release with no viewer change adds nothing.
-(cd "$seed" && scripts/pageruntime.sh --write) > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "--write failed on a fresh runtime"; }
+# The release flow passes its release as CAPSULE_VIEWER_RELEASE; a runtime that already states one is fresh only for that same release.
+seed_release="$(git -C "$seed" show HEAD:go/pageruntime/pageruntime.go | sed -n 's/^const Release = "\([^"]*\)"$/\1/p')"
+(cd "$seed" && CAPSULE_VIEWER_RELEASE="$seed_release" scripts/pageruntime.sh --write) > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "--write failed on a fresh runtime"; }
 grep -q "already fresh" "$work/out" || { cat "$work/out" >&2; fail "--write did not say the runtime is already fresh"; }
 [ -z "$(git -C "$seed" status --porcelain)" ] || fail "--write changed files on a fresh runtime"
 echo "pageruntime-test: ok"
