@@ -986,7 +986,8 @@ def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
     assert ask("no") is None
     assert len(asked) == before + 1
     text = asked[-1].text
-    assert "your rules ask for your OK on this" in text and "first time dealing" not in text.lower(), text
+    # the repeat line comes first, so the rules' own reason is a second sentence (#2726)
+    assert "your rules ask for your ok on this" in text.lower() and "first time dealing" not in text.lower(), text
 
 
 def test_the_set_ups_witness_check_takes_a_real_stamp(monkeypatch, tmp_path):
