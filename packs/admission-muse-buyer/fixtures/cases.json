@@ -1,5 +1,5 @@
 {
- "pack": "asg/admission_muse_buyer/1.2.0",
+ "pack": "asg/admission_muse_buyer/1.3.0",
  "source": "evidencebook-skills#154: admission-muse-buyer@1's fixtures. Each case is an evaluator input (admission pack profile v0 \u00a75) and the decision expected, written by hand. The evaluator (capsule-engine) must implement the lift of profile \u00a74.1 before it decides these; until then the cases are checked here for shape and against the pack, and by tests/test_admission_pack.py's reference reading of \u00a74.1.",
  "cases": [
   {
@@ -124,7 +124,7 @@
     "subject": "",
     "judged": {},
     "asks": {
-     "standard_history/3": "refused"
+     "standard_history/5": "refused"
     },
     "asks_made": 0
    },
@@ -234,7 +234,7 @@
     "subject": "",
     "judged": {},
     "asks": {
-     "standard_history/3": "refused"
+     "standard_history/5": "refused"
     },
     "asks_made": 0
    },
@@ -324,7 +324,7 @@
     "subject": "",
     "judged": {},
     "asks": {
-     "standard_history/3": "answered"
+     "standard_history/5": "answered"
     },
     "asks_made": 0
    },
@@ -434,7 +434,7 @@
     "subject": "",
     "judged": {},
     "asks": {
-     "standard_history/3": "answered"
+     "standard_history/5": "answered"
     },
     "asks_made": 0
    },

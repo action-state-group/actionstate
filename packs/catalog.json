@@ -13,20 +13,20 @@
     },
     {
       "path": "packs/admission-baseline",
-      "id": "asg/admission_baseline/1.2.0",
-      "version": "1.2.0",
+      "id": "asg/admission_baseline/1.3.0",
+      "version": "1.3.0",
       "scope": "admission",
-      "definition_digest": "05a022a40f622aff2ac31c66c2375e107553810a3a32ea99cdda7ab3ecf5883e",
+      "definition_digest": "e9db3541f52cffd5b3f1ec57efa221ccb0753e07614a059edbe7a2473205cda1",
       "source": "packs/admission-baseline/pack-source.yaml",
       "compiled": "packs/admission-baseline/compiled",
       "label": "example"
     },
     {
       "path": "packs/admission-muse-buyer",
-      "id": "asg/admission_muse_buyer/1.2.0",
-      "version": "1.2.0",
+      "id": "asg/admission_muse_buyer/1.3.0",
+      "version": "1.3.0",
       "scope": "admission",
-      "definition_digest": "3031d9dbd8840ee1d39cf28b5cc29712366d5dc5d2ad360c35cab69b001529bb",
+      "definition_digest": "2b62c9228a4cf5b9bd5249d398bd7cf14417b8efe889531470f6c3bf32c3b102",
       "source": "packs/admission-muse-buyer/pack-source.yaml",
       "compiled": "packs/admission-muse-buyer/compiled",
       "label": "example"
