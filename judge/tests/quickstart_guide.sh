@@ -101,9 +101,10 @@ if [[ "$MAIN" == 1 ]]; then
   step "step 1: setup.sh --main"
   unset CAPSULECTL CAPSULECTL_PLUGIN_ROOTS
   TMPDIR=$work QUICKSTART_DIR=$HOME/outcome-report QUICKSTART_REPO_URL=${QUICKSTART_REPO_URL:-$REPO} QUICKSTART_REF=${QUICKSTART_REF:-$(git -C "$REPO" rev-parse HEAD)} \
-    /bin/bash "${QUICKSTART_SETUP:-$REPO/examples/quickstart/setup.sh}" --main </dev/null >"$work/setup.out" 2>&1 \
-    || { cat "$work/setup.out"; fail "setup.sh --main stopped"; }
-  cat "$work/setup.out"
+    /bin/bash "${QUICKSTART_SETUP:-$REPO/examples/quickstart/setup.sh}" --main </dev/null 2>&1 | tee "$work/setup.out" \
+    | while IFS= read -r line; do printf '[%4ss] %s\n' "$SECONDS" "$line"; done >"$work/setup.timed" \
+    || { cat "$work/setup.timed"; fail "setup.sh --main stopped"; }
+  cat "$work/setup.timed"  # each line with the second it came, so the set-up's slow step shows in the log (actionstate#2710)
   # the set-up's own lines are not buried in the builds' output, and the development-build line says what it did not check (#1220)
   ! grep -q '^go: downloading ' "$work/setup.out" || fail "setup.sh --main printed go's download lines among its own"
   compgen -G "$work/evidencebook-setup.*/build.log" >/dev/null || fail "the set-up wrote no build log"  # download lines appear in it only on a cold cache
