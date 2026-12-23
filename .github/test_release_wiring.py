@@ -205,7 +205,7 @@ def test_release_phases_run_in_order_and_nothing_writes_before_the_approval() ->
 def test_release_registries_stop_for_the_owner_then_dispatch_and_wait() -> None:
     registries = release_jobs()["registries"]
     assert registries.index("release_plan.py bootstrap") < registries.index("/dispatches")
-    assert 'gh run watch "$run" --interval 30 --exit-status' in registries  # a failed publisher stops the phases after it
+    assert 'bash "$GITHUB_WORKSPACE/.github/scripts/watch-run.sh" "$run" ||' in registries  # a failed publisher stops the phases after it
     assert "already exists on another commit" in registries
     assert 'ref="refs/tags/$tag"' in registries  # the full ref, so a branch named like the tag cannot take the run
 

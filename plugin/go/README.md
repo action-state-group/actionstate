@@ -31,6 +31,76 @@ still name capsule-cli's assets and attestations.
 
 ## Install a release
 
+The block below installs `actionstate/v0.44.0`.
+
+**These plugins are built for capsulectl v0.1.22.** A newer core (v0.1.23, v0.1.24) refuses to install them. The block installs v0.1.22 as `~/.local/bin/capsulectl`, replacing one you have there; paste it whole into bash or zsh. It ends with `v0.44.0 installed.`; to keep `capsulectl` on your PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. It needs `curl`; checking the build attestations also needs `gh` 2.51 or later.
+
+```bash
+bash <<'INSTALL' && export PATH="$HOME/.local/bin:$PATH"
+{
+set -euo pipefail
+trap 'rc=$?; if [ "$rc" != 0 ]; then echo "INSTALL FAILED (exit $rc): v0.44.0 is NOT installed completely. See the error above, fix it, and run the block again." >&2; fi' EXIT
+V=v0.44.0 C=v0.1.22
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) P=linux-amd64 ;; Linux-aarch64|Linux-arm64) P=linux-arm64 ;; Darwin-arm64) P=darwin-arm64 ;;
+  *) echo "no build for $(uname -s)-$(uname -m)" >&2; exit 1 ;;
+esac
+REL=https://github.com/action-state-group/actionstate/releases/download/actionstate/$V
+cd "$(mktemp -d)"
+PLUGINS="capsulectl-book-$V-$P capsulectl-deal-$V-$P capsulectl-result-$V-$P capsulectl-presentation-$V-$P capsulectl-actionstate-$V-$P"
+ARCHIVES="standard-history-$V.tar.gz deal-view-$V.tar.gz"
+for f in "capsulectl-$C-$P" $PLUGINS $ARCHIVES SHA256SUMS; do curl -fsSLO "$REL/$f"; done
+
+# checksums: every downloaded file must be listed and must match
+: > want
+for f in "capsulectl-$C-$P" $PLUGINS $ARCHIVES; do grep "  $f\$" SHA256SUMS >> want || { echo "SHA256SUMS does not list $f" >&2; exit 1; }; done
+if command -v sha256sum >/dev/null; then sha256sum -c want; else shasum -a 256 -c want; fi
+
+# build attestations (no GitHub account needed)
+case "$REL" in
+https://*)
+  if gh attestation verify --help 2>/dev/null | grep -e --signer-workflow >/dev/null; then
+    curl -fsSLO "$REL/capsulectl-$C.sigstore.json"
+    curl -fsSLO "$REL/capsulectl-book-$V.sigstore.json"
+    gh attestation verify "capsulectl-$C-$P" --bundle "capsulectl-$C.sigstore.json" \
+      --repo action-state-group/capsule-evidence \
+      --signer-workflow action-state-group/capsule-evidence/.github/workflows/capsulectl-release.yml
+    for f in $PLUGINS $ARCHIVES; do
+      gh attestation verify "$f" --bundle "capsulectl-book-$V.sigstore.json" \
+        --repo action-state-group/actionstate \
+        --signer-workflow action-state-group/actionstate/.github/workflows/release.yml
+    done
+  else
+    echo "ATTESTATIONS NOT CHECKED: no gh that has 'attestation verify --signer-workflow' (2.51 or later). Only the checksums were checked." >&2
+  fi ;;
+*) echo "ATTESTATIONS NOT CHECKED: not downloading from the release." >&2 ;;
+esac
+
+# the core, then the plugins, then the archives
+mkdir -p "$HOME/.local/bin"
+install -m 0755 "capsulectl-$C-$P" "$HOME/.local/bin/capsulectl"
+CTL="$HOME/.local/bin/capsulectl"
+for n in book deal result presentation; do chmod +x "capsulectl-$n-$V-$P"; "$CTL" plugin install "./capsulectl-$n-$V-$P"; done
+tar -xzf "standard-history-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins"
+tar -xzf "deal-view-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins"
+# The rules check a profile's rules_checker pin runs. It takes the plugin name "actionstate": if you installed
+# the actionstate.ai page's plugin, delete the next two lines, or this replaces it.
+chmod +x "capsulectl-actionstate-$V-$P"; "$CTL" plugin install "./capsulectl-actionstate-$V-$P"
+"$CTL" actionstate presentation install
+
+"$CTL" --version
+"$CTL" plugin ls
+echo "v0.44.0 installed."
+} </dev/null
+INSTALL
+```
+
+Expect: each plugin install prints `"version":"v0.44.0","version_check":"matches capsulectl v0.1.22"`, `--version` prints `capsulectl v0.1.22`, and `plugin ls` shows nothing under `refused` or `presentations_refused`.
+
+Another release of `actionstate/vX.Y.Z`: change `V`, and `C` to the core version its release notes name.
+
+## Releases tagged capsulectl/v*, and what every release holds
+
 One release carries capsulectl. It is tagged `capsulectl/$V` on this repository
 ([RELEASING.md](RELEASING.md)) and has its own version `$V`. It holds the core
 (capsule-evidence's published capsulectl release, carried unchanged, with its own
@@ -99,7 +169,7 @@ Download the files, check them, then install:
 ```bash
 # V: the release actionstate.ai/install names, e.g. v0.1.1. C and L: the core's and capsule-cli's versions, from the
 # release notes. P: linux-amd64, linux-arm64 or darwin-arm64.
-REL=https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$V
+REL=https://github.com/action-state-group/actionstate/releases/download/capsulectl/$V
 curl -fsSLO "$REL/capsulectl-$C-$P"
 curl -fsSLO "$REL/capsulectl-result-$L-$P"
 curl -fsSLO "$REL/capsulectl-presentation-$L-$P"
@@ -151,8 +221,8 @@ capsulectl actionstate presentation install
 Without that last command `capsulectl plugin ls` lists the actionstate launcher's
 page module under `refused` ("missing_file capsulectl-actionstate.d/rules-wording.json").
 
-`gh attestation` needs gh 2.49 or later (Ubuntu 24.04's packaged gh, 2.45,
-has no `attestation` command). Without it, `SHA256SUMS` is the only check
+These commands need gh 2.51 or later, for `--signer-workflow` (Ubuntu 24.04's
+packaged gh, 2.45, has no `attestation` command). Without it, `SHA256SUMS` is the only check
 (capsule-cli's README says which check applies).
 
 `capsulectl plugin install` names a plugin by its handshake, not by the file
