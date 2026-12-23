@@ -179,7 +179,7 @@ is in `deal/go/go.mod` and `report/go/go.mod` (this check does not read it) and 
 `capsule-cli/go.mod`, at their own, older pseudo-versions. The History card module is the vendored copy in `report/go/internal/book/assets/standard-history`, which
 `release-build.sh` copies as it is, so when the viewer pin is bumped rebuild the module from the pinned commit
 (`PYTHONPATH=src python3 -m capsule_viewer.standard_history.module_slot --bundle FILE` in `report/viewer`) and refresh
-the files, and `SOURCE.txt` there, if a file's sha256 differs from the one `presentation.json` names.
+the files, and `SOURCE.txt` there, if any of the six files in the bundle differs byte for byte from the vendored copy.
 
 A release's sealed deal records name it as their producer, `capsulectl-deal <version> (<commit>)`, and a shared copy
 keeps a producer only in a fixed shape, so the workflow refuses any other version: `v<n>.<n>.<n>` with at most four
