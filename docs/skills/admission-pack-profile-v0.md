@@ -275,14 +275,14 @@ yet (§6). The rule ships with its own conformance pack,
 capsule-engine.
 
 **From a `standard_history/1`, `/3` or `/5` card.** These served cards carry
-per-band counts; `/5` is the commerce card (AAC
-`spec/standard-history-v0.md` §4, §5.3, §11, §14). capsule-engine's
-`StandardHistoryCounts`, `StandardHistory3Counts` and `StandardHistory5Counts`
-read a verified card's `bands` into the card input, each refusing the others'
-cards; the `bands` and `disputes` members of a `/3` or `/5` card are §4's, read
-the same way. Under `/5` they also count shop purchases paid up front. The artifact must be the JCS of the card, as that spec's §3
-says; bytes that are not exactly the JCS of their own parse are refused, so
-every evaluator reads one card one way:
+per-band counts; `/5` is the commerce card (AAC `spec/standard-history-v0.md`
+§4, §5.3, §11, §14). capsule-engine's `StandardHistoryCounts`,
+`StandardHistory3Counts` and `StandardHistory5Counts` read a verified card's
+`bands` into the card input, each refusing the others' cards; the `bands` and
+`disputes` members of a `/3` or `/5` card are §4's, read the same way. Under
+`/5` they also count shop purchases paid up front. The artifact must be the
+JCS of the card, as that spec's §3 says; bytes that are not exactly the JCS of
+their own parse are refused, so every evaluator reads one card one way:
 
 - each band tally gives `subjects = held + did_not_hold` (its decided deals)
   and `adverse = did_not_hold`; its `undecided` deals are left out, and a band
