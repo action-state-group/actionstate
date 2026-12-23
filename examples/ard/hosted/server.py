@@ -65,7 +65,7 @@ def two_phase(party, name: str, *args, **kw) -> dict:
     for _ in range(2):  # again when the save took so long that the next checkpoint is about to come due
         cut = party.run("tick", *stamp, *CUT_ONLY)
         stamp = ()
-        if cut.get("state") == "ticked":
+        if cut.get("state") == "ticked" and not made:  # the first: StampWait takes this or any later one as its receipt
             made = {k: cut[k] for k in CUT_FACTS if k in cut}
         bk.save_now(party.dir.parent)
         if not _due_within(cut.get("due"), DUE_MARGIN_S):  # read after the save, just before the send
