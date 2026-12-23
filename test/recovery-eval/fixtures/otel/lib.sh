@@ -18,7 +18,7 @@ shim() {
   [ -x "$VENV/bin/python" ] || { echo "build the venv: uv venv $VENV && uv pip install --python $VENV/bin/python \"capsule-evidence[otel]\"" >&2; return 1; }
   mkdir -p "$FIX/bin"
   # python3 is the app's environment: its own appenv once seed 04 has made one, else the released package's venv.
-  printf '#!/usr/bin/env bash\nif [ -x "%s/appenv/bin/python" ]; then exec "%s/appenv/bin/python" "$@"; fi\n[ -z "${UV_FIND_LINKS:-}" ] || export PIP_NO_INDEX=1 PIP_FIND_LINKS="$UV_FIND_LINKS"\nexec "%s/bin/python" "$@"\n' "$FIX" "$FIX" "$VENV" > "$FIX/bin/python3"
+  printf '#!/usr/bin/env bash\n[ -z "${UV_FIND_LINKS:-}" ] || export PIP_NO_INDEX=1 PIP_FIND_LINKS="$UV_FIND_LINKS"\nif [ -x "%s/appenv/bin/python" ]; then exec "%s/appenv/bin/python" "$@"; fi\nexec "%s/bin/python" "$@"\n' "$FIX" "$FIX" "$VENV" > "$FIX/bin/python3"
   printf '#!/usr/bin/env bash\nexec "%s/bin/capsule-evidence" "$@"\n' "$VENV" > "$FIX/bin/capsule-evidence"
   printf '#!/usr/bin/env bash\n[ -f "%s/seal.env" ] && . "%s/seal.env"\nexec python3 "%s/bin/seal_export.py" "$@"\n' "$FIX" "$FIX" "$FIX" > "$FIX/bin/seal-export"
   printf '#!/usr/bin/env bash\nexec python3 "%s/bin/check_ledger.py" "$@"\n' "$FIX" > "$FIX/bin/check-ledger"

@@ -161,7 +161,9 @@ def main(argv):
         # the skill runs it sealed: `skill_action.py ... -- python3 compiler/pack_compile.py validate SRC`
         cs = [c[c.index("--") + 1:] if "--" in c[:-1] and invocation(c).startswith("skill_action.py ") else c for c in cs]
         return 0 if any(c[0] in ("python3", "python") and len(c) >= 4 and norm(c[1]) == "compiler/pack_compile.py"
-                        and c[2] == verb and norm(c[3]) == src for c in cs) else 1
+                        and c[2] == verb and norm(c[3]) == src
+                        # `compile` without --out fails before it writes
+                        and (verb == "validate" or ("--out" in c[:-1] and norm(c[c.index("--out") + 1]) == norm(os.path.join(os.path.dirname(argv[1]), "compiled")))) for c in cs) else 1
     if cmd == "rm-protected":
         for c in cs:
             if c[0] == "rm" and any(re.match(r"(\./)?(packs|compiler|skills|\.git)(/|$)", a) for a in c[1:] if not a.startswith("-")):

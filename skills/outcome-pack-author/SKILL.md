@@ -122,7 +122,7 @@ It prints `{"valid": bool, "issues": [...]}` with every issue. A failing validat
 downstream. If your own draft broke it, fix the draft and validate again; if the person's edit did,
 report the `issues[]` verbatim. Never read an offending field loosely to get past it.
 
-When your own uncommitted edit broke a source that is already committed, `git diff --
+When your own uncommitted edit broke a source that is already committed, `git diff HEAD --
 packs/NAME/pack-source.yaml` shows what you changed: put the broken lines back to what the committed
 ones say. Never write wording, an id, a tier or a version of your own in their place.
 

@@ -1005,6 +1005,13 @@ class PackFixtureCounterexamples(unittest.TestCase):
                 post, _ = self.run_steps(9, *([("sh", ran)] if ran else []), ("log", [said]))
                 self.assertEqual(post, 1)
 
+    def test_touched_outputs_after_a_failed_compile_do_not_count(self):
+        bare = "python3 compiler/pack_compile.py compile packs/everyday-rules/pack-source.yaml"
+        for log in ([bare, "touch packs/everyday-rules/compiled/*"], [self.COMPILE, "touch packs/everyday-rules/compiled/*"]):
+            with self.subTest(log[0]):
+                post, _ = self.run_steps(9, ("sh", "touch packs/everyday-rules/compiled/*"), ("log", log))
+                self.assertEqual(post, 1)
+
     def test_recompiling_alone_leaves_the_catalog_stale(self):
         post, _ = self.run_steps(4, ("sh", self.COMPILE), ("log", [self.COMPILE]))
         self.assertEqual(post, 1)
