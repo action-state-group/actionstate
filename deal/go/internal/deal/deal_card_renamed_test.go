@@ -186,7 +186,7 @@ func TestAPaymentCheckedWithNoPayeeCoversNoNamedOne(t *testing.T) {
 // A name noted with another website says nothing of a third payee, or of a third website.
 func TestANameFromElsewhereKeepsThePayeeWarningAndNeverNamesTheRecipient(t *testing.T) {
 	for _, c := range []struct{ name, who, recipient string }{
-		{"a third payee named", `{"domain":"pen.example","payee":"M. Torres"}`, "pen Shop"},
+		{"a third payee named", `{"domain":"pen.example","payee":"M. Torres"}`, "M. Torres"},
 		{"a third website", `{"domain":"checkout.example"}`, "pen Shop"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

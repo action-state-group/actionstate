@@ -1660,12 +1660,13 @@ var actionNames = map[string]string{
 }
 
 // answeredName is what a check's answer calls its recipient, name unless that was recorded with
-// another website: then the website's recorded name, and with none the payee the check binds.
+// another website: then the payee the check binds, else the website's recorded name.
 func answeredName(s dealState, snap dealSnapshot, name, domain string) string {
-	if namedRecipient(snap.DisclosingTo) || (snap.Who != nil && snap.Who.Name != "") {
+	if namedRecipient(snap.DisclosingTo) || (snap.Who != nil && snap.Who.Name != "") ||
+		domain == "" || s.nameSite == "" || sameSite(s.nameSite, domain) {
 		return name
 	}
-	return cli.FirstNonEmpty(recordedName(s, domain), boundPayee(snap), name)
+	return cli.FirstNonEmpty(boundPayee(snap), recordedName(s, domain), name)
 }
 
 // boundPayee is the payee a payment check binds a yes to, "" for another check.
