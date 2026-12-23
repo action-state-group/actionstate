@@ -1,1 +1,2 @@
 - Report pages are written packed: the Evidence Bundle is carried as deflate-compressed data, so large reports stay small. `verify --bundle` and `book report check` read them as before.
+- The plugins are built for capsulectl v0.1.25, whose `verify --bundle` reads packed pages.
