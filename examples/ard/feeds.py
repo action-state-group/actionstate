@@ -388,6 +388,14 @@ HEADINGS = {
 }
 
 
+def heading(role: str) -> str:
+    """A screen's opening line. On the dollar run the catalog is each seller's own UCP catalog, not the stand-in."""
+    if role == "catalog" and _dollar_run():
+        return ("The catalog: each seller's own UCP catalog, with its prices in US dollars. These are demo sellers, not "
+                "real stores.")
+    return HEADINGS[role]
+
+
 def follow(home: Path, role: str, poll_s: float = 0.5) -> Iterator[dict]:
     """The role's events from the start of its feed, then each new one as it comes; never ends."""
     for batch in batches(home, role, poll_s):

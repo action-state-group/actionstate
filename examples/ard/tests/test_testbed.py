@@ -29,14 +29,14 @@ def _cfg(tmp_path, text):
 def test_the_shipped_config_names_every_role_and_the_hosted_witness():
     c = testbed.config()
     assert set(c["roles"]) == set(testbed.AGENTS + testbed.SCREENS)
-    assert (c["witness"], c["rail"]) == ("public", "fake")  # the hosted witness is the default
+    assert (c["witness"], c["rail"]) == ("public", "ucp")  # the hosted witness and the dollar run are the defaults
 
 
 @pytest.mark.parametrize("text, says", [
     ("roles: [alder, kestrel, adjudicator, maya, notary]\nwitness: public\nrail: fake\n", "notary"),
     ("roles: [alder, kestrel, maya]\nwitness: public\nrail: fake\n", "adjudicator is missing"),
     ("roles: [alder, kestrel, adjudicator, maya]\nwitness: hosted\nrail: fake\n", "witness is one of"),
-    ("roles: [alder, kestrel, adjudicator, maya]\nwitness: public\nrail: lightning\n", "rail is fake"),
+    ("roles: [alder, kestrel, adjudicator, maya]\nwitness: public\nrail: lightning\n", "rail is ucp, fake"),
     ("roles: [alder, kestrel, adjudicator, maya, maya]\nwitness: public\nrail: fake\n", "each once"),
     ("roles: [alder, kestrel, adjudicator, maya]\nwitness: public\nrail: fake\nextra: 1\n", "only"),
 ])
@@ -1200,3 +1200,22 @@ def test_cli_commands_resolve_a_relative_folder_and_a_failed_start_prints_a_comm
         assert f"GOOSE_PATH_ROOT={tmp_path.resolve()}/agents/goose-root" in cmd
         by_hand = testbed.by_hand(cmd)
         assert by_hand.startswith(f"cd {tmp_path.resolve()}/agents && env ") and "exec" not in by_hand.split(" && ")[1][:6]
+
+
+@pytest.mark.parametrize("rail", ["ucp", "fake"])
+def test_the_screens_and_the_seed_are_told_the_runs_rail(world, monkeypatch, rail):
+    """evidencebook#1747: a screen words the catalog and the amounts for the run it watches."""
+    seen = []
+    monkeypatch.setattr(testbed, "open_screen", lambda role, env: seen.append(env["ARD_RAIL"]))
+    monkeypatch.setenv("ARD_RAIL", "lightning")  # what an earlier shell left is never the run's
+    c = testbed.config()
+    c.update(witness="local", rail=rail)
+    assert testbed.up(c, say=lambda *_: None, ask=lambda q: "n") == 0
+    assert seen == [rail] * len(testbed.SCREENS)
+
+
+def test_the_dollar_runs_catalog_screen_is_the_sellers_own_ucp_catalog(monkeypatch):
+    monkeypatch.setenv("ARD_RAIL", "ucp")
+    assert "each seller's own UCP catalog" in feeds.heading("catalog")
+    monkeypatch.setenv("ARD_RAIL", "fake")
+    assert "stand-in" in feeds.heading("catalog")

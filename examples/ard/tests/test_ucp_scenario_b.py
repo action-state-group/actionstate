@@ -4,9 +4,12 @@ agreed price (the seller's window and its UCP endpoint are two processes, so the
 seller's UCP checkout at exactly that total: any other total, a second use, another deal are refused."""
 from __future__ import annotations
 
+import tempfile
 import types
 
 import secrets
+
+from pathlib import Path
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -253,7 +256,7 @@ def test_an_order_that_may_exist_still_counts_against_the_7_day_limit(monkeypatc
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
     with pytest.raises(ds.Said):
-        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated")), "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), home=Path(tempfile.mkdtemp()), keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated")), "sparrow", "Sparrow Refurb", agreed)
     assert noted == [(DEAL, 8000)]
 
 
@@ -272,9 +275,9 @@ def test_a_placed_order_is_held_as_the_paid_deal_so_the_claim_and_return_find_it
     import desktop_server as ds
     notes, counted = [], []
     s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda kind, st: notes.append((kind, st))), pay_lock=threading.Lock(),
-                              keys={"sparrow": "k-sparrow"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
+                              keys={"sparrow": "k-sparrow"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[], home=Path(tempfile.mkdtemp()))
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000, "warranty_days": 30})
-    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000, order_id="order-1"))
     monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=lambda *a: got))
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
@@ -290,7 +293,7 @@ def test_an_order_that_did_not_happen_opens_no_deal(monkeypatch):
     import types
     from ucp import demo as d
     import desktop_server as ds
-    s = types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), deals=[], keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"))
+    s = types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), home=Path(tempfile.mkdtemp()), deals=[], keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"))
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
 
     def refused(*a):
@@ -311,18 +314,18 @@ def test_a_failure_to_save_the_deal_does_not_hide_the_order_and_a_missing_key_or
     def broken(kind, st):
         raise OSError("disk full")
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
-    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000, order_id="order-1"))
     ordered = []
     monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=lambda *a: ordered.append(a) or got))
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     monkeypatch.setattr(ds.az, "note_paid", lambda *a: None)
-    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=broken), pay_lock=threading.Lock(), keys={"sparrow": "k"},
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=broken), pay_lock=threading.Lock(), home=Path(tempfile.mkdtemp()), keys={"sparrow": "k"},
                               rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
     out = capsys.readouterr().out
     assert "ordered" in out and "could not be saved" in out and s.deals == []
-    s2 = types.SimpleNamespace(maya=None, pay_lock=threading.Lock(), keys={}, rail=s.rail, deals=[])
+    s2 = types.SimpleNamespace(maya=None, pay_lock=threading.Lock(), home=Path(tempfile.mkdtemp()), keys={}, rail=s.rail, deals=[])
     ordered.clear()
     with pytest.raises(KeyError):
         ds._pay_b_ucp(s2, "sparrow", "Sparrow Refurb", agreed)
@@ -335,7 +338,7 @@ def test_the_deal_notes_the_product_it_was_ordered_for_even_if_another_item_is_a
     import desktop_server as ds
     notes, asked = [], []
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
-    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000, order_id="order-1"))
     monkeypatch.setattr(ds, "_b_products", {"sparrow": "laptop-x1-used"})
     monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4"})  # _b_product's default is read even when a choice exists
 
@@ -347,7 +350,7 @@ def test_the_deal_notes_the_product_it_was_ordered_for_even_if_another_item_is_a
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds.az, "note_paid", lambda *a: None)
     s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda kind, st: notes.append(st)), pay_lock=threading.Lock(),
-                              keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
+                              keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[], home=Path(tempfile.mkdtemp()))
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
     assert asked == ["laptop-x1-used"] and notes[0]["product"] == "laptop-x1-used"
 
