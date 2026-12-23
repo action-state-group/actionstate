@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -63,6 +64,17 @@ func TestRespondHelpNamesTheHistoryCardConditions(t *testing.T) {
 	assert.Contains(t, flat, "standard_history/5")
 	assert.Contains(t, flat, "waits until every configured witness has registered that checkpoint and the earlier ones")
 	assert.Contains(t, flat, "every later request for it is answered with the same card; after you change either, requests are refused with coverage_unsatisfiable until the next deal tick.")
+}
+
+// --requester says on a deal who gets the copy, and that it is needed: the core's words are about an
+// evidence store, where the flag is optional (#2657). The refusal without it is the same fact.
+func TestRespondHelpSaysWhoTheCopyIsSharedWith(t *testing.T) {
+	help, err := invoke(t, "", "--profile", "deal", "deal", "respond", "--help")
+	require.NoError(t, err)
+	flat := strings.Join(strings.Fields(help), " ")
+	assert.Contains(t, flat, "--requester string Who the copy, or the History card, is shared with (required): the requester's identity, as you authenticated it")
+	assert.NotContains(t, flat, "without it only public subjects")
+	assert.ErrorContains(t, dealRespond(respondCommand(), cli.Profile{}, []byte("{}"), "", ""), "--requester is required on a deal profile")
 }
 
 // Only the person's own, applied answer to a check has a line, and never an
