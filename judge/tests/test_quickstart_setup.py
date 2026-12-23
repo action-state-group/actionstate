@@ -380,15 +380,28 @@ class SetUp(unittest.TestCase):
 
     def test_the_clones_leave_old_file_contents_behind(self):
         # actionstate#2710: a full clone was most of the set-up's time on CI
+        # README.md changes in a third commit, so its old content is only in the history
+        old_blob = git("rev-parse", f"{self.second}:README.md", cwd=self.src)
+        (self.src / "README.md").write_text("third\n")
+        git("commit", "-q", "-am", "third", cwd=self.src)
+        third = git("rev-parse", "HEAD", cwd=self.src)
+        git("push", "-q", str(self.origin), "main", cwd=self.src)
         self.siblings()
-        origins = {self.checkout: self.origin, self.home / "outcome-report" / "evidencebook": self.org / "evidencebook"}
+        sibling = self.home / "outcome-report" / "evidencebook"
+        origins = {self.checkout: self.origin, sibling: self.org / "evidencebook"}
         for origin in origins.values():
             git("config", "uploadpack.allowFilter", "true", cwd=origin)
-        run = self.run_main(QUICKSTART_REPO_URL=self.origin.as_uri(), QUICKSTART_ORG_URL=self.org.as_uri())
+        urls = {"QUICKSTART_REPO_URL": self.origin.as_uri(), "QUICKSTART_ORG_URL": self.org.as_uri()}
+        run = self.run_main(**urls)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         for checkout in origins:
             self.assertEqual(git("config", "remote.origin.partialclonefilter", cwd=checkout), "blob:none", checkout)
-            self.assertEqual(git("rev-parse", "HEAD", cwd=checkout), self.second)
+            self.assertEqual(git("rev-parse", "HEAD", cwd=checkout), third)
+            self.assertIn(f"?{old_blob}", git("rev-list", "--objects", "--all", "--missing=print", cwd=checkout), checkout)
+        # a commit that needs it is still set up: git fetches the blob then
+        run = self.run_setup(QUICKSTART_REF=self.second, QUICKSTART_REPO_URL=urls["QUICKSTART_REPO_URL"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((self.checkout / "README.md").read_text(), "second\n")
 
     # ---- --main (evidencebook-skills#1007) --------------------------------------------------------------------------
     def siblings(self, *tools):
