@@ -259,8 +259,12 @@ func TestResultOfRowsWithNoApplicableRule(t *testing.T) {
 func TestParseGuardCheck(t *testing.T) {
 	got, err := ParseGuardCheck([]string{"guard", "check", "--pack=asg/everyday/0.3.10", "-limits", "l.json", "--unchecked-caps", "per_action,window"})
 	require.NoError(t, err)
-	assert.Equal(t, CheckInvocation{Pack: "asg/everyday/0.3.10", Limits: "l.json", Unchecked: []string{"per_action", "window"}}, got)
-	for _, arguments := range [][]string{nil, {"guard"}, {"guard", "report"}, {"guard", "check", "extra"}, {"guard", "check", "--limits"}, {"--limits", "l", "guard", "check"}} {
+	assert.Equal(t, CheckInvocation{Pack: "asg/everyday/0.3.10", Limits: "l.json", Unchecked: []string{"per_action", "window"}, Subcommand: 2}, got)
+	got, err = ParseGuardCheck([]string{"check", "--emit", "external-check-result/v0", "--pack", "asg/everyday/0.3.8", "--limits=l.json"})
+	require.NoError(t, err)
+	assert.Equal(t, CheckInvocation{Pack: "asg/everyday/0.3.8", Limits: "l.json", Subcommand: 3}, got)
+	for _, arguments := range [][]string{nil, {"guard"}, {"guard", "report"}, {"guard", "check", "extra"}, {"guard", "check", "--limits"}, {"--limits", "l", "guard", "check"},
+		{"check"}, {"check", "--emit"}, {"check", "--emit", "external-check-result/v1"}, {"check", "--pack", "p", "--emit", "external-check-result/v0"}, {"check", "--emit", "external-check-result/v0", "extra"}} {
 		_, err := ParseGuardCheck(arguments)
 		assert.ErrorIs(t, err, ErrUnsupportedInvocation, "%v", arguments)
 	}

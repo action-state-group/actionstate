@@ -191,7 +191,7 @@ func (s *dealSession) readRulesCheck(ctx context.Context, dealID, check string) 
 	case body.Rules == nil || body.Rules.Status != "evaluated":
 		return noRulesResult("the rules were not evaluated at this check"), nil, nil
 	case body.RulesInput == "":
-		return noRulesResult("this check did not keep what the rules checker read; checks made before this version keep none"), nil, nil
+		return noRulesResult("this check kept no copy of what the rules checker read, so it cannot be run again"), nil, nil
 	}
 	missing := fmt.Errorf("%w: deal %s's rules book does not hold the input this check's verdict names", cli.ErrConflict, dealID)
 	if book == nil {

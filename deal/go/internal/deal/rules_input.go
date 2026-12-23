@@ -29,7 +29,7 @@ const rulesFileMax = 1 << 20
 var errRulesFileLarge = errors.New("the file is larger than 1 MiB")
 
 // keptArguments are the arguments a run is given and what it reads, when the
-// pin is a supported `guard check`: each file the arguments name is read once
+// pin is a check agentact.ParseGuardCheck supports: each file the arguments name is read once
 // and the run is handed a private copy in dir, so the bytes kept are the bytes
 // it read. Anything else (another pin, a file that cannot be read or copied)
 // gives the original arguments and nothing kept.
@@ -52,7 +52,7 @@ func keptArguments(arguments []string, dir string, input []byte) ([]string, *age
 		return arguments, nil
 	}
 	kept.Files = []agentact.RulesInputFile{{Flag: agentact.LimitsFlag, Bytes: content}}
-	return withLimitsPath(arguments, copied), kept
+	return withLimitsPath(arguments, invocation.Subcommand, copied), kept
 }
 
 func writeTempCopy(dir string, content []byte) (string, error) {
@@ -64,11 +64,11 @@ func writeTempCopy(dir string, content []byte) (string, error) {
 	return f.Name(), errors.Join(err, f.Close())
 }
 
-// withLimitsPath is a parsed `guard check`'s arguments with every value of
-// its --limits flag replaced by path.
-func withLimitsPath(arguments []string, path string) []string {
+// withLimitsPath is a parsed check's arguments, whose flags start at from,
+// with every value of its --limits flag replaced by path.
+func withLimitsPath(arguments []string, from int, path string) []string {
 	out := slices.Clone(arguments)
-	for i := 2; i < len(out); i++ {
+	for i := from; i < len(out); i++ {
 		name, _, joined := strings.Cut(strings.TrimPrefix(strings.TrimPrefix(out[i], "-"), "-"), "=")
 		switch {
 		case name == "limits" && joined:

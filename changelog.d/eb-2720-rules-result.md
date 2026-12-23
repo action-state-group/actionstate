@@ -1,0 +1,1 @@
+- `deal rules-result` can re-run a rules check made with the command the deal skill's setup page pins, `capsulectl-actionstate check --emit external-check-result/v0`. Checks made with that command before this version kept no input and still have no result ([#2720](https://github.com/action-state-group/actionstate/issues/2720)).

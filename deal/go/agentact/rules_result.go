@@ -107,17 +107,33 @@ type CheckInvocation struct {
 	Limits string
 	// Unchecked are the caps periods --unchecked-caps names.
 	Unchecked []string
+	// Subcommand is how many arguments come before the flags.
+	Subcommand int
+}
+
+// checkSubcommands are the two spellings of the one check: capsule-engine's
+// `guard check` and the rules plugin's `check --emit external-check-result/v0`
+// (plugin/go/internal/check Check), which reads the same flags after it.
+var checkSubcommands = [][]string{
+	{"guard", "check"},
+	{"check", "--emit", "external-check-result/v0"},
 }
 
 // ErrUnsupportedInvocation is the refusal of checker arguments that are not
-// capsule-engine's `guard check` with no flags but --pack, --limits and
+// one of checkSubcommands with no flags but --pack, --limits and
 // --unchecked-caps: only that invocation can be replayed.
-var ErrUnsupportedInvocation = errors.New("the rules checker's invocation is not `guard check [--pack ID] [--limits FILE] [--unchecked-caps PERIODS]`")
+var ErrUnsupportedInvocation = errors.New("the rules checker's invocation is not `guard check` or `check --emit external-check-result/v0` with only [--pack ID] [--limits FILE] [--unchecked-caps PERIODS]")
 
-// ParseGuardCheck reads the arguments after the executable, as `guard check`
-// itself reads its flags.
+// ParseGuardCheck reads the arguments after the executable, as either spelling
+// of the check (checkSubcommands) itself reads its flags.
 func ParseGuardCheck(arguments []string) (CheckInvocation, error) {
-	if len(arguments) < 2 || arguments[0] != "guard" || arguments[1] != "check" {
+	n := 0
+	for _, subcommand := range checkSubcommands {
+		if len(arguments) >= len(subcommand) && slices.Equal(arguments[:len(subcommand)], subcommand) {
+			n = len(subcommand)
+		}
+	}
+	if n == 0 {
 		return CheckInvocation{}, ErrUnsupportedInvocation
 	}
 	fs := flag.NewFlagSet("guard check", flag.ContinueOnError)
@@ -125,10 +141,10 @@ func ParseGuardCheck(arguments []string) (CheckInvocation, error) {
 	packID := fs.String("pack", "", "")
 	limits := fs.String("limits", "", "")
 	unchecked := fs.String("unchecked-caps", "", "")
-	if err := fs.Parse(arguments[2:]); err != nil || fs.NArg() > 0 {
+	if err := fs.Parse(arguments[n:]); err != nil || fs.NArg() > 0 {
 		return CheckInvocation{}, ErrUnsupportedInvocation
 	}
-	in := CheckInvocation{Pack: *packID, Limits: *limits}
+	in := CheckInvocation{Pack: *packID, Limits: *limits, Subcommand: n}
 	if *unchecked != "" {
 		in.Unchecked = strings.Split(*unchecked, ",")
 	}
