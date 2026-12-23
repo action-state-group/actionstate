@@ -1,5 +1,7 @@
 """scripts/skills-check.sh's dependency cache pruning (evidencebook-skills#988): src/ checkouts and bin/ binaries no run has
-used for 3 days are removed, never one a live run has taken, one being filled, or anything through a symlink.
+used for 3 days are removed, never one a live run has taken, one being filled, or anything through a symlink; past the size
+cap the least recently used go too. And the work folders of killed runs, which the next run removes (scripts/run-tmp.py;
+evidencebook#2724).
 
 Needs bash 4.4 or later first on PATH, as check.sh itself does.
 
@@ -8,13 +10,15 @@ Needs bash 4.4 or later first on PATH, as check.sh itself does.
 import fcntl
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from test_check_sh import Stubbed  # noqa: E402
+from test_check_sh import ROOT, Stubbed  # noqa: E402
 
 OLD = 4 * 86400
 RECENT = 2 * 86400
@@ -37,6 +41,7 @@ job_unit() {
     checkout repo ref >"$OUT/taken"
     gobuild . tool ref ./pkg >>"$OUT/taken"
   fi
+  echo "$tmp" >"$OUT/runner-tmp"
   : >"$OUT/job-done"
   [[ -z "${HOLD:-}" ]] || wait_release
   [[ -z "${ORPHAN:-}" ]] || { wait_release >/dev/null 2>&1 & }
@@ -275,6 +280,150 @@ job_unit() {
         (self.deps / "runs").symlink_to(away)
         self.run_check()
         self.assert_kept(away / "old", src / ".pinned", out)
+
+    def grow(self, path, kib, seconds):
+        """Give the seeded entry PATH KIB of content and a last use SECONDS ago."""
+        (path / "blob" if path.is_dir() else path).write_bytes(os.urandom(kib << 10))
+        age(path, seconds)
+
+    def test_over_the_size_cap_the_least_recently_used_go_first(self):
+        src, out = self.seed(RECENT)
+        self.grow(src, 3072, 7200)
+        self.grow(out, 3072, 3600)
+        run = self.run_check(CHECK_CACHE_MB="4")
+        self.assert_gone(src)
+        self.assert_kept(out)
+        self.assertIn(f"check.sh: pruned {src} (the cache was over 4 MB)", run.stdout)
+
+    def test_under_the_size_cap_nothing_recent_goes(self):
+        src, out = self.seed(RECENT)
+        self.grow(src, 1024, 7200)
+        self.run_check(CHECK_CACHE_MB="64")
+        self.assert_kept(src / ".pinned", out)
+
+    def test_the_size_cap_never_removes_what_a_live_run_has_taken(self):
+        src, out = self.seed(RECENT)
+        self.grow(src, 3072, RECENT)
+        reader = self.start(TAKE="1", HOLD="1")
+        self.wait_for(self.dir / "job-done")
+        run = self.run_check(CHECK_CACHE_MB="1")
+        self.assert_kept(src / ".pinned", out)
+        self.assertIn("over 1 MB: the rest is in use or not pruned", run.stdout)
+        (self.dir / "release").touch()
+        log, _ = reader.communicate(timeout=60)
+        self.assertEqual(reader.returncode, 0, log)
+
+    def test_a_cap_that_is_no_number_is_refused(self):
+        run = subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo,
+                             env={**self.env, "CHECK_CACHE_MB": "40G"}, capture_output=True, text=True,
+                             stdin=subprocess.DEVNULL, timeout=60)
+        self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
+        self.assertIn("CHECK_CACHE_MB must be a number", run.stderr)
+
+    def test_the_next_run_removes_a_killed_runs_work_folder_and_not_a_live_runs(self):
+        killed = self.start(HOLD="1")
+        self.wait_for(self.dir / "job-done")
+        folder = pathlib.Path((self.dir / "runner-tmp").read_text().strip())
+        self.addCleanup(shutil.rmtree, folder, True)
+        self.run_check()
+        self.assert_kept(folder / ".eb-run-lease")  # its run is live
+        killed.kill()
+        (self.dir / "release").touch()  # ends the job the killed runner leaves, which holds the lease too
+        killed.communicate(timeout=60)
+        deadline = time.monotonic() + 30
+        while folder.exists():
+            self.assertLess(time.monotonic(), deadline, f"{folder} was kept after its run was killed")
+            self.run_check()
+
+
+class PrePushSweep(unittest.TestCase):
+    """scripts/pre-push.sh, in a repository with nothing changed and so no step, still removes a gone run's folder."""
+
+    def test_it_removes_a_gone_runs_marked_folder(self):
+        repo = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, repo, True)
+        for name in ("scripts/pre-push.sh", "scripts/run-tmp.py", ".github/scripts/race-packages.sh"):
+            (repo / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / name, repo / name)
+        for module in ("test/interop", "plugin/go", "deal/go", "report/go"):  # race-packages.sh looks into each
+            (repo / module).mkdir(parents=True)
+            (repo / module / "go.mod").write_text(f"module example.invalid/{module}\n")
+            (repo / module / "a.go").write_text("package a\n")
+        git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--no-gpg-sign", "-m", "x"],
+                     ["update-ref", "refs/remotes/origin/main", "HEAD"]):
+            subprocess.run(git + args, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
+        # A temp root of this test's own, so that no other run's sweep reaches the folder first: macOS mktemp ignores
+        # TMPDIR, so a stand-in on PATH makes the script's folder there.
+        aside = pathlib.Path(tempfile.mkdtemp())  # outside the checkout, which must stay clean
+        self.addCleanup(shutil.rmtree, aside, True)
+        root = aside / "temp-root"
+        dead = root / "gone"
+        dead.mkdir(parents=True)
+        (dead / ".eb-run-lease").write_text("a check run holds this folder\n")
+        stand_in = aside / "stand-in" / "mktemp"
+        stand_in.parent.mkdir()
+        stand_in.write_text(f'#!/bin/sh\nexec {shutil.which("mktemp")} -d "{root}/tmp.XXXXXXXX"\n')
+        stand_in.chmod(0o755)
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("PRE_PUSH_", "ASG_CHECK_", "GIT_"))}
+        env["PATH"] = f"{stand_in.parent}{os.pathsep}{env['PATH']}"
+        run = subprocess.run(["bash", str(repo / "scripts" / "pre-push.sh")], cwd=repo, env=env, capture_output=True,
+                             text=True, stdin=subprocess.DEVNULL, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertFalse(dead.exists(), run.stdout + run.stderr)
+        self.assertIn(f"{dead.name}, left by a run that is gone", run.stdout)
+        self.assertNotIn("not swept", run.stderr)
+        self.assertEqual(list(root.iterdir()), [], "the run left its own folder")
+
+
+class Sweep(unittest.TestCase):
+    """run-tmp.py sweep over a root of its own."""
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def folder(self, name, lease=True):
+        d = self.root / name
+        (d / "sub").mkdir(parents=True)
+        (d / "sub" / "file").write_text("x")
+        if lease:
+            (d / ".eb-run-lease").write_text("a check run holds this folder\n")
+        return d
+
+    def sweep(self):
+        return subprocess.run([sys.executable, str(ROOT / "scripts" / "run-tmp.py"), "sweep", str(self.root)],
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30, check=True)
+
+    def test_only_a_marked_folder_nobody_holds_is_removed(self):
+        dead, live, unmarked = self.folder("dead"), self.folder("live"), self.folder("unmarked", lease=False)
+        (dead / "sub").chmod(0o500)  # as a Go module cache is written
+        (dead / "link").symlink_to(unmarked)
+        (self.root / "linked").symlink_to(unmarked)
+        (self.root / "a-file").write_text("x")
+        with open(live / ".eb-run-lease") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            run = self.sweep()
+        self.assertFalse(dead.exists(), run.stderr)
+        for kept in (live / "sub" / "file", unmarked / "sub" / "file", self.root / "linked", self.root / "a-file"):
+            self.assertTrue(os.path.lexists(kept), f"{kept} was removed")
+        self.assertEqual(run.stdout, f"removed {dead}, left by a run that is gone\n")
+
+    def test_a_lease_that_is_no_file_marks_nothing_and_the_sweep_goes_on(self):
+        odd = self.folder("odd", lease=False)
+        (odd / ".eb-run-lease").mkdir()
+        dead = [self.folder(f"dead{i}") for i in range(4)]  # whichever order the root is listed in, some follow it
+        self.sweep()
+        self.assertTrue((odd / "sub" / "file").exists())
+        self.assertEqual([d for d in dead if d.exists()], [])
+
+    def test_a_lease_that_is_a_symlink_marks_nothing(self):
+        other, aim = self.folder("other"), self.folder("aim", lease=False)
+        (aim / ".eb-run-lease").symlink_to(other / ".eb-run-lease")
+        with open(other / ".eb-run-lease") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            self.sweep()
+        self.assertTrue((aim / "sub" / "file").exists())
 
 
 if __name__ == "__main__":

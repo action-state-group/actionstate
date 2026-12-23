@@ -287,7 +287,7 @@ if [[ -n "$core_py" || -n "$deal_py" ]]; then
     installs+=" -e './deal/python[test]' 'jsonschema==4.23.0'"
     tests+=' && cd deal/python && "$t/venv/bin/python" -m pytest -q'
   fi
-  step "python tests" "t=\$(mktemp -d) && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q$installs$tests"
+  step "python tests" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q$installs$tests"
 fi
 # The engine's own light check, which reads the changed paths itself against the
 # same base.
@@ -297,7 +297,7 @@ if touches '^(engine|vectors/engine|compiler)/'; then
   step "engine check" "CHECK_BASE=${base:-origin/main} bash engine/scripts/check.sh --light"
 fi
 # The skills tree's own light check, which reads the changed paths itself against the same base.
-if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills)/|^scripts/skills-'; then
+if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills)/|^scripts/(skills-|run-tmp\.py$)'; then
   step "skills check" "CHECK_BASE=${base:-origin/main} bash scripts/skills-check.sh --light$( ((keep_going)) && echo ' --keep-going')"
 fi
 # The viewer (report/viewer, evidencebook#1629): its own light check, which reads the changed paths itself against the same base
@@ -313,13 +313,13 @@ fi
 # that job's workflow on a pull request (vectors/engine/ alone selects no root job). Each run clones into its own
 # temporary directory, so two pushes at once never share a checkout.
 if touches '^(testdata/|\.github/workflows/ci\.yml$)'; then
-  step "AAC vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && python3 \"\$cll\" go \"\$d/cll\" \"\$d/cll-go\" >/dev/null && cp \"\$d/cll-go/go.mod\" \"\$d/cll-go/go.sum\" \"\$d/aac/go/\" && (cd \"\$d/aac/go\" && GOWORK=off go mod vendor) && python3 \"\$d/aac/scripts/run_vectors.py\" go"
+  step "AAC vectors" "d=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && python3 \"\$cll\" go \"\$d/cll\" \"\$d/cll-go\" >/dev/null && cp \"\$d/cll-go/go.mod\" \"\$d/cll-go/go.sum\" \"\$d/aac/go/\" && (cd \"\$d/aac/go\" && GOWORK=off go mod vendor) && python3 \"\$d/aac/scripts/run_vectors.py\" go"
 fi
 # The same job's Result producers: the engine's and the judge's validators and committed Results against AAC's Result
 # vectors, and report/'s pinned evidenceresult over them (evidencebook#1295). Run when the check, the vendored schema
 # copies or the Results it reads, report/ or ci.yml change.
 if touches '^(scripts/check_aac_result_vectors\.py$|report/go/([^/]+|testdata/.*|internal/book/aac_result_vectors_test\.go)$|engine/python/(capsule_engine/(schemas|report)/|tests/fixtures/evidence-result/)|vectors/skills/(evidence-result-v0\.json|subject-history/|inference-deals/)|vectors/engine/referee/v0/judge-results\.json$|\.github/workflows/ci\.yml$)'; then
-  step "AAC Result vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && uv run -q --no-project --with jsonschema --with ./engine/python python scripts/check_aac_result_vectors.py \"\$d/aac\" && (cd report/go && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v . | tee \"\$d/report.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/report.txt\") && (cd report/go && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee \"\$d/book.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/book.txt\")"
+  step "AAC Result vectors" "d=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && uv run -q --no-project --with jsonschema --with ./engine/python python scripts/check_aac_result_vectors.py \"\$d/aac\" && (cd report/go && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v . | tee \"\$d/report.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/report.txt\") && (cd report/go && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee \"\$d/book.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/book.txt\")"
 fi
 # The company-specs job's seconds-fast steps (evidencebook#1988); stdlib or one
 # uv-provided package, no checkout of another repository.
@@ -331,7 +331,7 @@ fi
 # by AAC's scripts/cll_source.py (its commit is printed), as ci.yml does;
 # about 3 s with npm's cache warm.
 if touches '^(testdata/(card-registration-v0|viewer-core-text)/|ts/|\.github/workflows/ci\.yml$)'; then
-  step "TS tests" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && tgz=\$(python3 \"\$cll\" ts-pack \"\$d/cll\" \"\$d/cll-ts\") && python3 \"\$cll\" ts-install \"\$tgz\" && npx vitest run test/card-registration-vectors.test.ts test/verification-states.test.ts"
+  step "TS tests" "d=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && tgz=\$(python3 \"\$cll\" ts-pack \"\$d/cll\" \"\$d/cll-ts\") && python3 \"\$cll\" ts-install \"\$tgz\" && npx vitest run test/card-registration-vectors.test.ts test/verification-states.test.ts"
 fi
 if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\.py)$'; then
   step "spec terms" "python3 spec/check-verification-display-terms.py"
@@ -368,7 +368,7 @@ area() {
     rust*) echo '^(rust|deal/rust)/' ;;
     python*) echo '^(python|deal/python)/' ;;
     engine*) echo '^(engine|vectors/engine)/' ;;
-    'skills check') echo '^(compiler|judge|packs|skills|examples)/|^scripts/skills-' ;;
+    'skills check') echo '^(compiler|judge|packs|skills|examples)/|^scripts/(skills-|run-tmp\.py$)' ;;
     viewer*) echo '^report/viewer/' ;;
   esac
 }
@@ -388,6 +388,14 @@ if ((plan)); then
   for ((i = 0; i < ${#names[@]}; i++)); do printf '%s: %s\n' "${names[i]}" "${cmds[i]}"; done
   exit 0
 fi
+
+# A killed run skips the trap: mark this run's folder, where the steps make theirs too, and remove the marked folders
+# of runs that are gone (evidencebook#2724). fd 9 stays open in every step, so the lease lasts as long as they do.
+export EB_RUN_TMP=$tmp
+printf 'a check run holds this folder\n' > "$tmp/.lease.new"
+exec 9< "$tmp/.lease.new"
+{ python3 scripts/run-tmp.py mark "$tmp" 9 && python3 scripts/run-tmp.py sweep "${tmp%/*}"; } ||
+  echo "left-over work folders were not swept" >&2
 
 results=() failing=() status=0 start_all=$SECONDS
 for ((i = 0; i < ${#names[@]}; i++)); do

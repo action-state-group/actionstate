@@ -271,10 +271,15 @@ while [[ "$deps" == */ || "$deps" == */. ]]; do deps=${deps%/*}; done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/tmp" "$tmp/jobtmp"
-export TMPDIR=$tmp/tmp/
 for tool in git gh go uv python3; do
   command -v "$tool" >/dev/null || { echo "check.sh: $tool is not on PATH" >&2; exit 2; }
 done
+# A killed run skips the trap: mark this run's folder, and remove the marked folders of runs that are gone (#2724).
+printf 'a check run holds this folder\n' >"$tmp/.lease.new"
+exec {tmp_fd}<"$tmp/.lease.new"
+{ python3 "$root/scripts/run-tmp.py" mark "$tmp" "$tmp_fd" && python3 "$root/scripts/run-tmp.py" sweep "${tmp%/*}"; } ||
+  echo "check.sh: left-over work folders were not swept" >&2
+export TMPDIR=$tmp/tmp/
 
 # deps_lock / deps_unlock: hold the cache's lock while filling an entry, so two runs at the same time (two lanes'
 # checks under asg-gate's --heavy class, say) never build or delete the same entry at once. Each entry is keyed by
@@ -309,6 +314,8 @@ deps_unlock() {
 # record and its look; deps_lock keeps it from running while an entry is filled. A lease file is never removed by its
 # own run, whose processes may outlive it: a later prune removes it, once unlocked and cache_days old.
 cache_days=3
+cache_cap_mb=${CHECK_CACHE_MB:-40960}
+[[ "$cache_cap_mb" =~ ^[0-9]+$ ]] || { echo "check.sh: CHECK_CACHE_MB must be a number of megabytes, not $cache_cap_mb" >&2; exit 2; }
 mkdir -p "$deps/runs"
 lease=$(mktemp "$deps/runs/run.XXXXXXXX")
 exec {lease_fd}<"$lease"
@@ -332,16 +339,17 @@ with open(os.path.join(deps, ".use"), "a") as lock:
 PY
 }
 
-# prune_cache: remove each src/ directory and bin/ file unused for cache_days that no live run has taken, naming it.
+# prune_cache: remove each src/ directory and bin/ file unused for cache_days that no live run has taken, naming it;
+# then, while the cache holds more than cache_cap_mb, more of them, the oldest last use first (evidencebook#2724).
 # A symlink is never followed or removed, nor anything under a symlinked cache root, runs/, src/ or bin/. A lease that
 # cannot be read stops the whole prune; an entry that cannot be removed is named and the rest go on. Never fails the
 # check: the subshell takes a failure to lock too, and its end releases the lock.
 prune_cache() {
   local p
   for p in "$deps" "$deps/runs" "$deps/.lock" "$deps/.use"; do [[ ! -L "$p" ]] || return 0; done
-  (deps_lock && python3 - "$deps" "$cache_days" <<'PY'
+  (deps_lock && python3 - "$deps" "$cache_days" "$cache_cap_mb" <<'PY'
 import fcntl, os, shutil, stat, sys, time
-deps, days = sys.argv[1], int(sys.argv[2])
+deps, days, cap = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]) << 20
 cutoff = time.time() - days * 86400
 with open(os.path.join(deps, ".use"), "a") as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
@@ -359,6 +367,30 @@ with open(os.path.join(deps, ".use"), "a") as lock:
                 continue
             if os.fstat(f.fileno()).st_mtime < cutoff:
                 os.unlink(path)
+    def remove(path, sub, why):
+        try:
+            if sub == "src":
+                # First, so that a checkout half removed is fetched again, never reused.
+                if os.path.lexists(os.path.join(path, ".pinned")):
+                    os.unlink(os.path.join(path, ".pinned"))
+                shutil.rmtree(path)
+            else:
+                os.unlink(path)
+            print(f"check.sh: pruned {path} ({why})", flush=True)
+            return True
+        except OSError as e:
+            print(f"check.sh: could not prune {path}: {e}", file=sys.stderr)
+            return False
+
+    def size(path):  # bytes on disk, following no link
+        try:
+            st = os.lstat(path)
+            inside = [size(os.path.join(path, n)) for n in os.listdir(path)] if stat.S_ISDIR(st.st_mode) else []
+        except OSError:
+            return 0
+        return st.st_blocks * 512 + sum(inside)
+
+    kept = []  # (last use, path, sub) of what may go for the cap
     for sub, is_kind in (("src", stat.S_ISDIR), ("bin", stat.S_ISREG)):
         base = os.path.join(deps, sub)
         if os.path.islink(base) or not os.path.isdir(base):
@@ -367,18 +399,24 @@ with open(os.path.join(deps, ".use"), "a") as lock:
             path = os.path.join(base, name)
             try:
                 st = os.lstat(path)
-                if not is_kind(st.st_mode) or f"{sub}/{name}" in used or st.st_mtime >= cutoff:
-                    continue
-                if sub == "src":
-                    # First, so that a checkout half removed is fetched again, never reused.
-                    if os.path.lexists(os.path.join(path, ".pinned")):
-                        os.unlink(os.path.join(path, ".pinned"))
-                    shutil.rmtree(path)
-                else:
-                    os.unlink(path)
-                print(f"check.sh: pruned {path} (unused for {days} days)", flush=True)
             except OSError as e:
                 print(f"check.sh: could not prune {path}: {e}", file=sys.stderr)
+                continue
+            if not is_kind(st.st_mode) or f"{sub}/{name}" in used:
+                continue
+            if st.st_mtime < cutoff:
+                remove(path, sub, f"unused for {days} days")
+            else:
+                kept.append((st.st_mtime, path, sub))
+    total = size(deps)
+    for _, path, sub in sorted(kept):
+        if total <= cap:
+            break
+        freed = size(path)
+        if remove(path, sub, f"the cache was over {cap >> 20} MB"):
+            total -= freed
+    if total > cap:
+        print(f"check.sh: the cache holds {total >> 20} MB, over {cap >> 20} MB: the rest is in use or not pruned", flush=True)
 PY
   ) || echo "check.sh: the cache was not pruned" >&2
 }

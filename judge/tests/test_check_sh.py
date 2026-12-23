@@ -131,6 +131,7 @@ class Stubbed(unittest.TestCase):
         # hosted-image runs whatever the repository holds, so the runner's tests see every job.
         (repo / "scripts" / "skills-check.sh").write_text(text.replace(marker, self.HOSTED + self.STUBS + marker, 1))
         (repo / "scripts" / "skills-check.sh").chmod(0o755)
+        shutil.copy(ROOT / "scripts" / "run-tmp.py", repo / "scripts" / "run-tmp.py")
         tools = self.dir / "tools"
         tools.mkdir()
         for tool in ("gh", "go", "uv"):  # only looked up before the runner; the stubs call none of them
