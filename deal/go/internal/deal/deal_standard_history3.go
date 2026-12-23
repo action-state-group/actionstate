@@ -31,13 +31,13 @@ import (
 // same time (SH §11.1 "One card, one time", rowsAndDisputes3), and gives the
 // entries to AAC's standardhistory.DeriveAs. /1 and /2 are served as before for v0 deals.
 
-// errNotMigratedForCard is a /3 card asked of a store still in the old
+// errNotMigratedForCard is an x-deal-v1 card asked of a store still in the old
 // layout, which has no shelf log of book facts to count.
-// errAnchorNotNewest is a /3 to /6 card asked as of a checkpoint other
+// errAnchorNotNewest is an x-deal-v1 card asked as of a checkpoint other
 // than the newest one, or one a newer tick superseded while it was built.
-var errAnchorNotNewest = errors.New("a standard_history/3 to /6 card is as of the newest checkpoint only")
+var errAnchorNotNewest = errors.New("a standard_history/5 to /8 card is as of the newest checkpoint only")
 
-var errNotMigratedForCard = errors.New("a standard_history/3 to /6 card needs a deal store in the new layout")
+var errNotMigratedForCard = errors.New("a standard_history/5 to /8 card needs a deal store in the new layout")
 
 // standardHistory3 derives the /3 card as of tick n, or the newest finished
 // tick when n is 0. The tick must be a stamp's: Handover refuses another.
@@ -65,7 +65,7 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 	cadence, err := s.requireMigrated(ctx)
 	if err != nil {
 		if errors.Is(err, errNotMigratedSentinel) {
-			return standardHistoryCard{}, shRefusal("a standard_history/3 to /6 card needs a deal store in the new layout: see `deal set-version --help`", errors.Join(errNotMigratedForCard, err))
+			return standardHistoryCard{}, shRefusal("a standard_history/5 to /8 card needs a deal store in the new layout: see `deal set-version --help`", errors.Join(errNotMigratedForCard, err))
 		}
 		return standardHistoryCard{}, err
 	}
@@ -85,7 +85,7 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 	if newest, err := cadence.StandardHistoryAnchor(ctx, 0); err != nil {
 		return standardHistoryCard{}, err
 	} else if newest.Tick.N != anchor.Tick.N {
-		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.InputError("a standard_history/3 to /6 card is as of the newest checkpoint only"), errAnchorNotNewest)
+		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.InputError("a standard_history/5 to /8 card is as of the newest checkpoint only"), errAnchorNotNewest)
 	}
 	// A /5 or /6 card the holder has answered with is the card of its anchor:
 	// the export and every reply carry the one kept, with the deal entries
