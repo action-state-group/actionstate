@@ -202,7 +202,8 @@ def main(argv):
     else:
         check(previous, facts, problems)
     if problems:
-        print("packs/catalog.json does not match the packs:\n  " + "\n  ".join(problems), file=sys.stderr)
+        print("packs/catalog.json does not match the packs:\n  " + "\n  ".join(problems)
+              + "\nregenerate with `python3 compiler/check_catalog.py --write`", file=sys.stderr)
         return 1
     print(f"packs/catalog.json: {len(previous['packs'])} packs match")
     return 0
