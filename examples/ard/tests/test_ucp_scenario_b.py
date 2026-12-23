@@ -253,7 +253,7 @@ def test_an_order_that_may_exist_still_counts_against_the_7_day_limit(monkeypatc
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
     with pytest.raises(ds.Said):
-        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated")), "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), keys={"sparrow": "k"}, deals=[], rail=types.SimpleNamespace(SEALED="simulated")), "sparrow", "Sparrow Refurb", agreed)
     assert noted == [(DEAL, 8000)]
 
 
@@ -410,3 +410,17 @@ def test_the_agreement_the_ucp_total_and_the_approval_name_one_item_and_amount_a
     order = eps["tallbrook"].checkout.get_order({"meta": {"ucp-agent": {"profile": "https://x.example/p"}}, "id": got.purchase.order_id},
                                                 BUYER_ID)
     assert order["totals"][-1]["amount"] == 1200 and len(eps["tallbrook"].checkout._orders) == 1
+
+
+def test_a_spent_agreement_is_refused_before_the_person_is_asked(monkeypatch):
+    """#2448: the deal already has its order, so no approval is asked for a code that is spent."""
+    import threading
+    import types
+    import desktop_server as ds
+    s = types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"),
+                              deals=[types.SimpleNamespace(deal_id=DEAL)])
+    agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
+    monkeypatch.setattr(ds, "_ucp", lambda: pytest.fail("nothing is asked or sent"))
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    with pytest.raises(ds.Said, match="already used"):
+        ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)

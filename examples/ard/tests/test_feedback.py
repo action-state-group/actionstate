@@ -489,6 +489,14 @@ def test_a_tool_refusal_with_raw_output_is_one_plain_line(tmp_path, monkeypatch,
     assert (out != text) is plain and "{" not in out
 
 
+@pytest.mark.parametrize("error", [LookupError("unknown encoding: utf-16-le"), KeyError("kestrel")])
+def test_a_bare_python_error_is_not_shown_to_the_person(tmp_path, monkeypatch, error):
+    ds = pytest.importorskip("desktop_server")
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    out = ds._refusal(error)
+    assert out == "this step failed unexpectedly (the reason is in agent.log)"
+
+
 def test_a_half_sent_book_and_proof_go_again_as_a_pair(tmp_path, monkeypatch):
     """Codex's round 2: a retry after the proof failed to go sends the chosen copy's book beside its own proof."""
     old = tmp_path / "old.json"

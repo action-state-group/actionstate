@@ -170,8 +170,8 @@ def test_a_seller_whose_window_is_closed_is_left_out_and_never_ordered_from(desk
     monkeypatch.setattr(desk, "_window_running", lambda entry, strict=False: entry["id"] != "kestrel")
     shown = desk.ard_ucp_find("badges")
     assert "Kestrel Print: the seller's window is not running" in shown and "Alder" in shown and "simulated" in shown
-    out = desk.ard_ucp_buy("kestrel", 2)
-    assert out.startswith("REFUSED:") and "Search first" in out
+    out = desk.ard_ucp_buy("kestrel", 2)  # #2648: the closed window is what is said, not a tool to call
+    assert out.startswith("REFUSED:") and "window is not running" in out and "ard_" not in out
     assert not _ep(desk, "kestrel").checkout._orders
 
 
