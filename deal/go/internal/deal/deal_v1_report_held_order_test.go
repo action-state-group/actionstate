@@ -175,3 +175,18 @@ func TestAPriceFindingIsNoSpendingLimit(t *testing.T) {
 	assert.NotContains(t, o, "limits")
 	assert.Len(t, o["reasons"], 2)
 }
+
+// The holder's own page is built whatever words the host put on a button, and
+// carries no held order, which it does not draw.
+func TestTheOwnPageCarriesNoHeldOrder(t *testing.T) {
+	usePluginVerify(t)
+	dealID, check, card := heldDeal(t, "escalate", "")
+	decide(t, dealID, check, "hold", card, `{"hold":"Don't __TITLE_SLOT__","proceed":"Buy anyway"}`)
+	file := filepath.Join(t.TempDir(), "own.html")
+	dealRun(t, "report", "--deal", dealID, "--html", file)
+	page := mustRead(t, file)
+	drawn, ok := pageBundleText(string(page))
+	require.True(t, ok, "the page carries its bundle")
+	assert.NotContains(t, drawn, v1HeldOrdersExtension)
+	assert.Equal(t, "VALID", pageVerifyReport(t, page)["verdict"])
+}

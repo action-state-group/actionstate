@@ -96,6 +96,12 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 	if err != nil {
 		return nil, err
 	}
+	// The page draws no held order, so it carries none (evidencebook#2107): the
+	// member holds the host's free text, which the emitter refuses when it
+	// spells one of its placeholders. It is unsigned, so the verdict is the same.
+	if exts, ok := b["extensions"].(map[string]interface{}); ok {
+		delete(exts, v1HeldOrdersExtension)
+	}
 	boot := map[string]any{"verifier_report": json.RawMessage(report), "verify_command": verifyCommand}
 	if countersigned != nil {
 		boot["countersigned_copy"] = countersigned
