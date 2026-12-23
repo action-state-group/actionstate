@@ -139,7 +139,10 @@ def amounts(*minors: int) -> list[str]:
         return [money(m) for m in minors]
     what = "the amounts of " + " and ".join(f"{m:,} msat" for m in minors)
     said = viewer_says(what, "amount", *(a for m in minors for a in ("--msat", str(m)))).split("\n")
-    return said if len(said) == len(minors) else said * len(minors)  # a failure stands in each amount's place
+    if len(said) != len(minors):  # a failure, one sentence: it stands in each amount's place
+        why = said[0] if said[0].startswith("The viewer's words") else f"The viewer's words command printed {len(said)} lines, so {what} cannot be shown."
+        return [why] * len(minors)
+    return said
 
 
 def catalog_lines(products: dict[str, dict[str, dict]], label: Callable[[str], str]) -> list[str]:

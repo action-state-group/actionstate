@@ -1327,8 +1327,8 @@ def ard_assess() -> None:
         # a GO over her own per-order limit is not "Good to buy": the line says the order needs her OK (action-state-group/evidencebook#1843)
         line = screens.over_limit_line(a, limit)
         if not line:
-            fits = screens.within_limit(a.price_msat, limit) if a.verdict == "GO" else ""
-            line = f"{screens.decision_line(a, ev, ceiling)}{'.' if fits else ''}{fits}"
+            fits = screens.within_limit(a.price_msat, limit, ceiling) if a.verdict == "GO" else ""
+            line = f"{screens.decision_line(a, ev, ceiling, limit.per_order if fits else None)}{'.' if fits else ''}{fits}"
         print(f"  {e['name']:18} {line}")
         caution = ""
         if a.verdict == "GO" and screens.open_disputes_line(e["name"], ev.card):  # only a card with one open
@@ -2357,16 +2357,27 @@ def _owner_dialog(q: dict) -> tuple[str, str]:
     45cda9fa): each term the buyer asked to change, from and to; whether the terms file allows it; the card rows the shop
     relies on, or that it has none it could check; and what a yes and a no each sign."""
     who = label(q["buyer"])
-    changed = "; ".join(f"{seller_b.term_text(k, was)} → {seller_b.term_text(k, to).removeprefix(_B_TERM_WORDS.get(k, k) + ' ')}"
-                        if isinstance(was, int) else seller_b.term_text(k, to) for k, (was, to) in q["asked"].items())
+    # every price the dialog puts side by side, in one unit
+    prices = list(q["asked"].get("price_msat", ())) + [q["terms"].get("price_msat")]
+    prices = [v for v in prices if isinstance(v, int)]
+    said = dict(zip(prices, screens.amounts(*prices))) if prices else {}
+
+    def term(k: str, v: int) -> str:
+        return f"price {said[v]}" if k == "price_msat" else seller_b.term_text(k, v)
+
+    def terms_said() -> str:
+        return "; ".join(term(k, v) for k, v in q["terms"].items())
+
+    changed = "; ".join(f"{term(k, was)} → {term(k, to).removeprefix(_B_TERM_WORDS.get(k, k) + ' ')}"
+                        if isinstance(was, int) else term(k, to) for k, (was, to) in q["asked"].items())
     card = (f"{who}'s History card shows: {q['card']}." if q.get("card") else
             f"Your shop has no History card from {who} that it could check, so it treats {who} as having no record.")
     if q["counter_terms"]:
         allows = "That is more than your terms file allows."
-        yes = f"your shop sends {who} a signed counter at the most your file allows: {_b_terms(q['terms'])}."
+        yes = f"your shop sends {who} a signed counter at the most your file allows: {terms_said()}."
     else:
         allows = "Your terms file allows this."
-        yes = f"your shop signs an agreement with {who} on these terms: {_b_terms(q['terms'])}."
+        yes = f"your shop signs an agreement with {who} on these terms: {terms_said()}."
     return (f"{who}'s counter", f"{who} asks to change your offer: {changed}. {allows} {card} If you say yes, {yes} If "
             "you say no, or don't answer, your shop signs a decline and your offer stands.")
 

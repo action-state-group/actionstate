@@ -479,3 +479,10 @@ def test_a_counter_over_the_limit_keeps_none_of_its_terms_as_asked(becket, monke
     monkeypatch.setattr(ds.buyer_b, "counter", over)
     assert "over your limit" in ds.ard_counter("Tallbrook", price_msat=999999, delivery_days=2)
     assert not ds._b_asked["tallbrook"]
+
+
+def test_the_owners_dialog_says_its_prices_in_one_unit():
+    """8,490 msat is no whole sat, so the asked and the countered price are msat too (#1783)."""
+    q = {"buyer": "becket", "asked": {"price_msat": (8490, 7000)}, "terms": {"price_msat": 8000}, "counter_terms": {"price_msat": 8000}, "card": ""}
+    text = ds._owner_dialog(q)[1]
+    assert "price 8,490 msat → 7,000 msat" in text and "price 8,000 msat." in text and " sat" not in text
