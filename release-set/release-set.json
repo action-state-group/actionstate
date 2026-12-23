@@ -1,6 +1,6 @@
 {
   "schema": "release-set/v1",
-  "release_set": 7,
+  "release_set": 8,
   "components": {
     "capsule-cli": {
       "repo": "action-state-group/capsule-cli",
@@ -59,14 +59,14 @@
       "go_version": "v0.43.0"
     },
     "capsule-viewer-ts": {
-      "repo": "action-state-group/capsule-viewer",
-      "tag": "ts/v0.43.0",
-      "commit": "2a8c4153f554c840eb54d7a9ed10330a0f18558b",
+      "repo": "action-state-group/actionstate",
+      "tag": "report/viewer/ts/v0.43.1",
+      "commit": "0ed94052d102b3db20ef249a16d8a43f0103cf2f",
       "npm": {
         "package": "@action-state-group/capsule-viewer",
-        "version": "0.43.0",
+        "version": "0.43.1",
         "files": {
-          "dist/history-view.iife.js": "5d973f55b0fb652d53d4349aa2fa9edab428423347515073473fba98b6806baa"
+          "dist/history-view.iife.js": "f3f1bf04fc549e2473cddf2816706c4793e6abd7867d8be73068592e65747d5c"
         }
       }
     },

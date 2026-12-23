@@ -1431,7 +1431,9 @@ def test_the_committed_manifest_pins_a_viewer_that_reads_standard_history_6():
     ver = lambda v: tuple(int(x) for x in v.removeprefix("v").split("."))  # noqa: E731
     assert ver(c["capsule-viewer-go"]["go_version"]) >= (0, 42, 1)
     assert ver(c["capsule-viewer-ts"]["npm"]["version"]) >= (0, 42, 1)
-    assert c["capsule-viewer-go"]["go_version"].removeprefix("v") == c["capsule-viewer-ts"]["npm"]["version"]
+    # one minor; a TypeScript-only patch (0.43.1: the words command) has no Go tag, and capsulectl links the Go module it built with
+    go, ts = ver(c["capsule-viewer-go"]["go_version"]), ver(c["capsule-viewer-ts"]["npm"]["version"])
+    assert go[:2] == ts[:2] and go <= ts
 
 
 def test_capsule_evidence_go_must_name_its_module_and_an_exact_version():

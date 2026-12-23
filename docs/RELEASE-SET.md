@@ -163,6 +163,13 @@ and the engine at its tag `go/v0.10.0` (set 6 named a commit on `main`). `capsul
 set 6 commit, and `packs` is set 6's entry unchanged. Each version is what the `go.mod` files of `capsulectl/v0.1.19` require.
 `examples/release-set.pin` moves to set 7 (its number and digest) in a later pull request, once `release-set/v7` is published.
 
+## Set 8
+
+Set 8 is set 7 with one change: `capsule-viewer-ts` is `0.43.1`, the first npm release from this repository
+(`report/viewer/ts/v0.43.1`, `0ed94052d102`), whose `capsule-viewer-words amount` takes the two amounts the ARD demo compares
+(evidencebook#2709). Every other entry and `packs` are set 7's; `capsule-viewer-go` stays at `v0.43.0`, which `capsulectl/v0.1.19`
+links.
+
 ## A company release set
 
 From the first company release (`actionstate/vX.Y.Z`, [one-release.md](design/one-release.md) section 2.6), a set differs:
