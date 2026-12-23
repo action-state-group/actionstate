@@ -80,8 +80,12 @@ func witnessRefuses(rows []cll.WitnessState, service, endpoint string, verifies 
 		case cli.WitnessNotRetried(w) && cli.WitnessAnsweredStatus(w) == http.StatusConflict:
 			// The reason is in the row's text, whichever way the row keeps it.
 			_, text := cli.WitnessPendingReason(w, endpoint)
-			if slices.ContainsFunc(notThisLog, func(why string) bool { return strings.Contains(text, why) }) {
+			switch {
+			case slices.ContainsFunc(notThisLog, func(why string) bool { return strings.Contains(text, why) }):
 				size, refused = w.CheckpointSize, true
+			case strings.Contains(text, "capsulectl re-anchored it"):
+				// Proved again from the witness's checkpoint; no receipt is kept.
+				size, refused = w.CheckpointSize, false
 			}
 		}
 	}

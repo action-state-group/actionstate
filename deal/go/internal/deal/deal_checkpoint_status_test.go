@@ -429,6 +429,17 @@ func TestDealCheckpointStatusSaysTheWitnessRefuses(t *testing.T) {
 	assert.Equal(t, "refused", got["state"])
 	assert.Equal(t, witnessRefusedText, got["text"])
 	assert.Equal(t, "all", got["extent"], "what was witnessed is still shown")
+
+	// A profile with a witness and no cadence log delivers nothing, so
+	// nothing is refused, and the read changes no file.
+	bare := p
+	bare.LogID = ""
+	said := map[string]any{"state": "not_configured"}
+	before := storeFiles(t, p)
+	out, err := (&dealSession{}).refusalFirst(t.Context(), bare, said)
+	require.NoError(t, err)
+	assert.Equal(t, said, out)
+	assert.Equal(t, before, storeFiles(t, p))
 }
 
 // Which answer stands: the one for the largest checkpoint that has a receipt
@@ -454,6 +465,8 @@ func TestWitnessRefuses(t *testing.T) {
 		"a later receipt that does not verify": {[]cll.WitnessState{row(3, final, false), {WitnessID: "w", CheckpointSize: 4, Receipt: &cll.WitnessReceiptState{EntryHash: "bad"}}}, true},
 		"to be proved again":                   {[]cll.WitnessState{row(3, conflict+causeRearmed+"; the witness last accepted mmr_size 1 root "+strings.Repeat("ab", 32), false)}, false},
 		"given up for another reason":          {[]cll.WitnessState{row(3, conflict+causeRearmed+causeNotReanchored+"the witness's receipt for the re-anchor did not verify", false)}, false},
+		"a later one re-anchored":              {[]cll.WitnessState{row(3, final, false), row(4, conflict+causeRearmed+causeReanchored, false)}, false},
+		"re-anchored, listed first":            {[]cll.WitnessState{row(4, conflict+causeRearmed+causeReanchored, false), row(3, final, false)}, false},
 		"to be sent again":                     {[]cll.WitnessState{row(3, conflict, false)}, false},
 		"re-anchored":                          {[]cll.WitnessState{row(3, conflict+causeRearmed+causeReanchored, false)}, false},
 		"another witness's":                    {[]cll.WitnessState{{WitnessID: "other", CheckpointSize: 3, Permanent: true, LastError: final, Marks: marksFromCause(final)}}, false},
