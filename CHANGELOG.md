@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Known limit: `capsulectl verify --history` does not check a `standard_history/6` History answer
+
+- With capsulectl v0.1.22, the core this release carries, it says `not_evaluable` ("unknown History instance") and does not accept it. The answer has not been verified (#1628).
+
 ### Changed: capsulectl requires evidencebook v0.27.0 and capsule-cli v0.1.13
 
 - `capsulectl-deal` takes the root module's journal gap view (#1582): an act is refused with "the act is not authorized: could not check: ..." when a step of the deal's own that can change its authorization is missing, withheld or out of order, and a pick by place is refused when a record the journal lacks stands between the pick and the last options list the journal holds before it (or the journal's start, when it holds none), so the list it names may be a newer one. It also keeps two identical steps of one deal apart (#1597).
@@ -958,6 +962,93 @@ The capsule-viewer now lives in `report/viewer/`, imported from `action-state-gr
 - The commerce History card is `standard_history/6` by default: `capsulectl-deal deal standard-history card` builds it
   without `--derivation`, `deal admit --card` reads it, and the demo's skills and Goose example name it.
   `--derivation standard_history/5` still builds the earlier card (#1958).
+
+- ARD demo: a dispute's files travel by the adjudicator's own MCP endpoint and each party's inbox, not a shared folder (#1770).
+
+- `deal report` on an x-deal-v1 deal: your own report and `--bundle` carry `held_orders`, one entry per
+  paused check with every reason, the failing limits' figures, what the order came to and your answer with the
+  label the host showed (#2107). A copy for someone else, and `--withheld`, carry none of it. The member
+  is not signed: it says what your own software recorded. A settlement report refuses to carry a receipt bundle that holds them. `--bundle`'s help says so.
+
+- `capsulectl deal report --html FILE --copy BUNDLE` draws the receipt page of a copy made for someone else
+  (`--share counterparty`, `adjudicator` or `audit` with `--bundle`) (#2208). The page says whose copy it is and whom it was made for. The copy is verified first; a copy that does not verify, and a party's own copy, are refused.
+
+- `capsulectl book report build --receipts` takes a node's `{"exchange_capsule_id", "no_deal": true, "reason": ...}` lines (reason `paid`, `missed`, `served` or `no_invoice`) and `{"exchange_capsule_id", "refused": why}` lines (evidencebook#2481). A deal with no deal sealed says so on the page and passes `--require-receipt-state`, as does a deal whose cited records are only payment observations and settlement legs; a refused deal fails that check, naming the exchange and why, unless `--accept-refused-receipt EXCHANGE_CAPSULE_ID` names it. `judge/report.sh` takes the same file and option.
+
+- CI and `scripts/skills-check.sh` run `judge/tests/quickstart_guide.sh --main` as two jobs, the airline pack
+  (`--part airline`) and the EU AI Act pack (`--part eu`), with every check kept (actionstate#2710).
+
+### Added
+
+- `capsulectl deal found-later add`, `list` and `show` record a payment from the host's own list that
+  no deal holds, as its own `found_later` record marked found later, and print its card (#2712).
+- `deal audit-host` reads two more `status` values in its execution records, `declined` and `expired`,
+  and lists such rows under `failed_attempts` with the failed ones (#2712).
+
+### Changed
+
+- **`deal standard-history card` builds no new `standard_history/3` or `/4` card.** It builds `/6` (the default), `/5`, `/7` or `/8` for x-deal-v1 deals and `/1` for x-deal-v0 deals. `/3` and `/4` cards already made still verify. (actionstate#2740)
+
+- The deal skill and the quickstart runbook say the one exception to holding on an error: a step the failure marks retryable, and only to read, wait or run the same command again. The pack author skill says compiled files come from the compile scripts, never written by the agent. The recovery eval's held seeds have their final expectations (#2770).
+
+- **A short route for Claude Code.** [`docs/skills/claude-code.md`](docs/skills/claude-code.md) runs the airline support outcomes pack and the EU AI Act obligations pack on three sample conversations, judged on your own Claude login, and says what to read in the result. There is no FCA pack yet. (actionstate#2164)
+
+### Changed: the case-set report reads the book's own records together
+
+`judge/run_case_set.py` reads them eight at a time, as the weekly run does (actionstate#2710).
+
+### Fixed
+
+- `capsulectl deal check` no longer crashes after an upgrade from an old release: with a rules
+  checker pinned and payments from the old layout in the store, the check now reads them and goes on
+  (#2839).
+
+- `deal report --html`: the page of a deal that had a held order no longer reads "This record can't be trusted"; the held orders are taken out before the page's check report is made, so both speak of the same bytes (actionstate#2844).
+
+- The shared admission packs now say that their trusted names are placeholders to replace: a README in each pack folder,
+  and one line from `capsule-engine admission evaluate` when a witness or controller row fails under one (#1799).
+
+- The demo airline admission pack now has a source, `packs/airline-support-admission/pack-source.yaml`. Its compiled `pack-definition.json` moved to `packs/airline-support-admission/compiled/`; its bytes and digest are unchanged.
+
+- The tau2 live demo judges with the `airline-support-outcomes` pack and gives an Evidence Result with its report
+  page, built and checked through the same path as every other case set (actionstate#1803). `evaluate.py` now takes
+  `--model` (or `--judge mock`), judges only a case whose offer cites that pack's digest, and needs the judge plugin;
+  `deal_report.py` replaces `report.py` for the airline's sealed deal report. The second pack `tau2-outcomes` and the
+  `tau2-evaluation/v0` record are removed.
+
+- The tau2 live demo's committed sample is a case recorded under the `airline-support-outcomes` pack, with the
+  evaluator's Evidence Result from a pinned Goose judge, its report page and its bundle (actionstate#1803).
+
+- CI: `skills` and `engine` keep one running and one waiting run on main instead of one per push; a main push now checks
+  everything (the engine's race on every package, the hosted image build), so a replaced run leaves nothing unchecked
+  (evidencebook#2505).
+
+- The quickstart set-up (`examples/quickstart/setup.sh`) clones with `--filter=blob:none`, so it no longer downloads every old
+  file version (1.6 GB to about 140 MB here); git fetches one if asked (actionstate#2710).
+
+- The two shared admission packs (1.4.0) ask for a `standard_history/6` History card, the card a book builds by default;
+  a `/5` card is still read (#2829).
+
+- `scripts/skills-check.sh` and `scripts/pre-push.sh` keep their work folders in a folder of their own, so a start no
+  longer reads the whole user temporary folder; the skills check also checks its settings first (evidencebook#2866).
+
+- New example pack `packs/claims-outcomes`, over fictitious insurance claims: whether each claim decision follows the policy's rules, from its sealed decision record. Three rows are recomputed (no approval on an inactive policy, payout within the limit less the deductible, an excluded peril denied under that exclusion) and one is judged (the decision states the exclusion that applied). The payout and exclusion rows answer "out of scope" where they do not arise, never "met". Duplicate claims are not checked (actionstate#1828).
+
+- `asg/everyday-rules` is listed as a supported pack. Its judged rows run after the fact only: the catalog check fails if the pack takes a live scope, and a live check that asks for it is refused (actionstate#1842).
+
+- The `buy-with-evidence` skill no longer picks an admission pack for a person who has none. It says so at the first turn, may still search and show each seller's verified History card, and gives no assessment or recommendation and places no order or payment until the person gives it a pack. This is the deal skill's rule for the same person (actionstate#2003).
+
+- `packs/claims-outcomes` 0.2.0 adds a fourth recomputed row, "Covered claim not denied": a claim on an active policy, for a peril it does not exclude and an amount above the deductible, is not denied. A denial as a duplicate is "Could not decide"; a claim that is not covered is out of scope (actionstate#2854).
+
+- `judge/judge_bundle.py` takes `--judge-cmd` (with `--judge-model-id`), so the person's own pinned model judges a deal's bundle and the Result names it. Such a run writes a `judge-sidecar/v2` sidecar (actionstate#2876).
+
+- The ARD testbed's local witness starts on a Mac with `/usr/bin/openssl` (LibreSSL): its certificate is one Go accepts (#2846).
+
+### Added
+
+- **Mesh default disclosure (actionstate#1272).** `packs/mesh-default-disclosure/` is the disclosure pack a Mesh node's signed policy starts from: the registered answers and budget window of each tier. The capsules plugin pins its compiled member; what a node signs under its settings is unchanged.
+
+- CI and `scripts/skills-check.sh` build capsulectl from capsule-evidence's main under a version that is no release's, so a release tag on main no longer makes it refuse or warn about the plugins built here; `judge/report.sh` reads only the answer of `check-wording`, not the warnings printed beside it.
 
 ## v0.27.0 (2026-12-12)
 

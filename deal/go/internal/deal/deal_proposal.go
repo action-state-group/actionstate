@@ -80,7 +80,7 @@ func (s *dealSession) answeredProposalAt(ctx context.Context, checked string, ev
 	if answering == "" {
 		return "", nil
 	}
-	sealed, err := s.capsuleWithInput(ctx, answering)
+	sealed, err := s.stepCapsule(ctx, answering, events)
 	if err != nil {
 		return "", err
 	}

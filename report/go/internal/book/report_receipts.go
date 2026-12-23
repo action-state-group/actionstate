@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -33,6 +34,13 @@ type receiptEntry struct {
 	// NotClosed says the deal had not closed when the page was built, so it
 	// has no receipt yet.
 	NotClosed bool `json:"not_closed"`
+	// NoDeal says the node sealed no deal for the exchange; Reason, when the
+	// node's records show one, is why ("paid", "missed", "served" or
+	// "no_invoice").
+	NoDeal bool   `json:"no_deal"`
+	Reason string `json:"reason"`
+	// Refused is why the node gives no receipt for a deal it sealed.
+	Refused string `json:"refused"`
 }
 
 // readReceipts reads --receipts, a JSON list of receiptEntry, into the
@@ -50,7 +58,7 @@ func readReceipts(path string) (*report.Receipts, error) {
 	if err != nil {
 		return nil, err
 	}
-	const shape = "--receipts must be a JSON list of {\"exchange_capsule_id\", \"receipt\" | \"held\": true | \"not_closed\": true}: "
+	const shape = "--receipts must be a JSON list of {\"exchange_capsule_id\", \"receipt\" | \"held\": true | \"not_closed\": true | \"no_deal\": true | \"refused\": why}: "
 	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("[")) {
 		return nil, cli.InputError(shape + "it is not a list")
 	}
@@ -80,7 +88,14 @@ func readReceipts(path string) (*report.Receipts, error) {
 		if e.Exchange == "" {
 			return nil, cli.InputError("--receipts: an entry has no exchange_capsule_id")
 		}
-		deals[i] = report.Receipt{Exchange: e.Exchange, Held: e.Held, NotClosed: e.NotClosed}
+		switch {
+		case e.Reason == "":
+		case !e.NoDeal:
+			return nil, cli.InputError(shape + "entry " + strconv.Itoa(i) + ": reason comes only with no_deal")
+		case !slices.Contains([]string{"paid", "missed", "served", "no_invoice"}, e.Reason):
+			return nil, cli.InputError(shape + "entry " + strconv.Itoa(i) + `: reason is "paid", "missed", "served" or "no_invoice"`)
+		}
+		deals[i] = report.Receipt{Exchange: e.Exchange, Held: e.Held, NotClosed: e.NotClosed, NoDeal: e.NoDeal, Reason: e.Reason, Refused: e.Refused}
 		if len(e.Receipt) == 0 || bytes.Equal(e.Receipt, []byte("null")) {
 			continue
 		}
@@ -248,9 +263,9 @@ func entryKeysOnce(item json.RawMessage) error {
 		}
 		key, _ := token.(string)
 		switch key {
-		case "exchange_capsule_id", "receipt", "held", "not_closed":
+		case "exchange_capsule_id", "receipt", "held", "not_closed", "no_deal", "reason", "refused":
 		default:
-			return errors.New("the key " + strconv.Quote(key) + " is not one of exchange_capsule_id, receipt, held and not_closed, spelled exactly")
+			return errors.New("the key " + strconv.Quote(key) + " is not one of exchange_capsule_id, receipt, held, not_closed, no_deal, reason and refused, spelled exactly")
 		}
 		if seen[key] {
 			return errors.New("the key " + strconv.Quote(key) + " is written twice")

@@ -781,7 +781,7 @@ func TestAReceiptKeyedByTheNodesCapsuleIDPairsWithTheDealOfTheRecordItsPayloadIs
 	}
 	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
 	check := func(deals ...Receipt) (checkedReceipts, error) {
-		return checkReceiptsWithKeys(&Receipts{Modules: module, Deals: deals}, claims, nil, nil, payloads)
+		return checkReceiptsWithKeys(&Receipts{Modules: module, Deals: deals}, claims, nil, nil, payloads, nil)
 	}
 
 	got, err := check(Receipt{Exchange: x1, Held: true}, Receipt{Exchange: x3, NotClosed: true})
@@ -822,11 +822,11 @@ func TestAReceiptKeyedByTheNodesCapsuleIDPairsWithTheDealOfTheRecordItsPayloadIs
 
 	// Two deals that cite records with one payload capsule id: ambiguous.
 	_, err = checkReceiptsWithKeys(&Receipts{Modules: module, Deals: []Receipt{{Exchange: x1, Held: true}}}, claims, nil, nil,
-		map[string]string{"rec-x1": x1, "rec-x3": x1})
+		map[string]string{"rec-x1": x1, "rec-x3": x1}, nil)
 	assert.ErrorContains(t, err, "the claims of more than one deal cite")
 	// One deal's record id is another deal's payload capsule id: ambiguous.
 	_, err = checkReceiptsWithKeys(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "rec-x1", Held: true}}}, claims, nil, nil,
-		map[string]string{"rec-x3": "rec-x1"})
+		map[string]string{"rec-x3": "rec-x1"}, nil)
 	assert.ErrorContains(t, err, "the claims of more than one deal cite")
 }
 
@@ -848,4 +848,172 @@ func TestRequireStatesNamesTheDealsWithNoReceiptState(t *testing.T) {
 	got, err = checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "ex1", Held: true}, {Exchange: "ex2", NotClosed: true}, {Exchange: "ex3", Held: true}, {Exchange: "ex9", Held: true}}}, claims, nil)
 	require.NoError(t, err)
 	assert.NoError(t, got.requireStates(), "every deal has a state; a receipt outside the window is fine")
+}
+
+// receiptStates is the page's receipts setting of a build that succeeds.
+func receiptStates(t *testing.T, view View) (map[string]any, *Page) {
+	t.Helper()
+	page, err := Build(mustRead(t, settlementBundle), view)
+	require.NoError(t, err)
+	receipts, ok := optionsOf(t, string(page.HTML))["receipts"].(map[string]any)
+	require.True(t, ok, "the page carries the receipts setting")
+	return receipts, page
+}
+
+func TestADealTheNodeSealedNoDealForIsUnsealed(t *testing.T) {
+	view := settlementView(t, Receipt{Exchange: exchange(t), NoDeal: true}, Receipt{Exchange: "out-of-the-window", NoDeal: true}, Receipt{Exchange: "another", Refused: "padding"})
+	view.Receipts.RequireStates = true
+	receipts, page := receiptStates(t, view)
+	assert.Equal(t, map[string]any{"d1": map[string]any{"state": "unsealed"}}, receipts)
+	assert.Empty(t, page.IgnoredReceipts, "no_deal and refused entries are not receipts, so an uncited one is not reported")
+}
+
+func TestARefusedReceiptRefusesTheBuildUnlessAccepted(t *testing.T) {
+	refusedEntry := Receipt{Exchange: exchange(t), Refused: "the payload of deal record x is not kept"}
+	view := settlementView(t, refusedEntry)
+	view.Receipts.RequireStates = true
+	_, err := Build(mustRead(t, settlementBundle), view)
+	assert.ErrorIs(t, err, ErrRefused)
+	assert.ErrorContains(t, err, "d1 (the node refused the receipt of exchange "+exchange(t)+": the payload of deal record x is not kept)")
+
+	view.Receipts.AcceptRefused = []string{exchange(t)}
+	receipts, _ := receiptStates(t, view)
+	assert.Empty(t, receipts, "an accepted deal reads not carried")
+
+	// A saved option whose exchange is outside this window is ignored.
+	view = settlementView(t, carried(t), Receipt{Exchange: "out-of-the-window", Refused: "padding"})
+	view.Receipts.RequireStates, view.Receipts.AcceptRefused = true, []string{"out-of-the-window"}
+	receipts, _ = receiptStates(t, view)
+	assert.Contains(t, receipts, "d1")
+
+	// An id with no refused entry, and one whose deal has a state, are refused.
+	for name, c := range map[string]struct {
+		entry Receipt
+		want  string
+	}{
+		"no refused entry": {Receipt{Exchange: exchange(t), NoDeal: true}, "no refused entry"},
+	} {
+		view = settlementView(t, c.entry)
+		view.Receipts.AcceptRefused = []string{exchange(t)}
+		_, err := Build(mustRead(t, settlementBundle), view)
+		assert.ErrorContains(t, err, c.want, name)
+	}
+}
+
+func TestANoDealOrRefusedEntryIsOneStateOnly(t *testing.T) {
+	for name, r := range map[string]Receipt{
+		"no deal and held":    {Exchange: exchange(t), NoDeal: true, Held: true},
+		"no deal and refused": {Exchange: exchange(t), NoDeal: true, Refused: "x"},
+		"refused and bundle":  {Exchange: exchange(t), Refused: "x", Bundle: string(mustRead(t, settlementReceipt))},
+	} {
+		_, err := Build(mustRead(t, settlementBundle), settlementView(t, r))
+		assert.ErrorContains(t, err, "exactly one of them", name)
+	}
+}
+
+// A deal of several exchanges: a receipt, held or not closed of one wins over
+// no_deal of another in either order, and refused cancels no_deal.
+func TestAnotherExchangesEntryOutweighsNoDeal(t *testing.T) {
+	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{"a", "b"}}}
+	noDeal := Receipt{Exchange: "a", NoDeal: true}
+	for name, entries := range map[string][]Receipt{
+		"state after":  {noDeal, {Exchange: "b", Held: true}},
+		"state before": {{Exchange: "b", Held: true}, noDeal},
+	} {
+		got, err := checkReceipts(&Receipts{Modules: []emitter.Module{receiptModule(t, receiptModuleIDs[0])}, Deals: entries}, claims, nil)
+		require.NoError(t, err, name)
+		assert.Equal(t, []string{"d1"}, got.withheld, name)
+		assert.Empty(t, got.unsealed, name)
+		assert.NoError(t, got.requireStates(), name)
+	}
+	got, err := checkReceipts(&Receipts{Modules: []emitter.Module{receiptModule(t, receiptModuleIDs[0])}, Deals: []Receipt{noDeal, {Exchange: "b", Refused: "padding"}}}, claims, nil)
+	require.NoError(t, err)
+	assert.Empty(t, got.unsealed)
+	assert.ErrorContains(t, got.requireStates(), "exchange b: padding")
+	_, err = checkReceipts(&Receipts{Modules: []emitter.Module{receiptModule(t, receiptModuleIDs[0])}, Deals: []Receipt{{Exchange: "a", Held: true}, {Exchange: "b", Refused: "padding"}}, AcceptRefused: []string{"b"}}, claims, nil)
+	assert.ErrorContains(t, err, "which has a receipt state")
+}
+
+// A deal's reason is the first of missed, paid, served, none and no_invoice
+// that its no-deal entries give, in any order.
+func TestANoDealDealTakesItsFirstReason(t *testing.T) {
+	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{"a", "b"}}}
+	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
+	for _, c := range []struct{ a, b, want string }{
+		{"", "", ""},
+		{"", "no_invoice", ""},
+		{"no_invoice", "no_invoice", "no_invoice"},
+		{"no_invoice", "served", "served"},
+		{"served", "paid", "paid"},
+		{"paid", "missed", "missed"},
+		{"missed", "", "missed"},
+	} {
+		got, err := checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "a", NoDeal: true, Reason: c.a}, {Exchange: "b", NoDeal: true, Reason: c.b}}}, claims, nil)
+		require.NoError(t, err, c)
+		assert.Equal(t, map[string]string{"d1": c.want}, got.unsealed, c)
+	}
+	_, err := checkReceipts(&Receipts{Modules: module, Deals: []Receipt{{Exchange: "a", NoDeal: true, Reason: "records_only"}}}, claims, nil)
+	assert.ErrorContains(t, err, `gives the reason "records_only"`)
+}
+
+// A deal no entry speaks of is records_only when every record its claims cite
+// is shown to be a payment observation or settlement leg, and only then.
+func TestADealOfPaymentRecordsOnlyIsUnsealed(t *testing.T) {
+	claims := []evidenceresult.Claim{
+		{ID: "d1::paid", Evidence: []string{"obs", "leg"}},
+		{ID: "d2::paid", Evidence: []string{"obs2", "undisclosed"}},
+		{ID: "d3::paid", Evidence: []string{"ex"}},
+		{ID: "d4::paid"},
+	}
+	payments := map[string]bool{"obs": true, "leg": true, "obs2": true}
+	module := []emitter.Module{receiptModule(t, receiptModuleIDs[0])}
+	check := func(deals ...Receipt) checkedReceipts {
+		got, err := checkReceiptsWithKeys(&Receipts{Modules: module, Deals: deals}, claims, nil, nil, nil, payments)
+		require.NoError(t, err)
+		return got
+	}
+	got := check()
+	assert.Equal(t, map[string]string{"d1": "records_only"}, got.unsealed)
+	assert.ErrorContains(t, got.requireStates(), "d2, d3, d4")
+
+	// An entry of one of its records speaks for the deal instead.
+	got = check(Receipt{Exchange: "obs", Held: true})
+	assert.Empty(t, got.unsealed)
+	got = check(Receipt{Exchange: "obs", NoDeal: true, Reason: "served"})
+	assert.Equal(t, map[string]string{"d1": "served"}, got.unsealed)
+	got = check(Receipt{Exchange: "obs", Refused: "padding"})
+	assert.Empty(t, got.unsealed)
+}
+
+func TestMeshPaymentRecordsAreReadFromMatchedPayloadsOnly(t *testing.T) {
+	exchanges, others := payerCapsules(t)
+	leg := maps.Clone(exchanges[1])
+	leg["settlement"] = map[string]any{}
+	value, results := bundleOf(
+		[]string{"rec-x", "rec-obs", "rec-leg", "rec-hidden"},
+		[]map[string]any{exchanges[0], others[0], leg, others[0]},
+		[]bool{true, true, true, false})
+	assert.Equal(t, map[string]bool{"rec-obs": true, "rec-leg": true}, meshPaymentRecords(value, results))
+}
+
+// Accepting one refused exchange of a deal does not accept its other one.
+func TestEachRefusedExchangeIsAcceptedOnItsOwn(t *testing.T) {
+	claims := []evidenceresult.Claim{{ID: "d1::paid", Evidence: []string{"a", "b"}}}
+	receipts := &Receipts{Modules: []emitter.Module{receiptModule(t, receiptModuleIDs[0])},
+		Deals: []Receipt{{Exchange: "a", Refused: "padding"}, {Exchange: "b", Refused: "changed"}}, AcceptRefused: []string{"a"}}
+	got, err := checkReceipts(receipts, claims, nil)
+	require.NoError(t, err)
+	err = got.requireStates()
+	assert.ErrorContains(t, err, "exchange b: changed")
+	assert.NotContains(t, err.Error(), "exchange a")
+	receipts.AcceptRefused = []string{"a", "b"}
+	got, err = checkReceipts(receipts, claims, nil)
+	require.NoError(t, err)
+	assert.NoError(t, got.requireStates())
+
+	// An accepted refusal still cancels another exchange's no_deal.
+	receipts.Deals[1], receipts.AcceptRefused = Receipt{Exchange: "b", NoDeal: true}, []string{"a"}
+	got, err = checkReceipts(receipts, claims, nil)
+	require.NoError(t, err)
+	assert.Empty(t, got.unsealed)
 }

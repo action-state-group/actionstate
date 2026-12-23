@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -201,4 +202,117 @@ func TestTheOwnPageCarriesNoHeldOrder(t *testing.T) {
 	require.True(t, ok, "the page carries its bundle")
 	assert.NotContains(t, drawn, v1HeldOrdersExtension)
 	assert.Equal(t, "VALID", pageVerifyReport(t, page)["verdict"])
+}
+
+// The page's report is of the bundle the page carries (#2844): a page of a
+// deal that had a held order otherwise reads as a record that can't be trusted.
+func TestThePageOfAHeldDealReportsTheBundleItCarries(t *testing.T) {
+	usePluginVerify(t)
+	dealID, check, card := heldDeal(t, "escalate", "")
+	decide(t, dealID, check, "hold", card, `{"hold":"Don't buy","proceed":"Buy anyway"}`)
+	dir := t.TempDir()
+	reportsItsBundle := func(page []byte) {
+		t.Helper()
+		drawn, ok := pageBundleText(string(page))
+		require.True(t, ok, "the page carries its bundle")
+		of, err := selfVerifyReport(t.Context(), []byte(drawn), nil, "", nil)
+		require.NoError(t, err)
+		var got map[string]any
+		require.NoError(t, json.Unmarshal(of, &got))
+		assert.Equal(t, got["bundle_digest"], pageVerifyReport(t, page)["bundle_digest"])
+	}
+
+	own := filepath.Join(dir, "own.html")
+	dealRun(t, "report", "--deal", dealID, "--html", own)
+	reportsItsBundle(mustRead(t, own))
+
+	shared := filepath.Join(dir, "shared.json")
+	dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "the shop", "--bundle", shared)
+	copyPage := filepath.Join(dir, "shared.html")
+	dealRun(t, "report", "--copy", shared, "--html", copyPage)
+	reportsItsBundle(mustRead(t, copyPage))
+
+	// A report handed in for a bundle that still holds the orders is not used.
+	keep := filepath.Join(dir, "keep.json")
+	dealRun(t, "report", "--deal", dealID, "--bundle", keep)
+	raw := mustRead(t, keep)
+	require.Contains(t, string(raw), v1HeldOrdersExtension)
+	made, err := selfVerifyReport(t.Context(), raw, nil, "", nil)
+	require.NoError(t, err)
+	page, err := v1ReportPage(t.Context(), raw, "capsulectl deal verify --bundle keep.json", nil, "", nil, false, true, nil, false, nil, made)
+	require.NoError(t, err)
+	reportsItsBundle(page)
+}
+
+// Taking the held orders out writes the bundle again, with <, > and & escaped
+// (#2844). Readers parse the JSON and hash its canonical form, so a deal whose
+// text has these signs keeps its digest and verdict.
+func TestTakingTheHeldOrdersOutKeepsTheDigestOfTextWithAngleBrackets(t *testing.T) {
+	usePluginVerify(t)
+	// The signs are in the offer's item, which the bundle carries outside the held orders.
+	const item = `lamp <b> & </script>`
+	quoted, err := json.Marshal(item)
+	require.NoError(t, err)
+	dealID := noLayerAgreedWith(t, func(o string) string {
+		return strings.Replace(o, `"item": "lamp"`, `"item": `+string(quoted), 1)
+	})
+	stub := homeStub(t, "held-rules", checkerPrints("escalate", ""))
+	trustRoots(t, stub)
+	pinChecker(t, map[string]any{"command": []string{stub}})
+	pay, err := json.Marshal(map[string]any{"action": "pay", "amount_minor": 6000, "authorized_max_minor": 6000,
+		"terms": map[string]any{"item": item, "price_minor": 6000, "currency": "USD"}, "payment_ref": strings.Repeat("ab", 32)})
+	require.NoError(t, err)
+	check, card := pausedV1Check(t, dealID, string(pay))
+	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
+	decide(t, dealID, check, "hold", card, `{"hold":"Don't buy","proceed":"Buy anyway"}`)
+
+	keep := filepath.Join(t.TempDir(), "keep.json")
+	dealRun(t, "report", "--deal", dealID, "--bundle", keep)
+	raw := mustRead(t, keep)
+	require.Contains(t, string(raw), "<b>")
+	out, held, err := withoutHeldOrders(raw)
+	require.NoError(t, err)
+	require.True(t, held)
+	require.NotContains(t, string(out), "<b>")
+
+	// The same bundle without the member, written with the signs left as they are.
+	var b map[string]any
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	require.NoError(t, dec.Decode(&b))
+	delete(b["extensions"].(map[string]any), v1HeldOrdersExtension)
+	var plain bytes.Buffer
+	enc := json.NewEncoder(&plain)
+	enc.SetEscapeHTML(false)
+	require.NoError(t, enc.Encode(b))
+
+	report := func(bundle []byte) map[string]any {
+		got, err := selfVerifyReport(t.Context(), bundle, nil, "", nil)
+		require.NoError(t, err)
+		var r map[string]any
+		require.NoError(t, json.Unmarshal(got, &r))
+		return r
+	}
+	left, escaped := report(plain.Bytes()), report(out)
+	assert.Equal(t, "VALID", escaped["verdict"])
+	assert.Equal(t, left["verdict"], escaped["verdict"])
+	assert.Equal(t, left["bundle_digest"], escaped["bundle_digest"])
+
+	page, err := v1ReportPage(t.Context(), raw, "capsulectl deal verify --bundle keep.json", nil, "", nil, false, true, nil, false, nil)
+	require.NoError(t, err)
+	assert.Equal(t, left["bundle_digest"], pageVerifyReport(t, page)["bundle_digest"])
+
+	// The bundle the page embeds, read back and verified again: the text is unchanged.
+	drawn, ok := pageBundleText(string(page))
+	require.True(t, ok, "the page carries its bundle")
+	again := report([]byte(drawn))
+	assert.Equal(t, "VALID", again["verdict"])
+	assert.Equal(t, left["bundle_digest"], again["bundle_digest"])
+	var carried any
+	require.NoError(t, json.Unmarshal([]byte(drawn), &carried))
+	var texts bytes.Buffer
+	reencoded := json.NewEncoder(&texts)
+	reencoded.SetEscapeHTML(false)
+	require.NoError(t, reencoded.Encode(carried))
+	assert.Contains(t, texts.String(), item)
 }

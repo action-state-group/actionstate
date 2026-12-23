@@ -16,7 +16,7 @@ Subject bundles (capsule-viewer#353; agent-action-capsule Evidence Result
 §4.5, agent-action-capsule#674). With --receipts FILE, the list
 judge/report.sh forwards to the page builder ({"exchange_capsule_id",
 "receipt": <bundle JSON text>} or {"exchange_capsule_id", "held": true} or
-{"exchange_capsule_id", "not_closed": true}), every
+{"exchange_capsule_id", "not_closed": true}, or "no_deal": true or "refused": why), every
 claim of a deal whose own exchange record's capsule id has a receipt carries
 `subject_bundle`: that receipt's bundle digest (SHA-256 of the RFC 8785 JCS
 form of the bundle with `countersignatures` left out), computed here, before
@@ -714,13 +714,18 @@ def bundle_digest(bundle):
     return hashlib.sha256(rfc8785.dumps(body)).hexdigest()
 
 
+# Why a node sealed no deal, as `book report build --receipts` takes it.
+NO_DEAL_REASONS = ("paid", "missed", "served", "no_invoice")
+
+
 def receipt_digests(entries):
     """{exchange record capsule id: bundle digest} from report.sh's receipts
-    list. A held entry and a not_closed entry (the deal had not closed, so it
-    has no receipt yet) carry no bundle and are skipped. An entry this cannot
+    list. A held entry, a not_closed entry (the deal had not closed, so it
+    has no receipt yet), a no_deal entry (the node sealed none) and a refused
+    entry (it sealed one and gives no receipt) carry no bundle and are skipped. An entry this cannot
     read is a DealsError: the Result would otherwise name no bundle for a deal
-    whose receipt the page then carries. Exactly one of receipt, held and
-    not_closed per entry, as `book report build --receipts` reads it."""
+    whose receipt the page then carries. Exactly one of receipt, held,
+    not_closed, no_deal and refused per entry, as `book report build --receipts` reads it."""
     if not isinstance(entries, list):
         raise DealsError("--receipts: not a JSON list")
     states = {}  # exchange record capsule id -> its digest, or None when held or not closed
@@ -728,13 +733,21 @@ def receipt_digests(entries):
         xid = entry.get("exchange_capsule_id") if isinstance(entry, dict) else None
         if not isinstance(xid, str) or not xid:
             raise DealsError(f"--receipts: entry {i} has no exchange_capsule_id")
-        held, not_closed = entry.get("held") is True, entry.get("not_closed") is True
-        if held and not_closed:
-            raise DealsError(f"--receipts: entry {i} ({xid}) is both held and not closed")
-        if (held or not_closed) and "receipt" in entry:
-            raise DealsError(f"--receipts: entry {i} ({xid}) is {'held' if held else 'not closed'} and also carries a receipt")
-        if held or not_closed:
-            state = ("held" if held else "not_closed", None)
+        refused = entry.get("refused")
+        marks = [name for name, given in (("held", entry.get("held") is True),
+                                          ("not_closed", entry.get("not_closed") is True),
+                                          ("no_deal", entry.get("no_deal") is True),
+                                          ("refused", isinstance(refused, str) and refused != "")) if given]
+        if len(marks) > 1:
+            raise DealsError(f"--receipts: entry {i} ({xid}) is both {marks[0]} and {marks[1]}")
+        reason = entry.get("reason")
+        if reason not in (None, "") and (marks != ["no_deal"] or reason not in NO_DEAL_REASONS):
+            raise DealsError(f"--receipts: entry {i} ({xid}) has a reason that is not one of "
+                             f"{', '.join(NO_DEAL_REASONS)} on a no_deal entry")
+        if marks and "receipt" in entry:
+            raise DealsError(f"--receipts: entry {i} ({xid}) is {marks[0]} and also carries a receipt")
+        if marks:
+            state = (marks[0], None)
         else:
             text = entry.get("receipt")
             try:

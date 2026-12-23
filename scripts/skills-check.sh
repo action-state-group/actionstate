@@ -510,7 +510,7 @@ gobuild() {
     deps_lock
     if [[ ! -x "$out" ]]; then
       mkdir -p "$deps/bin"
-      (cd "$1" && go build -o "$out.partial" "$4")
+      (cd "$1" && go build ${5:+-ldflags "$5"} -o "$out.partial" "$4")
       mv "$out.partial" "$out"
     fi
     deps_unlock
@@ -550,12 +550,13 @@ ce_main() {
 }
 
 # ctl_build: capsule-evidence's main capsulectl (ce_main), as skills.yml builds it with scripts/build-core-main.sh; kept in the
-# cache by its commit; prints the binary's path.
+# cache by its commit; prints the binary's path. Its version is no release's, as build-core-main.sh sets it and for its reason.
 ctl_build() {
   local commit mod
   read -r commit mod < <(ce_main)
   # keyed by the module files too: the core's dependencies come from them, not only from the core's commit
-  GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$mod" gobuild "$root/plugin/go" capsulectl "$commit-$(cat "${mod%.mod}.mod" "${mod%.mod}.sum" | shasum -a 256 | cut -c1-12)" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl
+  GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$mod" gobuild "$root/plugin/go" capsulectl "$commit-$(cat "${mod%.mod}.mod" "${mod%.mod}.sum" | shasum -a 256 | cut -c1-12)-main" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl \
+    "-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=main-${commit:0:7} -X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLICommit=$commit"
 }
 
 # viewer_build REF: capsule-viewer's ts/ built at REF; prints its path. A copy of the checkout under src/, so that no

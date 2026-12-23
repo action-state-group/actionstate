@@ -461,13 +461,13 @@ profiles.)
 ## History checkers
 
 One exception to the rule below: `capsulectl verify --history` on a served
-`standard_history/1`, `/3`, `/4`, `/5` or `/6` answer hands the card to a checker a
+`standard_history/1`, `/3`, `/4` or `/5` answer hands the card to a checker a
 plugin declares, so the donated core names no company property and holds no
 company acceptance rule. The core keeps its own signature, binding, derivation
 and anchor checks; the checker decides only whether the card is acceptable.
 
 - **Declaring.** The handshake's `history_checkers` lists `{"token": ...}`
-  entries, each with that one member and no member repeated (as in the handshake itself). Only the five routed tokens count;
+  entries, each with that one member and no member repeated (as in the handshake itself). Only the four routed tokens count;
   `standard_history/2` is not routed, and any other token is ignored. An absent
   or `null` member declares nothing.
 - **Where it loads from.** Only the built-in plugin roots, never roots

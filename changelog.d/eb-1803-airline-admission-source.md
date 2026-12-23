@@ -1,1 +1,0 @@
-- The demo airline admission pack now has a source, `packs/airline-support-admission/pack-source.yaml`. Its compiled `pack-definition.json` moved to `packs/airline-support-admission/compiled/`; its bytes and digest are unchanged.

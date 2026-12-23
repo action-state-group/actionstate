@@ -1,1 +1,0 @@
-- `packs/claims-outcomes` 0.2.0 adds a fourth recomputed row, "Covered claim not denied": a claim on an active policy, for a peril it does not exclude and an amount above the deductible, is not denied. A denial as a duplicate is "Could not decide"; a claim that is not covered is out of scope (actionstate#2854).

@@ -452,3 +452,33 @@ func TestDealVerifyTakesAMeshProducerSelection(t *testing.T) {
 	require.NoError(t, err)
 	assert.Error(t, dealVerify(tampered))
 }
+
+// evidencebook#2481: the node's no_deal and refused entries.
+func TestNoDealAndRefusedEntries(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("CAPSULECTL_BIN", filepath.Join(installedCapsulectl(t), "capsulectl"))
+	id := settlementExchange(t)
+	build := func(entry map[string]any, args ...string) ([]byte, error) {
+		page, _, err := buildSettlement(t, "bundle.json", append([]string{"--receipts", receiptsFile(t, []map[string]any{entry})}, args...)...)
+		return page, err
+	}
+	page, err := build(map[string]any{"exchange_capsule_id": id, "no_deal": true, "reason": "served"}, "--require-receipt-state")
+	require.NoError(t, err)
+	assert.Equal(t, map[string]any{"state": "unsealed", "reason": "served"}, pageOptions(t, page)["receipts"].(map[string]any)["d1"])
+
+	refused := map[string]any{"exchange_capsule_id": id, "refused": "padding"}
+	_, err = build(refused, "--require-receipt-state")
+	assert.ErrorContains(t, err, "padding")
+	_, err = build(refused, "--require-receipt-state", "--accept-refused-receipt", id, "--accept-refused-receipt", id)
+	assert.NoError(t, err)
+	_, err = build(refused, "--accept-refused-receipt", id)
+	assert.ErrorContains(t, err, "needs --receipts and --require-receipt-state")
+
+	for want, entry := range map[string]map[string]any{
+		"reason comes only with no_deal":             {"exchange_capsule_id": id, "held": true, "reason": "served"},
+		`"paid", "missed", "served" or "no_invoice"`: {"exchange_capsule_id": id, "no_deal": true, "reason": "other"},
+	} {
+		_, err := build(entry)
+		assert.ErrorContains(t, err, want)
+	}
+}

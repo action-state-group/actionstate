@@ -1,1 +1,0 @@
-- The `buy-with-evidence` skill no longer picks an admission pack for a person who has none. It says so at the first turn, may still search and show each seller's verified History card, and gives no assessment or recommendation and places no order or payment until the person gives it a pack. This is the deal skill's rule for the same person (actionstate#2003).

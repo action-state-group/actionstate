@@ -54,6 +54,8 @@ with open(os.path.join(cap, "calls.log"), "a") as f:
     f.write(json.dumps(argv) + "\n")
 if argv[:3] == ["book", "report", "check-wording"]:
     import hashlib
+    if os.environ.get("STUB_WARNING"):  # the core's warnings go to stderr beside the JSON answer
+        print(os.environ["STUB_WARNING"], file=sys.stderr)
     try:
         got = hashlib.sha256(open(opt("--wording"), "rb").read()).hexdigest()
     except OSError as e:
@@ -383,12 +385,12 @@ class ReportShWording(unittest.TestCase):
         self.spec.write_text(json.dumps({"contract": "stub-pack", "clauses": [{"id": "c1"}], "evaluator": "stub_eval",
                                          "presentation": {"card": "settlement"}}))
 
-    def run_report(self, *args, spec=None):
+    def run_report(self, *args, spec=None, ctl=None):
         env = dict(os.environ)
         env.update({"STUB_CAPTURE": str(self.capture),
                     "PATH": f"{pathlib.Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"})
         cmd = [BASH, str(self.tmp / "judge" / "report.sh"), "--spec", str(spec or self.spec), "--profile", "p",
-               "--date", "2026-10-01", "--out", str(self.tmp / "report.html"), "--capsulectl", str(self.ctl),
+               "--date", "2026-10-01", "--out", str(self.tmp / "report.html"), "--capsulectl", str(ctl or self.ctl),
                "--work", str(self.tmp / "work"), *args]
         return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
 
@@ -410,6 +412,24 @@ class ReportShWording(unittest.TestCase):
 
     def digest_args(self):
         return ["--wording", str(PACK), "--wording-digest", _sha(PACK)]
+
+    def test_a_warning_the_core_prints_is_shown_and_not_read_as_the_answer(self):
+        warning = "capsulectl: warning: capsulectl-book is built for capsulectl 0.1.0-dev, this capsulectl is v0.1.24"
+        with mock.patch.dict(os.environ, {"STUB_WARNING": warning}):
+            proc = self.run_report(*self.digest_args())
+        self.assertNotIn("needs a capsulectl that has", proc.stderr)
+        self.assertIn(warning, proc.stderr)
+        argv = self.build_argv()
+        self.assertEqual(argv[argv.index("--wording-digest") + 1], _sha(PACK))
+
+    def test_a_plugin_without_the_verb_beside_a_warning_still_gets_both_messages(self):
+        old = self.tmp / "old-capsulectl"
+        _exe(old, "#!/bin/sh\necho 'capsulectl: warning: capsulectl-book is built for another release' >&2\n"
+                  "echo 'Usage: capsulectl book report [command]'\n")
+        proc = self.run_report(*self.digest_args(), ctl=old)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("warning: capsulectl-book is built for another release", proc.stderr)
+        self.assertIn("needs a capsulectl that has 'book report check-wording'", proc.stderr)
 
     def test_the_evaluator_path_passes_the_pack_and_opts_into_the_contract_report(self):
         proc = self.run_report(*self.digest_args())

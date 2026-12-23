@@ -953,7 +953,7 @@ func (s *dealSession) rulesInput(ctx context.Context, capsuleID string, events [
 	if task := taskAuthorityAt(events, ""); task != "" {
 		for _, se := range events {
 			if se.Digest == task && (se.Event.Kind == "task_authority" || se.Event.Approval != nil) {
-				ta, err := s.capsuleWithInput(ctx, se.CapsuleID)
+				ta, err := s.stepCapsule(ctx, se.CapsuleID, events)
 				if err != nil {
 					return nil, nil, err
 				}
@@ -1097,7 +1097,7 @@ func (s *dealSession) acceptedProposalAt(ctx context.Context, checked string, ev
 	if offer == "" {
 		return "", nil
 	}
-	sealed, err := s.capsuleWithInput(ctx, offer)
+	sealed, err := s.stepCapsule(ctx, offer, events)
 	if err != nil {
 		return "", err
 	}
@@ -1130,13 +1130,7 @@ func (s *dealSession) dealClaimsInput(ctx context.Context, checked string, event
 		if se.Event.Kind != "claim" || c == nil || c.SourceKind != "agent" || c.Class == "" || (before > 0 && se.Event.N >= before) {
 			continue
 		}
-		var sealed map[string]interface{}
-		var err error
-		if s.v1 {
-			sealed, err = s.v1CapsuleWithInput(se.CapsuleID, events)
-		} else {
-			sealed, err = s.capsuleWithInput(ctx, se.CapsuleID)
-		}
+		sealed, err := s.stepCapsule(ctx, se.CapsuleID, events)
 		if err != nil || sealed == nil {
 			return nil, err
 		}
@@ -1160,7 +1154,7 @@ func (s *dealSession) dealClaimsInput(ctx context.Context, checked string, event
 			verdict = nil
 			for _, later := range events {
 				if a := later.Event.ClaimAuthority; later.Event.Kind == "claim_authority" && a != nil && a.Claim == se.CapsuleID {
-					authority, err := s.capsuleWithInput(ctx, later.CapsuleID)
+					authority, err := s.stepCapsule(ctx, later.CapsuleID, events)
 					if err != nil || authority == nil {
 						return nil, err
 					}
@@ -1294,6 +1288,67 @@ func (s *dealSession) capsuleWithInput(ctx context.Context, capsuleID string) (m
 	return capsule, nil
 }
 
+// stepCapsule is the record of one of the deal's own steps: rebuilt from the
+// local events on an x-deal-v1 deal, which seals no v0 Capsule, and read from
+// the deal's log otherwise.
+func (s *dealSession) stepCapsule(ctx context.Context, capsuleID string, events []sealedEvent) (map[string]interface{}, error) {
+	if s.v1 {
+		return s.v1CapsuleWithInput(capsuleID, events)
+	}
+	return s.capsuleWithInput(ctx, capsuleID)
+}
+
+// v0Readers reads the sealed records of x-deal-v0 deals other than the one the
+// session has open (an x-deal-v1 session has none open): each on a copy of the
+// session with that deal's log, kept until close.
+type v0Readers struct {
+	s    *dealSession
+	open map[string]*dealSession
+}
+
+// of is the session that reads dealID's records; nil when the deal cannot be
+// opened.
+func (r *v0Readers) of(ctx context.Context, dealID string) *dealSession {
+	if reader, ok := r.open[dealID]; ok {
+		return reader
+	}
+	reader := *r.s
+	reader.t, reader.book, reader.onBook, reader.legacy, reader.v1 = nil, nil, false, nil, false
+	opened := &reader
+	if err := reader.openToRead(ctx, dealID); err != nil {
+		opened = nil
+	}
+	if r.open == nil {
+		r.open = map[string]*dealSession{}
+	}
+	r.open[dealID] = opened
+	return opened
+}
+
+// openToRead opens an x-deal-v0 deal's log for reading only: nothing is
+// finished, registered or cut on it, as useDeal does for a command on the deal.
+func (s *dealSession) openToRead(ctx context.Context, dealID string) (err error) {
+	if err = s.db.QueryRowContext(ctx, `SELECT deal_key FROM deal_keys WHERE deal_id=?`, dealID).Scan(&s.dkey); err != nil {
+		return err
+	}
+	// Only the capsule store is read, so the deal's book is not opened: opening
+	// one commits its pending records.
+	s.dp = s.p
+	s.dp.LogID = dealLogID(dealID)
+	s.t, err = openOwnedTarget(ctx, s.dp, cli.UseRead, s)
+	return err
+}
+
+func (r *v0Readers) close() error {
+	var errs []error
+	for _, reader := range r.open {
+		if reader != nil && reader.t != nil {
+			errs = append(errs, reader.t.Close())
+		}
+	}
+	return errors.Join(errs...)
+}
+
 // rulesHistory is the profile's sealed acts with an amount, from every deal
 // on this profile's own store, sealed in the last rulesHistoryDays days,
 // newest first and at most rulesHistoryMax of them, with what it covers.
@@ -1303,28 +1358,41 @@ func (s *dealSession) capsuleWithInput(ctx context.Context, capsuleID string) (m
 // given at the top level, so a rule can see an earlier thread's acceptance of
 // the same item. Like that one, it is for this device's own checker only: no
 // record carries it.
-func (s *dealSession) rulesHistory(ctx context.Context) ([]interface{}, *dealRulesHistory, error) {
+func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dealRulesHistory, err error) {
 	// In the order the acts were indexed: the sort below is stable, so it
 	// keeps that order among acts of the same second.
 	indexed, err := s.index.steps(ctx, stepFilter{Kinds: []string{"act"}, Indexed: true})
 	if err != nil {
 		return nil, nil, err
 	}
+	// An earlier x-deal-v0 act is read from its own deal's log.
+	readers := &v0Readers{s: s}
+	defer func() { err = errors.Join(err, readers.close()) }()
 	type act struct {
 		deal, id string
 		at       time.Time
 		v1       bool
 	}
 	var acts []act
+	// An act whose event or time cannot be read is missing from the history.
+	unread := false
 	since := cli.Clock().Add(-cli.RulesHistoryDays * 24 * time.Hour)
 	for _, st := range indexed {
 		deal, id := st.DealID, st.CapsuleID
 		var ev dealEvent
-		if json.Unmarshal([]byte(st.Local), &ev) != nil || ev.Act == nil || ev.Act.AmountMinor == nil {
+		if json.Unmarshal([]byte(st.Local), &ev) != nil {
+			unread = true
+			continue
+		}
+		if ev.Act == nil || ev.Act.AmountMinor == nil {
 			continue
 		}
 		at, e := time.Parse(time.RFC3339, ev.At)
-		if e != nil || at.Before(since) {
+		if e != nil {
+			unread = true
+			continue
+		}
+		if at.Before(since) {
 			continue
 		}
 		acts = append(acts, act{deal, id, at, false})
@@ -1344,7 +1412,7 @@ func (s *dealSession) rulesHistory(ctx context.Context) ([]interface{}, *dealRul
 		acts = append(acts, act{va.deal, va.id, va.at, true})
 	}
 	sort.SliceStable(acts, func(i, j int) bool { return acts[i].at.After(acts[j].at) })
-	scope := &dealRulesHistory{Days: cli.RulesHistoryDays, Complete: !v1Incomplete, Since: since}
+	scope := &dealRulesHistory{Days: cli.RulesHistoryDays, Complete: !v1Incomplete && !unread, Since: since}
 	if len(acts) > rulesHistoryMax {
 		acts, scope.Complete = acts[:rulesHistoryMax], false
 	}
@@ -1383,7 +1451,7 @@ func (s *dealSession) rulesHistory(ctx context.Context) ([]interface{}, *dealRul
 			keep(record, a)
 			continue
 		}
-		record, complete, err := s.v0HistoryAct(ctx, a.id)
+		record, complete, err := s.v0HistoryAct(ctx, readers, a.id)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -1477,8 +1545,16 @@ func (s *dealSession) actCheck(ctx context.Context, actID string) (dealID string
 // does for v1). An unchecked act cites no authorization, so it has no
 // counterparty and leaves the history complete. record is nil when the act
 // cannot be read.
-func (s *dealSession) v0HistoryAct(ctx context.Context, actID string) (record map[string]interface{}, complete bool, err error) {
-	record, err = s.capsuleWithInput(ctx, actID)
+func (s *dealSession) v0HistoryAct(ctx context.Context, readers *v0Readers, actID string) (record map[string]interface{}, complete bool, err error) {
+	actDeal, _, err := s.localStep(ctx, actID)
+	if err != nil {
+		return nil, false, err
+	}
+	reader := readers.of(ctx, actDeal)
+	if reader == nil {
+		return nil, false, nil
+	}
+	record, err = reader.capsuleWithInput(ctx, actID)
 	if err != nil || record == nil {
 		return nil, false, nil
 	}
@@ -1499,7 +1575,7 @@ func (s *dealSession) v0HistoryAct(ctx context.Context, actID string) (record ma
 	if cp != nil {
 		record["counterparty_profile"] = cp
 	}
-	sealed, err := s.capsuleWithInput(ctx, check)
+	sealed, err := reader.capsuleWithInput(ctx, check)
 	if err != nil || sealed == nil {
 		return record, false, nil
 	}

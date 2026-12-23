@@ -920,6 +920,11 @@ resolved=$(awk '
 if [[ $(grep -c 'set -o pipefail' "$here/../workflows/skills.yml") -lt 6 ]]; then resolved="a core build step lacks set -o pipefail"; fi
 if ! grep -q 'go get -modfile="\$work/ctl.mod" "\$ce@\$want"' "$here/../../scripts/build-core-main.sh" \
   || ! grep -q 'Origin.Hash' "$here/../../scripts/build-core-main.sh"; then resolved="build-core-main.sh does not resolve main"; fi
+# The core built from main carries a version that is no release's: main can sit on a release tag, whose core warns about, and
+# refuses to install, the plugins built from this tree.
+for f in build-core-main.sh skills-check.sh; do
+  grep -q 'cli\.CLIVersion=main-' "$here/../../scripts/$f" || resolved="$f builds capsulectl under the module's version"
+done
 # The step's lines all sit inside its run block: a line at the wrong indent breaks the whole workflow file.
 if command -v ruby >/dev/null 2>&1; then
   if ruby -ryaml -e 'YAML.safe_load(File.read(ARGV[0]))' "$here/../workflows/skills.yml" 2>/dev/null; then
