@@ -80,6 +80,8 @@ describe.each([
     const out = text(renderAll(loaded, model));
     expect(out).not.toContain("This is not a standard History card");
     expect(out).toContain("Ruled disputes: ");
+    expect(out).toContain("Where they stand, of ");
+    expect(out).not.toContain("How they ended");
     expect(out).toContain("counts as a lost claim only once it is final.");
     expect(out.includes("Where the holder's sales said disputes would go")).toBe(version === 8);
     expect(out).not.toMatch(/undefined|NaN|\{[a-z_]+\}/u);

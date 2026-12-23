@@ -93,23 +93,14 @@ describe.each([
       expect(div.querySelector('[data-history="kind-unanswered"]')).toBeNull();
   });
 
-  it("draws a ruled outcome as its provisional and final parts added", () => {
-    const { input, doc } = page(withReceived(card));
+  it("says each ruled outcome's final and not yet final, never a provisional one as decided", () => {
+    const changed = withReceived(card);
     const div = document.createElement("div");
-    expect(renderHistoryView(input, div)).toBe(true);
-    const line = div.querySelector('[data-history="disputes-received"]')!;
-    const sum = line.querySelector('data[data-derive="sum"]')!;
-    const values = sum
-      .getAttribute("data-ptr")!
-      .split(" ")
-      .map((p) =>
-        p
-          .slice("card:/".length)
-          .split("/")
-          .reduce<Json>((v, k) => v[k], doc),
-      );
-    expect(values).toHaveLength(2);
-    expect(deriveHistory("sum", values)).toBe(sum.textContent);
+    expect(renderHistoryView(page(changed).input, div)).toBe(true);
+    const d = changed.disputes.received.by_outcome;
+    expect(
+      div.querySelector('[data-history="disputes-received"]')!.textContent,
+    ).toContain(`(${d.for_final} final, ${d.for_provisional} not final yet)`);
   });
 
   it("refuses a changed card and an incomplete one", () => {

@@ -72,6 +72,7 @@
     "disputes.received.own": "Raised with you",
     "disputes.raised.shared": "The holder raised",
     "disputes.received.shared": "Raised with the holder",
+    "disputes.outcomes.finality": "Where they stand, of {of}: still open {open} · for {who}: {for_final} final, {for_provisional} not final yet · against {who}: {against_final} final, {against_provisional} not final yet · split: {split_final} final, {split_provisional} not final yet · no finding: {no_finding_final} final, {no_finding_provisional} not final yet · withdrawn {withdrawn}",
     "disputes.outcomes": "How they ended, of {of}: still open {open} · for {who} {for} · against {who} {against} · split {split} · no finding {no_finding} · withdrawn {withdrawn}",
     "disputes.forums": "Where, of {of}: a rule both sides agreed {auto} · the network {network} · the payment rail {rail} · somewhere else {external}",
     "disputes.who.own": "you",

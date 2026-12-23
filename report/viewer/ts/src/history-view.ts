@@ -2038,7 +2038,15 @@ const outcomeParts = (k: string, derivation: unknown): readonly string[] =>
 /** A dispute tally's `of` and its `by_outcome` counts. */
 type DisputeTally = { readonly of: number } & Readonly<
   Record<DisputeOutcome, number>
->;
+> & {
+    /** /7 and /8: each ruled outcome's rulings that are final and not yet final (SH 16). */
+    readonly finality?: Partial<
+      Record<
+        DisputeOutcome,
+        { readonly final: number; readonly provisional: number }
+      >
+    >;
+  };
 
 /**
  * The card's `disputes.received` (AAC SH §5.4: disputes on the holder's counted deals that the holder key did not
@@ -2092,6 +2100,19 @@ function readReceivedDisputes(card: Record<string, Json>): {
     return bad;
   return {
     disputesReceived: {
+      ...(isFinalitied(derivation)
+        ? {
+            finality: Object.fromEntries(
+              RULED.map((k) => [
+                k,
+                {
+                  final: count(bo[`${k}_final`]) ?? 0,
+                  provisional: count(bo[`${k}_provisional`]) ?? 0,
+                },
+              ]),
+            ),
+          }
+        : {}),
       of,
       ...(Object.fromEntries(
         DISPUTE_OUTCOMES.map((k, i) => [k, n[i]!]),
@@ -2331,6 +2352,15 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       shopCount: `card:${cardP}/shop_preauth/count`,
       shopOf: `card:${cardP}/shop_preauth/of`,
       ...(kinds === undefined ? {} : kindRefs(cardP)),
+      // Each part's own count, for the /7 and /8 split beside an outcome.
+      ...Object.fromEntries(
+        RULED.flatMap((k) =>
+          (["final", "provisional"] as const).map((part) => [
+            `dr:${k}_${part}`,
+            `card:${cardP}/disputes/received/by_outcome/${k}_${part}`,
+          ]),
+        ),
+      ),
       ...Object.fromEntries(
         DISPUTE_OUTCOMES.map((k) => [
           `dr:${k}`,
@@ -3956,7 +3986,13 @@ function drawCardParts(f: CardFrame): CardParts {
       class: "cvh-hero-note",
       "data-history": "disputes-received",
     };
-    const num = (k: DisputeOutcome | "of", n: number): string => {
+    const num = (
+      k:
+        | DisputeOutcome
+        | "of"
+        | `${(typeof RULED)[number]}_${"final" | "provisional"}`,
+      n: number,
+    ): string => {
       const ref = obj.refs?.[`dr:${k}`];
       const text = grouped(String(n));
       return ref === undefined
@@ -3970,14 +4006,25 @@ function drawCardParts(f: CardFrame): CardParts {
       attrs,
       say("card.disputes.received", { n: num("of", d.of) }) +
         DISPUTE_OUTCOMES.filter((k) => d[k] > 0)
-          .map((k) =>
-            say(
+          .map((k) => {
+            const said = say(
               k === "against" || k === "for"
                 ? named(`card.disputes.${k}`)
                 : `card.disputes.${k}`,
               { n: num(k, d[k]), name: nameV },
-            ),
-          )
+            );
+            const split = d.finality?.[k];
+            // A provisional ruling is never shown as decided (SH 16): both parts, a 0 included.
+            if (split === undefined) return said;
+            const ruled = k as (typeof RULED)[number];
+            return (
+              said +
+              say("card.disputes.finality", {
+                final: num(`${ruled}_final`, split.final),
+                provisional: num(`${ruled}_provisional`, split.provisional),
+              })
+            );
+          })
           .join(say("card.disputes.sep")) +
         say("card.disputes.end") +
         // H3 (#2422): the deal counts and the dispute tally are two separate tallies of the file, so a reader is told
