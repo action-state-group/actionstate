@@ -437,11 +437,12 @@ var (
 var gateTimestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)`)
 
 // gateBeforeTime and gateAfterTime are what may stand beside a timestamp that
-// is a time: a space, a quote, a bracket or a sentence's punctuation. Joined to
-// anything else it may be part of an identifier ("ORD_2026-12-23T00:05:09Z").
+// is a time: a space, with the brackets, quotes and punctuation of a sentence
+// between. Joined to anything else it may be part of an identifier
+// ("ORD_2026-12-23T00:05:09Z", "ORD[2026-12-23T00:05:09Z]").
 var (
-	gateBeforeTime = regexp.MustCompile(`(?:^|[\s"'(\[{<>,;])$`)
-	gateAfterTime  = regexp.MustCompile(`^(?:$|[\s"')\]}<>,;]|[.!?](?:$|\s))`)
+	gateBeforeTime = regexp.MustCompile(`(?:^|\s)["'(\[{<]*$`)
+	gateAfterTime  = regexp.MustCompile(`^["')\]}>.,;:!?]*(?:$|\s)`)
 )
 
 // gateWithoutTimestamps is t with each whole, valid timestamp that stands
@@ -454,8 +455,7 @@ func gateWithoutTimestamps(t string) string {
 	var b strings.Builder
 	last := 0
 	for _, loc := range gateTimestamp.FindAllStringIndex(t, -1) {
-		before := t[max(0, loc[0]-1):loc[0]] // every allowed character is one byte
-		if _, err := time.Parse(time.RFC3339, t[loc[0]:loc[1]]); err != nil || !gateBeforeTime.MatchString(before) || !gateAfterTime.MatchString(t[loc[1]:]) {
+		if _, err := time.Parse(time.RFC3339, t[loc[0]:loc[1]]); err != nil || !gateBeforeTime.MatchString(t[:loc[0]]) || !gateAfterTime.MatchString(t[loc[1]:]) {
 			continue
 		}
 		b.WriteString(t[last:loc[0]])
@@ -740,9 +740,11 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			numbers(t)
 			// Once more without the dates, times and amounts: "481516
 			// 2026-12-23" reads as one number, and the code beside the date
-			// is a secret of its own. Two amounts side by side share the
-			// space between them, so they go in turn.
-			without := gateKept.ReplaceAllString(t, " ; ")
+			// is a secret of its own. A timestamp goes here
+			// also when it is joined to something: this reading only adds. Two
+			// amounts side by side share the space between them, so they go
+			// in turn.
+			without := gateKept.ReplaceAllString(gateTimestamp.ReplaceAllString(t, " ; "), " ; ")
 			for range 2 {
 				without = gateBareAmount.ReplaceAllString(without, " ; ")
 			}

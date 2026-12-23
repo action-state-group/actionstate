@@ -587,14 +587,14 @@ func TestAShareGateReadsNoSecretFromATimestamp(t *testing.T) {
 		assert.Error(t, gate("received "+at+", pickup code "+hour, "use "+hour), "a code beside the time: %s", hour)
 	}
 	for _, not := range []string{"2026-13-41T00:05:09Z", "x2026-12-23T00:05:09Z", "2026-12-23T00:05:09Z7", "2026-12-23T00:05:09+24:00", "2026-12-23T00:05:09+05:60", "9-2026-12-23T00:05:09Z", "2026-12-23T00",
-		"ORD_2026-12-23T00:05:09Z", "ORD#2026-12-23T00:05:09Z", "ORD/2026-12-23T00:05:09Z", "ORD:2026-12-23T00:05:09Z", "ORD.2026-12-23T00:05:09Z", "é2026-12-23T00:05:09Z", "2026-12-23T00:05:09Z_7", "2026-12-23T00:05:09Z.7", "2026-12-23T00:05:09Z/7"} {
+		"ORD_2026-12-23T00:05:09Z", "ORD[2026-12-23T00:05:09Z]", `ORD"2026-12-23T00:05:09Z"`, "ORD,2026-12-23T00:05:09Z", "ORD#2026-12-23T00:05:09Z", "ORD/2026-12-23T00:05:09Z", "ORD:2026-12-23T00:05:09Z", "ORD.2026-12-23T00:05:09Z", "é2026-12-23T00:05:09Z", "2026-12-23T00:05:09Z_7", "2026-12-23T00:05:09Z.7", "2026-12-23T00:05:09Z/7"} {
 		assert.Error(t, gate("ref "+not, "sealed 23T00 41T00"), not)
 	}
-	for _, alone := range []string{`{"at":"2026-12-23T00:05:09Z"}`, "(2026-12-23T00:05:09Z)", "at 2026-12-23T00:05:09Z.", "2026-12-23T00:05:09Z, then"} {
+	for _, alone := range []string{`{"at": "2026-12-23T00:05:09Z"}`, "(2026-12-23T00:05:09Z)", `"it came 2026-12-23T00:05:09Z."`, "at 2026-12-23T00:05:09Z.", "2026-12-23T00:05:09Z, then"} {
 		assert.NoError(t, gate(alone, "sealed 2026-12-23T00:44:00Z"), alone)
 	}
 	// A number beside a time is read on its own, not as one with the date.
-	for _, text := range []string{"Pickup 481516\n2026-12-23T00:05:09Z", "2026-12-23T00:05:09-06:00 481516", "2026-12-23T00:05:09Z\n481516\n2026-12-23T00:06:00Z"} {
+	for _, text := range []string{"Pickup 481516\n2026-12-23T00:05:09Z", "2026-12-23T00:05:09-06:00 481516", "2026-12-23T00:05:09Z\n481516\n2026-12-23T00:06:00Z", "\"Pickup 481516\n2026-12-23T00:05:09Z.\"", "481516 2026-12-23T00:05:09Z_7"} {
 		assert.Error(t, gate(text, "use 481516"), text)
 	}
 	// What else stands beside a time is read as before.
