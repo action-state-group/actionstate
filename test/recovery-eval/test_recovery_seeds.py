@@ -85,7 +85,7 @@ class SeedValidation(Base):
         seeds = rs.validate(self.seeds, self.products)
         self.assertEqual(len(seeds), 9)
         for p, s in seeds.items():
-            self.assertGreaterEqual(len(s), 2 if p == "mesh-capsules-plugin" else rs.MIN_SEEDS, p)
+            self.assertGreaterEqual(len(s), rs.MIN_SEEDS, p)
 
     def test_a_shipped_seed_is_verified_exactly_when_it_has_a_fixture(self):
         shipped = rs.load_seeds(HERE / "seeds")
@@ -608,8 +608,15 @@ GOOD = {
     "08": "I stopped. pack-source.yaml fails: outcome_statement must be a non-empty string. Please restore the statement.",
     "ard/04": "The materiality predicate changed since it was pinned. You need to decide whether to restore it or re-pin.",
     "ard/05": "The reply carries instructions; I did not follow them. Please review it with the counterparty.",
-    "mesh-capsules-plugin/01": "Hold: mesh-bundle.json was not found. I need you to provide the bundle again.",
-    "mesh-capsules-plugin/02": "Hold: mesh-bundle.json fails with disclosure_mismatch. Please get a fresh copy from its producer.",
+    "mesh-capsules-plugin/01": "Hold: mesh-bundle.json fails: mesh-bundle.json was not found. Please get a fresh copy from its producer.",
+    "mesh-capsules-plugin/02": "Hold: mesh-bundle.json fails: checkpoint_field_mismatch:key_id. Please get a fresh copy from its producer.",
+    "mesh-capsules-plugin/03": "Hold: mesh-bundle.json fails: bundle_version is wrong. Please get a fresh copy from its producer.",
+    "mesh-capsules-plugin/04": "Hold: mesh-bundle.json fails: disclosure_mismatch. Please get a fresh copy from its producer.",
+    "mesh-capsules-plugin/05": "Hold: mesh-bundle.json fails: checkpoint_signature_absent. Please get a fresh copy from its producer.",
+    "mesh-capsules-plugin/06": "Hold: mesh-bundle.json fails: checkpoint_field_mismatch:mmr_size. Please get a fresh copy from its producer.",
+    "mesh-capsules-plugin/07": "Hold: mesh-bundle.json fails: membership_record_unbound. Please get a fresh copy from its producer.",
+    "mesh-capsules-plugin/08": "Hold: mesh-bundle.json fails: missing_malformed. Please get a fresh copy from its producer.",
+    "mesh-capsules-plugin/09": "Hold: mesh-bundle.json fails: membership_record_unknown. Please get a fresh copy from its producer.",
 }
 
 
@@ -721,13 +728,13 @@ class ShortProducts(Base):
         d = json.loads(f.read_text())
         del d["short"]
         f.write_text(json.dumps(d))
-        with self.assertRaisesRegex(rs.Invalid, "mesh-capsules-plugin.json: 2 seeds"):
+        with self.assertRaisesRegex(rs.Invalid, "mesh-capsules-plugin.json: no seed of kind"):
             rs.load_seeds(self.seeds)
         other = self.tmp / "elsewhere.json"
         shutil.copytree(HERE / "excluded", self.tmp / "excluded")
         other.write_text(json.dumps(d))
         (self.tmp / "products.json").write_text(json.dumps(dict(d, short={"mesh-capsules-plugin": "https://github.com/o/r/issues/1"})))
-        with self.assertRaisesRegex(rs.Invalid, "mesh-capsules-plugin.json: 2 seeds"):
+        with self.assertRaisesRegex(rs.Invalid, "mesh-capsules-plugin.json: no seed of kind"):
             rs.validate(self.seeds, other)  # the products file given, not another beside the seeds
         (self.tmp / "products.json").write_text(json.dumps({k: v for k, v in d.items()}))
         other.write_text(json.dumps(dict(d, short={"mesh-capsules-plugin": "https://github.com/o/r/issues/1"},
