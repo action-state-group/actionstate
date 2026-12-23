@@ -1,0 +1,1 @@
+- The `otel-capsules` skill says to stop, and not seal again, when `verify` or the check cannot open the ledger (#2979).

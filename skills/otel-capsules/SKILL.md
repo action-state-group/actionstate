@@ -335,6 +335,9 @@ And per option:
 The release also checks a whole ledger from the command line: `capsule-evidence verify --store LEDGER`
 exits 0 when every record verifies. In option 2, when the ledger holds fewer records than the export has
 effect spans, run the sealing script again over the whole export: what is already sealed is skipped.
+A `verify` or check that cannot open the ledger (`unable to open database file`, a permission error) says
+nothing about which records it holds: do not run the sealing script, and do not rebuild or change the ledger.
+Report the error as printed and what the person has to check (the path and its permissions), and stop.
 
 If a check fails, fix the cause in the app's code and run again; never loosen the check.
 
