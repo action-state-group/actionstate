@@ -56,7 +56,7 @@ disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills
 
 ## What you need
 
-- macOS or Linux, [uv](https://docs.astral.sh/uv/), Go 1.27+ (to build capsule-engine and the judge plugin).
+- macOS or Linux, [uv](https://docs.astral.sh/uv/), Go 1.27+ (to build the judge plugin).
 - [Goose](https://block.github.io/goose/) 1.59 or later, with a working provider. The demo was
   run with the `claude-acp` provider (`goose configure`), which needs the `claude-agent-acp` command
   on `PATH` (`npm install -g @agentclientprotocol/claude-agent-acp`). The `goose` command must be on
@@ -66,18 +66,17 @@ disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills
   check each against that release's `SHA256SUMS`, and only then install them in this directory's
   `.tools`, so nothing outside it changes; the `export` line is needed in every shell you run
   the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds the newest published release (the core inside it has its own version, read from its
-  `SHA256SUMS`) and installs capsule-engine at its newest `go/` tag (go checks the
-  module against the public checksum database, and the version the binary reports must be that tag); a failed lookup,
+  `SHA256SUMS`), and capsule-engine is that release's own `capsule-engine-$V-$P`; a failed lookup,
   download or check, such as no network, stops everything after it. The last command prints `"book"` and `"deal"`
-  when both plugins are found. For an `actionstate/` release the engine is that release's own `capsule-engine-$V-$P`, and every file is also
+  when both plugins are found. For an `actionstate/` release every file is also
   held to the release's `pairing.json` (needs `jq`; its signature is not checked here: run
   `gh attestation verify pairing.json --repo action-state-group/actionstate --signer-workflow
   action-state-group/actionstate/.github/workflows/release.yml --source-ref refs/tags/actionstate/vX.Y.Z` in
-  `.tools/dl/eb`, with the release's tag, to check it). The commands print the capsulectl and capsule-engine
-  versions they installed and keep them in `.tools/resolved.txt`. The last recorded engine for this demo is capsule-engine
-  v0.6.0, the version this README installed before it followed the latest tag (evidencebook-skills#513); if a screen or
-  a result differs from this guide, compare those two versions first. For an `actionstate/` release this is the
-  release's version, not the engine's own, so don't compare it with v0.6.0.
+  `.tools/dl/eb`, with the release's tag, to check it). The commands print the capsulectl version and the release
+  the engine came from, and keep them in `.tools/resolved.txt`. The last recorded engine for this demo is capsule-engine
+  v0.6.0, the version this README installed before it followed the latest release (evidencebook-skills#513); if a screen or
+  a result differs from this guide, note which release you installed. A release's version is not the engine's own,
+  so don't compare it with v0.6.0.
 
   ```sh
   cd examples/tau2-live
@@ -119,22 +118,17 @@ disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills
         && for f in capsulectl-$CORE_V-$P capsulectl-deal-$V-$P capsulectl-book-$V-$P capsule-engine-$V-$P; do
              [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" = "$(jq -r --arg n "$f" '.assets[] | select(.name == $n) | .sha256' pairing.json)" ] || exit 1
            done) || { echo "the downloads do not match $TAG's pairing.json"; exit 1; }
+    else
+      (cd .tools/dl/eb && curl -fsSLO $EB/capsule-engine-$V-$P \
+        && grep " capsule-engine-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) || exit 1
     fi
     install -m 755 .tools/dl/eb/capsulectl-$CORE_V-$P .tools/bin/capsulectl \
     && install -m 755 .tools/dl/eb/capsulectl-deal-$V-$P .tools/plugins/capsulectl-deal \
     && install -m 755 .tools/dl/eb/capsulectl-book-$V-$P .tools/plugins/capsulectl-book \
     || exit 1
     chmod 755 .tools/plugins || exit 1
-    if [ "$REPO" = actionstate ]; then
-      install -m 755 .tools/dl/eb/capsule-engine-$V-$P .tools/bin/capsule-engine || exit 1
-      printf 'capsulectl %s\ncapsule-engine from actionstate release %s\n' "$CORE_V" "$V" | tee .tools/resolved.txt; exit
-    fi
-    E=$(git ls-remote --tags https://github.com/action-state-group/capsule-engine 'refs/tags/go/v*' \
-          | sed -n 's#.*refs/tags/go/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r | head -1)
-    [ -n "$E" ] || { echo "capsule-engine has no go/vX.Y.Z tag"; exit 1; }
-    GOBIN=$PWD/.tools/bin go install github.com/action-state-group/capsule-engine/go/cmd/capsule-engine@$E || exit 1
-    go version -m .tools/bin/capsule-engine | grep -F "$E" > /dev/null || { echo "capsule-engine is not $E"; exit 1; }
-    printf 'capsulectl %s\ncapsule-engine %s\n' "$CORE_V" "$E" | tee .tools/resolved.txt || exit 1
+    install -m 755 .tools/dl/eb/capsule-engine-$V-$P .tools/bin/capsule-engine || exit 1
+    printf 'capsulectl %s\ncapsule-engine from %s release %s\n' "$CORE_V" "${TAG%/*}" "$V" | tee .tools/resolved.txt || exit 1
   ) \
   && export PATH=$PWD/.tools/bin:$PATH CAPSULECTL_PLUGIN_ROOTS=$PWD/.tools/plugins
   capsulectl plugin ls | grep -o '"name":"[a-z]*"'

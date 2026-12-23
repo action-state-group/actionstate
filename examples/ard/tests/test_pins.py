@@ -61,10 +61,10 @@ def test_ci_runs_main_of_the_four_dependencies():
 
 
 def test_setup_main_mode_is_the_internal_path_and_never_falls_back():
-    """setup.sh --main resolves the three repositories at origin/main and records them; the default resolves the newest published release set."""
+    """setup.sh --main resolves what is ours at main and records it, the engine from engine/go of that checkout; the default resolves the newest published release set."""
     assert re.search(r"--main\) MAIN_MODE=1", SETUP) and "ARD_SETUP_MAIN" in SETUP
     assert "if [ \"$MAIN_MODE\" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi" in SETUP
-    assert "at_commit capsule-engine origin/main built" in SETUP
+    assert "at_commit capsule-engine" not in SETUP and 'cd "$DEMO/evidencebook/engine/go" && go build' in SETUP  # the retired repository is not cloned (#2526)
     assert "at_commit capsule-viewer" not in SETUP and 'VIEWER_DIR="$DEMO/evidencebook/report/viewer"' in SETUP  # the viewer is a folder of the evidencebook checkout (evidencebook#1629)
     assert "at_commit capsule-cli" not in SETUP and "capsule-evidence.git\" refs/heads/main" in SETUP  # the core is capsule-evidence's main, resolved by ls-remote
     assert 'at_commit evidencebook "${eb_ref:-origin/main}" built' in SETUP  # main unless ARD_EVIDENCEBOOK_REF tries a ref (#2160)
@@ -141,8 +141,8 @@ def test_tau2_live_follows_the_latest_release_for_readers_and_main_for_ci():
     assert "repository: action-state-group/capsule-cli" not in job and "scripts/build-core-main.sh" in job, "the core is built from capsule-evidence's main"
     assert not re.search(r"(CAPSULECTL_VERSION|CAPSULE_ENGINE_REF):", job)
     tau2 = (HERE.parent / "tau2-live" / "README.md").read_text()
-    assert "sort -V -r" in tau2 and "capsule-engine@$E" in tau2 and "@latest" not in tau2 and not re.search(r"V=v\d", tau2), \
-        "tau2-live's README resolves the latest release and engine tag when it runs, never a fixed one"
+    assert "sort -V -r" in tau2 and "curl -fsSLO $EB/capsule-engine-$V-$P" in tau2 and "action-state-group/capsule-engine" not in tau2 and "@latest" not in tau2 and not re.search(r"V=v\d", tau2), \
+        "tau2-live's README resolves the latest release, with its own engine, when it runs, never a fixed one"
 
 
 def test_the_countersigner_is_the_header_capsule_anchor():

@@ -132,12 +132,13 @@ go -C test/interop build -o /tmp/subject-go ./subject && (cd rust && cargo build
 
 # The Goose loop reference (python/examples/goose; CI: the goose job in ci.yml): its node is a
 # capsulectl-deal profile. Needs the plugin built from this checkout and capsule-engine's `capsule-engine`
-# command (capsule-engine's default branch, as CI checks it out), the scripted two-node run over MCP stdio (about six minutes:
+# command (built from `engine/go` of this checkout, as CI does), the scripted two-node run over MCP stdio (about six minutes:
 # reports rest on cadence ticks), Go's check of every bundle and of the model-call Capsule, and the
 # loop's commitment checker (each check skips when its variable is unset)
 (cd python && python -m venv .venv && .venv/bin/pip install pytest cryptography "mcp==2.3.0" "websockets==17.4")
 go -C deal/go build -o /tmp/goose-bin/capsulectl-deal ./cmd/capsulectl-deal
-GOOSE_CAPSULECTL_DEAL=/tmp/goose-bin/capsulectl-deal GOOSE_CAPSULE_ENGINE=/path/to/capsule-engine GOOSE_GO_CHECK=1 \
+go -C engine/go build -o /tmp/goose-bin/capsule-engine ./cmd/capsule-engine
+GOOSE_CAPSULECTL_DEAL=/tmp/goose-bin/capsulectl-deal GOOSE_CAPSULE_ENGINE=/tmp/goose-bin/capsule-engine GOOSE_GO_CHECK=1 \
   python/.venv/bin/python -m pytest -q python/examples/goose/tests
 
 # Release helper

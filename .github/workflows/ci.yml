@@ -1168,7 +1168,7 @@ jobs:
 
   goose:
     # The Goose loop reference (python/examples/goose, evidencebook#265, #624): its node is a capsulectl-deal
-    # profile, so this builds the plugin from this checkout and capsule-engine's admission command, runs the
+    # profile, so this builds the plugin from this checkout and engine/go's admission command, runs the
     # tests and the scripted two-node run over MCP stdio, has Go verify every bundle the run wrote
     # (`capsulectl-deal verify --bundle`) and the model-call Capsule (test/interop/goose-capsule), and checks
     # each node's step 03 commitment through the loop's checker. The run waits for the cadence ticks a report
@@ -1194,19 +1194,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
           go -C deal/go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal
-      - name: Check out capsule-engine (the admission command a deal's agreement cites)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: action-state-group/capsule-engine
-          path: capsule-engine
-          persist-credentials: false
-      - name: Record the resolved action-state-group/capsule-engine commit (the default branch head)
-        run: |
-          sha=$(git -C "$GITHUB_WORKSPACE/capsule-engine" rev-parse HEAD)
-          echo "action-state-group/capsule-engine at $sha"
-          echo "- action-state-group/capsule-engine at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
-      - name: Build capsule-engine
-        run: GOWORK=off go -C capsule-engine/go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine
+      - name: Build capsule-engine (the admission command a deal's agreement cites) from this checkout
+        run: go -C engine/go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine
       - name: Install the example's Python dependencies
         run: python -m pip install ./python pytest cryptography "mcp==2.3.0" "websockets==17.4"
       - name: Check out the loop's commitment checker (step 03)
@@ -1352,29 +1341,20 @@ jobs:
           EOF
       # evidence.evaluate runs capsule-engine's `admission evaluate`
       # (capsule-engine#278); build it and hold it to the shared admission vectors.
-      - name: Check out capsule-engine
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: action-state-group/capsule-engine
-          path: capsule-engine
-      - name: Record the resolved action-state-group/capsule-engine commit (the default branch head)
-        run: |
-          sha=$(git -C "$GITHUB_WORKSPACE/capsule-engine" rev-parse HEAD)
-          echo "action-state-group/capsule-engine at $sha"
-          echo "- action-state-group/capsule-engine at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
-      - name: Build the admission evaluate command
-        run: GOWORK=off go -C capsule-engine/go build -o "$RUNNER_TEMP/capsule-engine" ./cmd/capsule-engine
+      - name: Build the admission evaluate command from this checkout
+        run: go -C evidencebook/engine/go build -o "$RUNNER_TEMP/capsule-engine" ./cmd/capsule-engine
       - name: Unit tests and testdata/evidence-request
-        env:
-          CAPSULE_ENGINE: ${{ runner.temp }}/capsule-engine
-          CAPSULE_ENGINE_VECTORS: ${{ github.workspace }}/capsule-engine/conformance-vectors/admission/v0
         # The moved sets' tests (`*_vectors.py`) run in company-specs, beside the checkout of the donated code they import.
         run: python -m pytest -q evidencebook/python/tests --ignore-glob='*_vectors.py'
       # jsonschema 4.23.0 is the reference checker's, whose wording the
       # profile's negative fixtures quote (the deal-profile job pins it too).
       - name: Install the deal profiles' distribution (actionstate-deal)
         run: python -m pip install "./evidencebook/deal/python[test]" "jsonschema==4.23.0"
+      # test_evidence.py holds evidence.evaluate to the engine and its shared vectors
       - name: The deal profiles' tests
+        env:
+          CAPSULE_ENGINE: ${{ runner.temp }}/capsule-engine
+          CAPSULE_ENGINE_VECTORS: ${{ github.workspace }}/evidencebook/vectors/engine/admission/v0
         run: python -m pytest -q evidencebook/deal/python/tests
       - name: Build the baseline deal chains in Python, check them with the reference checker, and match Go's byte for byte
         shell: bash
