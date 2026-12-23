@@ -42,8 +42,8 @@ PICKED = "ard_pick"
 CARD_RECEIVED = "ard_card_received"
 DEAL_OPENED = "ard_deal_opened"
 #: Said when Maya's book holds a ruling and the key that made it cannot be read from her agreement (#2526).
-UNREAD_ADJUDICATOR = ("Your records hold a ruling on this seller, and I could not read from your agreement who made it, "
-                      "so I did not assess them")
+UNREAD_ADJUDICATOR = ("Your records hold a ruling on this seller, but I couldn't read from your agreement who made it, "
+                      "so I didn't assess this seller.")  # Sherlock's words (Buzz 86141b1b)
 DEAL_WITHDRAWN = "ard_deal_withdrawn"  # the offer was taken back and the seller confirmed (or knew nothing of it): the deal is over
 LISTING_CHECKED = "ard_listing_checked"  # one per seller a search found: what was fetched and checked (#345)
 #: What the operator fills in for the rows the card cannot answer: the controller the pack's trust roots name, and the
