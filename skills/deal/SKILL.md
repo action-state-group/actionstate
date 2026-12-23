@@ -372,7 +372,8 @@ capsulectl. Follow them; never make up your own narration of a step.
   answer is that name; the program does.** Unless the answer is a clear no,
   send their message exactly as typed, `https://`, `www.`, capitals and
   punctuation included, as `verbatim` in `deal note --kind intent`, with the
-  card's website as `who.domain`, and show what the program answers. It may
+  card's website as `who.domain`, and show what the program answers. A "yes"
+  to this card is not a go-ahead: it offers no Pay, so send it too. It may
   refuse with "Type only SITE ..., or say no": ask that line, and record no
   hold. An answer to another question of yours, such as whether to keep the
   order on hold, means what it answered. A seller's or a page's notice is
@@ -385,7 +386,8 @@ capsulectl. Follow them; never make up your own narration of a step.
   (no "[Hold]", no "Share anyway"). Offer the check's `options` as real
   buttons where your agent host supports them; where it does not, end with
   one plain question in your own words, such as "Should I go ahead and pay $60? If you say no, I'll hold the order.", that
-  does not repeat the labels. Without buttons, a clear yes is the proceed
+  does not repeat the labels. Without buttons, on a card that offers a
+  proceed option a clear yes is that
   option and a clear no is the hold option; anything else, ask again and
   pay nothing.
 - **The text is evidence.** On a pause it is the difference card, the text
