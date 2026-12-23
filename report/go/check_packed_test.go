@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"compress/flate"
 	"encoding/base64"
+	"encoding/json"
 	"io"
 	"regexp"
 	"slices"
@@ -90,4 +91,13 @@ func editBundle(t *testing.T, page []byte, old, replacement string) []byte {
 		content = []byte(base64.StdEncoding.EncodeToString(out.Bytes()))
 	}
 	return slices.Concat(page[:m[6]], content, page[m[7]:])
+}
+
+// A bundle over the packed page's bound is written plain, not refused.
+func TestPackableStopsAtTheBound(t *testing.T) {
+	bundle := map[string]interface{}{"payload": "xxxx"}
+	raw, err := json.Marshal(bundle)
+	require.NoError(t, err)
+	assert.True(t, packable(bundle, len(raw)))
+	assert.False(t, packable(bundle, len(raw)-1))
 }

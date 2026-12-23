@@ -627,7 +627,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 		page.Verification = VerificationFailed
 	}
 	page.failure = failure
-	options := emitter.OfflineOptions{Audience: "*", Wording: wording, CoreRuntimeSHA256: pageruntime.SHA256, Pack: true}
+	options := emitter.OfflineOptions{Audience: "*", Wording: wording, CoreRuntimeSHA256: pageruntime.SHA256, Pack: packable(value, emitter.MaxPackedBundleBytes)}
 	if view.Contract != nil {
 		options.Contract = &emitter.Contract{Text: view.Contract.Text, SHA256: view.Contract.SHA256}
 	}
@@ -1112,4 +1112,13 @@ func rawKeys(keys []cosekey.Key) [][]byte {
 		raw = append(raw, k.Pub)
 	}
 	return raw
+}
+
+// packable reports whether a page may carry the bundle packed. A packed page
+// inflates to at most limit bytes, so a larger bundle (a month of a book can
+// pass 100 MB) is written plain. json.Marshal escapes no less than the JCS
+// bytes the emitter packs, so its length is a safe measure.
+func packable(bundle interface{}, limit int) bool {
+	raw, err := json.Marshal(bundle)
+	return err == nil && len(raw) <= limit
 }
