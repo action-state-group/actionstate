@@ -457,7 +457,7 @@ func shCardCommand() *cobra.Command {
 			return cli.InputError("--out is required")
 		}
 		if !slices.Contains(shCardDerivations, derivation) {
-			return cli.InputError("--derivation is " + standardhistory.Derivation5 + " (the default; as /4, plus shop purchases paid up front), " + standardhistory.Derivation8 + " (as /7, with the disputes received and still unanswered and the deals by the forum classes their agreements name), " + standardhistory.Derivation7 + " (as /6, with each dispute's ruling counted as provisional or final), " + standardhistory.Derivation6 + " (as /5, plus counts by row kind, returns and deliveries), " + standardhistory.Derivation4 + " (counts a deal with no witnessed time) or " + standardhistory.Derivation3 + " (leaves out a deal with no witnessed time) for x-deal-v1 deals, or " + standardhistory.Derivation + " for x-deal-v0 deals")
+			return cli.InputError("--derivation is " + standardhistory.Derivation6 + " (the default; as /5, plus counts by row kind, returns and deliveries), " + standardhistory.Derivation5 + " (as /4, plus shop purchases paid up front), " + standardhistory.Derivation8 + " (as /7, with the disputes received and still unanswered and the deals by the forum classes their agreements name), " + standardhistory.Derivation7 + " (as /6, with each dispute's ruling counted as provisional or final), " + standardhistory.Derivation4 + " (counts a deal with no witnessed time) or " + standardhistory.Derivation3 + " (leaves out a deal with no witnessed time) for x-deal-v1 deals, or " + standardhistory.Derivation + " for x-deal-v0 deals")
 		}
 		p, err := cli.Selected(c)
 		if err != nil {
@@ -473,7 +473,7 @@ func shCardCommand() *cobra.Command {
 			if !c.Flags().Changed("derivation") && errors.Is(err, errNotMigratedForCard) {
 				// The default card counts x-deal-v1 deals, which this store's
 				// older layout cannot hold: say both ways on.
-				return cli.InputError("the History card counts x-deal-v1 deals by default (" + standardhistory.Derivation5 + "), and this deal store is in an older layout that holds none: give --derivation " + standardhistory.Derivation + " for a card of your x-deal-v0 deals, or move the store once with `deal set-version x-deal-v1 --migrate`")
+				return cli.InputError("the History card counts x-deal-v1 deals by default (" + standardhistory.Derivation6 + "), and this deal store is in an older layout that holds none: give --derivation " + standardhistory.Derivation + " for a card of your x-deal-v0 deals, or move the store once with `deal set-version x-deal-v1 --migrate`")
 			}
 			return err
 		}
@@ -513,7 +513,7 @@ func shCardCommand() *cobra.Command {
 		return cli.Output(c, result)
 	}}
 	cmd.Flags().String("out", "", "New file for the bundle")
-	cmd.Flags().String("derivation", standardhistory.Derivation5, "standard_history/5 (the default), /8, /7, /6, /4 and /3 count x-deal-v1 deals from the shelf's book facts (/4 also counts a deal with no witnessed time; /5 counts what /4 counts plus shop purchases paid up front, and says how many it can tell were shop purchases; /6 counts what /5 counts plus its rows by kind, its returns, its condition claims and its deliveries as a seller; /7 counts what /6 counts, with each dispute's ruling as provisional or final as of the card's time, and needs deals sealed under status value version 2 or later; /8 counts what /7 counts, with the disputes received on sales that are still unanswered and the sales by the forum classes their agreements name, and needs status value version 3); standard_history/1 counts x-deal-v0 deals")
+	cmd.Flags().String("derivation", standardhistory.Derivation6, "standard_history/6 (the default), /8, /7, /5, /4 and /3 count x-deal-v1 deals from the shelf's book facts (/4 also counts a deal with no witnessed time; /5 counts what /4 counts plus shop purchases paid up front, and says how many it can tell were shop purchases; /6 counts what /5 counts plus its rows by kind, its returns, its condition claims and its deliveries as a seller; /7 counts what /6 counts, with each dispute's ruling as provisional or final as of the card's time, and needs deals sealed under status value version 2 or later; /8 counts what /7 counts, with the disputes received on sales that are still unanswered and the sales by the forum classes their agreements name, and needs status value version 3); standard_history/1 counts x-deal-v0 deals")
 	cmd.Flags().Bool("shared", false, "The copy to send: the card, its policy and its anchor, without the deal entries it counts (your own copy has them)")
 	return cmd
 }

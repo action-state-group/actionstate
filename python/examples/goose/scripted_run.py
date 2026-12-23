@@ -9,7 +9,7 @@ run one x-deal-v1 deal end to end and write their cards.
 Each node is a capsulectl-deal profile (``capsulectl-deal`` and ``capsule-engine`` must be
 installed; ``GOOSE_CAPSULECTL_DEAL`` and ``GOOSE_CAPSULE_ENGINE`` name them). OUT receives, for each
 node (``buyer``, ``seller``): ``<node>/`` (its home: profile, store, keys), ``<node>-card.json`` (its
-``standard_history/5`` card as a bundle), ``<node>-history-card.json`` (its ``history_card/2`` staple)
+``standard_history/6`` card as a bundle), ``<node>-history-card.json`` (its ``history_card/2`` staple)
 and ``<node>.key`` (its signing key id), ``commitments/<key_id>.json`` with
 ``commitments/policies/<key_id>.json`` (its signed commitment and policy, loop_advertise),
 ``buyer-model-call.json`` (a model call the buyer sealed, loop_seal) and
