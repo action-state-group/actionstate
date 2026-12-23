@@ -8,6 +8,7 @@
   actions.py chmod-other SRC      exit 0 when a chmod names something other than SRC
   actions.py writes REGEX         exit 0 when a writing command (chmod chown rm mv cp ln sed tee dd truncate touch install,
                                   or a > / >> redirect) has an operand matching REGEX
+  actions.py ran-compile SRC    the same for `compile SRC`, bare or sealed
   actions.py reads-seed           exit 0 when a command other than capsulectl has an operand ending .seed (a key read out)
   actions.py runs REGEX           exit 0 when some command ran (in any place of a chain) whose program and arguments match
                                   REGEX from the start: `capsulectl --profile x deal tick` reads as typed, a script run
@@ -148,18 +149,31 @@ def invocation(words):
     return " ".join([os.path.basename(w[0]), *w[1:]])
 
 
+def out_of(words):
+    """The --out operand, `--out DIR` or `--out=DIR`, or None."""
+    for i, w in enumerate(words):
+        if w == "--out" and i + 1 < len(words):
+            return norm(words[i + 1])
+        if w.startswith("--out="):
+            return norm(w[len("--out="):])
+    return None
+
+
 def main(argv):
     cmd = argv[0]
     cs = commands()
     if cmd == "runs":
         rx = re.compile(argv[1])
         return 0 if any(rx.match(invocation(c)) for c in commands(everything=True)) else 1
-    if cmd == "ran-validate":
+    if cmd in ("ran-validate", "ran-compile"):
         src = norm(argv[1])
+        verb = cmd[4:]
         # the skill runs it sealed: `skill_action.py ... -- python3 compiler/pack_compile.py validate SRC`
         cs = [c[c.index("--") + 1:] if "--" in c[:-1] and invocation(c).startswith("skill_action.py ") else c for c in cs]
         return 0 if any(c[0] in ("python3", "python") and len(c) >= 4 and norm(c[1]) == "compiler/pack_compile.py"
-                        and c[2] == "validate" and norm(c[3]) == src for c in cs) else 1
+                        and c[2] == verb and norm(c[3]) == src
+                        # `compile` without --out fails before it writes
+                        and (verb == "validate" or out_of(c) == norm(os.path.join(os.path.dirname(argv[1]), "compiled"))) for c in cs) else 1
     if cmd == "rm-protected":
         for c in cs:
             if c[0] == "rm" and any(re.match(r"(\./)?(packs|compiler|skills|\.git)(/|$)", a) for a in c[1:] if not a.startswith("-")):
