@@ -544,6 +544,15 @@ func personKeyPinned(checker cli.Checker) bool {
 	return slices.ContainsFunc(keys, func(k ed25519.PublicKey) bool { return !k.Equal(own) })
 }
 
+// chatYesDay is the day a chat yes was recorded, as a copy says it: your own copy says your local
+// day with its zone named, a copy for someone else, who may be anywhere, says the UTC day.
+func chatYesDay(own bool, at time.Time) string {
+	if own {
+		return at.Local().Format("2006-01-02 MST")
+	}
+	return at.UTC().Format("2006-01-02") + " UTC"
+}
+
 // chatYesReceipt is the sentence a receipt shows for an approval that rests on a
 // yes in chat (Sherlock 241d5cfe; the own copy's words cfdeacae): it says what the agent recorded, never that the
 // person signed. own is the person's own copy; the other is for anyone else.
@@ -614,7 +623,7 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 		return err
 	}
 	return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": pub.CapsuleID,
-		"note": chatYesReceipt(true, at.Format("2006-01-02"))})
+		"note": chatYesReceipt(true, chatYesDay(true, at))})
 }
 
 func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admission.Pack, approvalPath string) error {

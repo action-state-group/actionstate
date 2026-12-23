@@ -951,7 +951,7 @@ func (s *dealSession) chatYesApprovalNote(ctx context.Context, dealID string, ow
 		chat, _ := e.payload["chat_yes"].(map[string]any)
 		at, _ := chat["at"].(string)
 		if t, err := time.Parse(time.RFC3339, at); err == nil {
-			return chatYesReceipt(own, t.UTC().Format("2006-01-02"))
+			return chatYesReceipt(own, chatYesDay(own, t))
 		}
 		return ""
 	}

@@ -271,3 +271,16 @@ func TestASignedRemovalFromTheDenyListDoesNotEndAChatYes(t *testing.T) {
 	entries = append(entries, packEntry{id: "c", pos: 2, payload: map[string]any{"action_name": packActionApprove, "decision": "allow_by_human"}})
 	assert.True(t, signedAfter(entries, 0), "a signed approval of the rules ends it")
 }
+
+// The evening of Dec 22 in Chicago is Dec 23 in UTC: your own copy says your day and names its zone,
+// a copy for someone else says the UTC day and says it is UTC.
+func TestAChatYesDayIsTheReadersDayOnTheirOwnCopyAndUTCOnOthers(t *testing.T) {
+	chicago, err := time.LoadLocation("America/Chicago")
+	require.NoError(t, err)
+	local := time.Local
+	time.Local = chicago
+	t.Cleanup(func() { time.Local = local })
+	at := time.Date(2026, 12, 23, 1, 30, 0, 0, time.UTC)
+	assert.Equal(t, "2026-12-22 CST", chatYesDay(true, at))
+	assert.Equal(t, "2026-12-23 UTC", chatYesDay(false, at))
+}
