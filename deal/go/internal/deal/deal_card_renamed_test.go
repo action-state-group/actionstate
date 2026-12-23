@@ -113,7 +113,7 @@ func TestTheShopLinesFollowASwitch(t *testing.T) {
 		return check["card"].(string)
 	}
 	to := func(name, domain string) {
-		dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"use `+name+`","who":{"name":"`+name+`","domain":"`+domain+`"}}`))
+		dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"use `+name+` at `+domain+`","who":{"name":"`+name+`","domain":"`+domain+`"}}`))
 	}
 	to("cup Shop", "cup.example")
 	assert.Contains(t, card("Cup Traders", "cup.example"), "Your order was with cup Shop. This checkout is on the same website, cup.example")
@@ -316,7 +316,7 @@ func TestHoldThenTheUsersSwitchThenAsksAgainThenPays(t *testing.T) {
 		noted bool
 		said  string
 	}{
-		{"the move noted, the user names no site", true, "yes, the new site is fine"},
+		{"the move noted, the user types the site in Japanese", true, "newpen.exampleでお願いします"},
 		{"the sites share an email, the user names it", false, "switch to newpen.example"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -327,7 +327,7 @@ func TestHoldThenTheUsersSwitchThenAsksAgainThenPays(t *testing.T) {
 			}
 			input := `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"newpen.example"},"recourse":{"rail":"card","refundable":true}}`
 			held := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, input))
-			assert.Contains(t, held["card"], "If you're sure newpen.example is right, tell me to switch to it.")
+			assert.Contains(t, held["card"], "type newpen.example to go on there, or say no.")
 			options, err := json.Marshal(held["options"])
 			require.NoError(t, err)
 			assert.NotContains(t, string(options), "proceed")
@@ -348,16 +348,15 @@ func TestHoldThenTheUsersSwitchThenAsksAgainThenPays(t *testing.T) {
 	}
 }
 
-// "yes, the new site is fine" means the website the last card showed: an earlier card's, or a site
-// no card showed, gets its own card first (#2789).
-func TestAYesToSwitchMeansTheLastCardsWebsite(t *testing.T) {
+// The typed name switches to that website only: words naming another one switch nowhere else (#2789).
+func TestTheTypedNameSwitchesToThatWebsiteOnly(t *testing.T) {
 	dealFixture(t)
 	id := dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","who":{"name":"Pen Shop","domain":"pen.example","email":"a@pen.example"},"terms":{"item":"desk lamp","price_minor":4000,"currency":"USD"},"intent":{"verbatim":"buy the desk lamp","asked":{"item":"desk lamp"},"max_total_minor":5000,"allowed":["pay"]}}`))["deal_id"].(string)
 	held := func(site string) {
 		dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"`+site+`"},"recourse":{"rail":"card","refundable":true}}`))
 	}
 	intent := func(site string) (string, error) {
-		return invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"yes, the new site is fine","who":{"name":"Pen Shop","domain":"`+site+`","email":"a@pen.example"}}`))
+		return invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"c.example","who":{"name":"Pen Shop","domain":"`+site+`","email":"a@pen.example"}}`))
 	}
 	held("b.example")
 	held("c.example")
@@ -395,15 +394,6 @@ func TestTheCardSaysWhichOfThePayeeAndContactChanged(t *testing.T) {
 	}
 }
 
-func TestWordsThatChooseAWebsite(t *testing.T) {
-	for _, words := range []string{"yes", "Yes, please.", "Absolutely.", "ok go ahead", "好的", "可以吧"} {
-		assert.False(t, meansSwitch(words, "newpen.example"), words)
-	}
-	for _, words := range []string{"yes, the new site is fine", "use newpen.example", "switch to it", "换到那个网站", "Yes, use the new URL."} {
-		assert.True(t, meansSwitch(words, "newpen.example"), words)
-	}
-}
-
 // A yes to something else after the switch does not stand for the ask the switch owes, and a second
 // payee line never takes another reason's place.
 func TestOnlyTheSwitchChecksYesEndsItsAsk(t *testing.T) {
@@ -426,6 +416,7 @@ func TestAnAgreeingAnswerSwitchesToNoHeldWebsite(t *testing.T) {
 	dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"other.example"},"recourse":{"rail":"card","refundable":true}}`))
 	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Absolutely.","who":{"name":"Other Traders","domain":"other.example"}}`))
 	require.Error(t, err, out)
+	assert.Contains(t, err.Error()+out, "type other.example")
 	out, err = invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"Yes","who":{"name":"Third Traders","domain":"third.example"}}`))
 	require.Error(t, err, "a third website: "+out)
 }

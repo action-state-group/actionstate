@@ -302,9 +302,9 @@ func termsEqual(a, b dealTerms) bool {
 // written out, never a part of another address's path.
 func namesSite(words, domain string) bool {
 	return slices.ContainsFunc(strings.FieldsFunc(words, func(r rune) bool {
-		// Chinese words and wide punctuation end an address; another letter stays part of it.
+		// Another script's letters and wide punctuation end an address; a Latin letter stays in it.
 		if r > unicode.MaxASCII {
-			return unicode.Is(unicode.Han, r) || unicode.IsPunct(r) || unicode.IsSpace(r)
+			return !unicode.Is(unicode.Latin, r)
 		}
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune(".-_/:?#@=&%", r)
 	}), func(w string) bool {
@@ -323,28 +323,15 @@ func namesSite(words, domain string) bool {
 	})
 }
 
-// switchWords are how an answer talks about the website it switches to without naming it.
-var switchWords = []string{"site", "switch", "url", "link", "网站", "网址", "链接", "换", "切换"}
-
-// meansSwitch says whether words choose the website domain: they name it, or speak of the site or of
-// switching. Agreeing alone, however it is put, chooses no website.
-func meansSwitch(words, domain string) bool {
-	low := strings.ToLower(words)
-	return namesSite(words, domain) || slices.ContainsFunc(switchWords, func(w string) bool { return strings.Contains(low, w) })
-}
-
-// switchesSite says whether note is the user switching to another website: words that choose it,
-// after a card named that website or naming it themselves.
+// switchesSite says whether note is the user switching to another website: their words hold its
+// name. No other words are read for consent: a yes, however put, chooses no website.
 func (s *dealState) switchesSite(note dealIntent) bool {
-	if note.Who == nil || note.Who.Domain == "" || s.legFirst.Domain == "" || sameSite(note.Who.Domain, s.legFirst.Domain) {
-		return false
-	}
-	return meansSwitch(note.Verbatim, note.Who.Domain) && (namesSite(note.Verbatim, note.Who.Domain) || s.heldSite(note.Who.Domain))
+	return note.Who != nil && s.otherSite(note.Who.Domain) && namesSite(note.Verbatim, note.Who.Domain)
 }
 
-// heldSite says whether the last check's card held a payment on domain.
-func (s *dealState) heldSite(domain string) bool {
-	return s.shownSite != "" && sameSite(s.shownSite, domain)
+// otherSite says whether domain is another website than the leg's first contact.
+func (s *dealState) otherSite(domain string) bool {
+	return domain != "" && s.legFirst.Domain != "" && !sameSite(domain, s.legFirst.Domain)
 }
 
 // intentMove derives an intent note's move from the state before it. A
@@ -360,10 +347,10 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		// Another website takes no yes (#2789), so the user's own switch to it is the way on,
 		// whatever else the two share.
 		elsewhere := s.switchesSite(note)
-		// Nor does agreeing to a Hold card switch to any other website, the card's or a third.
-		if s.leg && s.shownSite != "" && note.Who.Domain != "" && s.legFirst.Domain != "" && !sameSite(note.Who.Domain, s.legFirst.Domain) &&
-			!meansSwitch(note.Verbatim, note.Who.Domain) {
-			return m, cli.InputError("the user's words only agree: after a Hold card a switch to another website is recorded from words that name it or say to switch")
+		// After a Hold card, every switch to another website needs its name, the card's or a third.
+		if s.leg && s.shownSite != "" && s.otherSite(note.Who.Domain) && !elsewhere {
+			return m, cli.InputError("after a Hold card a switch to another website is recorded only from words that hold its name: ask the user to type " +
+				note.Who.Domain + " to go on there, or say no")
 		}
 		if s.leg && !elsewhere && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
 			return m, cli.InputError("intent.who names the merchant already in play (as it first appeared, or with details it changed since): leave who out, or name the one the user switched to")
