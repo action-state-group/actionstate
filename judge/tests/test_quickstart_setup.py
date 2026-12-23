@@ -534,7 +534,7 @@ done <"$STUB/tags/$repo"
 '''
 STUB_CURL = r'''
 url=${!#}
-rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel/\/releases\/download\//\/}
+rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel%/pairing.json}; rel=${rel/\/releases\/download\//\/}
 if grep -qxF "$rel" "$STUB/published"; then printf 200; else printf 404; fi
 '''
 STUB_GH = r'''

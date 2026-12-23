@@ -47,7 +47,7 @@ case " $* " in *" -fsSLO "*)  # a download, as tau2-live's block does it: log it
   exit 0 ;;
 esac
 [ ! -s "$STUB/curl-fail" ] || case "$url" in *"$(cat "$STUB/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
-rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel/\/releases\/download\//\/}
+rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel%/pairing.json}; rel=${rel/\/releases\/download\//\/}
 if grep -qxF "$rel" "$STUB/published"; then printf 200; else printf 404; fi
 '''
 

@@ -28,11 +28,13 @@ if ! declare -F latest_fail >/dev/null 2>&1; then
   }
 fi
 
-# release_status <repository> <tag>: 0 when that release is published (its SHA256SUMS answers 200), 1 when GitHub says it is
+# release_status <repository> <tag>: 0 when that release is published (its SHA256SUMS answers 200; a company release is
+# probed by its pairing.json, so one missing a file never sends the run back to an older release), 1 when GitHub says it is
 # not (404), 2 for anything else (no network, a server error): a failed probe never reads as "not published".
 release_status() {
-  local code
-  code=$(curl -sSIL -o /dev/null -w '%{http_code}' "$ORG/$1/releases/download/$2/SHA256SUMS" 2>/dev/null) || return 2
+  local code file=SHA256SUMS
+  case $2 in actionstate/*) file=pairing.json ;; esac
+  code=$(curl -sSIL -o /dev/null -w '%{http_code}' "$ORG/$1/releases/download/$2/$file" 2>/dev/null) || return 2
   case $code in 200) return 0 ;; 404) return 1 ;; *) return 2 ;; esac
 }
 # Each git call is captured and its status checked before the output is read: a listing that fails part-way must stop

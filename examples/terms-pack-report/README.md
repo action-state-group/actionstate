@@ -32,7 +32,8 @@ REL=$(
     tags=$(git ls-remote --tags https://github.com/action-state-group/$repo "refs/tags/${prefix}v*") \
       || { echo "could not list $repo's ${prefix%/} tags" >&2; exit 1; }
     for t in $(printf '%s\n' "$tags" | sed -n "s#.*refs/tags/${prefix}\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sort -V -r); do
-      a=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/$repo/releases/download/$prefix$t/SHA256SUMS") \
+      f=SHA256SUMS; if [ "$prefix" = actionstate/ ]; then f=pairing.json; fi
+      a=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/$repo/releases/download/$prefix$t/$f") \
         || { echo "could not ask GitHub about $repo $prefix$t" >&2; exit 1; }
       [ "$a" = 404 ] && continue
       [ "$a" = 200 ] || { echo "GitHub answered $a about $repo $prefix$t" >&2; exit 1; }

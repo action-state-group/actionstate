@@ -56,7 +56,7 @@ done <"$STUB/tags-$repo"
 # curl answers every SHA256SUMS probe with 200 except for a "<repository>/<tag>" line of $STUB/unpublished
 STUB_CURL = r'''
 url=${!#}
-rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel/\/releases\/download\//\/}
+rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel%/pairing.json}; rel=${rel/\/releases\/download\//\/}
 if grep -qxF "$rel" "$STUB/unpublished" 2>/dev/null; then printf 404; else printf 200; fi
 '''
 # shasum: the real one, except that `shasum-fail` in $STUB makes a digest computation (not a -c check) fail
@@ -584,12 +584,19 @@ class CompanyRelease(unittest.TestCase):
         self.refused(f"capsulectl-judge was built for capsulectl {OLD_CORE}")
 
     def test_a_tag_with_no_published_release_and_a_release_candidate_leave_the_old_path(self):
-        (self.dl / "SHA256SUMS").unlink()
+        (self.dl / "pairing.json").unlink()
         (self.stub / "tags-actionstate").write_text(
             f"{EB_SHA} refs/tags/actionstate/{COMPANY}\n{EB_SHA} refs/tags/actionstate/{COMPANY}-rc1\n")
         run = self.run_install()
         # no company release: the old path, which here has no published capsulectl release either
         self.assertIn("no published capsulectl release was found", run.stderr, run.stdout + run.stderr)
+
+    def test_a_company_release_missing_its_sums_is_still_the_company_release(self):
+        (self.dl / "SHA256SUMS").unlink()
+        (self.stub / "tags-evidencebook").write_text(f"{EB_SHA} refs/tags/capsulectl/{EB}\n")
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn(f"from release actionstate/{COMPANY}: installed", run.stdout)
 
     def test_a_failed_lookup_stops_and_never_takes_the_old_path(self):
         (self.stub / "offline").write_text("")
