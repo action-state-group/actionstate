@@ -757,7 +757,7 @@ func decodedText(run string) (string, bool) {
 // a word like G739142 or code739142, or split like 739 142). Only a date
 // and a money amount (1200.00) are left.
 func codeLocs(s string) [][]int {
-	keep := shareKept.FindAllStringIndex(s, -1)
+	keep := keptLocs(s)
 	var out [][]int
 	for _, loc := range shareNumberish.FindAllStringIndex(s, -1) {
 		m := s[loc[0]:loc[1]]
@@ -792,6 +792,22 @@ var shareKept = regexp.MustCompile(`(?i)` + scaledAmount + `|` + lightningAmount
 	`|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}\b` +
 	`|\b\d{1,2}:\d{2}(?::\d{2})?\b` +
 	`|[$€£¥]\s?\d[\d,]*(?:\.\d{2})?|\b\d{1,3}(?:,\d{3})+(?:\.\d{2})?\b`)
+
+// shareTimestamp is the shape of a whole RFC 3339 time, with a fraction or an
+// offset.
+var shareTimestamp = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z\b|[+-](?:[01]\d|2[0-3]):[0-5]\d\b)`)
+
+// keptLocs is where s holds a number a shared copy keeps: shareKept's, and a
+// whole, valid RFC 3339 time (evidencebook#2787).
+func keptLocs(s string) [][]int {
+	keep := shareKept.FindAllStringIndex(s, -1)
+	for _, loc := range shareTimestamp.FindAllStringIndex(s, -1) {
+		if _, err := time.Parse(time.RFC3339, s[loc[0]:loc[1]]); err == nil {
+			keep = append(keep, loc)
+		}
+	}
+	return keep
+}
 
 func isDigits(s string) bool {
 	for _, c := range s {
@@ -849,7 +865,7 @@ func withholdAt(s string, locs [][]int) string {
 // phoneLocs finds phone numbers (seven digits or more, "(555) 010-7788"
 // included) that are not dates.
 func phoneLocs(s string) [][]int {
-	keep := shareKept.FindAllStringIndex(s, -1)
+	keep := keptLocs(s)
 	var out [][]int
 	for _, loc := range scanPhone.FindAllStringIndex(s, -1) {
 		m := s[loc[0]:loc[1]]

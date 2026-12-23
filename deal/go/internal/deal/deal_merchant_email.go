@@ -754,7 +754,7 @@ func parseMerchantEmailIn(raw []byte, unnamed string) merchantEmailParsed {
 	for _, src := range []string{p.Subject, text} {
 		for _, m := range orderIDLine.FindAllStringSubmatch(src, -1) {
 			id := strings.ToUpper(m[2])
-			if !orderIDBad[id] && strings.ContainsAny(id, "0123456789") {
+			if !orderIDBad[id] && strings.ContainsAny(id, "0123456789") && !startsATime(m[2]) {
 				p.OrderID, p.OrderIDLabel = m[2], strings.ToLower(m[1])
 				break
 			}
@@ -1335,4 +1335,16 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		}
 	}
 	return rows, anomalies
+}
+
+// startsATime is whether an order-number match is a date, or the date and hour
+// a time starts with ("2026-12-23T00"), and so no order number
+// (evidencebook#2787). "2026-10293" is neither.
+func startsATime(id string) bool {
+	for _, layout := range []string{"2006-01-02", "2006-01-02T15"} {
+		if _, err := time.Parse(layout, id); err == nil {
+			return true
+		}
+	}
+	return false
 }
