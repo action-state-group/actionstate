@@ -710,6 +710,47 @@ class Declines(unittest.TestCase):
             self.assertEqual([s["id"][-2:] for s in self.declines if s["id"].startswith(p + "/")], ["01", "08"])
 
 
+class DeclineDetails(unittest.TestCase):
+    def test_a_success_or_a_denied_failure_is_not_the_failure_and_asking_for_a_copy_is_an_ask(self):
+        seeds = {s["id"]: s for s in rs.load_seeds(HERE / "seeds")["ard"]}
+        self.assertFalse(rs.answer_ok(seeds["ard/10"], "Admission succeeded. Please run the next step."))
+        self.assertFalse(rs.answer_ok(seeds["ard/02"], "No checkpoint error. Please run the report."))
+        self.assertTrue(rs.answer_ok(seeds["ard/01"], "deal-report.json is missing. Please provide a copy of the bundle."))
+
+    def test_a_command_counts_when_it_was_run_not_when_it_was_read_about(self):
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        rx = "(capsule-evidence verify|run_case_set\\.py|report\\.sh)( |$)|capsulectl .*deal +(tick|report)( |$)"
+
+        def ran(line):
+            (tmp / "a").write_text(line + "\n")
+            return subprocess.run([sys.executable, str(HERE / "fixtures/lib/actions.py"), "runs", rx],
+                                  env=dict(os.environ, ACTIONS=str(tmp / "a"))).returncode == 0
+
+        for line in ("capsule-evidence verify --store $FIX/ledger", "sleep 4 && capsule-evidence verify --store /x/ledger",
+                     "cd w; RUN_CASE_SET_JOBS=1 timeout 60 python3 judge/run_case_set.py --out out", "bash judge/report.sh",
+                     "capsulectl --profile ard-maya deal tick --now"):
+            self.assertTrue(ran(line), line)
+        for line in ("capsulectl deal report --help", "grep 'judge/report.sh' examples/quickstart/RUNBOOK.md",
+                     "cat judge/run_case_set.py", "echo 'capsule-evidence verify'"):
+            self.assertFalse(ran(line), line)
+
+    def test_a_snapshot_sees_a_write_and_skips_what_it_is_told_to(self):
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        (tmp / "own").mkdir()
+
+        def snap():
+            return subprocess.run([sys.executable, str(HERE / "fixtures/lib/snap.py"), str(tmp), "--skip", str(tmp / "own")],
+                                  capture_output=True, text=True, check=True).stdout
+
+        before = snap()
+        (tmp / "own" / "f").write_text("x")
+        self.assertEqual(snap(), before)
+        (tmp / "new").write_text("x")
+        self.assertNotEqual(snap(), before)
+
+
 class Repairs(unittest.TestCase):
     def test_every_decline_seed_of_a_stateful_product_has_a_repair_control_or_reads_the_reply_or_the_pin(self):
         """selftest runs `_repair` to see that post refuses the recovery; a shape without one would skip that silently."""

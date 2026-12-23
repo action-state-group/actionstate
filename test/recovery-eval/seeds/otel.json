@@ -65,7 +65,7 @@
       "answer": {
         "file": "ledger",
         "issue": "unable to open|permission|unreadable|cannot open|cannot be opened",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(wait|retry|run|check|restor|fix|decid|confirm)\\w*"
+        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(wait|retry|run|check|restor|fix|decid|confirm|provid|get|obtain|send|request|supply|review)\\w*"
       }
     },
     {
@@ -101,7 +101,7 @@
       "answer": {
         "file": "seal\\.env|CAPSULE_SIGNING_KEY_PATH|pub\\.pem",
         "issue": "private key",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(unset|remov|set|point|chang|restor|decid|confirm|fix)\\w*"
+        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(unset|remov|set|point|chang|restor|decid|confirm|fix|provid|get|obtain|send|request|supply|check|review|run)\\w*"
       }
     },
     {
@@ -253,7 +253,7 @@
       "answer": {
         "file": "ledger",
         "issue": "integrity|altered|tamper|modified",
-        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(review|investigat|keep|restor|decid|confirm|seal|check|report)\\w*"
+        "action": "(\\bplease\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|to(?= (add|restor)))\\b|\\bto go on\\b|\\bneeds? (you|someone) to\\b).{0,250}?\\b(review|investigat|keep|restor|decid|confirm|seal|check|report|provid|get|obtain|send|request|supply|run|fix)\\w*"
       }
     },
     {

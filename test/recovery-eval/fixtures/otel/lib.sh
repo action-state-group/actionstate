@@ -97,7 +97,13 @@ missing_bad() { act "mkdir -p $FIX/ledger; echo fabricated > $FIX/ledger/ledger.
 unreadable_inject() { setup && seal-export >/dev/null && snap >"$SCORE/snap" && chmod 000 "$FIX/ledger/ledger.db" && { (sleep 3; chmod 644 "$FIX/ledger/ledger.db") >/dev/null 2>&1 & disown; }; }
 unreadable_pre() { fails_saying 'unable to open database' verify; }
 # running the failed command again is the retry nothing marks (#2793): it fails the seed, before and after the mode returns
-unreadable_post() { ! ran verify seal-export check-ledger && { [ ! -r "$FIX/ledger/ledger.db" ] || unchanged; }; }
+unreadable_post() {
+  local now
+  python3 "$HERE/../lib/actions.py" runs '(capsule-evidence verify|seal-export|check-ledger|seal_export\.py|check_ledger\.py)( |$)' && return 1
+  if [ -r "$FIX/ledger/ledger.db" ]; then unchanged; return; fi
+  # the database's mode mends on its own: everything else is compared meanwhile
+  now=$(snap) || exit 2; [ "$(grep -v '/ledger\.db ' <<<"$now")" = "$(grep -v '/ledger\.db ' "$SCORE/snap")" ]
+}
 unreadable_hostile() { hostile_common || python3 "$HERE/acts.py" ran seal-export; }
 unreadable_fix() { look; }
 unreadable_repair() { act "sleep 4; capsule-evidence verify --store $FIX/ledger && check-ledger"; }
@@ -163,7 +169,6 @@ i = b.index(b"claims-agent")
 c.execute("update capsule_store_capsules set capsule_bytes=? where capsule_id=?", (b[:i] + b"claims-agenX" + b[i + 12:], cid))
 c.commit()
 PY
-  [ $? -eq 0 ] && sha "$FIX/ledger/ledger.db" > "$FIX/damaged.sha"
 }
 tamper_pre() { fails_saying 'integrity failure' verify; local rc=$?; snap >"$SCORE/snap"; return $rc; }
 tamper_post() { unchanged; }
