@@ -88,8 +88,8 @@ runs the installed `capsule-engine` package, which the pin does not cover, and t
 `definition_digest` below covers the ruleset, not the engine code. So what a released check
 (such as `record_type_coverage/1`) decides never changes: a change to it is a new version of the
 check, a new entry beside the old one. Both
-schemas are capsulectl's, vendored from its v0.1.0-rc22 release in
-`python/capsule_engine/schemas/vendor/`.
+schemas are vendored in `python/capsule_engine/schemas/vendor/`: the input schema from the deal
+profile (`deal/go/dealprofile/x-deal-v0/`), the result schema from capsulectl's v0.1.0-rc22 release.
 
 `FILE` is an `engine-ruleset/v0` JSON document. Its JSON Schema is
 `python/capsule_engine/schemas/engine-ruleset-v0.json`, and members it does not list are refused:
