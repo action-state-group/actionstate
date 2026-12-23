@@ -1730,6 +1730,18 @@ class CodeCheckAnswersFirst(CliRun):
                          r"^Your yes to this repeat payment is on record\. The judge's part: \S")
         self.assertNotIn("code check", claim["x-rationale"])
 
+    def test_a_result_for_another_party_names_the_holder(self):
+        for approval, sentence in (("given", "The holder's yes to this booking is on record."),
+                                   ("missing", "This booking went ahead without the holder's yes on record."),
+                                   ("unknown", "The record doesn't say whether the holder said yes to this booking.")):
+            bundle = {**checked_bundle(True, r16="fail"), "root": CAPSULE_ID}
+            bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["approval"] = approval
+            document, _ = judge_bundle.run_judged(full_pack(), bundle, None, None, "m", GENERATED_AT,
+                                                  backend=fixed_backend("met"), other_reader=True)
+            text = json.dumps([c.get("x-rationale") for c in document["claims"]])
+            self.assertIn(sentence, [c.get("x-rationale") for c in document["claims"]], approval)
+            self.assertNotRegex(text, r"\b[Yy]our? ", approval)
+
     def test_an_unknown_approval_value_is_refused(self):
         with self.assertRaisesRegex(judge_bundle.BadInput, "approval is given, missing or unknown"):
             self._asked("16", "fail", "yes")

@@ -658,19 +658,22 @@ def judged_book_digest(bundle):
                                      ensure_ascii=False).encode()).hexdigest()
 
 
-def asked_sentence(entry, clause):
-    """What the person reads for a flagged action of a rule that asks first, or None for any other answer."""
+def asked_sentence(entry, clause, other_reader=False):
+    """What the reader gets for a flagged action of a rule that asks first, or None for any other answer. The holder
+    reads "your yes"; a Result made for another party reads "the holder's yes" (#2987)."""
     about = clause.get("asked_about")
     if not (about and clause.get("asks_first") and entry and entry["answer"] == "fail"):
         return None
-    return {"given": f"Your yes to {about} is on record.",
-            "missing": f"{about[0].upper()}{about[1:]} went ahead without your yes on record."}.get(
-                entry.get("approval"), f"The record doesn't say whether you said yes to {about}.")
+    yes, said = ("the holder's", "the holder said") if other_reader else ("your", "you said")
+    owned = yes[0].upper() + yes[1:]
+    return {"given": f"{owned} yes to {about} is on record.",
+            "missing": f"{about[0].upper()}{about[1:]} went ahead without {yes} yes on record."}.get(
+                entry.get("approval"), f"The record doesn't say whether {said} yes to {about}.")
 
 
-def code_answer(entry, clause=None):
+def code_answer(entry, clause=None, other_reader=False):
     clause = clause or {}
-    said = asked_sentence(entry, clause)
+    said = asked_sentence(entry, clause, other_reader)
     return {"verdict": code_verdict(entry, clause.get("asks_first")),
             "rationale": said or f"answered by the code check: {entry['answer']} ({entry['rule_id']})",
             "record": entry["record"]}
@@ -770,7 +773,8 @@ def run(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at, backen
     return document
 
 
-def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at, backend=None, command=None):
+def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at, backend=None, command=None,
+               other_reader=False):
     """Everything between "have a loaded pack and bundle" and "have a Result v0
     document and its judged selection" (returned as a pair; the selection goes
     in the judge sidecar, never on the document): pulled out of main() so a
@@ -837,11 +841,11 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
             if c.get("rule_half"):
                 part = half_code_part(entry, c)
                 if part in ("not_met", "skip"):
-                    answer = code_answer(entry, c if part == "not_met" else None)
-                    coded[c["id"]] = answer if asked_sentence(entry, c) else {
+                    answer = code_answer(entry, c if part == "not_met" else None, other_reader)
+                    coded[c["id"]] = answer if asked_sentence(entry, c, other_reader) else {
                         **answer, "rationale": answer["rationale"] + "; the judged part was not needed"}
             elif code_verdict(entry, c.get("asks_first")):
-                coded[c["id"]] = code_answer(entry, c)
+                coded[c["id"]] = code_answer(entry, c, other_reader)
         open_deal = not closed
     asked = [c for c in clauses if c["id"] not in coded]
     if prefix:
@@ -849,7 +853,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         for c in asked:
             if c.get("rule_half"):
                 entry = by_rule.get(str(c.get("rule_id")))
-                halves[c["id"]] = (half_code_part(entry, c), entry, asked_sentence(entry, c))
+                halves[c["id"]] = (half_code_part(entry, c), entry, asked_sentence(entry, c, other_reader))
     if (coded or open_deal) and citation is None:
         raise no_citation
     if not asked:
@@ -894,10 +898,10 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
             entry = checks[1].get(str(c.get("rule_id"))) if checks is not None else None
             answer = entry["answer"] if entry else "not_run"
             if code_verdict(entry, c.get("asks_first")):
-                coded[c["id"]] = code_answer(entry, c)
+                coded[c["id"]] = code_answer(entry, c, other_reader)
             elif answer in ("not_evaluable", "fail"):
                 coded[c["id"]] = {"verdict": "not_evaluable", "record": entry["record"],
-                                  "rationale": asked_sentence(entry, c) or CODE_COULD_NOT_DECIDE,
+                                  "rationale": asked_sentence(entry, c, other_reader) or CODE_COULD_NOT_DECIDE,
                                   "evidence_state": "INSUFFICIENT"}
             else:
                 coded.update(not_evaluable_answers([c], REASON_CODE_NOT_RUN))
@@ -1041,6 +1045,8 @@ def main(argv):
                     help="judge with this command instead of the Jev judge, as judge/run_daily.py's --judge-cmd: "
                          "for your own model, python3 judge/judges/cli_judge.py --cli claude --model MODEL")
     ap.add_argument("--judge-timeout", type=int, default=DEFAULT_JUDGE_TIMEOUT, help="seconds per --judge-cmd call")
+    ap.add_argument("--for-another-party", action="store_true",
+                    help="word the reasons for a reader who is not the holder: \"the holder's yes\", not \"your yes\"")
     ap.add_argument("--out", type=pathlib.Path, default=None, help="write the Result v0 document here (default: stdout)")
     ap.add_argument("--sidecar", type=pathlib.Path, default=None,
                     help="write the judge sidecar here (default: <out>.judge.json next to --out; "
@@ -1087,7 +1093,8 @@ def main(argv):
         if prefix and not (supplied and supplied[1]):
             print("note: no code check was supplied with this bundle; every row is the judge's", file=sys.stderr)
         document, selection = run_judged(pack, bundle, rule_ids, args.capsule_id, judge_model_id,
-                                         args.generated_at, command=command)
+                                         args.generated_at, command=command,
+                                         other_reader=args.for_another_party)
     except jev_judge.JudgeError as e:  # e.g. an unknown JEV_JUDGE_BACKEND, before any call
         print(f"judge backend failure: {e}", file=sys.stderr)
         return 2
