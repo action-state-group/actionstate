@@ -179,7 +179,7 @@ and the skill stops there. See `docs/skills/skill-action-capsules.md`.
 
 ## What this skill never produces
 
-A bundle, a runner, a script, a Go module or a Makefile; an agent-run compile of a pack; a second
+A bundle, a runner, a script, a Go module or a Makefile; compiled files written by the agent instead of by the compile scripts; a second
 Evidence Contract schema, sampling rule or judge; a judgment made in code, or a signature made in a
 prompt; an adapter for a source whose records do not have the shape the judge reads. The per-case
 `case-evaluation/v1` and `evaluation-summary/v1` records of the retired evaluation-compiler are named in

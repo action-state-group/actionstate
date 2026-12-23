@@ -1,0 +1,1 @@
+- The deal skill and the quickstart runbook say the one exception to holding on an error: a step the failure marks retryable, and only to read, wait or run the same command again. The pack author skill says compiled files come from the compile scripts, never written by the agent. The recovery eval's held seeds have their final expectations (#2770).
