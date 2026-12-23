@@ -51,10 +51,10 @@ func historyCheck(t *testing.T, token, card string) checkerAnswer {
 	return answer
 }
 
-// The book plugin declares the four tokens `verify --history` routes, and
+// The book plugin declares the five tokens `verify --history` routes, and
 // answers `history-check <token>` in the core's history-checker-result/v0 form.
-func TestHistoryCheckDeclaresTheFourRoutedTokens(t *testing.T) {
-	assert.Equal(t, []string{"standard_history/1", "standard_history/3", "standard_history/4", "standard_history/5"}, BookMetadata.HistoryCheckers)
+func TestHistoryCheckDeclaresTheFiveRoutedTokens(t *testing.T) {
+	assert.Equal(t, []string{"standard_history/1", "standard_history/3", "standard_history/4", "standard_history/5", "standard_history/6"}, BookMetadata.HistoryCheckers)
 	assert.Contains(t, BookMetadata.Subcommands, "history-check")
 }
 
@@ -76,10 +76,10 @@ func TestHistoryCheckRefusesACardThatIsNotStandard(t *testing.T) {
 	assert.Equal(t, "refuse", answer.Decision)
 }
 
-// Tokens the plugin does not declare, /2 and /6 included, are not checked,
+// Tokens the plugin does not declare, /2 included, are not checked,
 // never accepted.
 func TestHistoryCheckDoesNotCheckAnUndeclaredToken(t *testing.T) {
-	for _, token := range []string{"standard_history/2", "standard_history/6", "history_card/2", "nonsense"} {
+	for _, token := range []string{"standard_history/2", "history_card/2", "nonsense"} {
 		answer := historyCheck(t, token, string(stapledStandardCard(t)))
 		assert.Equal(t, "not_checked", answer.Decision, token)
 		assert.Empty(t, answer.Properties, token)
@@ -100,6 +100,7 @@ func TestHistoryCheckAnswersEachRoutedTokenFromTheVectors(t *testing.T) {
 	files := map[string]string{
 		"standard_history/1": "vectors.json", "standard_history/3": "vectors-3.json",
 		"standard_history/4": "vectors-4.json", "standard_history/5": "vectors-5.json",
+		"standard_history/6": "vectors-6.json",
 	}
 	for token, file := range files {
 		data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "standard-history-v0", file))
