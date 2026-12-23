@@ -406,19 +406,23 @@ class SellerEndpoint:
     def start(self) -> "SellerEndpoint":
         import uvicorn
 
-        sockets = None
-        if self.port == 0:  # a free port, for a test: the server is handed the bound socket, so no other can take it
-            self._socket = socket.socket()
-            self._socket.bind(("127.0.0.1", 0))
-            self.port, sockets = self._socket.getsockname()[1], [self._socket]
-        self._server = uvicorn.Server(uvicorn.Config(self.app(), host="127.0.0.1", port=self.port, log_level="error"))
-        self._thread = threading.Thread(target=self._server.run, kwargs={"sockets": sockets}, daemon=True)
-        self._thread.start()
-        stop = time.monotonic() + 15
-        while not self._server.started:
-            if not self._thread.is_alive() or time.monotonic() > stop:
-                raise RuntimeError(f"{self.seller}'s MCP endpoint did not start on port {self.port}")
-            time.sleep(0.02)
+        try:
+            sockets = None
+            if self.port == 0:  # a free port, for a test: the server is handed the bound socket, so no other can take it
+                self._socket = socket.socket()
+                self._socket.bind(("127.0.0.1", 0))
+                self.port, sockets = self._socket.getsockname()[1], [self._socket]
+            self._server = uvicorn.Server(uvicorn.Config(self.app(), host="127.0.0.1", port=self.port, log_level="error"))
+            self._thread = threading.Thread(target=self._server.run, kwargs={"sockets": sockets}, daemon=True)
+            self._thread.start()
+            stop = time.monotonic() + 15
+            while not self._server.started:
+                if not self._thread.is_alive() or time.monotonic() > stop:
+                    raise RuntimeError(f"{self.seller}'s MCP endpoint did not start on port {self.port}")
+                time.sleep(0.02)
+        except BaseException:
+            self.close()  # nothing holds the port after a start that failed
+            raise
         return self
 
     @property
@@ -428,7 +432,7 @@ class SellerEndpoint:
     def close(self) -> None:
         if self._server is not None:
             self._server.should_exit = True
-            if self._thread is not None:
+            if self._thread is not None and self._thread.ident is not None:  # a thread that never started cannot be joined
                 self._thread.join(5)
         if self._socket is not None:
             self._socket.close()
