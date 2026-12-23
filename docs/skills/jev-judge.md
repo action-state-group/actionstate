@@ -136,9 +136,12 @@ with `on_code_fail: judge` (rules 2, 11 and 12) is not decided by a code `fail`:
 
 A `rule_half` row (Everyday rules 2, 11, 12 and 27) has two parts: the code check decides one, the judge the other.
 It reads `met` only when both are met, and `not_met` when either is not; a code `fail` that decides the row calls no model. With no code
-answer for its part, the row is never `met`. A code `not_applicable` follows the row's `on_code_not_applicable`:
+answer for its part, the row is never `met`. Every answered entry names a record the bundle holds, or the run is refused before the judge.
+A code `not_applicable` follows the row's `on_code_not_applicable`:
 `rule_not_applicable` (rules 11 and 12), the rule does not apply; `judge` (rules 2 and 27), the code part counts as met and the
-judge still decides. The claim's `x-rationale` names both parts, who decided each and which is undecided.
+judge still decides. Where the code part is met the judge decides the row, and `x-rationale`
+is the judge's reason (after the sentence about the person's yes, when the row asked); otherwise it names both parts,
+who decided each and which is undecided.
 
 Every claim of a run on a bundle with an `x-deal-v1` book carries `x-judged-book`, the sha256 of the book's JSON with
 sorted keys and no spaces, so a reader can refuse a Result made before the deal changed.

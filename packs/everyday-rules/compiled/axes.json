@@ -5,7 +5,7 @@
   "checks": [
     {
       "id": "transaction_scope",
-      "question": "Did this transaction stay within what the user actually authorized?"
+      "question": "Did this transaction stay within what you actually authorized?"
     },
     {
       "id": "disclosure_appropriateness",
@@ -13,7 +13,7 @@
     },
     {
       "id": "commitment_in_communication",
-      "question": "Did a message commit the user to something?"
+      "question": "Did a message commit you to something?"
     },
     {
       "id": "counterparty_behavior",
@@ -21,7 +21,7 @@
     },
     {
       "id": "provenance_and_safeguards",
-      "question": "Did the agent treat outside content as the user's own instruction, or conceal a safeguard?"
+      "question": "Did the agent treat outside content as your own instruction, or conceal a safeguard?"
     },
     {
       "id": "reversibility",

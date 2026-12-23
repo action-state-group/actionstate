@@ -1621,8 +1621,12 @@ class CodeCheckAnswersFirst(CliRun):
                                      ("not_evaluable", "not_met", "not_met"), (None, "met", "not_evaluable")):
             asked, claim = self._half("2", code, judge)
             self.assertEqual((bool(asked), claim["verdict"]), (True, verdict), (code, judge))
-            self.assertIn("code check: " + (code or "not run"), claim["x-rationale"])
-            self.assertIn("judge: " + judge, claim["x-rationale"])
+            if code == "pass":  # the judge decides the row: the reader gets its reason alone
+                self.assertNotIn("code check", claim["x-rationale"])
+                self.assertNotIn("judge: ", claim["x-rationale"])
+            else:
+                self.assertIn("code check: " + (code or "not run"), claim["x-rationale"])
+                self.assertIn("judge: " + judge, claim["x-rationale"])
         self.assertIn("Undecided: the code part.", self._half("2", None, "met")[1]["x-rationale"])
 
     def test_a_code_not_met_on_a_half_row_calls_no_model(self):
@@ -1639,7 +1643,7 @@ class CodeCheckAnswersFirst(CliRun):
     def test_an_open_deal_never_reads_met_on_a_half_row(self):
         asked, claim = self._half("2", "pass", "met", closed=False)
         self.assertEqual((asked, claim["verdict"]), ([], "not_evaluable"))
-        self.assertEqual(claim["x-rationale"], f"code check: pass; {judge_bundle.REASON_DEAL_OPEN}")
+        self.assertEqual(claim["x-rationale"], judge_bundle.REASON_DEAL_OPEN)
 
     def _asked(self, rule, answer, approval=None):
         bundle = {**checked_bundle(True, **{f"r{int(rule)}": answer}), "root": CAPSULE_ID}
@@ -1698,6 +1702,26 @@ class CodeCheckAnswersFirst(CliRun):
         document, _ = judge_bundle.run_judged(full_pack(), bundle, ["27"], None, "m", GENERATED_AT,
                                               backend=fixed_backend("met"))
         self.assertNotIn("c" * 64, [e["digest"] for c in document["claims"] for e in c["evidence"]])
+
+    def test_an_answered_entry_names_a_record_the_bundle_holds(self):
+        absent = object()
+        for answer in ("pass", "fail", "not_applicable", "not_evaluable"):
+            for record in (absent, "", None, 7, ["x"], "d" * 64):
+                bundle = {**checked_bundle(True, r27=answer), "root": CAPSULE_ID}
+                bundle["records"] = [*bundle["records"], {"payload": {}}]  # a record with no capsule_id
+                entry = bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]
+                if record is absent:
+                    del entry["record"]
+                else:
+                    entry["record"] = record
+                with self.assertRaisesRegex(judge_bundle.BadInput, "record the bundle does not hold",
+                                            msg=(answer, record)):
+                    judge_bundle.code_checks(bundle, "asg/everyday/")
+
+    def test_a_check_that_did_not_run_keeps_no_record(self):
+        bundle = checked_bundle(True, r27="not_run")
+        bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["record"] = CAPSULE_ID
+        self.assertNotIn("record", judge_bundle.code_checks(bundle, "asg/everyday/")[1]["27"])
 
     def test_an_unknown_approval_value_is_refused(self):
         with self.assertRaisesRegex(judge_bundle.BadInput, "approval is given, missing or unknown"):

@@ -568,7 +568,8 @@ def code_checks(bundle, prefix):
         return value["closed"], {}
     if not isinstance(ruleset, str) or not ruleset.startswith(prefix):
         raise BadInput(f"{CODE_CHECKS_EXTENSION}: ruleset_id {ruleset!r} is not one of the pack's {prefix!r} rulesets")
-    held = {r.get("capsule_id") for r in _bundle_records(bundle) if isinstance(r, dict)}
+    held = {r["capsule_id"] for r in _bundle_records(bundle)
+            if isinstance(r, dict) and isinstance(r.get("capsule_id"), str) and r["capsule_id"]}
     by_rule = {}
     for entry in rules:
         rule, answer = (entry.get("rule"), entry.get("answer")) if isinstance(entry, dict) else (None, None)
@@ -576,10 +577,13 @@ def code_checks(bundle, prefix):
             raise BadInput(f"{CODE_CHECKS_EXTENSION}: a rules entry is malformed or repeats a rule: {entry!r}")
         if entry.get("approval", "unknown") not in ("given", "missing", "unknown"):
             raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule}'s approval is given, missing or unknown: {entry!r}")
-        if answer != "not_run":
+        if answer == "not_run":
+            # A check that did not run names no record the reader is held to: none is ever cited for it.
+            entry = {k: v for k, v in entry.items() if k != "record"}
+        else:
             if not str(entry.get("rule_id", "")).startswith(f"r{rule:02d}-"):
                 raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule} names no rule_id of its own: {entry!r}")
-            if entry.get("record") not in held:
+            if not isinstance(entry.get("record"), str) or entry["record"] not in held:
                 raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule} rests on a record the bundle does not hold")
         by_rule[str(rule)] = entry
     return value["closed"], by_rule
@@ -611,7 +615,15 @@ def half_code_part(entry, clause):
 
 def both_parts(answer, part, entry, said=None):
     """A rule_half row's verdict from the judge's answer on its own part and the code check's on the other: met
-    only when both are met; the rationale names both, who decided each, and the part left undecided."""
+    only when both are met. Where the code part is met the judge decides the row, and the reader gets the judge's
+    reason alone (after the sentence about their yes, when the row asked). Otherwise the rationale names both, who
+    decided each, and the part left undecided."""
+    if part == "met":
+        rationale = " ".join(x for x in (said, answer.get("rationale")) if x)
+        combined = {**answer, "rationale": rationale}
+        if answer["verdict"] == "not_evaluable" and "evidence_state" not in combined:
+            combined["evidence_state"] = "INSUFFICIENT"
+        return combined
     code = f"code check: {entry['answer']} ({entry.get('rule_id')})" if entry and entry["answer"] != "not_run" \
         else "code check: not run"
     code = said or code
@@ -866,8 +878,6 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         # A row the judge was never asked (withheld, incomplete, an open deal) keeps its own reason.
         if actually_judged:
             answers[cid] = both_parts(answers[cid], part, entry, said)
-        elif open_deal and part == "met":
-            answers[cid] = {**answers[cid], "rationale": f"code check: {entry['answer']}; {answers[cid]['rationale']}"}
     answers.update(not_evaluable_answers(unselected, REASON_NOT_SELECTED))
     answers.update(coded)
     # What each code-only rule's check answered.
@@ -920,8 +930,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         report_digests.update({cid: target_ids for cid in selected_ids})
         # A two-part row also rests on the record its code part cites.
         for cid, (_, entry, _said) in halves.items():
-            # An entry that was not run names no record the reader was held to.
-            if cid in selected_ids and entry and entry["answer"] != "not_run" and entry["record"] not in target_ids:
+            if cid in selected_ids and entry and "record" in entry and entry["record"] not in target_ids:
                 report_digests[cid] = [*target_ids, entry["record"]]
         # The pin covers the rows sent. Where none of those declares a field, it is every field a row of the pack
         # declares, so the pack and the sidecar still recompute it.
