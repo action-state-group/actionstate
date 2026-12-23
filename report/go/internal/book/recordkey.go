@@ -75,13 +75,18 @@ func recordKeyCommands() *cobra.Command {
 		if out == "" {
 			return cli.InputError("--out is required")
 		}
-		doc, err := recordKeyDoc(p.Connection.Database)
+		// A deal profile's database is a file: its record key sits beside it.
+		dir := p.Connection.Database
+		if p.Type == "sqlite" {
+			dir = filepath.Dir(dir)
+		}
+		doc, err := recordKeyDoc(dir)
 		if err != nil {
 			return err
 		}
 		raw, err := hex.DecodeString(doc.COSEKey)
 		if err != nil {
-			return cli.InputError(filepath.Join(p.Connection.Database, recordkey.File) + ": cose_key is not hex")
+			return cli.InputError(filepath.Join(dir, recordkey.File) + ": cose_key is not hex")
 		}
 		if err = cli.AtomicFile(out, raw, false); err != nil {
 			return err
