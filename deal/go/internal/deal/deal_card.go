@@ -1653,8 +1653,9 @@ said:
 				continue
 			}
 			// Where nothing records an item as asked, the card cannot say who
-			// chose it: the line is dropped, not moved to the next pick (#2837).
-			if a.Field == "item" && !itemAsked {
+			// chose it, unless the user handed the agent the choice: the line is
+			// dropped, not moved to the next pick (#2837).
+			if a.Field == "item" && !itemAsked && !a.Delegated {
 				break said
 			}
 			return w.Line(key, cli.V{"what": pickPhrase(a)})

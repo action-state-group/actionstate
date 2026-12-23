@@ -639,4 +639,7 @@ func TestTheCardClaimsNoChooserForAnItemNobodyRecorded(t *testing.T) {
 	r := dealCheckResult{Picked: []dealcheck.MaterialityAttribute{{Field: "item", Label: "item", Value: "desk lamp"}, {Field: "conditions.checkout_sha256", Label: "checkout sha256", Value: "0b62"}}}
 	assert.Empty(t, cardGoodToKnow(w, r, false))
 	assert.Equal(t, "I chose desk lamp for you.", cardGoodToKnow(w, r, true))
+	// Handed the choice, the agent did choose it, though nothing was asked.
+	r.Picked[0].Delegated = true
+	assert.Equal(t, "I chose desk lamp for you.", cardGoodToKnow(w, r, false))
 }

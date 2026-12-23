@@ -302,8 +302,8 @@ capsulectl. Follow them; never make up your own narration of a step.
   recorded request does not name is shown as your pick, unless the user's own
   words contain it: then the card and the report say only "I have no record
   that you named …". The item is the exception: when the recorded request has no
-  `asked.item`, the card claims nothing about who named it and says "Check the
-  item: …", so record `asked.item` whenever the user named one. If you cannot tell
+  `asked.item` and you were not handed the choice, the card claims nothing about
+  who named it (where the item pauses the check it says "Check the item: …"), so record `asked.item` whenever the user named one. If you cannot tell
   whether they picked it or you did (they may have typed it and you did not
   record the words), run `deal check` with `--picker-unknown`: the card and
   the report then say only "I have no record that you named …" (for the item with no
