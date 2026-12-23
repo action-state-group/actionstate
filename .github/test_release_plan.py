@@ -1290,3 +1290,22 @@ def test_prepare_raises_the_viewers_own_stated_version_and_phase_0_reads_it(mini
     (mini / "web/src/viewer-build.ts").write_text(text.replace('viewerVersion: "1.1.0"', 'viewerVersion: "1.0.0"'))
     assert any("states viewerVersion 1.0.0, package.json says 1.1.0" in p
                for p in rp.check_versions(mini, rp.load_packages(mini), "1.1.0", None, None))  # a missed edit fails at phase 0
+
+
+def test_the_viewer_must_state_its_version_in_one_viewer_build_line(mini):
+    (mini / "web/src").mkdir(parents=True)
+    (mini / "web/package.json").write_text(json.dumps({"name": "@x/capsule-viewer", "version": "1.0.0"}))
+    path = mini / ".github/company-packages.json"
+    packages = json.loads(path.read_text())
+    packages["web"] = {"kind": "npm", "name": "@x/capsule-viewer", "manifest": "web/package.json", "tag_prefix": "web/v", "company": True}
+    path.write_text(json.dumps(packages))
+    loaded = rp.load_packages(mini)
+    # file missing: phase 0's read-back reports it, and the edit refuses
+    assert any("states viewerVersion None" in p for p in rp.check_versions(mini, loaded, "1.0.0", None, None))
+    with pytest.raises(rp.PlanError, match="is missing"):
+        rp.set_viewer_build_version(mini / "web", "1.1.0", required=True)
+    # two viewerVersion lines: not a single stated version
+    (mini / "web/src/viewer-build.ts").write_text('  viewerVersion: "1.0.0",\n  viewerVersion: "1.0.0",\n')
+    with pytest.raises(rp.PlanError, match="no single viewerVersion line"):
+        rp.set_viewer_build_version(mini / "web", "1.1.0", required=True)
+    assert any("states viewerVersion None" in p for p in rp.check_versions(mini, loaded, "1.0.0", None, None))

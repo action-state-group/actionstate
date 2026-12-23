@@ -28,14 +28,15 @@ REPO="${REPO:-action-state-group/actionstate}"
 COMPANY_TAGS="actionstate/v*"
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-# Every tag the repository's releases make: the company tag, the old capsulectl tags (immutable for good),
+# Every tag the repository's releases make: the company tag, the old module tags (bare v*, report/v*, capsulectl/v*;
+# immutable for good, docs/design/module-paths.md section 4),
 # and each package's own prefix, read from the two package files so a new package is covered by adding it there.
 immutable_tags_json() {
   jq -n --arg company "$COMPANY_TAGS" \
     --slurpfile company_packages "$root/.github/company-packages.json" \
     --slurpfile releases "$root/.github/releases.json" '
     ([$company_packages[0], $releases[0]] | map(to_entries[] | select(.value | type == "object") | .value.tag_prefix // empty) ) as $prefixes
-    | ([$company, "capsulectl/v*"] + ($prefixes | map(. + "*")) ) | unique'
+    | ([$company, "capsulectl/v*", "v*", "report/v*"] + ($prefixes | map(. + "*")) ) | unique'
 }
 REVIEWERS="${REVIEWERS:-ethanyzhang StevenMih}"
 mode="${1:-}"

@@ -27,7 +27,9 @@ registry). The old names get a final pointer release each (see "Final releases o
 
 1. **Prepare.** Run [Release · Prepare](https://github.com/action-state-group/actionstate/actions/workflows/prepare-release.yml)
    on `main`, choosing `company` (and a `version` if you do not want the computed one). `V` is
-   `release_plan.py plan --candidate`: above every manifest and every release, and never the core's.
+   `release_plan.py plan --candidate`: above every company manifest. `prepare` refuses a version equal to the core's,
+   and only `plan` (phase 0 of the dry run and of the tag run) checks that it is above every version a registry
+   already holds, so run the dry run with that `V` before pushing the tag, which cannot be moved.
    It raises every company manifest and lockfile to `V` (`release_plan.py prepare`), folds the pending
    `changelog.d/` fragments, commits with a sign-off and pushes `release/company-v<V>`. It tags and
    publishes nothing.
@@ -165,9 +167,10 @@ pseudo-version is refused on every run and cannot be moved.
 The pins move in one pull request: the requirement of `capsule-evidence/capsulectl` to `$CORE` in `plugin/go/go.mod`,
 `deal/go/go.mod`, `report/go/go.mod`, `internal/plugin/go.mod` and `judge/go/go.mod`, and of capsule-cli to `$CLI` in
 `plugin/go/go.mod` alone. [`scripts/check-core-pins.sh`](plugin/go/scripts/check-core-pins.sh) checks that the
-modules agree on `$CORE`. capsule-viewer's pin (the pages) is in `deal/go/go.mod` and `report/go/go.mod` only; the
-History card module is the vendored copy in `report/go/internal/book/assets/standard-history`, which
-`release-build.sh` copies as it is, so when capsule-viewer is bumped compare its
+modules agree on `$CORE`. The viewer's pin (the pages, `github.com/action-state-group/actionstate/report/viewer/go`)
+is in `deal/go/go.mod` and `report/go/go.mod` (this check does not read it) and also in `internal/plugin/go.mod` and
+`capsule-cli/go.mod`, at their own, older pseudo-versions. The History card module is the vendored copy in `report/go/internal/book/assets/standard-history`, which
+`release-build.sh` copies as it is, so when the viewer pin is bumped compare its
 `standard-history-module-vX.Y.Z.tar.gz` sha256 with `SOURCE.txt` there and refresh the files if it differs.
 
 A release's sealed deal records name it as their producer, `capsulectl-deal <version> (<commit>)`, and a shared copy
@@ -240,8 +243,8 @@ It must succeed, which verifies the module against sum.golang.org, and its `Orig
 A bad Go release is withdrawn only with a `retract` directive in a later version.
 
 `engine/go/CHANGELOG.md` has the version's entry (its pack and definition lists come from the diff of
-`engine/go/packs/*/PROVENANCE.json` and `portedDefinitions` since the last tag). Before the tag, `conformance` is
-green on the commit, and the Python side of the shared vectors (`slow-suites`, nightly and on a push to main when its
+`engine/go/packs/*/PROVENANCE.json` and `portedDefinitions` since the last tag). Before the tag, `engine go` is
+green on the commit, and the Python side of the shared vectors (`engine vectors`, nightly and on a push to main when its
 inputs change) has a green run at or before it. While on v0: a new pack version, a new ported definition or an API
 change is a minor bump; a fix that brings Go into agreement with the Python reference at the same (id, digest), or any
 other fix that leaves the vectors' expected results unchanged, is a patch; a change in what an already-ported
@@ -260,8 +263,9 @@ it is cut from, so its deprecation commit also adds the guard exception (a commi
 branch is accepted, any other not on `main` is not) and, for the old `capsulectl/v*` prefix, removes the push trigger
 of that tag's workflow. The per-branch tasks are listed on evidencebook#1628. `main`'s rule never changes. While those
 branches do not exist, the crate `evidencebook` and the Python package are still released the old way, by Release ·
-Prepare and Release · Tag (which read [`.github/releases.json`](.github/releases.json)), with the changelog fragments
-folded by `python3 .github/changelog_fragments.py fold`.
+Prepare and Release · Tag (which read [`.github/releases.json`](.github/releases.json)). That path does not fold the
+changelog fragments: run `python3 .github/changelog_fragments.py fold` yourself on the release branch and commit its
+result before opening the pull request.
 
 ### After the first `actionstate/v*` release
 

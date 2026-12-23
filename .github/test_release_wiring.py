@@ -264,6 +264,6 @@ def test_prepare_redraws_the_goldens_that_quote_the_viewers_version() -> None:
     # prepare moves viewerVersion; the receipt goldens quote it, so the same step redraws them (no hand edits).
     text = (GITHUB / "workflows" / "prepare-release.yml").read_text()
     step = text[text.index("- name: Raise every company package"):text.index("- name: Bump the version")]
-    assert step.index("release_plan.py prepare") < step.index("npm ci") < step.index("report/viewer/scripts/regen-goldens.sh") \
+    assert step.index("release_plan.py prepare") < step.index("npm ci") < step.index("report/viewer/scripts/regen-goldens.sh --pages") \
         < step.index("changelog_fragments.py fold")
     assert "actions/setup-node@" in text[:text.index("- name: Raise every company package")]

@@ -34,7 +34,7 @@ test "$creation" = "refs/tags/actionstate/v* " || { echo "FAIL: the creation rul
 # Every tag prefix of the package files, and the company and old capsulectl tags, is in the immutable rule.
 immutable=$(awk '/"name": "release tags: immutable"/{f=1} f&&/"include"/{g=1} g{print} g&&/\]/{exit}' "$out" | grep -o 'refs/tags/[^"]*')
 want=$(jq -r '[to_entries[] | select(.value | type == "object") | .value.tag_prefix // empty] | .[]' "$root/.github/company-packages.json" "$root/.github/releases.json")
-for prefix in $want actionstate/v capsulectl/v; do
+for prefix in $want actionstate/v capsulectl/v v report/v; do
   grep -qxF "refs/tags/$prefix*" <<<"$immutable" || { echo "FAIL: the immutable rule lacks $prefix*" >&2; exit 1; }
 done
 test -n "$want" || { echo "FAIL: no tag prefix read from the package files" >&2; exit 1; }

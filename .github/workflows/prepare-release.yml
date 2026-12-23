@@ -68,7 +68,7 @@ jobs:
           python .github/release_plan.py prepare --version "$version"
           # The viewer's receipt goldens quote its version: prepare moved viewerVersion, this redraws them.
           (cd report/viewer/ts && npm ci)
-          report/viewer/scripts/regen-goldens.sh
+          report/viewer/scripts/regen-goldens.sh --pages
           python .github/changelog_fragments.py fold
           tag="actionstate/v$version"
           branch="release/company-v$version"
