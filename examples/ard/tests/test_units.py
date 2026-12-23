@@ -263,18 +263,18 @@ def test_a_case_reads_the_silent_sellers_own_record_from_the_buyers_held_copy(tm
     names = flow.case_names(case)
     c = flow.case_view(case, names)
     assert c.row == "delivered" and c.answered == {"buyer": "2026-11-25T10:00:05Z"}
-    assert c.deciding == ["Maya's statement on the row: not met",
+    assert c.deciding == ["Maya's statement on the delivery: not met",
                           "Kestrel Print's own signed delivery record: 150 of 200 badges"]
     lines = flow.case_lines(c, names)
-    assert ("  Kestrel Print: no answer yet (its own copy of its book not received; its records here come from the copy "
-            "Maya holds)") in lines
+    assert ("  Kestrel Print: no answer yet (the records shown here come from "
+            "Maya's copy)") in lines
     c.signed.discard("seller")
     assert "  Kestrel Print: no answer yet" in flow.case_lines(c, names)
     assert not [x for x in lines if "demo" in x.lower()]
     # #1146: the silent seller's own statement, held by the buyer, stays the seller's and says whose copy it comes from
     case["answers"] = {"buyer": {"file": _answer(tmp_path, "buyer", [], [stmt]), "at": "2026-11-25T10:00:05Z"}}
     held = flow.case_view(case, names)
-    assert held.deciding == ["Kestrel Print's statement on the row (signed, from Maya's copy): not met"]
+    assert held.deciding == ["Kestrel Print's statement on the delivery (signed, from Maya's copy): not met"]
     assert any("Kestrel Print: no answer yet" in x for x in flow.case_lines(held, names))
     c.ruling = {"against": "seller", "value": "not_met", "ruling": "ab" * 32}
     assert flow.case_lines(c, names)[1] == "  ruling recorded: not met, against Kestrel Print (ruling abababab…)"

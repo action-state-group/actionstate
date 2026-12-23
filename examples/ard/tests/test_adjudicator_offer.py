@@ -116,8 +116,8 @@ def test_the_case_lines_say_which_side_sent_the_offer(home, monkeypatch):
     case = a.cases()[0]
     names = flow.case_names(case)
     lines = [x for x in flow.case_lines(flow.case_view(case, names), names) if " answered at " in x]
-    assert lines[0].endswith(f"own book and the copy held of {names['seller']}'s")
-    assert lines[1].endswith(f"own book, the copy held of {names['buyer']}'s, and the deal's signed offer")
+    assert lines[0].endswith(f"own records and a copy of {names['seller']}'s records")
+    assert lines[1].endswith(f"own records, a copy of {names['buyer']}'s records, and the deal's signed offer")
 
 
 def test_one_sides_wrong_offer_does_not_stall_the_case(home, monkeypatch):

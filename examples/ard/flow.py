@@ -945,7 +945,7 @@ def case_view(case: dict, names: dict[str, str]) -> Case:
             for st in b.get("statements", []) if isinstance(b.get("statements"), list) else []:
                 if st.get("row") == row:  # beside the delivery record's words when the same record states the row
                     held = "" if signer in case["answers"] else f" (signed, from {names.get(side, side)}'s copy)"
-                    lines.append(f"{names.get(signer, signer)}'s statement on the row{held}: "
+                    lines.append(f"{names.get(signer, signer)}'s statement on {_row_words(row)}{held}: "
                                  f"{st.get('value', '').replace('_', ' ')}")
             for line in lines:
                 if line not in seen:
@@ -977,16 +977,15 @@ def case_lines(c: Case, names: dict[str, str]) -> list[str]:
     # tool's output Goose shows (goose CLI 1.59.2 shows 20 lines of a tool's output, its first and last 10; #446).
     out = [case_header(c, names)] + [f"  {line}" for line in ruling_lines(c, names)]
     if c.asked_at:
-        out.append(f"  asked both sides for their books at {screens.local_time(c.asked_at)}")
+        out.append(f"  asked both sides for their records of this deal at {screens.local_time(c.asked_at)}")
     for side in ("buyer", "seller"):
         other = names["seller" if side == "buyer" else "buyer"]
         if side in c.answered:
-            sent = (f"own book, the copy held of {other}'s, and the deal's signed offer" if side in c.offered else
-                    f"own book and the copy held of {other}'s")
-            out.append(f"  {names[side]} answered at {screens.local_time(c.answered[side])}: {sent}")
+            sent = (f"own records, a copy of {other}'s records, and the deal's signed offer" if side in c.offered else
+                    f"own records and a copy of {other}'s records")
+            out.append(f"  {names[side]} answered at {screens.local_time(c.answered[side])} with: {sent}")
         elif side in c.signed:  # read from the copy the other side holds (u211 item 2)
-            out.append(f"  {names[side]}: no answer yet (its own copy of its book not received; its records here come "
-                       f"from the copy {other} holds)")
+            out.append(f"  {names[side]}: no answer yet (the records shown here come from {other}'s copy)")
         else:
             out.append(f"  {names[side]}: no answer yet")
     out += [f"  {line}" for line in c.deciding]
@@ -1048,7 +1047,7 @@ def entry_lines(deal_id: str, rows: list[dict], names: dict[str, str]) -> list[s
     capsulectl's own words (``deal_v1_entries.go`` ``entryWords``)."""
     short = deal_id[5:13]
     if not rows:
-        return [f"deal {short}: no party has sent its book back yet; the ruling's time-stamp and each entry are not "
+        return [f"deal {short}: no party has sent its records back yet; the ruling's time-stamp and each entry are not "
                 "known yet"]
     at = next((r["ruling_witnessed_at"] for r in rows if r.get("ruling_witnessed_at")), "")
     out = [f"deal {short}: the ruling was time-stamped by {pt.witness_first_mention()} at {screens.local_time(at, date=True)}"
@@ -1061,5 +1060,5 @@ def entry_lines(deal_id: str, rows: list[dict], names: dict[str, str]) -> list[s
         out.append(f"  {who}: {r.get('words') or r.get('state', '')}")
     for side in ("buyer", "seller"):
         if side not in seen and side in names:
-            out.append(f"  {names[side]}: has not sent their book back yet")
+            out.append(f"  {names[side]}: has not sent its records back yet")
     return out

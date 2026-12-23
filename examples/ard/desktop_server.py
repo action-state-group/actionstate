@@ -2769,7 +2769,7 @@ def _ask_on_arrival() -> None:
 def ard_case() -> None:
     """Show the disputes sent to this adjudicator: what the adjudicator ruled and why, or why it has not; who answered
     its request for their books (each side's agent answers on its own, with its own book and the copy it holds of the
-    other side's); and what the books show (the seller's own signed delivery record, each side's statement on the row).
+    other side's); and what the books show (the seller's own signed delivery record, each side's statement on the disputed part).
     The adjudicator rules without a person; this tool decides nothing and records nothing. Its output is the
     whole answer: the person reads it as printed."""
     a = _adjudicator()
