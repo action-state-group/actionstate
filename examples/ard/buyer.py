@@ -554,7 +554,7 @@ def question(deal: Deal, check: dict, held: limits.Held | None, summary: str, ra
     card = "" if check.get("proceed") else check.get("card", "")
     if held is not None:
         title, text = screens.hold_question(SELLERS[deal.seller]["item"], deal.price_msat, held.limits, held.reasons,
-                                            held.over_limit, label(deal.seller), rail_words or None)
+                                            held.over_limit, label(deal.seller), rail_words or None, held.compared)
         # "anyway" only when she overrides a rule that failed (Sherlock2 on evidencebook-skills#904)
         return Question(title, screens.with_card(text, card), "Buy" if held.unchecked_only else "Buy anyway", "Don't buy", held)
     return Question("Approve this payment", screens.with_card(summary, card), "Pay", "Cancel")

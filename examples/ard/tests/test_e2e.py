@@ -947,6 +947,40 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     assert f"within your {said} per-order limit" in q.text and "over your" not in q.text
 
 
+@pytest.mark.parametrize("over", [("per_order",), ("weekly",), ("per_order", "weekly")], ids=["per-order", "7-day", "both"])
+def test_the_held_questions_first_price_takes_the_unit_of_its_reasons(world, over):
+    """#1783: the dialog the flow puts up (capsulectl's findings, then limits.read, then the question) says every amount
+    in msat when a limit is no whole sat, its first line's price too."""
+    import buyer
+    import finder
+    import flow
+    import limits
+    import party as pt
+    import pay
+    import screens
+
+    w = world
+    w["agents"]["alder"].stop()  # an earlier test may have closed its window: open it again
+    w["agents"]["alder"] = flow.SellerAgent(w["home"], "alder")
+    new = pt.Party(w["home"], f"unit-buyer-{'-'.join(over)}").create("person")
+    finder.attach(w["home"], new)
+    a = _assess(w, new)["alder"][1]
+    assert a.verdict == "GO"
+    under = a.price_msat * 3 // 4  # no whole sat for Alder's 2,000 msat: 1,500 msat
+    assert under % 1000
+    for period in limits.PERIODS:
+        limit = under if period in over else a.price_msat * 10
+        limits.seal(new, limit, f"Set your spending limit to {limit:,} msat?\nAnswer: Set limit", period)
+    asked = []
+    assert buyer.open_and_pay(w["home"], new, "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
+                              "Pay (test)", lambda q: asked.append(q) or "no", lambda *_: None, simulated=True,
+                              picked="Pick Alder Print Co.") is None
+    dialog = asked[-1].text.split(screens.CARD_HEAD)[0]
+    first = dialog.split("\n")[0]
+    assert f" for {a.price_msat:,} msat" in first, first
+    assert " sat" not in dialog.replace("msat", ""), dialog
+
+
 def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
     """evidencebook-skills#933 and #935: a draft cancelled after Don't buy or a timeout is not an earlier dealing, so the
     next ask of the same seller gives the same reason line; after one sent deal with it the clause is gone."""

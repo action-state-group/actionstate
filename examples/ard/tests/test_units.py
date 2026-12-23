@@ -638,6 +638,18 @@ def test_the_held_order_question_has_a_layout_for_each_hold():
         assert body[-1] == screens.HELD_FOOT == "Your answer is saved in your own records of this deal.", name
 
 
+@pytest.mark.parametrize("over", ["per-order", "7-day", "both"])
+def test_the_reasons_layouts_first_price_takes_the_unit_of_the_figures_it_stands_beside(over):
+    """What the flow puts up when another rule holds the order too: the findings, limits.read, then the question (#1783)."""
+    import limits
+    set_ = limits.Limits(1500 if over != "7-day" else 20000, 1500 if over != "per-order" else 20000)
+    caps = [_cap("per_purchase", set_.per_order, 2000, "fail" if over != "7-day" else "pass"),
+            _cap("7d", set_.weekly, 2000, "fail" if over != "per-order" else "pass")]
+    held = limits.read({"verdict": "pause", "rules": _rules(*caps, NEW_MERCHANT, limit=set_.per_order, weekly=set_.weekly)}, set_)
+    _, text = screens.hold_question("badges", 2000, held.limits, held.reasons, held.over_limit, "Alder", None, held.compared)
+    assert text.startswith("badges from Alder for 2,000 msat. ")
+
+
 def test_the_limit_is_read_from_the_sealed_check():
     import limits
     assert limits.read({"verdict": "pass", "rules": _rules(verdict="allow")}, limits.Limits(2000, 2000)) is None  # within the limit

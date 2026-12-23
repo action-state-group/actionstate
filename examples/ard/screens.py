@@ -619,12 +619,13 @@ HELD_TITLE = "The Everyday Rules held this order for your OK"  # Sherlock2 on #2
 
 
 def hold_question(item: str, price_msat: int, limits: dict, reasons: list[str], over_limit: bool,
-                  seller: str | None = None, rail: str | None = None) -> tuple[str, str]:
+                  seller: str | None = None, rail: str | None = None, compared: tuple[int, ...] = ()) -> tuple[str, str]:
     """The one question for an order the Everyday Rules hold, as a dialog's title and text (evidencebook-skills#270,
     Steven's "Spending-limit question"). Over a limit alone it shows the figures from the sealed caps findings
     (``limits``: ``weekly`` and ``per_order``, each the finding's ``(limit, value)``, never recomputed); when another rule
     holds the order too, it lists every reason in their place (Steven, 2026-11-23: one ask, every reason). ``rail`` is
-    the payment's rail clause, such as "on the simulated rail: no money moves"."""
+    the payment's rail clause, such as "on the simulated rail: no money moves". ``compared`` is every figure the
+    reasons and the card set the price beside (:class:`limits.Held`): the first line's price takes their unit (#1783)."""
     weekly, per_order = limits.get("weekly"), limits.get("per_order")
     price = None  # the first line's price takes the figures' unit where the dialog shows figures (#1783)
     if over_limit and weekly and not per_order:  # both limits failing: the reasons layout, so neither is dropped
@@ -641,6 +642,7 @@ def hold_question(item: str, price_msat: int, limits: dict, reasons: list[str], 
         foot = HELD_FOOT
     else:
         title, figures, foot = HELD_TITLE, reason_lines(reasons), HELD_FOOT
+        price = amounts(price_msat, *compared)[0] if compared else None
     what = f"{item} from {seller}" if seller else item
     line = f"{what} for {price or msat(price_msat)}" + (f", {rail}" if rail else "") + ". Nothing has been paid yet."
     return title, "\n".join([line, *figures, foot])
