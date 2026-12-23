@@ -3932,6 +3932,8 @@
       if (Array.isArray(v)) return v.map(String).join(", ");
       return String(v);
     },
+    // A term id with no words of its own, read as words.
+    spaced: function (v) { return String(v).replace(/_/g, " "); },
     // A verification outcome as the kit says it ("Verified"), and the same inside a sentence ("verified").
     disclosure: function (v) { return own(DISCLOSURE_STATES, v) ? DISCLOSURE_STATES[v][0] : String(v); },
     outcome: function (v) { return own(VERIFICATION_OUTCOMES, v) ? VERIFICATION_OUTCOMES[v][0] : String(v); },
@@ -5442,6 +5444,8 @@
   // is a pack node whose `data-ptr` is where the token was read, or a value node.
   P.token = function (prefix, value, src) {
     var text = word(prefix + "." + value);
+    // A pack's own term has no words here and a row carries no name: its id, spaced, never the raw id (#2822).
+    if (text === null && prefix === "deal.term") return tagging !== null && src ? this.val(value, src, "spaced") : String(value).replace(/_/g, " ");
     if (tagging !== null && src) {
       if (text === null) return this.val(value, src, "text");
       var node = w(prefix + "." + value);
@@ -5531,7 +5535,7 @@
   P.termName = function (id, src) {
     // A row the record names by no term id (a dispute's cited statements carry only digests): nothing to say.
     if (id === "") return this.d.el("span", { class: "cv-mono", "data-row-id": id });
-    if (word("deal.term." + id) === null) return this.d.el("span", { class: "cv-mono", "data-row-id": id }, [this.val(id, src)]);
+    if (word("deal.term." + id) === null) return this.d.el("span", { class: "cv-receipt-word", "data-row-id": id }, [this.val(id, src, "spaced")]);
     return this.d.el("span", { class: "cv-receipt-word", "data-row-id": id, title: id }, [this.token("deal.term", id, src)]);
   };
   P.sideWord = function (side, src) { return this.d.el("span", { class: "cv-receipt-word", "data-side": side }, [this.token("deal.side", side, src)]); };
@@ -6044,7 +6048,11 @@
       return { mood: null, line: "paid_only" };
     }
     // An adjudicator's copy withholds the terms' statuses: say so, never "Terms:" with nothing after it.
-    if (model.rows_state === "withheld") return { mood: null, line: "withheld" };
+    // Where the steps show a ruling, the line says that one is shown and what is not (#2822).
+    if (model.rows_state === "withheld") {
+      var ruled = seq(model.sealed_steps).some(function (s) { var r = vof(s.ruling); return r !== null && !!r.row && r.value !== null; });
+      return { mood: null, line: ruled ? "withheld.ruled" : "withheld" };
+    }
     // A payment the copy records as failed: no "Nothing is due yet" over it; the line says what the record shows.
     if (paymentFailed(model)) return { mood: null, line: "payment_failed" };
     // One status every term shares, said in plain words; mixed statuses are counted (termsTally).

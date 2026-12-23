@@ -1311,6 +1311,7 @@
     "deal.closing.partial": "Only some of the checks on this page ran, so it does not show that all of these records are unchanged and signed. Download the proof file and run capsulectl deal verify --bundle on it.",
     "deal.closing.unchecked": "Nothing on this page was checked, so it does not show that these records are unchanged. Download the proof file and run capsulectl deal verify --bundle on it.",
     "deal.top.withheld": "Outcomes are not shown in this copy.",
+    "deal.top.withheld.ruled": "This copy shows the ruling, but not the outcome of each term.",
     "deal.check.checkpoint.partial": "The log's summary covers steps 1 to {k} of {n}",
     "deal.step.statement.adjudicator.buyer": "The buyer said: {said}",
     "deal.step.statement.adjudicator.seller": "The seller said: {said}",
