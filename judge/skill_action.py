@@ -43,7 +43,7 @@ WHICH_PROFILE = (
     "`capsulectl profile show NAME` (a local store, not read-only, with a signing key). If none can publish, "
     "stop and ask the person to set one up; do not run the command without the record."
 )
-PROFILE_FAULT = re.compile(r"\bprofile\b|signing key|read.?only", re.IGNORECASE)
+PROFILE_FAULT = re.compile(r"\bprofile\b|signing key", re.IGNORECASE)
 
 
 def parse_input(spec):

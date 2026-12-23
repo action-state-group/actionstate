@@ -142,7 +142,7 @@ class Wrapper(unittest.TestCase):
         self.assertNotIn("profile", proc.stderr)
 
     def test_a_publish_failure_names_profiles_only_when_it_is_the_profile(self):
-        for said, names in (("profile p has no log_id", True), ("disk quota exceeded", False)):
+        for said, names in (("profile p has no log_id", True), ("disk quota exceeded", False), ("read-only file system", False)):
             with self.subTest(said):
                 self.ctl.write_text("#!/bin/sh\ncase \"$1 $2\" in 'profile show') echo '{\"Operator\": \"o\"}';; "
                                     f"*) echo '{said}' >&2; exit 2;; esac\n")
