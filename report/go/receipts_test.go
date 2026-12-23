@@ -1124,4 +1124,10 @@ func TestARefusalNamesADealAsThePageDoes(t *testing.T) {
 		require.NoError(t, err, id)
 		assert.ErrorContains(t, got.requireStates(), ": "+want+";", id)
 	}
+	// The page's name is the claim id's, not the subject of what it cites.
+	got, err := checkReceipts(&Receipts{Modules: module}, []evidenceresult.Claim{{ID: "d3::paid", Evidence: []string{"m-a"}}}, subjectRecords(t))
+	require.NoError(t, err)
+	err = got.requireStates()
+	assert.ErrorContains(t, err, ": deal d3 (claims[0]);")
+	assert.NotContains(t, err.Error(), "deal-A")
 }
