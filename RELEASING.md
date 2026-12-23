@@ -177,9 +177,8 @@ The pins move in one pull request: the requirement of `capsule-evidence/capsulec
 modules agree on `$CORE`. The viewer's pin (the pages, `github.com/action-state-group/actionstate/report/viewer/go`)
 is in `deal/go/go.mod` and `report/go/go.mod` (this check does not read it) and also in `internal/plugin/go.mod` and
 `capsule-cli/go.mod`, at their own, older pseudo-versions. The History card module is the vendored copy in `report/go/internal/book/assets/standard-history`, which
-`release-build.sh` copies as it is, so when the viewer pin is bumped rebuild the module from the pinned commit
-(`PYTHONPATH=src python3 -m capsule_viewer.standard_history.module_slot --bundle FILE` in `report/viewer`) and refresh
-the files, and `SOURCE.txt` there, if any of the six files in the bundle differs byte for byte from the vendored copy.
+`release-build.sh` copies as it is, so when the viewer pin is bumped compare its
+`standard-history-module-vX.Y.Z.tar.gz` sha256 with `SOURCE.txt` there and refresh the files if it differs.
 
 A release's sealed deal records name it as their producer, `capsulectl-deal <version> (<commit>)`, and a shared copy
 keeps a producer only in a fixed shape, so the workflow refuses any other version: `v<n>.<n>.<n>` with at most four
