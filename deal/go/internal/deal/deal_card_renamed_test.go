@@ -143,8 +143,18 @@ func TestANameFromAnotherSiteIsNotSaidOfThisOne(t *testing.T) {
 	id := opened["deal_id"].(string)
 	dealRun(t, "note", "--deal", id, "--kind", "change", "--input", writeJSON(t, `{"source":"a message","who":{"name":"Other Traders","domain":"other.example"}}`))
 	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":4320,"authorized_max_minor":4320,"who":{"domain":"pen.example"},"recourse":{"rail":"card","refundable":true}}`))
-	assert.NotContains(t, check["card"], "Other Traders")
 	assert.Contains(t, check["card"], "to pen Shop (pen.example)")
+	assert.Contains(t, check["card"], "I read another shop name, Other Traders, for another website, other.example. This payment is to pen Shop.")
+	assert.NotContains(t, check["card"], "the payee or contact changed")
+	// The JSON names the payee the yes binds, as the card does.
+	recipient, ok := check["recipient"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "pen Shop", recipient["name"])
+	yes := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	other := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"Other Traders","amount_minor":4320}`))
+	assert.Equal(t, "the payee differs from the one checked", other["reason"])
+	paid := dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","payee":"pen Shop","amount_minor":4320}`))
+	assert.Equal(t, yes["capsule_id"], paid["authorized_by"])
 }
 
 // A check that names only another website still binds a payee, the first contact's, and the card

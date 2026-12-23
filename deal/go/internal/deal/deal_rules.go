@@ -1826,6 +1826,13 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if s.memory != nil {
 		receiver, keys := checkRecipient(snap, who, s.open.Channel)
 		r.Recipient = &dealRecipient{Name: recipientName(receiver), FirstTime: s.memory.firstTime(keys)}
+		// A name recorded with another website is not this recipient's: the card does not call them
+		// it, and nor does the answer.
+		if !namedRecipient(snap.DisclosingTo) && (snap.Who == nil || snap.Who.Name == "") {
+			if n := recordedName(s, receiver.Domain); n != "" {
+				r.Recipient.Name = n
+			}
+		}
 		r.Recipient.NewProfile = s.memory.newProfile() && !s.memory.newProfileNoted
 		for _, class := range sortedClasses(snap.Disclosing) {
 			if s.memory.toldBefore(keys, class) != "" {

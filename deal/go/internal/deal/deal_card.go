@@ -796,6 +796,18 @@ func renamedShop(state dealState, snap dealSnapshot, r dealCheckResult) *siteMov
 		otherPayee: newName(held, now.Payee) && !sameID("payee", now.Payee, n)}
 }
 
+// nameFromElsewhere is the name difference a record of another website made: the card says which
+// name, which website, and who this payment is to, instead of only that something changed (#2732).
+func nameFromElsewhere(state dealState, snap dealSnapshot, r dealCheckResult, payee string) *siteMove {
+	site := shopDomain(state, snap)
+	n := state.who.Name
+	if snap.Action != "pay" || (snap.Who != nil && snap.Who.Name != "") || site == "" || state.nameSite == "" || sameSite(state.nameSite, site) ||
+		!newName(state.legFirst, n) || !slices.ContainsFunc(r.Differences, nameChanged) {
+		return nil
+	}
+	return &siteMove{kind: "elsewhere", name: n, newDomain: state.nameSite}
+}
+
 // sameSite compares two websites as the identity rules do (case, a trailing dot).
 func sameSite(a, b string) bool { return sameID("domain", a, b) }
 
@@ -955,19 +967,22 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		}
 		ask.GoodToKnow = strings.TrimSpace(strings.Join(extra, " ") + sep + ask.GoodToKnow)
 	}
+	if siteMoved == nil {
+		siteMoved = nameFromElsewhere(state, snap, r, payee)
+	}
 	if siteMoved != nil {
 		// What matters most is that this is not the website they ordered from: said with the reason
 		// for the stop, ahead of the others (Sherlock, #2690).
 		key := "card.who.moved." + siteMoved.kind
-		if siteMoved.kind == "renamed" {
-			key = "card.who.renamed"
+		if siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere" {
+			key = "card.who." + siteMoved.kind
 		}
-		moved := w.Line(key, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": siteMoved.newDomain, "name": siteMoved.name})
+		moved := w.Line(key, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": siteMoved.newDomain, "name": siteMoved.name, "payee": payee})
 		if moved != "" {
 			// The line says the payee changed, so the plain line for that gives its place to the next
 			// reason: a checkout the rules did not admit keeps saying so.
 			changed := w.Line("card.why.payee_changed", nil)
-			if siteMoved.kind == "renamed" && (siteMoved.otherPayee || slices.ContainsFunc(r.Differences, contactChanged)) {
+			if (siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere") && (siteMoved.otherPayee || slices.ContainsFunc(r.Differences, contactChanged)) {
 				// A contact or a third payee changed too: the plain line stays for it.
 				changed = ""
 			}
