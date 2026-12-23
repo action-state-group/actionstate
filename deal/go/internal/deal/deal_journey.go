@@ -323,6 +323,20 @@ func namesSite(words, domain string) bool {
 	})
 }
 
+// bareYes are answers that name nothing: said to a Hold card they switch nowhere.
+var bareYes = []string{"", "y", "yes", "yeah", "yep", "ok", "okay", "sure", "go", "go ahead", "好", "好的", "可以", "行", "是"}
+
+// switchesSite says whether note is the user switching to another website: their words, more than a
+// bare yes, after a card named that website or naming it themselves.
+func (s *dealState) switchesSite(note dealIntent) bool {
+	if note.Who == nil || note.Who.Domain == "" || s.legFirst.Domain == "" || sameSite(note.Who.Domain, s.legFirst.Domain) {
+		return false
+	}
+	said := strings.ToLower(strings.TrimFunc(note.Verbatim, func(r rune) bool { return unicode.IsPunct(r) || unicode.IsSpace(r) }))
+	return !slices.Contains(bareYes, said) &&
+		(namesSite(note.Verbatim, note.Who.Domain) || s.shownSite != "" && sameSite(s.shownSite, note.Who.Domain))
+}
+
 // intentMove derives an intent note's move from the state before it. A
 // note that changes nothing and proposes nothing is refused: the user's
 // words that change nothing (an answer, a route choice) are a message.
@@ -333,11 +347,9 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		// The merchant in play, as it first appeared or as it has changed
 		// its details since: a change of its own is its record (a change
 		// note), never the user's switch.
-		// Another website than the first contact's takes no yes (#2789), so the user's own switch
-		// to it is the way on, whatever else the two share: their words name that website, which a
-		// shop moving its own site does not put there.
-		elsewhere := note.Who.Domain != "" && s.legFirst.Domain != "" && !sameSite(note.Who.Domain, s.legFirst.Domain) &&
-			namesSite(note.Verbatim, note.Who.Domain)
+		// Another website takes no yes (#2789), so the user's own switch to it is the way on,
+		// whatever else the two share.
+		elsewhere := s.switchesSite(note)
 		if s.leg && !elsewhere && (sameWho(*note.Who, s.legFirst) || sameWho(*note.Who, s.who) || sharesKey(perParty(counterpartyKeys(*note.Who, "")), perParty(counterpartyKeys(s.who, "")))) {
 			return m, cli.InputError("intent.who names the merchant already in play (as it first appeared, or with details it changed since): leave who out, or name the one the user switched to")
 		}
@@ -468,6 +480,9 @@ func (s *dealState) foldIntentJourney(note dealIntent) {
 		s.chose = ""
 	}
 	if err == nil && m.LegStart {
+		if s.switchesSite(note) {
+			s.switched = note.Who.Domain
+		}
 		s.startLeg(*note.Who, item, price)
 		return
 	}
