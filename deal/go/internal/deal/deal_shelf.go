@@ -53,14 +53,52 @@ const dealShelfVersion = 1
 // (cll_witnesses), and the deal index and cadence.
 var dealCountedTables = []string{"cll_entries", "cll_witnesses", "deal_steps", "deal_reports", "deal_cadence"}
 
+// dealStoreChanged is what a store changed by something else says: no older
+// copy is offered, since going on from one signs a second history
+// (evidencebook#2889).
+const dealStoreChanged = "This deal store was changed outside capsulectl, and nothing can repair it yet. Keep the folder as it is, don't put an older copy back, and don't send it to anyone (it holds your signing keys). Report only this message at https://github.com/action-state-group/actionstate/issues."
+
+// replaceCounterTriggers writes this build's words into a store whose counter
+// triggers carry an older release's: CREATE TRIGGER IF NOT EXISTS keeps those,
+// which told the user to restore a backup (evidencebook#2889).
+func (s *dealSession) replaceCounterTriggers(ctx context.Context) (err error) {
+	var stale int
+	if err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'shelf\_mutations\_%' ESCAPE '\' AND instr(sql, ?) > 0`,
+		"restore it from a backup").Scan(&stale); err != nil || stale == 0 {
+		return err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, tx.Rollback())
+		}
+	}()
+	for _, table := range dealCountedTables {
+		for _, event := range []string{"insert", "update"} {
+			if _, err = tx.ExecContext(ctx, `DROP TRIGGER IF EXISTS shelf_mutations_`+event+`_`+table); err != nil {
+				return err
+			}
+		}
+	}
+	for _, stmt := range dealCounterTriggers() {
+		if _, err = tx.ExecContext(ctx, stmt); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 func dealCounterTriggers() []string {
 	var out []string
 	for _, table := range dealCountedTables {
 		for _, event := range []string{"INSERT", "UPDATE"} {
 			out = append(out, fmt.Sprintf(`CREATE TRIGGER IF NOT EXISTS shelf_mutations_%s_%s AFTER %s ON %s BEGIN
-	SELECT RAISE(ABORT, 'the deal store has no mutation counter: it was changed outside capsulectl; restore it from a backup') WHERE NOT EXISTS (SELECT 1 FROM shelf_mutations WHERE id = 1);
+	SELECT RAISE(ABORT, '%s') WHERE NOT EXISTS (SELECT 1 FROM shelf_mutations WHERE id = 1);
 	UPDATE shelf_mutations SET n = n + 1 WHERE id = 1;
-END`, strings.ToLower(event), table, event, table))
+END`, strings.ToLower(event), table, event, table, strings.ReplaceAll(dealStoreChanged, "'", "''")))
 		}
 	}
 	return out
@@ -405,9 +443,12 @@ func (s *dealSession) migrate(ctx context.Context) error {
 		return err
 	}
 	if marked {
+		if err := s.replaceCounterTriggers(ctx); err != nil {
+			return err
+		}
 		if err := s.db.QueryRowContext(ctx, `SELECT n FROM shelf_mutations WHERE id = 1`).Scan(&mutations); err != nil {
 			if errors.Is(err, sql.ErrNoRows) || strings.Contains(err.Error(), "no such table") {
-				return cli.InputError("the deal store has its migration marker but no mutation counter: it was changed outside capsulectl; restore it from a backup")
+				return cli.InputError(dealStoreChanged)
 			}
 			return err
 		}
