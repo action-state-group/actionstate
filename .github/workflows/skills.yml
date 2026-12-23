@@ -15,7 +15,7 @@ name: skills
 on:
   push:
     branches: [main]
-    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/run-tmp.py", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
+    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "release-set/release-set.json", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/run-tmp.py", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -630,6 +630,12 @@ jobs:
           (cd report/go && go build -o "$HOME/.local/lib/capsulectl/plugins/capsulectl-book" ./cmd/capsulectl-book)
           viewer_history_bundle "$GITHUB_WORKSPACE/report/viewer" "$RUNNER_TEMP/viewer-main"
           echo "ARD_VIEWER_MAIN=$RUNNER_TEMP/viewer-main" >> "$GITHUB_ENV"
+      # The released History script the tests draw with is the one release-set/release-set.json names, so a pull request that
+      # makes a set runs them against it before the set is published (evidencebook#1297; docs/RELEASE-SET.md).
+      - name: the release set's History script
+        run: |
+          bash examples/ard/release_set.sh viewer release-set/release-set.json "$RUNNER_TEMP/viewer-set"
+          echo "ARD_VIEWER_SET=$RUNNER_TEMP/viewer-set" >> "$GITHUB_ENV"
       - name: the demo's countersigner, installed fresh from the run's capsule-anchor commit
         id: countersigner
         # Both legs run the countersign case (test_e2e.py), which starts countersigner.py with this Python

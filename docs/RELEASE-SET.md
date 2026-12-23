@@ -56,6 +56,10 @@ tag), and the check below passes in its CI. The tag `release-set/vN` and its Git
 cut once per batch, after the combined flow passes from the set and the change has been reviewed. The release is created with
 `--latest=false`, so the repository's Latest stays the binaries. A set already cut is never edited: the next version is the next number.
 
+The pull request that makes a set runs the ARD demo's tests with the new set's History script before the tag: the chat's
+words and the page's must say the same (`skills.yml`'s `ard-demo` job takes the script from `release-set/release-set.json`;
+by hand, `examples/ard/release_set.sh viewer release-set/release-set.json DIR` and `ARD_VIEWER_SET=DIR` for pytest).
+
 ## The check
 
 `python3 scripts/release_set_drift.py <command>`. Exit 0: everything compared is equal. Exit 1: something differs or the file is

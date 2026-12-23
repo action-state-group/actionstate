@@ -36,24 +36,15 @@ DEAL_STILL_OPEN = "still open to dispute"
 DISPUTE_DAYS = 7
 
 
-#: Where a card's count leaves out the operator's sample deals (#814, #816): inside the real deals' count sentence, in
-#: the received card page's words ("Plus {n} sample deals, listed below and not counted", less "listed below", which a
-#: chat line has no list for), with who made them, so a reply that repeats the count sentence says both. A seller's
-#: reply says the card's counts whole, outside its sentence and word limits (:data:`CARD_COUNTS_WORDS`, #925).
-def sample_deals_not_counted(n: int) -> str:
-    return f"(plus the operator's {n} sample deal{'' if n == 1 else 's'}, not counted)"
-
-
-#: A card whose outcome counts mix sample and real deals in a way nobody can split (pages.real_counts gives None): the
-#: received card page shows no count then, only "Outcome counts not shown: this history includes sample deals." and the
-#: sample count; the chat says the same, with the count and who made them.
-def outcomes_not_shown(n: int) -> str:
-    return f"Outcome counts not shown: this history includes the operator's {n} sample deal{'' if n == 1 else 's'}"
-
-
-#: The dispute counts of a card whose sample deals cannot be split out (Sherlock2, ops u571 point 2, 2026-12-03): withheld,
-#: in the page's words, when it received any dispute; nothing at all when it received none.
-DISPUTES_NOT_SHOWN = "Dispute counts not shown: this history includes sample deals."
+#: The one line a card with sample deals carries beside its counts, in the History page's words (capsule-viewer
+#: ``card.sample.of`` / ``card.sample.may``; Sherlock's ruling on evidencebook#2422, H4 and H5): the counts are the signed
+#: card's own totals, sample deals labelled, never subtracted.
+def sample_line(n: int, of: int, split: bool) -> str:
+    """``split``: the page is given how the ``n`` sample deals went (pages.real_counts is not None), so it says how many of
+    the ``of`` they are; without it, only that there may be some."""
+    if not split:
+        return "This history may include sample data. The signed file does not mark which deals."
+    return f"{n} of these {of} deals {'is' if n == 1 else 'are'} sample data. The signed file does not mark which."
 
 
 #: The page's order for the buckets of the disputes a received card counts (history-view.iife.js DISPUTE_OUTCOMES), each
@@ -82,12 +73,11 @@ def _is_tally(r: dict, by: dict) -> bool:
             and sum(by[k] for k in keys) == of and sum(bf[k] for k in forums) == of)
 
 
-def received_disputes(card: dict, name: str | None, *, unsplit: bool = False) -> str:
+def received_disputes(card: dict, name: str | None) -> str:
     """The disputes a received card counts, in the words the History page draws for the same card (#829: page and chat
     never word one card two ways), or "" where the page draws no such line: none when ``received.of`` is zero or absent
-    (the page's ``disputesLine``), the page's withheld sentence when ``unsplit`` (sample and real deals cannot be told
-    apart), else the total, then only the buckets above zero in the page's order. ``name`` is the holder's name by the
-    page's own rule (pages.received_holder_name), or None."""
+    (the page's ``disputesLine``), else the total, then only the buckets above zero in the page's order. ``name`` is the
+    holder's name by the page's own rule (pages.received_holder_name), or None."""
     ds = card.get("disputes") if isinstance(card, dict) else None
     r = ds.get("received") if isinstance(ds, dict) else None
     if not isinstance(r, dict) or not r.get("of"):
@@ -95,8 +85,6 @@ def received_disputes(card: dict, name: str | None, *, unsplit: bool = False) ->
     total, by = r["of"], r.get("by_outcome")
     if not _is_tally(r, by):  # the page refuses such a card whole (readReceivedDisputes); the chat states no count of it
         return ""
-    if unsplit:
-        return DISPUTES_NOT_SHOWN
     parts = [fmt.format(n=f"{by[k]:,}", who=name or "them") for k, fmt in _DISPUTE_BUCKETS if by.get(k, 0) > 0]
     return f"Disputes received from other parties, across all counted deals: {total:,} (" + ", ".join(parts) + ")."
 

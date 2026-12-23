@@ -108,8 +108,8 @@ def own_sample_note(seller: str, made: int, real: bool, counted: bool = False) -
     which the deal's own lines report.
 
     ``counted``: the card's count line above already names the sample deals (screens.card_line's ``samples``), so this
-    line says only the deals made in this run; "Your first 15 deals are sample history" after "No deals in the window (plus
-    the operator's 15 sample deals, not counted)" said them twice, in two framings (PR 825's hand run, P3 2)."""
+    line says only the deals made in this run; "Your first 15 deals are sample history" after a count line that had already named
+    them said them twice, in two framings (PR 825's hand run, P3 2)."""
     n = SAMPLE_DEALS[seller]
     rail = "on the real Lightning rail" if real else "simulated payment, no money moved"
     if counted:  # Sherlock2's words (PR 825 round 2): the note says only where the real deals came from and how paid
@@ -211,13 +211,10 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     ``own`` is the holder reading its own card, in its own window or on its own card page: the counts line is the viewer's
     for that reader (:func:`counts_line`, evidencebook#1783), for another reader the third-party one.
 
-    ``samples`` is ``(n, real)`` for a card of a seller this demo seeded, signed by its key and verified: ``n`` sample
-    deals the operator made, and ``real``, :func:`pages.real_counts` of the card (its outcomes without the samples, or
-    None when the card cannot split them). The line then counts the deals as the received card page does (#816): the
-    real deals in the words above, then the samples as a count of their own; with ``real`` None, no count of the deals
-    (the page shows none then either), only that the outcome counts are not shown and why. So the count itself says how
-    many are samples and who made them, and an agent that repeats the count says it too (#814). Without it, the line
-    counts every deal on the card, as before.
+    The counts are the card's own totals, as the received card page draws them. ``samples`` is ``(n, real)`` for a card
+    that may count ``n`` sample deals of the operator's: ``real``, :func:`pages.real_counts` of the card, when the page is
+    given how they went, else None. Either way nothing is taken out: the page's one sample line follows the counts
+    (:func:`wording.sample_line`), and an agent that repeats the counts says it too.
 
     The disputes a card received are worded as the received card page words them, in :func:`wording.received_disputes`
     (#829: page and chat never word one card two ways), with ``holder`` the name the page gives the holder
@@ -225,27 +222,21 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     "you" for the name (Sherlock2 on #829: the owner's page draws no such line, so its chat takes the same helper, one
     card, one wording), and no sentence when none were received."""
     o = card["outcomes"]
-    plus, unsplit = "", 0
+    line = wording.received_disputes(card, "you" if own else holder)
+    sample = ""
     if samples and samples[0] > 0:
-        n, real = samples
-        if real is None:  # the page's "Outcome counts not shown": no count of the card's deals can be said
-            unsplit = n
-        else:
-            o, plus = real, " " + wording.sample_deals_not_counted(n)  # inside the count's own sentence (#814)
-    line = wording.received_disputes(card, "you" if own else holder, unsplit=bool(unsplit))
-    if unsplit:  # the dispute counts mix sample and real deals too: withheld, or nothing when none was received (u571)
-        return f"{wording.outcomes_not_shown(unsplit)}." + (f" {line}" if line else "")
-    elif not o["of"]:  # Sherlock2 on #362: never "0 deals, every one went as agreed", nor "no disputes" over one
+        sample = " " + wording.sample_line(samples[0], o["of"], samples[1] is not None)
+    if not o["of"]:  # Sherlock2 on #362: never "0 deals, every one went as agreed", nor "no disputes" over one
         counted = "No deals in the window"  # a /5 card can have deals outside its window, so never "yet" (u746)
         ds = card.get("disputes")
         ds = ds if isinstance(ds, dict) else {}
         tallies = [t if isinstance(t, dict) else {} for t in (ds.get("received"), ds.get("raised"))]
         if not any(t.get("of", 0) or any((t.get("by_outcome") if isinstance(t.get("by_outcome"), dict) else {}).values())
                    for t in tallies):
-            return f"{counted}{plus}, and no disputes."
+            return f"{counted}, and no disputes." + sample
     else:
         counted = counts_line(o, own).rstrip(".")  # the viewer's line, whole; the caller adds the sentence's own full stop
-    return f"{counted}{plus}." + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
+    return f"{counted}.{sample}" + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
 
 
 #: The remedy a ruling against the seller carries here: none, since every deal is agreed as not refundable (each side's
@@ -507,19 +498,19 @@ def signed_line(name: str, seller: str, witness_checked: bool = False, hosted: b
     """Who signed the card, and its time-stamp when its receipt verified (``witness_checked``). ``counted``: the card line
     above already names the sample deals (card_line's ``samples``), so the sample note is not said again (PR 825's hand
     run, P3 2). A hosted seller's line also says what its counts are, by ``samples`` (pages.hosted_chat_samples's state,
-    Sherlock2 on #1056): "hidden" says nothing, as the card line shows no counts; "aged" and "other" say whose the counted
-    deals are (:func:`wording.hosted_card_note`), Maya's included once she has a deal with this seller (``own_deal``,
-    :func:`buyer.has_deal_with`). ``listed``: :func:`card_signer`'s, which also says the name is not checked."""
-    hidden = hosted and samples == "hidden"
+    Sherlock2 on #1056): "aged" (the samples have left the card's window) says whose the counted deals are, Maya's included
+    once she has a deal with this seller (``own_deal``, :func:`buyer.has_deal_with`); "hidden" and "other" say only the
+    not-final note (:func:`wording.hosted_card_note`).
+    ``listed``: :func:`card_signer`'s, which also says the name is not checked."""
     if hosted:
-        note = "" if hidden else wording.hosted_card_note(SAMPLE_DEALS.get(seller) if samples == "aged" else None, own_deal)
+        note = wording.hosted_card_note(SAMPLE_DEALS.get(seller) if samples == "aged" else None, own_deal)
     else:
         note = "" if counted else sample_note(seller)
     who = card_signer(name, listed)
     signed = f"Signed by {who}{',' if listed else ''} and {WITNESS_LINE}" if witness_checked else f"Signed by {stop(who)}"
     if listed:
         signed += " The name is the listing's, not checked."
-    return f"{signed}{'' if hidden else ' These are the seller' + chr(39) + 's own counts.'}{' ' + note if note else ''}"
+    return f"{signed} These are the seller's own counts.{' ' + note if note else ''}"
 
 
 def seller_not_met_line(name: str) -> str:
@@ -533,14 +524,13 @@ def own_ruling(a: Assessment) -> dict | None:
     return next((v for v in a.own.rulings if v["adverse"]), None)
 
 
-def open_disputes_line(name: str, card: dict, holder: str | None = None, unsplit: bool = False) -> str:
+def open_disputes_line(name: str, card: dict, holder: str | None = None) -> str:
     """Under a GO, the disputes still open about this seller, from its card. The pack's open-disputes row only records
     them (pack-source.yaml: anyone can open one), so a bare GO right after the buyer disputed this seller would read as
     if the dispute had changed nothing without saying why (Sherlock2 on #418, 2026-11-27). Empty when none is open.
-    ``holder`` and ``unsplit`` are those of the card's History line (:func:`card_line`), so the two word one card one way
-    (#936). Empty too when ``unsplit``: that line withholds the dispute counts, and this one would give them away."""
+    ``holder`` is that of the card's History line (:func:`card_line`), so the two word one card one way (#936)."""
     counted = wording.received_disputes(card, holder)  # the card's words, as its page draws them (#829)
-    if unsplit or not counted or not card["disputes"]["received"]["by_outcome"].get("open", 0):
+    if not counted or not card["disputes"]["received"]["by_outcome"].get("open", 0):
         return ""
     return (f"{name}'s card says: {counted} This pack records open disputes but does not hold for them, since anyone can "
             "open one. A dispute decided against them would lower their limit, and a ruling against them that you hold "
