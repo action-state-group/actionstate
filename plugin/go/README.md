@@ -182,6 +182,7 @@ curl -fsSLO "$REL/capsulectl-deal-$V-$P"
 curl -fsSLO "$REL/capsulectl-actionstate-$V-$P"   # optional: the rules check a profile's rules_checker pin runs
 curl -fsSLO "$REL/standard-history-$V.tar.gz"
 curl -fsSLO "$REL/deal-view-$V.tar.gz"
+curl -fsSLO "$REL/actionstate-view-$V.tar.gz"     # releases after v0.44.0 only, with capsulectl-actionstate
 curl -fsSLO "$REL/SHA256SUMS"
 curl -fsSLO "$REL/capsulectl-$C.sigstore.json"
 curl -fsSLO "$REL/capsulectl-plugins-$L.sigstore.json"
@@ -203,7 +204,8 @@ gh attestation verify "capsulectl-presentation-$L-$P" --bundle "capsulectl-plugi
 gh attestation verify "capsulectl-book-$V-$P" --bundle "capsulectl-book-$V.sigstore.json" \
   --repo action-state-group/actionstate \
   --signer-workflow action-state-group/actionstate/.github/workflows/release.yml
-# ...and the same for capsulectl-deal-$V-$P, capsulectl-actionstate-$V-$P, standard-history-$V.tar.gz and deal-view-$V.tar.gz.
+# ...and the same for capsulectl-deal-$V-$P, capsulectl-actionstate-$V-$P, standard-history-$V.tar.gz, deal-view-$V.tar.gz and
+# (releases after v0.44.0) actionstate-view-$V.tar.gz.
 mkdir -p ~/.local/bin && install -m 0755 "capsulectl-$C-$P" ~/.local/bin/capsulectl
 export PATH="$HOME/.local/bin:$PATH"   # add this line to ~/.bashrc or ~/.zshrc to keep it
 capsulectl --version                    # capsulectl $C (commit <40-hex commit>)
@@ -217,9 +219,10 @@ capsulectl plugin install "./capsulectl-actionstate-$V-$P"   # optional; skip it
 # beside the launchers (standard-history-module/ and capsulectl-deal.d/):
 tar -xzf "standard-history-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
 tar -xzf "deal-view-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
-# Only if you installed capsulectl-actionstate: releases after v0.44.0 carry its page module's folder
-# (capsulectl-actionstate.d/) in actionstate-view-$V.tar.gz, unpacked like the other archives; for
-# v0.44.0 and earlier, this command writes it beside the launcher:
+# Only if you installed capsulectl-actionstate, its page module's folder (capsulectl-actionstate.d/).
+# Releases after v0.44.0 carry it in an archive:
+tar -xzf "actionstate-view-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
+# For v0.44.0 and earlier, which have no such archive, this command writes it instead:
 capsulectl actionstate presentation install
 ```
 
