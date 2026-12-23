@@ -555,11 +555,7 @@ function claimItem(
     el("code", "cid", claimText(w, claim, "id", claim.id)),
     "producer",
   );
-  head.append(
-    id,
-    " ",
-    verdictPill(shownVerdict(claim), w, isUnchecked(claim)),
-  );
+  head.append(id, " ", verdictPill(shownVerdict(claim), w, isUnchecked(claim)));
   // The claim's proofs sit in the row's own body, not behind a second toggle
   // of their own: a row opens one level (#556, V2).
   const claimBox = el("div", "claim");
