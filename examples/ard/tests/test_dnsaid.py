@@ -193,7 +193,7 @@ def test_discovery_says_which_path_ran_and_why(monkeypatch):
                                   "http://r/search", "q")
     assert dns[0] == "found through DNS-AID: the dns-aid client read TXT _index._agents.yzhang.io, SVCB alder.yzhang.io"
     assert "real: the records on yzhang.io" in dns[1] and "Stand-ins:" in dns[1]
-    assert dns[1].endswith("the adjudicator's files go by a shared folder, yzhang.io is a demo domain (not the sellers' own), "
+    assert dns[1].endswith("the adjudicator's files go through its own MCP endpoint, yzhang.io is a demo domain (not the sellers' own), "
                            "and the endpoints are plain HTTP on 127.0.0.1")
     reg = screens.discovery_lines("registry", "yzhang.io", [], ["the DNS-AID lookup is off (ARD_DNSAID=off)"],
                                   "http://r/search", "q")
