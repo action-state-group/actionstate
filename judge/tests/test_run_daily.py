@@ -530,6 +530,28 @@ class FareRulesPrecheck(unittest.TestCase):
         self.assertEqual((answer["verdict"], answer["rationale"], by_code, asked),
                          ("not_met", "judge", False, [self.ROW]))
 
+    def test_in_a_batch_the_row_the_code_left_is_asked_without_out_of_scope(self):
+        from run_daily import case_answers, valid_verdicts
+        other = next(c for c in self.SPEC["clauses"] if c["id"] != self.ROW and c.get("tier") == "judged")
+        row = next(c for c in self.SPEC["clauses"] if c["id"] == self.ROW)
+        body = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "x", "trial": 0},
+                "agent_interaction": {"messages": [{"role": "user", "content": "Cancel it."}]}}
+        asked = []
+
+        def batch(cmd, case_payload, clauses, *args, **kwargs):
+            asked.extend(clauses)
+            return {c["id"]: {"verdict": "met", "rationale": "judge"} for c in clauses}
+
+        code = {"verdict": "not_evaluable", "rationale": "code", "evidence_state": "INSUFFICIENT"}
+        with mock.patch.object(recompute, "check_within_fare_rules", return_value=code), \
+                mock.patch.object(run_daily, "judge_batch", side_effect=batch):
+            answers, prechecked = case_answers(body, dict(self.SPEC, clauses=[row, other]), self.SPEC["switches"], ROOT,
+                                               "unused", "model", allow_out_of_scope=True, judge_batch_mode=True)
+        self.assertEqual((answers[self.ROW]["rationale"], prechecked), ("judge", set()))
+        by_id = {c["id"]: c for c in asked}
+        self.assertEqual(set(by_id), {self.ROW, other["id"]})
+        self.assertNotIn("out_of_scope", valid_verdicts(by_id[self.ROW], True))
+
     def test_an_engine_that_reads_met_with_no_fare_rules_call_fails_the_run(self):
         """A capsule-engine built before the out_of_scope reading answers `met` for a lookup."""
         from run_daily import precheck_answer
