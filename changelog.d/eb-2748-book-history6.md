@@ -1,0 +1,1 @@
+- `capsulectl-book` declares the `standard_history/6` History checker (evidencebook#2748).
