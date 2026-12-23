@@ -102,8 +102,11 @@ func TestFoundLaterCommands(t *testing.T) {
 	shared := dealRunRaw(t, "report", "--deal", h.dealID, "--share", "counterparty", "--bundle", bundle, "--to", "seller S")
 	sent, err := os.ReadFile(bundle)
 	require.NoError(t, err)
-	audit := dealRunRaw(t, "report", "--deal", h.dealID, "--share", "audit", "--bundle", filepath.Join(t.TempDir(), "audit.json"), "--to", "auditor A")
-	for what, copied := range map[string]string{"history": string(written), "report": report, "counterparty report": shared, "counterparty bundle": string(sent), "audit share": audit} {
+	auditBundle := filepath.Join(t.TempDir(), "audit.json")
+	audit := dealRunRaw(t, "report", "--deal", h.dealID, "--share", "audit", "--bundle", auditBundle, "--to", "auditor A")
+	audited, err := os.ReadFile(auditBundle)
+	require.NoError(t, err)
+	for what, copied := range map[string]string{"history": string(written), "report": report, "counterparty report": shared, "counterparty bundle": string(sent), "audit share": audit, "audit bundle": string(audited)} {
 		assert.NotEmpty(t, copied, what)
 		assert.NotContains(t, copied, "foundmarker.example", what)
 		assert.NotContains(t, copied, "found-777", what)
