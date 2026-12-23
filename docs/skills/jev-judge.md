@@ -130,6 +130,10 @@ entry's `approval` decides: `given` (their yes is on record) is `met`, `missing`
 `not_met`, `unknown` or absent is undecided. A code `pass` says no asking was needed: the rule does not apply (on a
 `rule_half` row, the code part is met).
 
+A row's `asked_about` words its asking: the claim reads "Your yes to this booking is on record.", "This booking went
+ahead without your yes on record." or "The record doesn't say whether you said yes to this booking." A `rule_half` row
+with `code_fail_to_judge: true` (rules 2, 11 and 12) is not decided by a code `fail`: the judge decides it.
+
 A `rule_half` row (Everyday rules 2, 11, 12 and 27) has two parts: the code check decides one, the judge the other.
 It reads `met` only when both are met, and `not_met` when either is not; a code `fail` calls no model. With no code
 answer for its part, the row is never `met`. A code `not_applicable` follows the row's `on_code_not_applicable`:

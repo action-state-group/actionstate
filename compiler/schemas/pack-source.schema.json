@@ -1807,6 +1807,15 @@
                       "description": "The rule asks the person before an action. A code check's fail then says asking was needed: met with their yes on record, not met without it, not evaluable when the record cannot say; a pass means no asking was needed and the rule does not apply.",
                       "type": "boolean"
                     },
+                    "asked_about": {
+                      "description": "What the rule asks about, as it reads in 'Your yes to {this} is on record.', such as this booking.",
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "code_fail_to_judge": {
+                      "description": "For a rule with a code part and a judged part: a code check's fail does not decide it, the judge does.",
+                      "type": "boolean"
+                    },
                     "judge_input_refs": {
                       "type": "array",
                       "items": {
