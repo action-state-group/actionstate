@@ -610,11 +610,11 @@ func TestAShareGateReadsACodeNextToADate(t *testing.T) {
 			assert.NoError(t, gate(text, "on "+beside), "%q", text)
 		}
 	}
-	for _, text := range []string{"Pickup 481516 1200.00.", "Pickup 481516 (1200.00)", "Pickup 481516 1200.00, 1300.00", "1200.00 1300.00 481516"} {
+	for _, text := range []string{"Pickup 481516 1200.00.", "Pickup 481516 (1200.00)", "Pickup 481516 1200.00, 1300.00", "1200.00 1300.00 481516", "Pickup 481516 18:30, Dec 2025", "Pickup 481516 1200.25, Dec 2025", "Pickup 481516 23 Dec 2025 18:30"} {
 		assert.Error(t, gate(text, "use 481516"), "%q", text)
 	}
 	// A date with the month's name is no code in any form, its year included.
-	for _, date := range []string{"23-Dec-2026", "Dec-23-2026", "December 23rd 2026", "Dec 2026", "23. May 2026"} {
+	for _, date := range []string{"23-Dec-2026", "Dec-23-2026", "December 23rd 2026", "Dec 2026", "March 2026", "23. May 2026", "Dec 23 18:30:09 2026"} {
 		assert.NoError(t, gate("ordered "+date+" 13:45", "sealed 2026-12-24T09:00:00Z"), date)
 		assert.Error(t, gate("pickup 481516 "+date+" 13:45", "use 481516"), date)
 	}

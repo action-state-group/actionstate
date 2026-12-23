@@ -422,11 +422,13 @@ var (
 	// character on each side of it.
 	gateBareAmount = regexp.MustCompile(`(?:^|[^\d.])\d+\.\d{2}(?:$|[^\d.]|\.(?:$|\D))`)
 	// gateMonthDate is a date with the month's name in the forms gateKept does
-	// not hold ("23-Dec-2026", "Dec 2026"). "may 1987" is not taken for one:
-	// it can be words and a code.
+	// not hold ("23-Dec-2026", "Dec 2026"), read after gateKept took the times
+	// and amounts out, so it can't start inside one; ";" stands for the time in
+	// "Dec 23 18:30:09 2026". "may 1987" is not taken for a date: it can be
+	// words and a code.
 	gateMonthDate = regexp.MustCompile(`(?i)\b\d{1,2}(?:st|nd|rd|th)?[\s.,/-]+` + monthName + `[\s.,/-]+(?:19|20)\d{2}\b` +
-		`|\b` + monthName + `[\s.,/-]+\d{1,2}(?:st|nd|rd|th)?[\s.,/-]+(?:19|20)\d{2}\b` +
-		`|\b(?:jan(?:uary)?|feb(?:ruary)?|apr(?:il)?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s.,/-]+(?:19|20)\d{2}\b`)
+		`|\b` + monthName + `[\s.,/-]+\d{1,2}(?:st|nd|rd|th)?[\s.,;/-]+(?:19|20)\d{2}\b` +
+		`|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s.,/-]+(?:19|20)\d{2}\b`)
 	gateWord   = regexp.MustCompile(`[0-9A-Za-z]+`)
 	gateDigest = regexp.MustCompile(`^(?:[0-9a-f]{64,}|[0-9A-Za-z+/=_-]{64,}|deal/[0-9a-f]{32})$`)
 )
@@ -735,10 +737,11 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			// 2026-12-23" reads as one number, and the code beside the date
 			// is a secret of its own. Two amounts side by side share the
 			// space between them, so they go in turn.
-			without := gateKept.ReplaceAllString(gateMonthDate.ReplaceAllString(t, " ; "), " ; ")
+			without := gateKept.ReplaceAllString(t, " ; ")
 			for range 2 {
 				without = gateBareAmount.ReplaceAllString(without, " ; ")
 			}
+			without = gateMonthDate.ReplaceAllString(without, " ; ")
 			if without != t {
 				numbers(without)
 			}
