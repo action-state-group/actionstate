@@ -11,6 +11,9 @@
     "outcome-pack-quickstart",
     "buzz-moderation-rules"
   ],
+  "short": {
+    "mesh-capsules-plugin": "https://github.com/action-state-group/actionstate/issues/2775"
+  },
   "excluded": {
     "buzz-agent-plugin": "not built (evidencebook#2161)",
     "muse": "not run: private source (actionstate-muse) and no read credential"
