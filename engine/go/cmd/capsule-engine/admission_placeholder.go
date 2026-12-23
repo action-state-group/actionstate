@@ -21,17 +21,27 @@ var packReadmes = map[string]string{
 }
 
 // warnPlaceholders writes one line to w for each pack of d whose witness or
-// controller row failed while the pack still trusts placeholder names
+// controller row failed while that row's trust roots are placeholder names only
 // (actionstate#1799): such a row fails for every real counterparty, and the
 // decision alone does not say why. It changes nothing in the decision.
 func warnPlaceholders(w io.Writer, packs []*admission.Pack, d admission.Decision) {
-	failed := map[string]bool{}
-	for _, r := range d.Rows {
-		if r.Result == admission.Fail {
-			failed[r.Row] = true
+	// Two composed packs share row ids, so a failed row is its pack's alone.
+	failed := map[[2]string]bool{}
+	for i, r := range d.Rows {
+		if r.Result != admission.Fail {
+			continue
 		}
+		pack := ""
+		if d.Composed != nil {
+			pack = d.Composed.RowPacks[i]
+		}
+		failed[[2]string{pack, r.Row}] = true
 	}
 	for _, p := range packs {
+		of := ""
+		if d.Composed != nil {
+			of = p.ID
+		}
 		var rows []string
 		for _, row := range p.Rows {
 			var roots []string
@@ -41,7 +51,7 @@ func warnPlaceholders(w io.Writer, packs []*admission.Pack, d admission.Decision
 			case "card.controller_trusted":
 				roots = p.TrustRoots.Controllers
 			}
-			if failed[row.ID] && slices.ContainsFunc(roots, func(n string) bool { return strings.HasPrefix(n, placeholderPrefix) }) {
+			if failed[[2]string{of, row.ID}] && onlyPlaceholders(roots) {
 				rows = append(rows, "`"+row.ID+"`")
 			}
 		}
@@ -56,4 +66,10 @@ func warnPlaceholders(w io.Writer, packs []*admission.Pack, d admission.Decision
 		}
 		fmt.Fprintf(w, "capsule-engine: `%s` still trusts placeholder names, so %s can't pass; see %s\n", p.ID, strings.Join(rows, " and "), see)
 	}
+}
+
+// onlyPlaceholders is true when roots names someone, and every name is a
+// placeholder: one real name among them lets the row pass for that one.
+func onlyPlaceholders(roots []string) bool {
+	return len(roots) > 0 && !slices.ContainsFunc(roots, func(n string) bool { return !strings.HasPrefix(n, placeholderPrefix) })
 }

@@ -133,8 +133,8 @@ Without it, `python3 judge/run_case_set.py --help` stops with `No module named '
   evaluator pins and reads (committed in `compiled/`). Its `fixtures/cases.json`
   are run there. It is not a report pack. As shipped it trusts only placeholder names, so every real
   counterparty whose deal needs a History card (tier T1 and up) gets LIMIT at best, never GO: before you use it (or
-  `admission-muse-buyer`), put your own names in its `trust_roots` and recompile it in place, as its
-  [README](../../packs/admission-baseline/README.md) says. `admission-muse-buyer` is the same
+  `admission-muse-buyer`), put your own names in its `trust_roots` and recompile it in place in a checkout of
+  this repository, as its [README](../../packs/admission-baseline/README.md) says. `admission-muse-buyer` is the same
   profile for a Muse buyer: no platform rows, and the person's own settled deals
   lift a merchant that served no card to GO in T1 only (profile §4.1).
 - [`compiler/contracts/`](../../compiler/contracts/) — published Evidence Contracts, one file per
