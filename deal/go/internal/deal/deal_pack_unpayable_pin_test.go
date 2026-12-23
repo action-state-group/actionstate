@@ -27,6 +27,7 @@ func TestOnlyACheckAdapterPinWithSendPayloadCanPay(t *testing.T) {
 		{"the adapter, no send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: adapter}, "send_payload is not true"},
 		{"the adapter with send_payload", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: adapter, SendPayload: true}, ""},
 		{"a person's own plugin whose name starts like the core's", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: []string{"/opt/shop/capsulectl-actionstate-custom", "check-plugin"}}, ""},
+		{"a person's own plugin named as a second version of the core's", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: []string{"/opt/shop/capsulectl-actionstate-v2-retail", "check-plugin"}}, ""},
 		{"a person's own plugin with a subcommand named check-plugin", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: custom}, ""},
 		{"another plugin is not judged", cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, Command: []string{"/bin/own-plugin", "serve"}}, ""},
 	} {

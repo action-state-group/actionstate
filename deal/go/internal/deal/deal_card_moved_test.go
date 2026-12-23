@@ -116,7 +116,13 @@ func TestACopiedPayeeAndANamedRecipientAreNotTheOtherWebsitesClaim(t *testing.T)
 	require.NotNil(t, moved)
 	assert.Equal(t, "nothing", moved.kind)
 
+	// A later change of the website alone leaves the copied payee on the deal; it is still no claim of
+	// the new website's.
 	state.who.Domain = "other.example"
+	_, _, moved = cardWho(state, dealSnapshot{Action: "pay", Who: &dealWho{Domain: "other.example", Payee: "Lamp Shop LLC"}})
+	require.NotNil(t, moved)
+	assert.Equal(t, "nothing", moved.kind)
+
 	payee, where, moved := cardWho(state, dealSnapshot{Action: "share", DisclosingTo: "platform",
 		Recipient: &dealWho{Name: "Relay", Domain: "relay.example"}})
 	assert.Equal(t, "Relay", payee)

@@ -473,7 +473,7 @@ const packApproveNext = "have the person run `capsulectl record answer --check F
 	"with the check_answer above saved as FILE, then run `deal pack approve --pack PACK --approval APPROVAL`"
 
 // coreCheckPlugin is the core's own check plugin: installed under its name, or a release file.
-var coreCheckPlugin = regexp.MustCompile(`^capsulectl-actionstate(-v[0-9][0-9A-Za-z.-]*)?(\.exe)?$`)
+var coreCheckPlugin = regexp.MustCompile(`^capsulectl-actionstate(-v[0-9]+\.[0-9]+\.[0-9]+-(darwin|linux|windows)-(amd64|arm64))?(\.exe)?$`)
 
 // payablePinFault is why a check plugin pin can never pass a deal's payment, or "" when nothing says so.
 // A deal sends the plugin its own payload. The core's `check-plugin` reads an external-check-input
@@ -495,7 +495,7 @@ func payablePinFault(pin cli.ProfileRulesChecker) string {
 }
 
 // unpayablePinStop is what a profile with a pin that can never pay is told, before the person is asked
-// and again at the admit of an order approved earlier under such a pin.
+// (approved false) and at the admit of an order (approved true: the rules are approved already).
 func unpayablePinStop(fault string, approved bool) string {
 	what := "The retail rules were not approved and no order can be paid. "
 	if approved {

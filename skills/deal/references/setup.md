@@ -103,7 +103,10 @@ approve again with `deal pack approve`.
    An inner pin never runs `check-plugin`: it does not read a deal's input. If
    the old command was `capsulectl-actionstate check-plugin`, the inner command
    is the `check --emit external-check-result/v0` command of step 3 instead,
-   with that file's `sha256`.
+   with that file's `sha256`. If the old command was itself `capsulectl-deal
+   check-adapter` (only `send_payload` was missing), keep its `--inner-pin`
+   file and `--inner-pin-sha256` as they are and skip step 1: never put an
+   adapter inside an adapter.
 
    1. Put the rules checker the profile pinned before (its `command`, its
       `sha256`, and its `definition_digest` or `definition_digests`, `timeout`

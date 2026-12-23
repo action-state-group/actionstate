@@ -700,17 +700,9 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		held = state.who
 	}
 	newDomain := state.who.Domain
-	given := dealWho{Name: state.who.Name, Payee: state.who.Payee}
-	if foldedName(given.Name) == foldedName(held.Name) {
-		given.Name = ""
-	}
-	if foldedName(given.Payee) == foldedName(held.Payee) {
-		given.Payee = ""
-	}
-	// Names the deal took while still on the order's own website are not what another website says.
-	if foldedName(state.who.Domain) == foldedName(held.Domain) {
-		given = dealWho{}
-	}
+	// Only the checkout's own words are its claim: the names the deal holds, an earlier change's
+	// included, do not say what this website calls itself.
+	var given dealWho
 	if snap.Who != nil {
 		if snap.Who.Domain != "" {
 			newDomain = snap.Who.Domain
