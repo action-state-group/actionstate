@@ -53,6 +53,10 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Raise every company package to one version and push a release branch
         if: inputs.package == 'company'
         env:
@@ -62,6 +66,9 @@ jobs:
           version="${VERSION_INPUT:-$(python .github/release_plan.py plan --candidate | head -n 1)}"
           python .github/release_plan.py plan --candidate --version "$version" > /dev/null
           python .github/release_plan.py prepare --version "$version"
+          # The viewer's receipt goldens quote its version: prepare moved viewerVersion, this redraws them.
+          (cd report/viewer/ts && npm ci)
+          report/viewer/scripts/regen-goldens.sh
           python .github/changelog_fragments.py fold
           tag="actionstate/v$version"
           branch="release/company-v$version"

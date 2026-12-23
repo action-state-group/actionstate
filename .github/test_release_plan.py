@@ -1273,3 +1273,20 @@ def test_npm_version_recorded_from_another_commit_is_refused_without_a_rebuild(f
     fake.put("/pkg/1.0.0", {"gitHead": "f" * 40, "dist": {"integrity": "sha512-x"}})
     state = rp.npm_state("pkg", "1.0.0", regs, None, COMMIT)
     assert state.state == rp.OTHER and "gitHead" in state.detail
+
+
+def test_prepare_raises_the_viewers_own_stated_version_and_phase_0_reads_it(mini, capsys):
+    (mini / "web/src").mkdir(parents=True)
+    (mini / "web/package.json").write_text(json.dumps({"name": "w", "version": "1.0.0"}))
+    (mini / "web/src/viewer-build.ts").write_text('export const VIEWER_BUILD = {\n  viewerVersion: "1.0.0",\n  other: "1.0.0",\n};\n')
+    path = mini / ".github/company-packages.json"
+    packages = json.loads(path.read_text())
+    packages["web"] = {"kind": "npm", "name": "w", "manifest": "web/package.json", "tag_prefix": "web/v", "company": True}
+    path.write_text(json.dumps(packages))
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.1.0"]) == 0
+    text = (mini / "web/src/viewer-build.ts").read_text()
+    assert 'viewerVersion: "1.1.0",' in text and 'other: "1.0.0"' in text  # only that line moves
+    assert rp.check_versions(mini, rp.load_packages(mini), "1.1.0", None, None) == []
+    (mini / "web/src/viewer-build.ts").write_text(text.replace('viewerVersion: "1.1.0"', 'viewerVersion: "1.0.0"'))
+    assert any("states viewerVersion 1.0.0, package.json says 1.1.0" in p
+               for p in rp.check_versions(mini, rp.load_packages(mini), "1.1.0", None, None))  # a missed edit fails at phase 0

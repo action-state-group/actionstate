@@ -259,3 +259,11 @@ def test_ts_publisher_states_the_release_to_the_build() -> None:
     step = text[text.index("- name: Check the package"):]
     step = step[:step.index("\n      - name: Confirm the built bundle")]
     assert 'CAPSULE_VIEWER_RELEASE="$(node -p "require(\'./package.json\').version")" npm run check' in step
+
+def test_prepare_redraws_the_goldens_that_quote_the_viewers_version() -> None:
+    # prepare moves viewerVersion; the receipt goldens quote it, so the same step redraws them (no hand edits).
+    text = (GITHUB / "workflows" / "prepare-release.yml").read_text()
+    step = text[text.index("- name: Raise every company package"):text.index("- name: Bump the version")]
+    assert step.index("release_plan.py prepare") < step.index("npm ci") < step.index("report/viewer/scripts/regen-goldens.sh") \
+        < step.index("changelog_fragments.py fold")
+    assert "actions/setup-node@" in text[:text.index("- name: Raise every company package")]
