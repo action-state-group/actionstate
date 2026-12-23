@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.0.28
+
+Final release. The crate has moved: the store is `capsule-evidence-store`, `row_status` is in `actionstate-deal`. No code change.
+
 ## 0.0.27 (2026-12-17)
 
 - The unpublished crates move `agent-action-capsule`: the interop crate to 0.17.0 (was 0.12.0) and `evidencebook-deal` to 0.20.0 (was 0.13.0). The `evidencebook` crate itself has no such dependency and needed no source change (evidencebook#1149).

@@ -9,15 +9,12 @@ answers, reconcile/close and, with the feature `shelf`, the shelf. Its README
 describes them, and store changes are made there. This crate adds
 `row_status`.
 
-**Deprecated.** This Rust crate is deprecated and gets no new features. The rest
-of the EvidenceBook project is not affected. The crate still re-exports the
-store, so existing code can keep using it; for new code, use
-[`capsule-evidence-store`](https://crates.io/crates/capsule-evidence-store) for
-the store and shelf, and
-[`capsule-evidence`](https://crates.io/crates/capsule-evidence) for sealing,
-signing and the local ledger. `row_status` has no replacement crate yet; if you
-need it, stay on this crate. Upgrading from 0.0.26 also drops items listed in
-[CHANGELOG.md](CHANGELOG.md), so read it first.
+**This crate has moved; 0.0.28 is its final release.** For the store and the shelf use
+[`capsule-evidence-store`](https://crates.io/crates/capsule-evidence-store), and
+[`capsule-evidence`](https://crates.io/crates/capsule-evidence) for sealing, signing and the local
+ledger. `row_status` is now the `row_status` module of
+[`actionstate-deal`](https://crates.io/crates/actionstate-deal). This release changes no code.
+Upgrading from 0.0.26 also drops items listed in [CHANGELOG.md](CHANGELOG.md).
 
 The crate carries no deployment vocabulary. Record kinds, correlation key
 names and content comparators come from the calling profile.

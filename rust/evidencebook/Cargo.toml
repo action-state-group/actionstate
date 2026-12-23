@@ -1,10 +1,10 @@
 [package]
 name = "evidencebook"
-version = "0.0.27"
+version = "0.0.28"
 edition = "2021"
 rust-version = "1.88"
 license = "Apache-2.0"
-description = "Deprecated Rust crate: use capsule-evidence-store (and capsule-evidence) for new code. Evidence book: records, epistemic types, typed links, retention, disclosure, index classes, request answers and reconcile/close over an embedded Checkpointed Local Log -- a Rust implementation of the Evidence Layer semantics."
+description = "Moved: use capsule-evidence-store (and capsule-evidence) for the store, and actionstate-deal for row_status. Final release of evidencebook."
 repository = "https://github.com/action-state-group/evidencebook"
 keywords = ["evidence", "mmr", "checkpoint", "scitt"]
 categories = ["cryptography"]
