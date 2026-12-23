@@ -2459,10 +2459,16 @@ func dealCheckCommand() *cobra.Command {
 				}
 				payee := state.who.Payee
 				if payee == "" {
-					payee = state.who.Name
+					_, payee = siteName(state, snap.Who)
 				}
+				// With no name recorded for this website a yes still binds the first contact's.
+				payee = cli.FirstNonEmpty(payee, state.legFirst.Payee, state.legFirst.Name)
 				if snap.Who == nil {
 					snap.Who = &dealWho{}
+				}
+				// A new shop name is who the yes is for, never the stored payee, repeated or not.
+				if n := renamedCheckout(state, snap.Who); n != "" {
+					snap.Who.Payee = n
 				}
 				if snap.Who.Payee == "" {
 					snap.Who.Payee = payee

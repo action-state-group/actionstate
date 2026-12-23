@@ -681,6 +681,8 @@ type siteMove struct {
 	// shop's own name or payee, which a copied checkout would also give).
 	kind                                string
 	oldName, oldDomain, name, newDomain string
+	// otherPayee is set on a renamed shop whose payee is a third one: the payee switch is said too.
+	otherPayee bool
 }
 
 // foldedName is a name compared ignoring case and extra spaces.
@@ -693,9 +695,10 @@ func foldedName(s string) string { return strings.ToLower(strings.Join(strings.F
 // different name or payee is said beside it.
 func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *siteMove) {
 	who := state.who
-	// The shop the order is with is the one the deal opened with: a website an earlier change or
-	// evidence step moved the deal's own who to is the new site, never the one ordered from.
-	held := state.open.Who
+	// The shop the order is with is the one the current leg began with, as the identity rules compare
+	// it: the shop the user switched to after a switch. A website a later change or evidence step
+	// moved the deal's own who to is the new site, never the one ordered from.
+	held := state.legFirst
 	if held.Domain == "" {
 		held = state.who
 	}
@@ -722,7 +725,7 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 	}
 	// A share that names its recipient asks about that recipient, not the deal's website.
 	disclosing := namedRecipient(snap.DisclosingTo) && snap.Recipient != nil
-	if !disclosing && held.Domain != "" && newDomain != "" && foldedName(newDomain) != foldedName(held.Domain) {
+	if !disclosing && held.Domain != "" && newDomain != "" && !sameSite(newDomain, held.Domain) {
 		m := &siteMove{oldName: cli.FirstNonEmpty(held.Name, held.Payee, "the shop"), oldDomain: held.Domain, newDomain: newDomain}
 		for _, g := range []string{given.Name, given.Payee} {
 			for _, k := range []string{held.Name, held.Payee} {
@@ -744,6 +747,9 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		who = dealWho{Domain: newDomain, Name: given.Name, Payee: given.Payee}
 		m.name = cli.FirstNonEmpty(given.Payee, given.Name)
 		moved = m
+	}
+	if moved == nil {
+		who.Name = recordedName(state, shopDomain(state, snap))
 	}
 	if snap.Who != nil && moved == nil {
 		if snap.Who.Name != "" {
@@ -772,6 +778,94 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 	return payee, where, moved
 }
 
+// renamedShop is the same website giving another name than the shop the order is with (#2732): the
+// card asks for a yes to that name, never to the stored one. The shop is the current leg's first
+// contact, as in cardWho. Nil unless the rules found the name changed, and nil without a website
+// both share.
+func renamedShop(state dealState, snap dealSnapshot, r dealCheckResult) *siteMove {
+	held := state.legFirst
+	disclosing := namedRecipient(snap.DisclosingTo) && snap.Recipient != nil
+	if state.open.Intent.PartyRole == dealRoleSeller || disclosing || held.Domain == "" || !slices.ContainsFunc(r.Differences, nameChanged) {
+		return nil
+	}
+	now, n := siteName(state, snap.Who)
+	if !sameSite(now.Domain, held.Domain) || !newName(held, n) {
+		return nil
+	}
+	return &siteMove{kind: "renamed", oldName: cli.FirstNonEmpty(held.Name, held.Payee), name: n, newDomain: now.Domain,
+		otherPayee: newName(held, now.Payee) && !sameID("payee", now.Payee, n)}
+}
+
+// nameFromElsewhere is the name difference a record of another website made: the card says which
+// name, which website, and who this payment is to, instead of only that something changed (#2732).
+func nameFromElsewhere(state dealState, snap dealSnapshot, r dealCheckResult, payee string) *siteMove {
+	site := shopDomain(state, snap)
+	n := state.who.Name
+	if snap.Action != "pay" || (snap.Who != nil && snap.Who.Name != "") || site == "" || state.nameSite == "" || sameSite(state.nameSite, site) ||
+		!newName(state.legFirst, n) || !slices.ContainsFunc(r.Differences, nameChanged) {
+		return nil
+	}
+	return &siteMove{kind: "elsewhere", name: n, newDomain: state.nameSite, otherPayee: newName(state.legFirst, payee)}
+}
+
+// sameSite compares two websites as the identity rules do (case, a trailing dot).
+func sameSite(a, b string) bool { return sameID("domain", a, b) }
+
+// recordedName is the shop's name the deal holds for a website: the latest one, when its record was
+// of that website or named none; else the first contact's on its own website; else "". A name
+// recorded with another website is never said of this one.
+func recordedName(state dealState, domain string) string {
+	switch {
+	case domain == "" || state.nameSite == "" || sameSite(state.nameSite, domain):
+		return state.who.Name
+	case sameSite(state.legFirst.Domain, domain):
+		return state.legFirst.Name
+	}
+	return ""
+}
+
+// siteName is who a check is about, over what the deal holds, and the shop's name for that website:
+// the check's own, else the recorded one.
+func siteName(state dealState, who *dealWho) (dealWho, string) {
+	now := state.who
+	if who != nil {
+		now = overlayWho(now, *who)
+	}
+	if who != nil && who.Name != "" {
+		return now, who.Name
+	}
+	return now, recordedName(state, now.Domain)
+}
+
+// newName is a name that is neither the shop's name nor its payee, compared as the rules compare
+// identities, so a company suffix, case or spaces make no new name.
+func newName(held dealWho, n string) bool {
+	return foldedName(n) != "" && !sameID("payee", n, held.Name) && !sameID("payee", n, held.Payee)
+}
+
+// renamedCheckout is the new name an order's own website gives the shop, on this check or in an
+// earlier change, when the check is about paying that name (#2732); "" when the name is not new or
+// the payee is a third one.
+func renamedCheckout(state dealState, who *dealWho) string {
+	held := state.legFirst
+	now, n := siteName(state, who)
+	if state.open.Intent.PartyRole == dealRoleSeller || held.Domain == "" || !newName(held, n) ||
+		!sameSite(now.Domain, held.Domain) ||
+		(newName(held, now.Payee) && !sameID("payee", now.Payee, n)) {
+		return ""
+	}
+	return n
+}
+
+// nameChanged and contactChanged split the payee-or-contact difference by what changed.
+func nameChanged(d dealDifference) bool {
+	return d.Rule == "payee_or_contact_changed" && (d.Field == "payee" || d.Field == "name")
+}
+
+func contactChanged(d dealDifference) bool {
+	return d.Rule == "payee_or_contact_changed" && !nameChanged(d)
+}
+
 // checkCard builds the card a paused or denied check shows.
 func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, events []sealedEvent) cli.Ask {
 	terms := state.terms
@@ -790,6 +884,14 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	limitMoney := func(v int64) string { return markedMoney(v, limitCur) }
 	sameCur := strings.EqualFold(limitCur, currency)
 	payee, where, siteMoved := cardWho(state, snap)
+	if siteMoved == nil {
+		if m := renamedShop(state, snap, r); m != nil {
+			siteMoved = m
+			if !m.otherPayee {
+				payee, where = m.name, " ("+m.newDomain+")"
+			}
+		}
+	}
 
 	item := shortTitle(terms.Item)
 	amount := ""
@@ -865,15 +967,35 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		}
 		ask.GoodToKnow = strings.TrimSpace(strings.Join(extra, " ") + sep + ask.GoodToKnow)
 	}
+	if siteMoved == nil {
+		siteMoved = nameFromElsewhere(state, snap, r, payee)
+	}
 	if siteMoved != nil {
 		// What matters most is that this is not the website they ordered from: said with the reason
 		// for the stop, ahead of the others (Sherlock, #2690).
-		moved := w.Line("card.who.moved."+siteMoved.kind, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": siteMoved.newDomain, "name": siteMoved.name})
+		key := "card.who.moved." + siteMoved.kind
+		if siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere" {
+			key = "card.who." + siteMoved.kind
+		}
+		moved := w.Line(key, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": siteMoved.newDomain, "name": siteMoved.name, "payee": payee})
 		if moved != "" {
 			// The line says the payee changed, so the plain line for that gives its place to the next
 			// reason: a checkout the rules did not admit keeps saying so.
 			changed := w.Line("card.why.payee_changed", nil)
-			ask.Why = append([]string{moved}, slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })...)
+			if (siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere") && (siteMoved.otherPayee || slices.ContainsFunc(r.Differences, contactChanged)) {
+				// A contact or a third payee changed too: the plain line stays for it.
+				changed = ""
+			}
+			rest := slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })
+			if changed == "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return stopRules[d.Rule] && d.Rule != "payee_or_contact_changed" }) {
+				// The line above already says the shop differs: a scam warning comes before the
+				// plain line, which the two places would otherwise give it up for.
+				plain := w.Line("card.why.payee_changed", nil)
+				if i := slices.Index(rest, plain); i >= 0 {
+					rest = append(slices.Delete(rest, i, i+1), plain)
+				}
+			}
+			ask.Why = append([]string{moved}, rest...)
 			if len(ask.Why) > 2 {
 				ask.Why = ask.Why[:2]
 			}

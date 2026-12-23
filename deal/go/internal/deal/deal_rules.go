@@ -1195,8 +1195,10 @@ type dealState struct {
 	// labelling the user's moves (the leg's, or the latest recommended or
 	// couldnt one), routeCouldnt whether the agent last could not go on
 	// with it, and options the latest shortlist shown.
-	leg          bool
-	legFirst     dealWho
+	leg      bool
+	legFirst dealWho
+	// nameSite is the website of the record who.Name came from; "" when it gave none.
+	nameSite     string
 	route        dealWho
 	routeSet     bool
 	routeCouldnt bool
@@ -1238,6 +1240,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 	s := dealState{words: o.Intent.Verbatim, open: o, intent: o.Intent, agreed: o.Terms, who: o.Who, terms: o.Terms, recourse: o.Recourse, agreedRecourse: o.Recourse, claims: slices.Clone(o.Claims), whoSource: map[string]string{}}
 	if o.Who != (dealWho{}) {
 		s.leg, s.legFirst, s.route, s.routeSet = true, o.Who, o.Who, true
+		s.nameSite = o.Who.Domain
 	}
 	var lastSnapshot *dealSnapshot
 	// lastRuleInputs is the rule inputs version lastSnapshot was sealed
@@ -1443,6 +1446,9 @@ func (s *dealState) overlayWho(w dealWho, source string) {
 		}
 	}
 	s.who = overlayWho(s.who, w)
+	if w.Name != "" {
+		s.nameSite = s.who.Domain
+	}
 }
 
 type whoField struct{ key, label, value string }
@@ -1653,6 +1659,24 @@ var actionNames = map[string]string{
 	"offer": "making an offer", representAction: "telling the buyer something about the sale",
 }
 
+// answeredName is what a check's answer calls its recipient, name unless that was recorded with
+// another website: then the payee the check binds, else the website's recorded name.
+func answeredName(s dealState, snap dealSnapshot, name, domain string) string {
+	if namedRecipient(snap.DisclosingTo) || (snap.Who != nil && snap.Who.Name != "") ||
+		domain == "" || s.nameSite == "" || sameSite(s.nameSite, domain) {
+		return name
+	}
+	return cli.FirstNonEmpty(boundPayee(snap), recordedName(s, domain), name)
+}
+
+// boundPayee is the payee a payment check binds a yes to, "" for another check.
+func boundPayee(snap dealSnapshot) string {
+	if snap.Action != "pay" || snap.Who == nil {
+		return ""
+	}
+	return snap.Who.Payee
+}
+
 // evaluateDeal answers the four questions for snap against the sealed state:
 // Asked? Same who? Same terms? Checked claims, and a way back? Differences
 // from the first three and from the safety rules pause; unverified claims and
@@ -1820,6 +1844,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if s.memory != nil {
 		receiver, keys := checkRecipient(snap, who, s.open.Channel)
 		r.Recipient = &dealRecipient{Name: recipientName(receiver), FirstTime: s.memory.firstTime(keys)}
+		r.Recipient.Name = answeredName(s, snap, r.Recipient.Name, receiver.Domain)
 		r.Recipient.NewProfile = s.memory.newProfile() && !s.memory.newProfileNoted
 		for _, class := range sortedClasses(snap.Disclosing) {
 			if s.memory.toldBefore(keys, class) != "" {
@@ -2204,6 +2229,10 @@ func actMismatch(events []sealedEvent, snapshotID string, act dealAct) string {
 			}
 		} else if act.AmountMinor != nil && snap.AmountMinor != nil && *act.AmountMinor != *snap.AmountMinor {
 			return "the amount differs from the one checked"
+		}
+		// A payment checked with no payee covers no named one.
+		if act.Payee != "" && snap.Action == "pay" && (snap.Who == nil || snap.Who.Payee == "") {
+			return "the payee differs from the one checked"
 		}
 		if act.Payee != "" && snap.Who != nil && snap.Who.Payee != "" && !sameID("payee", act.Payee, snap.Who.Payee) {
 			return "the payee differs from the one checked"
