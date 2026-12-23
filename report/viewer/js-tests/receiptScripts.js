@@ -367,15 +367,17 @@ export const dollarsAsRuled = (text) => text.replace(USD_AMOUNT, (_m, sign, whol
   digits = digits.padStart(places + 1, "0");
   return `${sign}$${group(digits.slice(0, digits.length - places))}.${digits.slice(digits.length - places)}`;
 });
-const ruled = (text) => dollarsAsRuled(satAsMsat(text));
-
-export function btcAmountsAsMsat(x) {
-  if (typeof x === "string") return x.replace(/>([^<]*)</g, (_m, text) => `>${ruled(text)}<`);
+/** `x` with `say` applied to each string value of a model (never a key), or to the text between the tags of canonical HTML. */
+const inText = (x, say) => {
+  if (typeof x === "string") return x.replace(/>([^<]*)</g, (_m, text) => `>${say(text)}<`);
   const walk = (v) => {
-    if (typeof v === "string") return ruled(v);
+    if (typeof v === "string") return say(v);
     if (Array.isArray(v)) return v.map(walk);
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, val]) => [k, walk(val)]));
     return v;
   };
   return walk(x);
-}
+};
+export const btcAmountsAsMsat = (x) => inText(x, satAsMsat);
+/** For the twin's side only, so a script that fell back to the old dollar form still differs. */
+export const twinDollarsAsRuled = (x) => inText(x, dollarsAsRuled);

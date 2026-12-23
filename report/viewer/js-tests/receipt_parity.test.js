@@ -23,7 +23,7 @@
 // Run with RECEIPT_SCRIPT_DIR=<dir holding mutated receipt_*.js> to see it
 // fail on a mutant.
 import { beforeAll, describe, expect, it } from "vitest";
-import { canon, caseInputs, canonHtml, canonNodes, KINDS, levelNodes, loadScript, packAddsOnly, receiptGolden, renderInto, refusedCases, withAddedWords, withCurrentPack, VIEWER_FIELDS, withoutAmountCard, withoutDoubledAndEmptyLines, withoutSources, withoutViewerFields, withoutViewerLines, TRUST_SECTION, withoutProviderTrust, btcAmountsAsMsat } from "./receiptScripts.js";
+import { canon, caseInputs, twinDollarsAsRuled, canonHtml, canonNodes, KINDS, levelNodes, loadScript, packAddsOnly, receiptGolden, renderInto, refusedCases, withAddedWords, withCurrentPack, VIEWER_FIELDS, withoutAmountCard, withoutDoubledAndEmptyLines, withoutSources, withoutViewerFields, withoutViewerLines, TRUST_SECTION, withoutProviderTrust, btcAmountsAsMsat } from "./receiptScripts.js";
 // The receipt wording pack id, Go and Python alike (evidencebook#956, #439): never one named "example".
 const PACK_ID = "capsuleviewer.receipt.wording.en/v1";
 
@@ -204,7 +204,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
         const receipt = model.receipt || model;
         for (const f of VIEWER_FIELDS) if (receipt[f] !== undefined) drawn[f][`${c.name} @${c.audience} ${kind}`] = SUMMARY[f](receipt[f]);
         try {
-          expect(btcAmountsAsMsat(withoutViewerFields(model))).toEqual(btcAmountsAsMsat(py.model));
+          expect(btcAmountsAsMsat(withoutViewerFields(model))).toEqual(twinDollarsAsRuled(py.model));
         } catch (err) {
           differences.push(`${c.name} @${c.audience} ${kind}: model differs\n${String(err.message).slice(0, 2000)}`);
           continue;
@@ -220,7 +220,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
           if (title) drawn.deal_id_title[`${c.name} @${c.audience} ${kind}`] = title.textContent;
           const js = btcAmountsAsMsat(canonNodes(lib.document, withoutViewerLines(nodes)));
           const py0 = withoutDoubledAndEmptyLines(lib.document, withAddedWords(lib.document, withCurrentPack(html)));
-          const want = btcAmountsAsMsat(canonHtml(lib.document, model.headline && model.headline.amount === "not_present" ? withoutAmountCard(lib.document, py0) : py0));
+          const want = twinDollarsAsRuled(canonHtml(lib.document, model.headline && model.headline.amount === "not_present" ? withoutAmountCard(lib.document, py0) : py0));
           compared.bytes += want.length;
           if (js !== want) {
             let at = 0;
@@ -252,11 +252,11 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
         expect(await module.canRender(context), `${c.name} ${kind}`).toBe(py.can_render);
         if (!py.can_render) continue;
         const model = await module.buildModel(context);
-        expect(btcAmountsAsMsat(withoutViewerFields(model))).toEqual(btcAmountsAsMsat(py.model));
+        expect(btcAmountsAsMsat(withoutViewerFields(model))).toEqual(twinDollarsAsRuled(py.model));
         if (model.mesh_payment) continue;
         const js = canonNodes(lib.document, withoutViewerLines(levelNodes(renderInto(lib, module, model, "L2"))));
         const py2 = withoutDoubledAndEmptyLines(lib.document, withAddedWords(lib.document, withCurrentPack(py.html.L2)));
-        expect(js).toBe(btcAmountsAsMsat(canonHtml(lib.document, model.headline && model.headline.amount === "not_present" ? withoutAmountCard(lib.document, py2) : py2)));
+        expect(js).toBe(twinDollarsAsRuled(canonHtml(lib.document, model.headline && model.headline.amount === "not_present" ? withoutAmountCard(lib.document, py2) : py2)));
       }
     }
   }, 300000);
@@ -292,7 +292,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
       const model = await module.buildModel(context);
       // The re-check block (#531) is the viewer's own: the model's proof_file and L1's one check block, which
       // the twin never draws; both are held apart here and by js-tests/receipt_recheck.test.js.
-      expect(btcAmountsAsMsat(withoutProviderTrust(model)), c.name).toEqual(btcAmountsAsMsat(py.model));
+      expect(btcAmountsAsMsat(withoutProviderTrust(model)), c.name).toEqual(twinDollarsAsRuled(py.model));
       const host = renderInto(lib, module, model, "L2");
       const [l0, l1, l2] = levelNodes(host);
       expect(withoutViewerLines([l1])[0].childNodes.length, c.name).toBe(0);
@@ -316,7 +316,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
         model.effect === "confirmed" ? "<h2>Your receipt for an exchange you served</h2>" : "<h2>Your record of an exchange you were asked to serve</h2>",
       );
       const js = btcAmountsAsMsat(canonNodes(lib.document, page));
-      const want = btcAmountsAsMsat(canonHtml(lib.document, py.html.page));
+      const want = twinDollarsAsRuled(canonHtml(lib.document, py.html.page));
       if (js !== want) differences.push(`${c.name}: page differs\n  js: ${js}\n  py: ${want}`);
       expect(asked, c.name).toEqual([]);
     }
