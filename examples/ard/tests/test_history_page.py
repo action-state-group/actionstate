@@ -1106,3 +1106,19 @@ def test_a_newer_deal_is_not_also_said_stale_and_a_late_ruling_shares_the_one_op
     assert seen["lag"] == ("This card doesn't count 1 of your deals yet. It was agreed after the card was made. "
                            "A ruling has arrived but is not on this card yet. "
                            "Open your History card again in a few minutes.")
+
+
+# evidencebook#2904: a ruling entered in the minute the card's time was cut to is counted on the first opening. The card
+# is asked for at 10:05:30; its first checkpoint is cut to 10:05:00.
+@pytest.mark.parametrize("entered, made, slept", [
+    ("2026-11-29T10:05:03Z", 2, [30.0]),  # after the card's time: one checkpoint after that minute counts it
+    ("2026-11-29T10:04:58Z", 1, []),  # the minute before: the first card has it, no wait
+])
+def test_a_ruling_entered_after_the_cards_time_is_counted_by_a_card_cut_after_the_minute(monkeypatch, tmp_path, entered,
+                                                                                         made, slept):
+    p = LeftOut(tmp_path, [("2026-11-29T10:05:00Z", [ONE], {}), ("2026-11-29T10:06:00Z", [ONE], {})])
+    monkeypatch.setattr(pages, "_rulings_here", lambda p: {"deal-x": entered})
+    seen, waits = left_out_page(monkeypatch, tmp_path, p)
+    assert (p.made, p.stamps, waits) == (made, made, slept)
+    assert seen["lag"] is None
+    assert seen["view"]["machine"]["text"] == pages._canonical(p.docs[-1])
