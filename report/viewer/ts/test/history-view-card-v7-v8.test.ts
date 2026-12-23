@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+// The History view reads a standard_history/7 and /8 card (actionstate#2689): the vectors' cards open as standard
+// cards with their counts, a ruled outcome is the sum of its provisional and final parts, and a changed or
+// incomplete card is still refused.
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { jcs } from "@action-state-group/agent-action-capsule";
+import { describe, expect, it } from "vitest";
+import {
+  buildHistoryView,
+  renderHistoryView,
+  sha256Hex,
+} from "../src/history-view.js";
+import { deriveHistory } from "./helpers/history-adapter.js";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Json = any;
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const readJson = (path: string): Json => JSON.parse(readFileSync(path, "utf8"));
+const CASES = readJson(join(ROOT, "vectors", "history-view", "cases.json"))
+  .cases as Record<string, Json>;
+const vectorCard = (n: number, id: string): Json =>
+  readJson(
+    join(ROOT, "vectors", "standard-history-v0", `vectors-${n}.json`),
+  ).cases.find((c: Json) => c.id === id).inputs.card as Json;
+
+// The shaped-input page of a sent card, its card replaced by the vector's and the bundle's digest recomputed.
+function page(card: Json): { input: Json; doc: Json } {
+  const input = structuredClone(CASES["card-theirs-v6"]!);
+  const doc = JSON.parse(input.machine.text);
+  doc.disclosures[doc.root].agent_input = card;
+  input.machine.text = new TextDecoder().decode(jcs(doc));
+  input.machine.verify.bundle_digest = sha256Hex(input.machine.text);
+  return { input, doc };
+}
+
+/** Received disputes ruled for the holder, both finalities, so the page has a sum to draw. */
+function withReceived(card: Json): Json {
+  const c = structuredClone(card);
+  const d = c.disputes.received;
+  d.by_outcome.for_provisional += 1;
+  d.by_outcome.for_final += 2;
+  d.by_outcome.of += 3;
+  d.by_forum.auto += 3;
+  d.by_forum.of += 3;
+  d.of += 3;
+  return c;
+}
+
+describe.each([
+  [7, "provisional-and-final-card-only"],
+  [8, "seller-tallies"],
+])("a standard_history/%i card", (version, id) => {
+  const card = vectorCard(version, id);
+
+  it("opens as a standard card with its kind tallies", () => {
+    const div = document.createElement("div");
+    expect(renderHistoryView(page(card).input, div)).toBe(true);
+    expect(
+      div.querySelector('[data-history="kind-condition-claims"]'),
+    ).not.toBeNull();
+  });
+
+  it("says the finality and seller lines, each count from the card", () => {
+    const { input, doc } = page(card);
+    const div = document.createElement("div");
+    expect(renderHistoryView(input, div)).toBe(true);
+    const keys = ["rulings", "claim-final"].concat(
+      version === 8 ? ["unanswered", "agreed-forums"] : [],
+    );
+    for (const key of keys) {
+      const line = div.querySelector(`[data-history="kind-${key}"]`)!;
+      expect(line, key).not.toBeNull();
+      expect(line.textContent).not.toMatch(/[{}]/u);
+      for (const m of line.querySelectorAll("data[data-ptr]")) {
+        const values = m
+          .getAttribute("data-ptr")!
+          .split(" ")
+          .map((p) =>
+            p
+              .slice("card:/".length)
+              .split("/")
+              .reduce<Json>((v, k) => v[k], doc),
+          );
+        expect(deriveHistory(m.getAttribute("data-derive")!, values)).toBe(
+          m.textContent,
+        );
+      }
+    }
+    if (version === 7)
+      expect(div.querySelector('[data-history="kind-unanswered"]')).toBeNull();
+  });
+
+  it("draws a ruled outcome as its provisional and final parts added", () => {
+    const { input, doc } = page(withReceived(card));
+    const div = document.createElement("div");
+    expect(renderHistoryView(input, div)).toBe(true);
+    const line = div.querySelector('[data-history="disputes-received"]')!;
+    const sum = line.querySelector('data[data-derive="sum"]')!;
+    const values = sum
+      .getAttribute("data-ptr")!
+      .split(" ")
+      .map((p) =>
+        p
+          .slice("card:/".length)
+          .split("/")
+          .reduce<Json>((v, k) => v[k], doc),
+      );
+    expect(values).toHaveLength(2);
+    expect(deriveHistory("sum", values)).toBe(sum.textContent);
+  });
+
+  it("refuses a changed card and an incomplete one", () => {
+    for (const edit of [
+      (c: Json) => {
+        c.disputes.received.of += 1;
+      },
+      (c: Json) => {
+        delete c.returns;
+      },
+    ]) {
+      const bad = structuredClone(card);
+      edit(bad);
+      const built = buildHistoryView(page(bad).input);
+      expect(built.ok ? [] : built.reasons).toEqual([
+        `input.machine.text: its standard_history/${version} card does not pass the card's own check`,
+      ]);
+    }
+  });
+});

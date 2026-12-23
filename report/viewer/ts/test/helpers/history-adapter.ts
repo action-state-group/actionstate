@@ -391,6 +391,10 @@ export function deriveHistory(
         ? `$${edge(v)} to under $${edge(v + 1)}`
         : `${edge(v)} to under ${edge(v + 1)} units`;
     }
+    case "sum":
+      return values.every((x) => typeof x === "number")
+        ? grouped(String((values as number[]).reduce((a, x) => a + x, 0)))
+        : null;
     case "grouped":
       return typeof v === "number" ? grouped(String(v)) : null;
     case "grouped_minus":

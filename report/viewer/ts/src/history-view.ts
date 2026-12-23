@@ -1660,7 +1660,33 @@ interface CardKinds {
     readonly other: number;
   };
   readonly kindNotStated: { readonly of: number; readonly count: number };
+  /** /7 and /8: the ruled disputes of both sides, by finality (SH 16). */
+  readonly rulings?: { readonly final: number; readonly provisional: number };
+  /** /8: the seller tallies (SH 17.3). */
+  readonly unanswered?: {
+    readonly of: number;
+    readonly count: number;
+    readonly waiting: number;
+  };
+  readonly agreedForums?: Readonly<Record<AgreedForum, number>>;
 }
+
+const AGREED_FORUMS = [
+  "of",
+  "auto",
+  "network",
+  "rail",
+  "external",
+  "none",
+] as const;
+type AgreedForum = (typeof AGREED_FORUMS)[number];
+
+const RULED = ["for", "against", "split", "no_finding"] as const;
+/** The `by_outcome` members, as paths under `disputes`, holding rulings of one finality. */
+const rulingPaths = (finality: "final" | "provisional"): readonly string[] =>
+  ["raised", "received"].flatMap((side) =>
+    RULED.map((k) => `${side}/by_outcome/${k}_${finality}`),
+  );
 
 /** A /6 card's tallies, from a card whose own check passed (every member is a count). */
 function readKinds(card: Record<string, Json>): CardKinds {
@@ -1671,7 +1697,43 @@ function readKinds(card: Record<string, Json>): CardKinds {
   const c = t("condition_claims");
   const d = t("deliveries");
   const k = t("kind_not_stated");
+  const disputes = t("disputes");
+  const ruled = (finality: "final" | "provisional"): number =>
+    rulingPaths(finality).reduce(
+      (a, path) =>
+        a +
+        (count(
+          path
+            .split("/")
+            .reduce<
+              Json | undefined
+            >((v, m) => (isObj(v) ? v[m] : undefined), disputes),
+        ) ?? 0),
+      0,
+    );
+  const u = t("unanswered");
+  const f = t("agreed_forums");
   return {
+    ...(isFinalitied(card["derivation"])
+      ? {
+          rulings: {
+            final: ruled("final"),
+            provisional: ruled("provisional"),
+          },
+        }
+      : {}),
+    ...(card["derivation"] === "standard_history/8"
+      ? {
+          unanswered: {
+            of: n(u, "of"),
+            count: n(u, "count"),
+            waiting: n(u, "waiting"),
+          },
+          agreedForums: Object.fromEntries(
+            AGREED_FORUMS.map((m) => [m, n(f, m)]),
+          ) as Record<AgreedForum, number>,
+        }
+      : {}),
     returns: {
       of: n(r, "of"),
       both: n(r, "both"),
@@ -1720,6 +1782,21 @@ function kindRefs(cardP: string): Record<string, string> {
     delOther: at("deliveries", "other"),
     knsOf: at("kind_not_stated", "of"),
     knsCount: at("kind_not_stated", "count"),
+    rulFinal: rulingPaths("final")
+      .map((path) => at("disputes", path))
+      .join(" "),
+    rulProvisional: rulingPaths("provisional")
+      .map((path) => at("disputes", path))
+      .join(" "),
+    rulAll: [...rulingPaths("final"), ...rulingPaths("provisional")]
+      .map((path) => at("disputes", path))
+      .join(" "),
+    unOf: at("unanswered", "of"),
+    unCount: at("unanswered", "count"),
+    unWaiting: at("unanswered", "waiting"),
+    ...Object.fromEntries(
+      AGREED_FORUMS.map((m) => [`af:${m}`, at("agreed_forums", m)]),
+    ),
   };
 }
 
@@ -1928,6 +2005,21 @@ const DISPUTE_OUTCOMES = [
 type DisputeOutcome = (typeof DISPUTE_OUTCOMES)[number];
 /** The classes of process that resolve a dispute (AAC SH §5.4). */
 const DISPUTE_FORUMS = ["auto", "network", "rail", "external"] as const;
+/** The tokens whose card carries the /6 tallies by kind (SH 15, 16, 17). */
+const isKinded = (d: unknown): boolean =>
+  d === "standard_history/6" ||
+  d === "standard_history/7" ||
+  d === "standard_history/8";
+/** The tokens whose card splits each ruled outcome into provisional and final (SH 16). */
+const isFinalitied = (d: unknown): boolean =>
+  d === "standard_history/7" || d === "standard_history/8";
+
+/** The `by_outcome` members one outcome is counted under. */
+const outcomeParts = (k: string, derivation: unknown): readonly string[] =>
+  isFinalitied(derivation) && k !== "open" && k !== "withdrawn"
+    ? [`${k}_provisional`, `${k}_final`]
+    : [k];
+
 /** A dispute tally's `of` and its `by_outcome` counts. */
 type DisputeTally = { readonly of: number } & Readonly<
   Record<DisputeOutcome, number>
@@ -1949,15 +2041,20 @@ function readReceivedDisputes(card: Record<string, Json>): {
   const rd = isObj(d) ? d["received"] : undefined;
   const bo = isObj(rd) ? rd["by_outcome"] : undefined;
   if (!isObj(rd) || !isObj(bo)) return bad;
-  if (
-    Object.keys(bo).some(
-      (k) => k !== "of" && !(DISPUTE_OUTCOMES as readonly string[]).includes(k),
-    )
-  )
+  const derivation = card["derivation"];
+  const members: readonly string[] = DISPUTE_OUTCOMES.flatMap((k) =>
+    outcomeParts(k, derivation),
+  );
+  if (Object.keys(bo).some((k) => k !== "of" && !members.includes(k)))
     return bad;
   const of = count(rd["of"]);
   const byOf = count(bo["of"]);
-  const n = DISPUTE_OUTCOMES.map((k) => count(bo[k]));
+  const n = DISPUTE_OUTCOMES.map((k) => {
+    const parts = outcomeParts(k, derivation).map((m) => count(bo[m]));
+    return parts.some((x) => x === undefined)
+      ? undefined
+      : parts.reduce<number>((a, x) => a + (x ?? 0), 0);
+  });
   if (of === undefined || byOf !== of || n.some((x) => x === undefined))
     return bad;
   if (n.reduce<number>((a, x) => a + (x ?? 0), 0) !== of) return bad;
@@ -2035,7 +2132,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   const derivation = card["derivation"];
   if (
     typeof derivation !== "string" ||
-    !/^standard_history\/[1-6]$/u.test(derivation)
+    !/^standard_history\/[1-8]$/u.test(derivation)
   )
     return bad("its card is not a standard_history card");
   // Under /5 the card's own check (standard-history-card.ts, SH 14) holds what `verify` does not read: every deal in
@@ -2043,28 +2140,21 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   // is refused here, never drawn as a passing card.
   let shopPreauth: CardObject["shopPreauth"];
   let kinds: CardKinds | undefined;
-  if (
-    derivation === "standard_history/5" ||
-    derivation === "standard_history/6"
-  ) {
+  if (derivation === "standard_history/5" || isKinded(derivation)) {
     const props = checkCard(card, null, null, null, derivation);
     if (
       props.card_form !== "PASS" ||
       props.counts_integral !== "PASS" ||
       props.denominator !== "PASS"
     )
-      return bad(
-        derivation === "standard_history/6"
-          ? "its standard_history/6 card does not pass the card's own check"
-          : "its standard_history/5 card does not pass the card's own check",
-      );
+      return bad(`its ${derivation} card does not pass the card's own check`);
     // The card's check holds `shop_preauth` a tally of the counted deals (form, integers, count <= of, of = counted).
     const sp = card["shop_preauth"];
     shopPreauth = {
       of: (isObj(sp) ? count(sp["of"]) : undefined) ?? 0,
       count: (isObj(sp) ? count(sp["count"]) : undefined) ?? 0,
     };
-    if (derivation === "standard_history/6") kinds = readKinds(card);
+    if (isKinded(derivation)) kinds = readKinds(card);
   }
   const oc = card["outcomes"];
   if (
@@ -2223,7 +2313,10 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       ...Object.fromEntries(
         DISPUTE_OUTCOMES.map((k) => [
           `dr:${k}`,
-          `card:${cardP}/disputes/received/by_outcome/${k}`,
+          // Under /7 and /8 a ruled outcome is the sum of its two parts.
+          outcomeParts(k, derivation)
+            .map((m) => `card:${cardP}/disputes/received/by_outcome/${m}`)
+            .join(" "),
         ]),
       ),
       "dr:of": `card:${cardP}/disputes/received/of`,
@@ -3533,7 +3626,11 @@ function drawCardParts(f: CardFrame): CardParts {
     const r = obj.refs?.[ref];
     return r === undefined
       ? grouped(String(n))
-      : markedDerived("grouped", [r], grouped(String(n)));
+      : markedDerived(
+          r.includes(" ") ? "sum" : "grouped",
+          [r],
+          grouped(String(n)),
+        );
   };
   // Each line is one sentence of the viewer's own words with every count beside its total (Sherlock2's wording for the
   // /6 card, #1561); the holder's own page says "you" where the shared copy says "the holder", as the shop line does.
@@ -3582,6 +3679,47 @@ function drawCardParts(f: CardFrame): CardParts {
         claims: kindNum("ccOf", c.of),
         lost: kindNum("ccLost", c.lost),
       }),
+      ...(k.rulings === undefined
+        ? []
+        : [
+            line(
+              "rulings",
+              "card.kind.rulings",
+              {
+                final: kindNum("rulFinal", k.rulings.final),
+                provisional: kindNum("rulProvisional", k.rulings.provisional),
+                ruled: kindNum(
+                  "rulAll",
+                  k.rulings.final + k.rulings.provisional,
+                ),
+              },
+              false,
+            ),
+            line("claim-final", "card.kind.claim_final", {}),
+          ]),
+      ...(k.unanswered === undefined
+        ? []
+        : [
+            line("unanswered", "card.kind.unanswered", {
+              count: kindNum("unCount", k.unanswered.count),
+              waiting: kindNum("unWaiting", k.unanswered.waiting),
+              of: kindNum("unOf", k.unanswered.of),
+            }),
+          ]),
+      ...(k.agreedForums === undefined
+        ? []
+        : [
+            line(
+              "agreed-forums",
+              "card.kind.agreed_forums",
+              Object.fromEntries(
+                AGREED_FORUMS.map((m) => [
+                  m,
+                  kindNum(`af:${m}`, k.agreedForums![m]),
+                ]),
+              ),
+            ),
+          ]),
       line("deliveries", "card.kind.deliveries", {
         of: kindNum("delOf", d.of),
         confirmed_by_buyer: kindNum("delConfirmed", d.confirmedByBuyer),
@@ -3799,7 +3937,9 @@ function drawCardParts(f: CardFrame): CardParts {
     const num = (k: DisputeOutcome | "of", n: number): string => {
       const ref = obj.refs?.[`dr:${k}`];
       const text = grouped(String(n));
-      return ref === undefined ? text : markedDerived("grouped", [ref], text);
+      return ref === undefined
+        ? text
+        : markedDerived(ref.includes(" ") ? "sum" : "grouped", [ref], text);
     };
     const named = (k: string): string =>
       name === undefined ? `${k}.unnamed` : k;
@@ -5739,7 +5879,7 @@ function moduleCardObject(mc: ModuleCard): CardObject {
     card["derivation"] === "standard_history/3" ||
     card["derivation"] === "standard_history/4" ||
     card["derivation"] === "standard_history/5" ||
-    card["derivation"] === "standard_history/6";
+    isKinded(card["derivation"]);
   const num = (v: unknown): number => (typeof v === "number" ? v : 0);
   const oc = isObj(card["outcomes"]) ? card["outcomes"] : {};
   const nc = isObj(card["not_counted"]) ? card["not_counted"] : {};
@@ -5807,7 +5947,7 @@ function moduleCardObject(mc: ModuleCard): CardObject {
     waiting: num(nc["no_witness_time"]),
     // The card's check (SH 14) already held `shop_preauth` a tally of the counted deals under /5.
     ...((card["derivation"] === "standard_history/5" ||
-      card["derivation"] === "standard_history/6") &&
+      isKinded(card["derivation"])) &&
     isObj(card["shop_preauth"])
       ? {
           shopPreauth: {
@@ -5816,9 +5956,7 @@ function moduleCardObject(mc: ModuleCard): CardObject {
           },
         }
       : {}),
-    ...(card["derivation"] === "standard_history/6"
-      ? { kinds: readKinds(card) }
-      : {}),
+    ...(isKinded(card["derivation"]) ? { kinds: readKinds(card) } : {}),
     asOf: typeof asOf === "string" ? parseInstant(asOf) : undefined,
     deals,
     // A module card is drawn only after the card's own check accepted it, and that check refuses a `disputes` that
