@@ -1,0 +1,1 @@
+- History page: a US dollar size band reads "$10 to under $100", without "USD," and "units" (cents below a dollar); other currencies and bitcoin are unchanged (#1783).

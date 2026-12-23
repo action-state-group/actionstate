@@ -75,11 +75,14 @@ describe("H9: the card's own tallies, each beside its own total", () => {
     for (const d of marks) {
       const ptr = d.getAttribute("data-ptr") ?? "";
       expect(ptr, d.outerHTML).toMatch(/^card:\//u);
-      const value = at(download, ptr.slice("card:".length));
+      // A dollar band's range is written from its decade and its currency.
+      const values = ptr
+        .split(" ")
+        .map((one) => at(download, one.slice("card:".length)));
       const how = d.getAttribute("data-derive") ?? "";
       const said =
         how === "grouped" || how === "decade" || how === "text"
-          ? deriveHistory(how, [value])
+          ? deriveHistory(how, values)
           : undefined;
       expect(said, `${ptr} via ${how}`).toBe(d.textContent);
     }
@@ -110,6 +113,11 @@ describe("H9: the card's own tallies, each beside its own total", () => {
       "BTC, 0.0000001 to under 0.000001 units.",
     );
     expect(rows.at(-1)!.getAttribute("data-history")).toBe("band-unpriced");
+    // Dollar bands carry the sign and name no currency apart (#1783).
+    const usd = rows.map((r) => r.textContent!).filter((t) => t.includes("$"));
+    expect(usd.length).toBeGreaterThan(0);
+    for (const t of usd)
+      expect(t).toMatch(/^\$[\d,.]+ to under \$[\d,.]+\. Deals: /);
     expect(rows.at(-1)!.textContent).toContain("No recorded amount");
   });
 
