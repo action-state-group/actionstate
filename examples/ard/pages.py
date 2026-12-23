@@ -351,7 +351,7 @@ def history_page(view_input: dict, title: str, lag: str | None = None) -> str:
     # the line naming the page's code goes to the end of the drawn view, so it takes the view's column (#2786); it stays
     # where it is in the page when nothing is drawn
     foot = ("var r=document.getElementById('history').firstElementChild,c=document.getElementById('ard-code');"
-            "if(r){c.className='cvh-wide';c.style.margin='0';r.append(c);}")
+            "if(r&&r.classList.contains('cv-history')){c.className='cvh-wide';c.style.margin='0';r.append(c);}")
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'\">"
