@@ -1,0 +1,535 @@
+{
+  "bundle_version": "2",
+  "bundle_kind": "evidence-bundle/v2",
+  "root": "606ff22f8b1613418971197713ff47c8acc03624732a1530e61e3b0f04b54963",
+  "records": [
+    {
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "format_version": "4",
+      "canonicalization_id": "jcs",
+      "action_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862/1",
+      "action_type": "fyi",
+      "operator": "capsule-emit-mesh-poc-rust",
+      "developer": "capsule-emit-mesh/0.1.28",
+      "timestamp": "2026-09-21T14:13:21Z",
+      "assurance": {
+        "effect_mode": "not_applicable",
+        "attestation_mode": "self_attested",
+        "ledger_mode": "chained"
+      },
+      "chain": {
+        "parent_capsule_id": "95ec5584b512fc8cdf2ab89da729863e4e8d049f223c52bd77dcd3d04e7963f4",
+        "relation": "follows"
+      },
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "d1b5dc06c0d5a1ac6d90053e5d94ca5e7c01e5bbbd8ab6cd8b401d691f183315"
+        }
+      },
+      "deal_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862",
+      "capsule_id": "2f313dcaa33483e80d5f2ceaca4554af3b96bedf5e0017ba346b1c2e6e327b13",
+      "signature": "d284584ca301270378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458201f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499a058202f313dcaa33483e80d5f2ceaca4554af3b96bedf5e0017ba346b1c2e6e327b1358409721a22d300562357301a82b48d98d1dcf28f11a50d4d13cc46a5470695fc6fa175a22be0dad956b80f2c6f5e10fcc3b07a78757ffb0231ad38091ca49c1c00c",
+      "key_id": "1f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499"
+    },
+    {
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "format_version": "4",
+      "canonicalization_id": "jcs",
+      "action_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862/2",
+      "action_type": "fyi",
+      "operator": "capsule-emit-mesh-poc-rust",
+      "developer": "capsule-emit-mesh/0.1.28",
+      "timestamp": "2026-09-21T14:14:00Z",
+      "assurance": {
+        "effect_mode": "not_applicable",
+        "attestation_mode": "self_attested",
+        "ledger_mode": "chained"
+      },
+      "chain": {
+        "parent_capsule_id": "2f313dcaa33483e80d5f2ceaca4554af3b96bedf5e0017ba346b1c2e6e327b13",
+        "relation": "follows"
+      },
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "955551c648d4153e8511575ac123699a15e2a150975bfb03fbbb227fbeea28fe"
+        }
+      },
+      "deal_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862",
+      "capsule_id": "6da564a0ca4b5e6285f441638bef9f12dac790d812b1822dd7b792e26e63db5c",
+      "signature": "d284584ca301270378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458201f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499a058206da564a0ca4b5e6285f441638bef9f12dac790d812b1822dd7b792e26e63db5c5840a8c7b840caa36f2147087e579e889f8c7d127241454497c045926067e0f8a7b2965b6136e7d7239ef94adf43182a16d15652b02da4c16636816ef89d8b12650d",
+      "key_id": "1f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499"
+    },
+    {
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "format_version": "4",
+      "canonicalization_id": "jcs",
+      "action_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862/3",
+      "action_type": "fyi",
+      "operator": "capsule-emit-mesh-poc-rust",
+      "developer": "capsule-emit-mesh/0.1.28",
+      "timestamp": "2026-09-21T14:14:00Z",
+      "assurance": {
+        "effect_mode": "not_applicable",
+        "attestation_mode": "self_attested",
+        "ledger_mode": "chained"
+      },
+      "chain": {
+        "parent_capsule_id": "6da564a0ca4b5e6285f441638bef9f12dac790d812b1822dd7b792e26e63db5c",
+        "relation": "follows"
+      },
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "6b7730c5dd236e03d6ba6c4ddc5745b7f4042585e9185f99b07eda6084774f7e"
+        }
+      },
+      "deal_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862",
+      "capsule_id": "cbfd377da4b602a453c5b3b2ddf3e68f452a8b25a3c63ac8c59a594add969a63",
+      "signature": "d284584ca301270378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458201f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499a05820cbfd377da4b602a453c5b3b2ddf3e68f452a8b25a3c63ac8c59a594add969a635840a306ed6b37123127b1c776107fdb24c62ff5d774888b36e05788ebb3cd8b07187e1e51062480732fa9eb86f79d5b9d18c1e832ba9754716d092331fe26c92408",
+      "key_id": "1f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499"
+    },
+    {
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "format_version": "4",
+      "canonicalization_id": "jcs",
+      "action_id": "capsulectl-deal-report",
+      "action_type": "fyi",
+      "operator": "capsule-emit-mesh-poc-rust",
+      "developer": "capsule-emit-mesh/0.1.28",
+      "timestamp": "2026-09-21T14:14:00Z",
+      "assurance": {
+        "effect_mode": "not_applicable",
+        "attestation_mode": "self_attested",
+        "ledger_mode": "chained"
+      },
+      "chain": {
+        "parent_capsule_id": "cbfd377da4b602a453c5b3b2ddf3e68f452a8b25a3c63ac8c59a594add969a63",
+        "relation": "follows"
+      },
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "cc0a596cdd5be0f7133e6852516d8a108f73afac11a6c758b10b3f1eaaa00706"
+        }
+      },
+      "capsule_id": "606ff22f8b1613418971197713ff47c8acc03624732a1530e61e3b0f04b54963",
+      "signature": "d284584ca301270378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458201f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499a05820606ff22f8b1613418971197713ff47c8acc03624732a1530e61e3b0f04b549635840d48559c91859c270bb36db2d8b1991d84c18417054520b77f744f8247672f0756687018ac442ab7d1d37781ad7776eedc60e2295398e8740bc52e65d5827b800",
+      "key_id": "1f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499"
+    },
+    {
+      "capsule_id": "778e5a0972390eb2c7b0c3b3b2e418fdbf283bde4dc494f686cdb6f07284aa7c",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "format_version": "4",
+      "canonicalization_id": "jcs",
+      "action_id": "mesh-poc/settlement/e-1/0101010101010101010101010101010101010101010101010101010101010101",
+      "action_type": "fyi",
+      "operator": "capsule-emit-mesh-poc-rust",
+      "developer": "capsule-emit-mesh/0.1.28",
+      "timestamp": "2026-12-23T08:14:00Z",
+      "domain": "action",
+      "provenance": "collector",
+      "model_attestation": {
+        "model_id": "n/a-settlement-observation",
+        "provider": "mesh-llm",
+        "compute_attestation": {
+          "x-mesh-settlement-v1": {
+            "v": 1,
+            "observed_by": "payer",
+            "channel": "payment.lifecycle.v1",
+            "exchange_id": "e-1",
+            "event_ref": "0101010101010101010101010101010101010101010101010101010101010101",
+            "terms_digest": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+            "phase": "billed_usage",
+            "source": "provider_asserted",
+            "amount_msat": 0,
+            "prompt_tokens": 35,
+            "completion_tokens": 2,
+            "usage_source": "provider_billed"
+          },
+          "store_nonce": "2fd26b03586ea25c0df28d0a66b55e331b12a0016a0c167899f2ea2fe2dcbfd4"
+        }
+      },
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "chained"
+      },
+      "disposition": {
+        "decision": "accept",
+        "approver": "policy",
+        "human_disposed": false,
+        "verdict_class": "executed"
+      },
+      "chain": {
+        "parent_capsule_id": "606ff22f8b1613418971197713ff47c8acc03624732a1530e61e3b0f04b54963",
+        "relation": "follows"
+      },
+      "signature": "d284584ca301270378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458201f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499a05820778e5a0972390eb2c7b0c3b3b2e418fdbf283bde4dc494f686cdb6f07284aa7c58400b13f16546ac47c1d462830ca8305a25db00ab92dc0686e22b623dce787f872c1a883896fb54765bbe526e30479f1cb50676d1f33167c65019db890950e5600f",
+      "key_id": "1f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499"
+    },
+    {
+      "capsule_id": "e7ad9565b23c7725597010f78f59c8929f99ea6f00ec44bb8aaba0a1c23890df",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "format_version": "4",
+      "canonicalization_id": "jcs",
+      "action_id": "mesh-poc/settlement/e-1/0202020202020202020202020202020202020202020202020202020202020202",
+      "action_type": "fyi",
+      "operator": "capsule-emit-mesh-poc-rust",
+      "developer": "capsule-emit-mesh/0.1.28",
+      "timestamp": "2026-12-23T08:14:00Z",
+      "domain": "action",
+      "provenance": "collector",
+      "model_attestation": {
+        "model_id": "n/a-settlement-observation",
+        "provider": "mesh-llm",
+        "compute_attestation": {
+          "x-mesh-settlement-v1": {
+            "v": 1,
+            "observed_by": "payer",
+            "channel": "payment.lifecycle.v1",
+            "exchange_id": "e-1",
+            "event_ref": "0202020202020202020202020202020202020202020202020202020202020202",
+            "terms_digest": "2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+            "phase": "final_accounted",
+            "source": "payer_asserted",
+            "amount_msat": 1500000,
+            "target_peer_id": "peer-seller",
+            "attempt": 1
+          },
+          "store_nonce": "f4398e94291e3cc76d005e9b532f0be10352d3ece43704a4d4ab98966395970f"
+        }
+      },
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "chained"
+      },
+      "disposition": {
+        "decision": "accept",
+        "approver": "policy",
+        "human_disposed": false,
+        "verdict_class": "executed"
+      },
+      "chain": {
+        "parent_capsule_id": "778e5a0972390eb2c7b0c3b3b2e418fdbf283bde4dc494f686cdb6f07284aa7c",
+        "relation": "follows"
+      },
+      "signature": "d284584ca301270378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458201f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499a05820e7ad9565b23c7725597010f78f59c8929f99ea6f00ec44bb8aaba0a1c23890df58401b9bad39b82a6c5ac79ec9fc6f3a02d175c38c82a52b1b8132062d21671f7868de618c8dd9db1598996f0ecbe69c9aca18f23694caf42caf29da91d4fc08f60d",
+      "key_id": "1f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499"
+    }
+  ],
+  "completeness": {
+    "closure_depth": 0,
+    "records_mode": "complete",
+    "payloads_mode": "all",
+    "suppressed_fields": [],
+    "missing": [],
+    "selection": "producer-selected"
+  },
+  "completeness_certificate": {
+    "log_id": "test-log",
+    "range_root": "8ceae7a144c3e572475a42530cfa3c9de79c380288c243eb6dddff117c16cf18",
+    "memberships": {
+      "2f313dcaa33483e80d5f2ceaca4554af3b96bedf5e0017ba346b1c2e6e327b13": {
+        "log_coordinates": {
+          "log_id": "test-log",
+          "seq": 3,
+          "leaf_index": 2
+        },
+        "inclusion_proof": {
+          "v": 1,
+          "kind": "inclusion",
+          "size": 15,
+          "leaf_index": 2,
+          "witness": [
+            "06c21a2f243de31fbbbb59779dab1fe1f549e82f0093452c55f4d44bdd27c1c0",
+            "9f2e827a8b31738df190b4739a4334cff64f1fb88e9a19d35220b1bb7d520fa1",
+            "67135eb32758ca1dee0f24282d87ea311542ac9740a6bfa3e85e53196fb5420b"
+          ],
+          "peaks_left": [],
+          "peaks_right": []
+        }
+      },
+      "6da564a0ca4b5e6285f441638bef9f12dac790d812b1822dd7b792e26e63db5c": {
+        "log_coordinates": {
+          "log_id": "test-log",
+          "seq": 4,
+          "leaf_index": 3
+        },
+        "inclusion_proof": {
+          "v": 1,
+          "kind": "inclusion",
+          "size": 15,
+          "leaf_index": 3,
+          "witness": [
+            "53e105f9607607e01ba7400be4145eda88cbec9a83505e7fdb276ddd3b2e1efc",
+            "9f2e827a8b31738df190b4739a4334cff64f1fb88e9a19d35220b1bb7d520fa1",
+            "67135eb32758ca1dee0f24282d87ea311542ac9740a6bfa3e85e53196fb5420b"
+          ],
+          "peaks_left": [],
+          "peaks_right": []
+        }
+      },
+      "cbfd377da4b602a453c5b3b2ddf3e68f452a8b25a3c63ac8c59a594add969a63": {
+        "log_coordinates": {
+          "log_id": "test-log",
+          "seq": 5,
+          "leaf_index": 4
+        },
+        "inclusion_proof": {
+          "v": 1,
+          "kind": "inclusion",
+          "size": 15,
+          "leaf_index": 4,
+          "witness": [
+            "6cb54f14f430de06db082e23ae1b7822a348263d45a8a9f510893d75221c4632",
+            "d1f60d80c21549fe5e502cb7995c3ed283819e37171bd568deedcda61f6ca0a3",
+            "586fc1ca3e67e812da039a115b2b361cbf3634dfc1fef2c1a3d8ec49d2c7ba64"
+          ],
+          "peaks_left": [],
+          "peaks_right": []
+        }
+      },
+      "606ff22f8b1613418971197713ff47c8acc03624732a1530e61e3b0f04b54963": {
+        "log_coordinates": {
+          "log_id": "test-log",
+          "seq": 6,
+          "leaf_index": 5
+        },
+        "inclusion_proof": {
+          "v": 1,
+          "kind": "inclusion",
+          "size": 15,
+          "leaf_index": 5,
+          "witness": [
+            "1b168525dddd895f4c26f21064519bdc0e607d04acf7acba38df1da4c531bfd7",
+            "d1f60d80c21549fe5e502cb7995c3ed283819e37171bd568deedcda61f6ca0a3",
+            "586fc1ca3e67e812da039a115b2b361cbf3634dfc1fef2c1a3d8ec49d2c7ba64"
+          ],
+          "peaks_left": [],
+          "peaks_right": []
+        }
+      },
+      "778e5a0972390eb2c7b0c3b3b2e418fdbf283bde4dc494f686cdb6f07284aa7c": {
+        "log_coordinates": {
+          "log_id": "test-log",
+          "seq": 7,
+          "leaf_index": 6
+        },
+        "inclusion_proof": {
+          "v": 1,
+          "kind": "inclusion",
+          "size": 15,
+          "leaf_index": 6,
+          "witness": [
+            "581a3dada48459df037b12f0c22974883b6c6a30d0fc83164a0daefd7721a0a2",
+            "5a5b21ef4c1baf43ccbcf149336a231ae39bcb06707fe7a66f03b99fcca2f3dc",
+            "586fc1ca3e67e812da039a115b2b361cbf3634dfc1fef2c1a3d8ec49d2c7ba64"
+          ],
+          "peaks_left": [],
+          "peaks_right": []
+        }
+      },
+      "e7ad9565b23c7725597010f78f59c8929f99ea6f00ec44bb8aaba0a1c23890df": {
+        "log_coordinates": {
+          "log_id": "test-log",
+          "seq": 8,
+          "leaf_index": 7
+        },
+        "inclusion_proof": {
+          "v": 1,
+          "kind": "inclusion",
+          "size": 15,
+          "leaf_index": 7,
+          "witness": [
+            "b580b76beba71f5994f08ee1fecfc85d7b04cc3649d9ef60f0efe7f33ab58a50",
+            "5a5b21ef4c1baf43ccbcf149336a231ae39bcb06707fe7a66f03b99fcca2f3dc",
+            "586fc1ca3e67e812da039a115b2b361cbf3634dfc1fef2c1a3d8ec49d2c7ba64"
+          ],
+          "peaks_left": [],
+          "peaks_right": []
+        }
+      }
+    }
+  },
+  "checkpoint": {
+    "log_id": "test-log",
+    "mmr_size": 15,
+    "root": "8ceae7a144c3e572475a42530cfa3c9de79c380288c243eb6dddff117c16cf18",
+    "prev_size": 0,
+    "prev_root": "",
+    "key_id": "1f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499",
+    "timestamp": "2026-12-23T08:14:00Z",
+    "cose": "0oRYXqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCAfLmCCS7EBSe2y7IjULW412s88q4K2f7lAxOCyYFmEmQ-iAWh0ZXN0LWxvZwJodGVzdC1sb2egWIqmZGtpbmRuY2xsLWNoZWNrcG9pbnRobG9nX3NpemUPaWlzc3VlZF9hdHQyMDI2LTEyLTIzVDA4OjE0OjAwWmlwcmV2X3NpemUAamNvbW1pdG1lbnRYI4FYIIzq56FEw-VyR1pCUwz6PJ3nnDgCiMJD623d_xF8Fs8Yb3ByZXZfY29tbWl0bWVudEBYQGQbN-txjV0we0yFDq984GrLfNyoyfhgQfkQrHUXwqJuHfMivrDoLA1eirqwuvDVVr8wgGSfaOe7wQQzynluvw0"
+  },
+  "disclosures": {
+    "2f313dcaa33483e80d5f2ceaca4554af3b96bedf5e0017ba346b1c2e6e327b13": {
+      "agent_input": {
+        "body": {
+          "deal_type": "service",
+          "intent": {
+            "asked": {
+              "item": "model-x"
+            },
+            "verbatim_commitment": "44c7ce33e1fcda6e0269ba7504b850ce0c6a9d75722558781f0d4b078de30166"
+          },
+          "recourse": {
+            "rail": "lightning",
+            "refundable": false
+          },
+          "terms": {
+            "currency": "BTC",
+            "item": "model-x",
+            "price_minor": 1000
+          }
+        },
+        "x-deal-v0": {
+          "at": "2026-09-21T14:13:21Z",
+          "canonicalization": "jcs",
+          "channel": "org.mesh.inference",
+          "commit_alg": "sha256-jcs-nonce256",
+          "counterparty": {
+            "fp_alg": "hmac-sha256-deal-key",
+            "ids": {
+              "payee": "a01bb1298dffe3fe4c76a9034ee228e90ecf9099552f833aed7991186172cb72",
+              "profile_id": "972046064cb6ecf34778a869edc65b3e8a515186695b926c30199a7fdc12ff2b"
+            }
+          },
+          "deal_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862",
+          "profile": "x-deal-v0",
+          "record_type": "baseline",
+          "seq": 1
+        }
+      }
+    },
+    "606ff22f8b1613418971197713ff47c8acc03624732a1530e61e3b0f04b54963": {
+      "agent_input": {
+        "audience": "keep",
+        "deal_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862",
+        "nonce": "6ff8a39164b21450fd8c54fd25b3724391f3669052d151f555189270f99bc297",
+        "profile": "x-deal-v0",
+        "report": {
+          "asked_step": "2f313dcaa33483e80d5f2ceaca4554af3b96bedf5e0017ba346b1c2e6e327b13",
+          "audience": "keep",
+          "did": [
+            {
+              "steps": [
+                "95ec5584b512fc8cdf2ab89da729863e4e8d049f223c52bd77dcd3d04e7963f4"
+              ],
+              "text": "Asked a mesh node for model-x."
+            },
+            {
+              "steps": [
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              ],
+              "text": "Invoiced 1 sat."
+            },
+            {
+              "steps": [
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              ],
+              "text": "Paid 1 sat."
+            },
+            {
+              "steps": [
+                "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              ],
+              "text": "Received the response."
+            }
+          ],
+          "lifecycle": {
+            "as_of": "2026-09-21T14:14:00Z",
+            "later": [],
+            "state": "closed",
+            "text": "Every invoice was paid and the response was received."
+          },
+          "scope": "This node's own record of the exchange.",
+          "steps": [
+            {
+              "capsule_id": "2f313dcaa33483e80d5f2ceaca4554af3b96bedf5e0017ba346b1c2e6e327b13"
+            },
+            {
+              "capsule_id": "6da564a0ca4b5e6285f441638bef9f12dac790d812b1822dd7b792e26e63db5c"
+            },
+            {
+              "capsule_id": "cbfd377da4b602a453c5b3b2ddf3e68f452a8b25a3c63ac8c59a594add969a63"
+            }
+          ],
+          "told": []
+        },
+        "type": "deal_report"
+      }
+    },
+    "6da564a0ca4b5e6285f441638bef9f12dac790d812b1822dd7b792e26e63db5c": {
+      "agent_input": {
+        "body": {
+          "differences": [],
+          "outcome": "completed",
+          "status": "received"
+        },
+        "x-deal-v0": {
+          "at": "2026-09-21T14:14:00Z",
+          "baseline_ref": {
+            "digest": "d1b5dc06c0d5a1ac6d90053e5d94ca5e7c01e5bbbd8ab6cd8b401d691f183315",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "canonicalization": "jcs",
+          "deal_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862",
+          "prev": {
+            "digest": "d1b5dc06c0d5a1ac6d90053e5d94ca5e7c01e5bbbd8ab6cd8b401d691f183315",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "profile": "x-deal-v0",
+          "record_type": "outcome",
+          "seq": 2
+        }
+      }
+    },
+    "cbfd377da4b602a453c5b3b2ddf3e68f452a8b25a3c63ac8c59a594add969a63": {
+      "agent_input": {
+        "body": {
+          "outcome": "completed",
+          "unchecked_actions": 0
+        },
+        "x-deal-v0": {
+          "at": "2026-09-21T14:14:00Z",
+          "baseline_ref": {
+            "digest": "d1b5dc06c0d5a1ac6d90053e5d94ca5e7c01e5bbbd8ab6cd8b401d691f183315",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "canonicalization": "jcs",
+          "deal_id": "deal-65dd2e4e4f4c08ecaef375c1acdc2862",
+          "prev": {
+            "digest": "955551c648d4153e8511575ac123699a15e2a150975bfb03fbbb227fbeea28fe",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "profile": "x-deal-v0",
+          "record_type": "close",
+          "refs": [
+            {
+              "digest": "955551c648d4153e8511575ac123699a15e2a150975bfb03fbbb227fbeea28fe",
+              "digest_alg": "SHA-256",
+              "rel": "outcome",
+              "type": "deal-record"
+            }
+          ],
+          "seq": 3
+        }
+      }
+    }
+  },
+  "extensions": {
+    "x-deal-v0": {
+      "sealed_report": "606ff22f8b1613418971197713ff47c8acc03624732a1530e61e3b0f04b54963"
+    },
+    "x-mesh-settlement-v1": {
+      "billed_usage": "778e5a0972390eb2c7b0c3b3b2e418fdbf283bde4dc494f686cdb6f07284aa7c",
+      "final_accounted": "e7ad9565b23c7725597010f78f59c8929f99ea6f00ec44bb8aaba0a1c23890df"
+    },
+    "producer-key/v1": {
+      "public_key": "1f2e60824bb10149edb2ec88d42d6e35dacf3cab82b67fb940c4e0b260598499"
+    }
+  }
+}

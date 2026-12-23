@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: Apache-2.0
+// actionstate#2378: a Mesh payer's receipt shows the amount its final accounting record states, said as the payer
+// wallet's report. The fixtures are sealed by capsules-plugin's evidence plugin; tests/testdata/mesh-billed/README.md.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { standInContext } from "./aacContext.js";
+import { loadScript, renderInto, ROOT } from "./receiptScripts.js";
+
+const read = (file) => JSON.parse(readFileSync(join(ROOT, "tests", "testdata", "mesh-billed", file), "utf8"));
+const BUNDLE = read("deal-receipt-final-amount.bundle.json");
+const POINTERS = BUNDLE.extensions["x-mesh-settlement-v1"];
+const blockOf = (bundle, id) =>
+  bundle.records.find((r) => r.capsule_id === id).model_attestation.compute_attestation["x-mesh-settlement-v1"];
+const SOURCE = "Payer wallet's report, not checked here";
+
+// The card from the fixture edited by *edit* after the stand-in verification: what the page does with a record it was
+// told is verified.
+async function card(edit = () => {}) {
+  const checked = standInContext(structuredClone(BUNDLE), {});
+  const bundle = structuredClone(BUNDLE);
+  edit(bundle, blockOf(bundle, POINTERS.final_accounted), blockOf(bundle, POINTERS.billed_usage));
+  return drawn({ ...checked, bundle });
+}
+
+const sealed = (name) => drawn(standInContext(read(`${name}.bundle.json`), { verify: read(`${name}.verify.json`) }));
+
+async function drawn(context) {
+  const lib = loadScript("unilateral");
+  const module = lib.registered[0];
+  expect(await module.canRender(context)).toBe(true);
+  const host = renderInto(lib, module, await module.buildModel(context), "L2");
+  const found = [...host.L0.querySelectorAll(".cv-metric")].find(
+    (m) => m.querySelector(".cv-metric__label").textContent === "Amount accounted",
+  );
+  return found === undefined ? null : [...found.querySelectorAll("dd")].map((d) => d.textContent);
+}
+
+describe("the amount a Mesh payer's final accounting states", () => {
+  it.each([
+    ["deal-receipt-final-amount", ["1,500 sat", SOURCE]],
+    ["deal-receipt-final-amount-msat", ["17 msat", SOURCE]],
+    ["deal-receipt-final-amount-zero", ["0 sat", SOURCE]],
+    ["deal-receipt-final-other-terms", ["not checked here"]],
+  ])("says %s's amount as its sealed records state it", async (name, said) => {
+    expect(await sealed(name)).toEqual(said);
+  });
+
+  it("draws no card where the bundle points to no final accounting", async () => {
+    expect(await sealed("deal-receipt-billed-usage")).toBeNull();
+    expect(await card((b) => { delete b.extensions["x-mesh-settlement-v1"].final_accounted; })).toBeNull();
+  });
+
+  it.each([
+    ["another version", (b, f) => { f.v = 2; }],
+    ["not the payer's observation", (b, f) => { f.observed_by = "provider"; }],
+    ["another channel", (b, f) => { f.channel = "other.v1"; }],
+    ["another phase", (b, f) => { f.phase = "billed_usage"; }],
+    ["not payer asserted", (b, f) => { f.source = "provider_asserted"; }],
+    ["a negative amount", (b, f) => { f.amount_msat = -1; }],
+    ["an inexact amount", (b, f) => { f.amount_msat = 2 ** 53; }],
+    ["no amount", (b, f) => { delete f.amount_msat; }],
+    ["another exchange than the billed usage", (b, f, u) => { u.exchange_id = "e-2"; }],
+    ["a pointer to no record", (b) => { b.extensions["x-mesh-settlement-v1"].final_accounted = "00".repeat(32); }],
+  ])("takes no figure from %s", async (_, edit) => {
+    expect(await card(edit)).toEqual(["not checked here"]);
+  });
+
+  it("takes no figure from a record altered before it was verified", async () => {
+    const bundle = structuredClone(BUNDLE);
+    blockOf(bundle, POINTERS.final_accounted).amount_msat = 1;
+    const lib = loadScript("unilateral");
+    const module = lib.registered[0];
+    const context = standInContext(bundle, {});
+    if (!(await module.canRender(context))) return; // the receipt is not drawn at all
+    expect(await drawn(context)).toEqual(["not checked here"]);
+  });
+});

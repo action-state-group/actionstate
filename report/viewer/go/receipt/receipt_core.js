@@ -1657,6 +1657,28 @@
     Object.keys(members).forEach(function (k) { at[k] = inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/" + k); });
     return Object.assign({ state: "stated" }, members, { sources: at });
   };
+  // What the payer's wallet accounted for the exchange (actionstate#2378): the one record
+  // extensions["x-mesh-settlement-v1"].final_accounted points to, with the members capsules-plugin's
+  // settlement_eligible requires of it. Where the billed usage is carried too, both name one exchange and one set of
+  // terms. null without a pointer; anything else that is not such a record is "unreadable" and gives no figure.
+  Reader.prototype.accountedAmount = function () {
+    var named = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]);
+    var self = this, pointer = named.final_accounted;
+    if (pointer === undefined) return null;
+    var unreadable = { state: "unreadable" };
+    var blockAt = function (cid) {
+      if (typeof cid !== "string" || self.v.records.indexOf(cid) < 0 || self.log(cid) === null) return null;
+      return map(map(map(map(self.headers.get(cid)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
+    };
+    var block = blockAt(pointer);
+    if (block === null || block.v !== 1 || block.observed_by !== "payer" || block.channel !== "payment.lifecycle.v1" || block.phase !== "final_accounted" || block.source !== "payer_asserted") return unreadable;
+    if (!Number.isSafeInteger(block.amount_msat) || block.amount_msat < 0) return unreadable;
+    if (named.billed_usage !== undefined) {
+      var billed = blockAt(named.billed_usage);
+      if (billed === null || billed.exchange_id !== block.exchange_id || billed.terms_digest !== block.terms_digest) return unreadable;
+    }
+    return { state: "stated", amount_msat: block.amount_msat, source: inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/amount_msat") };
+  };
   Reader.prototype.log = function (cid) {
     var coords = map(get(map(get(this.v.memberships, cid)), "log_coordinates"));
     var logId = str(get(coords, "log_id")), s = int(get(coords, "seq")), leaf = int(get(coords, "leaf_index"));
@@ -1961,6 +1983,8 @@
     if (payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; })) model.mesh_payment = true;
     var billed = model.mesh_payment ? reader.billedUsage() : null;
     if (billed !== null) model.billed = billed;
+    var accounted = model.mesh_payment ? reader.accountedAmount() : null;
+    if (accounted !== null) model.accounted = accounted;
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
     if (reader.standalone() && v.assurance.report_checked_here === true) model.report_checked_here = true;
@@ -4474,6 +4498,12 @@
     var key = billed.cached_tokens === undefined ? "l0.billed.count" : "l0.billed.count.cached";
     return { label: w("l0.billed"), value: this.d.el("span", { "data-billed": "" }, [w(key, said)]), note: w("l0.billed.source") };
   };
+  // The amount the payer's final accounting states, always labelled as the payer wallet's report.
+  P.accountedCard = function (accounted) {
+    if (accounted.state !== "stated") return { label: w("l0.accounted"), value: w("verify.mesh.not_checked") };
+    var said = amountText(String(accounted.amount_msat), "BTC", 11);
+    return { label: w("l0.accounted"), value: this.d.el("span", { "data-accounted": "" }, [VS(said, accounted.source)]), note: w("l0.accounted.source") };
+  };
   P.headline = function (model) {
     var h = model.headline;
     var state = h.state ? this.enumText("state", h.state, h.sources && h.sources.state) : w("l0.state.missing");
@@ -4489,6 +4519,7 @@
     var cards = [{ label: w("l0.item"), value: itemLabel !== null ? itemLabel : this.part(h.item, null, h.part_steps && h.part_steps.item) }];
     if (h.amount !== "not_present") cards.push({ label: w("l0.amount"), value: this.part(h.amount, null, h.part_steps && h.part_steps.amount) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
+    if (model.accounted !== undefined) cards.push(this.accountedCard(model.accounted));
     cards.push({ label: w("l0.state"), value: state });
     return [dealType, this.kit.metricGrid(cards)];
   };

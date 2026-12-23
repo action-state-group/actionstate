@@ -1,0 +1,91 @@
+{
+  "bundle_digest": "77e79a21c008487685d6d8401eaf21f090c78b0361ca137a84868b05e101cbaa",
+  "checked_against": {
+    "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-01",
+    "checks": "aac-strict"
+  },
+  "checkpoint": {
+    "findings": [],
+    "status": "pass"
+  },
+  "countersignatures": [],
+  "disclosures": [
+    {
+      "capsule_id": "5e1ee13bc72c455faf3303eb74c0e6a87412b8a349ca37fcd5ee501eccb86ed4",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "712939f45274798cfddedec25c39395463489b383720fc313326d32e8e2365dd",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "8608ce8a1ae57848e35a2b6e98f9d03f6d08a7d2e7e460eebc0546ba7f43a873",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "ae3e132d9a3e874ee4ee4641ecdd74359cc4d129aa62ae1563b13778b12bf577",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    }
+  ],
+  "extensions": [
+    {
+      "kind": "producer-key/v1",
+      "status": "uninterpreted"
+    },
+    {
+      "kind": "x-deal-v0",
+      "status": "uninterpreted"
+    },
+    {
+      "kind": "x-mesh-settlement-v1",
+      "status": "uninterpreted"
+    }
+  ],
+  "graph_closure": {
+    "findings": [],
+    "status": "pass"
+  },
+  "interval_coverage": {
+    "findings": [
+      "selection_not_checkable"
+    ],
+    "status": "withheld"
+  },
+  "per_record_membership": {
+    "findings": [],
+    "status": "pass"
+  },
+  "producer_signatures": {
+    "findings": [],
+    "status": "pass"
+  },
+  "record_identity": {
+    "3728e2cf0b58cfdcaf764ea76a234b8032388e04c4f2e5b42c73406622fcd9ae": "passed",
+    "5e1ee13bc72c455faf3303eb74c0e6a87412b8a349ca37fcd5ee501eccb86ed4": "passed",
+    "712939f45274798cfddedec25c39395463489b383720fc313326d32e8e2365dd": "passed",
+    "8608ce8a1ae57848e35a2b6e98f9d03f6d08a7d2e7e460eebc0546ba7f43a873": "passed",
+    "ae3e132d9a3e874ee4ee4641ecdd74359cc4d129aa62ae1563b13778b12bf577": "passed"
+  },
+  "record_signatures": {
+    "3728e2cf0b58cfdcaf764ea76a234b8032388e04c4f2e5b42c73406622fcd9ae": "authored",
+    "5e1ee13bc72c455faf3303eb74c0e6a87412b8a349ca37fcd5ee501eccb86ed4": "authored",
+    "712939f45274798cfddedec25c39395463489b383720fc313326d32e8e2365dd": "authored",
+    "8608ce8a1ae57848e35a2b6e98f9d03f6d08a7d2e7e460eebc0546ba7f43a873": "authored",
+    "ae3e132d9a3e874ee4ee4641ecdd74359cc4d129aa62ae1563b13778b12bf577": "authored"
+  },
+  "say": "I couldn't check this file here. Not checked here: producer-key/v1, x-deal-v0, x-mesh-settlement-v1, which this tool does not interpret; check these with the tool that defines them.",
+  "spec_version": "capsule-cli-result/v1",
+  "verdict": "INCOMPLETE",
+  "voice": "report",
+  "witnesses": {
+    "findings": [
+      "witness_receipt_absent"
+    ],
+    "receipts": [],
+    "status": "withheld"
+  }
+}

@@ -28,6 +28,8 @@
     "l0.billed.count.cached": "{prompt} prompt ({cached} cached) · {completion} completion",
     "l0.billed.source": "Provider's statement",
     "l0.billed.none": "Not in this receipt",
+    "l0.accounted": "Amount accounted",
+    "l0.accounted.source": "Payer wallet's report, not checked here",
     "l0.state": "Where it stands",
     "l0.state.missing": "not stated",
     "deal_type.purchase": "Purchase",
