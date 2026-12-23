@@ -326,8 +326,9 @@ func TestCompileAskedAboutAndCodeFailToJudge(t *testing.T) {
 	if i < 0 || !slices.Equal(clause.keys[i:i+3], []string{"asks_first", "asked_about", "code_fail_to_judge"}) {
 		t.Errorf("clause keys %v", clause.keys)
 	}
-	if clause, _ := clauseWith("        code_fail_to_judge: false\n"); clause.has("code_fail_to_judge") || clause.has("asked_about") {
-		t.Errorf("clause keys %v", clause.keys)
+	clause, issues = clauseWith("        code_fail_to_judge: false\n")
+	if len(issues) != 0 || clause.has("code_fail_to_judge") || clause.has("asked_about") {
+		t.Errorf("unset members: issues %q", issues)
 	}
 }
 
