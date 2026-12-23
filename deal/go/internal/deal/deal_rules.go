@@ -1191,6 +1191,9 @@ type dealState struct {
 	// promisedAsk is, on a pay, that an earlier card promised the user to
 	// ask again before paying (promisedPay).
 	promisedAsk bool
+	// saidNo is that the user's last word on this action was no
+	// (saidNoTo): the check pauses and asks again.
+	saidNo bool
 	// leg is whether the errand has a counterparty yet, and legFirst that
 	// leg's first contact: the opening's counterparty, or the one a leg
 	// start named (deal_journey.go). route is the merchant in play for
@@ -1770,6 +1773,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if s.promisedAsk && snap.Action == "pay" {
 		add("asked", "promised_ask", "", "I said I would ask you before paying")
 	}
+	// The user said no to this: only a new yes lets it go ahead
+	// (actionstate#2969), so the check never passes on its own.
+	if s.saidNo {
+		add("asked", "promised_ask", saidNoField, "You said no to this before")
+	}
 	// 0. What the user asked the agent to tell the buyer, told first.
 	if representationGated[snap.Action] {
 		for _, c := range s.missingRepresentations() {
@@ -2120,27 +2128,60 @@ func settleCheck(r *dealCheckResult, s dealState) {
 // check asked and answered yes counts again.
 func laterNo(events []sealedEvent, check string) (string, bool) {
 	for _, se := range events {
-		if a := se.Event.Approval; se.Event.Kind == "approval" && a != nil && a.Check == check && !a.Proceed {
+		if a := se.Event.Approval; se.Event.Kind == "approval" && a != nil && a.Check == check && !a.Proceed && a.Choice != "confirm_limits" {
 			return a.Choice, true
 		}
 	}
 	return "", false
 }
 
+// yesTakenBackSaid refuses a step that rests on a yes the person took back.
+const yesTakenBackSaid = "the person took back their yes to this check, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts"
+
+// saidNoField marks the promised_ask difference of a check that follows a no.
+const saidNoField = "said_no"
+
+// saidNoTo says the user's last word on action was no: an answer other than
+// proceed to a check of it, with no yes of theirs to a later check of it.
+func saidNoTo(events []sealedEvent, action string) bool {
+	said, checks := false, map[string]bool{}
+	for _, se := range events {
+		switch a := se.Event.Approval; {
+		case se.Event.Kind == "check" && se.Event.Check != nil && se.Event.Check.Action == action:
+			checks[se.CapsuleID] = true
+		case se.Event.Kind != "approval" || a == nil || !checks[a.Check]:
+		case !a.Proceed:
+			said = true
+		case a.Reason == "" && a.Approver != "standing_intent":
+			if _, no := laterNo(events, a.Check); !no {
+				said = false
+			}
+		}
+	}
+	return said
+}
+
 // yesTakenBack says a yes to some check was answered no after events[i]:
 // what was checked before that no may rest on the yes (terms it adopted), so
 // it authorizes nothing any more (actionstate#2969).
 func yesTakenBack(events []sealedEvent, i int) bool {
-	allowed := map[string]bool{}
+	allowed, refused := map[string]bool{}, map[string]bool{}
 	for j, se := range events {
 		a := se.Event.Approval
 		if se.Event.Kind != "approval" || a == nil {
 			continue
 		}
-		if a.Proceed {
+		switch {
+		case a.Choice == "confirm_limits":
+		case a.Proceed:
 			allowed[a.Check] = true
-		} else if j > i && allowed[a.Check] {
-			return true
+		case !refused[a.Check]:
+			// Only the first no takes the yes back: saying it again changes
+			// nothing decided since.
+			refused[a.Check] = true
+			if j > i && allowed[a.Check] {
+				return true
+			}
 		}
 	}
 	return false
@@ -2223,7 +2264,7 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 		}
 		verdict := events[i]
 		if yesTakenBack(events, i) {
-			return "", "the person answered no to this check or one before it, after saying yes: check again and ask them, only a yes to the new check counts", "answer_was_not_proceed"
+			return "", yesTakenBackSaid, "answer_was_not_proceed"
 		}
 		if sellerCommit && !sameMaterialTerms(events, acceptedOffer, verdict.Event.Check.Snapshot) {
 			return "", "the commit's terms differ from the offer the other party accepted: make that offer, and record its acceptance, before committing to it", "changed_after_acceptance"

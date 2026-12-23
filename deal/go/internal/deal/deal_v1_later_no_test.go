@@ -43,7 +43,7 @@ func (h heldCheck) send(t *testing.T) error {
 	return err
 }
 
-const answeredNo = "answered no to this check"
+const answeredNo = "took back their yes"
 
 // A check made before a yes was taken back does not pay, whatever it was
 // answered: it may rest on that yes.
@@ -79,6 +79,22 @@ func TestALaterNoStopsThePayment(t *testing.T) {
 	require.NoError(t, again.send(t))
 }
 
+// Saying no to the old check again takes nothing back from a yes given since,
+// and the check that follows a no asks again.
+func TestANoSaidAgainLeavesTheNewYes(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 10000)
+	first := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	first.answer(t, "proceed", "yes, pay it")
+	first.answer(t, "hold", "no, do not pay")
+	out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
+	assert.Contains(t, out["card"], "You said no to this before")
+	second := heldOf(t, h.dealID, out)
+	second.answer(t, "proceed", "yes, this time")
+	first.answer(t, "hold", "no, as I said")
+	require.NoError(t, second.send(t))
+}
+
 // A repeated yes still pays.
 func TestARepeatedYesStillPays(t *testing.T) {
 	h := everydayBuyer(t)
@@ -99,6 +115,7 @@ func TestANoAfterThePaymentWentSaysSo(t *testing.T) {
 	require.NoError(t, check.send(t))
 	no := check.answer(t, "hold", "no, stop")
 	assert.Contains(t, no["say"], "already been sent or done")
+	assert.Contains(t, no["say"], "ask the seller for a refund")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check.digest, "--status", "settled", "--out", filepath.Join(t.TempDir(), "leg.json"))
 }
 

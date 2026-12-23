@@ -90,6 +90,9 @@ type cardFacts struct {
 // and a rules escalation is not said again when a row above already says
 // why. Tested row by row (TestTheCardCollapsesReasons).
 var cardReasons = []cardReason{
+	{key: "card.why.said_no", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidNoField })
+	}},
 	{key: "card.why.payee_changed", rules: []string{"payee_or_contact_changed"}},
 	{key: "card.why.held_site", rules: []string{ruleSwitchedSite}},
 	{key: "card.why.credentials_requested", rules: []string{"credentials_requested", "verification_code_request"}},
@@ -168,7 +171,9 @@ var cardReasons = []cardReason{
 	{key: "card.why.first_dealing", when: func(r dealCheckResult, snap dealSnapshot, f cardFacts) bool {
 		return snap.Action == "pay" && r.Recipient != nil && (r.Recipient.FirstTime || firstPayeeFailed(r)) && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
 	}},
-	{key: "card.why.promised", rules: []string{"promised_ask"}},
+	{key: "card.why.promised", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "promised_ask" && d.Field != saidNoField })
+	}},
 }
 
 // cardWhy are the card's reasons: the first two rows of the collapse table

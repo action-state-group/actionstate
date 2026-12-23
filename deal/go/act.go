@@ -292,7 +292,7 @@ func (s *Store) Authorize(ctx context.Context, dealID string, earlier []xdealv1.
 
 // ErrAnsweredNo is wrapped by the refusal of a payment or a perform whose
 // check the person answered no after the yes it rests on.
-var ErrAnsweredNo = errors.New("the person answered no to this check, so it authorizes nothing any more. To go ahead, check again and ask them: only a yes to the new check counts")
+var ErrAnsweredNo = errors.New("the person took back their yes to this check, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts")
 
 // refuseAnsweredNo refuses to start the act auth authorizes when a later
 // answer to the same check does not proceed (actionstate#2969). The
@@ -313,7 +313,7 @@ func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdeal
 	}
 	// A yes to any check taken back after this one was made: it may rest on
 	// that yes (terms it adopted).
-	after, allowed := false, map[string]bool{}
+	after, allowed, refused := false, map[string]bool{}, map[string]bool{}
 	for _, r := range journal {
 		d, err := xdealv1.Digest(r)
 		if err != nil {
@@ -326,18 +326,24 @@ func (s *Store) refuseAnsweredNo(ctx context.Context, dealID string, auth *xdeal
 		if r.Block.RecordType != xdealv1.TypeApproval {
 			continue
 		}
-		proceed, err := xdealv1.ApprovalProceeds(r)
+		proceed, limits, err := xdealv1.ApprovalAnswer(r)
 		if err != nil {
 			return err
 		}
+		if limits {
+			continue // a limits confirmation answers a note, never a check
+		}
 		for _, ref := range r.Block.Refs {
-			if ref.Rel != "approves" {
-				continue
-			}
-			if proceed {
+			switch {
+			case ref.Rel != "approves":
+			case proceed:
 				allowed[ref.Digest] = true
-			} else if after && allowed[ref.Digest] {
-				return &NotAuthorizedError{Err: ErrAnsweredNo}
+			case !refused[ref.Digest]:
+				// Only the first no takes the yes back.
+				refused[ref.Digest] = true
+				if after && allowed[ref.Digest] {
+					return &NotAuthorizedError{Err: ErrAnsweredNo}
+				}
 			}
 		}
 	}

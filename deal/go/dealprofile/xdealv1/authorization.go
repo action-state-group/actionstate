@@ -897,12 +897,12 @@ func CheckNewPick(journal []Record) error {
 	return nil
 }
 
-// ApprovalProceeds says whether an approval record answers its check with
-// proceed.
-func ApprovalProceeds(r Record) (bool, error) {
+// ApprovalAnswer reads an approval record: whether it answers with proceed,
+// and whether it is a confirmation of proposed limits.
+func ApprovalAnswer(r Record) (proceed, limits bool, err error) {
 	b, ok := bodyOf[ApprovalBody](r.Body)
 	if !ok {
-		return false, stageErr(StageAuthorization, "an approval's body is not an approval")
+		return false, false, stageErr(StageAuthorization, "an approval's body is not an approval")
 	}
-	return b.Proceed, nil
+	return b.Proceed, b.Choice == ChoiceConfirm, nil
 }
