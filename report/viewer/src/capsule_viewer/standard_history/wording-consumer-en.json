@@ -219,8 +219,8 @@
     "deals.rulings": "Ruled disputes: {final} of {ruled} are final. {provisional} of {ruled} are not final yet.",
     "deals.claim_final.shared": "A ruling against the holder counts as a lost claim only once it is final.",
     "deals.claim_final.own": "A ruling against you counts as a lost claim only once it is final.",
-    "deals.unanswered.shared": "Disputes buyers raised on the holder's sales and not answered: {count} of {of}, past the time to answer or with no witnessed time to measure it from. Still inside the time to answer: {waiting} of {of}.",
-    "deals.unanswered.own": "Disputes buyers raised on your sales and not answered: {count} of {of}, past the time to answer or with no witnessed time to measure it from. Still inside the time to answer: {waiting} of {of}.",
+    "deals.unanswered.shared": "Disputes buyers raised on the holder's sales and not answered: {count} of {of}, past the time to answer or with no time from a witness to measure it from. Still inside the time to answer: {waiting} of {of}.",
+    "deals.unanswered.own": "Disputes buyers raised on your sales and not answered: {count} of {of}, past the time to answer or with no time from a witness to measure it from. Still inside the time to answer: {waiting} of {of}.",
     "deals.agreed_forums.shared": "Where the holder's sales said disputes would go, of {of} sales: a rule both sides agreed {auto} · the network {network} · the payment rail {rail} · somewhere else {external} · no place named {none}. A deal can name more than one.",
     "deals.agreed_forums.own": "Where your sales said disputes would go, of {of} sales: a rule both sides agreed {auto} · the network {network} · the payment rail {rail} · somewhere else {external} · no place named {none}. A deal can name more than one.",
     "deals.kind_not_stated": "Deal terms that don't say what they cover: {count} of {of}. The delivery and condition counts leave these out."
