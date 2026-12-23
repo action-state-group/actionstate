@@ -23,7 +23,7 @@ Run from `examples/tau2-live`, in a shell with the README's `export` line, after
 |---|---|
 | Run one live case (needs Goose and a provider) | `uv run python roleplay.py --task 40` |
 | Evaluate it | `uv run python evaluate.py "$CASE" --model M` (the `claude-acp` model to pin; or `--judge mock`), where `CASE` is the case directory `roleplay.py` printed (the newest under `state/cases/`) |
-| Report and verify | `uv run python deal_report.py "$CASE"`, then `capsulectl deal verify --bundle` on `bundle-keep.json` and `bundle-adjudicator.json`); each verify prints `"verdict":"VALID"` |
+| Report and verify | `uv run python deal_report.py "$CASE"`, then `capsulectl deal verify --bundle` on `bundle-keep.json` and `bundle-adjudicator.json`; each verify prints `"verdict":"VALID"` |
 | Export the walkthrough | `uv run python export_walkthrough.py "$CASE"` |
 | Report over a range of windows, no Goose needed | `uv run python range_report.py "$(mktemp -d)/range"` |
 | Unit tests | `uv run --group dev pytest -q ./tests/test_units.py` |

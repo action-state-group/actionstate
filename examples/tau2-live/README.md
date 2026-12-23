@@ -196,7 +196,7 @@ keeps each run's two sessions (`<case>-airline`, `<case>-customer`) in its own s
 
 `walkthrough/index.html` plays one recorded case step by step: the deal store and its window, the deal, each
 turn sealed with its span, the confirmation, the check and the act, the checkpoint, the
-evaluator's signed Result, the two disclosure levels, and both verify results. It reads only
+evaluator's signed Result when the case has one, the two disclosure levels, and both verify results. It reads only
 `walkthrough/data.js`, which `export_walkthrough.py` writes from a case directory. The page
 checks nothing itself: `capsulectl deal verify` is the check. Keys: Right and Left arrows to step,
 Space to play, Home to restart.

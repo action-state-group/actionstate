@@ -48,7 +48,7 @@
     book(air, air, "the airline's deal store; this case is placed in window " + (D.case.window || "?"));
     stage.detail = kv([["store", air], ["window", (D.case.window || "?") + " (the store's period is chosen when it is created: day, week, month, quarter or year)"]]);
   }, true);
-  step("Deal", "One case, one deal", "The airline offers to a customer who keeps no signed records of its own and agrees alone. The deal's rows are the three checks of the airline-support-outcomes rubric, owed by the airline.", function () {
+  step("Deal", "One case, one deal", "The airline offers to a customer who keeps no signed records of its own and agrees alone. The deal's rows are the three checks of the airline rules its offer cites, owed by the airline.", function () {
     strip(air, "journal", "offer (to: null)", D.records.offer);
     strip(air, "", "agreement: deal book opens", D.records.agreement);
     stage.detail = kv([["deal", D.case.deal_id], ["rows", "policy_compliance, task_resolution, grounded_communication"], ["owed by", "the airline"], ["adjudicator", "the evaluator's own key"]]);
@@ -108,7 +108,7 @@
     }, true);
   }
   if (D.report) {
-    step("Disclosure", "Two disclosure levels of one report", "The airline seals its report and writes two Evidence Bundles of it: its own full view, and the copy for the judge with the rows withheld. Both carry the same records: the agreement and the acts the report cites. The rows read not_due because they fall due a week after the case opens; the evaluator's Result is cited, not applied to them.", function () {
+    step("Disclosure", "Two disclosure levels of one report", "The airline seals its report and writes two Evidence Bundles of it: its own full view, and the copy for the judge with the rows withheld. Both carry the same records: the agreement and the acts the report cites. The rows read not_due because they fall due a week after the case opens" + (D.evaluation ? "; the evaluator's Result is cited, not applied to them." : ". This recorded case has no evaluator Result: it was recorded under earlier rules."), function () {
       stage.detail = levels(false);
     }, true);
     step("Verify", "Both copies verify", "capsulectl deal verify checks each bundle on its own: signatures, record identity, the checkpoint, what each copy discloses, and the x-deal-v1 report rule. VALID covers the sealed report and the records in the bundle. The conversation, the customer's yes, the policy check and the verdict sit in the books, outside these bundles. VALID does not say the airline handled the case well.", function () {
