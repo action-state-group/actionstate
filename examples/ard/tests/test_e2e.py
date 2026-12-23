@@ -408,8 +408,8 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     import receipt
     # #573: after the ruling Maya's payment row reads met (both sides said it), never "waiting" or "not due"
     after = maya_text()
-    assert "payment: Both say the same so far" in after and "Not due" not in after, after
-    assert "delivery: provisionally ruled not met, against the seller" in after, after
+    assert "Payment: Both say the same so far" in after and "Not due" not in after, after
+    assert "Delivery: provisionally ruled not met, against the seller" in after, after
     # evidencebook-skills#628 (evidencebook#1186): the operator runs Maya and the adjudicator, so the controller binding the
     # demo made (adjudicator.binding_record) and the ruling file make Maya's own report say the ruling's adjudicator is not
     # independent, on the ruled row of the sealed report her receipt page is built from. Without the binding, the same report

@@ -1943,9 +1943,12 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
         print(f"Your receipt for deal {deal_id[5:13]} could not be read, so its state is not shown here: "
               f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
         return
-    rows = "; ".join(receipt.row_lines(rep.get("report", rep), shown, record=flow.delivery_record(p, deal_id),
-                                      real=_real(), guest=guest))
-    print(f"Your receipt for deal {deal_id[5:13]} now says: {rows}." + (f" {wording.HOSTED_CANNOT_DISPUTE}" if guest else ""))
+    lines = receipt.row_lines(rep.get("report", rep), shown, record=flow.delivery_record(p, deal_id), real=_real(), guest=guest)
+    print(f"Your receipt for deal {deal_id[5:13]} now says:")
+    for line in lines:
+        print(f"{line[:1].upper()}{line[1:]}.")
+    if guest:
+        print(wording.HOSTED_CANNOT_DISPUTE)
 
 
 def _guest(deal_id: str) -> bool:

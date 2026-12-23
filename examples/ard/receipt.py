@@ -118,7 +118,7 @@ def row_lines(report: dict, shown: dict[str, dict], record=None, real: bool = Fa
     :func:`shown_rows`; capsulectl's ``report`` gives the window, the value and the ruling the sentence names. ``record``
     is the seller's own signed delivery record (:func:`flow.delivery_record`), for the count on a delivery not met. A
     hosted guest (``guest``) is offered no dispute (evidencebook-skills#990)."""
-    lines = []
+    lines, offers = [], []
     for row in report.get("rows", []):
         what = ROWS.get(row["id"], screens.UNKNOWN_ROW)
         term = shown.get(row["id"]) or {}
@@ -150,6 +150,14 @@ def row_lines(report: dict, shown: dict[str, dict], record=None, real: bool = Fa
             if offer and kind in ("agreed_so_far", "agreed_so_far_not_met"):
                 line += f". {offer}"
         lines.append(line.rstrip("."))
+        offers.append(offer)
+    # one term to a line; a dispute offer that more than one line ends with is said once, after them
+    for offer in dict.fromkeys(o for o in offers if o):
+        ending = [i for i, line in enumerate(lines) if line.endswith(f". {offer}")]
+        if len(ending) > 1:
+            for i in ending:
+                lines[i] = lines[i].removesuffix(f". {offer}")
+            lines.append(offer)
     if lines and not real and not any("no money moved" in line for line in lines):
         lines.append(SIMULATED.rstrip("."))
     return lines

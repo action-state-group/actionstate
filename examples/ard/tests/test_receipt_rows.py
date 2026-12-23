@@ -125,3 +125,11 @@ def test_an_answer_that_checked_nothing_is_no_receipt(monkeypatch, tmp_path, ans
     monkeypatch.setattr(receipt.feeds, "viewer_says", lambda *args, **kwargs: json.dumps(answer))
     with pytest.raises(receipt.ReceiptError):
         receipt.shown_rows(Copy(), "d-1")
+
+
+def test_a_dispute_offer_two_terms_share_is_said_once_after_them():
+    rows = [{"id": row, "status": "agreed", "window_end": "2026-12-30T17:09:58Z"} for row in (pt.PAID, pt.DELIVERED)]
+    shown = {row["id"]: {"shown": "agreed_so_far", "words": "Both say the same so far"} for row in rows}
+    lines = receipt.row_lines({"rows": rows, "as_of": AS_OF.replace("2026-11", "2026-12")}, shown, real=True)
+    offer = [line for line in lines if "dispute until" in line]
+    assert len(lines) == 3 and offer == [lines[-1]] and all(line.endswith("Both say the same so far") for line in lines[:2])

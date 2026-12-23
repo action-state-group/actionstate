@@ -101,9 +101,9 @@ def test_her_yes_seals_it_once(session, monkeypatch, sent):
     out = ds.ard_confirm_received("alder")
     assert "Your statement sent to Alder Print Co.: you received what you paid for." in out
     # the deal's state in her receipt's words, never "complete" (#457 F10)
-    said = ("payment: Both say the same so far; delivery: Both say the same so far; "
-            "Simulated payment: no money moved")
-    assert f"Your receipt for deal 01234567 now says: {said}." in out
+    said = ("Payment: Both say the same so far.\nDelivery: Both say the same so far.\n"
+            "Simulated payment: no money moved.")
+    assert f"Your receipt for deal 01234567 now says:\n{said}" in out
     assert session.maya.stamped == 1  # a checkpoint first: her statement came after the last one
     again = ds.ard_confirm_received("alder")
     assert "already said you received it" in again and said in again  # a second ask seals nothing more
@@ -124,8 +124,8 @@ def test_a_hosted_guest_is_offered_no_dispute_in_the_received_replies(session, m
     monkeypatch.setattr(ds.link, "send", lambda *a: None)
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     once = "You cannot dispute a deal in the guest run."
-    said = ("Your receipt for deal 01234567 now says: payment: Both say the same so far; "
-            f"delivery: Both say the same so far; Simulated payment: no money moved. {once}")
+    said = ("Your receipt for deal 01234567 now says:\nPayment: Both say the same so far.\n"
+            f"Delivery: Both say the same so far.\nSimulated payment: no money moved.\n{once}")
     first, again = ds.ard_confirm_received("alder"), ds.ard_confirm_received("alder")
     assert said in first and "already said you received it" in again and said in again, (first, again)
     assert first.count(once) == 1 and again.count(once) == 1, (first, again)
