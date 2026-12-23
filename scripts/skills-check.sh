@@ -90,7 +90,7 @@ export PYTHONPATH="$root/compiler/tests:$root/judge/tests${PYTHONPATH:+:$PYTHONP
 # workers: pytest-xdist processes for the unit and demo suites. CI's runner has 4 cores and uses 4; here the suites run beside
 # four other jobs and take about half the cores, at most 8 (SKILLS_CHECK_WORKERS overrides; evidencebook#2073).
 workers=${SKILLS_CHECK_WORKERS:-${ASG_GATE_CPUS:-$(python3 -c 'import os; print(max(4, min(8, (os.cpu_count() or 8) // 2)))')}}
-[[ "$workers" =~ ^[1-9][0-9]*$ ]] || { echo "check.sh: SKILLS_CHECK_WORKERS must be a positive number ($workers)" >&2; exit 2; }
+[[ "$workers" =~ ^[1-9][0-9]*$ ]] || { echo "check.sh: SKILLS_CHECK_WORKERS (or ASG_GATE_CPUS without it) must be a positive number, not $workers" >&2; exit 2; }
 
 # The demo's settings come from the jobs alone, as on CI's clean runner (evidencebook-skills#357): a variable this
 # shell exported (ARD_HOME, ARD_RAIL, ARD_WITNESS ...) is dropped, and each job gets fresh, empty demo folders of its own
