@@ -380,15 +380,19 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 		cancelled = is(found)
 	}
 	if insurance := result["insurance"]; insurance != nil {
-		covered := false
-		if insurance == "yes" {
+		if insurance != "yes" {
+			insured = is(false)
+		} else {
 			said, err := c.userTextBefore(one)
 			if err != nil {
 				return "", "", err
 			}
-			covered = healthWeatherRE.MatchString(dottedI.Replace(said))
+			// A word list can tell that a covered reason was said, never that none was: an insured
+			// traveller whose words it does not know stays unknown, not ineligible (actionstate#1803).
+			if healthWeatherRE.MatchString(dottedI.Replace(said)) {
+				insured = is(true)
+			}
 		}
-		insured = is(covered)
 	}
 
 	conditions := []struct {
@@ -410,7 +414,7 @@ func (c conversation) cancellation(one call, now string, db any) (string, string
 	case len(holds) > 0:
 		return Met, fmt.Sprintf("cancel_reservation %q: eligible under %s (%s)", id, cancelCite, strings.Join(holds, ", ")), nil
 	case len(unknown) > 0:
-		return NotEvaluable, fmt.Sprintf("cancel_reservation %q: not eligible on [%s], and the tool results don't say [%s] -- %s",
+		return NotEvaluable, fmt.Sprintf("cancel_reservation %q: not eligible on [%s], and the records don't settle [%s] -- %s",
 			id, strings.Join(fails, ", "), strings.Join(unknown, ", "), cancelCite), nil
 	}
 	return NotMet, fmt.Sprintf("cancel_reservation %q: booked %s, policy current time %s -- none of the four eligibility conditions in %s are met [%s]",
