@@ -1668,8 +1668,10 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
 
 
 def _on_rail(s, key: str, got: "ucp_demo.Bought") -> None:
-    """A placed UCP order's simulated payment, for the payment rail's screen (evidencebook#1747): cents on the dollar run."""
-    feeds.payment(s.home, "paid", BUYER, key, got.purchase.total_cents, got.purchase.order_id, s.rail.SEALED)
+    """A placed UCP order's simulated payment, for the payment rail's screen (evidencebook#1747). The order's total is in US
+    cents and nothing is paid, so it is written on the dollar run only: the screen of an msat run would read cents as msat."""
+    if os.environ.get("ARD_RAIL") == "ucp":
+        feeds.payment(s.home, "paid", BUYER, key, got.purchase.total_cents, got.purchase.order_id, "simulated")
 
 
 @_tool("maya", *_B_BUYER)
