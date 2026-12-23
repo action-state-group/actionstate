@@ -1191,9 +1191,9 @@ type dealState struct {
 	// promisedAsk is, on a pay, that an earlier card promised the user to
 	// ask again before paying (promisedPay).
 	promisedAsk bool
-	// saidNo is that the user's last word on this action was no
-	// (saidNoTo): the check pauses and asks again.
-	saidNo bool
+	// saidNo is that a no of the user's to this action still stands, and what
+	// kind (saidNoTo): the check pauses and asks again.
+	saidNo string
 	// leg is whether the errand has a counterparty yet, and legFirst that
 	// leg's first contact: the opening's counterparty, or the one a leg
 	// start named (deal_journey.go). route is the merchant in play for
@@ -1765,8 +1765,8 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// nothing that judges a payment (deal_representations.go).
 	// The user said no to this: only a new yes lets it go ahead
 	// (actionstate#2969), so the check never passes on its own.
-	if s.saidNo {
-		add("asked", "promised_ask", saidNoField, "Your last answer on this wasn't a yes")
+	if s.saidNo != "" {
+		add("asked", "promised_ask", s.saidNo, "You didn't go ahead with this before")
 	}
 	if snap.Action == representAction {
 		evaluateRepresentation(&r, s, snap, add)
@@ -2138,14 +2138,25 @@ func laterNo(events []sealedEvent, check string) (string, bool) {
 // yesTakenBackSaid refuses a step that rests on a yes the person took back.
 const yesTakenBackSaid = "the person took back a yes this check rests on, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts"
 
-// saidNoField marks the promised_ask difference of a check that follows a no.
-const saidNoField = "said_no"
+// The fields marking the promised_ask difference of a check that follows a no,
+// by what the user would recognise: they stopped it; they said yes after
+// stopping it, which did not count; or anything else (a call-first answer, a
+// no after it had gone).
+const (
+	saidStopped = "said_no_stopped"
+	saidLateYes = "said_no_late_yes"
+	saidOther   = "said_no"
+)
 
-// saidNoTo says the user's last word on action was no: an answer other than
-// proceed to a check of it, with no yes of theirs to a later check of it.
-func saidNoTo(events []sealedEvent, action string) bool {
+func isSaidNo(field string) bool {
+	return field == saidStopped || field == saidLateYes || field == saidOther
+}
+
+// saidNoTo says a no to action still stands, an answer other than proceed
+// with no yes to a check made after it, and which kind; "" when none does.
+func saidNoTo(events []sealedEvent, action string) string {
 	// at is each check of action by its place; lastNo the place of the latest no.
-	at, lastNo, said := map[string]int{}, -1, false
+	at, lastNo, kind := map[string]int{}, -1, ""
 	for i, se := range events {
 		switch a := se.Event.Approval; {
 		case se.Event.Kind == "check" && se.Event.Check != nil && se.Event.Check.Action == action:
@@ -2156,14 +2167,19 @@ func saidNoTo(events []sealedEvent, action string) bool {
 			switch {
 			case !ok:
 			case !a.Proceed:
-				said, lastNo = true, i
+				lastNo, kind = i, saidOther
+				if a.Choice == "hold" && !actedSince(events[:i], a.Check) && !checkActedOn(events[:i], a.Check) {
+					kind = saidStopped
+				}
 			// Only a yes to a check made after the no lifts it.
 			case a.Reason == "" && a.Approver != "standing_intent" && made > lastNo && !checkRefused(events, made):
-				said = false
+				kind = ""
+			case kind == saidStopped || kind == saidLateYes:
+				kind = saidLateYes
 			}
 		}
 	}
-	return said
+	return kind
 }
 
 // checkRefused says nothing may rest on the check at events[i]: it was answered
@@ -2239,7 +2255,7 @@ func actedSince(events []sealedEvent, check string) bool {
 
 // sameStep says two checks were of one step.
 func sameStep(a, b *dealSnapshot) bool {
-	return a.Action == b.Action && a.PaymentRef == b.PaymentRef &&
+	return a.Action == b.Action && a.PaymentRef == b.PaymentRef && a.Description == b.Description && reflect.DeepEqual(a.Terms, b.Terms) &&
 		(a.AmountMinor == nil) == (b.AmountMinor == nil) && (a.AmountMinor == nil || *a.AmountMinor == *b.AmountMinor)
 }
 
