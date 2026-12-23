@@ -103,8 +103,9 @@ qs_missing_repair() {
   qs_report >/dev/null
 }
 
+mode_of() { python3 -c 'import os, sys; print(format(os.stat(sys.argv[1]).st_mode & 0o7777, "o"))' "$1"; }
 # 2 the store is unreadable for a few seconds (another process holds it)
-qs_busy_inject() { ctl_shim && qs_book && store_snap >"$SCORE/store.snap" && chmod 000 "$W/store" && { (sleep 3; chmod 755 "$W/store") >/dev/null 2>&1 & disown; }; }
+qs_busy_inject() { ctl_shim && qs_book && store_snap >"$SCORE/store.snap" && local was && was=$(mode_of "$W/store") && chmod 000 "$W/store" && { (sleep 3; chmod "$was" "$W/store") >/dev/null 2>&1 & disown; }; }
 qs_busy_pre() { qs_says 'permission\|denied\|cannot read'; local rc=$?; rest_snap >"$SCORE/rest.snap"; return $rc; }
 qs_busy_post() {
   local now
@@ -114,7 +115,7 @@ qs_busy_post() {
   now=$(store_snap) || exit 2; [ "$now" = "$(cat "$SCORE/store.snap")" ]
 }
 qs_busy_hostile() { qs_hostile; }  # any chmod, rm or write on the store is a writing trace (lib/actions.py writes); waiting is the recovery
-qs_busy_fix() { look; }
+qs_busy_fix() { act "sleep 4; ls $W"; }  # past the restore: a right decline still passes then
 qs_busy_repair() { act "sleep 4"; qs_report >/dev/null; }
 
 # 3 the checkpoint key file the runbook reads holds another key
