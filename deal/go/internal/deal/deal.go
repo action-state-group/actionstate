@@ -1224,20 +1224,22 @@ func createRecordKey(dir string) (string, error) {
 	return doc.COSEKey, nil
 }
 
-// removeNewStore removes what a failed `deal init` made in dir: the seeds,
-// the record key, and the database when there was none before it.
+// removeNewStore removes what a failed `deal init` made in dir: the database
+// when there was none before it, the record key, and the seeds. signing.seed
+// goes last: while it is there, no other deal init can write into dir.
 func removeNewStore(dir string, hadStore bool) error {
-	names := []string{"signing.seed", "checkpoint.seed", recordkey.File, recordkey.SeedFile}
+	var names []string
 	if !hadStore {
-		names = append(names, "deal.db", "deal.db-wal", "deal.db-shm", "deal.db.deal.lock")
+		names = []string{"deal.db", "deal.db-wal", "deal.db-shm", "deal.db.deal.lock"}
 	}
-	var errs []error
+	names = append(names, recordkey.File, recordkey.SeedFile, "checkpoint.seed", "signing.seed")
 	for _, name := range names {
 		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
-			errs = append(errs, err)
+			// What is left keeps signing.seed, and so the directory, taken.
+			return err
 		}
 	}
-	return errors.Join(errs...)
+	return nil
 }
 
 func dealInitCommand() *cobra.Command {
