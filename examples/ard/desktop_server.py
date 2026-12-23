@@ -1369,10 +1369,12 @@ def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) 
         for period in limits.PERIODS:
             if period not in amounts or (after_search and limits.sealed(s.maya).get(period) is not None):
                 continue  # set while this call waited for the lock
-            # her other limit, as it will stand: the one this question replaces no longer sets the unit
+            # her other limit, as it stands once answered, else as this call still proposes it; the limit this question
+            # replaces no longer sets the unit
             sealed = limits.sealed(s.maya)
+            later = limits.PERIODS[limits.PERIODS.index(period) + 1:]
             others = tuple(a for p in limits.PERIODS if p != period
-                           for a in [amounts.get(p, sealed.get(p))] if a is not None)
+                           for a in [amounts.get(p, sealed.get(p)) if p in later else sealed.get(p)] if a is not None)
             title, text = screens.limit_question(period, amounts[period], others)
             how = "yes" if gate_off() else dialog_answer(title, text, screens.LIMIT_YES)
             if how != "yes":

@@ -819,3 +819,21 @@ def test_a_replaced_limit_does_not_set_the_unit_of_its_own_question(monkeypatch)
     out = ds.ard_set_limit(3000)
     assert asked[0].startswith("Set your per-order limit to 3 sat?"), asked
     assert "Your spending limit: 3 sat for any one order." in out, out
+
+
+def test_a_declined_limit_does_not_set_the_unit_of_the_next_question(monkeypatch):
+    """#1783: she keeps 1,500 msat per order (No to 3,000), so the 7-day question for 6,000 msat is asked in msat."""
+    import types
+
+    import desktop_server as ds
+    import pack as packs
+
+    rin = Book()
+    limits.seal(rin, 1500, "Set your per-order limit to 1,500 msat?\nAnswer: Set limit", limits.PER_ORDER)
+    s = types.SimpleNamespace(maya=rin, pay_lock=threading.Lock(), log=[], pack=packs.starting())
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    asked, replies = [], iter([ds.NO, "yes"])
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or next(replies))
+    ds.ard_set_limit(3000, 6000)
+    assert asked[1].startswith("Set your 7-day limit to 6,000 msat?"), asked
