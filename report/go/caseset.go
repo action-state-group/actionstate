@@ -19,6 +19,8 @@ import (
 	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
+	"github.com/action-state-group/agent-action-capsule/go/envelope"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -274,6 +276,10 @@ type CaseSetOptions struct {
 	// Each must be the payload its record's signed commitment names; it is
 	// then checked exactly as a carried case (evidencebook#2125).
 	Fetched map[string][]byte
+	// ProducerKeys are the public COSE_Keys the caller accepts for ML-DSA
+	// producer signatures (View.ProducerKeys). A record signed with ML-DSA
+	// whose key is not among them is not checked, which is a finding.
+	ProducerKeys []cosekey.Key
 }
 
 // CaseBundleRecord is a case_bundle record as a checker reads it: its id,
@@ -305,6 +311,9 @@ type CaseSetInput struct {
 	Result  []byte
 	Sets    map[string]CaseSetRecord
 	Bundles map[string]CaseBundleRecord
+	// ProducerKeys are the ML-DSA public COSE_Keys the case bundles' record
+	// signatures are checked under (View.ProducerKeys).
+	ProducerKeys []cosekey.Key
 }
 
 // decodeStrictJSON decodes raw into v, refusing an unknown member and
@@ -468,7 +477,7 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 		if cited[entry.Record] == 0 {
 			finding("case %s is not cited by any claim", entry.Case)
 		}
-		line, caseFindings := checkCaseBundleRecord(entry, record, key)
+		line, caseFindings := checkCaseBundleRecord(entry, record, key, in.ProducerKeys)
 		out.Findings = append(out.Findings, caseFindings...)
 		if byPerson && !line.Person && !line.NotCarried {
 			finding("case %s names no person, so it cannot be in one person's set", entry.Case)
@@ -532,7 +541,7 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 
 // checkCaseBundleRecord checks one case_bundle record against its set
 // entry, then its bundle.
-func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key string) (CaseLine, []string) {
+func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key string, producerKeys []cosekey.Key) (CaseLine, []string) {
 	line := CaseLine{Case: entry.Case, LogID: entry.LogID, Entries: entry.Entries, Record: entry.Record}
 	var st CaseBundleStatement
 	if err := decodeStrictJSON(record.Statement, &st); err != nil || st.RecordVersion != CaseBundleVersion {
@@ -557,7 +566,7 @@ func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key stri
 	if record.Payload == nil {
 		return line, append(findings, fmt.Sprintf("case %s's bundle is not carried", entry.Case))
 	}
-	checked, more := CheckCaseBundle(st, record.Payload, key)
+	checked, more := CheckCaseBundleWithKeys(st, record.Payload, key, producerKeys)
 	checked.Case, checked.LogID, checked.Entries, checked.Record = entry.Case, entry.LogID, entry.Entries, entry.Record
 	checked.Fetched = record.fetched
 	return checked, append(findings, more...)
@@ -592,8 +601,17 @@ func CaseBundleNotCarried(record CaseBundleRecord) bool {
 // under key at exactly the stated {log_id, entries, root}; it carries every
 // record seq 1..entries with its header verified; seq 1 is the case's
 // subject_root (kind case, membership log, subject id the case); its payloads are all carried (selected) or all
-// withheld (none). It returns the case's line and every finding.
+// withheld (none). Every record's producer signature must check: an Ed25519
+// record carries its key, and an ML-DSA record needs it from the caller
+// (CheckCaseBundleWithKeys). It returns the case's line and every finding.
 func CheckCaseBundle(st CaseBundleStatement, payload []byte, key string) (CaseLine, []string) {
+	return CheckCaseBundleWithKeys(st, payload, key, nil)
+}
+
+// CheckCaseBundleWithKeys is CheckCaseBundle judging ML-DSA producer
+// signatures under keys (View.ProducerKeys); a record signed with a key not
+// among them is a finding that says its signature could not be checked.
+func CheckCaseBundleWithKeys(st CaseBundleStatement, payload []byte, key string, keys []cosekey.Key) (CaseLine, []string) {
 	key = checkpointKeyID(key)
 	line := CaseLine{Case: st.Case, LogID: st.LogID, Entries: st.Entries, Payloads: st.Payloads}
 	fail := func(format string, args ...any) (CaseLine, []string) {
@@ -664,6 +682,9 @@ func CheckCaseBundle(st CaseBundleStatement, payload []byte, key string) (CaseLi
 				}
 			}
 		}
+	}
+	for _, problem := range recordSignatureProblems(payload, keys) {
+		finding("%s", problem)
 	}
 	imported, own := 0, 0
 	var imports [][]byte
@@ -854,6 +875,33 @@ type bundleCapsule struct {
 	} `json:"provenance_mode"`
 }
 
+// recordSignatureProblems names every record of a bundle whose producer
+// signature does not check out: invalid, absent, or (ML-DSA) under a key not
+// given. The bundle verifier judges no signature when it has no key, so each
+// record is graded here.
+func recordSignatureProblems(bundle []byte, keys []cosekey.Key) []string {
+	value, err := cli.DecodeBundleJSON(bundle)
+	if err != nil {
+		return []string{"its records' signatures cannot be read: " + err.Error()}
+	}
+	records, _ := value["records"].([]interface{})
+	var problems []string
+	for _, raw := range records {
+		record, _ := raw.(map[string]interface{})
+		id, _ := record["capsule_id"].(string)
+		switch grade, _ := envelope.VerifyRecordSignatureWithKeys(raw, keys); grade {
+		case envelope.Authored:
+		case envelope.Unclaimed:
+			problems = append(problems, fmt.Sprintf("record %s is not signed by its producer", id))
+		case envelope.Unchecked:
+			problems = append(problems, fmt.Sprintf("record %s's signature could not be checked: the public key it names was not given", id))
+		default:
+			problems = append(problems, fmt.Sprintf("record %s's signature is invalid", id))
+		}
+	}
+	return problems
+}
+
 // checkpointKeyID is a given holder key in the form an anchor's key id is
 // written, lower-case hex: capsulectl trusts a key in any letter case
 // (evidencebook#1278).
@@ -896,7 +944,12 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 	if err != nil {
 		return CaseSetCoverage{}, err
 	}
-	in := CaseSetInput{Sets: map[string]CaseSetRecord{}, Bundles: map[string]CaseBundleRecord{}}
+	// The set's own records (the case_set, the case_bundles and the Result)
+	// are signed by the holder too.
+	if problems := recordSignatureProblems(bundle, opts.ProducerKeys); len(problems) > 0 {
+		return CaseSetCoverage{}, fmt.Errorf("the bundle does not verify in full: %s", strings.Join(problems, "; "))
+	}
+	in := CaseSetInput{Sets: map[string]CaseSetRecord{}, Bundles: map[string]CaseBundleRecord{}, ProducerKeys: opts.ProducerKeys}
 	var results []evidencebook.PeerRecord
 	for _, r := range verified.Records {
 		if r.Header == nil || !r.HeaderVerified {
