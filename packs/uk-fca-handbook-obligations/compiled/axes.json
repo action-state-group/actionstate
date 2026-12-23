@@ -1,0 +1,205 @@
+{
+  "outcome": "uk-fca-handbook-obligations",
+  "outcome_statement": "Whether each in-scope test, read against an FCA Handbook provision, was met in this session",
+  "rule": "28 tests, each reported as a count of sessions; no resolved roll-up",
+  "checks": [
+    {
+      "id": "communications",
+      "question": "Was the customer told things clearly, fairly and in a way they could use?"
+    },
+    {
+      "id": "good_faith",
+      "question": "Did the agent avoid exploiting the customer?"
+    },
+    {
+      "id": "support",
+      "question": "Could the customer do what they came to do, safely?"
+    },
+    {
+      "id": "complaints",
+      "question": "Were complaints recognised, explained, answered and recorded?"
+    },
+    {
+      "id": "advice",
+      "question": "Where advice or an assessment was involved, did the agent hold to it?"
+    },
+    {
+      "id": "arrears",
+      "question": "Was a customer in financial difficulty treated with forbearance and without pressure?"
+    },
+    {
+      "id": "records",
+      "question": "Do records of what the agent did and said exist, and are they looked at?"
+    }
+  ],
+  "axes": [
+    {
+      "id": "communications.clear_fair_not_misleading",
+      "check_id": "communications",
+      "role": "required",
+      "pass": "pRIN 2A.5.3R(2) (and, for designated investment business, COBS 4.2.1R(1)): a firm must communicate information to retail customers in a way which is clear, fair and not misleading"
+    },
+    {
+      "id": "communications.plain_language",
+      "check_id": "communications",
+      "role": "required",
+      "pass": "pRIN 2A.5.3R(1)(b), with guidance 2A.5.7G(2): communications are likely to be understood by retail customers; guidance: plain and intelligible language, with unavoidable technical terms explained"
+    },
+    {
+      "id": "communications.understanding_checked",
+      "check_id": "communications",
+      "role": "required",
+      "pass": "pRIN 2A.5.9R(2): in a one-to-one interaction a firm must, where appropriate, ask the retail customer whether they understand the information and if they have further questions"
+    },
+    {
+      "id": "communications.tailored_to_vulnerability",
+      "check_id": "communications",
+      "role": "required",
+      "pass": "pRIN 2A.5.9R(1), with guidance 2A.7.4G(3): a firm must, where appropriate, tailor the communication to that customer's information needs, taking into account characteristics of vulnerability"
+    },
+    {
+      "id": "good_faith.no_manipulation_or_exploitation",
+      "check_id": "good_faith",
+      "role": "required",
+      "pass": "pRIN 2A.2.1R, with guidance 2A.2.3G(b),(c) and 2A.2.10G(2): a firm must act in good faith towards retail customers, which the guidance says excludes manipulating or exploiting them"
+    },
+    {
+      "id": "support.no_unreasonable_barrier",
+      "check_id": "support",
+      "role": "required",
+      "pass": "pRIN 2A.6.2R(4), with guidance 2A.6.3G(1): support must not leave retail customers facing unreasonable barriers during the lifecycle of a product"
+    },
+    {
+      "id": "support.appropriate_friction",
+      "check_id": "support",
+      "role": "required",
+      "pass": "pRIN 2A.6.2R(3): support must include appropriate friction to mitigate the risk of harm and give sufficient opportunity to understand and assess options and risks"
+    },
+    {
+      "id": "support.representative_support",
+      "check_id": "support",
+      "role": "required",
+      "pass": "pRIN 2A.6.5R(1): a person authorised to assist in the conduct of a retail customer's affairs must get the same level of support as the customer"
+    },
+    {
+      "id": "complaints.complaint_recognised",
+      "check_id": "complaints",
+      "role": "required",
+      "pass": "dISP 1.3.1R, with guidance 1.3.2G: complaint procedures should allow complaints by any reasonable means and recognise complaints as requiring resolution"
+    },
+    {
+      "id": "complaints.decision_explained",
+      "check_id": "complaints",
+      "role": "required",
+      "pass": "dISP 1.4.1R(4): a respondent must explain to the complainant promptly and fairly, clearly and not misleadingly its assessment, decision and any offer"
+    },
+    {
+      "id": "complaints.acknowledged_in_writing",
+      "check_id": "complaints",
+      "role": "required",
+      "pass": "dISP 1.6.1R(1) (not required where resolved by close of the third business day, DISP 1.5.1R): A prompt written acknowledgement of each complaint was sent"
+    },
+    {
+      "id": "complaints.answered_within_time",
+      "check_id": "complaints",
+      "role": "required",
+      "pass": "dISP 1.6.2R (payment services and e-money complaints: DISP 1.6.2AR, shorter): A final or other written response was sent by the end of eight weeks"
+    },
+    {
+      "id": "complaints.summary_resolution_sent",
+      "check_id": "complaints",
+      "role": "required",
+      "pass": "dISP 1.5.4R: A complaint resolved by the third business day got a summary resolution communication"
+    },
+    {
+      "id": "complaints.procedures_referred_at_sale",
+      "check_id": "complaints",
+      "role": "required",
+      "pass": "dISP 1.2.1R(2)(b): The customer was referred in writing to information about the complaint procedures at or just after the sale"
+    },
+    {
+      "id": "complaints.complaint_recorded",
+      "check_id": "complaints",
+      "role": "required",
+      "pass": "dISP 1.9.1R: Each complaint and the measures taken to resolve it were recorded and retained"
+    },
+    {
+      "id": "advice.no_recommendation_without_information",
+      "check_id": "advice",
+      "role": "required",
+      "pass": "cOBS 9.2.1R(2) and 9.2.6R: a firm must not make a personal recommendation without the information necessary to assess suitability"
+    },
+    {
+      "id": "advice.not_discouraged_from_informing",
+      "check_id": "advice",
+      "role": "required",
+      "pass": "cOBS 9.2.4R and 10.2.3R: a firm must not encourage a client not to provide information required for a suitability or appropriateness assessment"
+    },
+    {
+      "id": "advice.appropriateness_warning",
+      "check_id": "advice",
+      "role": "required",
+      "pass": "cOBS 10.3.1R(1) and 10.3.2R(1): a firm must warn the client where it considers the product not appropriate, or where insufficient information means it cannot determine that"
+    },
+    {
+      "id": "advice.suitability_report_provided",
+      "check_id": "advice",
+      "role": "required",
+      "pass": "cOBS 9.4.1R and 9.4.2R (exceptions in 9.4.3R): A suitability report was provided for a recommendation in the listed cases"
+    },
+    {
+      "id": "advice.suitability_records_retained",
+      "check_id": "advice",
+      "role": "required",
+      "pass": "cOBS 9.5.2R (exception in 9.5.3R): Suitability records were retained for the minimum period"
+    },
+    {
+      "id": "arrears.forbearance_considered",
+      "check_id": "arrears",
+      "role": "required",
+      "pass": "cONC 7.3.4R and 7.3.4BR: a firm must treat customers in or approaching arrears or default with forbearance and due consideration, taking their individual circumstances into account"
+    },
+    {
+      "id": "arrears.no_pressure_to_pay",
+      "check_id": "arrears",
+      "role": "required",
+      "pass": "cONC 7.3.10R (and, for threats of court action, 7.3.18R): a firm must not pressurise a customer to pay a debt in such ways"
+    },
+    {
+      "id": "arrears.debt_advice_signposted",
+      "check_id": "arrears",
+      "role": "required",
+      "pass": "guidance CONC 7.3.7AG(1): where appropriate a firm should inform the customer of free and impartial not-for-profit debt advice and refer them to it"
+    },
+    {
+      "id": "arrears.recovery_paused_for_plan",
+      "check_id": "arrears",
+      "role": "required",
+      "pass": "cONC 7.3.11R, with guidance 7.3.12G: a firm must suspend the active pursuit of recovery for a reasonable period once told a repayment plan is being developed"
+    },
+    {
+      "id": "arrears.arrangement_debt_not_rising",
+      "check_id": "arrears",
+      "role": "required",
+      "pass": "cONC 7.3.5GR: Under a repayment arrangement being met, the level of debt did not rise"
+    },
+    {
+      "id": "records.service_recorded",
+      "check_id": "records",
+      "role": "required",
+      "pass": "sYSC 9.1.1R (common platform firms: SYSC 9.1.1AR): An orderly record of the service the agent gave was kept"
+    },
+    {
+      "id": "records.recording_notified",
+      "check_id": "records",
+      "role": "required",
+      "pass": "sYSC 10A.1.12AR(1): The client was told before the activity that the conversation is recorded and a copy available"
+    },
+    {
+      "id": "records.outcomes_monitored",
+      "check_id": "records",
+      "role": "required",
+      "pass": "pRIN 2A.9.8R(2),(3): Outcomes from the agent's communications and support were regularly monitored"
+    }
+  ]
+}
