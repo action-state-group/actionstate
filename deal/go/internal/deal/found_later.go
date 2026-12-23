@@ -536,18 +536,15 @@ func (s *dealSession) sealFoundRecord(ctx context.Context, r foundRecord) (_ fou
 		if have.latest.Source != r.Source || have.latest.SourceID != r.SourceID {
 			continue
 		}
-		// An earlier check noted before stays as noted.
-		if have.latest.EarlierCheck != nil {
-			r.EarlierCheck = have.latest.EarlierCheck
-		}
-		if sameFound(have.latest, r) {
+		// The same row again keeps the earlier check noted before. An update
+		// names the one that matches what it now says.
+		again := r
+		again.EarlierCheck = have.latest.EarlierCheck
+		if sameFound(have.latest, again) {
 			return have, true, nil
 		}
 		if why := have.latest.mayUpdate(r); why != "" {
 			return fail(fmt.Errorf("%w: row %s is already recorded as found later with other content: %s", cli.ErrConflict, r.SourceID, why))
-		}
-		if err := r.validate(); err != nil {
-			return fail(cli.InputError("this row cannot be recorded as found later: " + err.Error()))
 		}
 		entry = foundEntry{first: have.first, latest: r}
 		break
