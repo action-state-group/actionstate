@@ -388,7 +388,7 @@ jobs:
             [ -n "$run" ] || { echo "::error::no run of $workflow started on $tag"; exit 1; }
             echo "$tag: $workflow run $run"
             # A failed publisher stops the phases after it: nothing later is tagged or published.
-            gh run watch "$run" --interval 30 --exit-status || { echo "::error::$workflow failed on $tag"; failed=1; break; }
+            bash "$GITHUB_WORKSPACE/.github/scripts/watch-run.sh" "$run" || { echo "::error::$workflow failed on $tag"; failed=1; break; }
             echo "- $tag published by $workflow (run $run)" >> "$GITHUB_STEP_SUMMARY"
           done 3< "$RUNNER_TEMP/rows.jsonl"
           exit "$failed"
