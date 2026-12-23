@@ -89,7 +89,7 @@ export PYTHONPATH="$root/compiler/tests:$root/judge/tests${PYTHONPATH:+:$PYTHONP
 
 # workers: pytest-xdist processes for the unit and demo suites. CI's runner has 4 cores and uses 4; here the suites run beside
 # four other jobs and take about half the cores, at most 8 (SKILLS_CHECK_WORKERS overrides; evidencebook#2073).
-workers=${SKILLS_CHECK_WORKERS:-$(python3 -c 'import os; print(max(4, min(8, (os.cpu_count() or 8) // 2)))')}
+workers=${SKILLS_CHECK_WORKERS:-${ASG_GATE_CPUS:-$(python3 -c 'import os; print(max(4, min(8, (os.cpu_count() or 8) // 2)))')}}
 [[ "$workers" =~ ^[1-9][0-9]*$ ]] || { echo "check.sh: SKILLS_CHECK_WORKERS must be a positive number ($workers)" >&2; exit 2; }
 
 # The demo's settings come from the jobs alone, as on CI's clean runner (evidencebook-skills#357): a variable this
@@ -626,9 +626,12 @@ job_unit() {
   if ((all)); then # the whole suite on four processes, as skills.yml's unit job runs it (#1072)
     py=$(engine_venv "$req" -r scripts/skills-requirements.txt pytest pytest-xdist)
     AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n "$workers" --dist loadscope compiler/tests judge/tests
-  else
-    py=$(engine_venv "$req" -r scripts/skills-requirements.txt)
-    AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" python -m unittest "$@"
+  else # the modules --light selected, spread over the workers test by test: one unittest process ran them in turn (#2873)
+    local m f files=()
+    for m in "$@"; do for f in {compiler,judge}/tests/"$m".py; do [[ ! -f "$f" ]] || files+=("$f"); done; done
+    ((${#files[@]} == $#)) || { echo "check.sh: a selected test module is not one file: $*" >&2; return 1; }
+    py=$(engine_venv "$req" -r scripts/skills-requirements.txt pytest pytest-xdist)
+    AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n "$workers" --dist worksteal "${files[@]}"
   fi
   # The full run also takes the backfill demo's tests, as skills.yml's unit job does; --light has backfill-unit for them.
   ((!all || light)) || PATH="$py/bin:$PATH" job_backfill_unit

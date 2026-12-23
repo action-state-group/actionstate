@@ -698,7 +698,9 @@ class Light(Stubbed):
     def test_the_job_imports_modules_as_discover_does(self):
         # tests import each other by bare name (test_rollup_day imports test_result_v0).
         body = CHECK.read_text().split("\njob_unit() {", 1)[1].split("\n}\n", 1)[0]
-        self.assertIn('PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" python -m unittest "$@"', body)
+        light = body.split("# the modules --light selected", 1)[1]
+        self.assertIn('PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest', light)
+        self.assertIn('-n "$workers" --dist worksteal "${files[@]}"', light)
 
     def test_an_untracked_test_is_taken(self):
         self.write("judge/tests/test_new.py", "b\n")
