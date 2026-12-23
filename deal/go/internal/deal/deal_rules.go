@@ -2211,19 +2211,36 @@ func checkAllowed(events []sealedEvent, check string) bool {
 	})
 }
 
-// actedSince says an act of check's action was recorded after it, whichever
-// check authorized it: an answer given now stops nothing of that.
+// actedSince says the same step was taken after check, whichever check
+// authorized it: the same action, amount and payment reference. An answer
+// given now stops nothing of that.
 func actedSince(events []sealedEvent, check string) bool {
-	action := ""
+	snapshot, approved := map[string]*dealSnapshot{}, map[string]string{}
+	var asked *dealSnapshot
 	for _, se := range events {
-		switch {
-		case se.CapsuleID == check && se.Event.Check != nil:
-			action = se.Event.Check.Action
-		case action != "" && se.Event.Kind == "act" && se.Event.Act.Action == action:
-			return true
+		switch e := se.Event; {
+		case e.Kind == "snapshot":
+			snapshot[se.CapsuleID] = e.Snapshot
+		case e.Kind == "check":
+			snapshot[se.CapsuleID] = snapshot[e.Check.Snapshot]
+			if se.CapsuleID == check {
+				asked = snapshot[se.CapsuleID]
+			}
+		case e.Kind == "approval":
+			approved[se.CapsuleID] = e.Approval.Check
+		case asked != nil && e.Kind == "act":
+			if s := snapshot[approved[e.Act.AuthorizedBy]]; s != nil && sameStep(asked, s) {
+				return true
+			}
 		}
 	}
 	return false
+}
+
+// sameStep says two checks were of one step.
+func sameStep(a, b *dealSnapshot) bool {
+	return a.Action == b.Action && a.PaymentRef == b.PaymentRef &&
+		(a.AmountMinor == nil) == (b.AmountMinor == nil) && (a.AmountMinor == nil || *a.AmountMinor == *b.AmountMinor)
 }
 
 // checkActedOn says something already went ahead on a yes to check.

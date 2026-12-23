@@ -163,6 +163,18 @@ func TestANoToAnotherCheckAfterPayingSaysItWent(t *testing.T) {
 	assert.Contains(t, no["say"], "already been sent or done")
 }
 
+// A no to another payment, never made, does not say that one went.
+func TestANoToAnUnpaidPaymentIsNotSaidToHaveGone(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 10000)
+	first := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	second := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 4000, "1111111111111111111111111111111111111111111111111111111111111111"))
+	second.answer(t, "proceed", "yes")
+	require.NoError(t, second.send(t))
+	no := first.answer(t, "hold", "no")
+	assert.NotContains(t, no["say"], "already been sent")
+}
+
 // A no after a yes stops a perform and a recorded act.
 func TestALaterNoStopsPerformAndAct(t *testing.T) {
 	h := everydayBuyer(t)
