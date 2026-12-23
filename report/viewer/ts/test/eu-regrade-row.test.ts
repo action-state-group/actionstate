@@ -134,7 +134,7 @@ describe("a person's re-grade on its judged row (#1551)", () => {
     expect(drawn.length).toBeGreaterThan(0);
     for (const row of drawn)
       expect(row).toEqual([
-        "As the producer states: Judge: not met · Blind check: met",
+        "As the producer states, judge: not met · blind check: met",
       ]);
   });
 
@@ -161,6 +161,19 @@ describe("a person's re-grade on its judged row (#1551)", () => {
   // human-rating/v1 has no free-text member (judge/human_rating.py); one planted in the body must not be read into
   // the report. The records list in "How this page was checked" prints every disclosed record's bytes as they are,
   // with or without this change, so it is left out of the search.
+  it("puts the judge's reason before the re-grade lines, never after them", async () => {
+    const root = await page(RATINGS);
+    for (const row of root.querySelectorAll(
+      `.ck[data-claim-ref="${ART5_S2}"]`,
+    )) {
+      const why = row.querySelector(".why")!;
+      const first = row.querySelector("[data-regrade-row]")!;
+      expect(why.compareDocumentPosition(first)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }
+  });
+
   it("never draws the re-grade's reason", async () => {
     const root = await page(RATINGS);
     expect(root.innerHTML).toContain("REASON-9f3c");

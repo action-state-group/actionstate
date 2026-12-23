@@ -1972,21 +1972,21 @@ function regradeRows(
     .filter((pair) => pair.claimId === test.claim?.id)
     .map((pair) => {
       const judge = ruleWord(pair.judge, judged, w).word;
-      let said =
+      // A pair this page could not tie itself is the producer's statement, in its own sentence.
+      const stated = pair.checked ? "" : ".stated";
+      const said =
         pair.person === undefined
           ? w.t(
               pair.uncompared === "unreadable"
-                ? "groups.eu.judge.row.unreadable"
-                : "groups.eu.judge.row.withheld",
+                ? `groups.eu.judge.row.unreadable${stated}`
+                : `groups.eu.judge.row.withheld${stated}`,
               { judge },
             )
-          : w.t("groups.eu.judge.row", {
+          : w.t(`groups.eu.judge.row${stated}`, {
               judge,
               // RATING_LABELS holds only these four.
               person: ruleWord(pair.person as TestVerdict, "yes", w).word,
             });
-      if (!pair.checked)
-        said = w.t("groups.eu.judge.row.stated", { line: said });
       const line = el("div", "regrade", said);
       line.dataset.regradeRow = "";
       return line;
@@ -2033,7 +2033,6 @@ function sessionBody(
     if (test.verdict === "not_yet_in_force")
       h.append(laterNote(test, w, "span"));
     box.append(h);
-    box.append(...regradeRows(test, model, w));
     if (test.rationale !== undefined)
       box.append(
         el(
@@ -2047,6 +2046,7 @@ function sessionBody(
           ),
         ),
       );
+    box.append(...regradeRows(test, model, w));
     body.append(box);
   }
   const wordings = new Map(
