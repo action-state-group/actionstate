@@ -18,6 +18,8 @@ const WORDS = {
   load: ENTRIES["reader-key.load"],
   unreadable: ENTRIES["reader-key.unreadable"],
   readerMany: ENTRIES["reader-key.reader.many"],
+  pageMany: ENTRIES["reader-key.page.many"],
+  ed25519: ENTRIES["reader-key.ed25519"],
   unmatched: ENTRIES["reader-key.unmatched"],
   unmatchedWithPageKeys: ENTRIES["reader-key.unmatched.page-keys"],
 } as const;
@@ -27,6 +29,8 @@ function mldsaSignatures(context: VerifiedBundleContext): {
   total: number;
   passed: number;
   signers: number;
+  /** Signed Ed25519 records are there too, and every one of them passed. */
+  ed25519Passed: boolean;
 } {
   const claim = context.strict?.claims.find((c) => c.name === "signatures");
   const ids = [...context.recordIndex]
@@ -50,7 +54,26 @@ function mldsaSignatures(context: VerifiedBundleContext): {
       return readEnvelope(record.signature)?.kid;
     }),
   ).size;
-  return { total: ids.length, passed: ids.length - left.length, signers };
+  const others = [...context.recordIndex]
+    .filter(
+      ([id, record]) =>
+        !ids.includes(id) &&
+        typeof (record as { signature?: unknown }).signature === "string",
+    )
+    .map(([id]) => id);
+  return {
+    total: ids.length,
+    passed: ids.length - left.length,
+    signers,
+    ed25519Passed:
+      others.length > 0 &&
+      others.every(
+        (id) =>
+          claim?.findings.some(
+            (f) => f.startsWith("producer_signature_") && f.endsWith(`:${id}`),
+          ) === false,
+      ),
+  };
 }
 
 /** A COSE_Key file, its hex, or a JSON file with a `cose_key` member (a store's record-key.json). */
@@ -84,7 +107,7 @@ export function addReaderKeyControl(
   redraw: (keys: ReaderKey[]) => Promise<void>,
 ): void {
   root.querySelectorAll("[data-reader-key]").forEach((node) => node.remove());
-  const { total, passed, signers } = mldsaSignatures(context);
+  const { total, passed, signers, ed25519Passed } = mldsaSignatures(context);
   if (total === 0) return;
   const box = document.createElement("section");
   box.dataset.readerKey = source ?? "none";
@@ -93,8 +116,10 @@ export function addReaderKeyControl(
     passed === total &&
     // never a match beside a page that did not verify
     root.querySelector("[data-refusal]") === null
-      ? source === "reader" && signers > 1
-        ? WORDS.readerMany
+      ? signers > 1
+        ? source === "reader"
+          ? WORDS.readerMany
+          : WORDS.pageMany
         : WORDS[source]
       : source === "reader" && passed === 0
         ? pageHadKeys
@@ -105,6 +130,12 @@ export function addReaderKeyControl(
     const note = document.createElement("p");
     note.textContent = words;
     box.append(note);
+    // Beside a match only: Ed25519 has the same limit.
+    if (ed25519Passed && passed === total && source !== undefined) {
+      const also = document.createElement("p");
+      also.textContent = WORDS.ed25519;
+      box.append(also);
+    }
   }
   // The browser's own file control says "No file chosen" after the page is
   // drawn again with the keys, so a button opens it instead.

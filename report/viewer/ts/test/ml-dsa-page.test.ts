@@ -67,6 +67,9 @@ describe("an ML-DSA page", async () => {
     });
     if (capable)
       expect(note(root).textContent).toContain("supplied by whoever made");
+    // the vector also holds Ed25519 records, which pass
+    if (capable)
+      expect(note(root).textContent).toContain("Ed25519 signatures match");
   });
 
   it("with a swapped key reads not checked, never verified or failed", async () => {
