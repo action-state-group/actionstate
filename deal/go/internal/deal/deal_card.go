@@ -868,7 +868,10 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		// for the stop, ahead of the others (Sherlock, #2690).
 		moved := w.Line("card.who.moved."+siteMoved.kind, cli.V{"old": siteMoved.oldName, "old_domain": siteMoved.oldDomain, "domain": siteMoved.newDomain, "name": siteMoved.name})
 		if moved != "" {
-			ask.Why = append([]string{moved}, ask.Why...)
+			// The line says the payee changed, so the plain line for that gives its place to the next
+			// reason: a checkout the rules did not admit keeps saying so.
+			changed := w.Line("card.why.payee_changed", nil)
+			ask.Why = append([]string{moved}, slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })...)
 			if len(ask.Why) > 2 {
 				ask.Why = ask.Why[:2]
 			}
