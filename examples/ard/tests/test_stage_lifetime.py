@@ -203,6 +203,31 @@ def _free_base() -> int:
     raise RuntimeError("no free ports")
 
 
+def test_a_stop_signal_that_does_not_interrupt_the_wait_still_stops_the_stage():
+    # The handler's C half runs on another thread here, as it can on Linux and as it does when the signal lands just
+    # before the main thread blocks: nothing interrupts that thread's wait (evidencebook#2755).
+    code = textwrap.dedent("""
+        import signal, sys, threading, time
+        import stage
+
+        class Closed:
+            def close(self):
+                print("closed", flush=True)
+
+        def deliver():
+            time.sleep(1)
+            signal.pthread_kill(threading.get_ident(), signal.SIGTERM)
+            time.sleep(60)
+
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+        threading.Thread(target=deliver, daemon=True).start()
+        stage.Stage.serve_forever(Closed())
+    """)
+    run = subprocess.run([sys.executable, "-c", code], cwd=HERE, capture_output=True, text=True,
+                         stdin=subprocess.DEVNULL, timeout=20)
+    assert (run.returncode, run.stdout) == (0, "closed\n"), run.stderr
+
+
 @pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL makes the stage's adjudicator")
 def test_the_real_stage_a_window_started_stops_once_the_window_is_killed(tmp_path):
     """End to end: a window's process starts the real stage.py (ensure_stage) and is then killed, as a run interrupted

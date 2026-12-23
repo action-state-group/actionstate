@@ -133,7 +133,10 @@ class Stage:
 
     def serve_forever(self) -> None:
         try:
-            threading.Event().wait()
+            # Short sleeps, never one unbounded wait: a stop signal that lands just before the wait, or on another thread,
+            # does not interrupt it, and Python runs the handler only once this thread wakes (evidencebook#2755).
+            while True:
+                time.sleep(0.5)
         finally:
             self.close()
 
