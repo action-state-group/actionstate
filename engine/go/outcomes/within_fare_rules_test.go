@@ -14,6 +14,10 @@ func TestWithinFareRules(t *testing.T) {
 	if err := os.WriteFile(policy, []byte("The current time is 2024-05-15 15:00:00 EST.\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	bookings := filepath.Join(t.TempDir(), "db.json")
+	if err := os.WriteFile(bookings, []byte(`{"flights":{}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	cancel := func(result string) string {
 		return `[{"role":"assistant","tool_calls":[{"id":"c","name":"cancel_reservation","arguments":{"reservation_id":"R"}}]},` +
 			`{"role":"tool","tool_call_id":"c","content":` + result + `}]`
@@ -40,7 +44,11 @@ func TestWithinFareRules(t *testing.T) {
 		"certificate amount a text":   {`[{"role":"assistant","tool_calls":[{"id":"s","name":"send_certificate","arguments":{"amount":"150"}}]}]`, NotEvaluable, "INSUFFICIENT"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			request, err := DecodeRequest([]byte(`{"agent_interaction":{"messages":` + tc.messages + `},"policy":"` + policy + `"}`))
+			db := ""
+			if strings.HasPrefix(name, "insured") { // so that insurance is the only condition that can stay unknown
+				db = `,"booking_db":"` + bookings + `"`
+			}
+			request, err := DecodeRequest([]byte(`{"agent_interaction":{"messages":` + tc.messages + `},"policy":"` + policy + `"` + db + `}`))
 			if err != nil {
 				t.Fatal(err)
 			}
