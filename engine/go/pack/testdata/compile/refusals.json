@@ -923,9 +923,8 @@
   "name": "capsulectl cannot run",
   "edits": [],
   "stub": null,
-  "prefix": true,
   "issues": [
-   "cannot run {capsulectl} to list the report cards"
+   "cannot run {capsulectl} to list the report cards ([Errno 2] No such file or directory: '{capsulectl}'): put a capsulectl with the book plugin on PATH or set CAPSULECTL"
   ]
  },
  {
@@ -1224,6 +1223,23 @@
   ]
  },
  {
+  "name": "the wording check is killed",
+  "edits": [],
+  "pack": "everyday-rules",
+  "stub": "kill -TERM $$",
+  "issues": [
+   "wording.en.json: exited -15 with no message"
+  ]
+ },
+ {
+  "name": "capsulectl is killed",
+  "edits": [],
+  "stub": "kill -KILL $$",
+  "issues": [
+   "{capsulectl} book report cards listed no report cards: exited -9 with no message"
+  ]
+ },
+ {
   "name": "a capsulectl without the wording check",
   "edits": [],
   "pack": "everyday-rules",
@@ -1237,9 +1253,8 @@
   "edits": [],
   "pack": "everyday-rules",
   "stub": null,
-  "prefix": true,
   "issues": [
-   "cannot run {capsulectl} to check the wording pack"
+   "cannot run {capsulectl} to check the wording pack ([Errno 2] No such file or directory: '{capsulectl}'): the pack check is `capsulectl book report check-wording`, so put a capsulectl that has it on PATH or set CAPSULECTL"
   ]
  }
 ]

@@ -16,8 +16,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 )
 
 const (
@@ -189,7 +193,7 @@ func checkWording(raw []byte) error {
 		return fmt.Errorf("%s book report check-wording did not answer within %d s", binary, int(capsulectlTimeout/time.Second))
 	case run.startErr != nil:
 		return fmt.Errorf("cannot run %s to check the wording pack (%v): the pack check is `capsulectl book report check-wording`, "+
-			"so put a capsulectl that has it on PATH or set CAPSULECTL", binary, run.startErr)
+			"so put a capsulectl that has it on PATH or set CAPSULECTL", binary, pyOSError(run.startErr, binary))
 	case run.code != 0:
 		return errors.New(strings.ReplaceAll(wordingFile+": "+run.detail(), file, wordingFile))
 	}
@@ -215,6 +219,18 @@ type capsulectlRun struct {
 	startErr       error
 }
 
+// pyOSError is a failure to start binary as Python words its OSError.
+func pyOSError(err error, binary string) string {
+	var errno syscall.Errno
+	if errors.Is(err, exec.ErrNotFound) {
+		errno = syscall.ENOENT
+	} else if !errors.As(err, &errno) {
+		return err.Error()
+	}
+	why := errno.Error()
+	return fmt.Sprintf("[Errno %d] %s: %s", int(errno), strings.ToUpper(why[:1])+why[1:], pyReprString(binary))
+}
+
 // detail is what a failed or unreadable run said.
 func (r capsulectlRun) detail() string {
 	for _, s := range []string{r.stderr, r.stdout} {
@@ -238,6 +254,10 @@ func runCapsulectl(binary string, args ...string) capsulectlRun {
 	switch {
 	case errors.As(err, &exit):
 		run.code = exit.ExitCode()
+		// Python's return code for a signal is its negated number.
+		if status, ok := exit.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+			run.code = -int(status.Signal())
+		}
 	case err != nil:
 		run.startErr = err
 	}
@@ -282,11 +302,17 @@ func (c Compiled) judged(rel string) *pyMap {
 	return compiled
 }
 
-// changeFirst is s with f applied to its first character.
-func changeFirst(s string, f func(string) string) string {
+// changeFirst is s with f applied to its first character. upperFirst and
+// lowerFirst use Unicode's full case mappings, as Python's str does: "ß" is
+// "SS" in upper case.
+func changeFirst(s string, c cases.Caser) string {
 	_, n := utf8.DecodeRuneInString(s)
-	return f(s[:n]) + s[n:]
+	return c.String(s[:n]) + s[n:]
 }
+
+func upperFirst(s string) string { return changeFirst(s, cases.Upper(language.Und)) }
+
+func lowerFirst(s string) string { return changeFirst(s, cases.Lower(language.Und)) }
 
 // axesDocument is build_axes_json.
 func (c Compiled) axesDocument() *pyMap {
@@ -297,7 +323,7 @@ func (c Compiled) axesDocument() *pyMap {
 		checks = append(checks, newMap("id", check.get("id"), "question", check.get("question")))
 	}
 	for _, k := range criteria(s) {
-		pass := changeFirst(strings.TrimRight(ruleText(k.crit), "."), strings.ToLower)
+		pass := lowerFirst(strings.TrimRight(ruleText(k.crit), "."))
 		axes = append(axes, newMap("id", text(k.check, "id")+"."+text(k.crit, "id"), "check_id", k.check.get("id"),
 			"role", "required", "pass", pass))
 	}
@@ -335,7 +361,7 @@ func (c Compiled) judgePrompt(rel string) string {
 		fmt.Sprintf("You judge %s against one criterion, one of the %d that make up %s rubric v%s (`%s/compiled.json`). "+
 			"The overall outcome these %d exist to test: \"%s\". %s -- you are answering for exactly one of them, never the whole outcome.",
 			text(judge, "subject"), n, text(s, "pack_id"), text(s, "rubric_version"), rel, n, text(s, "outcome_statement"),
-			changeFirst(text(s, "resolution_rule"), strings.ToUpper)),
+			upperFirst(text(s, "resolution_rule"))),
 		"",
 		fmt.Sprintf("The %d sit under %d checks:", n, len(checks)),
 		"",
@@ -344,10 +370,10 @@ func (c Compiled) judgePrompt(rel string) string {
 		check := v.(*pyMap)
 		var labels []string
 		for _, k := range check.get("criteria").([]any) {
-			labels = append(labels, changeFirst(text(k.(*pyMap), "label"), strings.ToLower))
+			labels = append(labels, lowerFirst(text(k.(*pyMap), "label")))
 		}
 		lines = append(lines, fmt.Sprintf("- **%s** -- \"%s\" %s.", text(check, "id"), text(check, "question"),
-			changeFirst(strings.Join(labels, "; "), strings.ToUpper)))
+			upperFirst(strings.Join(labels, "; "))))
 	}
 	lines = append(lines,
 		"",
