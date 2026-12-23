@@ -306,28 +306,46 @@ def set_version(repo: Path, entry: dict, version: str, lockfiles: set[str]) -> N
 
 
 INSTALL_DOCS = ("README.md", "docs/GUIDE.md")
-INSTALL_PIN = re.compile(
-    r"(go get github\.com/action-state-group/actionstate/(?:report/go|deal/go/agentact))@v(?:0\.0\.0-[0-9]{14}-[0-9a-f]{12}|[0-9]+\.[0-9]+\.[0-9]+)")
-PSEUDO_SENTENCE = "The version is a commit on `main` until the first actionstate release; it then becomes that release's tag.\n"
+INSTALL_PIN = re.compile(r"(go get\s+github\.com/action-state-group/actionstate/(?:report/go|deal/go/agentact))@(\S+)")
+INSTALL_VERSION = re.compile(r"v(?:0\.0\.0-[0-9]{14}-[0-9a-f]{12}|[0-9]+\.[0-9]+\.[0-9]+)")
+PSEUDO_SENTENCE = "The version is a commit on `main` until the first actionstate release; it then becomes that release's tag."
 
 
 def rewrite_install_pins(repo: Path, version: str) -> list[str]:
     """The install lines of README.md and docs/GUIDE.md that pin report/go and deal/go/agentact name the release:
     a pseudo-version (a commit on main, before the first release) or the last release's tag becomes v<version>, and the
-    sentence that explains the pseudo-version goes. Returns what changed; a pin left on a pseudo-version is an error."""
-    changes = []
+    sentence that explains the pseudo-version goes with the blank line after it. A pin in any other form, or no pin at
+    all, is an error: the docs must not ship pointing at the wrong version."""
+    changes, found = [], 0
     for name in INSTALL_DOCS:
         path = repo / name
         if not path.exists():
             continue
         text = path.read_text()
-        new = INSTALL_PIN.sub(lambda m: f"{m.group(1)}@v{version}", text)
-        new = new.replace("\n" + PSEUDO_SENTENCE + "\n", "\n").replace(PSEUDO_SENTENCE, "")
+
+        def pin(match: re.Match) -> str:
+            if not INSTALL_VERSION.fullmatch(match.group(2)):
+                raise PlanError(f"{name}: the install pin {match.group(2)!r} is neither a pseudo-version nor a release tag")
+            return f"{match.group(1)}@v{version}"
+
+        new = INSTALL_PIN.sub(pin, text)
+        found += len(INSTALL_PIN.findall(text))
+        lines, kept, skip_blank = new.split("\n"), [], False
+        for line in lines:
+            if line.strip() == PSEUDO_SENTENCE:
+                skip_blank = True
+                continue
+            if skip_blank and line.strip() == "":
+                skip_blank = False
+                continue
+            skip_blank = False
+            kept.append(line)
+        new = "\n".join(kept)
         if new != text:
             path.write_text(new)
             changes.append(f"{name}: install pins -> v{version}")
-        if PSEUDO_SENTENCE.strip() in new or re.search(r"@v0\.0\.0-[0-9]{14}-[0-9a-f]{12}", new):
-            raise PlanError(f"{name}: a pseudo-version install pin or its explaining sentence is left after the rewrite")
+    if not found:
+        raise PlanError(f"no install pin of report/go or deal/go/agentact found in {', '.join(INSTALL_DOCS)}")
     return changes
 
 
