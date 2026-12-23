@@ -2,7 +2,7 @@
 name = "actionstate-deal"
 # The workspace is rust/ (evidencebook#1293 moved this crate out of it).
 workspace = "../../rust"
-version = "0.0.1"
+version = "0.44.0"
 edition = "2021"
 rust-version = "1.88"
 license = "Apache-2.0 AND BSD-3-Clause AND MPL-2.0"
