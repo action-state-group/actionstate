@@ -9,6 +9,10 @@
 // same way (renderOptions), so both builders write the same page.
 
 import { jcs } from "@action-state-group/agent-action-capsule";
+import {
+  UNSEALED_REASONS,
+  type UnsealedReason,
+} from "./generic-report-view.js";
 
 /** The host members of the build options, named as Go's OfflineOptions names them. */
 export interface HostPageOptions {
@@ -24,8 +28,8 @@ export interface HostPageOptions {
   readonly receiptsWithheld?: readonly string[];
   /** Deal ids that had no settlement or delivery when the page was built. */
   readonly receiptsNotClosed?: readonly string[];
-  /** Deal ids the builder read from exchange records made before deals were sealed, so no receipt can exist for them (evidencebook#2481). */
-  readonly receiptsUnsealed?: readonly string[];
+  /** Deals the node sealed no deal for, so no receipt can exist, by deal id, each with why where the records show it or "" (evidencebook#2481). */
+  readonly receiptsUnsealed?: Readonly<Record<string, UnsealedReason | "">>;
   /** Each claim's deal, by claim id, as the page's builder decided it; refused without a receipt option. */
   readonly receiptDeals?: Readonly<Record<string, string>>;
   /** The host's own re-check command, as plain text, shown in the "For checkers" section; "" shows none. */
@@ -122,7 +126,7 @@ export function hostRenderOptions(
   for (const list of [
     receiptsWithheld ?? [],
     receiptsNotClosed ?? [],
-    receiptsUnsealed ?? [],
+    Object.keys(receiptsUnsealed ?? {}),
   ])
     for (const deal of list) {
       dealId(deal);
@@ -135,6 +139,11 @@ export function hostRenderOptions(
         );
       seen.add(deal);
     }
+  for (const [deal, reason] of Object.entries(receiptsUnsealed ?? {}))
+    if (reason !== "" && !UNSEALED_REASONS.includes(reason))
+      fail(
+        `receipt for deal ${JSON.stringify(deal)}: ${JSON.stringify(reason)} is not a reason a deal is unsealed`,
+      );
   for (const [deal, text] of Object.entries(receipts ?? {})) {
     dealId(deal);
     try {
@@ -177,8 +186,9 @@ export function hostRenderOptions(
     for (const deal of receiptsWithheld ?? []) carried[deal] = null;
     for (const deal of receiptsNotClosed ?? [])
       carried[deal] = { state: "not-closed" };
-    for (const deal of receiptsUnsealed ?? [])
-      carried[deal] = { state: "unsealed" };
+    for (const [deal, reason] of Object.entries(receiptsUnsealed ?? {}))
+      carried[deal] =
+        reason === "" ? { state: "unsealed" } : { state: "unsealed", reason };
     out["receipts"] = carried;
   }
   if (receiptDeals !== undefined) out["receiptDeals"] = { ...receiptDeals };

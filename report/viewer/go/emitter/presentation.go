@@ -187,17 +187,22 @@ type OfflineOptions struct {
 	// report like Receipts. The page runtime embedded here reads this entry only
 	// from the release that refreshes it after capsule-viewer#358.
 	ReceiptsNotClosed []string
-	// ReceiptsUnsealed are the deal ids the builder read from exchange records
-	// made before deals were sealed: no sealed deal record names them, so no
-	// receipt can exist (evidencebook#2481). They reach the page as
-	// `{"state":"unsealed"}` entries of `receipts`, and their claims say "No
-	// receipt: this deal was read from exchange records made before deals were
-	// sealed.", with the deals listed apart and counted, apart from a sealed
-	// deal missing from Receipts (a page built wrong, still "not carried"). A
-	// deal id is in at most one of Receipts, ReceiptsWithheld, ReceiptsNotClosed
-	// and this, once; only a carried receipt (Receipts) gets an "Open receipt" control. Setting it, even empty, marks the page as a deal report
-	// like Receipts.
-	ReceiptsUnsealed []string
+	// ReceiptsUnsealed are the deals the node sealed no deal for, so no
+	// receipt can exist (evidencebook#2481), each with why as far as the
+	// records show it: "" (they show no more), "paid" (paid, nothing says
+	// why), "missed" (paid, on a version that should have sealed one),
+	// "served" (this node served the request), "no_invoice" or "records_only"
+	// (the report read the terms or payment, not the exchange). They reach the
+	// page as `{"state":"unsealed","reason":...}` entries of `receipts` (no
+	// reason member for ""), and their claims say "No receipt: this node sealed
+	// no deal for this exchange." with what the reason adds. The page lists
+	// them apart and counted, the paid and the missed ones each in their own
+	// count, apart from a sealed deal missing from Receipts (a page built
+	// wrong, still "not carried"). A deal id is in at most one of Receipts,
+	// ReceiptsWithheld, ReceiptsNotClosed and this; only a carried receipt
+	// (Receipts) gets an "Open receipt" control. Setting it, even empty, marks
+	// the page as a deal report like Receipts.
+	ReceiptsUnsealed map[string]string
 	// ReceiptDeals is each claim's deal, by claim id, as the page's builder
 	// decided it (evidencebook#116: evidencebook's report reads a claim's deal
 	// from the subject of the records it cites, else the claim id's part
@@ -274,13 +279,16 @@ func checkCaseDays(days map[string]string) error {
 	return nil
 }
 
+// unsealedReasons are the reasons ReceiptsUnsealed takes.
+var unsealedReasons = map[string]bool{"": true, "paid": true, "missed": true, "served": true, "no_invoice": true, "records_only": true}
+
 // checkReceipts refuses a receipt that is not JSON, or one named by an empty
 // deal id or "__proto__", so a report page never carries a receipt it cannot
 // parse or reach. A deal id may contain "::": a subject id is any string
 // (evidencebook#116), and the page looks a deal up by the whole id. A
 // deal id given twice, or in more than one of carried, withheld, not closed and unsealed,
 // is refused too.
-func checkReceipts(receipts map[string]string, withheld, notClosed, unsealed []string, deals map[string]string) error {
+func checkReceipts(receipts map[string]string, withheld, notClosed []string, unsealed, deals map[string]string) error {
 	if deals != nil && receipts == nil && withheld == nil && notClosed == nil && unsealed == nil {
 		return fmt.Errorf("receipt deals are given for a page that carries no receipts")
 	}
@@ -292,8 +300,16 @@ func checkReceipts(receipts map[string]string, withheld, notClosed, unsealed []s
 			return err
 		}
 	}
+	unsealedDeals := make([]string, 0, len(unsealed))
+	for deal, reason := range unsealed {
+		if !unsealedReasons[reason] {
+			return fmt.Errorf("receipt for deal %q: %q is not a reason a deal is unsealed", deal, reason)
+		}
+		unsealedDeals = append(unsealedDeals, deal)
+	}
+	sort.Strings(unsealedDeals)
 	seen := make(map[string]bool, len(withheld)+len(notClosed)+len(unsealed))
-	for _, deals := range [][]string{withheld, notClosed, unsealed} {
+	for _, deals := range [][]string{withheld, notClosed, unsealedDeals} {
 		for _, deal := range deals {
 			if err := checkReceiptDealID(deal); err != nil {
 				return err
@@ -586,8 +602,12 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 		for _, deal := range o.ReceiptsNotClosed {
 			receipts[deal] = map[string]interface{}{"state": "not-closed"}
 		}
-		for _, deal := range o.ReceiptsUnsealed {
-			receipts[deal] = map[string]interface{}{"state": "unsealed"}
+		for deal, reason := range o.ReceiptsUnsealed {
+			entry := map[string]interface{}{"state": "unsealed"}
+			if reason != "" {
+				entry["reason"] = reason
+			}
+			receipts[deal] = entry
 		}
 		options["receipts"] = receipts
 	}

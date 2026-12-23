@@ -276,14 +276,14 @@ describe("a deal line's receipt", () => {
     ).not.toBeNull();
   });
 
-  it("says a deal read from records made before deals were sealed has no receipt, in the words of Steven's ruling (2026-12-21, #2481), apart from not carried, with no control", async () => {
+  it("says an unsealed deal has no receipt, in Sherlock's words (2026-12-23, #2481), apart from not carried, with no control", async () => {
     const root = await draw({
       d1: { state: "unsealed" },
       d2: null,
     });
     const line = claim(root, "d1::req-1");
     expect(line.querySelector('[data-receipt="unsealed"]')!.textContent).toBe(
-      "No receipt: this deal was read from exchange records made before deals were sealed.",
+      "No receipt: this node sealed no deal for this exchange.",
     );
     expect(line.querySelector("button")).toBeNull();
     expect(line.querySelector('[data-receipt="not-carried"]')).toBeNull();
@@ -298,7 +298,7 @@ describe("a deal line's receipt", () => {
       d2: { state: "unsealed" },
     });
     expect(apart(both)!.querySelector("h2")!.textContent).toBe(
-      "2 deals read from older exchange records, no receipt",
+      "2 deals with no receipt",
     );
     expect(
       apart(both)!.querySelector('[data-claim-ref^="d1::"]'),
@@ -316,7 +316,7 @@ describe("a deal line's receipt", () => {
     });
     const section = apart(mixed)!;
     expect(section.querySelector("h2")!.textContent).toBe(
-      "1 deal read from older exchange records, no receipt",
+      "1 deal with no receipt",
     );
     expect(section.querySelector('[data-claim-ref^="d1::"]')).not.toBeNull();
     expect(section.querySelector('[data-claim-ref^="d2::"]')).toBeNull();
@@ -334,7 +334,7 @@ describe("a deal line's receipt", () => {
       plain: "x",
     });
     expect(apart(same)!.querySelector("h2")!.textContent).toBe(
-      "1 deal read from older exchange records, no receipt",
+      "1 deal with no receipt",
     );
   });
 
@@ -353,6 +353,60 @@ describe("a deal line's receipt", () => {
     const sealed = claim(root, "d2::req-2");
     expect(sealed.closest('[data-contract="ec:b@1"]')).not.toBeNull();
     expect(section.contains(sealed)).toBe(false);
+  });
+
+  it("says why where the entry names a reason (#2481)", async () => {
+    for (const [reason, text] of [
+      ["paid", "No receipt: this node sealed no deal for this exchange."],
+      [
+        "served",
+        "No receipt: this node sealed no deal for this exchange. This node served the request; only the payer's node seals the deal.",
+      ],
+      [
+        "no_invoice",
+        "No receipt: this node sealed no deal for this exchange. Its records show no invoice.",
+      ],
+      [
+        "missed",
+        "No receipt: this node sealed no deal for this exchange. It was paid, and this version should have sealed one.",
+      ],
+      [
+        "records_only",
+        "No receipt: the records read for this report show the terms or payment for this exchange, but not the exchange itself.",
+      ],
+    ] as const) {
+      const root = await draw({ d1: { state: "unsealed", reason }, d2: null });
+      expect(
+        claim(root, "d1::req-1").querySelector('[data-receipt="unsealed"]')!
+          .textContent,
+      ).toBe(text);
+    }
+  });
+
+  it("counts the missed and the paid deals apart from the rest, in that order (#2481)", async () => {
+    const headings = (root: HTMLElement): (string | null)[] =>
+      [...root.querySelectorAll('[data-section="unsealed-deals"] h2')].map(
+        (h) => h.textContent,
+      );
+    expect(
+      headings(
+        await draw({
+          d1: { state: "unsealed", reason: "paid" },
+          d2: { state: "unsealed", reason: "missed" },
+        }),
+      ),
+    ).toEqual([
+      "Problem: 1 paid deal with no receipt that this version should have sealed",
+      "1 paid deal with no receipt",
+    ]);
+    expect(
+      headings(
+        await draw({
+          d1: { state: "unsealed", reason: "served" },
+          d2: { state: "unsealed", reason: "paid" },
+        }),
+      ),
+    ).toEqual(["1 paid deal with no receipt", "1 other deal with no receipt"]);
   });
 
   it("draws no unsealed section when no deal is unsealed, and keeps a sealed deal with no entry as not carried", async () => {

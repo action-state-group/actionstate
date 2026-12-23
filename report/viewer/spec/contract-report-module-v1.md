@@ -207,12 +207,17 @@ rules bind it:
   `{"state": "not-closed"}` had no settlement or delivery recorded when the page was built, so it has no
   receipt yet; it says `generic.receipt.not_closed` ("No receipt: this deal had not closed when this page
   was built."), with no control, and is not a fault (capsule-viewer#358). A deal whose entry is
-  `{"state": "unsealed"}` was read by the builder from exchange records made before deals were sealed, so
-  no sealed deal record names it and no receipt can exist for it; it says `generic.receipt.unsealed`
-  ("No receipt: this deal was read from exchange records made before deals were sealed."), with no
-  control, and is not a fault (evidencebook#2481). The module also draws the claims of those deals apart from the
-  others, after the sealed deals' in-force rows (before the not-yet-in-force section), under a heading that counts the deals, each once whatever its claim count (`generic.receipt.unsealed_group`:
-  "N deals read from older exchange records, no receipt"). Any other object entry reads as
+  `{"state": "unsealed"}` is a deal the node sealed no deal for, so no receipt can exist for it; it says
+  `generic.receipt.unsealed` ("No receipt: this node sealed no deal for this exchange."), with no control
+  (evidencebook#2481). The entry may add `"reason"`: `paid` reads the same; `served`, `no_invoice` and
+  `missed` (paid, on a version that should have sealed one) say `generic.receipt.unsealed_served`,
+  `unsealed_no_invoice` and `unsealed_missed`, which add to that sentence; `records_only` says
+  `generic.receipt.unsealed_records_only` (the report read the terms or payment, not the exchange). An
+  unknown reason reads as none. Only `missed` is a fault. The module also draws the claims of those deals
+  apart from the others, after the sealed deals' in-force rows (before the not-yet-in-force section), in up
+  to three groups, each under a heading that counts its deals, each once whatever its claim count: the
+  missed (`generic.receipt.unsealed_group_missed`), the paid (`unsealed_group_paid`), then the rest
+  (`unsealed_group`, or `unsealed_group_other` after another group). Any other object entry reads as
   not carried. Opening
   verifies the carried bundle with the runtime's verifier and draws it, under the claim, with the
   receipt module the page also carries (`capsulectl.deal-view/v0` or `capsulectl.deal-view-composed/v0`):

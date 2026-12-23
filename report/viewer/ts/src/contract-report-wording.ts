@@ -831,8 +831,18 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "generic.receipt.not_closed",
   "generic.receipt.withheld",
   "generic.receipt.unsealed",
+  "generic.receipt.unsealed_missed",
+  "generic.receipt.unsealed_no_invoice",
+  "generic.receipt.unsealed_records_only",
+  "generic.receipt.unsealed_served",
   "generic.receipt.unsealed_group.one",
   "generic.receipt.unsealed_group.other",
+  "generic.receipt.unsealed_group_missed.one",
+  "generic.receipt.unsealed_group_missed.other",
+  "generic.receipt.unsealed_group_other.one",
+  "generic.receipt.unsealed_group_other.other",
+  "generic.receipt.unsealed_group_paid.one",
+  "generic.receipt.unsealed_group_paid.other",
   "generic.receipt.unreadable",
   "generic.receipt.unverified",
   "generic.receipt.different",
@@ -1796,7 +1806,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
 > = Object.freeze({
   lines: "2d02cc70471e86f967331a643f2fed19e992e4a3f9b59aaed37b5d0d80decff2",
   groups: "810de72064325019516658340bd7df027c4056ca17dc2050bb33d64205c136de",
-  generic: "1eb8c643016b38f27869a42cc89383fff2aaed49523999543504abd3cddf3b62",
+  generic: "334937e668a2e319e740af333a806524edb55d3398f48308f943911fbe0de32f",
 });
 
 export interface Words {
