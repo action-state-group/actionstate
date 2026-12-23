@@ -133,9 +133,8 @@ done
 step "the page's finding rows, as Chrome draws them"
 [[ -n "$CHROME" ]] || fail "page text: NOT RUN (no Chrome; set CHROME), so this is not a pass"
 # Throwaway profile and the mock keychain flags, so the run raises no Keychain prompt.
-"$CHROME" --headless=new --use-mock-keychain --password-store=basic --user-data-dir="$work/chrome-profile" \
-  --disable-gpu --window-size=1280,2400 --virtual-time-budget=60000 --dump-dom "file://$work/report.html" \
-  >"$work/report.dom" 2>"$work/chrome.log" || true
+python3 "$REPO/judge/tests/dump_dom.py" "$CHROME" "file://$work/report.html" "$work/chrome-profile" \
+  >"$work/report.dom" 2>"$work/chrome.log" || { tail -n 20 "$work/chrome.log"; fail "Chrome gave no DOM for the page"; }
 [[ -s "$work/report.dom" ]] || fail "Chrome wrote no DOM for the page"
 python3 - "$work/result.json" "$work/report.dom" "$REPO/packs/eu-ai-act-obligations/compiled/wording.en.json" <<'PYEOF' || fail "the page's finding rows are not what the sealed Result calls for"
 import html, json, re, sys

@@ -97,10 +97,8 @@ class _Shelf(unittest.TestCase):
         chrome = next((c for c in (os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                                    "google-chrome", "chromium", "chrome") if c and shutil.which(c)), None)
         self.assertIsNotNone(chrome, "page text: NOT RUN (no Chrome; set CHROME), so this is not a pass")
-        dom = subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
-                              f"--user-data-dir={self.tmp / 'chrome'}", "--disable-gpu", "--window-size=1280,2400",
-                              "--virtual-time-budget=60000", "--dump-dom", f"file://{self.tmp / page}"],
-                             capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300).stdout
+        dom = subprocess.run([sys.executable, str(ROOT / "judge" / "tests" / "dump_dom.py"), chrome, f"file://{self.tmp / page}",
+                              str(self.tmp / "chrome")], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300).stdout
         body = dom[dom.find("<body"):]
         return re.sub(r"<script.*?</script>", "", body, flags=re.S)
 
