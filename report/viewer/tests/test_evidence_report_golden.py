@@ -92,10 +92,14 @@ def test_the_last_line_says_signed_and_unchanged_only_when_both_checks_passed(ca
     assert (_UNCONFIRMED in page) == (not confirmed)
 
 
-@pytest.mark.parametrize("change", ["unclaimed", "missing"])
+@pytest.mark.parametrize("change", ["unclaimed", "missing", "repeated"])
 def test_the_last_line_needs_every_record_signed(change):
     bundle, check, witnesses = load("whole-log")
     records = list(check.records)
-    records = records[:-1] if change == "missing" else [*records[:-1], dataclasses.replace(records[-1], signature="unclaimed")]
+    records = {
+        "missing": records[:-1],
+        "unclaimed": [*records[:-1], dataclasses.replace(records[-1], signature="unclaimed")],
+        "repeated": [*records[:-1], records[0]],
+    }[change]
     page = evidence_report._page(bundle, dataclasses.replace(check, records=type(check.records)(records)), SOURCE, witnesses)
     assert _UNCONFIRMED in page and _CONFIRMED not in page
