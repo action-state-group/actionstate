@@ -150,6 +150,8 @@ func TestFoundLaterSaysHowToFindTheCharge(t *testing.T) {
 		"purchase, no amount":    {noAmount(testFoundRecord(foundSourceGoose, "action", "succeeded", "charged")), howFar},
 		"purchase, charged":      {testFoundRecord(foundSourceGoose, "action", "succeeded", "charged"), ""},
 		"declined":               {testFoundRecord(foundSourceMuse, "approval", "declined", "ceiling"), ""},
+		"declined, no amount":    {noAmount(testFoundRecord(foundSourceMuse, "approval", "declined", "ceiling")), ""},
+		"expired, no amount":     {noAmount(testFoundRecord(foundSourceGoose, "action", "expired", "listed")), ""},
 		"expired":                {testFoundRecord(foundSourceGoose, "action", "expired", "listed"), ""},
 	} {
 		lines := c.record.card().Lines
