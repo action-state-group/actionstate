@@ -343,14 +343,17 @@ func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 		// An order the retail admission holds cannot move to another website: a new order does.
 		if s.leg && s.admitted && s.otherSite(note.Who.Domain) {
 			w := cli.BuiltinWording()
-			say := w.Line("card.next.type_new_order", cli.V{"domain": note.Who.Domain})
+			// The name asked for is the one the Hold card showed.
+			asked := cli.FirstNonEmpty(s.shownSite, note.Who.Domain)
+			say := w.Line("card.next.type_new_order", cli.V{"domain": asked})
 			// Once they have typed the name there is nothing more to ask them.
-			if typedSite(note.Verbatim, note.Who.Domain) {
+			if elsewhere {
 				say = w.Line("card.next.starting_new_order", cli.V{"domain": note.Who.Domain})
 			}
 			return m, &rulesRefusal{
 				error: cli.InputError("this deal is admitted for one shop, so it does not move to " + note.Who.Domain +
-					": ask the user to type only that name, then start a new offer there; its check asks them before anything is paid"),
+					": ask the user to type only " + asked +
+					", then start a new offer there; its check asks them before anything is paid"),
 				reason: say, requirement: "input",
 				ask: &cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: say, Options: []cli.AskOption{}, Reply: "words"},
 			}
