@@ -46,11 +46,13 @@ func TestReleaseAddsTheCoreAfterThePluginsAttestation(t *testing.T) {
 	bundle := step("Attach the attestation bundle")
 	core := step("Add the core's published binaries")
 	sums := step("Check SHA256SUMS lists every asset")
-	publish := step("Publish GitHub release")
+	upload := step("Upload the draft GitHub release")
+	publish := step("Publish the GitHub release")
 	assert.Less(t, attest, bundle)
 	assert.Less(t, bundle, core)
 	assert.Less(t, core, sums)
-	assert.Less(t, sums, publish)
+	assert.Less(t, sums, upload)
+	assert.Less(t, upload, publish)
 	assert.Contains(t, workflow[core:sums], `scripts/release-core-assets.sh "$VERSION" dist`)
 
 	subjects := regexp.MustCompile(`(?s)subject-path: \|\n(.*)$`).FindStringSubmatch(workflow[attest:bundle])
@@ -64,7 +66,9 @@ func TestReleaseAddsTheCoreAfterThePluginsAttestation(t *testing.T) {
 		}
 	}
 
-	// A recovered draft gets the same title and notes as a new release.
-	assert.Contains(t, workflow[publish:], `--title "$title" --notes "$notes" --draft=false`)
-	assert.Contains(t, workflow[publish:], `--title "$title" --notes "$notes"`+"\n")
+	// A draft left by a dead run is replaced, so a recovered release gets the same title and notes as a new one; it
+	// is published only in phase 6, after the manifest and the attestations are checked.
+	assert.Contains(t, workflow[upload:publish], `--title "$title" --notes "$notes"`)
+	assert.Contains(t, workflow[upload:publish], `gh release delete "$TAG"`)
+	assert.Contains(t, workflow[publish:], `--draft=false`)
 }

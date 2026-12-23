@@ -55,7 +55,7 @@ def test_python_publisher_checks_the_tag_and_package() -> None:
     assert "skip-existing: ${{ needs.build.outputs.action == 'upload-missing' || needs.build.outputs.action == 'legacy' }}" in text
     assert "skip-existing: true" not in text
     assert "packages-dir: dist/" in text  # the upload job reads the downloaded artifact
-    jobs = text.split("  publish:")
+    jobs = text.split("\n  verify:\n")[0].split("  publish:")
     assert "id-token: write" not in jobs[0] and "id-token: write" in jobs[1]  # only the upload job holds OIDC
     assert "run:" not in jobs[1]  # the upload job runs no repository or build code
     assert "ref:" not in text  # the checkout takes the triggering ref and SHA, not a short tag name
@@ -79,7 +79,7 @@ def test_rust_publisher_routes_by_the_tag_and_compares_company_crates() -> None:
     assert 'cargo publish --locked --no-verify -p "$CRATE"' in text  # the credential job rebuilds nothing; the check job verified
     assert text.count("working-directory: ${{ steps.tag.outputs.workspace }}") >= 3
     assert "working-directory: ${{ needs.check.outputs.workspace }}" in text  # the upload job publishes from the same workspace
-    jobs = text.split("  publish:")
+    jobs = text.split("\n  verify:\n")[0].split("  publish:")
     assert "id-token: write" not in jobs[0] and "id-token: write" in jobs[1]  # only the upload job holds OIDC
 
 
@@ -158,3 +158,95 @@ def test_python_manifest_version_is_readable() -> None:
     entry = CONFIG["python"]
     version = release.read_version(entry["kind"], (ROOT / entry["manifest"]).read_text())
     assert version  # the unreleased 0.1.0.dev0 reads; a hand bump to 0.1.0 is what releases it
+
+
+# ---------------------------------------------------------------- release.yml: the phases (one-release.md 2.3)
+
+def release_jobs() -> dict[str, str]:
+    """release.yml's jobs as name -> text, from the two-space-indented job headers (no YAML library needed)."""
+    text = (GITHUB / "workflows" / "release.yml").read_text()
+    body = text[text.index("\njobs:\n") + len("\njobs:\n"):]
+    parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):\n", body)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def needs_of(job: str) -> list[str]:
+    found = re.search(r"(?m)^    needs: \[?([a-z, -]+?)\]?$", release_jobs()[job])
+    return [n.strip() for n in found.group(1).split(",")] if found else []
+
+
+def test_release_runs_on_the_company_tag_and_dry_runs_on_the_machinery() -> None:
+    text = (GITHUB / "workflows" / "release.yml").read_text()
+    head = text[text.index("\non:\n"): text.index("\njobs:\n")]
+    assert 'tags: ["actionstate/v*"]' in head and "capsulectl/v*" not in head
+    assert "workflow_dispatch:" in head and "pull_request:" in head
+    for path in ("company-packages.json", "release_plan.py", "release_pairing.py", "workflows/release.yml", "workflows/publish-ts.yml"):
+        assert f'".github/{path}"' in head, path
+
+
+def test_release_phases_run_in_order_and_nothing_writes_before_the_approval() -> None:
+    jobs = release_jobs()
+    assert list(jobs) == ["plan", "build", "approve", "registries", "launchers", "go-tags", "publish"]
+    assert needs_of("build") == ["plan"] and needs_of("approve") == ["plan", "build"]
+    assert "approve" in needs_of("registries") and "registries" in needs_of("launchers")
+    assert needs_of("go-tags") == ["plan", "registries", "launchers"]  # Go tags follow every registry publish
+    assert needs_of("publish") == ["plan", "registries", "launchers", "go-tags"]
+    for name in ("plan", "build", "approve"):  # a dry run and the approval wait hold a read-only token and no OIDC
+        assert "contents: read" in jobs[name] and "write" not in jobs[name].split("steps:")[0], name
+        assert "id-token" not in jobs[name], name
+    assert "environment:" in jobs["approve"] and "github.event_name == 'push'" in jobs["approve"]
+    for name in ("plan", "build", "registries", "launchers", "go-tags", "publish"):
+        assert "environment:" not in jobs[name], name  # one approval, before the first write
+    for name in ("plan", "build"):
+        assert "git push" not in jobs[name] and not re.search(r"gh release (create|upload|edit)", jobs[name]) and "/dispatches" not in jobs[name], name
+
+
+def test_release_registries_stop_for_the_owner_then_dispatch_and_wait() -> None:
+    registries = release_jobs()["registries"]
+    assert registries.index("release_plan.py bootstrap") < registries.index("/dispatches")
+    assert 'gh run watch "$run" --interval 30 --exit-status' in registries  # a failed publisher stops the phases after it
+    assert "already exists on another commit" in registries
+    assert 'ref="refs/tags/$tag"' in registries  # the full ref, so a branch named like the tag cannot take the run
+
+
+def test_release_publish_verifies_old_and_new_identities_before_the_draft_is_published() -> None:
+    publish = release_jobs()["publish"]
+    final = publish.index("--draft=false")
+    for needle in ("--signer-workflow \"$signer\"", "action-state-group/evidencebook/.github/workflows/release.yml", "is not on $GITHUB_SHA"):
+        assert needle in publish and publish.index(needle) < final, needle
+    launchers = release_jobs()["launchers"]
+    assert "--draft" in launchers and "--draft=false" not in launchers  # the release stays a draft until phase 6
+    assert launchers.index("release_pairing.py") < launchers.index("Attest pairing.json") < launchers.index("Upload the draft GitHub release")
+
+
+def test_release_compares_the_complete_set_and_waits_for_its_own_publisher_run() -> None:
+    jobs = release_jobs()
+    launchers = jobs["launchers"]
+    # The published release holds the core's and capsule-cli's binaries, so the state check reads the set after they are in dist.
+    assert launchers.index("scripts/release-core-assets.sh") < launchers.index("release_plan.py --repo ../.. plan --package launchers") < launchers.index("Write pairing.json")
+    assert "gh release delete" in launchers  # a leftover draft is replaced, never patched with --clobber
+    assert "--clobber" not in launchers
+    assert "return_run_details=true" in jobs["registries"] and "headSha" in jobs["registries"]
+    assert "shell: bash" in (GITHUB / "workflows" / "release.yml").read_text().split("\njobs:\n")[0]  # pipefail for every step
+    assert "--source-ref" in jobs["publish"] and "--source-digest" in jobs["publish"]
+
+
+def test_release_refuses_a_package_tag_on_another_commit_before_the_first_publish() -> None:
+    registries = release_jobs()["registries"]
+    first_check = registries.index("already exists on another commit")
+    assert first_check < registries.index("/dispatches") and first_check < registries.index("git push")
+
+
+def test_release_reads_remote_tags_so_that_only_exit_two_means_absent() -> None:
+    text = (GITHUB / "workflows" / "release.yml").read_text()
+    assert "if git ls-remote" not in text  # a network failure must stop the run, not read as "no tag"
+    for job in ("registries", "go-tags"):
+        body = release_jobs()[job]
+        assert "remote_tag_exists()" in body and '2) return 1' in body and "remote_tag_exists \"$tag\"" in body, job
+
+
+def test_python_publisher_verifies_what_pypi_serves_after_the_upload() -> None:
+    text = (GITHUB / "workflows" / "publish-python.yml").read_text()
+    verify = text[text.index("\n  verify:\n"):]
+    assert "needs: [build, publish]" in verify and "release_plan.py plan --package" in verify and "action=skip" in verify
+    assert "id-token" not in verify  # a read-only job: it uploads nothing
