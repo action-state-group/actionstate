@@ -423,7 +423,9 @@ def test_a_recorded_change_of_the_counterpartys_website_still_shows_on_the_card(
     monkeypatch.undo()
     change = {"source": "the seller's message", "who": {"domain": "elsewhere.invalid"}}
     buyer._run("note", "--deal", deal, "--kind", "change", "--input", buyer._file("change.json", change))
-    assert "payee or contact changed" in _card(buyer, buyer.pay(deal, "reference-a", str(tmp / "leg.json")))
+    card = _card(buyer, buyer.pay(deal, "reference-a", str(tmp / "leg.json")))
+    # A moved website is said with both websites, in place of the plain payee-or-contact line (#2690).
+    assert "at seller.example. This checkout is at elsewhere.invalid" in card
 
 
 def test_a_website_first_recorded_later_is_shown_and_is_not_a_change(pair):
