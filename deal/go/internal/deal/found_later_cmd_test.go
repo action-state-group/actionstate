@@ -39,6 +39,9 @@ func TestFoundLaterCommands(t *testing.T) {
 		var m map[string]any
 		if err == nil {
 			require.NoError(t, json.Unmarshal([]byte(out), &m), out)
+		} else if out != "" {
+			// A refusal that speaks prints its result before its error.
+			require.NoError(t, json.NewDecoder(strings.NewReader(out)).Decode(&m), out)
 		}
 		return m, err
 	}
@@ -64,8 +67,10 @@ func TestFoundLaterCommands(t *testing.T) {
 	assert.Equal(t, first["record_id"], again["record_id"])
 	_, err = add(rows(row("found-777", `,"status":"unknown"`)), "found-777")
 	require.ErrorContains(t, err, "other content: a known outcome does not go back to not known")
-	_, err = add(rows(strings.Replace(row("found-777", `,"status":"declined"`), "foundmarker.example", "other.example", 1)), "found-777")
+	refused, err := add(rows(strings.Replace(row("found-777", `,"status":"declined"`), "foundmarker.example", "other.example", 1)), "found-777")
 	require.ErrorContains(t, err, "the shop differs")
+	// The person is told which, in one sentence.
+	assert.Equal(t, "I didn't change what is recorded for this purchase, because this row names a different shop.", refused["say"])
 	// An approval seen is not final: the refusal of the payment is recorded
 	// beside it, and counts.
 	declined, err := add(rows(row("found-777", `,"status":"declined"`)), "found-777")
@@ -78,9 +83,10 @@ func TestFoundLaterCommands(t *testing.T) {
 	day := cli.Clock().UTC().Format("Jan 2, 2006")
 	assert.Equal(t, "Updated "+day+". First recorded "+day+" as approval seen.", updated[3])
 	// An input error, so the reason is printed: a conflict's text is replaced.
-	_, err = add(file, "found-777")
+	final, err := add(file, "found-777")
 	require.ErrorIs(t, err, cli.ErrInput)
 	require.ErrorContains(t, err, "it was recorded as declined, which is final")
+	assert.Contains(t, final["say"], "already shows a final outcome")
 
 	// buyerChecked's check of the same payment, long before: recorded, and said.
 	checked := `{"id":"found-888","at":"2027-03-01T18:00:00Z","tool":"link","action":"pay","status":"failed","observed":"approval","amount_minor":4500,"amount_kind":"ceiling","currency":"USD","merchant_domain":"kettle.example"}`
