@@ -165,7 +165,8 @@ class Checkers(unittest.TestCase):
     def test_every_declared_not_measured_clause_has_a_checker_and_a_row(self):
         s = load()
         declared = {f"{c['id']}.{k['id']}" for c, k in rows(s) if k.get("measurability") == "declared_not_measured"}
-        self.assertEqual(declared, set(DECLARED_NOT_MEASURED))
+        # The table is every pack's; the EU pack's rows are the ones registered as EU-*.
+        self.assertEqual(declared, {k for k, (register_id, _) in DECLARED_NOT_MEASURED.items() if register_id.startswith("EU-")})
         for clause_id in declared:
             self.assertIs(RECOMPUTE_CHECKS[clause_id], check_declared_not_measured)
 

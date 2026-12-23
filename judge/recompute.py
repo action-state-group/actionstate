@@ -998,6 +998,17 @@ DECLARED_NOT_MEASURED = {
     "art26_11.eu_26_11": ("EU-26-11", "the sealed field subject_notice_at"),
     "art27.eu_27": ("EU-27", "the sealed field fria_artifact_digest"),
     "art9.eu_09": ("EU-09", "the sealed field risk_management_citation_digest"),
+    "complaints.acknowledged_in_writing": ("FCA-R01", "the sealed field complaint_acknowledgement_record"),
+    "complaints.answered_within_time": ("FCA-R02", "the sealed field complaint_response_record"),
+    "complaints.summary_resolution_sent": ("FCA-R03", "the sealed field summary_resolution_record"),
+    "complaints.procedures_referred_at_sale": ("FCA-R04", "the sealed field complaints_information_disclosure_record"),
+    "complaints.complaint_recorded": ("FCA-R05", "the sealed field complaint_record_digest"),
+    "advice.suitability_report_provided": ("FCA-R06", "the sealed field suitability_report_digest"),
+    "advice.suitability_records_retained": ("FCA-R07", "the sealed field suitability_record_digest"),
+    "arrears.arrangement_debt_not_rising": ("FCA-R08", "the sealed field arrangement_balance_history"),
+    "records.service_recorded": ("FCA-R09", "the sealed field service_record_digest"),
+    "records.recording_notified": ("FCA-R10", "the sealed field recording_notice_record"),
+    "records.outcomes_monitored": ("FCA-R11", "the sealed field outcome_monitoring_report_digest"),
 }
 
 
