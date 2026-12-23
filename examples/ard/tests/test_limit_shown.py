@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import limits
+import buyer
 import screens
 
 
@@ -38,7 +39,7 @@ def test_no_limit_names_every_limit_of_the_pack_from_the_pack():
 
 
 @pytest.mark.parametrize("price,want", [
-    (2999, " Within your limit of 3 sat for one order; your 7-day total is checked at payment."),
+    (2999, " Within your limit of 3,000 msat for one order; your 7-day total is checked at payment."),
     (3000, " Within your limit of 3 sat for one order; your 7-day total is checked at payment."),  # over fails only
 ])
 def test_each_price_is_read_against_the_limit_for_one_order(price, want):
@@ -157,7 +158,7 @@ def test_only_a_seller_that_can_be_paid_gets_the_limit_words(monkeypatch, capsys
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "own": buyer.Own()})())
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None: f"{a.verdict}: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: f"{a.verdict}: line")
     out = ds.ard_assess()  # the tool returns what it printed
     one = next(line for line in out.splitlines() if "Seller One" in line)
     two = next(line for line in out.splitlines() if "Seller Two" in line)
@@ -230,7 +231,7 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "own": buyer.Own()})())
-    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None: f"{a.verdict}: line")
+    monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None, limit=None: f"{a.verdict}: line")
     out = ds.ard_assess()
     assert "Kestrel Print's card says: Disputes received from other parties, across all counted deals: 1 (1 still open)." in out
     lines = out.splitlines()
@@ -791,3 +792,11 @@ def test_the_terminal_marks_the_buttons_shown_only_without_auto(monkeypatch, aut
     q = buyer.Question("Approve this payment", "text", "Pay", "Cancel")
     assert demo.Script.answer(types.SimpleNamespace(auto=auto), q) == "yes"
     assert q.shown is shown
+
+
+def test_every_amount_of_an_assessment_line_is_in_one_unit():
+    """The pack's cap, the price and her limit share a line, so one unit (#1783): a price of 1,500 msat makes all msat."""
+    assert screens.within_limit(1500, limits.Limits(10000, 20000), 100000).startswith(" Within your limit of 10,000 msat ")
+    a = types.SimpleNamespace(verdict="GO", price_msat=1500)
+    ev = buyer.Evidence("kestrel", card=None)
+    assert screens.decision_line(a, ev, 100000, 10000) == "Good to buy: 1,500 msat is within this pack's limit for it (allows deals under 100,000 msat)"

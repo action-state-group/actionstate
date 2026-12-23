@@ -349,7 +349,7 @@ def limit_question(period: str, limit_msat: int) -> tuple[str, str]:
     return (f"Set your {name}", f"Set your {name} to {msat(limit_msat)}? {what}")
 
 
-def within_limit(price_msat: int, limits: Limits) -> str:
+def within_limit(price_msat: int, limits: Limits, cap_msat: int | None = None) -> str:
     """What the assessment says of a price against the person's limits (Sherlock2, #562), by which she set. The per-order
     caps finding fails only over the per-order limit; the 7-day total is checked at payment, against the deals she has
     paid by then, only when she set a 7-day limit. "" with no limit set (the pack's tiers speak then). For a price
@@ -357,7 +357,8 @@ def within_limit(price_msat: int, limits: Limits) -> str:
     if limits.per_order is None:
         return " No per-order limit of yours; your 7-day total is checked at payment." if limits.weekly is not None else ""
     week = "your 7-day total is checked at payment." if limits.weekly is not None else "your total over 7 days isn't checked."
-    return f" Within your limit of {msat(limits.per_order)} for one order; {week}"
+    beside = [limits.per_order, price_msat] + ([cap_msat] if cap_msat else [])  # the line's amounts: one unit
+    return f" Within your limit of {amounts(*beside)[0]} for one order; {week}"
 
 
 #: The prefix of a line for a seller the pack says GO whose price is over the person's own per-order limit (action-state-group/evidencebook#1843). It is
@@ -542,10 +543,14 @@ def _holder(ev: Evidence) -> str | None:
 VERDICT_WORDS = {"GO": "Good to buy", "LIMIT": "Small orders only", "NO": "Not from this seller"}
 
 
-def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None = None) -> str:
+def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None = None, limit_msat: int | None = None) -> str:
     """One line: the decision and why, for this seller and this price (Sherlock2's wording, #285)."""
     if a.verdict == "GO":
-        price, cap = amounts(a.price_msat, ceiling_msat_for_tier) if ceiling_msat_for_tier else (msat(a.price_msat), "")
+        beside = [ceiling_msat_for_tier] if ceiling_msat_for_tier else []
+        if limit_msat is not None:  # :func:`within_limit` follows on the same line: one unit for all of them
+            beside.append(limit_msat)
+        price, *said = amounts(a.price_msat, *beside)
+        cap = said[0] if ceiling_msat_for_tier else ""
         within = f" (allows deals under {cap})" if cap else ""
         return f"Good to buy: {price} is within this pack's limit for it{within}"
     card = ev.card or {}
