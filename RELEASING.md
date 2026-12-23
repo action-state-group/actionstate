@@ -76,7 +76,7 @@ registry). The old names get a final pointer release each (see "Final releases o
 | 3 registries | `registries` | for each non-Go package in the order of the packages file: refuse a tag on another commit (all of them first, before any write), push the tag, dispatch its publisher with the REST API and wait for that run; a failed publisher stops the phases after it |
 | 4 launchers | `launchers` | attest the launchers, add the core's published binaries, compare the whole set with an existing release, write and attest `pairing.json`, verify the new attestations, upload a draft release |
 | 5 Go | `go-tags` | push each Go module tag at the commit (refusing one on another commit) and fetch it through the proxy from an empty module cache |
-| 6 publish | `publish` | every package tag is on the commit; the draft holds exactly what `SHA256SUMS` lists (the manifest checked against phase 4's digest); each attested file verifies for this tag and commit; the previous `capsulectl/v*` release verifies with its own old identity; then the draft is published, and immutable from then on |
+| 6 publish | `publish` | every package tag is on the commit; the draft holds exactly what `SHA256SUMS` lists (the manifest checked against phase 4's digest); each attested file verifies for this tag and commit; `capsulectl/v0.1.19` verifies with the old repository name and the newest earlier release with the current one; then the draft is published, and immutable from then on |
 
 Each publisher also checks its own package: it compares the version with its registry before the upload (a PyPI
 file only completes a partial upload when its source check passes), and `publish-python.yml`'s `verify` job reads the
@@ -214,9 +214,10 @@ From the downloaded assets: `sha256sum -c SHA256SUMS`, then the identities, each
   (the same bundle is also published as `capsulectl-deal-vX.Y.Z.sigstore.json` and
   `capsulectl-actionstate-vX.Y.Z.sigstore.json`; the deal one keeps the name evidencebook-deal's releases used);
 - `pairing.json`, signed on its own: the same command with `--bundle pairing.json.sigstore.json`;
-- **an old release**, `capsulectl/v0.1.x`, keeps the identity it was signed with: `--repo action-state-group/evidencebook
-  --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml`. Every `release.yml` run verifies
-  the latest old release this way before it publishes, so a rename never silently breaks the old attestations.
+- **an old release**, `capsulectl/v0.1.19` and earlier, keeps the identity it was signed with: `--repo
+  action-state-group/evidencebook --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml`
+  (`v0.1.20` and later were built after the rename and name `actionstate`). Every `release.yml` run verifies `v0.1.19`
+  this way before it publishes, so a rename never silently breaks the old attestations.
 
 Every launcher's `cli-plugin-metadata` reports exactly `$CORE` as `core_version` (install the core and each
 launcher from the downloaded assets, with no mismatch override).
