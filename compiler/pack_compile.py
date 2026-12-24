@@ -473,7 +473,7 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
     for key in ("pack_id", "pack_version", "rubric_version", "outcome_statement", "resolution_rule", "counterparty"):
         require_str(key)
 
-    # contract_ref (build_compiled_json: f"{pack_id}@{pack_version}") must match the
+    # contract_ref (the compiler writes f"{pack_id}@{pack_version}") must match the
     # Evidence Result v0 ContractRef pattern "^[^@\\s]+@[^@\\s]+$": an "@" or whitespace
     # in either half would compile a pack that `capsulectl book result build` refuses.
     for key in ("pack_id", "pack_version"):
@@ -895,7 +895,7 @@ def _validate_wording(source):
     if source.get("evaluator") is not None or template not in REPORT_TEMPLATES:
         return []
     entries = REPORT_TEMPLATES[template](source)
-    # the contract_ref build_compiled_json writes, so validate checks the bytes compile writes
+    # the contract_ref the compiler writes, so validate checks the bytes compile writes
     entries["report.contract_ref"] = f"{source['pack_id']}@{source['pack_version']}"
     return _folded_wording(source, entries)[1]
 
