@@ -280,9 +280,11 @@ Any refusal before the rename leaves the destination unchanged and removes
 the temporary file. A killed install can leave a `.install-*` file behind.
 It is inert, and `plugin ls` lists it under `interrupted_installs`.
 
-**No install by name.** A plugin ships from its own release, which the
-core's messages do not name: `plugin install NAME` refuses, and says to
-install the plugin file from its release with the file form.
+**Install from a release.** `plugin install NAME... --release TAG` (or
+`--all`) downloads the plugins from that release over HTTPS, checks them
+against its `pairing.json`, `SHA256SUMS` and build attestation, and needs no
+`gh`. A name without `--release` is refused: a plugin ships from its own
+release, not capsulectl's.
 
 **Remove** deletes `capsulectl-NAME` from the per-user root if it is a
 regular file. It leaves a `capsulectl-NAME.d/` presentation directory in
