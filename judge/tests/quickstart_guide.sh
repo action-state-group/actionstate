@@ -457,6 +457,29 @@ grep -q "Could not decide" "$work/airline-report.txt" || fail "airline report: t
 grep -qE "(^|[^0-9])0 (evaluations|rule checks) with an unknown result" "$work/airline-report.txt" || fail "airline report: the page does not say how many evaluations are unknown"
 grep -q "of 50" "$work/airline-report.txt" || fail "airline report: the page does not count its 50 conversations"
 echo "airline report page: 50 case lines, tallies drawn"
+
+step "step 8c (optional): the page where the holder withheld content"
+PATH="$(dirname "$CTL"):$PATH" bash "$REPO/examples/quickstart/withheld_page.sh" ./airline-report ./withheld-report \
+  >"$work/withheld.out" 2>&1 || { tail -n 20 "$work/withheld.out"; fail "withheld_page.sh did not build the page"; }
+python3 "$REPO/judge/tests/dump_dom.py" "$CHROME" "file://$work/w/withheld-report/report.html" "$work/chrome-withheld" \
+  >"$work/withheld.dom" 2>"$work/chrome-withheld.log" || { tail -n 20 "$work/chrome-withheld.log"; fail "withheld page: Chrome gave no DOM"; }
+# every claim the Result marks WITHHELD has its own line on the page, in the trust section
+python3 - "$work/withheld.dom" ./withheld-report/result.json <<'PYEOF' || fail "withheld page: a WITHHELD claim is not listed as withheld"
+import json, re, sys
+def claims(x):
+    if isinstance(x, dict):
+        if (x.get("presentation") or {}).get("status") == "WITHHELD":
+            yield x["id"]
+        x = list(x.values())
+    if isinstance(x, list):
+        for v in x:
+            yield from claims(v)
+ids = set(claims(json.load(open(sys.argv[2]))))
+items = re.findall(r'<li\b[^>]*data-cites="([^"]*)"[^>]*>(.*?)</li>', open(sys.argv[1]).read(), flags=re.S)
+listed = {i for i, item in items if "Withheld by the holder" in re.sub(r"<[^>]+>", "", item)}
+sys.exit(0 if ids and ids <= listed else f"WITHHELD claims {sorted(ids)}, listed as withheld {sorted(listed)}")
+PYEOF
+echo "withheld page: every WITHHELD claim is listed as Withheld by the holder"
 fi
 
 if [[ "$PART" != airline ]]; then  # part eu

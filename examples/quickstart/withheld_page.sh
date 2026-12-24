@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Build a page on which some claims read "Withheld by the holder" (evidencebook#1918): the case set of RUNBOOK.md
+# step 8, disclosed with its payloads withheld, judged by the everyday-rules pack with the mock judge (no key, no
+# model). Run it from the checkout's root after step 8 (the folder that holds checkpoint.json). Each command is printed
+# before it runs.
+set -euo pipefail
+report=${1:-./airline-report}
+out=${2:-./withheld-report}
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+pack=$repo/packs/everyday-rules/compiled
+[ -f "$report/run.json" ] || { echo "No $report/run.json: run RUNBOOK.md step 8 first." >&2; exit 1; }
+[ ! -e "$out" ] || { echo "$out already exists: move it, or give another folder as the second argument." >&2; exit 1; }
+mkdir -p "$out"
+
+show() { { printf '+'; printf ' %q' "$@"; echo; } >&2; }
+run() { show "$@"; "$@"; }
+
+# The case set disclosed with its payloads stays out of the folder you may share.
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+set_record=$(jq -r .case_set "$report/run.json")
+run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected --out "$scratch/all.json" >/dev/null
+
+# Withhold every record's payload. capsulectl refuses, naming them, the ids that are not in this root's closure.
+ids=$(jq -r '.records[].capsule_id' "$scratch/all.json")
+withhold=()
+for id in $ids; do withhold+=(--withhold-payload "$id"); done
+probe=(capsulectl disclose --profile tau2 --root "$set_record" --payloads selected "${withhold[@]}" --out "$scratch/probe.json")
+show "${probe[@]}"
+if ! refusal=$("${probe[@]}" 2>&1); then
+  outside=$(printf '%s\n' "$refusal" | sed -n "s/.*names no record of this bundle's closure: \([0-9a-f, ]*\).*/\1/p" | head -1 | tr -d ,)
+  [ -n "$outside" ] || { printf '%s\n' "$refusal" >&2; exit 1; }
+  withhold=()
+  for id in $ids; do case " $outside " in *" $id "*) ;; *) withhold+=(--withhold-payload "$id") ;; esac; done
+fi
+run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected "${withhold[@]}" --out "$out/withheld.json" >/dev/null
+
+echo "+ JEV_JUDGE_BACKEND=mock (the mock judge: its verdicts are placeholders)" >&2
+JEV_JUDGE_BACKEND=mock run python3 "$repo/judge/judge_bundle.py" --bundle "$out/withheld.json" --pack "$pack/compiled.json" \
+  --generated-at "$(date -u +%FT%TZ)" --out "$out/result.json"
+run capsulectl book result build --profile tau2 --result "$out/result.json" --out "$out/result-sealed.json" \
+  --capsule-out "$out/result-capsule.json" >/dev/null
+run capsulectl cll checkpoint create --profile tau2 >/dev/null
+run capsulectl disclose --profile tau2 --root "$(jq -r '.capsule_id // .id' "$out/result-capsule.json")" --closure-depth 3 \
+  --payloads selected "${withhold[@]}" --out "$out/bundle.json" >/dev/null
+run python3 "$repo/compiler/wire_presentation.py" --bundle "$out/bundle.json" --presentation "$pack/presentation.json" \
+  --out "$out/bundle-wired.json"
+run capsulectl book report build --profile tau2 --bundle "$out/bundle-wired.json" --card outcome \
+  --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
+  --wording "$pack/wording.en.json" --wording-digest "$(cat "$pack/wording.en.sha256")" --out "$out/report.html" >/dev/null
+echo "The page is at $out/report.html. Its trust section lists the claims that read \"Withheld by the holder\"."
