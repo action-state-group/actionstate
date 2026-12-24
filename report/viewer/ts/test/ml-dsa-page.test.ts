@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { parseCoseKey } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
-import { readKeyFile } from "../src/reader-keys.js";
+import { otherSideLine, readKeyFile } from "../src/reader-keys.js";
 
 const vector = JSON.parse(
   readFileSync(
@@ -145,5 +145,10 @@ describe("an ML-DSA page", async () => {
       expect(readKeyFile(file)?.pub).toEqual(keys[0]!.pub);
     expect(readKeyFile(new TextEncoder().encode("{}"))).toBeUndefined();
     expect(readKeyFile(new TextEncoder().encode("no key"))).toBeUndefined();
+  });
+
+  it("words one record of the other side in the singular", () => {
+    expect(otherSideLine(1, 1)).not.toMatch(/\d|records/u);
+    expect(otherSideLine(1, 3)).toContain("1 of the other side's 3 records");
   });
 });

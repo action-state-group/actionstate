@@ -23,6 +23,7 @@ const WORDS = {
   ed25519: ENTRIES["reader-key.ed25519"],
   otherSide: ENTRIES["reader-key.other-side"],
   otherSideOne: ENTRIES["reader-key.other-side.one"],
+  otherSideMatched: ENTRIES["reader-key.other-side.matched"],
   unmatched: ENTRIES["reader-key.unmatched"],
   unmatchedWithPageKeys: ENTRIES["reader-key.unmatched.page-keys"],
 } as const;
@@ -107,6 +108,15 @@ export function readKeyFile(bytes: Uint8Array): ReaderKey | undefined {
   }
 }
 
+/** The line for the other side's unchecked signatures, `unchecked` of its `records`. */
+export function otherSideLine(unchecked: number, records: number): string {
+  return records === 1
+    ? WORDS.otherSideOne
+    : WORDS.otherSide
+        .replace("{n}", String(unchecked))
+        .replace("{total}", String(records));
+}
+
 /**
  * On a drawn page over ML-DSA records: beside the verdict, what a passed check
  * under this key shows (or that the loaded key names no record), and the
@@ -164,13 +174,22 @@ export async function addReaderKeyControl(
   if (unchecked > 0) {
     const line = document.createElement("p");
     line.dataset.otherSide = "unchecked";
-    const records = theirs!.total + theirs!.others;
-    line.textContent =
-      records === 1
-        ? WORDS.otherSideOne
-        : WORDS.otherSide
-            .replace("{n}", String(unchecked))
-            .replace("{total}", String(records));
+    line.textContent = otherSideLine(unchecked, theirs!.total + theirs!.others);
+    box.append(line);
+  }
+  // The reader's key checked the other side's records and not this page's own:
+  // say so, beside the page's "checked no record" line.
+  if (
+    source === "reader" &&
+    own.total > 0 &&
+    own.passed === 0 &&
+    theirs !== undefined &&
+    theirs.passed > 0 &&
+    theirs.passed === theirs.total
+  ) {
+    const line = document.createElement("p");
+    line.dataset.otherSide = "matched";
+    line.textContent = WORDS.otherSideMatched;
     box.append(line);
   }
   // The browser's own file control says "No file chosen" after the page is
