@@ -1165,7 +1165,7 @@ The tests, the demo scripts and the presentation fixtures build `capsulectl` fro
 
 - The ARD buyer feeds a final ruling to the assessment with its adjudicator's key, read from the buyer's own agreement, so a pack that lists adjudicators counts it (#2526). Under such a pack, a key that cannot be read stops the assessment.
 
-- viewer: the viewer library can check a page over ML-DSA records: `emitter.OfflineOptions.CandidateKeys` carries the writer's public keys, a reader can load their own, the page says whose key it used, and rung 3 names the record's algorithm. `capsulectl book` and `capsulectl deal` do not give their pages those keys yet (#2566).
+- viewer: the viewer library can check a page over ML-DSA records: `emitter.OfflineOptions.CandidateKeys` carries the writer's public keys, a reader can load their own, the page says whose key it used, and rung 3 names the record's algorithm. `capsulectl book report build --candidate-key-file` checks ML-DSA records when it builds a page. The page opens without the key, so it first reads Incomplete even when the records are fine; in a browser that supports ML-DSA, the reader can check the signatures by loading your public key on the page. `capsulectl deal` does not draw a page for them yet: check a deal bundle with `capsulectl deal verify --bundle`. Anyone else checking it needs your store's public key too: the `cose_key` value in its `record-key.json`, passed as `--trusted-cose-key` (#2566).
 
 - viewer: a record on the other side's part that carries no signature leaves the page incomplete, like an unchecked one (#2566).
 
