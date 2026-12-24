@@ -56,12 +56,22 @@ func shownDirectory(source string) string {
 		return filepath.Base(source)
 	}
 	u, err := url.Parse(source)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
-		return path.Base(source)
+	if err != nil {
+		return unnamedDirectory
+	}
+	if u.Scheme != "https" && u.Scheme != "http" {
+		// only the last part of the path: never a query, a host or a user
+		if name := path.Base(u.Path); name != "." && name != "/" {
+			return name
+		}
+		return unnamedDirectory
 	}
 	u.User, u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = nil, "", false, "", ""
 	return u.String()
 }
+
+// unnamedDirectory stands for a directory address that has no name to show.
+const unnamedDirectory = "address not shown"
 
 // v0CountersignMember is the countersign member for the copy value: nil when
 // it carries no countersignatures. When they cannot be checked (the

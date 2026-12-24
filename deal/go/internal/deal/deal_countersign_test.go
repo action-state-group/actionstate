@@ -159,7 +159,14 @@ func TestDealCountersignAttachesAndRendersTheSigner(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(page), `"directory":"countersigners.json"`)
 	assert.NotContains(t, string(page), filepath.Dir(directory))
-	assert.NotContains(t, string(email), filepath.Dir(directory))
+	_, bodies, files := emailParts(t, email)
+	require.Contains(t, files, "receipt.html")
+	for ctype, body := range bodies {
+		assert.NotContains(t, body, filepath.Dir(directory), ctype)
+	}
+	for name, file := range files {
+		assert.NotContains(t, string(file), filepath.Dir(directory), name)
+	}
 
 	verified, err := invoke(t, "", "countersign", "verify", "--profile", "deal", "--directory", directory, bundlePath)
 	require.NoError(t, err, verified)
@@ -316,6 +323,9 @@ func TestShownDirectoryCarriesNoLocalPathOrSecret(t *testing.T) {
 		"file:///Users/someone/countersigners.json":           "countersigners.json",
 		"https://example.test/dir/countersigners.json":        "https://example.test/dir/countersigners.json",
 		"https://u:secret@example.test/d.json?token=x#anchor": "https://example.test/d.json",
+		"file:///Users/someone/d.json?token=secret#a":         "d.json",
+		"other://u:secret@host?token=x":                       unnamedDirectory,
+		"https://u:se%zz@example.test/d.json":                 unnamedDirectory,
 	} {
 		assert.Equal(t, want, shownDirectory(source), source)
 	}
