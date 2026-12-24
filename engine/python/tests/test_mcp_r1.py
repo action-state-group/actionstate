@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Every failed MCP tool call answers with the R1 object (capsule-cli-result/v1), built by
-``evidencebook.failure`` and nowhere else (evidencebook#2470, #2430). ``error`` is the one-line text; the tool's own
+``capsule_engine.failure`` and nowhere else (evidencebook#2470, #2430). ``error`` is the one-line text; the tool's own
 ``reason`` and ``message`` are under ``detail``. The cause is fixed by the call site, never read from the text."""
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ import json
 from pathlib import Path
 
 import pytest
-from evidencebook.failure import CAUSES, RESERVED, failure
 
+from capsule_engine.failure import CAUSES, RESERVED, SPEC_VERSION, failure
 from capsule_engine.folds.errors import FoldDefinitionError, FoldDeterminismError
 from capsule_engine.mcp import tools
 
@@ -29,6 +29,12 @@ def assert_r1(result: dict, cause: str, reason: str) -> None:
     assert result["detail"]["reason"] == reason
     assert result["detail"]["message"] == result["error"]
     assert set(result) == set(r1(result)) | {"error", "detail"}
+
+
+def test_the_table_matches_evidencebooks():
+    """The other copy, which the other MCP and HTTP surfaces build with and which is compared with capsulectl."""
+    other = pytest.importorskip("evidencebook.failure")
+    assert (CAUSES, RESERVED, SPEC_VERSION) == (other.CAUSES, other.RESERVED, other.SPEC_VERSION)
 
 
 @pytest.fixture

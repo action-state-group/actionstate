@@ -125,6 +125,18 @@ jobs:
       - name: build, install into a fresh venv, run the clean-room check
         working-directory: engine/python
         run: bash scripts/clean_room_wheel.sh
+      # The mcp extra needs nothing outside the wheel and PyPI (evidencebook#2494): the server, installed
+      # that way and run from outside the checkout, answers initialize.
+      - name: the MCP server starts from the installed wheel
+        working-directory: engine/python
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/dist" .
+          python -m venv "$RUNNER_TEMP/mcp"
+          "$RUNNER_TEMP/mcp/bin/pip" install --quiet "$(ls "$RUNNER_TEMP"/dist/capsule_engine-*.whl)[mcp]"
+          cd "$RUNNER_TEMP"
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            | timeout 60 mcp/bin/python -m capsule_engine.mcp.server > answer.json
+          grep -q serverInfo answer.json
 
   # The Go guard against the shared vectors (go/guard/conformance_test.go).
   go:

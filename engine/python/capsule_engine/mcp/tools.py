@@ -20,17 +20,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-try:
-    # The one Python encoder of the R1 failure object (capsule-cli-result/v1), in evidencebook (evidencebook#2430).
-    from evidencebook.failure import failure
-except ImportError as exc:  # fail at import, not in the first failed call
-    raise ImportError(
-        "capsule_engine.mcp needs evidencebook.failure (the R1 failure object): install capsule-evidencebook "
-        "from the evidencebook repository's python/ (evidencebook#2470)"
-    ) from exc
-
 from ..cli.constraints_cmd import CHECKS, DEFAULT_CAPS_FOLD_ID
 from ..cli.format import summarize_action
+from ..failure import failure
 from ..folds.catalog import Catalog
 from ..folds.engine import _parse_timestamp, evaluate_one
 from ..folds.errors import AS_OF_REQUIRED_NOT_WALL_CLOCK, FoldDefinitionError, FoldDeterminismError
@@ -58,7 +50,7 @@ _DEDUPE_WINDOW_DAYS = 30  # matches GuardEngine's own default (guards/engine.py)
 
 
 def _error(cause: str, reason: str, message: str) -> dict[str, Any]:
-    """The R1 object for a failed tool call. ``cause`` (a key of ``evidencebook.failure.CAUSES``) is chosen by the
+    """The R1 object for a failed tool call. ``cause`` (a key of ``capsule_engine.failure.CAUSES``) is chosen by the
     call site, never from ``message``; the tool's own ``reason`` and ``message`` stay under ``detail``."""
     # ``error`` is one line (a YAML parse error spans several); the full text stays under ``detail``.
     return failure(cause, error=message.strip().splitlines()[0] if message.strip() else reason,
