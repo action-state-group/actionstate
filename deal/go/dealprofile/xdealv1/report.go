@@ -262,15 +262,13 @@ const (
 // first-stamp times of the challenges made to it that are held as of asOf (a
 // challenge with no known time is left out, as the card leaves it out). The
 // History card and the report both state it through this one function.
-func RulingFinality(final bool, challengeBy string, challengeTimes []string, asOf string) (string, error) {
+func RulingFinality(final bool, challengeBy string, challenges []standardhistory.Challenge, asOf string) (string, error) {
 	ruling := standardhistory.Ruling{Final: final}
 	if challengeBy != "" {
 		by := challengeBy
 		ruling.ChallengeBy = &by
 	}
-	for _, t := range challengeTimes {
-		ruling.Challenges = append(ruling.Challenges, standardhistory.Challenge{At: t})
-	}
+	ruling.Challenges = challenges
 	at, err := time.Parse(time.RFC3339, asOf)
 	if err != nil {
 		return "", err
@@ -388,7 +386,8 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 	}
 	rows := []ReportRow{}
 	for i, in := range ins {
-		row, err := reportRow(rb, of.TermsRows.Rows[i], in, srcs[i], legs[of.TermsRows.Rows[i].ID], c.AsOf)
+		in, src := rulingsAt(in, srcs[i], timesOf(rb), c.AsOf)
+		row, err := reportRow(rb, of.TermsRows.Rows[i], in, src, legs[of.TermsRows.Rows[i].ID], c.AsOf)
 		if err != nil {
 			return Report{}, nil, err
 		}
@@ -569,10 +568,16 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 			return nil, nil, fmt.Errorf("xdealv1: report: row %s's ruling digest: %w", agreed.ID, err)
 		}
 		ru := in.Rulings[k]
-		var made []string
-		for _, ref := range src.rulingChallenges[k] {
+		var made []standardhistory.Challenge
+		for i, ref := range src.rulingChallenges[k] {
 			if cr, _ := rec(ref); cr.Time != nil && *cr.Time <= asOf {
-				made = append(made, *cr.Time)
+				ch := standardhistory.Challenge{At: *cr.Time}
+				if d := src.decided[k][i]; d != nil {
+					if dr, _ := rec(*d); dr.Time != nil {
+						ch.DecidedAt = dr.Time
+					}
+				}
+				made = append(made, ch)
 			}
 		}
 		fin, err := RulingFinality(final, body.ChallengeBy, made, asOf)

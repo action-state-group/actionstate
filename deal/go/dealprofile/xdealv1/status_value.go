@@ -114,14 +114,17 @@ type StatusBooks struct {
 // carries neither, so a /7 card cannot be derived from it. Version 3 adds the
 // agreed forum classes and the times of each dispute's valid answers (SH
 // §17); a version 1 or 2 value carries neither, so a /8 card cannot be
-// derived from it.
-const StatusVersion = 3
+// derived from it. Version 4 adds the adjudicator's challenge decisions: when
+// each challenge was decided, when a ruling was replaced or took effect, and
+// challenge_decisions_unnamed.
+const StatusVersion = 4
 
 // The versions a card needs at least: /7 reads challenge times (version 2),
 // /8 reads forums and answers (version 3).
 const (
 	StatusVersionChallenges = 2
 	StatusVersionAnswers    = 3
+	StatusVersionDecisions  = 4
 )
 
 // StatusVersionKnown says whether a reader knows a status value's version: 1,
@@ -303,6 +306,14 @@ type StatusRuling struct {
 	// §16.1). Times only: no digest, no grounds. Version 2 and later.
 	ChallengeBy string       `json:"challenge_by,omitempty"`
 	Challenges  []StatusTime `json:"challenges,omitempty"`
+	// ChallengesDecided is, in the order of Challenges, the time of the
+	// decision on each ({"none": true} for an undecided one), omitted when
+	// none is decided. ReplacedAt is the time of the decision that replaced
+	// the ruling, EffectiveFrom of the one that put it in place; each is
+	// omitted when there is none. Times only. Version 4 and later.
+	ChallengesDecided []StatusTime `json:"challenges_decided,omitempty"`
+	ReplacedAt        *StatusTime  `json:"replaced_at,omitempty"`
+	EffectiveFrom     *StatusTime  `json:"effective_from,omitempty"`
 }
 
 // StatusTimeOnly is a remedy's time.
@@ -445,6 +456,26 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 			sr := StatusRuling{Final: r.Final, Value: r.Value, Time: timeOf(src.rulings[i]), RemedyDue: r.RemedyDue, ChallengeBy: src.rulingChallengeBy[i]}
 			for _, c := range src.rulingChallenges[i] {
 				sr.Challenges = append(sr.Challenges, timeOf(c))
+			}
+			anyDecided := false
+			var decided []StatusTime
+			for _, d := range src.decided[i] {
+				t := NoTime
+				if d != nil {
+					t, anyDecided = timeOf(*d), true
+				}
+				decided = append(decided, t)
+			}
+			if anyDecided {
+				sr.ChallengesDecided = decided
+			}
+			if d := src.replaced[i]; d != nil {
+				t := timeOf(*d)
+				sr.ReplacedAt = &t
+			}
+			if d := src.replaces[i]; d != nil {
+				t := timeOf(*d)
+				sr.EffectiveFrom = &t
 			}
 			row.Input.Rulings = append(row.Input.Rulings, sr)
 		}
@@ -739,14 +770,26 @@ func namedByOther(books map[byte][]StatusRecord, ref recRef) StatusTime {
 	return NoTime
 }
 
-// effectiveRuling is the adjudicator's first final ruling on the row in the
-// case book, none when its case book forked with different ones.
+// effectiveRuling is the ruling that applies to the row in the case book (the
+// first final one, moved on by each replacement), none when its case book forked with different ones.
 func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 	if conflicting {
 		return nil
 	}
+	var entries []caseEntry
 	for _, r := range b.CaseBook {
-		if rb, ok := bodyOf[RulingBody](r.Record.Body); ok && rb.Row == row && rb.Final && r.Record.Block.DealID == b.Offer.Block.DealID {
+		if r.Record.Block.DealID != b.Offer.Block.DealID {
+			continue
+		}
+		d, err := Digest(r.Record)
+		if err != nil {
+			continue
+		}
+		entries = append(entries, caseEntry{rec: r.Record, digest: d})
+	}
+	applied := appliedRulings(entries)[row]
+	for _, e := range entries {
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && e.digest == applied {
 			return rb
 		}
 	}
@@ -838,7 +881,18 @@ func ResolveRow(row StatusRow, at string, stamps map[uint64]string) (rowstatus.I
 	for _, w := range in.Withdrawals {
 		out.Withdrawals = append(out.Withdrawals, rowstatus.Withdrawal{Side: w.Side, Time: r(w.Time)})
 	}
+	// A decision counts once its time is known and not after at.
+	made := func(st *StatusTime) bool {
+		if st == nil {
+			return false
+		}
+		t := r(*st)
+		return t != nil && *t <= at
+	}
 	for _, ru := range in.Rulings {
+		if made(ru.ReplacedAt) || (ru.EffectiveFrom != nil && !made(ru.EffectiveFrom)) {
+			continue
+		}
 		out.Rulings = append(out.Rulings, rowstatus.Ruling{Final: ru.Final, Value: ru.Value, Time: r(ru.Time), RemedyDue: ru.RemedyDue})
 	}
 	for _, m := range in.Remedies {
