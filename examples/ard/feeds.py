@@ -261,7 +261,7 @@ def witness_hashes(events: list[dict]) -> list[Hash]:
 
 
 def _clock(at: str) -> str:
-    """A screen line's time with its zone ("12:16:32 CST"), from the demo's one formatter, ``screens.local_time`` (#742). Imported
+    """A screen line's date and time with its zone ("2026-11-25 12:16:32 CST"), from the demo's one formatter, ``screens.local_time`` (#742). Imported
     here because screens imports party, which imports this module."""
     from screens import local_time
     return local_time(at)

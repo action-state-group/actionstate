@@ -111,14 +111,14 @@ def _rows(lines: list[str], out=None) -> int:
 
 def fit(line: str, out=None) -> str:
     """The line wrapped at word boundaries to the terminal's width now (a terminal itself breaks a long line mid-word,
-    evidencebook-skills#736), the continuation lines indented under the words after a leading ``HH:MM:SS  `` clock. A word
+    evidencebook-skills#736), the continuation lines indented under the words after a leading ``YYYY-MM-DD HH:MM:SS ZONE  `` time. A word
     longer than the width is left to the terminal; a line that already fits, a blank one and any line going to something
     other than a terminal (``out``, default stdout) come back as they are."""
     out = out or sys.stdout
     width = min(max(shutil.get_terminal_size().columns, 1), WRAP_MAX)
     if not out.isatty() or len(line) <= width:
         return line
-    clock = re.match(r"\d\d:\d\d:\d\d {2}", line)
+    clock = re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+ {2}", line)
     indent = " " * (clock.end() if clock else 0)
     if len(indent) >= width // 2:
         indent = ""
