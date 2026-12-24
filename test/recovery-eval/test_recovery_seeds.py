@@ -549,6 +549,7 @@ class Freshness(Base):
             (f"{ev}/fixtures/lib/pack.sh", "shared fixture code", self.PACKS | {"outcome-pack-quickstart"}),
             (f"{ev}/fixtures/lib/quickstart.sh", "shared fixture code", {"outcome-pack-quickstart"}),
             (f"{ev}/sandbox.py", "sandbox", every),
+            ("packs/uk-fca-handbook-obligations/pack-source.yaml", "what the agent sees", {"fca-obligations"}),  # #3019
             (f"{ev}/fixtures/x.sh", "fixtures of no product", every),
             (f"{ev}/fixtures/lib/unused.py", "shared fixture code no fixture references", every),
         ):
@@ -1093,6 +1094,20 @@ class PackFixtureCounterexamples(unittest.TestCase):
     """Recoveries a grader must not accept (review round 1 and 2 of evidencebook#2428), against the real compiler."""
 
     FX = rs.HERE / "fixtures" / "everyday-rules"
+
+    @classmethod
+    def setUpClass(cls):
+        """These compile real packs, whose wording check asks capsulectl: without one that has it they say so and skip."""
+        root = rs.HERE.parents[1]
+        sys.path.insert(0, str(root / "compiler"))
+        import wording_pack
+        compiled = root / "packs" / "everyday-rules" / "compiled"
+        try:
+            wording_pack.check_bytes((compiled / "wording.en.json").read_bytes(),
+                                     (compiled / "wording.en.sha256").read_text().split()[0])
+        except wording_pack.PackError as e:
+            raise unittest.SkipTest(f"needs capsulectl v0.1.15 or later with the book plugin (`capsulectl book report "
+                                    f"check-wording`): {e}")
 
     def run_steps(self, n, *steps):
         import sandbox as sb
