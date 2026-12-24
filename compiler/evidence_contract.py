@@ -212,7 +212,7 @@ def from_pack(source, base_dir=None):
                 fold = crit.get("fold_id")
                 rule = [effective_claim(clause, switches), ""]
                 rule.append(f"Recomputed by fold {fold}." if fold else "Recomputed from the session's records.")
-                if evaluator is not None:
+                if evaluator is not None or source.get("code_check_ruleset"):
                     # A deterministic pack's evaluator (compiler/evaluators/) answers
                     # every row itself, out_of_scope included when its switch is on.
                     rule.append(_answers(oos))
@@ -226,7 +226,8 @@ def from_pack(source, base_dir=None):
                 req["evidence_rule"] = "\n".join(rule)
                 req["forward_verdict"] = FORWARD_RECOMPUTED
                 req["backward_verdict"] = "DETERMINISTIC"
-            if grants_out_of_scope(clause, switches, f"{source['pack_id']}@{source['pack_version']}", evaluator):
+            if grants_out_of_scope(clause, switches, f"{source['pack_id']}@{source['pack_version']}",
+                                   evaluator or source.get("code_check_ruleset")):
                 # EC out_of_scope_allowed: one spelling, present and true or absent.
                 req["out_of_scope_allowed"] = True
             if crit.get("measurability"):

@@ -1,1 +1,0 @@
-- The ARD demo's chat receipt says each term in the viewer's words and sentences and keeps no status words of its own (#1783).

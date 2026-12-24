@@ -366,7 +366,7 @@ func (x shelfDealIndex) records(ctx context.Context, dealID string) ([]evidenceb
 	})
 	for _, r := range records {
 		if _, err := x.held(ctx, r); err != nil {
-			return nil, err
+			return nil, unreadableRecord(r, err)
 		}
 	}
 	return records, nil
@@ -426,9 +426,15 @@ func (x shelfDealIndex) bookSteps(ctx context.Context, dealID string) ([]indexed
 	return out, nil
 }
 
-// bookStep is one step record as the index gives it: its local event from
-// the deal_local opening, checked against the header's commitment, and the
-// step it names checked against the record's book and position.
+// unreadableRecord names the record a read failed on, so that a person can
+// act on it (evidencebook#2842). No command shows or repairs a damaged record,
+// and an older copy of the store is not advised: going on from it signs a second
+// history after a checkpoint already witnessed, which the witness refuses.
+func unreadableRecord(r evidencebook.ShelfRecord, err error) error {
+	dealID, _ := dealOfBook(r.BookID)
+	return cli.Hint(err, fmt.Sprintf("record %s of deal %s cannot be read. Nothing can repair this record yet, and checks will keep stopping here until it can be read. Keep the folder as it is and don't send it to anyone (it holds your signing keys). Report only the record number, not the deal or anything from the folder, at https://github.com/action-state-group/actionstate/issues.\nRecord number: %s", r.RecordID, dealID, r.RecordID))
+}
+
 func (x shelfDealIndex) bookStep(ctx context.Context, r evidencebook.ShelfRecord) (indexedStep, error) {
 	dealID, _ := dealOfBook(r.BookID)
 	if !stepOfDeal(r.Header, dealID) {
@@ -441,7 +447,7 @@ func (x shelfDealIndex) bookStep(ctx context.Context, r evidencebook.ShelfRecord
 	}
 	local, err := x.opening(ctx, r, dealprofile.LocalField)
 	if err != nil {
-		return indexedStep{}, err
+		return indexedStep{}, unreadableRecord(r, err)
 	}
 	var ev dealEvent
 	if err := cli.DecodeJSON([]byte(local), &ev); err != nil || ev.DealID != dealID {

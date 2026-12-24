@@ -238,8 +238,6 @@ def test_runs_2_4_13_and_14_hold_alder_over_a_220_dollar_order_limit_in_the_code
     import limits
     import party
     monkeypatch.setattr(party, "CURRENCY", "USD")  # the dollar run's words, as the process prints them with ARD_RAIL=ucp
-    # the viewer's form, stood in: the macOS job runs this file without the words command (test_units asks for the real one)
-    monkeypatch.setattr(party, "money", lambda cents: f"${cents // 100:,}.{cents % 100:02d}")
     assert "$220 for any one order and $440 over 7 days" in _run(2)
     alder = types.SimpleNamespace(verdict="GO", price_msat=24000)
     line = screens.over_limit_line(alder, limits.Limits(per_order=22000, weekly=44000))

@@ -20,6 +20,11 @@ fix the source and compile again, never patch `compiled.json`, `axes.json` or a 
    `judge/report.sh` over a producer's own book) and the audit with
    [`weekly-blind-expert`](../weekly-blind-expert/SKILL.md). This skill judges nothing in prose.
 
+This is also the skill for two example packs, `eu-ai-act-obligations` (EU AI Act obligations) and
+`buzz-moderation-rules` (Buzz moderation rules, which names no judge yet). The
+[Outcome Pack quickstart](../../examples/quickstart/RUNBOOK.md) walks a whole run, from set-up to report, with the
+airline support outcomes pack and the EU AI Act obligations pack; it does not cover the Buzz pack.
+
 ## Step 1: draft the source
 
 Start from the **value proposition**: what should improve, and for whom. Derive the rest from it and
@@ -110,7 +115,10 @@ its own.
 
 `BOOK` is the profile the person named. If they named none, run `capsulectl profile list`, then
 `capsulectl profile show NAME` for each, and use the only one that can publish (a local store, not
-read-only, with a signing key). If none or more than one can, stop and ask which.
+read-only, with a signing key). If more than one can, stop and ask which. If none can, stop: tell the person that no
+profile here can publish the record, and ask them to set one up with `capsulectl profile create` (a local store, not
+read-only, with a signing key). Do not create a profile or a key yourself, and do not run the compiler without the
+record.
 
 ```sh
 python3 judge/skill_action.py --profile BOOK --skill outcome-pack-author --action pack-validate \

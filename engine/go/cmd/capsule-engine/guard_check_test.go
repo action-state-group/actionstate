@@ -52,6 +52,23 @@ func TestGuardCheckGoldens(t *testing.T) {
 	}
 }
 
+// TestGuardCheckAcceptsASellersV1Commit runs the command on one input `deal
+// check` handed a rules checker on a seller's x-deal-v1 commit: it carries the
+// offer the deal was opened on.
+func TestGuardCheckAcceptsASellersV1Commit(t *testing.T) {
+	in, err := os.ReadFile("../../guard/external/testdata/v1-seller-commit/input.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(in, []byte(`"offer"`)) {
+		t.Fatal("the input carries no offer")
+	}
+	code, out, stderr := runGuardCheck(t, in)
+	if code != 0 || stderr != "" || !strings.Contains(out, `"external-check-result/v0"`) {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, out, stderr)
+	}
+}
+
 // TestGuardCheckRefusals: every refusal exits 2 with nothing on stdout and
 // one line on stderr that repeats no value of the input.
 func TestGuardCheckRefusals(t *testing.T) {

@@ -32,7 +32,7 @@ func packCard(t *testing.T, kind, verdict, finding string) string {
 func TestAPackRowIsNamedOnTheCard(t *testing.T) {
 	pending := packCard(t, "deal", "not_evaluable", pendingRow)
 	assert.Contains(t, pending, `Your rule "The price was the price offered" is checked at the commit`)
-	assert.NotContains(t, pending, "I couldn't check this against your rules", "a pending row is not a false alarm")
+	assert.NotContains(t, pending, "I couldn't check", "a pending row is not a false alarm")
 
 	failed := packCard(t, "deal", "deny", failedRow)
 	require.Contains(t, failed, "NOT ALLOWED BY YOUR RULES")

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install_capsulectl.sh -- capsulectl and its plugins, from the latest release (examples/latest_release.sh), into
+# install_capsulectl.sh -- capsulectl, its plugins and capsule-engine, from the latest release (examples/latest_release.sh), into
 # ~/.local/bin. From a company release actionstate/vX.Y.Z everything comes from that one release, as its pairing.json
 # lists it: needs curl, jq, shasum; gh 2.68 or later, if installed (no sign-in needed), also checks the signature. Until a company release exists:
 # capsulectl-book from evidencebook's latest capsulectl release and capsule-cli's plugins (judge, calibration, ...) from
@@ -184,6 +184,9 @@ install_main() {
       -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
       -o "$D/bin/capsulectl-book" ./cmd/capsulectl-book) \
     || die "capsulectl-book did not build from evidencebook main ($eb) with its viewer and capsule-evidence main ($CAPSULE_CLI_COMMIT); the lines above say which"
+  echo "  Building capsule-engine from evidencebook ${eb:0:7} ..."
+  (cd "$dir/evidencebook/engine/go" && logged go build -trimpath -o "$D/bin/capsule-engine" ./cmd/capsule-engine) \
+    || die "evidencebook main ($eb) did not build capsule-engine"
   info=$(go version -m "$D/bin/capsulectl-book")
   main_module "$info" "$main_mod" \
     && linked "$info" "$VIEWER_GO_MODULE_NEW" "$VIEWER_BUILD/go" \
@@ -199,6 +202,7 @@ install_main() {
   (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; install_set) >/dev/null \
     || die "capsulectl does not load the book plugin built from evidencebook main ($eb) on capsule-evidence main ($CAPSULE_CLI_COMMIT); the installed one is unchanged"
   install_set || die "capsulectl does not load the book plugin just installed, or refuses its view (capsulectl plugin ls says why)"
+  install -m 755 "$D/bin/capsule-engine" "$HOME/.local/bin/capsule-engine" || die "could not install capsule-engine into ~/.local/bin"
   refused_note
   echo "capsulectl $CORE_V and the capsulectl-book plugin $V: built from main and installed in ~/.local/bin; evidencebook's own plugins (judge, contract, result, ...) built with it and installed in ~/.local/lib/capsulectl/plugins"
 }
@@ -242,6 +246,10 @@ company_installed() {
   got=$(sha_of "$HOME/.local/bin/capsulectl" 2>/dev/null) || return 1
   want=$(pairing_sha "capsulectl-$CORE_V-$P" core) || exit 1
   [ "$got" = "$want" ] || return 1
+  [ -x "$HOME/.local/bin/capsule-engine" ] || return 1
+  got=$(sha_of "$HOME/.local/bin/capsule-engine" 2>/dev/null) || return 1
+  want=$(pairing_sha "capsule-engine-$V-$P" company) || exit 1
+  [ "$got" = "$want" ] || return 1
   for n in book "${COMPANY_PLUGINS[@]}"; do
     got=$(sha_of "$HOME/.local/lib/capsulectl/plugins/capsulectl-$n" 2>/dev/null) || return 1
     want=$(pairing_sha "capsulectl-$n-$V-$P" company) || exit 1
@@ -256,6 +264,7 @@ company_put() {
     && rm -rf "$HOME/.local/lib/capsulectl/plugins/standard-history-module" \
     && tar -xzf "$D/dl/standard-history-$V.tar.gz" -C "$HOME/.local/lib/capsulectl/plugins" \
     && install -m 755 "$D/bin/capsulectl" "$HOME/.local/bin/capsulectl" \
+    && install -m 755 "$D/dl/capsule-engine-$V-$P" "$HOME/.local/bin/capsule-engine" \
     && "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | version_check_line \
     && cli_plugins_install \
     && book_ok
@@ -279,7 +288,7 @@ install_company() {
   CLI_PLUGIN_V=$V
   if company_installed; then
     refused_note
-    echo "capsulectl $CORE_V (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: already installed. Not included: deal, actionstate"
+    echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: already installed. Not included: deal, actionstate"
     return 0
   fi
   fetch_asset "capsulectl-$CORE_V-$P" core
@@ -287,6 +296,7 @@ install_company() {
     fetch_asset "capsulectl-$n-$V-$P" company
   done
   fetch_asset "standard-history-$V.tar.gz" company
+  fetch_asset "capsule-engine-$V-$P" company
   install -m 755 "$D/dl/capsulectl-$CORE_V-$P" "$D/bin/capsulectl"
   seen=$("$D/bin/capsulectl" --version) || die "the core in $CAPSULECTL_TAG does not run; nothing was installed"
   case $seen in "capsulectl $CORE_V "*) ;; *) die "the core in $CAPSULECTL_TAG reports \"$seen\", not $CORE_V; nothing was installed" ;; esac
@@ -302,7 +312,7 @@ install_company() {
     || die "capsulectl does not load release $CAPSULECTL_TAG's plugins; nothing was installed"
   company_put || die "capsulectl does not load release $CAPSULECTL_TAG's plugins just installed (capsulectl plugin ls says why)"
   refused_note
-  echo "capsulectl $CORE_V (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: installed. Not included: deal, actionstate"
+  echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: installed. Not included: deal, actionstate"
 }
 
 if [ "${1:-}" = --main ]; then

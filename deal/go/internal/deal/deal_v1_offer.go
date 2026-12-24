@@ -123,6 +123,10 @@ func dealOfferCommand() *cobra.Command {
 				ref := xdealv1.RefTo(counterTo)
 				body.CounterTo = &ref
 			}
+			itemRef, _ := c.Flags().GetString("item-ref")
+			if itemRef != "" && body.Role != xdealv1.RoleSeller {
+				return cli.InputError("--item-ref is for an offer to sell (role seller)")
+			}
 			out, _ := c.Flags().GetString("out")
 			// A file already at --out is refused before the offer is sealed,
 			// as `deal report` does: a refused ask seals nothing.
@@ -146,6 +150,13 @@ func dealOfferCommand() *cobra.Command {
 				if err != nil {
 					return libErr(err)
 				}
+				// Kept before the file is written: an offer that leaves this
+				// device has its reference.
+				if itemRef != "" {
+					if err = s.setItemRef(ctx, sent.DealID, itemRef); err != nil {
+						return err
+					}
+				}
 				if err = s.writeSent(ctx, c, out, sent); err != nil {
 					return err
 				}
@@ -163,6 +174,7 @@ func dealOfferCommand() *cobra.Command {
 	cmd.Flags().String("input", "", "The offer's members, as a JSON file (see the example in this help)")
 	cmd.Flags().String("counter-to", "", "Make this a counter-offer to the offer with this digest")
 	cmd.Flags().StringArray("forum", nil, "A forum both sides accept for a dispute (repeatable); added to the input's forums")
+	cmd.Flags().String("item-ref", "", itemRefFlagHelp)
 	cmd.Flags().String("out", "", "Where to write the Capsule that carries the offer (default: standard output)")
 	cmd.AddCommand(dealOfferCancelCommand(), dealOfferDeclineCommand())
 	return cmd

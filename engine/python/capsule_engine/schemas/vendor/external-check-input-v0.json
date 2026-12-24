@@ -19,6 +19,24 @@
       "description": "The side of the deal the user is on: buyer or seller, as the deal's opening intent sealed it (buyer when it names none). Sent on every deal check, always explicit.",
       "enum": ["buyer", "seller"]
     },
+    "rules_pin": {
+      "description": "Optional, on a profile that pins rules per role: the pin this check runs under, the profile's rules_checker.roles entry for party_role (with the flat digests when that entry names a pack alone), or the flat pin, with no pack, when the role has no entry. pack is the rules pack it names; when definition_digests is present, the checker's definition_digest must be one of them, and when it is absent no ruleset is pinned. Only the acting role's pin is sent, never the other role's. Absent when the profile pins no roles, so a profile without roles sends what it sent before, and when that pin names nothing (the role has no entry and the flat pin no digest); never empty, never null.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "pack": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition_digests": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
     "record": {
       "$ref": "#/$defs/record",
       "description": "The step being checked. Its item_ref, on a sale's thread, is the top-level item_ref; the record itself never carries one.",
@@ -37,6 +55,28 @@
         },
         "body": {
           "type": "object"
+        }
+      }
+    },
+    "offer": {
+      "type": "object",
+      "description": "Optional, on an x-deal-v1 deal, on the check of a seller's commit: the offer this deal was opened on, as sealed. record is the whole sealed x-deal-v1 propose record, exactly as sealed, and digest is its record digest; a checker recomputes digest before reading record.body.terms, and reads them only when it matches. The offer is the one the holder's own agreement cites, else the deal's own offer. Absent on an x-deal-v0 deal, on any other check, and when the offer is not held, so a rule that needs it reads not_evaluable.",
+      "required": [
+        "digest",
+        "record"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "record": {
+          "type": "object",
+          "required": [
+            "x-deal-v1",
+            "body"
+          ]
         }
       }
     },
@@ -112,6 +152,13 @@
       "description": "Optional: on a check of a sale's thread, the sale's opaque item reference (256 random bits, lowercase hex), sent only to the profile's own rules checker on the user's device. It is equal across the sale's threads, so a rule can hold the sale to one accepted commitment; no record carries it, only a salted commitment per check (item_ref_commitment).",
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "received_cards": {
+      "description": "Optional: cards the host received about this deal's counterparty (a history_card/1, a selection, an operator list), each with its JSON values, numbers and key order as received, handed over by the person's host at this check and sent only to the profile's own rules checker on the user's device, in a second run only. The deal check does not bind a card to the counterparty: each card carries its own subject, which the checker reads. The cards are not stored, not sealed and not shared: the deal check seals a run given no cards and, when that run was evaluated, gives the cards to a second run it reads for the result's notice alone. Nothing derived from them may reach any member of the result but notice: the sealed verdict, findings, tier, grade, ruleset id and definition digest, the status and cause of a check that was not evaluated (a refusal, a timeout) and the checker's stderr all stay as they would be without cards, and a card the checker cannot read is never a refusal (it says so in notice). The deal check bounds what it hands over: at most 64 cards and 1 MiB. A host sends this member only to a checker that accepts it, since this schema is closed. Absent from the run the deal check seals and whenever the host handed over none; never empty, never null.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": { "type": "object" }
     }
   },
   "$defs": {

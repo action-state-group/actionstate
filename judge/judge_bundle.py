@@ -226,12 +226,14 @@ REASON_ABSENCE_WITHHELD = ("judged out_of_scope, but the bundle withholds some r
                            "so the situation may have arisen in one the judge could not read")
 
 REASON_DEAL_OPEN = "not judged: the deal is not closed, and a judge never answers before payment"
+REASON_CODE_NOT_RUN = "no code check answered this rule, and only a code check decides it"
+# The check ran and could not decide: the records were found (INSUFFICIENT), unlike the abstentions above.
+CODE_COULD_NOT_DECIDE = "the code check could not decide this rule, and only a code check decides it"
 
 # actionstate#2875: the holder's own bundle carries what the code checks answered, one entry per rule of the
 # Everyday ruleset ({"rule", "rule_id", "answer", "record"}), and whether the deal is closed.
 CODE_CHECKS_EXTENSION = "x-deal-code-checks/v0"
 # The only pack whose rows are the Everyday ruleset's: a rule number of another pack means another rule.
-CODE_CHECKED_PACK = "asg/everyday-rules@"
 # A code answer and the verdict it is claimed as; a judged answer never replaces one.
 CODE_VERDICTS = {"pass": "met", "fail": "not_met", "not_applicable": "out_of_scope"}
 # The answers a judge may fill in, after the fact only: the code check could not say, or none measures the rule.
@@ -424,6 +426,7 @@ ABSTENTION_STATE = {
     REASON_PAYLOAD_WITHHELD: "GAP", REASON_NOTHING_DISCLOSED: "GAP", REASON_RECORD_NOT_FOUND: "GAP",
     REASON_ABSENCE_WITHHELD: "GAP", REASON_RECORD_DECLARED_MISSING: "UNKNOWN",
     REASON_BUNDLE_INCOMPLETE: "UNKNOWN", REASON_NOT_SELECTED: "UNKNOWN", REASON_DEAL_OPEN: "UNKNOWN",
+    REASON_CODE_NOT_RUN: "UNKNOWN",
 }
 
 
@@ -549,7 +552,7 @@ class CommandJudge:
             raise JudgeBackendFailure(str(e))
 
 
-def code_checks(bundle):
+def code_checks(bundle, prefix):
     """(closed, {rule number as a string: entry}) from the bundle's code-check extension, or None for a bundle
     without it (an older one). Where no Everyday check ran (ruleset_id null, rules empty) there is no entry, and
     `closed` still holds. A malformed extension is refused: a code answer is never guessed."""
@@ -563,26 +566,116 @@ def code_checks(bundle):
     ruleset = value.get("ruleset_id")
     if ruleset is None and not rules:
         return value["closed"], {}
-    if not isinstance(ruleset, str) or not ruleset.startswith("asg/everyday/"):
-        raise BadInput(f"{CODE_CHECKS_EXTENSION}: ruleset_id {ruleset!r} is not an asg/everyday ruleset")
-    held = {r.get("capsule_id") for r in _bundle_records(bundle) if isinstance(r, dict)}
+    if not isinstance(ruleset, str) or not ruleset.startswith(prefix):
+        raise BadInput(f"{CODE_CHECKS_EXTENSION}: ruleset_id {ruleset!r} is not one of the pack's {prefix!r} rulesets")
+    held = {r["capsule_id"] for r in _bundle_records(bundle)
+            if isinstance(r, dict) and isinstance(r.get("capsule_id"), str) and r["capsule_id"]}
     by_rule = {}
     for entry in rules:
         rule, answer = (entry.get("rule"), entry.get("answer")) if isinstance(entry, dict) else (None, None)
         if not isinstance(rule, int) or answer not in (*CODE_VERDICTS, *CODE_OPEN) or str(rule) in by_rule:
             raise BadInput(f"{CODE_CHECKS_EXTENSION}: a rules entry is malformed or repeats a rule: {entry!r}")
-        if answer != "not_run":
+        if entry.get("approval", "unknown") not in ("given", "missing", "unknown"):
+            raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule}'s approval is given, missing or unknown: {entry!r}")
+        if answer == "not_run":
+            # A check that did not run names no record the reader is held to: none is ever cited for it.
+            entry = {k: v for k, v in entry.items() if k != "record"}
+        else:
             if not str(entry.get("rule_id", "")).startswith(f"r{rule:02d}-"):
                 raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule} names no rule_id of its own: {entry!r}")
-            if entry.get("record") not in held:
+            if not isinstance(entry.get("record"), str) or entry["record"] not in held:
                 raise BadInput(f"{CODE_CHECKS_EXTENSION}: rule {rule} rests on a record the bundle does not hold")
         by_rule[str(rule)] = entry
     return value["closed"], by_rule
 
 
-def code_answer(entry):
-    return {"verdict": CODE_VERDICTS[entry["answer"]],
-            "rationale": f"answered by the code check: {entry['answer']} ({entry['rule_id']})",
+def code_verdict(entry, asks_first):
+    """The verdict a code check's entry gives its rule, or None when it cannot say. A rule that asks first (#2875):
+    `fail` says asking was needed, so the person's yes decides (`approval`), and `pass` says it was not."""
+    answer = entry["answer"] if entry else "not_run"
+    if not asks_first:
+        return CODE_VERDICTS.get(answer)
+    if answer == "fail":
+        return {"given": "met", "missing": "not_met"}.get(entry.get("approval"))
+    return "out_of_scope" if answer in ("pass", "not_applicable") else None
+
+
+def half_code_part(entry, clause):
+    """What the code check decided of a rule_half row's own part (#2875): "met", "not_met", "skip" (the whole rule
+    does not apply) or "undecided" (no check ran, or it could not say)."""
+    answer = entry["answer"] if entry else "not_run"
+    if answer == "fail" and clause.get("on_code_fail") == "judge":
+        return "met"  # the check's flag does not decide this row: the judge's answer does
+    if answer == "not_applicable":
+        return "skip" if clause.get("on_code_not_applicable") == "rule_not_applicable" else "met"
+    if answer == "pass":
+        return "met"
+    return code_verdict(entry, clause.get("asks_first")) or "undecided"
+
+
+def both_parts(answer, part, entry, said=None):
+    """A rule_half row's verdict from the judge's answer on its own part and the code check's on the other: met
+    only when both are met. Where the code part is met the judge decides the row, and the reader gets the judge's
+    reason alone (after the sentence about their yes, when the row asked). Otherwise the rationale names both, who
+    decided each, and the part left undecided."""
+    if part == "met":
+        rationale = answer.get("rationale") or ""
+        if said:  # labelled, or the sentence about the yes reads as the row's verdict
+            rationale = f"{said} The judge's part: {rationale or answer['verdict']}"
+        combined = {**answer, "rationale": rationale}
+        if answer["verdict"] == "not_evaluable" and "evidence_state" not in combined:
+            combined["evidence_state"] = "INSUFFICIENT"
+        return combined
+    code = f"code check: {entry['answer']} ({entry.get('rule_id')})" if entry and entry["answer"] != "not_run" \
+        else "code check: not run"
+    code = said or code
+    verdict = answer["verdict"]
+    undecided = []
+    if part == "undecided" and verdict == "met":
+        undecided.append("the code part")
+        verdict = "not_evaluable"
+    if answer["verdict"] == "not_evaluable":
+        undecided.append("the judged part")
+    joined = " " if said else "; "
+    rationale = f"{code}{joined}judge: {answer['verdict']}. {answer.get('rationale', '')}".strip()
+    if undecided:
+        rationale += f" Undecided: {' and '.join(undecided)}."
+    combined = {**answer, "verdict": verdict, "rationale": rationale}
+    if verdict == "not_evaluable" and "evidence_state" not in combined:
+        combined["evidence_state"] = "INSUFFICIENT"
+    return combined
+
+
+def judged_book_digest(bundle):
+    """The sha256 of the JCS bytes of the deal book the run judged, so a reader can refuse a Result made before
+    the deal changed; None for a bundle with no x-deal-v1 book. Integers and strings only, so sorted-key compact
+    JSON is the JCS form."""
+    block = (bundle.get("extensions") or {}).get("x-deal-v1")
+    book = block.get("book") if isinstance(block, dict) else None
+    if not isinstance(book, dict):
+        return None
+    return hashlib.sha256(json.dumps(book, sort_keys=True, separators=(",", ":"),
+                                     ensure_ascii=False).encode()).hexdigest()
+
+
+def asked_sentence(entry, clause, other_reader=False):
+    """What the reader gets for a flagged action of a rule that asks first, or None for any other answer. The holder
+    reads "your yes"; a Result made for another party reads "the holder's yes" (#2987)."""
+    about = clause.get("asked_about")
+    if not (about and clause.get("asks_first") and entry and entry["answer"] == "fail"):
+        return None
+    yes, said = ("the holder's", "the holder said") if other_reader else ("your", "you said")
+    owned = yes[0].upper() + yes[1:]
+    return {"given": f"{owned} yes to {about} is on record.",
+            "missing": f"{about[0].upper()}{about[1:]} went ahead without {yes} yes on record."}.get(
+                entry.get("approval"), f"The record doesn't say whether {said} yes to {about}.")
+
+
+def code_answer(entry, clause=None, other_reader=False):
+    clause = clause or {}
+    said = asked_sentence(entry, clause, other_reader)
+    return {"verdict": code_verdict(entry, clause.get("asks_first")),
+            "rationale": said or f"answered by the code check: {entry['answer']} ({entry['rule_id']})",
             "record": entry["record"]}
 
 
@@ -680,7 +773,8 @@ def run(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at, backen
     return document
 
 
-def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at, backend=None, command=None):
+def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at, backend=None, command=None,
+               other_reader=False):
     """Everything between "have a loaded pack and bundle" and "have a Result v0
     document and its judged selection" (returned as a pair; the selection goes
     in the judge sidecar, never on the document): pulled out of main() so a
@@ -700,7 +794,8 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # before-the-irreversible-step rule every other refusal in this module
     # follows.
     input_refs = declared_input_refs(clauses)
-    checks = code_checks(bundle) if str(pack.get("contract_ref")).startswith(CODE_CHECKED_PACK) else None
+    prefix = pack.get("code_check_ruleset")
+    checks = code_checks(bundle, prefix) if prefix else None
     if checks is not None and capsule_id:
         raise BadInput("--capsule-id narrows the run to one record; the code checks' answers are the whole deal's")
     if checks is None and not input_refs:
@@ -724,21 +819,41 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
                            "so a not_evaluable claim has no record to cite")
     if unselected and citation is None:
         raise no_citation
+    # A rule only a code check decides (#2875) is claimed without the judge. Uncited by a check, it cites the
+    # abstention's record, or with no root the first record held; a bundle with neither is refused before the judge.
+    switches = pack.get("switches") or {}
+    code_only = [c for c in pack["clauses"] if effective_tier(c, switches) == "recomputed"] if prefix else []
+    held = [r["capsule_id"] for r in _bundle_records(bundle) if isinstance(r, dict) and r.get("capsule_id")]
+    code_citation = citation if capsule_id else citation or next(iter(held), None)
+    if code_only and code_citation is None:
+        raise no_citation
     # A pin over a stand-in backend's answer names the stand-in, never only the
     # operator's (real-looking) model id: jev_judge.sealed_model_id().
     if command is None:
         judge_model_id = jev_judge.sealed_model_id(judge_model_id, backend)
     allow = allows_out_of_scope(pack)
-    coded, open_deal = {}, False
+    coded, open_deal, halves = {}, False, {}
     # A withheld or declared-incomplete bundle answers nothing, by code check or judge (judge_bundle()).
     if checks is not None and not is_withheld(bundle) and not declares_incomplete(bundle):
         closed, by_rule = checks
         for c in clauses:
             entry = by_rule.get(str(c.get("rule_id")))
-            if entry is not None and entry["answer"] in CODE_VERDICTS:
-                coded[c["id"]] = code_answer(entry)
+            if c.get("rule_half"):
+                part = half_code_part(entry, c)
+                if part in ("not_met", "skip"):
+                    answer = code_answer(entry, c if part == "not_met" else None, other_reader)
+                    coded[c["id"]] = answer if asked_sentence(entry, c, other_reader) else {
+                        **answer, "rationale": answer["rationale"] + "; the judged part was not needed"}
+            elif code_verdict(entry, c.get("asks_first")):
+                coded[c["id"]] = code_answer(entry, c, other_reader)
         open_deal = not closed
     asked = [c for c in clauses if c["id"] not in coded]
+    if prefix:
+        by_rule = checks[1] if checks is not None else {}
+        for c in asked:
+            if c.get("rule_half"):
+                entry = by_rule.get(str(c.get("rule_id")))
+                halves[c["id"]] = (half_code_part(entry, c), entry, asked_sentence(entry, c, other_reader))
     if (coded or open_deal) and citation is None:
         raise no_citation
     if not asked:
@@ -765,9 +880,33 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
             if answers[cid]["verdict"] == "out_of_scope":
                 answers[cid] = {"verdict": "not_evaluable", "rationale": REASON_ABSENCE_WITHHELD,
                                 "evidence_state": ABSTENTION_STATE[REASON_ABSENCE_WITHHELD], "withheld": True}
+    for cid, (part, entry, said) in halves.items():
+        # A row the judge was never asked (withheld, incomplete, an open deal) keeps its own reason.
+        if actually_judged:
+            answers[cid] = both_parts(answers[cid], part, entry, said)
     answers.update(not_evaluable_answers(unselected, REASON_NOT_SELECTED))
     answers.update(coded)
-    all_clauses = list(clauses) + unselected
+    # What each code-only rule's check answered.
+    if code_only:
+        # A withheld or declared-incomplete bundle answers nothing, and says so for these rows too.
+        shut = (REASON_PAYLOAD_WITHHELD if is_withheld(bundle)
+                else REASON_BUNDLE_INCOMPLETE if declares_incomplete(bundle) else None)
+        cited = {}
+        if shut:
+            coded.update(not_evaluable_answers(code_only, shut, bool(_bundle_records(bundle))))
+        for c in code_only if not shut else []:
+            entry = checks[1].get(str(c.get("rule_id"))) if checks is not None else None
+            answer = entry["answer"] if entry else "not_run"
+            if code_verdict(entry, c.get("asks_first")):
+                coded[c["id"]] = code_answer(entry, c, other_reader)
+            elif answer in ("not_evaluable", "fail"):
+                coded[c["id"]] = {"verdict": "not_evaluable", "record": entry["record"],
+                                  "rationale": asked_sentence(entry, c, other_reader) or CODE_COULD_NOT_DECIDE,
+                                  "evidence_state": "INSUFFICIENT"}
+            else:
+                coded.update(not_evaluable_answers([c], REASON_CODE_NOT_RUN))
+        answers.update({c["id"]: coded[c["id"]] for c in code_only})
+    all_clauses = list(clauses) + unselected + code_only
     # A judge that was handed the records and answered not_evaluable states no more: the evaluation found the
     # records and the judge could not decide on them (section 1: INSUFFICIENT).
     for cid in selected_ids:
@@ -791,9 +930,14 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # they read, and carry the pin.
     abstained = [cid for cid in all_criteria if not (actually_judged and cid in selected_ids)]
     report_digests = {cid: [citation] for cid in abstained}
-    report_digests.update({cid: [a["record"]] for cid, a in coded.items()})
+    report_digests.update({c["id"]: [code_citation] for c in code_only})
+    report_digests.update({cid: [a["record"]] for cid, a in coded.items() if "record" in a})
     if actually_judged:
         report_digests.update({cid: target_ids for cid in selected_ids})
+        # A two-part row also rests on the record its code part cites.
+        for cid, (_, entry, _said) in halves.items():
+            if cid in selected_ids and entry and "record" in entry and entry["record"] not in target_ids:
+                report_digests[cid] = [*target_ids, entry["record"]]
         # The pin covers the rows sent. Where none of those declares a field, it is every field a row of the pack
         # declares, so the pack and the sidecar still recompute it.
         refs = declared_input_refs(clauses_asked) or declared_input_refs(select_clauses(pack, None))
@@ -822,8 +966,9 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         # out_of_scope_allowed (Result v0 section 4.2). Every row here is judged.
         allow_out_of_scope=allow,
         never_out_of_scope=frozenset(c["id"] for c in all_clauses if c.get("never_out_of_scope")),
-        out_of_scope_allowed=frozenset(c["id"] for c in all_clauses
-                                       if grants_out_of_scope(c, pack.get("switches"))),
+        out_of_scope_allowed=frozenset(
+            c["id"] for c in all_clauses
+            if grants_out_of_scope(c, pack.get("switches"), pack.get("contract_ref"), prefix)),
         judge_pin_digests=judge_pin_digests,
         judge_pins=judge_pins,
         rule_ids=rule_ids_by_clause,
@@ -833,6 +978,10 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     for claim in document["claims"]:
         # x-rationale: Result v0 admits a claim member beyond its own only with the x- prefix (#797)
         claim["x-rationale"] = rationales.get(claim["requirement_ref"], "")
+    book = judged_book_digest(bundle)
+    if book:
+        for claim in document["claims"]:
+            claim["x-judged-book"] = book
     document["view"]["title"] = report_title(pack, case_id)
     return document, selection
 
@@ -896,6 +1045,8 @@ def main(argv):
                     help="judge with this command instead of the Jev judge, as judge/run_daily.py's --judge-cmd: "
                          "for your own model, python3 judge/judges/cli_judge.py --cli claude --model MODEL")
     ap.add_argument("--judge-timeout", type=int, default=DEFAULT_JUDGE_TIMEOUT, help="seconds per --judge-cmd call")
+    ap.add_argument("--for-another-party", action="store_true",
+                    help="word the reasons for a reader who is not the holder: \"the holder's yes\", not \"your yes\"")
     ap.add_argument("--out", type=pathlib.Path, default=None, help="write the Result v0 document here (default: stdout)")
     ap.add_argument("--sidecar", type=pathlib.Path, default=None,
                     help="write the judge sidecar here (default: <out>.judge.json next to --out; "
@@ -937,11 +1088,13 @@ def main(argv):
         pack = load_pack(args.pack)
         bundle = load_bundle(args.bundle)
         command = CommandJudge(args.judge_cmd, judge_model_id, args.judge_timeout) if args.judge_cmd is not None else None
-        supplied = (code_checks(bundle) if str(pack.get("contract_ref")).startswith(CODE_CHECKED_PACK) else None)
-        if str(pack.get("contract_ref")).startswith(CODE_CHECKED_PACK) and not (supplied and supplied[1]):
+        prefix = pack.get("code_check_ruleset") if isinstance(pack, dict) else None
+        supplied = code_checks(bundle, prefix) if prefix else None
+        if prefix and not (supplied and supplied[1]):
             print("note: no code check was supplied with this bundle; every row is the judge's", file=sys.stderr)
         document, selection = run_judged(pack, bundle, rule_ids, args.capsule_id, judge_model_id,
-                                         args.generated_at, command=command)
+                                         args.generated_at, command=command,
+                                         other_reader=args.for_another_party)
     except jev_judge.JudgeError as e:  # e.g. an unknown JEV_JUDGE_BACKEND, before any call
         print(f"judge backend failure: {e}", file=sys.stderr)
         return 2

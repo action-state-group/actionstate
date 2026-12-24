@@ -69,6 +69,9 @@ Needs the deal store in the new layout (deal set-version x-deal-v1 --migrate).`,
 				if out, _ := c.Flags().GetString("out"); out != "" {
 					return cli.InputError("--out goes with a ruling file, not a copy: receive the ruling itself with --out to write the statement naming it")
 				}
+				if ref, _ := c.Flags().GetString("item-ref"); ref != "" {
+					return cli.InputError("--item-ref is only for a buyer's offer to you, not for a copy of a deal")
+				}
 				// A copy (deal report --share ... --bundle): take the
 				// records it carries for the rows, rulings included, so a
 				// ruling the other side received reaches you too (PROFILE §5).
@@ -105,6 +108,7 @@ Needs the deal store in the new layout (deal set-version x-deal-v1 --migrate).`,
 			})
 		},
 	}
+	cmd.Flags().String("item-ref", "", itemRefFlagHelp)
 	cmd.Flags().String("out", "", "With a ruling: write the statement your book seals to name it, the file to send to the other side")
 	cmd.Flags().StringArray("binding", nil, "With a ruling: a controller-binding record to check the adjudicator's key against, such as one its operator publishes (repeatable)")
 	cmd.Flags().StringArray("revocation", nil, "With a ruling: a revocation of such a binding (repeatable)")
@@ -182,6 +186,16 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 	if info == nil && push.StampProof == nil {
 		return cli.InputError("the file holds neither a record nor a stamp proof")
 	}
+	// Refused before the file is kept.
+	itemRef, _ := c.Flags().GetString("item-ref")
+	if itemRef != "" && !buyersOffer(info) {
+		return cli.InputError("--item-ref is only for a buyer's offer to you, when you are the seller")
+	}
+	if itemRef != "" {
+		if err := s.refuseAnotherItemRef(ctx, info.dealID, itemRef); err != nil {
+			return err
+		}
+	}
 	res, rerr := receiveFromStore(ctx, s.shelf, push.Record, push.StampProof)
 	out := map[string]any{}
 	if info != nil {
@@ -212,6 +226,11 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 		if res.Record.Stored || res.Record.Duplicate {
 			if err := s.noteReceived(ctx, info); err != nil {
 				return errors.Join(rerr, err)
+			}
+			if itemRef != "" {
+				if err := s.setItemRef(ctx, info.dealID, itemRef); err != nil {
+					return errors.Join(rerr, err)
+				}
 			}
 		}
 		if w, err := s.conflictWords(ctx, info, res.Record); err != nil {
@@ -578,4 +597,14 @@ func receivedStatement(info *receivedInfo) (xdealv1.StatementBody, bool) {
 		return b, true
 	}
 	return xdealv1.StatementBody{}, false
+}
+
+// buyersOffer reports whether a received record is an offer to buy, which
+// opens the holder's deal as the seller's.
+func buyersOffer(info *receivedInfo) bool {
+	if info == nil || info.sent == nil || info.kind != xdealv1.TypePropose {
+		return false
+	}
+	prop, ok := proposeOf(info.sent.Record)
+	return ok && prop.Role == xdealv1.RoleBuyer
 }

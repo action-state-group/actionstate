@@ -261,9 +261,17 @@ type CaseSetCoverage struct {
 	// NotCarried is how many of the set's cases the holder withheld by
 	// commitment (see CaseLine.NotCarried); the rest, len(Cases)-NotCarried,
 	// are checked in full.
-	NotCarried int      `json:"not_carried"`
-	Findings   []string `json:"findings"`
-	Limit      string   `json:"limit"`
+	NotCarried int `json:"not_carried"`
+	// NoExampleFailed and NoExamplePassed name the requirements (claims'
+	// requirement_ref) some case of the set failed, or met, that no carried
+	// case shows so; set only when NotCarried is not 0 (evidencebook#2486).
+	NoExampleFailed []string `json:"no_example_failed,omitempty"`
+	NoExamplePassed []string `json:"no_example_passed,omitempty"`
+	// noExampleQualified says the two name their contract, so no statement of
+	// the page's contract is put on them.
+	noExampleQualified bool
+	Findings           []string `json:"findings"`
+	Limit              string   `json:"limit"`
 }
 
 // CaseSetOptions is what a verifier of a case set brings: the holder's
@@ -377,6 +385,79 @@ func resultEvidence(result []byte) (map[string]int, error) {
 		}
 	}
 	return cited, nil
+}
+
+// rulesWithoutExample is, from the Result's claims, the requirements some listed case did not meet, and some met, that no case carried
+// in this copy shows so, each sorted. A claim is of the case whose
+// case_bundle record it cites; one citing none of the set's, or with another
+// verdict, is not an example of anything.
+func rulesWithoutExample(result []byte, cases []CaseLine) (failed, passed []string, qualified bool, err error) {
+	var doc struct {
+		Claims []struct {
+			Contract    string `json:"contract_ref"`
+			Requirement string `json:"requirement_ref"`
+			Verdict     string `json:"verdict"`
+			Evidence    []struct {
+				Digest string `json:"digest"`
+			} `json:"evidence"`
+		} `json:"claims"`
+	}
+	if err := json.Unmarshal(result, &doc); err != nil {
+		return nil, nil, false, err
+	}
+	carried := make(map[string]bool, len(cases))
+	for _, line := range cases {
+		carried[line.Record] = !line.NotCarried
+	}
+	// shown[verdict][contract, requirement]: false until a carried case shows
+	// it. Two contracts may name one requirement id, each with its examples.
+	shown := map[string]map[[2]string]bool{"not_met": {}, "met": {}}
+	contracts := map[string]bool{}
+	for _, claim := range doc.Claims {
+		contracts[claim.Contract] = true
+		rule, rules := claim.Requirement, shown[claim.Verdict]
+		if rule == "" || rules == nil {
+			continue
+		}
+		// A claim over several cases passes in each of them, so any carried one
+		// shows a pass; a failure may be in any of them, so it is shown only
+		// when all are carried.
+		cited, held := 0, 0
+		for _, e := range claim.Evidence {
+			if isCarried, listed := carried[e.Digest]; listed {
+				cited++
+				if isCarried {
+					held++
+				}
+			}
+		}
+		if cited > 0 {
+			key := [2]string{claim.Contract, rule}
+			shows := held > 0
+			if claim.Verdict == "not_met" {
+				shows = held == cited
+			}
+			rules[key] = rules[key] || shows
+		}
+	}
+	uncovered := func(verdict string) []string {
+		var out []string
+		for key, ok := range shown[verdict] {
+			if !ok {
+				// Over several contracts the id alone does not say which
+				// requirement, so it carries its contract, and no one
+				// contract's statement is put on it.
+				if len(contracts) > 1 {
+					out = append(out, fmt.Sprintf("%s (%s)", key[1], key[0]))
+				} else {
+					out = append(out, key[1])
+				}
+			}
+		}
+		slices.Sort(out)
+		return out
+	}
+	return uncovered("not_met"), uncovered("met"), len(contracts) > 1, nil
 }
 
 // CheckCaseSet checks a Result over a case set; the Result gate itself
@@ -509,6 +590,13 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 		if line.NotCarried {
 			out.NotCarried++
 		}
+	}
+	if out.NotCarried > 0 {
+		failed, passed, qualified, err := rulesWithoutExample(in.Result, out.Cases)
+		if err != nil {
+			return out, err
+		}
+		out.NoExampleFailed, out.NoExamplePassed, out.noExampleQualified = failed, passed, qualified
 	}
 	carried := len(out.Cases) - out.NotCarried
 	carriedBackfill, carriedSource := carried > 0, carried > 0

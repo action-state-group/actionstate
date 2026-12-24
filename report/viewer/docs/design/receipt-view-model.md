@@ -258,7 +258,7 @@ means for the retire list:
 | Path | Status | Decision |
 | --- | --- | --- |
 | v1 `v1ReportPage` | live, the demo receipt | keep; it is the page this note rebuilds |
-| v0 `dealReportHTML` | live for x-deal-v0 deals only (`deal set-version x-deal-v0`) | **proposed keep**: it is not a second renderer (same emitter, same receipt modules), so the model covers it when the v0 kinds move (PR 4). Sherlock2 proposed retiring it (c987ff76); removing it removes a released verb for v0 deals, so it stays; Sherlock2 withdrew its retire item in its review of this note |
+| v0 `dealReportHTML` | live for x-deal-v0 deals only (ones opened by capsulectl-deal v0.1.4 or earlier) | **proposed keep**: it is not a second renderer (same emitter, same receipt modules), so the model covers it when the v0 kinds move (PR 4). Sherlock2 proposed retiring it (c987ff76); removing it removes a released verb for v0 deals, so it stays; Sherlock2 withdrew its retire item in its review of this note |
 | compose `deal compose --html` + eb `deal-view.js` | reachable, no caller outside tests | **retire** under u224, after evidencebook#850; the site installer change goes first |
 | eb `capsulectl-deal-en.json` `page.*` | feeds compose only: `dealPageBoot` (deal_report.go:589) has one caller, deal_compose_page.go:89, and the v0 report page's bootstrap carries only the verifier report and verify command | retires with compose; nothing moves |
 | book receipts (`--receipts`) | reachable, no caller outside tests; draws v1 receipts with no renderer | keep the flag; evidencebook adds `receipt.Deal` to the modules it loads (report_receipts.go:94-105) with an embedded v1 receipt test (PR 5b). Not on the critical path |
