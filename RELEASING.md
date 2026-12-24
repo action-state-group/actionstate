@@ -100,6 +100,13 @@ file only completes a partial upload when its source check passes), and `publish
 version back from PyPI after the upload and fails unless every file PyPI serves has the sha256 of the file the run built or,
 for a file that does not rebuild byte for byte, a verified PEP 740 attestation naming this repository, the workflow and the commit.
 
+The `build` job's release-set check also runs the agent-recovery gate (`RECOVERY_EVAL=1`) on the tag run and on a
+manual dry run, not on a pull request's: it fails unless the accepted recovery baseline of evidence-network/loop
+speaks for the commit being released ([test/recovery-eval/README.md](test/recovery-eval/README.md)). When it fails,
+it names each stale product. Before the tag, run `recovery-eval-run` in evidence-network/loop on the release commit
+(its spend needs approval), for the changed products alone when their seeds are unchanged, else all seeds, and merge
+the accepted findings.
+
 ### If a run stops
 
 Re-run the failed jobs **on the same tag**, never from a new commit. Phase 0 reads each package's registry

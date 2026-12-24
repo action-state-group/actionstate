@@ -222,6 +222,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
+          # The agent-recovery gate (#3171): a release, and its manual dry run, fails on a stale or missing recovery
+          # baseline for the commit being released. A pull request's dry run does not run it: it releases nothing,
+          # and its commit is never the one a paid eval run scored.
+          RECOVERY_EVAL: ${{ github.event_name != 'pull_request' && '1' || '0' }}
+          RECOVERY_RELEASE: ${{ github.sha }}
+          RECOVERY_BASELINE_REQUIRED: "1"
         run: scripts/check-release-set.sh
       - name: Vet
         run: go vet ./...
