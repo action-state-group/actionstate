@@ -103,6 +103,20 @@ describe.skipIf(executablePath === undefined)(
             marks.map((m) => getComputedStyle(m).color),
           );
           expect(colours.length).toBeGreaterThanOrEqual(6);
+          // The triangle that opens things is on the proof's mark, not on a row's.
+          const triangles = await page.$$eval(
+            '[data-mark="withheld"]',
+            (marks) =>
+              marks.map((m) => [
+                m.closest('[data-section="conversation-proofs"]') !== null,
+                getComputedStyle(m, "::before").content !== "none",
+              ]),
+          );
+          expect(triangles.filter(([proof]) => !proof).length).toBeGreaterThan(
+            0,
+          );
+          for (const [proof, triangle] of triangles)
+            expect(triangle).toBe(proof);
           for (const colour of colours) {
             const [r, g, b] = colour.match(/\d+/gu)!.map(Number);
             expect(r! - Math.max(g!, b!), colour).toBeGreaterThan(60);

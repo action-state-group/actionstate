@@ -2106,6 +2106,8 @@ function sessionBody(
     // A withheld claim is marked on its rule's row, as in its proof.
     const mark =
       test.claim === undefined ? undefined : withheldMark(test.claim, w);
+    // Nothing opens from a row, so it has no opening triangle.
+    if (mark !== undefined) mark.dataset.row = "";
     if (mark !== undefined) h.append(mark);
     const help = ruleHelp(
       test.verdict,
