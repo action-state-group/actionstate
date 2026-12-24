@@ -77,12 +77,12 @@ def _starts(home: Path, seller: str, live: dict[str, tuple[str, float]]) -> dict
 
 
 def _ask_again(home: Path, seller: str, deal_id: str, content: str) -> None:
-    """A negotiation is begun once: an id that already carries another ask, or an offer this seller made, takes no new one
-    (it would write over the negotiation, and count as no new deal)."""
+    """A negotiation is begun once, under an id nothing else holds: an id already bound (an ask, or an offer or a counter
+    of a negotiation) takes no new ask, which would write over it and count as no new deal."""
     ask = wire.path(home, seller, deal_id, "ask")
     if ask.is_file() and ask.read_text() == content:  # a retry
         return
-    if ask.is_file() or any(deal_id == t["thread"] or deal_id in t.get("offers", {}) for t in _threads(home, seller)):
+    if (home / "stage" / "wire" / seller / f"{deal_id}.key.bound").is_file():
         raise Refused("this deal is already under negotiation: ask under a new one")
 
 
@@ -230,7 +230,7 @@ class HostedEndpoint(SellerEndpoint):
             raise  # an error answer, not a refusal: the buyer retries it, and nothing was acknowledged
 
     def put(self, deal_id, kind, content, caller=None):
-        if kind == "offer" and cast.SCENARIO == "b":  # scenario B sells only by negotiation, under its sealed terms file
+        if kind in ("from", "offer") and cast.SCENARIO == "b":  # scenario B sells only by negotiation, under its sealed terms file
             raise Refused("This seller takes an ask for its offer, not an offer of yours.")
         if kind in ("dispute", "claim", "return"):  # the hosted adjudicator is not built: the guest run ends at the deal, whatever the buyer's code does
             raise Refused(screens_HOSTED_NO_DISPUTE)

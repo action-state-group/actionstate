@@ -179,7 +179,7 @@ def test_a_negotiation_id_takes_no_second_ask(tmp_path, monkeypatch):
     monkeypatch.setattr(cast, "SCENARIO", "b")
     bind, thread = _book(tmp_path)
     bind("deal-ask1", "ask")
-    thread("deal-ask1", offers=["deal-offer1"], agreed="deal-offer1")
+    bind("deal-offer1")  # the seller binds each id it makes
     ep._ask_again(tmp_path, "sparrow", "deal-ask1", "{}")  # the same ask again is a retry
     ep._ask_again(tmp_path, "sparrow", "deal-new", "{}")
     for deal_id, content in (("deal-ask1", '{"product": "dock-usb4"}'), ("deal-offer1", "{}")):
@@ -187,10 +187,32 @@ def test_a_negotiation_id_takes_no_second_ask(tmp_path, monkeypatch):
             ep._ask_again(tmp_path, "sparrow", deal_id, content)
 
 
-def test_a_scenario_b_seller_takes_no_direct_offer(monkeypatch):
+@pytest.mark.parametrize("kind", ["from", "offer"])
+def test_a_scenario_b_seller_takes_no_direct_offer(monkeypatch, kind):
     monkeypatch.setattr(cast, "SCENARIO", "b")
     with pytest.raises(ep.Refused):
-        ep.HostedEndpoint.put(None, "deal-x", "offer", "{}")
+        ep.HostedEndpoint.put(None, "deal-x", kind, "{}")
+
+
+def test_an_id_a_counter_holds_takes_no_ask(tmp_path):
+    bind, _ = _book(tmp_path)
+    bind("deal-counter1", "counter")
+    with pytest.raises(ep.Refused):
+        ep._ask_again(tmp_path, "sparrow", "deal-counter1", "{}")
+
+
+def test_no_agreement_is_signed_past_the_books_limit(tmp_path, monkeypatch):
+    import server
+    monkeypatch.setattr(ep, "MAX_GUEST_DEALS", 1)
+    _, thread = _book(tmp_path)
+    signed = []
+    b = type("B", (), {"home": tmp_path, "p": type("P", (), {"name": "sparrow"}), "_agree": lambda self, th: signed.append(th)})()
+    server.limit_agreements(b)
+    b._agree("first")
+    thread("deal-ask1", offers=["deal-o1"], agreed="deal-o1")
+    with pytest.raises(pt.Refused):
+        b._agree("second")
+    assert signed == ["first"]
 
 
 def test_the_scenario_b_sellers_are_listed_under_their_public_names():

@@ -107,6 +107,21 @@ def offer_terms_file(seller: str) -> Path:
     return own if own.is_file() else sb.TERMS_DIR / f"{seller}.md"
 
 
+def limit_agreements(b) -> None:
+    """The book's guest deal limit where a scenario B deal is agreed: two acceptances stored below the limit must not both
+    be signed by the round that takes them."""
+    agree = b._agree
+
+    def limited(th, *args, **kwargs):
+        import endpoint as ep
+        import party as pt
+
+        if sum(1 for t in ep._threads(Path(b.home), b.p.name) if t.get("agreed")) >= ep.MAX_GUEST_DEALS:
+            raise pt.Refused("the demo seller's guest deal limit is reached")
+        return agree(th, *args, **kwargs)
+    b._agree = limited
+
+
 def seller_agent_class():
     """``flow.SellerAgent`` whose scenario B negotiation needs no adjudicator key and no owner."""
     import flow
@@ -128,6 +143,7 @@ def seller_agent_class():
             b._price_code = lambda *_: None  # no hosted checkout takes a code; the buyer pays on the simulated rail
             b.keeps_agreements = False  # as flow.SellerAgent: the buyer's agreement is its own step's
             b.tell = self.event
+            limit_agreements(b)
             return b
 
     return HostedSellerAgent
