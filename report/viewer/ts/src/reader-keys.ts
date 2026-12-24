@@ -25,6 +25,10 @@ const WORDS = {
   otherSideOne: ENTRIES["reader-key.other-side.one"],
   otherSideMatched: ENTRIES["reader-key.other-side.matched"],
   otherSideMatchedPage: ENTRIES["reader-key.other-side.matched.page"],
+  otherSideMany: ENTRIES["reader-key.other-side.matched.many"],
+  otherSideManyPage: ENTRIES["reader-key.other-side.matched.many.page"],
+  listed: ENTRIES["reader-key.listed.matched"],
+  listedPage: ENTRIES["reader-key.listed.matched.page"],
   otherSideFailed: ENTRIES["reader-key.other-side.failed"],
   notShownListed: ENTRIES["reader-key.not-shown.listed"],
   unmatched: ENTRIES["reader-key.unmatched"],
@@ -124,6 +128,16 @@ export function otherSideLine(unchecked: number, records: number): string {
         .replace("{total}", String(records));
 }
 
+/** The line for the other side's `records`, all matching the reader's keys or the page's. */
+export function matchedLine(records: number, reader: boolean): string {
+  if (records === 1)
+    return reader ? WORDS.otherSideMatched : WORDS.otherSideMatchedPage;
+  return (reader ? WORDS.otherSideMany : WORDS.otherSideManyPage).replace(
+    "{total}",
+    String(records),
+  );
+}
+
 /**
  * On a drawn page over ML-DSA records: beside the verdict, what a passed check
  * under this key shows (or that the loaded key names no record), and the
@@ -195,25 +209,41 @@ export async function addReaderKeyControl(
         missing)
   )
     say("failed", WORDS.otherSideFailed);
-  // A key that checked the other side's one record and none of this page's own:
-  // say so, and narrow the page's "checked no record" line to the listed ones.
+  // Which side the keys matched, where they matched only one of the two.
+  // Never a match beside a page that did not verify.
+  const matched =
+    source !== undefined && root.querySelector("[data-refusal]") === null;
+  const reader = source === "reader";
+  // The other side's records and none of this page's own: say so, and narrow
+  // the page's "checked no record" line to the listed ones.
   if (
-    source !== undefined &&
-    // never a match beside a page that did not verify
-    root.querySelector("[data-refusal]") === null &&
+    matched &&
     own.total > 0 &&
     own.passed === 0 &&
-    records === 1 &&
-    theirs?.passed === 1
+    theirs !== undefined &&
+    theirs.others === 0 &&
+    theirs.total > 0 &&
+    theirs.passed === theirs.total
   ) {
-    say(
-      "matched",
-      source === "reader" ? WORDS.otherSideMatched : WORDS.otherSideMatchedPage,
-    );
+    say("matched", matchedLine(records, reader));
     const bullet = root.querySelector<HTMLElement>(
       'li[data-not-shown="signature.unchecked"]',
     );
     if (bullet !== null) bullet.textContent = WORDS.notShownListed;
+  }
+  // The one listed record, while the other side's are not all checked.
+  if (
+    matched &&
+    own.total === 1 &&
+    own.others === 0 &&
+    own.passed === 1 &&
+    half !== undefined &&
+    passed < total + (half === "unreadable" ? 1 : 0)
+  ) {
+    const line = document.createElement("p");
+    line.dataset.listed = "matched";
+    line.textContent = reader ? WORDS.listed : WORDS.listedPage;
+    box.prepend(line);
   }
   // The browser's own file control says "No file chosen" after the page is
   // drawn again with the keys, so a button opens it instead.

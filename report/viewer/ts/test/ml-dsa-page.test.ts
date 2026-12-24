@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { parseCoseKey } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
-import { otherSideLine, readKeyFile } from "../src/reader-keys.js";
+import { matchedLine, otherSideLine, readKeyFile } from "../src/reader-keys.js";
 import { readEnvelope } from "../src/record-page.js";
 
 const vector = JSON.parse(
@@ -148,6 +148,12 @@ describe("an ML-DSA page", async () => {
     expect(readKeyFile(new TextEncoder().encode("no key"))).toBeUndefined();
   });
 
+  it("counts the other side's matched records only when there are several", () => {
+    expect(matchedLine(1, true)).not.toMatch(/\d|records/u);
+    expect(matchedLine(3, true)).toContain("3 records");
+    expect(matchedLine(3, false)).toContain("whoever made this page");
+  });
+
   it("words one record of the other side in the singular", () => {
     expect(otherSideLine(1, 1)).not.toMatch(/\d|records/u);
     expect(otherSideLine(1, 3)).toContain("1 of the other side's 3 records");
@@ -229,6 +235,33 @@ describe("an ML-DSA page", async () => {
         );
         expect(root.textContent).toContain("any record listed below");
         expect(root.textContent).not.toContain("checked no record's");
+      },
+    );
+
+    const only = (bundle: Bundle): Bundle => ({
+      ...bundle,
+      records: bundle.records.map((r) => {
+        if (isMlDsa(r)) return r;
+        const {
+          signature: _signature,
+          key_id: _keyId,
+          ...rest
+        } = r as { signature?: string; key_id?: string };
+        return rest;
+      }),
+    });
+
+    it.runIf(capable)(
+      "says the key matched the listed record when the other side's is missing",
+      async () => {
+        const root = await draw(withHalf(only(own), only(unnamed)), {
+          candidateKeys: keys,
+          candidateKeysSource: "reader",
+        });
+        expect(note(root).textContent).toContain(
+          "on the record listed below matches the public key you loaded",
+        );
+        expect(note(root).textContent).toContain("was not given");
       },
     );
   });
