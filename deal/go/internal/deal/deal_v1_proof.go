@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -209,8 +210,8 @@ type stampCandidate struct {
 
 // receiptCounter says how many of a shelf checkpoint's receipts rank its
 // stamp: `checkpoint proof` counts those from a witness the agreement names
-// (namedReceipts), the report page those that verify under its directory and
-// supply a registration time (timedReceipts).
+// (namedReceipts). The report page ranks by time instead
+// (earliestTimedStampProof).
 type receiptCounter func(statement []byte, receipts []evidencebook.WitnessReceipt) int
 
 // earliestReceiptTime is the earliest registration time among the receipts
@@ -230,28 +231,75 @@ func earliestReceiptTime(statement []byte, receipts []evidencebook.WitnessReceip
 // time from: of the stamps that cover the checkpoint vb rests on, the one whose
 // receipt under dir has the earliest time, so the time does not move as later
 // stamps of the unchanged book are cut (#2001). nil when none is timed.
+//
+// The book's size never shrinks from one stamp to the next, so the covering
+// stamps are one run, found by halving: a stamp proof searches back through the
+// cadence, and building one for every stamp would grow with their square.
 func earliestTimedStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, vb evidencebook.VerifiedBundle, dir witness.Directory) (*stampCandidate, error) {
-	var (
-		best   *stampCandidate
-		bestAt time.Time
-	)
-	err := eachStampProof(ctx, cad, agreementID, func(_ evidencebook.CadenceTick, p evidencebook.StampProof, v evidencebook.VerifiedStampProof) (bool, error) {
-		if v.BookCheckpoint.TreeSize < vb.Anchor.MMRSize {
-			return true, nil // older stamps cover only older checkpoints of the book
-		}
-		if v.BookCheckpoint.Root != vb.Anchor.Root || v.BookCheckpoint.TreeSize != vb.Anchor.MMRSize {
-			return false, nil
-		}
-		receipts, err := cad.Receipts(ctx, p.ShelfCheckpoint)
+	last, ok, err := cad.Last(ctx)
+	if err != nil || !ok {
+		return nil, err
+	}
+	var ticks []evidencebook.CadenceTick // the finished stamps, oldest first
+	for n := uint64(1); n <= last.N; n++ {
+		tick, err := cad.Get(ctx, n)
 		if err != nil {
-			return true, err
+			return nil, err
 		}
-		if at, ok := earliestReceiptTime(p.ShelfCheckpoint, receipts, dir); ok && (best == nil || at.Before(bestAt)) {
-			best, bestAt = &stampCandidate{proof: p, receipts: receipts}, at
+		if tick.CheckpointSize != 0 && tick.Leaves.Stamp != nil {
+			ticks = append(ticks, tick)
 		}
-		return false, nil
-	})
-	return best, err
+	}
+	// at is the stamp's proof of the book; a nil proof when it holds no fact of it.
+	at := func(i int) (*evidencebook.StampProof, evidencebook.VerifiedStampProof, error) {
+		p, err := cad.StampProof(ctx, agreementID, ticks[i].N, evidencebook.AudienceAdjudicator)
+		if errors.Is(err, evidencebook.ErrNotFound) {
+			return nil, evidencebook.VerifiedStampProof{}, nil
+		}
+		if err != nil {
+			return nil, evidencebook.VerifiedStampProof{}, err
+		}
+		v, err := evidencebook.VerifyStampProof(p)
+		return &p, v, err
+	}
+	var failed error
+	// from is the oldest stamp whose book is at least size records.
+	from := func(size uint64) int {
+		return sort.Search(len(ticks), func(i int) bool {
+			p, v, err := at(i)
+			if err != nil {
+				failed = err
+			}
+			return err != nil || (p != nil && uint64(v.BookCheckpoint.TreeSize) >= size)
+		})
+	}
+	lo := from(uint64(vb.Anchor.MMRSize))
+	hi := from(uint64(vb.Anchor.MMRSize) + 1)
+	if failed != nil {
+		return nil, failed
+	}
+	var (
+		winner   = -1
+		receipts []evidencebook.WitnessReceipt
+		earliest time.Time
+	)
+	for i := lo; i < hi; i++ {
+		got, err := cad.Receipts(ctx, ticks[i].Checkpoint)
+		if err != nil {
+			return nil, err
+		}
+		if when, ok := earliestReceiptTime(ticks[i].Checkpoint, got, dir); ok && (winner < 0 || when.Before(earliest)) {
+			winner, receipts, earliest = i, got, when
+		}
+	}
+	if winner < 0 {
+		return nil, nil
+	}
+	p, v, err := at(winner)
+	if err != nil || p == nil || v.BookCheckpoint.Root != vb.Anchor.Root {
+		return nil, err
+	}
+	return &stampCandidate{proof: *p, receipts: receipts}, nil
 }
 
 // namedCounter is namedReceipts as a receiptCounter.

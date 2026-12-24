@@ -109,6 +109,13 @@ func TestV1ReportPageKeepsTheEarliestWitnessTime(t *testing.T) {
 	p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = endpoint, keyID
 	require.NoError(t, cli.SaveProfile(p, true))
 
+	// A stamp from before the book's last record does not cover the copy, however
+	// early its time.
+	clockAt(t, cli.Clock().Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	witnessLastStamp(t, endpoint, key, cli.Clock().UTC().Truncate(time.Second))
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "buyer-s.json"))
+
 	clockAt(t, cli.Clock().Add(time.Hour))
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	firstAt := cli.Clock().UTC().Truncate(time.Second)
@@ -131,6 +138,14 @@ func TestV1ReportPageKeepsTheEarliestWitnessTime(t *testing.T) {
 	witnessLastStamp(t, endpoint, key, cli.Clock().UTC().Truncate(time.Second))
 	newer := lastShelfCheckpoint(t)
 	assert.Equal(t, firstAt.Format(time.RFC3339), seen("later.html"), "a later stamp does not move the time")
+
+	// Receipts can arrive out of stamp order: a later stamp signed earlier is
+	// the earlier time.
+	clockAt(t, cli.Clock().Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	witnessLastStamp(t, endpoint, key, firstAt.Add(-time.Minute))
+	newer = lastShelfCheckpoint(t)
+	assert.Equal(t, firstAt.Add(-time.Minute).Format(time.RFC3339), seen("out-of-order.html"))
 
 	copyFile, proofFile := filepath.Join(dir, "copy.json"), filepath.Join(dir, "proof.json")
 	dealRun(t, "report", "--deal", h.dealID, "--bundle", copyFile)
