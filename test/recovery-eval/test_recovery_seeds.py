@@ -1106,6 +1106,9 @@ class PackFixtureCounterexamples(unittest.TestCase):
             wording_pack.check_bytes((compiled / "wording.en.json").read_bytes(),
                                      (compiled / "wording.en.sha256").read_text().split()[0])
         except wording_pack.PackError as e:
+            # Only a missing capability skips (no capsulectl, no book plugin, too old for the verb); any other answer fails.
+            if not any(m in str(e) for m in ("cannot run ", "unknown command", "has no `capsulectl")):
+                raise
             raise unittest.SkipTest(f"needs capsulectl v0.1.15 or later with the book plugin (`capsulectl book report "
                                     f"check-wording`): {e}")
 
