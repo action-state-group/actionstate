@@ -1,0 +1,1 @@
+- The ARD demo's hosted Sparrow has its negotiation rules as a pack, `packs/ard-demo-negotiation-sparrow-hosted` (#2167).
