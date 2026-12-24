@@ -718,7 +718,9 @@ const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile updat
 // fact only (r07, r10, r19, r21, r22, r26) and the engine's own marker row.
 // Which missing fact is only recorded is the pack's, applied by the engine and
 // pinned by its definition digest, not repeated here. A constant: neither the
-// engine's result nor the pinned engine module carries the list.
+// engine's result nor the pinned engine module carries the list. It mirrors
+// asg/everyday 0.3.11 (engine/go/packs/everyday-0.3.11/pack-source.yaml);
+// TestEverydayUnnamedMirrorsThePack fails when a pack's list differs.
 var everydayUnnamed = []string{"r14-", "r24-", "r25-", "r07-", "r10-", "r19-", "r21-", "r22-", "r26-"}
 
 // dealIDConflictRow is capsule-engine's guard.DealIDConflictRow.

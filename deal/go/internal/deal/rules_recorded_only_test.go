@@ -1,10 +1,14 @@
 package deal
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // From asg/everyday/0.3.11 an unevaluated rule with no disposition is only
@@ -93,4 +97,36 @@ func TestTheCardAlwaysSaysTheRefundIsUnknown(t *testing.T) {
 	}}
 	why := cardWhy(cli.BuiltinWording(), r, dealSnapshot{Action: "pay"}, cardFacts{})
 	assert.Contains(t, why, "I couldn't find out whether you can get your money back")
+}
+
+// Every asg/everyday pack from 0.3.11 on declares and records the rules
+// everydayUnnamed names, and no others.
+func TestEverydayUnnamedMirrorsThePack(t *testing.T) {
+	sources, err := filepath.Glob("../../../../engine/go/packs/everyday-*/pack-source.yaml")
+	require.NoError(t, err)
+	checked := 0
+	for _, source := range sources {
+		raw, err := os.ReadFile(source)
+		require.NoError(t, err)
+		// Read by lines, so the module needs no YAML package for one test.
+		text := string(raw)
+		_, packID, _ := strings.Cut(text, "\npack_id: ")
+		packID, _, _ = strings.Cut(packID, "\n")
+		if !recordsMissingFacts(packID) {
+			continue
+		}
+		_, obligations, _ := strings.Cut(text, "\nobligations:\n")
+		obligations, _, _ = strings.Cut(obligations, "\naction_semantics:")
+		var want []string
+		for _, o := range strings.Split("\n"+obligations, "\n  - id: ")[1:] {
+			if !strings.Contains(o, "\n    check: ") || strings.Contains(o+"\n", "\n    missing_fact: record\n") ||
+				strings.Contains(o, "\n    record_when_missing: ") {
+				number, _, _ := strings.Cut(o, "-")
+				want = append(want, number+"-")
+			}
+		}
+		assert.ElementsMatch(t, want, everydayUnnamed, source)
+		checked++
+	}
+	require.NotZero(t, checked, "no pack from 0.3.11 was read")
 }
