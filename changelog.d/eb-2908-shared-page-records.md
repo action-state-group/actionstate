@@ -7,4 +7,5 @@
   `judge/report.sh` refuses, before writing anything, a capsulectl that would still put the records
   into an inference-deals page. `book report build` takes `--owner-page` and `--exchanges`, and gives
   a settlement report no permalink. The wording pack says the sender's node did the checks
-  (actionstate#2908).
+  (actionstate#2908). The draft Mesh settlement spec no longer puts earned or paid amounts in its
+  title, and a cited pack digest that is not a digest is named as such, never copied into the Result.

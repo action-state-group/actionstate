@@ -8,7 +8,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,29 +18,38 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// packedPageBytes is the bundle the page carries, inflated.
+func packedPageBytes(t *testing.T, page []byte) []byte {
+	t.Helper()
+	m := regexp.MustCompile(`(?s)<script type="application/x-aac-bundle-deflate">(.*?)</script>`).FindSubmatch(page)
+	require.NotNil(t, m, "the page embeds a packed bundle")
+	packed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(m[1])))
+	require.NoError(t, err)
+	for _, open := range []func(io.Reader) (io.Reader, error){
+		func(r io.Reader) (io.Reader, error) { return zlib.NewReader(r) },
+		func(r io.Reader) (io.Reader, error) { return gzip.NewReader(r) },
+		func(r io.Reader) (io.Reader, error) { return flate.NewReader(r), nil },
+	} {
+		if r, err := open(bytes.NewReader(packed)); err == nil {
+			if out, err := io.ReadAll(r); err == nil {
+				return out
+			}
+		}
+	}
+	require.Fail(t, "the packed bundle does not inflate")
+	return nil
+}
+
+func packedPageBundle(t *testing.T, page []byte) map[string]interface{} {
+	t.Helper()
+	return decodedBundle(t, packedPageBytes(t, page))
+}
+
 // everything is the page's text with its packed bundle inflated and every long
 // base64 string read as text, so a value left anywhere in the file is found.
 func everything(t *testing.T, page []byte) string {
 	t.Helper()
-	all := string(page)
-	for _, m := range regexp.MustCompile(`(?s)<script type="application/x-aac-bundle-deflate">(.*?)</script>`).FindAllStringSubmatch(all, -1) {
-		packed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(m[1]))
-		require.NoError(t, err)
-		var out []byte
-		for _, open := range []func(io.Reader) (io.Reader, error){
-			func(r io.Reader) (io.Reader, error) { return zlib.NewReader(r) },
-			func(r io.Reader) (io.Reader, error) { return gzip.NewReader(r) },
-			func(r io.Reader) (io.Reader, error) { return flate.NewReader(r), nil },
-		} {
-			if r, err := open(bytes.NewReader(packed)); err == nil {
-				if out, err = io.ReadAll(r); err == nil {
-					break
-				}
-			}
-		}
-		require.NotEmpty(t, out, "the packed bundle inflates")
-		all += string(out)
-	}
+	all := string(page) + string(packedPageBytes(t, page))
 	for _, run := range regexp.MustCompile(`[A-Za-z0-9+/_-]{40,}`).FindAllString(all, -1) {
 		if b, err := base64.RawURLEncoding.DecodeString(strings.NewReplacer("+", "-", "/", "_").Replace(run)); err == nil {
 			all += string(b)
@@ -83,6 +94,13 @@ func TestASettlementReportEmbedsNoRecordPayload(t *testing.T) {
 		require.NoError(t, err, name)
 		assert.Equal(t, "VALID", page.Verdict, name)
 		all := everything(t, page.HTML)
+		// Structurally too, with or without receipts: the Result alone is
+		// disclosed and no extension carries a record.
+		embedded := packedPageBundle(t, page.HTML)
+		root := embedded["root"].(string)
+		assert.Equal(t, []string{root}, slices.Collect(maps.Keys(embedded["disclosures"].(map[string]interface{}))), name)
+		assert.Len(t, embedded["disclosures"].(map[string]interface{})[root], 1, name)
+		assert.NotContains(t, embedded["extensions"], payloadsExtension, name)
 		if name != "with a receipt" {
 			assert.NotContains(t, all, marker, name)
 			assert.Contains(t, string(page.HTML), "The deal records are not in this file.", name)
@@ -132,9 +150,17 @@ func mustMarshal(t *testing.T, value interface{}) []byte {
 // The inference-deals contract makes a settlement report under any card, so a
 // card override can't bring the records back; another pack's page is unchanged.
 func TestWhichPagesAreSettlementReports(t *testing.T) {
+	record := func(compute string) map[string]map[string]interface{} {
+		return map[string]map[string]interface{}{"r": {"model_attestation": map[string]interface{}{"compute_attestation": map[string]interface{}{compute: map[string]interface{}{}}}}}
+	}
+	other := []string{"airline-support@1.0.0"}
 	for _, card := range Cards() {
-		assert.True(t, settlementPage(card, []string{"inference-deals@0.1.4"}), card)
-		assert.Equal(t, card == "settlement", settlementPage(card, []string{"airline-support@1.0.0"}), card)
+		assert.True(t, settlementPage(card, []string{"inference-deals@0.1.4"}, nil, nil), card)
+		assert.Equal(t, card == "settlement", settlementPage(card, other, []string{"support.refund"}, record("invocation")), card)
+		assert.True(t, settlementPage(card, other, []string{"come_through.served_as_agreed"}, nil), card)
+		for _, compute := range []string{"x-mesh-poc-v1", "x-mesh-settlement-v1", "adjudication_received"} {
+			assert.True(t, settlementPage(card, other, nil, record(compute)), card+" "+compute)
+		}
 	}
 }
 

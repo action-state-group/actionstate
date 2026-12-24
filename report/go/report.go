@@ -581,8 +581,11 @@ func Build(bundle []byte, view View) (*Page, error) {
 			return nil, err
 		}
 	}
-	// By its records too, so a renamed copy of the contract keeps none.
-	settlement := settlementPage(view.Card, checked.Contracts) || len(meshPaymentRecords(value, verified.Disclosures)) > 0
+	requirements := make([]string, len(checked.Claims))
+	for i, claim := range checked.Claims {
+		requirements[i] = claim.RequirementRef
+	}
+	settlement := settlementPage(view.Card, checked.Contracts, requirements, disclosedPayloads(value, verified.Disclosures))
 	if view.OwnerPage && !settlement {
 		return nil, refusal("owner page: only a settlement report has one")
 	}

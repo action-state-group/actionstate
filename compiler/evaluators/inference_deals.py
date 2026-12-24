@@ -168,6 +168,7 @@ import calendar
 import datetime
 import hashlib
 import json
+import re
 import pathlib
 import sys
 import tempfile
@@ -586,8 +587,10 @@ def cited_pack_digests(deal):
     """The inference-deals digests the deal's exchange records cite (the
     Mesh plugin's `x-mesh-poc-v1.inference_deals_digest`, beside `acceptance`,
     capsules-plugin#271), sorted. A record that cites none adds none."""
-    return sorted({m[PACK_DIGEST_MEMBER] if isinstance(m[PACK_DIGEST_MEMBER], str) else repr(m[PACK_DIGEST_MEMBER])
-                   for _, _, m in deal.exchanges if PACK_DIGEST_MEMBER in m})
+    # The Result carries these, and a shared page carries the Result, so a member that is not
+    # a digest is named as such and never copied (actionstate#2908).
+    return sorted({d if isinstance(d, str) and re.fullmatch("[0-9a-f]{64}", d) else "not a digest"
+                   for d in (m[PACK_DIGEST_MEMBER] for _, _, m in deal.exchanges if PACK_DIGEST_MEMBER in m)})
 
 
 def _role_records(deal):
@@ -783,8 +786,11 @@ def exchange_line(case_id, deal):
         found = {v for v in values if isinstance(v, str) and v and v != "unknown"}
         return found.pop() if len(found) == 1 else None
 
+    def mapping(value):
+        return value if isinstance(value, dict) else {}
+
     def provenance(member):
-        return member.get("serving_provenance") or {}
+        return mapping(member.get("serving_provenance"))
 
     parts = [case_id, _iso(deal.first)[:10]]
     side = one(deal.roles)
@@ -793,22 +799,23 @@ def exchange_line(case_id, deal):
         other = one(provenance(m).get(key) for _, _, m in deal.exchanges)
         verb = "bought from" if side == "payer" else "sold to"
         parts.append(f"{verb} {other}" if other else verb.split()[0])
-    invocations = [_attestation(body).get("invocation") or {} for _, body, _ in deal.exchanges]
+    invocations = [mapping(_attestation(body).get("invocation")) for _, body, _ in deal.exchanges]
     model = one(i.get("resolved_model_id") or i.get("requested_model_id") for i in invocations)
     if model:
         parts.append(model)
     invoices = [m for _, m in deal.observations if m.get("phase") in INVOICE_PHASES]
     settled = [m for _, m in deal.observations if m.get("phase") in SETTLEMENT_PHASES
                and m.get("source") == "wallet_reported"]
-    paired = [[s for s in settled if _join(i, s)] for i in invoices]
-    paid = bool(invoices) and all(paired)
-    # Both sides of one deal in one book observe the same payment twice: count each once.
+    paid = bool(invoices) and all(any(_join(i, s) for s in settled) for i in invoices)
+    # A book can hold one payment observed more than once: each invoice counts once.
     stated = {}
-    for m in ([s for found in paired for s in found] if paid else invoices):
-        stated.setdefault((m.get("payment_hash"), m.get("segment")), set()).add(_amount(m))
-    amounts = {k: v.pop() if len(v) == 1 else None for k, v in stated.items()}  # two amounts for one payment: left out
-    if amounts and None not in amounts.values():
-        parts.append(f"{sum(amounts.values())} msat {'paid' if paid else 'invoiced'}")
+    for i in invoices:
+        key = i.get("payment_hash") or ("segment", i.get("segment"))
+        found = [s for s in settled if _join(i, s)] if paid else [i]
+        stated.setdefault(str(key), set()).update(_amount(m) for m in found)
+    amounts = [v.pop() if len(v) == 1 else None for v in stated.values()]  # two amounts for one payment: left out
+    if amounts and None not in amounts:
+        parts.append(f"{sum(amounts)} msat {'paid' if paid else 'invoiced'}")
     return " · ".join(parts)
 
 

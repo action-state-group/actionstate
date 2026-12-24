@@ -10,8 +10,8 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
-// A settlement report (the inference-deals contract, the settlement card, or any
-// page that discloses a payment record) is
+// A settlement report (the inference-deals contract or its requirements, the
+// settlement card, or any page that discloses a Mesh record) is
 // made to be passed on, and its deals' records hold their amounts, models and
 // the other side's node id, which the page never shows. So the page it builds
 // embeds no record payload (actionstate#2908): each record stays as its
@@ -29,12 +29,34 @@ const (
 	ownerPageNotice          = "This is your own page. Don't forward it: the file holds your full deal records, including amounts, models and the other side's node id, even where the page doesn't show them. To share, use the report without them."
 )
 
+// inferenceDealsRequirements are the three terms the inference-deals
+// evaluator answers, the same under any name a copy of the contract takes.
+var inferenceDealsRequirements = []string{"come_through.paid_as_agreed", "come_through.served_as_agreed", "come_through.served_named_model"}
+
 // settlementPage reports whether a page is a settlement report: of the
-// inference-deals contract under any card, or drawn under the settlement card.
-func settlementPage(card string, contracts []string) bool {
-	return card == "settlement" || slices.ContainsFunc(contracts, func(c string) bool {
+// inference-deals contract or its requirements under any card, drawn under the
+// settlement card, or disclosing a Mesh record. The requirements decide it even
+// when the records that would show it are withheld.
+func settlementPage(card string, contracts, requirements []string, disclosed map[string]map[string]interface{}) bool {
+	if card == "settlement" || slices.ContainsFunc(contracts, func(c string) bool {
 		return strings.HasPrefix(c, inferenceDealsContract)
-	})
+	}) {
+		return true
+	}
+	if slices.ContainsFunc(requirements, func(r string) bool { return slices.Contains(inferenceDealsRequirements, r) }) {
+		return true
+	}
+	for _, payload := range disclosed {
+		if isPaymentRecord(payload) {
+			return true
+		}
+		for name := range computeAttestation(payload) {
+			if strings.HasPrefix(name, "x-mesh-") || strings.HasPrefix(name, "adjudication_") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // withoutRecords takes every record payload out of the bundle a settlement page

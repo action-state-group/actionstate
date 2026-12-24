@@ -1253,8 +1253,7 @@ class WorkedSpecTitles(unittest.TestCase):
         spec = load_spec(self.SPECS / "mesh-llm-settlement-draft.yaml")
         metrics = {"exchange_count": 4, "tokens_served_total": 900, "earned_msat": 12, "paid_msat": 7}
         self.assertEqual(render_title(spec, "2026-10-01", metrics),
-                         "Mesh-LLM node settlement (DRAFT) \u2014 2026-10-01 \u00b7 4 exchanges, 900 tokens served, "
-                         "12 msat earned, 7 msat paid")
+                         "Mesh-LLM node settlement (DRAFT) \u2014 2026-10-01 \u00b7 4 exchanges, 900 tokens served")
 
     def test_the_spec_files_are_ascii(self):
         for path in sorted(self.SPECS.glob("*.yaml")):

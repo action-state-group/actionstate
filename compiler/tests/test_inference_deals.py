@@ -1508,5 +1508,16 @@ def test_the_owners_page_line_names_the_exchange_and_the_result_never_does():
         other = deals.Deal("x")
         other.first, other.exchanges, other.observations = deal.first, deal.exchanges, observations
         assert deals.exchange_line("d6", other).endswith("qwen3")
+    # The same payment seen again without its segment counts once.
+    again = [(c, {k: v for k, v in m.items() if k != "segment"}) for c, m in deal.observations]
+    deal.observations = [(c, {**m, "segment": 0}) for c, m in deal.observations] + again
+    assert deals.exchange_line("d6", deal).endswith("qwen3 · 300 msat paid")
+    # A record whose members are not objects names nothing and stops nothing.
+    odd = {"model_attestation": {"compute_attestation": {"invocation": "x"}}}
+    deal.exchanges = [("c", odd, {"role": "requested", "serving_provenance": "x"})]
+    assert deals.exchange_line("d6", deal) == "d6 · 2026-12-01 · bought · 300 msat paid"
+    cited = deals.Deal("x")
+    cited.exchanges = [("c", {}, {deals.PACK_DIGEST_MEMBER: {"amount_msat": 300}})]
+    assert deals.cited_pack_digests(cited) == ["not a digest"]
     deal.exchanges, deal.observations = [("c", {}, {"role": "served"})], [("i", {"observed_by": "provider"})]
     assert deals.exchange_line("d1", deal) == "d1 · 2026-12-01 · sold"
