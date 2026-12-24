@@ -466,28 +466,36 @@ type dealCheckResult struct {
 // made to the shop went to.
 type dealReceiving struct {
 	Address string `json:"address"`
+	Site    string `json:"site"`
 	Shop    string `json:"shop"`
+	// Known is set when a payment to this shop went to the address before.
+	Known bool `json:"known,omitempty"`
 	// Was is the address last paid, set when this one was never paid.
 	Was string `json:"was,omitempty"`
 	// FirstTime is set when no payment to this shop went to an address before.
 	FirstTime bool `json:"first_time,omitempty"`
 }
 
-// receiving reads the receiving address of a pay check, nil for any other check.
+// receiving reads the receiving address of an x402 pay check, nil for any other check.
 func receiving(s dealState, snap dealSnapshot) *dealReceiving {
 	address, site := boundPayee(snap), shopDomain(s, snap)
-	if !isReceivingAddress(address) || site == "" {
+	recourse := s.wayToPay()
+	if snap.Recourse != nil {
+		recourse = overlayRecourse(recourse, *snap.Recourse)
+	}
+	if !isReceivingAddress(address) || site == "" || normRail(recourse.onItsRail().Rail) != "x402" {
 		return nil
 	}
-	out := &dealReceiving{Address: address, Shop: cli.FirstNonEmpty(snap.Who.Name, recordedName(s, site), site)}
+	out := &dealReceiving{Address: address, Site: site, Shop: cli.FirstNonEmpty(snap.Who.Name, recordedName(s, site), site)}
 	if s.memory == nil {
 		return out
 	}
 	paid := s.memory.paidTo(site)
+	out.Known = slices.ContainsFunc(paid, func(a string) bool { return strings.EqualFold(a, address) })
 	switch {
 	case len(paid) == 0:
 		out.FirstTime = true
-	case !slices.ContainsFunc(paid, func(a string) bool { return strings.EqualFold(a, address) }):
+	case !out.Known:
 		out.Was = paid[len(paid)-1]
 	}
 	return out
@@ -1795,7 +1803,7 @@ const ruleSwitchedSite = "switched_website"
 // always (#2803). Another check's is name, unless that was recorded with another website: then the
 // website's recorded name.
 func answeredName(s dealState, snap dealSnapshot, name, domain string) string {
-	if p := boundPayee(snap); p != "" && !isReceivingAddress(p) {
+	if p := boundPayee(snap); p != "" && receiving(s, snap) == nil {
 		return p
 	} else if p != "" && strings.EqualFold(name, p) {
 		// The shop's name, not where its money goes.
@@ -1991,7 +1999,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		// An x402 receiving address is not a shop's name: the name and the website are compared
 		// as ever, and the address with those already paid, below (#3176). An address the deal
 		// itself named first is compared as any payee.
-		if f.key == "payee" && r.Receiving != nil && (!isReceivingAddress(f.value) || strings.EqualFold(f.value, now)) {
+		if f.key == "payee" && r.Receiving != nil && (!isReceivingAddress(f.value) || strings.EqualFold(f.value, now) || r.Receiving.Known) {
 			continue
 		}
 		detail := f.value + " → " + now

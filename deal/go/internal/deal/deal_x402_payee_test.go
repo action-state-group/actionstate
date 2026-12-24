@@ -14,13 +14,17 @@ const (
 )
 
 func x402Check(address string, paid ...string) dealCheckResult {
+	return railCheck("x402", address, paid...)
+}
+
+func railCheck(rail, address string, paid ...string) dealCheckResult {
 	m := &dealCounterpartyMemory{}
 	for _, a := range paid {
 		m.received = append(m.received, siteAddress{site: "stickers.example", address: a})
 	}
 	who := dealWho{Name: "Sticker Shop", Domain: "stickers.example"}
 	s := dealState{who: who, legFirst: who, memory: m}
-	return evaluateDeal(s, dealSnapshot{Action: "pay", Who: &dealWho{Name: who.Name, Domain: who.Domain, Payee: address}})
+	return evaluateDeal(s, dealSnapshot{Action: "pay", Recourse: &dealRecourse{Rail: rail}, Who: &dealWho{Name: who.Name, Domain: who.Domain, Payee: address}})
 }
 
 func changedWho(r dealCheckResult) []string {
@@ -66,4 +70,28 @@ func TestAShopKeepsOneProfileValueWithAReceivingAddress(t *testing.T) {
 	byAddress, err := s.counterpartyProfileStep(dealSnapshot{Who: &dealWho{Payee: shopAddress}}, "Sticker Shop")
 	require.NoError(t, err)
 	assert.Equal(t, byName, byAddress)
+}
+
+// A shop name is the shop's only on the website it was first paid at; a payment with no recorded
+// website counts as that shop.
+func TestANameFirstPaidElsewhereIsNotThatShop(t *testing.T) {
+	m := &dealCounterpartyMemory{shops: []paidShop{{shop: "Sticker Shop", site: "stickers.example"}, {shop: "Sticker Shop", site: "fake.example"}, {shop: "Old Shop"}}}
+	assert.False(t, m.firstPaidElsewhere("sticker shop", "stickers.example"))
+	assert.True(t, m.firstPaidElsewhere("Sticker Shop", "fake.example"), "on its later payments too")
+	assert.False(t, m.firstPaidElsewhere("Old Shop", "old.example"))
+	assert.False(t, m.firstPaidElsewhere("New Shop", "new.example"))
+}
+
+// Another rail's payee is compared as any payee, and an address the deal named first passes once
+// the shop was paid at the one now asked.
+func TestOnlyAnX402AddressIsReadApart(t *testing.T) {
+	card := railCheck("card", shopAddress)
+	assert.Nil(t, card.Receiving)
+	assert.Len(t, changedWho(card), 1)
+
+	who := dealWho{Name: "Sticker Shop", Domain: "stickers.example", Payee: shopAddress}
+	m := &dealCounterpartyMemory{received: []siteAddress{{site: who.Domain, address: shopAddress}, {site: who.Domain, address: otherAddress}}}
+	r := evaluateDeal(dealState{who: who, legFirst: who, memory: m},
+		dealSnapshot{Action: "pay", Recourse: &dealRecourse{Rail: "x402"}, Who: &dealWho{Name: who.Name, Domain: who.Domain, Payee: otherAddress}})
+	assert.Empty(t, changedWho(r))
 }

@@ -2557,7 +2557,7 @@ func dealCheckCommand() *cobra.Command {
 				return cli.InputError(`disclosing_to and recipient go with a share check`)
 			}
 			// The shop a check naming an x402 receiving address pays.
-			merchant := ""
+			merchant, merchantSite := "", ""
 			if checkNamesPayee(snap, dealRole(events)) {
 				// The check names the payee it is about, so an action can be
 				// held to the same payee, and a rule keyed on who was paid
@@ -2578,14 +2578,15 @@ func dealCheckCommand() *cobra.Command {
 				}
 				// A new shop name is who the yes is for, never the stored payee, repeated or not.
 				// An x402 receiving address stays: it is where the money goes.
-				if n := renamedCheckout(state, snap.Who); n != "" && !isReceivingAddress(snap.Who.Payee) {
+				if n := renamedCheckout(state, snap.Who); n != "" && receiving(state, snap) == nil {
 					snap.Who.Payee = n
 				}
 				if snap.Who.Payee == "" {
 					snap.Who.Payee = payee
 				}
 				// The name the payee would have been without the address, for the profile's history.
-				if isReceivingAddress(snap.Who.Payee) {
+				if receiving(state, snap) != nil {
+					merchantSite = shopDomain(state, snap)
 					merchant = cli.FirstNonEmpty(snap.Who.Name, payee, state.legFirst.Name)
 					if isReceivingAddress(merchant) {
 						merchant = state.legFirst.Name
@@ -2624,6 +2625,10 @@ func dealCheckCommand() *cobra.Command {
 			events = append(events, snapped)
 			// The payee keyed per profile, sealed right after the check it
 			// is about, before any checker runs.
+			// A name first paid at another website does not take that shop's value.
+			if merchant != "" && memory.firstPaidElsewhere(merchant, merchantSite) {
+				merchant = ""
+			}
 			companion, err := s.counterpartyProfileStep(snap, merchant)
 			if err != nil {
 				return err
@@ -2819,7 +2824,12 @@ func dealCheckCommand() *cobra.Command {
 			// (design section 8).
 			cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
 				if result.Verdict == "pass" {
-					if lines := coverage.payLines(w); len(lines) > 0 {
+					lines := coverage.payLines(w)
+					// The first payment to a shop's address is shown, and nothing is asked.
+					if to := result.Receiving; to != nil && to.FirstTime {
+						lines = append(lines, receivingLine(w, to))
+					}
+					if len(lines) > 0 {
 						return line(lines...)
 					}
 					return silent(w)
