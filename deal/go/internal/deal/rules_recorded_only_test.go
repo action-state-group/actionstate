@@ -65,6 +65,7 @@ func TestCheckerUnnamed(t *testing.T) {
 		`{"id":"r07-subscription-or-free-trial","verdict":"not_evaluable","reason":"the deal states no recurrence"}`,
 		`{"id":"r14-message","verdict":"not_evaluable","reason":"declared, not measured"}`,
 		`{"id":"r14-message","verdict":"not_evaluable","reason":"deal body has no action"}`,
+		`{"id":"deal_id_conflict","verdict":"not_evaluable","reason":"the record states its deal twice"}`,
 		`{"id":"r26-inside-the-task","verdict":"not_evaluable","reason":"the deal states no task_authority_ref"}`,
 		`{"id":"r10-terms-changed","verdict":"not_evaluable","reason":"the deal states no offer_fields_changed"}`,
 		`{"id":"r08-non-refundable","check":"refundability/1.1.0","verdict":"not_evaluable","disposition":"ask"}`,
@@ -76,8 +77,6 @@ func TestCheckerUnnamed(t *testing.T) {
 		`{"id":"r08-non-refundable","verdict":"not_evaluable","reason":"the deal states no refundable"}`,
 		`{"id":"r07-subscription-or-free-trial","verdict":"not_evaluable","disposition":"ask"}`,
 		`{"id":"r08-non-refundable","verdict":"not_evaluable","reason":"declared, not measured"}`,
-		`{"id":"r26-inside-the-task","verdict":"not_evaluable","reason":"the deal states no task_authority_record: ref mismatch"}`,
-		`{"id":"r10-terms-changed","verdict":"not_evaluable","reason":"the deal states no offer_fields_basis"}`,
 	} {
 		assert.Error(t, checkerUnnamed(answer("asg/everyday/0.3.11", finding)), finding)
 		assert.NoError(t, checkerUnnamed(answer("asg/everyday/0.3.10", finding)), finding)

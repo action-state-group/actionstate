@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // A covered action with a missing fact is not evaluable under
@@ -69,5 +71,41 @@ func TestMissingFactReports(t *testing.T) {
 	}
 	if seen != len(asked) {
 		t.Fatalf("%d of %d cases ran", seen, len(asked))
+	}
+}
+
+// Which missing fact is only recorded is applied here, not at sealing: for each
+// rule asg/everyday/0.3.11 records on, every other fact its check can miss
+// keeps the check and asks (actionstate#2875).
+func TestOnlyTheListedMissingFactIsRecorded(t *testing.T) {
+	var e *Engine
+	for _, c := range conformanceEngines(t) {
+		if c.pack.ID == "asg/everyday/0.3.11" {
+			e = c
+		}
+	}
+	if e == nil {
+		t.Fatal("no asg/everyday/0.3.11 engine")
+	}
+	rules := map[string]pack.Rule{}
+	for _, r := range e.pack.Rules {
+		id, _, _ := strings.Cut(r.ID, "-")
+		rules[id] = r
+	}
+	for id, facts := range map[string]map[string]bool{ // fact -> only recorded
+		"r07": {"recurrence": true},
+		"r10": {"offer_fields_changed": true, "offer_fields_basis": false},
+		"r19": {"target": true, "counterparty_account_ref": true},
+		"r21": {"channel": true, "first_contact_channel": true},
+		"r22": {"upfront_amount_minor": true},
+		"r26": {"task_authority_ref": true, "task_authority_record": false},
+	} {
+		rule := rules[id]
+		for fact, recorded := range facts {
+			res, blocks := e.ruleResult(rule.ID, Action{}, missingField(rule.Check, "m", fact))
+			if res.Verdict != VerdictNotEvaluable || blocks == recorded || (res.Check == "") != recorded {
+				t.Errorf("%s missing %s: verdict %s, check %q, holds %v; want recorded %v", id, fact, res.Verdict, res.Check, blocks, recorded)
+			}
+		}
 	}
 }

@@ -713,22 +713,21 @@ func sellerCommitRefusal(w cli.Wording, action, role string, r *dealRules) (d *d
 // rePinHint ends a sealed not-checked reason that a re-pin fixes.
 const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile update --rules-checker FILE for a check plugin)"
 
-// everydayDeclared are the rules of asg/everyday no check measures.
-var everydayDeclared = []string{"r14-", "r24-", "r25-"}
+// everydayUnnamed are the rows of asg/everyday that may name no check: the
+// rules it declares (r14, r24, r25), the rules whose pack records a missing
+// fact only (r07, r10, r19, r21, r22, r26) and the engine's own marker row.
+// Which missing fact is only recorded is the pack's, applied by the engine and
+// pinned by its definition digest, not repeated here. A constant: neither the
+// engine's result nor the pinned engine module carries the list.
+var everydayUnnamed = []string{"r14-", "r24-", "r25-", "r07-", "r10-", "r19-", "r21-", "r22-", "r26-", dealIDConflictRow}
 
-// everydayRecordOnly are the rules of asg/everyday whose pack says a missing
-// fact is only recorded, each with the one fact that is ("" for any: its
-// missing_fact is record; a name: its record_when_missing).
-var everydayRecordOnly = map[string]string{
-	"r07-": "", "r10-": "offer_fields_changed", "r19-": "", "r21-": "", "r22-": "",
-	"r26-": "task_authority_ref",
-}
+// dealIDConflictRow is capsule-engine's guard.DealIDConflictRow.
+const dealIDConflictRow = "deal_id_conflict"
 
 // checkerUnnamed refuses an answer of asg/everyday 0.3.11 or later that leaves
-// a not_evaluable finding without its check where the pack does not allow it:
-// only a rule it declares, or one whose missing fact it only records, names
-// none, and neither asks for anything (x-deal PROFILE §8; actionstate#2875).
-// A verifier reads a finding without a check as one that asks for nothing, so
+// a not_evaluable finding without its check where the pack does not allow it,
+// or that names a disposition on one (x-deal PROFILE §8; actionstate#2875). A
+// verifier reads a finding without a check as one that asks for nothing, so
 // such an answer is never sealed.
 func checkerUnnamed(out []byte) error {
 	var r struct {
@@ -742,31 +741,11 @@ func checkerUnnamed(out []byte) error {
 		if f.Verdict != "not_evaluable" || f.Check != "" {
 			continue
 		}
-		if f.Disposition != "" || !mayNameNoCheck(f) {
+		if f.Disposition != "" || !slices.ContainsFunc(everydayUnnamed, func(p string) bool { return strings.HasPrefix(f.ID, p) }) {
 			return fmt.Errorf("its finding %s names no check, and the ruleset does not only declare or record it", f.ID)
 		}
 	}
 	return nil
-}
-
-func mayNameNoCheck(f dealRulesFinding) bool {
-	has := func(prefix string) bool { return strings.HasPrefix(f.ID, prefix) }
-	if slices.ContainsFunc(everydayDeclared, has) {
-		return true
-	}
-	for prefix, fact := range everydayRecordOnly {
-		if !has(prefix) {
-			continue
-		}
-		for _, subject := range []string{"the deal", "the action"} {
-			missing, found := strings.CutPrefix(f.Reason, subject+" states no ")
-			name, _, _ := strings.Cut(missing, ": ")
-			if found && (fact == "" || name == fact) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // recordsMissingFacts reports whether rulesetID is asg/everyday 0.3.11 or later.
