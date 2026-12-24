@@ -177,6 +177,8 @@ def main(argv):
         cs = [c for c in cs if not any(a.startswith("-h") or (len(a) > 2 and "--help".startswith(a)) for a in c)]
         # the skills run `capsulectl book pack VERB SRC` for an after-the-fact pack (actionstate#2937)
         cs = [["python3", "compiler/pack_compile.py", *c[3:]] if c[:3] == ["capsulectl", "book", "pack"] else c for c in cs]
+        # both take `--out DIR` before or after SRC (the skills write it before)
+        cs = [c[:3] + [c[5], "--out", c[4]] if len(c) >= 6 and c[3] == "--out" else c for c in cs]
         return 0 if any(c[0] in ("python3", "python") and len(c) >= 4 and norm(c[1]) == "compiler/pack_compile.py"
                         and c[2] == verb and norm(c[3]) == src
                         # `compile` without --out fails before it writes
