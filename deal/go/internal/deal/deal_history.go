@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -24,7 +26,7 @@ import (
 )
 
 func dealHistoryCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld, checked by `deal verify --bundle`; seals the pick on your history log and never writes to a deal", Long: "Write one file, a History, holding the deals you pick for someone who was in none of them. An x-deal-v0 deal is carried as its history copy, every record's payload withheld. An x-deal-v1 deal is carried as its deal book's withheld form at the book's latest checkpoint: each record's time and its header's digest, never a payload; its selection entry names the book and the header of your agreement, which a checker ties to the deal. A paid deal's copy, x-deal-v0 or x-deal-v1, also carries each payment's amount and payment reference: in a History for someone else (--audience history), a deal whose copy carries a payment is refused, and no file is written, unless you pass --with-payments. Tell the holder what the file would carry, and pass --with-payments only after they say yes. A deal whose payment reference names a shop (a merchant order: the shop's domain and order number) is refused. --audience keep is your own copy and carries the payments. --audience keep takes no x-deal-v1 deal: your own copy of one is `deal report --deal ID --bundle FILE`. Check a History with `capsulectl deal verify --bundle FILE`.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
+	cmd := &cobra.Command{Use: "history", Short: "Write one file holding the deals you pick, each with every record's payload withheld, checked by `deal verify --bundle`; seals the pick on your history log and never adds to a deal's records; a History for someone else is recorded on each picked deal's disclosure log", Long: "Write one file, a History, holding the deals you pick for someone who was in none of them. An x-deal-v0 deal is carried as its history copy, every record's payload withheld. An x-deal-v1 deal is carried as its deal book's withheld form at the book's latest checkpoint: each record's time and its header's digest, never a payload; its selection entry names the book and the header of your agreement, which a checker ties to the deal. A paid deal's copy, x-deal-v0 or x-deal-v1, also carries each payment's amount and payment reference: in a History for someone else (--audience history), a deal whose copy carries a payment is refused, and no file is written, unless you pass --with-payments. Tell the holder what the file would carry, and pass --with-payments only after they say yes. A deal whose payment reference names a shop (a merchant order: the shop's domain and order number) is refused. --audience keep is your own copy and carries the payments. --audience keep takes no x-deal-v1 deal: your own copy of one is `deal report --deal ID --bundle FILE`. Check a History with `capsulectl deal verify --bundle FILE`.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
 		ids, _ := c.Flags().GetStringArray("deal")
 		out, _ := c.Flags().GetString("out")
 		html, _ := c.Flags().GetString("html")
@@ -104,6 +106,14 @@ func dealHistoryCommand() *cobra.Command {
 				return err
 			}
 		}
+		// A History for someone else is a share of each picked deal: each is
+		// put on record before the file is written, as a report copy is
+		// (actionstate#3188).
+		if audience == DealAudienceHistory {
+			if err = s.recordHistoryShare(c.Context(), p, ids, recipient, b, summary, encoded, []byte(page)); err != nil {
+				return err
+			}
+		}
 		if err = cli.AtomicFile(out, encoded, false); err != nil {
 			return err
 		}
@@ -136,6 +146,42 @@ func dealHistoryCommand() *cobra.Command {
 	cmd.Flags().String("to", "", "Who the History is for, as sealed in its selection record (required, except with --audience keep)")
 	cmd.Flags().Bool("with-payments", false, "Write a History for someone else although a picked deal's copy carries a payment: the file then carries each payment's amount and payment reference. Tell the holder what the file would carry, and pass --with-payments only after they say yes.")
 	return cmd
+}
+
+// recordHistoryShare puts one disclosure record on each picked deal's
+// disclosure log: who the History is for, the digest of its file (and page)
+// and the selection record that sealed the pick.
+func (s *dealSession) recordHistoryShare(ctx context.Context, p cli.Profile, ids []string, recipient string, b map[string]interface{}, summary []map[string]any, file, page []byte) error {
+	ext, _ := b["extensions"].(map[string]interface{})
+	selected, _ := ext[HistorySelectionExtension].(map[string]interface{})
+	picked := append([]string{}, ids...)
+	sort.Strings(picked)
+	for _, id := range picked {
+		nonce := make([]byte, 32)
+		if _, err := rand.Read(nonce); err != nil {
+			return err
+		}
+		sum := sha256.Sum256(file)
+		paid := slices.ContainsFunc(summary, func(line map[string]any) bool { return line["deal_id"] == id && line["payments"] == true })
+		record := map[string]interface{}{
+			"kind": "history", "deal_id": id, "audience": DealAudienceHistory, "recipient": recipient,
+			"receipt_sha256":   hex.EncodeToString(sum[:]),
+			"selection_record": selected["selection_record"],
+			"payments":         paid,
+			"at":               cli.Clock().UTC().Truncate(time.Second).Format("2006-01-02T15:04:05Z"),
+			"nonce":            hex.EncodeToString(nonce),
+		}
+		if len(page) > 0 {
+			pageSum := sha256.Sum256(page)
+			record["page_sha256"] = hex.EncodeToString(pageSum[:])
+		}
+		s.dp = p
+		s.dp.LogID = dealLogID(id)
+		if _, err := s.persistShare(ctx, id, record, DealAudienceHistory, recipient); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // dealHistory builds the History over the picked deals, in deal id order,
