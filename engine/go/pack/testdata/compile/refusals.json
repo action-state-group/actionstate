@@ -16,7 +16,7 @@
    ]
   ],
   "issues": [
-   "scope is required: state scope.kind, one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"
+   "scope is required: state scope.kind, one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']"
   ]
  },
  {
@@ -53,7 +53,7 @@
   ],
   "issues": [
    "scope.extra is not a known scope field (only kind)",
-   "scope.kind is required: one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"
+   "scope.kind is required: one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']"
   ]
  },
  {
@@ -65,7 +65,7 @@
    ]
   ],
   "issues": [
-   "scope.kind ' after_the_fact ' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"
+   "scope.kind ' after_the_fact ' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']"
   ]
  },
  {
@@ -77,7 +77,7 @@
    ]
   ],
   "issues": [
-   "scope.kind 'later' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"
+   "scope.kind 'later' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']"
   ]
  },
  {

@@ -78,7 +78,7 @@ class ScopeKind(unittest.TestCase):
         source = minimal_source()
         del source["scope"]
         self.assertEqual(pack_compile.validate_source(source),
-                         ["scope is required: state scope.kind, one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"])
+                         ["scope is required: state scope.kind, one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']"])
 
     def test_the_compiler_cli_refuses_a_source_with_no_scope_and_writes_nothing(self):
         source = minimal_source()
@@ -97,7 +97,7 @@ class ScopeKind(unittest.TestCase):
         source = minimal_source()
         source["scope"] = {}
         self.assertEqual(pack_compile.validate_source(source),
-                         ["scope.kind is required: one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"])
+                         ["scope.kind is required: one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']"])
 
     def test_after_the_fact_is_stated_not_defaulted(self):
         source = minimal_source()
@@ -115,7 +115,7 @@ class ScopeKind(unittest.TestCase):
             self.assertTrue(all(i.startswith("scope") for i in issues), issues)
         source = minimal_source()
         source["scope"] = {"kind": "hybrid"}
-        self.assertIn("scope.kind 'hybrid' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']", pack_compile.validate_source(source))
+        self.assertIn("scope.kind 'hybrid' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']", pack_compile.validate_source(source))
         with self.assertRaises(ec.ContractError):
             ec.from_pack(source)
 
@@ -156,7 +156,7 @@ class LiveFixtures(unittest.TestCase):
     def test_a_padded_kind_is_refused_not_stripped_into_live(self):
         text = (FIXTURES / "inference-0.1.0/pack-source.yaml").read_text().replace("\n  kind: live", '\n  kind: " live "', 1)
         s = pack_compile.load_source(text)
-        self.assertEqual(pack_compile.validate_source(s), ["scope.kind ' live ' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"])
+        self.assertEqual(pack_compile.validate_source(s), ["scope.kind ' live ' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']"])
 
     def test_compile_is_byte_stable(self):
         a, b = load("seller-0.1.6"), load("seller-0.1.6")

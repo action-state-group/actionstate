@@ -40,7 +40,9 @@ SCHEMA = REPO_ROOT / "vectors/skills/capsule-engine/evidence-contract-v0.json"
 SCHEMA_SHA256 = "6b969610e6f120a9f5b98555aa5045644c62665f14075bb83fb9e78bab21b770"
 # A disclosure pack compiles to the policy member a holder signs, not to a contract (#949).
 NO_CONTRACT = {REPO_ROOT / f"packs/{name}/pack-source.yaml" for name in ("ard-demo-disclosure", "mesh-default-disclosure", "muse-default-disclosure")}
-PACK_SOURCES = [p for p in sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")) if p not in NO_CONTRACT]
+# A negotiation pack compiles to the rules its seller's host decides by, not to a contract either (actionstate#2167).
+NEGOTIATION = set(REPO_ROOT.glob("packs/ard-demo-negotiation-*/pack-source.yaml"))
+PACK_SOURCES = [p for p in sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")) if p not in NO_CONTRACT | NEGOTIATION]
 SOURCES = PACK_SOURCES + sorted(REPO_ROOT.glob("compiler/specs/*.yaml"))
 
 
@@ -343,6 +345,15 @@ class Disclosure(unittest.TestCase):
     def test_a_disclosure_pack_is_refused_by_name(self):
         for path in NO_CONTRACT:
             with self.assertRaisesRegex(ec.ContractError, "a disclosure pack has no Evidence Contract"):
+                ec.load_input(path)
+
+
+class Negotiation(unittest.TestCase):
+    def test_a_negotiation_pack_is_refused_by_name(self):
+        self.assertTrue(NEGOTIATION)
+        for path in NEGOTIATION:
+            with self.assertRaisesRegex(ec.ContractError, "a negotiation pack has no Evidence Contract"
+                                        if os.environ.get("CAPSULE_ENGINE") or shutil.which("capsule-engine") else "validated by capsule-engine"):
                 ec.load_input(path)
 
 

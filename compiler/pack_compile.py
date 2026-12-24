@@ -29,10 +29,13 @@ import datetime
 import functools
 import hashlib
 import json
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 import failure_exit
 
@@ -116,12 +119,30 @@ def _strip_strings(obj):
     return obj
 
 
+def _refuse_duplicates(node, seen=None):
+    seen = set() if seen is None else seen
+    if id(node) in seen:  # an alias: its node is checked once, and a recursive one ends
+        return
+    seen.add(id(node))
+    if isinstance(node, yaml.MappingNode):
+        keys = [k.value for k, _ in node.value if isinstance(k, yaml.ScalarNode)]
+        for key in keys:
+            if keys.count(key) > 1:
+                raise yaml.constructor.ConstructorError(None, None, f"{key} is named twice", node.start_mark)
+        for _, value in node.value:
+            _refuse_duplicates(value, seen)
+
+
 def load_source(text):
     """A pack source's YAML text -> the mapping every other function takes. An
     after-the-fact source has its strings stripped (_strip_strings); a live one
     keeps them as written, because capsule-engine digests a pack's strings
     as they are (`statement: >` keeps its trailing newline, `>-` does not)."""
     source = yaml.safe_load(text)
+    # A negotiation pack is read by the Go compiler, which refuses a member named twice; PyYAML keeps the last
+    # one, so the same source is refused here (actionstate#2167).
+    if live_pack.scope_kind(source) == "negotiation":
+        _refuse_duplicates(yaml.compose(text))
     # Only a source that is after_the_fact as written is stripped: a kind that is
     # neither (" live ") is left as is and refused by validate_scope, never
     # stripped into a live source.
@@ -448,6 +469,27 @@ def _cards(binary):
     return tuple(cards)
 
 
+def validate_negotiation(source):
+    """A `scope.kind: negotiation` source's issues, asked of the Go compiler, the only one that reads this kind
+    (actionstate#2167): no rule of it is copied here."""
+    binary = os.environ.get("CAPSULE_ENGINE") or shutil.which("capsule-engine")
+    if not binary:
+        return ["a negotiation pack is validated by capsule-engine: set CAPSULE_ENGINE, or put capsule-engine on PATH"]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "pack-source.yaml"
+        path.write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True, width=10**6))
+        try:
+            run = subprocess.run([binary, "pack", "validate", str(path)], stdin=subprocess.DEVNULL, capture_output=True,
+                                 text=True, timeout=300)
+            if run.returncode == 0:
+                return []
+            if run.returncode == 1:
+                return json.loads(run.stdout)["issues"]
+            return [f"capsule-engine could not validate the pack: {run.stderr.strip()}"]
+        except (OSError, UnicodeError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
+            return [f"capsule-engine could not validate the pack: {e}"]
+
+
 def validate_source(source, base_dir=None, engine=None, live_engine=None):
     """Every issue found, not just the first -- same `issues[]` convention
     `capsulectl contract validate --json` uses.
@@ -469,6 +511,8 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
         return deal_pack.validate_deal(source)
     if disclosure_pack.is_disclosure(source):
         return disclosure_pack.validate_disclosure(source)
+    if live_pack.scope_kind(source) == "negotiation":
+        return validate_negotiation(source)
 
     def require_str(key):
         v = source.get(key)
@@ -1131,6 +1175,8 @@ def write_compiled(source, source_dir, out_abs, out_rel):
     """Write the compiled files of one valid pack source into out_abs, whose repo-relative name is
     out_rel (the compiled files cite it), and return the summary `compile` prints. out_abs may be a
     temporary directory while out_rel names the committed one (compiler/check_catalog.py does that)."""
+    if live_pack.scope_kind(source) == "negotiation":
+        raise ValueError("a negotiation pack is compiled by `capsule-engine pack compile`")
     if live_pack.is_live(source):
         write_live_pack(source, out_abs, source_dir)
         return {

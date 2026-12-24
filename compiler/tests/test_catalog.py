@@ -102,8 +102,8 @@ class AfterTheFactPacksAreCompiledByGo(unittest.TestCase):
         self.assertEqual(problems, [])
         kinds = {e["path"].split("/")[1]: e["scope"] for e in CATALOG["packs"] if (e["source"] or "").endswith(
             "pack-source.yaml")}
-        self.assertEqual(sorted(sent), sorted(n for n, k in kinds.items() if k in ("after_the_fact", "deal", "admission")))
-        self.assertEqual(python.call_count, sum(k not in ("after_the_fact", "deal", "admission") for k in kinds.values()))
+        self.assertEqual(sorted(sent), sorted(n for n, k in kinds.items() if k in ("after_the_fact", "deal", "admission", "negotiation")))
+        self.assertEqual(python.call_count, sum(k not in ("after_the_fact", "deal", "admission", "negotiation") for k in kinds.values()))
 
     def test_an_admission_source_the_go_compiler_refuses_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:

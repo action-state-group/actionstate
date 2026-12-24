@@ -42,6 +42,7 @@ SAMPLES = {
     "live": ROOT / "vectors/skills/live-pack/airline-engagement-1.0.1/pack-source.yaml",
     "after_the_fact": ROOT / "packs/airline-support-outcomes/pack-source.yaml",
     "disclosure": ROOT / "packs/ard-demo-disclosure/pack-source.yaml",
+    "negotiation": ROOT / "packs/ard-demo-negotiation-sparrow/pack-source.yaml",
 }
 EVERY_PACK = sorted(glob.glob(str(ROOT / "packs/*/pack-source.yaml"))
                     + glob.glob(str(ROOT / "vectors/skills/**/pack-source.yaml"), recursive=True))
@@ -68,6 +69,8 @@ class EveryExistingPackPasses(unittest.TestCase):
         for path in EVERY_PACK:
             with self.subTest(path=path):
                 self.assertEqual(pack_schema.schema_issues(load(path)), [])
+                if pack_schema.kind_of(load(path)) == "negotiation" and not os.environ.get("CAPSULE_ENGINE"):
+                    self.skipTest("a negotiation pack's rules are capsule-engine's: CAPSULE_ENGINE names none")
                 code, res = lint(path)
                 self.assertEqual((code, res["issues"]), (0, []))
                 self.assertTrue(res["valid"])
@@ -230,7 +233,13 @@ class BreakingTheSchema(unittest.TestCase):
         source = load(SAMPLES["deal"])
         source["scope"]["kind"] = "receipt"
         self.assertEqual(pack_schema.schema_issues(source),
-                         ["scope.kind 'receipt' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"])
+                         ["scope.kind 'receipt' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']"])
+
+    def test_a_negotiation_member_named_twice_is_refused(self):
+        source = SAMPLES["negotiation"].read_text() + "max_rounds: 1\n"
+        with self.assertRaisesRegex(yaml.YAMLError, "max_rounds is named twice"):
+            pack_compile.load_source(source)
+        pack_compile.load_source("scope: {kind: negotiation}\ncounter_at: &x {a: *x}\n")  # a recursive alias ends
 
     def test_not_a_mapping(self):
         self.assertEqual(pack_schema.schema_issues(["a"]), ["pack source must be a mapping"])

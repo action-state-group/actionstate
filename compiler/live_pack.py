@@ -83,7 +83,7 @@ import yaml
 # a holder answers, #949) by compiler/disclosure_pack.py. `conduct` (a
 # private pack, judged only for its owner and never sent to a counterparty;
 # PRD v5 section 5) has the judgment form of `after_the_fact` under its own kind.
-SCOPE_KINDS = ("live", "after_the_fact", "admission", "deal", "conduct", "disclosure")
+SCOPE_KINDS = ("live", "after_the_fact", "admission", "deal", "conduct", "disclosure", "negotiation")
 DEFAULT_SCOPE_KIND = "after_the_fact"
 
 # capsule-engine's closed sets (packs/schema.py, compiler/vocabulary.py,
