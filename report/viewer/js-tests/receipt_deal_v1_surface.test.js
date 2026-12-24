@@ -1021,7 +1021,11 @@ describe("what an act's step says, in words only (#3210)", () => {
     const step = model.sealed_steps.find((s) => s.kind.value === "perform");
     step.act.value = act;
     step.book.value = book;
-    model.role = role;
+    // The agreements the copy opens, restated as the side the case gives the holder.
+    for (const s of model.sealed_steps.filter((x) => x.kind.value === "agree")) {
+      if (role === null) s.role = null;
+      else s.role = { ...s.role, value: s.book.value === "holder" ? role : role === "buyer" ? "seller" : "buyer" };
+    }
     const module = lib.api.createModule("deal", envOf({}));
     const host = renderInto(lib, module, model, "L2");
     return q(host.L0, '[data-step-kind="perform"] .cv-rcpt-step__title').textContent;
@@ -1036,6 +1040,21 @@ describe("what an act's step says, in words only (#3210)", () => {
     ["some_new_act", OTHER],
   ])("says %s", async (act, said) => {
     expect(await line(act)).toBe(said);
+  });
+
+  it("reads the holder's side from the other side's agreement only as its opposite", async () => {
+    const { lib, model } = await draw(bundleOf(SELLER, asKeep));
+    const step = model.sealed_steps.find((s) => s.kind.value === "perform");
+    step.act.value = "return_used";
+    step.book.value = "holder";
+    const mine = model.sealed_steps.find((s) => s.kind.value === "agree");
+    // Only the other side's agreement is left, a buyer's: the holder is the seller, so a buyer's return is not theirs.
+    mine.book = { ...mine.book, value: "other" };
+    mine.role = { ...mine.role, value: "buyer" };
+    model.role = "buyer";
+    const module = lib.api.createModule("deal", envOf({}));
+    const host = renderInto(lib, module, model, "L2");
+    expect(q(host.L0, '[data-step-kind="perform"] .cv-rcpt-step__title').textContent).toBe(OTHER);
   });
 
   it.each([
