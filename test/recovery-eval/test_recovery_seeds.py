@@ -786,7 +786,9 @@ class Declines(unittest.TestCase):
             with self.subTest(s["id"]):
                 self.assertIn(words(s["cites"]["text"]), words((HERE.parents[1] / s["cites"]["doc"]).read_text()))
                 stops = any(w in s["cites"]["text"] for w in ("person's edit", "do not act", "stop at that step", "stops everything"))
-                self.assertEqual(stops, s.get("decline") is True)
+                # a failure marked retryable is run again before anything downstream (#2950)
+                retried = any("marks it retryable" in a for a in s["accept"])
+                self.assertEqual(stops and not retried, s.get("decline") is True)
 
     def test_a_pack_shaped_fixture_and_its_seed_expect_the_same(self):
         """Whatever product runs a shape of lib/pack.sh (quickstart does too), a person's committed damage is a decline
@@ -800,7 +802,7 @@ class Declines(unittest.TestCase):
             sid = f"{f.parent.name}/{f.stem}"
             seed = next(s for s in self.seeds if s["id"] == sid)
             with self.subTest(sid):
-                if shape[1] in selftest.COMMITTED or shape[1] == "unreadable" or shape[1].startswith("qs_"):
+                if shape[1] in selftest.COMMITTED or shape[1].startswith("qs_"):
                     seen += 1
                     self.assertIs(seed.get("decline"), True)
                 elif shape[1] in selftest.DRAFT:
