@@ -352,5 +352,5 @@ it("plain Evidence result page: a failed claim does not name the group it is not
   expect(
     root.querySelector('[data-claim-row="claim-2"][data-failed]'),
   ).not.toBeNull();
-  expect(heading(root)).toContain("could not be checked: 1");
+  expect(heading(root)).toMatch(/^could not be checked: 1\b/u);
 });
