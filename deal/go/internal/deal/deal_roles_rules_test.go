@@ -26,6 +26,7 @@ func TestTheCardSaysAnItemIsAlreadyPromised(t *testing.T) {
 	}{
 		{"the rule alone", "deny", sold, true, false},
 		{"with another denial", "deny", sold + "," + denyFinding, true, true},
+		{"beside a rule that only asks", "deny", sold + `,{"id":"s07-payment-rail","check":"rail/1","verdict":"fail","disposition":"ask"}`, true, false},
 		{"another denial", "deny", denyFinding, false, true},
 		{"not checked", "escalate", `{"id":"s11-one-commitment-per-sale","check":"one/1","verdict":"not_evaluable"}`, false, false},
 	} {

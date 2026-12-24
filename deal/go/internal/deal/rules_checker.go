@@ -617,8 +617,9 @@ func acceptanceRuleVerdict(r *dealRules) string {
 // oneCommitmentRule names a ruleset's one-commitment-per-sale rule.
 const oneCommitmentRule = "s11-one-commitment-per-sale"
 
-// oneBuyerVerdict says whether the one-commitment rule failed, and whether it
-// is the only measured rule that did.
+// oneBuyerVerdict says whether the one-commitment rule failed, and whether no
+// other measured rule that refuses on its own did: one that only asks is not a
+// second reason for the refusal.
 func oneBuyerVerdict(r *dealRules) (failed, alone bool) {
 	if r == nil || r.Status != "evaluated" {
 		return false, false
@@ -630,7 +631,7 @@ func oneBuyerVerdict(r *dealRules) (failed, alone bool) {
 		}
 		if strings.Contains(f.ID, oneCommitmentRule) {
 			failed = true
-		} else {
+		} else if f.Disposition != "ask" {
 			others = true
 		}
 	}
