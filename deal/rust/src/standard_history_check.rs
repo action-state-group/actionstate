@@ -20,9 +20,10 @@ use serde_json::{Map, Value};
 
 use crate::check::no_reserved_members;
 use crate::standard_history_card::{
-    counts, counts_all, currency, dispute_outcomes, finalitied, is_derivation, kinded, shelf, time,
-    StandardHistoryError, Window, AGREED_FORUM_PARTS, DELIVERY_PARTS, DERIVATION_3, DERIVATION_8,
-    FORUMS, HAPPENED, MAX_COUNT, OUTCOMES, RETURN_PARTS, ROLES, SIDES, UNANSWERED_PARTS,
+    counts, counts_all, currency, dispute_outcomes, finalitied, is_derivation, kinded,
+    seller_tallied, shelf, time, StandardHistoryError, Window, AGREED_FORUM_PARTS, COUNTS_LABEL,
+    DELIVERY_PARTS, DERIVATION_3, DERIVATION_9, FORUMS, HAPPENED, HOLDER_BUSINESS, MAX_COUNT,
+    OUTCOMES, OUTSIDE_PAYMENT_PARTS, RETURN_PARTS, ROLES, SIDES, UNANSWERED_PARTS,
 };
 
 /// The deepest a value may nest, as the store reads a card.
@@ -71,8 +72,11 @@ fn extra_members(derivation: &str) -> Vec<&'static str> {
             "kind_not_stated",
         ]);
     }
-    if derivation == DERIVATION_8 {
+    if seller_tallied(derivation) {
         m.extend(["unanswered", "agreed_forums"]);
+    }
+    if derivation == DERIVATION_9 {
+        m.push("counts_label");
     }
     m
 }
@@ -325,7 +329,7 @@ fn tallies(derivation: &str) -> Vec<(&'static str, &'static [&'static str])> {
             ("kind_not_stated", &["count"][..]),
         ]);
     }
-    if derivation == DERIVATION_8 {
+    if seller_tallied(derivation) {
         out.extend([
             ("unanswered", &UNANSWERED_PARTS[..]),
             ("agreed_forums", &AGREED_FORUM_PARTS[..]),
@@ -400,7 +404,13 @@ fn window_form(v: &Value) -> bool {
 /// SH §6 `card_form`: `Some` when the card is of the token's form.
 fn card_form(v: &Value, derivation: &str) -> Option<()> {
     let card = v.as_object()?;
-    let extra = extra_members(derivation);
+    let mut extra = extra_members(derivation);
+    // SH §18.3: a business holder's /9 card adds both members or neither.
+    let business = derivation == DERIVATION_9
+        && (card.contains_key("holder_business") || card.contains_key("outside_payment"));
+    if business {
+        extra.extend(["holder_business", "outside_payment"]);
+    }
     need(
         card.len() == CARD_MEMBERS.len() + extra.len()
             && CARD_MEMBERS
@@ -412,6 +422,16 @@ fn card_form(v: &Value, derivation: &str) -> Option<()> {
     let kind = card["holder_kind"].as_str()?;
     let (_, class) = HOLDERS.iter().find(|(k, _)| *k == kind)?;
     need(card["controller_class"] == *class)?;
+    if derivation == DERIVATION_9 {
+        need(card["counts_label"] == COUNTS_LABEL)?;
+    }
+    if business {
+        need(card["holder_business"] == HOLDER_BUSINESS && kind == "node")?;
+        need(tally_value(
+            card.get("outside_payment"),
+            &OUTSIDE_PAYMENT_PARTS,
+        ))?;
+    }
     need(hex64(&card["anchor"]) && hex64(&card["policy"]))?;
     let since = month(&card["since"])?;
     need(window_form(&card["window"]))?;
@@ -588,7 +608,7 @@ fn denominator(card: &Value, derivation: &str) -> Option<()> {
     // SH §17.3: agreed_forums counts the deals the holder provided, and
     // unanswered some of the disputes it received, none when it provided no
     // deal. A received tally with no `of` fails on its own below.
-    if derivation == DERIVATION_8 {
+    if seller_tallied(derivation) {
         let received = field(&card["disputes"]["received"], "of")?;
         let provided = field(&card["roles"], "provided")?;
         need(
@@ -596,6 +616,12 @@ fn denominator(card: &Value, derivation: &str) -> Option<()> {
                 && of("unanswered")? <= received
                 && (provided != 0.0 || of("unanswered")? == 0.0),
         )?;
+    }
+    // SH §18.3: outside_payment's two parts partition it, among the counted
+    // deals.
+    if let Some(paid) = card.get("outside_payment") {
+        partitions(paid, &OUTSIDE_PAYMENT_PARTS)?;
+        need(field(paid, "of")? <= field(&card["outcomes"], "of")?)?;
     }
     let bands = card["bands"].as_array()?;
     for band in bands {
@@ -709,12 +735,29 @@ fn malformed<T>(what: impl Into<String>) -> Result<T, StandardHistoryError> {
 /// An unknown token, or an input that is malformed (a window that is none, a
 /// time that is not one, a malformed deal entry), is an error, never a
 /// verdict.
+///
+/// A business holder's `/9` card whose entries name a settlement is checked
+/// with [`check_reported`], which takes the check reports handed over; here
+/// none are, so its `counts_recompute` is `NOT_CHECKED` (SH §18.3).
 pub fn check_as(
     derivation: &str,
     card: &Value,
     policy: Option<&Value>,
     as_of: Option<&Value>,
     deals: Option<&[Value]>,
+) -> Result<Vec<(&'static str, &'static str)>, StandardHistoryError> {
+    check_reported(derivation, card, policy, as_of, deals, &[])
+}
+
+/// [`check_as`] with `settlement_reports`, the settlements whose check reports
+/// were handed over with the deal entries (SH §18.3).
+pub fn check_reported(
+    derivation: &str,
+    card: &Value,
+    policy: Option<&Value>,
+    as_of: Option<&Value>,
+    deals: Option<&[Value]>,
+    settlement_reports: &[&str],
 ) -> Result<Vec<(&'static str, &'static str)>, StandardHistoryError> {
     if !is_derivation(derivation) {
         return malformed(format!("not a standard_history token: {derivation:?}"));
@@ -782,11 +825,31 @@ pub fn check_as(
                 .ok_or_else(|| StandardHistoryError("the card's window is not one".into()))?;
             let mut derived = Map::new();
             counts(deals, window, &anchor, derivation, &mut derived)?;
-            status(
-                derived
-                    .iter()
-                    .all(|(k, v)| card.get(k).is_some_and(|c| same(c, v))),
-            )
+            let business = card.get("holder_business").is_some();
+            if !business {
+                derived.remove("outside_payment");
+            }
+            // SH §18.3: without a settlement's check report the card's
+            // outside_payment is not recomputed.
+            let unreported = business
+                && deals.iter().any(|d| {
+                    d["rows"].as_array().is_some_and(|rows| {
+                        rows.iter().any(|r| {
+                            r["settlement"]
+                                .as_str()
+                                .is_some_and(|id| !settlement_reports.contains(&id))
+                        })
+                    })
+                });
+            if unreported {
+                NOT_CHECKED
+            } else {
+                status(
+                    derived
+                        .iter()
+                        .all(|(k, v)| card.get(k).is_some_and(|c| same(c, v))),
+                )
+            }
         }
         _ => NOT_CHECKED,
     };

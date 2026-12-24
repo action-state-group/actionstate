@@ -8,13 +8,14 @@
 //! `test_standard_history_v0_vectors.py` run the same cases.
 
 use actionstate_deal::standard_history_card::{
-    derive_card_as, finality, is_derivation, outcome, AsOf, Challenge, Policy, Window, DERIVATIONS,
-    DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7, DERIVATION_8,
+    derive_business_card, derive_card_as, finality, is_derivation, outcome, AsOf, Challenge,
+    Policy, Window, DERIVATIONS, DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7,
+    DERIVATION_8, DERIVATION_9,
 };
-use actionstate_deal::standard_history_check::{check_as, is_standard, PROPERTIES};
+use actionstate_deal::standard_history_check::{check_as, check_reported, is_standard, PROPERTIES};
 use serde_json::{json, Value};
 
-const FILES: [&str; 9] = [
+const FILES: [&str; 10] = [
     "vectors.json",
     "vectors-2.json",
     "vectors-3.json",
@@ -23,6 +24,7 @@ const FILES: [&str; 9] = [
     "vectors-6.json",
     "vectors-7.json",
     "vectors-8.json",
+    "vectors-9.json",
     "finality-7.json",
 ];
 
@@ -39,7 +41,7 @@ fn cases(file: &str) -> Vec<Value> {
 }
 
 fn all_cases() -> Vec<Value> {
-    FILES[..8].iter().flat_map(|f| cases(f)).collect()
+    FILES[..9].iter().flat_map(|f| cases(f)).collect()
 }
 
 fn case(file: &str, id: &str) -> Value {
@@ -63,8 +65,21 @@ fn check(c: &Value) -> Props {
     let deals = i
         .get("deals")
         .map(|d| d.as_array().expect("deals").as_slice());
-    check_as(token(c), &i["card"], i.get("policy"), i.get("as_of"), deals)
-        .map_err(|e| e.to_string())
+    let reports: Vec<&str> = i["settlement_reports"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    check_reported(
+        token(c),
+        &i["card"],
+        i.get("policy"),
+        i.get("as_of"),
+        deals,
+        &reports,
+    )
+    .map_err(|e| e.to_string())
 }
 
 fn derivable(c: &Value) -> bool {
@@ -83,22 +98,29 @@ fn derive_as(derivation: &str, c: &Value) -> Result<Value, String> {
         Window::Months(window["months"].as_u64().expect("months"))
     };
     let text = |v: &Value| v.as_str().map(str::to_string);
-    let bytes = derive_card_as(
-        derivation,
-        i["card"]["holder_kind"].as_str().unwrap(),
-        i["card"]["controller_class"].as_str().unwrap(),
-        &AsOf {
-            anchor: text(&i["as_of"]["anchor"]).unwrap(),
-            anchor_time: text(&i["as_of"]["anchor_time"]).unwrap(),
-            first_checkpoint_time: text(&i["as_of"]["first_checkpoint_time"]).unwrap(),
-            coverage_start_time: text(&i["as_of"]["coverage_start_time"]),
-        },
-        &Policy {
-            digest: text(&i["policy"]["digest"]).unwrap(),
-            window,
-        },
-        i["deals"].as_array().unwrap(),
-    )
+    let as_of = AsOf {
+        anchor: text(&i["as_of"]["anchor"]).unwrap(),
+        anchor_time: text(&i["as_of"]["anchor_time"]).unwrap(),
+        first_checkpoint_time: text(&i["as_of"]["first_checkpoint_time"]).unwrap(),
+        coverage_start_time: text(&i["as_of"]["coverage_start_time"]),
+    };
+    let policy = Policy {
+        digest: text(&i["policy"]["digest"]).unwrap(),
+        window,
+    };
+    let deals = i["deals"].as_array().unwrap();
+    let bytes = if i["card"].get("holder_business").is_some() {
+        derive_business_card(&as_of, &policy, deals)
+    } else {
+        derive_card_as(
+            derivation,
+            i["card"]["holder_kind"].as_str().unwrap(),
+            i["card"]["controller_class"].as_str().unwrap(),
+            &as_of,
+            &policy,
+            deals,
+        )
+    }
     .map_err(|e| e.to_string())?;
     Ok(serde_json::from_slice(&bytes).expect("a card is JSON"))
 }
@@ -109,7 +131,7 @@ fn derive(c: &Value) -> Result<Value, String> {
 
 #[test]
 fn the_corpus_headers_are_as_the_vectors_state() {
-    for file in &FILES[..8] {
+    for file in &FILES[..9] {
         let data = load(file);
         assert_eq!(data["spec"], "spec/standard-history-v0.md", "{file}");
         let properties: Vec<&str> = data["properties"]
@@ -133,16 +155,17 @@ fn the_corpus_headers_are_as_the_vectors_state() {
         ("vectors-6.json", DERIVATION_6),
         ("vectors-7.json", DERIVATION_7),
         ("vectors-8.json", DERIVATION_8),
+        ("vectors-9.json", DERIVATION_9),
     ] {
         assert_eq!(load(file)["derivation"], want, "{file}");
     }
     assert!(all_cases().iter().all(|c| is_derivation(token(c))));
-    assert_eq!(DERIVATIONS.len(), 8);
+    assert_eq!(DERIVATIONS.len(), 9);
     // Every token has vectors, `/4` to `/8` included.
     let tokens: std::collections::BTreeSet<&str> = DERIVATIONS.into_iter().collect();
     let seen: Vec<Value> = all_cases();
     let seen: std::collections::BTreeSet<&str> = seen.iter().map(token).collect();
-    assert_eq!(seen.len(), 8, "{seen:?} of {tokens:?}");
+    assert_eq!(seen.len(), 9, "{seen:?} of {tokens:?}");
 }
 
 #[test]
@@ -186,8 +209,8 @@ fn every_case_has_the_properties_the_vectors_state() {
             derived += 1;
         }
     }
-    // The standard cases that carry a policy, anchor and deals: 28 of 147.
-    assert_eq!(derived, 28);
+    // The standard cases that carry a policy, anchor and deals: 33 of 182.
+    assert_eq!(derived, 33);
 }
 
 #[test]
@@ -213,7 +236,7 @@ fn an_unknown_token_is_an_error_not_a_verdict() {
     let c = cases("vectors.json")[0].clone();
     let i = &c["inputs"];
     for bad in [
-        "standard_history/9",
+        "standard_history/10",
         "standard_history/0",
         "history_card/1",
         "",

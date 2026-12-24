@@ -10,7 +10,7 @@ Every case runs from its inputs alone through ``actionstate_deal.standard_histor
 
 ``vectors.json`` holds the ``standard_history/1`` cases, ``vectors-2.json`` the
 ``standard_history/2`` ones, ``vectors-3.json`` the ``standard_history/3`` ones (SH §11),
-``vectors-4.json`` the ``standard_history/4`` ones (SH §12), ``vectors-6.json`` the ``standard_history/6`` ones (SH §15), ``vectors-7.json`` the ``standard_history/7`` ones (SH §16), ``vectors-8.json`` the ``standard_history/8`` ones (SH §17) and ``vectors-5.json`` the
+``vectors-4.json`` the ``standard_history/4`` ones (SH §12), ``vectors-6.json`` the ``standard_history/6`` ones (SH §15), ``vectors-7.json`` the ``standard_history/7`` ones (SH §16), ``vectors-8.json`` the ``standard_history/8`` ones (SH §17), ``vectors-9.json`` the ``standard_history/9`` ones (SH §18) and ``vectors-5.json`` the
 ``standard_history/5`` ones (SH §14); a case's ``inputs.derivation`` names the token it is checked under,
 ``/1`` when absent.
 
@@ -46,20 +46,22 @@ DATA_6 = json.loads((VECTORS / "vectors-6.json").read_text(encoding="utf-8"))
 DATA_7 = json.loads((VECTORS / "vectors-7.json").read_text(encoding="utf-8"))
 CASES_7 = DATA_7["cases"]
 DATA_8 = json.loads((VECTORS / "vectors-8.json").read_text(encoding="utf-8"))
+DATA_9 = json.loads((VECTORS / "vectors-9.json").read_text(encoding="utf-8"))
 CASES_8 = DATA_8["cases"]
+CASES_9 = DATA_9["cases"]
 CASES = DATA["cases"]
 CASES_2 = DATA_2["cases"]
 CASES_3 = DATA_3["cases"]
 CASES_4 = DATA_4["cases"]
 CASES_5 = DATA_5["cases"]
 CASES_6 = DATA_6["cases"]
-ALL_CASES = CASES + CASES_2 + CASES_3 + CASES_4 + CASES_5 + CASES_6 + CASES_7 + CASES_8
+ALL_CASES = CASES + CASES_2 + CASES_3 + CASES_4 + CASES_5 + CASES_6 + CASES_7 + CASES_8 + CASES_9
 
 
 def _check(c: dict) -> dict:
     i = c["inputs"]
     return sh.check_card(i["card"], policy=i.get("policy"), as_of=i.get("as_of"), deals=i.get("deals"),
-                         derivation=i.get("derivation", sh.DERIVATION))
+                         derivation=i.get("derivation", sh.DERIVATION), settlement_reports=i.get("settlement_reports", ()))
 
 
 def _derivable(c: dict) -> bool:
@@ -72,11 +74,12 @@ def _derive(c: dict) -> dict:
                           anchor=i["as_of"]["anchor"], anchor_time=i["as_of"]["anchor_time"],
                           first_checkpoint_time=i["as_of"]["first_checkpoint_time"], policy=i["policy"],
                           deals=i["deals"], derivation=i.get("derivation", sh.DERIVATION),
-                          coverage_start_time=i["as_of"].get("coverage_start_time"))
+                          coverage_start_time=i["as_of"].get("coverage_start_time"),
+                          business="holder_business" in card)
 
 
 def test_corpus_header() -> None:
-    for data in (DATA, DATA_2, DATA_3, DATA_4, DATA_5, DATA_6, DATA_7, DATA_8):
+    for data in (DATA, DATA_2, DATA_3, DATA_4, DATA_5, DATA_6, DATA_7, DATA_8, DATA_9):
         assert data["spec"] == "spec/standard-history-v0.md"
         assert tuple(data["properties"]) == sh.PROPERTIES
         assert data["count"] == len(data["cases"])
@@ -87,6 +90,7 @@ def test_corpus_header() -> None:
     assert DATA_6["derivation"] == sh.DERIVATION_6
     assert DATA_7["derivation"] == sh.DERIVATION_7
     assert DATA_8["derivation"] == sh.DERIVATION_8
+    assert DATA_9["derivation"] == sh.DERIVATION_9
     assert all(c["inputs"]["derivation"] in sh.DERIVATIONS for c in CASES_2 + CASES_3 + CASES_4 + CASES_5)
     assert not any("derivation" in c["inputs"] for c in CASES)
     spec = (ROOT / DATA["spec"]).read_text(encoding="utf-8")
@@ -355,7 +359,7 @@ def test_v2_amount_present_must_be_an_amount(amount) -> None:
 
 def test_unknown_token_raises() -> None:
     with pytest.raises(ValueError):
-        sh.check_card(CASES[0]["inputs"]["card"], derivation="standard_history/9")
+        sh.check_card(CASES[0]["inputs"]["card"], derivation="standard_history/10")
 
 
 def test_counts_integral_reads_the_value() -> None:

@@ -24,7 +24,7 @@ import (
 // standard_history/2 ones, vectors-3.json the standard_history/3 ones (SH §11)
 // vectors-4.json the standard_history/4 ones (SH §12), vectors-6.json the
 // standard_history/6 ones (SH §15), vectors-7.json the standard_history/7 ones (SH §16), vectors-8.json the standard_history/8 ones
-// (SH §16) and vectors-5.json the standard_history/5 ones (SH §14), each naming
+// (SH §16), vectors-9.json the standard_history/9 ones (SH §18) and vectors-5.json the standard_history/5 ones (SH §14), each naming
 // the token it is checked under.
 
 type vectorCase struct {
@@ -36,6 +36,8 @@ type vectorCase struct {
 		Deals  []standardhistory.Deal  `json:"deals"`
 		// Derivation is the token the card is checked under; empty is /1.
 		Derivation string `json:"derivation"`
+		// SettlementReports are the /9 settlements whose reports are handed over (SH §18.4).
+		SettlementReports []string `json:"settlement_reports"`
 	} `json:"inputs"`
 	Expected struct {
 		Properties map[string]string `json:"properties"`
@@ -77,7 +79,7 @@ func loadFile(t *testing.T, name string) corpus {
 func TestCorpusHeader(t *testing.T) {
 	for _, c := range []corpus{load(t), loadFile(t, "vectors-2.json"), loadFile(t, "vectors-3.json"),
 		loadFile(t, "vectors-4.json"), loadFile(t, "vectors-5.json"), loadFile(t, "vectors-6.json"), loadFile(t, "vectors-7.json"),
-		loadFile(t, "vectors-8.json")} {
+		loadFile(t, "vectors-8.json"), loadFile(t, "vectors-9.json")} {
 		assert.Equal(t, "spec/standard-history-v0.md", c.Spec)
 		assert.Equal(t, standardhistory.Properties, c.Properties)
 	}
@@ -88,6 +90,7 @@ func TestCorpusHeader(t *testing.T) {
 	assert.Equal(t, standardhistory.Derivation6, loadFile(t, "vectors-6.json").Derivation)
 	assert.Equal(t, standardhistory.Derivation7, loadFile(t, "vectors-7.json").Derivation)
 	assert.Equal(t, standardhistory.Derivation8, loadFile(t, "vectors-8.json").Derivation)
+	assert.Equal(t, standardhistory.Derivation9, loadFile(t, "vectors-9.json").Derivation)
 }
 
 func TestVectors(t *testing.T) {
@@ -98,10 +101,11 @@ func TestVectors(t *testing.T) {
 	all = append(all, loadFile(t, "vectors-6.json").Cases...)
 	all = append(all, loadFile(t, "vectors-7.json").Cases...)
 	all = append(all, loadFile(t, "vectors-8.json").Cases...)
+	all = append(all, loadFile(t, "vectors-9.json").Cases...)
 	for _, tc := range all {
 		t.Run(tc.ID, func(t *testing.T) {
 			got, err := standardhistory.CheckAs(tc.derivation(), tc.Inputs.Card, tc.Inputs.Policy, tc.Inputs.AsOf,
-				tc.Inputs.Deals)
+				tc.Inputs.Deals, standardhistory.SettlementReports(tc.Inputs.SettlementReports...))
 			require.NoError(t, err)
 			assert.Equal(t, tc.Expected.Properties, got)
 			assert.Equal(t, tc.Expected.Standard, standardhistory.IsStandard(got))
@@ -121,8 +125,12 @@ func TestVectors(t *testing.T) {
 			}
 			var card map[string]any
 			require.NoError(t, json.Unmarshal(tc.Inputs.Card, &card))
+			var opts []standardhistory.Option
+			if _, business := card["holder_business"]; business {
+				opts = append(opts, standardhistory.DeclaredBusiness())
+			}
 			derived, err := standardhistory.DeriveAs(tc.derivation(), card["holder_kind"].(string),
-				card["controller_class"].(string), *tc.Inputs.AsOf, *tc.Inputs.Policy, tc.Inputs.Deals)
+				card["controller_class"].(string), *tc.Inputs.AsOf, *tc.Inputs.Policy, tc.Inputs.Deals, opts...)
 			require.NoError(t, err)
 			assert.JSONEq(t, string(tc.Inputs.Card), string(derived))
 		})
@@ -262,9 +270,9 @@ func TestUnpricedDealDecoding(t *testing.T) {
 }
 
 func TestUnknownTokenIsAnError(t *testing.T) {
-	_, err := standardhistory.CheckAs("standard_history/9", baseCase(t).Inputs.Card, nil, nil, nil)
+	_, err := standardhistory.CheckAs("standard_history/10", baseCase(t).Inputs.Card, nil, nil, nil)
 	require.Error(t, err)
-	_, err = standardhistory.DeriveAs("standard_history/9", "person", "person_declared", standardhistory.AsOf{},
+	_, err = standardhistory.DeriveAs("standard_history/10", "person", "person_declared", standardhistory.AsOf{},
 		standardhistory.Policy{}, nil)
 	require.Error(t, err)
 }
@@ -854,4 +862,27 @@ func TestV8EntryErrors(t *testing.T) {
 	}
 	// /7 reads no answer, and refuses the member forums as any member its entry does not have.
 	require.Error(t, derive(t, standardhistory.Derivation7, load8(t).Inputs.Deals))
+}
+
+// SH §18.2 and §18.3: a row states its settlement under /9 only, and only a
+// payment row names one; only a node holder declares itself a business.
+func TestDerivation9Refusals(t *testing.T) {
+	c := loadFile(t, "vectors-9.json").Cases[0]
+	derive := func(derivation, kind string, deals []standardhistory.Deal, opts ...standardhistory.Option) error {
+		controller := map[string]string{"person": "person_declared", "node": "node_declared"}[kind]
+		_, err := standardhistory.DeriveAs(derivation, kind, controller, *c.Inputs.AsOf, *c.Inputs.Policy, deals, opts...)
+		return err
+	}
+	require.NoError(t, derive(standardhistory.Derivation9, "person", c.Inputs.Deals))
+	require.Error(t, derive(standardhistory.Derivation8, "person", c.Inputs.Deals))
+	require.Error(t, derive(standardhistory.Derivation9, "person", c.Inputs.Deals, standardhistory.DeclaredBusiness()))
+	for _, bad := range []string{`"xyz"`, `7`} {
+		octets, err := json.Marshal(c.Inputs.Deals)
+		require.NoError(t, err)
+		require.Contains(t, string(octets), `"settlement":null`)
+		var deals []standardhistory.Deal
+		require.NoError(t, json.Unmarshal([]byte(strings.Replace(string(octets), `"settlement":null`,
+			`"settlement":`+bad, 1)), &deals))
+		require.Error(t, derive(standardhistory.Derivation9, "node", deals), bad)
+	}
 }
