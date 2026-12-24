@@ -327,6 +327,13 @@ def _parse_obligations(
             entry.get("re_derivability_grade"), entry.get("default_disposition"), obligation_id=obligation_id
         )
         missing_fact, record_when_missing = _missing_fact(entry, obligation_id=obligation_id)
+        if (missing_fact == "record" or record_when_missing) and (
+            default_disposition == "NEVER" or check in _NEVER_RECORD_ONLY
+        ):
+            raise PackDefinitionError(
+                INVALID_DEFAULT_DISPOSITION,
+                f"obligations[{obligation_id!r}] may not record a missing fact only: its rule refuses",
+            )
         obligations.append(
             Obligation(
                 missing_fact=missing_fact,
@@ -522,6 +529,12 @@ def _parse_judge_pin(raw: Any, *, what: str) -> JudgePin:
     )
 
 
+#: The checks that deny or fail closed: a missing fact of theirs is never only recorded.
+_NEVER_RECORD_ONLY = frozenset(
+    {"dedupe", "verify_before_dispatch", "single_commitment", "release_on_acceptance", "promise_never", "credential_pattern", "rate_cap"}
+)
+
+
 def _missing_fact(entry: Mapping, *, obligation_id: str) -> tuple[str | None, tuple[str, ...]]:
     """The optional ``missing_fact`` (``ask`` or ``record``) and, with ``ask``, ``record_when_missing``."""
     mode = entry.get("missing_fact")
@@ -533,7 +546,7 @@ def _missing_fact(entry: Mapping, *, obligation_id: str) -> tuple[str | None, tu
         )
     if fields is None:
         return mode, ()
-    if mode != "ask" or not isinstance(fields, list) or not all(isinstance(f, str) and f for f in fields):
+    if mode != "ask" or not isinstance(fields, list) or not all(isinstance(f, str) and f and "," not in f for f in fields):
         raise PackDefinitionError(
             INVALID_DEFAULT_DISPOSITION,
             f"obligations[{obligation_id!r}].record_when_missing is a list of field names, with missing_fact: ask",

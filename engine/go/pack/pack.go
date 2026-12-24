@@ -183,6 +183,10 @@ func (p Pack) Rule(id string) (Rule, bool) {
 	return p.Rules[i], true
 }
 
+// neverRecordOnly are the checks that deny or fail closed.
+var neverRecordOnly = []string{"dedupe", "verify_before_dispatch", "single_commitment", "release_on_acceptance",
+	"promise_never", "credential_pattern", "rate_cap"}
+
 type rawObligation struct {
 	ID        string `yaml:"id"`
 	Statement string `yaml:"statement"`
@@ -492,6 +496,18 @@ func load(data []byte, source bool, catalogFS fs.FS, catalogDir string) (Pack, e
 		}
 		if len(o.RecordWhenMissing) > 0 && o.MissingFact != "ask" {
 			return Pack{}, fmt.Errorf("%s.record_when_missing goes with missing_fact: ask", what)
+		}
+		for _, f := range o.RecordWhenMissing {
+			if f == "" || strings.Contains(f, ",") {
+				return Pack{}, fmt.Errorf("%s.record_when_missing names fields, one each: %q", what, f)
+			}
+		}
+		// Only a rule that asks may leave a missing fact unasked: one that
+		// refuses, or whose check fails closed, never records and moves on.
+		if o.MissingFact == "record" || len(o.RecordWhenMissing) > 0 {
+			if o.DefaultDisposition == "NEVER" || slices.Contains(neverRecordOnly, o.Check) {
+				return Pack{}, fmt.Errorf("%s may not record a missing fact only: its rule refuses", what)
+			}
 		}
 		// schema.py PackDefinition canonical projection: check,
 		// measurability and evidence_instrument are emitted only when set

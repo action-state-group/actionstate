@@ -194,7 +194,7 @@ func parseExternalCheck(out []byte) (externalCheckResult, error) {
 	if err = json.Unmarshal(out, &r); err != nil {
 		return r, errors.New("its output is not one " + cli.ExternalCheckSchema + " JSON object")
 	}
-	return r, nil
+	return r, checkerUnnamed(out)
 }
 
 // runRulesChecker runs the profile's pinned checker on its input (the
@@ -713,6 +713,69 @@ func sellerCommitRefusal(w cli.Wording, action, role string, r *dealRules) (d *d
 // rePinHint ends a sealed not-checked reason that a re-pin fixes.
 const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile update --rules-checker FILE for a check plugin)"
 
+// everydayDeclared are the rules of asg/everyday no check measures.
+var everydayDeclared = []string{"r14-", "r24-", "r25-"}
+
+// everydayRecordOnly are the rules of asg/everyday whose pack says a missing
+// fact is only recorded, each with the one fact that is ("" for any: its
+// missing_fact is record; a name: its record_when_missing).
+var everydayRecordOnly = map[string]string{
+	"r07-": "", "r10-": "offer_fields_changed", "r19-": "", "r21-": "", "r22-": "",
+	"r26-": "task_authority_ref",
+}
+
+// checkerUnnamed refuses an answer of asg/everyday 0.3.11 or later that leaves
+// a not_evaluable finding without its check where the pack does not allow it:
+// only a rule it declares, or one whose missing fact it only records, names
+// none, and neither asks for anything (x-deal PROFILE §8; actionstate#2875).
+// A verifier reads a finding without a check as one that asks for nothing, so
+// such an answer is never sealed.
+func checkerUnnamed(out []byte) error {
+	var r struct {
+		RulesetID string             `json:"ruleset_id"`
+		Findings  []dealRulesFinding `json:"findings"`
+	}
+	if json.Unmarshal(out, &r) != nil || !recordsMissingFacts(r.RulesetID) {
+		return nil
+	}
+	for _, f := range r.Findings {
+		if f.Verdict != "not_evaluable" || f.Check != "" {
+			continue
+		}
+		if f.Disposition != "" || !mayNameNoCheck(f) {
+			return fmt.Errorf("its finding %s names no check, and the ruleset does not only declare or record it", f.ID)
+		}
+	}
+	return nil
+}
+
+func mayNameNoCheck(f dealRulesFinding) bool {
+	has := func(prefix string) bool { return strings.HasPrefix(f.ID, prefix) }
+	if slices.ContainsFunc(everydayDeclared, has) {
+		return true
+	}
+	for prefix, fact := range everydayRecordOnly {
+		if !has(prefix) {
+			continue
+		}
+		for _, subject := range []string{"the deal", "the action"} {
+			missing, found := strings.CutPrefix(f.Reason, subject+" states no ")
+			name, _, _ := strings.Cut(missing, ": ")
+			if found && (fact == "" || name == fact) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// recordsMissingFacts reports whether rulesetID is asg/everyday 0.3.11 or later.
+func recordsMissingFacts(rulesetID string) bool {
+	version, found := strings.CutPrefix(rulesetID, everydayRuleset+"0.3.")
+	n, err := strconv.Atoi(version)
+	return found && err == nil && strconv.Itoa(n) == version && n >= everydayRecordsFrom
+}
+
 // everydayRecordsFrom is the first everyday pack that says itself which
 // unevaluated rules ask: it gives those a disposition and leaves the ones it
 // only records without one (actionstate#2875).
@@ -722,12 +785,10 @@ const everydayRecordsFrom = 11
 // only records: it holds nothing and is no reason on a card. An overall
 // verdict of not_evaluable holds whatever its findings say.
 func recordedOnly(r *dealRules, f dealRulesFinding) bool {
-	if f.Verdict != "not_evaluable" || f.Disposition != "" || r.Verdict == "not_evaluable" {
+	if f.Verdict != "not_evaluable" || f.Check != "" || f.Disposition != "" || r.Verdict == "not_evaluable" {
 		return false
 	}
-	version, found := strings.CutPrefix(r.RulesetID, everydayRuleset+"0.3.")
-	n, err := strconv.Atoi(version)
-	return found && err == nil && n >= everydayRecordsFrom
+	return recordsMissingFacts(r.RulesetID)
 }
 
 // rulesDifferences are the differences the rules add to a check: a deny, an

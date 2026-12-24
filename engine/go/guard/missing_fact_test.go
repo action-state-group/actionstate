@@ -49,11 +49,11 @@ func TestMissingFactReports(t *testing.T) {
 			found := recorded[c.Case] == ""
 			for _, rule := range r.Rules {
 				id, _, _ := strings.Cut(rule.Rule, "-")
-				if rule.Verdict == VerdictNotEvaluable && rule.Disposition == DispositionAsk {
+				if rule.Verdict == VerdictNotEvaluable && rule.Disposition == DispositionAsk && rule.Check != "" {
 					got = append(got, id)
 				}
 				if id == recorded[c.Case] {
-					found = rule.Verdict == VerdictNotEvaluable && rule.Disposition == ""
+					found = rule.Verdict == VerdictNotEvaluable && rule.Disposition == "" && rule.Check == ""
 				}
 			}
 			slices.Sort(got)

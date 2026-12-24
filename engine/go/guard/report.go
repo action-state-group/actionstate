@@ -552,7 +552,13 @@ func (e *Engine) ruleResult(rule string, a Action, c Constraint) (RuleResult, bo
 		if e.missingFactRules[rule] {
 			// Not evaluable; it holds the action only where its rule asks.
 			res.Verdict = VerdictNotEvaluable
-			return res, e.asksMissingFact(c)
+			asks := e.asksMissingFact(c)
+			if !asks {
+				// Only recorded: it names no check, so no reader takes it
+				// for a rule that holds the action (x-deal PROFILE §8).
+				res.Check = ""
+			}
+			return res, asks
 		}
 		return res, false
 	case c.Pending() != "":
