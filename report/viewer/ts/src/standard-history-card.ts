@@ -1346,6 +1346,11 @@ export function checkCard(
   derivation: string = DERIVATION,
   settlementReports: readonly string[] = [],
 ): CardProperties {
+  // As the Python reference reads it: a list, never one string that would match a settlement as a substring.
+  if (!Array.isArray(settlementReports))
+    throw new StandardHistoryInputError(
+      "settlement_reports is not a list of settlements",
+    );
   if (
     !has(
       [

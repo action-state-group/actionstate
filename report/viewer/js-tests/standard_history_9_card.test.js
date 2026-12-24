@@ -93,3 +93,23 @@ describe("the shipped script reads standard_history/9", () => {
     expect(out).not.toMatch(/undefined|NaN|\{[a-z_]+\}/u);
   });
 });
+
+// The page holds no settlement check reports, so a business card whose entries name a settlement is not recounted.
+describe("a business holder's card with its entries and no check reports", () => {
+  const c = set.cases.find((x) => x.id === "business").inputs;
+
+  it("says which thing is missing, and draws the seller lines", () => {
+    const loaded = load();
+    const input = { ...SHELL, card: c.card, deals: c.deals, as_of: c.as_of, policy: c.policy };
+    const model = JSON.parse(JSON.stringify(loaded.api.buildModelSync(contextOf(input))));
+    const out = text(renderAll(loaded, model));
+    expect(out).toContain("but not the settlement check reports, so the counts were not recounted");
+    expect(out).toContain("Disputes buyers raised on your sales and not answered: ");
+    expect(out).toContain("Where your sales said disputes would go");
+  });
+
+  it("refuses the check reports as one string", () => {
+    const { api } = load();
+    expect(() => api.checkCard(clone(c.card), c.policy, c.as_of, c.deals, c.derivation, c.settlement_reports.join(""))).toThrow(/settlement_reports/u);
+  });
+});

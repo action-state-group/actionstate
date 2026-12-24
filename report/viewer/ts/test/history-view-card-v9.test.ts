@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { jcs } from "@action-state-group/agent-action-capsule";
 import { describe, expect, it } from "vitest";
 import { renderHistoryView, sha256Hex } from "../src/history-view.js";
+import { checkCard } from "../src/standard-history-card.js";
 import { deriveHistory } from "./helpers/history-adapter.js";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -77,5 +78,21 @@ describe("a standard_history/9 card", () => {
         m.textContent,
       );
     }
+  });
+});
+
+describe("the check reports handed over as one string", () => {
+  it("are an input error, not a match of every settlement in it", () => {
+    const card = vectorCard("business");
+    expect(() =>
+      checkCard(
+        card,
+        null,
+        null,
+        null,
+        "standard_history/9",
+        "0".repeat(64) as unknown as string[],
+      ),
+    ).toThrow("settlement_reports");
   });
 });
