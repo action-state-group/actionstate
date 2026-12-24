@@ -148,7 +148,9 @@ func TestDealDisclosuresListsHistories(t *testing.T) {
 		dealRun(t, append([]string{"history", "--deal", dealID, "--out", filepath.Join(t.TempDir(), name)}, args...)...)
 	}
 	write("keep.json", "--audience", "keep")
-	assert.Empty(t, dealRun(t, "disclosures", "--deal", dealID)["disclosures"], "a copy of your own is no share")
+	none := dealRun(t, "disclosures", "--deal", dealID)
+	assert.Empty(t, none["disclosures"], "a copy of your own is no share")
+	assert.Equal(t, "No copies of this deal are listed.", none["say"])
 
 	write("h.json", "--to", "Quinlan", "--with-payments")
 	list := dealRun(t, "disclosures", "--deal", dealID)["disclosures"].([]any)

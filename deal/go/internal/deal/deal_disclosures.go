@@ -52,6 +52,11 @@ func dealDisclosuresCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
+		if list, _ := out["disclosures"].([]map[string]any); len(list) == 0 {
+			out = speakFor(c, out, func(w cli.Wording) cli.Narration {
+				return cli.Narration{Voice: cli.VoiceReport, Say: w.Line("say.disclosures.none", nil)}
+			})
+		}
 		return cli.Output(c, out)
 	}}
 	cmd.Flags().String("deal", "", "Deal id")

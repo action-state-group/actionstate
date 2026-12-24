@@ -392,6 +392,7 @@
     "say.deadlines.none": "Coming up: no deadlines.",
     "say.deadlines.this_errand": "this errand",
     "say.delivered": "Handed over; that's your side's record until the buyer confirms.",
+    "say.disclosures.none": "No copies of this deal are listed.",
     "say.dispute": "Disputed \"{row}\". Nothing is decided until the referee rules.",
     "say.email.added": "Added {sender}'s email to our receipt.",
     "say.email.deferred": "The email's signature will be checked later.",
