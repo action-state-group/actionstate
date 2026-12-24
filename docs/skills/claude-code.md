@@ -16,6 +16,7 @@ Three packs run this way: the airline support outcomes pack, the EU AI Act oblig
 - macOS on Apple silicon, or Linux (amd64 or arm64).
 - Claude Code, installed and signed in (`claude auth status`).
 - `git`, `curl`, `jq`, `shasum`, `tar` and Python 3.10 or later with its `venv` module.
+- Optional: `gh` 2.68 or later, no sign-in needed. With it, the install also checks who published the release.
 - About nine Claude calls on your plan: one per conversation for each pack.
 
 ## Set up, once
