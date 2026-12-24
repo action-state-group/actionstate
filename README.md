@@ -42,6 +42,91 @@ or to build a report page from Go, start with [docs/GUIDE.md](docs/GUIDE.md).
 
 Want to contribute? Start with the [contributor jump-start](docs/contributing/jump-start.md): run the ARD demo, then pick up a `help wanted` issue.
 
+## The store from Go
+
+The store itself is [capsule-evidence](https://github.com/action-state-group/capsule-evidence)'s. This first program stays here until it has moved there.
+
+Requires Go 1.27 or newer. In a new directory:
+
+```bash
+go mod init example.com/demo
+go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0
+```
+
+Save this as `main.go` in that directory and run `go run .` (it ran as written
+against `capsule-evidence/go` v0.11.0):
+
+```go
+package main
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"fmt"
+	"log"
+
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+)
+
+func main() {
+	ctx := context.Background()
+	_, recordKey, _ := ed25519.GenerateKey(rand.Reader)
+	_, checkpointKey, _ := ed25519.GenerateKey(rand.Reader)
+
+	store, err := evidencebook.OpenFileStore("book/records")
+	if err != nil {
+		log.Fatal(err)
+	}
+	substrate, err := evidencebook.OpenCLL("book/cll.jsonl", "orders-log", checkpointKey)
+	if err != nil {
+		log.Fatal(err)
+	}
+	signer, err := evidencebook.NewEd25519Signer(recordKey)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Payload bytes live in an artifact store (capsule-emit's artifact.Store
+	// contract); this is its JSONL backend, trusting the book's signer.
+	originals, err := evidencebook.OpenOriginalsFile(ctx, "artifacts.jsonl", "orders", signer.PublicKey())
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	book, err := evidencebook.Open(ctx, evidencebook.Config{
+		BookID: "orders", Operator: "example-operator",
+		Store: store, Substrate: substrate, Originals: originals, Signer: signer,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	observed, err := book.Append(ctx, evidencebook.Entry{
+		RecordType:    "observation",
+		EpistemicType: evidencebook.ObservedEvent,
+		SubjectRef:    "order-17",
+		Payloads:      [][]byte{[]byte(`{"status":"approved"}`)},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	bundle, err := book.Bundle(ctx, evidencebook.BundleRequest{Root: observed.RecordID})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("appended %s; bundle of %T\n", observed.RecordID, bundle)
+}
+```
+
+It writes the book under `./book` and `./artifacts.jsonl`, appends one
+observation and builds the bundle rooted at it.
+
+The verbs are `Append`, `Query`,
+`Bundle`, `Request`, `Respond`, `Reconcile` and `Close`. See
+[docs/design.md](docs/design.md) for how each public type maps to the
+specification, the cross-implementation checks, and the known limits.
+
 ## Answering requests
 
 `Respond` implements the responder side of the Minimum Evidence
@@ -110,7 +195,7 @@ corpus's own test. It does the same for a run that files each step under
 `correlation.exchange_id`, as capsule-cli#264's deal steps are filed
 (`-correlated`), and the History built from that run passes the same test.
 
-## Other languages and parity
+## Other implementations and parity
 
 [VECTORS.md](VECTORS.md) lists the vector sets this repository holds.
 
