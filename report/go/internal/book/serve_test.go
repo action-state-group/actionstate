@@ -90,9 +90,11 @@ func serveCases(t *testing.T, p cli.Profile, pages ...string) *httptest.Server {
 		require.NoError(t, err)
 		opts.OpenPayloads = append(opts.OpenPayloads, page.cases...)
 	}
-	server, err := newCaseServer(respond, opts)
+	srv := httptest.NewUnstartedServer(nil)
+	server, err := newCaseServer(respond, opts, "http://"+srv.Listener.Addr().String())
 	require.NoError(t, err)
-	srv := httptest.NewServer(server)
+	srv.Config.Handler = server
+	srv.Start()
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -198,8 +200,25 @@ func TestServeManifest(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.Equal(t, evidencebook.MediaTypeJSON, resp.Header.Get("Content-Type"))
-	assert.JSONEq(t, `{"bindings":["http"],"derivations":["record_payload/1"],"drafts":["draft-mih-agent-evidence-request-05"],"profiles":["evidence-interop/3"],"request_url":"/evidence-request","subject_forms":["record"]}`, string(raw))
+	assert.JSONEq(t, `{"bindings":["http"],"derivations":["record_payload/1"],"drafts":["draft-mih-agent-evidence-request-05"],"profiles":["evidence-interop/3"],"request_url":"`+srv.URL+`/evidence-request","subject_forms":["record"]}`, string(raw))
 	assert.NotContains(t, string(raw), " ", "JCS has no whitespace")
+}
+
+// TestServeNamesWhereItIsReached: the manifest's request URL starts with
+// --endpoint, an origin, and serve does not start without one.
+func TestServeNamesWhereItIsReached(t *testing.T) {
+	for raw, want := range map[string]string{"https://cases.example.com": "https://cases.example.com", "https://cases.example.com/": "https://cases.example.com", "http://[::1]:8080": "http://[::1]:8080"} {
+		got, err := serveOrigin(raw)
+		require.NoError(t, err, raw)
+		assert.Equal(t, want, got)
+	}
+	for _, bad := range []string{"cases.example.com", "/x", "ftp://cases.example.com", "https://", "https://u:p@cases.example.com", "https://cases.example.com/x", "https://cases.example.com//", "https://cases.example.com?x", "https://cases.example.com#", "https://cäses.example"} {
+		_, err := serveOrigin(bad)
+		require.ErrorContains(t, err, "--endpoint must be an origin", bad)
+	}
+	cp := sealedCasePage(t)
+	_, err := invoke(t, "", "serve", "--profile", cp.p.Name, "--page", cp.page, "--listen", "127.0.0.1:0")
+	require.ErrorContains(t, err, "--endpoint (the address auditors reach this server at, https://host) are required")
 }
 
 // TestServeRefusesABookOnAnOlderLog: such a book answers no request, so serve
@@ -217,7 +236,7 @@ func TestServeRefusesABookOnAnOlderLog(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(p.Connection.Database, filepath.FromSlash(to)), mustRead(t, filepath.Join("testdata", "older-store", from+".ndjson")), 0o600))
 	}
 	require.NoError(t, cli.SaveProfile(p, false))
-	_, err := invoke(t, "", "serve", "--profile", p.Name, "--page", "none.html", "--listen", "127.0.0.1:0")
+	_, err := invoke(t, "", "serve", "--profile", p.Name, "--page", "none.html", "--listen", "127.0.0.1:0", "--endpoint", "http://127.0.0.1:1")
 	require.ErrorContains(t, err, "nothing to serve: "+evidencebook.ErrOlderLog.Error())
 	require.ErrorContains(t, err, "seal them and their page again")
 

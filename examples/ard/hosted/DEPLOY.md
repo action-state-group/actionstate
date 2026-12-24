@@ -253,7 +253,7 @@ the limits and their cost.
 - the judge plugins the seed's judge run calls (evidencebook#2456).
 
 Before seeding, check the built image's `capsulectl book serve --help`, `capsulectl book report build --help` and
-`capsulectl judge pin --help`: they must show `serve`, `--fetch-endpoint` and `pin`. There is no interim deployment.
+`capsulectl judge pin --help`: they must show `serve` with `--endpoint`, `--fetch-endpoint` and `pin`. There is no interim deployment.
 
 **Its URL.** The page names the endpoint, so the seed needs the service's URL before the service exists. Cloud Run's
 project-number form is fixed by the name: `https://cases-1020437450833.us-central1.run.app`.

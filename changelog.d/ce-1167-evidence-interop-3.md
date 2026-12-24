@@ -1,5 +1,6 @@
 ### Changed: Evidence Requests use `evidence-interop/3` only ([capsule-evidence#1167](https://github.com/action-state-group/capsule-evidence/issues/1167))
 
+- **Breaking: `capsulectl book serve` needs `--endpoint https://HOST`,** the address auditors reach it at, and does not start without it. `evidence-interop/3` requires the manifest to name the full request URL, and the `--listen` address need not be the one auditors use. Add the flag to every `book serve` command (`http://127.0.0.1:PORT` for this machine only).
 - **A book you already have stops answering Evidence Requests when you update.** Its log uses the older log format; a refusal says so and what to do. Its records stay readable and can be verified. To answer again, start a new log:
   - a `book` profile: `capsulectl profile retire NAME --new-log LOG_ID`;
   - a deal profile: `capsulectl profile retire NAME`, then `capsulectl deal init --profile NAME --dir NEW_DIR --signing-key-file OLD_DIR/signing.seed --checkpoint-key-file OLD_DIR/checkpoint.seed`, then `deal standard-history declare` again. History cards are answered from the first `deal tick` on.

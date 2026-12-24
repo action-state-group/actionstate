@@ -445,7 +445,7 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
     say(f"{seller}: base published (sample history {SAMPLE_DEALS[seller]} deals)")
 
 
-def start_serve_on_a_free_port(cases, home: Path, tries: int = 3):
+def start_serve_on_a_free_port(cases, home: Path, endpoint: str, tries: int = 3):
     """``book serve`` on a free port of this machine, and that port. Serve takes a number, not a socket, so another
     process can take it first (evidencebook#2835): a serve that stops at start is tried again on another port; one
     that never answers is reported at once."""
@@ -456,7 +456,7 @@ def start_serve_on_a_free_port(cases, home: Path, tries: int = 3):
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         try:
-            return cases.start_serve(home, port), port
+            return cases.start_serve(home, port, endpoint), port
         except SystemExit as err:
             # Only a serve that stopped may have lost its port; one that never answered is reported at once.
             if not left or "stopped at start" not in str(err):
@@ -473,7 +473,7 @@ def serve_cases(store: state.ObjectStore, root: Path, port: int) -> None:
 
     home = root / "cases"
     cases.restore(store, home)
-    child, inner = start_serve_on_a_free_port(cases, home)
+    child, inner = start_serve_on_a_free_port(cases, home, os.environ["ARD_HOSTED_ORIGIN"])
     threading.Thread(target=lambda: (child.wait(), print(f"book serve stopped (exit {child.returncode})", flush=True),
                                      os._exit(3)), daemon=True).start()
     ledger = cases.allowance_store(os.environ["ARD_HOSTED_BUCKET"]) if isinstance(store, state.GcsStore) else store

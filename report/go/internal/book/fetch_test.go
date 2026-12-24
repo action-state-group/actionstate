@@ -68,8 +68,9 @@ func partialBundle(t *testing.T, cp casePage, cases ...string) []byte {
 	return mustRead(t, path)
 }
 
-// relay stands between fetch and serve: it passes the manifest through and
-// hands each request's reply to change before fetch reads it.
+// relay stands between fetch and serve, as a holder's proxy does: its manifest
+// sends requests to the relay, which hands each reply to change before fetch
+// reads it.
 func relay(t *testing.T, backend *httptest.Server, change func(request, reply []byte) []byte) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -89,6 +90,8 @@ func relay(t *testing.T, backend *httptest.Server, change func(request, reply []
 		reply, _ := io.ReadAll(resp.Body)
 		if r.Method == http.MethodPost {
 			reply = change(body, reply)
+		} else {
+			reply = bytes.Replace(reply, []byte(backend.URL), []byte("http://"+r.Host), 1)
 		}
 		w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
 		w.WriteHeader(resp.StatusCode)
@@ -491,7 +494,7 @@ func TestServeQueuedAnswerGivesUpWhenStopped(t *testing.T) {
 	s, err := newCaseServer(func(context.Context, evidencebook.Message, evidencebook.RespondOptions) (evidencebook.Reply, evidencebook.Record, error) {
 		t.Fatal("a queued answer was answered")
 		return evidencebook.Reply{}, evidencebook.Record{}, nil
-	}, evidencebook.RespondOptions{})
+	}, evidencebook.RespondOptions{}, "https://cases.example.com")
 	require.NoError(t, err)
 	s.turn <- struct{}{} // another answer holds the turn
 	ctx, cancel := context.WithCancel(context.Background())

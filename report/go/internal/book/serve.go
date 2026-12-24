@@ -8,9 +8,12 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"regexp"
 	"slices"
+	"strings"
 	"syscall"
 	"time"
 
@@ -34,8 +37,8 @@ const (
 	// serveManifestPath is the registered well-known URI of the manifest
 	// (-05, "Discovery: the Manifest").
 	serveManifestPath = "/.well-known/evidence-manifest"
-	// serveRequestPath is the one URL requests are POSTed to. The manifest
-	// names it relative to the origin it was read from.
+	// serveRequestPath is where requests are POSTed to. The manifest names the
+	// whole URL (evidence-interop/3 §11.4.2): --endpoint, then this path.
 	serveRequestPath = "/evidence-request"
 	// serveAnswerTimeout bounds one answer, the wait for the book included.
 	serveAnswerTimeout = 30 * time.Second
@@ -153,13 +156,13 @@ type caseServer struct {
 	maxBytes int
 }
 
-func newCaseServer(respond respondFunc, opts evidencebook.RespondOptions) (*caseServer, error) {
+func newCaseServer(respond respondFunc, opts evidencebook.RespondOptions, origin string) (*caseServer, error) {
 	// Every value is a text string or a sorted array of them, so the
 	// encoding below is already the JCS form (-05: "two honest copies of one
 	// responder's manifest are byte-equal under JCS"); keys sort as
 	// encoding/json writes a map.
 	manifest, err := json.Marshal(map[string]any{
-		"request_url":   serveRequestPath,
+		"request_url":   origin + serveRequestPath,
 		"drafts":        []string{serveDraft},
 		"subject_forms": []string{"record"},
 		"bindings":      []string{"http"},
@@ -172,6 +175,20 @@ func newCaseServer(respond respondFunc, opts evidencebook.RespondOptions) (*case
 	// The transport's bound is the store's default request limit, which the
 	// book's own Respond holds requests to as well.
 	return &caseServer{turn: make(chan struct{}, 1), respond: respond, opts: opts, manifest: manifest, maxBytes: store.DefaultMaxRequestBytes}, nil
+}
+
+// serveEndpointHost is a host name or an IP address, with an optional port.
+var serveEndpointHost = regexp.MustCompile(`^([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]+)?$`)
+
+// serveOrigin is --endpoint without its trailing slash, or an error when it is
+// not an http or https origin. The holder states it: a listen address or a
+// request's Host header need not be where auditors reach the server.
+func serveOrigin(raw string) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || !serveEndpointHost.MatchString(u.Host) || strings.TrimSuffix(raw, "/") != u.Scheme+"://"+u.Host {
+		return "", cli.InputError("--endpoint must be an origin (https://host or http://host:port), with no path, query or credentials")
+	}
+	return u.Scheme + "://" + u.Host, nil
 }
 
 // problem writes RFC 9457 problem details: a transport error, never a
@@ -266,7 +283,7 @@ func serveHoldNotice(profile string, windowed bool) string {
 // are records of the log they were sealed in, so a new log, or a later window
 // of a windowed store, needs them sealed again.
 func answersRequests(book *evidencebook.Book) error {
-	_, err := book.Manifest(evidencebook.ManifestOptions{Bindings: []string{"http"}})
+	_, err := book.Manifest(evidencebook.ManifestOptions{Bindings: []string{evidencebook.BindingStream}})
 	if errors.Is(err, evidencebook.ErrOlderLog) {
 		return cli.InputError("nothing to serve: " + err.Error() + ". The cases a page lists stay in the old log: seal them and their page again in the new one, or in the current window of a store that is already on a newer log")
 	}
@@ -286,8 +303,13 @@ func serveCommand() *cobra.Command {
 		pages, _ := c.Flags().GetStringArray("page")
 		listen, _ := c.Flags().GetString("listen")
 		policyPath, _ := c.Flags().GetString("policy")
-		if len(pages) == 0 || listen == "" {
-			return cli.InputError("--page (a report page this book sealed; repeat for each) and --listen (host:port) are required")
+		endpoint, _ := c.Flags().GetString("endpoint")
+		if len(pages) == 0 || listen == "" || endpoint == "" {
+			return cli.InputError("--page (a report page this book sealed; repeat for each), --listen (host:port) and --endpoint (the address auditors reach this server at, https://host) are required")
+		}
+		origin, e := serveOrigin(endpoint)
+		if e != nil {
+			return e
 		}
 		setup, e := loadAnswerSetup(p, policyPath)
 		if e != nil {
@@ -332,7 +354,7 @@ func serveCommand() *cobra.Command {
 				}
 			}
 		}
-		server, e := newCaseServer(respond, opts)
+		server, e := newCaseServer(respond, opts, origin)
 		if e != nil {
 			return e
 		}
@@ -344,12 +366,13 @@ func serveCommand() *cobra.Command {
 		for _, page := range served {
 			fmt.Fprintf(out, "%s: %s\n", page.path, serveWarning(len(page.cases)))
 		}
-		fmt.Fprintf(out, "serving http://%s%s (manifest %s) until Ctrl-C; %s\n", ln.Addr(), serveRequestPath, serveManifestPath, serveHoldNotice(p.Name, opened.shelf != nil))
+		fmt.Fprintf(out, "listening on %s; the manifest (%s) sends requests to %s%s; until Ctrl-C, %s\n", ln.Addr(), serveManifestPath, origin, serveRequestPath, serveHoldNotice(p.Name, opened.shelf != nil))
 		return runCaseServer(ctx, ln, server)
 	}}
 	f := cmd.Flags()
 	f.StringArray("page", nil, "A report page this book sealed: anyone who can reach this endpoint can fetch every case it lists, including the conversation text of cases sealed with it (repeat for each page)")
 	f.String("listen", "", "The address to listen on, host:port (127.0.0.1:8080 for this machine only)")
+	f.String("endpoint", "", "The address auditors reach this server at (https://host), which its manifest names (http://127.0.0.1:8080 for this machine only)")
 	f.String("policy", "", "The share policy to answer under (JSON); the default policy otherwise")
 	return cmd
 }
