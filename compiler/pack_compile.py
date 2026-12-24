@@ -521,6 +521,11 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
         if isinstance(v, str) and ("@" in v or re.search(r"\s", v)):
             issues.append(f"{key} must not contain '@' or whitespace (used verbatim in contract_ref: <pack_id>@<pack_version>)")
 
+    # The ruleset whose code checks answer this pack's rules first (#2875), a ruleset id prefix.
+    if "code_check_ruleset" in source:
+        ruleset = source["code_check_ruleset"]
+        if not isinstance(ruleset, str) or not ruleset.strip() or not ruleset.endswith("/"):
+            issues.append("code_check_ruleset must be a non-empty string ending in '/'")
     switches = source.get("switches")
     if switches is not None:
         if not isinstance(switches, dict):
@@ -639,6 +644,30 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
                               f"got {crit['measurability']!r}")
             if "rule_half" in crit and not isinstance(crit["rule_half"], bool):
                 issues.append(f"{cwhere}.rule_half must be a boolean")
+            # What a code check's "does not apply" means for a rule_half row (#2875): `rule_not_applicable`, the
+            # whole rule does not apply; `judge`, the code part counts as met and the judge decides its own part.
+            if "on_code_not_applicable" in crit:
+                if crit["on_code_not_applicable"] not in ("judge", "rule_not_applicable"):
+                    issues.append(f"{cwhere}.on_code_not_applicable must be one of ['judge', 'rule_not_applicable'], "
+                                  f"got {crit['on_code_not_applicable']!r}")
+                elif crit.get("rule_half") is not True:
+                    issues.append(f"{cwhere}.on_code_not_applicable is for a rule_half criterion")
+            elif crit.get("rule_half") is True and "code_check_ruleset" in source:
+                issues.append(f"{cwhere}.on_code_not_applicable is required on a rule_half criterion when the pack "
+                              "sets code_check_ruleset")
+            # The rule asks the person before an action (#2875): a code check's "fail" says asking was needed, and
+            # whether they said yes decides the row.
+            if "asks_first" in crit and not isinstance(crit["asks_first"], bool):
+                issues.append(f"{cwhere}.asks_first must be a boolean")
+            # What the row's asking is about, in the sentence its code answer is told with ("this booking").
+            if "asked_about" in crit and (not isinstance(crit["asked_about"], str) or not crit["asked_about"].strip()):
+                issues.append(f"{cwhere}.asked_about must be a non-empty string")
+            # A code check's fail on a rule_half row that does not decide it: the judge does.
+            if "on_code_fail" in crit:
+                if crit["on_code_fail"] != "judge":
+                    issues.append(f"{cwhere}.on_code_fail must be one of ['judge'], got {crit['on_code_fail']!r}")
+                elif crit.get("rule_half") is not True:
+                    issues.append(f"{cwhere}.on_code_fail is for a rule_half criterion")
             if "scope_note" in crit and (not isinstance(crit["scope_note"], str) or not crit["scope_note"].strip()):
                 issues.append(f"{cwhere}.scope_note must be a non-empty string")
             # Presentation-only row text for the report card, when it must say
@@ -1002,6 +1031,14 @@ def build_clauses(source):
                 clause["measurability"] = crit["measurability"]
             if crit.get("rule_half"):
                 clause["rule_half"] = True
+            if crit.get("on_code_not_applicable"):
+                clause["on_code_not_applicable"] = crit["on_code_not_applicable"]
+            if crit.get("asks_first"):
+                clause["asks_first"] = True
+            if crit.get("asked_about"):
+                clause["asked_about"] = crit["asked_about"]
+            if crit.get("on_code_fail"):
+                clause["on_code_fail"] = crit["on_code_fail"]
             if crit.get("scope_note"):
                 clause["scope_note"] = crit["scope_note"]
             if crit.get("recompute_precheck"):
@@ -1093,6 +1130,8 @@ def build_compiled_json(source, out_rel):
         compiled["switches"] = dict(source["switches"])
     if source.get("switches_note"):
         compiled["switches_note"] = source["switches_note"]
+    if source.get("code_check_ruleset"):
+        compiled["code_check_ruleset"] = source["code_check_ruleset"]
     if "judge_batch" in source:
         compiled["judge_batch"] = bool(source["judge_batch"])
     if source.get("judge_batch_note"):

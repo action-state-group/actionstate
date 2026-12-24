@@ -265,6 +265,42 @@ class OutOfScopeMeans(unittest.TestCase):
                 self.assertTrue(any("out_of_scope_means" in i for i in issues), issues)
 
 
+class CodeCheckMembers(unittest.TestCase):
+    """code_check_ruleset and on_code_not_applicable (#2875)."""
+
+    def _source(self, ruleset=None, **crit):
+        source = minimal_source()
+        source["checks"][0]["criteria"][0].update(crit)
+        if ruleset is not None:
+            source["code_check_ruleset"] = ruleset
+        return source
+
+    def test_both_are_carried_and_absent_keeps_today(self):
+        compiled = build_compiled_json(minimal_source(), "examples/test-pack")
+        self.assertNotIn("code_check_ruleset", compiled)
+        self.assertNotIn("on_code_not_applicable", compiled["clauses"][0])
+        # A rule_half row of a pack that names no ruleset needs no answer, as before.
+        self.assertEqual(validate_source(self._source(rule_half=True)), [])
+        source = self._source("asg/everyday/", rule_half=True, on_code_not_applicable="rule_not_applicable")
+        self.assertEqual(validate_source(source), [])
+        compiled = build_compiled_json(source, "examples/test-pack")
+        self.assertEqual((compiled["code_check_ruleset"], compiled["clauses"][0]["on_code_not_applicable"]),
+                         ("asg/everyday/", "rule_not_applicable"))
+
+    def test_refusals(self):
+        for source, want in (
+                (self._source(rule_half=True, on_code_not_applicable="skip"),
+                 "must be one of ['judge', 'rule_not_applicable']"),
+                (self._source(on_code_not_applicable="judge"), "is for a rule_half criterion"),
+                (self._source("asg/everyday/", rule_half=True), "is required on a rule_half criterion")):
+            issues = validate_source(source)
+            self.assertTrue(any(want in i for i in issues), issues)
+        for value in ("", " ", "asg/everyday", 1):
+            source = self._source()
+            source["code_check_ruleset"] = value
+            self.assertIn("code_check_ruleset must be a non-empty string ending in '/'", validate_source(source))
+
+
 class Switches(unittest.TestCase):
     def test_no_switches_block_compiles_with_no_switches_key_at_all(self):
         # A pack source without switches compiles with no "switches" and no

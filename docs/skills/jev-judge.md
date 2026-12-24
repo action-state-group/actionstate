@@ -115,12 +115,33 @@ disclosed payloads, an unknown mode, a completeness that is not a mapping) is
 refused as bad input.
 
 A deal's own bundle may carry `x-deal-code-checks/v0` (actionstate#2875): `closed`, and one entry per rule of the
-Everyday ruleset with its `rule` number, `rule_id`, `answer` (`pass`, `fail`, `not_applicable`, `not_evaluable` or
-`not_run`), the `record` of the bundle it rests on, the `ruleset_id` (`asg/everyday/…`). `judge_bundle.py` then claims a rule the code checks answered (`pass`,
-`fail`, `not_applicable`) as `tier: recomputed`, with that answer, and never sends it to the judge. The rest it
-judges only when `closed` is true: a judge never answers before payment. A bundle without the extension is judged
-as before, and the script says no code check was supplied; it says the same of one with `ruleset_id` null and no
-rules, where `closed` still holds. Only `asg/everyday-rules` reads the extension. A code
-answer cites its record as evidence. A withheld or declared-incomplete bundle answers nothing, and `--capsule-id`
-is refused on a bundle with code checks. Where no row sent to the judge declares a field, the pin's `input_refs`
-is every field a row of the pack declares.
+ruleset with its `rule` number, `rule_id`, `answer` (`pass`, `fail`, `not_applicable`, `not_evaluable` or
+`not_run`), the `record` of the bundle it rests on, and the `ruleset_id`. A pack reads it when its source names the
+rulesets, `code_check_ruleset: "asg/everyday/"`. `judge_bundle.py` then claims a rule the code checks answered (`pass`,
+`fail`, `not_applicable`) as `tier: recomputed`, with that answer and the record it cites, and never sends it to the
+judge. The rest it judges only when `closed` is true: a judge never answers before payment. A bundle without the
+extension is judged as before, and the script says no code check was supplied; it says the same of one with
+`ruleset_id` null and no rules, where `closed` still holds. A withheld or declared-incomplete bundle answers nothing,
+and `--capsule-id` is refused on a bundle with code checks. Where no row sent to the judge declares a field, the
+pin's `input_refs` is every field a row of the pack declares.
+
+A row with `asks_first: true` asks the person before an action. A code `fail` there says asking was needed, and the
+entry's `approval` decides: `given` (their yes is on record) is `met`, `missing` (it went ahead without one) is
+`not_met`, `unknown` or absent is undecided. A code `pass` says no asking was needed: the rule does not apply (on a
+`rule_half` row, the code part is met).
+
+A row's `asked_about` words its asking: the claim reads "Your yes to this booking is on record.", "This booking went
+ahead without your yes on record." or "The record doesn't say whether you said yes to this booking." A `rule_half` row
+with `on_code_fail: judge` (rules 2, 11 and 12) is not decided by a code `fail`: the judge decides it.
+
+A `rule_half` row (Everyday rules 2, 11, 12 and 27) has two parts: the code check decides one, the judge the other.
+It reads `met` only when both are met, and `not_met` when either is not; a code `fail` that decides the row calls no model. With no code
+answer for its part, the row is never `met`. Every answered entry names a record the bundle holds, or the run is refused before the judge.
+A code `not_applicable` follows the row's `on_code_not_applicable`:
+`rule_not_applicable` (rules 11 and 12), the rule does not apply; `judge` (rules 2 and 27), the code part counts as met and the
+judge still decides. Where the code part is met the judge decides the row, and `x-rationale`
+is the judge's reason (after the sentence about the person's yes, when the row asked); otherwise it names both parts,
+who decided each and which is undecided.
+
+Every claim of a run on a bundle with an `x-deal-v1` book carries `x-judged-book`, the sha256 of the book's JSON with
+sorted keys and no spaces, so a reader can refuse a Result made before the deal changed.

@@ -281,8 +281,8 @@ class FromPack(unittest.TestCase):
             switches = source.get("switches") or {}
             for req in contract["requirements"]:
                 with self.subTest(pack=path.parent.name, row=req["id"]):
-                    self.assertEqual(ec.grants_out_of_scope(clauses[req["id"]], switches,
-                                                            ec.contract_ref(contract), source.get("evaluator")),
+                    self.assertEqual(ec.grants_out_of_scope(clauses[req["id"]], switches, ec.contract_ref(contract),
+                                                            source.get("evaluator") or source.get("code_check_ruleset")),
                                      req.get("out_of_scope_allowed") is True)
 
 
@@ -575,8 +575,9 @@ class RecomputedGrant798(unittest.TestCase):
             contract = ec.from_pack(load_pack(REPO_ROOT / f"packs/{name}/pack-source.yaml"))
             with self.subTest(pack=name):
                 self.assertTrue(_grants(contract))
-                self.assertEqual({r["mode"] for r in contract["requirements"] if r.get("out_of_scope_allowed")},
-                                 {"judged"})
+                # everyday-rules (#2875): a code-only row is granted too, for its code check's not_applicable.
+                self.assertEqual({r.get("mode") for r in contract["requirements"] if r.get("out_of_scope_allowed")},
+                                 {"judged"} if name != "everyday-rules" else {"judged", None})
 
     def test_a_row_is_granted_exactly_where_its_evidence_rule_offers_out_of_scope(self):
         # The grant follows the contract's own text: judged, evaluator and gated rows say they may
