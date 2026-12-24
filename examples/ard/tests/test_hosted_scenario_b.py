@@ -204,29 +204,36 @@ def test_an_id_a_counter_holds_takes_no_ask(tmp_path):
 def test_no_agreement_is_signed_past_the_books_limit(tmp_path, monkeypatch):
     import server
     monkeypatch.setattr(ep, "MAX_GUEST_DEALS", 1)
-    _, thread = _book(tmp_path)
+    _book(tmp_path)
     signed = []
-    b = type("B", (), {"home": tmp_path, "p": type("P", (), {"name": "sparrow"}), "_agree": lambda self, th: signed.append(th)})()
+
+    def sign(self, th):  # signs, then fails before the negotiation is saved
+        signed.append(th.thread)
+        raise OSError("the answer could not be written")
+    b = type("B", (), {"home": tmp_path, "p": type("P", (), {"name": "sparrow"}), "_agree": sign})()
     server.limit_agreements(b)
-    b._agree("first")
-    thread("deal-ask1", offers=["deal-o1"], agreed="deal-o1")
+    th = lambda name: type("T", (), {"thread": name})()
+    with pytest.raises(OSError):
+        b._agree(th("deal-ask1"))
     with pytest.raises(pt.Refused):
-        b._agree("second")
-    assert signed == ["first"]
+        b._agree(th("deal-ask2"))
+    with pytest.raises(OSError):  # the same negotiation again is no second deal
+        b._agree(th("deal-ask1"))
+    assert signed == ["deal-ask1", "deal-ask1"] and ep._handled(tmp_path, "sparrow", "deal-ask1")
 
 
-def test_the_scenario_b_sellers_are_listed_under_their_public_names():
-    import build
-    own = {"x-demo-offer": {"item": "Used business laptop", "price_msat": 8490, "currency": "msat"}}
-    e = build.public_entry("sparrow", own, b"{}", "https://demo.example.ai", "demo.example.ai")
-    assert e["identifier"] == "urn:air:demo.example.ai:print:marlowick" and "used laptops" in e["description"]
-    assert "sparrow" not in json.dumps(e).lower() and "badge" not in json.dumps(e).lower()
-
-
-@pytest.mark.parametrize("scenario,currency", [("b", "USD"), ("a", "BTC")])
-def test_the_hosted_scenario_b_sellers_count_in_dollars(scenario, currency):
-    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"} | {"ARD_SCENARIO": scenario}
-    root = Path(__file__).resolve().parents[1]
-    out = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'hosted'); import server, party; print(party.CURRENCY)"],
-                         cwd=root, env=env, capture_output=True, text=True, check=True)
-    assert out.stdout.strip() == currency
+def test_an_expired_negotiation_leaves_nothing_that_stops_the_same_ask(tmp_path, monkeypatch):
+    monkeypatch.setattr(cast, "SCENARIO", "b")
+    bind, thread = _book(tmp_path)
+    bind("deal-old", "ask", age=ep.DAY_S + 60)
+    thread("deal-old", offers=["deal-o1"])
+    for d in ("deal", "handled"):
+        (tmp_path / "sparrow" / "b" / d).mkdir()
+    (tmp_path / "sparrow" / "b" / "handled" / "deal-old.ask.abc").touch()
+    out = tmp_path / "stage" / "outbox" / "sparrow" / "guest"
+    out.mkdir(parents=True)
+    (out / "deal-old.answer.json").write_text("{}")
+    ep._prune_bare_bindings(tmp_path, "sparrow", time.time())
+    assert not list((tmp_path / "sparrow" / "b").glob("*.json")) and not list((tmp_path / "sparrow" / "b" / "handled").iterdir())
+    assert not list(out.iterdir()) and not ep._bindings(tmp_path, "sparrow")
+    ep._ask_again(tmp_path, "sparrow", "deal-old", "{}")

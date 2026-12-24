@@ -109,15 +109,21 @@ def offer_terms_file(seller: str) -> Path:
 
 def limit_agreements(b) -> None:
     """The book's guest deal limit where a scenario B deal is agreed: two acceptances stored below the limit must not both
-    be signed by the round that takes them."""
+    be signed by the round that takes them. A slot is taken before the signing, so a deal whose answer could not be written
+    after it was signed still counts."""
     agree = b._agree
 
     def limited(th, *args, **kwargs):
         import endpoint as ep
         import party as pt
 
-        if sum(1 for t in ep._threads(Path(b.home), b.p.name) if t.get("agreed")) >= ep.MAX_GUEST_DEALS:
+        home, name = Path(b.home), b.p.name
+        taken = ep.agreed_slots(home, name) | {t["thread"] for t in ep._threads(home, name) if t.get("agreed")}
+        if len(taken - {th.thread}) >= ep.MAX_GUEST_DEALS:
             raise pt.Refused("the demo seller's guest deal limit is reached")
+        slot = home / name / "b" / "slots" / th.thread
+        slot.parent.mkdir(parents=True, exist_ok=True)
+        slot.touch()
         return agree(th, *args, **kwargs)
     b._agree = limited
 

@@ -51,6 +51,8 @@ def _handled(home: Path, seller: str, deal_id: str) -> bool:
     refused. A junk offer a key can write for free is never accepted, so it never counts against the limit and is dropped."""
     if (home / seller / "handled" / f"{deal_id}.agreed").is_file():
         return True
+    if deal_id in agreed_slots(home, seller):
+        return True
     # scenario B: the negotiation's own record says what was agreed (seller_b.Thread); a buyer's agreement may never come
     return any(t.get("agreed") and deal_id in {t.get("thread"), t.get("agreed"), *t.get("offers", {})} for t in _threads(home, seller))
 
@@ -127,6 +129,21 @@ def _negotiating(home: Path, seller: str) -> set[str]:
 BARE_BINDING_S = 900
 
 
+def _forget(home: Path, seller: str, deal_id: str) -> None:
+    """Drop what a deal that never was leaves behind: its files both ways and, in scenario B, its negotiation and the marks
+    that say it was taken, so the same ask sent again is answered again."""
+    b = home / seller / "b"
+    for folder, pattern in ((home / "stage" / "wire" / seller, f"{deal_id}.*"), (home / "stage" / "outbox" / seller, f"*/{deal_id}.*"),
+                            (b, f"{deal_id}.json"), (b / "deal", deal_id), (b / "handled", f"{deal_id}.*")):
+        for f in folder.glob(pattern):
+            f.unlink(missing_ok=True)
+
+
+def agreed_slots(home: Path, seller: str) -> set[str]:
+    """The negotiations that reached signing (``<seller>/b/slots/<thread>``, written before the agreement is signed)."""
+    return {f.name for f in (home / seller / "b" / "slots").glob("*")}
+
+
 def _prune_bare_bindings(home: Path, seller: str, now: float) -> None:
     """Drop the bindings no offer followed: a key is free, so a bare ``from`` must not spend the seller's deal budget (or grow
     its book) for ever. The deal's own files go with it."""
@@ -134,8 +151,7 @@ def _prune_bare_bindings(home: Path, seller: str, now: float) -> None:
     kept = _negotiating(home, seller)
     for deal_id, (_key, bound_at) in _bindings(home, seller).items():
         if now - bound_at > (DAY_S if deal_id in kept else BARE_BINDING_S) and not _handled(home, seller, deal_id):
-            for f in wire.glob(f"{deal_id}.*"):
-                f.unlink(missing_ok=True)
+            _forget(home, seller, deal_id)
 
 
 def _live(home: Path, seller: str, now: float) -> dict[str, tuple[str, float]]:
