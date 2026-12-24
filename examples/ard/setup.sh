@@ -398,7 +398,7 @@ launcher_dir() {  # the launcher module's folder in the evidencebook checkout; a
 build_capsulectl_main() {  # in a copy of evidencebook's capsulectl module files, so the checkout is never touched
   local ce=github.com/action-state-group/capsule-evidence/capsulectl mod="$DEMO/dist/capsulectl-main.mod"
   mkdir -p "$LOCAL_BIN" "$DEMO/dist" && cp "$(launcher_dir)/go.mod" "$mod" && cp "$(launcher_dir)/go.sum" "${mod%.mod}.sum" \
-    && (cd "$(launcher_dir)" && go get -modfile="$mod" "$ce@$CAPSULE_CLI_COMMIT" \
+    && (cd "$(launcher_dir)" && go get -modfile="$mod" "$ce/cmd/capsulectl@$CAPSULE_CLI_COMMIT" \
       && go build -modfile="$mod" -trimpath \
         -ldflags "-X $ce/cli.CLIVersion=$CORE_V -X $ce/cli.CLICommit=$CAPSULE_CLI_COMMIT" \
         -o "$LOCAL_BIN/capsulectl" "$ce/cmd/capsulectl")

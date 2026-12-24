@@ -832,7 +832,7 @@ class InstallFromMain(unittest.TestCase):
         run = self.install()
         self.assertIn("capsule-evidence main at 7ccc962fbc768f4e1cd48b1038f36f9979743834", run.stdout)
         lines = (self.t / "log").read_text().splitlines()
-        get = next(i for i, l in enumerate(lines) if l.startswith("go get ") and "capsule-evidence/capsulectl@main" in l)
+        get = next(i for i, l in enumerate(lines) if l.startswith("go get ") and "capsule-evidence/capsulectl/cmd/capsulectl@main" in l)
         build = next(i for i, l in enumerate(lines) if l.startswith("go build"))
         self.assertLess(get, build)
         # the change is made in a copy of the module files: the checkout setup.sh requires clean stays clean, and the
