@@ -579,7 +579,13 @@ class InstallFromMain(unittest.TestCase):
         self.installed.write_text("the one before\n")
         write_exe(self.t / "bin" / "go", f'echo "go $* token=${{GH_TOKEN:-none}}" >>"{self.t}/log"; {RESOLVE_ANSWERS}exit 1\n')
         write_exe(self.t / "bin" / "gh", f'echo "gh $*" >>"{self.t}/log"; exit 1\n')
+        self.stub_main("7ccc962fbc768f4e1cd48b1038f36f9979743834")
         (self.t / "log").write_text("")
+
+    def stub_main(self, commit):
+        """git, with `ls-remote` answering ``commit`` as capsule-evidence's main; everything else is git itself."""
+        write_exe(self.t / "bin" / "git", f'if [ "$1" = ls-remote ]; then echo "git $*" >>"{self.t}/log"; printf "%s\\trefs/heads/main\\n" "{commit}"; exit 0; fi\n'
+                  f'exec "{GIT}" "$@"\n')
 
     def install(self, **extra):
         env = {"PATH": f"{self.t / 'bin'}:{pathlib.Path(GIT).parent}:{pathlib.Path(JQ).parent}:/usr/bin:/bin",
@@ -629,7 +635,9 @@ class InstallFromMain(unittest.TestCase):
         run = self.install()
         self.assertIn("capsule-evidence main at 7ccc962fbc768f4e1cd48b1038f36f9979743834", run.stdout)
         lines = (self.t / "log").read_text().splitlines()
-        get = next(i for i, l in enumerate(lines) if l.startswith("go get ") and "capsule-evidence/capsulectl/cmd/capsulectl@main" in l)
+        # by the commit git ls-remote gave, never `@main`, which the Go proxy caches (actionstate#3068)
+        get = next(i for i, l in enumerate(lines)
+                   if l.startswith("go get ") and "capsule-evidence/capsulectl/cmd/capsulectl@7ccc962fbc768f4e1cd48b1038f36f9979743834 " in l)
         build = next(i for i, l in enumerate(lines) if l.startswith("go build"))
         self.assertLess(get, build)
         # the change is made in a copy of the module files: the checkout setup.sh requires clean stays clean, and the
@@ -639,6 +647,15 @@ class InstallFromMain(unittest.TestCase):
         download = next(l for l in lines if l.startswith("go mod download"))
         self.assertIn("-modfile=", download)
         self.assertEqual(git("status", "--porcelain", cwd=self.dir / "evidencebook"), "")
+
+    def test_a_go_that_takes_another_commit_than_main_stops_the_install(self):
+        self.stub_main("1" * 40)
+        self.assert_failed(self.install(), f"capsule-evidence main is {'1' * 40} and go took")
+
+    def test_a_main_that_git_cannot_read_stops_the_install_before_go_is_asked(self):
+        self.stub_main("")
+        self.assert_failed(self.install(), "(git ls-remote)")
+        self.assertNotIn("go get ", (self.t / "log").read_text())
 
     def test_resolution_comes_before_the_page_runtime_build(self):
         write_exe(self.dir / "evidencebook" / "report" / "viewer" / "scripts" / "pageruntime.sh", f'echo runtime >>"{self.t}/log"\n')

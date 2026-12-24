@@ -149,11 +149,14 @@ install_main() {
   ce=github.com/action-state-group/capsule-evidence/capsulectl
   CE_MODFILE="$D/capsulectl-main.mod"
   cp "$cdir/go.mod" "$CE_MODFILE" && cp "$cdir/go.sum" "${CE_MODFILE%.mod}.sum" || die "could not copy capsulectl's module files"
-  logged bash -c 'cd "$1" && go get -modfile="$3" "$2/cmd/capsulectl@main"' _ "$cdir" "$ce" "$CE_MODFILE" || die "could not resolve capsule-evidence's capsulectl module at main"
+  # main is read from GitHub: go's own `@main` goes through the module proxy, which caches what a branch names (actionstate#3068)
+  ce_main=$(git ls-remote https://github.com/action-state-group/capsule-evidence.git refs/heads/main | cut -f1) || ce_main=
+  [[ "$ce_main" =~ ^[0-9a-f]{40}$ ]] || die "could not resolve capsule-evidence's capsulectl module at main (git ls-remote)"
+  logged bash -c 'cd "$1" && go get -modfile="$3" "$2/cmd/capsulectl@$4"' _ "$cdir" "$ce" "$CE_MODFILE" "$ce_main" || die "could not resolve capsule-evidence's capsulectl module at main"
   ce_version=$(cd "$cdir" && go list -modfile="$CE_MODFILE" -m -f '{{.Version}}' "$ce") || die "could not read the capsule-evidence version it resolved"
   ce_json=$(cd "$cdir" && go mod download -modfile="$CE_MODFILE" -json "$ce@$ce_version") || die "could not download capsule-evidence $ce_version"
   ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json") || die "capsule-evidence $ce_version names no commit"
-  [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || die "capsule-evidence main resolved to no full commit ($ce_commit)"
+  [[ "$ce_commit" == "$ce_main" ]] || die "capsule-evidence main is $ce_main and go took $ce_commit"
   echo "  capsule-evidence main at $ce_commit (capsulectl $ce_version)"
   CAPSULE_CLI_COMMIT=$ce_commit CORE_V="main-${ce_commit:0:7}"
   # the viewer is report/viewer of the evidencebook checkout (evidencebook#1629); the page runtime is brought up to its ts/ in a

@@ -928,6 +928,13 @@ got=$(for v in 1.26.9 1.27 1.27.4 1.27rc1 1.27.5 1.27.10 1.28rc1 2.0; do bash -c
 if [[ "$got" == "1.27.5 1.27.10 1.28rc1 2.0 " ]]; then printf 'ok   cleanroom: the preflight needs Go 1.27.5 or newer\n'; else
   printf 'FAIL cleanroom: the preflight accepts: %s\n' "$got"; fails=$((fails + 1)); fi
 
+# And none asks go for `@main`: the module proxy caches what a branch names, so main is read with git ls-remote (actionstate#3068).
+for f in examples/ard/setup.sh examples/quickstart/install_capsulectl.sh scripts/build-core-main.sh scripts/skills-check.sh; do
+  if grep -E '^[^#]*go get -modfile=.*capsulectl@main' "$here/../../$f" >/dev/null; then
+    printf 'FAIL %s: go get asks the module proxy for main\n' "$f"; fails=$((fails + 1))
+  else printf 'ok   %s: go get is given a commit\n' "$f"; fi
+done
+
 # Every capsulectl build of skills.yml follows capsule-evidence's main through scripts/build-core-main.sh, which resolves it first
 # (go get, the selected version, the download, its 40-hex check; evidencebook#2002), and none builds capsulectl from capsule-cli.
 resolved=$(awk '
