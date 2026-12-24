@@ -90,10 +90,10 @@ func TestTheCardTagNamesWhatKindOfStopItIs(t *testing.T) {
 func TestDefaultsAreNotPicks(t *testing.T) {
 	w := cli.BuiltinWording()
 	r := dealCheckResult{Picked: []dealcheck.MaterialityAttribute{{Field: "quantity", Label: "quantity", Value: "1"}, {Field: "conditions.shipping", Label: "shipping", Value: "Free shipping"}}}
-	assert.Empty(t, cardGoodToKnow(w, r))
+	assert.Empty(t, cardGoodToKnow(w, r, true))
 	r.Picked = append(r.Picked, dealcheck.MaterialityAttribute{Field: "item", Label: "item", Value: "Fawn Sticker"})
-	assert.Equal(t, "I chose Fawn Sticker for you.", cardGoodToKnow(w, r))
-	assert.Equal(t, "Listed at $3.00 (not checked).", cardGoodToKnow(w, dealCheckResult{Unverified: []string{"Listed at $3.00"}}))
+	assert.Equal(t, "I chose Fawn Sticker for you.", cardGoodToKnow(w, r, true))
+	assert.Equal(t, "Listed at $3.00 (not checked).", cardGoodToKnow(w, dealCheckResult{Unverified: []string{"Listed at $3.00"}}, true))
 }
 
 // cardOf is a check's card as the user reads it, then its buttons.
@@ -653,4 +653,24 @@ func TestARenamedCheckoutKeepsTheCodeRequestOnARailWithNoWayBack(t *testing.T) {
 	require.Contains(t, c.Why, code, "%q", c.Why)
 	assert.Less(t, slices.Index(c.Why, code), slices.Index(c.Why, ask), "%q", c.Why)
 	assert.NotContains(t, c.Why, rail, "two higher reasons leave the rail line no place, as before")
+}
+
+// The unchecked item and another pick are one reason: the higher reason
+// beside them keeps its place, and neither pick is lost (#2837).
+func TestTheUncheckedItemAndAnotherPickTakeOneReason(t *testing.T) {
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "over_limit"},
+		{Rule: ruleAgentPicked, Field: "item", Text: checkItemPrefix + "desk lamp"}, {Rule: ruleAgentPicked, Field: "quantity"}}}
+	got := cardWhy(cli.BuiltinWording(), r, dealSnapshot{Action: "pay"}, cardFacts{limit: limitSaid{"$2 per-order limit", true}, picked: "quantity 2"})
+	assert.Equal(t, []string{"it's over your $2 per-order limit", "Check the item: desk lamp, and I picked quantity 2, which you didn't name"}, got)
+}
+
+// "I chose X" is said of an item only where one is on record as asked (#2837).
+func TestTheCardClaimsNoChooserForAnItemNobodyRecorded(t *testing.T) {
+	w := cli.BuiltinWording()
+	r := dealCheckResult{Picked: []dealcheck.MaterialityAttribute{{Field: "item", Label: "item", Value: "desk lamp"}, {Field: "conditions.checkout_sha256", Label: "checkout sha256", Value: "0b62"}}}
+	assert.Empty(t, cardGoodToKnow(w, r, false))
+	assert.Equal(t, "I chose desk lamp for you.", cardGoodToKnow(w, r, true))
+	// Handed the choice, the agent did choose it, though nothing was asked.
+	r.Picked[0].Delegated = true
+	assert.Equal(t, "I chose desk lamp for you.", cardGoodToKnow(w, r, false))
 }

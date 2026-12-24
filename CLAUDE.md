@@ -156,7 +156,7 @@ python test/interop/python-cll/verify_bundle.py "$dir/bundle.json"
 ```
 
 CI (`ci.yml`) also runs the evidence interop profile, personal-history and
-registry conformance jobs against agent-action-capsule's default branch head,
+registry conformance jobs against the agent-action-capsule commit `.github/aac-ref` names (not its main until the consumers speak evidence-interop/3, capsule-evidence#1167),
 checked out at run time with the resolved commit printed in the job log and step
 summary (the released PyPI packages stay at their pinned versions); read the job
 for the exact steps before changing what they cover.

@@ -393,7 +393,8 @@ capsulectl --profile deal deal note --deal ID --kind intent      --input p.json 
   when the user has said it. An intent may lower the limit or drop an action
   without a confirmation.
 - What you picked yourself (a size, a colour or a delivery option the user never mentioned) stays out of `asked` and in the check's `terms`. The check
-  lists it as yours ("I picked …, which you didn't name"). A choice you made is never shown
+  lists it as yours ("I picked …, which you didn't name"; for an item with no `asked.item`
+  recorded that the user did not hand you, "Check the item: …"). A choice you made is never shown
   as the user's.
 - When the user hands you the choice ("any of them, the cheapest"), say so in
   the first intent: `"delegated": ["item"]` with their words in

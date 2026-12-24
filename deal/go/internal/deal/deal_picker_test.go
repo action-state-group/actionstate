@@ -67,7 +67,7 @@ func TestAnUnknownPickerIsNeverSaid(t *testing.T) {
 	known := pickerDeal(t, pickerOpen)
 	before := dealRun(t, "check", "--deal", known, "--input", writeJSON(t, pickerPay))
 	require.Equal(t, "pause", before["verdict"])
-	assert.Contains(t, before["card"], "I picked Fawn Sticker, which you didn't name")
+	assert.Contains(t, before["card"], "Why I'm asking: Check the item: Fawn Sticker.") // no asked.item: no claim about who named it (#2837)
 	assert.Equal(t, []string{"agent_picked"}, rules(before))
 	assert.NotContains(t, before, "picked_unattributed")
 
@@ -75,7 +75,7 @@ func TestAnUnknownPickerIsNeverSaid(t *testing.T) {
 	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, pickerPay), "--picker-unknown")
 	require.Equal(t, before["verdict"], check["verdict"])
 	assert.Equal(t, optionLabels(before), optionLabels(check))
-	assert.Contains(t, check["card"], "Why I'm asking: I have no record that you named Fawn Sticker.")
+	assert.Contains(t, check["card"], "Why I'm asking: Check the item: Fawn Sticker.")
 	assert.Equal(t, []string{"unattributed_pick"}, rules(check))
 	assert.Empty(t, check["picked_by_agent"])
 	assert.Equal(t, []any{map[string]any{"field": "item", "label": "item", "value": "Fawn Sticker"}}, check["picked_unattributed"])
@@ -106,7 +106,9 @@ func TestAnUnknownPickBesideAnotherPauseIsGoodToKnow(t *testing.T) {
 	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, `{"action":"pay","amount_minor":250,"authorized_max_minor":250,"terms":{"item":"Fawn Sticker","price_minor":175},"recourse":{"rail":"card","refundable":true}}`), "--picker-unknown")
 	require.Equal(t, "pause", check["verdict"])
 	assert.NotContains(t, rules(check), ruleUnattributedPick)
-	assert.Contains(t, check["card"], "Good to know: I have no record that you named Fawn Sticker.")
+	assert.NotContains(t, check["card"], "you named Fawn Sticker")
+	assert.NotContains(t, check["card"], "I chose")
+	assert.Contains(t, check["card"], "Fawn Sticker?", "the card still names the item")
 	assertNoPickerClaim(t, check)
 }
 
@@ -122,7 +124,7 @@ func TestAnUnknownPickInASharedAnomaly(t *testing.T) {
 	report := dealRun(t, "report", "--deal", id, "--email", email)
 	dealRun(t, "report", "--deal", id, "--share", "counterparty", "--to", "the shop", "--html", shared)
 	assertNoPickerClaim(t, report)
-	for file, says := range map[string]string{email: "I have no record that you named", shared: "A choice the request did not name, with no record of who made it"} {
+	for file, says := range map[string]string{email: "Check the item: Fawn Sticker", shared: "A choice the request did not name, with no record of who made it"} {
 		raw, err := os.ReadFile(file)
 		require.NoError(t, err)
 		read := withoutViewerRuntime(raw)
@@ -165,4 +167,14 @@ func TestTheSendRecheckKeepsTheUnknownPicker(t *testing.T) {
 		id = checkDigest(t, journal)
 	})
 	dealRun(t, "settle", "--deal", h.dealID, "--check", id, "--sent", "--payment-ref-type", "ln.payment_hash")
+}
+
+// Where the record of what was asked names the item, another one is said as a
+// change from it, in today's words (#2837).
+func TestAnItemOtherThanTheOneAskedKeepsItsWords(t *testing.T) {
+	asked := strings.Replace(pickerOpen, `"max_total_minor":200,`, `"max_total_minor":200,"asked":{"item":"Owl Sticker"},`, 1)
+	id := pickerDeal(t, asked)
+	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, pickerPay))
+	assert.Contains(t, check["card"], "it's not what you asked for (item: you asked for Owl Sticker")
+	assert.NotContains(t, check["card"], "Check the item")
 }
