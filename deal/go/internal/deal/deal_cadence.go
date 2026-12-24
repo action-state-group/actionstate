@@ -23,11 +23,11 @@ import (
 )
 
 // dealWitnessSees is said wherever the witness is configured.
-const dealWitnessSees = "The witness sees one checkpoint per tick of this profile's checkpoint cadence: hashes, a size that grows by the same amount every tick, and a time on the cadence. It never sees content, how many deals there are, or when they happen."
+const dealWitnessSees = "The witness sees one checkpoint per tick of this profile's checkpoint cadence: hashes, a size that grows by the same amount every tick, and a time on the cadence. It never sees content. Some steps, such as completing a purchase, send one right away, so the witness can see when such a step happened, and count them."
 
 // dealWitnessSeesNow is said after a stamp made on demand (deal tick --now):
 // that stamp is the exception ASSURANCE.md names.
-const dealWitnessSeesNow = "This stamp was made on demand, off the cadence, so the witness sees the minute it was made. Otherwise the witness sees hashes, a size that grows by the same amount every tick, and a time on the cadence; never content or how many deals there are."
+const dealWitnessSeesNow = "This stamp was made on demand, off the cadence, so the witness sees the minute it was made. Otherwise the witness sees hashes, a size that grows by the same amount every tick, and a time on the cadence; never content; it can see when this one was made."
 
 // dealCadenceSchema is the table released builds kept their ticks in. The
 // cadence now keeps its own (evidencebook's cadence_ticks); this one is read
