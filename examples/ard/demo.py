@@ -263,14 +263,14 @@ class Script:
         if self.hosted:
             link.refresh(BUYER, [seller])
 
-    def card_counts(self, seller: str) -> tuple[int, int]:
-        """A hosted seller's card as it serves it now: disputes ruled against it, and deals that did not hold."""
-        card, _, _ = flow.read_card(self.maya.write("card.json", json.loads(link.ard_get(BUYER, seller, f"/cards/{seller}.json"))))
-        return card["disputes"]["received"]["by_outcome"]["against"], card["outcomes"]["did_not_hold"]
+    def card_counts(self, seller: str) -> tuple[int, float]:
+        """A hosted seller's card as it serves it now: disputes ruled against it, and the time it is as of."""
+        card, as_of, _ = flow.read_card(self.maya.write("card.json", json.loads(link.ard_get(BUYER, seller, f"/cards/{seller}.json"))))
+        return card["disputes"]["received"]["by_outcome"]["against"], adj.epoch(as_of)
 
     def dispute(self, deal: buyer.Deal) -> bool:
         """False when a hosted dispute did not end with both parties' entries and a card that counts the ruling."""
-        before = self.card_counts(deal.seller) if self.hosted else (0, 0)
+        before = self.card_counts(deal.seller)[0] if self.hosted else 0
         rule("Maya disputes the delivery")
         buyer.dispute(self.home, self.maya, deal)
         print(screens.DISPUTE_RAISED.format(seller=SELLERS[deal.seller]["label"]))
@@ -328,7 +328,7 @@ class Script:
         return True
 
 
-def hosted_entries(script: "Script", deal: buyer.Deal, before: tuple[int, int]) -> bool:
+def hosted_entries(script: "Script", deal: buyer.Deal, before: int) -> bool:
     """Enter the ruling and wait until the adjudicator holds both parties' books with their entries. The seller is on
     another host: it enters in the rounds these requests run."""
     stop = time.time() + 120
@@ -346,10 +346,12 @@ def hosted_entries(script: "Script", deal: buyer.Deal, before: tuple[int, int]) 
             return False
         time.sleep(1)
     # the seller's card is as of a whole minute: wait for one that counts the ruling, so the next read of it shows it
-    stop = time.time() + 150
+    entered = time.time()  # a card as of an earlier time may count another guest's ruling, not this one
+    stop = entered + 150
     while time.time() < stop:
         script.nudge(deal.seller)
-        if script.card_counts(deal.seller)[0] > before[0]:
+        against, as_of = script.card_counts(deal.seller)
+        if against > before and as_of >= entered:
             return True
         time.sleep(5)
     print("The seller's History card does not count the ruling yet.")

@@ -229,3 +229,32 @@ def test_a_hosted_sellers_books_move_only_once_the_dispute_is_kept(tmp_path, mon
     if kept:
         (handled / f"{DEAL}.dispute").write_text(repr(time.time()))
     assert agent.disputed(DEAL) == expect and agent._awaiting() is kept
+
+
+def test_a_record_file_states_its_type_and_deal_before_it_is_kept(tmp_path):
+    f = tmp_path / "r.json"
+    block = {"record_type": "ruling", "deal_id": DEAL}
+    for member in ("payload", "agent_input"):
+        f.write_text(json.dumps({member: {"x-deal-v1": block, "body": {}}}))
+        assert adj.record_of(f) == ("ruling", DEAL)
+    f.write_text("[]")
+    assert adj.record_of(f) == ("", "")
+
+
+def test_what_was_queued_for_another_address_is_dropped(tmp_path):
+    lk = link.SellerLink(tmp_path, "kestrel", lambda s: None)
+    lk.forget_other_address("adjudicator", URL)
+    queued = lk._queue("adjudicator") / "0.deal.answer-seller.json"
+    queued.parent.mkdir(parents=True)
+    queued.write_text("{}")
+    lk.forget_other_address("adjudicator", URL)
+    assert queued.exists()
+    lk.forget_other_address("adjudicator", "https://other.example/mcp")
+    assert not queued.exists()
+
+
+def test_a_spent_share_of_time_calls_nothing_more(tmp_path, monkeypatch):
+    monkeypatch.setattr(link, "_run", lambda *a, **k: pytest.fail("called"))
+    lk = link.SellerLink(tmp_path, "kestrel", lambda s: URL)
+    lk.until = time.monotonic() - 1
+    assert lk.sync("adjudicator") == 0

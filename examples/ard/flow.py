@@ -594,6 +594,10 @@ class SellerAgent:
     def _disputes(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "dispute"):
             if not self._done(deal_id, "dispute"):
+                if self.hosted and adj.record_of(f) != ("dispute", deal_id):
+                    # the mark below is what lets the books go to the adjudicator: only this deal's dispute earns it
+                    self.say("a file sent as a dispute is not this deal's dispute: not taken", once=f"{deal_id}.not-a-dispute")
+                    continue
                 with self._guard("keeping the dispute", deal_id, "dispute"):
                     # the time just before it is sealed into the book, so a card as of an earlier time cannot count it
                     # (desktop_server._disputes_after): this try's, unless the book says an earlier try already kept
@@ -778,15 +782,12 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
     done = []
     link.from_adjudicator(p.name)
     for deal_id, file in wire.pending(home, p.name, "ruling"):
-        if allow and not allow(deal_id):
+        # before the book changes: a hosted party keeps only its own disputed deal's ruling
+        if allow and not (allow(deal_id) and adj.record_of(file) == ("ruling", deal_id)):
             continue
         if deal_id not in entered:
             named = p.tmp("named.json")
-            got = p.receive(file, out=named)
-            if allow and (got or {}).get("deal_id", deal_id) != deal_id:
-                p.log(f"the ruling filed for deal {deal_id} is on deal {got['deal_id']}: nothing is sent for it")
-                continue
-            when = _stamped(got)
+            when = _stamped(p.receive(file, out=named))
             if side == "seller":  # to the buyer: through the seller's outbox on MCP
                 wire.hand_to_buyer(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
             else:  # to the seller: through its endpoint

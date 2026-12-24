@@ -662,6 +662,17 @@ def marked_key(mark: Path) -> str:
     return agreed_here({"key_id": key, "rules_url": url})
 
 
+def record_of(file: Path) -> tuple[str, str]:
+    """The record type and deal id a record file states, read before it is kept: ``deal receive`` then verifies that the
+    record is what it states. ("", "") when the file holds no record."""
+    try:
+        doc = json.loads(Path(file).read_text())
+        block = (doc.get("payload") or doc.get("agent_input"))["x-deal-v1"]
+        return str(block["record_type"]), str(block["deal_id"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return "", ""
+
+
 def name_parties(home: Path, deal_id: str, buyer: str, seller: str, buyer_key: str, seller_key: str) -> None:
     """The buyer's own process names a deal's two parties and their keys to its adjudicator, from the agreement both
     signed. The public endpoint judges every call about the deal against these keys."""

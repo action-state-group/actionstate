@@ -39,6 +39,8 @@ import state  # noqa: E402
 
 BUILD_FILE = Path(os.environ.get("ARD_HOSTED_BUILD_FILE", "/etc/ard-hosted-build"))
 HEALTH, BUILD = "/health", "/build.json"
+#: The most one request spends calling the adjudicator, all its calls together.
+ADJUDICATOR_ROUND_S = 30
 STEP_MARGIN_S = 15  # DESIGN.md 3 step 3
 STAMP_EVERY_S = 30  # a card read stamps at most this often (DESIGN.md 3d)
 
@@ -217,6 +219,10 @@ class HostedAgent:
 
     def round(self) -> None:
         a = self.agent
+        import link  # the adjudicator's link, when this seller has one: its calls share what is left of the request
+
+        if judge := link.adjudicators.get(self.seller):
+            judge.until = min(self.deadline, time.monotonic() + ADJUDICATOR_ROUND_S)
         negotiation = getattr(a, "b", None)  # scenario B: asks and counters, as flow.SellerAgent's own loop takes them
         for what, step in (*((("answering the buyer's ask or counter", negotiation.step),) if negotiation else ()),
                            ("taking the buyer's offer", a._offers), ("keeping the buyer's agreement", a._agreements),
