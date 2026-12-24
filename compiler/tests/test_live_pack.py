@@ -240,7 +240,8 @@ class LiveErrorsNameTheRow(LoaderRefuses):
 
     def test_a_missing_fact_and_what_it_only_records_compile(self):
         def edit(s):
-            s["obligations"][1].update(missing_fact="ask", record_when_missing=["model_id"])
+            s["obligations"][1].update(default_disposition="ASK",  # a rule that refuses never only records
+                                       missing_fact="ask", record_when_missing=["model_id"])
         s = load("inference-0.1.0")
         edit(s)
         self.assertEqual(pack_compile.validate_source(s), [])
