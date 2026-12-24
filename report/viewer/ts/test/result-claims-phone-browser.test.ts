@@ -91,9 +91,7 @@ describe.skipIf(executablePath === undefined)(
             page: document.documentElement.scrollWidth,
             outside: [...document.querySelectorAll("body *")]
               .filter((e) => e.getBoundingClientRect().right > 393.5)
-              .map(
-                (e) => `${e.tagName} ${(e.textContent ?? "").slice(0, 30)}`,
-              )
+              .map((e) => `${e.tagName} ${(e.textContent ?? "").slice(0, 30)}`)
               .slice(0, 6),
           }));
           expect(wide.outside).toEqual([]);
