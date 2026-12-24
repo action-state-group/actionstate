@@ -61,7 +61,8 @@ describe("an ML-DSA page", async () => {
         candidateKeysSource: "page",
       });
       expect(root.querySelector("[data-refusal]")).not.toBeNull();
-      expect(note(root).textContent).not.toContain("match");
+      expect(note(root)?.textContent ?? "").not.toContain("match");
+      expect(root.querySelector("[data-reader-key] button")).toBeNull();
     },
   );
 
@@ -134,9 +135,58 @@ describe("an ML-DSA page", async () => {
       () => expect(note(root)?.dataset.readerKey).toBe("reader"),
       { timeout: 10_000 },
     );
-    if (capable)
+    if (capable) {
       expect(root.textContent).not.toContain("producer_signature_unchecked");
+      expect(note(root).querySelector("button")).toBeNull();
+    }
   });
+
+  /** What choosing these keys' files in the page's own control does. */
+  const choose = (root: HTMLElement, hexes: string[]) => {
+    const input = note(root).querySelector("input")!;
+    Object.defineProperty(input, "files", {
+      value: hexes.map((cose_key) => {
+        const file = new TextEncoder().encode(JSON.stringify({ cose_key }));
+        return { arrayBuffer: async () => file.buffer };
+      }),
+    });
+    input.dispatchEvent(new Event("change"));
+  };
+
+  it.runIf(capable)(
+    "keeps the button after a wrong key and adds a second one to it",
+    async () => {
+      const root = await draw(vector.bundle);
+      // the same key, one byte of its public key (the end of the COSE_Key) changed
+      const hex = vector.candidate_keys[0]!;
+      const wrong = hex.slice(0, -1) + (hex.endsWith("0") ? "1" : "0");
+      choose(root, [wrong]);
+      await vi.waitFor(
+        () => expect(note(root)?.dataset.readerKey).toBe("reader"),
+        { timeout: 10_000 },
+      );
+      expect(note(root).textContent).toContain("checked no ML-DSA signatures");
+      expect(note(root).querySelector("button")).not.toBeNull();
+      choose(root, vector.candidate_keys);
+      await vi.waitFor(
+        () => expect(note(root)?.textContent).toContain("match the public key"),
+        { timeout: 10_000 },
+      );
+      expect(root.textContent).not.toContain("producer_signature_unchecked");
+      expect(note(root).querySelector("button")).toBeNull();
+    },
+  );
+
+  it.runIf(capable)(
+    "keeps the button where the page's writer supplied the key",
+    async () => {
+      const root = await draw(vector.bundle, {
+        candidateKeys: keys,
+        candidateKeysSource: "page",
+      });
+      expect(note(root).querySelector("button")).not.toBeNull();
+    },
+  );
 
   it("reads a key as bytes, hex or a record-key.json, and nothing else", () => {
     const hex = vector.candidate_keys[0]!;
@@ -353,7 +403,9 @@ describe("an ML-DSA page", async () => {
           candidateKeys: keys,
           candidateKeysSource: "reader",
         });
-        expect(note(root).textContent).not.toContain("No record in this file");
+        expect(note(root)?.textContent ?? "").not.toContain(
+          "No record in this file",
+        );
       },
     );
 

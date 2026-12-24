@@ -327,7 +327,12 @@ export async function addReaderKeyControl(
     );
     box.prepend(line);
   }
-  if (redraw === undefined) {
+  // No key helps a page that did not verify, or one whose ML-DSA signatures all
+  // passed with the reader's own keys.
+  const done =
+    root.querySelector("[data-refusal]") !== null ||
+    (source === "reader" && passed === total && half !== "unreadable");
+  if (redraw === undefined || done) {
     place(root, box);
     return;
   }
