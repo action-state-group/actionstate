@@ -808,13 +808,17 @@ def exchange_line(case_id, deal):
                and m.get("source") == "wallet_reported"]
     paid = bool(invoices) and all(any(_join(i, s) for s in settled) for i in invoices)
     # A book can hold one payment observed more than once: each invoice counts once.
-    payments = []  # invoices of one payment (_join), those naming its hash first
-    for i in sorted(invoices, key=lambda m: not m.get("payment_hash")):
-        same = next((group for group in payments if any(_join(i, other) for other in group)), None)
-        same.append(i) if same else payments.append([i])
-    stated = [{_amount(m) for i in group for m in ([s for s in settled if _join(i, s)] if paid else [i])}
-              for group in payments]
-    amounts = [v.pop() if len(v) == 1 else None for v in stated]  # two amounts for one payment: left out
+    # A book can record one payment more than once. Payments are told apart by their hash, or
+    # by segment where no record names one; records that mix the two can't be told apart, and
+    # state no amount.
+    used = invoices + ([s for s in settled if any(_join(i, s) for i in invoices)] if paid else [])
+    hashed = {bool(m.get("payment_hash")) for m in used}
+    key = "payment_hash" if hashed == {True} else "segment"
+    counted = [] if len(hashed) != 1 else (used[len(invoices):] if paid else invoices)
+    stated = {}
+    for m in counted:
+        stated.setdefault(str(m.get(key)), set()).add(_amount(m))
+    amounts = [v.pop() if len(v) == 1 else None for v in stated.values()]  # two amounts for one payment: left out
     if amounts and None not in amounts:
         parts.append(f"{sum(amounts)} msat {'paid' if paid else 'invoiced'}")
     return " · ".join(parts)

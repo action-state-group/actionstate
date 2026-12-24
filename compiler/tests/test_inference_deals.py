@@ -1508,18 +1508,15 @@ def test_the_owners_page_line_names_the_exchange_and_the_result_never_does():
         other = deals.Deal("x")
         other.first, other.exchanges, other.observations = deal.first, deal.exchanges, observations
         assert deals.exchange_line("d6", other).endswith("qwen3")
-    # The same payment seen again without its segment counts once.
-    again = [(c, {k: v for k, v in m.items() if k != "segment"}) for c, m in deal.observations]
-    deal.observations = [(c, {**m, "segment": 0}) for c, m in deal.observations] + again
-    assert deals.exchange_line("d6", deal).endswith("qwen3 · 300 msat paid")
-    # And one invoice recorded twice, once without its hash, is one payment, paid or not.
-    hashed = {"observed_by": "payer", "phase": "input_invoice_issued", "payment_hash": "h", "segment": 0, "amount_msat": 300}
-    bare = {k: v for k, v in hashed.items() if k != "payment_hash"}
-    wallet = {**hashed, "phase": "input_settlement_observed", "source": "wallet_reported"}
-    for observations, said in (([bare, hashed, wallet], "paid"), ([bare, hashed], "invoiced")):
+    # One payment recorded twice counts once; records that name it by different members state no amount.
+    hashed = {"observed_by": "payer", "phase": "input_invoice_issued", "payment_hash": "h", "amount_msat": 300}
+    wallet = {**hashed, "segment": 0, "phase": "input_settlement_observed", "source": "wallet_reported"}
+    bare = {"observed_by": "payer", "phase": "input_invoice_issued", "segment": 0, "amount_msat": 300}
+    for observations, said in (([hashed, hashed, wallet, wallet], " · 300 msat paid"), ([hashed, hashed], " · 300 msat invoiced"),
+                               ([hashed, bare, wallet], ""), ([hashed, bare], "")):
         twice = deals.Deal("x")
         twice.first, twice.observations = deal.first, [("o", m) for m in observations]
-        assert deals.exchange_line("d6", twice).endswith(f"bought · 300 msat {said}")
+        assert deals.exchange_line("d6", twice) == f"d6 · 2026-12-01 · bought{said}", observations
     # A record whose members are not objects names nothing and stops nothing.
     odd = {"model_attestation": {"compute_attestation": {"invocation": "x"}}}
     deal.exchanges = [("c", odd, {"role": "requested", "serving_provenance": "x"})]

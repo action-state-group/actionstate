@@ -117,21 +117,21 @@ func TestASettlementReportEmbedsNoRecordPayload(t *testing.T) {
 	} {
 		page := mustBuild(t, raw, view)
 		assert.Equal(t, "VALID", page.Verdict, name)
-		all := everything(t, page.HTML)
+		html := string(page.HTML)
 		if view.Receipts == nil {
-			assert.Contains(t, string(page.HTML), "The deal records are not in this file.", name)
-			assert.NotContains(t, string(page.HTML), "Apart from the receipts", name)
+			assert.Contains(t, html, "The deal records are not in this file.", name)
+			assert.NotContains(t, html, "Apart from the receipts", name)
 		} else {
-			assert.Contains(t, string(page.HTML), "Apart from the receipts included here, the deal records are not in this file.", name)
+			assert.Contains(t, html, "Apart from the receipts included here, the deal records are not in this file.", name)
+			// The receipt is carried, and states its own records: it is taken
+			// out of the file, and everything else is searched.
+			options := optionsCall.FindStringSubmatch(html)
+			require.NotNil(t, options)
+			require.Contains(t, optionsOf(t, html)["receipts"], "d1")
+			html = strings.Replace(html, options[1], "", 1)
 		}
-		receipt := ""
-		if view.Receipts != nil {
-			receipt = string(mustRead(t, settlementReceipt))
-		}
+		all := everything(t, []byte(html))
 		for _, value := range values {
-			if strings.Contains(receipt, value) {
-				continue
-			}
 			// A value the page's own code spells anyway says nothing about a record.
 			if !strings.Contains(string(pageruntime.IIFE), value) {
 				assert.NotContains(t, all, value, name)
