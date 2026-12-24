@@ -15,6 +15,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
+	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 	"github.com/veraison/go-cose"
@@ -53,9 +54,10 @@ type dealReader struct {
 	keys []cosekey.Key
 	// anchored and cadence are the Witnesses result: the cadence claim is the
 	// witness claim a v0 standalone report's as_of reads, as in rc47.
-	anchored bool
-	cadence  aacbundle.ClaimResult
-	dealSeen bool
+	anchored       bool
+	registeredOnly bool
+	cadence        aacbundle.ClaimResult
+	dealSeen       bool
 	// proof is verify's --stamp-proof, for an x-deal-v1 copy's witnessed
 	// member (deal_v1_witnessed.go); nil when none was given.
 	proof *entryProof
@@ -95,6 +97,10 @@ func (r *dealReader) Witnesses(ctx *cli.ExtensionContext) (aacbundle.ClaimResult
 	// anchored and cadence stay the cadence chain's: a v0 report's as_of never
 	// reads a card's anchor witness.
 	r.anchored, r.cadence = anchored, claim
+	// Beside the verdict, which it does not change: whether the chain's
+	// receipts assert continuity (#2894).
+	r.registeredOnly = anchored && claim.Status == witness.StatusPass && ctx.Directory != nil &&
+		!chainAssertsContinuity(CadenceChainOf(ctx.Value), *ctx.Directory)
 	// A History card's anchor receipt (evidencebook#891). Beside a cadence
 	// chain or a deal section it fails, and that failure is the claim.
 	if card, cardReceipts, present := cardAnchorWitnessClaim(ctx.Value, ctx.Result, ctx.SignatureStates, ctx.Statement, ctx.Directory); present {
@@ -138,7 +144,7 @@ func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]an
 			if r.anchored {
 				witnesses = r.cadence
 			}
-			entry["as_of"] = dealReportAsOf(ctx.Value, witnesses, r.anchored)
+			entry["as_of"] = dealReportAsOf(ctx.Value, witnesses, r.anchored, r.registeredOnly)
 		}
 		var claims []aacbundle.ClaimResult
 		if findings, ok := entry["findings"].([]string); ok && (entry["status"] == "fail" || entry["status"] == "pass") {

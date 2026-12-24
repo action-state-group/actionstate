@@ -220,7 +220,7 @@ func dealReportAsOfV1(asOf string) string {
 // the deal's last step's when that step's record states the same time, and
 // separately whether a witness saw that very checkpoint. No time is taken
 // from a cadence tick or from the report's own Capsule.
-func dealReportAsOf(value map[string]interface{}, witnesses aacbundle.ClaimResult, anchored bool) string {
+func dealReportAsOf(value map[string]interface{}, witnesses aacbundle.ClaimResult, anchored, registeredOnly bool) string {
 	cp, _ := value["checkpoint"].(map[string]interface{})
 	at, err := time.Parse(time.RFC3339Nano, fmt.Sprint(cp["timestamp"]))
 	if err != nil {
@@ -238,6 +238,8 @@ func dealReportAsOf(value map[string]interface{}, witnesses aacbundle.ClaimResul
 	switch {
 	case witnesses.Status == "fail":
 		witnessed = "its witness claim failed"
+	case anchored && witnesses.Status == "pass" && registeredOnly && chain["extent"] != "part":
+		witnessed = registeredOnlyText
 	case anchored && witnesses.Status == "pass" && chain["extent"] != "part":
 		witnessed = "witnessed"
 	}

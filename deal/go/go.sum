@@ -12,12 +12,12 @@ github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-
 github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5/go.mod h1:odV17zDiA68jkj9lV0eJg0r2PZ3+nVOovSga0vAI6zw=
 github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223094217-11a24cce4c44 h1:uCp1/V+4sJRHIJDOGj52MLE5wLoz8aPcuN9X8CZpnpE=
 github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223094217-11a24cce4c44/go.mod h1:/gPTTKYUMW8r+hdeah1Kt9/szwYkEQzUhhmqJWMhdLY=
-github.com/action-state-group/agent-action-capsule/go v0.33.0 h1:2zwEhsrjOZrnNYJHAAuoeEaDXfHCSu0VbBrXlCkRP8U=
-github.com/action-state-group/agent-action-capsule/go v0.33.0/go.mod h1:VZS1DEIkXNH8VU1yCb8uC46/Wsm40PHd+w8DWb0ACIE=
+github.com/action-state-group/agent-action-capsule/go v0.33.1-0.20261223161646-ceeb4412453b h1:/bBPdOoCdxR6NER66vC9kTyLnH6Pl6Ijpi1W04zhrwk=
+github.com/action-state-group/agent-action-capsule/go v0.33.1-0.20261223161646-ceeb4412453b/go.mod h1:VZS1DEIkXNH8VU1yCb8uC46/Wsm40PHd+w8DWb0ACIE=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.25 h1:2SKy+2moyKEyHn8lExHlrx1lnHYP8aiXsFlwACwxoF8=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.25/go.mod h1:e06AnjDZ+pQHuxiAmSu6awfPYr4c+yOdOFJkvzXDuSM=
-github.com/action-state-group/capsule-evidence/go v0.12.0 h1:fEc3br94O/4h2ZSdt7+IZ4VOVFmYndiU2BGCAukq5dA=
-github.com/action-state-group/capsule-evidence/go v0.12.0/go.mod h1:cqpDByP6WSbOs0JG5302yOjxMKZapUOpTsvBLu4aK1w=
+github.com/action-state-group/capsule-evidence/go v0.12.1-0.20261223173802-4697214ce205 h1:t7RIWVaQHx8po3yZiCOcnTLukNKgQDdjKtVnsIpusb8=
+github.com/action-state-group/capsule-evidence/go v0.12.1-0.20261223173802-4697214ce205/go.mod h1:F5AxNVnkyQUNXIhgb4KYzdeM2ADKoZ3D5cpQjLfKaO4=
 github.com/action-state-group/checkpointed-local-log/go v0.11.0 h1:dDU61Qxby2BIq8umo495jiuCfMxkyD0I1qcsPQ3IadM=
 github.com/action-state-group/checkpointed-local-log/go v0.11.0/go.mod h1:EyxKl2HTyBBFyXiwypVlgbeAZXJlyvTXxmSQbmqtbZk=
 github.com/btcsuite/btcd/btcec/v2 v2.5.1 h1:zDnj4h0PTlFz69xIhoGGXYkkkYxPgTv/AfjBxQQLlnE=
