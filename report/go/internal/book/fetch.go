@@ -337,7 +337,7 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 		return line, nil
 	}
 	request, err := store.EncodeRequest(store.EvidenceRequest{
-		Profile:    store.ProfileIDv1,
+		Profile:    store.ProfileID,
 		Subject:    store.Subject{Kind: store.SubjectRecord, Digest: c.entry.Record},
 		Derivation: store.DerivationRecordPayload,
 		Coverage:   store.Coverage{ExpectedPin: page.pin},

@@ -3,6 +3,7 @@ package book
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -243,7 +244,7 @@ func TestBookRequestInput(t *testing.T) {
 			evidencebook.EvidenceRequest{Subject: evidencebook.Subject{Kind: evidencebook.SubjectRange, Range: [2]uint64{0, 2}}, Coverage: evidencebook.Coverage{MinFreshness: &evidencebook.Freshness{Time: "2026-09-25T00:00:00Z"}}, Derivation: "history_card/1"}},
 		"checkpoint_range": {`{"subject":{"checkpoint_range":[1,2]},"coverage":{"min_freshness":3}}`,
 			evidencebook.EvidenceRequest{Subject: evidencebook.Subject{Kind: evidencebook.SubjectCheckpointRange, Range: [2]uint64{1, 2}}, Coverage: evidencebook.Coverage{MinFreshness: &evidencebook.Freshness{Size: &size}}}},
-		"correlation": {`{"subject":{"correlation":"deal-1"},"coverage":{"min_freshness":3},"profile":"evidence-interop/0"}`,
+		"correlation": {`{"subject":{"correlation":"deal-1"},"coverage":{"min_freshness":3},"profile":"evidence-interop/3"}`,
 			evidencebook.EvidenceRequest{Subject: evidencebook.Subject{Kind: evidencebook.SubjectCorrelation, Correlation: "deal-1"}, Coverage: evidencebook.Coverage{MinFreshness: &evidencebook.Freshness{Size: &size}}, Profile: evidencebook.ProfileID}},
 	} {
 		got, err := parseBookRequest("--request", []byte(tc.body))
@@ -276,49 +277,65 @@ func TestBookRequestInput(t *testing.T) {
 	assert.ErrorIs(t, err, evidencebook.ErrInvalid)
 }
 
+// sentElsewhere is the request the capsules plugin sealed in live-16 07-ask
+// (testdata/live16-ask), as it was sent and as it reads under the current
+// profile, in JCS.
+func sentElsewhere(t *testing.T, name string) (sent, current []byte) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "live16-ask", name+".json"))
+	require.NoError(t, err)
+	var fixture struct {
+		Request json.RawMessage `json:"request"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &fixture))
+	value, err := evidencerequest.DecodeJSON(fixture.Request)
+	require.NoError(t, err)
+	members, ok := value.(map[string]any)
+	require.True(t, ok)
+	members["profile"] = evidencerequest.ProfileID
+	current, err = evidencerequest.EncodeJCS(members)
+	require.NoError(t, err)
+	return fixture.Request, current
+}
+
 // TestBookRequestSent is evidencebook#245: the capsules plugin's sealed
-// requests from live-16 07-ask carry members `--request` does not define
-// (audience, requester_id, requester_auth), so they are refused without
-// --sent. With it each is recorded as sent, under the digest stevenmih-1
-// answered, and the reply it got verifies as an artifact.
+// requests carry members `--request` does not define (audience, requester_id,
+// requester_auth), so they are refused without --sent. With it each is
+// recorded as sent, and the answer to it verifies as an artifact. One sent
+// under an earlier profile is no new request of this book's.
 func TestBookRequestSent(t *testing.T) {
 	x := newEvidenceExchange(t)
 	const key = "1dd25d9938ba4841f5e127e39e8dcc71df82b2072d9186ece75e431063ab26d9"
 	for _, name := range []string{"checkpoints", "history_card", "exchange"} {
-		raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "live16-ask", name+".json"))
-		require.NoError(t, err)
-		var fixture struct {
-			Request json.RawMessage `json:"request"`
-			Reply   json.RawMessage `json:"reply"`
-		}
-		require.NoError(t, json.Unmarshal(raw, &fixture))
-		var reply struct {
-			RequestDigest string `json:"request_digest"`
-		}
-		require.NoError(t, json.Unmarshal(fixture.Reply, &reply))
-		request, output := writeJSON(t, string(fixture.Request)), filepath.Join(x.dir, name+".sent")
-		_, err = invoke(t, "", "request", "--profile", "a", "--request", request, "--responder", "stevenmih-1", "--output", output)
+		older, jcs := sentElsewhere(t, name)
+		output := filepath.Join(x.dir, name+".sent")
+		_, err := invoke(t, "", "request", "--profile", "a", "--request", writeJSON(t, string(older)), "--sent", "--responder", "b", "--output", output)
+		assert.ErrorIs(t, err, evidencebook.ErrInvalid, name)
+
+		// Indented: what is recorded and written to transmit is its JCS.
+		var indented bytes.Buffer
+		require.NoError(t, json.Indent(&indented, jcs, "", "  "))
+		request := writeJSON(t, indented.String())
+		_, err = invoke(t, "", "request", "--profile", "a", "--request", request, "--responder", "b", "--output", output)
 		assert.ErrorIs(t, err, cli.ErrInput, name)
 
-		out, err := invoke(t, "", "request", "--profile", "a", "--request", request, "--sent", "--responder", "stevenmih-1", "--output", output)
+		out, err := invoke(t, "", "request", "--profile", "a", "--request", request, "--sent", "--responder", "b", "--output", output)
 		require.NoError(t, err, out)
 		var asked cli.EvidenceRequestResult
 		require.NoError(t, json.Unmarshal([]byte(out), &asked))
-		assert.Equal(t, reply.RequestDigest, asked.RequestDigest, name)
-		// The fixture's request is indented; what is recorded and written to
-		// transmit is its JCS.
+		sum := sha256.Sum256(jcs)
+		assert.Equal(t, hex.EncodeToString(sum[:]), asked.RequestDigest, name)
 		written, err := os.ReadFile(output)
 		require.NoError(t, err)
-		value, err := evidencerequest.DecodeJSON(fixture.Request)
-		require.NoError(t, err)
-		jcs, err := evidencerequest.EncodeJCS(value)
-		require.NoError(t, err)
-		assert.NotEqual(t, string(fixture.Request), string(jcs), name)
 		assert.Equal(t, string(jcs), string(written), name)
 		assert.Contains(t, string(written), `"audience":`, name)
+		if name != "checkpoints" {
+			continue // the other two name a record and a card book b does not hold
+		}
 
-		answer := writeJSON(t, string(fixture.Reply))
-		out, err = invoke(t, "", "request", "--profile", "a", "--for", asked.RecordID, "--response", answer, "--responder-key", key, "--responder-checkpoint-key", key)
+		x.respond(name)
+		out, err = invoke(t, "", "request", "--profile", "a", "--for", asked.RecordID, "--response", filepath.Join(x.dir, name+".response"),
+			"--responder-key", hex.EncodeToString(x.bKeys.record), "--responder-checkpoint-key", hex.EncodeToString(x.bKeys.checkpoint))
 		require.NoError(t, err, out)
 		var answered bookResponseResult
 		require.NoError(t, json.Unmarshal([]byte(out), &answered))

@@ -2,7 +2,7 @@
 
 **Status.** Informational, pre-Internet-Draft, kept in this repository. It changes no
 Internet-Draft, no part of the Minimum Evidence Interoperability Profile
-(`spec/interop-profile-v0.md` and `spec/interop-profile-v1.md`, cited as IP), and no member, value,
+(`spec/interop-profile-v3.md`, cited as IP), and no member, value,
 identifier or digest of the four documents it frames. Its own rules are §3 to §6. The questions
 it leaves open are listed under [Open points](#9-open-points) (HF-1, HF-2, …).
 
@@ -41,14 +41,14 @@ lists in `spec/history-frame/` (§6.1), the document properties (§6.2) and the 
 
 | Tag | Document | What this document takes from it |
 |---|---|---|
-| IP | `spec/interop-profile-v0.md` (`evidence-interop/0`) and `spec/interop-profile-v1.md` (`evidence-interop/1`) | the envelope (§6.2), signed refusals (§6.3), recipient-specific disclosures (§6.5), the coverage declaration and issuer independence (§6.7), the per-property vocabulary (§7.1), the result mapping (§8.1), discovery (§11.4.3) |
+| IP | `spec/interop-profile-v3.md` (`evidence-interop/3`) | the envelope (§6.2), signed refusals (§6.3), recipient-specific disclosures (§6.5), the coverage declaration and issuer independence (§6.7), the per-property vocabulary (§7.1), the result mapping (§8.1), discovery (§11.4.3) |
 | ER | `draft-mih-agent-evidence-request` | the `full_history` and `correlation` subject forms [ER §3.1], derivation by registered token or by definition digest [ER "Derivation"; ER §3.3], caller invariance [ER §5] |
 | SH, PH, PO, ISH | the four instance documents above | each instance's members, values, identifiers, properties and vectors, unchanged |
 
-**Interop profile revision.** The frame is pin-neutral. Each instance keeps the IP revision it
-pins (§3 `interop_pin`): SH, PH and PO stay on `evidence-interop/0`, and ISH is written against
-`evidence-interop/1` and serves `evidence-interop/0` per request. The IP sections this document
-cites are the same in both revisions. Re-pinning an instance is a revision of that instance.
+**Interop profile revision.** The frame is pin-neutral: each instance names the IP revision it is
+written against (§3 `interop_pin`). All fifteen are written against `evidence-interop/3`, which
+replaces `evidence-interop/0` to `/2`. The IP sections this document cites have the same numbers in
+all four.
 
 **Does not define:** any member, value, identifier or digest of an instance, any record format,
 any trust policy, who may receive a History, any score, grade, ratio or ordering, or what a
@@ -105,7 +105,7 @@ listed here is a revision of this document.
 | `embeds` | `none`; `receipt_beside`: no `history_card/1` is carried, and the anchor's witness receipt travels beside the answer (SH §3 "Inclusion"); `history_card/1`: embedded, byte-identical [ER §8.1] | what the answer carries of the stream's checkpoints and receipts |
 | `stated_by` | `responder`: the counts are the subject key's statement; `verifier`: the verifier derives what is shown from what is carried | who states each count, and so how a verifier labels it |
 | `claims` | `none`; `requirement_results`: source-checked claims with requirement results of the instance's own (§4.13) | whether a requirement can be `SATISFIED` from the History |
-| `interop_pin` | `evidence-interop/0`; `evidence-interop/1`, with `evidence-interop/0` negotiated per request | which IP revision requests and envelopes name |
+| `interop_pin` | `evidence-interop/3` | which IP revision requests and envelopes name |
 | `non_recipient_refusal` | `none` (a `recipient_free` instance); `not_authorized`; `policy_declined` (§4.9) | the token a non-recipient is refused with |
 | `policy_digest` | `none`; `policy_octets`: SHA-256 of the policy's octets as held; `period_policy_jcs`: SHA-256 of UTF-8 of JCS of the `period_policy` member | how the policy a count is read under is named |
 | `container` | `none`; `one_file`: a one-file History container (PH §8.2) | whether a holder may hand a History over as one file |
@@ -325,7 +325,7 @@ already signs (the token, the definition's `name`, or the definition's `profile`
 | `embeds` | `receipt_beside` | `none` | `none` | `history_card/1` | `history_card/1` |
 | `stated_by` | `responder` | `verifier` | `verifier` | `responder` | `verifier` |
 | `claims` | `none` | `none` | `requirement_results` | `none` | `none` |
-| `interop_pin` | `evidence-interop/0` | `evidence-interop/0` | `evidence-interop/0` | `evidence-interop/1` | `evidence-interop/1` |
+| `interop_pin` | `evidence-interop/3` | `evidence-interop/3` | `evidence-interop/3` | `evidence-interop/3` | `evidence-interop/3` |
 | `non_recipient_refusal` | `none` | `not_authorized` | `not_authorized` | `none` | `policy_declined` |
 | `policy_digest` | `policy_octets` | `none` | `none` | `period_policy_jcs` | `none` |
 | `container` | `none` | `one_file` | `one_file` | `none` | `none` |

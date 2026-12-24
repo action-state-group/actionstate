@@ -1203,7 +1203,7 @@ func servedShopCard(t *testing.T, derivation string) shopCard {
 	deliverAt(t, p, cadenceSize(t, p), key, *now)
 
 	size := uint64(1)
-	request, err := evidencerequest.EncodeRequest(evidencerequest.Request{Subject: fullHistory, Derivation: derivation, Profile: evidencerequest.ProfileIDv2,
+	request, err := evidencerequest.EncodeRequest(evidencerequest.Request{Subject: fullHistory, Derivation: derivation, Profile: evidencerequest.ProfileID,
 		Coverage: evidencerequest.Coverage{MinFreshness: &evidencerequest.Freshness{Size: &size}}}, evidencerequest.MediaTypeJSON)
 	require.NoError(t, err)
 	answer := filepath.Join(t.TempDir(), "answer.json")

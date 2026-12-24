@@ -141,7 +141,7 @@ func pinOf(t *testing.T, cp casePage) string {
 func payloadRequest(t *testing.T, record, pin string) []byte {
 	t.Helper()
 	octets, err := store.EncodeRequest(store.EvidenceRequest{
-		Profile:    store.ProfileIDv1,
+		Profile:    store.ProfileID,
 		Subject:    store.Subject{Kind: store.SubjectRecord, Digest: record},
 		Derivation: store.DerivationRecordPayload,
 		Coverage:   store.Coverage{ExpectedPin: pin},
@@ -195,7 +195,7 @@ func TestServeManifest(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.Equal(t, store.MediaTypeJSON, resp.Header.Get("Content-Type"))
-	assert.JSONEq(t, `{"bindings":["http"],"derivations":["record_payload/1"],"drafts":["draft-mih-agent-evidence-request-05"],"profiles":["evidence-interop/1"],"request_url":"/evidence-request","subject_forms":["record"]}`, string(raw))
+	assert.JSONEq(t, `{"bindings":["http"],"derivations":["record_payload/1"],"drafts":["draft-mih-agent-evidence-request-05"],"profiles":["evidence-interop/3"],"request_url":"/evidence-request","subject_forms":["record"]}`, string(raw))
 	assert.NotContains(t, string(raw), " ", "JCS has no whitespace")
 }
 

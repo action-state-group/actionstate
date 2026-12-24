@@ -187,7 +187,7 @@ fn a_stranger_never_reaches_the_hosts_inputs() {
     };
     let pin = anchor_digest(&b.cut().unwrap());
     let request = format!(
-        r#"{{"coverage":{{"expected_pin":"{pin}"}},"derivation":"standard_history/1","profile":"evidence-interop/0","subject":{{"full_history":null}}}}"#
+        r#"{{"coverage":{{"expected_pin":"{pin}"}},"derivation":"standard_history/1","profile":"evidence-interop/3","subject":{{"full_history":null}}}}"#
     );
     let refused = ask(&mut b, &responder, &request, None);
     assert!(matches!(
@@ -226,7 +226,7 @@ fn inputs_that_make_no_standard_card_are_an_error_never_a_card() {
     };
     let pin = anchor_digest(&b.cut().unwrap());
     let request = format!(
-        r#"{{"coverage":{{"expected_pin":"{pin}"}},"derivation":"standard_history/1","profile":"evidence-interop/0","subject":{{"full_history":null}}}}"#
+        r#"{{"coverage":{{"expected_pin":"{pin}"}},"derivation":"standard_history/1","profile":"evidence-interop/3","subject":{{"full_history":null}}}}"#
     );
     let opts = RespondOptions {
         authenticated_requester: Some("carol"),
@@ -268,7 +268,7 @@ fn a_request_and_its_reply_pass_the_staple_checker() {
     };
     let pin = anchor_digest(&b.cut().unwrap());
     let request = format!(
-        r#"{{"coverage":{{"expected_pin":"{pin}"}},"derivation":"standard_history/1","nonce":"308a6a3de2841d8f0808924215da1111","profile":"evidence-interop/0","subject":{{"full_history":null}}}}"#
+        r#"{{"coverage":{{"expected_pin":"{pin}"}},"derivation":"standard_history/1","nonce":"308a6a3de2841d8f0808924215da1111","profile":"evidence-interop/3","subject":{{"full_history":null}}}}"#
     );
     let reply = ask(&mut b, &responder, &request, Some("carol"));
     let holder = hex::encode(signer.verifying_key().to_bytes());

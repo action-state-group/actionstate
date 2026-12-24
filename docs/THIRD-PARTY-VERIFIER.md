@@ -7,7 +7,7 @@ page and the public documents it links to.
 
 This is the third-party verifier test in §8 of this repository's
 [evidence interoperability requirements](PRD-EVIDENCE-INTEROP.md), for the
-Minimum Evidence Interoperability Profile, `evidence-interop/0`. You implement
+Minimum Evidence Interoperability Profile, `evidence-interop/3`. You implement
 the requester and verifier sides from the profile text, using none of
 evidencebook's code and none of the Agent Action Capsule (AAC) project's client
 or verifier code. Then you show that your verifier gives the results the
@@ -36,21 +36,20 @@ builds a container that holds only Debian, `git`, `curl` and Go to run it in
 
 All three come from the public
 [agent-action-capsule](https://github.com/action-state-group/agent-action-capsule)
-repository, pinned at commit `9d653f41419d2d2bac4714137b763315947ec754`.
+repository, pinned at commit `8e4a5d13d3a748c55326cb2d305be86b653c7b46`.
 Read them at that commit, not at the tip of `main`, which may have moved on.
-Sections 1 to 5 use these files. The personal-evidence part (§6) is written
-against a later revision of the interop profile, which §6.1 downloads
-separately.
+The personal-evidence part (§6) is written against the same revision of the
+interop profile.
 
 | Input | Path at the pinned commit |
 |---|---|
-| The profile | `spec/interop-profile-v0.md` |
-| The request draft the profile builds on | `spec/draft-mih-agent-evidence-request-00.md` |
-| The profile's conformance vectors | `vectors/interop-profile-v0/` (`vectors.json`, with `README.md` explaining how to read it) |
+| The profile | `spec/interop-profile-v3.md` |
+| The request draft the profile builds on, at the revision it pins | `spec/draft-mih-agent-evidence-request-02.txt` |
+| The profile's conformance vectors | `vectors/interop-profile-v3/` (`vectors.json`, with `README.md` explaining how to read it) |
 
-The vectors at this commit hold 53 cases. They are byte-for-byte the same as
+The vectors at this commit hold 78 cases. They are byte-for-byte the same as
 when they were last regenerated, in commit
-`e706487d37561a7e7aae5c169d7c45e76305973b`. evidencebook's continuous
+`6f8afae337d82149c493e836739ebd6e901c25b0`. evidencebook's continuous
 integration runs the profile's reference verifier against this responder over
 these same vectors.
 
@@ -58,14 +57,14 @@ Download them into a working directory:
 
 ```bash
 mkdir -p ~/eb-verifier-test && cd ~/eb-verifier-test
-AAC=9d653f41419d2d2bac4714137b763315947ec754
-for f in spec/interop-profile-v0.md spec/draft-mih-agent-evidence-request-00.md \
-  vectors/interop-profile-v0/README.md vectors/interop-profile-v0/manifest.json \
-  vectors/interop-profile-v0/vectors.json vectors/interop-profile-v0/SHA256SUMS; do
+AAC=8e4a5d13d3a748c55326cb2d305be86b653c7b46
+for f in spec/interop-profile-v3.md spec/draft-mih-agent-evidence-request-02.txt \
+  vectors/interop-profile-v3/README.md vectors/interop-profile-v3/manifest.json \
+  vectors/interop-profile-v3/vectors.json vectors/interop-profile-v3/SHA256SUMS; do
   curl -fsSL --create-dirs -o "aac/$f" \
     "https://raw.githubusercontent.com/action-state-group/agent-action-capsule/$AAC/$f"
 done
-(cd aac/vectors/interop-profile-v0 && sha256sum -c SHA256SUMS)
+(cd aac/vectors/interop-profile-v3 && sha256sum -c SHA256SUMS)
 ```
 
 On macOS, use `shasum -a 256 -c SHA256SUMS` in the last line. All three files
@@ -124,8 +123,8 @@ are the same on every run and on every machine:
 |---|---|
 | `responder_key` | `e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117` |
 | log key `kid` | `c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af` |
-| checkpoint 1 `expected_pin` | `9e0276b16c7b286c95fd5c91d2b149122c025110ba0099b82d97133b835a9bf5` (`iss` `evidence-stream-1`, `sub` `evidence-stream-1`) |
-| checkpoint 2 `expected_pin` | `a81e7c98a40568ccd47789bc63fa16e96d8d4594c1bd32412bd338a8c375944b` (`iss` `evidence-stream-1`, `sub` `evidence-stream-1`) |
+| checkpoint 1 `expected_pin` | `632324e2de83e5d6b985938bbf48531b4da0e993796114b107dfe87b64021f49` (`iss` `evidence-stream-1`, `sub` `evidence-stream-1`) |
+| checkpoint 2 `expected_pin` | `16ae241ea65ecb5d8e84b74a31eda27893b0e46910e7c05af9bd059459304740` (`iss` `evidence-stream-1`, `sub` `evidence-stream-1`) |
 | record 1 | `9ee397aff9224efcd4e1f2dfbd2cc09b7764e676bc4d1ac37ada9d156fb7a116` |
 | record 2 | `a5a6a3a8edbaf8b84808e36cf7020b11136126620bef4f5b6174790de8b0c6d4` |
 | record 3 | `19477cb8d49e03ee5cbca2d40d3dde694dcfe78fbf6d7f586ed76e185fe1961a` |
@@ -153,7 +152,7 @@ Options:
 | `-media-type` | `application/json` or `application/cbor`, the encoding of your request. The reply comes back in the same encoding |
 | `-in`, `-out` | request file and reply file; `-` (the default) is stdin or stdout |
 | `-requester` | stands in for your transport's authentication. It is the identity a transport would have authenticated you as. Without it, only the `checkpoints` and `checkpoint_range` subjects and the `history_card/1` and `history_card/2` derivations are answered, and every other subject is refused with `not_authorized`. Every seeded record names `alice` as its counterparty: only `alice` is answered a record or exchange, and any other name is refused them with `not_authorized` |
-| `-decline` | answer from a responder whose cost policy declines every request. The reply is a signed `policy_declined` refusal |
+| `-decline` | answer from a responder that has no capacity left for any request. The reply is a signed `capacity_exceeded` refusal |
 
 The command uses neither a network nor a server. evidencebook also carries this
 exchange over the profile's other bindings (A2A and MCP, §11.4). The
@@ -170,23 +169,23 @@ that you can compare your own encoder's output with it, and then gets the reply.
 
 ```bash
 mkdir -p run
-PIN=a81e7c98a40568ccd47789bc63fa16e96d8d4594c1bd32412bd338a8c375944b
+PIN=16ae241ea65ecb5d8e84b74a31eda27893b0e46910e7c05af9bd059459304740
 REC=19477cb8d49e03ee5cbca2d40d3dde694dcfe78fbf6d7f586ed76e185fe1961a
 ```
 
 **Positive.** Record 3 under checkpoint 2, as `alice`:
 
 ```bash
-printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-1","profile":"evidence-interop/0","subject":{"record":"'$REC'"}}' > run/positive.req.json
+printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-1","profile":"evidence-interop/3","subject":{"record":"'$REC'"}}' > run/positive.req.json
 ./answer -media-type application/json -requester alice -in run/positive.req.json -out run/positive.reply.json
 ```
 
 **Invariance.** The same question, as `alice` again with another nonce, in
 deterministic CBOR. Your encoder's output must be these 211 bytes, with SHA-256
-`3d7532a0791bae2ab513929533e410777ee43fef29f64b180f4732f88d9b83f9`:
+`086bb7b12c925604b1dcbdcf6a4d682cf4cb71e24470d7667caa75554504793c`:
 
 ```bash
-printf '%b' '\xa4\x65nonce\x65again\x67profile\x72evidence-interop/0\x67subject\xa1\x66record\x78\x40'$REC'\x68coverage\xa1\x6cexpected_pin\x78\x40'$PIN > run/invariance.req.cbor
+printf '%b' '\xa4\x65nonce\x65again\x67profile\x72evidence-interop/3\x67subject\xa1\x66record\x78\x40'$REC'\x68coverage\xa1\x6cexpected_pin\x78\x40'$PIN > run/invariance.req.cbor
 ./answer -media-type application/cbor -requester alice -in run/invariance.req.cbor -out run/invariance.reply.cbor
 ```
 
@@ -194,7 +193,8 @@ Under `counterparties` a record is answered to its one counterparty, so this
 pair varies the nonce and the encoding, not the caller. Check this pair
 together with the positive pair (`run/positive.*`).
 
-**Declined.** The positive request, sent to a responder that declines it:
+**Declined.** The positive request, sent to a responder that declines it for
+its own load:
 
 ```bash
 ./answer -media-type application/json -requester alice -decline -in run/positive.req.json -out run/declined.reply.json
@@ -204,7 +204,7 @@ together with the positive pair (`run/positive.*`).
 hold (the SHA-256 of the empty string):
 
 ```bash
-printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-2","profile":"evidence-interop/0","subject":{"record":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}' > run/missing.req.json
+printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-2","profile":"evidence-interop/3","subject":{"record":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}' > run/missing.req.json
 ./answer -media-type application/json -requester alice -in run/missing.req.json -out run/missing.reply.json
 ```
 
@@ -216,6 +216,14 @@ printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-3","profile":"
 ./answer -media-type application/json -requester alice -in run/unsupported.req.json -out run/unsupported.reply.json
 ```
 
+**Unsupported version: none named.** The same request without its `profile`
+member:
+
+```bash
+printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-5","subject":{"record":"'$REC'"}}' > run/unversioned.req.json
+./answer -media-type application/json -requester alice -in run/unversioned.req.json -out run/unversioned.reply.json
+```
+
 **Missing evidence: recorded absence.** An absence is the requester's own
 record that no reply came within its window (§6.4), so the responder plays no
 part. Write a request, do not send it, and once your window has closed write
@@ -225,13 +233,13 @@ JCS of every member except `sig`, so `key_id` is signed (§6.4). That differs
 from a refusal's signing input, which leaves `key_id` out:
 
 ```bash
-printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-4","profile":"evidence-interop/0","subject":{"record":"'$REC'"}}' > run/absence.req.json
+printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-4","profile":"evidence-interop/3","subject":{"record":"'$REC'"}}' > run/absence.req.json
 D=$( (sha256sum run/absence.req.json 2>/dev/null || shasum -a 256 run/absence.req.json) | cut -d' ' -f1)
 printf '%s' '{"outcome":"recorded_absence","recorded_at":"2026-10-12T00:01:10Z","request_digest":"'$D'","window":{"closed":"2026-10-12T00:01:10Z","opened":"2026-10-12T00:00:10Z"}}' > run/absence.record.json
 ls run
 ```
 
-`ls run` should list 11 files.
+`ls run` should list 13 files.
 
 ## 5. What to verify, and what result is specified
 
@@ -260,14 +268,18 @@ and the replies you received instead (§8.3).
 |---|---|---|---|
 | Positive | `run/positive.req.json` and its reply | `valid-exchange` | envelope; every required property `PASS`; row `envelope-7`: `UNKNOWN`, `UNKNOWN`, `not_evaluable`, because the profile fixes no content rule, so with no content evaluator the requirement is `UNKNOWN`; `claim.evidence` is the `artifact_digest`, and `claim.proofs` is the `cll-inclusion-proof` entry |
 | Invariance | the positive pair and the second CBOR pair, as one set of two exchanges | `invariance-two-nonces-two-transports` | two envelopes, each as for the positive class; the Artifact octets are identical; `caller_invariance` `PASS` |
-| Tampered | the vector inputs of `tampered-artifact`, `wrong-request-digest`, `envelope-bad-signature`, `envelope-untrusted-responder`, `envelope-subject-mismatch`, `envelope-anchor-not-the-pin`, `verification-material-tampered`, `inclusion-proof-forged-and-signed`, `forged-refusal-untrusted-key` and `forged-refusal-bad-signature` | each case itself | the property each case breaks is `FAIL`; row `envelope-2` (`INSUFFICIENT`) for the eight envelope cases and `refusal-failed` (`UNKNOWN`) for the two forged refusals. A conforming responder never sends these. To check your verifier on this responder's bytes as well, flip one bit of the decoded `artifact` in `run/positive.reply.json`: `artifact_digest` is then `FAIL`, row `envelope-2` |
-| Declined | `run/positive.req.json` and `run/declined.reply.json` | `declined` | refusal `policy_declined`; every refusal property `PASS`; row `refusal-withheld`: `WITHHELD`, `GAP`, `not_evaluable`, with presentation `analysis` or `story` |
+| Tampered | the vector inputs of `tampered-artifact`, `wrong-request-digest`, `envelope-bad-signature`, `envelope-untrusted-responder`, `envelope-subject-mismatch`, `envelope-anchor-not-the-pin`, `verification-material-tampered`, `inclusion-proof-forged-and-signed`, `envelope-small-order-key`, `envelope-identity-r`, `forged-refusal-untrusted-key`, `forged-refusal-bad-signature`, `forged-refusal-small-order-key`, `forged-refusal-identity-r`, `refusal-policy-digest-tampered`, `refusal-policy-digest-stripped`, `refusal-policy-digest-unsigned`, `refusal-policy-digest-not-a-digest`, `refusal-no-profile-policy-digest-signed` and `refusal-unimplemented-identifier-policy-digest-not-a-digest` | each case itself | the property each case breaks is `FAIL`; row `envelope-2` (`INSUFFICIENT`) for the ten envelope cases and `refusal-failed` (`UNKNOWN`) for the ten refusals. A conforming responder never sends these. To check your verifier on this responder's bytes as well, flip one bit of the decoded `artifact` in `run/positive.reply.json`: `artifact_digest` is then `FAIL`, row `envelope-2` |
+| Declined | `run/positive.req.json` and `run/declined.reply.json` | `capacity-exceeded` | refusal `capacity_exceeded`; every refusal property but `responder_key_current` `PASS`; row `refusal-capacity_exceeded`: `UNKNOWN`, `UNKNOWN`, `not_evaluable`. The responder says it has no room, which says nothing about the record |
+| Declined | the vector inputs of `declined` | the case itself | refusal `policy_declined`: the responder's policy does not answer this; row `refusal-withheld`: `WITHHELD`, `GAP`, `not_evaluable`, with presentation `analysis` or `story`. This test responder has no policy that declines, so the case comes only from the vectors |
+| Declined | the vector inputs of `request-unauthenticated` | the case itself | refusal `request_unauthenticated`; row `refusal-request_unauthenticated`: `UNKNOWN`, `UNKNOWN`, `not_evaluable` |
 | Missing evidence | `run/missing.req.json` and its reply | `missing-evidence-no-such-subject` | refusal `no_such_subject`; row `refusal-no_such_subject`: `NOT_FOUND`, `GAP`, `not_evaluable` |
+| Missing evidence | the vector inputs of `refusal-policy-digest-signed`, `refusal-policy-digest-absent`, `refusal-no-profile-verifies`, `refusal-no-profile-policy-digest-unbound`, `refusal-unimplemented-identifier-policy-digest-unbound` and `refusal-unimplemented-identifier-policy-digest-signed` | each case itself | the same refusal with and without a `policy_digest`, to a request that names `evidence-interop/3`, no profile or an identifier you do not implement: `refusal_signature` `PASS` over the signing input §6.3 of the profile gives for that request, and the same row `refusal-no_such_subject` |
 | Missing evidence | `run/absence.req.json` with `run/absence.record.json` and no reply | `missing-evidence-recorded-absence` | absence form `conforming`; row `absence`: `UNKNOWN`, `UNKNOWN`, `not_evaluable`; presentation `story` |
 | Missing evidence | the vector inputs of `missing-evidence-recorded-absence-signed`, `missing-evidence-recorded-absence-key-id-unsigned`, `missing-evidence-recorded-absence-key-id-without-sig` and `missing-evidence-recorded-absence-sig-without-key-id` | each case itself | the signed record: form `conforming`, and the same row `absence` as the unsigned one. The other three are signed over the refusal's signing input, or carry `key_id` or `sig` alone: form `not_conforming`, with no requirement row and no claim. These are requester-side records signed by the vectors' requester test key, so they come only from the vectors |
-| Backdated acceptance | the vector inputs of `acceptance-absent` and `acceptance-backdated-A-no-ordering-evidence` to `acceptance-backdated-G-policy-requires-other-party`, including `acceptance-after-action-D` | each case itself | each candidate's §11.1.7 properties and the §11.1.8 finding. These are acceptance records and receipts (§11.1), which no responder sends, so they come only from the vectors |
+| Backdated acceptance | the vector inputs of `acceptance-absent` and `acceptance-backdated-A-no-ordering-evidence` to `acceptance-backdated-G-policy-requires-other-party`, including `acceptance-after-action-D`, and of `acceptance-equal-time-H` and `acceptance-after-action-by-a-second-I` | each case itself | each candidate's §11.1.7 properties and the §11.1.8 finding. These are acceptance records and receipts (§11.1), which no responder sends, so they come only from the vectors |
 | Unsupported version | `run/unsupported.req.json` and its reply | `unsupported-version-refused` | refusal `request_malformed`; row `refusal-deadline_or_malformed`: `UNKNOWN`, `UNKNOWN`, `not_evaluable` |
-| Unsupported version | the vector inputs of `unsupported-version-mismatch`, `unsupported-version-absent` and `unsupported-version-unimplemented` | each case itself | `profile_version` `FAIL`, `NOT_PRESENT` or `NOT_CHECKED` respectively, under the version rules of §3.3 step 5. A conforming `evidence-interop/0` responder never sends these envelopes |
+| Unsupported version | `run/unversioned.req.json` and its reply | `request-without-profile-refused` | the same refusal and row: a request that names no profile asks for no version, and is refused. The refusal's `detail` says so and lists the supported identifiers |
+| Unsupported version | the vector inputs of `unsupported-version-mismatch`, `unsupported-version-absent` and `unsupported-version-unimplemented` | each case itself | `profile_version` `FAIL`, `NOT_PRESENT` or `NOT_CHECKED` respectively, under the version rules of §3.3 step 5. A conforming `evidence-interop/3` responder never sends these envelopes |
 
 The vectors also hold cases outside these seven classes: foreign objects (§5.1),
 lifecycle (§11.2) and carriage (§11.4). They are welcome but not required.
@@ -280,8 +292,7 @@ octets.
 
 The personal-evidence part uses the Personal-Agent History Profile v0
 (`personal_history_basic/1`, its Basic level), an informational host profile
-written against the interop profile at the revision §6.1 downloads, not the
-revision of §1. In it, the subject is a holder's
+written against the interop profile of §1. In it, the subject is a holder's
 signing key, and the unit is a deal the holder selected for one recipient. A
 History is a recipient-specific disclosure: one request and one envelope per
 selected deal, all under a definition document that names the recipient and the
@@ -299,57 +310,41 @@ The host profile and its vectors are in the `evidencebook` clone of §2:
 | The program that produced that run | `testdata/personal-history-basic-v0/producer/main.go` |
 
 The Evidence Result document the profile takes its claim, sufficiency and
-verdict from, `spec/evidence-result-v0.md`, is in the §1 repository, at the
-later commit `2e33a13d1c92ebeaa3c4cd5341600bf2f5039f3c`.
+verdict from, `spec/evidence-result-v0.md`, is in the §1 repository at the §1
+commit. So is the interop profile the host profile is written against, which
+§1 already downloaded, with the request draft at the revision both pin.
 
-The host profile pins the interop profile it uses, `spec/interop-profile-v0.md`
-in the same repository, at commit `1456285979bd759b7828fd3ccc4a24296074e552`.
-That is later than §1's commit, and the two files differ: for example, the
-later one pins the request draft at -01
-([as posted](https://www.ietf.org/archive/id/draft-mih-agent-evidence-request-01.txt)),
-rather than -00, which §1 downloads.
-For §6, read the request draft at -01: the host profile's table names that
-revision, and its `[ER §n]` citations are numbered by it. The later
-interop profile says that a -00 request map is accepted unchanged under -01,
-which adds only `categories` (its §13). Use the later interop profile wherever
-§6 refers to the interop profile. It is kept in `aac/personal/` so that it
-does not replace §1's copy.
-
-Download both next to the §1 inputs, and check the files:
+Download the Evidence Result document next to the §1 inputs, and check the
+corpus:
 
 ```bash
 cd ~/eb-verifier-test
-AAC=2e33a13d1c92ebeaa3c4cd5341600bf2f5039f3c
-AAC_IP=1456285979bd759b7828fd3ccc4a24296074e552
+AAC=8e4a5d13d3a748c55326cb2d305be86b653c7b46
 curl -fsSL --create-dirs -o aac/spec/evidence-result-v0.md \
   "https://raw.githubusercontent.com/action-state-group/agent-action-capsule/$AAC/spec/evidence-result-v0.md" &&
-curl -fsSL --create-dirs -o aac/personal/spec/interop-profile-v0.md \
-  "https://raw.githubusercontent.com/action-state-group/agent-action-capsule/$AAC_IP/spec/interop-profile-v0.md" &&
-echo 'ca1502f0812cfbf8a0bc6d9adc6dcd01846ec7006a63dfb233c6261d9e4249e6  aac/personal/spec/interop-profile-v0.md' | sha256sum -c - &&
   cd evidencebook &&
   (cd testdata/personal-history-basic-v0 && sha256sum -c SHA256SUMS)
 ```
 
-On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`, and
-`shasum -a 256 -c SHA256SUMS` in the last line. The downloaded profile and all
-five corpus files should report `OK`. `vectors.json` has SHA-256
-`abc36decf0ceed546d5edceeea9404b6653991983cba85b3898bda9a5b765050`.
+On macOS, use `shasum -a 256 -c SHA256SUMS` in the last line. All five corpus
+files should report `OK`. `vectors.json` has SHA-256
+`0328e59fd25cb76d5abf53b2b51daf095e5317dcc5918fe575dc97e397354c36`.
 
 ### 6.2 Reproduce the responder run
 
-The vectors' positive run is not hand-made. It is the octets that
-evidencebook's `Respond`, unmodified, sent at evidencebook commit
-`14049a70ddb19d7010624e740d97b5e62ddad17b`. The program that drove it is in
+The vectors' positive run is not hand-made. It is the octets that the store's
+`Respond`, unmodified, sent. The store is `go/store` of
+[capsule-evidence](https://github.com/action-state-group/capsule-evidence),
+which holds the same run as `go/vectors/testdata/personal-history-basic-v0/responder-run.json`.
+The program that drove it is in
 this repository as `test/interop/personal-history`. It seeds a holder stream of
 four deals, with a checkpoint after the sixth record and another after the
 eighth, and registers the Basic level definition for one recipient. Then it
 asks for each deal as the requester each exchange names. Its clock is fixed and
 its keys are test keys, so every run on every machine gives the same bytes.
 
-Its `main.go` makes the same calls as the corpus's `producer/main.go`. That
-file is frozen as published, so it still imports evidencebook's retired root
-module, whose store now lives in `github.com/action-state-group/capsule-evidence/go/store`;
-the output is what is held byte for byte. It also has a `-correlated` flag that adds a second run, which is not the corpus's. Without the flag
+Its `main.go` makes the same calls as the corpus's `producer/main.go`. It also
+has a `-correlated` flag that adds a second run, which is not the corpus's. Without the flag
 the output is the corpus run, byte for byte.
 
 In the `evidencebook` clone of §2:
@@ -364,10 +359,10 @@ cmp "$PH/responder-run.json" run/responder-run.json
 ```
 
 Both `cmp` commands print nothing, and the last line prints
-`c65753e375e77eeaa477590500c03f2f21ac38fa60a55dbdde6be3b81fc975e7`. That is
+`103fb6e80e12899795227cbf5b44b8e45afea4b700c4a3661b74633baa50a543`. That is
 `run_sha256` in the corpus `manifest.json`. evidencebook's continuous
-integration reproduces the run on every change, so a later commit than
-`14049a70…` gives the same bytes. If yours does not, report it as a finding.
+integration reproduces the run on every change, so a later commit gives the
+same bytes. If yours does not, report it as a finding.
 
 The run holds every request and reply as the octets carried, the definitions,
 the holder stream (four deals, three selected, eight records) and its two
@@ -388,7 +383,7 @@ Each case pins its own policy in `pins`. Use it as given:
   two tick cases (`multi-stream-earlier-tick` and `mutant-tick-path-consistency-changed`)
   add the holder tick log's two checkpoints, `iss` and `sub` `holder-tick-log`, under the same
   key;
-- `verification_policy`: offline, `evidence-interop/0`, the three CLL kinds;
+- `verification_policy`: offline, `evidence-interop/3`, its two CLL kinds;
 - the contract `H@1`, with SHA-256
   `5d4b7da72c8de9ef089f02b4f39dde25fe06d7659c9b4800e5fe79c6e8b12d34`, given
   in `contract.document`. Its one requirement, `r-deal-steps`, has a Basic
@@ -403,8 +398,7 @@ A case's `inputs` is either a History in the profile's one-file form (§8.2:
 its `reply`. The requests are the recipient's own (`recipient-1`, `mode`
 `asked`), but your verifier did not send them. For every History case:
 
-1. verify each exchange as §7.3 of the interop profile describes (the revision
-   this guide's §6.1 downloads), and apply the host profile's §6.1 to decide
+1. verify each exchange as §7.3 of the interop profile describes, and apply the host profile's §6.1 to decide
    whether each envelope is accepted;
 2. evaluate the seven History properties of the host profile's §6.2 over the
    accepted envelopes only;
@@ -509,7 +503,7 @@ own.
 
 | Input | Repository and commit | Path |
 |---|---|---|
-| The bundle format | agent-action-capsule `9d653f41419d2d2bac4714137b763315947ec754` (§1) | `spec/draft-mih-zhang-agent-disclosure-bundle-01.md` |
+| The bundle format | agent-action-capsule `8e4a5d13d3a748c55326cb2d305be86b653c7b46` (§1) | `spec/draft-mih-zhang-agent-disclosure-bundle-01.md` |
 | The record format each enclosed Capsule follows | the same commit | `spec/draft-mih-scitt-agent-action-capsule-05.md` |
 | The disclosure member paths the bundle draft cites | the same commit | `spec/draft-mih-agent-disclosure-envelope-00.md` |
 | The log and its COSE checkpoint | [checkpointed-local-log](https://github.com/action-state-group/checkpointed-local-log) `0f74297761f3a0b81d27a116f32ac556c0ecb59d` (tag `crates/checkpointed-local-log-v0.3.1`, the log the node's book embeds) | `spec/draft-mih-scitt-checkpointed-local-log-01.md`, the form this checkpoint is in (§7.3) |
@@ -525,7 +519,7 @@ Download them next to the §1 inputs:
 
 ```bash
 cd ~/eb-verifier-test
-AAC=9d653f41419d2d2bac4714137b763315947ec754
+AAC=8e4a5d13d3a748c55326cb2d305be86b653c7b46
 for f in spec/draft-mih-zhang-agent-disclosure-bundle-01.md spec/draft-mih-scitt-agent-action-capsule-05.md \
   spec/draft-mih-agent-disclosure-envelope-00.md; do
   curl -fsSL --create-dirs -o "aac/$f" \
@@ -747,8 +741,7 @@ Open an issue on the
 [evidencebook repository](https://github.com/action-state-group/evidencebook/issues)
 with:
 
-1. the agent-action-capsule commits you read (they should be the one in §1 and
-   the two in §6.1), the checkpointed-local-log and evidence-network/loop commits of
+1. the agent-action-capsule commits you read (they should be the one in §1), the checkpointed-local-log and evidence-network/loop commits of
    §7.1, and the evidencebook commit you ran (`git rev-parse HEAD`);
 2. your verifier: language, the libraries it uses for Ed25519, SHA-256, JCS,
    CBOR and COSE, and a statement that it uses no code from evidencebook,

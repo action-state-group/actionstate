@@ -278,13 +278,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Under each profile the book answers, against that profile's vectors.
-          for profile in evidence-interop/0 evidence-interop/1; do
           work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
           mkdir "$work/rs" "$work/go"
-          evidencebook/rust/target/debug/responder -profile "$profile" "$work/rs" "$work/rs/responder.json"
+          evidencebook/rust/target/debug/responder "$work/rs" "$work/rs/responder.json"
           python evidencebook/test/interop/python-profile/verify_responder.py agent-action-capsule "$work/rs/responder.json"
-          go -C evidencebook/test/interop run ./responder -profile "$profile" "$work/go" "$work/go/responder.json"
+          go -C evidencebook/test/interop run ./responder "$work/go" "$work/go/responder.json"
           python - "$work/rs/responder.json" "$work/go/responder.json" <<'PY'
           import json, sys
           rs, go = (json.load(open(path)) for path in sys.argv[1:])
@@ -301,8 +300,6 @@ jobs:
           PY
           cmp "$work/rs/artifact-alice-json-nonce-c.bin" "$work/rs/artifact-bob-cbor-nonce-d.bin"
           for f in artifact-alice-json-nonce-c.bin artifact-bob-cbor-nonce-d.bin; do cmp "$work/rs/$f" "$work/go/$f"; done
-          rm -rf "$work"
-          done
 
   result:
     # One result to require in branch protection: the changes job succeeded and

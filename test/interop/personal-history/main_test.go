@@ -19,14 +19,13 @@ import (
 
 // The agent-action-capsule commit whose spec/evidence-result-v0.md §6.1 of the
 // guide downloads, and the SHA-256 of the files the guide relies on in
-// testdata/personal-history-basic-v0/. The corpus's producer/main.go is frozen
-// as published (it imported the retired root module); main.go makes the same
-// calls through the store module, and TestRunIsThePublishedRun holds its output
-// to the corpus's responder-run.json byte for byte.
+// testdata/personal-history-basic-v0/. main.go makes the same calls as the
+// corpus's producer/main.go, and TestRunIsThePublishedRun holds its output to
+// the corpus's responder-run.json byte for byte.
 const (
-	evidenceResultCommit = "2e33a13d1c92ebeaa3c4cd5341600bf2f5039f3c"
-	vectorsSHA256        = "abc36decf0ceed546d5edceeea9404b6653991983cba85b3898bda9a5b765050"
-	producerSHA256       = "451cdd37b70884581d95e9e0e0d2a4106d96899a2c79c20a46c34614243634fd"
+	evidenceResultCommit = "8e4a5d13d3a748c55326cb2d305be86b653c7b46"
+	vectorsSHA256        = "0328e59fd25cb76d5abf53b2b51daf095e5317dcc5918fe575dc97e397354c36"
+	producerSHA256       = "184e588c38bae6dcd4e3a2e6136bbd89bf070237e02517ac22d49616920b8fbd"
 )
 
 var (
@@ -212,11 +211,10 @@ func TestRunIsThePublishedRun(t *testing.T) {
 	}
 }
 
-// TestFrozenProducerIsUnchanged: the corpus's producer/main.go is the published
-// file, pinned by producerSHA256 and by the corpus's SHA256SUMS. It is not
-// compared with main.go, which imports the store module where the frozen file
-// imported the retired root module; the run's output is what must match.
-func TestFrozenProducerIsUnchanged(t *testing.T) {
+// TestProducerIsUnchanged: the corpus's producer/main.go is the published file,
+// pinned by producerSHA256 and by the corpus's SHA256SUMS. main.go differs from
+// it only in its opening comment; the run's output is what must match.
+func TestProducerIsUnchanged(t *testing.T) {
 	data := readFile(t, "..", "..", "..", "testdata", "personal-history-basic-v0", "producer", "main.go")
 	if got := sha(data); got != producerSHA256 {
 		t.Fatalf("the corpus's producer/main.go has SHA-256 %s, not the pinned %s: a published corpus file must stay byte-identical", got, producerSHA256)
@@ -350,7 +348,7 @@ func TestGuideQuotesTheCorpus(t *testing.T) {
 	quote("the Evidence Result commit", code(evidenceResultCommit))
 	quote("the corpus directory", "PH=testdata/personal-history-basic-v0")
 	quote("the vectors' digest", code(vectorsSHA256))
-	quote("the responder commit", code(c.Responder.Commit))
+	quote("the responder's copy of the run", code(strings.TrimPrefix(c.Responder.Commit, "the last one that changed ")))
 	quote("the run digest", code(c.Responder.RunSHA256))
 	quote("the case count", fmt.Sprintf("`vectors.json`, %d cases", len(c.Cases)))
 	quote("the report's case count", fmt.Sprintf("for each of the %d cases of §6.3", len(c.Cases)))
@@ -413,7 +411,7 @@ func TestGuideQuotesTheCorpus(t *testing.T) {
 			}
 		}
 		vp := p.VerificationPolicy
-		if vp.Online || !slices.Equal(vp.ProfilesImplemented, []string{profile}) || len(vp.KindsImplemented) != 3 {
+		if vp.Online || !slices.Equal(vp.ProfilesImplemented, []string{profile}) || len(vp.KindsImplemented) != 2 {
 			t.Errorf("%s: verification policy %+v", vc.ID, vp)
 		}
 		if p.ContractRef != c.Contract.ContractRef || p.ContractDigest != c.Contract.ContractDigest {

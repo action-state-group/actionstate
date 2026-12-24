@@ -51,7 +51,7 @@ func memberNames(t *testing.T, raw []byte) []string {
 }
 
 // Each reason `deal refuse` signs verifies as the hosted client verifies it:
-// for this request, under the profile's key, under evidence-interop/1, with
+// for this request, under the profile's key, under evidence-interop/3, with
 // whole-second issued_at from a clock that has fractions.
 func TestRefuseSignsEveryReasonForTheRequest(t *testing.T) {
 	dealFixture(t)
@@ -68,7 +68,7 @@ func TestRefuseSignsEveryReasonForTheRequest(t *testing.T) {
 			require.NotNil(t, reply.Refusal)
 			assert.Equal(t, reason, reply.Refusal.Reason)
 			assert.Equal(t, "2026-11-01T09:00:00Z", reply.Refusal.IssuedAt)
-			require.NoError(t, reply.Refusal.VerifyForProfile(evidencerequest.ProfileIDv1, key, digest))
+			require.NoError(t, reply.Refusal.VerifyForProfile(evidencerequest.ProfileID, key, digest))
 		})
 	}
 }

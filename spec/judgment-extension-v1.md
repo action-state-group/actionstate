@@ -149,7 +149,7 @@ pins `JudgeAnswerWithOutOfScope` only for a judge that answers such requirements
 NOT map a judge's `out_of_scope` answer to any other verdict: where the requirement has no switch,
 the answer is malformed and backs no counting claim. A record does not name its requirement, so
 this is checked where the requirement is known: the Result claim, against its copied switch
-(Result v0 §4.2), and the interop profile's evaluator (`spec/interop-profile-v0.md` §8.2
+(Result v0 §4.2), and the interop profile's evaluator (`spec/interop-profile-v3.md` §8.2
 invariant 1, §8.3). A third party can tell that a
 producer mapped such an answer to another verdict only from the judge's disclosed answer or by
 re-evaluating.

@@ -2,16 +2,14 @@
 
 // Command personal-history produces the positive run of the Personal-Agent
 // History Profile v0 conformance vectors (spec/personal-agent-history-profile-v0.md
-// §6.4) with an IP responder: evidencebook's Book.Respond, unmodified.
+// §6.4) with an IP responder: Book.Respond of capsule-evidence's go/store,
+// unmodified.
 //
-// It is not part of this repository's build. Run it from a clone of
-// github.com/action-state-group/evidencebook at the commit the corpus README
-// pins, the same way that repository's docs/THIRD-PARTY-VERIFIER.md runs its
-// test responder:
+// It makes the same calls as the corpus's producer/main.go, which the corpus
+// README runs from a clone of capsule-evidence. docs/THIRD-PARTY-VERIFIER.md
+// §6.2 runs this copy:
 //
-//	mkdir -p test/interop/personal-history
-//	cp <this file> test/interop/personal-history/main.go
-//	go -C test/interop run ./personal-history > fixture.json
+//	go -C test/interop run ./personal-history > responder-run.json
 //
 // It opens a new book in a temporary directory and seeds a holder stream of
 // four deals with a checkpoint after the sixth record and another after the
@@ -55,7 +53,7 @@ const (
 	logID       = "holder-stream-1"
 	recipient   = "recipient-1"
 	other       = "requester-2"
-	profile     = "evidence-interop/0"
+	profile     = "evidence-interop/3"
 )
 
 var start = time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC)

@@ -4,7 +4,7 @@
 the level above the Basic level of the Personal-Agent History Profile
 (`spec/personal-agent-history-profile-v0.md`, cited here as PH), which points here as PA-9. It
 changes no Internet-Draft, no part of the Minimum Evidence Interoperability Profile
-(`spec/interop-profile-v0.md`, cited as IP) and no part of the Basic level. Where it needs a rule
+(`spec/interop-profile-v3.md`, cited as IP) and no part of the Basic level. Where it needs a rule
 that neither states, it states the rule as its own and lists it under
 [Open points](#14-open-points) (PO-1, PO-2, …).
 
@@ -26,7 +26,7 @@ selection and requirement sets (§10).
 | Tag | Document | What this level takes from it |
 |---|---|---|
 | PH | `spec/personal-agent-history-profile-v0.md` | the subject and anchor rules (§2), the request and artifact form (§4.3), the holder's pre-release scan (§4.4), linkage (§4.5), units (§5), §6.1, lifecycle links (§7), carriage (§8) |
-| IP | `spec/interop-profile-v0.md` (`evidence-interop/0`) | the request, envelope and derivation rules (§6.1, §6.2, §6.5), the coverage declaration (§6.7), issuer independence (§6.7.4), the per-property vocabulary (§7.1), the result mapping (§8), lifecycle statements (§11.2), the producer record (§11.5) |
+| IP | `spec/interop-profile-v3.md` (`evidence-interop/3`) | the request, envelope and derivation rules (§6.1, §6.2, §6.5), the coverage declaration (§6.7), issuer independence (§6.7.4), the per-property vocabulary (§7.1), the result mapping (§8), lifecycle statements (§11.2), the producer record (§11.5) |
 | ER | `draft-mih-agent-evidence-request` | what a record carries for a `correlation` subject, and what makes it cite an `exchange` half [ER §3.1.1, -01 text] |
 | AD | `spec/adapters/` (`x402-v0.md`, `ucp-v0.md`, `acp-v0.md`) | each adapter's five declarations: native object, issuer, native method, the exact predicate (d) and per-property results (e) |
 | JR | `spec/judge-record-family-v1.md` | `evaluation-report/v1`, its `cases[].verdict` and `acts` |
@@ -37,11 +37,10 @@ selection and requirement sets (§10).
 ER §3.1.1 is in the -01 text of the Evidence Request source, which has not been posted yet. This
 level cites it by section and needs nothing from it beyond what §5.2 states.
 
-**Interop profile revision.** This profile stays on `evidence-interop/0`: IP is
-`spec/interop-profile-v0.md` as of commit `1456285979bd759b7828fd3ccc4a24296074e552`, which is
-frozen, not `spec/interop-profile-v1.md` (`evidence-interop/1`). It is built on the Basic level
-(PH), which stays on `evidence-interop/0`, and the requests and envelopes of its vectors name that
-identifier. Re-pinning to `evidence-interop/1` is a revision of this profile.
+**Interop profile revision.** This profile is written against `evidence-interop/3`: IP is
+`spec/interop-profile-v3.md` as of commit `8e4a5d13d3a748c55326cb2d305be86b653c7b46`. That revision
+replaces `evidence-interop/0` to `/2`, and no request under those is answered any longer. The Basic level
+(PH) is written against the same revision.
 
 **Does not define:** any record format of another party, any adapter, any judge, any trust policy,
 who may receive a History, or what a recipient should conclude. It defines no figure that combines

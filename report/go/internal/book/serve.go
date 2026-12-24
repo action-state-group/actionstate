@@ -134,7 +134,7 @@ func newCaseServer(respond respondFunc, opts store.RespondOptions) (*caseServer,
 		"drafts":        []string{serveDraft},
 		"subject_forms": []string{"record"},
 		"bindings":      []string{"http"},
-		"profiles":      []string{store.ProfileIDv1},
+		"profiles":      []string{store.ProfileID},
 		"derivations":   []string{store.DerivationRecordPayload},
 	})
 	if err != nil {

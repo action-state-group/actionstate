@@ -649,14 +649,9 @@ func TestCaseBooksRequestAndRespondUseTheCaseBook(t *testing.T) {
 	logID := "effects/case/" + caseA
 	view := caseProfile(p, logID)
 	before := caseBookSize(t, view)
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "live16-ask", "checkpoints.json"))
-	require.NoError(t, err)
-	var fixture struct {
-		Request json.RawMessage `json:"request"`
-	}
-	require.NoError(t, json.Unmarshal(raw, &fixture))
+	_, sent := sentElsewhere(t, "checkpoints")
 	request := filepath.Join(t.TempDir(), "request.json")
-	require.NoError(t, os.WriteFile(request, fixture.Request, 0o600))
+	require.NoError(t, os.WriteFile(request, sent, 0o600))
 	out, err := invoke(t, "", "request", "--profile", p.Name, "--case", caseA, "--request", request, "--sent", "--responder", "stevenmih-1", "--output", filepath.Join(t.TempDir(), "sent"))
 	require.NoError(t, err, out)
 	afterRequest := caseBookSize(t, view)
