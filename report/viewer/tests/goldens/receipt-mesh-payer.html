@@ -518,14 +518,15 @@ body.cv-kit { margin: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] > .cv-rcpt-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
 /* The fact line under a circle ("No countersignature", #1292) is the size of the captions beside it (#1361). It may use the button's side padding; it wraps between words, and its longest word only at the break the page gives it. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); }
-/* The fact word is not broken ("No counter / signature" at 393 px, release set 7 hand run); only where a third of the window is too narrow for it whole (under 380 px) may it take a second line, between "counter" and "signature". */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { hyphens: none; }
-[data-receipt-module] .cv-rcpt-shy::after { content: "\00AD"; }
+/* The fact word is not broken ("No counter / signature" at 393 px, release set 7 hand run); only where a third of the window is too narrow for it whole (under 300 px: from there up the word stands whole on its own line) may it be split, between "counter" and "signature". */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-fact-words] wbr { display: none; }
+@media (max-width: 299px) { [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-fact-words] wbr { display: inline; } }
 /* A command and a field name break between words, or after "_" and "."; inside a word only where one part is wider than its box (#2802). */
 [data-receipt-module] :is(.cv-rcpt-command, .cv-rcpt-command code, [data-derive]) { word-break: normal; overflow-wrap: anywhere; }
 /* On the narrowest screens the circles use the card's side padding, so "Countersigned" fits its column and the row stays centred. */
 @media (max-width: 379px) {
-  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { hyphens: manual; }
+  /* The fact line takes a little more room, so "countersignature" stands whole at 320 px. */
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { margin-inline: -0.5rem; max-width: calc(100% + 1rem); }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { margin-inline: -0.75rem; column-gap: 0; }
 }
 /* Where three columns are too narrow for their words at the reader's own font size (#1314), the circles stack, at full text size. */
