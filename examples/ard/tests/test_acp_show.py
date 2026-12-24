@@ -30,6 +30,10 @@ def test_steps_print_only_acp_exchanges_cut_to_sixty_characters_unless_full(home
     out = show.steps("A4")
     assert "acp_create_checkout_session" in out and "(200 chars)" in out and "create_checkout\n" not in out
     assert "z" * 200 in show.steps("A4", full=True)
+    # when each exchange happened, in the viewer's time form with its zone (#3162)
+    import screens
+    at = exchange.read("A4")[0]["at"]
+    assert f"({screens.local_time(at)})" in out and screens.local_time(at) != at
     assert "U4" not in show.steps(None)
     # the two runs keep their own logs: the UCP view reads nothing of the ACP exchanges, and this one nothing of UCP's
     assert [r["step"] for r in ucp_exchange.read(None)] == ["U4"] and [r["step"] for r in exchange.read(None)] == ["A4"]
@@ -54,3 +58,13 @@ def test_a_record_or_session_needs_a_deal_id(home):
         with pytest.raises(SystemExit, match="needs a deal id"):
             show.show(what, "kestrel", "nope")
     assert show.main([]) == 2 and show.main(["order", "kestrel"]) == 2
+
+
+def test_the_ucp_steps_show_the_time_in_the_viewers_form(home):
+    import screens
+    from ucp import exchange as ucp_exchange
+    from ucp import show as ucp_show
+    ucp_exchange.new_run("U4")
+    ucp_exchange._append({"step": "U4", "run": "r", "seller": "kestrel", "tool": "create_checkout", "request": {}, "response": {}})
+    at = ucp_exchange.read("U4")[0]["at"]
+    assert f"({screens.local_time(at)})" in ucp_show.steps("U4") and screens.local_time(at) != at
