@@ -8,6 +8,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
@@ -212,20 +213,45 @@ type stampCandidate struct {
 // supply a registration time (timedReceipts).
 type receiptCounter func(statement []byte, receipts []evidencebook.WitnessReceipt) int
 
-// timedReceipts counts the receipts that verify under dir and supply a
-// registration time: what the report page can draw as the book's witness time.
-// A receipt that verifies without a time does not count (#1680).
-func timedReceipts(dir witness.Directory) receiptCounter {
-	return func(statement []byte, receipts []evidencebook.WitnessReceipt) int {
-		n := 0
-		for _, rc := range receipts {
-			check, _, _, ok, err := evidencebook.VerifyWitnessReceiptTime(statement, rc, dir)
-			if err == nil && check.State == evidencebook.WitnessVerified && ok {
-				n++
-			}
+// earliestReceiptTime is the earliest registration time among the receipts
+// over statement that verify under dir and supply one; ok is false when none
+// does. A receipt that verifies without a time does not count (#1680).
+func earliestReceiptTime(statement []byte, receipts []evidencebook.WitnessReceipt, dir witness.Directory) (at time.Time, ok bool) {
+	for _, rc := range receipts {
+		check, _, when, timed, err := evidencebook.VerifyWitnessReceiptTime(statement, rc, dir)
+		if err == nil && check.State == evidencebook.WitnessVerified && timed && (!ok || when.Before(at)) {
+			at, ok = when, true
 		}
-		return n
 	}
+	return at, ok
+}
+
+// earliestTimedStampProof is the proof the report page draws the book's witness
+// time from: of the stamps that cover the checkpoint vb rests on, the one whose
+// receipt under dir has the earliest time, so the time does not move as later
+// stamps of the unchanged book are cut (#2001). nil when none is timed.
+func earliestTimedStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, vb evidencebook.VerifiedBundle, dir witness.Directory) (*stampCandidate, error) {
+	var (
+		best   *stampCandidate
+		bestAt time.Time
+	)
+	err := eachStampProof(ctx, cad, agreementID, func(_ evidencebook.CadenceTick, p evidencebook.StampProof, v evidencebook.VerifiedStampProof) (bool, error) {
+		if v.BookCheckpoint.TreeSize < vb.Anchor.MMRSize {
+			return true, nil // older stamps cover only older checkpoints of the book
+		}
+		if v.BookCheckpoint.Root != vb.Anchor.Root || v.BookCheckpoint.TreeSize != vb.Anchor.MMRSize {
+			return false, nil
+		}
+		receipts, err := cad.Receipts(ctx, p.ShelfCheckpoint)
+		if err != nil {
+			return true, err
+		}
+		if at, ok := earliestReceiptTime(p.ShelfCheckpoint, receipts, dir); ok && (best == nil || at.Before(bestAt)) {
+			best, bestAt = &stampCandidate{proof: p, receipts: receipts}, at
+		}
+		return false, nil
+	})
+	return best, err
 }
 
 // namedCounter is namedReceipts as a receiptCounter.
@@ -243,7 +269,7 @@ func namedCounter(dir witness.Directory, named []string) receiptCounter {
 func bestStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, vb evidencebook.VerifiedBundle, count receiptCounter) (*stampCandidate, error) {
 	// Every finished stamp after the copy's checkpoint covers it while the
 	// book is unchanged; the proof is the newest of them that count ranks (a
-	// named witness's receipt, or a timed one on the page), else the newest one with any receipt, else the newest.
+	// named witness's receipt), else the newest one with any receipt, else the newest.
 	var best *stampCandidate
 	err := eachStampProof(ctx, cad, agreementID, func(_ evidencebook.CadenceTick, p evidencebook.StampProof, v evidencebook.VerifiedStampProof) (bool, error) {
 		if v.BookCheckpoint.TreeSize < vb.Anchor.MMRSize {

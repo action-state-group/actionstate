@@ -127,9 +127,9 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 }
 
 // v1PageWitness is what `deal report --html` gives the page's verify run: the
-// newest stamp proof of this copy holding a receipt that verifies under the
-// directory and supplies a time (`checkpoint proof` ranks by the agreement's
-// named witnesses instead, #1680) and the witness directory's path. The directory is --witness-directory W when given, else the
+// stamp proof of this copy whose receipt under the directory has the earliest
+// time (#2001; `checkpoint proof` ranks by the agreement's named witnesses
+// instead, newest first, #1680) and the witness directory's path. The directory is --witness-directory W when given, else the
 // profile's own pinned witness (pinnedWitnessDirectory), so a book the pinned
 // witness stamped reads as witnessed without a flag (evidencebook#1622,
 // Sherlock2). A profile with no pin has no directory, and with no stamp
@@ -166,9 +166,10 @@ func (s *dealSession) v1PageWitness(ctx context.Context, c *cobra.Command, d *v1
 	return proof, path, noop, err
 }
 
-// v1PageProof is the best stamp proof of the copy under dir, with dirPath: the
-// newest stamp holding a receipt that verifies under dir and supplies a time,
-// else bestStampProof's fallbacks (#1680).
+// v1PageProof is the stamp proof of the copy the page draws, with dirPath: the
+// covering stamp whose receipt under dir has the earliest time
+// (earliestTimedStampProof, #2001), else the newest stamp holding any receipt,
+// else the newest (#1680).
 func (s *dealSession) v1PageProof(ctx context.Context, d *v1Deal, bundle []byte, dir witness.Directory, dirPath string) (*entryProof, string, error) {
 	cad, err := s.requireMigrated(ctx)
 	if err != nil {
@@ -178,7 +179,11 @@ func (s *dealSession) v1PageProof(ctx context.Context, d *v1Deal, bundle []byte,
 	if err != nil {
 		return nil, "", err
 	}
-	best, err := bestStampProof(ctx, cad, d.OwnAgreementID, vb, timedReceipts(dir))
+	best, err := earliestTimedStampProof(ctx, cad, d.OwnAgreementID, vb, dir)
+	if err == nil && best == nil {
+		// No timed receipt: nothing to count, so the fallbacks alone decide.
+		best, err = bestStampProof(ctx, cad, d.OwnAgreementID, vb, func([]byte, []evidencebook.WitnessReceipt) int { return 0 })
+	}
 	if err != nil || best == nil {
 		return nil, dirPath, err
 	}
