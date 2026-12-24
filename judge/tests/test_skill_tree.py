@@ -13,6 +13,7 @@ bundles belong outside this repository.
 import os
 import pathlib
 import re
+import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -176,6 +177,53 @@ def declares(script, flag):
     return re.search(declared, script.read_text(), re.M) is not None
 
 
+def capsulectl_commands(text):
+    """(command words, flags) of each command line that runs ``capsulectl``, in a code span or a fenced block: the
+    words after the leading global flags up to the first flag, path or value. A line that names no subcommand is a
+    mention."""
+    fence = re.compile(r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", re.M | re.S)
+    lines = [line for block in fence.findall(text) for line in block.replace("\\\n", " ").splitlines()]
+    lines += re.findall(r"`([^`]+)`", fence.sub("", text))
+    found = []
+    # each command of a line on its own: `a && capsulectl ...` and `capsulectl ... | b` hold one each
+    for part in (p for line in lines for p in re.split(r"&&|\|\||[|;]", line)):
+        words = part.split()
+        if "capsulectl" not in words:
+            continue
+        rest = words[words.index("capsulectl") + 1:]
+        for end, word in enumerate(rest):
+            if word in (">", "2>", "<", "#"):
+                rest = rest[:end]
+                break
+        start = 0
+        while start < len(rest) and rest[start].startswith("-"):
+            start += 2 if rest[start] == "--profile" else 1
+        command = []
+        for word in rest[start:]:
+            # a flag, path, variable or PLACEHOLDER ends the command; anything else names a subcommand, typos included
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", word) or re.fullmatch(r"[A-Z][A-Z0-9_]*", word):
+                break
+            command.append(word)
+        if command:
+            flags = [w.split("=")[0] for w in rest if re.match(r"--?[A-Za-z]", w)]
+            found.append((command, [f for f in flags if f != "--help"]))
+    return found
+
+
+def declared_flags(help_text):
+    """The flags a command's help lists under ``Flags:`` and ``Global Flags:``, not the ones its prose mentions."""
+    flags, listed = set(), False
+    for line in help_text.splitlines():
+        if line in ("Flags:", "Global Flags:"):
+            listed = True
+        elif not line.strip():
+            listed = False
+        elif listed:
+            entry = re.match(r"\s+(?:(-\w), )?(--[\w-]+)", line)
+            flags.update(f for f in (entry.groups() if entry else ()) if f)
+    return flags
+
+
 class AirlineSkillCommands(unittest.TestCase):
     """The scripts and flags the two airline skills name exist: a command line that drifted from its script fails."""
 
@@ -204,6 +252,57 @@ class AirlineSkillCommands(unittest.TestCase):
     def test_a_flag_a_script_only_passes_on_is_not_one_it_takes(self):
         self.assertTrue(declares(ROOT / "examples" / "tau2-live" / "evaluate.py", "--judge"))
         self.assertFalse(declares(ROOT / "examples" / "tau2-live" / "evaluate.py", "--payloads"))
+
+    def test_a_capsulectl_command_line_splits_into_its_words_and_flags(self):
+        self.assertEqual(capsulectl_commands("run `capsulectl book pack compile --out d x.yaml`, `capsulectl deal`"),
+                         [(["book", "pack", "compile"], ["--out"]), (["deal"], [])])
+        self.assertEqual(capsulectl_commands("the `capsulectl` command, in `capsulectl-book`"), [])
+        self.assertEqual(capsulectl_commands("`capsulectl --profile P deal bad2 -Z`"), [(["deal", "bad2"], ["--profile", "-Z"])])
+        self.assertEqual(capsulectl_commands("```sh\n$ X=1 capsulectl deal verify \\\n  --bundle b.json | jq -r .x\n```\n"),
+                         [(["deal", "verify"], ["--bundle"])])
+        self.assertEqual(capsulectl_commands("`capsulectl book pack 2validate a.yaml && capsulectl deal verify -Z`"),
+                         [(["book", "pack", "2validate"], []), (["deal", "verify"], ["-Z"])])
+        self.assertEqual(capsulectl_commands("`capsulectl book pack Validate SOURCE`"), [(["book", "pack", "Validate"], [])])
+        self.assertEqual(declared_flags("Says --raw.\n\nFlags:\n  -o, --out string   x\n      --in string   y\n\nMore --no.\n"),
+                         {"-o", "--out", "--in"})
+
+
+@unittest.skipUnless(os.environ.get("SKILL_COMMANDS_CAPSULECTL"),
+                     "SKILL_COMMANDS_CAPSULECTL names no capsulectl with the book and deal plugins (actionstate#3183)")
+class AirlineSkillCapsulectl(unittest.TestCase):
+    """The `capsulectl` commands and flags the two airline skills name are ones the built binary has."""
+
+    def problem(self, words, flags):
+        """Why ``capsulectl WORDS`` with ``flags`` is not a command of the binary, or None."""
+        run = subprocess.run([os.environ["SKILL_COMMANDS_CAPSULECTL"], *words, "--help"], capture_output=True,
+                             text=True, timeout=120, stdin=subprocess.DEVNULL)
+        if run.returncode != 0:
+            return f"`capsulectl {' '.join(words)} --help` exits {run.returncode}"
+        # A group answers an unknown subcommand with its own help and exit 0, so the Usage line has to name the words.
+        lines = run.stdout.splitlines()
+        usage = lines[lines.index("Usage:") + 1].split() if "Usage:" in lines else []
+        if usage[1:len(words) + 1] != words:
+            return f"`capsulectl {' '.join(words)}` is not a command: its help is for `{' '.join(usage)}`"
+        declared = declared_flags(run.stdout)
+        missing = [f for f in flags if f not in declared]
+        return f"`capsulectl {' '.join(words)}` takes no {', '.join(missing)}" if missing else None
+
+    def test_every_named_command_exists_and_takes_the_flags_named(self):
+        for skill in ("airline-support", "tau2-live"):
+            for name in ("SKILL.md", "AGENTS.md"):
+                found = capsulectl_commands((SKILLS / skill / name).read_text())
+                self.assertTrue(found, f"{skill}/{name}")
+                for words, flags in found:
+                    with self.subTest(skill=skill, file=name, command=words):
+                        self.assertIsNone(self.problem(words, flags))
+
+    def test_a_made_up_command_or_flag_is_caught(self):
+        self.assertIn("is not a command", self.problem(["book", "pack", "nonsense"], []))
+        self.assertIn("takes no --nonsense", self.problem(["book", "pack", "compile"], ["--nonsense"]))
+        self.assertIsNotNone(self.problem(["nonsense"], []))
+        self.assertIn("is not a command", self.problem(["book", "pack", "validate2"], []))
+        # --raw is in deal verify's prose, not among its flags
+        self.assertIn("takes no --raw", self.problem(["deal", "verify"], ["--raw"]))
 
 
 if __name__ == "__main__":
