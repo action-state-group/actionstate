@@ -18,6 +18,8 @@ import (
 	"slices"
 	"strings"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
@@ -239,6 +241,74 @@ func (s *dealSession) orderOpeningsOf(ctx context.Context, dealID string) ([]ord
 		out = append(out, o)
 	}
 	return out, nil
+}
+
+// orderDigestInNote finds the order's digest in an evidence note's detail.
+var orderDigestInNote = regexp.MustCompile(`(^|[\s,;(])sha256:([0-9a-f]{64})($|[\s,;.)])`)
+
+// commitOrder seals, for an order note on a deal that names an adjudicator,
+// the commitment to the order the note records, and says so in out. A note on
+// any other deal, or of anything else, adds nothing. What cannot be sealed is
+// said, never an error: the note itself is kept (actionstate#3185).
+func (s *dealSession) commitOrder(ctx context.Context, dealID string, ev *dealEvidence, out map[string]any) {
+	if ev == nil {
+		return
+	}
+	protocol := ""
+	for p, source := range orderCheckNoteSources {
+		if ev.Source == source {
+			protocol = p
+		}
+	}
+	if protocol == "" {
+		return
+	}
+	sealed, err := s.sealOrderCommitment(ctx, dealID, protocol, ev.Detail)
+	switch {
+	case err != nil:
+		out["order_hash"] = "The adjudicator's copy won't carry this order's hash yet: " + err.Error()
+	case sealed:
+		out["order_hash"] = "sealed"
+	}
+}
+
+func (s *dealSession) sealOrderCommitment(ctx context.Context, dealID, protocol, detail string) (bool, error) {
+	st, err := s.v1Store(ctx)
+	if err != nil {
+		return false, err
+	}
+	if names, err := st.NamesAdjudicator(ctx, dealID); err != nil || !names {
+		return false, err
+	}
+	found := orderDigestInNote.FindStringSubmatch(detail)
+	if found == nil {
+		return false, errors.New("the note records no sha256:<hex> of the order")
+	}
+	o := orderOpening{Protocol: protocol, SHA256: found[2]}
+	kept, err := s.orderOpeningsOf(ctx, dealID)
+	if err != nil {
+		return false, err
+	}
+	// The same order again keeps its nonce, so it seals nothing new.
+	for _, k := range kept {
+		if k.Protocol == o.Protocol && k.SHA256 == o.SHA256 {
+			o.Nonce = k.Nonce
+		}
+	}
+	if o.Nonce == "" {
+		if o.Nonce, err = xdealv1.NewNonce(); err != nil {
+			return false, err
+		}
+		if err := s.keepOrderOpening(ctx, dealID, o); err != nil {
+			return false, err
+		}
+	}
+	commitment, err := dealapi.OrderCommitment(o.Nonce, o.SHA256)
+	if err != nil {
+		return false, err
+	}
+	_, sealed, err := st.OrderStatement(ctx, dealID, protocol, commitment)
+	return sealed, err
 }
 
 // hasOrderChecks is whether the deal holds order checks, read without their
