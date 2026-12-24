@@ -226,6 +226,11 @@
     "deals.unanswered.own": "Disputes buyers raised on your sales and not answered: {count} of {of}, past the time to answer or with no time from a witness to measure it from. Still inside the time to answer: {waiting} of {of}.",
     "deals.agreed_forums.shared": "Where the holder's sales said disputes would go, of {of} sales: a rule both sides agreed {auto} · the network {network} · the payment rail {rail} · somewhere else {external} · no place named {none}. A deal can name more than one.",
     "deals.agreed_forums.own": "Where your sales said disputes would go, of {of} sales: a rule both sides agreed {auto} · the network {network} · the payment rail {rail} · somewhere else {external} · no place named {none}. A deal can name more than one.",
+    "deals.self_reported": "Every count on this card is self reported.",
+    "deals.holder_business.shared": "The holder declares itself a business.",
+    "deals.holder_business.own": "You declare yourself a business.",
+    "deals.outside_payment.shared": "The holder's deals with a payment: {of}. An outside record shows every payment settled: {settled} of {of}. No outside record for at least one payment: {none} of {of}. That does not mean a payment failed.",
+    "deals.outside_payment.own": "Your deals with a payment: {of}. An outside record shows every payment settled: {settled} of {of}. No outside record for at least one payment: {none} of {of}. That does not mean a payment failed.",
     "deals.kind_not_stated": "Deal terms that don't say what they cover: {count} of {of}. The delivery and condition counts leave these out."
   }
 }

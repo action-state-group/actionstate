@@ -27,6 +27,7 @@ interface StandardHistoryCheckInputs {
   policy?: unknown;
   asOf?: unknown;
   deals?: unknown;
+  settlementReports?: string[];
 }
 
 // The reader's entry shape over the viewer's checkCard: an input left out is null.
@@ -41,6 +42,7 @@ function checkStandardHistoryCard(
     (inputs.asOf ?? null) as any,
     (inputs.deals ?? null) as any,
     inputs.derivation,
+    inputs.settlementReports,
   );
 }
 
@@ -56,6 +58,7 @@ const FILES = [
   "vectors-6.json",
   "vectors-7.json",
   "vectors-8.json",
+  "vectors-9.json",
 ];
 
 interface Case {
@@ -87,6 +90,9 @@ function inputsOf(c: Case): StandardHistoryCheckInputs {
     ...(has("policy") ? { policy: i.policy } : {}),
     ...(has("as_of") ? { asOf: i.as_of } : {}),
     ...(has("deals") ? { deals: i.deals } : {}),
+    ...(has("settlement_reports")
+      ? { settlementReports: i.settlement_reports as string[] }
+      : {}),
   };
 }
 
@@ -137,8 +143,8 @@ describe("vectors/standard-history-v0", () => {
       for (const c of strict) expectCase(c, true);
     });
   }
-  it("covers the 147 cases the manifest counts", () => {
-    expect(total).toBe(147);
+  it("covers the 167 cases the manifest counts", () => {
+    expect(total).toBe(167);
   });
 });
 
@@ -162,6 +168,7 @@ describe("vectors/standard-history-reader", () => {
       "standard_history/3",
       "standard_history/4",
       "standard_history/5",
+      "standard_history/9",
     ])
       expect(tokens.has(t), t).toBe(true);
     expect(plain.some((c) => c.expected.error === true)).toBe(true);
@@ -475,6 +482,7 @@ describe("the shipped script agrees on the plain path", () => {
             i.asOf ?? null,
             i.deals ?? null,
             i.derivation,
+            i.settlementReports,
           );
         if (c.expected.error === true) {
           expect(call, c.id).toThrow();

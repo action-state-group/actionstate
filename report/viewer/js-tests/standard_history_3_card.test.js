@@ -75,7 +75,7 @@ describe("the check is AAC's reference check_card under standard_history/3", () 
   }
   it("a token the check does not know is an input error", () => {
     const i = VECTORS.cases[0].inputs;
-    expect(() => api.checkCard(clone(i.card), i.policy, i.as_of, i.deals, "standard_history/9")).toThrow(/token/);
+    expect(() => api.checkCard(clone(i.card), i.policy, i.as_of, i.deals, "standard_history/10")).toThrow(/token/);
   });
 });
 

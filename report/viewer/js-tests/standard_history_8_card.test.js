@@ -105,7 +105,7 @@ describe("an entry outside the window", () => {
 describe("a card of a version this page does not know", () => {
   it("says so, and that no check failed", () => {
     const loaded = load();
-    const card = { ...clone(SHELL.card), derivation: "standard_history/9" };
+    const card = { ...clone(SHELL.card), derivation: "standard_history/10" };
     const model = loaded.api.buildModelSync(contextOf({ ...SHELL, card }, { withDeals: false }));
     expect(model.state).toBe("unknown_version");
     const out = text(renderAll(loaded, JSON.parse(JSON.stringify(model))));
@@ -119,7 +119,7 @@ describe("an unknown version with a signature that does not check", () => {
   it("is said as a signature failure, never as no check failing", async () => {
     const loaded = load();
     loaded.window.EvidenceGraph.readerCardSignature = () => Promise.resolve({ status: "FAIL", key_id: null });
-    const card = { ...clone(SHELL.card), derivation: "standard_history/9" };
+    const card = { ...clone(SHELL.card), derivation: "standard_history/10" };
     const model = await loaded.registered[0].buildModel(contextOf({ ...SHELL, card }, { withDeals: false }));
     expect(model.state).toBe("signature_failed");
     expect(text(renderAll(loaded, JSON.parse(JSON.stringify(model))))).not.toContain("No check has failed.");

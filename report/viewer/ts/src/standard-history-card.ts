@@ -47,13 +47,21 @@ const DERIVATION_6 = "standard_history/6";
 const DERIVATION_7 = "standard_history/7";
 // /8 is /7 with two seller tallies, `unanswered` and `agreed_forums`, over the deals the holder provided (SH 17).
 const DERIVATION_8 = "standard_history/8";
+// /9 is /8 with the counts labelled self reported, a business holder's declaration and, on such a card, its deals with
+// a payment by whether a record neither party made shows each payment settled (SH 18).
+const DERIVATION_9 = "standard_history/9";
+const OUTSIDE_PAYMENT_PARTS = ["settled_outside", "no_outside_record"];
+// Tokens with the seller tallies of /8 (SH 17, 18).
+function sellerTallied(d: unknown): boolean {
+  return d === DERIVATION_8 || d === DERIVATION_9;
+}
 // Tokens whose card carries the counts by kind (SH 15).
 function kinded(d: unknown): boolean {
-  return d === DERIVATION_6 || d === DERIVATION_7 || d === DERIVATION_8;
+  return d === DERIVATION_6 || d === DERIVATION_7 || sellerTallied(d);
 }
 // Tokens that split a ruled dispute into provisional and final (SH 16).
 function finalitied(d: unknown): boolean {
-  return d === DERIVATION_7 || d === DERIVATION_8;
+  return d === DERIVATION_7 || sellerTallied(d);
 }
 export function shelf(d: unknown): boolean {
   return (
@@ -167,6 +175,7 @@ const ROW_KINDS = [
   "not_stated",
 ];
 const ROW_MEMBERS_6 = ROW_MEMBERS.concat(["kind", "stated_by"]);
+const ROW_MEMBERS_9 = ROW_MEMBERS_6.concat(["settlement"]);
 const STATED_BY = ["none", "holder", "counterparty", "both"];
 const STATED_BY_STATUS: Record<string, string[]> = {
   not_due: ["none"],
@@ -215,7 +224,7 @@ function talliesOf(derivation: string): [string, string[]][] {
           ["kind_not_stated", ["count"]],
         ]
       : [],
-    derivation === DERIVATION_8
+    sellerTallied(derivation)
       ? [
           ["unanswered", ["count", "waiting"]],
           ["agreed_forums", AGREED_FORUM_PARTS],
@@ -256,7 +265,8 @@ function membersOf(derivation: string): string[] {
       "condition_claims",
       "deliveries",
       "kind_not_stated",
-      ...(derivation === DERIVATION_8 ? ["unanswered", "agreed_forums"] : []),
+      ...(sellerTallied(derivation) ? ["unanswered", "agreed_forums"] : []),
+      ...(derivation === DERIVATION_9 ? ["counts_label"] : []),
     ]);
   if (derivation === DERIVATION_5)
     return base.concat([
@@ -522,7 +532,9 @@ function checkRow(ref: string, row: Json, derivation: string): void {
   const bad = (what: string) =>
     new InputError(`deal ${ref}: ${what} ${JSON.stringify(row)}`);
   const six = kinded(derivation);
-  if (!isObj(row) || !subset(keys(row), six ? ROW_MEMBERS_6 : ROW_MEMBERS))
+  const nine = derivation === DERIVATION_9;
+  const members = nine ? ROW_MEMBERS_9 : six ? ROW_MEMBERS_6 : ROW_MEMBERS;
+  if (!isObj(row) || !subset(keys(row), members))
     throw bad("malformed row result");
   if (!has(OWED_BY, row.owed_by) || !has(ROW_STATUSES, row.status))
     throw bad("malformed row result");
@@ -534,6 +546,17 @@ function checkRow(ref: string, row: Json, derivation: string): void {
       !has(STATED_BY_STATUS[row.status] ?? STATED_BY, row.stated_by))
   )
     throw bad("row kind or stated_by");
+  // SH 18.2: every /9 row result states its settlement, null for a row that is not a payment.
+  if (
+    nine &&
+    row.settlement !== null &&
+    !(
+      row.kind === "payment" &&
+      typeof row.settlement === "string" &&
+      HEX64.test(row.settlement)
+    )
+  )
+    throw bad("row settlement");
   if (
     own(row, "value") !== has(VALUED, row.status) ||
     (own(row, "value") && !has(ROW_VALUES, row.value))
@@ -562,7 +585,7 @@ function checkEntry(deal: Json, derivation: string): void {
       keys(deal),
       derivation === DERIVATION_3
         ? ENTRY_MEMBERS_3
-        : derivation === DERIVATION_8
+        : sellerTallied(derivation)
           ? ENTRY_MEMBERS_6.concat(["forums"])
           : kinded(derivation)
             ? ENTRY_MEMBERS_6
@@ -644,7 +667,7 @@ function checkEntry(deal: Json, derivation: string): void {
         throw new InputError(
           `deal ${deal.deal}: dispute finality ${JSON.stringify(d)}`,
         );
-  if (derivation === DERIVATION_8) {
+  if (sellerTallied(derivation)) {
     // SH 17.1: every dispute states its answer; a withdrawn one never waits for one.
     for (const d of deal.disputes)
       if (
@@ -794,6 +817,60 @@ function deliveryClass(row: Json): string {
 }
 
 // The tallies SH 5 (under /3, 11) derives from the deal entries.
+/**
+ * SH 18.2 and 18.3: one settlement supports one payment row, that of the deal agreed earliest (then the lowest deal
+ * reference, by code point), over every entry held; the tally is over the counted deals with a payment row. A row is
+ * its entry's position and its own, so an entry given twice never holds a settlement twice. Run over entries already
+ * checked.
+ */
+function outsidePayment(
+  deals: Json[],
+  window: Json,
+  anchor: CardTime,
+): Record<string, number> {
+  const byCodePoint = (a: string, b: string): number => {
+    const x = Array.from(a);
+    const y = Array.from(b);
+    for (let i = 0; i < Math.min(x.length, y.length); i += 1) {
+      const d = x[i]!.codePointAt(0)! - y[i]!.codePointAt(0)!;
+      if (d !== 0) return d;
+    }
+    return x.length - y.length;
+  };
+  const order = deals
+    .map((_, n) => n)
+    .sort(
+      (a, b) =>
+        byCodePoint(deals[a].agreed_at, deals[b].agreed_at) ||
+        byCodePoint(deals[a].deal, deals[b].deal),
+    );
+  const holds = new Map<string, string>();
+  for (const n of order)
+    deals[n].rows.forEach((r: Json, i: number) => {
+      if (
+        r.kind === "payment" &&
+        r.settlement !== null &&
+        !holds.has(r.settlement)
+      )
+        holds.set(r.settlement, `${n}:${i}`);
+    });
+  const t = zero(OUTSIDE_PAYMENT_PARTS);
+  deals.forEach((deal: Json, n: number) => {
+    if (!inWindow(time(deal.agreed_at), window, anchor)) return;
+    let paid = false;
+    let settled = true;
+    deal.rows.forEach((r: Json, i: number) => {
+      if (r.kind !== "payment") return;
+      paid = true;
+      settled = settled && holds.get(r.settlement) === `${n}:${i}`;
+    });
+    if (!paid) return;
+    t.of! += 1;
+    t[settled ? "settled_outside" : "no_outside_record"]! += 1;
+  });
+  return t;
+}
+
 function counts(
   deals: Json[],
   window: Json,
@@ -875,7 +952,7 @@ function counts(
             t["condition_claims"].lost += 1;
         }
     }
-    if (derivation === DERIVATION_8 && deal.role === "provided") {
+    if (sellerTallied(derivation) && deal.role === "provided") {
       // SH 17.3: the seller tallies, over the deals the holder provided.
       t["agreed_forums"].of += 1;
       if (deal.forums.length === 0) t["agreed_forums"].none += 1;
@@ -946,6 +1023,8 @@ function counts(
       tally.by_forum[x.forum] += 1;
     }
   }
+  if (derivation === DERIVATION_9)
+    t["outside_payment"] = outsidePayment(deals, window, anchor);
   t["bands"] = order.sort(bandOrder);
   t["disputes"] = disputes;
   return t;
@@ -985,7 +1064,15 @@ function tallyForm(t: Json, parts: string[]): boolean {
 }
 
 function cardForm(card: Json, derivation: string): boolean {
-  if (!isObj(card) || !sameSet(keys(card), membersOf(derivation))) return false;
+  if (!isObj(card)) return false;
+  // SH 18.3: a business holder's /9 card adds both members or neither.
+  const business =
+    derivation === DERIVATION_9 &&
+    (own(card, "holder_business") || own(card, "outside_payment"));
+  const members = business
+    ? membersOf(derivation).concat(["holder_business", "outside_payment"])
+    : membersOf(derivation);
+  if (!sameSet(keys(card), members)) return false;
   if (card.derivation !== derivation || !has(HOLDER_KINDS, card.holder_kind))
     return false;
   if (card.controller_class !== CONTROLLER_CLASSES[card.holder_kind])
@@ -994,6 +1081,15 @@ function cardForm(card: Json, derivation: string): boolean {
     !["anchor", "policy"].every(
       (m) => typeof card[m] === "string" && HEX64.test(card[m]),
     )
+  )
+    return false;
+  if (derivation === DERIVATION_9 && card.counts_label !== "self_reported")
+    return false;
+  if (
+    business &&
+    (card.holder_business !== "declared" ||
+      card.holder_kind !== "node" ||
+      !tallyForm(card.outside_payment, OUTSIDE_PAYMENT_PARTS))
   )
     return false;
   if (typeof card.since !== "string" || !MONTH.test(card.since)) return false;
@@ -1192,7 +1288,14 @@ function denominator(card: Json, derivation: string): boolean {
   )
     return false;
   // SH 17.3: agreed_forums counts the deals provided; unanswered, disputes received, none with no deal provided.
-  if (derivation === DERIVATION_8) {
+  // SH 18.3: outside_payment's two parts partition it, among the counted deals.
+  if (
+    own(card, "outside_payment") &&
+    (!partitions(card.outside_payment, OUTSIDE_PAYMENT_PARTS) ||
+      big(card.outside_payment.of) > big(card.outcomes.of))
+  )
+    return false;
+  if (sellerTallied(derivation)) {
     const provided = big(card.roles.provided);
     const received = card.disputes.received;
     if (
@@ -1231,6 +1334,9 @@ const status = (ok: boolean): PropertyStatus => (ok ? "PASS" : "FAIL");
  * recomputed over the card's own window, whatever the token; the policy's
  * window is only compared with it (`window_from_policy`). A number read
  * with its spelling (a strict JSON decode's JsonNumber) tells 2 from 2.0.
+ * `settlementReports` names the settlements whose check reports were handed
+ * over with the entries: without one an entry names, a business holder's /9
+ * card is not recomputed (SH 18.3).
  */
 export function checkCard(
   cardIn: Json,
@@ -1238,6 +1344,7 @@ export function checkCard(
   asOf: Json,
   deals: Json,
   derivation: string = DERIVATION,
+  settlementReports: readonly string[] = [],
 ): CardProperties {
   if (
     !has(
@@ -1250,6 +1357,7 @@ export function checkCard(
         DERIVATION_6,
         DERIVATION_7,
         DERIVATION_8,
+        DERIVATION_9,
       ],
       derivation,
     )
@@ -1316,9 +1424,21 @@ export function checkCard(
       time(asOf.anchor_time),
       derivation,
     );
-    p.counts_recompute = status(
-      keys(derived).every((k) => equal(card[k], derived[k])),
-    );
+    const business = own(card, "holder_business");
+    if (!business) delete derived["outside_payment"];
+    // SH 18.3: without a settlement's check report the card's outside_payment is not recomputed.
+    const unreported =
+      business &&
+      deals.some((d: Json) =>
+        d.rows.some(
+          (r: Json) =>
+            typeof r.settlement === "string" &&
+            !settlementReports.includes(r.settlement),
+        ),
+      );
+    p.counts_recompute = unreported
+      ? "NOT_CHECKED"
+      : status(keys(derived).every((k) => equal(card[k], derived[k])));
   }
   return p;
 }

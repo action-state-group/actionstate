@@ -326,9 +326,9 @@ describe("each branch of the reading, as the Python module reads it", () => {
   });
 
   it("refuses a token that is not a standard_history token, as an input error", () => {
-    expect(() => checkCard({}, null, null, null, "standard_history/9")).toThrow(
-      StandardHistoryInputError,
-    );
+    expect(() =>
+      checkCard({}, null, null, null, "standard_history/10"),
+    ).toThrow(StandardHistoryInputError);
   });
 });
 
