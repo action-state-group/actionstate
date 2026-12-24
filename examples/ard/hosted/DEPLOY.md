@@ -339,7 +339,9 @@ file from a new log changed, so the readers go first.
 
      The new profile takes nothing but the keys from the old one. Give `declare` the same answers as before, and set the
      same witness: `--no-witness` if the old profile had none, and its endpoint and key under `checkpoint:` in the new
-     profile's file if it was not the default one. A scheduled `cll checkpoint cadence` that names the profile goes on with
+     profile's file if it was not the default one. If you forget the witness, the profile still answers, and `respond`
+     says "no witness receipt is held for the checkpoint this card is as of": the one who asked cannot tell the card's
+     age, and a retail buyer's rules do not accept it. A scheduled `cll checkpoint cadence` that names the profile goes on with
      the new store. Until the first tick, about five minutes later, a History card is refused with
      `coverage_unsatisfiable`.
 3. **Ask it once from another machine.** Section 7 for a seller.
