@@ -18,13 +18,14 @@ import hashlib
 import os
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
 import adjudicator as adj
 import flow
 import party as pt
+import screens
 from cast import (BACKFILL, BACKFILL_ITEM, BACKFILL_LABEL, BACKFILL_PRICE_MSAT, BACKFILL_SELLER, BUYER, HELD_FROM, SAMPLE_DEALS, SEED_RAIL, SELLERS,
                   sample_buyer, sample_seller)
 
@@ -251,9 +252,9 @@ def sample_made_line(took_s: float, held_from: float) -> str:
     windows end, a minute or two ahead of the clock; a seller's agent waits for it before it publishes its card
     (``flow.SellerAgent.wait_sample_held``). It names no "windows": the same command opens the Goose windows
     (evidencebook-skills#518)."""
-    when = datetime.fromtimestamp(held_from).astimezone()
-    return (f"Sample history made in {took_s:.0f} s. Each seller's card counts it from {when:%H:%M:%S %Z}; a seller "
-            f"window opened before then waits until {when:%H:%M:%S} to publish its card.")
+    when = screens.local_time(datetime.fromtimestamp(held_from, timezone.utc).isoformat())  # the viewer's form (#1783)
+    return (f"Sample history made in {took_s:.0f} s. Each seller's card counts it from {when}; a seller "
+            f"window opened before then waits until {when} to publish its card.")
 
 
 def _floor_minute(at: float) -> int:
