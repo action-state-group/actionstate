@@ -607,11 +607,12 @@ export async function withNestedCases(
       claims.push(claim);
       continue;
     }
+    // Claims citing one report share its copy: once one of them is contradicted
+    // nothing is lent to any, and a later claim never puts it back.
+    const held = records.get(reportPage) ?? reportRecord;
     records.set(
       reportPage,
-      contradicts(report, claim)
-        ? withoutLent(reportRecord, report, claim)
-        : reportRecord,
+      contradicts(report, claim) ? withoutLent(held, report, claim) : held,
     );
     const keys = [reportPage];
     // The conversation only when the log binds it and its own case fields

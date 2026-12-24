@@ -76,7 +76,7 @@
     "card.gap.notes.none": "This report does not carry the judge's reason.",
     "card.gap.notes.case-withheld": "The judge's reason is withheld with the conversation text.",
     "card.gap.notes.ambiguous": "This page cannot tell which of the judge's reasons goes with this verdict.",
-    "card.gap.notes.contradicted": "The record disclosed for this case does not match this verdict, so its reason is not shown.",
+    "card.gap.notes.contradicted": "The record disclosed for this case does not match this result, so its reason is not shown.",
     "card.pf.case-record": "Conversation record",
     "card.pf.case-record.holds-transcript": "{record} (holds the transcript)",
     "card.pf.case-record.not-stated": "not stated by the reports",

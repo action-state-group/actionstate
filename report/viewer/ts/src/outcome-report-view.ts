@@ -603,10 +603,11 @@ function criterionWord(c: DrawnCriterion, w: Words): Worded {
 
 /** The plain note for a rule whose report carries no rationale: why there is none. */
 function noNoteText(c: DrawnCriterion, w: Words): string {
+  // A report that contradicts the claim is said for either tier.
+  if (reportContradicts(c.claim)) return w.t("lines.no-note.contradicted");
   // A recomputed rule has no judge whose notes could be missing (#1353).
   if (c.claim?.tier === "recomputed") return "";
   if (reasonAmbiguous(c.claim)) return w.t("lines.no-note.ambiguous");
-  if (reportContradicts(c.claim)) return w.t("lines.no-note.contradicted");
   if (caseTextWithheld(c.claim)) return w.t("lines.no-note.case-withheld");
   switch (c.reportState) {
     case "withheld":
@@ -1089,7 +1090,10 @@ function conversationBody(
           reportState: criterion.reportState,
           wordingWithheld: caseTextWithheld(criterion.claim),
           ...(criterion.claim.tier === "recomputed"
-            ? { recomputed: true, noNote: "" }
+            ? {
+                recomputed: true,
+                ...(reportContradicts(criterion.claim) ? {} : { noNote: "" }),
+              }
             : {}),
         },
       ];

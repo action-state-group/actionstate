@@ -2178,7 +2178,8 @@ function sessionBody(
           rationaleFrom: test,
           // A rule not yet in force has no reason drawn, so none is missing.
           noNote:
-            test.tier === "recomputed" || test.verdict === "not_yet_in_force"
+            (test.tier === "recomputed" && !reportContradicts(test.claim)) ||
+            test.verdict === "not_yet_in_force"
               ? ""
               : notesGap([test.reportState], w, [test.claim]),
           ...(test.tier === "recomputed" ? { recomputed: true } : {}),
