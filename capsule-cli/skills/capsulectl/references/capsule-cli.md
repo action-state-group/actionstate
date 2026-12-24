@@ -355,7 +355,7 @@ there and run every step below there.
    and tell the person.
 
    ```
-   {"coverage":{"min_freshness":1},"deadline":"DEADLINE","derivation":"DERIVATION","nonce":"FRESH_NONCE","subject":{"SUBJECT":null}}
+   {"coverage":{"min_freshness":1},"deadline":"DEADLINE","derivation":"DERIVATION","nonce":"FRESH_NONCE","profile":"evidence-interop/3","subject":{"SUBJECT":null}}
    ```
 
 3. Send it, after "Before you send" above. For a relay on a private network,
