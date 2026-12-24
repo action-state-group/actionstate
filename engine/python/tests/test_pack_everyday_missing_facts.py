@@ -101,6 +101,8 @@ def test_several_missing_facts_are_one_question(tmp_path):
 def test_a_rule_that_cites_no_check_takes_no_missing_fact(kind, member, tmp_path):
     source = yaml.safe_load((EVERYDAY / "pack-source.yaml").read_text())
     row = next(o for o in source["obligations"] if o.get("measurability") == "declared_not_measured")
+    if "mode" in kind:  # a judged rule that is not also a declared one
+        del row["measurability"], row["evidence_instrument"]
     row.update(kind, **member)
     shutil.copytree(EVERYDAY, tmp_path, dirs_exist_ok=True)
     (tmp_path / "pack-source.yaml").write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True))

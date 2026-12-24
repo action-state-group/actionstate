@@ -20,12 +20,12 @@ func TestRecordOnlyIsRefusedOnARefusingRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, edit := range map[string][2]string{
-		"a NEVER rule":   {"    check: credential_pattern\n", "    check: credential_pattern\n    missing_fact: record\n"},
-		"dedupe":         {"    check: dedupe\n", "    check: dedupe\n    missing_fact: record\n"},
-		"rate_cap":       {"    check: recurring_charge\n", "    check: rate_cap\n"},
+		"a NEVER rule":    {"    check: credential_pattern\n", "    check: credential_pattern\n    missing_fact: record\n"},
+		"dedupe":          {"    check: dedupe\n", "    check: dedupe\n    missing_fact: record\n"},
+		"rate_cap":        {"    check: recurring_charge\n", "    check: rate_cap\n"},
 		"a declared rule": {"    measurability: declared_not_measured\n", "    measurability: declared_not_measured\n    missing_fact: ask\n"},
-		"a comma field":  {"record_when_missing: [offer_fields_changed]", `record_when_missing: ["offer_fields_changed,offer_fields_basis"]`},
-		"an empty field": {"record_when_missing: [offer_fields_changed]", `record_when_missing: [""]`},
+		"a comma field":   {"record_when_missing: [offer_fields_changed]", `record_when_missing: ["offer_fields_changed,offer_fields_basis"]`},
+		"an empty field":  {"record_when_missing: [offer_fields_changed]", `record_when_missing: [""]`},
 	} {
 		changed := strings.Replace(string(raw), edit[0], edit[1], 1)
 		if changed == string(raw) {
