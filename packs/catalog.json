@@ -144,9 +144,9 @@
     {
       "path": "packs/eu-ai-act-obligations",
       "id": "eu-ai-act-obligations",
-      "version": "0.5.5",
+      "version": "0.5.6",
       "scope": "after_the_fact",
-      "definition_digest": "22662f1585665bed3aea334c118ad186ebbc863522544de3f6cde87cfadd878a",
+      "definition_digest": "aeedbcbf9a2e01f6cd95b5192a7676b52dd51a9a3374ea9fae025f38f70e9d7f",
       "source": "packs/eu-ai-act-obligations/pack-source.yaml",
       "compiled": "packs/eu-ai-act-obligations/compiled",
       "label": "example"

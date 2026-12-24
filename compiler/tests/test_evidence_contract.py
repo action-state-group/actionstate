@@ -540,7 +540,7 @@ class RecomputedGrant798(unittest.TestCase):
 
     def test_each_new_version_is_what_its_source_compiles_to(self):
         for source, ref in ((REPO_ROOT / "packs/inference-deals/pack-source.yaml", "inference-deals@0.1.4"),
-                            (EU_SOURCE, "eu-ai-act-obligations@0.5.5"),
+                            (EU_SOURCE, "eu-ai-act-obligations@0.5.6"),
                             (REPO_ROOT / "compiler/specs/agent-activity-starter.yaml", "agent-activity-starter@2"),
                             (REPO_ROOT / "compiler/specs/tau2-airline-no-judge.yaml", "tau2-airline-no-judge@2")):
             with self.subTest(ref=ref):
@@ -556,12 +556,13 @@ class RecomputedGrant798(unittest.TestCase):
         self.assertEqual(before - after, {art50})
         self.assertEqual(after - before, set())
         # What a Result producer copies onto its claims (judge/rollup_day.py, judge_bundle.py).
-        # #891: 0.5.3 grants exactly what 0.5.2 does, as do 0.5.4 and 0.5.5, the current compiled pack.
+        # #891: 0.5.3 grants exactly what 0.5.2 does, as do 0.5.4, 0.5.5 and 0.5.6, the current compiled pack.
         self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.3")), after)
         self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.4")), after)
         self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.5")), after)
+        self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.6")), after)
         compiled = json.loads((REPO_ROOT / "packs/eu-ai-act-obligations/compiled/compiled.json").read_text())
-        self.assertEqual(compiled["contract_ref"], "eu-ai-act-obligations@0.5.5")
+        self.assertEqual(compiled["contract_ref"], "eu-ai-act-obligations@0.5.6")
         granted = {c["id"] for c in compiled["clauses"]
                    if ec.grants_out_of_scope(c, compiled["switches"], compiled["contract_ref"])}
         self.assertEqual(granted, after)

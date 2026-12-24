@@ -1,0 +1,1 @@
+- The EU AI Act pack (0.5.6) counts its Art 26(11) row as met only when the customer was told an AI made the decision; an AI that was only obvious from the conversation now reads not met (#1831).
