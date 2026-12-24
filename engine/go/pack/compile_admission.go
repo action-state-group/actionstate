@@ -35,8 +35,9 @@ var (
 )
 
 // notAString marks a mapping key that is not a string, which shape refuses
-// where a currency or a band unit is named.
-const notAString = "\x00"
+// where a currency or a band unit is named. No string a source can hold starts
+// with it: it is not UTF-8.
+const notAString = "\xff"
 
 func plainOK(v string) bool {
 	return v == "" || decimalInt.MatchString(v) || dottedVersion.MatchString(v) ||
@@ -70,16 +71,6 @@ func textIssues(n *yaml.Node) issueList {
 // markKeys rewrites the keys of accept and of each tier's max_decade that do
 // not read as strings, so the source parses and shape can refuse them by name.
 func markKeys(doc *yaml.Node) {
-	child := func(n *yaml.Node, key string) *yaml.Node {
-		if n != nil && n.Kind == yaml.MappingNode {
-			for i := 0; i+1 < len(n.Content); i += 2 {
-				if n.Content[i].Value == key {
-					return n.Content[i+1]
-				}
-			}
-		}
-		return nil
-	}
 	mark := func(n *yaml.Node) {
 		if n == nil || n.Kind != yaml.MappingNode {
 			return
@@ -100,10 +91,10 @@ func markKeys(doc *yaml.Node) {
 		return
 	}
 	root := doc.Content[0]
-	mark(child(root, "accept"))
-	if tiers := child(root, "tiers"); tiers != nil && tiers.Kind == yaml.SequenceNode {
+	mark(childNode(root, "accept"))
+	if tiers := childNode(root, "tiers"); tiers != nil && tiers.Kind == yaml.SequenceNode {
 		for _, t := range tiers.Content {
-			mark(child(t, "max_decade"))
+			mark(childNode(t, "max_decade"))
 		}
 	}
 }

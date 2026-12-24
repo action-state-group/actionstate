@@ -172,15 +172,31 @@ func readSource(text []byte) (any, issueList, error) {
 	return v, lint, err
 }
 
-// isAdmissionNode says the document states scope.kind admission.
+// isAdmissionNode says the document states scope.kind admission. It reads the
+// nodes, never decoding them: the decoder panics on some hostile mappings.
 func isAdmissionNode(doc *yaml.Node) bool {
-	var head struct {
-		Scope struct {
-			Kind string `yaml:"kind"`
-		} `yaml:"scope"`
+	if len(doc.Content) == 0 {
+		return false
 	}
-	_ = doc.Decode(&head) // a source that does not decode this way is not one
-	return head.Scope.Kind == "admission"
+	kind := childNode(childNode(doc.Content[0], "scope"), "kind")
+	return kind != nil && kind.Kind == yaml.ScalarNode && kind.Value == "admission"
+}
+
+// childNode is the value of key in the mapping n, through aliases; nil when
+// there is none.
+func childNode(n *yaml.Node, key string) *yaml.Node {
+	if n != nil && n.Kind == yaml.AliasNode {
+		n = n.Alias
+	}
+	if n == nil || n.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value == key {
+			return n.Content[i+1]
+		}
+	}
+	return nil
 }
 
 func fromNode(n *yaml.Node, open map[*yaml.Node]bool) (any, error) {

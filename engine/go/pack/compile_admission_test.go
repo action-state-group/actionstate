@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -65,6 +66,28 @@ func TestAdmissionSourceWithAnAliasIntoItselfIsRefused(t *testing.T) {
 	text := []byte("scope: {kind: admission}\nrows: &r [*r]\n")
 	_, issues, err := ValidateSource(text)
 	if err != nil || len(issues) == 0 {
+		t.Errorf("issues %v, err %v", issues, err)
+	}
+}
+
+func TestAHostileMappingIsRefusedNotAPanic(t *testing.T) {
+	for _, text := range []string{
+		"scope: {kind: admission}\nx: {<<: {[a]: 1}}\n",
+		"scope: {<<: {[a]: 1}, kind: admission}\n",
+		"? [a]\n: 1\nscope: {kind: admission}\n",
+	} {
+		_, issues, err := ValidateSource([]byte(text))
+		if err == nil && len(issues) == 0 {
+			t.Errorf("%q was accepted", text)
+		}
+	}
+}
+
+// A currency written "\0USD" is a string: the loader judges it, not the key mark.
+func TestACurrencyStartingWithNULIsAString(t *testing.T) {
+	text := bytes.Replace([]byte(readPackSource(t, "admission-baseline")), []byte("  USDT: {band: USD"), []byte("  \"\\0USD\": {band: USD"), 1)
+	_, issues, err := ValidateSource(text)
+	if err != nil || strings.Contains(strings.Join(issues, "\n"), "must be written as a string") {
 		t.Errorf("issues %v, err %v", issues, err)
 	}
 }
