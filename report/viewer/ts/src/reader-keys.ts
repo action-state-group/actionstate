@@ -63,9 +63,10 @@ function count(context: VerifiedBundleContext): Counted | undefined {
     othersPassed: 0,
   };
   const listed = (context.bundle as { records?: unknown }).records;
+  if (!Array.isArray(listed)) return undefined;
   // The verifier gives no result for an entry that is not an object. Any entry
   // kept here that it skipped leaves the two lengths apart.
-  const records = (Array.isArray(listed) ? listed : []).filter(
+  const records = listed.filter(
     (entry) =>
       typeof entry === "object" && entry !== null && !Array.isArray(entry),
   );

@@ -5,9 +5,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { parseCoseKey } from "@action-state-group/agent-action-capsule";
-// Not exported by the package: the verifier's own class, to make the entry it skips.
-import { JsonNumber } from "../node_modules/@action-state-group/agent-action-capsule/dist/json.js";
+import {
+  JsonNumber,
+  parseCoseKey,
+} from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { checkedSummaryLine } from "../src/evidence-graph-view.js";
 import { matchedLine, otherSideLine, readKeyFile } from "../src/reader-keys.js";
@@ -394,7 +395,8 @@ describe("an ML-DSA page", async () => {
           withHalf(own, { records: records as never }),
           page,
         );
-        expect(verify(root)).not.toBe("verified");
+        expect(verify(root)).toBe("failed");
+        expect(root.textContent).not.toContain("ML-DSA signatures match");
       },
     );
 
