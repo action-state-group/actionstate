@@ -5,6 +5,9 @@
 import {
   buildVerifiedBundleContext,
   parseCoseKey,
+  UNVERIFIED_BUNDLE_REFUSAL,
+  VERIFICATION_BANNER_LINES,
+  type VerificationBanner,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
 import { mldsaName, readEnvelope } from "./record-page.js";
@@ -45,13 +48,8 @@ interface Counted {
   othersPassed: number;
 }
 
+/** The verifier's own verdict on each record the bundle lists, kept or refused. */
 function count(context: VerifiedBundleContext): Counted {
-  const claim = context.strict?.claims.find((c) => c.name === "signatures");
-  const left = (id: string): boolean =>
-    claim === undefined ||
-    claim.findings.some(
-      (f) => f.startsWith("producer_signature_") && f.endsWith(`:${id}`),
-    );
   const counted: Counted = {
     total: 0,
     passed: 0,
@@ -61,22 +59,26 @@ function count(context: VerifiedBundleContext): Counted {
     others: 0,
     othersPassed: 0,
   };
-  for (const [id, record] of context.recordIndex) {
-    const hex = (record as { signature?: unknown }).signature;
-    if (typeof hex !== "string") continue;
-    if (claim?.findings.includes(`producer_signature_invalid:${id}`))
-      counted.invalid += 1;
-    if (mldsaName(hex) === undefined) {
+  const records = (context.bundle as { records?: unknown[] }).records ?? [];
+  (context.strict?.records ?? []).forEach((record, index) => {
+    if (record.signature === "unclaimed") return;
+    const hex = (records[index] as { signature?: unknown } | undefined)
+      ?.signature;
+    const passed = record.signature === "authored" ? 1 : 0;
+    if (record.signature === "invalid") counted.invalid += 1;
+    if (typeof hex !== "string" || mldsaName(hex) === undefined) {
       counted.others += 1;
-      if (!left(id)) counted.othersPassed += 1;
-    } else {
-      counted.total += 1;
-      if (!left(id)) counted.passed += 1;
-      if (claim?.findings.includes(`producer_signature_unchecked:${id}`))
-        counted.missing += 1;
-      counted.kids.push(readEnvelope(hex)?.kid);
+      counted.othersPassed += passed;
+      return;
     }
-  }
+    counted.total += 1;
+    counted.passed += passed;
+    counted.kids.push(readEnvelope(hex)?.kid);
+    // `kid` is set only where no key given resolved it: a runtime without
+    // ML-DSA leaves a signature unchecked for another reason.
+    if (record.signature === "unchecked" && record.kid !== undefined)
+      counted.missing += 1;
+  });
   return counted;
 }
 
@@ -103,21 +105,50 @@ async function otherSide(
   }
 }
 
+export type OtherSide = "passed" | "failed" | "unchecked";
+
 /**
  * What the other side's signatures add to the page's own checks: "failed" where
- * one does not verify (or the part cannot be read), "unchecked" where the key
- * one names was not given, undefined where there is nothing to add.
+ * one does not verify (or the part cannot be read), "unchecked" where one was
+ * not checked, "passed" where all were, undefined where there are none.
  */
 export async function otherSideSignatures(
   context: VerifiedBundleContext,
   keys: ReaderKey[] | undefined,
-): Promise<"failed" | "unchecked" | undefined> {
+): Promise<OtherSide | undefined> {
   const half = await otherSide(context, keys);
   if (half === undefined) return undefined;
   if (half === "unreadable" || half.invalid > 0) return "failed";
-  return half.passed < half.total || half.othersPassed < half.others
-    ? "unchecked"
-    : undefined;
+  if (half.passed < half.total || half.othersPassed < half.others)
+    return "unchecked";
+  return half.total + half.others > 0 ? "passed" : undefined;
+}
+
+/**
+ * The banner with the other side's signatures counted: never better than the
+ * page's own checks. Used by the page and by the static builder.
+ */
+export function withOtherSide(
+  banner: VerificationBanner,
+  other: OtherSide | undefined,
+): VerificationBanner {
+  if (other === undefined || other === "passed" || banner.state === "failed")
+    return banner;
+  return other === "failed"
+    ? {
+        ...banner,
+        state: "failed",
+        verdict: "invalid",
+        line: VERIFICATION_BANNER_LINES.refused,
+        detail: "",
+        refusal: UNVERIFIED_BUNDLE_REFUSAL,
+      }
+    : {
+        ...banner,
+        state: "incomplete",
+        verdict: "incomplete",
+        line: VERIFICATION_BANNER_LINES.incomplete,
+      };
 }
 
 /** A COSE_Key file, its hex, or a JSON file with a `cose_key` member (a store's record-key.json). */
@@ -177,12 +208,16 @@ export async function addReaderKeyControl(
   source: "page" | "reader" | undefined,
   pageHadKeys: boolean,
   keys: ReaderKey[] | undefined,
-  redraw: (keys: ReaderKey[]) => Promise<void>,
+  /** Absent on a page that runs no script: it takes no key. */
+  redraw: ((keys: ReaderKey[]) => Promise<void>) | undefined,
 ): Promise<void> {
+  // Another render may take the root while the other side is verified.
+  const drawn = root.firstElementChild;
   root.querySelectorAll("[data-reader-key]").forEach((node) => node.remove());
   const own = count(context);
   const half = await otherSide(context, keys);
   const theirs = half === "unreadable" ? undefined : half;
+  if (root.firstElementChild !== drawn) return;
   const total = own.total + (theirs?.total ?? 0);
   const passed = own.passed + (theirs?.passed ?? 0);
   if (total === 0) return;
@@ -203,7 +238,9 @@ export async function addReaderKeyControl(
           ? WORDS.readerMany
           : WORDS.pageMany
         : WORDS[source]
-      : source === "reader" && passed === 0
+      : source === "reader" &&
+          // every one names a key that was not loaded
+          own.missing + (theirs?.missing ?? 0) === total
         ? pageHadKeys
           ? WORDS.unmatchedWithPageKeys
           : WORDS.unmatched
@@ -278,6 +315,10 @@ export async function addReaderKeyControl(
     );
     box.prepend(line);
   }
+  if (redraw === undefined) {
+    place(root, box);
+    return;
+  }
   // The browser's own file control says "No file chosen" after the page is
   // drawn again with the keys, so a button opens it instead.
   const load = document.createElement("button");
@@ -302,6 +343,11 @@ export async function addReaderKeyControl(
     if (loaded.length > 0) await redraw(loaded);
   });
   box.append(load, input, problem);
+  place(root, box);
+}
+
+function place(root: HTMLElement, box: HTMLElement): void {
+  if (box.childElementCount === 0) return;
   const verdict = root.querySelector("[data-verify]");
   // Below the whole verdict bar, so it sits at the same place on every page.
   if (verdict?.parentElement == null) root.append(box);

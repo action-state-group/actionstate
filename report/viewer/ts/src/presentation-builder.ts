@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { otherSideSignatures, withOtherSide } from "./reader-keys.js";
 import { declaredGrouping } from "./contract-pack-text.js";
 import { checkChartsAgainst } from "./chart-dataset.js";
 import {
@@ -1135,9 +1136,10 @@ async function packageStatic(
   // The page above verified the bundle alone, with no witness directory, so
   // the state it must show is AAC's for that context, not the caller's (a
   // directory the caller passed makes a witnessed log `verified` only there).
-  const banner = verificationBanner(
-    await buildVerifiedBundleContext(common.bundle),
-    stamps,
+  const alone = await buildVerifiedBundleContext(common.bundle);
+  const banner = withOtherSide(
+    verificationBanner(alone, stamps),
+    await otherSideSignatures(alone, undefined),
   );
   const checked = banner.state;
   // AAC 0.18.0: a bundle whose own checks all passed but that no witness

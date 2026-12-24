@@ -16,7 +16,11 @@ import {
   rememberCandidateKeys,
   snapshotCandidateKeys,
 } from "./candidate-keys.js";
-import { addReaderKeyControl, otherSideSignatures } from "./reader-keys.js";
+import {
+  addReaderKeyControl,
+  otherSideSignatures,
+  withOtherSide,
+} from "./reader-keys.js";
 import { checkCounterpartyHalfLines } from "./counterparty-half.js";
 import {
   checkCountersignedCopy,
@@ -2789,11 +2793,11 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
     "Didn't verify: the check report this page carries does not match this file.",
 };
 const STANDALONE_REPORT_CHECK = "deal-report-";
-/** The other side's signatures, where the page lacks a key to check them (actionstate#2566). */
+/** The other side's signatures, checked or not (actionstate#2566). */
 // Not one of AAC's ids: the list words it itself.
-const OTHER_SIDE_UNCHECKED =
+const OTHER_SIDE_SIGNATURES =
   "other-side-signatures" as VerificationCheckLists["page"][number];
-const OTHER_SIDE_UNCHECKED_LINE =
+const OTHER_SIDE_LINE =
   "The producer signatures on the other side's records that this file carries.";
 const standaloneReportLine = (
   failure: PageReportFailure,
@@ -2883,8 +2887,8 @@ function renderCheckLists(
               id.slice(STANDALONE_REPORT_CHECK.length) as PageReportFailure,
               verdict,
             )
-          : id === OTHER_SIDE_UNCHECKED
-            ? OTHER_SIDE_UNCHECKED_LINE
+          : id === OTHER_SIDE_SIGNATURES
+            ? OTHER_SIDE_LINE
             : verificationCheckWords(
                 id as VerificationCheckLists["page"][number],
                 which === "not-checked"
@@ -3015,7 +3019,8 @@ async function renderVerificationPage(
   noticeNamesCommand = false,
   /** Which layout drew the page, stated under Technical details (design note section 4.5). */
   layoutPlan?: PagePlan,
-  otherSideUnchecked = false,
+  /** The other side's signatures where the page counted them; a failed one is `reportFailed`'s. */
+  otherSide?: "passed" | "unchecked",
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -3091,15 +3096,18 @@ async function renderVerificationPage(
         checkLists: moveClosureToNotChecked(builtModel.checkLists),
       }
     : builtModel;
-  const model = otherSideUnchecked
-    ? {
-        ...closed,
-        checkLists: {
-          ...closed.checkLists,
-          notChecked: [...closed.checkLists.notChecked, OTHER_SIDE_UNCHECKED],
-        },
-      }
-    : closed;
+  // The other side's line stands in the list that says what became of it.
+  const listed = otherSide === "passed" ? "page" : "notChecked";
+  const model =
+    otherSide === undefined
+      ? closed
+      : {
+          ...closed,
+          checkLists: {
+            ...closed.checkLists,
+            [listed]: [...closed.checkLists[listed], OTHER_SIDE_SIGNATURES],
+          },
+        };
 
   // AAC's page model carries no presentation refusals: this registry lays
   // its refusal rows over AAC's extension rows (the integrity words from
@@ -3726,13 +3734,15 @@ async function renderVerificationPage(
     rungs.notChecked === 0
       ? { ...rungs, notChecked: 1 }
       : rungs;
-  // The rung counts know only this bundle's records: the other side's is one more.
-  const shownCounts = () =>
-    pageCounts === undefined
-      ? checkCounts(counted)
-      : otherSideUnchecked
-        ? { ...pageCounts, notChecked: pageCounts.notChecked + 1 }
-        : pageCounts;
+  // Neither count knows the other side's records: they are one more check,
+  // which `checkCounts` already has where the list says it was not run.
+  const shownCounts = () => {
+    const counts = pageCounts ?? checkCounts(counted);
+    if (otherSide === "passed") return { ...counts, passed: counts.passed + 1 };
+    if (otherSide === "unchecked" && pageCounts !== undefined)
+      return { ...counts, notChecked: counts.notChecked + 1 };
+    return counts;
+  };
   const countedLists = () => ({
     notChecked: counted.checkLists.notChecked,
     failed: counted.checkLists.failed,
@@ -6491,7 +6501,14 @@ export async function renderEvidenceGraph(
       options,
       guestRun === true,
     ).then(() =>
-      offerReaderKey(input, root, countersigners, options, guestRun === true),
+      offerReaderKey(
+        input,
+        root,
+        countersigners,
+        options,
+        guestRun === true,
+        false,
+      ),
     );
   }
   // Verify first. Until the verification result is in hand the page shows
@@ -6539,6 +6556,7 @@ export async function renderEvidenceGraph(
       countersigners,
       options,
       guestRun === true,
+      true,
     );
   } catch (err) {
     if (checking.parentNode === root) {
@@ -6562,9 +6580,12 @@ async function offerReaderKey(
   countersigners: CountersignerSource | undefined,
   options: RenderEvidenceGraphOptions,
   guestRun: boolean,
+  /** The keys in `options` are the ones `context` was verified with. */
+  verifiedHere: boolean,
 ): Promise<void> {
   if (guestRun) return;
-  const source = options.candidateKeysSource;
+  // A context the caller verified may have used other keys: say nothing of whose.
+  const source = verifiedHere ? options.candidateKeysSource : undefined;
   if (source === "page") rootsWithPageKeys.add(root);
   const pageHadKeys = rootsWithPageKeys.has(root);
   const used = options.candidateKeys && [...options.candidateKeys];
@@ -6574,19 +6595,21 @@ async function offerReaderKey(
     source,
     pageHadKeys,
     used,
-    async (keys) => {
-      const next: RenderEvidenceGraphOptions = {
-        ...options,
-        guestRun,
-        // A second load adds to the reader's keys: a deal has one per party.
-        candidateKeys: [
-          ...(source === "reader" ? (options.candidateKeys ?? []) : []),
-          ...keys,
-        ],
-        candidateKeysSource: "reader",
-      };
-      await renderEvidenceGraph(context.bundle, root, countersigners, next);
-    },
+    options.noScript === true
+      ? undefined
+      : async (keys) => {
+          const next: RenderEvidenceGraphOptions = {
+            ...options,
+            guestRun,
+            // A second load adds to the reader's keys: a deal has one per party.
+            candidateKeys: [
+              ...(source === "reader" ? (options.candidateKeys ?? []) : []),
+              ...keys,
+            ],
+            candidateKeysSource: "reader",
+          };
+          await renderEvidenceGraph(context.bundle, root, countersigners, next);
+        },
   );
 }
 
@@ -8132,15 +8155,9 @@ async function drawVerifiedContext(
       detail: "",
     };
   }
-  // A signature of the other side's left unchecked: never a verified or an
-  // unwitnessed-only banner.
-  if (otherSideSigned === "unchecked" && bannerModel.state !== "failed")
-    bannerModel = {
-      ...bannerModel,
-      state: "incomplete",
-      verdict: "incomplete",
-      line: VERIFICATION_BANNER_LINES.incomplete,
-    };
+  // A failed one is already `reportFailed`'s.
+  if (otherSideSigned === "unchecked")
+    bannerModel = withOtherSide(bannerModel, otherSideSigned);
   const records = object(bundle).records;
   const coverage = {
     uncheckpointed: bannerModel.uncheckpointed,
@@ -9183,7 +9200,7 @@ async function drawVerifiedContext(
     plan?.frame ?? choice?.layout.frame ?? defaultLayout().frame,
     dealWithNoReport,
     plan,
-    otherSideSigned === "unchecked",
+    otherSideSigned === "failed" ? undefined : otherSideSigned,
   );
   // The Result's id and judge pins, under Technical details (#1353).
   if (verified && identityNode !== undefined)

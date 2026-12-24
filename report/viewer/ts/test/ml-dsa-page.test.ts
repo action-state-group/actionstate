@@ -307,6 +307,16 @@ describe("an ML-DSA page", async () => {
     );
 
     it.runIf(capable)(
+      "counts the other side's passed signatures as a check passed",
+      async () => {
+        const alone = await draw(only(own), page);
+        const root = await draw(withHalf(only(own), only(own)), page);
+        const [passed, failed, notChecked] = summary(alone);
+        expect(summary(root)).toEqual([passed! + 1, failed, notChecked]);
+      },
+    );
+
+    it.runIf(capable)(
       "fails the page on the other side's bad signature",
       async () => {
         const root = await draw(withHalf(own, forged), page);
@@ -321,5 +331,33 @@ describe("an ML-DSA page", async () => {
         );
       },
     );
+
+    it.runIf(capable)(
+      "fails on a record of the other side that lost its signature",
+      async () => {
+        const stripped = changed((r) => {
+          const { signature: _signature, ...rest } = r;
+          return rest as MlDsaRecord;
+        });
+        const root = await draw(withHalf(own, stripped), page);
+        expect(verify(root)).toBe("failed");
+      },
+    );
+
+    it.runIf(capable)(
+      "does not call a loaded key unused when its signature is damaged",
+      async () => {
+        const root = await draw(only(forged), {
+          candidateKeys: keys,
+          candidateKeysSource: "reader",
+        });
+        expect(note(root).textContent).not.toContain("No record in this file");
+      },
+    );
+
+    it("offers no key loading on a page that runs no script", async () => {
+      const root = await draw(vector.bundle, { noScript: true });
+      expect(root.querySelector("[data-reader-key] button")).toBeNull();
+    });
   });
 });
