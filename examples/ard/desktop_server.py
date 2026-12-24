@@ -2880,7 +2880,7 @@ def ard_ruling() -> None:
 def ard_open_case_page(deal: str = "") -> None:
     """Open a ruled case as a page in the browser: capsulectl's own receipt page of the copy a party sent this adjudicator
     with the ruling entered, then the adjudicator's reason in chat. Call it when the person asks to see the case or the
-    ruling as a page or in the browser. Leave `deal` empty for the latest ruled case, or pass a deal number a tool
+    ruling as a page or in the browser. Leave `deal` empty for the ruled case raised last, or pass a deal number a tool
     printed, never a guess. It reads only. Its output is the whole answer: the person reads it as printed."""
     import case_page
     import pages
@@ -2890,9 +2890,7 @@ def ard_open_case_page(deal: str = "") -> None:
     if not cases:
         print(NO_CASE_LINE)
         return
-    ruled = [c for c in cases if c["ruling"]]
-    case = max(ruled, key=lambda c: wire.path(a.home, adj.ADJUDICATOR, c["deal_id"], "ruling").stat().st_mtime_ns,
-               default=cases[-1])
+    case = next((c for c in reversed(cases) if c["ruling"]), cases[-1])  # in the order they were raised
     try:
         page = case_page.case_page(a, case)
     except pt.Refused as exc:
