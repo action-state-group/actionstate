@@ -41,7 +41,7 @@ func vectorHeld(t *testing.T, edit func(*settlementCheckObject)) []byte {
 		PaymentPayload: base64.StdEncoding.EncodeToString(read("payment-payload.octets")),
 		SettleResponse: base64.StdEncoding.EncodeToString(read("settle-response.octets")),
 		Lookup:         read("lookup.json"),
-		Report:         json.RawMessage(`[{"property":"native_check","status":"PASS"}]`),
+		Report:         json.RawMessage(`[{"property":"native_check","status":"PASS","method":"recorded"}]`),
 	}
 	if edit != nil {
 		edit(&object)
@@ -96,7 +96,7 @@ func TestASettlementCountsOnlyAsTheDealRecordsIt(t *testing.T) {
 // The result comes from the sealed objects, never from the report: a changed
 // or missing object gets nothing whatever the report says.
 func TestAChangedHeldObjectCountsNothing(t *testing.T) {
-	passing := json.RawMessage(`[{"property":"native_check","status":"PASS"}]`)
+	passing := json.RawMessage(`[{"property":"native_check","status":"PASS","method":"recorded"}]`)
 	for name, edit := range map[string]func(*settlementCheckObject){
 		"no payload":  func(o *settlementCheckObject) { o.PaymentPayload = "" },
 		"no response": func(o *settlementCheckObject) { o.SettleResponse = "" },
@@ -199,7 +199,7 @@ func TestASellerNeedsOneAuthorization(t *testing.T) {
 	_, err = settlementFromCheck(two, seller)
 	assert.ErrorContains(t, err, "more than one authorization")
 
-	for _, report := range []string{"false", "1", `"PASS"`, "null", "{}", "[]", "[false]", "[null]", `[{"property":"native_check"}]`} {
+	for _, report := range []string{"false", "1", `"PASS"`, "null", "{}", "[]", "[false]", "[null]", `[{"property":"native_check"}]`, `[{"property":"native_check","status":"PASS","method":false}]`} {
 		_, err := settlementFromCheck(vectorHeld(t, func(o *settlementCheckObject) { o.Report = json.RawMessage(report) }), vectorWant())
 		assert.ErrorContains(t, err, "no check report", report)
 	}

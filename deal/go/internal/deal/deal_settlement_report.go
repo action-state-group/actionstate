@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -182,19 +183,14 @@ func authorizationsBy(lookup x402.Lookup, asset, payer string) int {
 	return n
 }
 
-// readableReport reports whether data is a check report: a non-empty list of
-// property results, each naming its property and status.
+// readableReport reports whether data is a check report as the adapter reads
+// one: a non-empty list of property results.
 func readableReport(data []byte) bool {
-	var results []map[string]json.RawMessage
+	var results []adapter.PropertyResult
 	if json.Unmarshal(data, &results) != nil || len(results) == 0 {
 		return false
 	}
-	for _, r := range results {
-		if textMember(r, "property") == "" || textMember(r, "status") == "" {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(results, func(r adapter.PropertyResult) bool { return r.Property == "" || r.Status == "" })
 }
 
 // exactObject is a JSON object's members under their exact names.
