@@ -313,26 +313,41 @@ func (s *dealSession) dealAssemble(ctx context.Context, events []sealedEvent, wi
 	return s.dealAssembleAtCheckpoint(ctx, events, withhold)
 }
 
-// discloseDealLog gives b the originals of every record it holds but the ones
-// in withhold. The core carries those of the root and what it cites; a deal's
-// log holds that deal only, and a report sealed on it is cited by no step.
-func (s *dealSession) discloseDealLog(ctx context.Context, b map[string]interface{}, withhold map[string]bool) error {
+// discloseDeal adds to b the originals of the deal's own steps and reports
+// that withhold does not name. The core carries those of the root and what it
+// cites, and no step cites a report sealed on the deal's log. A record on the
+// log that is neither stays as the core left it, so nothing the plugin does
+// not know is handed over.
+func (s *dealSession) discloseDeal(ctx context.Context, b map[string]interface{}, events []sealedEvent, withhold map[string]bool) error {
+	own, err := s.reportIDs(ctx, events[0].Event.DealID)
+	if err != nil {
+		return err
+	}
+	for _, e := range events {
+		own[e.CapsuleID] = true
+	}
 	records, _ := b["records"].([]interface{})
-	leaves := make([][]byte, len(records))
-	for i, r := range records {
+	var leaves [][]byte
+	for _, r := range records {
 		record, _ := r.(map[string]interface{})
 		id, _ := record["capsule_id"].(string)
+		if !own[id] || withhold[id] {
+			continue
+		}
 		leaf, err := hex.DecodeString(id)
 		if err != nil {
 			return err
 		}
-		leaves[i] = leaf
+		leaves = append(leaves, leaf)
 	}
-	_, overlay, err := cli.Disclosures(ctx, s.t.Artifacts, leaves, "selected", cli.BundleOptions{CandidateKeys: s.coseKeys, Withhold: withhold})
+	_, overlay, err := cli.Disclosures(ctx, s.t.Artifacts, leaves, "selected", cli.BundleOptions{CandidateKeys: s.coseKeys})
 	if err != nil {
 		return err
 	}
-	disclosed := make(map[string]interface{}, len(overlay))
+	disclosed, _ := b["disclosures"].(map[string]interface{})
+	if disclosed == nil {
+		disclosed = make(map[string]interface{}, len(overlay))
+	}
 	for id, members := range overlay {
 		disclosed[id] = members
 	}
@@ -350,7 +365,7 @@ func (s *dealSession) dealAssembleAtCheckpoint(ctx context.Context, events []sea
 	if err != nil {
 		return nil, nil, err
 	}
-	if err = s.discloseDealLog(ctx, b, withhold); err != nil {
+	if err = s.discloseDeal(ctx, b, events, withhold); err != nil {
 		return nil, nil, err
 	}
 	cp, _ := b["checkpoint"].(map[string]interface{})
