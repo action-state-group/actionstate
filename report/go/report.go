@@ -232,6 +232,10 @@ type View struct {
 	// bundle; exclusive with Coverage. A diagnostic page carries none. The
 	// banner lives in the page, so a page built with one gets no permalink.
 	CaseSet *CaseSet
+	// FetchEndpoint is the holder's https origin a reader fetches a left-out
+	// case from (evidencebook#2486). Only for a report with CaseSet; the page
+	// names it only when the set leaves a case out of the copy.
+	FetchEndpoint string
 }
 
 // CaseSet is what checking a report over a case set needs that the bundle
@@ -659,7 +663,11 @@ func Build(bundle []byte, view View) (*Page, error) {
 	case page.Coverage != nil:
 		options.Notices = &emitter.Notices{Coverage: coverageNotice(*page.Coverage, len(view.Coverage.Witnesses) > 0)}
 	case page.CaseSet != nil:
-		options.Notices = &emitter.Notices{CaseSet: caseSetNotice(*page.CaseSet)}
+		notice := caseSetNotice(*page.CaseSet, view.Contract)
+		if notice.NotCarried > 0 {
+			notice.FetchEndpoint = view.FetchEndpoint
+		}
+		options.Notices = &emitter.Notices{CaseSet: notice}
 	}
 	// The emitter's Title wins over the pack's page.title, so it is set only
 	// when the pack names none; a diagnostic notice's title wins over both.

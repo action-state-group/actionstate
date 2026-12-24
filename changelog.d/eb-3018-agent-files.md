@@ -1,0 +1,1 @@
+- The `outcome-pack-author` skill names the EU AI Act obligations and Buzz moderation rules example packs and links the Outcome Pack quickstart (#3018).

@@ -1,0 +1,1 @@
+- A copy for someone else is no longer refused when a short word of yours (a two or three letter name, a word of your address) turns up by chance inside the encoded bytes of a signature or a payload (#2856).

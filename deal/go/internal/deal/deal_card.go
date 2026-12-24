@@ -95,7 +95,19 @@ type cardFacts struct {
 // why. Tested row by row (TestTheCardCollapsesReasons).
 var cardReasons = []cardReason{
 	{key: "card.why.said_no", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
-		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidNoField })
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidOther })
+	}},
+	{key: "card.why.said_no.called", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidCalled })
+	}},
+	{key: "card.why.said_no.late_yes", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidLateYes })
+	}},
+	{key: "card.why.said_no.stopped", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidStopped })
+	}},
+	{key: "card.why.said_no.too_late", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidTooLate })
 	}},
 	{key: "card.why.payee_changed", rules: []string{"payee_or_contact_changed"}},
 	{key: "card.why.held_site", rules: []string{ruleSwitchedSite}},
@@ -176,7 +188,7 @@ var cardReasons = []cardReason{
 		return snap.Action == "pay" && r.Recipient != nil && (r.Recipient.FirstTime || firstPayeeFailed(r)) && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
 	}},
 	{key: "card.why.promised", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
-		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "promised_ask" && d.Field != saidNoField })
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "promised_ask" && !isSaidNo(d.Field) })
 	}},
 }
 

@@ -293,11 +293,18 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 			}
 		}
 	}
+	// Whole words are not read in the signed fields' encoded bytes (gateWithoutEncodedFields).
+	// Only in the copy itself: the decoding that reads a payload's own text stops at a fixed depth.
+	clean := data
+	if depth == 0 {
+		clean = gateWithoutEncodedFields(data)
+	}
+	wordText := []byte(strings.ToLower(foldText(string(clean))))
 	for _, w := range words {
 		low := strings.ToLower(foldText(w))
 		for _, form := range []string{low, gateBackwards(low)} {
-			if loc := regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(form) + `(?:$|[^\p{L}\p{N}])`).FindIndex(text); loc != nil {
-				gateRefused("word", form, gateAround(text, loc[0], loc[1]))
+			if loc := regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(form) + `(?:$|[^\p{L}\p{N}])`).FindIndex(wordText); loc != nil {
+				gateRefused("word", form, gateAround(wordText, loc[0], loc[1]))
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
@@ -352,7 +359,7 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 			placeRes = append(placeRes, regexp.MustCompile(`(?:^|[^\p{L}\p{N}])`+regexp.QuoteMeta(form)+`(?:$|[^\p{L}\p{N}])`))
 		}
 	}
-	for _, u := range gateUnits(data) {
+	for _, u := range gateUnits(clean) {
 		unit := u.text
 		folded := foldText(unit)
 		plain := gateLetters([]byte(strings.ToLower(folded)), false)
@@ -1099,6 +1106,92 @@ func gateIndex(page, needle []byte) int {
 		}
 		from = start + 1
 	}
+}
+
+// gateWithoutEncodedFields is data with two fields of an evidence bundle emptied, each only when it is what
+// the field says: checkpoint.cose, a COSE_Sign1 signature, and extensions["evidencebook/payloads"], the encodings
+// of the payloads (their decoded text is read on its own). Both are random-looking base64, where "+", "/", "-"
+// and "_" bound a short word often enough to refuse an honest copy (actionstate#2856, #2958). The fields are
+// chosen by name, never by how a value looks: every other field is read whole. data is a bundle, or a page's
+// text that holds one (dealGateText).
+func gateWithoutEncodedFields(data []byte) []byte {
+	at, raw := 0, data
+	const start = "window.__BUNDLE__ = "
+	if i := bytes.Index(data, []byte(start)); i >= 0 {
+		if j := bytes.Index(data[i:], []byte(";</script>")); j >= 0 {
+			at, raw = i+len(start), data[i+len(start):i+j]
+		}
+	}
+	if !json.Valid(raw) {
+		return data
+	}
+	// Each field is emptied where it stands, and nowhere else: the same string under another name is read.
+	var spans [][2]int
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	var walk func(path []string)
+	walk = func(path []string) {
+		t, err := dec.Token()
+		if err != nil {
+			return
+		}
+		switch t {
+		case json.Delim('{'):
+			for dec.More() {
+				k, err := dec.Token()
+				if err != nil {
+					return
+				}
+				key, _ := k.(string)
+				walk(append(slices.Clip(path), key))
+			}
+			_, _ = dec.Token()
+		case json.Delim('['):
+			for dec.More() {
+				walk(append(slices.Clip(path), "[]"))
+			}
+			_, _ = dec.Token()
+		default:
+			v, ok := t.(string)
+			if !ok || !gateEncodedField(path, v) {
+				return
+			}
+			// A base64 value holds nothing JSON escapes, so it stands in the text as it reads.
+			end := at + int(dec.InputOffset()) - 1
+			if begin := end - len(v); begin >= 0 && string(data[begin:end]) == v {
+				spans = append(spans, [2]int{begin, end})
+			}
+		}
+	}
+	walk(nil)
+	var out []byte
+	last := 0
+	for _, s := range spans {
+		out = append(out, data[last:s[0]]...)
+		last = s[1]
+	}
+	return append(out, data[last:]...)
+}
+
+// gateEncodedField reports whether v, at path in a bundle, is one of the two encoded fields and is what it says.
+func gateEncodedField(path []string, v string) bool {
+	cose := slices.Equal(path, []string{"checkpoint", "cose"})
+	payload := len(path) == 3 && path[0] == "extensions" && path[1] == "evidencebook/payloads"
+	if !cose && !payload {
+		return false
+	}
+	b, err := gateBase64(v)
+	if err != nil {
+		return false
+	}
+	if cose {
+		return len(b) > 2 && b[0] == 0xd2 && b[1] == 0x84
+	}
+	return json.Valid(b)
+}
+
+// gateBase64 reads v as base64 of either alphabet, padded or not.
+func gateBase64(v string) ([]byte, error) {
+	return base64.RawURLEncoding.DecodeString(strings.NewReplacer("+", "-", "/", "_", "=", "").Replace(v))
 }
 
 // gateInDigest reports whether page[start:end] lies inside a digest or a

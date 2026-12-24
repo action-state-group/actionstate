@@ -89,7 +89,7 @@ func TestANoSaidAgainLeavesTheNewYes(t *testing.T) {
 	first.answer(t, "proceed", "yes, pay it")
 	first.answer(t, "hold", "no, do not pay")
 	out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
-	assert.Contains(t, out["card"], "Your last answer on this wasn't a yes")
+	assert.Contains(t, out["card"], "You stopped an earlier request")
 	second := heldOf(t, h.dealID, out)
 	second.answer(t, "proceed", "yes, this time")
 	first.answer(t, "hold", "no, as I said")
@@ -173,6 +173,60 @@ func TestANoToAnUnpaidPaymentIsNotSaidToHaveGone(t *testing.T) {
 	require.NoError(t, second.send(t))
 	no := first.answer(t, "hold", "no")
 	assert.NotContains(t, no["say"], "already been sent")
+}
+
+// The card says which it was: a yes that came after the stop did not count.
+func TestTheCardAfterALateYesSaysItDidNotCount(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 7000, 10000)
+	first := heldOf(t, h.dealID, everydayPayCheck(t, h.dealID, 6000, v1LnHash))
+	first.answer(t, "proceed", "yes")
+	first.answer(t, "hold", "no")
+	first.answer(t, "proceed", "yes again")
+	out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
+	assert.Contains(t, out["card"], "Your yes came after you stopped an earlier request")
+}
+
+// The kind of no, which the card words: a call-first answer and a no after it
+// had gone are not called stopped.
+func TestSaidNoToTellsTheKind(t *testing.T) {
+	check := func(verdict string) sealedEvent {
+		return sealedEvent{CapsuleID: "c", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "share_contact", Verdict: verdict}}}
+	}
+	answer := func(id, choice string) sealedEvent {
+		return sealedEvent{CapsuleID: id, Event: dealEvent{Kind: "approval",
+			Approval: &dealApproval{Check: "c", Choice: choice, Proceed: choice == "proceed", Approver: "user"}}}
+	}
+	act := sealedEvent{CapsuleID: "a", Event: dealEvent{Kind: "act", Act: &dealAct{Action: "share_contact", AuthorizedBy: "y"}}}
+	for name, c := range map[string]struct {
+		want   string
+		events []sealedEvent
+	}{
+		"hold":                {saidStopped, []sealedEvent{check("pause"), answer("n", "hold")}},
+		"call first":          {saidCalled, []sealedEvent{check("pause"), answer("v", "verify_contact")}},
+		"yes after a hold":    {saidLateYes, []sealedEvent{check("pause"), answer("n", "hold"), answer("y", "proceed")}},
+		"yes after a call":    {saidOther, []sealedEvent{check("pause"), answer("v", "verify_contact"), answer("y", "proceed")}},
+		"a denied card's OK":  {saidOther, []sealedEvent{check("deny"), answer("n", "hold")}},
+		"a no that came late": {saidTooLate, []sealedEvent{check("pause"), answer("y", "proceed"), act, answer("n", "hold")}},
+		"a yes":               {"", []sealedEvent{check("pause"), answer("y", "proceed")}},
+		"a valid yes to another card made before the hold": {saidStopped, []sealedEvent{check("pause"),
+			{CapsuleID: "d", Event: check("pause").Event}, answer("n", "hold"),
+			{CapsuleID: "y", Event: dealEvent{Kind: "approval", Approval: &dealApproval{Check: "d", Choice: "proceed", Proceed: true, Approver: "user"}}}}},
+	} {
+		assert.Equal(t, c.want, saidNoTo(c.events, "share_contact"), name)
+	}
+}
+
+// Two commits told apart by their terms only are not one step; one payment
+// reference is one payment whatever its description.
+func TestSameStepReadsTheTerms(t *testing.T) {
+	assert.True(t, sameStep(&dealSnapshot{Action: "pay", PaymentRef: "h", Description: "a"}, &dealSnapshot{Action: "pay", PaymentRef: "h"}))
+	assert.True(t, sameStep(&dealSnapshot{Action: "pay", Description: "a"}, &dealSnapshot{Action: "pay", Description: "b"}))
+	assert.True(t, sameStep(&dealSnapshot{Action: "commit"}, &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "lamp"}}), "a check that leaves the terms out")
+	lamp := &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "lamp"}}
+	chair := &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "chair"}}
+	assert.False(t, sameStep(lamp, chair))
+	assert.True(t, sameStep(lamp, &dealSnapshot{Action: "commit", Terms: &dealTerms{Item: "lamp"}}))
 }
 
 // A no after a yes stops a perform and a recorded act.

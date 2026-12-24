@@ -334,6 +334,7 @@ func runV1Report(c *cobra.Command) (err error) {
 	var youChose []string
 	youSaidNo := false
 	var heldOrders []v1HeldOrder
+	var codeChecks *v1CodeChecks
 	if share == dealprofile.AudienceKeep {
 		events, err := s.v1StoredEventsReadable(ctx, dealID)
 		if err != nil {
@@ -357,6 +358,8 @@ func runV1Report(c *cobra.Command) (err error) {
 			if len(heldOrders) > 0 {
 				result["held_orders"] = heldOrders
 			}
+			checks := v1CodeChecksOf(events, snap.Report.Settled)
+			codeChecks = &checks
 		}
 		// The point 6 sentence of a retail admission with no card
 		// (retail-rules-pack.md section 7), derived from the admission
@@ -423,7 +426,7 @@ func runV1Report(c *cobra.Command) (err error) {
 					}
 				}
 			}
-			bundle, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, half, heldOrders...)
+			bundle, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, half, codeChecks, heldOrders...)
 			if err != nil {
 				return err
 			}
@@ -858,7 +861,7 @@ func (s *dealSession) recordV1Share(ctx context.Context, p cli.Profile, dealID, 
 // is appended (DisclosureRecordedElsewhere), since a non-x-deal-v1 record
 // in it would make every later report refuse it. The bundle is checked as a
 // reader checks it before it is returned.
-func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xdealv1.ReportSnapshot, pair []byte, sealed string, half []byte, held ...v1HeldOrder) ([]byte, error) {
+func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xdealv1.ReportSnapshot, pair []byte, sealed string, half []byte, checks *v1CodeChecks, held ...v1HeldOrder) ([]byte, error) {
 	var carried struct {
 		Record     json.RawMessage `json:"record"`
 		AgentInput json.RawMessage `json:"agent_input"`
@@ -895,6 +898,11 @@ func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xde
 	raw, err := s.v1BookBundle(ctx, logID, snap.Report.DealCheckpoint, exts, nil)
 	if err != nil {
 		return nil, err
+	}
+	if checks != nil {
+		if raw, err = withCodeChecks(raw, *checks); err != nil {
+			return nil, err
+		}
 	}
 	decoded, err := cli.DecodeBundleJSON(raw)
 	if err != nil {
@@ -1291,6 +1299,9 @@ func v1CopyOf(ctx context.Context, bundle []byte) (audience, dealID string, repo
 	}
 	if audience == dealprofile.AudienceKeep {
 		return "", "", nil, cli.InputError("--copy is a party's own copy, which carries its private details: give the copy made for you (`deal report --share ...`); nothing is written")
+	}
+	if _, private := exts[v1CodeChecksExtension]; private {
+		return "", "", nil, cli.InputError("--copy carries a party's private rule answers, which no copy made for someone else does; nothing is written")
 	}
 	raw, err := selfVerifyReport(ctx, bundle, nil, "", nil)
 	if err != nil {
