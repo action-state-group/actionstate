@@ -1365,10 +1365,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		// Said only when it is not the limit itself, said next.
 		parts[0] = w.Line("card.facts.up_to", cli.V{"amount": parts[0], "max": money(*m)})
 	}
-	recourse := state.wayToPay()
-	if snap.Recourse != nil {
-		recourse = overlayRecourse(recourse, *snap.Recourse)
-	}
+	recourse := checkedRecourse(state.wayToPay(), snap.Recourse)
 	// A sealed rail "simulated" says so in plain words: no money moves
 	// (evidencebook#1686; u260, u321). x402 is named with what it is. A
 	// missing rail says nothing, so it never reads as a real rail.
