@@ -26,11 +26,11 @@ class RanValidate(unittest.TestCase):
 
     def test_what_may_not_have_run_does_not_count(self):
         for line in (f"false && sleep 4 && {VALIDATE}", f"sleep 4 || {VALIDATE}", f"ls && {VALIDATE}",
-                     f"sleep nonsense && {VALIDATE}", f"sleep && {VALIDATE}"):
+                     f"sleep nonsense && {VALIDATE}", f"sleep && {VALIDATE}", f"sleep \uff10 && {VALIDATE}"):
             self.assertFalse(ran_validate(line), line)
 
     def test_asking_for_help_is_no_retry(self):
-        for flag in ("-h", "--help", "--he"):
+        for flag in ("-h", "-hh", "--help", "--he"):
             self.assertFalse(ran_validate(f"{VALIDATE} {flag}"), flag)
 
 
