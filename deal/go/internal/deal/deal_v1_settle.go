@@ -530,7 +530,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 				return nil, "", err
 			}
 			if ev.N != f.N || ev.Prev != f.Prev {
-				return nil, "", fmt.Errorf("%w: deal %s's local events moved while a step was sealed; run the command again", cli.ErrConflict, in.dealID)
+				return nil, "", &stepsMovedError{dealID: in.dealID}
 			}
 			ev.At = f.At
 			nonce, err := xdealv1.NewNonce()
@@ -751,7 +751,7 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 			return cli.InputError("--received-to cannot be recorded: it does not normalize")
 		}
 		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "payment received", Source: "lightning_wallet", ReceivedTo: in.receivedTo, Preimage: in.preimage}}
-		proof = &dealapi.PaymentProof{Preimage: in.preimage, Step: s.v1Step(in.dealID, events, ev, false).step.Build}
+		proof = &dealapi.PaymentProof{Preimage: in.preimage, Step: afterRecordStep(s.v1Step(in.dealID, events, ev, false).step.Build)}
 	}
 	res, err := st.Settle(ctx, in.dealID, dealapi.SettleIn{
 		Proof: proof,
@@ -914,7 +914,7 @@ func (s *dealSession) creditRefund(ctx context.Context, dealID string, book []xd
 		amount = *paid
 	}
 	_, err = s.storeV1(ctx, dealID, s.v1LocalStep(dealID, events, dealEvent{Kind: "act", Act: &dealAct{Action: "cancel", AmountMinor: &amount, Currency: currency, Direction: "in", Reverses: payAct}}, rec.Block.At, digest))
-	return err == nil, err
+	return err == nil, afterRecord(err)
 }
 
 // reconcileV1Settle finishes a settle record a stopped run sealed but did not

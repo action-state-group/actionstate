@@ -240,6 +240,14 @@ name, checks that it is built for the installed core, and refuses a mismatch.
 file"): that is the receipt modules' folder, not a plugin, and nothing is wrong
 (capsule-cli#635).
 
+## A deal report file that is not there
+
+`capsulectl deal verify --bundle FILE` on a file that does not exist says so and stops; it verifies nothing. If
+`deal report` wrote the file, you can write it again: `capsulectl --profile NAME deal report --deal ID`, on the
+profile that holds the deal, with the options it was written with (`--bundle FILE`, or `--html FILE` for a page),
+and for a copy for someone else the same `--share` and `--to`. `capsulectl profile list` shows the profiles, and
+`capsulectl --profile NAME deal list` a profile's deals.
+
 ## The History card page
 
 The plugin offers capsule-viewer's History card module
