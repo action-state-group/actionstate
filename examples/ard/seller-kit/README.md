@@ -107,7 +107,8 @@ host.
 ## What this kit does not do yet
 
 - **No warranty claim or return.** The sellers refuse both.
-- **No inbox.** Every file goes by a direct call, so both sides must be online.
+- **No inbox.** Every file goes by a direct call, so both sides must be online for a purchase or a dispute to finish
+  ([#3247](https://github.com/action-state-group/actionstate/issues/3247)).
 - **The sellers keep test names.** Each seller's own entry identifies it as `alder.test` or `kestrel.test`, because the
   demo buyer accepts only that name, and the kit has no setting for it. A public listing under your own domain is a
   separate static tree that you build and host yourself, with [`../listing/build.py`](../listing/README.md) (Python
