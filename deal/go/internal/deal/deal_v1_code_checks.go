@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/action-state-group/actionstate/engine/go/pack"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+// v1CodeChecksExtension is the holder's own bundle's member saying what the
+// everyday rules' code checks answered, rule by rule (evidencebook#2875), so
+// that the judged half runs only on what they did not answer. It is not signed,
+// and no copy made for someone else carries it.
+const v1CodeChecksExtension = "x-deal-code-checks/v0"
+
+// v1CodeChecks is that member. RulesetID and DefinitionDigest are null when
+// no check of the deal ran the everyday rules.
+type v1CodeChecks struct {
+	// Closed is the report's computed "settled": v1 has no close record, and a
+	// settled deal has no payment left.
+	Closed           bool          `json:"closed"`
+	RulesetID        *string       `json:"ruleset_id"`
+	DefinitionDigest *string       `json:"definition_digest"`
+	Rules            []v1CodeCheck `json:"rules"`
+}
+
+// v1CodeCheck is one rule's answer. Record is a record of the same bundle for
+// the judged half to cite, its root (a check is private to the holder's
+// journal, so no bundle holds it); Verdict is the digest of the check's verdict
+// record, a name only. Both are null when the rule is not_run.
+type v1CodeCheck struct {
+	Rule    int     `json:"rule"`
+	RuleID  string  `json:"rule_id"`
+	Answer  string  `json:"answer"`
+	Record  *string `json:"record"`
+	Verdict *string `json:"verdict"`
+	// Approval, on a fail only, says whether the person said yes to the action
+	// the rule failed on: "given", "missing" or "unknown".
+	Approval string `json:"approval,omitempty"`
+}
+
+const everydayRuleset = "asg/everyday/"
+
+var everydayRuleID = regexp.MustCompile(`^r([0-9]{2})-`)
+
+// codeAnswerRank orders the answers when a rule has several: the highest
+// stands.
+var codeAnswerRank = map[string]int{"not_run": 0, "not_applicable": 1, "pass": 2, "not_evaluable": 3, "fail": 4}
+
+// approvalRank orders a rule's failing actions: the worst one stands.
+var approvalRank = map[string]int{"given": 1, "unknown": 2, "missing": 3}
+
+// checkApprovals says, for every check whose action went ahead or was allowed
+// to, what the journal holds of the person's yes to it. An act or a telling
+// follows the latest check of its action. "missing": one followed with no
+// authorization, so no yes to that very action was on record before it (a
+// refusal, a later yes, changed details). "given": the person allowed the
+// check, and nothing went ahead without it. "unknown": the check did not ask.
+// A check that held an action nothing then recorded or allowed is not listed.
+func checkApprovals(events []sealedEvent) map[string]string {
+	out := map[string]string{}
+	latest := map[string]string{} // action -> its latest check
+	missing := map[string]bool{}
+	// A check answered anything but proceed: no later yes to it counts
+	// (actionstate#2969).
+	saidNo := map[string]bool{}
+	approves := map[string]string{} // approval -> the check it answers
+	for _, se := range events {
+		action, authorized := "", ""
+		switch ev := se.Event; {
+		case ev.Kind == "check" && ev.Check != nil:
+			latest[ev.Check.Action] = se.CapsuleID
+			if ev.Check.Verdict == "pass" {
+				out[se.CapsuleID] = "unknown"
+			}
+		case ev.Kind == "approval" && ev.Approval != nil:
+			// "user" answered in their own words, "agent_card" answered the card;
+			// either authorizes a payment (xdealv1 personApprover).
+			approves[se.CapsuleID] = ev.Approval.Check
+			switch a := ev.Approval; {
+			case !a.Proceed:
+				saidNo[a.Check] = true
+				delete(out, a.Check)
+			case !saidNo[a.Check] && a.Reason == "" && (a.Approver == "user" || a.Approver == "agent_card"):
+				out[a.Check] = "given"
+			}
+		case ev.Kind == "act" && ev.Act != nil && !refundCredit(*ev.Act):
+			action, authorized = ev.Act.Action, ev.Act.AuthorizedBy
+		case ev.Kind == "disclosure" && ev.Disclosure != nil:
+			action, authorized = ev.Disclosure.action(), ev.Disclosure.AuthorizedBy
+		}
+		if check := latest[action]; action != "" && check != "" && (authorized == "" || saidNo[check]) {
+			missing[check] = true
+		}
+		// The yes it names may be of an earlier check than the latest one.
+		if check := approves[authorized]; action != "" && saidNo[check] {
+			missing[check] = true
+		}
+	}
+	for check := range missing {
+		out[check] = "missing"
+	}
+	return out
+}
+
+// refundCredit is the act capsulectl itself writes for money received back
+// (creditV1Refund): the other party sent it, so it is no action taken without a
+// yes. A cancel the agent records unapproved is marked unchecked.
+func refundCredit(a dealAct) bool {
+	return a.Direction == "in" && a.Reverses != "" && !a.Unchecked && a.AuthorizedBy == ""
+}
+
+// v1CodeChecksOf folds the everyday rules' findings of the deal's checks. Only
+// a check whose action went ahead or was allowed counts (checkApprovals): a
+// check that held an action nobody then took or allowed is not the deal's fail.
+// Checks under different versions of the rules are not mixed: the newest one's
+// definition digest is read, and no other.
+func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
+	out := v1CodeChecks{Closed: settled, Rules: []v1CodeCheck{}}
+	approvals := checkApprovals(events)
+	var ran, ahead []sealedEvent
+	for _, se := range events {
+		ck := se.Event.Check
+		if se.Event.Kind != "check" || ck == nil || ck.Rules == nil || ck.Rules.Status != "evaluated" ||
+			!strings.HasPrefix(ck.Rules.RulesetID, everydayRuleset) {
+			continue
+		}
+		ran = append(ran, se)
+		if approvals[se.CapsuleID] != "" {
+			ahead = append(ahead, se)
+		}
+	}
+	if len(ran) == 0 {
+		return out
+	}
+	newest := ran[len(ran)-1]
+	if len(ahead) > 0 {
+		newest = ahead[len(ahead)-1]
+	}
+	id, digest := newest.Event.Check.Rules.RulesetID, newest.Event.Check.Rules.DefinitionDigest
+	out.RulesetID, out.DefinitionDigest = &id, &digest
+
+	byID := map[string]v1CodeCheck{}
+	rule := func(ruleID string) (v1CodeCheck, bool) {
+		m := everydayRuleID.FindStringSubmatch(ruleID)
+		if m == nil {
+			return v1CodeCheck{}, false
+		}
+		if c, ok := byID[ruleID]; ok {
+			return c, true
+		}
+		n, _ := strconv.Atoi(m[1])
+		return v1CodeCheck{Rule: n, RuleID: ruleID, Answer: "not_run"}, true
+	}
+	// Every rule of the pack, when this build embeds it: a rule no finding
+	// names (a spending limit the host left unchecked) is listed as not_run.
+	for _, ruleID := range embeddedRuleIDs(id, digest) {
+		if c, ok := rule(ruleID); ok {
+			byID[ruleID] = c
+		}
+	}
+	for _, se := range ahead {
+		if se.Event.Check.Rules.DefinitionDigest != digest {
+			continue
+		}
+		verdict := se.Digest
+		for _, f := range se.Event.Check.Rules.Findings {
+			// A rule with several limits has a finding each, "<rule>#<limit>".
+			ruleID, _, _ := strings.Cut(f.ID, "#")
+			c, ok := rule(ruleID)
+			if !ok {
+				continue
+			}
+			answer := f.Verdict
+			if isDeclaredRule(f) {
+				answer = "not_run"
+			}
+			// "unchecked" and any word not ranked here answer nothing.
+			approval := ""
+			if answer == "fail" {
+				approval = approvals[se.CapsuleID]
+			}
+			if codeAnswerRank[answer] > codeAnswerRank[c.Answer] ||
+				answer == c.Answer && approvalRank[approval] > approvalRank[c.Approval] {
+				c.Answer, c.Verdict, c.Approval = answer, &verdict, approval
+			}
+			byID[ruleID] = c
+		}
+	}
+	for _, c := range byID {
+		out.Rules = append(out.Rules, c)
+	}
+	slices.SortFunc(out.Rules, func(a, b v1CodeCheck) int { return strings.Compare(a.RuleID, b.RuleID) })
+	return out
+}
+
+// citeRoot sets every answered rule's record to the bundle's root.
+func (c *v1CodeChecks) citeRoot(root string) {
+	for i := range c.Rules {
+		if c.Rules[i].Answer != "not_run" {
+			c.Rules[i].Record = &root
+		}
+	}
+}
+
+// withCodeChecks adds the member to the built bundle, whose root the answered
+// rules cite.
+func withCodeChecks(bundle []byte, checks v1CodeChecks) ([]byte, error) {
+	var b map[string]interface{}
+	dec := json.NewDecoder(bytes.NewReader(bundle))
+	dec.UseNumber()
+	if err := dec.Decode(&b); err != nil {
+		return nil, err
+	}
+	root, _ := b["root"].(string)
+	exts, ok := b["extensions"].(map[string]interface{})
+	if root == "" || !ok {
+		return nil, fmt.Errorf("%w: the bundle has no root or no extensions to carry the rule answers", cli.ErrConflict)
+	}
+	checks.citeRoot(root)
+	exts[v1CodeChecksExtension] = checks
+	// The bundle keeps its text as built: no HTML escaping of it.
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(b); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// embeddedRuleIDs are the rule ids of the embedded pack with this id and
+// definition digest, none when this build does not embed it.
+func embeddedRuleIDs(id, digest string) []string {
+	for _, e := range pack.Embedded() {
+		p, err := e.Load()
+		if err != nil || p.ID != id || p.DefinitionDigest != digest {
+			continue
+		}
+		ids := make([]string, 0, len(p.Rules))
+		for _, r := range p.Rules {
+			ids = append(ids, r.ID)
+		}
+		return ids
+	}
+	return nil
+}

@@ -63,6 +63,8 @@ const VIEWER_LINES_DRAWN = {
   // A mesh exchange's page is titled as a payment and names its checks plainly (#1356): the twin draws neither, so
   // its render is not compared (js-tests/receipt_mesh_surface.test.js holds the page).
   mesh_payment: { "mesh-payer-selected @keep unilateral": true },
+  // The close record's own time, folded into "Where it stands" (#2909): the twin draws none.
+  closed_at: { "mesh-payer-selected @keep unilateral": "2026-09-21T14:14:00Z" },
   deal_id_title: {
     "adjudicator @adjudicator unilateral": " · deal-9afcfc8782fedcca",
     "buyer-producer-counterparty @counterparty unilateral": " · deal-9ad7aeb443087ea7",
@@ -122,6 +124,7 @@ const SUMMARY = {
   counterparty_named: (named) => named,
   referee: (r) => r,
   mesh_payment: (yes) => yes,
+  closed_at: (closed) => closed,
   authority_sealed: (a) => `${a.blocks.length} blocks, ${a.blocks.filter((b) => !b.covered).length} uncovered`,
   after_yes: (yes) => [yes.state, yes.why, yes.act && yes.act.step.slice(0, 8), ...yes.approvers].filter((x) => x !== undefined).join(" "),
 };

@@ -33,6 +33,9 @@
     "terms-airline": [
       "compiler",
       "packs/airline-support-outcomes",
+      "judge/skill_action.py",
+      "judge/skill_record.py",
+      "judge/capsulectl_calls.py",
       "packs/catalog.json"
     ],
     "mesh-capsules-plugin": [
@@ -44,16 +47,25 @@
     "everyday-rules": [
       "compiler",
       "packs/everyday-rules",
+      "judge/skill_action.py",
+      "judge/skill_record.py",
+      "judge/capsulectl_calls.py",
       "packs/catalog.json"
     ],
     "terms-eu-ai-act": [
       "compiler",
       "packs/eu-ai-act-obligations",
+      "judge/skill_action.py",
+      "judge/skill_record.py",
+      "judge/capsulectl_calls.py",
       "packs/catalog.json"
     ],
     "fca-obligations": [
       "compiler",
-      "packs/inference-deals",
+      "packs/uk-fca-handbook-obligations",
+      "judge/skill_action.py",
+      "judge/skill_record.py",
+      "judge/capsulectl_calls.py",
       "packs/catalog.json"
     ],
     "otel": [
@@ -64,6 +76,8 @@
       "examples/airline-data",
       "judge",
       "compiler",
+      "deal/go",
+      "internal/plugin",
       "plugin/go",
       "report/go",
       "packs/airline-support-outcomes",
@@ -72,6 +86,9 @@
     "buzz-moderation-rules": [
       "compiler",
       "packs/buzz-moderation-rules",
+      "judge/skill_action.py",
+      "judge/skill_record.py",
+      "judge/capsulectl_calls.py",
       "packs/catalog.json"
     ]
   }

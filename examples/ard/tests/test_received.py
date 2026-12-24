@@ -87,26 +87,17 @@ def test_no_yes_seals_no_received_statement(session, monkeypatch, sent, how, wor
     assert session.maya.statements == [] and sent == []
 
 
-def _shown(monkeypatch, kind, words):
-    """The viewer's rows for both terms, without a copy to read (test_receipt_rows.py runs the words)."""
-    import receipt
-    monkeypatch.setattr(receipt, "shown_rows", lambda p, deal_id: {
-        term: {"shown": kind, "words": words} for term in (buyer.pt.PAID, buyer.pt.DELIVERED)})
-
-
 def test_her_yes_seals_it_once(session, monkeypatch, sent):
-    _shown(monkeypatch, "agreed_so_far", "Both say the same so far")
     asked = []
     monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or "yes")
     out = ds.ard_confirm_received("alder")
     assert "Your statement sent to Alder Print Co.: you received what you paid for." in out
     # the deal's state in her receipt's words, never "complete" (#457 F10)
-    said = ("Payment: Both say the same so far.\nDelivery: Both say the same so far.\n"
-            "Simulated payment: no money moved.")
-    assert f"Your receipt for deal 01234567 now says:\n{said}" in out
+    assert ("Your receipt for deal 01234567 now says: payment: met so far, as both sides said; either side can raise a problem; "
+            "delivery: met so far, as both sides said; either side can raise a problem.") in out
     assert session.maya.stamped == 1  # a checkpoint first: her statement came after the last one
     again = ds.ard_confirm_received("alder")
-    assert "already said you received it" in again and said in again  # a second ask seals nothing more
+    assert "already said you received it" in again and "either side can raise a problem" in again  # a second ask seals nothing more
     assert session.maya.statements == [(DEAL.deal_id, {buyer.pt.PAID: "met", buyer.pt.DELIVERED: "met"})]
     assert sent == [("alder", DEAL.deal_id, "statement")] and len(asked) == 1
     assert asked[0] == ("Did you receive what you paid for from Alder Print Co.? Its delivery record says 200 of 200 badges "
@@ -115,7 +106,6 @@ def test_her_yes_seals_it_once(session, monkeypatch, sent):
 
 def test_a_hosted_guest_is_offered_no_dispute_in_the_received_replies(session, monkeypatch, sent):  # #990
     import receipt
-    _shown(monkeypatch, "agreed_so_far", "Both say the same so far")
     end = "2026-12-14T18:00:00Z"
     rows = [{"id": buyer.pt.PAID, "status": "agreed_so_far", "value": "met", "window_end": end},
             {"id": buyer.pt.DELIVERED, "status": "agreed_so_far", "value": "not_met", "window_end": end}]
@@ -124,16 +114,16 @@ def test_a_hosted_guest_is_offered_no_dispute_in_the_received_replies(session, m
     monkeypatch.setattr(ds.link, "send", lambda *a: None)
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     once = "You cannot dispute a deal in the guest run."
-    said = ("Your receipt for deal 01234567 now says:\nPayment: Both say the same so far.\n"
-            f"Delivery: Both say the same so far.\nSimulated payment: no money moved.\n{once}")
+    said = ("Your receipt for deal 01234567 now says: payment: met so far, as both sides said; "
+            f"delivery: both sides said it was not met. {once}")
     first, again = ds.ard_confirm_received("alder"), ds.ard_confirm_received("alder")
     assert said in first and "already said you received it" in again and said in again, (first, again)
     assert first.count(once) == 1 and again.count(once) == 1, (first, again)
     # a delivery an earlier build sealed short, not yet answered: no offer, no date
-    short = {"rows": [{"id": buyer.pt.DELIVERED, "status": "waiting", "value": "not_met", "window_end": end}]}
-    assert receipt.row_lines(short, {buyer.pt.DELIVERED: {"shown": "other_not_met", "words": "Other side said not met"}},
-                             record=type("R", (), {"shipped": "150 of 200 badges"})(), real=True,
-                             guest=True) == ["Shipped 150 of 200 badges, said delivery was not met"]
+    short = {"rows": [{"id": buyer.pt.DELIVERED, "status": "waiting", "value": "not_met", "window_end": end,
+                       "relied_on": [{"record": "r", "side": "seller"}]}]}
+    assert receipt.row_lines(short, record=type("R", (), {"shipped": "150 of 200 badges"})(),
+                             guest=True) == ["delivery: the seller said it was not met (150 of 200 badges shipped)"]
 
 
 def test_the_received_reply_keeps_the_delivered_count_of_a_not_met_row(session, monkeypatch, capsys):  # #990
@@ -141,9 +131,8 @@ def test_the_received_reply_keeps_the_delivered_count_of_a_not_met_row(session, 
         {"id": buyer.pt.DELIVERED, "status": "waiting", "value": "not_met", "relied_on": [{"side": "seller"}]}]}}
     monkeypatch.setattr(ds.flow, "delivery_record", lambda p, d: type("R", (), {"shipped": "150 of 200 badges"})())
     monkeypatch.setattr(ds.link, "hosted", lambda me, seller: True)
-    _shown(monkeypatch, "other_not_met", "Other side said not met")
     ds._deal_state(session.maya, DEAL.deal_id)
-    assert "Shipped 150 of 200 badges, said delivery was not met" in capsys.readouterr().out
+    assert "the seller said it was not met (150 of 200 badges shipped)." in capsys.readouterr().out
 
 
 def test_a_disputed_delivery_cannot_be_confirmed(session, monkeypatch, sent):

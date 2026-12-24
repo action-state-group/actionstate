@@ -29,6 +29,7 @@ record stops the run.
 import argparse
 import hashlib
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -37,6 +38,12 @@ from capsulectl_calls import EvidenceUnavailable, run, sha256_file  # noqa: E402
 from skill_record import emit_skill_action, json_digest, skill_action_record  # noqa: E402
 
 KEY_MATERIAL_SUFFIXES = (".seed", ".key", ".pem", ".p12", ".pfx", ".env")
+WHICH_PROFILE = (
+    "--profile names the capsulectl profile that publishes the record: `capsulectl profile list`, then "
+    "`capsulectl profile show NAME` (a local store, not read-only, with a signing key). If none can publish, "
+    "stop and ask the person to set one up; do not run the command without the record."
+)
+PROFILE_FAULT = re.compile(r"\bprofile\b|signing key", re.IGNORECASE)
 
 
 def parse_input(spec):
@@ -58,7 +65,7 @@ def main(argv):
     split = argv.index("--")
     own, command = argv[:split], argv[split + 1:]
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--profile", required=True)
+    ap.add_argument("--profile", required=True, help=WHICH_PROFILE)
     ap.add_argument("--skill", required=True)
     ap.add_argument("--action", required=True)
     ap.add_argument("--input", action="append", default=[], metavar="ROLE=PATH")
@@ -73,9 +80,13 @@ def main(argv):
 
     try:
         inputs = [parse_input(spec) for spec in args.input]
+    except EvidenceUnavailable as e:
+        print(f"evidence unavailable: {e}\nCorrect the --input path and run the same command again.", file=sys.stderr)
+        return 2
+    try:
         operator = run(args.capsulectl, "profile", "show", args.profile)["Operator"]
     except EvidenceUnavailable as e:
-        print(f"evidence unavailable: {e}", file=sys.stderr)
+        print(f"evidence unavailable: {e}\n{WHICH_PROFILE}", file=sys.stderr)
         return 2
 
     try:
@@ -98,7 +109,9 @@ def main(argv):
         capsule_id = emit_skill_action(args.capsulectl, args.profile, args.work, operator,
                                        args.at, record)
     except (EvidenceUnavailable, OSError) as e:
-        print(f"evidence unavailable: {args.skill} {args.action}: {e}", file=sys.stderr)
+        # Only a failure of the profile says which to use: a full disk or a bad work folder is not the person's profile.
+        advice = f"\n{WHICH_PROFILE}" if isinstance(e, EvidenceUnavailable) and PROFILE_FAULT.search(str(e)) else ""
+        print(f"evidence unavailable: {args.skill} {args.action}: {e}{advice}", file=sys.stderr)
         return 2
     print(f"skill-action {args.skill} {args.action}: {capsule_id}", file=sys.stderr)
     return code

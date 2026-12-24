@@ -317,10 +317,61 @@ func TestAMissingMutationCounterFailsClosed(t *testing.T) {
 	log, err := cllsqlite.Open(p.Connection.Database, dealLogID(deals.Open))
 	require.NoError(t, err)
 	_, err = log.Append(t.Context(), cll.AppendInput{Value: []byte(strings.Repeat("s", 32)), AppendedAt: time.Now().UTC()})
-	assert.ErrorContains(t, err, "no mutation counter")
+	assert.ErrorContains(t, err, "changed outside capsulectl, and nothing can repair it yet")
 	require.NoError(t, log.Close())
 	_, err = invoke(t, "", "--profile", "deal", "deal", "tick")
-	assert.ErrorContains(t, err, "restore it from a backup")
+	assert.ErrorContains(t, err, "don't put an older copy back")
+}
+
+// A store an older release made keeps that release's trigger words, which
+// offered a backup: opening it replaces them (evidencebook#2889).
+func TestAnOlderStoresTriggersAreReworded(t *testing.T) {
+	p, deals, _ := rc16Store(t)
+	dealRun(t, "tick")
+	db, _, err := cli.SqliteConnection(p)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, db.Close()) }()
+	_, err = db.Exec(`DROP TRIGGER shelf_mutations_insert_cll_entries`)
+	require.NoError(t, err)
+	_, err = db.Exec(`CREATE TRIGGER shelf_mutations_insert_cll_entries AFTER INSERT ON cll_entries BEGIN
+	SELECT RAISE(ABORT, 'the deal store has no mutation counter: it was changed outside capsulectl; restore it from a backup') WHERE NOT EXISTS (SELECT 1 FROM shelf_mutations WHERE id = 1);
+	UPDATE shelf_mutations SET n = n + 1 WHERE id = 1;
+END`)
+	require.NoError(t, err)
+
+	dealRun(t, "tick")
+	var old int
+	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND instr(sql, 'restore it from a backup') > 0`).Scan(&old))
+	assert.Zero(t, old)
+	var triggers int
+	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'shelf_mutations%' AND instr(sql, 'changed outside capsulectl') > 0`).Scan(&triggers))
+	assert.Equal(t, 2*len(dealCountedTables), triggers)
+	var before, after int
+	require.NoError(t, db.QueryRow(`SELECT n FROM shelf_mutations`).Scan(&before))
+	_, err = db.Exec(`UPDATE cll_entries SET rowid = rowid`)
+	require.NoError(t, err)
+	require.NoError(t, db.QueryRow(`SELECT n FROM shelf_mutations`).Scan(&after))
+	assert.Greater(t, after, before)
+
+	_, err = db.Exec(`DELETE FROM shelf_mutations`)
+	require.NoError(t, err)
+	log, err := cllsqlite.Open(p.Connection.Database, dealLogID(deals.Open))
+	require.NoError(t, err)
+	defer func() { require.NoError(t, log.Close()) }()
+	_, err = log.Append(t.Context(), cll.AppendInput{Value: []byte(strings.Repeat("s", 32)), AppendedAt: time.Now().UTC()})
+	assert.ErrorContains(t, err, "This deal store was changed outside capsulectl, and nothing can repair it yet. Keep the folder as it is, don't put an older copy back, and don't send it to anyone (it holds your signing keys). Report only this message at https://github.com/action-state-group/actionstate/issues.")
+}
+
+// The words about the backup of the move are Sherlock's, verbatim
+// (evidencebook#2889).
+func TestTheMoveNeverOffersAWayBack(t *testing.T) {
+	p, _, _ := rc16Store(t)
+	help, err := invoke(t, "", "--profile", "deal", "deal", "set-version", "--help")
+	require.NoError(t, err)
+	assert.Contains(t, strings.Join(strings.Fields(help), " "), "Moving it is one-way. The backup, <store>.v1.bak, is there for the move itself: don't put it back. Going on from the older copy signs a second history, which the witness refuses and others can prove. If the move stops part-way, the error says why; fix that and run the same command again, which picks up where it stopped.")
+	_, err = invoke(t, "", "--profile", "deal", "deal", "set-version", "x-deal-v1")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "x-deal-v1 deals need this deal store in a new layout. The move is one-way: afterwards older capsulectl builds, including one an app such as Muse or Goose bundles, will not open the store. A backup is written to "+p.Connection.Database+".v1.bak for the move itself; don't put it back afterwards. If the move stops part-way, the error says why; fix that and run the same command again. Your open deals keep working. Run again with --migrate to move it.")
 }
 
 type storedTickLeaves struct {

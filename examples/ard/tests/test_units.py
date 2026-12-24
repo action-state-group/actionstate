@@ -1172,15 +1172,13 @@ def test_times_are_the_viewers_words_in_this_macs_zone_asked_once(monkeypatch, t
     assert len(calls.read_text().splitlines()) == 1
 
 
-def test_a_bitcoin_amount_and_a_dollar_amount_are_the_viewers_words(monkeypatch, tmp_path):
+def test_a_bitcoin_amount_is_the_viewers_words_and_a_dollar_amount_is_not(monkeypatch, tmp_path):
     calls = _words_stand_in(monkeypatch, tmp_path, "1 sat")
     monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
     assert screens.msat(1000) == "1 sat" and screens.fee_note(1000, False) == " (fee 1 sat)"
     assert calls.read_text().splitlines() == ["amount --msat 1000"]
     monkeypatch.setattr(screens.pt, "CURRENCY", "USD")
-    monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
-    screens.msat(20000)  # the stand-in prints its one line, whatever it is asked
-    assert calls.read_text().splitlines()[-1] == "amount --value 20000 --code USD --scale 2"
+    assert screens.msat(20000) == "$200.00" and len(calls.read_text().splitlines()) == 1
 
 
 def test_a_missing_words_command_shows_in_place_of_a_time_and_an_amount(monkeypatch, tmp_path):

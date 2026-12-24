@@ -1,0 +1,1 @@
+- `compiler/pack_compile.py`: a pack source it may not read now fails with the `capsule-cli-result/v1` failure members, `retryable` and the same command as the next step, instead of a traceback. The recovery eval seeds `*/02` of the five pack products expect that rerun (#2950).

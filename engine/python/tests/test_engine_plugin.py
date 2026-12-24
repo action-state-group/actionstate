@@ -27,6 +27,8 @@ VENDOR = REPO / "python" / "capsule_engine" / "schemas" / "vendor"
 # (that directory's PROVENANCE.json): three earlier acts, all money.purchase.
 REAL_INPUT = REPO / "go" / "guard" / "testdata" / "real-fyi-act" / "purchase-commit-repeat.input.json"
 
+SELLER_COMMIT = REPO / "go" / "guard" / "external" / "testdata" / "v1-seller-commit" / "input.json"
+
 KIND = "agent_input.body.action_class"
 
 
@@ -74,13 +76,22 @@ def result_validator() -> Draft202012Validator:
 
 
 def test_vendored_schemas_are_the_pinned_bytes():
-    # schemas/vendor/README.md: capsule-cli v0.1.0-rc22, byte for byte.
+    # schemas/vendor/README.md: the input is the deal profile's copy, the result capsule-cli v0.1.0-rc22,
+    # both byte for byte. deal/go/dealprofile/external_check_input_test.go compares the input with its source.
     pins = {
-        "external-check-input-v0.json": "468d77cc2492b3888385c582aaaa3a4c44df3eaf01ad6ef612338e6ddb380a39",
+        "external-check-input-v0.json": "68b07a8f906a7154f86a5dcf77ae2bb5fada41e2f07d8bf794cb8098b9afc053",
         "external-check-result-v0.json": "61e5ffe59b2abc8390e69228c7d7e5ba86562c6550a59008c15fb3990a24dd4d",
     }
     for name, digest in pins.items():
         assert hashlib.sha256((VENDOR / name).read_bytes()).hexdigest() == digest, name
+
+
+def test_the_input_schema_as_shipped_accepts_a_sellers_v1_commit_input():
+    # One input `deal check` handed a rules checker on a seller's x-deal-v1 commit: it carries offer.
+    given = json.loads(SELLER_COMMIT.read_text())
+    assert given["party_role"] == "seller" and "offer" in given
+    schema = json.loads((VENDOR / "external-check-input-v0.json").read_text())
+    Draft202012Validator(schema).validate(given)
 
 
 # -- the handshake and the command ---------------------------------------------

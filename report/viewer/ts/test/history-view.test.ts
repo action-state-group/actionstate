@@ -1716,3 +1716,92 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     expect(named("https://not a url")).toBe("false|“https://not a url”");
   });
 });
+
+describe("a node's own list of exchanges, read by its owner (#2914)", () => {
+  const owned = (row: Json, reader: "owner" | "recipient" = "owner"): Json => {
+    const m = clone(vectors.cases["mesh-service-history"] as Json);
+    m["reader"] = reader;
+    delete m["rows_shared"];
+    if (reader === "owner") m["audience"] = { kind: "private" };
+    m["rows"] = [
+      {
+        kind: "deal",
+        asked: "Translate 200 lines",
+        outcome: "Served",
+        opened_at: "2026-11-27T03:12:00Z",
+        last_at: "2026-11-27T03:12:00Z",
+        record: "a".repeat(64),
+        both_sides_signed: { state: "not_checked" },
+        witness: { state: "not_checked" },
+        second_signature: { state: "not_checked" },
+        ...row,
+      },
+    ];
+    return m;
+  };
+  const drawn = (input: Json): HTMLElement => {
+    const container = document.createElement("div");
+    renderHistoryView(input, container);
+    return container;
+  };
+  const MEMBERS = {
+    role: "bought",
+    counterparty: "node-b",
+    receipt: "deal-1.html",
+  };
+
+  it("says whether this node bought or sold, with whom, and links the receipt", () => {
+    const row = drawn(owned(MEMBERS)).querySelector("[data-history='row']")!;
+    expect(row.textContent).toContain("Translate 200 lines · node-b");
+    expect(row.textContent).toContain("Bought · Served");
+    expect(
+      row.querySelector("a[data-history='receipt']")?.getAttribute("href"),
+    ).toBe("deal-1.html");
+    expect(
+      drawn(owned({ role: "provided" })).querySelector("[data-history='row']")!
+        .textContent,
+    ).toContain("Sold · Served");
+  });
+
+  it("refuses them on a copy made to send", () => {
+    for (const [name, value] of Object.entries(MEMBERS)) {
+      const page = drawn(owned({ [name]: value }, "recipient"));
+      expect(page.textContent).toContain(`input.rows[0].${name}`);
+      expect(page.querySelector("[data-history='row']")).toBeNull();
+    }
+  });
+
+  it("refuses them for an owner reader of a page that is not private", () => {
+    for (const kind of ["anyone", "shared"]) {
+      const input = owned(MEMBERS);
+      input["audience"] =
+        kind === "shared" ? { kind, for: "node-b" } : { kind };
+      expect(drawn(input).querySelector("[data-history='row']")).toBeNull();
+    }
+  });
+
+  it("draws no receipt link or other side on a person's page that is not private", () => {
+    for (const kind of ["anyone", "shared"]) {
+      const muse = clone(vectors.cases["muse-owner"]) as Json;
+      muse["audience"] = kind === "shared" ? { kind, for: "node-b" } : { kind };
+      const first = (muse["rows"] as Json[])[0]!;
+      first["receipt"] = "private-123.html";
+      first["counterparty"] = "Private Shop";
+      first["result"] = "met";
+      const drawnText = drawn(muse).innerHTML;
+      expect(drawnText).toContain("history");
+      expect(drawnText).not.toContain("private-123.html");
+      expect(drawnText).not.toContain("Private Shop");
+    }
+  });
+
+  it("refuses a receipt that is not a plain page name, and an unknown role", () => {
+    for (const [name, value] of [
+      ["receipt", "https://example.test/a.html"],
+      ["role", "payer"],
+    ] as const)
+      expect(drawn(owned({ [name]: value })).textContent).toContain(
+        `input.rows[0].${name}`,
+      );
+  });
+});

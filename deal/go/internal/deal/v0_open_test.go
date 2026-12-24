@@ -402,7 +402,7 @@ func requireLegacyV0(c *cobra.Command, what string) error {
 	if v == dealVersionV0 {
 		return nil
 	}
-	return cli.InputError(what + ", and this profile writes x-deal-v1 deals: start one with `deal offer`. For a counterparty that runs only x-deal-v0, set the legacy version first: `deal set-version x-deal-v0`.")
+	return cli.InputError(what + ", and this profile writes x-deal-v1 deals: start one with `deal offer`.")
 }
 
 // dealSealsSaleEvidence is whether a sale's log records each thread's

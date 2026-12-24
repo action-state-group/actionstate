@@ -517,10 +517,10 @@ func TestCaseSetNoticeCarriesTheSetsFacts(t *testing.T) {
 	c := CaseSetCoverage{Selection: CaseSetSelectionPerson, Period: week, Limit: CaseSetLimit, SourceBackfillOnly: true, Own: 1800, Cases: []CaseLine{
 		{Case: "a", Payloads: CasePayloadsNone, Line: "case a"}, {Case: "b", Payloads: CasePayloadsSelected, Line: "case b"}}}
 	assert.Equal(t, &emitter.CaseSetNotice{Selection: "person", PeriodFrom: week.From, PeriodTo: week.To, SourceBackfillOnly: true, Own: 1800, Limit: CaseSetLimit,
-		Cases: []emitter.CaseSetNoticeCase{{Line: "case a", TextWithheld: true}, {Line: "case b"}}}, caseSetNotice(c))
+		Cases: []emitter.CaseSetNoticeCase{{Line: "case a", TextWithheld: true}, {Line: "case b"}}}, caseSetNotice(c, nil))
 
 	whole := CaseSetCoverage{Selection: CaseSetSelectionAll, Limit: CaseSetLimit, BackfillOnly: true, Cases: c.Cases[1:]}
-	got := caseSetNotice(whole)
+	got := caseSetNotice(whole, nil)
 	assert.Empty(t, got.Selection, "a set of the whole shelf")
 	assert.Empty(t, got.PeriodFrom+got.PeriodTo)
 	assert.True(t, got.BackfillOnly)
@@ -1013,7 +1013,7 @@ func TestNotCarriedCasesDoNotHideTheCarriedOnes(t *testing.T) {
 		assert.Equal(t, 1, got.NotCarried)
 		assert.False(t, got.BackfillOnly, "a set with a case not read is not claimed backfill-only")
 		assert.False(t, got.SourceBackfillOnly)
-		notice := caseSetNotice(got)
+		notice := caseSetNotice(got, nil)
 		require.Len(t, notice.Cases, 2)
 		assert.True(t, notice.Cases[0].TextWithheld, "a not-carried case's text is not in the copy, whatever mode it states")
 		assert.False(t, notice.BackfillOnly)
@@ -1024,7 +1024,7 @@ func TestNotCarriedCasesDoNotHideTheCarriedOnes(t *testing.T) {
 		bundle := f.resultBundleWithholding(caseResult(t, s.set, s.citedAll(), true), s.links(), s.bundles[threeCases[0].id])
 		page, err := Build(bundle, View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}})
 		require.NoError(t, err)
-		notice := caseSetNotice(*page.CaseSet)
+		notice := caseSetNotice(*page.CaseSet, nil)
 		assert.Equal(t, 1, notice.NotCarried)
 		assert.True(t, notice.Cases[0].NotCarried)
 		assert.False(t, notice.Cases[1].NotCarried)
@@ -1245,4 +1245,92 @@ func TestACaseSetsRecordSignaturesAreChecked(t *testing.T) {
 		coverage := check(t, f, nil, []cosekey.Key{key})
 		assert.Empty(t, coverage.Findings)
 	})
+}
+
+// evidencebook#2486: the rules no carried case shows failed, or met.
+func TestRulesWithoutExample(t *testing.T) {
+	claims := func(triples ...string) []byte {
+		var out []any
+		for i := 0; i+2 < len(triples); i += 3 {
+			out = append(out, map[string]any{"requirement_ref": triples[i], "verdict": triples[i+1],
+				"evidence": []any{map[string]any{"digest": triples[i+2]}, map[string]any{"digest": "set"}}})
+		}
+		doc, err := json.Marshal(map[string]any{"claims": out})
+		require.NoError(t, err)
+		return doc
+	}
+	cases := []CaseLine{{Record: "a"}, {Record: "b", NotCarried: true}}
+	failed, passed, qualified, err := rulesWithoutExample(claims(
+		"kept", "met", "a", "kept", "met", "b", // a carried case shows it met
+		"tone", "not_met", "b", "tone", "met", "a", // failed only in b
+		"greet", "met", "b", "later", "not_evaluable", "b", "scope", "out_of_scope", "b",
+		"other", "not_met", "unlisted", "", "met", "b",
+	), cases)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"tone"}, failed)
+	assert.Equal(t, []string{"greet"}, passed)
+
+	// One requirement id under two contracts: a carried example of one is not
+	// an example of the other.
+	two := []byte(`{"claims":[
+		{"contract_ref":"a@1","requirement_ref":"r1","verdict":"met","evidence":[{"digest":"b"}]},
+		{"contract_ref":"b@1","requirement_ref":"r1","verdict":"met","evidence":[{"digest":"a"}]}]}`)
+	assert.False(t, qualified)
+	_, passed, qualified, err = rulesWithoutExample(two, cases)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"r1 (a@1)"}, passed)
+	assert.True(t, qualified)
+	notice := caseSetNotice(CaseSetCoverage{NoExamplePassed: passed, noExampleQualified: qualified},
+		&Contract{Text: `{"requirements":[{"id":"r1 (a@1)","statement":"Another contract's words"}]}`})
+	assert.Equal(t, passed, notice.NoExamplePassed)
+
+	_, _, _, err = rulesWithoutExample([]byte("{"), cases)
+	require.Error(t, err)
+}
+
+func TestAPageNamesTheRulesWithNoCarriedExample(t *testing.T) {
+	f := newCaseFixture(t)
+	s := f.sealSet(threeCases[:2], CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, nil)
+	result := caseResult(t, s.set, s.citedAll(), true)
+	view := View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}}
+
+	page, err := Build(f.resultBundleWithholding(result, s.links(), s.bundles[threeCases[0].id]), view)
+	require.NoError(t, err)
+	assert.Empty(t, page.CaseSet.NoExamplePassed, "the carried case shows the requirement met")
+
+	page, err = Build(f.resultBundleWithholding(result, s.links(), s.citedAll()...), view)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"ticket-handled"}, page.CaseSet.NoExamplePassed)
+	assert.Empty(t, page.CaseSet.NoExampleFailed)
+	assert.Contains(t, string(page.HTML), "No case in this copy shows a pass of ticket-handled.")
+	assert.Contains(t, string(page.HTML), "This page names no endpoint for fetching cases.")
+
+	view.FetchEndpoint = "https://cases.example"
+	page, err = Build(f.resultBundleWithholding(result, s.links(), s.citedAll()...), view)
+	require.NoError(t, err)
+	assert.Contains(t, string(page.HTML), "<nobr>--endpoint</nobr> https://cases.example <nobr>--all</nobr>")
+	assert.NotContains(t, string(page.HTML), "This page names no endpoint")
+
+	// A page that carries every case names no endpoint and no lack of one.
+	page, err = Build(f.resultBundleWithholding(result, s.links()), view)
+	require.NoError(t, err)
+	assert.NotContains(t, string(page.HTML), "book report fetch")
+}
+
+// A claim over several cases does not say which of them failed.
+func TestAFailureOverSeveralCasesIsShownOnlyWhenAllAreCarried(t *testing.T) {
+	result := []byte(`{"claims":[{"contract_ref":"c","requirement_ref":"a","verdict":"not_met","evidence":[{"digest":"1"},{"digest":"2"}]},
+		{"contract_ref":"c","requirement_ref":"b","verdict":"met","evidence":[{"digest":"1"},{"digest":"2"}]}]}`)
+	failed, passed, _, err := rulesWithoutExample(result, []CaseLine{{Record: "1"}, {Record: "2", NotCarried: true}})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a"}, failed)
+	assert.Empty(t, passed)
+}
+
+func TestTheNoticeNamesRulesByTheContractsStatements(t *testing.T) {
+	contract := &Contract{Text: `{"requirements":[{"id":"art5.x","statement":"No manipulation"}]}`}
+	notice := caseSetNotice(CaseSetCoverage{NotCarried: 1, NoExampleFailed: []string{"art5.x", "other.rule"}}, contract)
+	assert.Equal(t, []string{"No manipulation", "other.rule"}, notice.NoExampleFailed)
+	assert.Nil(t, notice.NoExamplePassed)
+	assert.Equal(t, []string{"art5.x"}, caseSetNotice(CaseSetCoverage{NoExampleFailed: []string{"art5.x"}}, nil).NoExampleFailed)
 }

@@ -62,7 +62,7 @@ jobs:
         # R4.4 (evidencebook#2428): the seed files, the digest and the comparison rules, offline. The comparison with the
         # loop's accepted baseline runs in the release workflow (RECOVERY_EVAL=1 for scripts/check-release-set.sh).
         run: |
-          python -m pytest -q -p no:cacheprovider test/recovery-eval/test_recovery_seeds.py
+          python -m pytest -q -p no:cacheprovider test/recovery-eval/test_recovery_seeds.py test/recovery-eval/test_actions.py
           python test/recovery-eval/recovery_seeds.py validate
       - name: The manifest is valid
         run: python scripts/release_set_drift.py manifest

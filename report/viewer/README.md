@@ -90,11 +90,15 @@ pages are held to. The view-model JSON a receipt module draws from belongs to
 the module that supplies it, not to this repository.
 
 The History view (`ts/src/history-view.ts`, design note
-`docs/design/history-view.md`) is the one exception: its input,
+`docs/design/history-view.md`) is an exception: its input,
 `history-view/v0`, is a viewer contract owned here, like `chart-spec`, so the
 mesh-llm console, Goose and any other consumer draw one History page with one
 set of words. It sits beside the History card above, which still draws AAC's
 `standard_history/1`, `/3` and `/4` cards from a sealed bundle.
+
+The Evidence pane modules (`ts/src/panes.ts`, exported as `./panes`) are the
+other: their inputs are viewer types owned here. A host hands each pane the
+words and values to draw, and supplies its styles, hover text and controls.
 
 ## What "conforming" means for `result/v0`
 

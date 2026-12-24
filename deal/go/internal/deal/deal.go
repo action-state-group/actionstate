@@ -2256,9 +2256,12 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 			}
 		}
 		switch {
-		case answered:
+		case answered && a.Choice == "proceed":
 			a.Reason = approvalAnswered
-		case changed:
+		case a.Choice != "proceed": // a no is always the current answer (actionstate#2969)
+		// A card made before a yes was taken back authorizes nothing, so
+		// a yes to it is not applied either.
+		case changed, a.Choice == "proceed" && yesTakenBack(events, i):
 			a.Reason = approvalChanged
 		}
 		// The record says what the user chose. A stale answer cannot authorize
@@ -2623,6 +2626,7 @@ func dealCheckCommand() *cobra.Command {
 			// An earlier card promised to ask again before paying: the pay
 			// pauses for it, so the user's answer is sealed (capsule-cli#344).
 			state.promisedAsk = promisedPay(events, state, snap)
+			state.saidNo = saidNoTo(events, snap.Action)
 			result := evaluateDeal(state, snap)
 			result.Materiality = predicate.Ref()
 			if result.Remote, err = dealRemoteCheck(ctx, state, snap, result); err != nil {

@@ -4,7 +4,7 @@
   "locale": "en",
   "entries": {
     "report.title": "Settlement report: this node's inference deals",
-    "report.summary": "What this node's own sealed records show about how its paid inference deals settled, with its deals counted: met, not met, couldn't tell, or did not apply. Every record is checked against the signer keys you trust; a deal whose records do not check out is counted as couldn't tell, not as a failure, and a signer you do not trust is not a sign of tampering.",
+    "report.summary": "What this node's own sealed records show about how its paid inference deals settled, with its deals counted: met, not met, could not decide or could not be checked, or did not apply. Every record is checked against the signer keys you trust; a deal whose records do not check out is counted as could not be checked, not as a failure, and a signer you do not trust is not a sign of tampering.",
     "group.come_through.title": "Did the node come through on the terms it accepted?",
     "row.come_through.paid_as_agreed.label": "Paid as agreed",
     "row.come_through.paid_as_agreed.detail": "When the node bought: every invoice it saw has a settlement its own wallet reported (the node's own report), for the invoice's amount.",

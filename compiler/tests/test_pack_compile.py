@@ -4,7 +4,9 @@ report-template seam.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import contextlib
 import copy
+import io
 import json
 import pathlib
 import os
@@ -263,6 +265,42 @@ class OutOfScopeMeans(unittest.TestCase):
             with self.subTest(**kwargs):
                 issues = validate_source(self._source(**kwargs))
                 self.assertTrue(any("out_of_scope_means" in i for i in issues), issues)
+
+
+class CodeCheckMembers(unittest.TestCase):
+    """code_check_ruleset and on_code_not_applicable (#2875)."""
+
+    def _source(self, ruleset=None, **crit):
+        source = minimal_source()
+        source["checks"][0]["criteria"][0].update(crit)
+        if ruleset is not None:
+            source["code_check_ruleset"] = ruleset
+        return source
+
+    def test_both_are_carried_and_absent_keeps_today(self):
+        compiled = build_compiled_json(minimal_source(), "examples/test-pack")
+        self.assertNotIn("code_check_ruleset", compiled)
+        self.assertNotIn("on_code_not_applicable", compiled["clauses"][0])
+        # A rule_half row of a pack that names no ruleset needs no answer, as before.
+        self.assertEqual(validate_source(self._source(rule_half=True)), [])
+        source = self._source("asg/everyday/", rule_half=True, on_code_not_applicable="rule_not_applicable")
+        self.assertEqual(validate_source(source), [])
+        compiled = build_compiled_json(source, "examples/test-pack")
+        self.assertEqual((compiled["code_check_ruleset"], compiled["clauses"][0]["on_code_not_applicable"]),
+                         ("asg/everyday/", "rule_not_applicable"))
+
+    def test_refusals(self):
+        for source, want in (
+                (self._source(rule_half=True, on_code_not_applicable="skip"),
+                 "must be one of ['judge', 'rule_not_applicable']"),
+                (self._source(on_code_not_applicable="judge"), "is for a rule_half criterion"),
+                (self._source("asg/everyday/", rule_half=True), "is required on a rule_half criterion")):
+            issues = validate_source(source)
+            self.assertTrue(any(want in i for i in issues), issues)
+        for value in ("", " ", "asg/everyday", 1):
+            source = self._source()
+            source["code_check_ruleset"] = value
+            self.assertIn("code_check_ruleset must be a non-empty string ending in '/'", validate_source(source))
 
 
 class Switches(unittest.TestCase):
@@ -931,6 +969,44 @@ class ReportCards(unittest.TestCase):
         for script, want in ((None, "cannot run"), ("echo no such command >&2; exit 2", "no such command"),
                              ("echo help", "listed no report cards"), ("""echo '{"cards": []}'""", "listed no report cards")):
             self.assertIn(want, " | ".join(self.issues(script)), script)
+
+
+class UnreadableSource(unittest.TestCase):
+    """A source the compiler may not read fails with an R1 object naming the one safe step: the same command (#2950)."""
+
+    def test_permission_denied_is_retryable(self):
+        real = pathlib.Path.read_text
+
+        def denied(path, *a, **kw):  # only the source: the helper and everything else still reads
+            if path.name == "held.yaml":
+                raise PermissionError(13, "Permission denied", str(path))
+            return real(path, *a, **kw)
+
+        out = io.StringIO()
+        with mock.patch.object(pathlib.Path, "read_text", denied), contextlib.redirect_stdout(out):
+            code = pack_compile.main(["validate", "held.yaml"])
+        got = json.loads(out.getvalue())
+        self.assertEqual(code, 1)
+        self.assertFalse(got["valid"])
+        self.assertIn("stop and report it", got["issues"][1])
+        self.assertIs(got["retryable"], True)
+        self.assertEqual(got["available_actions"], [{"action": "pack_compile.py validate"}])
+        self.assertEqual(got["spec_version"], "capsule-cli-result/v1")
+        self.assertNotIn("held.yaml", out.getvalue())
+
+    def test_an_output_folder_it_may_not_write_is_a_plain_stop(self):
+        source = REPO_ROOT / "packs" / "airline-support-outcomes" / "pack-source.yaml"
+        out = io.StringIO()
+        with mock.patch.object(pack_compile, "validate_source", return_value=[]), \
+                mock.patch.object(pack_compile, "resolve_out_dir", return_value=(pathlib.Path("out/x"), "out/x")), \
+                mock.patch.object(pack_compile, "write_compiled", side_effect=PermissionError(13, "Permission denied")), \
+                contextlib.redirect_stdout(out), self.assertRaises(PermissionError):
+            pack_compile.main(["compile", str(source), "--out", "out/x"])
+        self.assertNotIn("retryable", out.getvalue())
+
+    def test_a_missing_source_is_not_marked(self):
+        with self.assertRaises(FileNotFoundError):
+            pack_compile.main(["validate", "no-such-pack.yaml"])
 
 
 if __name__ == "__main__":

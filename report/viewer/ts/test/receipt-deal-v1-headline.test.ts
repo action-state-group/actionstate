@@ -487,7 +487,7 @@ describe("under a ruling the seller's own record is said, with its count (Sherlo
     const root = await drawPage(run("kestrel-ruled"), null);
     const line = text(root.querySelector("[data-ruled-line]"));
     expect(line).toMatch(
-      /^.+'s own record says it delivered 150 of 200\. The ruling records that\. It doesn't move money\.$/u,
+      /^.+'s own record says it shipped 150 of 200\. The ruling records that\. It doesn't move money\.$/u,
     );
   });
 

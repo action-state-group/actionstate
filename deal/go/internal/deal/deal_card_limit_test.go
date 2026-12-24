@@ -253,6 +253,8 @@ func TestAFirstPaymentFindingIsSaidBesideAFailedLimitForAKnownSeller(t *testing.
 			[]string{"it's over your $25 per-order limit", window}},
 		{"the deal's own cap and the first payment", diffs("over_limit", "rules_escalate"), []dealRulesFinding{seen("r02-ordinary-purchase"), seen("r06-new-merchant")},
 			[]string{"it's over your $25 per-order limit", window}},
+		{"the cap and the first payment on a rail with no way back", diffs("over_limit", "irreversible_rail", "rules_escalate"), []dealRulesFinding{seen("r02-ordinary-purchase"), seen("r06-new-merchant")},
+			[]string{"it's over your $25 per-order limit", window, "money paid this way can't be pulled back"}},
 		{"a first payment keyed by deal only", diffs("over_limit", "rules_escalate"), []dealRulesFinding{seenInDeal("r02-ordinary-purchase"), seenInDeal("r06-new-merchant")},
 			[]string{"it's over your $25 per-order limit", "I can't tell whether you've paid this seller before"}},
 		{"no first payment finding, a known seller: the limit alone", diffs("rules_escalate"), []dealRulesFinding{limit},
