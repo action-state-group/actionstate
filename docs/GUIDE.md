@@ -34,7 +34,7 @@ the same files.
 
 ## Install
 
-Requires Go 1.27 or newer. In an existing Go module, or a new one (`go mod init example.com/demo`):
+Requires Go 1.27.5 or newer. In an existing Go module, or a new one (`go mod init example.com/demo`):
 
 ```bash
 go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0
@@ -254,7 +254,7 @@ joining them on the deal id. Design note
 | each party's half | `Book.Bundle` gives an Evidence Bundle rooted at the party's record of the deal |
 | the staple | agent-action-capsule's `bundle.ComposedDigest` and `bundle.VerifyComposed` build and verify a `composed/v1` block (Evidence Bundle -02, "The composed/v1 Extension") whose members are the parties' Bundles |
 
-Example: [`Example (Staple)`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentactexample#example-package-Staple)
+Example: [`Example (Staple)`](https://github.com/action-state-group/actionstate/blob/main/deal/go/agentactexample/example_staple_test.go)
 (`deal/go/agentactexample/example_staple_test.go`). A Goose agent buys inference from a Mesh node.
 
 - **The Goose agent** keeps a book for the deal, a node book and the

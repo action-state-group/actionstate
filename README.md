@@ -16,7 +16,7 @@ the neutral Evidence Bundle verifier alone.
 
 ## Install
 
-Requires Go 1.27 or newer. In a new directory:
+Requires Go 1.27.5 or newer. In a new directory:
 
 ```bash
 go mod init example.com/demo
