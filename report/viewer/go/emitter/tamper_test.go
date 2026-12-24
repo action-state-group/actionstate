@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -36,9 +37,18 @@ func extractBundle(t *testing.T, html string) map[string]interface{} {
 	return value
 }
 
-func passes(result bundle.VerificationResult) bool {
-	if result.GraphClosure.Status != "pass" || result.IntervalCoverage.Status != "pass" || result.PerRecordMembership.Status != "pass" {
+// proofsHold reports whether every record verifies and every proof over the
+// checkpoint holds. week-bundle.json's checkpoint carries no signature, so the
+// verifier withholds the two checkpoint claims as checkpoint_unverified when
+// their proofs hold, and fails them when one does not.
+func proofsHold(result bundle.VerificationResult) bool {
+	if result.GraphClosure.Status != "pass" {
 		return false
+	}
+	for _, claim := range []bundle.ClaimResult{result.IntervalCoverage, result.PerRecordMembership} {
+		if claim.Status != "withheld" || !slices.Equal(claim.Findings, []string{"checkpoint_unverified"}) {
+			return false
+		}
 	}
 	for _, capsule := range result.CapsuleResults {
 		if !capsule.OK {
@@ -52,7 +62,7 @@ func TestReportHTMLTamperUntampered(t *testing.T) {
 	source := loadWeekBundle(t)
 	html, err := EmitEvidenceGraphHTML(source, []byte("/*IIFE_MARKER*/"))
 	require.NoError(t, err)
-	require.True(t, passes(bundle.VerifyBundle(extractBundle(t, html))))
+	require.True(t, proofsHold(bundle.VerifyBundle(extractBundle(t, html))))
 }
 
 // TestReportHTMLTamperEditNumber: edit a number in the emitted report.html
@@ -69,7 +79,7 @@ func TestReportHTMLTamperEditNumber(t *testing.T) {
 	tamperedCheckpoint := tampered["checkpoint"].(map[string]interface{})
 	tamperedCheckpoint["mmr_size"] = json.Number(strconv.FormatInt(size+1, 10))
 
-	require.False(t, passes(bundle.VerifyBundle(tampered)))
+	require.False(t, proofsHold(bundle.VerifyBundle(tampered)))
 }
 
 // TestReportHTMLTamperEditRecord: edit a signed record -- its capsule_id no
@@ -101,7 +111,7 @@ func TestReportHTMLTamperDropRecord(t *testing.T) {
 	records := tampered["records"].([]interface{})
 	tampered["records"] = records[1:]
 
-	require.False(t, passes(bundle.VerifyBundle(tampered)))
+	require.False(t, proofsHold(bundle.VerifyBundle(tampered)))
 }
 
 // TestReportHTMLTamperWholesaleBreaksDigest: editing the bundle wholesale
