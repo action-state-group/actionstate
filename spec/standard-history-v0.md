@@ -3,7 +3,7 @@
 **Status.** Informational, pre-Internet-Draft, kept in this repository beside the Personal-Agent
 History Profile (`spec/personal-agent-history-profile-v0.md`, cited here as PH). It changes no
 Internet-Draft, no part of the Minimum Evidence Interoperability Profile
-(`spec/interop-profile-v0.md`, cited as IP) and no part of PH or its Outcome level. Where it needs
+(`spec/interop-profile-v3.md`, cited as IP) and no part of PH or its Outcome level. Where it needs
 a rule that no other document states, it states the rule as its own and lists it under
 [Open points](#10-open-points) (SH-1, SH-2, …).
 
@@ -59,8 +59,7 @@ kind `receipt_document` (§8), and the card statement and the check `card_regist
 | Tag | Document | What this document takes from it |
 |---|---|---|
 | ER | `draft-mih-agent-evidence-request` -00 | the `full_history` subject [ER §3.1], a derivation named by a registered token and its declared field set [ER "Derivation", "Derivation-Scoped Disclosure"] |
-| IP | `spec/interop-profile-v0.md` (`evidence-interop/0`) | the request and envelope (§6.1, §6.2), `anchor_inclusion` for a derivation (§6.2), the value conventions (§5.2), lifecycle statements and their issuers (§11.2), the per-property vocabulary (§7.1) |
-| IP1 | `spec/interop-profile-v1.md` (`evidence-interop/1`) | only the witness Receipt over an anchor, `cll-witness-receipt`, and its check `anchor_witnessed` (§6.2.2); and, for §13, that Receipt's one form, its receipt encoding rule, its check procedure and its witness policy, with another leaf entry. The request and envelope stay `evidence-interop/0`'s |
+| IP | `spec/interop-profile-v3.md` (`evidence-interop/3`) | the request and envelope (§6.1, §6.2), `anchor_inclusion` for a derivation (§6.2), the witness Receipt over an anchor, `cll-witness-receipt`, and its check `anchor_witnessed` (§6.2.2); for §13, that Receipt's one form, its receipt encoding rule, its check procedure and its witness policy, with another leaf entry; the value conventions (§5.2), lifecycle statements and their issuers (§11.2), the per-property vocabulary (§7.1) |
 | SCITT | RFC 9943 (SCITT architecture) and RFC 9942 (COSE Receipts) | §13 only: the Signed Statement and its CWT `iss` and `sub`, the Transparent Statement, and the `receipts` header parameter (394) |
 | PH | `spec/personal-agent-history-profile-v0.md` | the holder, the holder key and the deal (§1, §2) |
 | EL | `draft-mih-agent-evidence-layer` -00 | the record header, its `record_type` and its correlation identifier, the epistemic types |
@@ -71,16 +70,12 @@ kind `receipt_document` (§8), and the card statement and the check `card_regist
 | SF | `spec/shelf-forms-v0.md` | `/3` to `/5` only: the shelf log, its book facts and journal facts, the status value a fact commits to, the format-switch marker and the coverage start (§1, §3, §4.2), as the basis `/3` to `/5` count from (§11, §12, §14) |
 | EBL | the evidencebook library, <https://github.com/action-state-group/evidencebook>, commit `a443a83a7f9dcf781b1a54ada98e37a286423ebe` | `/3` to `/5` only: the rule that computes a term row's status (`rowstatus/rowstatus.go`, design §4.2 of evidencebook#461), whose results a `/3` deal entry carries (§11.2, SH-11), and the whole-shelf handover and its checks (`shelf_handover.go`; its design `docs/design/461-shelf-facts.md` §2.7), the material of `/3`'s `counts_recompute` (§11.7) |
 
-**Interop profile revision.** This profile stays on `evidence-interop/0`: IP is
-`spec/interop-profile-v0.md` as of commit `1456285979bd759b7828fd3ccc4a24296074e552`, which is
-frozen, not `spec/interop-profile-v1.md` (`evidence-interop/1`). The IP sections it cites (§5.2,
-§6.1, §6.2, §7.1, §11.2) are the same in `evidence-interop/1`, which changes only the ER pin, the
-refusal reasons and their mapping (IP v1 P-65), and its requests name `evidence-interop/0`.
-Re-pinning to `evidence-interop/1` is a revision of this profile. The one exception is the
-witness Receipt beside a card (§3 "Inclusion"), which this profile takes from
-`spec/interop-profile-v1.md` §6.2.2 (cited as IP1): it is checked over the anchor, outside any
-request or envelope, so it changes neither. The card statement of §13 uses the same Receipt form
-over another leaf, also beside the card, and changes neither either.
+**Interop profile revision.** This profile is written against `evidence-interop/3`: IP is
+`spec/interop-profile-v3.md` as of commit `8e4a5d13d3a748c55326cb2d305be86b653c7b46`. That revision
+replaces `evidence-interop/0` to `/2`, and no request under those is answered any longer. The witness Receipt
+beside a card (§3 "Inclusion") is the one of its §6.2.2: it is checked over the anchor, outside any
+request or envelope. The card statement of §13 uses the same Receipt form over another leaf, also
+beside the card.
 
 **Does not define:** any record format of a deal, any disclosure policy format (it reads two
 members of one, §5.1), who may receive a card, any trust policy, any ordering, score or grade of
@@ -101,7 +96,7 @@ vector of this document.
   coverage member; `aggregation` `window`; `answer_anchor` `any_checkpoint`; `streams` `one`;
   `embeds` `receipt_beside` (§3 "Inclusion": no `history_card/1` is carried); `stated_by`
   `responder` (§2); `claims` `none`;
-  `interop_pin` `evidence-interop/0`; `non_recipient_refusal` `none`; `policy_digest`
+  `interop_pin` `evidence-interop/3`; `non_recipient_refusal` `none`; `policy_digest`
   `policy_octets` (§5.1); `container` `none`.
 - **Counting table:** `spec/history-frame/standard-history-1-table.json`, digest
   `31122b837d2bea44dd3f559ca90a69f666c146ebb3f1b4d9f7df1c1fd3d47c53`: the deal entry (§5.2), the
@@ -197,7 +192,7 @@ a warning: the holder signed the counts, and recomputing them needs the whole st
 - `derivation` `"standard_history/1"`, `"standard_history/2"`, `"standard_history/3"`,
   `"standard_history/4"`, `"standard_history/5"`, `"standard_history/6"`, `"standard_history/7"` or
   `"standard_history/8"`;
-- `profile` `"evidence-interop/0"`.
+- `profile` `"evidence-interop/3"`.
 
 Everything §1 to §9 say of a card holds under `/1` and `/2` unless it names one, under `/3`
 as §11 says, under `/4` as §12 says, under `/5` as §14 says, under `/6` as §15 says, under `/7` as §16 says, and under `/8` as §17 says. A responder answers a request with a card of the token the request names, never of
@@ -222,8 +217,8 @@ The responder answers with an IP envelope [IP §6.2] whose `artifact` is UTF-8 o
 - **Inclusion.** IP registers no verification-material kind for a derivation's artifact, so
   `anchor_inclusion` is `NOT_CHECKED` for a card [IP §6.2, P-13], as for PH §6.1. A card answer
   carries no `verification` member. The anchor's witness Receipts travel beside the card, as for
-  `history_card/1`, each a `cll-witness-receipt` [IP1 §6.2.2]. How they travel is the host's, as
-  for the policy (SH-9). A verifier that holds them runs `anchor_witnessed` [IP1 §6.2.2] over the
+  `history_card/1`, each a `cll-witness-receipt` [IP §6.2.2]. How they travel is the host's, as
+  for the policy (SH-9). A verifier that holds them runs `anchor_witnessed` [IP §6.2.2] over the
   card's `anchor`. A Receipt covers the anchor, not the card, so `anchor_inclusion` stays
   `NOT_CHECKED` whatever it reports. A holder MAY also register the card itself on a transparency
   service and carry that Receipt beside the card (§13); it shows that the card existed at a time,
@@ -486,9 +481,9 @@ the counts, and a card whose `outcomes.of` is 0 has none. This display rule has 
 checks a card's properties (§6), not how a verifier draws it.
 
 **The witness line.** A witness Receipt covers the anchor, the snapshot the card states it is as
-of, and not the card's counts (§3). A verifier that ran `anchor_witnessed` [IP1 §6.2.2] over the
+of, and not the card's counts (§3). A verifier that ran `anchor_witnessed` [IP §6.2.2] over the
 card's `anchor`, with a witness policy the relying party set, and got `PASS` MAY say that the
-snapshot was witnessed: at the anchor's witnessed time and by the witness IP1 §6.2.2 pairs with it,
+snapshot was witnessed: at the anchor's witnessed time and by the witness IP §6.2.2 pairs with it,
 named as the relying party's policy names it, or with no time when no passing Receipt has one. It
 shows that a witness entered that anchor digest in its log, not that the anchor is a well-formed
 checkpoint of the holder's log, nor that it is the anchor the envelope names; `as_of` checks that. It says so only of a standard card. It MUST NOT pair one
@@ -615,7 +610,7 @@ its correlation identifier is the deal reference. Its payload has exactly these 
 | SH-1 | The card properties (§6) as properties in IP's vocabulary that are not IP §7.2 envelope properties and never enter the IP §8 mapping, as PH's PA-10. The History frame states this for every instance (HF §4.4). |
 | SH-2 | Filling the deal entry (§5.2) from a host's records: which record gives `agreed_at`, `role` and `amount`, and which claim is a deal's outcome claim. A host profile states its mapping, as `spec/deal-reconcile-contract-v0.md` §4.2 does for a half. |
 | SH-3 | Closed (§6 "Handing the material"): the carriage is one `evidence-bundle/v2` per log the anchor commits, and `counts_recompute` needs coverage shown. ER asks a derivation's result to be re-derivable by the requester; this revision meets that only with that material, and only where coverage can be shown (SH-10). |
-| SH-4 | Closed for the anchor: a card's page checks the anchor's witness Receipts with `anchor_witnessed` (IP1 §6.2.2, §6 "The witness line"). Closed for the card's existence: a holder may register the card on a transparency service, and `card_registered` checks the Receipt (§13). Still open: a verification-material kind that proves a derivation's artifact against the anchor (IP P-13), as PH's PA-13, without which `anchor_inclusion` stays `NOT_CHECKED`; §13's Receipt proves inclusion in a service's log, not under the anchor, and no Receipt says anything about a card's counts. Also open: carrying the Receipts in the envelope's `verification` instead of beside the card. |
+| SH-4 | Closed for the anchor: a card's page checks the anchor's witness Receipts with `anchor_witnessed` (IP §6.2.2, §6 "The witness line"). Closed for the card's existence: a holder may register the card on a transparency service, and `card_registered` checks the Receipt (§13). Still open: a verification-material kind that proves a derivation's artifact against the anchor (IP P-13), as PH's PA-13, without which `anchor_inclusion` stays `NOT_CHECKED`; §13's Receipt proves inclusion in a service's log, not under the anchor, and no Receipt says anything about a card's counts. Also open: carrying the Receipts in the envelope's `verification` instead of beside the card. |
 | SH-5 | Finer `controller_class` values for a node's declaration, and the node's further counts, such as counts per tier of paired answers and of referee findings. This revision defines a `node` card with the same members as a `person` card. The further counts belong in a separate derivation token for nodes, so that `/1` and `/2` stay the same for every holder. |
 | SH-6 | A disclosure wider than the policy's window, sent to one requester at the holder's choice. It declares the IP §6.7 coverage kind `holder_selected` and is never a `standard_history/1` or `/2` card. |
 | SH-7 | Reading a dispute's `outcome` and `forum` (§5.4) from the resolving process's statement: IP §11.2.6's statuses (`open`, `upheld`, `dismissed`, `conflicting`) do not say for whom a resolution found, and IP names no forum. |
@@ -1057,7 +1052,7 @@ Transparent Statement [SCITT]. Its octets are one COSE_Sign1 (RFC 9052) in this 
 - `signature`, 64 octets: Ed25519 by the holder key over the `Signature1` Sig_structure with the
   protected header, an empty external AAD and the payload (RFC 9052 §4.4).
 
-The COSE_Sign1 and its protected header are each decoded under the receipt encoding rule of IP1
+The COSE_Sign1 and its protected header are each decoded under the receipt encoding rule of IP
 §6.2.2, with the outer tag 18 as the one tag allowed. A Receipt in `receipts` is a byte string
 there, and is decoded on its own (§13.2). A card statement is at most 10,485,760 octets.
 
@@ -1067,17 +1062,17 @@ statement without changing E or the signature.
 
 ### 13.2 The Receipt
 
-Each Receipt in a card statement's `receipts` is a COSE Receipt in the one form of IP1 §6.2.2,
+Each Receipt in a card statement's `receipts` is a COSE Receipt in the one form of IP §6.2.2,
 with one difference: its leaf entry is the statement entry E (§13.1), not an anchor digest. The
 leaf hash is SHA-256(0x00 || E), and the root is rebuilt from it as RFC 9162 §2.1.3.2 says. A
 service that logged the statement in any other form, such as the card octets or the card digest,
 logged other octets, and its Receipt does not cover this statement.
 
 **What the relying party must trust.** Its transparency policy lists the transparency services it
-accepts, in the form of IP1 §6.2.2's witness policy: each with a name and the public keys it signs
+accepts, in the form of IP §6.2.2's witness policy: each with a name and the public keys it signs
 Receipts under. A relying party SHOULD list only services it holds independent of the holder: a
 service the holder operates confers nothing, as a witness the producer operates confers no
-witnessed status [IP1 §6.2.2]. This document does not decide which services those are.
+witnessed status [IP §6.2.2]. This document does not decide which services those are.
 
 ### 13.3 `card_registered`
 
@@ -1096,11 +1091,11 @@ decides:
    another key. The check reads the card only as octets; that its `anchor` equals the envelope's
    is `as_of` (§6).
 3. If the signature does not verify under the holder key, the envelope's `responder` [IP §5.2],
-   strictly as IP1 §6.2.2 step 3 verifies EdDSA: `FAIL`. A verifier that cannot run Ed25519
+   strictly as IP §6.2.2 step 3 verifies EdDSA: `FAIL`. A verifier that cannot run Ed25519
    reports `NOT_CHECKED`.
-4. Run IP1 §6.2.2's check procedure on each Receipt in `receipts`, in order, with the leaf entry E
+4. Run IP §6.2.2's check procedure on each Receipt in `receipts`, in order, with the leaf entry E
    and the relying party's transparency policy. If one or more pass: `PASS`, with the
-   **registration time** and the **service** of the passing Receipt chosen as IP1 §6.2.2 chooses
+   **registration time** and the **service** of the passing Receipt chosen as IP §6.2.2 chooses
    the witnessed time and the witness: the earliest registration time, that Receipt's service, the
    first received of two with that time, and with no time the first passing Receipt's service.
 5. If one or more Receipts fail: `FAIL`. Otherwise: `NOT_CHECKED`.

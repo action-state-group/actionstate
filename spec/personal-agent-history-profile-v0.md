@@ -2,7 +2,7 @@
 
 **Status.** Informational host profile, pre-Internet-Draft, kept in this repository. It changes no
 Internet-Draft and no part of the Minimum Evidence Interoperability Profile
-(`spec/interop-profile-v0.md`, cited here as IP). It is written against IP's request, envelope,
+(`spec/interop-profile-v3.md`, cited here as IP). It is written against IP's request, envelope,
 recipient-specific disclosure, per-property status and result-mapping rules, and uses them
 unchanged. Where it needs a rule IP does not state, it states the rule as its own and lists it
 under [Open points](#10-open-points) (PA-1, PA-2, …).
@@ -28,25 +28,23 @@ History is counted in (§5).
 
 | Tag | Document | What this profile takes from it |
 |---|---|---|
-| IP | `spec/interop-profile-v0.md` (`evidence-interop/0`) | the request (§6.1), the envelope and its signing input (§6.2), recipient-specific disclosures as definition-digest derivations (§6.5), the per-property statuses and catalogue (§7), the result mapping (§8), lifecycle statements and issuer rules (§11.2), carriage and discovery (§11.4) |
-| ER | `draft-mih-agent-evidence-request` -01 as posted (<https://www.ietf.org/archive/id/draft-mih-agent-evidence-request-01.txt>), the revision IP pins | the `correlation`, `exchange`, `full_history`, `range` and `record` subject forms [ER §3.1], which records carry a correlation identifier and which cite an exchange half [ER §3.1.1], derivation by definition digest [ER §3.3], caller invariance [ER §5], derivation-scoped disclosure [ER §8] |
+| IP | `spec/interop-profile-v3.md` (`evidence-interop/3`) | the request (§6.1), the envelope and its signing input (§6.2), recipient-specific disclosures as definition-digest derivations (§6.5), the per-property statuses and catalogue (§7), the result mapping (§8), lifecycle statements and issuer rules (§11.2), carriage and discovery (§11.4) |
+| ER | `draft-mih-agent-evidence-request` -02 as posted (<https://www.ietf.org/archive/id/draft-mih-agent-evidence-request-02.txt>), the revision IP pins | the `correlation`, `exchange`, `full_history`, `range` and `record` subject forms [ER §3.1], which records carry a correlation identifier and which cite an exchange half [ER §3.1.1], derivation by definition digest [ER §3.3], caller invariance [ER §5], derivation-scoped disclosure [ER §8] |
 | EL | `draft-mih-agent-evidence-layer` -00 | the record header and its members, the epistemic types |
 | RES | `spec/evidence-result-v0.md` | claim, sufficiency and verdict |
 | HF | `spec/history-frame-v0.md` | the History frame: its rules (§4), its parameters (§3), and this level's counting table and wording pack (§5, §6.1) |
 
-`spec/interop-profile-v0.md`, `spec/interop-profile-v1.md`, `spec/evidence-result-v0.md` and the
-commit below are in `action-state-group/agent-action-capsule`, not in this repository.
+`spec/interop-profile-v3.md`, `spec/evidence-result-v0.md` and the commit below are in `action-state-group/agent-action-capsule`, not in this repository.
 
-Section numbers for ER and EL are those of the rendered `.txt` of the revision IP pins: ER -01
+Section numbers for ER and EL are those of the rendered `.txt` of the revision IP pins: ER -02
 as posted and EL -00. A
 requirement written `[IP §6.5]` is taken from IP; `[PA-n]` marks one this profile adds.
 
-**Interop profile revision.** This profile stays on `evidence-interop/0`: IP is
-`spec/interop-profile-v0.md` as of commit `1456285979bd759b7828fd3ccc4a24296074e552`, which is
-frozen, not `spec/interop-profile-v1.md` (`evidence-interop/1`). `evidence-interop/1` adds two
-refusal rows to the result mapping this profile applies (IP v1 §8.1), and the requests and envelopes
-of its vectors name `evidence-interop/0` (§4.3). Re-pinning to `evidence-interop/1` is a revision of
-this profile.
+**Interop profile revision.** This profile is written against `evidence-interop/3`: IP is
+`spec/interop-profile-v3.md` as of commit `8e4a5d13d3a748c55326cb2d305be86b653c7b46`. That revision
+replaces `evidence-interop/0` to `/2`, and no request under those is answered any longer. The requests and
+envelopes of this profile's vectors name it (§4.3). A request that names no profile, or another
+one, is refused [IP §3.3].
 
 **Does not define:** any record format, any identity scheme, any trust policy, who may receive a
 History, or what a recipient should conclude. It defines no figure that combines deals, records or
@@ -62,7 +60,7 @@ profile.
   `level` `recipient_specific` (§4); `subject_form` `correlation` (§4.1); `coverage_kind`
   `holder_selected`, carried as `completeness` (§2, PA-15); `aggregation` `per_deal` (§5);
   `answer_anchor` `any_checkpoint`; `streams` `witnessed_tick` (§2, PA-14); `embeds` `none`;
-  `stated_by` `verifier` (§5); `claims` `none` (§6.1); `interop_pin` `evidence-interop/0`;
+  `stated_by` `verifier` (§5); `claims` `none` (§6.1); `interop_pin` `evidence-interop/3`;
   `non_recipient_refusal` `not_authorized` (§8.1); `policy_digest` `none`; `container` `one_file`
   (§8.2).
 - **Counting table:** `spec/history-frame/personal-history-basic-1-table.json`, digest
@@ -271,7 +269,7 @@ For each deal reference in `selection`, the recipient's request is the IP reques
 - `subject` `{"correlation": <deal reference>}`;
 - `coverage` `{"expected_pin": <the anchor the History is answered at>}`;
 - `derivation` the identifier of §4.2;
-- `profile` `"evidence-interop/0"`.
+- `profile` `"evidence-interop/3"`.
 
 The responder answers with an IP envelope [IP §6.2]. Its `artifact` is UTF-8 of JCS of [PA-4]:
 
@@ -542,7 +540,7 @@ Each tick path is an object of exactly these members:
 |---|---|
 | `evidence_stream` | the stream, a non-empty text string equal to the `evidence_stream` of the Artifact that answers its deal |
 | `tick` | the earlier tick (§2 item 1) as the octets of an IP §6.2.1 `cll-checkpoint` item, in lowercase hex |
-| `consistency` | an MMR consistency proof from the earlier tick's `commitment` to the anchor tick's, as the octets of an IP §6.2.1 `cll-consistency-proof` item, in lowercase hex |
+| `consistency` | an MMR consistency proof from the earlier tick's `commitment` to the anchor tick's, in the encoding a checkpoint carries as its `consistency_proof` [IP §6.2.1], in lowercase hex. It stands beside the ticks because the anchor tick's own proof starts at the tick just before it, which need not be the earlier tick |
 
 Both ticks are checkpoints of the one tick log, each in IP §6.2.1's one form, with no witness
 countersignature in it. A witness's countersignature on the anchor tick travels outside it, as it
@@ -562,9 +560,9 @@ status. Steps run in order, and the first that yields a status decides:
    its size.
 4. If the earlier tick's `log_size` is not less than the anchor tick's: `FAIL`. A tick that commits
    to the stream directly needs no path.
-5. Apply IP §6.2.1 step 13 to `consistency`, with the earlier tick's `commitment` in place of
+5. Apply IP §6.2.1 step 12 to `consistency`, with the earlier tick's `commitment` in place of
    `prev_commitment` and the anchor tick's `commitment` in place of `commitment`, with its
-   `FAIL`s. The check of `prev_size` there does not apply.
+   `FAIL`s, and with the two ticks' `log_size` in place of `prev_size` and `log_size`.
 6. Otherwise: `PASS`.
 
 A `PASS` shows that the anchor tick's log extends the earlier tick's, both signed by a key the

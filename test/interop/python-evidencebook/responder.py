@@ -2,7 +2,7 @@
 """The responder side of the evidence interoperability profile's conformance
 vectors, answered by this repository's Python package.
 
-    python responder.py [--profile evidence-interop/1] <dir> <out.json>
+    python responder.py <dir> <out.json>
 
 It makes the calls test/interop/responder/main.go makes, in the same order,
 with the same keys and clock, and writes the same members of its output for
@@ -13,9 +13,8 @@ Respond call), the book's state stays Go's, and the output carries no
 carriage, manifest, Agent Card or MCP members: the verifier skips the
 carriage cases. Every reply it does write is the bytes Go's run writes.
 
-Every request names --profile, evidence-interop/0 by default, as Go's
--profile does: under /1 the cost-policy refusal is the capacity-exceeded
-exchange and declined is a uniform-policy refusal.
+Every request asks under evidence-interop/3: the cost-policy refusal is the
+capacity-exceeded exchange and declined is a uniform-policy refusal.
 
 The keys are test keys. Never use them for anything else.
 """
@@ -51,7 +50,7 @@ def carry(m: eb.Message) -> dict:
     return {"media_type": m.media_type, "octets_hex": m.octets.hex()}
 
 
-def main(directory: str, out_path: str, profile: str = eb.PROFILE) -> None:
+def main(directory: str, out_path: str) -> None:
     out_dir = Path(directory)
     clock = [datetime(2026, 10, 12, tzinfo=timezone.utc)]
 
@@ -78,15 +77,14 @@ def main(directory: str, out_path: str, profile: str = eb.PROFILE) -> None:
     sharing = eb.SharePolicy()
     subject = eb.Subject("record", records[2].record_id)
 
-    def request(s: eb.Subject, pin: str, nonce: str, profile: str, media_type: str) -> eb.Message:
+    def request(s: eb.Subject, pin: str, nonce: str, media_type: str, profile: str = eb.PROFILE) -> eb.Message:
         req = eb.EvidenceRequest(s, eb.Coverage(expected_pin=pin), nonce=nonce, profile=profile)
         return eb.Message(eb.encode_request(req, media_type), media_type)
 
     def respond(m: eb.Message, requester: str, on: eb.Book = book) -> eb.Reply:
         return on.respond(m, eb.RespondOptions(authenticated_requester=requester, policy=sharing))[0]
 
-    out: dict = {} if profile == eb.PROFILE else {"profile": profile}
-    out |= {
+    out: dict = {
         "responder_key": seeded(RESPONDER_LABEL).public_key().hex(),
         "log_keys": [{"iss": cp.log_id, "kid": cp.key_id, "sub": cp.log_id}
                      for cp in book.checkpoints()],
@@ -98,8 +96,8 @@ def main(directory: str, out_path: str, profile: str = eb.PROFILE) -> None:
     exchanges = out["exchanges"]
 
     # Request C (JSON) and request D (CBOR, another nonce), both by alice.
-    req_c = request(subject, pin, "2026-10-12T00:00:10Z/c", profile, eb.MEDIA_TYPE_JSON)
-    req_d = request(subject, pin, "2026-10-12T00:00:20Z/d", profile, eb.MEDIA_TYPE_CBOR)
+    req_c = request(subject, pin, "2026-10-12T00:00:10Z/c", eb.MEDIA_TYPE_JSON)
+    req_d = request(subject, pin, "2026-10-12T00:00:20Z/d", eb.MEDIA_TYPE_CBOR)
     reply_c, reply_d = respond(req_c, "alice"), respond(req_d, "alice")
     if reply_c.envelope is None or reply_d.envelope is None:
         raise SystemExit("requests C and D were refused")
@@ -112,7 +110,7 @@ def main(directory: str, out_path: str, profile: str = eb.PROFILE) -> None:
     (out_dir / "artifact-bob-cbor-nonce-d.bin").write_bytes(reply_d.envelope.artifact)
 
     # Request R, request C in CBOR: Go sends it natively, over MCP and over A2A.
-    r = request(subject, pin, "2026-10-12T00:00:10Z/c", profile, eb.MEDIA_TYPE_CBOR)
+    r = request(subject, pin, "2026-10-12T00:00:10Z/c", eb.MEDIA_TYPE_CBOR)
     for _ in range(3):
         if respond(r, "alice").envelope is None:
             raise SystemExit("request R was refused")
@@ -121,7 +119,7 @@ def main(directory: str, out_path: str, profile: str = eb.PROFILE) -> None:
     for name, nonce, media_type, requester in (
             ("exchange-alice-json-nonce-c", "2026-10-12T00:00:10Z/c", eb.MEDIA_TYPE_JSON, "alice"),
             ("exchange-bob-cbor-nonce-d", "2026-10-12T00:00:20Z/d", eb.MEDIA_TYPE_CBOR, "alice")):
-        reply = respond(request(eb.Subject("exchange", records[2].record_id), pin, nonce, profile, media_type),
+        reply = respond(request(eb.Subject("exchange", records[2].record_id), pin, nonce, media_type),
                         requester)
         if reply.envelope is None:
             raise SystemExit(f"exchange request {name} was refused")
@@ -129,30 +127,32 @@ def main(directory: str, out_path: str, profile: str = eb.PROFILE) -> None:
 
     # A record this book does not hold: no_such_subject.
     missing = request(eb.Subject("record", hashlib.sha256(b"never recorded").hexdigest()), pin,
-                      "2026-10-12T00:00:10Z/c", profile, eb.MEDIA_TYPE_JSON)
+                      "2026-10-12T00:00:10Z/c", eb.MEDIA_TYPE_JSON)
     exchanges["missing-evidence-no-such-subject"] = {"requests": [carry(missing)],
                                                      "replies": [carry(respond(missing, "alice").message)]}
 
     # A profile this book does not implement: request_malformed.
-    v9 = request(subject, pin, "2026-10-12T00:00:40Z/v9", "evidence-interop/9", eb.MEDIA_TYPE_JSON)
+    v9 = request(subject, pin, "2026-10-12T00:00:40Z/v9", eb.MEDIA_TYPE_JSON, "evidence-interop/9")
     exchanges["unsupported-version-refused"] = {"requests": [carry(v9)], "replies": [carry(respond(v9, "alice").message)]}
+
+    # A request that names no profile: request_malformed, saying so.
+    none = request(subject, pin, "2026-10-12T00:00:42Z/none", eb.MEDIA_TYPE_JSON, "")
+    exchanges["request-without-profile-refused"] = {"requests": [carry(none)], "replies": [carry(respond(none, "alice").message)]}
 
     # The requests the envelope mutations are paired with.
     out["other_requests"]["another-record"] = carry(request(eb.Subject("record", records[1].record_id), pin,
-                                                            "2026-10-12T00:00:10Z/c", profile, eb.MEDIA_TYPE_JSON))
+                                                            "2026-10-12T00:00:10Z/c", eb.MEDIA_TYPE_JSON))
     out["other_requests"]["another-pin"] = carry(request(subject, earlier.anchor_digest, "2026-10-12T00:00:10Z/c",
-                                                         profile, eb.MEDIA_TYPE_JSON))
+                                                         eb.MEDIA_TYPE_JSON))
 
     # The same request C to a responder whose cost policy declines it.
     declining = open_book("responder", eb.ResponderPolicy(refusal_policy=eb.REFUSAL_POLICY_SPECIFIC, limiter=_LimitNone()))
-    declined = {"requests": [carry(req_c)], "replies": [carry(respond(req_c, "alice", declining).message)]}
-    if profile == eb.PROFILE_V1:
-        # Under /1 a limit is capacity_exceeded; policy_declined is policy:
-        # a uniform-policy book that holds no such record.
-        exchanges["capacity-exceeded"] = declined
-        uniform = open_book("responder", eb.ResponderPolicy(refusal_policy=eb.REFUSAL_POLICY_UNIFORM))
-        declined = {"requests": [carry(req_c)], "replies": [carry(respond(req_c, "alice", uniform).message)]}
-    exchanges["declined"] = declined
+    exchanges["capacity-exceeded"] = {"requests": [carry(req_c)],
+                                      "replies": [carry(respond(req_c, "alice", declining).message)]}
+    # A limit is capacity_exceeded; policy_declined is policy: a
+    # uniform-policy book that holds no such record.
+    uniform = open_book("responder", eb.ResponderPolicy(refusal_policy=eb.REFUSAL_POLICY_UNIFORM))
+    exchanges["declined"] = {"requests": [carry(req_c)], "replies": [carry(respond(req_c, "alice", uniform).message)]}
 
     # A requester's own absence record: request C sent from another book, no reply in a one-minute window.
     requester = open_book("responder")
@@ -177,7 +177,7 @@ def main(directory: str, out_path: str, profile: str = eb.PROFILE) -> None:
     respond(via_a2a.message, "alice")
     absence_after_window(via_a2a)
 
-    out["peers_narrowing"] = peers_narrowing(open_book, request, profile)
+    out["peers_narrowing"] = peers_narrowing(open_book, request)
 
     # Go writes its maps in key order.
     for name in ("exchanges", "invariance_artifacts_hex", "invariance_record_set_artifacts_hex", "other_requests", "peers_narrowing"):
@@ -185,7 +185,7 @@ def main(directory: str, out_path: str, profile: str = eb.PROFILE) -> None:
     Path(out_path).write_bytes(marshal_indent(out, " "))
 
 
-def peers_narrowing(open_book, request, profile: str) -> dict:
+def peers_narrowing(open_book, request) -> dict:
     """The history_segments "peers" case Go's run writes (peers_narrowing in
     test/interop/responder/main.go): "peers" is read as "counterparties", so a
     record, exchange or correlation subject is answered only to a requester
@@ -215,7 +215,7 @@ def peers_narrowing(open_book, request, profile: str) -> dict:
         for name, requester, subject in (("counterparty", "alice", own), ("outsider", "carol", own),
                                          ("unauthenticated", None, own), ("empty-requester", "", own),
                                          ("mixed", "alice", mixed)):
-            m = request(subject, pin, "2026-10-12T00:00:10Z/c", profile, eb.MEDIA_TYPE_JSON)
+            m = request(subject, pin, "2026-10-12T00:00:10Z/c", eb.MEDIA_TYPE_JSON)
             reply = book.respond(m, eb.RespondOptions(authenticated_requester=requester, policy=sharing))[0]
             if (reply.envelope is not None) != (name == "counterparty"):
                 raise SystemExit(f"peers {kind} {name}: answered={reply.envelope is not None}")
@@ -232,10 +232,6 @@ def absence_statement(record: eb.Record) -> bytes:
 
 
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    chosen = eb.PROFILE
-    if args[:1] == ["--profile"] and len(args) >= 2:
-        chosen, args = args[1], args[2:]
-    if len(args) != 2:
-        raise SystemExit("usage: responder.py [--profile evidence-interop/1] <dir> <out.json>")
-    main(args[0], args[1], chosen)
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: responder.py <dir> <out.json>")
+    main(sys.argv[1], sys.argv[2])

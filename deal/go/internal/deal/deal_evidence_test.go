@@ -326,7 +326,7 @@ func dealCopiesRoundTrip(t *testing.T) {
 }
 
 // A refusal's members outside its signature (detail, and policy_digest,
-// which evidence-interop/0 does not sign), added on the way, still verify when the answer is recorded, but compose never seals them: the
+// which the deal path's signing rule leaves out), added on the way, still verify when the answer is recorded, but compose never seals them: the
 // composed member carries only what the responder signed, plus key_id and
 // sig, and its signature still verifies (evidencebook#872).
 func TestComposeCarriesOnlyTheSignedRefusal(t *testing.T) {
@@ -389,8 +389,8 @@ func TestComposeCarriesOnlyTheSignedRefusal(t *testing.T) {
 	}
 }
 
-// The carried members are the ones evidence-interop/0 signs, as AAC defines
-// them, plus key_id and sig: a change to the signing rule fails here.
+// The carried members are the ones the Evidence Request draft signs, as AAC
+// defines them, plus key_id and sig: a change to the signing rule fails here.
 func TestDealRefusalCarriedIsTheSigningBody(t *testing.T) {
 	body, err := evidencerequest.Refusal{RequestDigest: strings.Repeat("0", 64), Reason: "x", IssuedAt: "x",
 		Detail: "x", PolicyDigest: strings.Repeat("0", 64)}.SigningBody()
@@ -556,13 +556,13 @@ func TestDealRespondHoldsADerivationAboveTheStandard(t *testing.T) {
 
 	// The interop request shape (full_history subject) is held too.
 	interop := filepath.Join(t.TempDir(), "interop.json")
-	require.NoError(t, os.WriteFile(interop, []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/1","profile":"evidence-interop/0"}`), 0o600))
+	require.NoError(t, os.WriteFile(interop, []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/1","profile":"evidence-interop/3"}`), 0o600))
 	got := runJSON(t, "deal", "respond", "--request", interop, "--requester", "x", "--output", out)
 	assert.Equal(t, "held", got["outcome"])
 	assert.NoFileExists(t, out)
 	// An interop request with no coverage member is held too, not refused.
 	nocov := filepath.Join(t.TempDir(), "nocov.json")
-	require.NoError(t, os.WriteFile(nocov, []byte(`{"subject":{"full_history":null},"coverage":{},"derivation":"outcome/1","profile":"evidence-interop/0"}`), 0o600))
+	require.NoError(t, os.WriteFile(nocov, []byte(`{"subject":{"full_history":null},"coverage":{},"derivation":"outcome/1","profile":"evidence-interop/3"}`), 0o600))
 	assert.Equal(t, "held", runJSON(t, "deal", "respond", "--request", nocov, "--requester", "x", "--output", out)["outcome"])
 	p, err := cli.LoadProfile("deal")
 	require.NoError(t, err)

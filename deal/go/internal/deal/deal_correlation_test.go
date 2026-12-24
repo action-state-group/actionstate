@@ -102,7 +102,7 @@ func askCorrelation(t *testing.T, bookID, id string) (digests []string, refused 
 		pin := sha256.Sum256(cp.Statement)
 		request, err := evidencerequest.EncodeJCS(map[string]any{
 			"coverage":   map[string]any{"expected_pin": hex.EncodeToString(pin[:])},
-			"derivation": derivation, "nonce": "correlation-test", "profile": "evidence-interop/0",
+			"derivation": derivation, "nonce": "correlation-test", "profile": "evidence-interop/3",
 			"subject": map[string]any{"correlation": id},
 		})
 		require.NoError(t, err)

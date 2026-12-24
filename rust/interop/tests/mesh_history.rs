@@ -108,7 +108,7 @@ fn history_card(node: &mut Node) -> Vec<u8> {
         "derivation": "history_card/1",
         "coverage": {"expected_pin": pin},
         "nonce": "2026-01-19T00:10:00Z/mesh",
-        "profile": "evidence-interop/0",
+        "profile": "evidence-interop/3",
     }))
     .unwrap();
     let signer = seeded("mesh history example: node key");

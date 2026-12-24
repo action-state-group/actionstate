@@ -151,6 +151,7 @@ fn open(
     let b = &receive["bounds"];
     let n = |k: &str| b[k].as_u64().unwrap();
     Shelf::open_sqlite(ShelfConfig {
+        trusted_checkpoint_keys: Vec::new(),
         path: path.to_path_buf(),
         lock_path: None,
         held_lock: None,

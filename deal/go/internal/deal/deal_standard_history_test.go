@@ -307,7 +307,7 @@ func TestTheCardIsAsOfItsAnchor(t *testing.T) {
 func pinRequest(t *testing.T, pin string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "pin.json")
-	body := `{"subject":{"full_history":null},"coverage":{"expected_pin":"` + pin + `"},"derivation":"standard_history/1","profile":"evidence-interop/0"}`
+	body := `{"subject":{"full_history":null},"coverage":{"expected_pin":"` + pin + `"},"derivation":"standard_history/1","profile":"evidence-interop/3"}`
 	require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
 	return path
 }
@@ -331,7 +331,7 @@ func TestTheCardCoverageAndDeadline(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
 		return path
 	}
-	head := `{"subject":{"full_history":null},"derivation":"standard_history/1","profile":"evidence-interop/0",`
+	head := `{"subject":{"full_history":null},"derivation":"standard_history/1","profile":"evidence-interop/3",`
 	shared := filepath.Join(t.TempDir(), "shared.json")
 	dealRun(t, "standard-history", "card", "--derivation", "standard_history/1", "--out", shared, "--shared")
 	anchorTime := shBlock(t, readBundle(t, shared))["as_of"].(map[string]any)["anchor_time"].(string)
@@ -459,7 +459,7 @@ func TestADerivationMemberIsMatchedExactly(t *testing.T) {
 	*now = now.Add(3 * time.Hour)
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	path := filepath.Join(t.TempDir(), "req.json")
-	require.NoError(t, os.WriteFile(path, []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"Derivation":"standard_history/1","profile":"evidence-interop/0"}`), 0o600))
+	require.NoError(t, os.WriteFile(path, []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"Derivation":"standard_history/1","profile":"evidence-interop/3"}`), 0o600))
 	out := filepath.Join(t.TempDir(), "reply.json")
 	dealRun(t, "respond", "--request", path, "--requester", "x", "--output", out)
 	raw, err := os.ReadFile(out)

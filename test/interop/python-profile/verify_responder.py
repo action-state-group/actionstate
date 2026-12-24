@@ -6,9 +6,8 @@ responder's output, case by case against the profile's conformance vectors.
 
 <responder.json> is written by `go -C test/interop run ./responder`. The checkout
 supplies the verifier (python/agent_action_capsule/interop_profile) and the
-vectors (vectors/interop-profile-v0/vectors.json, or interop-profile-v1 when
-<responder.json> names evidence-interop/1 as its profile, from `-profile
-evidence-interop/1`); both are read, never modified. Every vector case is accounted for in exactly one of three ways:
+vectors (vectors/interop-profile-v3/vectors.json); both are read, never
+modified. Every vector case is accounted for in exactly one of three ways:
 
 - run: the responder answered the vector's request (made against its own log)
   and the verifier's result matches the case's expected block;
@@ -67,23 +66,21 @@ from agent_action_capsule.interop_profile import (  # noqa: E402
 )
 
 PRODUCED = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-# The profile the run's requests name; a run under /0 writes none.
-PROFILE = PRODUCED.get("profile", "evidence-interop/0")
-VECTOR_SETS = {"evidence-interop/0": "interop-profile-v0", "evidence-interop/1": "interop-profile-v1"}
-if PROFILE not in VECTOR_SETS:
-    raise SystemExit(f"no vectors for the profile {PROFILE!r}")
-VECTORS = json.loads((AAC / "vectors" / VECTOR_SETS[PROFILE] / "vectors.json").read_text(encoding="utf-8"))
+PROFILE = "evidence-interop/3"
+VECTORS = json.loads((AAC / "vectors" / "interop-profile-v3" / "vectors.json").read_text(encoding="utf-8"))
 CASES = {c["id"]: c for c in VECTORS["cases"]}
 CONTRACT = VECTORS["contract"]["document"]
 
 RUN = ["valid-exchange", "invariance-two-nonces-two-transports", "declined", "missing-evidence-no-such-subject",
-       "unsupported-version-refused", "missing-evidence-recorded-absence"]
-if PROFILE == "evidence-interop/1":
-    # The cost-policy refusal: capacity_exceeded under /1 (ER -02 §11).
-    RUN.append("capacity-exceeded")
+       "unsupported-version-refused", "missing-evidence-recorded-absence", "capacity-exceeded",
+       "request-without-profile-refused", "refusal-policy-digest-absent"]
+# A case answered by the exchange of another: a refusal with no policy_digest.
+EXCHANGE_OF = {"refusal-policy-digest-absent": "missing-evidence-no-such-subject"}
 MUTATIONS = ["tampered-artifact", "wrong-request-digest", "envelope-bad-signature", "envelope-untrusted-responder",
              "envelope-subject-mismatch", "envelope-anchor-not-the-pin", "verification-material-tampered",
-             "inclusion-proof-forged-and-signed", "forged-refusal-untrusted-key", "forged-refusal-bad-signature"]
+             "inclusion-proof-forged-and-signed", "forged-refusal-untrusted-key", "forged-refusal-bad-signature",
+             "refusal-policy-digest-signed", "refusal-policy-digest-tampered", "refusal-policy-digest-stripped",
+             "refusal-policy-digest-unsigned", "refusal-policy-digest-not-a-digest"]
 # §6.4 lets the requester sign its absence record (key_id and sig, both or
 # neither, over JCS of every member except sig). The book writes the record
 # unsigned, which §6.4 allows; these cases apply the vector's signing to that
@@ -104,8 +101,6 @@ SKIP_PREFIX = {
                                          "implement; this responder implements every profile its requests name",
     "foreign-native-check-": "the case's Artifact carries a foreign signed object at a member path; this "
                              "responder's canonical Artifacts are its own AAC records and carry none",
-    "capacity-exceeded-under-v0": "verifier-side: capacity_exceeded answering an evidence-interop/0 request; this "
-                                  "responder refuses a limit policy_declined under /0",
     "envelope-small-order-key": "verifier-side: an envelope signed by a small-order key (strict Ed25519, §5.2); "
                                 "this responder signs only with its own key",
     "envelope-identity-r": "verifier-side: an envelope whose signature R is the identity point (strict Ed25519, "
@@ -114,6 +109,12 @@ SKIP_PREFIX = {
                                       "§5.2); this responder signs only with its own key",
     "forged-refusal-identity-r": "verifier-side: a refusal whose signature R is the identity point (strict "
                                  "Ed25519, §5.2); this responder signs only with its own key",
+    "refusal-no-profile-": "verifier-side: a refusal other than request_malformed to a request that names no "
+                           "profile; this responder refuses such a request request_malformed",
+    "refusal-unimplemented-identifier-": "verifier-side: a policy_digest on a refusal to a request under a profile "
+                                         "this responder does not implement; it sends none",
+    "carriage-manifest-http-": "§11.4.7 the manifest at /.well-known/evidence-manifest: this responder opens no "
+                               "HTTP listener, its host serves that document",
     "request-unauthenticated": "this responder defines no requester authentication, so no request of it fails "
                                "to verify",
     "acceptance-": "§11.1 acceptance records and receipts: not responder output, and not in this item",
@@ -181,8 +182,10 @@ def resign(env: dict, key: Ed25519PrivateKey) -> dict:
 
 
 def resign_refusal(ref: dict, key: Ed25519PrivateKey) -> dict:
+    """§6.3: policy_digest is signed when the refusal carries one."""
     ref = copy.deepcopy(ref)
-    ref["sig"] = key.sign(jcs({k: ref[k] for k in ("issued_at", "reason", "request_digest")})).hex()
+    ref["sig"] = key.sign(jcs({k: ref[k] for k in ("issued_at", "policy_digest", "reason", "request_digest")
+                               if k in ref})).hex()
     return ref
 
 
@@ -401,7 +404,10 @@ def carriage_case(case_id: str) -> tuple[dict, dict]:
         got = render_carriage(case, inv["request"], inv["native"], inv["a2a"], inv["mcp"], manifests=manifests)
         got["manifest_properties"]["manifest_consistency"] = manifest_consistency(
             [*manifests.values(), *PRODUCED["manifests"]]).status
-        return got, expected_carriage(case)
+        want = expected_carriage(case)
+        # The copy at the well-known URL is the host's (SKIP_PREFIX above).
+        del want["manifest_properties"]["http_well_known"]
+        return got, want
     if case_id == "carriage-a2a-reserializes-artifact":
         # This responder's A2A reply with its Artifact re-serialized and the
         # envelope re-signed over it; its native and MCP replies unchanged.
@@ -491,6 +497,21 @@ def mutate(case_id: str):
         if case_id == "forged-refusal-untrusted-key":
             ref["key_id"] = IMPOSTOR_PUB
         return request, json_reply(resign_refusal(ref, IMPOSTOR))
+    elif case_id.startswith("refusal-policy-digest-"):
+        refused = PRODUCED["exchanges"]["missing-evidence-no-such-subject"]
+        ref = json.loads(octets(refused["replies"][0]))
+        if "policy_digest" in ref:
+            raise SystemExit("this responder's refusal already carries a policy_digest; these cases add one")
+        digest = sha(b"a policy")
+        signed = resign_refusal(dict(ref, policy_digest=digest), RESPONDER)
+        out = {
+            "refusal-policy-digest-signed": signed,
+            "refusal-policy-digest-tampered": dict(signed, policy_digest=sha(b"another policy")),
+            "refusal-policy-digest-stripped": {k: v for k, v in signed.items() if k != "policy_digest"},
+            "refusal-policy-digest-unsigned": dict(ref, policy_digest=digest),
+            "refusal-policy-digest-not-a-digest": resign_refusal(dict(ref, policy_digest=digest.upper()), RESPONDER),
+        }[case_id]
+        return refused["requests"][0], json_reply(out)
     else:
         raise KeyError(case_id)
     return request, json_reply(env)
@@ -539,7 +560,7 @@ def main() -> int:
             got, want = carriage_case(case_id)
             bucket = ran if case_id in CARRIAGE_RUN else mutated
         elif case_id in RUN:
-            ex = PRODUCED["exchanges"][case_id]
+            ex = PRODUCED["exchanges"][EXCHANGE_OF.get(case_id, case_id)]
             got = verify(case, ex["requests"], ex["replies"], ex.get("absence_record"))
             bucket = ran
         elif case_id in MUTATIONS:
@@ -587,7 +608,7 @@ def main() -> int:
     print(f"invariance: canonical Artifact octets across ['a2a', 'mcp', 'native'] for request R (CBOR): "
           f"{'byte-identical' if same else 'DIFFERENT'} (sha256 {sha(a_native)})")
     manifests = [*PRODUCED["manifests"], a2a_params(), PRODUCED["mcp_manifest"]["structuredContent"]]
-    form = manifest_form(manifests[0], frozenset(VECTOR_SETS))
+    form = manifest_form(manifests[0], frozenset({PROFILE}))
     consistency = manifest_consistency(manifests)
     print(f"manifest: manifest_form {form.status}{' (' + form.detail + ')' if form.detail else ''}; "
           f"manifest_consistency across {len(manifests)} copies (native before and after answering, the A2A "

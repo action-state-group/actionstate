@@ -1194,13 +1194,14 @@ func (s *dealSession) composeMember(ctx context.Context, dealID string, m compos
 
 // dealRefusalCarried are the members of a recorded refusal that compose
 // carries: the ones its signature covers as `request --response` verified it
-// (Refusal.Verify, evidence-interop/0: issued_at, reason, request_digest),
+// (Refusal.Verify, the Evidence Request draft's own rule, under which the deal
+// path signs: issued_at, reason, request_digest),
 // and key_id and sig, which a reader needs to check that signature.
 var dealRefusalCarried = []string{"issued_at", "reason", "request_digest", "key_id", "sig"}
 
 // signedRefusal is the received refusal object cut to dealRefusalCarried,
 // each value as received. Anything else the reply carried (detail,
-// policy_digest, which evidence-interop/0 does not sign, or a member added on
+// policy_digest, which that rule does not sign, or a member added on
 // the way) is signed by no one, so the composer's seal never covers it
 // (evidencebook#872). What is kept must verify again, for this request and
 // observer: the record step's decoder folds case, so a reply carrying both
