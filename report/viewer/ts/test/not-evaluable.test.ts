@@ -216,4 +216,33 @@ for (const [page, optIn] of [
     const { root } = await draw(bundle);
     expect(lines(root)).toEqual([]);
   });
+
+  it(`${page}: a member with a mistyped optional part draws nothing`, async () => {
+    for (const member of [
+      { ...MEMBER, record: 123 },
+      { ...MEMBER, path: [] },
+      { kind: "zero_divisor", field: "n", record: "" },
+    ]) {
+      const { root } = await one(member, DAY);
+      expect(lines(root), JSON.stringify(member)).toEqual([]);
+    }
+  });
+
+  it(`${page}: a long value is cut between characters`, async () => {
+    const { root } = await one(MEMBER, {
+      facts: { domain: `${"a".repeat(199)}😀tail` },
+    });
+    expect(lines(root)[0]).toContain(`${"a".repeat(199)}😀…'`);
+  });
+
+  it(`${page}: a claim not yet in force keeps its readiness label`, async () => {
+    const bundle = source(MEMBER, DAY, { applies_from: "2099-01-01" }, optIn);
+    const doc = ((bundle.disclosures as Obj).result as Obj).agent_input as Obj;
+    const aggregate = doc.aggregate as Obj;
+    (aggregate.buckets as Obj).not_evaluable = [];
+    (aggregate.coverage as Obj).evaluated_population = 2;
+    (aggregate.coverage as Obj).not_yet_in_force = 1;
+    const { root } = await draw(bundle);
+    expect(lines(root)).toEqual([`readiness ${SHOWN}`]);
+  });
 }

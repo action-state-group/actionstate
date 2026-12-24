@@ -50,8 +50,15 @@ function valueAt(payload: unknown, path: string): string | undefined {
   }
   if (!["string", "number", "boolean"].includes(typeof at)) return undefined;
   const text = String(at);
-  return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE)}…` : text;
+  const points = [...text];
+  return points.length > MAX_VALUE
+    ? `${points.slice(0, MAX_VALUE).join("")}…`
+    : text;
 }
+
+/** Absent, or a non-empty string: anything else makes the member malformed. */
+const optionalName = (v: unknown): boolean =>
+  v === undefined || (typeof v === "string" && v !== "");
 
 function unusable(
   claim: ResultClaim,
@@ -61,6 +68,7 @@ function unusable(
   if (!isObj(member)) return undefined;
   const { kind, field, record, path } = member;
   if (typeof field !== "string" || field === "") return undefined;
+  if (![record, path].every(optionalName)) return undefined;
   if (kind === "zero_divisor") return { say: "zero", field };
   if (kind !== "unusable_value") return undefined;
   const unknown: Unusable = { say: "unknown", field };
@@ -108,9 +116,13 @@ export function unusableLine(claim: ResultClaim, w: Words): HTMLElement[] {
   ) as HTMLParagraphElement;
   line.className = "rreason";
   line.dataset.unusable = read.say;
-  line.textContent = w.t(`generic.unusable.${read.say}`, {
-    field: read.field,
-    ...(read.say === "shown" ? { value: read.value } : {}),
-  });
+  // A later claim's line shows under its readiness label, as its reason does.
+  if (claim.later) line.append(w.t("generic.later.readiness"), " ");
+  line.append(
+    w.t(`generic.unusable.${read.say}`, {
+      field: read.field,
+      ...(read.say === "shown" ? { value: read.value } : {}),
+    }),
+  );
   return [line];
 }
