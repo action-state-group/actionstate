@@ -110,7 +110,8 @@ func TestAnUncheckedOnlyHoldAndAnAnswerWithNoLabel(t *testing.T) {
 	require.Len(t, list, 1)
 	o := list[0].(map[string]any)
 	assert.NotContains(t, o, "limits")
-	assert.Equal(t, map[string]any{"choice": "proceed"}, o["answer"])
+	// No --shown-options: the label is the one the recorded check offered (#3087).
+	assert.Equal(t, map[string]any{"choice": "proceed", "label": "Pay $60 anyway"}, o["answer"])
 	require.Len(t, o["reasons"], 2)
 	assert.Equal(t, "Over your limit of $50.00 ($60.00)", o["reasons"].([]any)[0])
 	assert.Contains(t, o["reasons"].([]any)[1], "(could not be checked)")

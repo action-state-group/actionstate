@@ -1157,10 +1157,13 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// keeps the card (design section 8).
 	for _, d := range r.Differences {
 		if d.Rule == ruleAdmissionNotCovering || d.Rule == ruleSellerCommitUnchecked {
-			// Hold is the only option, so no yes adopts the changed terms:
-			// the card does not say one would.
-			ask.Next, ask.Terms = d.Text, ""
+			ask.Next = d.Text
 		}
+	}
+	// A card that takes no yes adopts no changed terms: it does not say a
+	// yes would (#3091).
+	if !slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" }) {
+		ask.Terms = ""
 	}
 	if heldOffSite(state, r) {
 		key := "card.next.switch_site"

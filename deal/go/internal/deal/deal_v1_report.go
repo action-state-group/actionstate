@@ -1095,7 +1095,7 @@ type v1HeldLimit struct {
 	Value json.RawMessage `json:"value"`
 }
 
-// v1HeldAnswer is the choice and, when the host showed one, the label it showed.
+// v1HeldAnswer is the choice and the label of the button it was (heldLabel).
 type v1HeldAnswer struct {
 	Choice string `json:"choice"`
 	Label  string `json:"label,omitempty"`
@@ -1135,11 +1135,26 @@ func v1HeldOrders(w cli.Wording, events []sealedEvent) ([]v1HeldOrder, error) {
 			if later.Event.Kind != "approval" || a == nil || a.Check != se.CapsuleID || a.Reason != "" || a.Approver != "user" {
 				continue
 			}
-			h.Answer = &v1HeldAnswer{Choice: a.Choice, Label: a.ShownOptions[a.Choice]}
+			h.Answer = &v1HeldAnswer{Choice: a.Choice, Label: heldLabel(ck, a)}
 		}
 		held = append(held, h)
 	}
 	return held, nil
+}
+
+// heldLabel is what the person's button read: the label the host showed, else,
+// when the host named none, the one the recorded check offered for the choice
+// (#3087). Never one from today's wording; "" when the record holds neither.
+func heldLabel(ck *dealCheckResult, a *dealApproval) string {
+	if len(a.ShownOptions) > 0 {
+		return a.ShownOptions[a.Choice]
+	}
+	for _, o := range ck.Options {
+		if o.ID == a.Choice {
+			return o.Label
+		}
+	}
+	return ""
 }
 
 // v1HeldReasons is every reason a paused check was held: what the deal's own
