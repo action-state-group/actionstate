@@ -215,7 +215,8 @@ def countersign_line(cs: dict | Exception | None, name: str) -> str:
     # a countersignature is held but does not count: the reason in the words capsule-viewer's receipt uses for the same
     # findings (go/receipt/wording-en.json countersign.reported.*); capsulectl deal_grade.go storedCountersignOf maps a
     # signature that fails to verify to unverified; why one is unchecked: dealStoredCountersignature there
-    why = {"self_countersigned": f"it is by {whose(name)} own key, and a self-countersignature is not a check by anyone else",
+    why = {"self_countersigned": "it is by a key that signs a record in this Bundle, or by one named as its producer's, "
+                                 "and a self-countersignature is not a check by anyone else",
            "unresolved_signer": "its signer is not listed in the countersigner directory, so who signed is unknown",
            "unverified": "it does not verify, or it is of a type that is not checked",
            }.get(finding, "it could not be checked: there is no usable countersigner directory, the one there could not "

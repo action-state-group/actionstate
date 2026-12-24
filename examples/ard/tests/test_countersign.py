@@ -102,7 +102,8 @@ def test_before_the_step():
                   "read, or the countersigned copy stored there does not verify"),
     ("unverified", "it does not verify, or it is of a type that is not checked"),
     ("unresolved_signer", "its signer is not listed in the countersigner directory, so who signed is unknown"),
-    ("self_countersigned", "it is by Maya's own key, and a self-countersignature is not a check by anyone else")])
+    ("self_countersigned", "it is by a key that signs a record in this Bundle, or by one named as its producer's, and a self-countersignature "
+                            "is not a check by anyone else")])
 def test_a_countersignature_that_does_not_count_is_never_a_rung_nor_nothing(finding, why):
     line = receipt.countersign_line({"finding": finding}, "Maya")
     assert line == ("Not countersigned: a countersignature is held for Maya's records of this deal, but it does "
