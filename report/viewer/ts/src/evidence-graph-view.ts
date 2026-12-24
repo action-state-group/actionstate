@@ -108,6 +108,7 @@ import {
   jsonDigest,
 } from "@action-state-group/agent-action-capsule";
 import { chartDatasetOf, resultDocument } from "./chart-dataset.js";
+import { markUnusableValues, unusableLine } from "./not-evaluable.js";
 import { claimReasons } from "./claim-reasons.js";
 import { ChartRefusal, checkChart, type ChartDataset } from "./chart-spec.js";
 import {
@@ -5244,6 +5245,7 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
 
   const table = document.createElement("table");
   table.dataset.claims = "rows";
+  const plainWords = wordsOf(DEFAULT_PACKS.generic);
   const detail = element("section");
   for (const claim of result.claims) {
     const tr = document.createElement("tr");
@@ -5262,7 +5264,7 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
     idCell.append(button);
     tr.append(idCell, element("td", claim.requirementRef));
     appendSufficiency(tr, claim);
-    appendVerdict(tr, claim);
+    appendVerdict(tr, claim).append(...unusableLine(claim, plainWords));
     const tier = element("td", claimWord("tier", claim.tier));
     tier.dataset.tier = claim.tier;
     const grade = element("td", claimWord("grade", claim.grade));
@@ -5654,11 +5656,13 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       await resultRootOf(context),
       CONTRACT_REPORT_MANIFEST.id,
     );
+    const document = resultDocument(context, result);
+    markUnusableValues(result, document);
     return {
       result,
       bundle: context.bundle,
       verification: withStrict(context),
-      document: resultDocument(context, result),
+      document,
     };
   },
   render: async (built, host) => {
@@ -5711,8 +5715,14 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
 const resultModule: PresentationModule<ResultRoot> = {
   manifest: BUILTIN_MANIFEST_RESULT,
   canRender: (context) => isResultRoot(context),
-  buildModel: async (context) =>
-    defined(await resultRootOf(context), BUILTIN_MANIFEST_RESULT.id),
+  buildModel: async (context) => {
+    const result = defined(
+      await resultRootOf(context),
+      BUILTIN_MANIFEST_RESULT.id,
+    );
+    markUnusableValues(result, resultDocument(context, result));
+    return result;
+  },
   render: (model, host) => renderResultPage(model, host.L1),
 };
 
