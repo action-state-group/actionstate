@@ -2694,7 +2694,7 @@ func dealCheckCommand() *cobra.Command {
 			settleCheck(&result, state)
 			result.Snapshot = snapped.CapsuleID
 			// The card, in the profile's words (capsule-cli#344): one tag,
-			// one question, the facts, at most two reasons and the buttons.
+			// one question, the facts, the reasons and the buttons.
 			// On a pause or a deny its text is the card the answer is sealed
 			// against. A passing check has no card.
 			labelOptions(words, &result, snap, state)

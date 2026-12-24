@@ -16,8 +16,9 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
-// The check card (capsule-cli#344): one tag, one question, the facts, at
-// most two reasons, at most one thing good to know, what comes next, and the
+// The check card (capsule-cli#344): one tag, one question, the facts, two
+// reasons (more only for reasons that stop the payment and lines of the
+// user's own rule), at most one thing good to know, what comes next, and the
 // buttons. Its text (cardText) is what the user answers and what an answer
 // is sealed against (card_commitment). Rule ids, selector names, the ruleset,
 // unmeasured rules, defaults and ids never reach it: they stay in the sealed
@@ -234,7 +235,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		limitSaidAlready := len(f.brokenLimit) > 0 && !unsaid ||
 			len(f.brokenLimit) == 0 && capSaid && (ruleLimitFailed(r) || firstPayeeFailed(r))
 		stop := slices.ContainsFunc(row.rules, func(rule string) bool { return stopRules[rule] })
-		owed := stop || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
+		// Beside a reason that stops the payment, what a rail with no way back
+		// cannot do is always said (Sherlock on evidencebook#2981).
+		owed := stop || row.key == "card.why.no_protection" && len(stops) > 0 || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
 		if !applies || (skip && !owed) {
 			continue
 		}
@@ -354,11 +357,11 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	// On a rail with no way back, beside the user's rule that holds the payment
 	// or a reason that stops it, what the rail cannot do is said last and every
 	// other reason keeps its place, so nothing stands above a reason that stops
-	// the payment (Sherlock on evidencebook#2959, #2981). Beside the rule, the
-	// rail line survives a later cut.
+	// the payment (Sherlock on evidencebook#2959, #2981). The rail line survives
+	// a later cut.
 	if rail := w.Line("card.why.no_protection", nil); (ruleSaid || len(stops) > 0) && slices.Contains(why, rail) {
 		why = append(slices.DeleteFunc(why, func(s string) bool { return s == rail }), rail)
-		if ruleSaid && f.owed != nil {
+		if f.owed != nil {
 			*f.owed = append(*f.owed, rail)
 		}
 	}

@@ -59,8 +59,8 @@ func TestACheckoutOnAnotherSiteNeverShowsTheStoredShopBesideIt(t *testing.T) {
 	}
 }
 
-// A changed website never costs a reason that stops the payment its place; without the user's
-// rule the rail line gives way to the line about the site (evidencebook#2981).
+// A changed website never costs a reason that stops the payment its place, and the rail
+// line stays last (evidencebook#2981).
 func TestAChangedWebsiteKeepsEveryStoppingReason(t *testing.T) {
 	state := dealState{who: dealWho{Name: "Lamp Shop", Domain: "lamps.example"}}
 	amount := int64(4320)
@@ -78,8 +78,8 @@ func TestAChangedWebsiteKeepsEveryStoppingReason(t *testing.T) {
 		want  []string
 	}{
 		{[]string{"payee_or_contact_changed", "credentials_requested", "pay_before_seeing"}, []string{"they asked for a login or a code", "you haven't seen the item yet"}},
-		{[]string{"pay_before_seeing", "irreversible_rail"}, []string{"you haven't seen the item yet"}},
-		{[]string{"payee_or_contact_changed", "credentials_requested", "irreversible_rail"}, []string{"they asked for a login or a code"}},
+		{[]string{"pay_before_seeing", "irreversible_rail"}, []string{"you haven't seen the item yet", "money paid this way can't be pulled back"}},
+		{[]string{"payee_or_contact_changed", "credentials_requested", "irreversible_rail"}, []string{"they asked for a login or a code", "money paid this way can't be pulled back"}},
 	} {
 		card := checkCard(w, state, snap, dealCheckResult{Verdict: "pause", Differences: diff(c.rules...), Options: []dealOption{{ID: "hold"}}}, nil)
 		require.NotEmpty(t, card.Why)
