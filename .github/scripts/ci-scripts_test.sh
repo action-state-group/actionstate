@@ -281,14 +281,16 @@ prepush_plan "pre-push: a deal change runs the module checks, internal/deal and 
   "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
   "deal browser tests" plugin/go/testdata/presentation/1-x/snapshot.json
-prepush_plan "pre-push: a change that only reaches internal/deal does not run it" \
-  "$dc|deal tests" deal/go/internal/placeappend/placeappend.go
+prepush_plan "pre-push: a change to a package internal/deal imports runs its plain pass once, no browser or cmd step (actionstate#3262)" \
+  "$dc|deal tests|internal/deal 1/1" deal/go/internal/placeappend/placeappend.go
+prepush_plan "pre-push: a schema internal/deal reaches through an imported package runs it (actionstate#3262)" \
+  "$dc|deal tests|internal/deal 1/1" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
 prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
   "$ic|internal/plugin tests" internal/plugin/packfile/packfile.go
 prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests" plugin/go/go.mod
 prepush_plan "pre-push: deal/go's go.mod runs the module checks, its root package and the deal browser tests (the viewer pin)" \
-  "$dc|deal tests|deal browser tests|.github helper tests" deal/go/go.mod
-prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|deal browser tests" deal/go/go.sum
+  "$dc|deal tests|internal/deal 1/1|deal browser tests|.github helper tests" deal/go/go.mod
+prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|internal/deal 1/1|deal browser tests" deal/go/go.sum
 prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|AAC Result vectors|.github helper tests" report/go/go.mod
 prepush_plan "pre-push: company-packages.json alone runs the .github helper tests (evidencebook#2614)" ".github helper tests" .github/company-packages.json
 prepush_plan "pre-push: the book's own Result vector test runs the Result vectors" "$bc|report tests|report cmd tests|AAC Result vectors" report/go/internal/book/aac_result_vectors_test.go
@@ -313,7 +315,7 @@ prepush_plan "pre-push: engine vectors alone run the engine check and not the AA
 prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
   "$bc|report tests" report/go/internal/book/book.go report/go/cmd/help_groups_test.go
 prepush_plan "pre-push: a change outside internal/deal and internal/book runs no cmd step" \
-  "$dc|deal tests" deal/go/internal/placeappend/placeappend.go
+  "$dc|deal tests|internal/deal 1/1" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a change outside those paths runs no browser step" "$bc|report tests|report cmd tests" report/go/internal/book/book.go
 prepush_plan "pre-push: the plan needs no Chrome" "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: a fixture alone runs its package and the module checks" \
