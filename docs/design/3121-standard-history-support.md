@@ -70,12 +70,23 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
   fixed at registration and cannot be supplied or withheld afterwards. The earliest entry under
   the subject whose payload is a valid commitment signed by that side counts, so a second
   commitment changes nothing.
+- The signed commitment itself names the deal or holder, the period, both sides' roles and the
+  subject, and the outer statement's subject must equal it. An old commitment wrapped again for a
+  new period is not a commitment of that period.
+- **The same commitment registered twice.** Registering the same statement again returns the
+  stored Receipt, so there is one. The same signed commitment inside a different outer statement
+  is a second entry with its own Receipt: the earliest entry counts, and the seed comes from its
+  Receipt. A verifier sees both in the witness's listing for the subject, by their `leaf_index`.
 - **A verifier asks the witness itself** for everything registered under the two subjects, never
   a list a party hands over. The witness returns Receipts and digests (by default it keeps no
   statement bytes), so whoever holds each statement supplies it and the verifier checks it against
   the entry hash. If any entry earlier than the claimed commitment cannot be obtained, the draw is
   `NOT_CHECKED`, never shown as verified. Junk registered under a subject can therefore block a
   verification, but cannot steer a draw.
+  The same holds when the claimed commitment's own statement is not supplied: it is never read
+  as not registered. A side can see the seed and then withhold its statement, so it cannot change
+  a draw but can stop one from being verified; a page says `NOT_CHECKED` and whose statement is
+  missing.
 - **The seed** is the SHA-256 of the signature of the Ed25519 Receipt the witness issued when the
   later of the two commitments was registered. In that Receipt `leaf_index` is `tree_size - 1`,
   so it is the first tree holding both, and a verifier needs no checkpoint numbering. The other
