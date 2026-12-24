@@ -185,7 +185,7 @@ func TestStatusVectors(t *testing.T) {
 		StatusRecord{Record: answer(9, "2026-11-21T09:00:00Z", dg2, item("as_described", ValueMet)), RecordID: label("seller answers 2, stamped"), Time: StampTime(14)})
 	add("answers", ans, "2026-11-26T12:00:00Z", map[uint64]string{14: "2026-11-21T09:00:00Z"})
 	ansCase := cases[len(cases)-1].Status
-	require.Equal(t, 3, StatusVersion)
+	require.Equal(t, 4, StatusVersion)
 	assert.Equal(t, []string{"auto"}, ansCase.Forums)
 	for _, r := range ansCase.Rows {
 		if r.ID != "as_described" {

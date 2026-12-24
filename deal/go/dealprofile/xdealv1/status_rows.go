@@ -46,8 +46,14 @@ type RowBooks struct {
 // profile does not define yet. A non-payment remedy counts when its act is
 // the effective ruling's remedy kind.
 func RowInputs(b RowBooks, at string) ([]rowstatus.Input, error) {
-	ins, _, err := rowInputs(b, at)
-	return ins, err
+	ins, srcs, err := rowInputs(b, at)
+	if err != nil {
+		return nil, err
+	}
+	for i := range ins {
+		ins[i], _ = rulingsAt(ins[i], srcs[i], timesOf(b), at)
+	}
+	return ins, nil
 }
 
 // recRef names a record rowInputs read: its book (bookOwn, bookCounterpart,
@@ -77,6 +83,13 @@ type rowSources struct {
 	// disputeAnswers are, for each of disputes in the same order, the records
 	// that answer it (SH §17.1): see answersTo.
 	disputeAnswers [][]recRef
+	// The adjudicator's challenge_decisions (PROFILE.md section 5), in the
+	// order of rulings: decided holds, for each of a ruling's challenges, the
+	// decision on it (nil while undecided); replaced is the decision that
+	// replaced the ruling and replaces the one that put it in place, each nil
+	// for none.
+	decided            [][]*recRef
+	replaced, replaces []*recRef
 }
 
 func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
@@ -132,6 +145,10 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 		if !slices.ContainsFunc(tr.Rows, func(r Row) bool { return r.ID == id }) {
 			return nil, nil, fmt.Errorf("xdealv1: row inputs: a check given for row %q, which the terms do not have", id)
 		}
+	}
+	decisions, err := decisionsOf(b.CaseBook, b.Offer.Block.DealID)
+	if err != nil {
+		return nil, nil, err
 	}
 	var out []rowstatus.Input
 	var srcs []rowSources
@@ -191,8 +208,26 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 				return nil, nil, fmt.Errorf("xdealv1: row inputs: the ruling's digest: %w", err)
 			}
 			src.rulingChallengeBy = append(src.rulingChallengeBy, rb.ChallengeBy)
-			src.rulingChallenges = append(src.rulingChallenges, challengesTo(rd, books, bookOf))
-			if rb.Final && effective == nil && !in.ConflictingFinalRulings {
+			challenges := challengesTo(rd, books, bookOf)
+			src.rulingChallenges = append(src.rulingChallenges, challenges)
+			var decided []*recRef
+			for _, ref := range challenges {
+				if len(decisions.byChallenge) == 0 {
+					decided = append(decided, nil)
+					continue
+				}
+				cd, err := Digest(books[sideOf(bookOf, ref.book)][ref.i].Record)
+				if err != nil {
+					return nil, nil, fmt.Errorf("xdealv1: row inputs: the challenge's digest: %w", err)
+				}
+				decided = append(decided, decisions.of(cd, rd))
+			}
+			src.decided = append(src.decided, decided)
+			src.replaced = append(src.replaced, decisions.replaced[rd])
+			src.replaces = append(src.replaces, decisions.replaces[rd])
+			// The ruling that applies: the first final one, moved on by each
+			// replacement.
+			if rb.Final && !in.ConflictingFinalRulings && decisions.replaced[rd] == nil && (effective == nil || decisions.replaces[rd] != nil) {
 				effective = rb
 			}
 		}
@@ -211,6 +246,101 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 		srcs = append(srcs, src)
 	}
 	return out, srcs, nil
+}
+
+// caseDecisions are a case book's challenge_decisions of one deal: by
+// challenge digest, and by the digest of the ruling each "replaced" one
+// replaced or put in place.
+type caseDecisions struct {
+	byChallenge map[string]caseDecision
+	replaced    map[string]*recRef
+	replaces    map[string]*recRef
+}
+
+type caseDecision struct {
+	ruling string
+	ref    recRef
+}
+
+// of is the decision on the challenge with record digest challenge of the
+// ruling with record digest ruling, nil while undecided.
+func (d caseDecisions) of(challenge, ruling string) *recRef {
+	if x, ok := d.byChallenge[challenge]; ok && x.ruling == ruling {
+		return &x.ref
+	}
+	return nil
+}
+
+// decisionsOf reads them in case book order: the first decision on a
+// challenge and the first replacement of a ruling count.
+func decisionsOf(caseBook []TimedRecord, dealID string) (caseDecisions, error) {
+	out := caseDecisions{byChallenge: map[string]caseDecision{}, replaced: map[string]*recRef{}, replaces: map[string]*recRef{}}
+	for i, r := range caseBook {
+		d, ok := bodyOf[ChallengeDecisionBody](r.Record.Body)
+		if !ok || r.Record.Block.DealID != dealID {
+			continue
+		}
+		ref := recRef{bookCase, i}
+		if _, seen := out.byChallenge[d.Challenge.Digest]; seen {
+			continue
+		}
+		out.byChallenge[d.Challenge.Digest] = caseDecision{ruling: d.Ruling.Digest, ref: ref}
+		if d.Outcome == OutcomeReplaced && d.Replacement != nil && out.replaced[d.Ruling.Digest] == nil {
+			out.replaced[d.Ruling.Digest] = &ref
+			out.replaces[d.Replacement.Digest] = &ref
+		}
+	}
+	return out, nil
+}
+
+// sideOf is the side whose book bookOf names book.
+func sideOf(bookOf map[string]byte, book byte) string {
+	if bookOf[RoleBuyer] == book {
+		return RoleBuyer
+	}
+	return RoleSeller
+}
+
+// timesOf is the record time of a record rowInputs read from b.
+func timesOf(b RowBooks) func(recRef) rowstatus.Time {
+	return func(r recRef) rowstatus.Time {
+		switch r.book {
+		case bookOwn:
+			return b.Own[r.i].Time
+		case bookCounterpart:
+			return b.Counterpart[r.i].Time
+		}
+		return b.CaseBook[r.i].Time
+	}
+}
+
+// rulingsAt is in and src with the rulings that do not stand at at left out:
+// one a decision made by then replaced, and a replacement whose decision is
+// not made by then. A decision with no time yet is not made (PROFILE.md
+// section 5).
+func rulingsAt(in rowstatus.Input, src rowSources, time func(recRef) rowstatus.Time, at string) (rowstatus.Input, rowSources) {
+	made := func(r *recRef) bool {
+		if r == nil {
+			return false
+		}
+		t := time(*r)
+		return t != nil && *t <= at
+	}
+	rulings, out := in.Rulings, src
+	in.Rulings, out.rulings, out.rulingChallengeBy, out.rulingChallenges, out.decided, out.replaced, out.replaces = nil, nil, nil, nil, nil, nil, nil
+	for k, ru := range rulings {
+		if made(src.replaced[k]) || (src.replaces[k] != nil && !made(src.replaces[k])) {
+			continue
+		}
+		in.Rulings = append(in.Rulings, ru)
+		out.rulings = append(out.rulings, src.rulings[k])
+		out.rulingChallengeBy = append(out.rulingChallengeBy, src.rulingChallengeBy[k])
+		out.rulingChallenges = append(out.rulingChallenges, src.rulingChallenges[k])
+		out.decided = append(out.decided, src.decided[k])
+		out.replaced = append(out.replaced, src.replaced[k])
+		out.replaces = append(out.replaces, src.replaces[k])
+	}
+	return in, out
 }
 
 // challengesTo is the challenge records, in the order of the buyer's book then

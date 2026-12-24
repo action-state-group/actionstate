@@ -782,7 +782,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -1880,7 +1880,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -2729,7 +2729,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -3766,7 +3766,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -4769,7 +4769,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -5772,7 +5772,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "seller",
         "side": "acceptor",
         "agreed_at": "2026-11-01T09:45:00Z",
@@ -6818,7 +6818,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -7808,7 +7808,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -8798,7 +8798,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "seller",
         "side": "acceptor",
         "agreed_at": "2026-11-01T09:45:00Z",
@@ -9811,7 +9811,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -10325,7 +10325,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -10790,7 +10790,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -11747,7 +11747,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -12418,7 +12418,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -13094,7 +13094,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -13464,7 +13464,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -13817,7 +13817,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -14183,7 +14183,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -14560,7 +14560,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -15749,7 +15749,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "buyer",
         "side": "offerer",
         "agreed_at": "2026-11-01T10:00:00Z",
@@ -17078,7 +17078,7 @@
         "proof_held": true
       },
       "status": {
-        "v": 3,
+        "v": 4,
         "role": "seller",
         "side": "acceptor",
         "agreed_at": "2026-11-01T09:45:00Z",

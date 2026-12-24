@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -31,7 +32,11 @@ func TestRulingFinality(t *testing.T) {
 		{"challenge with a deadline-less ruling does not", true, "", []string{"2026-11-19T00:00:00Z"}, asOf, "final"},
 		{"a ruling not marked final is provisional", false, by, nil, asOf, "provisional"},
 	} {
-		got, err := RulingFinality(c.final, c.by, c.challenges, c.asOf)
+		var challenges []standardhistory.Challenge
+		for _, at := range c.challenges {
+			challenges = append(challenges, standardhistory.Challenge{At: at})
+		}
+		got, err := RulingFinality(c.final, c.by, challenges, c.asOf)
 		require.NoError(t, err, c.name)
 		assert.Equal(t, c.want, got, c.name)
 	}
