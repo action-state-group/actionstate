@@ -8,7 +8,7 @@
 #   docker run --rm eb-cleanroom
 #   docker run --rm -e EB_REF=<commit> eb-cleanroom
 FROM debian:bookworm-slim
-ARG GO_VERSION=1.27.0
+ARG GO_VERSION=1.27.5
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl git \
  && rm -rf /var/lib/apt/lists/*

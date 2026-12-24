@@ -1,6 +1,6 @@
 module github.com/action-state-group/capsule-cli
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.25
