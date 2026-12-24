@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"math/big"
@@ -1401,7 +1402,13 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			// (adoptsNamedTermsOnly).
 			if e.Approval.Proceed && e.Approval.Reason == "" && lastSnapshot != nil && lastSnapshot.Action != representAction {
 				if adoptsNamedTermsOnly(lastRuleInputs) {
+					before := s.agreedRecourse
+					_, _, proposed := s.proposal(lastSnapshot)
+					if c, ok := s.checked[e.Approval.Check]; ok {
+						proposed = c.recourse
+					}
 					s.adoptChecked(*e.Approval, lastSnapshot)
+					s.agreedRecourse.saidOn(before, proposed)
 					continue
 				}
 				if lastSnapshot.Terms != nil {
@@ -1574,6 +1581,19 @@ func overlayTerms(base, top dealTerms) dealTerms {
 		base.Conditions = merged
 	}
 	return base
+}
+
+// saidOn restores, after an approval adopted values field by field, which rail
+// r's refundability was said of: the proposal's when it took the proposal's,
+// else the earlier agreement's.
+func (r *dealRecourse) saidOn(before, proposed dealRecourse) {
+	switch {
+	case r.Refundable == nil:
+	case r.Refundable == proposed.Refundable:
+		r.refundableOn = cmp.Or(proposed.refundableOn, proposed.Rail)
+	default:
+		r.refundableOn = cmp.Or(before.refundableOn, before.Rail)
+	}
 }
 
 func overlayRecourse(base, top dealRecourse) dealRecourse {

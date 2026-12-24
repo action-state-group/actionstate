@@ -2,6 +2,7 @@ package deal
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -61,6 +62,22 @@ func TestAPayCheckReadsTheAgreedRecourse(t *testing.T) {
 		dealRun(t, "note", "--deal", h.dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the checkout","recourse":{"rail":"paypal"}}`))
 		out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"payment_ref":%q}`, v1LnHash)))
 		assert.NotEqual(t, "pass", rulesFinding(t, out, refund)["verdict"])
+		assert.NotContains(t, out["card"], "· refundable")
+	})
+	t.Run("the rail changed by an approved check", func(t *testing.T) {
+		// The opening names no way to pay: two approvals agree it, a card
+		// and then PayPal with nothing said of a refund.
+		h := agreedBoth(t, everydayOffer)
+		h.buyer.act(t)
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, everydayIntent), "--opening", writeJSON(t, `{"type":"purchase","who":{"name":"Kettle Shop","domain":"kettle.example"}}`))
+		pinEverydayLimits(t, 7000, 10000)
+		check := func(recourse, ref string) map[string]any {
+			return dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},%s"payment_ref":%q}`, recourse, ref)))
+		}
+		approved(t, h.dealID, check(`"recourse":{"rail":"card","refundable":true},`, v1LnHash))
+		approved(t, h.dealID, check(`"recourse":{"rail":"paypal"},`, strings.Repeat("cd", 32)))
+		out := check(``, strings.Repeat("ef", 32))
+		assert.NotEqual(t, "pass", rulesFinding(t, out, refund)["verdict"], "%v", out)
 		assert.NotContains(t, out["card"], "· refundable")
 	})
 	t.Run("a stated no", func(t *testing.T) {
