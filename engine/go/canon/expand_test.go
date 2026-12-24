@@ -24,15 +24,15 @@ func TestExpansionLimits(t *testing.T) {
 		doc  string
 		want error
 	}{
-		"nested aliases":    {aliasBomb(30), ErrExpansion},
-		"a long text again": {long, ErrExpansion},
-		"recursive":         {"a: &a [*a]\n", ErrRecursiveAlias},
-		"a few aliases":     {aliasBomb(3), nil},
-		"merge keys":        {aliasBomb(30) + "m: {<<: *a29}\n", ErrExpansion},
-		"one wide fan-out":  {"a: &a [x,x,x,x,x,x,x,x,x,x]\nl: [" + strings.Repeat("*a,", 20_000) + "*a]\n", ErrExpansion},
-		"deep nesting":      {strings.Repeat("[", 5000) + strings.Repeat("]", 5000) + "\n", nil},
+		"nested aliases":       {aliasBomb(30), ErrExpansion},
+		"a long text again":    {long, ErrExpansion},
+		"recursive":            {"a: &a [*a]\n", ErrRecursiveAlias},
+		"a few aliases":        {aliasBomb(3), nil},
+		"merge keys":           {aliasBomb(5) + "m: {<<: [*a4, *a4]}\n", ErrExpansion},
+		"one wide fan-out":     {"a: &a [x,x,x,x,x,x,x,x,x,x]\nl: [" + strings.Repeat("*a,", 20_000) + "*a]\n", ErrExpansion},
+		"deep nesting":         {strings.Repeat("[", 5000) + strings.Repeat("]", 5000) + "\n", nil},
 		"recursive among many": {"a: &a [" + strings.Repeat("*a,", 100_000) + "*a]\n", ErrRecursiveAlias},
-		"fields that add up": {aliasBomb(5) + "p: *a4\nq: *a4\n", ErrExpansion},
+		"fields that add up":   {aliasBomb(5) + "p: *a4\nq: *a4\n", ErrExpansion},
 	} {
 		var n yaml.Node
 		if err := yaml.Unmarshal([]byte(c.doc), &n); err != nil {
