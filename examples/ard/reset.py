@@ -32,6 +32,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -600,6 +601,7 @@ def follow_main(say=print, demo: Path | None = None) -> int:
         where += f" evidencebook stays at the ref tried, {tried[:7] if len(tried) == 40 else tried},"
     eb = "" if tried else "evidencebook, and "
     say(f"main mode: {where} resolving {eb}capsule-evidence's capsulectl, at main again ...")
+    sys.stdout.flush()  # setup.sh writes to the same pipe, and its R1 object stays the last line
     run = subprocess.run(["/bin/bash", str(HERE / "setup.sh"), "--main", "--update"], stdin=subprocess.DEVNULL)
     if run.returncode != 0:
         stopped = SystemExit("reset removed the demo home, but main could not be followed (the set-up's message is above): "

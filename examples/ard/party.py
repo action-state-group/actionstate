@@ -124,12 +124,24 @@ STAMP_TRY_S = 6
 #: not from the previous one, and nobody is told to ask again.
 STAMP_WAIT_S = 30
 CARD_DERIVATION = "standard_history/6"
-#: What a return's commit check always pauses on: its act is not the payment that was asked, at a price of 0, with no
-#: rail, no refund and no payee named, which the person's rules (the rows of ``RETURN_ROWS``) ask about too. Anything else
-#: in that pause is news to the person (:meth:`Party.perform_return`).
-RETURN_PAUSES = frozenset({"agent_picked", "not_asked", "recourse_changed", "terms_changed"})
+#: What a return's commit check always pauses on, each difference by rule and field: its act is not the payment that was
+#: asked, at a price of 0, with no rail, no refund and no payee named, which the person's rules (the rows of
+#: ``RETURN_ROWS``) ask about too; the shop's own record of receiving it names the item its own way. The agent's own
+#: picks (``conditions.*``) are news to nobody. Anything else is the person's to answer (:meth:`Party.perform_return`).
+RETURN_CHANGES = frozenset({("not_asked", "action"), ("recourse_changed", "rail"), ("recourse_changed", "refundable"),
+                            ("terms_changed", "price")})
 RETURN_ROWS = frozenset({"r02_ordinary_purchase", "r06_new_merchant", "r08_non_refundable_or_hard_to_undo",
                          "r09_material_terms_changed"})
+
+
+def _a_returns_own(act: str, difference: dict) -> bool:
+    """Whether ``difference`` is one the return ``act`` itself causes."""
+    rule, field = difference.get("rule"), difference.get("field") or ""
+    if rule == "rules_escalate":
+        return field in RETURN_ROWS
+    if rule == "agent_picked":
+        return field.startswith("conditions.")
+    return (rule, field) in RETURN_CHANGES or ((rule, field) == ("not_asked", "item") and act.startswith("return_received_"))
 #: The one forum the demo's agreements accept: the demo adjudicator, an outside party to the deal.
 FORUM = "external:ard-demo"
 #: The two rows of every demo deal (the Goose reference's own, ``goose_node.ROW`` and ``DELIVERED``).
@@ -697,8 +709,7 @@ class Party:
         check = self.check(deal_id, "commit", item, 0, who, **(payee or {}))
         if not check.get("proceed"):
             differences = check.get("differences") or []
-            news = [d for d in differences if d.get("rule") not in RETURN_PAUSES
-                    and not (d.get("rule") == "rules_escalate" and d.get("field") in RETURN_ROWS)]
+            news = [d for d in differences if not _a_returns_own(act, d)]
             offered = any(o.get("id") == "proceed" for o in check.get("options") or [])
             if offered and (news or not differences):  # not offered: the approval below is capsulectl's to refuse
                 raise Refused("Nothing was returned: the check found something a return does not change, so you decide.\n"

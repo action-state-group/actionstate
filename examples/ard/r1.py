@@ -84,10 +84,13 @@ def guard(run: Callable[[], Any], cause: str = "other") -> Any:
         raise
     except KeyboardInterrupt:
         if not said:
+            print()  # a prompt may be waiting on this line: the object is a line of its own
             outer("other")
         raise
     except Exception as exc:
         if not said:
+            if isinstance(exc, EOFError):
+                print()  # stdin closed at a prompt: the object is a line of its own
             outer(cause_of(exc))
         raise
     finally:

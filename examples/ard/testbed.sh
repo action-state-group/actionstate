@@ -45,7 +45,7 @@ main() {
     CAPSULE_ENGINE="$demo/bin/capsule-engine" \
     CAPSULECTL_ACTIONSTATE="$demo/bin/capsulectl-actionstate"
   cd "$skills" || { not_set_up; exit 1; }
-  [ -x "$skills/.venv/bin/python" ] || { printf 'testbed: %s is missing: run testbed.sh again.\n' "$skills/.venv/bin/python" >&2; not_set_up; exit 1; }
+  [ -x "$skills/.venv/bin/python" ] || not_set_up  # the exec below still says what is wrong and exits 126 or 127
   exec "$skills/.venv/bin/python" "$skills/examples/ard/testbed.py" up "$@"
 }
 

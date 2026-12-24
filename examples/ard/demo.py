@@ -59,6 +59,7 @@ if __name__ == "__main__":
     _args = r1.guard(parser().parse_args)
     if _args.command is None:
         parser().print_help()
+        r1.say("input")
         sys.exit(2)
     # the rail decides the run's currency (party.CURRENCY, read when the modules load): an ARD_RAIL left in the shell by an earlier
     # run never decides, the flag does

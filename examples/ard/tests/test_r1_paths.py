@@ -117,7 +117,7 @@ def test_the_guard_leaves_success_and_a_told_code_alone(capsys):
 
 
 @pytest.mark.parametrize("script, args", [
-    ("ucp/show.py", []), ("ucp/show.py", ["record", "nobody", "x"]), ("countersigner.py", ["--nope"]),
+    ("demo.py", []), ("ucp/show.py", []), ("ucp/show.py", ["record", "nobody", "x"]), ("countersigner.py", ["--nope"]),
     ("demo.py", ["reset", "--home", "/"]), ("testbed.py", ["--nope"]), ("goose/open-windows.py", ["--nope"]),
 ])
 def test_each_command_ends_a_failure_with_one_object(tmp_path, script, args):
@@ -126,3 +126,24 @@ def test_each_command_ends_a_failure_with_one_object(tmp_path, script, args):
                           env={**os.environ, "HOME": str(tmp_path), "ARD_HOME": str(tmp_path) if script != "demo.py" else "/"})
     said = [line for line in done.stdout.splitlines() if "capsule-cli-result" in line]
     assert done.returncode != 0 and len(said) == 1 and done.stdout.splitlines()[-1] == said[0], done
+
+
+@pytest.mark.parametrize("stops", [EOFError, KeyboardInterrupt])
+def test_the_object_is_a_line_of_its_own_after_a_waiting_prompt(capsys, stops):
+    def run():
+        print("[y/N] ", end="")
+        raise stops
+
+    with pytest.raises(stops):
+        r1.guard(run)
+    assert json.loads(capsys.readouterr().out.splitlines()[-1]) == r1.failure("other")
+
+
+def test_a_testbed_without_its_python_keeps_the_shells_exit_and_message(tmp_path):
+    skills = tmp_path / "evidencebook-skills"
+    (skills / "examples" / "ard").mkdir(parents=True)
+    done = subprocess.run(["/bin/bash", str(ARD / "testbed.sh")], capture_output=True, text=True, timeout=60,
+                          env={"PATH": os.environ["PATH"], "HOME": str(tmp_path), "ARD_DEMO_DIR": str(tmp_path),
+                               "ARD_TESTBED_SET_UP_DONE": "1"})
+    assert done.returncode != 0 and ".venv/bin/python: No such file" in done.stderr  # bash's own words
+    assert json.loads(done.stdout.splitlines()[-1]) == r1.failure("not_set_up")
