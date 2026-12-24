@@ -142,4 +142,17 @@ printf 'import "%s/evidencebook/deal/go"\n' "$org" > plugin/go/cmd/late.go
 git add . >/dev/null
 if scripts/check-module-paths.sh >/dev/null 2>&1; then fail "the check passed with an old path left"; fi
 
+git rm -qf plugin/go/cmd/late.go
+scripts/check-module-paths.sh >/dev/null 2>&1 || fail "the check failed once the old path was removed"
+
+# the launcher folder left behind as a bare word (evidencebook#2216); the tool's own name is not one
+printf 'Run capsulectl deal or `for c in capsulectl-book`.\nrun: capsulectl plugin list\n' > plugin/go/tool.sh
+git add plugin/go/tool.sh
+scripts/check-module-paths.sh >/dev/null 2>&1 || fail "the check took the tool's name for the folder"
+for stale in 'cctl_all=$(pkgs_of capsulectl)' 'MODULES=(capsulectl:capsulectl deal/go:x)' 'for m in capsulectl deal/go; do :; done' 'M=${CAPSULE_TEST_MODULE:-capsulectl}'; do
+  printf '%s\n' "$stale" > plugin/go/stale.sh
+  git add plugin/go/stale.sh
+  if scripts/check-module-paths.sh >/dev/null 2>&1; then fail "the check passed a bare folder word: $stale"; fi
+done
+
 echo "ok: rename-module-paths"
