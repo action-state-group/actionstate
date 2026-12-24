@@ -363,6 +363,16 @@ type StatementBody struct {
 	CancelRequest bool `json:"cancel_request,omitzero"`
 	// Answer is "accepted" or "refused", only with Names.CancelRequest.
 	Answer string `json:"answer,omitzero"`
+	// Order commits to an order file the buyer received, in a deal whose
+	// agreement names an adjudicator (actionstate#3185). Its statements are
+	// empty and it names nothing.
+	Order *StatementOrder `json:"order,omitzero"`
+}
+
+// StatementOrder is the commitment to an order file's SHA-256.
+type StatementOrder struct {
+	Protocol   string `json:"protocol"`
+	Commitment string `json:"commitment"`
 }
 
 // DisputeBody is a dispute record's body: a dispute, a withdrawal or a

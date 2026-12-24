@@ -436,6 +436,18 @@ pub struct StatementBody {
     /// `accepted` or `refused`, only with `names.cancel_request`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub answer: String,
+    /// The commitment to an order file the buyer received, in a deal whose
+    /// agreement names an adjudicator (actionstate#3185).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<StatementOrder>,
+}
+
+/// The commitment to an order file's SHA-256.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatementOrder {
+    pub protocol: String,
+    pub commitment: String,
 }
 
 /// A dispute record's body: a dispute, a withdrawal or a challenge (§3.3).

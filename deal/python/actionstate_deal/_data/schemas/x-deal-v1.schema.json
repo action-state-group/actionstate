@@ -1363,12 +1363,46 @@
     "body_statement": {
       "type": "object",
       "additionalProperties": false,
+      "dependentSchemas": {
+        "order": {
+          "properties": {
+            "statements": {
+              "maxItems": 0
+            }
+          },
+          "not": {
+            "required": [
+              "names"
+            ]
+          }
+        }
+      },
       "required": [
         "statements"
       ],
       "properties": {
         "statements": {
           "$ref": "#/$defs/statements"
+        },
+        "order": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "commitment"
+          ],
+          "properties": {
+            "protocol": {
+              "enum": [
+                "ucp",
+                "acp"
+              ]
+            },
+            "commitment": {
+              "$ref": "#/$defs/hex64"
+            }
+          },
+          "description": "The commitment (sha256-jcs-nonce256) to sha256:<hex> of an order file the buyer received; sealed only in a deal whose agreement names an adjudicator."
         },
         "names": {
           "oneOf": [
@@ -1475,6 +1509,11 @@
         {
           "required": [
             "cancel_request"
+          ]
+        },
+        {
+          "required": [
+            "order"
           ]
         },
         {

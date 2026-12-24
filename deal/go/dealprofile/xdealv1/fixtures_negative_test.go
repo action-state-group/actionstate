@@ -293,6 +293,22 @@ func negatives() []negative {
 				n := b["names"].(map[string]any)
 				set(n, "cancellation", n["ruling"])
 			}},
+		{name: "neg-statement-order-with-names", description: "a statement that commits to an order names no arrived record", base: nNames, check: "record",
+			stage: StageSchema, contains: "",
+			edit: func(_, b map[string]any) { set(b, "order", orderMember(strings.Repeat("a", 64))) }},
+		{name: "neg-statement-order-with-rows", description: "a statement that commits to an order states no row", base: nNames, check: "record",
+			stage: StageSchema, contains: "",
+			edit: func(_, b map[string]any) {
+				delete(b, "names")
+				set(b, "order", orderMember(strings.Repeat("a", 64)))
+				set(b, "statements", []any{map[string]any{"row": "delivered", "value": "met"}})
+			}},
+		{name: "neg-statement-order-plain-digest", description: "an order statement holds a commitment of 64 hex characters, not a labelled digest", base: nNames, check: "record",
+			stage: StageSchema, contains: "",
+			edit: func(_, b map[string]any) {
+				delete(b, "names")
+				set(b, "order", orderMember("sha256:"+strings.Repeat("a", 64)))
+			}},
 		// Agreement: an agreement read against its offer (§3.3, §3.4).
 		{name: "neg-agreement-other-offer", description: "the agreement cites the offer's record digest", base: nSellerAg, check: "agreement", with: nOffer,
 			stage: StageAgreement, contains: "does not cite this offer",
@@ -414,4 +430,8 @@ func negativeFiles(t *testing.T, a *appendixA) map[string][]byte {
 		out["negative/"+n.name+".json"] = indent(t, nf)
 	}
 	return out
+}
+
+func orderMember(commitment string) map[string]any {
+	return map[string]any{"protocol": "ucp", "commitment": commitment}
 }

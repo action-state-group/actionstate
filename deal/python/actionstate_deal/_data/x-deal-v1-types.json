@@ -3111,6 +3111,15 @@
    {
     "name": "answer",
     "type": "string",
+     "omitzero": true
+    },
+    {
+    "name": "order",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.StatementOrder"
+     }
+    },
     "omitzero": true
    }
   ],
@@ -3183,6 +3192,16 @@
      }
     },
     "omitzero": true
+   }
+  ],
+  "dealprofile/xdealv1.StatementOrder": [
+   {
+    "name": "protocol",
+    "type": "string"
+   },
+   {
+    "name": "commitment",
+    "type": "string"
    }
   ],
   "dealprofile/xdealv1.StatusBooks": [
