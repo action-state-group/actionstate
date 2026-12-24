@@ -166,11 +166,14 @@ func TestTheOwnersPageKeepsTheRecordsAndNamesTheExchanges(t *testing.T) {
 	html := string(page.HTML)
 	assert.Contains(t, html, "This is your own page. Don&#39;t forward it")
 	assert.Contains(t, html, "<li>d1 · bought from &lt;Becket&gt; · 300 msat paid</li>")
+	assert.Contains(t, html, `<div class="aac-banner" data-settlement-owner role="status" data-state="partial">`, "the page's caution style")
+	assert.Contains(t, html, `"trust":{"copy":"private"}`)
 	assert.NotContains(t, html, "The deal records are not in this file.")
 
 	shared, err := Build(raw, View{Card: "settlement", ContractReport: true})
 	require.NoError(t, err)
 	assert.NotContains(t, string(shared.HTML), "This is your own page")
+	assert.Contains(t, string(shared.HTML), `"trust":{"copy":"shared"}`)
 
 	_, err = Build(raw, View{Card: "settlement", ContractReport: true, Exchanges: []string{"d1"}})
 	assert.ErrorContains(t, err, "owner's page alone")

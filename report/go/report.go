@@ -677,6 +677,10 @@ func Build(bundle []byte, view View) (*Page, error) {
 	// docs/design/receipt-presentation.md R6, evidencebook#1170). Always the
 	// sent form; the runtime never infers it.
 	options.TrustCopy = "shared"
+	// The owner's page is never sent: it must not say names are left out.
+	if view.OwnerPage {
+		options.TrustCopy = "private"
+	}
 	if view.Receipts != nil {
 		options.Modules = append([]emitter.Module(nil), view.Receipts.Modules...)
 		options.Receipts, options.ReceiptsWithheld, options.ReceiptsNotClosed = receipts.texts, receipts.withheld, receipts.notClosed

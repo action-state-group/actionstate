@@ -893,7 +893,7 @@ if [[ "${EVALUATOR:-}" == "inference_deals" ]]; then
   # anything else at that name may be a file the person hands on.
   mkdir "$PAGE_DIR/mine"
   PAGE="$PAGE_DIR/mine/$(basename "$OWNER_OUT")"
-  if [[ -e "$OWNER_OUT" || -L "$OWNER_OUT" ]] && ! grep -qF '<div class="aac-banner" data-settlement-owner role="status">' "$OWNER_OUT" 2>/dev/null; then
+  if [[ -e "$OWNER_OUT" || -L "$OWNER_OUT" ]] && ! grep -qF '<div class="aac-banner" data-settlement-owner role="status"' "$OWNER_OUT" 2>/dev/null; then
     echo "report.sh: $OWNER_OUT exists and is not your own page, so it was left as it is and no own page was written" >&2
   elif build_page ${CHARTS_ARGS[@]+"${CHARTS_ARGS[@]}"} >"$WORK/owner-build.json" 2>"$WORK/owner-build.err" && mv -f "$PAGE" "$OWNER_OUT"; then
     echo "your own page, with the full records (do not forward it): $OWNER_OUT"

@@ -96,11 +96,13 @@ func withoutRecords(bundle map[string]interface{}, root, member string) {
 // the page's seal covers it.
 func pageNotice(sentence string, lines []string, owner bool) string {
 	var b strings.Builder
-	mark := "data-settlement-shared"
+	mark := `data-settlement-shared role="status"`
 	if owner {
-		mark = "data-settlement-owner"
+		// The page's caution colours, so it does not read as the notice of a
+		// page that may be passed on.
+		mark = `data-settlement-owner role="status" data-state="partial"`
 	}
-	b.WriteString(`<div class="aac-banner" ` + mark + ` role="status"><strong>` + stdhtml.EscapeString(sentence) + `</strong>`)
+	b.WriteString(`<div class="aac-banner" ` + mark + `><strong>` + stdhtml.EscapeString(sentence) + `</strong>`)
 	if len(lines) > 0 {
 		b.WriteString("<ul>")
 		for _, line := range lines {
