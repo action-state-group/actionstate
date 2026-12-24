@@ -8,7 +8,18 @@ The sellers hold their own keys and books. There is no buyer, adjudicator or dem
 
 ## Set up
 
-You need git, Docker with the Compose plugin, and a domain (or subdomain) whose DNS you control.
+You need git, Python 3, Docker with its Compose and buildx plugins, and a domain (or subdomain) whose DNS you control.
+Check the two plugins; each command prints a version:
+
+```bash
+docker compose version
+docker buildx version
+```
+
+Docker Desktop includes both. With a Docker from Homebrew (for example with colima) run
+`brew install docker-compose docker-buildx`, then point Docker at Homebrew's plugin folder by adding the
+`cliPluginsExtraDirs` line that `brew info docker-compose` prints to `~/.docker/config.json`. Without buildx, Compose
+builds the same image four times at once and can fill the disk.
 
 ```bash
 git clone https://github.com/action-state-group/actionstate.git
@@ -50,6 +61,9 @@ software must match the sellers': both take it from the same release set.
 
 - **No dispute.** The sellers refuse a dispute, and a buyer on this path starts no adjudicator.
 - **No inbox.** Every file goes by a direct call, so both sides must be online.
+- **Your domain is not the sellers' name.** Each seller's entry still identifies it as `alder.test` or `kestrel.test`,
+  because the demo buyer accepts only that name. So you cannot yet list these sellers in a public registry under your own
+  domain.
 - **The buyer's screens say the sellers are run by Action State.** They say so for every seller on this path, yours too.
 - **Both sellers, under one zone.** You cannot host one of them alone.
 

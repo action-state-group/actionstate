@@ -4,7 +4,8 @@ This page lists everything the two demo sellers need from you.
 
 ## Run
 
-- A Linux host (or a Mac with Docker) with Docker and the Compose plugin. amd64 and arm64 both work.
+- A Linux host (or a Mac with Docker) with Docker and its Compose and buildx plugins (README.md, "Set up", says how to
+  check and get them). amd64 and arm64 both work.
 - The containers in `compose.yaml`: the two sellers and a TLS proxy (Caddy).
 
 ## Expose

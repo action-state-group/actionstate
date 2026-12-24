@@ -73,7 +73,10 @@ install -m 0755 "$D/capsule-engine-$V-$PLATFORM" "$BIN/capsule-engine"
 tar -xzf "$D/standard-history-$V.tar.gz" -C "$PLUGINS"
 tar -xzf "$D/deal-view-$V.tar.gz" -C "$PLUGINS"
 for f in "${PLUGIN_FILES[@]}"; do "$BIN/capsulectl" plugin install "$D/$f"; done
-git clone -q "$ORG/evidencebook" "$HOME/evidencebook"
-git -C "$HOME/evidencebook" checkout -q --detach "$EVIDENCEBOOK_COMMIT"
+# That one commit and no history: the whole clone was 2.1 GB of the image (evidencebook#1744).
+git init -q "$HOME/evidencebook"
+git -C "$HOME/evidencebook" remote add origin "$ORG/evidencebook"
+git -C "$HOME/evidencebook" fetch -q --depth 1 origin "$EVIDENCEBOOK_COMMIT"
+git -C "$HOME/evidencebook" checkout -q --detach FETCH_HEAD
 { echo "evidencebook-skills: ${DEMO_SHA:-unknown}"; echo "release-set: $(rs_pin release_set) $(rs_pin manifest_sha256)"; echo "capsulectl: $V"; echo "$CORE: $CORE_COMMIT"; echo "evidencebook: $EVIDENCEBOOK_COMMIT"
   echo "capsule-engine: capsule-engine-$V-$PLATFORM $(sha256sum "$BIN/capsule-engine" | cut -d' ' -f1)"; } > "$HOME/ard-hosted-build"
