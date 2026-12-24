@@ -127,6 +127,7 @@ func runStandardHistoryVectors(t *testing.T, file string, read func([]byte) ([]B
 const (
 	standardHistory7Vectors = "../../../testdata/standard-history-v0/vectors-7.json"
 	standardHistory8Vectors = "../../../testdata/standard-history-v0/vectors-8.json"
+	standardHistory9Vectors = "../../../testdata/standard-history-v0/vectors-9.json"
 )
 
 // sh7Cards returns each case of the AAC standard_history/7 vectors with its
@@ -351,5 +352,28 @@ func TestStandardHistory8Refusals(t *testing.T) {
 	}
 	if _, _, err := StandardHistory8Counts(sh7Card(map[string]int64{"open": 1, "against": 2}, "standard_history/8")); err == nil || !strings.Contains(err.Error(), "for_final") {
 		t.Errorf("a /6 by_outcome: got %v, want a refusal naming for_final", err)
+	}
+}
+
+// The valid /9 vectors read as /7's and /8's: what /9 adds changes none of the
+// counts the ladder reads. The /9 reader refuses another derivation, and the
+// others refuse a /9 card.
+func TestStandardHistory9Vectors(t *testing.T) {
+	readFinalVectors(t, standardHistory9Vectors, StandardHistory9Counts)
+	ids, cards, passes := shCards(t, standardHistory9Vectors)
+	for _, id := range ids {
+		var card struct {
+			Derivation string `json:"derivation"`
+		}
+		if !passes[id] || json.Unmarshal(cards[id], &card) != nil || card.Derivation != "standard_history/9" {
+			continue
+		}
+		if _, _, err := StandardHistory8Counts(cards[id]); err == nil || !strings.Contains(err.Error(), "derivation is") {
+			t.Errorf("%s: the /8 reader got %v, want a derivation refusal", id, err)
+		}
+	}
+	if _, _, err := StandardHistory9Counts(sh7Card(map[string]int64{"open": 1}, "standard_history/8")); err == nil ||
+		!strings.Contains(err.Error(), "derivation is") {
+		t.Errorf("a /8 card: got %v, want a derivation refusal", err)
 	}
 }

@@ -39,8 +39,18 @@ pub const DERIVATION_7: &str = "standard_history/7";
 /// still wait for an answer, and its sales by the forum classes their
 /// agreements name.
 pub const DERIVATION_8: &str = "standard_history/8";
-/// Every token of this module, `/1` to `/8`.
-pub const DERIVATIONS: [&str; 8] = [
+/// SH §18: `/8` with the card's counts labelled self reported, a business
+/// holder's declaration, and, on such a card, its deals with a payment tallied
+/// by whether a record neither party made shows each payment settled.
+pub const DERIVATION_9: &str = "standard_history/9";
+/// SH §18.1: the one value of a `/9` card's `counts_label`.
+pub(crate) const COUNTS_LABEL: &str = "self_reported";
+/// SH §18.3: the one value of `holder_business`.
+pub(crate) const HOLDER_BUSINESS: &str = "declared";
+/// SH §18.3: a business holder's `outside_payment` parts.
+pub(crate) const OUTSIDE_PAYMENT_PARTS: [&str; 2] = ["settled_outside", "no_outside_record"];
+/// Every token of this module, `/1` to `/9`.
+pub const DERIVATIONS: [&str; 9] = [
     DERIVATION,
     DERIVATION_2,
     DERIVATION_3,
@@ -49,6 +59,7 @@ pub const DERIVATIONS: [&str; 8] = [
     DERIVATION_6,
     DERIVATION_7,
     DERIVATION_8,
+    DERIVATION_9,
 ];
 
 /// Whether `derivation` is one of [`DERIVATIONS`].
@@ -64,7 +75,12 @@ pub(crate) fn kinded(derivation: &str) -> bool {
 /// Whether the token counts a ruled dispute as provisional or final (SH §16,
 /// §17).
 pub(crate) fn finalitied(derivation: &str) -> bool {
-    derivation == DERIVATION_7 || derivation == DERIVATION_8
+    derivation == DERIVATION_7 || seller_tallied(derivation)
+}
+
+/// Whether the token has the seller tallies of `/8` (SH §17, §18).
+pub(crate) fn seller_tallied(derivation: &str) -> bool {
+    derivation == DERIVATION_8 || derivation == DERIVATION_9
 }
 
 /// Whether the token counts every deal in the window, shop purchases paid up
@@ -301,6 +317,31 @@ pub fn derive_card_as(
         card.insert("coverage_start".into(), json!(&start.text[..7]));
     }
     counts(deals, policy.window, &anchor_time, derivation, &mut card)?;
+    if derivation == DERIVATION_9 {
+        card.insert("counts_label".into(), json!(COUNTS_LABEL));
+        card.remove("outside_payment");
+    }
+    jcs(&Value::Object(card)).map_err(|e| StandardHistoryError(e.to_string()))
+}
+
+/// The `standard_history/9` card of a node holder that declares itself a
+/// business (SH §18.3): [`derive_card_as`]'s card for a node, with
+/// `holder_business` and `outside_payment`.
+pub fn derive_business_card(
+    as_of: &AsOf,
+    policy: &Policy,
+    deals: &[Value],
+) -> Result<Vec<u8>, StandardHistoryError> {
+    let class = controller_class("node")?;
+    let base = derive_card_as(DERIVATION_9, "node", class, as_of, policy, deals)?;
+    let mut card: Map<String, Value> =
+        serde_json::from_slice(&base).map_err(|e| StandardHistoryError(e.to_string()))?;
+    card.insert("holder_business".into(), json!(HOLDER_BUSINESS));
+    let anchor_time = time(&as_of.anchor_time)?;
+    card.insert(
+        "outside_payment".into(),
+        outside_payment(deals, policy.window, &anchor_time),
+    );
     jcs(&Value::Object(card)).map_err(|e| StandardHistoryError(e.to_string()))
 }
 
@@ -492,7 +533,7 @@ fn entry_members(derivation: &str) -> Vec<&'static str> {
     if kinded(derivation) {
         m.push("returns");
     }
-    if derivation == DERIVATION_8 {
+    if seller_tallied(derivation) {
         m.push("forums");
     }
     m
@@ -508,10 +549,12 @@ fn check_row(reference: &str, row: &Value, derivation: &str) -> Result<(), Stand
         return malformed();
     };
     let known = ["owed_by", "status", "value", "remedy", "local"];
-    if !m
-        .keys()
-        .all(|k| known.contains(&k.as_str()) || (six && (k == "kind" || k == "stated_by")))
-    {
+    let nine = derivation == DERIVATION_9;
+    if !m.keys().all(|k| {
+        known.contains(&k.as_str())
+            || (six && (k == "kind" || k == "stated_by"))
+            || (nine && k == "settlement")
+    }) {
         return malformed();
     }
     let text = |name: &str| m.get(name).and_then(Value::as_str);
@@ -528,6 +571,22 @@ fn check_row(reference: &str, row: &Value, derivation: &str) -> Result<(), Stand
                 .is_some_and(|s| STATED_BY.contains(&s) && stated_by_status(status).contains(&s));
         if !ok {
             return bad(format!("deal {reference}: row kind or stated_by {row}"));
+        }
+    }
+    // SH §18.2: every /9 row result states its settlement, null for a row
+    // that is not a payment.
+    if nine {
+        let ok = match m.get("settlement") {
+            Some(Value::Null) => true,
+            Some(Value::String(id)) => {
+                text("kind") == Some("payment")
+                    && id.len() == 64
+                    && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+            }
+            _ => false,
+        };
+        if !ok {
+            return bad(format!("deal {reference}: row settlement {row}"));
         }
     }
     if m.contains_key("value") != VALUED.contains(&status)
@@ -651,7 +710,7 @@ fn check_entry(deal: &Value, derivation: &str) -> Result<(), StandardHistoryErro
         }
         // SH §17.1: every /8 dispute states its answer, withdrawn only for a
         // withdrawn dispute, and a withdrawn dispute never waits for one.
-        if derivation == DERIVATION_8
+        if seller_tallied(derivation)
             && !(named("answer", &ANSWERS)
                 && (d["answer"] != "withdrawn" || d["outcome"] == "withdrawn")
                 && (d["answer"] != "waiting" || d["outcome"] != "withdrawn"))
@@ -659,7 +718,7 @@ fn check_entry(deal: &Value, derivation: &str) -> Result<(), StandardHistoryErro
             return bad(format!("deal {reference}: dispute answer {d}"));
         }
     }
-    if derivation == DERIVATION_8 {
+    if seller_tallied(derivation) {
         // SH §17.2: the forum classes the agreement names, sorted, each once.
         let classes: Option<Vec<&str>> = deal
             .get("forums")
@@ -894,6 +953,52 @@ impl Tally {
     }
 }
 
+/// SH §18.2 and §18.3: one settlement supports one payment row, that of the
+/// deal agreed earliest (then the lowest deal reference), over every entry
+/// held; the tally is over the counted deals with a payment row. Run over
+/// entries already checked.
+fn outside_payment(deals: &[Value], window: Window, anchor: &Time) -> Value {
+    let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
+    let rows = |d: &Value| d["rows"].as_array().cloned().unwrap_or_default();
+    // A row is its entry's position and its own, so an entry given twice never
+    // holds a settlement twice.
+    let mut order: Vec<usize> = (0..deals.len()).collect();
+    order.sort_by_key(|&n| (text(&deals[n]["agreed_at"]), text(&deals[n]["deal"])));
+    let mut holds: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    for n in order {
+        for (i, r) in rows(&deals[n]).iter().enumerate() {
+            if let Some(id) = r["settlement"].as_str().filter(|_| r["kind"] == "payment") {
+                holds.entry(id.to_string()).or_insert((n, i));
+            }
+        }
+    }
+    let mut tally = Tally::new(&OUTSIDE_PAYMENT_PARTS);
+    for (n, d) in deals.iter().enumerate() {
+        if !in_window(d["agreed_at"].as_str().unwrap_or_default(), window, anchor) {
+            continue;
+        }
+        let mut paid = false;
+        let mut settled = true;
+        for (i, r) in rows(d).iter().enumerate() {
+            if r["kind"] == "payment" {
+                paid = true;
+                settled &= r["settlement"]
+                    .as_str()
+                    .is_some_and(|id| holds.get(id) == Some(&(n, i)));
+            }
+        }
+        if paid {
+            tally.add("of");
+            tally.add(if settled {
+                "settled_outside"
+            } else {
+                "no_outside_record"
+            });
+        }
+    }
+    tally.value()
+}
+
 /// The tallies SH §5 derives from the deal entries, written into `card`, for
 /// the token's card.
 pub(crate) fn counts(
@@ -1013,7 +1118,7 @@ pub(crate) fn counts(
                 }
             }
         }
-        if derivation == DERIVATION_8 && deal["role"] == "provided" {
+        if seller_tallied(derivation) && deal["role"] == "provided" {
             // SH §17.3: the seller tallies, over the deals the holder provided.
             agreed_forums.add("of");
             let classes = deal["forums"]
@@ -1122,7 +1227,13 @@ pub(crate) fn counts(
         card.insert("deliveries".into(), deliveries.value());
         card.insert("kind_not_stated".into(), kind_not_stated.value());
     }
-    if derivation == DERIVATION_8 {
+    if derivation == DERIVATION_9 {
+        card.insert(
+            "outside_payment".into(),
+            outside_payment(deals, window, anchor),
+        );
+    }
+    if seller_tallied(derivation) {
         card.insert("unanswered".into(), unanswered.value());
         card.insert("agreed_forums".into(), agreed_forums.value());
     }

@@ -24,7 +24,7 @@ EXPECTED = {
     "viewer-core-text": 24,
     "history-frame-v0": 21,
     "standard-history-v0": 182,
-    "standard-history-reader": 30,
+    "standard-history-reader": 31,
     "card-registration-v0": 49,
     "personal-history-outcome-v0": 29,
     "personal-history-basic-v0": 23,

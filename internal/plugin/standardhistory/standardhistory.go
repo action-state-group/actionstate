@@ -19,6 +19,7 @@ package standardhistory
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -73,15 +74,37 @@ const Derivation7 = "standard_history/7"
 // name.
 const Derivation8 = "standard_history/8"
 
+// Derivation9 is the derivation token standard_history/9 (SH §18): /8 with
+// the card's counts labelled self reported, a business holder's declaration,
+// and, on such a card, its deals with a payment tallied by whether a record
+// neither party made shows each payment settled.
+const Derivation9 = "standard_history/9"
+
+// sellerTallied reports whether the token has the seller tallies of /8 (SH
+// §17, §18).
+func sellerTallied(derivation string) bool {
+	return derivation == Derivation8 || derivation == Derivation9
+}
+
+// countsLabel is the one value of a /9 card's counts_label (SH §18.1), and
+// holderBusiness that of holder_business (SH §18.3).
+const (
+	countsLabel    = "self_reported"
+	holderBusiness = "declared"
+)
+
+// outsidePaymentParts are a business holder's outside_payment parts (SH §18.3).
+var outsidePaymentParts = []string{"settled_outside", "no_outside_record"}
+
 // kinded reports whether the token has the counts by kind of /6 (SH §15, §16, §17).
 func kinded(derivation string) bool {
-	return derivation == Derivation6 || derivation == Derivation7 || derivation == Derivation8
+	return derivation == Derivation6 || derivation == Derivation7 || sellerTallied(derivation)
 }
 
 // finalitied reports whether the token counts a ruled dispute as provisional
 // or final (SH §16, §17).
 func finalitied(derivation string) bool {
-	return derivation == Derivation7 || derivation == Derivation8
+	return derivation == Derivation7 || sellerTallied(derivation)
 }
 
 // countsAll reports whether the token counts every deal in the window, shop
@@ -190,7 +213,7 @@ func talliesOf(derivation string) []tallySpec {
 			tallySpec{"deliveries", deliveryParts},
 			tallySpec{"kind_not_stated", []string{"count"}})
 	}
-	if derivation == Derivation8 {
+	if sellerTallied(derivation) {
 		out = append(out, tallySpec{"unanswered", []string{"count", "waiting"}},
 			tallySpec{"agreed_forums", agreedForumParts})
 	}
@@ -236,7 +259,14 @@ var members = map[string][]string{
 	Derivation8: append(slices.Clone(cardMembers), "unpriced", "coverage_start", "remedied", "not_honoured",
 		"local_times", "shop_preauth", "returns", "condition_claims", "deliveries", "kind_not_stated",
 		"unanswered", "agreed_forums"),
+	Derivation9: append(slices.Clone(cardMembers), "unpriced", "coverage_start", "remedied", "not_honoured",
+		"local_times", "shop_preauth", "returns", "condition_claims", "deliveries", "kind_not_stated",
+		"unanswered", "agreed_forums", "counts_label"),
 }
+
+// businessMembers are what a /9 business holder's card adds (SH §18.3): both
+// or neither.
+var businessMembers = []string{"holder_business", "outside_payment"}
 
 func checkToken(derivation string) error {
 	if _, ok := members[derivation]; !ok {
@@ -323,6 +353,40 @@ type Row struct {
 	// result's member sets say (SH §11.2, §15.2). Flags, not the names, so
 	// that Row stays comparable.
 	unknownMember, has6 bool
+	// Settlement is a /9 row result's settlement (SH §18.2): the digest of
+	// the settlement an outside record shows for a payment row, or null.
+	Settlement Settlement `json:"settlement,omitzero"`
+}
+
+// Settlement is a row result's `settlement` member: Stated when the row has
+// the member, ID "" for null.
+type Settlement struct {
+	Stated bool
+	ID     string
+	bad    bool
+}
+
+// IsZero reports a row without the member.
+func (s Settlement) IsZero() bool { return !s.Stated }
+
+// MarshalJSON writes the member's value: null or the digest.
+func (s Settlement) MarshalJSON() ([]byte, error) {
+	if s.ID == "" {
+		return []byte("null"), nil
+	}
+	return json.Marshal(s.ID)
+}
+
+// UnmarshalJSON reads any value; only a /9 check refuses a malformed one.
+func (s *Settlement) UnmarshalJSON(data []byte) error {
+	*s = Settlement{Stated: true}
+	if string(data) == "null" {
+		return nil
+	}
+	if json.Unmarshal(data, &s.ID) != nil || !hex64.MatchString(s.ID) {
+		s.bad = true
+	}
+	return nil
 }
 
 // UnmarshalJSON refuses a local member that is not true: SH §11.2 writes a
@@ -682,6 +746,12 @@ func checkRow(ref string, r Row, derivation string) error {
 			return err
 		}
 	}
+	// SH §18.2: every /9 row result states its settlement, null for a row
+	// that is not a payment; no earlier row result has the member.
+	if r.Settlement.Stated != (derivation == Derivation9) || r.Settlement.bad ||
+		r.Settlement.ID != "" && r.Kind != "payment" {
+		return fmt.Errorf("deal %s: row settlement %+v", ref, r)
+	}
 	if (r.Value != "") != slices.Contains(valued, r.Status) || (r.Value != "" && !slices.Contains(rowValues, r.Value)) {
 		return fmt.Errorf("deal %s: row value %+v", ref, r)
 	}
@@ -786,13 +856,13 @@ func checkEntry(d Deal, derivation string) error {
 		// SH §17.1: every /8 dispute states its answer, withdrawn exactly for a
 		// dispute withdrawn within its window, and a withdrawn dispute never
 		// waits for one.
-		if derivation == Derivation8 && (x.answerBad || !slices.Contains(answers, x.Answer) ||
+		if sellerTallied(derivation) && (x.answerBad || !slices.Contains(answers, x.Answer) ||
 			x.Answer == "withdrawn" && x.Outcome != "withdrawn" ||
 			x.Answer == "waiting" && x.Outcome == "withdrawn") {
 			return fmt.Errorf("deal %s: dispute answer %q for outcome %q", d.Deal, x.Answer, x.Outcome)
 		}
 	}
-	if derivation == Derivation8 {
+	if sellerTallied(derivation) {
 		// SH §17.2: the forum classes the agreement names, sorted, each once.
 		if d.forumsErr != nil {
 			return d.forumsErr
@@ -847,12 +917,13 @@ var entryMembers = func() map[string][]string {
 		Derivation6: append(slices.Clone(base), "no_witness_time", "returns"),
 		Derivation7: append(slices.Clone(base), "no_witness_time", "returns"),
 		Derivation8: append(slices.Clone(base), "no_witness_time", "returns", "forums"),
+		Derivation9: append(slices.Clone(base), "no_witness_time", "returns", "forums"),
 	}
 }()
 
 // rowMembers6 are a /6 row result's members (SH §11.2, §15.2); before /6
 // a row result has neither kind nor stated_by.
-var rowMembers6 = []string{"owed_by", "status", "value", "remedy", "local", "kind", "stated_by"}
+var rowMembers6 = []string{"owed_by", "status", "value", "remedy", "local", "kind", "stated_by", "settlement"}
 
 // memberNames are the member names of a JSON object.
 func memberNames(data []byte) ([]string, error) {
@@ -1086,7 +1157,7 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 				}
 			}
 		}
-		if derivation == Derivation8 && d.Role == "provided" {
+		if sellerTallied(derivation) && d.Role == "provided" {
 			// SH §17.3: the seller tallies, over the deals the holder provided.
 			t["agreed_forums"]["of"]++
 			if len(*d.Forums) == 0 {
@@ -1169,6 +1240,9 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 		}
 		return keys[i].decade < keys[j].decade
 	})
+	if derivation == Derivation9 {
+		t["outside_payment"] = outsidePayment(deals, w, anchor)
+	}
 	out := map[string]any{}
 	for name, v := range t {
 		out[name] = v
@@ -1180,6 +1254,52 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 	out["bands"] = list
 	out["disputes"] = map[string]*disputeTally{"raised": disputes["raised"], "received": disputes["received"]}
 	return out, nil
+}
+
+// outsidePayment is SH §18.2 and §18.3: one settlement supports one payment
+// row, that of the deal agreed earliest (then the lowest deal reference), over
+// every entry held; the tally is over the counted deals with a payment row.
+func outsidePayment(deals []Deal, w Window, anchor time.Time) map[string]int {
+	// A row is its entry's position and its own, so an entry given twice never holds a settlement twice.
+	type row struct{ entry, i int }
+	order := make([]int, len(deals))
+	for n := range order {
+		order[n] = n
+	}
+	slices.SortStableFunc(order, func(a, b int) int {
+		return cmp.Or(cmp.Compare(deals[a].AgreedAt, deals[b].AgreedAt), cmp.Compare(deals[a].Deal, deals[b].Deal))
+	})
+	holds := map[string]row{}
+	for _, n := range order {
+		for i, r := range deals[n].Rows {
+			if _, taken := holds[r.Settlement.ID]; r.Kind == "payment" && r.Settlement.ID != "" && !taken {
+				holds[r.Settlement.ID] = row{n, i}
+			}
+		}
+	}
+	t := zero(outsidePaymentParts)
+	for n, d := range deals {
+		if at, _ := parseTime(d.AgreedAt); !inWindow(at, w, anchor) {
+			continue
+		}
+		paid, settled := false, true
+		for i, r := range d.Rows {
+			if r.Kind != "payment" {
+				continue
+			}
+			paid = true
+			settled = settled && r.Settlement.ID != "" && holds[r.Settlement.ID] == row{n, i}
+		}
+		if paid {
+			t["of"]++
+			if settled {
+				t["settled_outside"]++
+			} else {
+				t["no_outside_record"]++
+			}
+		}
+	}
+	return t
 }
 
 // Challenge is a challenge made to a ruling (SH §16.1): its time and the time
@@ -1268,10 +1388,38 @@ func Derive(holderKind, controllerClass string, asOf AsOf, policy Policy, deals 
 	return DeriveAs(Derivation, holderKind, controllerClass, asOf, policy, deals)
 }
 
+// Option is what a card or a check takes besides the material every token
+// takes.
+type Option func(*options)
+
+type options struct {
+	business bool
+	reports  []string
+}
+
+// DeclaredBusiness derives a standard_history/9 card as a business holder's
+// (SH §18.3): the holder's own declaration, for a node holder.
+func DeclaredBusiness() Option { return func(o *options) { o.business = true } }
+
+// SettlementReports names the settlements whose check reports were handed
+// over with the deal entries (SH §18.3); CheckAs recomputes a business
+// holder's card only when every settlement an entry names is among them.
+func SettlementReports(ids ...string) Option {
+	return func(o *options) { o.reports = append(o.reports, ids...) }
+}
+
+func optionsOf(opts []Option) options {
+	var o options
+	for _, f := range opts {
+		f(&o)
+	}
+	return o
+}
+
 // DeriveAs returns the card of the token derivation that SH §4 states for
 // these inputs, as JCS-ready JSON octets (members in any order; callers
 // canonicalize). An Unpriced deal is an error under standard_history/1.
-func DeriveAs(derivation, holderKind, controllerClass string, asOf AsOf, policy Policy, deals []Deal) ([]byte, error) {
+func DeriveAs(derivation, holderKind, controllerClass string, asOf AsOf, policy Policy, deals []Deal, opts ...Option) ([]byte, error) {
 	if err := checkToken(derivation); err != nil {
 		return nil, err
 	}
@@ -1297,6 +1445,19 @@ func DeriveAs(derivation, holderKind, controllerClass string, asOf AsOf, policy 
 			return nil, errors.New("the coverage start is not between the first checkpoint and the anchor")
 		}
 		card["coverage_start"] = asOf.CoverageStartTime[:7]
+	}
+	if derivation == Derivation9 {
+		card["counts_label"] = countsLabel
+		if optionsOf(opts).business {
+			if holderKind != "node" {
+				return nil, errors.New("only a node holder declares itself a business (SH §18.3)")
+			}
+			card["holder_business"] = holderBusiness
+		} else {
+			delete(card, "outside_payment")
+		}
+	} else if optionsOf(opts).business {
+		return nil, fmt.Errorf("a %s card declares no business", derivation)
 	}
 	card["derivation"] = derivation
 	card["holder_kind"] = holderKind
@@ -1404,7 +1565,22 @@ func str(v any) (string, bool) {
 
 func cardForm(v any, derivation string) bool {
 	card, ok := v.(map[string]any)
-	if !ok || !keysExactly(card, members[derivation]) {
+	if !ok {
+		return false
+	}
+	want := members[derivation]
+	business := derivation == Derivation9 && (has(card, "holder_business") || has(card, "outside_payment"))
+	if business {
+		want = append(slices.Clone(want), businessMembers...)
+	}
+	if !keysExactly(card, want) {
+		return false
+	}
+	if derivation == Derivation9 && card["counts_label"] != countsLabel {
+		return false
+	}
+	if business && (card["holder_business"] != holderBusiness || card["holder_kind"] != "node" ||
+		!tallyForm(card["outside_payment"], outsidePaymentParts)) {
 		return false
 	}
 	if card["derivation"] != derivation {
@@ -1682,7 +1858,7 @@ func denominator(v any, derivation string) bool {
 			return false
 		}
 	}
-	if derivation == Derivation8 {
+	if sellerTallied(derivation) {
 		// SH §17.3: agreed_forums counts the deals the holder provided, and
 		// unanswered some of the disputes it received, none when it provided
 		// no deal.
@@ -1693,6 +1869,12 @@ func denominator(v any, derivation string) bool {
 			provided == 0 && field(card["unanswered"], "of") != 0 {
 			return false
 		}
+	}
+	// SH §18.3: outside_payment's two parts partition it, among the counted
+	// deals.
+	if paid, ok := card["outside_payment"]; ok && (!partitions(paid, outsidePaymentParts) ||
+		field(paid, "of") > field(card["outcomes"], "of")) {
+		return false
 	}
 	bands := card["bands"].([]any)
 	for _, b := range bands {
@@ -1785,7 +1967,8 @@ func Check(card []byte, policy *Policy, asOf *AsOf, deals []Deal) (map[string]st
 // window, so counts_recompute does not need the policy. It returns an error for a malformed input,
 // never for a malformed card: a card that is not JSON at all fails every
 // property that reads it.
-func CheckAs(derivation string, card []byte, policy *Policy, asOf *AsOf, deals []Deal) (map[string]string, error) {
+func CheckAs(derivation string, card []byte, policy *Policy, asOf *AsOf, deals []Deal,
+	opts ...Option) (map[string]string, error) {
 	if err := checkToken(derivation); err != nil {
 		return nil, err
 	}
@@ -1854,14 +2037,33 @@ func CheckAs(derivation string, card []byte, policy *Policy, asOf *AsOf, deals [
 	if err != nil {
 		return nil, err
 	}
+	tallies := want.(map[string]any)
+	if _, business := m["holder_business"]; !business {
+		delete(tallies, "outside_payment")
+	} else if unreported(deals, optionsOf(opts).reports) {
+		// SH §18.3: an entry's settlement is the host's reading of a check
+		// report; without that report it is not recomputed.
+		p["counts_recompute"] = NotChecked
+		return p, nil
+	}
 	same := true
-	for k, x := range want.(map[string]any) {
+	for k, x := range tallies {
 		if !reflect.DeepEqual(numbers(m[k]), numbers(x)) {
 			same = false
 		}
 	}
 	p["counts_recompute"] = status(same)
 	return p, nil
+}
+
+// unreported is whether an entry names a settlement whose check report was not
+// handed over.
+func unreported(deals []Deal, reports []string) bool {
+	return slices.ContainsFunc(deals, func(d Deal) bool {
+		return slices.ContainsFunc(d.Rows, func(r Row) bool {
+			return r.Settlement.ID != "" && !slices.Contains(reports, r.Settlement.ID)
+		})
+	})
 }
 
 // IsStandard is SH §6: a standard card reports every property as PASS or
