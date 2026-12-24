@@ -40,14 +40,12 @@ git clone https://github.com/action-state-group/actionstate.git
 cd actionstate
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e "./engine/python[dev]"
-pip install -e ./python
 ```
 
 The dependencies, `agent-action-capsule`, `checkpointed-local-log` and `capsule-evidence` among them, come from
 PyPI (`engine/python/pyproject.toml`). The `[dev]` extra adds the test tools: run `python -m pytest` in
-`engine/python/`. The second `pip install` is `capsule-evidencebook`, which `capsule_engine.mcp` imports
-(`evidencebook.failure`); without it, collecting `tests/test_mcp_tools.py` fails with
-"capsule_engine.mcp needs evidencebook.failure".
+`engine/python/`. One test of the MCP server compares its failure table with this repository's `python/` package
+and is skipped unless that is installed too (`pip install -e ./python`).
 
 ## The `capsule-engine` command
 
