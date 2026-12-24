@@ -354,8 +354,8 @@ func rulesPinOf(raw []byte) (*rulesPin, error) {
 
 // partyPacks is the pack a deal is checked against, by party_role.
 var partyPacks = map[string]func() (pack.Pack, error){
-	"":               pack.LoadEveryday0310,
-	pack.PartyBuyer:  pack.LoadEveryday0310,
+	"":               pack.LoadEveryday0311,
+	pack.PartyBuyer:  pack.LoadEveryday0311,
 	pack.PartySeller: pack.LoadSeller015,
 }
 
@@ -388,7 +388,7 @@ func packFor(id string, a guard.Action, pin *rulesPin) (pack.Pack, error) {
 		}, "the deal profile pins rules this checker does not carry: re-pin the role to an embedded pack")
 	}
 	if !pack.KnownPartyRole(role) {
-		return pack.LoadEveryday0310()
+		return pack.LoadEveryday0311()
 	}
 	return partyPacks[role]()
 }

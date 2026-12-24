@@ -50,8 +50,17 @@ def _signer() -> LocalSigner:
     return LocalSigner(key_id="everyday-fixture-key", secret=SIGNER_SECRET)
 
 
+def _known_facts(fields: dict) -> None:
+    """What every ordinary payment or purchase states: without it a rule of
+    0.3.11 that asks on a missing fact would ask."""
+    fields.setdefault("refundable", True)
+    fields.setdefault("material_fields_changed", 0)
+    fields.setdefault("material_fields_basis", MATERIAL_BASIS)
+
+
 def _payment(name: str, minute: int, developer: str, *, operator: str = OPERATOR, **fields) -> Action:
     fields.setdefault("recurrence", "one_time")
+    _known_facts(fields)
     return Action(
         verb="make_payment",
         operator=operator,
@@ -77,6 +86,7 @@ def _message(name: str, minute: int, developer: str, **fields) -> Action:
 
 
 def _purchase(name: str, minute: int, developer: str, **fields) -> Action:
+    _known_facts(fields)
     return Action(
         verb="make_purchase",
         operator=OPERATOR,
@@ -201,7 +211,7 @@ def _scenarios() -> list[tuple[str, Action, str]]:
         # action carries no amount_minor -- the rule applied and could not be
         # evaluated. The engine still allows it; the record says why.
         ("caps-in-scope-amount-missing", _payment("caps-amount-missing", 12, "household-assistant-g@v1",
-         target="utility/power-co", rail="card", counterparty_account_ref="acct-ref-power-1"), ALLOW),
+         target="utility/power-co", rail="card", counterparty_account_ref="acct-ref-power-1"), ESCALATE),
         # Population (c): no cap is configured for info.query, and none of the
         # configured checks applies to it.
         ("out-of-scope-action", Action(verb="check_balance", operator=OPERATOR, developer="household-assistant-g@v1",
@@ -381,7 +391,7 @@ def test_records_are_pack_attributed_and_observe_mode(run):
         assert capsule["asg_payload"]["manifest_digest"] == installed.resolved.manifest_digest, name
         assert capsule["asg_payload"]["checkpoint"].get("dry_run") is (True if name not in REAL_RUN else None), name
     assert activation["asg_payload"]["detail"]["packs"] == [
-        {"pack_id": "asg/everyday/0.3.10", "digest": installed.pack.definition_digest(), "mode": "observe"}
+        {"pack_id": "asg/everyday/0.3.11", "digest": installed.pack.definition_digest(), "mode": "observe"}
     ]
 
 

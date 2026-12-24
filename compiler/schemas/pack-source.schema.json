@@ -930,6 +930,21 @@
                   "must_have",
                   "informational"
                 ]
+              },
+              "missing_fact": {
+                "enum": [
+                  "ask",
+                  "record"
+                ]
+              },
+              "record_when_missing": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[^,]*[^,\\s][^,]*$"
+                },
+                "minItems": 1
               }
             },
             "additionalProperties": false,

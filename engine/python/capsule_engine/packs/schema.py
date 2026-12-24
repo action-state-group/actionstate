@@ -323,9 +323,9 @@ class JudgePin:
     judgment record's ``judge_parameters_digest`` from the published
     ``JudgeParameters``. It is never compared with
     ``JudgeParameters.prompt_file_digest``, a SHA-256 of a published prompt
-    file's raw bytes. That extension, ``x-judgment-v1``, is provisional and
-    not registered. ``schema_hash`` is the SHA-256
-    hex of the answer schema the judge must return. ``input_refs`` names the
+    file's raw bytes. That extension, ``x-judgment-v1``, is ratified (final
+    since 2026-12-24). ``schema_hash`` is the SHA-256 hex of the answer schema
+    the judge must return. ``input_refs`` names the
     normalized action fields the template reads. The interpolated prompt carries the action's
     content -- which can be identity or a secret -- so it never enters a
     pack, and the loader refuses any prompt-text field outright.
@@ -420,6 +420,11 @@ class Obligation:
     selector: str | None = None
     re_derivability_grade: str | None = None
     default_disposition: str | None = None
+    #: What a covered action with a missing fact does: the rule is not evaluable
+    #: and "ask"s a person or only "record"s it. ``record_when_missing`` names
+    #: the missing fields an "ask" rule only records.
+    missing_fact: str | None = None
+    record_when_missing: tuple[str, ...] = ()
     measurability: str = "measured"
     evidence_instrument: EvidenceInstrument | None = None
     mode: str = "structural"
@@ -924,6 +929,8 @@ class PackDefinition:
                     **({"selector": o.selector} if o.selector is not None else {}),
                     **({"re_derivability_grade": o.re_derivability_grade} if o.re_derivability_grade else {}),
                     **({"default_disposition": o.default_disposition} if o.default_disposition else {}),
+                    **({"missing_fact": o.missing_fact} if o.missing_fact else {}),
+                    **({"record_when_missing": list(o.record_when_missing)} if o.record_when_missing else {}),
                     **({"measurability": o.measurability} if o.measurability != "measured" else {}),
                     **(
                         {"evidence_instrument": o.evidence_instrument.to_dict()}

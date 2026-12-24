@@ -238,6 +238,35 @@ class LiveErrorsNameTheRow(LoaderRefuses):
         self.assertLoader(self.issues(lambda s: s.update(folds=[])), "'folds' is required")
         self.assertLoader(self.issues(lambda s: s.update(action_semantics=[])), "'action_semantics' is required")
 
+    def test_a_missing_fact_and_what_it_only_records_compile(self):
+        def edit(s):
+            s["obligations"][1].update(default_disposition="ASK",  # a rule that refuses never only records
+                                       missing_fact="ask", record_when_missing=["model_id"])
+        s = load("inference-0.1.0")
+        edit(s)
+        self.assertEqual(pack_compile.validate_source(s), [])
+        row = live_pack.canonical_definition(s)["obligations"][1]
+        self.assertEqual((row["missing_fact"], row["record_when_missing"]), ("ask", ["model_id"]))
+
+    def test_an_engine_that_ignores_missing_fact_is_not_a_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old = pathlib.Path(tmp) / "capsule-engine"
+            old.write_text('#!/bin/sh\necho \'{"kind": "live", "definition_digest": "%s"}\'\n' % ("0" * 64))
+            old.chmod(0o700)
+            s = load("inference-0.1.0")
+            self.assertEqual(live_pack.loader_issues(s, engine=str(old)), [])
+            s["obligations"][1].update(default_disposition="ASK", missing_fact="record")
+            issues = live_pack.loader_issues(s, engine=str(old))
+            self.assertEqual([type(i) for i in issues], [live_pack.EngineMissing], issues)
+            self.assertIn("missing_fact", issues[0])
+
+    def test_a_wrong_missing_fact_is_refused(self):
+        for member in ({"missing_fact": "maybe"}, {"missing_fact": None}, {"record_when_missing": []},
+                       {"record_when_missing": "model_id"}):
+            issues = self.issues(lambda s: s["obligations"][1].update(member))
+            self.assertEqual(len(issues), 1, (member, issues))
+            self.assertIn(next(iter(member)), issues[0])
+
     def test_null_or_unknown_requirement_tier_is_refused(self):
         for tier in (None, "optional"):
             self.assertEqual(len(self.issues(lambda s: s["obligations"][0].update(requirement_tier=tier))), 1, tier)

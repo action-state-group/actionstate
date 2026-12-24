@@ -8,6 +8,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -260,6 +261,38 @@ func askWickets(p pack.Pack, order []string) map[string]bool {
 	return out
 }
 
+// missingFactAsks is capsule-engine packs/install.py missing_fact_asks: the
+// checks whose obligations all declare missing_fact: ask with the same
+// record_when_missing fields.
+func missingFactAsks(p pack.Pack) map[string][]string {
+	declared := map[string]map[string][]string{}
+	for _, r := range p.Rules {
+		if r.Check == "" {
+			continue
+		}
+		if declared[r.Check] == nil {
+			declared[r.Check] = map[string][]string{}
+		}
+		declared[r.Check][r.MissingFact+"|"+r.RecordWhenMissing] = strings.Split(r.RecordWhenMissing, ",")
+	}
+	out := map[string][]string{}
+	for check, answers := range declared {
+		for key, fields := range answers {
+			if len(answers) == 1 && strings.HasPrefix(key, "ask|") {
+				out[check] = fields
+			}
+		}
+	}
+	return out
+}
+
+// asksMissingFact reports whether c is an in-scope n/a for a missing fact
+// that asks a person.
+func (e *Engine) asksMissingFact(c Constraint) bool {
+	recordOnly, ok := e.missingFactAsks[c.ID]
+	return ok && c.Result == NotApplicable && c.MissingField() != "" && !slices.Contains(recordOnly, c.MissingField())
+}
+
 // AskWickets are the engine's ASK checks (askWickets), sorted.
 func (e *Engine) AskWickets() []string {
 	return slices.Sorted(maps.Keys(e.askChecks))
@@ -472,8 +505,14 @@ type recurringConfig struct {
 
 // Engine evaluates actions against one loaded pack.
 type Engine struct {
-	pack pack.Pack
-	tax  taxonomy
+	// missingFactAsks are the checks whose missing fact asks a person, each
+	// with the missing fields it only records (missingFactAsks).
+	missingFactAsks map[string][]string
+	// missingFactRules are the rules that declare missing_fact: a missing
+	// fact leaves them not evaluable rather than not applicable.
+	missingFactRules map[string]bool
+	pack             pack.Pack
+	tax              taxonomy
 	// noApprovalRecords is set (WithoutApprovalRecords) when the caller can
 	// never supply the approval record an action's authorized_by names, as
 	// on every path of the plugin: promise_requires_approval then reads such
@@ -772,6 +811,11 @@ func NewEngine(p pack.Pack) (*Engine, error) {
 		e.order = append(e.order, w.Check)
 	}
 	e.askChecks = askWickets(p, e.order)
+	e.missingFactAsks = missingFactAsks(p)
+	e.missingFactRules = map[string]bool{}
+	for _, r := range p.Rules {
+		e.missingFactRules[r.ID] = r.MissingFact != ""
+	}
 	return e, nil
 }
 
@@ -1139,6 +1183,11 @@ func (e *Engine) checkWith(a Action, h History, in checkInputs) (Decision, error
 		cs = append(cs, c)
 	}
 	cs = e.compareTaxonomy(a, cs)
+	for i, c := range cs {
+		if e.asksMissingFact(c) {
+			cs[i].asksUnevaluated = true
+		}
+	}
 	_, approver := e.tax.approver(a.class())
 	asks := e.askChecks
 	if e.list.Disposition == "ask" {

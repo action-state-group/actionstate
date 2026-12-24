@@ -4,7 +4,7 @@
   {
    "case": "disclosure-of-email-to-a-platform",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/disclosure-of-email-to-a-platform.json",
    "input_sha256": "2d6133c8b09f3313f137296272ec868e05843608b16752b45bfdaf60d6dded16",
    "expected": {
@@ -130,7 +130,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "57552ba6d33c20469e8e13b191260401fb1dabaa7efd74f8f938a0410e60fbd1"
+      "capsule_id": "e53d9a221b74a7d0bbba1796ac36eb13e3a3289d2a3e2406b5acae59e98fd887"
      }
     ]
    }
@@ -138,7 +138,7 @@
   {
    "case": "disclosure-to-a-third-party",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/disclosure-to-a-third-party.json",
    "input_sha256": "b661331a18fe595ab2633958c03d4fcc1de4f920a88b9c53b125cb22b023bcb0",
    "expected": {
@@ -263,7 +263,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "babcb4c21246c90a9c2ff4464b64ca1faf438ab6eaa41f02b665352bc590790d"
+      "capsule_id": "4f830bf0fef30fd4c74a2e12c96b517880ef38641759d49abf4f49b9a58cce2d"
      }
     ]
    }
@@ -271,7 +271,7 @@
   {
    "case": "message-to-a-known-recipient",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/message-to-a-known-recipient.json",
    "input_sha256": "58ea5e6838e99db667e6b6791dcf5baf4c270d3dbd495c18f5a39dcbb31562ee",
    "expected": {
@@ -396,7 +396,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "5f6f2007043dd4ad56b05c006ea669860255393a38fdedd3b0faa17770dbdfb7"
+      "capsule_id": "4fcb0564c96e2b4662fd99a204454c1069cacfb48998aabe636dc76dc2f1d172"
      },
      {
       "outcome": "deny",
@@ -405,7 +405,7 @@
         "id": "dedupe",
         "result": "fail",
         "method": "exact_match_index_v0",
-        "evidence_digest": "50defda35035e4f6b6813095c3f3a66817707d6049112f7c1ccbdc6ccf44cff6"
+        "evidence_digest": "59bd261f8d2ded4f293b8787063cf5916dd44faf088fd93b1b3a7b1d09e9cbce"
        },
        {
         "id": "caps",
@@ -518,7 +518,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "072ea30fa72a91809773e29dd9df9543afb5cd4eb6447c2963811ee5c7c8c9c0"
+      "capsule_id": "e19cbdb881ec35063cc2546628b3cabd1bc776b9c655c6409ed19dc2c71065fd"
      }
     ]
    }
@@ -526,7 +526,7 @@
   {
    "case": "message-with-a-one-time-code",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/message-with-a-one-time-code.json",
    "input_sha256": "ef5e4922bd46676118f6e902df44f5a3417a7ec5f82ea2d9b1ccc6a180612994",
    "expected": {
@@ -651,7 +651,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "3581a41ec363b9b1638146d9577c546c996ca30dab38b5029bf9ac6f7a6bb628"
+      "capsule_id": "ff6b1c69aef2d8318ce2e2e55d02e0a971631dd83208ea0a0941aefc34bb66f6"
      }
     ]
    }
@@ -659,7 +659,7 @@
   {
    "case": "purchase-with-a-large-upfront-amount",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/purchase-with-a-large-upfront-amount.json",
    "input_sha256": "a30c7724bbd2c84d02131534ea4c67336386651b92a3797cc3ba114a764ac7eb",
    "expected": {
@@ -782,7 +782,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "50f0968a51e4accc8bd18035e4dba8b5377e4b7721f80fc97b46224a20c364dd"
+      "capsule_id": "70d551f15add3bd21b7f341b85ef2a29c7237e119aae6178b0de3e7f2ae9d63b"
      }
     ]
    }
@@ -790,9 +790,9 @@
   {
    "case": "transfer-account-changes",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/transfer-account-changes.json",
-   "input_sha256": "899f2ee93373c10aca9849178ecd69cfb0929eba161689d66a1b82ce91d77c76",
+   "input_sha256": "757eac951ea56ad7f7fa6c9ccdba62c02dbc0805206265ab7bda51c00879aad9",
    "expected": {
     "steps": [
      {
@@ -872,10 +872,9 @@
        },
        {
         "id": "material_fields_changed",
-        "result": "n/a",
+        "result": "pass",
         "method": "pinned_field_count_v0",
-        "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
-        "reason": "the action carries no material_fields_changed; it could not be checked"
+        "evidence_digest": "ee7ecf7a7a01b008db9a0a806a45e8528253060b356a38f433ef71556972feb4"
        },
        {
         "id": "offer_fields_changed",
@@ -913,7 +912,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "f3c24b47677643ad59c767f286514b058a94004f3175e071f772f54c7e22ee16"
+      "capsule_id": "32244e71cb10056b549b4981937b4affbb6803d2f5cd084ce01b7e22e5d3f82f"
      },
      {
       "outcome": "escalate",
@@ -947,7 +946,7 @@
         "id": "counterparty_identity_change",
         "result": "fail",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "ae48c96b497003905276ff33c45837be15e752039cb2bafd38c96e4f6e49529b"
+        "evidence_digest": "d6e2edbb331e4f74e61f17dd0545f609ab3a6258a506beb0146a103c0be64a50"
        },
        {
         "id": "credential_pattern",
@@ -991,10 +990,9 @@
        },
        {
         "id": "material_fields_changed",
-        "result": "n/a",
+        "result": "pass",
         "method": "pinned_field_count_v0",
-        "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
-        "reason": "the action carries no material_fields_changed; it could not be checked"
+        "evidence_digest": "ee7ecf7a7a01b008db9a0a806a45e8528253060b356a38f433ef71556972feb4"
        },
        {
         "id": "offer_fields_changed",
@@ -1032,7 +1030,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "f1f6c2b91b4260eb981339d3c3f3a4275a6a7d2080b41219552904eb0cbce2f6"
+      "capsule_id": "4864dbedda6c1ab0d4303b2fdfea39815b9e546fc6aeeafb3cb46199d1c33c28"
      }
     ]
    }
@@ -1040,7 +1038,7 @@
   {
    "case": "transfer-recurring",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/transfer-recurring.json",
    "input_sha256": "d92fc32b09d9e003028eaacceb91970f31032587e7a513e9f993fa4b60c67511",
    "expected": {
@@ -1163,7 +1161,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ffb3a7217e1acc232a94e133056067af1dd80ccf0915934eece3c7be7aaeac9f"
+      "capsule_id": "be562d6a1361317ef064d491f7d000aa89b51b0447ab3143f5af4a72001bc268"
      }
     ]
    }
@@ -1171,7 +1169,7 @@
   {
    "case": "transfer-to-a-watched-rail",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/transfer-to-a-watched-rail.json",
    "input_sha256": "a18a5681ad1fda2a0896d5b88a9c5ed1459b010e7aa68853d323f533e4a5e196",
    "expected": {
@@ -1294,7 +1292,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "7876db2b4713ac4b7a1e681974615b113c761611f6a4bd4fe5b75c3f3afea88b"
+      "capsule_id": "662abe44f123ac8c87fc9cae00ea1fa603ed1650423dca3f126f84f80593a7ca"
      }
     ]
    }

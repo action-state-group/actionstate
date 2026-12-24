@@ -65,6 +65,13 @@ type Rule struct {
 	// when Check has no selectors): the rule fails or passes only when that
 	// selector matched, and is not applicable when it did not.
 	Selector string
+	// MissingFact says what a covered action with a missing fact does:
+	// "ask" (not evaluable, and a person is asked), "record" (not evaluable,
+	// only recorded) or "" (not applicable, as packs before it).
+	// RecordWhenMissing names, comma-separated, the missing fields an "ask"
+	// rule only records.
+	MissingFact       string
+	RecordWhenMissing string
 	// Declared: the obligation is declared_not_measured (it cites no check
 	// and names the evidence instrument it would need).
 	Declared bool
@@ -176,6 +183,10 @@ func (p Pack) Rule(id string) (Rule, bool) {
 	return p.Rules[i], true
 }
 
+// neverRecordOnly are the checks that deny or fail closed.
+var neverRecordOnly = []string{"dedupe", "verify_before_dispatch", "single_commitment", "release_on_acceptance",
+	"promise_never", "credential_pattern", "rate_cap"}
+
 type rawObligation struct {
 	ID        string `yaml:"id"`
 	Statement string `yaml:"statement"`
@@ -183,9 +194,11 @@ type rawObligation struct {
 	// Selector (capsule-engine packs/loader.py _obligation_selector at
 	// a5e9e30): required on, and only on, an obligation whose check's wicket
 	// config has selectors.
-	Selector            string `yaml:"selector"`
-	ReDerivabilityGrade string `yaml:"re_derivability_grade"`
-	DefaultDisposition  string `yaml:"default_disposition"`
+	Selector            string   `yaml:"selector"`
+	ReDerivabilityGrade string   `yaml:"re_derivability_grade"`
+	DefaultDisposition  string   `yaml:"default_disposition"`
+	MissingFact         string   `yaml:"missing_fact"`
+	RecordWhenMissing   []string `yaml:"record_when_missing"`
 	// Measurability and EvidenceInstrument (capsule-engine packs/loader.py
 	// and schema.py Obligation at #88's head): an obligation is measured by
 	// its check unless it declares declared_not_measured, when it cites no
@@ -478,11 +491,43 @@ func load(data []byte, source bool, catalogFS fs.FS, catalogDir string) (Pack, e
 			}
 		}
 		what := fmt.Sprintf("obligations[%q]", o.ID)
+		if o.MissingFact != "" && o.MissingFact != "ask" && o.MissingFact != "record" {
+			return Pack{}, fmt.Errorf("%s.missing_fact=%q must be ask, record or omitted", what, o.MissingFact)
+		}
+		if len(o.RecordWhenMissing) > 0 && o.MissingFact != "ask" {
+			return Pack{}, fmt.Errorf("%s.record_when_missing goes with missing_fact: ask", what)
+		}
+		for _, f := range o.RecordWhenMissing {
+			if f == "" || strings.Contains(f, ",") {
+				return Pack{}, fmt.Errorf("%s.record_when_missing names fields, one each: %q", what, f)
+			}
+		}
+		if o.Measurability == "declared_not_measured" && (o.MissingFact != "" || len(o.RecordWhenMissing) > 0) {
+			return Pack{}, fmt.Errorf("%s cites no check, so it takes no missing_fact or record_when_missing", what)
+		}
+		// Only a rule that asks may leave a missing fact unasked: one that
+		// refuses, or whose check fails closed, never records and moves on.
+		if o.MissingFact == "record" || len(o.RecordWhenMissing) > 0 {
+			if o.DefaultDisposition == "NEVER" || slices.Contains(neverRecordOnly, o.Check) {
+				return Pack{}, fmt.Errorf("%s may not record a missing fact only: its rule refuses", what)
+			}
+		}
 		// schema.py PackDefinition canonical projection: check,
 		// measurability and evidence_instrument are emitted only when set
 		// (measurability only when not "measured").
 		members := []canon.Member{canon.M("id", canon.Str(o.ID)), canon.M("statement", canon.Str(o.Statement))}
-		rule := Rule{ID: o.ID, Statement: o.Statement, DefaultDisposition: o.DefaultDisposition}
+		rule := Rule{ID: o.ID, Statement: o.Statement, DefaultDisposition: o.DefaultDisposition,
+			MissingFact: o.MissingFact, RecordWhenMissing: strings.Join(o.RecordWhenMissing, ",")}
+		if o.MissingFact != "" {
+			members = append(members, canon.M("missing_fact", canon.Str(o.MissingFact)))
+		}
+		if len(o.RecordWhenMissing) > 0 {
+			fields := make([]canon.Value, 0, len(o.RecordWhenMissing))
+			for _, f := range o.RecordWhenMissing {
+				fields = append(fields, canon.Str(f))
+			}
+			members = append(members, canon.M("record_when_missing", canon.Arr(fields)))
+		}
 		switch o.Measurability {
 		case "", "measured":
 			if o.EvidenceInstrument != nil {

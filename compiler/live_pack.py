@@ -105,7 +105,8 @@ LIVE_KEYS = {"scope", "pack_id", "pack_version", "source", "obligations", "actio
              "constraints", "folds", "outcomes", "profiles", "proposers", "scope_census",
              "holds_integration", "taxonomy", "fixtures", "bootstrap"}
 OBLIGATION_KEYS = {"id", "statement", "check", "selector", "default_disposition", "re_derivability_grade",
-                   "measurability", "evidence_instrument", "mode", "judge_pin", "requirement_tier"}
+                   "measurability", "evidence_instrument", "mode", "judge_pin", "requirement_tier",
+                   "missing_fact", "record_when_missing"}
 JUDGE_PIN_KEYS = {"model_id", "prompt_template_hash", "schema_hash", "input_refs", "model_hosting", "model_digest"}
 OUTCOME_KEYS = {"id", "statement", "evidence_rule", "forward_verdict", "backward_verdict", "window",
                 "effect_claim", "refusal_reason_code", "re_derivability_grade", "declared_by",
@@ -270,7 +271,9 @@ def _source_issues(source, base_dir):
         _values_the_loader_takes(where, o, issues, absent=(
             ("default_disposition", lambda v: v in DISPOSITIONS, f"one of {list(DISPOSITIONS)}"),
             # the contract's own member: the engine's definition has no tier
-            ("requirement_tier", lambda v: v in REQUIREMENT_TIERS, f"one of {list(REQUIREMENT_TIERS)}")))
+            ("requirement_tier", lambda v: v in REQUIREMENT_TIERS, f"one of {list(REQUIREMENT_TIERS)}"),
+            ("missing_fact", lambda v: v in ("ask", "record"), "one of ['ask', 'record']"),
+            ("record_when_missing", lambda v: isinstance(v, list) and len(v) > 0, "a list of field names")))
         _instrument_keys(where, o, issues)
     for i, a in _rows(source.get("action_semantics")):
         _unknown(_named("action_semantics", i, a, "action_type"), a,
@@ -404,8 +407,9 @@ def loader_issues(source, base_dir=None, engine=None):
             proc, why = None, str(e)
     if proc is not None and proc.returncode == 0:
         try:
-            if json.loads(proc.stdout)["kind"] == "live":
-                return []
+            result = json.loads(proc.stdout)
+            if result["kind"] == "live":
+                return _stale_engine(source, base_dir, result.get("definition_digest"), shown)
         except (ValueError, KeyError, TypeError):
             pass
         return [EngineMissing(f"{shown} packs validate printed no check result: set CAPSULE_LIVE_ENGINE to "
@@ -415,6 +419,18 @@ def loader_issues(source, base_dir=None, engine=None):
     why = why if proc is None else (proc.stderr.strip().splitlines() or [f"exit {proc.returncode}"])[-1]
     return [EngineMissing(f"cannot run {shown} packs validate ({why}): install capsule-engine's "
                           "Python package (engine/python) or set CAPSULE_LIVE_ENGINE")]
+
+
+def _stale_engine(source, base_dir, digest, shown):
+    """An engine older than the missing-fact members ignores them, so it loads
+    what a current loader may refuse: its digest then differs from the one
+    computed here."""
+    if not any("missing_fact" in o or "record_when_missing" in o for _, o in _rows(source.get("obligations"))):
+        return []
+    if digest == project(source, base_dir)["definition_digest"]:
+        return []
+    return [EngineMissing(f"{shown} does not read missing_fact and record_when_missing: install the "
+                          "capsule-engine of this checkout (engine/python) or set CAPSULE_LIVE_ENGINE")]
 
 
 def validate_live(source, base_dir=None, engine=None):
@@ -517,6 +533,10 @@ def _canonical_obligation(o):
         m["re_derivability_grade"] = o["re_derivability_grade"]
     if o.get("default_disposition"):
         m["default_disposition"] = o["default_disposition"]
+    if o.get("missing_fact"):
+        m["missing_fact"] = o["missing_fact"]
+    if o.get("record_when_missing"):
+        m["record_when_missing"] = list(o["record_when_missing"])
     if declared:
         m["measurability"] = "declared_not_measured"
         m["evidence_instrument"] = dict(o["evidence_instrument"])

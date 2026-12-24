@@ -93,8 +93,9 @@ func TestCheckRulesCaps(t *testing.T) {
 	}
 }
 
-// With no limit checked the caps row alone changes: on a purchase the guard
-// allows, it still allows, and every other row is the engine's.
+// With no limit checked the caps row alone changes, and the decision and
+// every other row are the engine's. The guard asks here only because the
+// record states no count of changed terms (r09, asg/everyday/0.3.11).
 func TestCheckRulesNoLimitCheckedChangesTheRowOnly(t *testing.T) {
 	in := read(t, filepath.Join(emitDir, "pay-history-under.json"))
 	res, rows := checkRules(t, in, nil, bothPeriods)
@@ -102,8 +103,8 @@ func TestCheckRulesNoLimitCheckedChangesTheRowOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Verdict != guard.Allow || rep.Decision != guard.Allow {
-		t.Fatalf("decision %s, the engine's %s, want allow", res.Verdict, rep.Decision)
+	if res.Verdict != guard.Escalate || rep.Decision != guard.Escalate {
+		t.Fatalf("decision %s, the engine's %s, want escalate", res.Verdict, rep.Decision)
 	}
 	i := slices.IndexFunc(rep.Rules, func(r guard.RuleResult) bool { return r.Rule == capsRule })
 	if i < 0 || rep.Rules[i].Verdict != guard.VerdictPass {

@@ -1183,7 +1183,7 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 			if !slices.Contains(failing, f.Words) {
 				failing = append(failing, f.Words)
 			}
-		case f.Verdict == "not_evaluable":
+		case f.Verdict == "not_evaluable" && !recordedOnly(r, f.dealRulesFinding):
 			unchecked = append(unchecked, f.Words)
 		}
 	}

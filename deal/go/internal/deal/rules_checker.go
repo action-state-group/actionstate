@@ -194,7 +194,7 @@ func parseExternalCheck(out []byte) (externalCheckResult, error) {
 	if err = json.Unmarshal(out, &r); err != nil {
 		return r, errors.New("its output is not one " + cli.ExternalCheckSchema + " JSON object")
 	}
-	return r, nil
+	return r, checkerUnnamed(out)
 }
 
 // runRulesChecker runs the profile's pinned checker on its input (the
@@ -642,7 +642,7 @@ func ruleCauses(r *dealRules) []string {
 	}
 	var causes []string
 	for _, f := range r.Findings {
-		if isDeclaredRule(f) || f.Verdict != "fail" && f.Verdict != "not_evaluable" || r.Verdict == "allow" && f.Verdict != "not_evaluable" {
+		if isDeclaredRule(f) || recordedOnly(r, f) || f.Verdict != "fail" && f.Verdict != "not_evaluable" || r.Verdict == "allow" && f.Verdict != "not_evaluable" {
 			continue
 		}
 		cause := strings.TrimSpace(shownReason(f.Reason))
@@ -713,6 +713,66 @@ func sellerCommitRefusal(w cli.Wording, action, role string, r *dealRules) (d *d
 // rePinHint ends a sealed not-checked reason that a re-pin fixes.
 const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile update --rules-checker FILE for a check plugin)"
 
+// everydayUnnamed are the rows of asg/everyday that may name no check: the
+// rules it declares (r14, r24, r25), the rules whose pack records a missing
+// fact only (r07, r10, r19, r21, r22, r26) and the engine's own marker row.
+// Which missing fact is only recorded is the pack's, applied by the engine and
+// pinned by its definition digest, not repeated here. A constant: neither the
+// engine's result nor the pinned engine module carries the list. It mirrors
+// asg/everyday 0.3.11 (engine/go/packs/everyday-0.3.11/pack-source.yaml);
+// TestEverydayUnnamedMirrorsThePack fails when a pack's list differs.
+var everydayUnnamed = []string{"r14-", "r24-", "r25-", "r07-", "r10-", "r19-", "r21-", "r22-", "r26-"}
+
+// dealIDConflictRow is capsule-engine's guard.DealIDConflictRow.
+const dealIDConflictRow = "deal_id_conflict"
+
+// checkerUnnamed refuses an answer of asg/everyday 0.3.11 or later that leaves
+// a not_evaluable finding without its check where the pack does not allow it,
+// or that names a disposition on one (x-deal PROFILE §8; actionstate#2875). A
+// verifier reads a finding without a check as one that asks for nothing, so
+// such an answer is never sealed.
+func checkerUnnamed(out []byte) error {
+	var r struct {
+		RulesetID string             `json:"ruleset_id"`
+		Findings  []dealRulesFinding `json:"findings"`
+	}
+	if json.Unmarshal(out, &r) != nil || !recordsMissingFacts(r.RulesetID) {
+		return nil
+	}
+	for _, f := range r.Findings {
+		if f.Verdict != "not_evaluable" || f.Check != "" {
+			continue
+		}
+		listed := f.ID == dealIDConflictRow || slices.ContainsFunc(everydayUnnamed, func(p string) bool { return strings.HasPrefix(f.ID, p) })
+		if f.Disposition != "" || !listed {
+			return fmt.Errorf("its finding %s names no check, and the ruleset does not only declare or record it", f.ID)
+		}
+	}
+	return nil
+}
+
+// recordsMissingFacts reports whether rulesetID is asg/everyday 0.3.11 or later.
+func recordsMissingFacts(rulesetID string) bool {
+	version, found := strings.CutPrefix(rulesetID, everydayRuleset+"0.3.")
+	n, err := strconv.Atoi(version)
+	return found && err == nil && strconv.Itoa(n) == version && n >= everydayRecordsFrom
+}
+
+// everydayRecordsFrom is the first everyday pack that says itself which
+// unevaluated rules ask: it gives those a disposition and leaves the ones it
+// only records without one (actionstate#2875).
+const everydayRecordsFrom = 11
+
+// recordedOnly reports whether f is a rule left unevaluated that the ruleset
+// only records: it holds nothing and is no reason on a card. An overall
+// verdict of not_evaluable holds whatever its findings say.
+func recordedOnly(r *dealRules, f dealRulesFinding) bool {
+	if f.Verdict != "not_evaluable" || f.Check != "" || f.Disposition != "" || r.Verdict == "not_evaluable" {
+		return false
+	}
+	return recordsMissingFacts(r.RulesetID)
+}
+
 // rulesDifferences are the differences the rules add to a check: a deny, an
 // escalation, a rule left unevaluated, or a checker that could not answer.
 // An allow adds none unless a measured rule was left unevaluated; a profile
@@ -749,7 +809,7 @@ func rulesDifferences(r *dealRules) []dealDifference {
 			// never moves the verdict, so it is never a difference.
 			continue
 		}
-		if f.Verdict != "fail" && f.Verdict != "not_evaluable" {
+		if f.Verdict != "fail" && f.Verdict != "not_evaluable" || recordedOnly(r, f) {
 			continue
 		}
 		// The Rule token is the overall verdict's (settleCheck reads it);
@@ -796,7 +856,7 @@ func rulesDifferences(r *dealRules) []dealDifference {
 func unevaluatedUnderAllow(r *dealRules) []dealDifference {
 	var out []dealDifference
 	for _, f := range r.Findings {
-		if f.Verdict != "not_evaluable" || isDeclaredRule(f) {
+		if f.Verdict != "not_evaluable" || isDeclaredRule(f) || recordedOnly(r, f) {
 			continue
 		}
 		text := fmt.Sprintf("Your rules were not fully checked: %s: %s", f.ID, f.Reason)

@@ -174,7 +174,7 @@ func rulesChange(orig *dealRules, now dealRules) (refuse bool, verdict string, w
 	}
 	var failing []string
 	for _, f := range substantiveFindings(now.Findings) {
-		if f.Verdict != "fail" && f.Verdict != "not_evaluable" {
+		if f.Verdict != "fail" && f.Verdict != "not_evaluable" || recordedOnly(&now, f) {
 			continue
 		}
 		if nowVerdict != "deny" && approved[[2]string{f.ID, f.Verdict}] {

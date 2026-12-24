@@ -339,6 +339,9 @@ func (e *Engine) setDispositions(r *CheckReport, d Decision, measured []*Constra
 			return DispositionDeny
 		case verdict == VerdictNotEvaluable && slices.Contains(d.askedUnevaluated, c.ID):
 			return held
+		case verdict == VerdictNotEvaluable && d.approver && r.Decision == Escalate && e.asksMissingFact(*c):
+			// Another rule asks already; this one is on the same question.
+			return DispositionAsk
 		}
 		return ""
 	}
@@ -546,6 +549,17 @@ func (e *Engine) ruleResult(rule string, a Action, c Constraint) (RuleResult, bo
 		// The engine's n/a, in scope, missing_field (capsule.py
 		// not_applicable_evidence): it decides without the rule.
 		res.Verdict, res.Reason = VerdictNotApplicable, statesNo(a, c)
+		if e.missingFactRules[rule] {
+			// Not evaluable; it holds the action only where its rule asks.
+			res.Verdict = VerdictNotEvaluable
+			asks := e.asksMissingFact(c)
+			if !asks {
+				// Only recorded: it names no check, so no reader takes it
+				// for a rule that holds the action (x-deal PROFILE §8).
+				res.Check = ""
+			}
+			return res, asks
+		}
 		return res, false
 	case c.Pending() != "":
 		res.Verdict, res.Reason = VerdictNotEvaluable, c.Pending()

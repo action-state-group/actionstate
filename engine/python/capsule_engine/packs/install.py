@@ -44,6 +44,7 @@ __all__ = [
     "ask_gate_selectors",
     "ask_wickets",
     "engine_ask_sets",
+    "missing_fact_asks",
     "install_pack",
     "manifest_id_for_pack",
     "build_engine",
@@ -193,6 +194,7 @@ def build_engine(
         wickets=wickets,
         ask_gate_selectors=gate_selectors,
         ask_wickets=checks,
+        missing_fact_asks=missing_fact_asks(installed.pack),
         required_fields=required_fields(installed.pack),
     )
 
@@ -206,6 +208,23 @@ def engine_ask_sets(
     ``build_engine`` and ``report.replay`` both build their engine from this,
     so a replay of a pack-governed history decides as the live engine did."""
     return ask_gate_selectors(pack), ask_wickets(pack) & {w.check for w in wickets}
+
+
+def missing_fact_asks(pack: PackDefinition) -> dict[str, frozenset[str]]:
+    """The checks whose missing fact asks a person (``missing_fact: ask``), each
+    with the missing fields it only records. A check with several obligations
+    must give them one answer."""
+    declared: dict[str, set[tuple[str | None, tuple[str, ...]]]] = {}
+    for o in pack.obligations:
+        if o.check is not None:
+            declared.setdefault(o.check, set()).add((o.missing_fact, o.record_when_missing))
+    out = {}
+    for check, answers in declared.items():
+        if len(answers) == 1:
+            mode, fields = next(iter(answers))
+            if mode == "ask":
+                out[check] = frozenset(fields)
+    return out
 
 
 def ask_gate_selectors(pack: PackDefinition) -> frozenset[str]:

@@ -36,6 +36,7 @@ REPO = Path(__file__).parent.parent
 WICKETS = REPO / "capsule_engine" / "guards" / "wickets" / "catalog_defs"
 PACK = load_pack_dir(REPO / "capsule_engine" / "packs" / "catalog" / "everyday")
 FROZEN_0_3_9 = load_pack_dir(REPO / "tests" / "fixtures" / "packs" / "everyday-0.3.9")
+FROZEN_0_3_10 = load_pack_dir(REPO / "tests" / "fixtures" / "packs" / "everyday-0.3.10")
 EMIT = REPO.parent / "go" / "guard" / "testdata" / "emit"
 V4_WICKET_DIGEST = "c7c20d9e57cb0a75184b9c6c4d037c9bea813a7b1105c581defd4481acf964b0"
 V5_WICKET_DIGEST = "a8dbea32ff103fb07fe7d9b0791b149ecd654478d044ab8a12b6d3ca9cb78df5"
@@ -55,14 +56,14 @@ def test_v5_is_v4_with_incomplete_history_not_evaluable():
 
 
 def test_everyday_0_3_10_cites_v5_and_changes_only_r02_and_r06_from_0_3_9():
-    cited = {c.wicket_id: c.definition_digest() for c in PACK.constraints}
+    cited = {c.wicket_id: c.definition_digest() for c in FROZEN_0_3_10.constraints}
     frozen = {c.wicket_id: c.definition_digest() for c in FROZEN_0_3_9.constraints}
-    assert PACK.pack_id == "asg/everyday/0.3.10"
+    assert FROZEN_0_3_10.pack_id == "asg/everyday/0.3.10"
     assert FROZEN_0_3_9.pack_id == "asg/everyday/0.3.9"
     assert cited.pop("counterparty_seen_before/5.0.0") == V5_WICKET_DIGEST
     assert frozen.pop("counterparty_seen_before/4.0.0") == V4_WICKET_DIGEST
     assert cited == frozen
-    statements = {o.id: o.statement for o in PACK.obligations}
+    statements = {o.id: o.statement for o in FROZEN_0_3_10.obligations}
     frozen_statements = {o.id: o.statement for o in FROZEN_0_3_9.obligations}
     assert {k for k in statements if statements[k] != frozen_statements[k]} == {R02, R06}
 

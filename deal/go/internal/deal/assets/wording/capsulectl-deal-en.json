@@ -185,6 +185,7 @@
     "card.why.payee_was": "the payee was {old} when you first talked, and is {new} now",
     "card.why.promised": "I said I'd check with you before paying",
     "card.why.public_post": "posting a listing always asks you first",
+    "card.why.refund_unknown": "I couldn't find out whether you can get your money back",
     "card.why.remote": "an outside check asked to pause",
     "card.why.repeat": "another deal went through recently, and I can't tell if this is the same thing again",
     "card.why.representation_missing": "you asked me to tell them something first",

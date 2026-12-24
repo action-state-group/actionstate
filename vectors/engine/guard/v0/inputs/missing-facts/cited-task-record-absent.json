@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "operator": "household-mf",
+   "developer": "assistant-mf@v1",
+   "action_type": "decide",
+   "currency": "USD",
+   "taxonomy_version": "6",
+   "verb": "transfer",
+   "action_class": "money.transfer",
+   "amount_minor": 1000,
+   "target": "shop-mf",
+   "rail": "card",
+   "recurrence": "one_time",
+   "counterparty_account_ref": "acct-mf",
+   "refundable": true,
+   "material_fields_changed": 0,
+   "material_fields_basis": "effa16bb95192a3208f24daa127a4f0ac387095e139856b7ce390ebd96b772c3",
+   "action_id": "transfer/missing-facts-history",
+   "timestamp": "2026-10-20T10:00:00Z"
+  },
+  {
+   "operator": "household-mf",
+   "developer": "assistant-mf@v1",
+   "action_type": "decide",
+   "currency": "USD",
+   "taxonomy_version": "6",
+   "verb": "purchase",
+   "action_class": "money.purchase",
+   "amount_minor": 1000,
+   "target": "shop-mf",
+   "rail": "card",
+   "recurrence": "one_time",
+   "counterparty_account_ref": "acct-mf",
+   "refundable": true,
+   "material_fields_changed": 0,
+   "material_fields_basis": "effa16bb95192a3208f24daa127a4f0ac387095e139856b7ce390ebd96b772c3",
+   "action_id": "purchase/missing-facts-cited-task-record-absent",
+   "timestamp": "2026-10-20T10:05:00Z",
+   "task_authority_ref": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+ ]
+}
