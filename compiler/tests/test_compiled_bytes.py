@@ -15,6 +15,7 @@ With CAPSULE_ENGINE set (CI builds it from engine/go), the same tests also run t
 engine/go/pack/testdata/compile/refusals.json holds changes to a pack source (inference-deals when a case names no pack) and the issues
 `validate` reports for each: a compiler claiming that pack has `validate` too. The Go tests read the same file, so both compilers refuse with the same text.
 """
+import hashlib
 import json
 import os
 import pathlib
@@ -203,6 +204,35 @@ class GoCompiledBytes(CompiledBytes):
                             for c in (python, [os.path.abspath(os.environ["CAPSULE_ENGINE"]), "pack"])]
                     self.assertEqual([r.returncode for r in said], [1, 1], said[0].stderr + said[1].stderr)
                     self.assertEqual(said[1].stdout, said[0].stdout)
+
+    def test_what_no_pack_uses_compiles_as_python_did(self):
+        """Forms no committed pack uses, held to the SHA-256 of what compiler/pack_compile.py wrote and printed for
+        them (at c8d619039, before its after-the-fact writer was deleted, actionstate#2937)."""
+        source = (ROOT / "packs" / "everyday-rules" / "pack-source.yaml").read_text()
+        for old, new in (("  subject:", "  min_confidence: 0.5\n  reference_files: {policy: a/p.md, booking_db: a/b.json}\n  subject:"),
+                         ("temperature: 0\n", "temperature: 0.00001\n    name: 'd\u00e9j\u00e0 \U0001d11e'\n"),
+                         ("resolution_rule: >\n  ", "resolution_rule: >\n  \u00df "),
+                         ("        text: >\n          ", "        text: >\n          \u0130 "),
+                         ("\njudge_batch:", "\nsample_policy: {rate: 1.5, big: 10.0}\ndisclosure: {suppress: [a]}\njudge_batch:")):
+            self.assertIn(old, source)
+            source = source.replace(old, new, 1)
+        path = self.tree / "variant" / "pack-source.yaml"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(source)
+        run = subprocess.run(self.command() + ["compile", "variant/pack-source.yaml", "--out", "variant/compiled"],
+                             cwd=self.tree, capture_output=True, text=True, timeout=300)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        got = {name: hashlib.sha256(data).hexdigest() for name, data in files(self.tree / "variant" / "compiled").items()}
+        got["stdout"] = hashlib.sha256(run.stdout.encode()).hexdigest()
+        self.assertEqual(got, {
+            "stdout": "f9712d922743e1f569e401e54183f99b1e7e2877edb4e771790651fad4908dcd",
+            "axes.json": "7782052c8839de3bf54d48847d97e6b5f7ba6550519b73c4c2407aacd1db2f79",
+            "compiled.json": "47e696ab3d2c10dbd72375e49528f9fbb7f9ae79e03ae55aaa38411a2b5424e0",
+            "judge-prompt.md": "a6ec81d2ba47a842a8ba8aadedd73ef318141028f02364dec11caf390b27f1c1",
+            "presentation.json": "44bf2b8115665c0209f3518757f15a6a5c2ef25bc0b8daf6907ab8ed7669676e",
+            "wording.en.json": "7ec18facca0480355ec46bf39b8af238c37ca25775e0cafff8a1f35ddfdc0428",
+            "wording.en.sha256": "f3382c76692e315c10a3e6e39f2acc9834fb5ac75bfa6b7f038479d3cbcab594",
+        })
 
 
 if __name__ == "__main__":

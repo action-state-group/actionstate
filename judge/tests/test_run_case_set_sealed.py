@@ -24,11 +24,13 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge"), str(ROOT / "compiler" / "tests")]
 
+import pack_compile  # noqa: E402
 from calibration_summary import calibration_summaries  # noqa: E402
 from clause_report import is_clause_report  # noqa: E402
 from human_rating import human_rating_record  # noqa: E402
+from test_compiled_bytes import write_pack  # noqa: E402
 
 EU = ROOT / "packs" / "eu-ai-act-obligations" / "compiled" / "compiled.json"
 RESULTS = ROOT / "examples" / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
@@ -317,7 +319,7 @@ class _InformationalPack(_Shelf):
             src = self.tmp / f"pack-{version}.yaml"
             src.write_text(text.replace('pack_version: "0.1.0"', f'pack_version: "{version}"'))
             out = self.repo / "packs" / f"fixture-{version}" / "compiled"
-            self.sh(sys.executable, str(self.repo / "compiler" / "pack_compile.py"), "compile", str(src), "--out", str(out))
+            write_pack(pack_compile.load_source(src.read_text()), out, f"packs/fixture-{version}/compiled")
             self.sh(sys.executable, str(self.repo / "compiler" / "evidence_contract.py"), "publish", str(src))
             self.specs[version] = out / "compiled.json"
 
