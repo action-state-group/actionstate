@@ -6,4 +6,5 @@
   (action-state-group/capsule-evidence#1167).
 - **A report or bundle carries less** (`capsulectl` v0.1.27): the originals of the root and the records it cites, not
   of every record in the log. In `References`, spell `DigestAlg` exactly `SHA-256`: a record reachable only through
-  references spelled `sha256` goes out without its originals (action-state-group/capsule-evidence#1210).
+  references spelled `sha256` goes out without its originals (action-state-group/capsule-evidence#1210). A deal copy
+  still carries the originals of the deal's own steps and reports that its reader may see.
