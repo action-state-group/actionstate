@@ -873,7 +873,7 @@ Verdicts and counts always come from the signed claims.
   default `--payloads none`: the text is withheld by digest. Their proofs say
   "The conversation text the cases were judged on is not in this copy", each
   case line there ends "its conversation text is not in this copy", and an
-  opened case reads "The text of this conversation is not in this copy.": the
+  opened case reads "The holder withheld the text of this conversation, so it is not in this copy.": the
   page shows verdicts and evidence, not transcripts.
 
 ## What this page does not cover

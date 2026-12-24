@@ -327,7 +327,7 @@ it("a claim citing a case_bundle with payloads none says its conversation text i
   const notes = none.querySelectorAll("[data-case-text-withheld]");
   expect(notes.length).toBe(3);
   expect(notes[0]!.textContent).toContain(
-    "The conversation text this claim was judged on is not in this copy.",
+    "The holder withheld the conversation text this claim was judged on, so it is not in this copy.",
   );
   const selected = source();
   citeCaseBundle(selected, "selected");
@@ -405,7 +405,7 @@ it("renderContractReport with no core strip says once that the sealed result cou
 });
 
 // capsule-viewer#1549: a claim a rule computed has no judge, so it was not "judged on" the withheld text.
-it("a rule-computed claim whose case text is withheld says it was checked on that text (#1549)", async () => {
+it("a rule-computed claim whose case text is withheld speaks of the text in its records (#1549)", async () => {
   const withheld = source();
   citeCaseBundle(withheld, "none");
   const notes = (await draw(withheld)).querySelectorAll(
@@ -413,7 +413,7 @@ it("a rule-computed claim whose case text is withheld says it was checked on tha
   );
   expect(notes.length).toBe(3);
   expect(notes[0]!.textContent).toContain(
-    "The conversation text in this claim's records is not in this copy.",
+    "The holder withheld the conversation text in this claim's records, so it is not in this copy.",
   );
   expect(notes[0]!.textContent).not.toContain("judged on");
 });

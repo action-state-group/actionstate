@@ -10,7 +10,10 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { fillPanels } from "../src/report-levels.js";
-import { CASE_NOT_CARRIED_ROW_NOTE } from "../src/case-text-withheld.js";
+import {
+  CASE_NOT_CARRIED_ROW_NOTE,
+  CASE_TEXT_WITHHELD_CONVERSATION_NOTE,
+} from "../src/case-text-withheld.js";
 import {
   caseBundleId,
   conversationsOf,
@@ -94,7 +97,7 @@ describe("a sealed page that leaves cases out of the copy (#2524)", () => {
     // The row says it once: no second "text is not in this copy" sentence beside it.
     for (const head of root.querySelectorAll(".conv-h"))
       if (head.querySelector("[data-case-not-carried]") !== null)
-        expect(text(head)).not.toContain("The text of this conversation");
+        expect(text(head)).not.toContain(CASE_TEXT_WITHHELD_CONVERSATION_NOTE);
     // A carried case whose text the copy withholds keeps its own note.
     const heads = [...root.querySelectorAll<HTMLElement>(".conv-h")];
     expect(heads).toHaveLength(10);
@@ -102,9 +105,14 @@ describe("a sealed page that leaves cases out of the copy (#2524)", () => {
       (h) => h.querySelector("[data-case-not-carried]") === null,
     );
     expect(carried).toHaveLength(7);
-    expect(carried.some((h) => text(h).includes("not in this copy"))).toBe(
-      true,
-    );
+    expect(
+      carried.some(
+        (h) =>
+          text(
+            h.querySelector("[data-case-text-withheld]") ?? document.body,
+          ) === CASE_TEXT_WITHHELD_CONVERSATION_NOTE,
+      ),
+    ).toBe(true);
     expect(carried.every((h) => !text(h).includes("Not carried"))).toBe(true);
   });
 

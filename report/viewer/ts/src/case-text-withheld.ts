@@ -19,16 +19,16 @@ import { reportSealedDay } from "@action-state-group/agent-action-capsule";
 import { caseDaysOf, isDay } from "./case-day.js";
 import { caseNotCarried } from "./case-nested.js";
 
-// Sherlock2's wording (Buzz thread on #791): the mechanism ("case bundle",
+// Sherlock's wording (Buzz, actionstate#2535): the mechanism ("case bundle",
 // "headers only") is not for the face of the page.
 export const CASE_TEXT_WITHHELD_CLAIM_NOTE =
-  "The conversation text this claim was judged on is not in this copy.";
+  "The holder withheld the conversation text this claim was judged on, so it is not in this copy.";
 // A claim a rule computed from the records (tier "recomputed") had no judge, so it was not "judged on" anything (#1549,
 // Sherlock2: "checked on" is wrong when the claim could not be checked).
 export const CASE_TEXT_WITHHELD_CHECKED_NOTE =
-  "The conversation text in this claim's records is not in this copy.";
+  "The holder withheld the conversation text in this claim's records, so it is not in this copy.";
 export const CASE_TEXT_WITHHELD_CONVERSATION_NOTE =
-  "The text of this conversation is not in this copy.";
+  "The holder withheld the text of this conversation, so it is not in this copy.";
 
 // The conversation row of a case whose book this copy leaves out (evidencebook#2524). Sherlock's
 // wording (Buzz, final unless Steven overrides): it replaces "not stated" on the row.

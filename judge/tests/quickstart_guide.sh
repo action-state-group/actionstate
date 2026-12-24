@@ -309,7 +309,7 @@ READ = r"""new Promise(done => {
         c.querySelectorAll('[data-transcript]').length,
         c.querySelectorAll('[data-turn="0"]').length,
         c.querySelectorAll('[data-section="conversation"]').length,
-        c.textContent.split('The text of this conversation is not in this copy').length - 1].join(' ')))],
+        c.querySelectorAll('[data-case-text-withheld="conversation"]').length].join(' ')))],
     });
   };
   read();

@@ -918,7 +918,10 @@ describe.skipIf(executablePath === undefined)(
       const seen = await openDeep(bundle, options);
       expect(has(seen.text, said(cases[0]!))).toBe(false);
       expect(
-        has(seen.text, "The text of this conversation is not in this copy."),
+        has(
+          seen.text,
+          "The holder withheld the text of this conversation, so it is not in this copy.",
+        ),
       ).toBe(true);
       // #889: the case record is the cited none case_bundle, named as withheld.
       expect(has(seen.proofs[cases[0]!], "not stated by the reports")).toBe(
