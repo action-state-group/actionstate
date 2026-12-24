@@ -39,11 +39,7 @@ func readPackSource(t *testing.T, name string) string {
 // pack's source (inference-deals when it names none) and the issues the Python compiler reports for it;
 // compiler/tests/test_compiled_bytes.py holds Python to the same file.
 func TestCompileRefusals(t *testing.T) {
-	raw, err := os.ReadFile("testdata/compile/refusals.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var cases []struct {
+	type refusal struct {
 		Name, Append, Pack string
 		Source             *string
 		Edits              [][2]string
@@ -51,8 +47,17 @@ func TestCompileRefusals(t *testing.T) {
 		Prefix             bool
 		Issues             []string
 	}
-	if err := json.Unmarshal(raw, &cases); err != nil {
-		t.Fatal(err)
+	var cases []refusal
+	for _, name := range []string{"refusals.json", "refusals_deal.json"} {
+		raw, err := os.ReadFile("testdata/compile/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var more []refusal
+		if err := json.Unmarshal(raw, &more); err != nil {
+			t.Fatal(err)
+		}
+		cases = append(cases, more...)
 	}
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {

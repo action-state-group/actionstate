@@ -1,18 +1,18 @@
 """Every compiled pack in packs/ is what a compiler writes from its pack-source.yaml, byte for byte (actionstate#2877).
 
-The compiler is a command. After-the-fact packs are compiled by the Go compiler, the others by the Python one:
+The compiler is a command. After-the-fact and deal packs are compiled by the Go compiler, the others by the Python one:
 
     PACK_COMPILER="path/to/compiler" PACK_COMPILER_PACKS="inference-deals,everyday-rules" \\
         python3 -m unittest discover -s compiler/tests -p 'test_compiled_bytes.py'
 
 PACK_COMPILER is run as `$PACK_COMPILER compile <source> --out <dir>` in a copy of the tree, with an absolute
-<dir> inside the copy, so what it writes cites the committed paths. The committed bytes are read before it runs. Unset, it is the Python compiler, over the packs that are not after the fact.
+<dir> inside the copy, so what it writes cites the committed paths. The committed bytes are read before it runs. Unset, it is the Python compiler, over the packs it still writes.
 PACK_COMPILER_PACKS limits the packs to the ones a compiler already claims; unset, every pack with a source.
 
 With CAPSULE_ENGINE set (CI builds it from engine/go), the same tests also run the Go compiler,
-`$CAPSULE_ENGINE pack`, over the after-the-fact packs.
+`$CAPSULE_ENGINE pack`, over the after-the-fact and deal packs.
 
-engine/go/pack/testdata/compile/refusals.json holds changes to a pack source (inference-deals when a case names no pack) and the issues
+engine/go/pack/testdata/compile/refusals.json and refusals_deal.json hold changes to a pack source (inference-deals when a case names no pack) and the issues
 `validate` reports for each: a compiler claiming that pack has `validate` too. The Go tests read the same file, so both compilers refuse with the same text.
 """
 import hashlib
@@ -30,10 +30,13 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REFUSALS = ROOT / "engine" / "go" / "pack" / "testdata" / "compile" / "refusals.json"
-# Every after_the_fact pack: what `capsule-engine pack` compiles.
-GO_PACKS = ["airline-support-outcomes", "buzz-moderation-rules", "claims-outcomes", "eu-ai-act-obligations",
-            "everyday-rules", "inference-deals",
-            "uk-fca-handbook-obligations"]
+DEAL_REFUSALS = REFUSALS.with_name("refusals_deal.json")
+# Every after_the_fact and deal pack: what `capsule-engine pack` compiles.
+AFTER_THE_FACT_PACKS = ["airline-support-outcomes", "buzz-moderation-rules", "claims-outcomes", "eu-ai-act-obligations",
+                        "everyday-rules", "inference-deals",
+                        "uk-fca-handbook-obligations"]
+DEAL_PACKS = ["ard-demo-deal-terms", "coffee-beans-sale", "sticker-sale"]
+GO_PACKS = sorted(AFTER_THE_FACT_PACKS + DEAL_PACKS)
 # The chart views compiler/chart_views.py declares, as the Go compiler embeds them.
 CHART_VIEWS = ROOT / "engine" / "go" / "pack" / "chart_views.json"
 SOURCES = sorted(p.parent.name for p in (ROOT / "packs").glob("*/pack-source.yaml"))
@@ -45,7 +48,7 @@ def files(directory):
 
 
 def go_files(source, out_rel):
-    """{name: bytes} of what `$CAPSULE_ENGINE pack compile` writes for `source`, a loaded after-the-fact pack source.
+    """{name: bytes} of what `$CAPSULE_ENGINE pack compile` writes for `source`, a loaded pack source.
     A refusal is a ValueError with its issues; with no CAPSULE_ENGINE the calling test is skipped."""
     engine = os.environ.get("CAPSULE_ENGINE")
     if not engine:
@@ -125,7 +128,7 @@ class CompiledBytes(unittest.TestCase):
         path = self.tree / "refused" / "pack-source.yaml"
         path.parent.mkdir(exist_ok=True)
         stub = self.tree / "refused" / "capsulectl"
-        for case in json.loads(REFUSALS.read_text()):
+        for case in json.loads(REFUSALS.read_text()) + json.loads(DEAL_REFUSALS.read_text()):
             pack = case.get("pack", "inference-deals")
             if pack not in self.refused():
                 continue
@@ -154,7 +157,9 @@ class CompiledBytes(unittest.TestCase):
     def test_the_packs_with_a_source_are_found(self):
         after_the_fact = [n for n in SOURCES
                           if "\n  kind: after_the_fact\n" in (ROOT / "packs" / n / "pack-source.yaml").read_text()]
-        self.assertEqual(after_the_fact, GO_PACKS)
+        self.assertEqual(after_the_fact, AFTER_THE_FACT_PACKS)
+        self.assertEqual([n for n in SOURCES
+                          if "\n  kind: deal\n" in (ROOT / "packs" / n / "pack-source.yaml").read_text()], DEAL_PACKS)
 
     def test_the_go_compiler_has_the_declared_chart_views(self):
         sys.path.insert(0, str(ROOT / "compiler"))
@@ -196,7 +201,7 @@ class GoCompiledBytes(CompiledBytes):
         (bin_dir / "capsulectl").chmod(0o644)
         env = {k: v for k, v in os.environ.items() if k != "CAPSULECTL"}
         python = [sys.executable, str(self.tree / "compiler" / "pack_compile.py")]
-        for pack in GO_PACKS:
+        for pack in AFTER_THE_FACT_PACKS:
             for path in (str(bin_dir), str(self.tree / "no-such-directory")):
                 with self.subTest(pack=pack, path=path):
                     said = [subprocess.run(c + ["validate", f"packs/{pack}/pack-source.yaml"], cwd=self.tree,
@@ -232,6 +237,23 @@ class GoCompiledBytes(CompiledBytes):
             "presentation.json": "44bf2b8115665c0209f3518757f15a6a5c2ef25bc0b8daf6907ab8ed7669676e",
             "wording.en.json": "7ec18facca0480355ec46bf39b8af238c37ca25775e0cafff8a1f35ddfdc0428",
             "wording.en.sha256": "f3382c76692e315c10a3e6e39f2acc9834fb5ac75bfa6b7f038479d3cbcab594",
+        })
+
+    def test_a_judged_deal_pack_compiles_as_python_did(self):
+        """No committed deal pack has a judged row, a float or a non-ASCII word. Held to the SHA-256 of what
+        compiler/deal_pack.py wrote for this one (at 47e162c29, before its writer was deleted, actionstate#3139)."""
+        path = self.tree / "judged-deal" / "pack-source.yaml"
+        path.parent.mkdir(exist_ok=True)
+        shutil.copy(REFUSALS.with_name("deal_judged.yaml"), path)
+        run = subprocess.run(self.command() + ["compile", "judged-deal/pack-source.yaml", "--out", "judged-deal/compiled"],
+                             cwd=self.tree, capture_output=True, text=True, timeout=300)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        got = {name: hashlib.sha256(data).hexdigest() for name, data in files(self.tree / "judged-deal" / "compiled").items()}
+        self.assertEqual(got, {
+            "compiled.json": "e01ef58d7566c2015edaa498ad8039d2c41c1a56b0b0628a80022ca717e387ed",
+            "contract.json": "aff74ea45da05900b16cf51b02e18f8a234827eb1fe376488c564b7fe1fdc402",
+            "receipt-obligations.json": "d2162b0151b2925852d2ef2fbebe830481bde0d482ebda49423091319c868cae",
+            "history-frame.json": "1b4824b2391cda35e4357c09c3ef09fb5b90d709135f63cfd533fcef893e8b53",
         })
 
 

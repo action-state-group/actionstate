@@ -268,7 +268,11 @@ func stripStrings(v any) any {
 }
 
 // jsonString writes s as json.dumps does with ensure_ascii.
-func jsonString(b *strings.Builder, s string) {
+func jsonString(b *strings.Builder, s string) { writeString(b, s, false) }
+
+// writeString is a JSON string as json.dumps writes it, with ensure_ascii=False
+// when utf8Out.
+func writeString(b *strings.Builder, s string, utf8Out bool) {
 	b.WriteByte('"')
 	for _, r := range s {
 		switch r {
@@ -288,7 +292,7 @@ func jsonString(b *strings.Builder, s string) {
 			b.WriteString(`\r`)
 		default:
 			switch {
-			case r >= 0x20 && r < 0x7f:
+			case r >= 0x20 && (r < 0x7f || utf8Out):
 				b.WriteRune(r)
 			case r > 0xffff:
 				hi, lo := utf16.EncodeRune(r)
@@ -313,9 +317,11 @@ func pyFloat(f float64) string {
 	return s
 }
 
-// writeJSON writes v. With indent >= 0 it is json.dumps(v, indent=2); with
+// writeJSON and writeValue write v. With indent >= 0 it is json.dumps(v, indent=2); with
 // indent < 0 it is json.dumps(v, sort_keys=True, default=str), on one line.
-func writeJSON(b *strings.Builder, v any, indent int) {
+func writeJSON(b *strings.Builder, v any, indent int) { writeValue(b, v, indent, false) }
+
+func writeValue(b *strings.Builder, v any, indent int, utf8Out bool) {
 	pretty := indent >= 0
 	sep := func(i int) {
 		switch {
@@ -350,20 +356,20 @@ func writeJSON(b *strings.Builder, v any, indent int) {
 	case float64:
 		b.WriteString(pyFloat(x))
 	case string:
-		jsonString(b, x)
+		writeString(b, x, utf8Out)
 	case pyDate:
-		jsonString(b, string(x))
+		writeString(b, string(x), utf8Out)
 	case []string:
 		items := make([]any, len(x))
 		for i, s := range x {
 			items[i] = s
 		}
-		writeJSON(b, items, indent)
+		writeValue(b, items, indent, utf8Out)
 	case []any:
 		b.WriteByte('[')
 		for i, e := range x {
 			sep(i)
-			writeJSON(b, e, next)
+			writeValue(b, e, next, utf8Out)
 		}
 		end(len(x), ']')
 	case *pyMap:
@@ -375,12 +381,20 @@ func writeJSON(b *strings.Builder, v any, indent int) {
 		b.WriteByte('{')
 		for i, k := range keys {
 			sep(i)
-			jsonString(b, k)
+			writeString(b, k, utf8Out)
 			b.WriteString(": ")
-			writeJSON(b, x.vals[k], next)
+			writeValue(b, x.vals[k], next, utf8Out)
 		}
 		end(len(keys), '}')
 	}
+}
+
+// indentedUTF8JSON is indentedJSON with ensure_ascii=False.
+func indentedUTF8JSON(v any) []byte {
+	var b strings.Builder
+	writeValue(&b, v, 0, true)
+	b.WriteByte('\n')
+	return []byte(b.String())
 }
 
 // indentedJSON is json.dumps(v, indent=2) with the final newline the compiler writes.

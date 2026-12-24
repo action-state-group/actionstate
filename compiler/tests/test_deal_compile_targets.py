@@ -1,11 +1,13 @@
 """A deal pack's compile targets (evidencebook#1727, Steven's Q1): one compile writes the contract, the receipt
 obligations and the history frame instance beside compiled.json, all under one pack digest; no `receipt` or
-`history` kind exists.
+`history` kind exists. The files are the Go compiler's, so these need $CAPSULE_ENGINE, built from engine/go
+(actionstate#3139).
 
     python3 -m unittest discover -s compiler/tests -p 'test_deal_compile_targets.py'
 """
 import copy
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -24,9 +26,17 @@ import deal_pack  # noqa: E402
 import evidence_contract  # noqa: E402
 import history_frame  # noqa: E402
 import pack_compile  # noqa: E402
+from test_compiled_bytes import go_files  # noqa: E402
 
 SOURCE = ROOT / "packs" / "sticker-sale" / "pack-source.yaml"
 SCHEMA = ROOT / "engine" / "python" / "capsule_engine" / "schemas" / "evidence-contract-v0.json"
+
+
+def compile_targets(src):
+    """({file name: bytes}, the digests that bind them) of what the Go compiler writes for `src`."""
+    made = go_files(src, "out/compiled")
+    return made, {"definition_digest": json.loads(made["compiled.json"])["definition_digest"],
+                  "contract_digest": evidence_contract.contract_digest(json.loads(made["contract.json"]))}
 
 
 def source():
@@ -36,7 +46,7 @@ def source():
 class CompileTargets(unittest.TestCase):
     def setUp(self):
         self.src = source()
-        self.files, self.digests = deal_pack.compile_targets(self.src)
+        self.files, self.digests = compile_targets(self.src)
 
     def load(self, name):
         return json.loads(self.files[name])
@@ -91,7 +101,7 @@ class CompileTargets(unittest.TestCase):
     def test_a_changed_row_moves_every_digest(self):
         other = copy.deepcopy(self.src)
         other["rows"][0]["statement"] = other["rows"][0]["statement"] + " Always."
-        files, digests = deal_pack.compile_targets(other)
+        files, digests = compile_targets(other)
         self.assertNotEqual(digests["definition_digest"], self.digests["definition_digest"])
         self.assertNotEqual(digests["contract_digest"], self.digests["contract_digest"])
         self.assertEqual(json.loads(files["receipt-obligations.json"])["definition_digest"], digests["definition_digest"])
@@ -112,12 +122,17 @@ class CompileTargets(unittest.TestCase):
         other["sample_policy"] = {"sales": 9007199254740992, "seed": "s"}  # a number JCS refuses
         self.assertEqual(deal_pack.validate_deal(other), [])
 
+    def test_the_python_compiler_no_longer_writes_a_deal_pack(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            with self.assertRaisesRegex(ValueError, "compiled by `capsule-engine pack compile"):
+                pack_compile.write_compiled(self.src, SOURCE.parent, pathlib.Path(tmp) / "out", "x/out")
+
     def test_the_compile_command_writes_the_files_and_names_both_digests(self):
         # At the repository root (--out must be inside it): test_catalog scans examples/ and packs/ while other
         # tests run (#2836).
         with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             out = pathlib.Path(tmp) / "out"
-            proc = subprocess.run([sys.executable, str(ROOT / "compiler" / "pack_compile.py"), "compile", str(SOURCE),
+            proc = subprocess.run([os.path.abspath(os.environ["CAPSULE_ENGINE"]), "pack", "compile", str(SOURCE),
                                    "--out", str(out)], capture_output=True, text=True, cwd=ROOT, stdin=subprocess.DEVNULL)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             result = json.loads(proc.stdout)

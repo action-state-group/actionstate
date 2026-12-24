@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a pack source, and compile the ones that are not after the fact.
+"""Validate a pack source, and compile the live, admission and disclosure ones.
 
 An after-the-fact pack (`scope: {kind: after_the_fact}`, or a private `conduct` one) is compiled by
 `capsulectl book pack compile SOURCE --out DIR` (engine/go/pack; actionstate#2937). This script still validates it,
@@ -13,10 +13,11 @@ It compiles the rest:
     directory, as capsule-engine reads it.
   - `scope: {kind: admission}` (docs/skills/admission-pack-profile-v0.md): compiler/admission_pack.py validates it,
     and `compile` writes contract.json and pack-definition.json, the pinned artifact the evaluator reads.
-  - deal and disclosure packs: compiler/deal_pack.py and compiler/disclosure_pack.py.
+  - disclosure packs: compiler/disclosure_pack.py.
+A deal pack is validated here (compiler/deal_pack.py) and compiled by the Go compiler, `capsule-engine pack compile`.
 
 Validation of a pack with a report template asks capsulectl's own wording-pack check (`capsulectl book report
-check-wording`, v0.1.15 or later; through compiler/wording_pack.py), so a word the page would refuse is refused
+check-wording`, from the capsulectl-book plugin; through compiler/wording_pack.py), so a word the page would refuse is refused
 here. The capsulectl is $CAPSULECTL, else `capsulectl` on PATH; without one that has the verb the run stops and
 says so. An invalid source is refused before anything is written, every issue listed, in the
 `{"valid": bool, "issues": [...]}` shape `capsulectl contract validate --json` uses.
@@ -1119,6 +1120,7 @@ def resolve_out_dir(out_arg):
 
 AFTER_THE_FACT = ("an after-the-fact pack is compiled by `capsulectl book pack compile SOURCE --out DIR`, "
                   "not by this script")
+DEAL = "a deal pack is compiled by `capsule-engine pack compile SOURCE --out DIR` (engine/go), not by this script"
 
 
 def write_compiled(source, source_dir, out_abs, out_rel):
@@ -1148,21 +1150,6 @@ def write_compiled(source, source_dir, out_abs, out_rel):
             "definition_digest": hashlib.sha256(admission_pack.compiled_bytes(source)).hexdigest(),
         }
 
-    if deal_pack.is_deal(source):
-        out_abs.mkdir(parents=True, exist_ok=True)
-        files, digests = deal_pack.compile_targets(source)
-        for name, data in files.items():
-            (out_abs / name).write_bytes(data)
-        return {
-            "valid": True,
-            "pack_id": source["pack_id"],
-            "pack_version": source["pack_version"],
-            "scope": "deal",
-            "out": out_rel,
-            "files": [f"{out_rel}/{name}" for name in files],
-            **digests,
-        }
-
     if disclosure_pack.is_disclosure(source):
         out_abs.mkdir(parents=True, exist_ok=True)
         (out_abs / "compiled.json").write_bytes(disclosure_pack.compiled_bytes(source))
@@ -1176,7 +1163,7 @@ def write_compiled(source, source_dir, out_abs, out_rel):
             "definition_digest": disclosure_pack.policy_digest(source),
         }
 
-    raise ValueError(AFTER_THE_FACT)
+    raise ValueError(DEAL if deal_pack.is_deal(source) else AFTER_THE_FACT)
 
 
 def unreadable_source(cmd):
