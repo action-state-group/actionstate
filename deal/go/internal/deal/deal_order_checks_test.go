@@ -108,8 +108,6 @@ func TestOrderChecksRefusals(t *testing.T) {
 		"ucp delegation":     strings.Replace(orderChecksJSON(t, "acp"), `"acp"`, `"ucp"`, 1),
 		"two values":         good + good,
 		"a longer digest":    strings.Replace(good, orderDigest, orderDigest[:62], 1),
-		"no amount":          strings.Replace(orderChecksJSON(t, "acp"), `"max_amount":6000,`, "", 1),
-		"no expiry":          strings.Replace(orderChecksJSON(t, "acp"), `,"expires_at":"2026-12-25T00:00:00Z"`, "", 1),
 		"no checks":          strings.Replace(good, `[{"property":"possession","status":"PASS","method":"SHA-256 of the held bytes"}]`, "[]", 1),
 	} {
 		out, err := keepOrderChecks(t, dealID, body)
@@ -124,6 +122,7 @@ func TestOrderNotedTakesTheWholeDigest(t *testing.T) {
 		"bytes, sha256:" + orderDigest + ";": true,
 		"sha256:" + orderDigest + "ff":       false,
 		"x-sha256:" + orderDigest:            false,
+		"payment_sha256:" + orderDigest:      false,
 	} {
 		ev := dealEvidence{Source: "ucp_order", Detail: detail}
 		assert.Equal(t, want, orderNoted([]sealedEvent{{Event: dealEvent{Kind: "evidence", Evidence: &ev}}}, c), detail)
@@ -145,4 +144,15 @@ func TestOrderChecksNewestWinsAndTheDealStillReads(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(listed, "\tdeal\topen\t"), "the order book is no deal of its own: %s", listed)
 	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
 	assert.NotContains(t, reportFile(t, dealID, "--bundle", "--withheld"), "a second event")
+}
+
+func TestOrderChecksDelegationNeedsEveryMember(t *testing.T) {
+	good := orderChecksJSON(t, "acp")
+	_, err := parseOrderChecks([]byte(good))
+	require.NoError(t, err)
+	for _, member := range []string{`"max_amount":6000,`, `,"expires_at":"2026-12-25T00:00:00Z"`, `"currency":"usd",`, `"reason":"one_time",`, `"psp":"mock",`} {
+		require.Contains(t, good, member)
+		_, err := parseOrderChecks([]byte(strings.Replace(good, member, "", 1)))
+		assert.ErrorContains(t, err, "delegation needs", member)
+	}
 }

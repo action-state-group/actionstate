@@ -143,7 +143,7 @@ func isHex64(s string) bool {
 // orderNoted is whether an evidence note of the deal recorded this order's digest.
 func orderNoted(events []sealedEvent, c orderChecks) bool {
 	// The whole token: a longer digest, or one under another label, is not it.
-	want := regexp.MustCompile(`(^|[^0-9A-Za-z-])sha256:` + c.OrderSHA256 + `($|[^0-9A-Za-z])`)
+	want := regexp.MustCompile(`(^|[\s,;(])sha256:` + c.OrderSHA256 + `($|[\s,;.)])`)
 	return slices.ContainsFunc(events, func(se sealedEvent) bool {
 		ev := se.Event.Evidence
 		return se.Event.Kind == "evidence" && ev != nil && ev.Source == orderCheckNoteSources[c.Protocol] && want.MatchString(ev.Detail)
@@ -225,7 +225,8 @@ func (s *dealSession) orderChecksOf(ctx context.Context, dealID string) (*orderC
 const dealOrderChecksLong = `Keep what you checked on a UCP or ACP order: one row per check, your own checks apart, and each of your expectations.
 
 The record is sealed on the deal's private order book, which no copy of the deal carries. Your own report page shows
-it; a copy for anyone else says only that your checks are not in it. There is no overall result.
+it; a report bundle for anyone else says only that your checks are not in it (the --withheld form and the plain
+report file carry neither). There is no overall result.
 
 The order's SHA-256 must be the one an evidence note of the deal recorded (source ucp_order or acp_checkout).
 
