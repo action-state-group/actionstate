@@ -13,8 +13,8 @@
 #     go vet; then go test and go test -race on the packages the change touches
 #     (.github/scripts/race-packages.sh with RACE_PACKAGES_TOUCHED=1: not the
 #     packages that only import them, which the pull request runs);
-#     deal/go/internal/deal only when the change touches that package, its
-#     plain pass alone, as one queue with more, smaller batches and GOGC=400
+#     deal/go/internal/deal when the change touches that package or one it
+#     imports (go list -deps, actionstate#3262), its plain pass alone, as one queue with more, smaller batches and GOGC=400
 #     (evidencebook#1395). Its race pass is the pull request's eight
 #     `capsulectl test (race i/8)` jobs (evidencebook#1404);
 #     PRE_PUSH_DEAL_SHARDS splits it into that many steps run one after another
@@ -234,6 +234,17 @@ dothers=""
 for p in $deal_pkgs; do
   if [[ "$p" == ./internal/deal ]]; then deal=1; else dothers+="${dothers:+ }$p"; fi
 done
+# A change to a package internal/deal imports can break its tests without
+# touching it, so that runs its plain pass too (actionstate#3262). deal_pkgs has
+# already mapped embedded files and testdata to their packages.
+if ((!deal)) && [[ -n "$dothers" ]]; then
+  deps=$(cd deal/go && go list -deps -f '{{.ImportPath}}' ./internal/deal) || { echo "go list -deps ./internal/deal failed" >&2; exit 2; }
+  mod=$(awk '$1 == "module" { print $2; exit }' deal/go/go.mod)
+  for p in $dothers; do
+    q=$mod${p#.}
+    if grep -qxF -- "${q%/}" <<<"$deps"; then deal=1; fi
+  done
+fi
 [[ -z "$dothers" ]] || step "deal tests" "$(module_test deal/go "$dothers" 1/1)"
 rothers=""
 for p in $report_pkgs; do rothers+="${rothers:+ }$p"; done

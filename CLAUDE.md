@@ -12,8 +12,8 @@ format, module files, vet and lint, and the tests of what the change touches
 (for Go, `go test` and `go test -race` on the touched packages, not on the
 packages that import them, except that a change to `deal/go/internal/deal` or
 `report/go/internal/book` also runs the plain tests of that launcher's `cmd`, which read their command
-trees, evidencebook#1677). `deal/go/internal/deal` runs only when the change
-touches it, its plain pass alone as one queue (`PRE_PUSH_DEAL_SHARDS`, default 1,
+trees, evidencebook#1677). `deal/go/internal/deal` runs when the change
+touches it or a package it imports (actionstate#3262), its plain pass alone as one queue (`PRE_PUSH_DEAL_SHARDS`, default 1,
 evidencebook#1079 and #1395); its race pass is the pull request's eight
 `capsulectl test (race i/8)` jobs (evidencebook#1404).
 When the change touches `deal/go/internal/deal`, `plugin/go/testdata/presentation` or
