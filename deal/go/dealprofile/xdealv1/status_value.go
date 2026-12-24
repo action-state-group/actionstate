@@ -307,7 +307,7 @@ type StatusRuling struct {
 	ChallengeBy string       `json:"challenge_by,omitempty"`
 	Challenges  []StatusTime `json:"challenges,omitempty"`
 	// ChallengesDecided is, in the order of Challenges, the time of the
-	// decision on each ({"none": true} for an undecided one), omitted when
+	// decision on each (null for an undecided one), omitted when
 	// none is decided. ReplacedAt is the time of the decision that replaced
 	// the ruling, EffectiveFrom of the one that put it in place; each is
 	// omitted when there is none. Times only. Version 4 and later.

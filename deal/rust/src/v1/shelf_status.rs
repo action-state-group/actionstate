@@ -374,12 +374,16 @@ fn is_ruling(r: &Record) -> bool {
     r.block.record_type == TYPE_RULING
 }
 
-fn named_ruling(r: &Record) -> Option<&str> {
+fn is_decision(r: &Record) -> bool {
+    r.block.record_type == TYPE_CHALLENGE_DECISION
+}
+
+fn named_by_adjudicator(r: &Record) -> Option<&str> {
     match &r.body {
         Body::Statement(s) => s
             .names
             .as_ref()
-            .and_then(|n| n.ruling.as_ref())
+            .and_then(|n| n.ruling.as_ref().or(n.challenge_decision.as_ref()))
             .map(|d| d.digest.as_str()),
         _ => None,
     }
@@ -408,7 +412,7 @@ fn named_rulings(
 ) -> Result<Vec<StatusRecord>, ShelfError> {
     let mut named_at: HashMap<String, StatusTime> = HashMap::new();
     for r in own.iter().chain(theirs) {
-        if let Some(d) = named_ruling(&r.record) {
+        if let Some(d) = named_by_adjudicator(&r.record) {
             let keep = named_at.get(d).is_some_and(|t| !earlier(&r.time, t));
             if !keep {
                 named_at.insert(d.to_string(), r.time.clone());
@@ -503,32 +507,36 @@ fn forked_finals(held: &[HeldRecord], adjudicator: &str, log_id: &str) -> Vec<St
         .collect()
 }
 
-/// The adjudicator's rulings of the deal either side has named arriving,
+/// The adjudicator's rulings and challenge decisions of the deal either side
+/// has named arriving,
 /// each timed by the earliest naming, in case book order; the rows whose
-/// case book forked with different first final rulings; and how many
-/// counted rulings neither book names (Go `caseBook`).
+/// case book forked with different first final rulings; and how many counted
+/// rulings, and how many decisions, neither book names (Go `caseBook`).
 fn case_book(
     shelf: &Shelf,
     held: &[HeldRecord],
     adjudicator: &str,
     own: &[StatusRecord],
     theirs: &[StatusRecord],
-) -> Result<(Vec<StatusRecord>, Vec<String>, usize), ShelfError> {
-    let mut rulings = Vec::new();
+) -> Result<(Vec<StatusRecord>, Vec<String>, usize, usize), ShelfError> {
+    let mut records = Vec::new();
     let mut conflicting = Vec::new();
     for log_id in logs_of(held, adjudicator, is_ruling) {
-        rulings.extend(
+        records.extend(
             counted(shelf, held, adjudicator, &log_id)?
                 .into_iter()
-                .map(|r| r.rec),
+                .map(|r| r.rec)
+                .filter(|r| is_ruling(&r.record) || is_decision(&r.record)),
         );
         conflicting.extend(forked_finals(held, adjudicator, &log_id));
     }
     conflicting.sort();
     conflicting.dedup();
-    let out = named_rulings(&rulings, own, theirs)?;
-    let unnamed = rulings.len() - out.len();
-    Ok((out, conflicting, unnamed))
+    let out = named_rulings(&records, own, theirs)?;
+    let decisions = |rs: &[StatusRecord]| rs.iter().filter(|r| is_decision(&r.record)).count();
+    let (d, named_d) = (decisions(&records), decisions(&out));
+    let unnamed = (records.len() - d) - (out.len() - named_d);
+    Ok((out, conflicting, unnamed, d - named_d))
 }
 
 /// The holder's book as status records, and whether every record read as
@@ -548,32 +556,41 @@ fn read_own_book(book: &ShelfBook) -> Result<Option<Vec<StatusRecord>>, ShelfErr
     Ok((!own.is_empty()).then_some(own))
 }
 
-/// The record digest of the first counted ruling of the deal by the
-/// adjudicator, over every case book, that `own` does not name (Go
-/// `firstUnnamed`).
+/// The `names` member for the first counted ruling or challenge decision of
+/// the deal by the adjudicator, over every case book, that `own` does not
+/// name (Go `firstUnnamed`).
 fn first_unnamed(
     shelf: &Shelf,
     held: &[HeldRecord],
     adjudicator: &str,
     deal: &str,
     own: &[StatusRecord],
-) -> Result<Option<String>, ShelfError> {
-    let named: HashSet<&str> = own.iter().filter_map(|r| named_ruling(&r.record)).collect();
+) -> Result<Option<Value>, ShelfError> {
+    let named: HashSet<&str> = own
+        .iter()
+        .filter_map(|r| named_by_adjudicator(&r.record))
+        .collect();
     for log_id in logs_of(held, adjudicator, is_ruling) {
         for r in counted(shelf, held, adjudicator, &log_id)? {
-            if r.rec.record.block.deal_id != deal {
+            let decision = is_decision(&r.rec.record);
+            if r.rec.record.block.deal_id != deal || !(decision || is_ruling(&r.rec.record)) {
                 continue;
             }
             let d = record_digest(&r.rec.record).map_err(deal_err)?;
             if !named.contains(d.as_str()) {
-                return Ok(Some(d));
+                let member = if decision {
+                    "challenge_decision"
+                } else {
+                    "ruling"
+                };
+                return Ok(Some(json!({ member: ref_to(&d) })));
             }
         }
     }
     Ok(None)
 }
 
-/// The statement naming `ruling` as `own`'s next record, and the record id
+/// The statement naming `names` as `own`'s next record, and the record id
 /// it cites (Go `namingStatement`): seq after the book's last, prev that
 /// record's digest, agreement_ref the agreement's, and seen the last record
 /// of the counterparty's counted prefix held now.
@@ -583,7 +600,7 @@ fn naming_statement(
     ag: &AgreeBody,
     deal: &str,
     own: &[StatusRecord],
-    ruling: &str,
+    names: &Value,
     at: Time,
 ) -> Result<(Record, String), ShelfError> {
     let mut seen = Value::Null;
@@ -603,7 +620,7 @@ fn naming_statement(
             "record_type": TYPE_STATEMENT, "at": at.rfc3339(), "seq": own.len() + 1,
             "prev": ref_to(&last_digest), "agreement_ref": ref_to(&ag_digest), "seen": seen,
         },
-        "body": {"statements": [], "names": {"ruling": ref_to(ruling)}},
+        "body": {"statements": [], "names": names},
     });
     let raw = jcs(&doc).map_err(|e| invalid(e.to_string()))?;
     check(&raw).map_err(deal_err)?;
@@ -634,10 +651,10 @@ fn name_rulings_in(
         };
         let step = || -> Result<Option<(Record, String)>, ShelfError> {
             let held = shelf.held_by_deal(deal)?;
-            let Some(ruling) = first_unnamed(shelf, &held, adjudicator, deal, &own)? else {
+            let Some(names) = first_unnamed(shelf, &held, adjudicator, deal, &own)? else {
                 return Ok(None);
             };
-            naming_statement(shelf, &held, ag, deal, &own, &ruling, at).map(Some)
+            naming_statement(shelf, &held, ag, deal, &own, &names, at).map(Some)
         };
         let (r, prev) = match step() {
             Ok(Some(next)) => next,
@@ -964,6 +981,7 @@ impl DealStatus {
             payments: BTreeMap::new(),
             proof_held: false,
             rulings_unnamed: 0,
+            challenge_decisions_unnamed: 0,
         };
         let mut last_received = None;
         let mut theirs: Vec<HeldBook> = Vec::new();
@@ -1032,11 +1050,12 @@ impl DealStatus {
             b.counterpart = theirs.iter().map(|t| t.rec.clone()).collect();
         }
         if let Some(adj) = ag.adjudicator.value() {
-            let (cases, conflicting, unnamed) =
+            let (cases, conflicting, unnamed, decisions_unnamed) =
                 case_book(shelf, &held, &adj.key_id, &b.own, &b.counterpart)?;
             b.case_book = cases;
             b.conflicting_final_rulings = conflicting;
             b.rulings_unnamed = unnamed;
+            b.challenge_decisions_unnamed = decisions_unnamed;
         }
         b.payments = self.payments(&offer, &ag, &own, &theirs)?;
         let mut checked_over: Vec<String> = b
