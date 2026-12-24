@@ -380,8 +380,8 @@ def test_the_activity_gives_the_cards_as_of_time_and_the_publish_time(tmp_path, 
     assert "REFUSED" not in out, out
     assert f"as of your checkpoint at {screens.local_time(CHECKPOINT, date=True)}" in out, out
     # the dispute's own time beside the card's, to compare (Sherlock2 on PR 831)
-    assert re.search(r"^  \d\d:\d\d:\d\d \S+  dispute received: ", out, re.M), out
-    assert re.search(r"^  \d\d:\d\d:\d\d \S+  your shop published its offer at ", out, re.M), out
+    assert re.search(r"^  \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+  dispute received: ", out, re.M), out
+    assert re.search(r"^  \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+  your shop published its offer at ", out, re.M), out
     assert not clean(out), clean(out)
 
 

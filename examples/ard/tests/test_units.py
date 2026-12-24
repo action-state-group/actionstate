@@ -884,11 +884,13 @@ def test_the_e2e_names_a_local_witness_only_where_a_party_asked_for_one(tmp_path
 
 def test_a_seller_agent_waits_for_the_minute_its_sample_deals_count_held(tmp_path, monkeypatch):
     import time
+    from types import SimpleNamespace
 
     from cast import HELD_FROM
 
     slept = []
-    monkeypatch.setattr(time, "sleep", slept.append)
+    # flow's own clock only: a log line's time runs the words command, and waiting for a process sleeps too
+    monkeypatch.setattr(flow, "time", SimpleNamespace(time=time.time, sleep=slept.append))
     agent = flow.SellerAgent.__new__(flow.SellerAgent)
     agent.home, agent.label, agent.log = tmp_path, "Kestrel Print", []
     agent._lock = __import__("threading").Lock()
@@ -1660,6 +1662,7 @@ def test_calls_during_the_start_up_wait_share_one_build_and_a_failed_build_can_b
 
 def test_the_held_wait_prints_nothing_to_the_servers_stdout(monkeypatch, tmp_path, capsys):
     import time
+    from types import SimpleNamespace
 
     from cast import HELD_FROM
 
@@ -1705,8 +1708,8 @@ def test_the_sample_made_line_names_no_windows_and_says_a_seller_waits(monkeypat
     finally:
         time.tzset()  # after the context put TZ back, so later tests see the restored zone
     # Sherlock2's words (buzz thread 900f3ea2…, #518): "window" means only the Goose window, the minute is stated
-    assert line == ("Sample history made in 28 s. Each seller's card counts it from 05:06:40 CST; a seller window opened "
-                    "before then waits until 05:06:40 to publish its card.")
+    assert line == ("Sample history made in 28 s. Each seller's card counts it from 2026-11-18 05:06:40 CST; a seller window "
+                    "opened before then waits until 2026-11-18 05:06:40 CST to publish its card.")
     assert "windows end" not in line and "stamp" not in line
 
 
@@ -1970,3 +1973,9 @@ def test_an_older_viewer_is_named_when_its_words_command_fails(monkeypatch, tmp_
     assert (hint in receipt.unreadable(receipt.ReceiptError(said), "your")) is says
     # a refusal the viewer had no part in keeps its own words, whatever is installed
     assert "newer than its last stamp" in receipt.unreadable(receipt.pt.Refused(receipt.NEEDS_CHECKPOINT), "your")
+
+
+def test_an_activity_lines_time_is_the_viewers_form():
+    import flow
+    import screens
+    assert flow._clock(1795000000) == screens.local_time("2026-11-18T11:06:40+00:00")

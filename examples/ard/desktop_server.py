@@ -896,6 +896,8 @@ def _own_stdout() -> None:
 PAYMENT_YES = ("Pay", "Buy anyway", "Buy")
 
 
+# The short clock time is deliberate (Sherlock on #1783): a deadline a person must act on in the next minutes is not
+# given in the receipt page's long form. Do not change it to screens.local_time.
 def clock_words(epoch: float, whole_minutes: bool = True) -> str:
     """The local time the wait ends, as the question says it: ``10:42 PM``, with seconds when the wait is not a whole
     number of minutes (a test run's 30 s), then the time zone (#1146)."""

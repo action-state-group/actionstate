@@ -646,8 +646,8 @@ def _append_line(f: Path, value) -> None:
 
 
 def _clock(at: float) -> str:
-    """An activity line's time, as the seller's window shows it."""
-    return datetime.fromtimestamp(at).astimezone().strftime('%H:%M:%S %Z')
+    """An activity line's time, as the seller's window shows it: the viewer's one time form (#1783)."""
+    return screens.local_time(datetime.fromtimestamp(at, timezone.utc).isoformat())
 
 
 def _record_body(f: Path) -> dict:
