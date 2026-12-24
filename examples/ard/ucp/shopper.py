@@ -148,6 +148,10 @@ class Purchase:
     record_keys: frozenset = frozenset()
 
 
+#: The members the extension defines for its ``config`` (a reader refuses any other).
+CONFIG_MEMBERS = {"record_kids", "card_forms", "sealed_terms", "history_card", "evidence_requests"}
+
+
 def _config(read: Callable[[str], str]) -> tuple[dict, list]:
     """The evidence link's ``config`` (which keys sign its records, and its standing terms) and the ``keys`` it names, from
     one read of the seller's UCP profile: a key rotated since an earlier read is never mixed with this one."""
@@ -206,6 +210,8 @@ def _standing_terms(c, terms_digest: str, read: Callable[[str], str]) -> tuple[s
         if hashlib.sha256(octets.encode()).hexdigest() != terms_digest:
             raise CheckoutRefused("the terms the checkout links are not the signed terms the buyer read")
         config, published = _config(read)
+        if set(config) - CONFIG_MEMBERS:
+            raise CheckoutRefused("the seller's profile config has a member the extension does not define")
         sealed = config["sealed_terms"]
         if sealed != terms:
             raise CheckoutRefused("the terms the checkout links are not the standing terms the seller's profile names")

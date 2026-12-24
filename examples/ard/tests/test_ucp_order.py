@@ -559,3 +559,96 @@ def test_a_later_change_of_the_profile_does_not_change_what_a_placed_order_is_he
         return ard_get(path)
     got = shopper.check_order(call, rotated, p, offer, 2, CARD, keys)
     assert got.ok, got.problems
+
+
+# -- the buyer's checks against the pinned reader's (actionstate#2175) ------------------------------------------------
+# The buyer refuses before paying in Python; capsule-evidence's reader is not in any release a demo computer installs. So
+# each row below is judged by both, and they must agree: a check looser here than there fails this table.
+
+
+def _config_of(doc):
+    return doc["ucp"]["capabilities"][checkout.CAP_EVIDENCE][0]["config"]
+
+
+def _record_jwk(change):
+    return lambda doc: doc.update(keys=[{**k, **change} if k["kty"] == "OKP" else k for k in doc["keys"]])
+
+
+def _cfg(**change):
+    return lambda doc: _config_of(doc).update(change)
+
+
+ELSEWHERE = "https://elsewhere.invalid"
+VERDICTS = [  # (what, accepted, profile edit, (record type, effect members added))
+    ("as the seller serves it", True, None, None),
+    ("a key that may verify and sign", True, _record_jwk({"key_ops": ["verify", "sign"]}), None),
+    ("a key with no use", True, lambda doc: [k.pop("use", None) for k in doc["keys"] if k["kty"] == "OKP"], None),
+    ("record_kids as one string", False, _cfg(record_kids="alder-records"), None),
+    ("record_kids naming another key", False, _cfg(record_kids=["another"]), None),
+    ("record_kids with a number", False, _cfg(record_kids=["alder-records", 1]), None),
+    ("record_kids with an empty name", False, _cfg(record_kids=["alder-records", ""]), None),
+    ("record_kids empty", False, _cfg(record_kids=[]), None),
+    ("an unknown config member", False, _cfg(extra=1), None),
+    ("a key for encryption", False, _record_jwk({"use": "enc"}), None),
+    ("a key of another type", False, _record_jwk({"kty": "EC"}), None),
+    ("a key that may only sign", False, _record_jwk({"key_ops": ["sign"]}), None),
+    ("key_ops as one string", False, _record_jwk({"key_ops": "never-verify"}), None),
+    ("no record key", False, lambda doc: doc.update(keys=[k for k in doc["keys"] if k["kty"] != "OKP"]), None),
+    ("other standing terms", False, lambda doc: _config_of(doc)["sealed_terms"].update(digest="0" * 64), None),
+    ("another document address", False, lambda doc: _config_of(doc)["sealed_terms"].update(document_uri=ELSEWHERE + "/commitments/alder.json"), None),
+    ("terms with a request_digest", False, None, ("commerce.terms", {"request_digest": "a" * 64})),
+    ("terms naming a deal", False, None, ("commerce.terms", {"external_ref": "deal-ffffffffffff"})),
+    ("a deal with a request_digest", False, None, ("commerce.deal", {"request_digest": "a" * 64})),
+    ("a delivery with a request_digest", False, None, ("commerce.order_entry", {"request_digest": "a" * 64})),
+]
+
+
+@pytest.mark.skipif(not os.environ.get("UCP_LINK_READER"), reason="UCP_LINK_READER names the built test/interop/ucp-link")
+@pytest.mark.parametrize("what,accepted,edit,sealed", VERDICTS, ids=[v[0] for v in VERDICTS])
+def test_the_buyer_and_the_pinned_reader_give_the_same_verdict(monkeypatch, what, accepted, edit, sealed):
+    st = checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(KEY, KID), require_mandate=True)
+    if sealed:
+        kind, extra = sealed
+        real = st.records._seal
+        monkeypatch.setattr(st.records, "_seal", lambda action, effect, *a, **k: real(
+            action, {**effect, **extra} if effect["type"] == kind else effect, *a, **k))
+    call = lambda tool, args: getattr(st, tool)(args, ME)  # noqa: E731
+    keys = [st.records.jwk(), st.merchant_jwk]
+    doc = json.loads(_profile(st))
+    if edit:
+        edit(doc)
+
+    def read(path):
+        if path == profile.WELL_KNOWN:
+            return json.dumps(doc)
+        if path.startswith("/commitments/"):
+            return COMMITMENT.decode()
+        return st.record_text(path[len("/records/"):-len(".json")], ME)
+    v = st.catalog.variant("badges-200")
+    offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
+
+    def buy():
+        return shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], PLAT, keys, approved=True, read=read)
+    # an order to hand the reader, placed past the buyer's own check of the terms: what is judged is the same either way
+    with monkeypatch.context() as past:
+        past.setattr(shopper, "_standing_terms", lambda c, *a: (c[checkout.CAP_EVIDENCE]["terms"]["digest"],
+                                                               frozenset({st.records.public.hex()})))
+        p = buy()
+    st.deliver(p.order_id)
+    order = call("get_order", {"meta": META, "id": p.order_id})
+    done = call("get_checkout", {"meta": META, "id": p.checkout_id})
+    link, origin = order[checkout.CAP_EVIDENCE], "https://demo-seller.invalid"
+    uris = [done[checkout.CAP_EVIDENCE]["terms"]["uri"], link["deal"]["uri"], link["records"][0]["record"]["uri"]]
+    purchase = {"origin": origin, "profile": doc, "checkout": done, "order": order,
+                "capsules": {u: json.loads(read(u[len(origin):])) for u in uris},
+                "terms": {done[checkout.CAP_EVIDENCE]["terms"]["document_uri"]: json.loads(COMMITMENT)},
+                "mandate": st._placed_with[p.checkout_id]}
+    ran = subprocess.run([os.environ["UCP_LINK_READER"]], input=json.dumps(purchase), capture_output=True, text=True, timeout=60)
+    reader = ran.returncode == 0
+    try:
+        bought = buy()
+        st.deliver(bought.order_id)
+        buyer = shopper.check_order(call, read, bought, offer, 2, CARD, keys).ok
+    except shopper.CheckoutRefused:
+        buyer = False
+    assert (buyer, reader) == (accepted, accepted), ran.stdout + ran.stderr
