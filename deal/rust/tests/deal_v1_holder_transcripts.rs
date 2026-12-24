@@ -10,7 +10,7 @@
 //! carry Capsule members on a book record, which the Rust book does not
 //! carry yet (`BookEntry` has no members). That is
 //! <https://github.com/action-state-group/evidencebook/issues/857>, an
-//! acceptance gap of #774; when it lands the list is emptied and all 33
+//! acceptance gap of #774; when it lands the list is emptied and all 35
 //! scenarios replay.
 
 #![cfg(feature = "shelf")]
@@ -616,7 +616,7 @@ fn replay(case: &Value) {
 #[test]
 fn holder_transcripts_replay_as_go_recorded_them() {
     let cases = load();
-    assert_eq!(cases.len(), 33);
+    assert_eq!(cases.len(), 35);
     let mut replayed = 0;
     let mut skipped: Vec<String> = Vec::new();
     for case in &cases {
