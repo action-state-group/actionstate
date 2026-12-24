@@ -56,27 +56,24 @@ disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills
 
 ## What you need
 
-- macOS or Linux, [uv](https://docs.astral.sh/uv/), Go 1.27.5+ (to build the judge plugin).
+- macOS or Linux, [uv](https://docs.astral.sh/uv/).
 - [Goose](https://block.github.io/goose/) 1.59 or later, with a working provider. The demo was
   run with the `claude-acp` provider (`goose configure`), which needs the `claude-agent-acp` command
   on `PATH` (`npm install -g @agentclientprotocol/claude-agent-acp`). The `goose` command must be on
   `PATH`, or Goose Desktop must be installed at `/Applications/Goose.app`.
-- capsulectl, its deal and book plugins, and capsule-engine (the admission decision a deal
-  opens under). The commands below download capsulectl and both plugins from the newest published capsulectl release,
+- capsulectl, its deal, book and judge plugins, and capsule-engine (the admission decision a deal
+  opens under). The commands below download capsulectl and the plugins from the newest published capsulectl release,
   check each against that release's `SHA256SUMS`, and only then install them in this directory's
   `.tools`, so nothing outside it changes; the `export` line is needed in every shell you run
   the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds the newest published release (the core inside it has its own version, read from its
   `SHA256SUMS`), and capsule-engine is that release's own `capsule-engine-$V-$P`; a failed lookup,
-  download or check, such as no network, stops everything after it. The last command prints `"book"` and `"deal"`
-  when both plugins are found. For an `actionstate/` release every file is also
+  download or check, such as no network, stops everything after it. The last command prints `"book"`, `"deal"`
+  and `"judge"` when the plugins are found. For an `actionstate/` release every file is also
   held to the release's `pairing.json` (needs `jq`; its signature is not checked here: run
   `gh attestation verify pairing.json --repo action-state-group/actionstate --signer-workflow
   action-state-group/actionstate/.github/workflows/release.yml --source-ref refs/tags/actionstate/vX.Y.Z` in
   `.tools/dl/eb`, with the release's tag, to check it). The commands print the capsulectl version and the release
-  the engine came from, and keep them in `.tools/resolved.txt`. The last recorded engine for this demo is capsule-engine
-  v0.6.0, the version this README installed before it followed the latest release (evidencebook-skills#513); if a screen or
-  a result differs from this guide, note which release you installed. A release's version is not the engine's own,
-  so don't compare it with v0.6.0.
+  the engine came from, and keep them in `.tools/resolved.txt`.
 
   ```sh
   cd examples/tau2-live
@@ -110,12 +107,12 @@ disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills
       && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
     || exit 1
     if [ "$REPO" = actionstate ]; then
-      (cd .tools/dl/eb && curl -fsSLO $EB/pairing.json && curl -fsSLO $EB/capsule-engine-$V-$P \
+      (cd .tools/dl/eb && curl -fsSLO $EB/pairing.json && curl -fsSLO $EB/capsule-engine-$V-$P && curl -fsSLO $EB/capsulectl-judge-$V-$P \
         && jq -e --arg t "$TAG" '.schema == "actionstate-pairing/1" and .tag == $t and .company_version == ($t | split("/v")[1])
           and .signer == {repository: "action-state-group/actionstate", workflow: ".github/workflows/release.yml"}
           and .core.repository == "action-state-group/capsule-evidence"' pairing.json >/dev/null \
         && [ "$(jq -r .core.version pairing.json)" = "$CORE_V" ] \
-        && for f in capsulectl-$CORE_V-$P capsulectl-deal-$V-$P capsulectl-book-$V-$P capsule-engine-$V-$P; do
+        && for f in capsulectl-$CORE_V-$P capsulectl-deal-$V-$P capsulectl-book-$V-$P capsule-engine-$V-$P capsulectl-judge-$V-$P; do
              [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" = "$(jq -r --arg n "$f" '.assets[] | select(.name == $n) | .sha256' pairing.json)" ] || exit 1
            done) || { echo "the downloads do not match $TAG's pairing.json"; exit 1; }
     else
@@ -128,17 +125,11 @@ disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills
     || exit 1
     chmod 755 .tools/plugins || exit 1
     install -m 755 .tools/dl/eb/capsule-engine-$V-$P .tools/bin/capsule-engine || exit 1
+    [ "$REPO" != actionstate ] || install -m 755 .tools/dl/eb/capsulectl-judge-$V-$P .tools/plugins/capsulectl-judge || exit 1
     printf 'capsulectl %s\ncapsule-engine from %s release %s\n' "$CORE_V" "${TAG%/*}" "$V" | tee .tools/resolved.txt || exit 1
   ) \
   && export PATH=$PWD/.tools/bin:$PATH CAPSULECTL_PLUGIN_ROOTS=$PWD/.tools/plugins
   capsulectl plugin ls | grep -o '"name":"[a-z]*"'
-  ```
-
-- The judge plugin, which `evaluate.py` also needs, built from this checkout (the releases so far
-  carry none), in the same shell; `capsulectl plugin ls` then lists `"judge"` too:
-
-  ```sh
-  (cd ../../judge/go && go build -o ../../examples/tau2-live/.tools/plugins/capsulectl-judge ./cmd/capsulectl-judge)
   ```
 
 The demo keeps its own capsulectl profiles under `state/config` (it sets `XDG_CONFIG_HOME`),

@@ -24,6 +24,7 @@ import tempfile
 from pathlib import Path
 
 import records
+import r1_exit
 
 HERE = Path(__file__).resolve().parent
 
@@ -96,4 +97,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    r1_exit.run(main)

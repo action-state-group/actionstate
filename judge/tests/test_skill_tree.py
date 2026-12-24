@@ -169,5 +169,42 @@ class BrokenLinkCheckBites(unittest.TestCase):
         self.assertEqual(skill_name("---\nname: real\ndescription: x\n---\nname: impostor\n"), "real")
 
 
+def declares(script, flag):
+    """True when `script` itself takes `flag`: an argparse declaration, or a shell `case` label."""
+    declared = (rf"""add_argument\(\s*(?:["']-\w["'],\s*)?["']{flag}["']""" if script.suffix == ".py"
+                else rf"^\s*(?:-\w\s*\|\s*)?{flag}[)|]")
+    return re.search(declared, script.read_text(), re.M) is not None
+
+
+class AirlineSkillCommands(unittest.TestCase):
+    """The scripts and flags the two airline skills name exist: a command line that drifted from its script fails."""
+
+    # A script named without its folder is the tau2 demo, or one of judge/.
+    HOMES = ("", "examples/tau2-live", "judge")
+
+    def commands(self, skill):
+        """(script, flags) for each code span that runs one of the repository's scripts."""
+        for span in re.findall(r"`([^`]+)`", (SKILLS / skill / "SKILL.md").read_text()):
+            words = span.split()
+            for i, word in enumerate(words):
+                if word.endswith((".py", ".sh")) and not word.startswith(("-", "$")) and ":" not in word:
+                    yield word, [w.split("=")[0] for w in words[i + 1:] if w.startswith("--")]
+                    break
+
+    def test_every_named_script_exists_and_takes_the_flags_named(self):
+        for skill in ("airline-support", "tau2-live"):
+            found = list(self.commands(skill))
+            self.assertTrue(found, skill)
+            for script, flags in found:
+                paths = [ROOT / home / script for home in self.HOMES if (ROOT / home / script).is_file()]
+                self.assertTrue(paths, f"{skill} names {script}, which is not a script of this repository")
+                for flag in (f for f in flags if f != "--help"):  # every script answers it with its usage
+                    self.assertTrue(declares(paths[0], flag), f"{skill}: {script} takes no {flag}")
+
+    def test_a_flag_a_script_only_passes_on_is_not_one_it_takes(self):
+        self.assertTrue(declares(ROOT / "examples" / "tau2-live" / "evaluate.py", "--judge"))
+        self.assertFalse(declares(ROOT / "examples" / "tau2-live" / "evaluate.py", "--payloads"))
+
+
 if __name__ == "__main__":
     unittest.main()

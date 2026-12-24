@@ -36,6 +36,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import r1_exit
+
 HERE = Path(__file__).resolve().parent
 FIXTURE = HERE / "range" / "fixture"
 
@@ -193,12 +195,12 @@ def main() -> None:
                     help="answer the windows only: derive names each placed deal with no answer and writes nothing")
     args = ap.parse_args()
     if args.work.exists() and any(args.work.iterdir()):
-        sys.exit(f"{args.work} is not empty")
+        raise r1_exit.Refusal(f"{args.work} is not empty")
     out = range_report(args.work.resolve(), answer_deals=not args.without_deal_answers)
     print(f"chain: {len(out['chain']['windows'])} windows, {out['chain']['from']} to {out['chain']['to']}")
     if out["bundle"] is None:
-        print("derive refused (no bundle written):", out["derive_refusal"].strip().splitlines()[-1])
-        sys.exit(1)
+        print("no bundle written:", out["derive_refusal"].strip().splitlines()[-1])
+        raise r1_exit.Relayed(out["derive_refusal"])
     cov = out["coverage"]
     print("covered:", cov["covered"])
     for line in cov["deals"]:
@@ -207,4 +209,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    r1_exit.run(main)

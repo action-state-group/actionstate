@@ -157,12 +157,10 @@ class PinCoversTheQuestions(unittest.TestCase):
 
 @unittest.skipIf(_CAPSULE_ENGINE_IMPORT_ERROR is not None,
                  f"capsule-engine not installed ({_CAPSULE_ENGINE_IMPORT_ERROR}); "
-                 "pip install \"git+https://github.com/action-state-group/"
-                 "capsule-engine.git@9069cf70aa562b42c9983d7277ec1ce2e1e34ce5\" "
-                 "(scripts/skills-requirements.txt) in a Python >= 3.11 environment")
+                 "pip install -r scripts/skills-requirements.txt in a Python >= 3.11 environment")
 class RealLoaderAccepts(unittest.TestCase):
     """capsule-engine's own, real, unmodified `_parse_judge_pin()`
-    (`capsule_engine.packs.loader`, commit 9069cf70aa562b42c9983d7277ec1ce2e1e34ce5)
+    (`capsule_engine.packs.loader`, the version scripts/skills-requirements.txt pins)
     called directly on every pin this repo's real call sites actually build.
     No reimplementation here -- this is the authoritative check the portable
     subset below (judge_pin_validate.py) stands in for when this optional
