@@ -51,8 +51,7 @@ def _handled(home: Path, seller: str, deal_id: str) -> bool:
     refused. A junk offer a key can write for free is never accepted, so it never counts against the limit and is dropped."""
     if (home / seller / "handled" / f"{deal_id}.agreed").is_file():
         return True
-    # scenario B: the negotiation's own record says what was agreed (seller_b.Thread, saved as soon as it signs); a buyer's
-    # agreement may never come
+    # scenario B: the negotiation's own record says what was agreed (seller_b.Thread); a buyer's agreement may never come
     return any(t.get("agreed") and deal_id in {t.get("thread"), t.get("agreed"), *t.get("offers", {})} for t in _threads(home, seller))
 
 
@@ -138,22 +137,33 @@ def _forget(home: Path, seller: str, deal_id: str) -> None:
             f.unlink(missing_ok=True)
 
 
+def _closing(home: Path, seller: str) -> set[str]:
+    """The ids of the scenario B negotiations a counter or an acceptance came in for. Only those can have been signed,
+    whatever was written after, so they are never dropped and count against the limit for good."""
+    out: set[str] = set()
+    for t in _threads(home, seller):
+        ids = {t["thread"], *t.get("offers", {})}
+        if any(wire.path(home, seller, d, kind).is_file() for d in ids for kind in ("counter", "accept")):
+            out |= ids
+    return out
+
+
 def _prune_bare_bindings(home: Path, seller: str, now: float) -> None:
     """Drop the bindings no offer followed: a key is free, so a bare ``from`` must not spend the seller's deal budget (or grow
     its book) for ever. The deal's own files go with it."""
     wire = home / "stage" / "wire" / seller
-    kept = _negotiating(home, seller)
+    kept, closing = _negotiating(home, seller), _closing(home, seller)
     for deal_id, (_key, bound_at) in _bindings(home, seller).items():
-        if now - bound_at > (DAY_S if deal_id in kept else BARE_BINDING_S) and not _handled(home, seller, deal_id):
+        if now - bound_at > (DAY_S if deal_id in kept else BARE_BINDING_S) and deal_id not in closing and not _handled(home, seller, deal_id):
             _forget(home, seller, deal_id)
 
 
 def _live(home: Path, seller: str, now: float) -> dict[str, tuple[str, float]]:
     """The bindings that stand at ``now``: :func:`_bindings` less the bare ones :func:`_prune_bare_bindings` would drop first. Every
     count below is taken over these, so the read (:func:`allowance`) and the decision (:func:`_caps`, which prunes first) agree."""
-    kept = _negotiating(home, seller)
+    kept, closing = _negotiating(home, seller), _closing(home, seller)
     return {d: (k, t) for d, (k, t) in _bindings(home, seller).items()
-            if now - t <= (DAY_S if d in kept else BARE_BINDING_S) or _handled(home, seller, d)}
+            if now - t <= (DAY_S if d in kept else BARE_BINDING_S) or d in closing or _handled(home, seller, d)}
 
 
 def _counted(live: dict[str, tuple[str, float]], caller: str, now: float) -> list[float]:
@@ -166,7 +176,7 @@ def _new_deal_refusal(home: Path, seller: str, caller: str, now: float) -> str |
     decides a new deal by it, and :func:`allowance` reports it before the buyer asks the person anything."""
     live = _starts(home, seller, _live(home, seller, now))
     # scenario B signs in a later round, so the book's limit is taken at the ask: every negotiation still standing counts, signed
-    # or not, and none can be signed that was not counted here
+    # or not; none can be signed that was not counted here, and none that a counter or an acceptance came in for is dropped
     if (len(live) if cast.SCENARIO == "b" else sum(1 for d in live if _handled(home, seller, d))) >= MAX_GUEST_DEALS:
         return LIMIT_LINE.format(n=MAX_GUEST_DEALS)
     if len(_counted(live, caller, now)) >= MAX_DEALS_PER_KEY_DAY:  # live: already one per deal

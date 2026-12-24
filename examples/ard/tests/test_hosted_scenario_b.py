@@ -219,17 +219,19 @@ def test_no_ask_is_taken_that_could_agree_past_the_books_limit(tmp_path, monkeyp
     assert set(ep._bindings(tmp_path, "sparrow")) == {"deal-signed"}
 
 
-def test_a_signed_negotiation_is_on_record_even_if_its_answer_is_not_written(tmp_path):
-    saved = []
-    seller = sb.SellerB.__new__(sb.SellerB)
-    seller.p = type("P", (), {"name": "sparrow", "admit": lambda *a: None, "intent": lambda *a, **k: None,
-                              "agree": lambda *a: {"file": str(tmp_path / "gone")}})()
-    seller._price_code = lambda *a: None
-    seller._save = lambda th: saved.append(th.agreed)
-    th = sb.Thread("deal-ask1", "guest", "k1", "dock-usb4", {})
-    with pytest.raises(OSError):
-        seller._agree(th, "deal-offer1", "digest", {"price_msat": 1500}, under="deal-offer1", why={})
-    assert saved == ["deal-offer1"]
+@pytest.mark.parametrize("kind", ["counter", "accept"])
+def test_a_negotiation_that_may_have_been_signed_is_never_dropped(tmp_path, monkeypatch, kind):
+    monkeypatch.setattr(cast, "SCENARIO", "b")
+    monkeypatch.setattr(ep, "MAX_GUEST_DEALS", 1)
+    bind, thread = _book(tmp_path)
+    bind("deal-ask1", "ask", age=2 * ep.DAY_S)
+    bind("deal-o1", kind, age=2 * ep.DAY_S)
+    thread("deal-ask1", offers=["deal-o1"])  # its signing was never written down
+    later = time.time()
+    ep._prune_bare_bindings(tmp_path, "sparrow", later)
+    assert set(ep._bindings(tmp_path, "sparrow")) == {"deal-ask1", "deal-o1"}
+    with pytest.raises(ep.Refused):
+        ep._caps(tmp_path, "sparrow", "ask", "deal-new", "k2", later)
 
 
 def test_an_expired_negotiation_leaves_nothing_that_stops_the_same_ask(tmp_path, monkeypatch):
