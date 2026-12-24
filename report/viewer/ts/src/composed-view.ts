@@ -69,11 +69,12 @@ function unreadHistory(
     // Only a name of the profile's own form is repeated on the page.
     const named =
       typeof profile === "string" &&
-      /^evidence-interop\/[0-9]{1,3}$/.test(profile)
-        ? profile
-        : "another version";
+      /^evidence-interop\/[0-9]{1,3}$/.test(profile);
+    const why = named
+      ? `was made under ${profile}. This page checks the signature of a History answer only under ${HISTORY_PROFILE}, so it did not check this one.`
+      : "does not name an evidence-interop version, so this page did not check its signature.";
     return [
-      `${m.id}: this History answer was made under ${named}. This page checks the signature of a History answer only under ${HISTORY_PROFILE}, so it did not check this one. The signature was found neither valid nor invalid.`,
+      `${m.id}: this History answer ${why} The signature was found neither valid nor invalid.`,
     ];
   });
 }

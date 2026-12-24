@@ -12,7 +12,7 @@
 // output for it.
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildVerifiedBundleContext,
   EXTENSION_NOT_INTERPRETED,
@@ -314,16 +314,55 @@ describe("a History answer under a profile the page does not read (agent-action-
     expect(sentences(root)).toEqual([]);
   });
 
-  it("repeats no text a file puts in place of a profile name", async () => {
-    const bundle = structuredClone(HISTORY.evidence_interop_0);
-    const block = (bundle.extensions as Obj)["composed/v1"] as {
-      members: { id: string; history?: { envelope: Obj } }[];
-    };
-    for (const m of block.members)
-      if (m.history) m.history.envelope.profile = "<b>checked and valid</b>";
-    const [first] = sentences(await render(await sealed(bundle)));
-    expect(first).toContain("was made under another version.");
-    expect(first).not.toContain("checked and valid");
+  it("says a missing or malformed version is not named, and repeats no text put in its place", async () => {
+    for (const profile of [
+      undefined,
+      7,
+      "",
+      "evidence-interop/",
+      "<b>checked and valid</b>",
+    ]) {
+      const bundle = structuredClone(HISTORY.evidence_interop_3);
+      const block = (bundle.extensions as Obj)["composed/v1"] as {
+        members: { id: string; history?: { envelope: Obj } }[];
+      };
+      for (const m of block.members) {
+        if (!m.history) continue;
+        if (profile === undefined) delete m.history.envelope.profile;
+        else m.history.envelope.profile = profile;
+      }
+      const [first] = sentences(await render(await sealed(bundle)));
+      expect(first).toBe(
+        "history-a: this History answer does not name an evidence-interop version, so this page did not check its signature. The signature was found neither valid nor invalid.",
+      );
+    }
+  });
+
+  it("gives no version as the reason when the browser cannot check the signature", async () => {
+    const bundle = await sealed(HISTORY.evidence_interop_3);
+    // Only the answers' own signatures: a page whose outer signatures were not
+    // checked either draws no section at all.
+    const real = crypto.subtle.verify.bind(crypto.subtle);
+    const verify = vi
+      .spyOn(crypto.subtle, "verify")
+      .mockImplementation(async (algorithm, key, signature, data) => {
+        if (
+          new TextDecoder()
+            .decode(data)
+            .includes('"profile":"evidence-interop/3"')
+        )
+          throw new DOMException("no Ed25519", "NotSupportedError");
+        return real(algorithm, key, signature, data);
+      });
+    try {
+      const root = await render(bundle);
+      expect(
+        root.querySelector('[data-section="composition"]')?.textContent,
+      ).toContain("history_signature_unverified:history-a");
+      expect(sentences(root)).toEqual([]);
+    } finally {
+      verify.mockRestore();
+    }
   });
 });
 
