@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import json
 import sys
 import time
 from pathlib import Path
@@ -330,11 +331,21 @@ def hosted_entries(script: "Script", deal: buyer.Deal) -> None:
         entries = script.adjudicator.entries(case)
         if len(entries) == 2 and all(e.get("state") == "entered" for e in entries):
             print("Both parties entered the ruling.")
-            return
+            break
         if time.time() > stop:
             print("Not both parties' entries reached the adjudicator in time.")
             return
         time.sleep(1)
+    # the seller's card is as of a whole minute: wait for one that counts the ruling, so the next read of it shows it
+    stop = time.time() + 150
+    while time.time() < stop:
+        script.nudge(deal.seller)
+        card, _, _ = flow.read_card(script.maya.write("card.json", json.loads(
+            link.ard_get(BUYER, deal.seller, f"/cards/{deal.seller}.json"))))
+        if card["disputes"]["received"]["by_outcome"]["against"] and card["outcomes"]["did_not_hold"]:
+            return
+        time.sleep(5)
+    print("The seller's History card does not count the ruling yet.")
 
 
 def cmd_seed(args) -> int:
