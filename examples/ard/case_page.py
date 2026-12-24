@@ -18,7 +18,6 @@ import wire
 
 REASON = "The adjudicator's reason, which the signed ruling does not carry:"
 NOT_RULED = "There is no ruling on this case yet, so there is no case page to show."  # Sherlock's words (Buzz b058726a)
-ENDED = "This case ended without a ruling, so there is no case page to show."
 NO_BOOK = ("The ruling is made, but neither side has sent back records that show it was entered and what it rests on, "
            "so there is no case page to show.")
 
@@ -44,27 +43,31 @@ def _copy_holds(path: Path, deal_id: str, ruling: str, record: str) -> bool:
         return False
 
 
-def books_of(home: Path, deal_id: str, ruling: str, record: str = "") -> list[Path]:
+def books_of(home: Path, deal_id: str, ruling: str, into: Path, record: str = "") -> list[Path]:
     """The copies of the deal the adjudicator holds that have the case's ruling entered and also hold ``record``, the one
-    the ruling rests on (a party's copy need not hold the other side's statement): the buyer's first, then the seller's."""
-    paths = (wire.path(home, adj.ADJUDICATOR, deal_id, f"book-{side}") for side in ("buyer", "seller"))
-    return [p for p in paths if p.is_file() and _copy_holds(p, deal_id, ruling, record)]
-
-
-def _ended(case: dict) -> bool:
-    """Both sides answered and the check, on exactly these answers, does not decide: no person rules in this demo, so no
-    ruling will come."""
-    return len(case["answers"]) == 2 and adj.needs_person(case["decision"], case["answers"])
+    the ruling rests on (a party's copy need not hold the other side's statement): the buyer's first, then the seller's.
+    What is returned are snapshots in ``into``, the bytes that were checked: a party may send its copy again at any time."""
+    snapshots = []
+    for side in ("buyer", "seller"):
+        path = wire.path(home, adj.ADJUDICATOR, deal_id, f"book-{side}")
+        if not path.is_file():
+            continue
+        snapshot = into / f"book-{side}.json"
+        snapshot.write_bytes(path.read_bytes())
+        if _copy_holds(snapshot, deal_id, ruling, record):
+            snapshots.append(snapshot)
+    return snapshots
 
 
 def case_page(a: adj.Adjudicator, case: dict) -> CasePage:
     """The page of ``case`` (one of :meth:`adjudicator.Adjudicator.cases`), written to a folder of its own."""
     if not case["ruling"]:
-        raise pt.Refused(ENDED if _ended(case) else NOT_RULED)
-    books = books_of(a.home, case["deal_id"], case["ruling"]["ruling"], case["ruling"].get("decided_by", ""))
+        raise pt.Refused(NOT_RULED)  # not "ended": a side that answers again may still get it ruled (#1818)
+    into = Path(tempfile.mkdtemp(prefix="ard-case-"))
+    books = books_of(a.home, case["deal_id"], case["ruling"]["ruling"], into, case["ruling"].get("decided_by", ""))
     if not books:
         raise pt.Refused(NO_BOOK)
-    out = Path(tempfile.mkdtemp(prefix="ard-case-")) / f"case-{case['deal_id'][5:13]}.html"
+    out = into / f"case-{case['deal_id'][5:13]}.html"
     for i, book in enumerate(books):  # a copy that does not verify is refused: the other side's may
         try:
             a.party.run("report", "--copy", str(book), "--html", str(out))

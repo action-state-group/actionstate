@@ -55,7 +55,7 @@ def world(tmp_path, monkeypatch):
 
 
 @needs_binary
-def test_the_page_is_drawn_from_the_adjudicators_copy_and_shows_the_ruling(world, monkeypatch):
+def test_the_page_is_drawn_from_the_adjudicators_copy_and_shows_the_ruling(world, monkeypatch, tmp_path):
     home, becket, sellers, a = world
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)
@@ -78,7 +78,7 @@ def test_the_page_is_drawn_from_the_adjudicators_copy_and_shows_the_ruling(world
     decided = case["ruling"]["decided_by"]  # the seller's own statement
     _entered(home, deal.deal_id, becket, "buyer", "sparrow")
     _entered(home, deal.deal_id, sparrow.p, "seller", "becket")  # the world's seller loop may have sent it already
-    assert decided in cp.books_of(home, deal.deal_id, case["ruling"]["ruling"], decided)[0].read_text()
+    assert decided in cp.books_of(home, deal.deal_id, case["ruling"]["ruling"], tmp_path, decided)[0].read_text()
     for q in (becket, sparrow.p):
         shutil.rmtree(q.dir)  # the page needs nothing of a party's own folder
     page = cp.case_page(a, case)
@@ -114,15 +114,20 @@ def _copy(path, own=(), ruling="digest-1", deal_id="deal-0123456789abcdef", audi
 def test_only_a_copy_holding_the_ruling_and_its_record_is_drawn(tmp_path):
     deal = "deal-0123456789abcdef"
     buyers, sellers = (wire.path(tmp_path, adj.ADJUDICATOR, deal, f"book-{s}") for s in ("buyer", "seller"))
+    into = tmp_path / "snapshots"
+    into.mkdir()
+
+    def of(ruling, record=""):
+        return [p.stem for p in cp.books_of(tmp_path, deal, ruling, into, record)]
     _copy(buyers, ["aa11"])  # names bb22 in its records, does not hold it
-    assert cp.books_of(tmp_path, deal, "digest-1", "bb22") == []
-    assert cp.books_of(tmp_path, deal, "digest-2") == []  # another ruling
-    assert cp.books_of(tmp_path, deal, "digest-1") == [buyers]  # a ruling resting on no one record
+    assert of("digest-1", "bb22") == []
+    assert of("digest-2") == []  # another ruling
+    assert of("digest-1") == ["book-buyer"]  # a ruling resting on no one record
     _copy(sellers, ["bb22"])
-    assert cp.books_of(tmp_path, deal, "digest-1", "bb22") == [sellers]
+    assert of("digest-1", "bb22") == ["book-seller"]
     for wrong in ({"deal_id": "deal-ffffffffffffffff"}, {"audience": "counterparty"}, {"ruling": "digest-2"}):
         _copy(sellers, ["bb22"], **wrong)
-        assert cp.books_of(tmp_path, deal, "digest-1", "bb22") == []
+        assert of("digest-1", "bb22") == []
 
 
 def test_a_copy_that_does_not_verify_gives_way_to_the_other_sides(tmp_path, monkeypatch):
@@ -146,12 +151,12 @@ def test_a_copy_that_does_not_verify_gives_way_to_the_other_sides(tmp_path, monk
 
 
 @pytest.mark.parametrize("answers, decision, said", [
-    (2, {"needs_person": "neither side states the row"}, cp.ENDED),
+    (2, {"needs_person": "neither side states the row"}, cp.NOT_RULED),
     (1, {"needs_person": "neither side states the row"}, cp.NOT_RULED),  # a second answer may still decide it
     (2, {"needs_person": "capsulectl could not check the case", "retry": True}, cp.NOT_RULED),
     (2, {"needs_person": "neither side states the row", "digests": {"buyer": "of an older answer"}}, cp.NOT_RULED),
     (0, None, cp.NOT_RULED)])
-def test_a_case_with_no_ruling_says_whether_one_can_still_come(tmp_path, answers, decision, said):
+def test_a_case_with_no_ruling_says_there_is_no_ruling_yet(tmp_path, answers, decision, said):
     sides = ("buyer", "seller")[:answers]
     if decision:
         decision = {**decision, "answers": dict.fromkeys(sides, "")}

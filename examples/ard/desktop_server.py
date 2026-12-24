@@ -2890,7 +2890,9 @@ def ard_open_case_page(deal: str = "") -> None:
     if not cases:
         print(NO_CASE_LINE)
         return
-    case = next((c for c in reversed(cases) if c["ruling"]), cases[-1])
+    ruled = [c for c in cases if c["ruling"]]
+    case = max(ruled, key=lambda c: wire.path(a.home, adj.ADJUDICATOR, c["deal_id"], "ruling").stat().st_mtime_ns,
+               default=cases[-1])
     try:
         page = case_page.case_page(a, case)
     except pt.Refused as exc:
