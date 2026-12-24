@@ -31,8 +31,8 @@ It first downloads and installs what the demo needs. Then it asks for your one c
 
 The screen shows `Type 1 or 2, then press Return:`.
 
-- With a Claude Code subscription, type **1**. If a browser page opens, sign in there. If the screen shows `Paste code here if prompted >`, paste the code the page gives.
-- With a ChatGPT account or an API key, type **2**.
+- With a Claude Code subscription, type **1**. The Terminal installs what Claude Code needs, or says it is already installed. If a browser page opens, sign in there. If the screen shows `Paste code here if prompted >`, paste the code the page gives.
+- With a ChatGPT account or an API key, type **2**. The Terminal asks for nothing more here: you sign in or paste your key in the Goose window, below.
 
 Then, either way, a small Goose window opens (the demo's own copy, never your settings):
 
@@ -43,7 +43,7 @@ Then, either way, a small Goose window opens (the demo's own copy, never your se
 - A privacy screen appears. Untick "Share anonymous usage data" if you like, then click Get Started.
 - With ChatGPT only: open Settings, then Models, and pick `gpt-5.6-sol` (the AI model to use; the one Goose picks first does not work with a ChatGPT account).
 - Type `hello` in the chat. An answer means the model works.
-- Go back to where you pasted the command and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. Otherwise set-up goes on by itself.
+- Go back to where you pasted the command, which shows `When it has answered, press Return here:`, and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. The model check has passed when no `Not yet:` line follows and set-up goes on by itself.
 
 **Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>` (a commit is the code's version number) and end `provider <the one you chose>`, then `Next: "In every terminal" in the RUNBOOK.` If it stops with a message instead, do what it says and run the same line again: it skips what is already done.
 
