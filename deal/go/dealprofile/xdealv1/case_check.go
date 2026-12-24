@@ -391,6 +391,303 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 	return out, err
 }
 
+// ErrDecisionConflict refuses a decision the case book's earlier records
+// rule out (PROFILE.md section 5): a second, different decision on one
+// challenge, a second "replaced" of one ruling, or a replacement of a ruling
+// that is not the one that applies.
+var ErrDecisionConflict = errors.New("xdealv1: the case book's earlier records rule out this decision")
+
+// Decide is the adjudicator's decision on one challenge: the party's
+// challenge as received (its book pair), the outcome, and, exactly when the
+// outcome is OutcomeReplaced, the new ruling (Case.RulingOf builds it).
+type Decide struct {
+	Challenge   []byte
+	Outcome     string
+	Replacement *RulingBody
+}
+
+// SealedDecision is a challenge_decision in the case book and, for a
+// "replaced" one, the replacement ruling sealed just before it.
+type SealedDecision struct {
+	Decision    SealedRuling
+	Replacement *SealedRuling
+}
+
+// caseEntry is one record of a case book as read.
+type caseEntry struct {
+	row    evidencebook.Record
+	rec    Record
+	digest string
+	seq    uint64
+}
+
+// appliedRulings is, per row, the digest of the ruling that applies among a
+// case book's records of one deal, in book order: the first final ruling,
+// moved on by each "replaced" decision of the ruling that then applies.
+// Times are the reader's: this is the book's state once every decision
+// counts.
+func appliedRulings(entries []caseEntry) map[string]string {
+	rows := map[string]string{} // ruling digest -> row
+	applied := map[string]string{}
+	for _, e := range entries {
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok {
+			rows[e.digest] = rb.Row
+			if rb.Final && applied[rb.Row] == "" {
+				applied[rb.Row] = e.digest
+			}
+			continue
+		}
+		d, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
+		if !ok || d.Outcome != OutcomeReplaced || d.Replacement == nil {
+			continue
+		}
+		row := rows[d.Ruling.Digest]
+		if row != "" && rows[d.Replacement.Digest] == row && (applied[row] == d.Ruling.Digest || applied[row] == "") {
+			applied[row] = d.Replacement.Digest
+		}
+	}
+	return applied
+}
+
+// SealDecision seals the adjudicator's decision on one challenge in the case
+// book of c, at time at, once: the same decision again is the existing record.
+// For OutcomeReplaced the new ruling is sealed just before the decision, which
+// names its digest; a seal that stopped between the two is finished by a
+// retry with the same Decide. Until the decision is there the replacement has
+// no effect. The replacement is a final ruling on the challenged ruling's
+// row, with its keys, forum and rules digest, and c's read and sources.
+func SealDecision(ctx context.Context, shelf *evidencebook.Shelf, c Case, d Decide, at time.Time) (SealedDecision, error) {
+	var out SealedDecision
+	if shelf.RecordKey().Alg != cosekey.AlgEdDSA {
+		return out, ErrAdjudicatorKey
+	}
+	switch {
+	case d.Outcome != OutcomeUpheld && d.Outcome != OutcomeReplaced && d.Outcome != OutcomeNotTaken:
+		return out, caseErr("a decision is %s, %s or %s", OutcomeUpheld, OutcomeReplaced, OutcomeNotTaken)
+	case (d.Replacement != nil) != (d.Outcome == OutcomeReplaced):
+		return out, caseErr("a decision names a replacement exactly when it is %s", OutcomeReplaced)
+	}
+	book, err := shelf.Open(ctx, c.LogID)
+	if err != nil {
+		return out, err
+	}
+	entries, err := caseEntries(ctx, book, c.DealID)
+	if err != nil {
+		return out, err
+	}
+	var rulings []string
+	for _, e := range entries {
+		if _, ok := bodyOf[RulingBody](e.rec.Body); ok {
+			rulings = append(rulings, e.digest)
+		}
+	}
+	read, err := CheckCaseRecord(d.Challenge, c, rulings)
+	if err != nil {
+		return out, err
+	}
+	db, ok := bodyOf[DisputeBody](read.Record.Body)
+	if !ok || db.Kind != KindChallenge {
+		return out, caseErr("the record is not a challenge")
+	}
+	challenge, err := Digest(read.Record)
+	if err != nil {
+		return out, err
+	}
+	var challenged *RulingBody
+	for _, e := range entries {
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && e.digest == db.Ruling.Digest {
+			challenged = rb
+		}
+	}
+	if challenged.Row != c.Row {
+		return out, caseErr("the challenged ruling is on row %s, the case on row %s", challenged.Row, c.Row)
+	}
+	body := ChallengeDecisionBody{Ruling: *db.Ruling, Challenge: RefTo(challenge), Outcome: d.Outcome}
+	var wantRuling []byte
+	if r := d.Replacement; r != nil {
+		switch {
+		case !r.Final:
+			return out, caseErr("a replacement is a final ruling")
+		case r.Row != challenged.Row || r.Keys != challenged.Keys || r.Forum != challenged.Forum || r.RulesDigest != challenged.RulesDigest:
+			return out, caseErr("a replacement has the challenged ruling's row, keys, forum and rules digest")
+		case !sameRead(r.Read, c.Read) || !sameSources(r.Sources, c.Sources):
+			return out, caseErr("the replacement's read and sources are not what the case read")
+		case c.Sources != nil && r.Against.V != nil && !shownOf(c, *r.Against.V):
+			return out, caseErr("the ruling goes against the %s, none of whose records the case read", *r.Against.V)
+		}
+		if wantRuling, err = bodyBytes(*r); err != nil {
+			return out, err
+		}
+	}
+
+	// decided looks for a decision of this challenge already in the book, and
+	// refuses what the book's earlier records rule out. replacement is the
+	// digest of the replacement ruling, "" while it is not sealed.
+	decided := func(entries []caseEntry) (existing *caseEntry, replacement string, err error) {
+		replaced := false
+		for _, e := range entries {
+			if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && wantRuling != nil && e.digest != db.Ruling.Digest {
+				got, err := bodyBytes(*rb)
+				if err != nil {
+					return nil, "", err
+				}
+				if bytes.Equal(got, wantRuling) {
+					replacement = e.digest
+				}
+			}
+			x, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
+			if !ok {
+				continue
+			}
+			if x.Challenge.Digest == challenge {
+				same := x.Outcome == d.Outcome && (x.Replacement == nil || x.Replacement.Digest == replacement)
+				if !same {
+					return nil, "", ErrDecisionConflict
+				}
+				e := e
+				return &e, replacement, nil
+			}
+			if x.Ruling.Digest == db.Ruling.Digest && x.Outcome == OutcomeReplaced {
+				replaced = true
+			}
+		}
+		switch {
+		case replaced && d.Outcome != OutcomeNotTaken:
+			return nil, "", ErrDecisionConflict
+		case d.Outcome == OutcomeReplaced:
+			if a := appliedRulings(entries)[challenged.Row]; a != "" && a != db.Ruling.Digest {
+				return nil, "", ErrDecisionConflict
+			}
+		}
+		return nil, replacement, nil
+	}
+
+	if d.Replacement != nil {
+		sealed, err := appendCase(ctx, book, c, TypeRuling, d.Replacement, at, func(entries []caseEntry) (*caseEntry, error) {
+			_, replacement, err := decided(entries)
+			if err != nil {
+				return nil, err
+			}
+			for i := range entries {
+				if entries[i].digest == replacement {
+					return &entries[i], nil
+				}
+			}
+			return nil, nil
+		}, func(rec Record) error { return CheckRuling(rec, c.Agreement) })
+		if err != nil {
+			return out, err
+		}
+		out.Replacement = &sealed
+		ref := RefTo(sealed.Digest)
+		body.Replacement = &ref
+	}
+	out.Decision, err = appendCase(ctx, book, c, TypeChallengeDecision, &body, at, func(entries []caseEntry) (*caseEntry, error) {
+		existing, _, err := decided(entries)
+		return existing, err
+	}, nil)
+	return out, err
+}
+
+// caseEntries is every record of the case book, of the deal dealID.
+func caseEntries(ctx context.Context, book *evidencebook.Book, dealID string) ([]caseEntry, error) {
+	size := book.Size()
+	if size == 0 {
+		return nil, nil
+	}
+	rows, err := book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: size})
+	if err != nil {
+		return nil, err
+	}
+	var out []caseEntry
+	for i, r := range rows {
+		rec, kind, err := v1Payload(ctx, book, r)
+		if err != nil {
+			return nil, err
+		}
+		if kind != payloadV1 {
+			return nil, fmt.Errorf("xdealv1: the case book's record %d is not readable", i+1)
+		}
+		if rec.Block.DealID != dealID {
+			continue
+		}
+		digest, err := Digest(rec)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, caseEntry{row: r, rec: rec, digest: digest, seq: uint64(i + 1)})
+	}
+	return out, nil
+}
+
+// appendCase appends one record of type t to the case book at its next place,
+// unless have names the record already there. have runs on every try, over
+// the book as it then is.
+func appendCase(ctx context.Context, book *evidencebook.Book, c Case, t string, body Body, at time.Time,
+	have func([]caseEntry) (*caseEntry, error), check func(Record) error) (SealedRuling, error) {
+	var out SealedRuling
+	err := placeappend.Append(ctx, book, func(size uint64) (placeappend.Try, error) {
+		var rows []evidencebook.Record
+		if size > 0 {
+			var err error
+			if rows, err = book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: size}); err != nil {
+				return placeappend.Try{}, err
+			}
+		}
+		entries, err := caseEntries(ctx, book, c.DealID)
+		if err != nil {
+			return placeappend.Try{}, err
+		}
+		var bookID, prevID string
+		if len(rows) > 0 {
+			bookID, prevID = rows[0].RecordID, rows[len(rows)-1].RecordID
+		}
+		old, err := have(entries)
+		if err != nil {
+			return placeappend.Try{}, err
+		}
+		if old != nil {
+			out, err = sealedAt(ctx, book, old.row, old.rec, old.seq, bookID, true)
+			return placeappend.Try{Skip: true}, err
+		}
+		block := Block{Profile: Profile, Canonicalization: Canonicalization, DealID: c.DealID,
+			RecordType: t, At: at.UTC().Format(time.RFC3339), Seq: int64(size) + 1}
+		if size > 0 {
+			last := rows[len(rows)-1]
+			if len(last.Header.PayloadCommitments) != 1 {
+				return placeappend.Try{}, fmt.Errorf("xdealv1: the case book's last record has no record digest")
+			}
+			prev := RefTo(last.Header.PayloadCommitments[0])
+			block.Prev = &prev
+		}
+		rec := Record{Block: block, Body: body}
+		if err := Check(rec); err != nil {
+			return placeappend.Try{}, err
+		}
+		if check != nil {
+			if err := check(rec); err != nil {
+				return placeappend.Try{}, err
+			}
+		}
+		entry, err := BookEntry(rec, prevID)
+		if err != nil {
+			return placeappend.Try{}, err
+		}
+		return placeappend.Try{Entry: entry, Done: func(stored evidencebook.Record) error {
+			if bookID == "" {
+				bookID = stored.RecordID
+			}
+			var err error
+			out, err = sealedAt(ctx, book, stored, rec, size+1, bookID, false)
+			return err
+		}}, nil
+	}, placeappend.Tries)
+	if errors.Is(err, placeappend.ErrKeptChanging) {
+		return SealedRuling{}, fmt.Errorf("%w: the case book kept changing while the record was sealed", evidencebook.ErrBusy)
+	}
+	return out, err
+}
+
 // SealedRulingBody is the ruling of c's deal that the case book already holds with
 // body's content, the challenge deadline aside: the first deadline an
 // adjudicator sealed stays the ruling's, so a retry of a ruling resends the
