@@ -6,7 +6,7 @@
 #
 # Push the annotated tag release-set/vN at COMMIT first. A published release here is immutable and its tag name cannot be used
 # again, so the release is created as a draft, its asset is downloaded back and compared with the manifest at COMMIT, and it is
-# published only when name, bytes and release_set agree. Afterwards `resolve --release` must return that set.
+# published only when name and bytes (so release_set) agree. Afterwards `resolve --release` must return that set.
 # A check that fails before publishing leaves the draft, which nothing resolves; delete it, fix, and run again.
 set -euo pipefail
 
@@ -26,22 +26,32 @@ git -C "$ROOT" show "$commit:release-set/release-set.json" >"$work/want/release-
 n=$("$PY" -I -c 'import json,sys; print(int(json.load(open(sys.argv[1]))["release_set"]))' "$work/want/release-set.json") \
   || die "the manifest at $commit names no release_set"
 tag=release-set/v$n
-refs=$(git -C "$ROOT" ls-remote "https://github.com/$REPO" "refs/tags/$tag" "refs/tags/$tag^{}") || die "could not read the tags of $REPO"
-at=$(printf '%s\n' "$refs" | awk 'END { print $1 }')
-[ -n "$at" ] || die "$REPO has no tag $tag: push it at $commit first"
-[ "$at" = "$commit" ] || die "tag $tag is at $at, not $commit"
+"$PY" "$ROOT/scripts/release_set_drift.py" manifest "$work/want/release-set.json" >/dev/null \
+  || die "the manifest at $commit is not a valid set; nothing was created"
+# tag_at_commit: the annotated tag named exactly, peeled, is COMMIT (ls-remote also matches refs that merely end so)
+tag_at_commit() {
+  local refs at
+  refs=$(git -C "$ROOT" ls-remote "https://github.com/$REPO" "refs/tags/$tag" "refs/tags/$tag^{}") || die "could not read the tags of $REPO"
+  at=$(printf '%s\n' "$refs" | awk -v r="refs/tags/$tag^{}" '$2 == r { print $1 }')
+  [ -n "$at" ] || die "$REPO has no annotated tag $tag: push it at $commit first"
+  [ "$at" = "$commit" ] || die "tag $tag is at $at, not $commit"
+}
+tag_at_commit
 
 gh release create "$tag" "$work/want/release-set.json" -R "$REPO" --draft --verify-tag --latest=false --title "$tag" --notes-file "$notes" >/dev/null \
   || die "could not create the draft release $tag"
-names=$(gh release view "$tag" -R "$REPO" --json assets --jq '.assets[].name') || die "could not read the draft's assets"
-[ "$names" = release-set.json ] || die "the draft $tag carries \"$names\", not release-set.json alone; not published"
-gh release download "$tag" -R "$REPO" --pattern release-set.json --dir "$work/got" || die "could not download the draft's asset; not published"
+# from here on the release is named by its id: what is checked is what is published
+id=$(gh release view "$tag" -R "$REPO" --json databaseId --jq .databaseId) || die "could not read the draft's id; not published"
+[[ "$id" =~ ^[0-9]+$ ]] || die "the draft $tag has no id; not published"
+assets=$(gh api "repos/$REPO/releases/$id" --jq '.assets[] | "\(.id) \(.name)"') || die "could not read the draft's assets; not published"
+[[ "$assets" =~ ^([0-9]+)\ release-set\.json$ ]] || die "the draft $tag carries \"$assets\", not release-set.json alone; not published"
+gh api "repos/$REPO/releases/assets/${BASH_REMATCH[1]}" -H "Accept: application/octet-stream" >"$work/got/release-set.json" \
+  || die "could not download the draft's asset; not published"
 cmp -s "$work/want/release-set.json" "$work/got/release-set.json" \
   || die "the draft's release-set.json differs from the manifest at $commit; not published"
-[ "$("$PY" -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["release_set"])' "$work/got/release-set.json")" = "$n" ] \
-  || die "the draft's release-set.json is not release set $n; not published"
+tag_at_commit
 
-gh release edit "$tag" -R "$REPO" --draft=false --latest=false >/dev/null || die "could not publish $tag"
+gh api -X PATCH "repos/$REPO/releases/$id" -F draft=false -f make_latest=false >/dev/null || die "could not publish $tag"
 "$PY" "$ROOT/scripts/release_set_drift.py" resolve --release --repo "$REPO" "$work/resolved.json" >/dev/null \
   || die "$tag is published, but resolve --release fails: tell the coordinator at once"
 "$PY" -I - "$ROOT" "$work/want/release-set.json" "$work/resolved.json" "$tag" "$commit" <<'PY' || die "$tag is published, but resolve --release does not return it: tell the coordinator at once"

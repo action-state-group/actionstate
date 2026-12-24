@@ -181,8 +181,9 @@ links.
 
 ## Sets 9 and 10
 
-Set 9 was never published: its release was made with the asset misnamed, a published release cannot be changed and its tag name
-cannot be used again, so `release-set/v9` is a tag with no release. Set 10 carries the same manifest under the next number.
+Set 9 was never usable: its release went out with the asset misnamed and was removed at once, and on this repository a
+published release's tag name cannot be used again, so `release-set/v9` is a tag with no release. Set 10 carries the same
+manifest under the next number.
 
 ## Running a set before it is published
 

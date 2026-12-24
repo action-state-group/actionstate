@@ -14,35 +14,42 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT = "a" * 40
 
-# git: `show` prints the manifest, `ls-remote` the tag's lines
+# git: `show` prints the manifest, `ls-remote` the tag's lines ($STUB/refs-later from the second call on)
 GIT = r'''
 shift 2
-case $1 in show) cat "$STUB/manifest" ;; ls-remote) cat "$STUB/refs" ;; esac
+case $1 in
+  show) cat "$STUB/manifest" ;;
+  ls-remote) if [ -f "$STUB/asked" ] && [ -f "$STUB/refs-later" ]; then cat "$STUB/refs-later"; else cat "$STUB/refs"; fi; touch "$STUB/asked" ;;
+esac
 '''
-# gh: create keeps the uploaded file under its own name (or $STUB/asset-name), view lists it, download copies it back
+# gh: create keeps the uploaded file under its own name (or $STUB/asset-name); the draft is release 7, its asset 8
 GH = r'''
 echo "$*" >>"$STUB/log"
-case "$2" in
-  create) mkdir -p "$STUB/draft"; cp "$4" "$STUB/draft/$(cat "$STUB/asset-name" 2>/dev/null || basename "$4")"
-          [ ! -f "$STUB/altered" ] || echo ' ' >>"$STUB/draft/release-set.json" ;;
-  view) ls "$STUB/draft" ;;
-  download) while [ $# -gt 0 ]; do [ "$1" != --dir ] || cp "$STUB/draft/release-set.json" "$2/"; shift; done ;;
+case "$1 $2" in
+  "release create") mkdir -p "$STUB/draft"; cp "$4" "$STUB/draft/$(cat "$STUB/asset-name" 2>/dev/null || basename "$4")"
+                    [ ! -f "$STUB/altered" ] || echo ' ' >>"$STUB/draft/release-set.json" ;;
+  "release view") echo 7 ;;
+  "api repos/action-state-group/actionstate/releases/7") for f in "$STUB"/draft/*; do echo "8 ${f##*/}"; done ;;
+  "api repos/action-state-group/actionstate/releases/assets/8") cat "$STUB/draft/release-set.json" ;;
+  "api -X") [ ! -f "$STUB/draft-gone" ] || exit 1 ;;
 esac
 '''
 # python3: the drift script's `resolve` writes $STUB/resolved; everything else is the real interpreter
 PY = r'''
-for a in "$@"; do
-  case $a in */release_set_drift.py) cp "$STUB/resolved" "${@: -1}"; exit 0 ;; esac
-done
+case "$*" in
+  */release_set_drift.py\ resolve*) cp "$STUB/resolved" "${@: -1}"; exit 0 ;;
+esac
 exec "$REAL_PYTHON" "$@"
 '''
 
 
-def _run(tmp_path, commit=COMMIT, tag_at=COMMIT, resolved_from="release-set/v10", **flags):
+def _run(tmp_path, commit=COMMIT, tag_at=COMMIT, resolved_from="release-set/v10", number=None, **flags):
     import release_set_drift as rsd
 
     manifest = (ROOT / "release-set" / "release-set.json").read_text()
     n = json.loads(manifest)["release_set"]
+    if number is not None:
+        manifest = manifest.replace(f'"release_set": {n},', f'"release_set": {number},')
     stub = tmp_path
     (stub / "bin").mkdir()
     for name, body in (("git", GIT), ("gh", GH), ("py", PY)):
@@ -54,6 +61,9 @@ def _run(tmp_path, commit=COMMIT, tag_at=COMMIT, resolved_from="release-set/v10"
     (stub / "resolved").write_text(json.dumps({"resolved": {
         "from": resolved_from.replace("v10", f"v{n}"), "commit": COMMIT, "manifest_sha256": rsd.manifest_digest(json.loads(manifest))}}))
     for k, v in flags.items():
+        if k == "refs":
+            (stub / "refs").write_text(v)
+            continue
         (stub / k.replace("_", "-")).write_text(v)
     (stub / "notes").write_text("notes\n")
     (stub / "log").write_text("")
@@ -65,15 +75,15 @@ def _run(tmp_path, commit=COMMIT, tag_at=COMMIT, resolved_from="release-set/v10"
 
 
 def _published(log):
-    return [line for line in log if line.startswith("release edit")]
+    return [line for line in log if line.startswith("api -X PATCH")]
 
 
-def test_it_publishes_a_verified_draft_and_never_as_latest(tmp_path):
+def test_it_publishes_the_draft_it_checked_by_its_id_and_never_as_latest(tmp_path):
     run, log = _run(tmp_path)
     assert run.returncode == 0, run.stdout + run.stderr
     create = next(line for line in log if line.startswith("release create"))
     assert "--draft" in create and "--latest=false" in create and "--verify-tag" in create
-    assert len(_published(log)) == 1 and "--draft=false" in _published(log)[0] and "--latest=false" in _published(log)[0]
+    assert _published(log) == ["api -X PATCH repos/action-state-group/actionstate/releases/7 -F draft=false -f make_latest=false"]
 
 
 @pytest.mark.parametrize("flags, why", [({"asset_name": "at-merge.json"}, "not release-set.json alone"),
@@ -84,9 +94,24 @@ def test_a_wrong_asset_stops_before_publishing(tmp_path, flags, why):
     assert not _published(log)
 
 
-@pytest.mark.parametrize("kw, why", [({"commit": "abc123"}, "full 40-character"), ({"tag_at": "b" * 40}, "not " + COMMIT),
-                                     ({"tag_at": ""}, "has no tag")])
-def test_a_short_commit_or_a_tag_elsewhere_creates_nothing(tmp_path, kw, why):
+def test_a_tag_moved_while_the_draft_was_checked_stops_before_publishing(tmp_path):
+    run, log = _run(tmp_path, refs_later=f"{'b' * 40}\trefs/tags/release-set/v10^{{}}\n")
+    assert run.returncode != 0, run.stdout + run.stderr
+    assert not _published(log)
+
+
+def test_a_draft_that_is_gone_is_not_replaced_by_another(tmp_path):
+    run, _ = _run(tmp_path, draft_gone="x")
+    assert run.returncode != 0 and "could not publish" in run.stderr, run.stdout + run.stderr
+
+
+@pytest.mark.parametrize("kw, why", [
+    ({"commit": "abc123"}, "full 40-character"), ({"tag_at": "b" * 40}, "not " + COMMIT), ({"tag_at": ""}, "no annotated tag"),
+    # a ref that only ends like the tag, or a lightweight tag, is not the tag
+    ({"refs": f"{COMMIT}\trefs/tags/z/refs/tags/release-set/v10^{{}}\n"}, "no annotated tag"),
+    ({"refs": f"{COMMIT}\trefs/tags/release-set/v10\n"}, "no annotated tag"),
+    ({"number": '"10"'}, "release_set"), ({"number": 0}, "not a valid set")])
+def test_a_bad_commit_tag_or_manifest_creates_nothing(tmp_path, kw, why):
     run, log = _run(tmp_path, **kw)
     assert run.returncode != 0 and why in run.stderr, run.stdout + run.stderr
     assert not log
