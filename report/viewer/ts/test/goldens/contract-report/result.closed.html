@@ -170,6 +170,8 @@ table[data-claims="rows"] td:nth-child(4)::before { content: "verdict: "; }
 table[data-claims="rows"] td:nth-child(5)::before { content: "tier: "; }
 table[data-claims="rows"] td:nth-child(6)::before { content: "grade: "; }
 table[data-claims="rows"] td:nth-child(7)::before { content: "type: "; }
+/* An opened claim's record buttons are whole digests: they wrap (#3104). */
+[data-page="result"] button { max-width: 100%; overflow-wrap: anywhere; }
 }
 [data-page="report-rows"] button[aria-expanded="true"], [data-report-date][aria-expanded="true"], [data-case-id][aria-expanded="true"] { font-weight: 600; }
 [data-report-date] { display: block; margin: 0.25rem 0; text-align: start; }

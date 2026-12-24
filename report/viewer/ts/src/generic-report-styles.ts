@@ -22,7 +22,7 @@ export const GENERIC_REPORT_CSS =
 .gr .rnote{font-size:12.5px;color:var(--slate);margin:2px 0 8px}
 .gr .tally{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;margin:4px 0}
 .gr .rname{font-weight:600;color:var(--navy)}
-.gr .rname code,.gr .cid{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all}
+.gr .rname code,.gr .cid{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;overflow-wrap:anywhere}
 .gr ul.claims{list-style:none;margin:6px 0 0;padding:0}
 .gr .claim{margin:4px 0}
 /* An open row's content sits on its summary's column, not on the card's border (#2909). */

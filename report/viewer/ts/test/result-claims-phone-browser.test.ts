@@ -72,6 +72,38 @@ describe.skipIf(executablePath === undefined)(
         rmSync(directory, { recursive: true, force: true });
     });
 
+    it("still fits 393 px with any claim opened", async () => {
+      const context = await browser.newContext({
+        viewport: { width: 393, height: 852 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto(pathToFileURL(file).href);
+        const buttons = page.locator(
+          'table[data-claims="rows"] button[data-claim-id]',
+        );
+        await buttons.first().waitFor();
+        const count = await buttons.count();
+        expect(count).toBeGreaterThan(0);
+        for (let i = 0; i < count; i++) {
+          await buttons.nth(i).click();
+          const wide = await page.evaluate(() => ({
+            page: document.documentElement.scrollWidth,
+            outside: [...document.querySelectorAll("body *")]
+              .filter((e) => e.getBoundingClientRect().right > 393.5)
+              .map(
+                (e) => `${e.tagName} ${(e.textContent ?? "").slice(0, 30)}`,
+              )
+              .slice(0, 6),
+          }));
+          expect(wide.outside).toEqual([]);
+          expect(wide.page).toBeLessThanOrEqual(393);
+        }
+      } finally {
+        await context.close();
+      }
+    }, 120_000);
+
     it("fits 393 px, every cell inside the screen", async () => {
       const context = await browser.newContext({
         viewport: { width: 393, height: 852 },

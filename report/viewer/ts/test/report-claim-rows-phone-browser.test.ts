@@ -64,8 +64,11 @@ function dealsResult(): Obj {
   const doc = ((bundle.disclosures as Obj).result as Obj).agent_input as Obj;
   const rename = (id: string): string =>
     `d${id.slice("claim-".length)}::req-${id.slice("claim-".length)}`;
-  for (const claim of doc.claims as Obj[])
+  for (const claim of doc.claims as Obj[]) {
     claim.id = rename(claim.id as string);
+    // A requirement named by a sentence breaks between its words too.
+    claim.requirement_ref = `Every booking was confirmed before the card was charged (${claim.requirement_ref as string})`;
+  }
   const buckets = (doc.aggregate as Obj).buckets as Record<string, string[]>;
   for (const key of Object.keys(buckets))
     buckets[key] = buckets[key]!.map(rename);
@@ -192,7 +195,9 @@ describe.skipIf(executablePath === undefined)(
           const measured = await page.evaluate(() => {
             const split: string[] = [];
             let words = 0;
-            for (const dd of document.querySelectorAll("dd[data-tier]")) {
+            for (const dd of document.querySelectorAll(
+              "dd[data-tier], .rname code",
+            )) {
               const walk = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT);
               for (let n = walk.nextNode(); n; n = walk.nextNode()) {
                 for (const m of (n.textContent ?? "").matchAll(/[A-Za-z]+/g)) {
