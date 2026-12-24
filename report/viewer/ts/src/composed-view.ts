@@ -121,6 +121,10 @@ function table(
     [...tr.children].forEach((td, i) => {
       td.setAttribute("role", "cell");
       td.setAttribute("data-head", columns[i] ?? "");
+      // Only a cell holding an id or a hash may break inside it; a word stays
+      // whole (#2802).
+      if (/\S{20}/u.test(td.textContent ?? ""))
+        td.setAttribute("data-long", "");
     });
   }
   body.append(...rows);

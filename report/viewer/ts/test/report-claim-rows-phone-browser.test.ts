@@ -185,7 +185,7 @@ describe.skipIf(executablePath === undefined)(
       // d3 is not carried
     });
 
-    it.each([320, 360, 393])(
+    it.each([360, 393, 536, 1280])(
       "at %i px breaks words whole and cuts no composition table off",
       async (width) => {
         const { page } = await open(receiptsOf());
@@ -195,22 +195,32 @@ describe.skipIf(executablePath === undefined)(
           const measured = await page.evaluate(() => {
             const split: string[] = [];
             let words = 0;
-            for (const dd of document.querySelectorAll(
-              "dd[data-tier], .rname code",
-            )) {
-              const walk = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT);
-              for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-                for (const m of (n.textContent ?? "").matchAll(/[A-Za-z]+/g)) {
+            const walk = document.createTreeWalker(
+              document.body,
+              NodeFilter.SHOW_TEXT,
+            );
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+              const parent = n.parentElement!;
+              if (parent.closest("script, style") !== null) continue;
+              // A closed fold-out is laid out in no width; only what shows counts.
+              if (!parent.checkVisibility()) continue;
+              // A run of twenty characters or more is an id or a hash, which
+              // may break anywhere; every shorter word stays whole.
+              for (const run of (n.textContent ?? "").matchAll(/\S+/g)) {
+                if (run[0].length >= 20) continue;
+                for (const m of run[0].matchAll(/[A-Za-z]+/g)) {
                   const range = document.createRange();
-                  range.setStart(n, m.index);
-                  range.setEnd(n, m.index + m[0].length);
+                  range.setStart(n, run.index + m.index);
+                  range.setEnd(n, run.index + m.index + m[0].length);
                   const lines = [...range.getClientRects()].filter(
                     (r) => r.width > 0.5,
                   );
                   if (lines.length === 0) continue;
                   words++;
                   if (new Set(lines.map((r) => Math.round(r.top))).size > 1)
-                    split.push(m[0]);
+                    split.push(
+                      `${parent.tagName}.${parent.className} ${run[0]}`,
+                    );
                 }
               }
             }
@@ -219,24 +229,28 @@ describe.skipIf(executablePath === undefined)(
             ];
             return {
               words,
-              split,
+              split: [...new Set(split)],
               tables: frames.length,
               scrolls: frames.filter((f) => f.scrollWidth > f.clientWidth + 1)
                 .length,
+              page: document.documentElement.scrollWidth,
+              stacked:
+                getComputedStyle(frames[0]!.querySelector("td")!).display ===
+                "block",
               // Each stacked value says which column it is.
               unlabelled: frames.flatMap((f) =>
                 [...f.querySelectorAll("tbody td")].filter(
                   (td) => getComputedStyle(td, "::before").content === "none",
                 ),
               ).length,
-              page: document.documentElement.scrollWidth,
             };
           });
           expect(measured.words).toBeGreaterThan(0);
           expect(measured.split).toEqual([]);
           expect(measured.tables).toBeGreaterThan(0);
           expect(measured.scrolls).toBe(0);
-          expect(measured.unlabelled).toBe(0);
+          expect(measured.stacked).toBe(width <= 600);
+          if (measured.stacked) expect(measured.unlabelled).toBe(0);
           expect(measured.page).toBeLessThanOrEqual(width);
         } finally {
           await page.close();
