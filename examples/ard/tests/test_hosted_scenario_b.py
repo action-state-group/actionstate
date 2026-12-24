@@ -219,19 +219,21 @@ def test_no_ask_is_taken_that_could_agree_past_the_books_limit(tmp_path, monkeyp
     assert set(ep._bindings(tmp_path, "sparrow")) == {"deal-signed"}
 
 
-@pytest.mark.parametrize("kind", ["counter", "accept"])
-def test_a_negotiation_that_may_have_been_signed_is_never_dropped(tmp_path, monkeypatch, kind):
+def test_a_declined_counter_keeps_its_answer_as_long_as_its_negotiation(tmp_path, monkeypatch):
     monkeypatch.setattr(cast, "SCENARIO", "b")
-    monkeypatch.setattr(ep, "MAX_GUEST_DEALS", 1)
     bind, thread = _book(tmp_path)
-    bind("deal-ask1", "ask", age=2 * ep.DAY_S)
-    bind("deal-o1", kind, age=2 * ep.DAY_S)
-    thread("deal-ask1", offers=["deal-o1"])  # its signing was never written down
-    later = time.time()
-    ep._prune_bare_bindings(tmp_path, "sparrow", later)
-    assert set(ep._bindings(tmp_path, "sparrow")) == {"deal-ask1", "deal-o1"}
-    with pytest.raises(ep.Refused):
-        ep._caps(tmp_path, "sparrow", "ask", "deal-new", "k2", later)
+    bind("deal-ask1", "ask", age=ep.BARE_BINDING_S + 60)
+    bind("deal-o1", age=ep.BARE_BINDING_S + 60)
+    bind("deal-counter1", age=ep.BARE_BINDING_S + 60)
+    thread("deal-ask1", offers=["deal-o1"])
+    out = tmp_path / "stage" / "outbox" / "sparrow" / "guest"
+    out.mkdir(parents=True)
+    (out / "deal-counter1.answer.json").write_text(json.dumps({"kind": "decline", "stands": {"deal_id": "deal-o1"}}))
+    ep._prune_bare_bindings(tmp_path, "sparrow", time.time())
+    assert set(ep._bindings(tmp_path, "sparrow")) == {"deal-ask1", "deal-o1", "deal-counter1"}
+    ep._prune_bare_bindings(tmp_path, "sparrow", time.time() + ep.DAY_S)  # and none of it for longer
+    ep._prune_bare_bindings(tmp_path, "sparrow", time.time() + ep.DAY_S)
+    assert not ep._bindings(tmp_path, "sparrow") and not list(out.iterdir())
 
 
 def test_an_expired_negotiation_leaves_nothing_that_stops_the_same_ask(tmp_path, monkeypatch):
