@@ -258,10 +258,10 @@ func TestAnMLDSABundleNeedsItsSignersKey(t *testing.T) {
 		assert.NotContains(t, verify(changed), `"verdict":"VALID"`, name)
 	}
 
-	// No page is made for it: the page runtime would draw it as failed.
+	// The page carries the profile's keys and says its writer supplied them (#2566).
 	page := filepath.Join(t.TempDir(), "page.html")
-	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--html", page), "no page can be made yet")
-	assert.NoFileExists(t, page)
+	dealRun(t, "report", "--deal", h.dealID, "--html", page)
+	assert.Contains(t, string(mustRead(t, page)), `candidateKeysSource: "page"`)
 }
 
 // A record signed with ML-DSA-87 is checked by the plugin's own signature

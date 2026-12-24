@@ -1770,10 +1770,12 @@ func TestAnMLDSAV1History(t *testing.T) {
 	page := filepath.Join(t.TempDir(), "history.html")
 	_, err = invoke(t, "", "--profile", "deal", "deal", "history", "--deal", h.dealID, "--to", "buyer B",
 		"--out", filepath.Join(t.TempDir(), "again.json"), "--html", page)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "no page can be made yet for records signed with ML-DSA")
+	// The profile lists the key, so the page is made and carries it (#2566).
+	require.NoError(t, err)
+	html, err := os.ReadFile(page)
+	require.NoError(t, err)
+	assert.Contains(t, string(html), `"candidateKeysSource":"page"`)
 	_, err = os.Lstat(page)
-	assert.ErrorIs(t, err, os.ErrNotExist)
 }
 
 // `deal history` reads a v1 pick's steps as stored: a step whose journal

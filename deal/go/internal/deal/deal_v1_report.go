@@ -449,7 +449,7 @@ func runV1Report(c *cobra.Command) (err error) {
 				if err != nil {
 					return err
 				}
-				page, err := v1ReportPageJudged(ctx, judged, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
+				page, err := v1ReportPageJudged(withPageKeys(ctx, s.p.TrustedCOSEKeys), judged, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
 				if err != nil {
 					return err
 				}
@@ -1246,7 +1246,8 @@ func runV1CopyPage(c *cobra.Command) error {
 	if err != nil {
 		return err
 	}
-	page, err := v1ReportPage(c.Context(), bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, []string{v1CopyNote(bundle, audience)}, verified)
+	selected, _ := cli.Selected(c)
+	page, err := v1ReportPage(withPageKeys(c.Context(), selected.TrustedCOSEKeys), bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, []string{v1CopyNote(bundle, audience)}, verified)
 	if err != nil {
 		return err
 	}
