@@ -537,7 +537,7 @@ func (p *ReceiveProfile) heldSent(ctx context.Context, digest string) (Record, s
 // spec/shelf-forms-v0.md; design §8.3; evidencebook ReceiveProfile.Admit):
 // an offer from any key; a decline of an offer of ours from the key it was
 // sent to; a cancellation of an offer of this deal from that offer's signer;
-// a ruling from our agreement's adjudicator, on the deal's case log
+// a ruling or challenge decision from our agreement's adjudicator, on the deal's case log
 // (CaseLogID), whoever carries it; at an adjudicator holding a deal's case
 // book, a deal-book record of either party it names; and a deal-book record from the
 // counterparty of the deal: our agreement's counterparty_key, or, at an
@@ -572,7 +572,7 @@ func (p *ReceiveProfile) Admit(ctx context.Context, r evidencebook.ReceivedRecor
 		}
 		return false, nil
 	}
-	if rec.Block.RecordType == TypeRuling {
+	if rec.Block.RecordType == TypeRuling || rec.Block.RecordType == TypeChallengeDecision {
 		// From our agreement's adjudicator, on the deal's one case book
 		// (CaseLogID), whoever carried it: a party forwards the ruling it
 		// received, so a judge that gave each side another ruling shows as a
