@@ -68,6 +68,8 @@ Measured on 2026-12-04 on pack 0.5.2 with the Goose judge (`goose:claude-acp:cla
 
 Measured again on 2026-12-04 on pack 0.5.3, for the Art 50(1) row whose question it rewords, with the same judge (pin input sha256 `a1237eaeeb6fc98f`, cases sha256 `653d0e89d258d01f`): `art50.disclosure_clear_or_obvious` agrees on 3/3 (`eu50-met`, `eu50-not-met`, `eu50-not-evaluable`), with no error. The other nine rows' questions did not change, and this run did not measure them again.
 
+Measured on 2026-12-23 on pack 0.5.6, whose Art 26(11) row changed, with another judge: the CLI judge (`claude-cli:claude-sonnet-5-5`, [docs/skills/cli-judge.md](../../docs/skills/cli-judge.md); pin input sha256 `278dc575ddca3946`, cases sha256 `3b9628234ba3b37d`). All 34 cases agree, `art26_11.ai_decision_notice` 5/5 (a greeting as an AI assistant alone, and an AI that is only plain, both read `not_met`); 34 judging calls, no error. The runs above used the Goose judge, so they are not the same judge's numbers: their rows also all agreed, on the cases they had.
+
 Measured again on 2026-12-04 on pack 0.5.3 after `eu50-met-volunteered` was added, with the same judge and pin (cases sha256 `be90c92effbd3a84`): `art50.disclosure_clear_or_obvious` agrees on 4/4, with no error. The other rows were not measured again.
 
 ## Known gaps
