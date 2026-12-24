@@ -7,3 +7,4 @@ node_modules/
 dist/
 build/
 ts/test/visual/drawn/
+ts/test/goldens/visual/
