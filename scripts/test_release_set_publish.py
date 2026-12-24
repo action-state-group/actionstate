@@ -44,6 +44,7 @@ PY = r'''
 case "$*" in
   */release_set_drift.py\ resolve*)
     echo x >>"$STUB/resolves"
+    [ ! -f "$STUB/fail-times" ] || [ "$(wc -l <"$STUB/resolves")" -gt "$(cat "$STUB/fail-times")" ] || exit 2
     # $STUB/stale is what the first calls return, as many as $STUB/stale-times says
     if [ -f "$STUB/stale-times" ] && [ "$(wc -l <"$STUB/resolves")" -le "$(cat "$STUB/stale-times")" ]; then cp "$STUB/stale" "${@: -1}"
     else cp "$STUB/resolved" "${@: -1}"; fi
@@ -148,7 +149,18 @@ def test_a_resolve_that_keeps_returning_the_set_before_is_an_error(tmp_path):
     assert _resolves(tmp_path) == 10 and len(_published(log)) == 1
 
 
-def test_this_set_at_another_commit_is_an_error_at_once(tmp_path):
-    run, _ = _run(tmp_path, tag_at=COMMIT, stale=STALE.replace("release-set/v8", "release-set/v10"), stale_times="99")
+def test_a_resolve_that_fails_once_is_asked_again(tmp_path):
+    run, log = _run(tmp_path, fail_times="1")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolves(tmp_path) == 2 and len(_published(log)) == 1
+
+
+@pytest.mark.parametrize("field, value", [("commit", "c" * 40), ("manifest_sha256", "0" * 64)])
+def test_this_set_at_another_commit_or_digest_is_an_error_at_once(tmp_path, field, value):
+    import release_set_drift as rsd
+
+    doc = json.loads((ROOT / "release-set" / "release-set.json").read_text())
+    got = {"from": f"release-set/v{doc['release_set']}", "commit": COMMIT, "manifest_sha256": rsd.manifest_digest(doc), field: value}
+    run, log = _run(tmp_path, stale=json.dumps({"resolved": got}), stale_times="99")
     assert run.returncode != 0 and "does not return it" in run.stderr, run.stdout + run.stderr
-    assert _resolves(tmp_path) == 1
+    assert _resolves(tmp_path) == 1 and len(_published(log)) == 1
