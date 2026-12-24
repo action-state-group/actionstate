@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -261,6 +262,23 @@ func TestAnMLDSABundleNeedsItsSignersKey(t *testing.T) {
 	page := filepath.Join(t.TempDir(), "page.html")
 	dealRun(t, "report", "--deal", h.dealID, "--html", page)
 	assert.Contains(t, string(mustRead(t, page)), `candidateKeysSource: "page"`)
+
+	// A trusted key no record names stays out of the page.
+	p.TrustedCOSEKeys = append([]string{mldsaCOSEKey(t, other)}, listed...)
+	require.NoError(t, cli.SaveProfile(p, true))
+	both := filepath.Join(t.TempDir(), "both.html")
+	dealRun(t, "report", "--deal", h.dealID, "--html", both)
+	assert.Equal(t, strings.Count(string(mustRead(t, page)), `"alg":-49,"crv"`), strings.Count(string(mustRead(t, both)), `"alg":-49,"crv"`))
+
+	// With another key or none the page is refused and no file is written.
+	for name, keys := range map[string][]string{"another key": {mldsaCOSEKey(t, other)}, "no key": nil} {
+		p.TrustedCOSEKeys = keys
+		require.NoError(t, cli.SaveProfile(p, true))
+		refused := filepath.Join(t.TempDir(), "refused.html")
+		_, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--html", refused)
+		require.Error(t, err, name)
+		assert.NoFileExists(t, refused, name)
+	}
 }
 
 // A record signed with ML-DSA-87 is checked by the plugin's own signature

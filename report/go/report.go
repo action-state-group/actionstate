@@ -20,6 +20,7 @@ package report
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
@@ -42,6 +43,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/veraison/go-cose"
 )
 
 // ErrRefused is the class of every refusal this package makes about its
@@ -638,7 +640,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 	options.Charts = charts
 	// A bundle carries no ML-DSA key: the page checks with the keys this
 	// build was trusted with and says the page's writer supplied them.
-	options.CandidateKeys = view.ProducerKeys
+	options.CandidateKeys = pageRecordKeys(view.ProducerKeys, value)
 	options.VerifierHint = view.VerifierHint
 	// Each case's first-source day, derived from the checked case set
 	// (evidencebook#1227); the page draws a conversation under it
@@ -1132,4 +1134,57 @@ func rawKeys(keys []cosekey.Key) [][]byte {
 func packable(bundle interface{}, limit int) bool {
 	raw, err := json.Marshal(bundle)
 	return err == nil && len(raw) <= limit
+}
+
+// recordKeys keeps, of keys, those a signature in value names: a page carries
+// the keys that check its own records, never the rest of the profile's trust
+// list, and a page over Ed25519 records carries none (actionstate#2566). It
+// reads every COSE_Sign1 in the value, those inside JSON held as text too.
+func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
+	named := make([]bool, len(keys))
+	var walk func(any)
+	walk = func(v any) {
+		switch v := v.(type) {
+		case map[string]any:
+			for _, member := range v {
+				walk(member)
+			}
+		case []any:
+			for _, item := range v {
+				walk(item)
+			}
+		case string:
+			if strings.HasPrefix(v, "{") {
+				var inner any
+				if json.Unmarshal([]byte(v), &inner) == nil {
+					walk(inner)
+				}
+				return
+			}
+			data, err := hex.DecodeString(v)
+			if err != nil || len(data) == 0 {
+				return
+			}
+			var message cose.Sign1Message
+			if message.UnmarshalCBOR(data) != nil {
+				return
+			}
+			kid, _ := message.Headers.Protected[cose.HeaderLabelKeyID].([]byte)
+			if key, found := cosekey.Select(kid, keys); found {
+				for i := range keys {
+					if keys[i].Alg == key.Alg && bytes.Equal(keys[i].Pub, key.Pub) {
+						named[i] = true
+					}
+				}
+			}
+		}
+	}
+	walk(value)
+	var kept []cosekey.Key
+	for i, key := range keys {
+		if named[i] {
+			kept = append(kept, key)
+		}
+	}
+	return kept
 }

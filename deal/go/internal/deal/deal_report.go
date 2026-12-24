@@ -590,7 +590,7 @@ func dealReportHTML(ctx context.Context, b map[string]interface{}, countersign *
 		CoreRuntimeSHA256: pageruntime.SHA256,
 		Modules:           modules,
 		VerifierReport:    string(report),
-		CandidateKeys:     keys,
+		CandidateKeys:     pageRecordKeys(keys, b),
 		VerifyCommand:     verifyCommand,
 		VerifierHint:      verifyCommand,
 		TrustCopy:         trust,

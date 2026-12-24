@@ -1242,12 +1242,18 @@ func runV1CopyPage(c *cobra.Command) error {
 	if err != nil {
 		return cli.InputError("cannot read --copy " + path + ": " + err.Error())
 	}
-	audience, dealID, verified, err := v1CopyOf(c.Context(), bundle)
+	// The reader's profile, where one is named, lists the keys an ML-DSA copy
+	// is checked with; without one the command still reads an Ed25519 copy.
+	selected, err := cli.Selected(c)
+	if name, _ := c.Flags().GetString("profile"); err != nil && name != "" {
+		return err
+	}
+	ctx := withPageKeys(c.Context(), selected.TrustedCOSEKeys)
+	audience, dealID, verified, err := v1CopyOf(ctx, bundle)
 	if err != nil {
 		return err
 	}
-	selected, _ := cli.Selected(c)
-	page, err := v1ReportPage(withPageKeys(c.Context(), selected.TrustedCOSEKeys), bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, []string{v1CopyNote(bundle, audience)}, verified)
+	page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, []string{v1CopyNote(bundle, audience)}, verified)
 	if err != nil {
 		return err
 	}

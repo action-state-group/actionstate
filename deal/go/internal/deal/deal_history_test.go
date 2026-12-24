@@ -1775,7 +1775,15 @@ func TestAnMLDSAV1History(t *testing.T) {
 	html, err := os.ReadFile(page)
 	require.NoError(t, err)
 	assert.Contains(t, string(html), `"candidateKeysSource":"page"`)
-	_, err = os.Lstat(page)
+
+	// With no key listed the page is refused and no file is written.
+	p.TrustedCOSEKeys = nil
+	require.NoError(t, cli.SaveProfile(p, true))
+	refused := filepath.Join(t.TempDir(), "refused.html")
+	_, err = invoke(t, "", "--profile", "deal", "deal", "history", "--deal", h.dealID, "--to", "buyer B",
+		"--out", filepath.Join(t.TempDir(), "third.json"), "--html", refused)
+	require.Error(t, err)
+	assert.NoFileExists(t, refused)
 }
 
 // `deal history` reads a v1 pick's steps as stored: a step whose journal

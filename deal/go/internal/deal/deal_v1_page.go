@@ -164,6 +164,7 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, bund
 	if err != nil {
 		return nil, err
 	}
+	keys = pageRecordKeys(keys, decoded)
 	keyOption := ""
 	if len(keys) > 0 {
 		list := make([]map[string]any, len(keys))
