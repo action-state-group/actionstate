@@ -206,6 +206,12 @@ def cases() -> list:
     case("record-withheld-on-a-closed-attempt", "A closed attempt, and a listed record is not supplied",
          [commit(10, "buyer", BUYER), *moved, commit(20, "seller", SELLER)], "not_checked",
          "the buyer did not supply a listed record", withheld=["d3"])
+    case("record-withheld-on-an-early-second-attempt", "A second attempt, the first still open, and a listed record "
+         "is not supplied", base + [commit(30, "buyer", BUYER, 2), commit(31, "seller", SELLER, 2)], "not_checked",
+         "the buyer did not supply a listed record", attempt=2, withheld=["d3"])
+    case("record-withheld-with-different-rules", "The commitments carry different rules, and a listed record is not "
+         "supplied", [commit(10, "buyer", BUYER), commit(20, "seller", SELLER, rule="e" * 64)], "not_checked",
+         "the buyer did not supply a listed record", withheld=["d3"])
     case("unobtained-and-no-commitment", "An unexplained entry and no commitment of the seller: nothing to compare",
          [commit(10, "buyer", BUYER), entry(15, "seller", "unobtained")], "not_checked",
          "an earlier entry under this subject is unexplained")

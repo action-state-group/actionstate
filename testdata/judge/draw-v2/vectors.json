@@ -1484,6 +1484,190 @@
       }
     },
     {
+      "id": "record-withheld-on-an-early-second-attempt",
+      "description": "A second attempt, the first still open, and a listed record is not supplied",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 2,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          },
+          {
+            "leaf_index": 30,
+            "subject": "example-pair/2026-W39/buyer/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "066c492912db390d815f4afc693fa16827cce24525082eade5518524372e5794066c492912db390d815f4afc693fa16827cce24525082eade5518524372e5794"
+          },
+          {
+            "leaf_index": 31,
+            "subject": "example-pair/2026-W39/seller/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "4fceb13224a4affbc6a4ab3e755c668fcb01a20265c5c98a91b95ba462acd6224fceb13224a4affbc6a4ab3e755c668fcb01a20265c5c98a91b95ba462acd622"
+          }
+        ],
+        "withheld": [
+          "d3"
+        ]
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "the buyer did not supply a listed record",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "record-withheld-with-different-rules",
+      "description": "The commitments carry different rules, and a listed record is not supplied",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "receipt_signature": "f92664e9f2b7562941f151dbbd48584bc3b9d3fcf77f0cdc092d92511a3b5217f92664e9f2b7562941f151dbbd48584bc3b9d3fcf77f0cdc092d92511a3b5217"
+          }
+        ],
+        "withheld": [
+          "d3"
+        ]
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "the buyer did not supply a listed record",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
       "id": "unobtained-and-no-commitment",
       "description": "An unexplained entry and no commitment of the seller: nothing to compare",
       "inputs": {
