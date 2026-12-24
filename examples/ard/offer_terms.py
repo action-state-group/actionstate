@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -58,9 +58,12 @@ class OfferTerms:
     max_rounds: int
     auto_agree: dict[str, int] | None  # the buyer-record conditions for standing approval; None: no standing approval
     confirm_with_owner: bool
-    beyond_bounds: str  # "decline", or "counter" at the bound
+    beyond_bounds: str  # "decline", or "counter" at the file's counter_at
     never_changes: tuple[str, ...]
     used_returns_rule: dict | None = None  # {min, months, return_days}: the used-returns rule; None: no such rule
+    #: {product: {term: value}}: what the seller counters with when a buyer asks past that term's limit, set by the
+    #: owner short of the limit, so a counter never states the limit (actionstate#2167).
+    counter_at: dict[str, dict[str, int]] = field(default_factory=dict)
 
 
 def _int(v, what: str, low: int = 0) -> int:
@@ -91,8 +94,8 @@ def parse(raw: bytes, where: str = "the terms file") -> OfferTerms:
     except yaml.YAMLError as exc:
         raise TermsError(f"{where}: its yaml block does not read: {exc}") from None
     top = {"seller", "reads_from_buyer_card", "per_buyer", "bounds", "max_rounds", "auto_agree", "confirm_with_owner",
-           "beyond_bounds", "never_changes", "used_returns_rule"}
-    _keys(d, top, top - {"auto_agree", "used_returns_rule"}, where)
+           "beyond_bounds", "never_changes", "used_returns_rule", "counter_at"}
+    _keys(d, top, top - {"auto_agree", "used_returns_rule", "counter_at"}, where)
     if not isinstance(d["seller"], str) or not re.fullmatch(r"[a-z][a-z0-9-]*", d["seller"]):
         raise TermsError(f"{where}: seller must be a name (a-z, 0-9, -)")
     reads = d["reads_from_buyer_card"]
@@ -112,6 +115,15 @@ def parse(raw: bytes, where: str = "the terms file") -> OfferTerms:
         if not limits:
             raise TermsError(f"{where}: bounds.{product} bounds no term")
         bounds[product] = Bounds(product, {k: _int(v, f"{where}: bounds.{product}.{k}") for k, v in limits.items()})
+    counter_at = {}
+    for product, values in _keys(d.get("counter_at", {}), set(bounds), set(), f"{where}: counter_at").items():
+        limits = bounds[product].limits
+        counter_at[product] = {}
+        for k, v in _keys(values, set(limits), set(), f"{where}: counter_at.{product}").items():
+            v = _int(v, f"{where}: counter_at.{product}.{k}")
+            if v == limits[k] or not _within(k, v, limits[k]):
+                raise TermsError(f"{where}: counter_at.{product}.{k} must stop short of its bound, never at or past it")
+            counter_at[product][k] = v
     auto = d.get("auto_agree")
     if auto is not None:
         auto = {k: _int(v, f"{where}: auto_agree.{k}")
@@ -136,7 +148,8 @@ def parse(raw: bytes, where: str = "the terms file") -> OfferTerms:
     return OfferTerms(seller=d["seller"], digest=hashlib.sha256(raw).hexdigest(), reads=tuple(reads), per_buyer=per_buyer,
                       bounds=bounds, max_rounds=_int(d["max_rounds"], f"{where}: max_rounds", 1), auto_agree=auto,
                       confirm_with_owner=d["confirm_with_owner"] == "always", beyond_bounds=d["beyond_bounds"],
-                      never_changes=tuple(never), used_returns_rule=rule)
+                      never_changes=tuple(never), used_returns_rule=rule,
+                      counter_at=counter_at)
 
 
 def load(path: Path) -> OfferTerms:
@@ -250,15 +263,21 @@ class Decision:
     terms: dict[str, int]
     reason: str
     cites: str = ""
-    counter: bool = False  # True when ``terms`` differ from the buyer's ask: the seller's own counter at its bound
+    counter: bool = False  # True when ``terms`` differ from the buyer's ask: the seller's own counter at its ``counter_at``
 
 
 def _within(term: str, value: int, bound: int) -> bool:
     return value >= bound if TERMS[term] == "min" else value <= bound
 
 
-def _clamp(term: str, value: int, bound: int) -> int:
-    return max(value, bound) if TERMS[term] == "min" else min(value, bound)
+def _better(term: str, a: int, b: int) -> int:
+    """The one of ``a`` and ``b`` that favours the buyer."""
+    return min(a, b) if TERMS[term] == "min" else max(a, b)
+
+
+def worse_for_buyer(terms: dict[str, int], standing: dict[str, int]) -> bool:
+    """Whether any of ``terms`` favours the buyer less than the same term of ``standing``."""
+    return any(k in standing and _better(k, v, standing[k]) != v for k, v in terms.items() if k in TERMS)
 
 
 def decide_counter(t: OfferTerms, r: BuyerRecord, product: str, standing: dict[str, int], asked: dict[str, int],
@@ -266,7 +285,8 @@ def decide_counter(t: OfferTerms, r: BuyerRecord, product: str, standing: dict[s
     """The seller's answer to a buyer's counter ``asked`` against its standing offer ``standing`` (design note §3.3 step
     3a). ``rounds`` counts the counters already answered in this negotiation; ``sealed_digest`` is the terms digest the
     owner approved and sealed (None when none is); ``mandate_ok`` the buyer's signed yes that the order is within its
-    person's mandate. Hard bounds hold whatever the owner says: the owner is asked only about terms inside them."""
+    person's mandate. Hard bounds hold whatever the owner says: the owner is asked only about terms inside them. An ask
+    past a bound is answered with the file's ``counter_at`` for that term, or declined: a bound is never a counter."""
     if set(asked) - set(TERMS) or not asked:
         return Decision("decline", standing, "the counter asks for a term this file does not bound")
     if not mandate_ok:
@@ -283,9 +303,15 @@ def decide_counter(t: OfferTerms, r: BuyerRecord, product: str, standing: dict[s
     terms = {**standing, **asked}
     counter = False
     if beyond:
-        if t.beyond_bounds == "decline":
-            return Decision("decline", standing, f"{', '.join(beyond)} is beyond what the terms file allows")
-        terms = {**terms, **{k: _clamp(k, asked[k], b.limits[k]) for k in beyond}}
+        refused = Decision("decline", standing, f"{', '.join(beyond)} is beyond what the terms file allows")
+        at = t.counter_at.get(product, {})
+        if t.beyond_bounds == "decline" or any(k not in at for k in beyond):
+            return refused
+        terms.update({k: at[k] for k in beyond})
+        # a counter is never worse for the buyer than the offer that stands
+        terms = {k: _better(k, v, standing[k]) if k in TERMS and k in standing else v for k, v in terms.items()}
+        if terms == standing:
+            return refused
         counter = True
     if t.auto_agree is not None and not counter:
         if sealed_digest != t.digest:

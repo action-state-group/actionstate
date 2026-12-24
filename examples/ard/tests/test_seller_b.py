@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -154,7 +155,7 @@ def test_sparrow_asks_its_owner_and_a_yes_agrees(world):
     assert a["kind"] == "agree" and a["why"]["owner"] == "yes" and sparrow.owner_questions() == []
 
 
-def test_sparrow_counters_at_its_bound_with_the_owners_yes(world):
+def test_sparrow_counters_at_its_counter_at_with_the_owners_yes(world):
     home, becket, _, sparrow, *_ = world
     opening = _ask(home, becket, sparrow, "laptop-x1-used")
     c = _counter(home, becket, sparrow, opening, {"warranty_days": 90, "battery_min_pct": 90})
@@ -165,6 +166,68 @@ def test_sparrow_counters_at_its_bound_with_the_owners_yes(world):
     assert body["counter_to"]["digest"] == c["digest"]
     row = next(r for r in body["terms_rows"]["rows"] if r["id"] == sb.WARRANTY)
     assert row["owed"] == {"battery_min_pct": 88, "days": 90}
+
+
+def _limits_in(doc) -> list:
+    """Every value in ``doc``, under any key, that is one of Sparrow's bounds, and every sentence that states one."""
+    bounds = set(ot.load(sb.TERMS_DIR / "sparrow.md").bounds["laptop-x1-used"].limits.values())
+    if isinstance(doc, dict):
+        return [x for v in doc.values() for x in _limits_in(v)]
+    if isinstance(doc, list):
+        return [x for v in doc for x in _limits_in(v)]
+    if isinstance(doc, str):
+        # a whole number inside a sentence ("8,000 msat", "90-day", "89%"); a digest or a key is one unspaced word
+        words = {w.replace(",", "") for w in re.findall(r"\d[\d,]*", doc)} if " " in doc else {doc.rstrip("%")}
+        said = {str(b) for b in bounds} | {f"{b / 100:,.2f}".replace(",", "") for b in bounds if b > 100}  # or in dollars
+        return [doc] if (words | set(re.findall(r"\d+\.\d\d", doc.replace(",", "")))) & said else []
+    return [doc] if type(doc) is int and doc in bounds else []
+
+
+@pytest.mark.parametrize("asked", [{"price_msat": 1}, {"warranty_days": 3650}, {"battery_min_pct": 100}])
+@pytest.mark.parametrize("yes", [True, False])
+def test_no_bound_reaches_the_buyer_who_asks_past_it(world, asked, yes):
+    home, becket, _, sparrow, *_ = world
+    opening = _ask(home, becket, sparrow, "laptop-x1-used")
+    c = _counter(home, becket, sparrow, opening, asked)
+    assert _limits_in(c["answer"]) == []
+    # only the term with a counter_at is put to the owner; the others are declined with no person asked
+    assert c["answer"]["kind"] == ("held" if list(asked) == ["battery_min_pct"] else "decline")
+    if c["answer"]["kind"] == "held":
+        assert "terms" not in c["answer"]
+        sparrow.owner_answer(c["deal_id"], yes)
+        assert _limits_in(_answer(home, becket, c["deal_id"])) == []
+
+
+def _terms_in(doc) -> list:
+    """Every (term, value) ``doc`` states anywhere."""
+    if isinstance(doc, dict):
+        return [(k, v) for k, v in doc.items() if k in ot.TERMS] + [x for v in doc.values() for x in _terms_in(v)]
+    return [x for v in doc for x in _terms_in(v)] if isinstance(doc, list) else []
+
+
+@pytest.mark.parametrize("asked", [{"delivery_days": 1}, {"price_msat": 1}])
+def test_tallbrooks_decline_past_a_bound_states_only_its_listing(world, asked):
+    home, becket, tallbrook, *_ = world
+    opening = _ask(home, becket, tallbrook, "dock-usb4")
+    answer = _counter(home, becket, tallbrook, opening, asked)["answer"]
+    [term] = asked
+    # the whole of what is said: no other member, and no sentence but the reason, so no added text can state a bound
+    assert answer["kind"] == "decline" and set(answer) == {"kind", "file", "deal_id", "stands", "why"}
+    assert answer["why"] == {"reason": f"{term} is beyond what the terms file allows"}
+    assert set(answer["stands"]) == {"deal_id", "digest", "terms"} and answer["stands"]["terms"] == opening["terms"]
+    said = _terms_in(answer)
+    assert said and all(v == opening["terms"][k] for k, v in said)
+
+
+def test_an_owner_yes_to_an_older_counter_never_takes_back_what_now_stands(world):
+    home, becket, _, sparrow, *_ = world
+    opening = _ask(home, becket, sparrow, "laptop-x1-used")
+    first = _counter(home, becket, sparrow, opening, {"warranty_days": 60, "battery_min_pct": 100})
+    second = _counter(home, becket, sparrow, opening, {"battery_min_pct": 100})
+    assert sparrow.owner_answer(first["deal_id"], True) == "countered"
+    assert sparrow.owner_answer(second["deal_id"], True) == "declined"
+    a = _answer(home, becket, second["deal_id"])
+    assert a["kind"] == "decline" and a["stands"]["terms"]["warranty_days"] == 60
 
 
 def test_the_owners_no_declines_and_the_offer_stands(world):

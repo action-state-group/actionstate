@@ -18,7 +18,7 @@ per_buyer:
   clean_record: {return_days: 30}
   any_dispute_lost: {return_days: 14, restocking_fee_pct: 10}
 bounds:
-  laptop-x1-used: {price_msat: 8000, warranty_days: 90, battery_min_pct: 88}
+  laptop-x1-used: {price_msat: 8000, warranty_days: 90, battery_min_pct: 89}
 max_rounds: 3
 auto_agree: {bought_min: 0, disputes_lost_max: 0}
 confirm_with_owner: never

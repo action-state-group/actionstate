@@ -28,7 +28,13 @@ needs_binary = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason=
 
 
 @pytest.fixture
-def world(tmp_path, monkeypatch):
+def stops():
+    """What stops the world's seller loop: a test that removes a party's folder calls it first (actionstate#3236)."""
+    return []
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch, stops):
     """test_buyer_b's world, with the adjudicator made as its window makes it: it can seal a ruling."""
     monkeypatch.setenv("ARD_WITNESS", "off")
     monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
@@ -49,13 +55,19 @@ def world(tmp_path, monkeypatch):
 
     t = threading.Thread(target=loop, daemon=True)
     t.start()
+
+    def halt():
+        stop.set()
+        t.join(60)  # a step in flight may be running capsulectl
+        assert not t.is_alive(), "the seller loop did not stop"
+
+    stops.append(halt)
     yield tmp_path, becket, sellers, judge
-    stop.set()
-    t.join(5)
+    halt()
 
 
 @needs_binary
-def test_the_page_is_drawn_from_the_adjudicators_copy_and_shows_the_ruling(world, monkeypatch, tmp_path):
+def test_the_page_is_drawn_from_the_adjudicators_copy_and_shows_the_ruling(world, stops, monkeypatch, tmp_path):
     home, becket, sellers, a = world
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)
@@ -79,6 +91,7 @@ def test_the_page_is_drawn_from_the_adjudicators_copy_and_shows_the_ruling(world
     _entered(home, deal.deal_id, becket, "buyer", "sparrow")
     _entered(home, deal.deal_id, sparrow.p, "seller", "becket")  # the world's seller loop may have sent it already
     assert decided in cp.books_of(home, deal.deal_id, case["ruling"]["ruling"], tmp_path, decided)[0].read_text()
+    stops[0]()  # the seller loop writes into Sparrow's folder while it runs
     for q in (becket, sparrow.p):
         shutil.rmtree(q.dir)  # the page needs nothing of a party's own folder
     page = cp.case_page(a, case)

@@ -423,7 +423,8 @@ class SellerB:
                  "counter_terms": d.counter, "rows": self.rows_line(th), "reason": d.reason,
                  "asked": {k: [standing.get(k), v] for k, v in asked.items()}, "card": self.card_rows(th)}
             wire.write_atomic(self.dir / "owner" / f"{deal_id}.json", json.dumps(q).encode())
-            self._answer(th, deal_id, {"kind": "held", "deal_id": deal_id, "terms": d.terms,
+            # no terms: nothing from the terms file reaches the buyer before the owner answers (actionstate#2167)
+            self._answer(th, deal_id, {"kind": "held", "deal_id": deal_id,
                                        "why": {"reason": "the seller is asking its owner"}})
             self.tell_as(f"asked you about {who}'s counter: {terms_words(asked)}", f"{asked_words} I asked my owner.")
         else:
@@ -491,7 +492,7 @@ class SellerB:
 
     def owner_answer(self, counter: str, yes: bool) -> str:
         """The owner's answer to the question about ``counter``: a yes agrees (inside the bounds) or counters at the
-        bound; a no, or no answer, declines the buyer's counter and the standing offer stays (step 3a)."""
+        file's ``counter_at``; a no, or no answer, declines the buyer's counter and the standing offer stays (step 3a)."""
         with self._agreeing():  # one agreement per thread, against the buyer's acceptance (:meth:`_accept`)
             return self._owner_answer(counter, yes)
 
@@ -511,6 +512,13 @@ class SellerB:
         if not yes:
             self._decline(th, counter, q["digest"], "the owner didn't say yes",
                           narrated="My owner didn't say yes, so I signed a decline; my offer stands.")
+        elif q["counter_terms"] and ot.worse_for_buyer(q["terms"], th.offers[th.standing]["terms"]):
+            # another counter moved the standing offer since the owner was asked: never a counter worse than it
+            self._decline(th, counter, q["digest"], "the offer that stands is better for you",
+                          narrated="The offer that stands is now better than this counter, so I signed a decline.")
+            self._save(th)
+            f.unlink()
+            return "declined"
         elif q["counter_terms"]:
             o = self._offer(th, q["terms"], counter_to=q["digest"])
             self._answer(th, counter, {"kind": "offer", "file": o["file"], "deal_id": o["deal_id"], "terms": q["terms"],
