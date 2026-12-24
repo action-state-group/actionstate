@@ -476,7 +476,7 @@ def claims(x):
             yield from claims(v)
 ids = set(claims(json.load(open(sys.argv[2]))))
 items = re.findall(r'<li\b[^>]*data-cites="([^"]*)"[^>]*>(.*?)</li>', open(sys.argv[1]).read(), flags=re.S)
-listed = {i for i, item in items if 'data-key="card.mark.withheld.cited"' in item}
+listed = {i for i, item in items if "Withheld by the holder" in re.sub(r"<[^>]+>", "", item)}
 sys.exit(0 if ids and ids <= listed else f"WITHHELD claims {sorted(ids)}, listed as withheld {sorted(listed)}")
 PYEOF
 echo "withheld page: every WITHHELD claim is listed as Withheld by the holder"
