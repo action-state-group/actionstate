@@ -39,7 +39,7 @@ func TestTheCardSaysADeliveryDatePickInItsOwnWords(t *testing.T) {
 			out := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, provenancePay(tc.from, tc.policy)))
 			require.Equal(t, "pause", out["verdict"], "%v", out)
 			card := out["card"].(string)
-			assert.Contains(t, card, "Why I'm asking: I picked Fawn Sticker, which you didn't name.\nGood to know: ", "the item is the agent's pick still; the shop's lines are said once, under good to know")
+			assert.Contains(t, card, "Why I'm asking: Check the item: Fawn Sticker.\nGood to know: ", "the item is the agent's pick still; the shop's lines are said once, under good to know")
 			assert.Equal(t, 1, strings.Count(card, "I noted that")+strings.Count(card, "I found no delivery date"), "once")
 			for _, w := range tc.want {
 				assert.Contains(t, card, w)
