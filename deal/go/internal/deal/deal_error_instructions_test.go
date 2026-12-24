@@ -16,6 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 )
 
 // Every capsulectl failure tells the agent to hold, so a failure's text must not also tell it to act
@@ -231,4 +233,14 @@ func TestAMovedStepSaysWhatIsRecorded(t *testing.T) {
 		assert.ErrorIs(t, err, cli.ErrConflict)
 		assert.False(t, cli.FailureResult(err)["retryable"].(bool))
 	}
+}
+
+// The payment proof is sealed after the leg it proves: its refusal says the record is in the book.
+func TestAMovedProofStepSaysTheRecordIsInTheBook(t *testing.T) {
+	build := afterRecordStep(func(dealapi.StepFacts) (dealapi.StepParts, error) {
+		return dealapi.StepParts{}, &stepsMovedError{dealID: "d1"}
+	})
+	_, err := build(dealapi.StepFacts{})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "the record is in your deal book, but the local list of steps was not updated.")
 }

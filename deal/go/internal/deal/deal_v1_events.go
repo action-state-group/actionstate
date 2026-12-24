@@ -266,6 +266,15 @@ func afterRecord(err error) error {
 	return err
 }
 
+// afterRecordStep is build for a step sealed after its command's deal-book record (a payment proof, which follows
+// the leg it proves).
+func afterRecordStep(build func(dealapi.StepFacts) (dealapi.StepParts, error)) func(dealapi.StepFacts) (dealapi.StepParts, error) {
+	return func(f dealapi.StepFacts) (dealapi.StepParts, error) {
+		parts, err := build(f)
+		return parts, afterRecord(err)
+	}
+}
+
 // v1Record builds an event's x-deal-v1 journal record: v0's record builder
 // gives the body, and the block is the v1 one.
 func (s *dealSession) v1Record(events []sealedEvent, ev dealEvent) (*dealapi.JournalRecord, error) {

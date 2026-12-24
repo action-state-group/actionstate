@@ -751,7 +751,7 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 			return cli.InputError("--received-to cannot be recorded: it does not normalize")
 		}
 		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "payment received", Source: "lightning_wallet", ReceivedTo: in.receivedTo, Preimage: in.preimage}}
-		proof = &dealapi.PaymentProof{Preimage: in.preimage, Step: s.v1Step(in.dealID, events, ev, false).step.Build}
+		proof = &dealapi.PaymentProof{Preimage: in.preimage, Step: afterRecordStep(s.v1Step(in.dealID, events, ev, false).step.Build)}
 	}
 	res, err := st.Settle(ctx, in.dealID, dealapi.SettleIn{
 		Proof: proof,
