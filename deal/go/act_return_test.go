@@ -81,7 +81,7 @@ func TestWordsOfTheAgreementsSecondAreRefused(t *testing.T) {
 	buyer.now = at.Add(-time.Minute) // the journal writer ticks one minute on
 	note := buyer.words(dealID, "return it, used")
 	_, err = buyer.store.Perform(t.Context(), dealID, PerformIn{Act: xdealv1.ActReturnUsed, Observed: "self", Note: note})
-	assert.Contains(t, inputReason(t, err), "same second")
+	assert.Contains(t, inputReason(t, err), "not said after the deal was agreed")
 }
 
 // A receipt states what the shop found: no check and no words. Every other act

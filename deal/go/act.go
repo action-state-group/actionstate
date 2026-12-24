@@ -625,23 +625,11 @@ func (s *Store) returnNote(ctx context.Context, a *actDeal, digest string) (*xde
 			agreedAt = r.Block.At
 		}
 	}
-	// Times are whole seconds, so the journal's order settles what they cannot:
-	// after a payment, the words come after the check it rests on.
-	paidOn := map[string]bool{}
-	for _, r := range a.book {
-		if c, kind, ok := settleCheck(r); ok && c != nil && kind {
-			paidOn[c.Digest] = true
-		}
-	}
-	paid := false
 	for i := range journal {
 		r := journal[i]
 		d, err := xdealv1.Digest(r)
 		if err != nil {
 			return nil, "", err
-		}
-		if paidOn[d] {
-			paid = true
 		}
 		if d != digest {
 			continue
@@ -650,25 +638,14 @@ func (s *Store) returnNote(ctx context.Context, a *actDeal, digest string) (*xde
 		switch {
 		case !ok || body.From != "user" || body.ContentCommitment == "":
 			return nil, "", inputError("that record is not a message of the person's: their own words are what a return rests on")
-		case agreedAt == "" || r.Block.At < agreedAt || len(paidOn) > 0 && !paid:
-			return nil, "", inputError("those words were said before the deal was agreed or paid, so they ask for no return of it: ask again")
-		case len(paidOn) == 0 && r.Block.At == agreedAt:
-			return nil, "", inputError("those words were said in the same second as the agreement: ask again")
+		// Times are whole seconds, and nothing else orders the journal
+		// against the agreement: words of its own second are not after it.
+		case agreedAt == "" || r.Block.At <= agreedAt:
+			return nil, "", inputError("those words were not said after the deal was agreed, so they ask for no return of it: ask again")
 		}
 		return &r, body.ContentCommitment, nil
 	}
 	return nil, "", inputError("those words are not about deal " + a.d.DealID)
-}
-
-// settleCheck is the check a settle record of the book cites, when it is one.
-func settleCheck(r xdealv1.Record) (*xdealv1.Ref, bool, bool) {
-	switch b := r.Body.(type) {
-	case *xdealv1.SettleBody:
-		return b.Check, b.Reverses == nil, true
-	case xdealv1.SettleBody:
-		return b.Check, b.Reverses == nil, true
-	}
-	return nil, false, false
 }
 
 func performOf(r xdealv1.Record) (*xdealv1.PerformBody, bool) {

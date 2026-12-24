@@ -747,6 +747,7 @@ class Party:
             terms = self.deal_terms(deal_id)
             if item != terms.get("item") or (payee or {}) != terms.get("payee", {}):
                 self._refuse_changed_return(deal_id, item, who, said, payee, terms, price)
+            time.sleep(1)  # records carry whole seconds: the words must be sealed in a later one than the agreement
             self.run("note", "--deal", deal_id, "--kind", "message", "--input",
                      self.write("return-words.json", {"from": "user", "text": said}))
         out = self.tmp("return.json")
