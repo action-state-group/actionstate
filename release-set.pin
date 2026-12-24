@@ -1,3 +1,3 @@
 # The release set evidencebook pins (docs/RELEASE-SET.md), read by scripts/check-release-set.sh.
-release_set=5
-manifest_sha256=deab96d7d90d71bb7582bbd0202c244e39eb996eb76f0f5fa22a6d8b2c2078a0
+release_set=10
+manifest_sha256=946aefb2f44d76b9225d6317d18718f6b63c333ca1a32d938d86c992b0781af7
