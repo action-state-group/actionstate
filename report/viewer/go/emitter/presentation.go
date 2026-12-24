@@ -242,6 +242,13 @@ type OfflineOptions struct {
 	// trust.copy, the only member of trust a host sets; the page's check time
 	// stays the page's own. Any other value refuses the build.
 	TrustCopy string
+	// Demo is the publisher's statement that the page's data is sample data. It
+	// reaches the page as renderOptions' demo, and an Outcomes page (a case set
+	// with a positive conversation count) then says "Data: Sample data (marked
+	// by the publisher)" (#2420); other pages show nothing for it. Nothing
+	// sealed carries it; a page of real data never sets it. Html and embedded
+	// packaging only: a fragment refuses it.
+	Demo bool
 	// CandidateKeys are the public COSE_Keys the writing program already
 	// trusts for ML-DSA producer signatures (a bundle carries none). The page
 	// checks the records that name one and says the page's writer supplied it;
@@ -660,6 +667,9 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 	if o.TrustCopy != "" {
 		options["trust"] = map[string]interface{}{"copy": o.TrustCopy}
 	}
+	if o.Demo {
+		options["demo"] = true
+	}
 	encoded, err := canonical.JCS(options)
 	if err != nil {
 		return "", err
@@ -737,7 +747,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		return "", err
 	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || len(o.CaseDays) > 0 || len(o.CandidateKeys) > 0 {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || o.Demo || len(o.CaseDays) > 0 || len(o.CandidateKeys) > 0 {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err
@@ -993,6 +1003,10 @@ func BuildPresentationFragment(value interface{}, runtime []byte, o FragmentOpti
 	}
 	if o.Pack {
 		return nil, fmt.Errorf("a fragment permalink is not packed; build the html page to pack it")
+	}
+	// The token carries no such member: a rebuilt page must not lose the mark.
+	if o.Demo {
+		return nil, fmt.Errorf("a fragment permalink carries no sample-data mark; build the html page to carry it")
 	}
 	sum := sha256.Sum256(runtime)
 	runtimePin := hex.EncodeToString(sum[:])

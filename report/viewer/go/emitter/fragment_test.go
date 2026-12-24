@@ -141,6 +141,7 @@ func TestBuildPresentationFragmentRefusals(t *testing.T) {
 		"module pin":        {OfflineOptions: OfflineOptions{Audience: "*", Modules: []Module{{Code: []byte("x"), SHA256: strings.Repeat("0", 64)}}}},
 		"budget too high":   {OfflineOptions: OfflineOptions{Audience: "*"}, MaxLength: FragmentTokenMaxLength + 1},
 		"negative budget":   {OfflineOptions: OfflineOptions{Audience: "*"}, MaxLength: -1},
+		"sample-data mark":  {OfflineOptions: OfflineOptions{Audience: "*", Demo: true}},
 		"viewer fragment":   {OfflineOptions: OfflineOptions{Audience: "*"}, ViewerURL: "https://v.example/#x"},
 		"manifest mismatch": {OfflineOptions: OfflineOptions{Audience: "*", Modules: []Module{styledModule(t, nil, []string{hexPinOf("s")})}}},
 	} {
