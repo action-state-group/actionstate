@@ -102,11 +102,16 @@ func TestANewPayeeBehindTheSameNameOnANewWebsiteIsSaid(t *testing.T) {
 	payee := dealDifference{Question: "safety", Rule: "payee_or_contact_changed", Field: "payee"}
 	login := dealDifference{Question: "safety", Rule: "credentials_requested"}
 	const was = "the payee was Lamp Shop Ltd when you first talked, and is M. Torres now"
-	for _, diffs := range [][]dealDifference{{payee}, {payee, login}} {
-		card := checkCard(cli.BuiltinWording(), state, snap, dealCheckResult{Action: "pay", Verdict: "pause", Differences: diffs, Options: []dealOption{{ID: "hold"}}}, nil)
-		require.Len(t, card.Why, 1+len(diffs), "%q", card.Why)
-		assert.Contains(t, card.Why[0], "also says it's Lamp Shop", "%q", card.Why)
-		assert.Equal(t, was, card.Why[len(card.Why)-1], "%q", card.Why)
+	const site = "Your order was with Lamp Shop at lamps.example. This checkout is at other.example and also says it's Lamp Shop. I haven't confirmed that."
+	for _, c := range []struct {
+		diffs []dealDifference
+		want  []string
+	}{
+		{[]dealDifference{payee}, []string{site, was}},
+		{[]dealDifference{payee, login}, []string{site, "they asked for a login or a code", was}},
+	} {
+		card := checkCard(cli.BuiltinWording(), state, snap, dealCheckResult{Action: "pay", Verdict: "pause", Differences: c.diffs, Options: []dealOption{{ID: "hold"}}}, nil)
+		assert.Equal(t, c.want, card.Why)
 	}
 }
 
