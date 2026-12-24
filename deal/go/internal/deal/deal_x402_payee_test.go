@@ -1,6 +1,8 @@
 package deal
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -94,4 +96,50 @@ func TestOnlyAnX402AddressIsReadApart(t *testing.T) {
 	r := evaluateDeal(dealState{who: who, legFirst: who, memory: m},
 		dealSnapshot{Action: "pay", Recourse: &dealRecourse{Rail: "x402"}, Who: &dealWho{Name: who.Name, Domain: who.Domain, Payee: otherAddress}})
 	assert.Empty(t, changedWho(r))
+}
+
+// Across deals, an address is known after the person's yes or a payment, never from a check that
+// was held, answered without their words, or on another rail.
+func TestAnAddressBecomesKnownOnlyWhenThePaymentWentAhead(t *testing.T) {
+	dealFixture(t)
+	open := func(rail string) string {
+		return dealRun(t, "open", "--input", writeJSON(t,
+			`{"type":"purchase","intent":{"verbatim":"buy a sticker","party_role":"buyer"},"who":{"name":"Sticker Shop","domain":"stickers.example"},"recourse":{"rail":"`+rail+`","refundable":false},"terms":{"item":"sticker","currency":"USD"}}`))["deal_id"].(string)
+	}
+	check := func(id, address string) map[string]any {
+		return dealRun(t, "check", "--deal", id, "--input", writeJSON(t,
+			`{"action":"pay","amount_minor":150,"authorized_max_minor":150,"terms":{"item":"sticker","currency":"USD"},"who":{"payee":"`+address+`"}}`))
+	}
+	pay := func(id string) {
+		dealRun(t, "note", "--deal", id, "--kind", "act", "--input", writeJSON(t, `{"action":"pay","amount_minor":150,"currency":"USD"}`))
+	}
+	changed := func(out map[string]any) bool {
+		return strings.Contains(fmt.Sprint(out["differences"]), "receiving address changed")
+	}
+
+	first := open("x402")
+	require.Equal(t, "pass", check(first, shopAddress)["verdict"])
+	pay(first)
+	// Held, and answered without their words: neither makes the address known.
+	held := open("x402")
+	require.True(t, changed(check(held, otherAddress)))
+	assert.True(t, changed(check(open("x402"), otherAddress)))
+	asked := check(held, otherAddress)
+	dealRun(t, "note", "--deal", held, "--kind", "approval", "--check", asked["check_id"].(string), "--choice", "proceed")
+	assert.True(t, changed(check(open("x402"), otherAddress)))
+	// Paid by card: not an x402 address the shop was paid at.
+	card := open("card")
+	checked := check(card, mixedAddress)
+	if checked["verdict"] != "pass" {
+		_, err := answerCheck(t, card, checked["check_id"].(string), "yes, pay it", checked["card"].(string))
+		require.NoError(t, err)
+	}
+	pay(card)
+	assert.True(t, changed(check(open("x402"), mixedAddress)))
+	// The person's own yes does.
+	yes := open("x402")
+	asked = check(yes, otherAddress)
+	_, err := answerCheck(t, yes, asked["check_id"].(string), "yes, I checked with the shop", asked["card"].(string))
+	require.NoError(t, err)
+	assert.False(t, changed(check(open("x402"), otherAddress)))
 }

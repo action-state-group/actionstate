@@ -176,7 +176,7 @@ type siteAddress struct{ site, address, at string }
 // checkedPayment is what a pay check was about: the shop's name, its website and, on x402, the
 // receiving address.
 type checkedPayment struct {
-	names               []string
+	names                      []string
 	shop, payee, site, address string
 }
 
@@ -236,7 +236,7 @@ func (m *dealCounterpartyMemory) heldOn(site string) string {
 // dealID is the deal being checked: its own opening is not an earlier
 // dealing, but its own earlier disclosures are earlier tellings.
 func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ *dealCounterpartyMemory, err error) {
-	kinds := []string{"open", "disclosure", "snapshot", "check", "intent", "agent_move", "approval", "act"}
+	kinds := []string{"open", "disclosure", "snapshot", "check", "intent", "agent_move", "approval", "act", "message", "evidence", "change"}
 	steps, err := s.index.steps(ctx, stepFilter{Kinds: kinds})
 	if err != nil {
 		return nil, err
@@ -265,8 +265,11 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	leg := map[string]dealWho{}
 	// The website each held or asked check was about, by the check's id.
 	checked := map[string]string{}
+	// Who each deal holds now, as its records moved it: what an older check, which recorded
+	// no shop of its own, was about.
+	held := map[string]dealWho{}
 	dealtWith := func(id string, w dealWho) {
-		leg[id] = w
+		leg[id], held[id] = w, w
 		if id != dealID && w != (dealWho{}) && !unsent[id] {
 			m.dealt = append(m.dealt, dealPartyDeal{keys: counterpartyKeys(w, opened[id].Channel), deal: id})
 		}
@@ -321,6 +324,12 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			} else {
 				dealtWith(id, *ev.AgentMove.Who)
 			}
+		case kind == "message" && ev.Message != nil && ev.Message.Who != nil:
+			held[id] = overlayWho(held[id], *ev.Message.Who)
+		case kind == "evidence" && ev.Evidence != nil && ev.Evidence.Who != nil:
+			held[id] = overlayWho(held[id], *ev.Evidence.Who)
+		case kind == "change" && ev.Change != nil && ev.Change.Who != nil:
+			held[id] = overlayWho(held[id], *ev.Change.Who)
 		case kind == "snapshot":
 			seen[id] = ev.Snapshot
 		case kind == "act" && ev.Act != nil && ev.Act.Action == "pay" && ev.Act.AuthorizedBy != "":
@@ -328,14 +337,21 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			paid[cli.FirstNonEmpty(checkOf[ev.Act.AuthorizedBy], ev.Act.AuthorizedBy)] = ev.At
 		case kind == "check" && ev.Check != nil:
 			if snap := seen[id]; snap != nil && snap.Action == "pay" {
-				who := leg[id]
+				who := held[id]
 				if snap.Who != nil {
 					who = overlayWho(who, *snap.Who)
 				}
 				p := checkedPayment{names: stepNames(st), shop: who.Name, site: who.Domain}
+				rail := ""
+				if o := opened[id]; o != nil {
+					rail = o.Recourse.Rail
+				}
+				if snap.Recourse != nil && snap.Recourse.Rail != "" {
+					rail = snap.Recourse.Rail
+				}
 				if to := ev.Check.Receiving; to != nil {
-					p.site, p.address = to.Site, to.Address
-				} else if isReceivingAddress(boundPayee(*snap)) {
+					p.shop, p.site, p.address = to.Shop, to.Site, to.Address
+				} else if isReceivingAddress(boundPayee(*snap)) && normRail(rail) == "x402" {
 					// A check sealed before the address was read apart.
 					p.address = boundPayee(*snap)
 				}
