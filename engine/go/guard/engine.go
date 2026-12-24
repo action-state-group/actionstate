@@ -286,6 +286,13 @@ func missingFactAsks(p pack.Pack) map[string][]string {
 	return out
 }
 
+// asksMissingFact reports whether c is an in-scope n/a for a missing fact
+// that asks a person.
+func (e *Engine) asksMissingFact(c Constraint) bool {
+	recordOnly, ok := e.missingFactAsks[c.ID]
+	return ok && c.Result == NotApplicable && c.MissingField() != "" && !slices.Contains(recordOnly, c.MissingField())
+}
+
 // AskWickets are the engine's ASK checks (askWickets), sorted.
 func (e *Engine) AskWickets() []string {
 	return slices.Sorted(maps.Keys(e.askChecks))
@@ -1177,8 +1184,7 @@ func (e *Engine) checkWith(a Action, h History, in checkInputs) (Decision, error
 	}
 	cs = e.compareTaxonomy(a, cs)
 	for i, c := range cs {
-		if recordOnly, ok := e.missingFactAsks[c.ID]; ok && c.Result == NotApplicable &&
-			c.MissingField() != "" && !slices.Contains(recordOnly, c.MissingField()) {
+		if e.asksMissingFact(c) {
 			cs[i].asksUnevaluated = true
 		}
 	}
