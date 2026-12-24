@@ -20,13 +20,13 @@ ORIGIN, PUBLISHER = "https://demo.example.ai", "demo.example.ai"
 SOURCES = {"alder": "https://alder.invalid", "kestrel": "https://kestrel.invalid"}
 
 
-def signed_commitment(policy: bytes) -> bytes:
+def signed_commitment(policy: bytes, uri: str = "") -> bytes:
     key = Ed25519PrivateKey.generate()
     pub = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
     doc = {"profile": cm.PROFILE, "node_id": pub.hex(), "key_id": pub.hex(),
            "spki": base64.b64encode(cm.ED25519_SPKI + pub).decode(), "ask": {"endpoint": "ard:stage"},
            "answers_within": "PT1H", "history_cards": [],
-           "lcap": {"policy_uri": f"policies/{pub.hex()}.json", "policy_digest": hashlib.sha256(policy).hexdigest()}}
+           "lcap": {"policy_uri": uri or f"policies/{pub.hex()}.json", "policy_digest": hashlib.sha256(policy).hexdigest()}}
     sig = base64.urlsafe_b64encode(key.sign(cm.jcs(doc))).decode().rstrip("=")
     doc["sig"] = {"alg": "Ed25519", "canon": "jcs", "value": sig}
     return ard.commitment_octets(doc)
@@ -127,3 +127,17 @@ def test_write_refuses_a_used_directory_and_check_names_stale_files(sellers, tmp
     assert listing.stale(out, SOURCES, sellers.__getitem__) == []
     (out / "commitments" / "kestrelwick.json").write_bytes(b"old")
     assert listing.stale(out, SOURCES, sellers.__getitem__) == ["commitments/kestrelwick.json"]
+
+
+def test_two_sellers_naming_one_policy_address_with_different_policies_are_refused(sellers):
+    for name, source in SOURCES.items():
+        uri = "policies/" + "0" * 64 + ".json"
+        policy = json.dumps({"seller": name}).encode()
+        octets = signed_commitment(policy, uri)
+        sellers[f"{source}/commitments/{name}.json"] = octets
+        sellers[f"{source}/commitments/{uri}"] = policy
+        entry = json.loads(sellers[source + ard.WELL_KNOWN])
+        entry["entries"][0]["trustManifest"]["attestations"][0]["digest"] = "sha256:" + hashlib.sha256(octets).hexdigest()
+        sellers[source + ard.WELL_KNOWN] = json.dumps(entry).encode()
+    with pytest.raises(listing.ListingError, match="different policy"):
+        built(sellers)

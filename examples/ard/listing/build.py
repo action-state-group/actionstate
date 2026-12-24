@@ -110,7 +110,8 @@ def build(origin: str, publisher: str, sources: dict[str, str] = SOURCES,
         own, octets, uri, policy = read_seller(name, source.rstrip("/"), fetch)
         public = PUBLIC[name][0]
         files[f"commitments/{public}.json"] = octets
-        files[f"commitments/{uri}"] = policy
+        if files.setdefault(f"commitments/{uri}", policy) != policy:
+            raise ListingError(f"{name}: another seller names a different policy at {uri}, so one commitment's would not check")
         entries.append(public_entry(name, own, octets, origin, publisher))
     catalog = json.dumps({"specVersion": "1.0", "entries": entries}, sort_keys=True, indent=2).encode() + b"\n"
     for path in CATALOG_FILES:

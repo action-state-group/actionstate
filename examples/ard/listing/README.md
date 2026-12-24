@@ -8,9 +8,12 @@ simulated: no goods exist and no money moves.
 
 ## Build
 
-It needs the Python packages the demo already uses, and reads the two hosted sellers over HTTPS:
+It reads the two hosted sellers over HTTPS. From a checkout of this repository, with Python 3.12 or later and the
+`cryptography` package:
 
 ```bash
+export ARD_EVIDENCEBOOK="$(git rev-parse --show-toplevel)"
+cd "$ARD_EVIDENCEBOOK/examples/ard/listing"
 python3 build.py --origin https://demo.example.ai --publisher demo.example.ai --out tree
 ```
 
