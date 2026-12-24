@@ -238,6 +238,22 @@ class LiveErrorsNameTheRow(LoaderRefuses):
         self.assertLoader(self.issues(lambda s: s.update(folds=[])), "'folds' is required")
         self.assertLoader(self.issues(lambda s: s.update(action_semantics=[])), "'action_semantics' is required")
 
+    def test_a_missing_fact_and_what_it_only_records_compile(self):
+        def edit(s):
+            s["obligations"][0].update(missing_fact="ask", record_when_missing=["model_id"])
+        s = load("inference-0.1.0")
+        edit(s)
+        self.assertEqual(pack_compile.validate_source(s), [])
+        row = live_pack.canonical_definition(s)["obligations"][0]
+        self.assertEqual((row["missing_fact"], row["record_when_missing"]), ("ask", ["model_id"]))
+
+    def test_a_wrong_missing_fact_is_refused(self):
+        for member in ({"missing_fact": "maybe"}, {"missing_fact": None}, {"record_when_missing": []},
+                       {"record_when_missing": "model_id"}):
+            issues = self.issues(lambda s: s["obligations"][0].update(member))
+            self.assertEqual(len(issues), 1, (member, issues))
+            self.assertIn(next(iter(member)), issues[0])
+
     def test_null_or_unknown_requirement_tier_is_refused(self):
         for tier in (None, "optional"):
             self.assertEqual(len(self.issues(lambda s: s["obligations"][0].update(requirement_tier=tier))), 1, tier)
