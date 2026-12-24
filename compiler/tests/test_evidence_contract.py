@@ -348,6 +348,15 @@ class Disclosure(unittest.TestCase):
                 ec.load_input(path)
 
 
+class Negotiation(unittest.TestCase):
+    def test_a_negotiation_pack_is_refused_by_name(self):
+        self.assertTrue(NEGOTIATION)
+        for path in NEGOTIATION:
+            with self.assertRaisesRegex(ec.ContractError, "a negotiation pack has no Evidence Contract"
+                                        if os.environ.get("CAPSULE_ENGINE") else "validated by capsule-engine"):
+                ec.load_input(path)
+
+
 class Published(unittest.TestCase):
     def test_every_published_contract_is_named_by_its_ref_and_recompiles_unchanged(self):
         published = sorted((REPO_ROOT / "compiler" / "contracts").rglob("*.json"))

@@ -155,6 +155,8 @@ def from_pack(source, base_dir=None):
     issues = pack_compile.validate_source(source, base_dir)
     if not issues and disclosure_pack.is_disclosure(source):
         raise ContractError("a disclosure pack has no Evidence Contract: it compiles to the policy member a holder signs")
+    if not issues and live_pack.scope_kind(source) == "negotiation":
+        raise ContractError("a negotiation pack has no Evidence Contract: it compiles to the rules its seller's host decides by")
     if not issues and live_pack.is_live(source):
         return _contract(source["pack_id"], source["pack_version"], live_pack.from_live(source)["requirements"])
     if not issues and admission_pack.is_admission(source):
