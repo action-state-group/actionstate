@@ -655,13 +655,13 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
                 challenges_decided: if src.decided[i].iter().any(Option::is_some) {
                     src.decided[i]
                         .iter()
-                        .map(|d| d.map_or(StatusTime::None, &time_of))
+                        .map(|d| d.map_or(StatusTime::None, time_of))
                         .collect()
                 } else {
                     Vec::new()
                 },
-                replaced_at: src.replaced[i].map(&time_of),
-                effective_from: src.replaces[i].map(&time_of),
+                replaced_at: src.replaced[i].map(time_of),
+                effective_from: src.replaces[i].map(time_of),
             });
         }
         for rf in src.remedies.iter().take(input.remedies.len()) {
@@ -1103,7 +1103,7 @@ pub fn resolve_row(
         });
     }
     // A decision counts once its time is known and not after at.
-    let made = |st: &Option<StatusTime>| st.as_ref().and_then(&r).is_some_and(|t| t.as_str() <= at);
+    let made = |st: &Option<StatusTime>| st.as_ref().and_then(r).is_some_and(|t| t.as_str() <= at);
     for ru in &input.rulings {
         if made(&ru.replaced_at) || (ru.effective_from.is_some() && !made(&ru.effective_from)) {
             continue;
