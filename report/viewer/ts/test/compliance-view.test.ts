@@ -1257,7 +1257,7 @@ it("a session judged over a case_bundle with payloads none says its text is not 
     );
     expect(note).not.toBeNull();
     expect(note!.textContent).toBe(
-      "The text of this conversation is not in this copy.",
+      "The holder withheld the text of this conversation, so it is not in this copy.",
     );
     expect(note!.closest(".conv-slot")).toBeNull();
     expect(session.querySelectorAll("[data-case-text-withheld]")).toHaveLength(

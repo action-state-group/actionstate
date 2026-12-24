@@ -112,7 +112,7 @@ const caseSetNames = new Set(CASE_SET_CASES.map((c) => c.name));
  * them. Every other problem on these cases fails.
  */
 const CASE_SET_KNOWN = [
-  /^unmarked text "The text of this conversation is not in this copy\." @ /u,
+  /^unmarked text "The holder withheld the text of this conversation, so it is not in this copy\." @ /u,
   /^card\.span: \{(from|to)\} has no source @ div\[data-period=case-set\]/u,
   /^unmarked text " \(2\)" @ div\[class=cv-ev-body\] > ul\[class=cv-ev-list\] > li\[data-cited=[0-9a-f]+\] > a\[\]$/u,
 ];

@@ -136,7 +136,7 @@ it("a claim not yet in force is shown in its own section, after the in-force buc
 // default (rule R13, withheld is shown as withheld): the judged rows say the
 // conversation text they were judged on is not in this copy.
 const CASE_TEXT_NOTE =
-  "The conversation text this claim was judged on is not in this copy.";
+  "The holder withheld the conversation text this claim was judged on, so it is not in this copy.";
 
 async function renderCaseBundles(
   payloadsByEvidence: Record<string, string | undefined>,
@@ -162,7 +162,7 @@ async function renderCaseBundles(
 
 // capsule-viewer#1549: a claim a rule computed from the records had no judge, so its note says "checked on", not "judged on".
 const RULE_CASE_TEXT_NOTE =
-  "The conversation text in this claim's records is not in this copy.";
+  "The holder withheld the conversation text in this claim's records, so it is not in this copy.";
 
 function claimNote(root: HTMLElement, claimId: string): Element | null {
   return root.querySelector(
