@@ -42,10 +42,10 @@ github.com/ProtonMail/go-crypto v1.5.2 h1:cucYnvqcY7UOXVD//mSyjeaPY0SSN3v5cDkYPx
 github.com/ProtonMail/go-crypto v1.5.2/go.mod h1:/RaSu30DaKO4RY+XdV/ACcCcZkGr7AhUIduq5sjzzCo=
 github.com/action-state-group/agent-action-capsule/go v0.34.0 h1:5zq4U6mJiFf4MtrfpfW1+BKvq4ffJ+aTwLUP9f41irg=
 github.com/action-state-group/agent-action-capsule/go v0.34.0/go.mod h1:VZS1DEIkXNH8VU1yCb8uC46/Wsm40PHd+w8DWb0ACIE=
-github.com/action-state-group/capsule-evidence/capsulectl v0.1.26-0.20261224070746-07c427d320c8 h1:vqqt1+8Keg8r3q5wNuytkJgP6dstyR9QOd8oZtF0sA4=
-github.com/action-state-group/capsule-evidence/capsulectl v0.1.26-0.20261224070746-07c427d320c8/go.mod h1:wzlmrel/0p+qHTKo1LcS7NIkyPexDY2tN+/R6/qoEf0=
-github.com/action-state-group/capsule-evidence/go v0.12.1-0.20261224070746-07c427d320c8 h1:iXt2uPpqOuwy5nrRi5k21Vf3MotdfIDuovnuz/BTzSI=
-github.com/action-state-group/capsule-evidence/go v0.12.1-0.20261224070746-07c427d320c8/go.mod h1:sBPEId5c4oyEBPcpRllUQbEN5Dwf4UpSqre50I4MKqE=
+github.com/action-state-group/capsule-evidence/capsulectl v0.1.26 h1:18ecH1qTQuB9DWR2Nc5+qjY20ZYA4hsz/2qgW4pay3A=
+github.com/action-state-group/capsule-evidence/capsulectl v0.1.26/go.mod h1:wzlmrel/0p+qHTKo1LcS7NIkyPexDY2tN+/R6/qoEf0=
+github.com/action-state-group/capsule-evidence/go v0.13.0 h1:jfoqBeNuZvofQLXivY/PnqcuAqv1Zrs2sSoXcMfPaBQ=
+github.com/action-state-group/capsule-evidence/go v0.13.0/go.mod h1:sBPEId5c4oyEBPcpRllUQbEN5Dwf4UpSqre50I4MKqE=
 github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b h1:QKSvgar2MkA70zKWh1YkOQOmtz4BtiE0hGVLjqXY9uk=
 github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b/go.mod h1:EyxKl2HTyBBFyXiwypVlgbeAZXJlyvTXxmSQbmqtbZk=
 github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 h1:DklsrG3dyBCFEj5IhUbnKptjxatkF07cF2ak3yi77so=

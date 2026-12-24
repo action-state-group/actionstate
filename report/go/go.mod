@@ -107,8 +107,8 @@ require (
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5
 	github.com/action-state-group/actionstate/report/viewer/go v0.44.1-0.20261223230456-4062cb254cb8
 	github.com/action-state-group/agent-action-capsule/go v0.34.0
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.26-0.20261224070746-07c427d320c8
-	github.com/action-state-group/capsule-evidence/go v0.12.1-0.20261224070746-07c427d320c8
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.26
+	github.com/action-state-group/capsule-evidence/go v0.13.0
 	github.com/action-state-group/checkpointed-local-log/go v0.11.0
 	github.com/fxamacker/cbor/v2 v2.9.1
 	github.com/spf13/cobra v1.10.2
