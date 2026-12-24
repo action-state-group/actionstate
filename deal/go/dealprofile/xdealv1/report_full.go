@@ -203,7 +203,10 @@ func verifyFullCopy(x ReportBundle, r Report, first BookRead, ag AgreeBody) (Ful
 // order, nil when id is not held or does not chain to seq 1.
 func branchTo(held map[string]BookRead, id string) []BookRead {
 	b, ok := held[id]
-	if !ok {
+	// A chain to seq n holds n records, so a seq past what is held cannot
+	// chain; it is the sender's word, so nothing is sized from it first
+	// (#3218).
+	if !ok || b.Seq > uint64(len(held)) {
 		return nil
 	}
 	out := make([]BookRead, b.Seq)
