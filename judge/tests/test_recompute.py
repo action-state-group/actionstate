@@ -254,6 +254,18 @@ class BasicEconomyFlightChange(unittest.TestCase):
                 bookings = json.loads(db.read_text(encoding="utf-8"))
                 self.assertEqual(recompute._check_basic_economy_modify(call, messages, bookings)[0], verdict, status)
 
+    def test_a_call_that_changes_nothing_is_met_and_says_so(self):
+        answer = check_within_fare_rules(_request(_basic_economy_change("basic_economy", HELD)))
+        self.assertEqual(answer["verdict"], "met", answer["rationale"])
+        self.assertIn("neither the flights nor the cabin change", answer["rationale"])
+
+    def test_the_two_languages_call_the_same_leg_fields_blank(self):
+        # U+001C is blank to Python's strip() and not to Go's TrimSpace: both read it as a flight number
+        messages = _basic_economy_change("economy", [{"flight_number": "\x1c", "date": "2024-05-20"}])
+        call = next(c for m in messages for c in m.get("tool_calls") or [])
+        self.assertEqual(check_within_fare_rules(_request(messages))["verdict"], "not_met")
+        self.assertEqual(recompute._check_basic_economy_modify(call, messages)[0], "not_met")
+
     def test_flights_the_records_do_not_show_are_not_evaluable(self):
         for messages in (_basic_economy_change("economy", HELD, prior=False),
                          _basic_economy_change("economy", []),

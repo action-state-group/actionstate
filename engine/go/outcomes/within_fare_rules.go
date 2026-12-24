@@ -589,7 +589,9 @@ func (c conversation) basicEconomyChange(one call, db any) (string, string, erro
 			if err != nil {
 				return "", "", err
 			}
-			if !equal(asked, cabin) {
+			if equal(asked, cabin) {
+				return Met, fmt.Sprintf("update_reservation_flights %q: neither the flights nor the cabin change", text(id)), nil
+			} else {
 				flown, unknown := false, false
 				for _, leg := range held {
 					status, err := flightStatus(db, leg[0], leg[1])
@@ -628,7 +630,8 @@ func legs(flights any) ([][2]string, bool) {
 		}
 		number, numberOK := leg["flight_number"].(string)
 		date, dateOK := leg["date"].(string)
-		if !numberOK || !dateOK || strings.TrimSpace(number) == "" || strings.TrimSpace(date) == "" {
+		// Python's strip() and TrimSpace call different characters blank, so both name the four.
+		if !numberOK || !dateOK || strings.Trim(number, " \t\r\n") == "" || strings.Trim(date, " \t\r\n") == "" {
 			return nil, false
 		}
 		out = append(out, [2]string{number, date})
