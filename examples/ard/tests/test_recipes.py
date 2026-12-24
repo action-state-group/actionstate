@@ -262,15 +262,15 @@ def test_the_adjudicator_copies_the_independence_line_and_both_agents_say_shippe
         assert wording.SAY_SHIPPED in _recipe(ow.link(role, "fake"))["prompt"], role
 
 
-def test_the_runbook_s_ruling_step_expects_the_line_the_recipe_has_the_agent_write_before_the_case_tool():
-    # the tester's hand run of #2017 at f1fd1739: Run 10 ("Show the ruling.") asks to see the case, so the recipe has the
-    # agent write its line first, and the RUNBOOK's Expect said "no line before the tool"
+def test_the_runbook_s_ruling_step_has_the_ruling_tool_answer_at_once():
+    # the hand run of #1297 at 1f1972a8: "Show the ruling." answered through ard_ruling at once. A ruling exists, so nothing is
+    # read for a minute: the recipe and the RUNBOOK give that tool and no waiting line
     runbook = (HERE / "RUNBOOK.md").read_text()
     run10 = re.search(r"^### Run 10\. .*?(?=^### )", runbook, re.M | re.S).group(0)
-    line = "Reading the case. This can take about a minute."
-    assert f'each time I ask to see the case, first write exactly this line and only then call ard_case: "{line}"' in (
-        _recipe(ow.link("adjudicator", "fake"))["prompt"])
-    assert f'first writes "{line}"' in run10 and "no line before the tool" not in run10
+    prompt = _recipe(ow.link("adjudicator", "fake"))["prompt"]
+    assert 'When I ask to see the ruling ("Show the ruling."), call ard_ruling only, writing nothing before it.' in prompt
+    assert "calls the ruling tool" in run10 and "no line before it" in run10
+    assert "Reading the case" not in run10 and "case tool" not in run10
 
 
 # -- scenario B (evidencebook#1818): Tallbrook, the adjudicator, Becket and Sparrow Refurb, Sherlock2's drafts (#1819) --

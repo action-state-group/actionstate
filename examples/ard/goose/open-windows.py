@@ -96,7 +96,8 @@ PARTIES = {
         # reply with no case said so twice (evidencebook-skills#1173). Goose Desktop shows no MCP progress from a tool
         # that waits, so the agent says in chat that it may take a while, in Sherlock2's words, before it calls
         "prompt": "Show me the case. To show a case call ard_case only; call ard_case_activity only when I ask whether "
-                  "each party entered the ruling. When I ask to see the case as a page or in the browser, call "
+                  "each party entered the ruling. "
+                  "When I ask to see the ruling (\"Show the ruling.\"), call ard_ruling only, writing nothing before it. When I ask to see the case as a page or in the browser, call "
                   "ard_open_case_page only, writing nothing before it, then copy every line it printed and write nothing "
                   "else; no other rule here applies to that reply. For this first message call the tool at once, writing nothing before it. "
                   "Asking to see the ruling is asking to see the case: call ard_case again, however recently you called it. "
