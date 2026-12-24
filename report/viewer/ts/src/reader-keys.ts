@@ -59,7 +59,14 @@ function count(context: VerifiedBundleContext): Counted {
     others: 0,
     othersPassed: 0,
   };
-  const records = (context.bundle as { records?: unknown[] }).records ?? [];
+  // The verifier gives no result for an entry that is not an object: skip them
+  // too, so that each result stands beside its own record.
+  const records = (
+    (context.bundle as { records?: unknown[] }).records ?? []
+  ).filter(
+    (entry) =>
+      typeof entry === "object" && entry !== null && !Array.isArray(entry),
+  );
   (context.strict?.records ?? []).forEach((record, index) => {
     if (record.signature === "unclaimed") return;
     const hex = (records[index] as { signature?: unknown } | undefined)
@@ -266,12 +273,9 @@ export async function addReaderKeyControl(
   const records = theirs === undefined ? 0 : theirs.total + theirs.others;
   const missing = theirs?.missing ?? 0;
   if (missing > 0) say("unchecked", otherSideLine(missing, records));
-  if (
-    half === "unreadable" ||
-    (theirs !== undefined &&
-      theirs.total - theirs.passed + theirs.others - theirs.othersPassed >
-        missing)
-  )
+  // Not passed is not failed: a runtime without ML-DSA leaves a signature
+  // unchecked, which the page's lists say.
+  if (half === "unreadable" || (theirs?.invalid ?? 0) > 0)
     say("failed", WORDS.otherSideFailed);
   // Which side the keys matched, where they matched only one of the two.
   // Never a match beside a page that did not verify.
@@ -340,7 +344,8 @@ export async function addReaderKeyControl(
       }
       loaded.push(key);
     }
-    if (loaded.length > 0) await redraw(loaded);
+    // Another file may have been drawn here while these were read.
+    if (loaded.length > 0 && root.contains(box)) await redraw(loaded);
   });
   box.append(load, input, problem);
   place(root, box);

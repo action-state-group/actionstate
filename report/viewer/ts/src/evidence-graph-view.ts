@@ -1058,10 +1058,15 @@ export function checkedSummaryLine(
      * holds only against an unauthenticated checkpoint is still said (#542); a failure keeps its count.
      */
     readonly omitCounts?: boolean;
+    /** The other side's signatures passed: one more check, passed (actionstate#2566). */
+    readonly otherSidePassed?: boolean;
   },
 ): string {
-  const { total, failed, passed, unanchored, notRun, pageFailed } =
-    countChecks(model);
+  const counts = countChecks(model);
+  const { failed, unanchored, notRun, pageFailed } = counts;
+  const extra = model.otherSidePassed === true ? 1 : 0;
+  const total = counts.total + extra;
+  const passed = counts.passed + extra;
   // A check that ran but holds only against a checkpoint the page could not
   // authenticate is not a pass (#542): counted apart and named.
   const unanchoredNote =
@@ -1270,6 +1275,7 @@ const SIGNATURE_CHECKS: ReadonlyMap<string, string> = new Map([
   ["producer-signatures", "producer signatures"],
   ["cited-signers", "cited signers' signatures"],
   ["countersignatures", "countersignatures"],
+  ["other-side-signatures", "the other side's signatures"],
 ]);
 
 /**
@@ -3747,11 +3753,15 @@ async function renderVerificationPage(
     notChecked: counted.checkLists.notChecked,
     failed: counted.checkLists.failed,
   });
+  const summarized = {
+    ...counted,
+    otherSidePassed: otherSide === "passed",
+  };
   const line =
     pageCounts !== undefined
       ? pageCountsLine(shownCounts())
       : checkedSummaryLine(passed, {
-          ...counted,
+          ...summarized,
           ...(countFree ? { omitCounts: true } : {}),
         });
   const heading = element(inline ? "h4" : "summary");
@@ -3827,7 +3837,7 @@ async function renderVerificationPage(
     line: unlisted
       ? pageCountsLine(shownCounts())
       : styled && pageCounts === undefined
-        ? checkedSummaryLine(passed, { ...counted, omitRecords: true })
+        ? checkedSummaryLine(passed, { ...summarized, omitRecords: true })
         : line,
     counts: shownCounts(),
     listed: countedLists(),

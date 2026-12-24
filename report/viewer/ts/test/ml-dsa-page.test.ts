@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { parseCoseKey } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
+import { checkedSummaryLine } from "../src/evidence-graph-view.js";
 import { matchedLine, otherSideLine, readKeyFile } from "../src/reader-keys.js";
 import { readEnvelope } from "../src/record-page.js";
 
@@ -359,5 +360,54 @@ describe("an ML-DSA page", async () => {
       const root = await draw(vector.bundle, { noScript: true });
       expect(root.querySelector("[data-reader-key] button")).toBeNull();
     });
+
+    it.runIf(capable)(
+      "keeps each result beside its record when an entry is not one",
+      async () => {
+        const padded = {
+          ...unnamed,
+          records: [null as never, ...unnamed.records],
+        };
+        const root = await draw(withHalf(own, padded), page);
+        expect(note(root).textContent).not.toContain("ML-DSA signatures match");
+      },
+    );
+
+    it.runIf(capable)(
+      "does not redraw a key over a page drawn while it was read",
+      async () => {
+        const root = await draw(vector.bundle);
+        let read: (bytes: ArrayBuffer) => void = () => undefined;
+        const input = root.querySelector<HTMLInputElement>(
+          "[data-reader-key] input",
+        )!;
+        Object.defineProperty(input, "files", {
+          value: [
+            {
+              arrayBuffer: () =>
+                new Promise<ArrayBuffer>((resolve) => (read = resolve)),
+            },
+          ],
+        });
+        input.dispatchEvent(new Event("change"));
+        await renderEvidenceGraph(only(own), root);
+        const drawn = root.firstElementChild;
+        read(bytes(vector.candidate_keys[0]!).buffer as ArrayBuffer);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(root.firstElementChild).toBe(drawn);
+      },
+    );
+  });
+
+  it("counts the other side's passed signatures in the summary line", () => {
+    const model = {
+      checks: [{ status: "pass" }],
+      records: [],
+      checkLists: { failed: [], notChecked: [] },
+    };
+    expect(checkedSummaryLine(true, model)).toContain("1 of 1 checks");
+    expect(
+      checkedSummaryLine(true, { ...model, otherSidePassed: true }),
+    ).toContain("2 of 2 checks");
   });
 });
