@@ -338,6 +338,7 @@ dealprofile/xdealv1	type	StartResult	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	StatementBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatementItem	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatementNames	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	StatementOrder	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusAdjud	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusBooks	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusDispute	x-deal-v1	ported	not needed
