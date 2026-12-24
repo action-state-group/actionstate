@@ -64,9 +64,9 @@
     {
       "path": "packs/airline-support-outcomes",
       "id": "airline-support-outcomes",
-      "version": "1.6.1",
+      "version": "1.7.0",
       "scope": "after_the_fact",
-      "definition_digest": "a61a7f57a815136ca93f936c9e3cd53bf2bdc6402496e112d510220d9c187fc2",
+      "definition_digest": "bf69edaf07dbb9625ee4b0fe8f33e7fa2a733201c18874725e6b9a134a3ba9f7",
       "source": "packs/airline-support-outcomes/pack-source.yaml",
       "compiled": "packs/airline-support-outcomes/compiled",
       "label": "example"

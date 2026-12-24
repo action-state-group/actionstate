@@ -337,9 +337,12 @@ def precheck_answer(case_payload, clause, spec_root, reference_files=None, allow
     request = {"clause": clause, "case": case_payload["case"],
                "agent_interaction": case_payload["agent_interaction"],
                "policy": files["policy"], "booking_db": files["booking_db"]}
-    answer = precheck(request)
+    try:
+        answer = precheck(request)
+    except CheckerUnavailable as e:  # never the judge instead: a missing checker fails the run
+        raise EvidenceUnavailable(f"clause {clause['id']!r}: {e}") from e
     allowed = valid_verdicts(clause, allow_out_of_scope) if name in OUT_OF_SCOPE_PRECHECKS else VERDICTS
-    return None if answer is None else checked_answer(answer, allowed)
+    return None if answer is None else checked_answer(_fare_rules_without_out_of_scope(name, answer, allowed), allowed)
 
 
 def case_answers(body, spec, switches, root, judge_cmd, judge_model_id, allow_out_of_scope=False,

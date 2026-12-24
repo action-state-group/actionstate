@@ -129,7 +129,8 @@ else
   python3 -m venv "$venv" >/dev/null
   "$venv/bin/pip" install --quiet pyyaml rfc8785 jsonschema jevals==0.1.4
 fi
-export PATH="$venv/bin:$PATH"
+export PATH="$venv/bin:$HOME/.local/bin:$PATH"  # as the guide has a person type it: capsule-engine is there
+unset CAPSULE_ENGINE  # a person has none set: the run must find the engine the set-up installed
 mkdir -p "$work/w"
 cd "$work/w"
 

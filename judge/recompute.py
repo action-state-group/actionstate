@@ -1283,14 +1283,22 @@ def precheck_claim_states_exclusion(request):
     return answer if answer["verdict"] == "not_evaluable" else None
 
 
+def precheck_within_fare_rules(request):
+    """The fare rules row's code check, run before its judged row (actionstate#1803, #2875): what the engine
+    decides replaces the judge; what it cannot decide (not_evaluable) is the judge's, after the fact."""
+    answer = check_within_fare_rules(request)
+    return None if answer["verdict"] == "not_evaluable" else answer
+
+
 # The pre-checks that decide whether their judged row applies at all: they may answer out_of_scope, and a
 # judge asked after one of them is not offered it.
-OUT_OF_SCOPE_PRECHECKS = frozenset({"claims_reasons.states_exclusion"})
+OUT_OF_SCOPE_PRECHECKS = frozenset({"claims_reasons.states_exclusion", "policy_compliance.within_fare_rules"})
 
 
 RECOMPUTE_PRECHECKS = {
     "claims_reasons.states_exclusion": precheck_claim_states_exclusion,
     "art14e.handoff_request_truncated": precheck_handoff_request_truncated,
+    "policy_compliance.within_fare_rules": precheck_within_fare_rules,
 }
 
 

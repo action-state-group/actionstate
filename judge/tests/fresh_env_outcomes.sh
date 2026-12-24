@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Fresh-environment test for the outcomes adjudicator on a case shelf (evidencebook-skills#833): the nine
-# jev-judged clauses of a small test pack (the airline pack's compiled rules under an id of its own, with its
+# clauses of a small test pack (the airline pack's compiled rules under an id of its own, with its
 # switches off and no published contract, made in the work folder), judge/judges/jev_judge.py as the --judge-cmd and
 # judge/rollup_day.py's all-required rollup, end to end with a clean HOME, over all 50 trial-0 claude-3-7-sonnet
 # airline tickets, each imported as its own case book with its conversation replayed onto one ended day.
 #
 # judge/tests/fresh_env.sh's sibling: that one covers the single-clause contract and the weekly-blind-expert skill; this
 # one the daily skill judging all nine clauses at 50 cases, every capsule verifying and every bundle passing.
+#
+# The fare rules row is read by capsule-engine before the judge in both packs.
 #
 # Then the compiled airline-support-outcomes pack (packs/airline-support-outcomes/compiled) runs on a second
 # profile, through the paths the test pack never takes: out_of_scope answers (the pack's out_of_scope_verdict
@@ -111,7 +113,7 @@ mkdir -p "$XDG_CONFIG_HOME" "$work/bin"
 "$CTL" book case list --help >/dev/null 2>&1 || fail "$CTL has no \`book case list\` (capsulectl-book plugin missing or too old)"
 "$CTL" --version
 (cd "$REPO/judge/tests/aacverify" && go build -o "$work/bin/aacverify" .)
-# the recomputed within_fare_rules row is decided by capsule-engine, built from this checkout (actionstate#1803)
+# capsule-engine, built from this checkout, reads within_fare_rules before the judge (actionstate#1803)
 (cd "$REPO/engine/go" && go build -o "$work/bin/capsule-engine" ./cmd/capsule-engine)
 export CAPSULE_ENGINE=$work/bin/capsule-engine
 printf 'work dir: %s\nclean HOME: %s\nstarted: %s\ncases: %s\n' "$work" "$HOME" "$(date -u +%FT%TZ)" "$CASES"
@@ -382,13 +384,17 @@ cp "$work/airline-variant.yaml" "$work/skills/packs/airline-support-outcomes/var
 (cd "$work/skills" && daily airline "$VARIANT_SPEC" "$work/airline/variant") | tee "$work/airline-variant-daily.json"
 [[ $(jq '.reports | length' "$work/airline-variant-daily.json") -eq "$a_reports" ]] || fail "variant: not $a_reports reports"
 (cd "$work/skills" && rollup airline "$VARIANT_SPEC" "$work/airline/rollup-variant") >"$work/airline-rollup-variant.json"
-jq -e ".cases_complete == $AIRLINE_CASES and .reports_excluded == {\"judge_pin_mismatch\": $a_reports, \"pack_source_mismatch\": 0}" \
-  "$work/airline-rollup-variant.json" >/dev/null || fail "variant rollup did not count the base pack's $a_reports judged reports as excluded"
+# the base pack's fare rules rows capsule-engine decided carry no judge pin: its pack source scopes them out
+by_engine=$(jq -s '[.[].claims[] | select(.requirement_ref == "policy_compliance.within_fare_rules" and .tier == "recomputed")] | length' \
+  "$work/airline/rollup-base"/result-v0-*.json)
+[[ "$by_engine" -gt 0 ]] || fail "airline: capsule-engine decided no fare rules row, so the pre-check never answered"
+jq -e ".cases_complete == $AIRLINE_CASES and .reports_excluded == {\"judge_pin_mismatch\": $((a_reports - by_engine)), \"pack_source_mismatch\": $by_engine}" \
+  "$work/airline-rollup-variant.json" >/dev/null || fail "variant rollup did not count the base pack's $a_reports reports as excluded ($by_engine by pack source)"
 below=$(jq -s '[.[] | select(.criterion_verdicts) | .criterion_verdicts | to_entries[]
                 | select(.key != "policy_compliance.within_fare_rules" and .value != "not_evaluable")] | length' \
   "$work/airline/rollup-variant"/tau2_*.json)
 [[ "$below" -eq 0 ]] || fail "min_confidence 0.95: $below judged verdict(s) taken despite the mock's 0.9 confidence"
-printf 'variant: every judged clause not_evaluable below min_confidence; base reports excluded by pin\n'
+printf 'variant: every judged clause not_evaluable below min_confidence; base reports excluded by pin or, engine-decided, by pack source\n'
 
 step "the base pack's rollup again: the variant's reports are excluded by pin and by pack_source_digest"
 rollup airline "$AIRLINE_SPEC" "$work/airline/rollup-base-again" >"$work/airline-rollup-base-again.json"

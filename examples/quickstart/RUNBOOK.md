@@ -568,7 +568,7 @@ this agent. It uses the book of steps 6 and 7.
 
 These commands are the same for the default set-up and `--main`.
 
-Add the rule and raise the pack's version (1.6.1 becomes 1.6.2; a published
+Add the rule and raise the pack's version (1.7.0 becomes 1.7.1; a published
 version's rules cannot change, so the run refuses a changed pack that keeps its
 number):
 
@@ -611,7 +611,7 @@ PY
 It prints:
 
 ```text
-pack_version: "1.6.2"
+pack_version: "1.7.1"
 ```
 
 Compile, judge the conversations and check the page. A changed pack is judged afresh,

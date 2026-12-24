@@ -47,7 +47,7 @@ class RealContracts(unittest.TestCase):
         self.assertEqual(pc.requirement_dates(f"{EU}@0.3.0"), {})
 
     def test_an_undated_published_contract_has_no_dates(self):
-        for ref in ("inference-deals@0.1.4", "airline-support-outcomes@1.6.1", "tau2-airline-no-judge@2"):
+        for ref in ("inference-deals@0.1.4", "airline-support-outcomes@1.7.0", "tau2-airline-no-judge@2"):
             self.assertEqual(pc.requirement_dates(ref), {}, ref)
 
     def test_a_ref_with_no_published_contract_and_no_dated_sibling_has_no_dates(self):
@@ -382,7 +382,7 @@ class Handoff(unittest.TestCase):
                 ref, published, raw = pc.published_contract(spec)
                 self.assertEqual(ref, result_v0.resolve_contract_ref(spec))
                 tiered[ref] = raw is not None
-        self.assertTrue(tiered["airline-support-outcomes@1.6.1"])
+        self.assertTrue(tiered["airline-support-outcomes@1.7.0"])
         self.assertTrue(tiered["eu-ai-act-obligations@0.5.7"])
         self.assertFalse(tiered["tau2-airline-policy/v1@1"])
         self.assertFalse(tiered["asg/everyday-rules@0.3.0"])
