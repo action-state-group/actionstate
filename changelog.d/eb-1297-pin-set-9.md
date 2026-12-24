@@ -1,2 +1,3 @@
 - `examples/release-set.pin` names release set 10 (`actionstate/v0.44.0`), in the `actionstate` repository (#1297).
 - `release-set.pin` names release set 10 too (was 5).
+- The hosted sellers version check reads a company release's tag (`actionstate/vX.Y.Z`); it exited 2 on such a set (#1297).

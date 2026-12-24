@@ -38,7 +38,12 @@ def pinned_set() -> tuple[str, str, str]:
             print(f"could not read release set {number.group(1)} ({run.stderr.strip()[-200:]})")
             sys.exit(2)
         capsulectl = json.loads(out.read_text())["components"]["capsulectl"]
-    version = capsulectl["tag"].removeprefix("capsulectl/")
+    # a company release is actionstate/vX.Y.Z, an older one capsulectl/vX.Y.Z (as install_release.sh reads them)
+    tag = re.fullmatch(r"(?:actionstate|capsulectl)/(.+)", capsulectl["tag"])
+    if not tag:
+        print(f"release set {number.group(1)} names an unknown capsulectl tag {capsulectl['tag']}")
+        sys.exit(2)
+    version = tag.group(1)
     asset = f"capsule-engine-{version}-linux-amd64"
     if asset not in capsulectl["assets"]:
         print(f"release set {number.group(1)} lists no {asset}")
