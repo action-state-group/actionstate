@@ -93,4 +93,4 @@ presentation:
   # and "\u00b7" a middle dot before the day's counts; both escaped so this file
   # stays ASCII under any locale.
   title_template: "{title} \u2014 {period} \u00b7 {exchange_count} exchanges, {tokens_served_total}
-    tokens served, {earned_msat} msat earned, {paid_msat} msat paid"
+    tokens served"

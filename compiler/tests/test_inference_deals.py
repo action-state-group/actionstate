@@ -1139,10 +1139,15 @@ class ReadBookVerifiesEveryCapsule(unittest.TestCase):
 
 class ReportShFlags(unittest.TestCase):
     def report_sh(self, *args):
-        return subprocess.run(["bash", str(ROOT / "judge" / "report.sh"), "--profile", "p",
-                               "--out", "/dev/null", "--capsulectl", "/bin/false", *args],
-                              capture_output=True, text=True,
-                              env={**os.environ, "PATH": f"{pathlib.Path(sys.executable).parent}:{os.environ['PATH']}"})
+        # A capsulectl that only answers its help (report.sh asks it for --owner-page) and fails every call.
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = pathlib.Path(tmp) / "capsulectl"
+            stub.write_text('#!/bin/sh\ncase "$*" in *--help) echo --owner-page; exit 0 ;; esac\nexit 1\n')
+            stub.chmod(0o755)
+            return subprocess.run(["bash", str(ROOT / "judge" / "report.sh"), "--profile", "p",
+                                   "--out", "/dev/null", "--capsulectl", str(stub), *args],
+                                  capture_output=True, text=True,
+                                  env={**os.environ, "PATH": f"{pathlib.Path(sys.executable).parent}:{os.environ['PATH']}"})
 
     def test_to_is_refused_for_a_deterministic_pack(self):
         proc = self.report_sh("--spec", str(COMPILED), "--date", "2026-10-01", "--to", "2026-10-31")
@@ -1481,3 +1486,43 @@ class ReasonMember(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_the_owners_page_line_names_the_exchange_and_the_result_never_does():
+    """actionstate#2908: number, date, side, other side, model, amount; kept out of the Result."""
+    member = {"serving_provenance": {"served_by_node_id": "node-a", "requesting_party": "node-b"}}
+    body = {"model_attestation": {"compute_attestation": {"invocation": {"resolved_model_id": "qwen3"}}}}
+    deal = deals.Deal("x")
+    deal.first = deals._time("2026-12-01T10:00:00Z")
+    deal.exchanges = [("c", body, {**member, "role": "requested"})]
+    invoice = {"observed_by": "payer", "phase": "input_invoice_issued", "payment_hash": "h", "amount_msat": 300}
+    deal.observations = [("i", invoice)]
+    line = deals.exchange_line("d6", deal)
+    assert line == "d6 · 2026-12-01 · bought from node-a · qwen3 · 300 msat invoiced"
+    deal.observations.append(("s", {"observed_by": "payer", "phase": "input_settlement_observed",
+                                    "source": "wallet_reported", "payment_hash": "h", "amount_msat": 300}))
+    assert deals.exchange_line("d6", deal).endswith("300 msat paid")
+    # One payment stated with two amounts, in either order: no amount.
+    conflicting = {**deal.observations[1][1], "amount_msat": 301}
+    for observations in ([*deal.observations, ("t", conflicting)], [("t", conflicting), *deal.observations]):
+        other = deals.Deal("x")
+        other.first, other.exchanges, other.observations = deal.first, deal.exchanges, observations
+        assert deals.exchange_line("d6", other).endswith("qwen3")
+    # One payment recorded twice counts once; records that name it by different members state no amount.
+    hashed = {"observed_by": "payer", "phase": "input_invoice_issued", "payment_hash": "h", "amount_msat": 300}
+    wallet = {**hashed, "segment": 0, "phase": "input_settlement_observed", "source": "wallet_reported"}
+    bare = {"observed_by": "payer", "phase": "input_invoice_issued", "segment": 0, "amount_msat": 300}
+    for observations, said in (([hashed, hashed, wallet, wallet], " · 300 msat paid"), ([hashed, hashed], " · 300 msat invoiced"),
+                               ([hashed, bare, wallet], ""), ([hashed, bare], "")):
+        twice = deals.Deal("x")
+        twice.first, twice.observations = deal.first, [("o", m) for m in observations]
+        assert deals.exchange_line("d6", twice) == f"d6 · 2026-12-01 · bought{said}", observations
+    # A record whose members are not objects names nothing and stops nothing.
+    odd = {"model_attestation": {"compute_attestation": {"invocation": "x"}}}
+    deal.exchanges = [("c", odd, {"role": "requested", "serving_provenance": "x"})]
+    assert deals.exchange_line("d6", deal) == "d6 · 2026-12-01 · bought · 300 msat paid"
+    cited = deals.Deal("x")
+    cited.exchanges = [("c", {}, {deals.PACK_DIGEST_MEMBER: {"amount_msat": 300}})]
+    assert deals.cited_pack_digests(cited) == ["not a digest"]
+    deal.exchanges, deal.observations = [("c", {}, {"role": "served"})], [("i", {"observed_by": "provider"})]
+    assert deals.exchange_line("d1", deal) == "d1 · 2026-12-01 · sold"

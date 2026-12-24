@@ -76,7 +76,8 @@ class MeshLlmDraftSpecOverSyntheticRows(unittest.TestCase):
         docs, _ = build_documents(SPEC, rows, "2026-09-24T00:00:00Z")
         title = docs["2026-09-23"]["view"]["title"]
         self.assertNotIn("peer-a", title)
-        self.assertIn("msat", title)
+        # The title travels in the shared settlement page: no amount (actionstate#2908).
+        self.assertNotIn("msat", title)
 
     def test_bilateral_seal_claim_met_when_every_exchange_names_a_counterparty_digest(self):
         rows = {"exchanges": [exchange_row("cap1", "2026-09-23", "peer-a", "served", 500)]}

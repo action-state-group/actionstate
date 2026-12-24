@@ -246,6 +246,14 @@ func reportCommands() *cobra.Command {
 		if seal, _ := c.Flags().GetBool("seal"); diagnostic && (seal || permalink) {
 			return cli.InputError("--diagnostic cannot be used with --seal or --permalink: a diagnostic page is never sealed and gets no permalink")
 		}
+		ownerPage, _ := c.Flags().GetBool("owner-page")
+		exchangesPath, _ := c.Flags().GetString("exchanges")
+		if seal, _ := c.Flags().GetBool("seal"); ownerPage && (seal || permalink || diagnostic) {
+			return cli.InputError("--owner-page cannot be used with --seal, --permalink or --diagnostic: the owner's page holds the full records and is never made to be passed on")
+		}
+		if exchangesPath != "" && !ownerPage {
+			return cli.InputError("--exchanges needs --owner-page: only the owner's own page names the exchanges")
+		}
 		var sealProfile *cli.Profile
 		if seal, _ := c.Flags().GetBool("seal"); seal && !dryRun {
 			p, err := selectedProfile(c)
@@ -361,6 +369,16 @@ func reportCommands() *cobra.Command {
 		// Nothing is written until everything report.Build checks has
 		// passed; when only the page gate refuses, the result is still
 		// reported, and the refusal says why.
+		view.OwnerPage = ownerPage
+		if exchangesPath != "" {
+			data, err := cli.ReadInput(exchangesPath)
+			if err != nil {
+				return err
+			}
+			if err := cli.DecodeJSONAs("--exchanges", data, &view.Exchanges); err != nil {
+				return err
+			}
+		}
 		page, err := report.Build(raw, view)
 		if page == nil {
 			if hinted := withCandidateKeyHint(err.Error()); err != nil && len(view.ProducerKeys) == 0 && hinted != err.Error() {
@@ -421,6 +439,8 @@ func reportCommands() *cobra.Command {
 	build.Flags().String("holder-checkpoint-key", "", "For a report over a holder's windows (`report derive --chain`) or over case books (`case set seal`): the holder's checkpoint key (64 hex), obtained independently of the bundle. The page states the range or the cases covered; any gap is refused and no page is written")
 	build.Flags().String("witness-directory", "", "For a report over windows: a witness directory under which every window's final checkpoint must carry a receipt that verifies under it")
 	build.Flags().String("charts", "", "A JSON list of view entries (capsule-viewer docs/design/report-views.md: a calendar or by-period view of chart specs) the page draws over the Result's sealed dataset; the build states each chart's window and values from the dataset and refuses a view the viewer's checker refuses. Cannot be used with --permalink")
+	build.Flags().Bool("owner-page", false, "For a settlement report: keep the deals' full records in the page, for the node's owner alone; it says so at its top. Without it the page embeds no record payload. Cannot be used with --seal, --permalink or --diagnostic")
+	build.Flags().String("exchanges", "", "With --owner-page, a JSON list of strings, one line naming each exchange, listed at the top of the page")
 	build.Flags().String("out", "", "Write the offline report.html here (new file)")
 	build.Flags().Bool("permalink", false, "Also mint a viewer permalink over the same embedded bundle")
 	build.Flags().String("base-url", cli.DefaultBundleURL, "Bundle viewer base URL for --permalink")

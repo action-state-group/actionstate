@@ -239,6 +239,15 @@ type View struct {
 	// case from (evidencebook#2486). Only for a report with CaseSet; the page
 	// names it only when the set leaves a case out of the copy.
 	FetchEndpoint string
+	// OwnerPage keeps the record payloads on a settlement report, for the
+	// node's owner alone: the page says so at its top and lists Exchanges.
+	// Without it a settlement report embeds no record payload
+	// (actionstate#2908). Refused for any other report.
+	OwnerPage bool
+	// Exchanges are the owner page's lines, one per exchange, as the caller
+	// read them from its own records; they are never in the bundle. Refused
+	// without OwnerPage.
+	Exchanges []string
 }
 
 // CaseSet is what checking a report over a case set needs that the bundle
@@ -366,6 +375,8 @@ type Page struct {
 	// worded is set when the page carries a wording layer; contracted when
 	// it carries a contract.
 	worded, contracted, charted, receipted, covered, cased bool
+	// settlement marks a settlement report, which gets no permalink.
+	settlement bool
 }
 
 // Build verifies bundle, a held and disclosed Evidence Bundle (JSON) whose
@@ -571,6 +582,20 @@ func Build(bundle []byte, view View) (*Page, error) {
 			return nil, err
 		}
 	}
+	requirements := make([]string, len(checked.Claims))
+	for i, claim := range checked.Claims {
+		requirements[i] = claim.RequirementRef
+	}
+	settlement := settlementPage(view.Card, checked.Contracts, requirements, disclosedPayloads(value, verified.Disclosures))
+	if view.OwnerPage && !settlement {
+		return nil, refusal("owner page: only a settlement report has one")
+	}
+	if len(view.Exchanges) > 0 && !view.OwnerPage {
+		return nil, refusal("exchanges are listed on the owner's page alone")
+	}
+	if settlement && !view.OwnerPage {
+		withoutRecords(value, root.id, root.member)
+	}
 	digest, err := aacbundle.BundleDigest(value)
 	if err != nil {
 		return nil, err
@@ -581,6 +606,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 		Diagnostic: diagnostic, DiagnosticReasons: reasons,
 		BundleDigest: digest, Verification: verification, bundle: value, worded: view.Wording != nil, contracted: view.Contract != nil, charted: len(charts) > 0, receipted: view.Receipts != nil, covered: view.Coverage != nil, cased: view.CaseSet != nil,
 		IgnoredReceipts: receipts.ignored,
+		settlement:      settlement,
 	}
 	if view.Contract != nil {
 		page.ContractRef, page.ContractSHA256, page.Tiers = contract.ref, view.Contract.SHA256, tiers
@@ -652,6 +678,10 @@ func Build(bundle []byte, view View) (*Page, error) {
 	// docs/design/receipt-presentation.md R6, evidencebook#1170). Always the
 	// sent form; the runtime never infers it.
 	options.TrustCopy = "shared"
+	// The owner's page is never sent: it must not say names are left out.
+	if view.OwnerPage {
+		options.TrustCopy = "private"
+	}
 	if view.Receipts != nil {
 		options.Modules = append([]emitter.Module(nil), view.Receipts.Modules...)
 		options.Receipts, options.ReceiptsWithheld, options.ReceiptsNotClosed = receipts.texts, receipts.withheld, receipts.notClosed
@@ -681,6 +711,17 @@ func Build(bundle []byte, view View) (*Page, error) {
 		options.Title = headerTitle(value)
 	}
 	html, err := emitter.BuildOfflineHTML(value, pageruntime.IIFE, options)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case view.OwnerPage:
+		html, err = withPageNotice(html, pageNotice(ownerPageNotice, view.Exchanges, true))
+	case settlement && len(receipts.texts) > 0:
+		html, err = withPageNotice(html, pageNotice(sharedPageReceiptsNotice, nil, false))
+	case settlement:
+		html, err = withPageNotice(html, pageNotice(sharedPageNotice, nil, false))
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -744,6 +785,9 @@ func (p *Page) Permalink(base string) (string, error) {
 	}
 	if p.covered {
 		return "", refusal("a page with coverage gets no permalink: the permalink carries the bundle alone, and the viewer would state no range")
+	}
+	if p.settlement {
+		return "", refusal("a settlement report gets no permalink: the permalink carries the bundle alone, and the viewer would say nothing about what it leaves out")
 	}
 	if p.cased {
 		return "", refusal("a page over case books gets no permalink: the permalink carries the bundle alone, and the viewer would state no case")
