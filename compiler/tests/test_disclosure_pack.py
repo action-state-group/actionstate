@@ -83,7 +83,7 @@ class MuseDefault(unittest.TestCase):
         schema = jsonschema.Draft202012Validator(
             {**pack_schema.schema()["$defs"]["disclosure"], "$defs": pack_schema.schema()["$defs"]})
         self.assertTrue(schema.is_valid(self.muse()))
-        for extra in (["amounts"], ["name", "name"], ["Name"], "name", [1]):
+        for extra in (["amounts"], ["name", "name"], ["Name"], ["name\n"], "name", [1]):
             with self.subTest(extra=extra):
                 s = self.muse()
                 s["private_extra"] = extra
