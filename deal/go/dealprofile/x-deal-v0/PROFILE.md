@@ -1196,7 +1196,8 @@ At every check, after the `check` record is sealed:
     ruleset declares and it does not measure) is never a difference: it never moves the verdict,
     and the approval text and the user's own receipt name it quietly beside it. A `not_evaluable`
     finding with no `check`, for a fact the check found missing and the ruleset says is only
-    recorded when missing, also adds no difference and never moves the verdict. It stays
+    recorded when missing, never moves the verdict and, unless the checker's own `verdict` is
+    `not_evaluable`, adds no difference. It stays
     `not_evaluable` ("could not tell"): it was measured for, so it is not said to be unmeasured;
   - `deny` adds `rules_deny` differences, and the verdict is `deny` with no way to proceed.
   - Each difference's words follow its own finding's `disposition`: under a `deny`, a rule
