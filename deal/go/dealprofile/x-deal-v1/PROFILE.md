@@ -981,7 +981,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
 ### The order checks file (actionstate#3185)
 
 What the holder's own side checked on a UCP or ACP order is not part of the report or of any copy.
-`deal order-checks --deal ID --file F` seals it on the deal's private order book
+`deal order-checks --deal ID --file F`, the buyer's verb only, seals it on the deal's private order book
 (`deal/<id>/order`, record type `order_checks`), and the holder's own report page shows the newest
 one. Any other report bundle made while the record exists (the `--withheld` form aside, which
 holds no extension but `producer-key/v1`) carries, in the extension

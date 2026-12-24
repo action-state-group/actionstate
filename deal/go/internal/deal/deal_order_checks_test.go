@@ -156,3 +156,11 @@ func TestOrderChecksDelegationNeedsEveryMember(t *testing.T) {
 		assert.ErrorContains(t, err, "delegation needs", member)
 	}
 }
+
+func TestASellerKeepsNoOrderChecks(t *testing.T) {
+	h := newHandshakeV1(t)
+	h.seller.act(t)
+	out, err := keepOrderChecks(t, h.dealID, orderChecksJSON(t, "ucp"))
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error()+out, "order checks are the buyer's")
+}

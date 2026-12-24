@@ -159,6 +159,10 @@ func (s *dealSession) sealOrderChecks(ctx context.Context, dealID string, c orde
 	if d == nil {
 		return evidencebook.Record{}, cli.InputError("unknown x-deal-v1 deal: " + dealID)
 	}
+	// The sentence other copies carry says these are the buyer's checks.
+	if d.Role != dealRoleBuyer {
+		return evidencebook.Record{}, cli.InputError("deal " + dealID + " is not one you buy in: order checks are the buyer's")
+	}
 	events, err := s.v1StoredEventsReadable(ctx, dealID)
 	if err != nil {
 		return evidencebook.Record{}, err
@@ -230,7 +234,7 @@ report file carry neither). There is no overall result.
 
 The order's SHA-256 must be the one an evidence note of the deal recorded (source ucp_order or acp_checkout).
 
-For x-deal-v1 deals only.`
+For x-deal-v1 deals you buy in only.`
 
 func dealOrderChecksCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "order-checks", Short: "Keep your checks of a UCP or ACP order for your own report page", Long: dealOrderChecksLong, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
