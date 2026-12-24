@@ -238,6 +238,7 @@ class Store:
         self._deliveries_path = deliveries
         self._delivered: dict[str, str] = {}  # order id -> when, for a store with no deliveries file
         self._placed_with: dict[str, str] = {}
+        self._completed: dict[str, dict] = {}  # checkout id -> the completion's answer, as the deal capsule commits to it
         self.origin, self.records = origin, records or capsules.Signer(catalog.seller, f"{catalog.seller}-records")
         self._served: dict[str, tuple[str, str]] = {}  # record name -> (its deal id, the JSON text as served)
         self._terms_capsules: dict[str, dict] = {}  # capsule id -> the standing terms capsule
@@ -514,6 +515,7 @@ class Store:
         done = self._view(c)  # the answer itself is what the deal capsule commits to
         if CAP_EVIDENCE in c:
             self._seal_deal(c, order, done, mandate if isinstance(mandate, str) else None)
+        self._completed[c["id"]] = copy.deepcopy(done)
         if mandate is not None:
             self._placed_with[c["id"]] = mandate
         if self.on_order is not None:
@@ -537,6 +539,11 @@ class Store:
         self._serve(deal_id, deal_id, capsule)
         self._serve(f"{deal_id}-ids", deal_id, {"deal_id": deal_id, "checkout_id": c["id"], "order_id": order["id"]})
         self._deals[order["id"]] = (deal_id, capsule)
+
+    def completed_answer(self, checkout_id: str) -> dict:
+        """The answer that placed the order of ``checkout_id``, byte for byte what its deal capsule commits to."""
+        with self._lock:
+            return copy.deepcopy(self._completed[checkout_id])
 
     def record_text(self, name: str, caller: str | None = None) -> str | None:
         """A record as served at ``/records/<name>.json``: the standing terms to anyone; a deal's to the key that opened its

@@ -4,11 +4,13 @@ order names, and reports a record that is not this purchase's (swapped, altered,
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
 
 import pytest
 
-from ucp import ap2, catalog, checkout, shopper, ucp_validate
+from ucp import ap2, catalog, checkout, profile, shopper, ucp_validate
 
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
 CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
@@ -425,3 +427,22 @@ def test_a_delivery_record_that_is_not_this_delivery_is_reported(change):
     st._entries[p.order_id]["record"]["digest"] = new["capsule_id"]
     got = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
     assert not got.ok and any("delivery" in x for x in got.problems), got.problems
+
+
+@pytest.mark.skipif(not os.environ.get("UCP_LINK_READER"), reason="UCP_LINK_READER names the built test/interop/ucp-link")
+def test_the_pinned_capsule_evidence_reader_reads_the_three_capsules_and_matches_them_to_the_purchase():
+    """actionstate#2175: the reader every other party runs, over what one purchase writes."""
+    st, call, ard_get, offer, p, keys = _world()
+    st.deliver(p.order_id)
+    order = call("get_order", {"meta": META, "id": p.order_id})
+    done = call("get_checkout", {"meta": META, "id": p.checkout_id})
+    link = order[checkout.CAP_EVIDENCE]
+    origin = "https://demo-seller.invalid"
+    uris = [done[checkout.CAP_EVIDENCE]["terms"]["uri"], link["deal"]["uri"], link["records"][0]["record"]["uri"]]
+    prof = profile.business_profile(f"{origin}/mcp", checkout.capabilities(with_ap2=True, config=st.profile_config()))
+    purchase = {"origin": origin, "profile": {**prof, "keys": keys}, "checkout": st.completed_answer(p.checkout_id), "order": order,
+                "capsules": {u: json.loads(ard_get(u[len(origin):])) for u in uris},
+                "terms": {done[checkout.CAP_EVIDENCE]["terms"]["document_uri"]: json.loads(COMMITMENT)},
+                "mandate": st._placed_with[p.checkout_id]}
+    ran = subprocess.run([os.environ["UCP_LINK_READER"]], input=json.dumps(purchase), capture_output=True, text=True, timeout=60)
+    assert ran.returncode == 0, ran.stdout + ran.stderr
