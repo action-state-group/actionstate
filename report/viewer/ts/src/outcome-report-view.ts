@@ -1020,6 +1020,12 @@ function conversationBody(
       },
       w,
     );
+    // A withheld claim is marked on its rule's row, as in its proof.
+    const mark =
+      criterion.claim === undefined
+        ? undefined
+        : withheldMark(criterion.claim, w);
+    if (mark !== undefined) verdictCell.append(mark);
     if (help !== undefined) verdictCell.append(el("small", "vhelp", help));
     tr.append(verdictCell);
     if (!hasNotes) {
