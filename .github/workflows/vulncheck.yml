@@ -49,8 +49,10 @@ jobs:
         id: list
         run: |
           set -euo pipefail
+          # To a file first: a process substitution would lose git's exit status.
+          git ls-files -z 'go.mod' '*/go.mod' > "$RUNNER_TEMP/modules"
           files=()
-          while IFS= read -r -d '' f; do files+=("$f"); done < <(git ls-files -z 'go.mod' '*/go.mod')
+          while IFS= read -r -d '' f; do files+=("$f"); done < "$RUNNER_TEMP/modules"
           test "${#files[@]}" -gt 0
           versions=""
           for f in "${files[@]}"; do
