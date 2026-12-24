@@ -11,7 +11,7 @@ recomputes it and fails on any difference:
 
   - a pack with a `pack-source.yaml`: the source is compiled into a temporary directory (the
     compiled files cite their repo path, so it is passed as the logical `packs/<name>/compiled`),
-    an after_the_fact source by the Go compiler, `capsule-engine pack compile` ($CAPSULE_ENGINE,
+    an after_the_fact, conduct or deal source by the Go compiler, `capsule-engine pack compile` ($CAPSULE_ENGINE,
     else capsule-engine on PATH; actionstate#2877), the other scopes by compiler/pack_compile.py,
     the committed `compiled/` must be byte-identical and hold no other file, and
     definition_digest is the digest the compiler reports for that kind of pack: `definition_digest`
@@ -28,6 +28,7 @@ SOURCELESS_SCOPE below. A directory under packs/ with no entry, or an entry whos
 fails too.
 """
 import argparse
+import importlib.util
 import hashlib
 import importlib.util
 import json
@@ -104,7 +105,7 @@ def _go_compile(source_path, work, out_rel):
         return None, f"does not compile: {run.stdout.strip() or run.stderr.strip()}"
     try:
         summary = json.loads(run.stdout)
-        if (summary["valid"] is True and re.fullmatch("[0-9a-f]{64}", summary["pack_source_digest"])
+        if (summary["valid"] is True and re.fullmatch("[0-9a-f]{64}", summary.get("definition_digest") or summary["pack_source_digest"])
                 and (pathlib.Path(work) / out_rel).is_dir()):
             return summary, None
     except (ValueError, KeyError, TypeError):
@@ -117,8 +118,8 @@ def _derive_from_source(root, directory, problems):
     source_path = directory / "pack-source.yaml"
     text = source_path.read_text()
     source = pack_compile.load_source(text)
-    after_the_fact = live_pack.scope_kind(source) in ("after_the_fact", "conduct")  # what the Go compiler writes
-    if not after_the_fact:
+    in_go = live_pack.scope_kind(source) in ("after_the_fact", "conduct", "deal")  # what the Go compiler writes
+    if not in_go:
         issues = pack_compile.validate_source(source, directory)
         if admission_pack.is_admission(source):
             issues = admission_pack.text_issues(text) + issues  # what `pack_compile.py compile` also refuses
@@ -128,7 +129,7 @@ def _derive_from_source(root, directory, problems):
     out_rel = f"{_rel(directory, root)}/compiled"
     committed = directory / "compiled"
     with tempfile.TemporaryDirectory() as tmp:
-        if after_the_fact:
+        if in_go:
             out, command = pathlib.Path(tmp) / out_rel, "capsule-engine pack"
             summary, refusal = _go_compile(source_path, tmp, out_rel)
             if refusal:
@@ -234,6 +235,16 @@ def build(facts, previous):
     return {"catalog": FORMAT, "packs": entries}
 
 
+def _failure(problems, stale):
+    """The R1 failure object (python/evidencebook/failure.py, loaded by its path as pack_compile.py loads it)."""
+    path = pathlib.Path(__file__).resolve().parents[1] / "python" / "evidencebook" / "failure.py"
+    spec = importlib.util.spec_from_file_location("catalog_evidencebook_failure", path)
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    actions = ["python3 compiler/check_catalog.py --write"] if stale else []
+    return helper.failure("other", retryable=False, actions=actions, valid=False, issues=problems)
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--write", action="store_true", help="rewrite packs/catalog.json from the packs")
@@ -245,6 +256,7 @@ def main(argv):
     if args.write:
         if problems:
             print("\n".join(problems), file=sys.stderr)
+            print(json.dumps(_failure(problems, False), indent=2))
             return 1
         CATALOG.write_text(json.dumps(build(facts, previous), indent=2) + "\n")
         return 0
@@ -255,6 +267,7 @@ def main(argv):
     if problems:
         print("packs/catalog.json does not match the packs:\n  " + "\n  ".join(problems)
               + ("\nregenerate with `python3 compiler/check_catalog.py --write`" if stale else ""), file=sys.stderr)
+        print(json.dumps(_failure(problems, stale), indent=2))
         return 1
     print(f"packs/catalog.json: {len(previous['packs'])} packs match")
     return 0

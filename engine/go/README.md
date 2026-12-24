@@ -107,11 +107,12 @@ escaped.
 ## Compiling a pack source
 
 `capsule-engine pack validate SOURCE` and `capsule-engine pack compile SOURCE --out DIR` are
-the after-the-fact compiler (actionstate#2877), the one behind `capsulectl book pack`. They read
+the Go pack compiler (actionstate#2877), the one behind `capsulectl book pack`. They read
 after_the_fact and conduct sources, deterministic and judged, with either report template and a
-pack's chart views, and refuse another scope. The chart views are `compiler/chart_views.py`'s declarations, embedded as
+pack's chart views, and deal sources (actionstate#3139, which `capsulectl book pack` takes once a release
+carries this engine), and refuse another scope. The chart views are `compiler/chart_views.py`'s declarations, embedded as
 `pack/chart_views.json`. They report the same issues as `compiler/pack_compile.py validate`, and write
-the committed bytes of every after-the-fact pack (`compiler/tests/test_compiled_bytes.py`). Run them from the repository root, which `DIR` must be
+the committed bytes of every after-the-fact and deal pack (`compiler/tests/test_compiled_bytes.py`). Run them from the repository root, which `DIR` must be
 inside. The report card and the report's words are checked by asking `capsulectl book report cards`
 and `check-wording` (`$CAPSULECTL`, else `PATH`).
 

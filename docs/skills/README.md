@@ -88,7 +88,7 @@ Without it, `python3 judge/run_case_set.py --help` stops with `No module named '
   `compiled.json` alone under `packs/inference-deals/compiled/`, and
   `judge/report.sh` runs `compiler/evaluators/inference_deals.py` over the
   node's book for a window of whole closed periods. No model runs.
-  `sticker-sale` is a deal terms pack (`scope.kind: deal`, `compiler/deal_pack.py`):
+  `sticker-sale` is a deal terms pack (`scope.kind: deal`, compiled by `capsule-engine pack compile`, built from `engine/go`):
   a seller's three sticker-sale rows, all recomputed by
   `compiler/evaluators/transaction.py` from each sale's own records. That
   evaluator is about transactions, not stickers: `packs/coffee-beans-sale` is a

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""A `scope.kind: deal` pack source: validation and what it compiles to.
+"""A `scope.kind: deal` pack source: validation, and what the studio and the contract read from it. The compiled
+files are written by the Go compiler, `capsule-engine pack compile` (engine/go/pack/compile_deal.go;
+actionstate#3139).
 
 A deal terms pack is a seller's terms for a sale, one row each, all recomputed
 from the sale's own records by the evaluator it names (Terms Pack Studio first
@@ -37,7 +39,6 @@ for _rel in _sibling_dirs:
         _sys.path.append(_p)
 
 import hashlib
-import json
 import pathlib
 import re
 import sys
@@ -232,63 +233,10 @@ def from_deal(source):
     return {"id": source["pack_id"], "version": source["pack_version"], "requirements": requirements}
 
 
-RECEIPT_OBLIGATIONS = "receipt-obligations/v0"
-HISTORY_FRAME = "history-frame-instance/v0"
 # What a card cell counts a row as, in the words the wording layer maps (the three the page shows for a row).
 CELL_OUTCOMES = ("met", "missed", "could_not_decide")
-
-
-def receipt_obligations(source):
-    """What a receipt must show for this pack: the contract's own requirements (from_deal), one per row, no second
-    list, under the pack's definition digest. A receipt built from it cites that digest."""
-    contract = from_deal(source)
-    return {"kind": RECEIPT_OBLIGATIONS, "pack_id": source["pack_id"], "pack_version": source["pack_version"],
-            "definition_digest": definition_digest(source), "obligations": contract["requirements"]}
-
-
-def history_frame(source):
-    """The History frame documents of this pack (spec/history-frame-v0.md §5): a counting table with one cell per
-    row, each counting a sale as met, missed or could not decide, and the wording pack that words them, both with
-    §5.1's header and the digests §5.4 pins them by, under the pack's definition digest. `deal` stays the kind: the
-    frame is a compile target of it. The instance identifier is this pack's own (it is not one of the instances
-    §6.1 lists; listing it there is a revision of the spec, not done here)."""
-    digest = definition_digest(source)
-    instance = f"deal-terms/{source['pack_id']}@{digest[:12]}"
-    header = {"frame": "history-frame/0", "instance": instance}
-    table = _counting_table(source, instance)
-    # a pack string is never one the table carries (§5.3): the outcome labels differ from the table's values
-    pack = {"document": "wording_pack", **header, "language": "en",
-            "strings": {"outcome_met": "Came through", "outcome_missed": "Did not come through",
-                        "outcome_could_not_decide": "Could not decide",
-                        **{f"row_{r['id']}": r["statement"] for r in source["rows"]}}}
-    return {"kind": HISTORY_FRAME, "instance": instance, "pack_id": source["pack_id"],
-            "pack_version": source["pack_version"], "definition_digest": digest,
-            "counting_table": table, "wording_pack": pack,
-            "digests": {"counting_table": _jcs_digest(table), "wording_pack": _jcs_digest(pack)}}
 
 
 def _counting_table(source, instance):
     return {"document": "counting_table", "frame": "history-frame/0", "instance": instance, "may_be_not_checked": [],
             "cells": [{"row": r["id"], "counts": list(CELL_OUTCOMES)} for r in source["rows"]]}
-
-
-def _jcs_digest(doc):
-    return hashlib.sha256(rfc8785.dumps(doc)).hexdigest()
-
-
-def compile_targets(source):
-    """{file name: bytes} of every compile target of a deal pack, and the digests that bind them: compiled.json,
-    contract.json (the Evidence Contract, which allows no extra root member, so it is bound by its own
-    contract_digest recorded in the compile result next to definition_digest), receipt-obligations.json and
-    history-frame.json."""
-    import evidence_contract
-    contract = from_deal(source)
-    compiled_doc = compiled(source)
-    files = {
-        "compiled.json": (json.dumps(compiled_doc, indent=2) + "\n").encode(),
-        "contract.json": evidence_contract.to_bytes(contract),
-        "receipt-obligations.json": (json.dumps(receipt_obligations(source), indent=2) + "\n").encode(),
-        "history-frame.json": (json.dumps(history_frame(source), indent=2) + "\n").encode(),
-    }
-    return files, {"definition_digest": compiled_doc["definition_digest"],
-                   "contract_digest": evidence_contract.contract_digest(contract)}

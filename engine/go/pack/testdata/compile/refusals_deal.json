@@ -1,0 +1,508 @@
+[
+ {
+  "name": "an unknown member",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "evaluator: transaction",
+    "evaluator: transaction\nzz: 1\naa: 2"
+   ]
+  ],
+  "issues": [
+   "aa is not a deal pack member",
+   "zz is not a deal pack member"
+  ]
+ },
+ {
+  "name": "empty members",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "pack_id: sticker-sale",
+    "pack_id: ' '"
+   ],
+   [
+    "title: Sticker sale terms",
+    "title: 5"
+   ],
+   [
+    "pack_version: 0.1.2",
+    "pack_version: 2026-01-02"
+   ]
+  ],
+  "issues": [
+   "pack_id must be a non-empty string",
+   "pack_version must be a non-empty string",
+   "title must be a non-empty string"
+  ]
+ },
+ {
+  "name": "bad id and version",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "pack_id: sticker-sale",
+    "pack_id: Sticker"
+   ],
+   [
+    "pack_version: 0.1.2",
+    "pack_version: 0.1"
+   ]
+  ],
+  "issues": [
+   "pack_version must be a non-empty string",
+   "pack_id must be lowercase letters, digits, - and _"
+  ]
+ },
+ {
+  "name": "unknown evaluator",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "evaluator: transaction",
+    "evaluator: \"it's\""
+   ]
+  ],
+  "issues": [
+   "evaluator must be one of ['transaction'], got \"it's\""
+  ]
+ },
+ {
+  "name": "no rows",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "rows:\n",
+    "rows: []\nold_rows:\n"
+   ]
+  ],
+  "issues": [
+   "old_rows is not a deal pack member",
+   "rows must be a non-empty list"
+  ]
+ },
+ {
+  "name": "row not a mapping",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "rows:\n",
+    "rows:\n  - 7\n"
+   ]
+  ],
+  "issues": [
+   "rows[0] must be a mapping"
+  ]
+ },
+ {
+  "name": "row members, ids and statement",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "  - id: paid_before_delivered",
+    "  - id: price_as_offered\n    zz: 1"
+   ],
+   [
+    "    statement: The accepted price matched the price offered.\n",
+    "    statement: ' '\n"
+   ],
+   [
+    "  - id: delivered_within_days",
+    "  - id: Bad-Id"
+   ]
+  ],
+  "issues": [
+   "rows[0] ('price_as_offered').zz is not a row member (only ['ask', 'check', 'id', 'proves', 'statement', 'tier'])",
+   "rows[1] ('Bad-Id').id must be lowercase letters, digits and _",
+   "rows[2] ('price_as_offered').id is used twice",
+   "rows[2] ('price_as_offered').statement must be the term in words"
+  ]
+ },
+ {
+  "name": "unknown tier keeps checking",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    tier: recomputed\n    check: price_as_offered",
+    "    tier: guessed\n    check: price_as_offered"
+   ]
+  ],
+  "issues": [
+   "rows[2] ('price_as_offered').tier must be one of ['recomputed', 'judged']"
+  ]
+ },
+ {
+  "name": "ask on a recomputed row",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    check: price_as_offered",
+    "    check: price_as_offered\n    ask: {derivation: x}"
+   ]
+  ],
+  "issues": [
+   "rows[2] ('price_as_offered').ask is for a judged row; a recomputed row is decided from the records"
+  ]
+ },
+ {
+  "name": "no check",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    check: price_as_offered\n",
+    "    check:\n"
+   ]
+  ],
+  "issues": [
+   "rows[2] ('price_as_offered') has no check: every row needs one of ['delivered_within_days', 'paid_before_delivered', 'price_as_offered']"
+  ]
+ },
+ {
+  "name": "unknown check",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "check: price_as_offered",
+    "check: cheap(3)"
+   ]
+  ],
+  "issues": [
+   "row 'price_as_offered': check 'cheap(3)' must be one of ['delivered_within_days', 'paid_before_delivered', 'price_as_offered']",
+   "rows[2] ('price_as_offered').statement must say 3, the number in its check 'cheap(3)'"
+  ]
+ },
+ {
+  "name": "check needs days",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "check: delivered_within_days(1)",
+    "check: delivered_within_days"
+   ]
+  ],
+  "issues": [
+   "row 'delivered_within_days': delivered_within_days needs a whole number of days, as delivered_within_days(2)"
+  ]
+ },
+ {
+  "name": "check needs a day above zero",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "check: delivered_within_days(1)",
+    "check: delivered_within_days(00)"
+   ]
+  ],
+  "issues": [
+   "row 'delivered_within_days': delivered_within_days needs a whole number of days, as delivered_within_days(2)",
+   "rows[1] ('delivered_within_days').statement must say 0, the number in its check 'delivered_within_days(00)'"
+  ]
+ },
+ {
+  "name": "check takes no argument",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "check: price_as_offered",
+    "check: price_as_offered(1)"
+   ]
+  ],
+  "issues": [
+   "row 'price_as_offered': price_as_offered takes no argument",
+   "rows[2] ('price_as_offered').statement must say 1, the number in its check 'price_as_offered(1)'"
+  ]
+ },
+ {
+  "name": "unparsed check",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "check: delivered_within_days(1)",
+    "check: delivered within 1"
+   ]
+  ],
+  "issues": [
+   "row 'delivered_within_days': check 'delivered within 1' must be one of ['delivered_within_days', 'paid_before_delivered', 'price_as_offered']"
+  ]
+ },
+ {
+  "name": "proves not fields",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "proves: [offered_price, accepted_price]",
+    "proves: [offered_price, cost]"
+   ]
+  ],
+  "issues": [
+   "rows[2] ('price_as_offered').proves must list fields from ['offered_price', 'accepted_price', 'paid_at', 'delivered_at']"
+  ]
+ },
+ {
+  "name": "proves empty",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "proves: [offered_price, accepted_price]",
+    "proves: []"
+   ]
+  ],
+  "issues": [
+   "rows[2] ('price_as_offered').proves must list fields from ['offered_price', 'accepted_price', 'paid_at', 'delivered_at']"
+  ]
+ },
+ {
+  "name": "number missing from the statement",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "check: delivered_within_days(1)",
+    "check: delivered_within_days(2)"
+   ]
+  ],
+  "issues": [
+   "rows[1] ('delivered_within_days').statement must say 2, the number in its check 'delivered_within_days(2)'"
+  ]
+ },
+ {
+  "name": "number inside a longer one",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "within 1 day",
+    "within 21 days"
+   ]
+  ],
+  "issues": [
+   "rows[1] ('delivered_within_days').statement must say 1, the number in its check 'delivered_within_days(1)'"
+  ]
+ },
+ {
+  "name": "number in other digits",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "check: delivered_within_days(1)",
+    "check: delivered_within_days(٢)"
+   ]
+  ],
+  "issues": [
+   "rows[1] ('delivered_within_days').statement must say 2, the number in its check 'delivered_within_days(٢)'"
+  ]
+ },
+ {
+  "name": "proves not what the check reads",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "proves: [offered_price, accepted_price]",
+    "proves: [paid_at, accepted_price]"
+   ]
+  ],
+  "issues": [
+   "rows[2] ('price_as_offered').proves must be ['offered_price', 'accepted_price'], the fields price_as_offered reads"
+  ]
+ },
+ {
+  "name": "judge without a judged row",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "rows:\n",
+    "judge: {model_id: m}\nsample_policy: {sales: 1, seed: s}\nrows:\n"
+   ]
+  ],
+  "issues": [
+   "judge is for a pack with a judged row",
+   "sample_policy is for a pack with a judged row"
+  ]
+ },
+ {
+  "name": "judged without a judge",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    tier: recomputed\n    check: price_as_offered\n    proves: [offered_price, accepted_price]\n",
+    "    tier: judged\n    proves: [offered_price, note]\n    ask: {derivation: counter_note}\n"
+   ],
+   [
+    "rows:\n",
+    "judge: {model_id: m-1, min_confidence: 0.5}\nsample_policy: {sales: 3, seed: s}\nrows:\n"
+   ],
+   [
+    "judge: {model_id: m-1, min_confidence: 0.5}\n",
+    ""
+   ]
+  ],
+  "issues": [
+   "judge must be {model_id, min_confidence?} when a row is judged"
+  ]
+ },
+ {
+  "name": "judge confidence out of range",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    tier: recomputed\n    check: price_as_offered\n    proves: [offered_price, accepted_price]\n",
+    "    tier: judged\n    proves: [offered_price, note]\n    ask: {derivation: counter_note}\n"
+   ],
+   [
+    "rows:\n",
+    "judge: {model_id: m-1, min_confidence: 0.5}\nsample_policy: {sales: 3, seed: s}\nrows:\n"
+   ],
+   [
+    "min_confidence: 0.5",
+    "min_confidence: 1.5"
+   ]
+  ],
+  "issues": [
+   "judge.min_confidence must be a number above 0 and at most 1"
+  ]
+ },
+ {
+  "name": "judge confidence a boolean",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    tier: recomputed\n    check: price_as_offered\n    proves: [offered_price, accepted_price]\n",
+    "    tier: judged\n    proves: [offered_price, note]\n    ask: {derivation: counter_note}\n"
+   ],
+   [
+    "rows:\n",
+    "judge: {model_id: m-1, min_confidence: 0.5}\nsample_policy: {sales: 3, seed: s}\nrows:\n"
+   ],
+   [
+    "min_confidence: 0.5",
+    "min_confidence: true"
+   ]
+  ],
+  "issues": [
+   "judge.min_confidence must be a number above 0 and at most 1"
+  ]
+ },
+ {
+  "name": "judge unknown member",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    tier: recomputed\n    check: price_as_offered\n    proves: [offered_price, accepted_price]\n",
+    "    tier: judged\n    proves: [offered_price, note]\n    ask: {derivation: counter_note}\n"
+   ],
+   [
+    "rows:\n",
+    "judge: {model_id: m-1, min_confidence: 0.5}\nsample_policy: {sales: 3, seed: s}\nrows:\n"
+   ],
+   [
+    "min_confidence: 0.5",
+    "temperature: 0"
+   ]
+  ],
+  "issues": [
+   "judge must be {model_id, min_confidence?} when a row is judged"
+  ]
+ },
+ {
+  "name": "sample policy",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    tier: recomputed\n    check: price_as_offered\n    proves: [offered_price, accepted_price]\n",
+    "    tier: judged\n    proves: [offered_price, note]\n    ask: {derivation: counter_note}\n"
+   ],
+   [
+    "rows:\n",
+    "judge: {model_id: m-1, min_confidence: 0.5}\nsample_policy: {sales: 3, seed: s}\nrows:\n"
+   ],
+   [
+    "sales: 3",
+    "sales: 0"
+   ]
+  ],
+  "issues": [
+   "sample_policy must be {sales: a whole number of at least 1, seed: text}"
+  ]
+ },
+ {
+  "name": "judged row with a check and bad proves",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    tier: recomputed\n    check: price_as_offered\n    proves: [offered_price, accepted_price]\n",
+    "    tier: judged\n    proves: [offered_price, note]\n    ask: {derivation: counter_note}\n"
+   ],
+   [
+    "rows:\n",
+    "judge: {model_id: m-1, min_confidence: 0.5}\nsample_policy: {sales: 3, seed: s}\nrows:\n"
+   ],
+   [
+    "    proves: [offered_price, note]\n",
+    "    check: price_as_offered\n    proves: [Note]\n"
+   ]
+  ],
+  "issues": [
+   "rows[2] ('price_as_offered').check is for a recomputed row; a judged row is decided by the pack's judge",
+   "rows[2] ('price_as_offered').proves must list the sale fields the judge reads (lowercase letters, digits and _)"
+  ]
+ },
+ {
+  "name": "judged ask",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "    tier: recomputed\n    check: price_as_offered\n    proves: [offered_price, accepted_price]\n",
+    "    tier: judged\n    proves: [offered_price, note]\n    ask: {derivation: counter_note}\n"
+   ],
+   [
+    "rows:\n",
+    "judge: {model_id: m-1, min_confidence: 0.5}\nsample_policy: {sales: 3, seed: s}\nrows:\n"
+   ],
+   [
+    "ask: {derivation: counter_note}",
+    "ask: {derivation: '', other: 1}"
+   ]
+  ],
+  "issues": [
+   "rows[2] ('price_as_offered').ask must be exactly {derivation: <name>}"
+  ]
+ },
+ {
+  "name": "a statement the history frame carries",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "statement: The accepted price matched the price offered.",
+    "statement: met"
+   ]
+  ],
+  "issues": [
+   "rows[2].statement is 'met', a word the history frame's counting table carries; say it in other words"
+  ]
+ },
+ {
+  "name": "a statement that is a row id",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "statement: The accepted price matched the price offered.",
+    "statement: price_as_offered"
+   ]
+  ],
+  "issues": [
+   "rows[2].statement is 'price_as_offered', a word the history frame's counting table carries; say it in other words"
+  ]
+ },
+ {
+  "name": "a date as a statement",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "statement: By the seller's own report, the sticker was delivered within 1 day of payment.",
+    "statement: 2026-01-01"
+   ]
+  ],
+  "issues": [
+   "rows[1] ('delivered_within_days').statement must be the term in words",
+   "rows[1] ('delivered_within_days').statement must say 1, the number in its check 'delivered_within_days(1)'"
+  ]
+ }
+]

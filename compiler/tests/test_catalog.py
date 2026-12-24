@@ -87,7 +87,7 @@ class AfterTheFactPacksAreCompiledByGo(unittest.TestCase):
         shutil.copytree(ROOT / "packs" / name, root / "packs" / name)
         return root, root / "packs" / name
 
-    def test_only_an_after_the_fact_source_goes_to_go(self):
+    def test_only_the_kinds_the_go_compiler_writes_go_to_it(self):
         sent = []
         real = check_catalog._go_compile
 
@@ -102,8 +102,8 @@ class AfterTheFactPacksAreCompiledByGo(unittest.TestCase):
         self.assertEqual(problems, [])
         kinds = {e["path"].split("/")[1]: e["scope"] for e in CATALOG["packs"] if (e["source"] or "").endswith(
             "pack-source.yaml")}
-        self.assertEqual(sorted(sent), sorted(n for n, k in kinds.items() if k == "after_the_fact"))
-        self.assertEqual(python.call_count, sum(k != "after_the_fact" for k in kinds.values()))
+        self.assertEqual(sorted(sent), sorted(n for n, k in kinds.items() if k in ("after_the_fact", "deal")))
+        self.assertEqual(python.call_count, sum(k not in ("after_the_fact", "deal") for k in kinds.values()))
 
     def test_an_extra_file_is_reported_and_the_committed_tree_is_not_written(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -117,6 +117,15 @@ class AfterTheFactPacksAreCompiledByGo(unittest.TestCase):
             self.assertIn("the compiler writes", problems[0])
             self.assertIn("judge-prompt.md is not what", problems[1])
             self.assertEqual({p.name: p.read_bytes() for p in (pack / "compiled").iterdir()}, before)
+
+    def test_a_failed_check_prints_the_failure_object(self):
+        out = io.StringIO()
+        with mock.patch.object(check_catalog, "derive", return_value=([], ["a pack is wrong"])), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(check_catalog.main([]), 1)
+        printed = json.loads(out.getvalue())
+        self.assertEqual((printed["valid"], printed["error_class"]), (False, "operation_failed"))
+        self.assertIn("a pack is wrong", printed["issues"])
 
     def test_a_relative_capsulectl_is_still_found(self):
         ctl = shutil.which(os.environ.get("CAPSULECTL") or "capsulectl")

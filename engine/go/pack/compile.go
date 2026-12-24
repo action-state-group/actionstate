@@ -1,6 +1,7 @@
 package pack
 
-// The after_the_fact half of compiler/pack_compile.py (actionstate#2877):
+// The after_the_fact half of compiler/pack_compile.py (actionstate#2877; a
+// deal source is compile_deal.go):
 // validate a pack source and write its compiled files, byte for byte what the
 // Python compiler writes. A deterministic pack (one naming an evaluator)
 // compiles to compiled.json; a pack with a judge to six files
@@ -115,6 +116,9 @@ func realPath(path string) (string, error) {
 // rel. All of them are built before any is written.
 func (c Compiled) Write(dir, rel string) (CompileSummary, error) {
 	source := c.source
+	if scope, _ := source.get("scope").(*pyMap); scope.get("kind") == "deal" {
+		return c.writeDeal(dir, rel)
+	}
 	var compiled *pyMap
 	type file struct {
 		name string
