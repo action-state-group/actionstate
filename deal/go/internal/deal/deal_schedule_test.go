@@ -170,3 +170,28 @@ func TestARulingContactsNoOne(t *testing.T) {
 	dealRun(t, "tick", "--now")
 	assert.Greater(t, connections.Load(), before, "the tick is what sends")
 }
+
+// A quiet purchase reads "scheduled" until the schedule's next send, and
+// "witnessed" once the witness has taken it (actionstate#2033).
+func TestAQuietPurchaseIsWitnessedByTheNextScheduledSend(t *testing.T) {
+	endpoint, connections := countingWitness(t)
+	public, key, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	var p cli.Profile
+	dealID := noLayerAgreedWith(t, func(o string) string { return o }, func() {
+		p, err = cli.LoadProfile("deal")
+		require.NoError(t, err)
+		p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = endpoint, hex.EncodeToString(public)
+		require.NoError(t, cli.SaveProfile(p, true))
+		scheduleSent(t, time.Minute)
+	})
+	require.Equal(t, "scheduled", dealRun(t, "tick", "--unless-scheduled")["state"])
+	state := func() any { return checkpointStatusOf(t, dealID)["witness"].(map[string]any)["state"] }
+	assert.Equal(t, "scheduled", state())
+	assert.Zero(t, connections.Load())
+
+	clockAt(t, cli.Clock().Add(7*time.Minute))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	deliver(t, p, cadenceSize(t, p), key)
+	assert.Equal(t, "witnessed", state())
+}
