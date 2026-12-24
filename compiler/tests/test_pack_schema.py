@@ -109,8 +109,14 @@ class SchemaIsTheStructure(unittest.TestCase):
 
     def test_closed_value_sets(self):
         live = self.defs["live"]["properties"]
-        self.assertEqual(live["obligations"]["items"]["properties"]["mode"]["enum"], list(live_pack.MODES))
-        self.assertEqual(live["outcomes"]["items"]["properties"]["forward_verdict"]["enum"], list(live_pack.FORWARD_VERDICTS))
+        # The loader's closed sets are the engine's own (actionstate#3206), imported here as the loader is run.
+        from capsule_engine.compiler.vocabulary import FORWARD_VERDICTS
+        from capsule_engine.packs.schema import HOLDS_INTEGRATION_VALUES, MODE_VALUES
+        for enum, values in ((live["obligations"]["items"]["properties"]["mode"], MODE_VALUES),
+                             (live["outcomes"]["items"]["properties"]["mode"], MODE_VALUES),
+                             (live["outcomes"]["items"]["properties"]["forward_verdict"], FORWARD_VERDICTS),
+                             (live["holds_integration"], HOLDS_INTEGRATION_VALUES)):
+            self.assertEqual(set(enum["enum"]), values)
         adm = self.defs["admission"]["properties"]["rows"]["items"]["properties"]
         # The admission sources and predicates are the loader's: every one the schema offers is one it knows. The
         # loader has to have run, so a value it does not know is seen first.
@@ -165,6 +171,20 @@ class BreakingTheSchema(unittest.TestCase):
         self.refused("live", lambda s: s.update(holds_integration="bogus"), "holds_integration")
         self.refused("live", lambda s: s["outcomes"][0].update(forward_verdict="MAYBE"), "outcomes[0].forward_verdict")
         self.refused("live", lambda s: s.update(colour="red"), "colour")
+
+    def test_the_engine_loader_refuses_a_value_outside_its_closed_sets(self):
+        def issues(edit):
+            source = copy.deepcopy(load(SAMPLES["live"]))
+            edit(source)
+            return pack_compile.validate_source(source, pathlib.Path(SAMPLES["live"]).parent)
+
+        self.assertEqual(issues(lambda s: None), [], "the unedited pack is the control")
+        for member, edit in (("mode", lambda s: s["obligations"][0].update(mode="guess")),
+                             ("forward_verdict", lambda s: s["outcomes"][0].update(forward_verdict="MAYBE")),
+                             ("holds_integration", lambda s: s.update(holds_integration="bogus"))):
+            found = issues(edit)
+            self.assertTrue(found and found[0].startswith("capsule-engine packs validate: pack refused: "), found)
+            self.assertIn(member, found[0])
 
     def test_the_judge_member_is_checked_by_the_schema(self):
         self.refused("after_the_fact", lambda s: s["judge"].update(model_id=[]), "judge.model_id")
