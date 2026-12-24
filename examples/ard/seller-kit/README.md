@@ -21,17 +21,23 @@ Docker Desktop includes both. With a Docker from Homebrew (for example with coli
 `cliPluginsExtraDirs` line that `brew info docker-compose` prints to `~/.docker/config.json`. Without buildx, Compose
 builds the same image more than once at the same time and can fill the disk.
 
+The commands build the clone's `main`; to build a fixed version, `git checkout <commit>` first.
+
 ```bash
 git clone https://github.com/action-state-group/actionstate.git
 cd actionstate/examples/ard/seller-kit
-cp .env.example .env    # set ZONE to your domain
+cp .env.example .env    # set ZONE to your domain; leave KIT_TLS empty for public certificates
 export DEMO_SHA=$(git rev-parse HEAD)
 docker compose build
 python3 dns_records.py --zone <your zone> --ip <your host's public address>
 ```
 
-Publish the records it prints. Then seed each seller, once. A seed makes the seller's key and a short sample history, and
-takes several minutes. It refuses to run again for a seller that already has one.
+Publish the records it prints at your DNS provider (TXT, SVCB and A, AAAA or CNAME; [HOST.md](HOST.md) lists them; any
+TTL). Your host must be reachable on ports 80 and 443. Before `up -d`, check that the addresses answer, or Caddy cannot get
+certificates: `dig +short alder-svc.<your zone>` and `dig +short kestrel-svc.<your zone>`.
+
+Seed each seller, once. A seed makes the seller's key and a short sample history, takes several minutes and ends with
+`alder: base published` (or `kestrel:`). It refuses to run again for a seller that already has one.
 
 ```bash
 docker compose run --rm seed-alder
@@ -43,14 +49,18 @@ Check from another computer:
 
 ```bash
 curl https://alder-svc.<your zone>/health                  # ok
-curl https://alder-svc.<your zone>/.well-known/ard.json    # the seller's own entry
+curl https://alder-svc.<your zone>/.well-known/ard.json    # JSON with one entry, "Alder Print Co."
 ```
+
+The same two for `kestrel-svc` show "Kestrel Print". The first request can fail while Caddy is still getting the
+certificate; `docker compose logs proxy` shows its progress.
 
 ## The buyer's side
 
 The buyer runs the demo's hosted path with your zone. Follow [RUNBOOK-DNS.md](../RUNBOOK-DNS.md), with
 `export ARD_DNSAID_DOMAIN=<your zone>` set first in the terminal that runs its commands. The buyer's build of the deal
-software must match the sellers': both take it from the same release set.
+software must match the sellers': both take it from a release set. `curl https://alder-svc.<your zone>/build.json` names
+the sellers' set (`release-set:`), and the buyer's `demo.py seed --hosted` compares the builds and stops on a difference.
 
 ## Keeping it
 
