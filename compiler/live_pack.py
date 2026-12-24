@@ -91,8 +91,6 @@ DEFAULT_SCOPE_KIND = "after_the_fact"
 # them is refused here rather than projected to a pack the engine will not load.
 DISPOSITIONS = ("DO", "ASK", "NEVER")
 REQUIREMENT_TIERS = ("must_have", "informational")
-MODES = ("structural", "value", "judged", "fold_counterparty", "fold_rollup", "fold_agent", "fold_cohort")
-FORWARD_VERDICTS = ("DETERMINISTIC", "UNAVAILABLE-STATE-REQUIRED", "UNAVAILABLE-MODEL-REQUIRED", "REFUSED")
 # effect_claim -> the (forward, backward, refusal_reason_code) it must compile to,
 # or None where it constrains nothing (compile_effect_claim).
 EFFECT_CLAIMS = {
@@ -121,10 +119,9 @@ CLAUSE_KEYS = {"instrument", "article", "as_amended_by", "paragraph", "jurisdict
                "effective_from", "source_url", "contested"}
 FOLD_KEYS = {"fold_id", "reads", "filter", "key", "window", "reduce", "emit", "derivation_class", "reversal"}
 
-# capsule-engine's packs/schema.py PACK_ID_RE and HOLDS_INTEGRATION_VALUES: a source
-# outside them is a pack the engine refuses to load, so it gets no digest here.
+# capsule-engine's packs/schema.py PACK_ID_RE: a source
+# outside it is a pack the engine refuses to load, so it gets no digest here.
 PACK_ID_RE = re.compile(r"^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*(-[a-z0-9_]+)*/\d+\.\d+\.\d+$")
-HOLDS_INTEGRATION_VALUES = ("none", "stubbed", "built")
 
 
 
